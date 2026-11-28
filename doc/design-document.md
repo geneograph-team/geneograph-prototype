@@ -145,6 +145,8 @@ The accepted [Family Tree card palette](../openspec/specs/family-tree-person-car
 
 The GEDCOM importer builds a detached canonical project before opening Family Tree. Accepted import refinements preserve readable research text, detailed source evidence and original portraits, organize imported photos and notes, normalize place context and enrich missing coordinates asynchronously after commit. See [GEDCOM import](../openspec/specs/gedcom-import/spec.md) and [Places geocoding](../openspec/specs/places-geocoding/spec.md). GEDCOM export and round-trip interchange remain outside the import scope.
 
+The Tree and Geneograph share scene-presentation primitives while retaining separate runtime and camera ownership. See the [shared scene contract](../openspec/changes/shared-scene-presentation/design.md) for the production boundaries and the next Geneograph migration stage.
+
 ## 7. Geneograph
 
 ### Board workspace

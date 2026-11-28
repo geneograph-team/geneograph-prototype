@@ -1,36 +1,3 @@
-function treeSceneRect(x, y, width, height)
-{
-    return { left: x, top: y, right: x + width, bottom: y + height };
-}
-
-function treeSceneIntersects(a, b)
-{
-    return a.right >= b.left && b.right >= a.left && a.bottom >= b.top && b.bottom >= a.top;
-}
-
-function treeSceneViewport(transform, width, height, margin = 0)
-{
-    return treeSceneRect((-transform.x - margin) / transform.k, (-transform.y - margin) / transform.k,
-        (width + 2 * margin) / transform.k, (height + 2 * margin) / transform.k);
-}
-
-function treeSceneFit(bounds, width, height)
-{
-    const k = Math.max(Number.EPSILON, Math.min(1.8,
-        Math.max(1, width - 32) / Math.max(1, bounds.right - bounds.left),
-        Math.max(1, height - 32) / Math.max(1, bounds.bottom - bounds.top)));
-    return { k, x: (width - (bounds.left + bounds.right) * k) / 2,
-        y: (height - (bounds.top + bounds.bottom) * k) / 2 };
-}
-
-function treeScenePathBounds(points)
-{
-    return {
-        left: Math.min(...points.map(p => p.x)), right: Math.max(...points.map(p => p.x)),
-        top: Math.min(...points.map(p => p.y)), bottom: Math.max(...points.map(p => p.y))
-    };
-}
-
 function treeRoundedConnector(points, clearance)
 {
     if (points.length < 2) return '';
@@ -45,7 +12,7 @@ function treeRoundedConnector(points, clearance)
             Math.hypot(c.x - b.x, c.y - b.y) / 2) : 0;
         const before = { x: b.x + Math.sign(a.x - b.x) * radius, y: b.y + Math.sign(a.y - b.y) * radius };
         const after = { x: b.x + Math.sign(c.x - b.x) * radius, y: b.y + Math.sign(c.y - b.y) * radius };
-        path += radius >= 2 && clearance(treeScenePathBounds([before, b, after]))
+        path += radius >= 2 && clearance(scenePathBounds([before, b, after]))
             ? ' L' + point(before) + ' Q' + point(b) + ' ' + point(after)
             : ' L' + point(b);
     }
@@ -147,7 +114,7 @@ function treeSceneConnectors(descriptors, obstacles, horizontal = false)
     const cross = horizontal ? 'y' : 'x';
     const depth = horizontal ? 'x' : 'y';
     const segments = routes.flatMap(route => route.points.slice(1).map((b, i) =>
-        ({ a: route.points[i], b, family: familyOf(route), bounds: treeScenePathBounds([route.points[i], b]) })));
+        ({ a: route.points[i], b, family: familyOf(route), bounds: scenePathBounds([route.points[i], b]) })));
     const halfGap = TREE_GEOMETRY.connectorLaneGap / 2;
     return routes.map(route =>
     {
@@ -164,7 +131,7 @@ function treeSceneConnectors(descriptors, obstacles, horizontal = false)
                 const phase = TREE_GEOMETRY.partnerDashLength / 2 - sign * (route.dashCenter - start);
                 dashOffset = ((phase % period) + period) % period;
             }
-            return { ...route, dashOffset, bounds: treeScenePathBounds(points) };
+            return { ...route, dashOffset, bounds: scenePathBounds(points) };
         }
         const related = familyOf(route);
         const pieces = [[points[0]]];
@@ -190,27 +157,27 @@ function treeSceneConnectors(descriptors, obstacles, horizontal = false)
             }
             pieces.at(-1).push(b);
         }
-        const safe = rect => !obstacles.some(box => treeSceneIntersects(rect, box))
-            && !segments.some(segment => segment.family !== related && treeSceneIntersects(rect, segment.bounds));
-        return { ...route, bounds: treeScenePathBounds(points), d: pieces.map(points => treeRoundedConnector(points, safe)).join(' ') };
+        const safe = rect => !obstacles.some(box => sceneIntersects(rect, box))
+            && !segments.some(segment => segment.family !== related && sceneIntersects(rect, segment.bounds));
+        return { ...route, bounds: scenePathBounds(points), d: pieces.map(points => treeRoundedConnector(points, safe)).join(' ') };
     });
 }
 
 function createTreeRenderScene(layout)
 {
     const cards = layout.positionedPeople.map(person => ({ ...person, key: person.id,
-        bounds: treeSceneRect(person.layoutX, person.layoutY, person.width, person.height) }));
+        bounds: sceneRect(person.layoutX, person.layoutY, person.width, person.height) }));
     const placeholders = layout.parentPlaceholders.map(parent => ({ ...parent, key: parent.id,
-        bounds: treeSceneRect(parent.x, parent.y, parent.width, parent.height) }));
+        bounds: sceneRect(parent.x, parent.y, parent.width, parent.height) }));
     const controls = layout.focusControls.map(control => ({ ...control, key: control.personId,
-        bounds: treeSceneRect(control.x, control.y, control.width, control.height) }));
+        bounds: sceneRect(control.x, control.y, control.width, control.height) }));
     const collisionBoxes = [...cards, ...placeholders, ...controls].map(node => node.bounds);
     const paths = treeSceneConnectors(layout.connectorDescriptors, collisionBoxes, layout.orientation === 'horizontal');
     for (const path of paths)
     {
         path.segmentBounds = path.points.slice(1).map((end, index) =>
         {
-            const bounds = treeScenePathBounds([path.points[index], end]);
+            const bounds = scenePathBounds([path.points[index], end]);
             // A rounded elbow can enter the corner of the former segment box.
             return { left: bounds.left - 10, top: bounds.top - 10, right: bounds.right + 10, bottom: bounds.bottom + 10 };
         });
@@ -220,7 +187,10 @@ function createTreeRenderScene(layout)
         top: Math.min(rect.top, next.top), bottom: Math.max(rect.bottom, next.bottom)
     }), { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity });
     const colorFamilies = layout.colorFamilies || [];
-    return { cards, placeholders, controls, paths, bounds, colorFamilies,
+    return { cards, placeholders, controls, paths, bounds, colorFamilies, visibility: {
+        cards: createSceneVisibility(cards), placeholders: createSceneVisibility(placeholders),
+        controls: createSceneVisibility(controls), paths: createSceneVisibility(paths)
+    },
         colorFamilyById: new Map(colorFamilies.map(family => [family.id, family])),
         width: layout.stageWidth, height: layout.stageHeight,
         byOccurrence: new Map(cards.map(card => [card.id, card])),
@@ -230,8 +200,7 @@ function createTreeRenderScene(layout)
 
 function joinTreeHtml(layer, entries, tag, render)
 {
-    d3.select(layer).selectAll(function () { return this.children; }).data(entries, entry => entry.key)
-        .join(enter => enter.append(tag))
+    joinSceneChildren(layer, entries, tag)
         .each(function (entry)
         {
             const markup = render(entry);
@@ -259,8 +228,8 @@ function renderTreeViewport(runtime)
     const trace = runtime.performanceTrace || runtime.performanceGesture?.trace;
     const started = trace && treePerf.now();
     const { canvas, stage, transform, scene } = runtime;
-    const visible = treeSceneViewport(transform, canvas.clientWidth, canvas.clientHeight);
-    const viewport = treeSceneViewport(transform, canvas.clientWidth, canvas.clientHeight, 96);
+    const visible = sceneViewport(transform, canvas.clientWidth, canvas.clientHeight);
+    const viewport = sceneViewport(transform, canvas.clientWidth, canvas.clientHeight, 96);
     const detail = treeDetailLevel(transform.k);
     stage.style.transform = 'translate(' + transform.x + 'px, ' + transform.y + 'px) scale(' + transform.k + ')';
     const activeAction = document.activeElement?.closest('.card-actions');
@@ -278,8 +247,7 @@ function renderTreeViewport(runtime)
 
     const active = document.activeElement;
     const focusedKey = stage.contains(active) ? active.closest('[data-tree-occurrence-id]')?.dataset.treeOccurrenceId : null;
-    const isVisible = entry => treeSceneIntersects(viewport, entry.bounds);
-    const cards = scene.cards.filter(entry => entry.key === focusedKey || isVisible(entry));
+    const cards = scene.visibility.cards.query(viewport, focusedKey);
     const generation = runtime.contentRevision;
     treePerf.measure(trace, 'cards', () => joinTreeHtml(runtime.cards, cards, 'article', entry =>
     {
@@ -294,17 +262,24 @@ function renderTreeViewport(runtime)
     treePerf.measure(trace, 'portraitDemand', () => updateTreePortraits(runtime, visible, detail, .75, trace));
     if (focusedKey && document.activeElement === document.body)
         runtime.cards.querySelector('[data-tree-occurrence-id="' + CSS.escape(focusedKey) + '"]')?.focus({ preventScroll: true });
-    const controls = transform.k > .60 ? scene.controls.filter(isVisible) : [];
+    const controls = transform.k > .60 ? scene.visibility.controls.query(viewport) : [];
+    const placeholders = scene.visibility.placeholders.query(viewport);
     if (active?.matches('.tree-focus-control, .add-parent-card')
-        && stage.contains(active) && ![...controls, ...scene.placeholders.filter(isVisible)].some(entry =>
+        && stage.contains(active) && ![...controls, ...placeholders].some(entry =>
             Number.parseFloat(active.style.left) === entry.bounds.left && Number.parseFloat(active.style.top) === entry.bounds.top))
         canvas.focus({ preventScroll: true });
     treePerf.measure(trace, 'connectors', () =>
     {
-        joinTreeHtml(runtime.placeholders, scene.placeholders.filter(isVisible), 'button', placeholder =>
+        joinTreeHtml(runtime.placeholders, placeholders, 'button', placeholder =>
             renderTreeParentPlaceholder(placeholder, scene.primaryByPerson.get(placeholder.personId)));
         joinTreeHtml(runtime.controls, controls, 'button', renderTreeFocusControl);
-        d3.select(runtime.lines).selectAll('path').data(scene.paths.filter(path => path.segmentBounds.some(bounds => treeSceneIntersects(viewport, bounds))), path => path.key).join('path')
+        joinSceneChildren(runtime.lines, scene.visibility.paths.query(viewport), 'path')
+            .filter(function (path)
+            {
+                if (this.treePathEntry === path) return false;
+                this.treePathEntry = path;
+                return true;
+            })
             .attr('class', path => path.className).attr('data-tree-family-id', path => path.familyId)
             .attr('data-tree-connection-role', path => path.role)
             .attr('data-tree-family-occurrence-id', path => path.familyOccurrenceId || path.familyId)

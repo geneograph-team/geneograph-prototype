@@ -9,14 +9,15 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/core/application
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/family-tree/tree-performance.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/family-tree/tree-geometry.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/family-tree/tree-renderer.js'), 'utf8'), context);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/shared/scene-presentation.js'), 'utf8'), context);
 const point = (x, y) => ({ x, y });
 
-const viewport = context.treeSceneViewport({ x: -40, y: 20, k: 2 }, 300, 200, 0);
+const viewport = context.sceneViewport({ x: -40, y: 20, k: 2 }, 300, 200, 0);
 assert.deepEqual(JSON.parse(JSON.stringify(viewport)), { left: 20, top: -10, right: 170, bottom: 90 });
-const spanning = context.treeScenePathBounds([point(-100, 40), point(800, 40)]);
-assert.ok(context.treeSceneIntersects(viewport, spanning));
+const spanning = context.scenePathBounds([point(-100, 40), point(800, 40)]);
+assert.ok(context.sceneIntersects(viewport, spanning));
 const bounds = { left: -10, top: 8, right: 990, bottom: 408 };
-const fit = context.treeSceneFit(bounds, 532, 332);
+const fit = context.sceneFit(bounds, 532, 332);
 assert.equal(fit.k, .5);
 assert.equal(bounds.left * fit.k + fit.x, 16);
 assert.equal(bounds.right * fit.k + fit.x, 516);

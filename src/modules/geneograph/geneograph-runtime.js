@@ -29,6 +29,12 @@ function createGeneoCanvasRuntime(boardId = '')
     };
 }
 
+function cancelGeneographZoomFrame()
+{
+    geneoCanvasRuntime.zoomFrame?.cancel();
+    geneoCanvasRuntime.zoomDelta = 0;
+}
+
 function createGeneoPaintRuntime()
 {
     return {

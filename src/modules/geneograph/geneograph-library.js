@@ -8,6 +8,7 @@ function renderGeneographHome(...args)
 
 function renderGeneographHomeWithDiagnosticsBody()
 {
+    cancelGeneographZoomFrame();
     cancelGeneographPencilStroke();
     const filtered =
         filteredGeneographBoards();
@@ -2486,6 +2487,7 @@ function openGeneographBoardWithDiagnosticsBody(id)
     state.geneoZoom = savedViewport?.zoom ?? 40;
     state.geneoInlineEditNodeId = null;
     state.geneoLayerRename = null;
+    cancelGeneographZoomFrame();
     geneoCanvasRuntime = createGeneoCanvasRuntime(id);
     if (!savedViewport && window.innerWidth <= 900)
     {
@@ -2549,6 +2551,7 @@ function deleteGeneographBoard(
         state.geneoLayerRename = null;
         state.geneoTool = 'pan';
 
+        cancelGeneographZoomFrame();
         geneoCanvasRuntime = createGeneoCanvasRuntime(null);
         geneoPaintRuntime = createGeneoPaintRuntime();
     }

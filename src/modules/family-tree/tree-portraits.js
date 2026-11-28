@@ -46,7 +46,7 @@ function updateTreePortraits(runtime, visible, detail, aspect, trace = null)
     const cards = detail === 'full' || detail === 'short' ? runtime.cards.children : [];
     for (const card of cards)
     {
-        if (!treeSceneIntersects(visible, card.__data__.bounds)) continue;
+        if (!sceneIntersects(visible, card.__data__.bounds)) continue;
         const descriptor = treePortraitDescriptor(runtime, card.dataset.personId);
         if (!descriptor) continue;
         const avatar = card.querySelector('.tree-avatar');

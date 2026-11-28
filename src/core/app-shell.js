@@ -576,6 +576,7 @@ function renderApplicationShell()
 {
     appPerf.geneoGestureEnd?.('canceled');
     cancelSharedSearch();
+    if (state.activeModule !== 'Geneograph') cancelGeneographZoomFrame();
     if (typeof pruneGedcomPlaceMatchingJobs === 'function') pruneGedcomPlaceMatchingJobs();
     setProjectReadModelActive(state.projectOpen ? currentProjectId() : null);
     if (state.projectOpen) invalidateLinkedPlaceDismissals([currentProjectId()]);

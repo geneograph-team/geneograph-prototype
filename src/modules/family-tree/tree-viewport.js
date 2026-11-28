@@ -1,31 +1,26 @@
 let treeRenderRuntime = null;
 
+const treeDetailMinimums = [
+    { name: 'full', width: 278, height: 112 },
+    { name: 'short', width: 228, height: 92 },
+    { name: 'compact', width: 174, height: 70 },
+    { name: 'actions', width: 110, height: 46 },
+    { name: 'label', width: 48, height: 19 }
+];
+
 function treeDetailLevel(scale = treeRenderRuntime?.transform.k ?? state.treeZoom / 100)
 {
-    const width = TREE_CARD_W * scale, height = TREE_CARD_H * scale;
-    if (width >= 278 && height >= 112) return 'full';
-    if (width >= 228 && height >= 92) return 'short';
-    if (width >= 174 && height >= 70) return 'compact';
-    if (width >= 110 && height >= 46) return 'actions';
-    if (width >= 48 && height >= 19) return 'label';
-    return 'marker';
+    return sceneTier(TREE_CARD_W * scale, TREE_CARD_H * scale, treeDetailMinimums, 'marker');
 }
 
 function requestTreeViewport(runtime)
 {
-    if (runtime.frame !== null) return;
-    runtime.frame = requestAnimationFrame(() =>
-    {
-        runtime.frame = null;
-        if (treeRenderRuntime === runtime) renderTreeViewport(runtime);
-    });
+    runtime.viewportFrame.request();
 }
 
 function flushTreeViewport(runtime)
 {
-    if (runtime.frame !== null) cancelAnimationFrame(runtime.frame);
-    runtime.frame = null;
-    renderTreeViewport(runtime);
+    runtime.viewportFrame.flush();
 }
 
 function setTreeViewport(runtime, x, y, k)
@@ -77,7 +72,10 @@ function bindTreeViewport(runtime)
 {
     const { canvas } = runtime;
     runtime.transform = d3.zoomIdentity.scale(state.treeZoom / 100);
-    runtime.frame = null;
+    runtime.viewportFrame = createSceneFrame(() =>
+    {
+        if (treeRenderRuntime === runtime) renderTreeViewport(runtime);
+    });
     const rememberEnd = event =>
     {
         rememberTreePerformanceGestureEnd(runtime, event);
@@ -146,7 +144,7 @@ function disposeTreeRenderer()
     clearTreePortraits(runtime);
     runtime.portraitCache?.dispose();
     runtime.resize.disconnect();
-    if (runtime.frame !== null) cancelAnimationFrame(runtime.frame);
+    runtime.viewportFrame.cancel();
     runtime.controller.abort();
     d3.select(runtime.canvas).on('.zoom', null).interrupt();
     runtime.behavior.on('.tree', null);
@@ -160,7 +158,7 @@ function disposeTreeRenderer()
 
 function updateTreeViewportLimits(runtime)
 {
-    const fit = treeSceneFit(runtime.scene.bounds, runtime.canvas.clientWidth, runtime.canvas.clientHeight);
+    const fit = sceneFit(runtime.scene.bounds, runtime.canvas.clientWidth, runtime.canvas.clientHeight);
     runtime.behavior.scaleExtent([Math.min(.03, fit.k, runtime.transform.k), 1.8]);
     return fit;
 }
