@@ -21,6 +21,7 @@
 - [x] Budget visible SVG hydration for Canvas-compatible routes before overscan. Keep current Canvas paint until the visible SVG run is ready, including on rapid zoom reversal.
 - [x] Paint compatible runs on both sides of SVG-only connectors in stack order. Bound Canvas backing stores and respect the same order when picking.
 - [x] Reuse connector Canvas pixels for an unchanged viewport and stroke run. Invalidate on paint, geometry, viewport or Canvas context changes, and distinguish Canvas coverage from stroke writes in Diagnostics.
+- [x] Add regression coverage for object Canvas context loss/restoration and deferred waypoint/segment history, including no-op, cancel and unrelated pointer release.
 - [ ] Verify Canvas route controls and inline Canvas stacking in the browser. Measure residual SVG groups on dense mixed-style boards.
 - [ ] Implement Stage 3 semantic zoom, frame-budgeted hydration and atomic current-geometry Canvas fallback with dense-edge handling.
 - [ ] Run native regression suite and hosted/direct-file browser tests, including interaction and overhead profiling; collect founder baseline with improved instrumentation.

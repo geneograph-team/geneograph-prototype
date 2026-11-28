@@ -1663,8 +1663,11 @@ function endGeneographObjectDragBody(event)
         geneoDrawPanPending = false;
         const board = selectedGeneographBoard();
         if (board) board.diagram = JSON.parse(stateBefore.beforeSnapshot);
-        geneoHistoryRuntime.undo.length = stateBefore.undoLength;
-        geneoHistoryRuntime.redo = stateBefore.redo;
+        if (!stateBefore.deferredHistory)
+        {
+            geneoHistoryRuntime.undo.length = stateBefore.undoLength;
+            geneoHistoryRuntime.redo = stateBefore.redo;
+        }
         renderGeneographEditorPreserveScroll();
         return;
     }
@@ -1801,8 +1804,10 @@ function endGeneographObjectDragBody(event)
             const connection = getGeneographConnection(stateBefore.connectionId);
             if (connection) connection.route = stateBefore.previousRoute;
         }
-        geneoHistoryRuntime.undo.pop(); return;
+        if (!stateBefore.deferredHistory) geneoHistoryRuntime.undo.pop();
+        return;
     }
+    if (stateBefore.deferredHistory) geneoPushHistorySnapshot(stateBefore.beforeSnapshot);
     geneoCanvasRuntime.suppressNodeClick = true;
     requestAnimationFrame(() =>
     {

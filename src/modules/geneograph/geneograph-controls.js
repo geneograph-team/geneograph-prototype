@@ -1995,7 +1995,10 @@ function bindGeneographConnectionSelectionControls(root)
         }); point.addEventListener('pointerdown', event =>
         {
             if (event.button !== 0) return;
-            event.preventDefault(); event.stopPropagation(); clearGeneographConnectionClick(); selectGeneographConnection(point.dataset.geneoConnection, Number(point.dataset.geneoWaypoint)); geneoPushHistory(); geneoPointerState = { kind: 'waypoint', connectionId: point.dataset.geneoConnection, index: Number(point.dataset.geneoWaypoint), moved: false };
+            event.preventDefault(); event.stopPropagation(); clearGeneographConnectionClick();
+            selectGeneographConnection(point.dataset.geneoConnection, Number(point.dataset.geneoWaypoint));
+            geneoPointerState = { kind: 'waypoint', pointerId: event.pointerId, connectionId: point.dataset.geneoConnection,
+                index: Number(point.dataset.geneoWaypoint), beforeSnapshot: geneoSnapshot(), deferredHistory: true, moved: false };
         });
     });
     root.querySelectorAll('[data-geneo-segment]').forEach(segment => segment.addEventListener('pointerdown', event =>
@@ -2012,11 +2015,16 @@ function bindGeneographConnectionSelectionControls(root)
             && selectedGeneographNodes().length + selectedGeneographConnections().length > 1
             && startGeneographSelectedConnectionDrag(event, connection)) return;
         if (index < 1 || index >= points.length - 2) return;
-        geneoPushHistory();
         const previousRoute = connection.route.mode !== 'manual' ? connection.route : null;
-        if (previousRoute) connection.route = { mode: 'manual', waypoints: points.slice(1, -1).map(snapGeneographPoint) };
-        const firstWaypoint = index - 1, secondWaypoint = index; const first = connection.route.waypoints[firstWaypoint], second = connection.route.waypoints[secondWaypoint]; if (!first || !second) return;
-        geneoPointerState = { kind: 'segment', connectionId: connection.id, previousRoute, start: geneoPointerToCanvas(event), firstWaypoint, secondWaypoint, first: { ...first }, second: { ...second }, vertical: Math.abs(first.x - second.x) < Math.abs(first.y - second.y), moved: false };
+        const route = previousRoute ? { mode: 'manual', waypoints: points.slice(1, -1).map(snapGeneographPoint) } : connection.route;
+        const firstWaypoint = index - 1, secondWaypoint = index;
+        const first = route.waypoints[firstWaypoint], second = route.waypoints[secondWaypoint];
+        if (!first || !second) return;
+        const beforeSnapshot = geneoSnapshot();
+        connection.route = route;
+        geneoPointerState = { kind: 'segment', pointerId: event.pointerId, connectionId: connection.id, previousRoute,
+            beforeSnapshot, deferredHistory: true, start: geneoPointerToCanvas(event), firstWaypoint, secondWaypoint,
+            first: { ...first }, second: { ...second }, vertical: Math.abs(first.x - second.x) < Math.abs(first.y - second.y), moved: false };
     }));
     root.querySelectorAll('.geneo-segment-hit').forEach(path => path.addEventListener('click', handleGeneographConnectionClick));
     root.querySelectorAll('.geneo-segment-hit, [data-geneo-waypoint]')

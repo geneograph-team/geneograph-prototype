@@ -55,7 +55,7 @@ function geneoConnectorStrokeRuns(entries, pinned, selected)
 function geneoPrepareViewportCanvas(canvas, scene, camera)
 {
     const context = canvas.getContext?.('2d');
-    if (!context) return null;
+    if (!context || context.isContextLost?.()) return null;
     const { clientWidth, clientHeight } = scene.wrap;
     const bounds = geneoCanvasRuntime.bounds;
     const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
@@ -269,6 +269,11 @@ function geneoPresentObjectCanvases(scene, camera, visible, pinned, useCanvas)
             canvas.className = 'geneo-object-canvas';
             canvas.setAttribute('aria-hidden', 'true');
             scene.objectCanvases.push(canvas);
+            for (const type of ['contextlost', 'contextrestored'])
+                canvas.addEventListener?.(type, () =>
+                {
+                    if (geneoCanvasRuntime.sceneVisibility === scene) scene.frame.request();
+                });
         }
         const context = geneoPrepareViewportCanvas(canvas, scene, camera);
         if (!context || typeof context.roundRect !== 'function')

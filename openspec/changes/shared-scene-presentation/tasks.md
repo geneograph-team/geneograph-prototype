@@ -17,6 +17,7 @@
 - [x] #529 returns compatible visible SVG groups under the shared hydration quota. Canvas covers pending work and the frame publishes SVG only when the run is ready.
 - [x] #529 admits compatible connector runs around native SVG groups with at most four viewport backing stores. Deterministic coverage verifies interleaved mounting and paint-order picking.
 - [x] #529 preserves connector backing pixels across hydration frames when the viewport and ordered strokes match. Tests check reuse and invalidation after style and camera updates.
-- [ ] #529 Stage 3 binds frame-budgeted admission and handoff to retained board DOM/SVG and current-geometry Canvas paint. Verify fallback readiness, geometry revisions, stacking, pinned editing overlays and atomic handoff during rapid zoom reversal.
+- [x] #529 adds object Canvas context-loss recovery and focused regression coverage for route gesture history.
+- [ ] #529 Stage 3 founder verification of frame-budgeted admission and handoff: fallback readiness, geometry revisions, stacking, pinned editing overlays, keyboard navigation and rapid zoom reversal. See the production acceptance protocol in `tests/README.md`.
 - [ ] #530 measures Tree index construction time, retained memory and rendering benefits against a matched scan baseline, alongside separate layout-cache behavior. Keep accepted camera, zoom stages, routing and portraits.
 - [ ] Founder checks both consumers in a real browser and captures matched production evidence. This stage has no browser performance or visual parity claim.
