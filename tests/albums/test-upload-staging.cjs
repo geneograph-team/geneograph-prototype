@@ -54,26 +54,47 @@ const run = code => vm.runInContext(code, context);
 const flush = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
 const drain = async () => { let n = 0; while (ticks.length && n++ < 200) { ticks.shift()(); await flush(); } assert.ok(n < 200); };
 const runTests = (async () => {
-    let inspections = 0, signatureReads = 0, releases = 0;
-    context.createImageBitmap = async () => {
+    let inspections = 0;
+    context.loadPersonPhotoDimensions = async () => {
         inspections++;
-        return { width: 5600, height: 5600, close() { releases++; } };
+        return { width: 5600, height: 5600 };
     };
-    context.imageFile = { slice: () => ({ arrayBuffer: async () => {
-        signatureReads++;
-        return Uint8Array.of(255, 216, 255).buffer;
-    } }) };
-    const drafts = await run("Promise.all([inspectUploadImage(imageFile), inspectArchiveUploadImage(imageFile, 'jpg'), inspectArchiveUploadImage(imageFile, 'jpg')])");
+    context.imageFile = new Blob([Uint8Array.of(255, 216, 255, 1, 2, 3, 255, 217)], { type: 'image/jpeg' });
+    const drafts = await run("Promise.all([inspectUploadImage(imageFile), inspectUploadImage(imageFile, { mimeType: 'image/jpeg' })])");
     assert.equal(drafts[0], drafts[1]);
-    assert.equal(drafts[1], drafts[2]);
     assert.equal(inspections, 1);
-    assert.equal(releases, 1);
-    assert.equal(signatureReads, 1);
-    context.invalidImage = { slice: () => ({ arrayBuffer: async () => new ArrayBuffer(12) }) };
-    const fast = await run("inspectUploadImage(invalidImage, () => ({ width: 5, height: 5 }))");
-    assert.equal(fast.width, 5);
-    await assert.rejects(run("inspectArchiveUploadImage(invalidImage, 'jpg')"), /Invalid image file/);
-    assert.equal(inspections, 1, 'invalid signature fails before bitmap allocation');
+    assert.equal(urls.size, 0, 'temporary validation URL is released');
+    await assert.rejects(run("inspectUploadImage(imageFile, { mimeType: 'image/png' })"), /Invalid or incomplete/);
+    await assert.rejects(run("inspectUploadImage(imageFile, { maxBytes: 1 })"), /oversized/);
+    context.invalidImage = context.imageFile.slice(0, -2, 'image/jpeg');
+    await assert.rejects(run("inspectUploadImage(invalidImage)"), /Invalid or incomplete/);
+    assert.equal(inspections, 1, 'mislabeled and truncated files fail before browser loading');
+    context.failingLoad = context.imageFile.slice(0, undefined, 'image/jpeg');
+    context.loadPersonPhotoDimensions = async () => { throw new Error('Browser load rejected'); };
+    await assert.rejects(run("inspectUploadImage(failingLoad)"), /Browser load rejected/);
+    assert.equal(urls.size, 0, 'failed browser load releases the temporary URL');
+
+    const jpegWithTrailer = Uint8Array.of(255, 216, 255, 1, 2, 3, 255, 217, 7, 8, 9);
+    context.atob = atob;
+    context.dataUrlFile = new Blob([jpegWithTrailer], { type: 'image/jpeg' });
+    context.dataUrlFile.slice = () => { throw new Error('Already-read data URL should supply the signature and trailer'); };
+    context.dataUrl = 'data:image/jpeg;base64,' + Buffer.from(jpegWithTrailer).toString('base64');
+    context.loadPersonPhotoDimensions = async source => {
+        assert.equal(source, context.dataUrl);
+        return { width: 20, height: 30 };
+    };
+    assert.equal((await run('inspectUploadImage(dataUrlFile, { src: dataUrl })')).height, 30);
+    const largeJpeg = new Uint8Array(256 * 1024 + 3);
+    largeJpeg.set([255, 216, 255]);
+    largeJpeg.set([255, 217], largeJpeg.length - 2);
+    context.largeFile = new Blob([largeJpeg], { type: 'image/jpeg' });
+    context.largeDataUrl = 'data:image/jpeg;base64,' + Buffer.from(largeJpeg).toString('base64');
+    context.loadPersonPhotoDimensions = async source => {
+        assert.ok(urls.has(source), 'large originals load via a temporary Blob URL');
+        return { width: 20, height: 30 };
+    };
+    assert.equal((await run('inspectUploadImage(largeFile, { src: largeDataUrl })')).height, 30);
+    assert.equal(urls.size, 0);
 
     context.progress = run('createUploadProgress(modal, input, drop)');
     run("progress.begin('Preparing photos…', 3)");

@@ -24,3 +24,26 @@ Archive performed 158 strict bitmap inspections during preparation and zero at c
 Hosted English desktop and narrow direct-file Russian/light Edge verified immediate progress DOM, 158 successful imports with a corrupt file rejected, original Archive byte retention, bounded notifications, no Archive bitmap revalidation at commit, Albums List/Grid directional focus and Enter at original resolution, search-input ownership and on-demand Grid focus hydration. Desktop hit testing confirmed that the sticky Albums header stays above loaded scrolling previews. Archive Details rendered shared derivatives on desktop and mobile and reused the same derivative in Icons on desktop. Deterministic tests covered strict signature validation and metadata reuse, bounded staging mounts and cancellation, batched Archive notification and partial outcomes, retained Albums keyboard selection, Archive navigation/folder creation, project contract, typed mutations, read model, Diagnostics and locale startup.
 
 Remaining founder checks include independent high-resolution scans, mixed PDF/DOCX at scale, browser paint and assistive announcements, the full guarded-edit/focus matrix, and folder creation with filters/history in a real browser. The synthetic runs use identical encoded image data, so they do not establish cold decode costs for a varied real library.
+
+## §4a shared validation follow-up
+
+Aligned Albums, Archive and the photo pickers on one File-keyed validator. The shared path checks the caller's accepted format and size, the actual signature and format boundaries, browser load success, and positive dimensions. It reuses the inspection result at confirmation and releases temporary URLs on success or failure. Archive and Albums retain original storage, existing progress and batched notifications. Staged previews can still create bitmaps for generation through the shared runtime.
+
+### Matched Edge samples against 3d83566
+
+The baseline served the pinned import scripts on the same hosted app. Each result is the median of three samples, in milliseconds, from file selection through modal close. The 158-file batch used the earlier 3,200 × 2,400 synthetic JPEG reused across independent File objects. The second batch used 24 independently encoded 6,000 × 5,900 JPEGs, 35,662,726 bytes total. A deliberate 250 ms preview observation window in the second batch was excluded from elapsed totals.
+
+| Workload and module | Preparation before → after | Confirmation before → after | End-to-end before → after |
+| --- | ---: | ---: | ---: |
+| 158 images, Albums | 471 → 349 | 363 → 244 | 826 → 580 |
+| 158 images, Archive | 3,169 → 300 | 247 → 402 | 3,392 → 710 |
+| 24 larger scans, Albums | 1,672 → 558 | 71 → 174 | 1,743 → 864 |
+| 24 larger scans, Archive | 5,660 → 190 | 328 → 156 | 5,988 → 340 |
+
+Medians are taken per phase and may not add to the median total. Both versions recorded 10 scoped invalidations for 158 images and two for 24. The baseline Archive allocated a bitmap for every image validation. The new validator allocates zero bitmaps, and the harness observed zero or one staged bitmap starts per module during the larger batch's preview window. Page-wide long-task time medians for the 158-image batch were 438 → 308 ms in Albums and 99 → 116 ms in Archive. The larger batch measured 1,014 → 530 ms and 189 → 227 ms, respectively. These page-wide metrics include preview, render and other browser work. Confirmation remains variable and can overlap staging cleanup or final rendering.
+
+### Corruption and picker checks
+
+Edge native load and explicit image decode displayed the generated JPEG, PNG and WebP truncations that the pinned bitmap check rejected. The new validator rejected the tested tail, mid-file and header-only truncations, empty files and a mismatched JPEG/PNG type. It accepted valid JPEG, PNG and WebP through both import entry points. Hosted and direct-file Edge passed the portrait, project cover and shared photo-picker upload checks, plus a typed Blob draft matching the GEDCOM attachment entry contract. Automated regressions passed for Albums, Archive, upload staging, GEDCOM, project data, typed mutations, Diagnostics and localization.
+
+JPEG and PNG require the expected terminal marker within the final 64 KiB. WebP checks its declared RIFF length against the file. This catches the tested truncation cases while leaving browser-tolerated internal damage possible even when the container boundaries are present. Unusual JPEG/PNG trailers longer than the scan window can be rejected. Founder acceptance on independent real scans remains pending.

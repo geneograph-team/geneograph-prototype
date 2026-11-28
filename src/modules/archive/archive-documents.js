@@ -73,7 +73,7 @@ function archiveReleaseDocument(fileId) {
 }
 
 function archiveValidateImage(source, extension) {
-    return inspectArchiveUploadImage(source, extension);
+    return inspectUploadImage(source, { mimeType: uploadImageTypes.get(extension) || '', maxBytes: archiveDocumentMaxBytes });
 }
 
 async function archiveDocumentRenderPdf(blob, host, modal, { preview = false } = {}) {

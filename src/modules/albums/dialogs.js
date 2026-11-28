@@ -445,21 +445,22 @@ function openAddPhotosModal()
             try
             {
                 await uploadPaint();
-                for (const file of files)
+                // Overlap a few original reads while shared image inspection stays serial.
+                const batchSize = 4;
+                for (let offset = 0; offset < files.length; offset += batchSize)
                 {
-                    try
-                    {
-                        const draft = await createPhotoUploadDraft(file, { idPrefix: 'albums-photo-upload-draft' });
-                        if (!modal.isConnected) return;
-                        uploadDrafts.push(draft);
-                    }
-                    catch (error)
-                    {
-                        uploadErrors.push(error?.message || file.name);
-                    }
-                    progress.update(++processed, uploadErrors.length);
-                    await uploadYield();
                     if (!modal.isConnected) return;
+                    const batch = files.slice(offset, offset + batchSize);
+                    const results = await Promise.allSettled(batch.map(file =>
+                        createPhotoUploadDraft(file, { idPrefix: 'albums-photo-upload-draft' })));
+                    if (!modal.isConnected) return;
+                    results.forEach((result, index) =>
+                    {
+                        if (result.status === 'fulfilled') uploadDrafts.push(result.value);
+                        else uploadErrors.push(result.reason?.message || batch[index].name);
+                        progress.update(++processed, uploadErrors.length);
+                    });
+                    await uploadYield();
                 }
             }
             finally

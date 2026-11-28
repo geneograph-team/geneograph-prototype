@@ -736,25 +736,16 @@ async function processPersonPhotoUpload(file)
     const pickerPersonId = state.personPhotoPicker.personId;
     try
     {
-        const src = await readPersonPhotoFile(file);
-        const dimensions = await loadPersonPhotoDimensions(src);
-        if (!dimensions.width || !dimensions.height) throw new Error('Photo has invalid or missing image dimensions.');
+        const draft = await createPhotoUploadDraft(file);
         if (!state.personPhotoPicker.open || state.personPhotoPicker.personId !== pickerPersonId) return;
-        state.personPhotoPicker.uploadDraft = {
-            file,
-            src,
-            filename: file.name || 'Uploaded photo',
-            mimeType: file.type,
-            width: dimensions.width,
-            height: dimensions.height,
-            sizeBytes: file.size
-        };
+        state.personPhotoPicker.uploadDraft = draft;
         state.personPhotoPicker.selectedPhotoId = null;
         state.personPhotoPicker.uploadError = '';
         state.personPhotoPicker.dirty = true;
     }
     catch (error)
     {
+        if (!state.personPhotoPicker.open || state.personPhotoPicker.personId !== pickerPersonId) return;
         state.personPhotoPicker.uploadDraft = null;
         state.personPhotoPicker.uploadError = error?.message || 'File cannot be read.';
     }
@@ -821,7 +812,7 @@ async function createPhotoUploadDraft(
     }
 
     const src = await readPersonPhotoFile(file);
-    const dimensions = await inspectUploadImage(file, () => loadPersonPhotoDimensions(src));
+    const dimensions = await inspectUploadImage(file, { src, maxBytes: PHOTO_UPLOAD_MAX_BYTES });
 
     if (
         !dimensions.width

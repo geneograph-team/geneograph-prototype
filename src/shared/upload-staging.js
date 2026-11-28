@@ -1,60 +1,92 @@
 // Local import progress and transient staging previews. No canonical asset ownership.
 const uploadImageMetadata = new WeakMap();
-const uploadImageDimensions = new WeakMap();
-const uploadImageSignatures = new WeakMap();
+const uploadImageTypes = new Map([
+    ['jpg', 'image/jpeg'], ['jpeg', 'image/jpeg'], ['png', 'image/png'], ['webp', 'image/webp']
+]);
+const uploadImageMimeTypes = new Set(uploadImageTypes.values());
 const uploadCommitBatchSize = 16;
 let uploadImageInspectionTail = Promise.resolve();
 
-function inspectUploadImage(file, readDimensions)
+function uploadDataUrlBytes(source, offset, length)
 {
-    if (readDimensions)
-    {
-        let dimensions = uploadImageMetadata.get(file) || uploadImageDimensions.get(file);
-        if (!dimensions)
-        {
-            dimensions = Promise.resolve().then(readDimensions);
-            uploadImageDimensions.set(file, dimensions);
-        }
-        return dimensions;
-    }
-    let metadata = uploadImageMetadata.get(file);
-    if (!metadata)
-    {
-        metadata = uploadImageInspectionTail.then(async () =>
-        {
-            const bitmap = await createImageBitmap(file);
-            try
-            {
-                if (!bitmap.width || !bitmap.height) throw new Error(rpText('Invalid image dimensions.', 'Недопустимые размеры изображения.'));
-                return { width: bitmap.width, height: bitmap.height };
-            }
-            finally { bitmap.close(); }
-        });
-        uploadImageMetadata.set(file, metadata);
-        uploadImageInspectionTail = metadata.catch(() => {});
-    }
-    return metadata;
+    const dataStart = source.indexOf(',') + 1;
+    const start = dataStart + Math.floor(offset / 3) * 4;
+    const end = dataStart + Math.ceil((offset + length) / 3) * 4;
+    const decoded = atob(source.slice(start, end));
+    const skip = offset % 3;
+    return Uint8Array.from(decoded.slice(skip, skip + length), char => char.charCodeAt(0));
 }
 
-function inspectArchiveUploadImage(file, extension)
+async function validateUploadImage(file, mimeType, source)
 {
-    let signature = uploadImageSignatures.get(file);
-    if (signature?.extension !== extension)
+    const png = mimeType === 'image/png';
+    const webp = mimeType === 'image/webp';
+    const end = png ? [0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130] : [255, 217];
+    const useDataUrl = source?.startsWith(`data:${mimeType};base64,`);
+    const read = (offset, length) => useDataUrl
+        ? uploadDataUrlBytes(source, offset, length)
+        : file.slice(offset, offset + length).arrayBuffer().then(buffer => new Uint8Array(buffer));
+    const [header, footer] = await Promise.all([
+        read(0, Math.min(file.size, 12)),
+        webp ? null : read(Math.max(0, file.size - end.length), Math.min(file.size, end.length))
+    ]);
+    const matches = (bytes, pattern, offset = 0) => pattern.every((value, index) => bytes[offset + index] === value);
+    const invalid = () => new Error(rpText('Invalid or incomplete image file.', 'Недопустимый или неполный файл изображения.'));
+    if (webp)
     {
-        const valid = file.slice(0, 12).arrayBuffer().then(buffer =>
-        {
-            const bytes = new Uint8Array(buffer);
-            const png = extension === 'png' && [137, 80, 78, 71, 13, 10, 26, 10].every((value, index) => bytes[index] === value);
-            const jpeg = ['jpg', 'jpeg'].includes(extension) && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
-            const webp = extension === 'webp' && String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF'
-                && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP';
-            if (!png && !jpeg && !webp) throw new Error(rpText('Invalid image file', 'Недопустимый файл изображения'));
-            return inspectUploadImage(file);
-        });
-        signature = { extension, valid };
-        uploadImageSignatures.set(file, signature);
+        if (!matches(header, [82, 73, 70, 70]) || !matches(header, [87, 69, 66, 80], 8)) throw invalid();
+        const payloadBytes = new DataView(header.buffer, header.byteOffset, header.byteLength).getUint32(4, true);
+        if (payloadBytes < 4 || payloadBytes + 8 > file.size) throw invalid();
+        return;
     }
-    return signature.valid;
+
+    const signature = png ? [137, 80, 78, 71, 13, 10, 26, 10] : [255, 216, 255];
+    if (!matches(header, signature)) throw invalid();
+
+    // Some browsers display truncated images. Check JPEG EOI and PNG IEND
+    // without decoding pixels. Allow trailing bytes in a bounded window.
+    if (matches(footer, end)) return;
+    const tailLength = Math.min(file.size, 64 * 1024);
+    const tail = await read(file.size - tailLength, tailLength);
+    for (let offset = tail.length - end.length; offset >= 0; offset--)
+    {
+        if (tail[offset] === end[0] && matches(tail, end, offset)) return;
+    }
+    throw invalid();
+}
+
+function inspectUploadImage(file, { mimeType = file.type, maxBytes, src } = {})
+{
+    if (!uploadImageMimeTypes.has(mimeType) || !file.size || file.size > maxBytes)
+        return Promise.reject(new Error(rpText('Unsupported, empty, or oversized image.', 'Неподдерживаемое, пустое или слишком большое изображение.')));
+
+    let byType = uploadImageMetadata.get(file);
+    if (!byType)
+    {
+        byType = new Map();
+        uploadImageMetadata.set(file, byType);
+    }
+    if (!byType.has(mimeType))
+    {
+        const metadata = uploadImageInspectionTail.then(async () =>
+        {
+            await validateUploadImage(file, mimeType, src);
+            // Avoid handing a large base64 string back to the browser's image loader.
+            const inlineSource = file.size <= 256 * 1024 ? src : null;
+            const url = inlineSource ? null : URL.createObjectURL(file);
+            try
+            {
+                const dimensions = await loadPersonPhotoDimensions(inlineSource || url);
+                if (!dimensions.width || !dimensions.height)
+                    throw new Error(rpText('Invalid image dimensions.', 'Недопустимые размеры изображения.'));
+                return dimensions;
+            }
+            finally { if (url) URL.revokeObjectURL(url); }
+        });
+        byType.set(mimeType, metadata);
+        uploadImageInspectionTail = metadata.catch(() => {});
+    }
+    return byType.get(mimeType);
 }
 
 function uploadYield()
