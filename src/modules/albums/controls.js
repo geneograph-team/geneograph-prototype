@@ -316,6 +316,74 @@ function bindAlbumsPaginationControls()
         );
 }
 
+function albumsKeyboardReady(force = false)
+{
+    if (state.activeModule !== 'Albums' || state.albumsView === 'albums' || modalBackdrop.classList.contains('open')
+        || mobileSurface || state.albumsDetailEditing || state.albumsNameEditingId) return;
+    const workspace = main.querySelector('.albums-main');
+    if (!workspace) return;
+    const active = document.activeElement;
+    if (!force && active?.isConnected && active !== document.body && active !== main
+        && !active.matches('[data-module="Albums"]')) return;
+    const rows = [...workspace.querySelectorAll('[data-photo-id]')];
+    const selected = rows.find(row => row.dataset.photoId === state.selectedPhotoId);
+    (selected || workspace).focus({ preventScroll: true });
+}
+
+function handleAlbumsKeyboard(event)
+{
+    if (state.activeModule !== 'Albums' || state.albumsView === 'albums') return;
+    const grid = state.albumsViewMode === 'grid';
+    const keys = grid ? ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'] : ['ArrowUp', 'ArrowDown', 'Enter'];
+    if (!keys.includes(event.key) || !mediaKeyboardAccepts(event)) return;
+    const root = main.querySelector('.albums-shell');
+    const workspace = root?.querySelector('.albums-main');
+    if (!workspace) return;
+    const focused = event.target.closest?.('.albums-content [data-photo-id]') || null;
+    if (!mediaKeyboardOwns(event.target, root, workspace, focused)) return;
+    const rows = [...workspace.querySelectorAll('.albums-content [data-photo-id]')];
+    if (!rows.length) return;
+    const selected = rows.find(row => row.dataset.photoId === state.selectedPhotoId);
+    const current = rows.indexOf(focused || selected);
+    const currentRow = rows[current];
+    let candidates = rows;
+    if (grid && currentRow && event.key !== 'Enter')
+    {
+        const visualRow = currentRow.closest('.albums-justified-row');
+        if (visualRow)
+        {
+            candidates = [...visualRow.querySelectorAll('[data-photo-id]')];
+            const adjacent = event.key === 'ArrowUp' ? visualRow.previousElementSibling
+                : event.key === 'ArrowDown' ? visualRow.nextElementSibling : null;
+            if (adjacent) candidates.push(...adjacent.querySelectorAll('[data-photo-id]'));
+        }
+    }
+    const index = event.key === 'Enter' ? current : mediaKeyboardNeighbor(
+        grid && currentRow ? candidates.map(row => row.getBoundingClientRect()) : candidates,
+        candidates.indexOf(currentRow), event.key, grid);
+    if (index < 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const next = candidates[index];
+    if (event.key !== 'Enter' && next === currentRow) return;
+    const id = next.dataset.photoId;
+    const projectId = currentProjectId();
+    runAfterAlbumsPhotoEditGuard(() =>
+    {
+        if (state.activeModule !== 'Albums' || currentProjectId() !== projectId) return;
+        const selector = `.albums-content [data-photo-id="${CSS.escape(id)}"]`;
+        if (!main.querySelector(selector)) return;
+        if (event.key === 'Enter') { openPhotoLightbox(id); return; }
+        state.selectedPhotoId = id;
+        albumsAction('selection', () => renderAlbumsPreserveViewport({ interaction: 'selection', reuseGrid: true }));
+        const row = main.querySelector(selector);
+        row?.focus({ preventScroll: true });
+        row?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+}
+
+document.addEventListener('keydown', handleAlbumsKeyboard, true);
+
 function bindAlbumsControls(photos)
 {
     bindToasts(main);
@@ -546,6 +614,7 @@ function bindAlbumsControls(photos)
                         {
                             state.albumsViewMode = button.dataset.albumsMode;
                             renderAlbums();
+                            albumsKeyboardReady(true);
                         });
                     }
                 );

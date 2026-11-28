@@ -54,6 +54,7 @@ const context = vm.createContext({
     },
     requestAnimationFrame(fn) { fn(); }
 });
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/shared/media-keyboard.js'), 'utf8'), context);
 vm.runInContext(source.slice(0, end) + "document.addEventListener('keydown', handleArchiveFileKeyboard, true);", context);
 const key = (target, name, flags = {}) => {
     const event = { target, key: name, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; },

@@ -2290,6 +2290,11 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     font-size: 13px;
 }
 
+.albums-list-row:not(.header) {
+    isolation: isolate;
+    scroll-margin-top: 44px;
+}
+
 .albums-list-row:last-child {
     border-bottom: 0;
 }

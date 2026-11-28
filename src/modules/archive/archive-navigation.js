@@ -1435,6 +1435,14 @@ function archiveFileTypeLabel(file)
     })[kind];
 }
 
+function renderArchiveDetailsPreview(file)
+{
+    const badge = archiveFileIcon(file);
+    return archiveFileKind(file) === 'img'
+        ? `<span class="archive-details-preview" data-archive-details-preview="${escapeHtml(file.id)}">${badge}</span>`
+        : badge;
+}
+
 function archiveFileIcon(file, formatLabel = '')
 {
     const kind = archiveFileKind(file);

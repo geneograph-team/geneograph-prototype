@@ -72,19 +72,8 @@ function archiveReleaseDocument(fileId) {
     archiveDocumentBytes.delete(fileId);
 }
 
-async function archiveValidateImage(source, extension) {
-    const bytes = new Uint8Array(await source.slice(0, 12).arrayBuffer());
-    const png = extension === 'png' && [137, 80, 78, 71, 13, 10, 26, 10].every((value, index) => bytes[index] === value);
-    const jpeg = ['jpg', 'jpeg'].includes(extension) && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
-    const webp = extension === 'webp' && String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF'
-        && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP';
-    if (!png && !jpeg && !webp) throw new Error(archiveDocumentLabel('Invalid image file', 'Недопустимый файл изображения'));
-    const bitmap = await createImageBitmap(source);
-    try {
-        if (!bitmap.width || !bitmap.height) throw new Error('Empty image');
-    } finally {
-        bitmap.close();
-    }
+function archiveValidateImage(source, extension) {
+    return inspectArchiveUploadImage(source, extension);
 }
 
 async function archiveDocumentRenderPdf(blob, host, modal, { preview = false } = {}) {
@@ -295,40 +284,47 @@ async function archiveImportFiles(selected, { projectId = currentProjectId(), fo
     const ids = [];
     if (!projectId || (folderId && !archiveFolderById(folderId, projectId))) return ids;
     const project = typeof validProjectById === 'function' ? validProjectById(projectId) : null;
-    for (const source of Array.from(selected || [])) {
-        const report = (status, message) => onResult(source, status, message);
-        report('uploading', archiveDocumentLabel('Importing...', 'Добавление...'));
-        if (typeof uploadYield === 'function') await uploadYield();
-        if ((typeof validProjectById === 'function' && (!project || validProjectById(projectId) !== project))
-            || (folderId && !archiveFolderById(folderId, projectId))) {
-            report('error', archiveDocumentLabel('The import destination is no longer available.', 'Место добавления больше недоступно.'));
-            continue;
-        }
-        const extension = archiveDocumentExtension(source.name);
-        if (!(archiveDocumentExtensions.has(extension) || archiveImageExtensions.has(extension)) || source.size > archiveDocumentMaxBytes || source.size === 0) {
-            report('error', archiveDocumentLabel('Unsupported, empty, or over 20 MB.', 'Неподдерживаемый, пустой или больше 20 МБ.'));
-            continue;
-        }
-        try {
-            if (!archiveImageExtensions.has(extension)) await archiveValidateDocument(extension, await source.arrayBuffer());
-            if (archiveImageExtensions.has(extension)) await archiveValidateImage(source, extension);
+    let processed = 0, unpublished = false;
+    const publish = () => {
+        if (unpublished) markPrototypeSessionEdited(projectId, ['archive'], { placeReferences: false });
+        unpublished = false;
+    };
+    try {
+        for (const source of Array.from(selected || [])) {
+            const report = (status, message) => onResult(source, status, message);
+            report('uploading', archiveDocumentLabel('Importing...', 'Добавление...'));
+            if (processed++ % uploadCommitBatchSize === 0) { publish(); await uploadYield(); }
             if ((typeof validProjectById === 'function' && (!project || validProjectById(projectId) !== project))
-                || (folderId && !archiveFolderById(folderId, projectId))) throw new Error(archiveDocumentLabel('The import destination is no longer available.', 'Место добавления больше недоступно.'));
-            const id = `af-upload-${crypto.randomUUID()}`;
-            const now = new Date().toISOString();
-            const image = archiveImageExtensions.has(extension);
-            const kind = image ? 'img' : extension === 'pdf' ? 'pdf' : extension === 'csv' ? 'sheet' : 'doc';
-            const previewUrl = image ? URL.createObjectURL(source) : '';
-            sampleData.archiveFiles.push({ id, projectId, folderId, name: source.name, kind, type: image ? 'Image' : extension.toUpperCase(), mimeType: source.type, sizeBytes: source.size, favorite: false, description: '', previewUrl, linkedPersonIds: [], linkedEventIds: [], linkedNoteIds: [], documentPlaceId: null, linkedPlaceIds: [], addedAt: now, updatedAt: now });
-            markPrototypeSessionEdited();
-            archiveDocumentBytes.set(id, source);
-            if (image) archiveUploadedImageUrls.set(id, previewUrl);
-            ids.push(id);
-            report('success', archiveDocumentLabel('Added', 'Добавлен'));
-        } catch (error) {
-            report('error', `${archiveDocumentLabel('Could not read file', 'Не удалось прочитать файл')} (${error.message})`);
+                || (folderId && !archiveFolderById(folderId, projectId))) {
+                report('error', archiveDocumentLabel('The import destination is no longer available.', 'Место добавления больше недоступно.'));
+                continue;
+            }
+            const extension = archiveDocumentExtension(source.name);
+            if (!(archiveDocumentExtensions.has(extension) || archiveImageExtensions.has(extension)) || source.size > archiveDocumentMaxBytes || source.size === 0) {
+                report('error', archiveDocumentLabel('Unsupported, empty, or over 20 MB.', 'Неподдерживаемый, пустой или больше 20 МБ.'));
+                continue;
+            }
+            try {
+                if (!archiveImageExtensions.has(extension)) { publish(); await archiveValidateDocument(extension, await source.arrayBuffer()); }
+                const dimensions = archiveImageExtensions.has(extension) ? await archiveValidateImage(source, extension) : null;
+                if ((typeof validProjectById === 'function' && (!project || validProjectById(projectId) !== project))
+                    || (folderId && !archiveFolderById(folderId, projectId))) throw new Error(archiveDocumentLabel('The import destination is no longer available.', 'Место добавления больше недоступно.'));
+                const id = `af-upload-${crypto.randomUUID()}`;
+                const now = new Date().toISOString();
+                const image = archiveImageExtensions.has(extension);
+                const kind = image ? 'img' : extension === 'pdf' ? 'pdf' : extension === 'csv' ? 'sheet' : 'doc';
+                const previewUrl = image ? URL.createObjectURL(source) : '';
+                sampleData.archiveFiles.push({ id, projectId, folderId, name: source.name, kind, type: image ? 'Image' : extension.toUpperCase(), mimeType: source.type, sizeBytes: source.size, ...dimensions, favorite: false, description: '', previewUrl, linkedPersonIds: [], linkedEventIds: [], linkedNoteIds: [], documentPlaceId: null, linkedPlaceIds: [], addedAt: now, updatedAt: now });
+                unpublished = true;
+                archiveDocumentBytes.set(id, source);
+                if (image) archiveUploadedImageUrls.set(id, previewUrl);
+                ids.push(id);
+                report('success', archiveDocumentLabel('Added', 'Добавлен'));
+            } catch (error) {
+                report('error', `${archiveDocumentLabel('Could not read file', 'Не удалось прочитать файл')} (${error.message})`);
+            }
         }
-    }
+    } finally { publish(); }
     return ids;
 }
 
@@ -392,7 +388,16 @@ function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButto
                 const extension = archiveDocumentExtension(file.name);
                 if (!(archiveDocumentExtensions.has(extension) || archiveImageExtensions.has(extension)) || !file.size || file.size > archiveDocumentMaxBytes)
                     errors.push(`${file.name}: ${archiveDocumentLabel('Unsupported, empty, or over 20 MB.', 'Неподдерживаемый, пустой или больше 20 МБ.')}`);
-                else queue.push({ id: crypto.randomUUID(), file, error: '' });
+                else
+                {
+                    try
+                    {
+                        if (archiveImageExtensions.has(extension)) await archiveValidateImage(file, extension);
+                        if (!modal.isConnected) return;
+                        queue.push({ id: crypto.randomUUID(), file, error: '' });
+                    }
+                    catch (error) { errors.push(`${file.name}: ${error.message}`); }
+                }
                 progress.update(++processed, errors.length);
                 if (processed % 16 === 0) await uploadYield();
                 if (!modal.isConnected) return;

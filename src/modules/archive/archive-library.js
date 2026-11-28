@@ -1910,9 +1910,7 @@ function renderArchiveFileTableRow(
                 archive-name-cell
               ">
 
-              ${archiveFileIcon(
-                    file
-                )}
+              ${renderArchiveDetailsPreview(file)}
 
               <div
                 class="
@@ -2174,7 +2172,7 @@ function renderArchiveMobileItems(files, folders, showPaths)
         return `<li class="archive-mobile-item archive-mobile-file ${checked ? 'is-checked' : ''}">
             ${selecting ? `<input class="albums-select-checkbox" type="checkbox" data-archive-file-checkbox="${escapeHtml(file.id)}" ${checked ? 'checked' : ''} aria-label="${escapeHtml(t('Select'))}: ${escapeHtml(file.name)}">` : ''}
             <button type="button" class="archive-mobile-item-main" data-archive-mobile-file="${escapeHtml(file.id)}" aria-current="${state.archiveSelectedFileId === file.id}" title="${escapeHtml(file.name)}">
-                ${archiveFileIcon(file)}
+                ${state.archiveFileLayout === 'details' ? renderArchiveDetailsPreview(file) : archiveFileIcon(file)}
                 <span class="archive-mobile-item-copy"><strong>${escapeHtml(file.name)}</strong><small>${escapeHtml(metadata)}</small></span>
             </button>
             <button type="button" class="archive-mobile-item-more" data-archive-row-actions="file" data-archive-row-id="${escapeHtml(file.id)}" aria-label="${escapeHtml(t('File actions'))}: ${escapeHtml(file.name)}">${icon.more}</button>

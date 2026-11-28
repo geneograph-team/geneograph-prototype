@@ -22,34 +22,6 @@ function archiveKeyboardSelected(rows)
     });
 }
 
-// Rectangles are read only on a directional key, not at render or scroll time.
-// Horizontal keys stay in the current visual row; vertical keys choose the
-// nearest adjacent row and then the closest horizontal center (including
-// separate folder/file sections and incomplete final rows).
-function archiveKeyboardNeighbor(rects, index, key, grid)
-{
-    if (index < 0) return rects.length ? 0 : -1;
-    if (!grid)
-    {
-        if (key === 'ArrowUp') return Math.max(0, index - 1);
-        if (key === 'ArrowDown') return Math.min(rects.length - 1, index + 1);
-        return index;
-    }
-    const centers = rects.map(rect => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }));
-    const origin = centers[index];
-    const horizontal = key === 'ArrowLeft' || key === 'ArrowRight';
-    const sign = key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 1;
-    const candidates = centers.map((point, i) => ({ i, dx: point.x - origin.x, dy: point.y - origin.y }))
-        .filter(point => point.i !== index && (horizontal
-            ? Math.abs(point.dy) < 2 && sign * point.dx > 2
-            : sign * point.dy > 2));
-    candidates.sort((a, b) => horizontal
-        ? Math.abs(a.dx) - Math.abs(b.dx)
-        : Math.abs(a.dy - b.dy) > 2
-            ? Math.abs(a.dy) - Math.abs(b.dy)
-            : Math.abs(a.dx) - Math.abs(b.dx));
-    return candidates[0]?.i ?? index;
-}
 
 function archiveKeyboardReady(force = false)
 {
@@ -127,19 +99,15 @@ function archiveKeyboardSelect(row)
 function handleArchiveFileKeyboard(event)
 {
     if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(event.key)
-        || event.defaultPrevented || state.activeModule !== 'Archive' || state.archiveView === 'sources'
-        || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing
-        || modalBackdrop.classList.contains('open') || mobileSurface
-        || document.querySelector('.menu-popover, .common-menu, .dropdown-menu, .mobile-choice-sheet')) return;
+        || state.activeModule !== 'Archive' || state.archiveView === 'sources' || !mediaKeyboardAccepts(event)) return;
     const root = main.querySelector('.archive-shell');
     if (!root) return;
     const target = event.target;
     const row = target.closest?.(archiveKeyboardItemSelector) || null;
-    const neutral = target === document.body || target === document.documentElement || target === main
-        || target === root || target === root.querySelector('.archive-main');
+    const owned = mediaKeyboardOwns(target, root, root.querySelector('.archive-main'), row);
     const imageMode = state.archiveFileLayout === 'images';
     const imageOwner = imageMode && root.contains(target) && target.matches?.('.archive-image-stage, [data-av-index], [data-av-strip]');
-    if (!neutral && !(row === target && root.contains(row)) && !imageOwner) return;
+    if (!owned && !imageOwner) return;
     if (imageMode)
     {
         if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || !archiveImageView.host || !archiveImageView.files.length) return;
@@ -166,7 +134,7 @@ function handleArchiveFileKeyboard(event)
     event.preventDefault(); event.stopPropagation();
     const current = rows.indexOf(row === target ? row : selected);
     const rects = grid ? rows.map(item => item.getBoundingClientRect()) : rows;
-    const index = archiveKeyboardNeighbor(rects, current, event.key, grid);
+    const index = mediaKeyboardNeighbor(rects, current, event.key, grid);
     if (index !== current && index >= 0) archiveKeyboardSelect(rows[index]);
 }
 

@@ -1355,7 +1355,7 @@ function renderAlbumsWithDiagnosticsBody({ reuseGrid = false, refreshPhotoId = '
 
     const nextMainMarkup = `
         <div class="${shellClasses}">
-          <section class="albums-main" data-albums-scroll-key="${escapeHtml(scrollKey)}">
+          <section class="albums-main" tabindex="-1" data-albums-scroll-key="${escapeHtml(scrollKey)}">
             ${mainMarkup}
           </section>
 
@@ -1402,6 +1402,7 @@ function renderAlbumsWithDiagnosticsBody({ reuseGrid = false, refreshPhotoId = '
         if (detail) mountAlbumsPreviews(detail);
     }
     if (trace) appPerf.pruneAlbumImageObservations();
+    albumsKeyboardReady();
 }
 
 function renderAlbumsSidebar()

@@ -360,7 +360,7 @@ function createMediaPreviewRuntime(policy)
                             dequeue(target);
                             cancel(target);
                         }
-                        // Keep the mounted derivative as a warm offscreen buffer.
+                        if (policy.retainOffscreen === false && !focused(target)) detach(target.element);
                         capacityChanged = true;
                     }
                 }
@@ -493,7 +493,7 @@ function createMediaPreviewRuntime(policy)
         policy.metric(layout, 'queueWaitMs', policy.now() - target.queuedAt, observation);
         metrics(layout);
         let image, canvas;
-        let ownsImage = false;
+        let ownsImage = false, borrowedImage = false;
         let width = 0;
         let height = 0;
         let outcome = 'failed';
@@ -505,6 +505,7 @@ function createMediaPreviewRuntime(policy)
             if (borrowed)
             {
                 image = await borrowed;
+                borrowedImage = true;
             }
             else
             {
@@ -520,18 +521,23 @@ function createMediaPreviewRuntime(policy)
                 });
             }
             if (job.canceled || !targetCurrent(target)) return;
-            const pixels = image.naturalWidth * image.naturalHeight;
+            const sourceWidth = image.naturalWidth ?? image.width;
+            const sourceHeight = image.naturalHeight ?? image.height;
+            const pixels = sourceWidth * sourceHeight;
             if (!pixels || pixels > policy.sourcePixels) throw new Error('Archive thumbnail source exceeds budget');
             if (ownsImage) job.cancel = () => { image.src = ''; };
             const decodeStart = policy.now();
-            await image.decode();
-            if (policy.valid(observation)) policy.metric(layout, 'decodeMs', policy.now() - decodeStart, observation);
+            if (image.decode)
+            {
+                await image.decode();
+                if (policy.valid(observation)) policy.metric(layout, 'decodeMs', policy.now() - decodeStart, observation);
+            }
             job.cancel = null;
             if (job.canceled || !targetCurrent(target)) return;
-            const ratio = Math.min(1, tier / Math.max(image.naturalWidth, image.naturalHeight));
+            const ratio = Math.min(1, tier / Math.max(sourceWidth, sourceHeight));
             canvas = document.createElement('canvas');
-            canvas.width = width = Math.max(1, Math.round(image.naturalWidth * ratio));
-            canvas.height = height = Math.max(1, Math.round(image.naturalHeight * ratio));
+            canvas.width = width = Math.max(1, Math.round(sourceWidth * ratio));
+            canvas.height = height = Math.max(1, Math.round(sourceHeight * ratio));
             const drawStart = policy.now();
             canvas.getContext('2d', { alpha: policy.alpha }).drawImage(image, 0, 0, width, height);
             if (policy.valid(observation)) policy.metric(layout, 'resizeMs', policy.now() - drawStart, observation);
@@ -569,6 +575,7 @@ function createMediaPreviewRuntime(policy)
         {
             if (canvas) canvas.width = canvas.height = 0;
             if (ownsImage) image.src = '';
+            if (borrowedImage) policy.releaseBorrowed?.(image);
             if (job.canceled || !targetCurrent(target)) outcome = 'canceled';
             const observing = policy.valid(observation);
             if (observing && outcome === 'canceled') policy.metric(layout, 'previewJobsCanceled', 1);

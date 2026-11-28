@@ -1039,6 +1039,7 @@ function navigateToProjectModuleCommit(projectId, moduleName = 'Projects')
 {
     const activated = activateProject(projectId, { moduleName });
     if (activated && moduleName === 'Archive' && typeof archiveKeyboardReady === 'function') archiveKeyboardReady(true);
+    if (activated && moduleName === 'Albums') albumsKeyboardReady(true);
     return activated;
 }
 
@@ -2816,6 +2817,7 @@ function closeModal(options = {})
                 if ((!escapeDismissed || !returnTarget.closest?.('.tool-split')) && (lastInteractionWasKeyboard || !returnTarget.closest?.('.tool-split')))
                     returnTarget.focus({ preventScroll: true });
             }
+            else if (state.activeModule === 'Albums') albumsKeyboardReady();
             else if (typeof archiveKeyboardReady === 'function') archiveKeyboardReady();
 
             cancelledPlaceEditorCompletion

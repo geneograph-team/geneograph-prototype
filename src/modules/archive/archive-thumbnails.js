@@ -57,8 +57,12 @@ const archivePreviewRuntime = createMediaPreviewRuntime({
     begin: (layout, kind, source) => appPerf.archiveTaskBegin(layout, kind, source),
     valid: observation => appPerf.archiveTaskValid(observation),
     finish: (observation, outcome, width, height) => appPerf.archiveTaskFinish(observation, outcome, width, height),
+    prepareImage(target, image)
+    {
+        if (target.layout === 'details') image.addEventListener('load', () => image.classList.add('is-ready'), { once: true });
+    },
     observeImage: (target, image) => archiveDiagnosticObserveImage(image, target.layout,
-        target.layout === 'icons' ? 'tileLoad' : 'stripLoad', 'derived'),
+        target.layout === 'details' ? 'detailsLoad' : target.layout === 'icons' ? 'tileLoad' : 'stripLoad', 'derived'),
     finishImage: (image, outcome) => archiveDiagnosticFinishImage(image, outcome)
 });
 
@@ -69,14 +73,15 @@ function archiveThumbnailTrack(element, file, layout) { archivePreviewRuntime.tr
 
 function mountArchiveTileThumbnails(root)
 {
-    const previews = root.querySelectorAll('[data-archive-tile-preview]');
+    const previews = root.querySelectorAll('[data-archive-tile-preview], [data-archive-details-preview]');
     if (!previews.length) return;
     const projectId = currentProjectId();
     const files = new Map((sampleData.archiveFiles || []).filter(file => file.projectId === projectId)
         .map(file => [file.id, file]));
     previews.forEach(art =>
     {
-        const file = files.get(art.closest('[data-archive-file-row]').dataset.archiveFileRow);
-        if (file) archiveThumbnailTrack(art, file, 'icons');
+        const detailsId = art.dataset.archiveDetailsPreview;
+        const file = files.get(detailsId || art.closest('[data-archive-file-row]')?.dataset.archiveFileRow);
+        if (file) archiveThumbnailTrack(art, file, detailsId ? 'details' : 'icons');
     });
 }

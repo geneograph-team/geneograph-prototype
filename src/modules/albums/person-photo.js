@@ -820,15 +820,8 @@ async function createPhotoUploadDraft(
         );
     }
 
-    const src =
-        await readPersonPhotoFile(
-            file
-        );
-
-    const dimensions =
-        await loadPersonPhotoDimensions(
-            src
-        );
+    const src = await readPersonPhotoFile(file);
+    const dimensions = await inspectUploadImage(file, () => loadPersonPhotoDimensions(src));
 
     if (
         !dimensions.width

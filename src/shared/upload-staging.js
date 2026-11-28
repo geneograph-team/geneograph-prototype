@@ -1,4 +1,62 @@
 // Local import progress and transient staging previews. No canonical asset ownership.
+const uploadImageMetadata = new WeakMap();
+const uploadImageDimensions = new WeakMap();
+const uploadImageSignatures = new WeakMap();
+const uploadCommitBatchSize = 16;
+let uploadImageInspectionTail = Promise.resolve();
+
+function inspectUploadImage(file, readDimensions)
+{
+    if (readDimensions)
+    {
+        let dimensions = uploadImageMetadata.get(file) || uploadImageDimensions.get(file);
+        if (!dimensions)
+        {
+            dimensions = Promise.resolve().then(readDimensions);
+            uploadImageDimensions.set(file, dimensions);
+        }
+        return dimensions;
+    }
+    let metadata = uploadImageMetadata.get(file);
+    if (!metadata)
+    {
+        metadata = uploadImageInspectionTail.then(async () =>
+        {
+            const bitmap = await createImageBitmap(file);
+            try
+            {
+                if (!bitmap.width || !bitmap.height) throw new Error(rpText('Invalid image dimensions.', 'Недопустимые размеры изображения.'));
+                return { width: bitmap.width, height: bitmap.height };
+            }
+            finally { bitmap.close(); }
+        });
+        uploadImageMetadata.set(file, metadata);
+        uploadImageInspectionTail = metadata.catch(() => {});
+    }
+    return metadata;
+}
+
+function inspectArchiveUploadImage(file, extension)
+{
+    let signature = uploadImageSignatures.get(file);
+    if (signature?.extension !== extension)
+    {
+        const valid = file.slice(0, 12).arrayBuffer().then(buffer =>
+        {
+            const bytes = new Uint8Array(buffer);
+            const png = extension === 'png' && [137, 80, 78, 71, 13, 10, 26, 10].every((value, index) => bytes[index] === value);
+            const jpeg = ['jpg', 'jpeg'].includes(extension) && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+            const webp = extension === 'webp' && String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF'
+                && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP';
+            if (!png && !jpeg && !webp) throw new Error(rpText('Invalid image file', 'Недопустимый файл изображения'));
+            return inspectUploadImage(file);
+        });
+        signature = { extension, valid };
+        uploadImageSignatures.set(file, signature);
+    }
+    return signature.valid;
+}
+
 function uploadYield()
 {
     return new Promise(resolve => setTimeout(resolve, 0));
@@ -71,107 +129,43 @@ function createUploadProgress(modal, input, drop)
 const UPLOAD_PREVIEW_LIMIT = 32;
 const UPLOAD_PREVIEW_BYTES = 2 * 1024 * 1024;
 const uploadStagingSessions = new WeakMap();
-let uploadPreviewJob = null;
 function mountUploadStagingPreviews(modal, root, entries)
 {
     uploadStagingSessions.get(modal)?.();
     if (typeof IntersectionObserver !== 'function') return;
-    const files = new Map(entries.map(entry => [entry.id, entry.file]));
-    const targets = new Map(), mounted = new Map();
-    let disposed = false, bytes = 0, cancelLoad = null, timer = null;
-    function detach(node)
-    {
-        const item = mounted.get(node);
-        if (!item) return;
-        mounted.delete(node); bytes -= item.bytes;
-        for (const target of targets.values()) target.blocked = false;
-        item.image.removeAttribute('src'); item.image.remove();
-        URL.revokeObjectURL(item.url);
-    }
-    function schedule()
-    {
-        if (!disposed && timer === null)
-            timer = setTimeout(() => { timer = null; pump(); }, 16);
-    }
-    async function pump()
-    {
-        if (disposed || mounted.size >= UPLOAD_PREVIEW_LIMIT) return;
-        const target = [...targets.entries()].find(([node, item]) => item.visible && !item.failed && !item.blocked && !mounted.has(node));
-        if (!target) return;
-        if (uploadPreviewJob) { schedule(); return; }
-        const [node, item] = target;
-        uploadPreviewJob = item;
-        let source = '', image;
-        try
-        {
-            source = URL.createObjectURL(item.file);
-            image = new Image();
-            await new Promise((resolve, reject) =>
-            {
-                cancelLoad = () => { image.src = ''; reject(new Error('Preview canceled')); };
-                image.onload = resolve; image.onerror = reject; image.src = source;
-            });
-            cancelLoad = null;
-            if (disposed || !item.visible || !node.isConnected) return;
-            if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > 48 * 1024 * 1024)
-            {
-                item.failed = true; return;
-            }
-            const scale = Math.min(1, 192 / Math.max(image.naturalWidth, image.naturalHeight));
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-            canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-            canvas.getContext('2d', { alpha: false }).drawImage(image, 0, 0, canvas.width, canvas.height);
-            image.src = ''; URL.revokeObjectURL(source); source = '';
-            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .72));
-            if (!blob) { item.failed = true; return; }
-            if (disposed || !item.visible || !node.isConnected) return;
-            if (blob.size > UPLOAD_PREVIEW_BYTES) { item.failed = true; return; }
-            if (bytes + blob.size > UPLOAD_PREVIEW_BYTES) { item.blocked = true; return; }
-            const url = URL.createObjectURL(blob);
-            const thumbnail = document.createElement('img');
-            thumbnail.alt = ''; thumbnail.decoding = 'async';
-            mounted.set(node, { image: thumbnail, url, bytes: blob.size });
-            bytes += blob.size;
-            thumbnail.addEventListener('error', () => { item.failed = true; detach(node); schedule(); }, { once: true });
-            node.append(thumbnail); thumbnail.src = url;
-        }
-        catch (_) { if (item.visible && !disposed) item.failed = true; }
-        finally
-        {
-            cancelLoad = null;
-            if (image) { image.onload = image.onerror = null; image.src = ''; }
-            if (source) URL.revokeObjectURL(source);
-            uploadPreviewJob = null;
-            schedule();
-        }
-    }
-    const observer = new IntersectionObserver(entries =>
-    {
-        for (const entry of entries)
-        {
-            const item = targets.get(entry.target);
-            if (!item) continue;
-            item.visible = entry.isIntersecting;
-            if (!item.visible) detach(entry.target);
-        }
-        schedule();
-    }, { rootMargin: '100px' });
-    const lifecycle = new MutationObserver(() => { if (!modal.isConnected) dispose(); });
+    const records = new Map(entries.map(entry => [entry.id, { id: entry.id, file: entry.file }]));
+    let disposed = false;
+    const runtime = createMediaPreviewRuntime({
+        entries: UPLOAD_PREVIEW_LIMIT, mounted: UPLOAD_PREVIEW_LIMIT, bytes: UPLOAD_PREVIEW_BYTES,
+        margin: '100px', pending: 48, warmPerFrame: 4, retainOffscreen: false,
+        sourcePixels: 48 * 1024 * 1024, alpha: true, format: 'image/webp', quality: .72,
+        scope: () => disposed ? null : { project: modal, revision: 0 },
+        records: () => records,
+        current: () => !disposed && modal.isConnected,
+        source: record => record?.file,
+        withinBudget: ({ file }) => file.file.size <= 20 * 1024 * 1024,
+        borrowImage: ({ source }) => createImageBitmap(source),
+        releaseBorrowed: bitmap => bitmap.close(),
+        tier: () => 192,
+        layout: () => 'staging',
+        now: () => performance.now(),
+        metric() {}, begin() { return null; }, valid() { return false; }, finish() {}
+    });
     function dispose()
     {
         if (disposed) return;
-        disposed = true; observer.disconnect(); lifecycle.disconnect(); cancelLoad?.();
-        if (timer !== null) clearTimeout(timer);
-        for (const node of mounted.keys()) detach(node);
-        targets.clear();
+        disposed = true;
+        lifecycle.disconnect();
+        runtime.lifecycle();
         if (uploadStagingSessions.get(modal) === dispose) uploadStagingSessions.delete(modal);
     }
+    const lifecycle = new MutationObserver(() => { if (!modal.isConnected) dispose(); });
     uploadStagingSessions.set(modal, dispose);
     lifecycle.observe(modalBackdrop, { childList: true, subtree: true });
+    runtime.lifecycle();
     root.querySelectorAll('[data-upload-preview]').forEach(node =>
     {
-        const file = files.get(node.dataset.uploadPreview);
-        if (file) { targets.set(node, { file, visible: false, failed: false, blocked: false }); observer.observe(node); }
+        const record = records.get(node.dataset.uploadPreview);
+        if (record) runtime.track(node, record, 'staging');
     });
 }

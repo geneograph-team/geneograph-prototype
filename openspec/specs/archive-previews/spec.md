@@ -4,12 +4,12 @@
 
 ### Requirement: Bounded Archive previews
 
-Archive SHALL hydrate Icons and Image filmstrip previews with display-sized derivatives through the shared media preview runtime, using its folder-local policy for jobs and storage. The full-resolution viewer SHALL continue to use the original document source. The current folder-local buffer SHALL retain at most 256 cached results, 4 MiB encoded derivatives, 100 mounted derivative images and one running generation job. No original-document URL is owned by this buffer.
+Archive SHALL hydrate Details, Icons and Image filmstrip previews with display-sized derivatives through the shared media preview runtime, using its folder-local policy for jobs and storage. The full-resolution viewer SHALL continue to use the original document source. The current folder-local buffer SHALL retain at most 256 cached results, 4 MiB encoded derivatives, 100 mounted derivative images and one running generation job. No original-document URL is owned by this buffer.
 
 #### Scenario: Switch between preview layouts
 
-- **WHEN** a supported image becomes visible in Icons and then in the Image filmstrip in the same Archive folder/view, project and size tier
-- **THEN** the two layouts reuse a compatible derivative while the viewer can display the original resolution
+- **WHEN** a supported image becomes visible in Details, Icons or the Image filmstrip and then switches layout in the same Archive folder/view, project and size tier
+- **THEN** the layouts reuse a compatible derivative while the viewer can display the original resolution. Details keeps its compact file-type badge until an image derivative is ready and preserves it for unsupported, failed and non-image files.
 
 #### Scenario: Stale or failed preview
 

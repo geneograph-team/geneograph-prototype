@@ -12,6 +12,8 @@ const makeNode = () => ({
     removeAttribute(key) { delete this.attrs[key]; if (key === 'value') delete this.value; },
     addEventListener() {},
     append(node) { this.children.push(node); node.parent = this; },
+    prepend(node) { this.append(node); },
+    get parentNode() { return this.parent; },
     remove() { if (this.parent) this.parent.children = this.parent.children.filter(node => node !== this); }
 });
 const input = makeNode(), drop = makeNode(), close = makeNode(), confirm = makeNode(), body = makeNode();
@@ -36,8 +38,9 @@ const context = vm.createContext({
             return makeNode();
         }
     },
-    IntersectionObserver: class { constructor(cb) { observer = cb; } observe() {} disconnect() {} },
+    IntersectionObserver: class { constructor(cb, options) { if (options?.rootMargin) observer = cb; } observe() {} unobserve() {} disconnect() {} },
     MutationObserver: class { constructor(cb) { lifecycle = cb; } observe() {} disconnect() {} },
+    createImageBitmap: async () => ({ width: 5600, height: 5600, close() {} }),
     Image: class {
         set src(value) { if (value) { this.naturalWidth = 5600; this.naturalHeight = 5600; Promise.resolve().then(() => this.onload?.()); } }
     },
@@ -45,11 +48,33 @@ const context = vm.createContext({
         revokeObjectURL(url) { assert.ok(urls.delete(url), 'owned URL revoked once'); revoked.push(url); } },
     modal, input, drop, confirm, close, panel, phase, bar, count, live, body
 });
+vm.runInContext(read('shared/media-previews.js'), context);
 vm.runInContext(read('shared/upload-staging.js'), context);
 const run = code => vm.runInContext(code, context);
 const flush = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
 const drain = async () => { let n = 0; while (ticks.length && n++ < 200) { ticks.shift()(); await flush(); } assert.ok(n < 200); };
 const runTests = (async () => {
+    let inspections = 0, signatureReads = 0, releases = 0;
+    context.createImageBitmap = async () => {
+        inspections++;
+        return { width: 5600, height: 5600, close() { releases++; } };
+    };
+    context.imageFile = { slice: () => ({ arrayBuffer: async () => {
+        signatureReads++;
+        return Uint8Array.of(255, 216, 255).buffer;
+    } }) };
+    const drafts = await run("Promise.all([inspectUploadImage(imageFile), inspectArchiveUploadImage(imageFile, 'jpg'), inspectArchiveUploadImage(imageFile, 'jpg')])");
+    assert.equal(drafts[0], drafts[1]);
+    assert.equal(drafts[1], drafts[2]);
+    assert.equal(inspections, 1);
+    assert.equal(releases, 1);
+    assert.equal(signatureReads, 1);
+    context.invalidImage = { slice: () => ({ arrayBuffer: async () => new ArrayBuffer(12) }) };
+    const fast = await run("inspectUploadImage(invalidImage, () => ({ width: 5, height: 5 }))");
+    assert.equal(fast.width, 5);
+    await assert.rejects(run("inspectArchiveUploadImage(invalidImage, 'jpg')"), /Invalid image file/);
+    assert.equal(inspections, 1, 'invalid signature fails before bitmap allocation');
+
     context.progress = run('createUploadProgress(modal, input, drop)');
     run("progress.begin('Preparing photos…', 3)");
     assert.equal(panel.hidden, false); assert.equal(bar.max, 3); assert.equal(bar.value, 0);
@@ -61,7 +86,7 @@ const runTests = (async () => {
 
     const nodes = Array.from({ length: 40 }, (_, i) => Object.assign(makeNode(), { dataset: { uploadPreview: String(i) } }));
     context.root = { querySelectorAll: () => nodes };
-    context.entries = nodes.map((node, i) => ({ id: String(i), file: { name: 'photo-' + i } }));
+    context.entries = nodes.map((node, i) => ({ id: String(i), file: { name: 'photo-' + i, size: 1000 } }));
     run('mountUploadStagingPreviews(modal, root, entries)');
     observer(nodes.map(target => ({ target, isIntersecting: true })));
     await drain();
@@ -104,20 +129,27 @@ const runTests = (async () => {
         archiveDocumentLabel: en => en, archiveDocumentExtension: name => name.split('.').at(-1),
         archiveDocumentExtensions: new Set(['txt']), archiveImageExtensions: new Set(['jpg']), archiveDocumentMaxBytes: 20 * 1024 * 1024,
         archiveValidateDocument: async () => {}, archiveValidateImage: async file => { if (file.name === 'broken.jpg') throw Error('bad'); },
-        uploadYield: async () => { yields++; },
+        uploadCommitBatchSize: 16, uploadYield: async () => { yields++; },
         crypto: { randomUUID: () => String(++ids) }, URL: { createObjectURL: () => 'blob:original' },
-        markPrototypeSessionEdited: () => dirty++
+        markPrototypeSessionEdited: (projectId, domains, options) => {
+            assert.equal(projectId, 'p'); assert.equal([...domains].join(','), 'archive');
+            assert.equal(options.placeReferences, false); dirty++;
+        }
     });
     vm.runInContext(archive.slice(start, end), archiveContext);
     const good = { name: 'good.jpg', size: 10, type: 'image/jpeg' }, bad = { name: 'broken.jpg', size: 10 }, unsupported = { name: 'bad.exe', size: 10 };
     archiveContext.files = [good, bad, unsupported];
     archiveContext.onResult = (file, status) => events.push(file.name + ':' + status);
     const result = await vm.runInContext("archiveImportFiles(files, { projectId: 'p', folderId: 'f', onResult })", archiveContext);
-    assert.equal(result.length, 1); assert.equal(dirty, 1); assert.equal(yields, 3);
+    assert.equal(result.length, 1); assert.equal(dirty, 1); assert.equal(yields, 1);
     assert.equal(archiveDocumentBytes.get(result[0]), good);
     assert.equal(events.join(','), 'good.jpg:uploading,good.jpg:success,broken.jpg:uploading,broken.jpg:error,bad.exe:uploading,bad.exe:error');
+    archiveContext.batch = Array.from({ length: 35 }, (_, index) => ({ ...good, name: 'batch-' + index + '.jpg' }));
+    const batch = await vm.runInContext("archiveImportFiles(batch, { projectId: 'p', folderId: 'f' })", archiveContext);
+    assert.equal(batch.length, 35);
+    assert.equal(dirty, 4, 'one scoped notification per batch of 16, including the final partial batch');
     current = null;
     const rejected = await vm.runInContext("archiveImportFiles([files[0]], { projectId: 'p', folderId: 'f', onResult })", archiveContext);
-    assert.equal(rejected.length, 0); assert.equal(sampleData.archiveFiles.length, 1);
+    assert.equal(rejected.length, 0); assert.equal(sampleData.archiveFiles.length, 36);
     console.log('Upload staging: progress, busy-state restoration, 32-preview bound, URL cleanup, stale encode and Archive mixed outcomes passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

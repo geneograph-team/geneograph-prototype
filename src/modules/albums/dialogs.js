@@ -487,6 +487,7 @@ function openAddPhotosModal()
         progress.begin(rpText('Adding photos…', 'Добавление фотографий…'), uploadDrafts.length);
         uploadStagingSessions.get(modal)?.();
         const createdPhotos = [], remaining = [];
+        const changes = new Map();
         uploadErrors = [];
         let processed = 0;
         try
@@ -498,9 +499,13 @@ function openAddPhotosModal()
                 {
                     if (validProjectById(projectId) !== project || (targetAlbumId && !getProjectAlbums(projectId).some(album => album.id === targetAlbumId)))
                         throw new Error(rpText('The import destination is no longer available.', 'Место добавления больше недоступно.'));
-                    const photo = createMediaFromPhotoUpload({ projectId, draft, personIds: [], idPrefix: 'photo-albums' });
+                    const photo = createMediaFromPhotoUpload({ projectId, draft, personIds: [], changes, idPrefix: 'photo-albums' });
                     if (!photo) throw new Error(rpText('Could not add photo.', 'Не удалось добавить фотографию.'));
-                    if (targetAlbumId) photo.albumIds = [...new Set([...(photo.albumIds || []), targetAlbumId])];
+                    if (targetAlbumId)
+                    {
+                        photo.albumIds = [...new Set([...(photo.albumIds || []), targetAlbumId])];
+                        recordProjectMutation(changes, projectId, 'albums');
+                    }
                     createdPhotos.push(photo);
                 }
                 catch (error)
@@ -509,14 +514,25 @@ function openAddPhotosModal()
                     uploadErrors.push(draft.filename + ': ' + error.message);
                 }
                 progress.update(++processed, uploadErrors.length);
-                await uploadYield();
+                if (processed % uploadCommitBatchSize === 0)
+                {
+                    markPrototypeProjectsEdited(changes, { placeReferences: false });
+                    changes.clear();
+                    await uploadYield();
+                }
             }
+            if (createdPhotos.length && validProjectById(projectId) === project)
+            {
+                project.modifiedAt = new Date().toISOString();
+                recordProjectMutation(changes, projectId, 'projects');
+            }
+            markPrototypeProjectsEdited(changes, { placeReferences: false });
+            changes.clear();
             progress.finalizing();
             await uploadPaint();
             uploadDrafts = remaining;
             if (createdPhotos.length)
             {
-                touchProjectModified(sampleData.projects.find(item => item.id === projectId));
                 if (currentProjectId() === projectId && state.activeModule === 'Albums')
                 {
                     state.selectedPhotoIds = [];
@@ -528,6 +544,7 @@ function openAddPhotosModal()
         }
         finally
         {
+            markPrototypeProjectsEdited(changes, { placeReferences: false });
             processing = false;
             progress.end();
             if (modal.isConnected)

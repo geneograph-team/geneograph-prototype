@@ -668,6 +668,24 @@
     gap: var(--space-3);
 }
 
+.archive-details-preview {
+    position: relative;
+    flex: 0 0 34px;
+    isolation: isolate;
+}
+
+.archive-details-preview img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 9px;
+    object-fit: cover;
+    opacity: 0;
+}
+
+.archive-details-preview img.is-ready { opacity: 1; }
+
 .archive-name-copy {
     min-width: 0;
     display: grid;

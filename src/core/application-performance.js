@@ -61,7 +61,7 @@ const appPerf = (() =>
     const archiveLayouts = new Set(['details', 'icons', 'image', 'sources']);
     const archivePresentations = new Set(['desktop', 'mobile', 'viewer', 'sources']);
     const archivePaths = new Set(['full', 'partial', 'hydrate', 'observe']);
-    const archiveTasks = new Set(['tileLoad', 'stripLoad', 'viewerLoad', 'decode', 'thumbnail']);
+    const archiveTasks = new Set(['tileLoad', 'stripLoad', 'detailsLoad', 'viewerLoad', 'decode', 'thumbnail']);
     const archiveSources = new Set(['original', 'preview', 'thumbnail', 'derived', 'unknown']);
     const archiveCounters = new Set(['viewerCacheHits', 'viewerCacheMisses', 'viewerCacheEvictions',
         'thumbnailCacheHits', 'thumbnailCacheMisses', 'thumbnailCacheEvictions', 'observationSkipped',
