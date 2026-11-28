@@ -301,20 +301,14 @@ function openGeneographObjectContextMenu(nodeId, clientX, clientY, surface = 'ca
     {
         // Context actions must not act on unrelated selected nodes or connections.
         setGeneographSelection([], targets, { connectionId: nodeId });
-        renderGeneographEditorPreserveScroll({ preserveSidebarScroll: surface === 'sidebar' });
+        refreshGeneographSelection('connectionSelection');
     }
     else
     {
-        if (!geneoSelectedNodeIdSet().has(nodeId))
-        {
-            selectGeneographNode(nodeId);
-            renderGeneographEditorPreserveScroll();
-        }
+        if (!geneoSelectedNodeIdSet().has(nodeId)) selectGeneographNode(nodeId);
         if (state.selectedGeneoConnectionIds.length)
-        {
             setGeneographNodeSelection([...geneoSelectedNodeIdSet()], nodeId);
-            renderGeneographEditorPreserveScroll();
-        }
+        refreshGeneographSelection(surface === 'sidebar' ? 'layerSelection' : 'canvasSelection');
     }
     const anchor = isConnection
         ? (surface === 'sidebar'
@@ -1145,7 +1139,7 @@ function moveGeneographObjectBody(event)
         const waypoint = connection?.route.waypoints[geneoPointerState.index];
         if (waypoint)
         {
-            clearGeneographConnectionClick(); waypoint.x = geneoNumber(point.x, waypoint.x, -GENEO_WORLD_LIMIT, GENEO_WORLD_LIMIT); waypoint.y = geneoNumber(point.y, waypoint.y, -GENEO_WORLD_LIMIT, GENEO_WORLD_LIMIT); geneoPointerState.moved = true; const svg = main.querySelector('.geneo-connections'); if (svg) svg.outerHTML = renderGeneographConnectors();
+            clearGeneographConnectionClick(); waypoint.x = geneoNumber(point.x, waypoint.x, -GENEO_WORLD_LIMIT, GENEO_WORLD_LIMIT); waypoint.y = geneoNumber(point.y, waypoint.y, -GENEO_WORLD_LIMIT, GENEO_WORLD_LIMIT); geneoPointerState.moved = true; const svg = main.querySelector('.geneo-connections'); if (svg) renderGeneographConnectors(svg);
         }
         return;
     }
@@ -1162,7 +1156,7 @@ function moveGeneographObjectBody(event)
         geneoSetFamilyBusRailY(bus, nextY);
         bus.moved = true;
         const svg = main.querySelector('.geneo-connections');
-        if (svg) svg.outerHTML = renderGeneographConnectors();
+        if (svg) renderGeneographConnectors(svg);
         return;
     }
     if (geneoPointerState.kind === 'segment')
@@ -1186,7 +1180,7 @@ function moveGeneographObjectBody(event)
                 const y = snapGeneographCoordinate(geneoPointerState.first.y + dy); first.y = y; second.y = y;
             }
             geneoPointerState.moved = true;
-            const svg = main.querySelector('.geneo-connections'); if (svg) svg.outerHTML = renderGeneographConnectors();
+            const svg = main.querySelector('.geneo-connections'); if (svg) renderGeneographConnectors(svg);
         }
         return;
     }
@@ -1200,7 +1194,7 @@ function moveGeneographObjectBody(event)
         geneoPointerState.current = point;
         geneoPointerState.moved = Math.abs(right - left) > 2 || Math.abs(bottom - top) > 2;
         const rect = { left, top, right, bottom };
-        const hitIds = selectedGeneographDiagram().nodes.filter(node =>
+        const hitIds = geneoSceneNodeCandidates(rect).filter(node =>
         {
             if (!geneoNodeEffectiveVisible(node)) return false;
             if (geneoPointerState.panelId && !geneoNodeInsidePanel(node, geneoPointerState.panelId)) return false;
@@ -1583,6 +1577,7 @@ function updateGeneographLiveGeometry(
     nodes = [node]
 )
 {
+    geneoUpdateSceneGeometry(nodes);
     const bounds =
         geneoCanvasRuntime.bounds
         || {
@@ -1629,8 +1624,7 @@ function updateGeneographLiveGeometry(
 
     if (svg)
     {
-        svg.outerHTML =
-            renderGeneographConnectors();
+        renderGeneographConnectors(svg);
     }
 }
 
@@ -1654,6 +1648,7 @@ function endGeneographObjectDragBody(event)
     if (geneoPointerState?.pointerId !== undefined && event.pointerId !== geneoPointerState.pointerId) return;
     if (geneoPointerState?.kind === 'pencil' && event?.type === 'pointerup' && (event.buttons & 1)) return;
     if (!geneoPointerState) return; const stateBefore = geneoPointerState; geneoPointerState = null;
+    geneoRequestSceneVisibility();
     geneoClearAlignmentGuides();
     if (event?.type === 'pointercancel' && stateBefore.beforeSnapshot)
     {
@@ -1789,7 +1784,7 @@ function endGeneographObjectDragBody(event)
         {
             geneoCanvasRuntime.suppressNodeClick = false;
         });
-        renderGeneographEditorPreserveScroll(); return;
+        refreshGeneographSelection('canvasSelection'); return;
     }
     if (!stateBefore.moved)
     {

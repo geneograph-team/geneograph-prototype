@@ -53,6 +53,7 @@ const appPerf = (() =>
         'archiveMountedTiles', 'archiveMountedMobileItems', 'archiveMountedStripItems', 'archiveMountedImages',
         'archiveMountedSources', 'archiveHydratedPreviews', 'archiveImageBytesKnown', 'archiveImageSourceBytes',
         'boardObjects', 'boardPeople', 'boardFamilies', 'boardConnections', 'objectsRecreated', 'objectsUpdated',
+        'sceneAdmittedCards', 'sceneAdmittedConnectorGroups', 'sceneCanvasConnectorStrokes',
         'cardFitCandidates', 'cardFitPasses', 'cardFitMeasurements', 'connectorBuilds', 'snapshotRecords',
         'syncPlanHits', 'syncPlanMisses']);
     const statuses = new Set(['completed', 'canceled', 'failed', 'stopped', 'unchanged', 'empty']);

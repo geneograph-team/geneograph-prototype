@@ -32,3 +32,9 @@ The #529 board integration SHALL use current visible demand before overscan and 
 
 The #530 verification SHALL report index construction overhead, retained memory cost and rendering benefit against a matched scan baseline, using the same scenes and viewport interactions. Production measurements and founder verification remain pending.
 
+#### Scenario: Tree compares indexed visibility with scanning
+
+- **WHEN** the same Tree scenes and viewport interactions are replayed with indexing and scanning
+- **THEN** the report SHALL compare index construction time, retained memory and rendering costs for the matched workload
+- **AND** both runs SHALL preserve the same visible content and layer order
+

@@ -4679,6 +4679,7 @@ function applyGeneographZoomToDom(options = {})
     }
     captureGeneographViewport();
     scheduleGeneographZoomSettle(runtime);
+    geneoRequestSceneVisibility();
     return true;
 }
 

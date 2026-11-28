@@ -336,6 +336,9 @@ function renderGeneographEditorWithDiagnosticsBody()
     }
 
     measure('binding', bindGeneographEditor);
+    const stage = main.querySelector('[data-geneo-stage]');
+    rememberGeneographSelection(stage, diagram);
+    measure('viewport', () => geneoMountSceneVisibility(stage, diagram));
     if (geneoImageCropRuntime) requestAnimationFrame(geneoPositionImageCropToolbar);
     ensureGeneographKeyboardBinding();
     const editingNode =
@@ -367,6 +370,148 @@ function renderGeneographEditorWithDiagnosticsBody()
                 );
             }
         );
+    }
+}
+
+const geneoPresentedSelections = new WeakMap();
+
+function refreshGeneographSelection(action)
+{
+    const refresh = () =>
+    {
+        const board = selectedGeneographBoard();
+        const stage = main.querySelector('[data-geneo-stage]');
+        const inspector = main.querySelector('.geneo-inspector');
+        const previous = geneoPresentedSelections.get(stage);
+        if (!board || !stage || !inspector || board.diagram !== previous?.diagram || state.geneoInlineEditNodeId
+            || geneoImageCropRuntime || stage.querySelector('[data-geneo-image-crop-toolbar]'))
+        {
+            renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
+            return;
+        }
+
+        const nodes = geneoSelectedNodeIdSet();
+        const connections = geneoSelectedConnectionIdSet();
+        const primary = state.selectedGeneoNodeId;
+        const connection = state.selectedGeneoConnectionId;
+        const waypoint = state.selectedGeneoWaypointIndex;
+        const differs = (left, right) => left.size !== right.size || [...left].some(id => !right.has(id));
+        const connectionsChanged = differs(connections, previous.connections);
+        const nodesChanged = differs(nodes, previous.nodes);
+        if (!nodesChanged && !connectionsChanged && primary === previous.primary
+            && connection === previous.connection && waypoint === previous.waypoint) return;
+
+        const focused = document.activeElement;
+        closeGeneographObjectContextMenu();
+        if (geneoPaintRuntime.popover) closeGeneoPaintPopover({ restoreFocus: false });
+        for (const card of stage.querySelectorAll('article[data-geneo-node]'))
+            card.classList.toggle('selected', nodes.has(card.dataset.geneoNode));
+
+        const resizeId = nodes.size === 1 && !connections.size ? primary : null;
+        if (resizeId !== previous.resizeId)
+        {
+            stage.querySelectorAll('[data-geneo-resize]').forEach(handle => handle.remove());
+            const card = resizeId && stage.querySelector(`article[data-geneo-node="${CSS.escape(resizeId)}"]`);
+            if (card)
+                card.insertAdjacentHTML('beforeend', renderGeneographResizeHandles(getGeneographNode(resizeId)));
+        }
+        if (connectionsChanged || connection !== previous.connection || waypoint !== previous.waypoint)
+            refreshGeneographConnectionSelection(stage, board.diagram, connections, previous.connections);
+
+        if (connectionsChanged || state.geneoItemFilter?.status === 'selected')
+        {
+            const layer = focused?.closest('[data-geneo-layer], [data-geneo-layer-connection]');
+            const searches = focused === sidebar.querySelector('#geneoLayerSearch');
+            const scroll = sidebar.querySelector('.geneo-sidebar')?.scrollTop || 0;
+            renderGeneographEditorSidebar(board);
+            bindGeneographSidebarControls();
+            sidebar.querySelector('.geneo-sidebar').scrollTop = scroll;
+            for (const attribute of ['data-geneo-layer', 'data-geneo-layer-connection'])
+                if (layer?.hasAttribute(attribute))
+                    sidebar.querySelector(`[${attribute}="${CSS.escape(layer.getAttribute(attribute))}"]`)?.focus({ preventScroll: true });
+            if (searches) sidebar.querySelector('#geneoLayerSearch')?.focus({ preventScroll: true });
+        }
+        else
+        {
+            for (const row of sidebar.querySelectorAll('[data-geneo-layer]'))
+                row.classList.toggle('selected', nodes.has(row.dataset.geneoLayer));
+        }
+        if (!state.geneoInspectorCollapsed)
+        {
+            const scroll = inspector.scrollTop;
+            inspector.outerHTML = renderGeneographInspector();
+            const next = main.querySelector('.geneo-inspector');
+            localizeUI(next, { suppressObserverReplay: true });
+            bindGeneographEditor(next);
+            next.scrollTop = scroll;
+            if (focused === inspector && next.hasAttribute('tabindex')) next.focus({ preventScroll: true });
+        }
+        if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
+        rememberGeneographSelection(stage, board.diagram);
+        if (connectionsChanged && typeof geneoRefreshSceneSelection === 'function') geneoRefreshSceneSelection();
+    };
+    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return refresh();
+    return appPerf.geneoAction(action, refresh);
+}
+
+function rememberGeneographSelection(stage, diagram)
+{
+    const nodes = geneoSelectedNodeIdSet();
+    const connections = geneoSelectedConnectionIdSet();
+    geneoPresentedSelections.set(stage, { diagram, nodes, connections,
+        primary: state.selectedGeneoNodeId, connection: state.selectedGeneoConnectionId,
+        waypoint: state.selectedGeneoWaypointIndex,
+        resizeId: nodes.size === 1 && !connections.size ? state.selectedGeneoNodeId : null });
+}
+
+function refreshGeneographConnectionSelection(stage, diagram, selected, previous)
+{
+    const svg = stage.querySelector('.geneo-connections');
+    if (!svg) return;
+    const groups = new Map([...svg.querySelectorAll('[data-geneo-connection-group]')]
+        .map(group => [group.dataset.geneoConnectionGroup, group]));
+    const added = [...selected].filter(id => !previous.has(id));
+    const removed = [...previous].filter(id => !selected.has(id));
+    for (const id of removed)
+    {
+        const group = groups.get(id);
+        group?.classList.remove('selected');
+        group?.querySelectorAll('[data-geneo-segment], [data-geneo-waypoint]').forEach(control => control.remove());
+    }
+    const byConnection = added.length ? geneoFamilyChildBusGroups(diagram).byConnection : null;
+    for (const id of added)
+    {
+        const group = groups.get(id);
+        if (!group) continue;
+        const connection = getGeneographConnection(id);
+        const { segments, waypoints } = renderGeneographConnectionSelectionControls(connection,
+            geneoConnectionPoints(connection, byConnection), geneoEffectiveConnectionStyle(connection, diagram), byConnection.get(id));
+        group.classList.add('selected');
+        group.querySelector('.geneo-connection-line').insertAdjacentHTML('beforebegin', segments);
+        const junction = group.querySelector('.geneo-family-junction');
+        if (junction) junction.insertAdjacentHTML('beforebegin', waypoints);
+        else group.insertAdjacentHTML('beforeend', waypoints);
+        bindGeneographConnectionSelectionControls(group);
+    }
+    for (const point of svg.querySelectorAll('[data-geneo-waypoint]'))
+        point.classList.toggle('selected', point.dataset.geneoConnection === state.selectedGeneoConnectionId
+            && Number(point.dataset.geneoWaypoint) === state.selectedGeneoWaypointIndex);
+    if (!added.length && !removed.length) return;
+
+    for (const bus of svg.querySelectorAll('[data-geneo-family-bus-group]'))
+        bus.classList.toggle('selected', bus.dataset.geneoFamilyBusGroup.split(',').every(id => selected.has(id)));
+    const rank = connection => connection.kind === 'family-partner' ? 2 : selected.has(connection.id) ? 1 : 0;
+    const ordered = diagram.connections.filter(connection => groups.has(connection.id))
+        .sort((first, second) => rank(first) - rank(second));
+    const lastGroup = [...groups.values()].at(-1);
+    let reference = lastGroup?.nextSibling || null;
+    for (const { id } of ordered.reverse())
+    {
+        const group = groups.get(id);
+        const nextElement = reference?.nodeType === 1 ? reference : reference?.nextElementSibling ?? null;
+        if (group.nextElementSibling !== nextElement)
+            svg.insertBefore(group, reference);
+        reference = group;
     }
 }
 

@@ -1366,7 +1366,7 @@ function handleGeneographConnectionClickWithDiagnosticsBody(event)
         at: now
     };
     selectGeneographConnection(connectionId, null, { toggle: modified });
-    renderGeneographEditorPreserveScroll();
+    refreshGeneographSelection('connectionSelection');
 }
 
 function handleGeneographFamilyBusSelection(event)
@@ -1416,7 +1416,7 @@ function handleGeneographFamilyBusSelectionWithDiagnosticsBody(event)
             { connectionId: selected.has(ids.at(-1)) ? ids.at(-1) : [...selected].at(-1) });
     }
     else setGeneographSelection([], ids, { connectionId: ids.at(-1) });
-    renderGeneographEditorPreserveScroll();
+    refreshGeneographSelection('connectionSelection');
     if (event.type === 'keydown')
         main.querySelector(`${event.currentTarget.hasAttribute('data-geneo-family-bus-rail')
             ? '[data-geneo-family-bus-rail]' : ''}[data-geneo-family-bus="${CSS.escape(ids.join(','))}"]`)

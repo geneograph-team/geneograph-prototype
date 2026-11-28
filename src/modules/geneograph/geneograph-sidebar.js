@@ -2545,9 +2545,9 @@ function openGeneoPaintPopover(reference, opener)
     window.addEventListener('resize', positionGeneoPaintPopover, { passive: true, signal: controller.signal });
 }
 
-function bindGeneoPaintControls()
+function bindGeneoPaintControls(root = main)
 {
-    main.querySelectorAll('[data-geneo-paint-scope]').forEach(row =>
+    root.querySelectorAll('[data-geneo-paint-scope]').forEach(row =>
     {
         const reference = geneoPaintReferenceFromElement(row);
         row.querySelector('[data-geneo-paint-open]')?.addEventListener('click', event => openGeneoPaintPopover(reference, event.currentTarget));

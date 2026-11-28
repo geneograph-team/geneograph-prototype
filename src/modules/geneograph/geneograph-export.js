@@ -460,6 +460,9 @@ async function runGeneographPngExport()
         if (!liveStage) throw new Error('Board stage is not mounted.');
 
         const stage = liveStage.cloneNode(true);
+        stage.querySelector('.geneo-edge-canvas')?.remove();
+        stage.querySelectorAll('[data-geneo-canvas-stroke]').forEach(element => element.removeAttribute('data-geneo-canvas-stroke'));
+        stage.querySelectorAll('[data-geneo-culled]').forEach(element => element.removeAttribute('data-geneo-culled'));
         geneoPngRemoveEditorContent(stage);
         host = document.createElement('div');
         host.className = 'geneo-export-host';

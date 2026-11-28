@@ -1,10 +1,28 @@
-function renderGeneographConnectors()
+function renderGeneographConnectionSelectionControls(connection, points, style, bus)
 {
-    if (typeof appPerf === 'undefined' || !appPerf.geneoMeasure) return renderGeneographConnectorsWithDiagnosticsBody();
-    return appPerf.geneoMeasure('routing', () => renderGeneographConnectorsWithDiagnosticsBody());
+    const segments = !bus ? points.slice(0, -1).map((point, index) =>
+            {
+                const next = points[index + 1];
+                if (index <= 0 || index >= points.length - 2) return '';
+                const length = Math.hypot(next.x - point.x, next.y - point.y);
+                if (!length) return '';
+                const startCut = geneoConnectionCornerCut(points, index, style.cornerRadius);
+                const endCut = geneoConnectionCornerCut(points, index + 1, style.cornerRadius);
+                const startRatio = startCut / length;
+                const endRatio = endCut / length;
+                return `<line class="geneo-segment-hit" x1="${point.x + (next.x - point.x) * startRatio}" y1="${point.y + (next.y - point.y) * startRatio}" x2="${next.x - (next.x - point.x) * endRatio}" y2="${next.y - (next.y - point.y) * endRatio}" data-geneo-segment="${index}" data-geneo-connection="${escapeHtml(connection.id)}"></line>`;
+            }).join('') : '';
+    const waypoints = connection.route.mode === 'manual' ? connection.route.waypoints.map((point, index) => `<circle class="geneo-waypoint ${state.selectedGeneoConnectionId === connection.id && state.selectedGeneoWaypointIndex === index ? 'selected' : ''}" cx="${point.x}" cy="${point.y}" r="6" data-geneo-waypoint="${index}" data-geneo-connection="${escapeHtml(connection.id)}"></circle>`).join('') : '';
+    return { segments, waypoints };
 }
 
-function renderGeneographConnectorsWithDiagnosticsBody()
+function renderGeneographConnectors(liveSvg = null)
+{
+    if (typeof appPerf === 'undefined' || !appPerf.geneoMeasure) return renderGeneographConnectorsWithDiagnosticsBody(liveSvg);
+    return appPerf.geneoMeasure('routing', () => renderGeneographConnectorsWithDiagnosticsBody(liveSvg));
+}
+
+function renderGeneographConnectorsWithDiagnosticsBody(liveSvg)
 {
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
     if (trace) appPerf.count(trace, 'connectorBuilds', 1, true);
@@ -25,7 +43,8 @@ function renderGeneographConnectorsWithDiagnosticsBody()
             connectionPaintRank(first)
           - connectionPaintRank(second)
         );
-    return `<svg class="geneo-connections" viewBox="${bounds.left} ${bounds.top} ${bounds.width} ${bounds.height}" style="--geneo-connection-hit-width:${14 / Math.max(.1, state.geneoZoom / 100)}px;--geneo-segment-hit-width:${18 / Math.max(.1, state.geneoZoom / 100)}px" aria-label="Board connections">
+    const entries = [];
+    const markup = `<svg class="geneo-connections" viewBox="${bounds.left} ${bounds.top} ${bounds.width} ${bounds.height}" style="--geneo-connection-hit-width:${14 / Math.max(.1, state.geneoZoom / 100)}px;--geneo-segment-hit-width:${18 / Math.max(.1, state.geneoZoom / 100)}px" aria-label="Board connections">
         ${buses.map(bus =>
         {
             const trunkPath = geneoPolylinePath([bus.start, { x: bus.start.x, y: bus.railY }]);
@@ -41,8 +60,14 @@ function renderGeneographConnectorsWithDiagnosticsBody()
             const busPath = `${trunkPath} ${railPath}`;
             const paint = bus.style.line;
             const selected = bus.connectionIds.every(id => selectedConnectionIds.has(id));
+            const entry = { key: 'bus:' + bus.connectionIds.join(','), segmentBounds: [
+                ...geneoSceneSegmentBounds([bus.start, { x: bus.start.x, y: bus.railY }], bus.style.width),
+                ...geneoSceneSegmentBounds([{ x: bus.minX, y: bus.railY }, { x: bus.maxX, y: bus.railY }], bus.style.width)
+            ] };
+            entries.push(entry);
             const dash = geneoConnectionDashArray(bus.style.pattern, bus.style.width);
-            return `<g class="geneo-connection geneo-family-bus ${selected ? 'selected' : ''} ${paint.enabled ? '' : 'no-stroke'}" data-geneo-family-bus-group="${escapeHtml(bus.connectionIds.join(','))}">
+            entry.stroke = { path: busPath, color: geneoPaintCssColor(paint), width: bus.style.width, dash };
+            return entry.markup = `<g class="geneo-connection geneo-family-bus ${selected ? 'selected' : ''} ${paint.enabled ? '' : 'no-stroke'}" data-geneo-family-bus-group="${escapeHtml(bus.connectionIds.join(','))}">
               <path class="geneo-family-bus-hit" d="${trunkPath}" data-geneo-family-bus="${escapeHtml(bus.connectionIds.join(','))}" role="button" tabindex="0" aria-label="${escapeHtml(t('Select family connections'))}"></path>
               <path class="geneo-family-bus-hit geneo-family-bus-rail-hit" d="${railPath}" data-geneo-family-bus="${escapeHtml(bus.connectionIds.join(','))}" data-geneo-family-bus-rail role="button" tabindex="0" aria-label="${escapeHtml(t('Move family rail'))}"></path>
               <path class="geneo-connection-line" d="${busPath}" stroke="${escapeHtml(geneoPaintCssColor(paint))}" stroke-width="${bus.style.width}" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ''}></path>
@@ -56,6 +81,16 @@ function renderGeneographConnectorsWithDiagnosticsBody()
             const points = geneoConnectionPoints(connection, byConnection);
             const end = points.at(-1);
             const style = geneoEffectiveConnectionStyle(connection, diagram);
+            const routed = bus ? [{ x: end.x, y: bus.railY }, end] : points;
+            const segmentBounds = geneoSceneSegmentBounds(routed, Math.max(style.width * 5, style.cornerRadius));
+            const dateMarkup = renderGeneographRelationshipDateLabel(connection, points);
+            if (dateMarkup)
+            {
+                const midpoint = geneoPolylineMidpoint(points);
+                segmentBounds.push(sceneRect(midpoint.x - 130, midpoint.y - 31, 260, 24));
+            }
+            const entry = { key: connection.id, segmentBounds };
+            entries.push(entry);
             const busEndXs = bus ? [...bus.ends.values()].map(point => point.x) : [];
             const busCut = bus && busEndXs.filter(x => x === end.x).length === 1
                 && end.x !== bus.start.x && (end.x === bus.minX || end.x === bus.maxX)
@@ -71,33 +106,30 @@ function renderGeneographConnectorsWithDiagnosticsBody()
             const marker = connection.kind === 'visual' && style.arrows !== 'none'
                 ? `<defs><marker id="${escapeHtml(markerId)}" viewBox="0 0 8 8" markerWidth="5" markerHeight="5" refX="8" refY="4" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="${escapeHtml(geneoPaintCssColor(linePaint))}"></path></marker></defs>` : '';
             const arrowAttrs = marker ? `${['start', 'both'].includes(style.arrows) ? `marker-start="url(#${escapeHtml(markerId)})"` : ''} ${['end', 'both'].includes(style.arrows) ? `marker-end="url(#${escapeHtml(markerId)})"` : ''}` : '';
+            if (!marker && !dateMarkup && connection.kind !== 'family-partner')
+                entry.stroke = { path, color: geneoPaintCssColor(linePaint), width: style.width, dash };
             const familyJunction = connection.kind === 'family-partner' && connection.familyId
                 ? geneoFamilyJunction(connection.familyId)
                 : null;
-            return `<g class="geneo-connection ${selected ? 'selected' : ''} ${linePaint.enabled ? '' : 'no-stroke'}" data-geneo-connection-group="${escapeHtml(connection.id)}">${marker}
+            const { segments, waypoints } = selected
+                ? renderGeneographConnectionSelectionControls(connection, points, style, bus) : { segments: '', waypoints: '' };
+            return entry.markup = `<g class="geneo-connection ${selected ? 'selected' : ''} ${linePaint.enabled ? '' : 'no-stroke'}" data-geneo-connection-group="${escapeHtml(connection.id)}">${marker}
             <path class="geneo-connection-hit" d="${path}" data-geneo-connection="${escapeHtml(connection.id)}" role="button" tabindex="0" aria-label="${escapeHtml(geneoConnectionLabel(connection))}"></path>
-            ${selected && !bus ? points.slice(0, -1).map((point, index) =>
-            {
-                const next = points[index + 1];
-                if (index <= 0 || index >= points.length - 2) return '';
-                const length = Math.hypot(next.x - point.x, next.y - point.y);
-                if (!length) return '';
-                const startCut = geneoConnectionCornerCut(points, index, style.cornerRadius);
-                const endCut = geneoConnectionCornerCut(points, index + 1, style.cornerRadius);
-                const startRatio = startCut / length;
-                const endRatio = endCut / length;
-                return `<line class="geneo-segment-hit" x1="${point.x + (next.x - point.x) * startRatio}" y1="${point.y + (next.y - point.y) * startRatio}" x2="${next.x - (next.x - point.x) * endRatio}" y2="${next.y - (next.y - point.y) * endRatio}" data-geneo-segment="${index}" data-geneo-connection="${escapeHtml(connection.id)}"></line>`;
-            }).join('') : ''}
+            ${segments}
             <path class="geneo-connection-line" d="${path}" stroke="${escapeHtml(geneoPaintCssColor(linePaint))}" stroke-width="${style.width}" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ''} ${arrowAttrs}></path>
             <path class="geneo-connection-selection-guide" d="${path}"></path>
-            ${renderGeneographRelationshipDateLabel(connection, points)}
-            ${selected && connection.route.mode === 'manual' ? connection.route.waypoints.map((point, index) => `<circle class="geneo-waypoint ${state.selectedGeneoConnectionId === connection.id && state.selectedGeneoWaypointIndex === index ? 'selected' : ''}" cx="${point.x}" cy="${point.y}" r="6" data-geneo-waypoint="${index}" data-geneo-connection="${escapeHtml(connection.id)}"></circle>`).join('') : ''}
+            ${dateMarkup}
+            ${waypoints}
+
             ${familyJunction ? `<circle class="geneo-family-junction" cx="${familyJunction.x}" cy="${familyJunction.y}" r="7" data-geneo-family-junction="${escapeHtml(connection.familyId)}" tabindex="0"><title>${escapeHtml(t('Connect child to this family'))}</title></circle>` : ''}
           </g>`;
         }).join('')}
         ${state.geneoConnectionDraft ? (() => { const style = geneoConnectionToolStyle(); const dash = geneoConnectionDashArray(style.pattern, style.width); const color = geneoPaintCssColor(style.line); const marker = `<defs><marker id="geneo-preview-arrow" viewBox="0 0 8 8" markerWidth="5" markerHeight="5" refX="8" refY="4" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="${escapeHtml(color)}"></path></marker></defs>`; return `${marker}<path class="geneo-connection-preview" data-geneo-connection-preview d="${previewPath}" style="stroke:${escapeHtml(color)};stroke-width:${style.width};stroke-dasharray:${dash || 'none'}" ${['start', 'both'].includes(style.arrows) ? 'marker-start="url(#geneo-preview-arrow)"' : ''} ${['end', 'both'].includes(style.arrows) ? 'marker-end="url(#geneo-preview-arrow)"' : ''}></path>`; })() : ''}
         <path class="geneo-pencil-preview" data-geneo-pencil-preview hidden></path>
       </svg>`;
+    if (liveSvg) geneoPatchLiveConnectorGroups(liveSvg, entries, geneoCanvasRuntime.sceneConnectionEntries);
+    geneoRecordSceneConnections(entries);
+    return markup;
 }
 
 function geneoPersonAvatarModel(person)

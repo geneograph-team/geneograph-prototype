@@ -31,6 +31,7 @@ function createGeneoCanvasRuntime(boardId = '')
 
 function cancelGeneographZoomFrame()
 {
+    if (typeof geneoDisposeSceneVisibility === 'function') geneoDisposeSceneVisibility();
     geneoCanvasRuntime.zoomFrame?.cancel();
     geneoCanvasRuntime.zoomDelta = 0;
     geneoCanvasRuntime.zoomSettleFrame?.cancel();

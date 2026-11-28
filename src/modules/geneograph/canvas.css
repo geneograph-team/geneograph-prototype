@@ -3158,6 +3158,26 @@
     pointer-events: none;
 }
 
+.geneo-edge-canvas {
+    position: absolute;
+    z-index: 15;
+    pointer-events: none;
+}
+
+.geneo-connection[data-geneo-canvas-stroke] > .geneo-connection-line {
+    visibility: hidden;
+}
+
+.geneo-edge-canvas {
+    position: absolute;
+    z-index: 15;
+    pointer-events: none;
+}
+
+.geneo-connection[data-geneo-canvas-stroke] > .geneo-connection-line {
+    visibility: hidden;
+}
+
 .geneo-export-host {
     position: fixed;
     left: -100000px;
@@ -3548,5 +3568,9 @@ body.mobile-details-open:has(.geneo-inspector) #modalBackdrop.modal-backdrop.ope
 
 .geneo-person-modal .place-combobox-list {
     z-index: 180;
+}
+
+.geneo-canvas-stage [data-geneo-culled]:not(:focus-within) {
+    opacity: 0;
 }
 
