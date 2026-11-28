@@ -5055,7 +5055,7 @@ function geneoSegmentsIntersect(firstStart, firstEnd, secondStart, secondEnd)
     return secondB === 0 && geneoPointOnSegment(secondStart, firstEnd, secondEnd);
 }
 
-function geneoConnectionIntersectsRect(connection, rect)
+function geneoConnectionIntersectsRect(connection, rect, busByConnection)
 {
     if (!geneoConnectionEffectiveVisible(connection)) return false;
     const corners = [
@@ -5063,13 +5063,24 @@ function geneoConnectionIntersectsRect(connection, rect)
         { x: rect.right, y: rect.bottom }, { x: rect.left, y: rect.bottom }
     ];
     const edges = corners.map((corner, index) => [corner, corners[(index + 1) % corners.length]]);
-    const points = geneoConnectionPoints(connection);
+    const points = geneoConnectionPoints(connection, busByConnection);
     return points.slice(0, -1).some((start, index) =>
     {
         const end = points[index + 1];
         return geneoPointInsideRect(start, rect) || geneoPointInsideRect(end, rect)
           || edges.some(([edgeStart, edgeEnd]) => geneoSegmentsIntersect(start, end, edgeStart, edgeEnd));
     });
+}
+
+function geneoConnectionsIntersectingRect(diagram, rect)
+{
+    let busByConnection;
+    return diagram.connections.filter(connection =>
+    {
+        if (connection.kind === 'family-child' && !(connection.route?.mode === 'manual' && connection.route.waypoints?.length))
+            busByConnection ??= geneoFamilyChildBusGroups(diagram).byConnection;
+        return geneoConnectionIntersectsRect(connection, rect, busByConnection);
+    }).map(connection => connection.id);
 }
 
 function geneoDrawingWorldPoints(node)

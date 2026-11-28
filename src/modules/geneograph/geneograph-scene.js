@@ -566,6 +566,21 @@ function geneoPickCanvasEdge(scene, point, zoom, above)
     }
 }
 
+function geneoPlacementTarget(event)
+{
+    const native = event.target.closest('[data-geneo-node]');
+    const node = native ? getGeneographNode(native.dataset.geneoNode) : null;
+    const scene = geneoSceneCurrent();
+    if (!scene?.canvasCards?.size && !scene?.canvasEdges?.size) return { node, edge: false };
+    const point = geneoPointerToCanvas(event);
+    const card = scene.canvasCards?.size && geneoPickCanvasCard(scene, point,
+        node ? geneoObjectPaintOrder(node) : -Infinity, scene.cardOrder.get(node?.id));
+    const target = card?.node || node;
+    const edge = scene.canvasEdges?.size && (!target || geneoObjectPaintOrder(target) < 15)
+        && Boolean(geneoPickCanvasEdge(scene, point, state.geneoZoom / 100));
+    return { node: target, edge: Boolean(edge) };
+}
+
 function geneoHandleCanvasEdgeInput(scene, event)
 {
     if (geneoSceneCurrent() !== scene || (!scene.canvasEdges?.size && !scene.pointerEdge)

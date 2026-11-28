@@ -500,6 +500,7 @@ function geneoConnectionMoveSnapshot(nodes, connections = selectedGeneographConn
 {
     const movingNodeIds = new Set(nodes.map(node => node.id));
     const selectedConnectionIds = new Set(connections.map(connection => connection.id));
+    let busByConnection;
     return selectedGeneographDiagram().connections.flatMap(connection =>
     {
         const selected = selectedConnectionIds.has(connection.id);
@@ -507,10 +508,12 @@ function geneoConnectionMoveSnapshot(nodes, connections = selectedGeneographConn
           && geneoReferenceMovesWithNodes(connection.source, movingNodeIds)
           && geneoReferenceMovesWithNodes(connection.target, movingNodeIds);
         if (!selected && !followsNodes) return [];
-        const renderedPoints = geneoConnectionPoints(connection);
-        const waypoints = connection.route?.mode === 'manual'
-            ? connection.route.waypoints.map(point => ({ ...point }))
-            : selected ? renderedPoints.slice(1, -1).map(point => ({ ...point })) : [];
+        const manual = connection.route?.mode === 'manual';
+        if (!manual && connection.kind === 'family-child')
+            busByConnection ??= geneoFamilyChildBusGroups().byConnection;
+        const waypoints = manual
+            ? (connection.route.waypoints || []).map(point => ({ ...point }))
+            : geneoConnectionPoints(connection, busByConnection).slice(1, -1).map(point => ({ ...point }));
         if (!waypoints.length) return [];
         return [{ id: connection.id, waypoints, materialize: connection.route?.mode !== 'manual' }];
     });
@@ -1139,7 +1142,14 @@ function moveGeneographObjectBody(event)
         const waypoint = connection?.route.waypoints[geneoPointerState.index];
         if (waypoint)
         {
-            clearGeneographConnectionClick(); waypoint.x = geneoNumber(point.x, waypoint.x, -GENEO_WORLD_LIMIT, GENEO_WORLD_LIMIT); waypoint.y = geneoNumber(point.y, waypoint.y, -GENEO_WORLD_LIMIT, GENEO_WORLD_LIMIT); geneoPointerState.moved = true; const svg = main.querySelector('.geneo-connections'); if (svg) renderGeneographConnectors(svg);
+            const x = geneoNumber(point.x, waypoint.x, -GENEO_WORLD_LIMIT, GENEO_WORLD_LIMIT);
+            const y = geneoNumber(point.y, waypoint.y, -GENEO_WORLD_LIMIT, GENEO_WORLD_LIMIT);
+            if (waypoint.x === x && waypoint.y === y) return;
+            clearGeneographConnectionClick();
+            Object.assign(waypoint, { x, y });
+            geneoPointerState.moved = true;
+            const svg = main.querySelector('.geneo-connections');
+            if (svg) renderGeneographConnectors(svg);
         }
         return;
     }
@@ -1170,15 +1180,13 @@ function moveGeneographObjectBody(event)
         const second = connection?.route.waypoints[geneoPointerState.secondWaypoint];
         if (first && second)
         {
+            const axis = geneoPointerState.vertical ? 'x' : 'y';
+            const delta = geneoPointerState.vertical ? dx : dy;
+            const coordinate = snapGeneographCoordinate(geneoPointerState.first[axis] + delta);
+            if (first[axis] === coordinate && second[axis] === coordinate) return;
             clearGeneographConnectionClick();
-            if (geneoPointerState.vertical)
-            {
-                const x = snapGeneographCoordinate(geneoPointerState.first.x + dx); first.x = x; second.x = x;
-            }
-            else
-            {
-                const y = snapGeneographCoordinate(geneoPointerState.first.y + dy); first.y = y; second.y = y;
-            }
+            first[axis] = coordinate;
+            second[axis] = coordinate;
             geneoPointerState.moved = true;
             const svg = main.querySelector('.geneo-connections'); if (svg) renderGeneographConnectors(svg);
         }
@@ -1205,7 +1213,7 @@ function moveGeneographObjectBody(event)
         }).map(node => node.id);
         const selectedPanels = new Set(hitIds.filter(id => getGeneographNode(id)?.type === 'panel'));
         const rootHitIds = hitIds.filter(id => ![...selectedPanels].some(panelId => geneoNodeInsidePanel(getGeneographNode(id), panelId)));
-        const hitConnectionIds = selectedGeneographDiagram().connections.filter(connection => geneoConnectionIntersectsRect(connection, rect)).map(connection => connection.id);
+        const hitConnectionIds = geneoConnectionsIntersectingRect(selectedGeneographDiagram(), rect);
         const nextIds = geneoPointerState.additive ? [...new Set([...geneoPointerState.baseIds, ...rootHitIds])] : rootHitIds;
         const nextConnectionIds = geneoPointerState.additive ? [...new Set([...geneoPointerState.baseConnectionIds, ...hitConnectionIds])] : hitConnectionIds;
         setGeneographSelection(nextIds, nextConnectionIds, { nodeId: rootHitIds.at(-1) || nextIds.at(-1), connectionId: hitConnectionIds.at(-1) || nextConnectionIds.at(-1) });
@@ -1788,6 +1796,11 @@ function endGeneographObjectDragBody(event)
     }
     if (!stateBefore.moved)
     {
+        if (stateBefore.previousRoute)
+        {
+            const connection = getGeneographConnection(stateBefore.connectionId);
+            if (connection) connection.route = stateBefore.previousRoute;
+        }
         geneoHistoryRuntime.undo.pop(); return;
     }
     geneoCanvasRuntime.suppressNodeClick = true;

@@ -2013,9 +2013,10 @@ function bindGeneographConnectionSelectionControls(root)
             && startGeneographSelectedConnectionDrag(event, connection)) return;
         if (index < 1 || index >= points.length - 2) return;
         geneoPushHistory();
-        if (connection.route.mode !== 'manual') connection.route = { mode: 'manual', waypoints: points.slice(1, -1).map(snapGeneographPoint) };
+        const previousRoute = connection.route.mode !== 'manual' ? connection.route : null;
+        if (previousRoute) connection.route = { mode: 'manual', waypoints: points.slice(1, -1).map(snapGeneographPoint) };
         const firstWaypoint = index - 1, secondWaypoint = index; const first = connection.route.waypoints[firstWaypoint], second = connection.route.waypoints[secondWaypoint]; if (!first || !second) return;
-        geneoPointerState = { kind: 'segment', connectionId: connection.id, start: geneoPointerToCanvas(event), firstWaypoint, secondWaypoint, first: { ...first }, second: { ...second }, vertical: Math.abs(first.x - second.x) < Math.abs(first.y - second.y), moved: false };
+        geneoPointerState = { kind: 'segment', connectionId: connection.id, previousRoute, start: geneoPointerToCanvas(event), firstWaypoint, secondWaypoint, first: { ...first }, second: { ...second }, vertical: Math.abs(first.x - second.x) < Math.abs(first.y - second.y), moved: false };
     }));
     root.querySelectorAll('.geneo-segment-hit').forEach(path => path.addEventListener('click', handleGeneographConnectionClick));
     root.querySelectorAll('.geneo-segment-hit, [data-geneo-waypoint]')
@@ -2716,27 +2717,8 @@ function bindGeneographEditor(root = main)
                 return;
             }
 
-            const nodeElement =
-                event.target.closest(
-                    '[data-geneo-node]'
-                );
-
-            if (nodeElement)
-            {
-                const clickedNode =
-                    getGeneographNode(
-                        nodeElement.dataset
-                            .geneoNode
-                    );
-
-                if (
-                    clickedNode?.type
-                !== 'panel'
-                )
-                {
-                    return;
-                }
-            }
+            const placement = geneoPlacementTarget(event);
+            if (placement.edge || (placement.node && placement.node.type !== 'panel')) return;
 
             event.preventDefault();
             event.stopPropagation();
@@ -2781,6 +2763,9 @@ function bindGeneographEditor(root = main)
 
         const placementNodeElement = event.target.closest('[data-geneo-node]');
         const connecting = canvasTool === 'connect';
+        const placement = ['panel', 'shape'].includes(canvasTool) ? geneoPlacementTarget(event) : null;
+        if (placement?.edge || (placement?.node && (canvasTool !== 'shape' || placement.node.type !== 'panel')))
+            return;
         const panelInterior = canvasTool === 'select'
             && getGeneographNode(placementNodeElement?.dataset.geneoNode)?.type === 'panel'
             && !geneoPanelDirectTarget(event, placementNodeElement);
