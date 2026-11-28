@@ -2056,6 +2056,289 @@ function bindGeneographConnectorGroups(root)
     bindGeneographConnectionSelectionControls(root);
 }
 
+function bindGeneographConnectionInspectorContext(root)
+{
+    const selector = '[data-geneo-inspector-connection]';
+    const inspector = root.matches?.(selector) ? root : root.querySelector(selector);
+    if (inspector) bindGeneoConnectionContextMenu(inspector, 'inspector');
+}
+
+const geneoCardCanvasActions = new WeakMap();
+
+function bindGeneographCanvasObjects(root)
+{
+    root.querySelectorAll('[data-geneo-edit-person-node]').forEach(button =>
+    {
+        button.addEventListener('click', event =>
+        {
+            event.preventDefault();
+            event.stopPropagation();
+            const node = getGeneographNode(button.dataset.geneoEditPersonNode);
+            if (node?.type === 'person' && getGeneographPerson(node.personId))
+            {
+                openGeneographPersonModal(node.personId);
+            }
+        });
+    });
+    root.querySelectorAll('[data-geneo-avatar-person]').forEach(button =>
+    {
+        button.addEventListener('pointerdown', event => event.stopPropagation());
+        button.addEventListener('click', event =>
+        {
+            event.preventDefault();
+            event.stopPropagation();
+            openGeneographAvatarPicker(button.dataset.geneoAvatarPerson, {
+                nodeId: button.dataset.geneoAvatarNode,
+                location: button.dataset.geneoAvatarLocation
+            });
+        });
+    });
+    root
+        .querySelectorAll(
+            '[data-geneo-add-relative]'
+        )
+        .forEach(button =>
+        {
+            button.addEventListener(
+                'click',
+                event =>
+                {
+                    event.preventDefault();
+                    event.stopPropagation();
+
+                    openGeneographRelativePopover(
+                        button,
+                        button.dataset
+                            .geneoAddRelative
+                    );
+                }
+            );
+        });
+    root.querySelectorAll('[data-geneo-port-node]').forEach(button => button.addEventListener('click', event =>
+    {
+        event.stopPropagation();
+        if (geneoCtrlSelectPressed) return;
+        const reference = { nodeId: button.dataset.geneoPortNode, port: button.dataset.geneoPort };
+        activateGeneographConnectionPoint(reference);
+    }));
+    const cards = root.matches?.('article[data-geneo-node]') ? [root] : root.querySelectorAll('[data-geneo-node]');
+    cards.forEach(element =>
+        {
+            const actions = new Map();
+            geneoCardCanvasActions.set(element, actions);
+            const listen = (type, handler) =>
+            {
+                actions.set(type, handler);
+                element.addEventListener(type, handler);
+            };
+            const interactiveSelector =
+                [
+                    'button',
+                    'input',
+                    'textarea',
+                    'select',
+                    'a',
+                    '[contenteditable="true"]',
+                    '.rich-text-toolbar',
+                    '.ql-tooltip'
+                ].join(',');
+
+            listen('contextmenu', event =>
+            {
+                if (event.target.closest('input,textarea,select,[contenteditable="true"],.ql-editor')) return;
+                event.preventDefault();
+                event.stopPropagation();
+                openGeneographObjectContextMenu(element.dataset.geneoNode, event.clientX, event.clientY);
+            });
+
+            element.addEventListener('keydown', event =>
+            {
+                if (event.key === 'Enter' && event.target === element
+                    && getGeneographNode(element.dataset.geneoNode)?.type === 'image')
+                {
+                    event.preventDefault();
+                    geneoBeginImageCrop(getGeneographNode(element.dataset.geneoNode));
+                    return;
+                }
+                if ((event.shiftKey && event.key === 'F10') || event.key === 'ContextMenu')
+                {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const rect = element.getBoundingClientRect();
+                    openGeneographObjectContextMenu(element.dataset.geneoNode, rect.left + 12, rect.top + 12);
+                }
+            });
+
+            listen(
+                'pointerdown',
+                event =>
+                {
+                    if (geneoImageCropRuntime?.nodeId === element.dataset.geneoNode)
+                    {
+                        const handle = event.target.closest('[data-geneo-image-crop-handle]');
+                        const photoBounds = event.target.closest('.geneo-image-crop-bounds');
+                        if (event.button === 0 && handle)
+                        {
+                            const node = getGeneographNode(element.dataset.geneoNode);
+                            const source = resolveGeneographImageSource(node);
+                            const metrics = geneoImageCropMetrics(node, source, geneoImageCropRuntime.draft);
+                            geneoImageCropRuntime.drag = {
+                                kind: 'scale', pointerId: event.pointerId,
+                                handle: handle.dataset.geneoImageCropHandle,
+                                clientX: event.clientX, clientY: event.clientY,
+                                x: metrics.x, y: metrics.y, zoom: metrics.zoom,
+                                baseWidth: metrics.width, baseHeight: metrics.height,
+                                boardZoom: Math.max(.1, state.geneoZoom / 100)
+                            };
+                            handle.setPointerCapture(event.pointerId);
+                            event.preventDefault();
+                        }
+                        else if (event.button === 0 && (photoBounds || event.target.closest('.geneo-image-node-media')))
+                        {
+                            geneoImageCropRuntime.drag = {
+                                kind: 'move',
+                                pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY,
+                                x: geneoImageCropRuntime.draft.x, y: geneoImageCropRuntime.draft.y,
+                                width: element.getBoundingClientRect().width,
+                                height: element.getBoundingClientRect().height
+                            };
+                            (photoBounds || event.target).setPointerCapture(event.pointerId);
+                            event.preventDefault();
+                        }
+                        event.stopPropagation();
+                        return;
+                    }
+                    if (
+                        !startGeneographResize(
+                            event
+                        )
+                    )
+                    {
+                        startGeneographObjectDrag(event, element);
+                    }
+                }
+            );
+
+            listen(
+                'click',
+                event =>
+                {
+                    if (
+                        geneoCanvasRuntime
+                            .suppressNodeClick
+                || event.target.closest(
+                    interactiveSelector
+                )
+                    )
+                    {
+                        return;
+                    }
+
+                    const clickedNode = getGeneographNode(element.dataset.geneoNode);
+                    if (clickedNode?.type === 'image')
+                    {
+                        if (geneoImageCropRuntime?.nodeId === clickedNode.id) return;
+                        const now = performance.now();
+                        if (geneoImageLastClick?.id === clickedNode.id && now - geneoImageLastClick.time < 450)
+                        {
+                            geneoImageLastClick = null;
+                            event.preventDefault();
+                            geneoBeginImageCrop(clickedNode);
+                            return;
+                        }
+                        geneoImageLastClick = { id: clickedNode.id, time: now };
+                    }
+                    if (clickedNode?.type === 'panel' && geneoEffectiveCanvasTool() === 'select'
+                        && !geneoPanelDirectTarget(event, element)) return;
+
+                    selectGeneographNode(
+                        element.dataset
+                            .geneoNode,
+                        {
+                            toggle:
+                    event.shiftKey
+                    || event.ctrlKey
+                    || event.metaKey
+                        }
+                    );
+
+                    refreshGeneographSelection('canvasSelection');
+                }
+            );
+
+            listen(
+                'dblclick',
+                event =>
+                {
+                    if (
+                        event.target.closest(
+                            interactiveSelector
+                        )
+                    )
+                    {
+                        return;
+                    }
+
+                    const node =
+                        getGeneographNode(
+                            element.dataset
+                                .geneoNode
+                        );
+
+                    if (node?.type === 'image')
+                    {
+                        event.preventDefault();
+                        geneoBeginImageCrop(node);
+                        return;
+                    }
+
+                    if (
+                        node
+                && [
+                    'sticky',
+                    'text',
+                    'panel'
+                ].includes(
+                    node.type
+                )
+                    )
+                    {
+                        event.preventDefault();
+
+                        beginGeneographInlineEdit(
+                            node.id,
+                            { selectAll: node.type === 'panel' }
+                        );
+                    }
+                }
+            );
+        });
+    root.querySelectorAll('[data-geneo-image-crop-handle]').forEach(handle =>
+    {
+        handle.addEventListener('keydown', event =>
+        {
+            if (!['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'].includes(event.key)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const direction = ['ArrowUp', 'ArrowRight'].includes(event.key) ? 1 : -1;
+            geneoScaleImageCropFromHandle(handle.dataset.geneoImageCropHandle,
+                geneoImageCropRuntime.draft.zoom + direction * (event.shiftKey ? .2 : .05));
+        });
+    });
+    root.querySelector('[data-geneo-image-crop-reset]')?.addEventListener('click', () =>
+    {
+        geneoImageCropRuntime.draft = { ...geneoImageCropRuntime.initial };
+        geneoRefreshImageCropDom();
+    });
+    root.querySelector('[data-geneo-image-crop-fit]')?.addEventListener('click', () =>
+    {
+        geneoImageCropRuntime.draft = { zoom: 1, x: 0, y: 0 };
+        geneoRefreshImageCropDom();
+    });
+    root.querySelector('[data-geneo-image-crop-cancel]')?.addEventListener('click', () => geneoFinishImageCrop(false));
+    root.querySelector('[data-geneo-image-crop-apply]')?.addEventListener('click', () => geneoFinishImageCrop(true));
+}
+
 function bindGeneographEditor(root = main)
 {
     bindGeneographInspectorSectionToggles();
@@ -2074,7 +2357,9 @@ function bindGeneographEditor(root = main)
         main.dataset.geneoConnectionClickBoundaryBound = 'true';
         main.addEventListener('pointerdown', event =>
         {
-            if (!event.target.closest('.geneo-connection-hit, .geneo-segment-hit')) clearGeneographConnectionClick();
+            if (event.target.closest('.geneo-connection-hit, .geneo-segment-hit')) return;
+            if (event.target.closest('[data-geneo-stage]') && geneoSceneCurrent()?.pointerEdge) return;
+            clearGeneographConnectionClick();
         }, true);
     }
     root.querySelector('[data-geneo-undo]')?.addEventListener('click', undoGeneographChange);
@@ -2321,60 +2606,6 @@ function bindGeneographEditor(root = main)
                 );
             }
         );
-    root.querySelectorAll('[data-geneo-edit-person-node]').forEach(button =>
-    {
-        button.addEventListener('click', event =>
-        {
-            event.preventDefault();
-            event.stopPropagation();
-            const node = getGeneographNode(button.dataset.geneoEditPersonNode);
-            if (node?.type === 'person' && getGeneographPerson(node.personId))
-            {
-                openGeneographPersonModal(node.personId);
-            }
-        });
-    });
-    root.querySelectorAll('[data-geneo-avatar-person]').forEach(button =>
-    {
-        button.addEventListener('pointerdown', event => event.stopPropagation());
-        button.addEventListener('click', event =>
-        {
-            event.preventDefault();
-            event.stopPropagation();
-            openGeneographAvatarPicker(button.dataset.geneoAvatarPerson, {
-                nodeId: button.dataset.geneoAvatarNode,
-                location: button.dataset.geneoAvatarLocation
-            });
-        });
-    });
-    root
-        .querySelectorAll(
-            '[data-geneo-add-relative]'
-        )
-        .forEach(button =>
-        {
-            button.addEventListener(
-                'click',
-                event =>
-                {
-                    event.preventDefault();
-                    event.stopPropagation();
-
-                    openGeneographRelativePopover(
-                        button,
-                        button.dataset
-                            .geneoAddRelative
-                    );
-                }
-            );
-        });
-    root.querySelectorAll('[data-geneo-port-node]').forEach(button => button.addEventListener('click', event =>
-    {
-        event.stopPropagation();
-        if (geneoCtrlSelectPressed) return;
-        const reference = { nodeId: button.dataset.geneoPortNode, port: button.dataset.geneoPort };
-        activateGeneographConnectionPoint(reference);
-    }));
     const connectionTargetSelector = '[data-geneo-port-node], [data-geneo-family-junction]';
     wrap?.addEventListener('pointerover', event =>
     {
@@ -2422,223 +2653,9 @@ function bindGeneographEditor(root = main)
         setGeneoCtrlSelectPressed(false);
         renderGeneographEditorPreserveScroll();
     });
-    root
-        .querySelectorAll(
-            '[data-geneo-node]'
-        )
-        .forEach(element =>
-        {
-            const interactiveSelector =
-                [
-                    'button',
-                    'input',
-                    'textarea',
-                    'select',
-                    'a',
-                    '[contenteditable="true"]',
-                    '.rich-text-toolbar',
-                    '.ql-tooltip'
-                ].join(',');
-
-            element.addEventListener('contextmenu', event =>
-            {
-                if (event.target.closest('input,textarea,select,[contenteditable="true"],.ql-editor')) return;
-                event.preventDefault();
-                event.stopPropagation();
-                openGeneographObjectContextMenu(element.dataset.geneoNode, event.clientX, event.clientY);
-            });
-
-            element.addEventListener('keydown', event =>
-            {
-                if (event.key === 'Enter' && event.target === element
-                    && getGeneographNode(element.dataset.geneoNode)?.type === 'image')
-                {
-                    event.preventDefault();
-                    geneoBeginImageCrop(getGeneographNode(element.dataset.geneoNode));
-                    return;
-                }
-                if ((event.shiftKey && event.key === 'F10') || event.key === 'ContextMenu')
-                {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    const rect = element.getBoundingClientRect();
-                    openGeneographObjectContextMenu(element.dataset.geneoNode, rect.left + 12, rect.top + 12);
-                }
-            });
-
-            element.addEventListener(
-                'pointerdown',
-                event =>
-                {
-                    if (geneoImageCropRuntime?.nodeId === element.dataset.geneoNode)
-                    {
-                        const handle = event.target.closest('[data-geneo-image-crop-handle]');
-                        const photoBounds = event.target.closest('.geneo-image-crop-bounds');
-                        if (event.button === 0 && handle)
-                        {
-                            const node = getGeneographNode(element.dataset.geneoNode);
-                            const source = resolveGeneographImageSource(node);
-                            const metrics = geneoImageCropMetrics(node, source, geneoImageCropRuntime.draft);
-                            geneoImageCropRuntime.drag = {
-                                kind: 'scale', pointerId: event.pointerId,
-                                handle: handle.dataset.geneoImageCropHandle,
-                                clientX: event.clientX, clientY: event.clientY,
-                                x: metrics.x, y: metrics.y, zoom: metrics.zoom,
-                                baseWidth: metrics.width, baseHeight: metrics.height,
-                                boardZoom: Math.max(.1, state.geneoZoom / 100)
-                            };
-                            handle.setPointerCapture(event.pointerId);
-                            event.preventDefault();
-                        }
-                        else if (event.button === 0 && (photoBounds || event.target.closest('.geneo-image-node-media')))
-                        {
-                            geneoImageCropRuntime.drag = {
-                                kind: 'move',
-                                pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY,
-                                x: geneoImageCropRuntime.draft.x, y: geneoImageCropRuntime.draft.y,
-                                width: element.getBoundingClientRect().width,
-                                height: element.getBoundingClientRect().height
-                            };
-                            (photoBounds || event.target).setPointerCapture(event.pointerId);
-                            event.preventDefault();
-                        }
-                        event.stopPropagation();
-                        return;
-                    }
-                    if (
-                        !startGeneographResize(
-                            event
-                        )
-                    )
-                    {
-                        startGeneographObjectDrag(
-                            event
-                        );
-                    }
-                }
-            );
-
-            element.addEventListener(
-                'click',
-                event =>
-                {
-                    if (
-                        geneoCanvasRuntime
-                            .suppressNodeClick
-                || event.target.closest(
-                    interactiveSelector
-                )
-                    )
-                    {
-                        return;
-                    }
-
-                    const clickedNode = getGeneographNode(element.dataset.geneoNode);
-                    if (clickedNode?.type === 'image')
-                    {
-                        if (geneoImageCropRuntime?.nodeId === clickedNode.id) return;
-                        const now = performance.now();
-                        if (geneoImageLastClick?.id === clickedNode.id && now - geneoImageLastClick.time < 450)
-                        {
-                            geneoImageLastClick = null;
-                            event.preventDefault();
-                            geneoBeginImageCrop(clickedNode);
-                            return;
-                        }
-                        geneoImageLastClick = { id: clickedNode.id, time: now };
-                    }
-                    if (clickedNode?.type === 'panel' && geneoEffectiveCanvasTool() === 'select'
-                        && !geneoPanelDirectTarget(event, element)) return;
-
-                    selectGeneographNode(
-                        element.dataset
-                            .geneoNode,
-                        {
-                            toggle:
-                    event.shiftKey
-                    || event.ctrlKey
-                    || event.metaKey
-                        }
-                    );
-
-                    refreshGeneographSelection('canvasSelection');
-                }
-            );
-
-            element.addEventListener(
-                'dblclick',
-                event =>
-                {
-                    if (
-                        event.target.closest(
-                            interactiveSelector
-                        )
-                    )
-                    {
-                        return;
-                    }
-
-                    const node =
-                        getGeneographNode(
-                            element.dataset
-                                .geneoNode
-                        );
-
-                    if (node?.type === 'image')
-                    {
-                        event.preventDefault();
-                        geneoBeginImageCrop(node);
-                        return;
-                    }
-
-                    if (
-                        node
-                && [
-                    'sticky',
-                    'text',
-                    'panel'
-                ].includes(
-                    node.type
-                )
-                    )
-                    {
-                        event.preventDefault();
-
-                        beginGeneographInlineEdit(
-                            node.id,
-                            { selectAll: node.type === 'panel' }
-                        );
-                    }
-                }
-            );
-        });
-    root.querySelectorAll('[data-geneo-image-crop-handle]').forEach(handle =>
-    {
-        handle.addEventListener('keydown', event =>
-        {
-            if (!['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'].includes(event.key)) return;
-            event.preventDefault();
-            event.stopPropagation();
-            const direction = ['ArrowUp', 'ArrowRight'].includes(event.key) ? 1 : -1;
-            geneoScaleImageCropFromHandle(handle.dataset.geneoImageCropHandle,
-                geneoImageCropRuntime.draft.zoom + direction * (event.shiftKey ? .2 : .05));
-        });
-    });
-    root.querySelector('[data-geneo-image-crop-reset]')?.addEventListener('click', () =>
-    {
-        geneoImageCropRuntime.draft = { ...geneoImageCropRuntime.initial };
-        geneoRefreshImageCropDom();
-    });
-    root.querySelector('[data-geneo-image-crop-fit]')?.addEventListener('click', () =>
-    {
-        geneoImageCropRuntime.draft = { zoom: 1, x: 0, y: 0 };
-        geneoRefreshImageCropDom();
-    });
-    root.querySelector('[data-geneo-image-crop-cancel]')?.addEventListener('click', () => geneoFinishImageCrop(false));
-    root.querySelector('[data-geneo-image-crop-apply]')?.addEventListener('click', () => geneoFinishImageCrop(true));
+    bindGeneographCanvasObjects(root);
     bindGeneographConnectorGroups(root);
-    const connectionInspector = root.querySelector('[data-geneo-inspector-connection]');
-    if (connectionInspector) bindGeneoConnectionContextMenu(connectionInspector, 'inspector');
+    bindGeneographConnectionInspectorContext(root);
     wrap?.addEventListener('pointerdown', () =>
     {
         const pendingExpansion = Boolean(

@@ -3158,24 +3158,33 @@
     pointer-events: none;
 }
 
-.geneo-edge-canvas {
+.geneo-edge-canvas,
+.geneo-object-canvas {
     position: absolute;
-    z-index: 15;
     pointer-events: none;
 }
 
-.geneo-connection[data-geneo-canvas-stroke] > .geneo-connection-line {
-    visibility: hidden;
+.geneo-edge-canvas {
+    z-index: 15;
 }
 
-.geneo-edge-canvas {
-    position: absolute;
-    z-index: 15;
+.geneo-connections foreignObject > .geneo-edge-canvas {
+    position: static;
+    display: block;
+}
+
+.geneo-connection[data-geneo-edge-hydrating] {
+    display: none;
+}
+
+.geneo-node[data-geneo-canvas-card]:not(:focus-within) {
+    opacity: 0;
     pointer-events: none;
 }
 
-.geneo-connection[data-geneo-canvas-stroke] > .geneo-connection-line {
-    visibility: hidden;
+.geneo-canvas-stage:is([data-geneo-card-tier="compact"], [data-geneo-card-tier="overview"])
+    .geneo-node-person:not([data-geneo-pinned-card]):not(:focus-within) .geneo-person-life {
+    opacity: 0;
 }
 
 .geneo-export-host {
@@ -3570,7 +3579,4 @@ body.mobile-details-open:has(.geneo-inspector) #modalBackdrop.modal-backdrop.ope
     z-index: 180;
 }
 
-.geneo-canvas-stage [data-geneo-culled]:not(:focus-within) {
-    opacity: 0;
-}
 

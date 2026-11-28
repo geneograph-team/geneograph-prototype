@@ -6,6 +6,14 @@ const path = require('node:path');
 const vm = require('node:vm');
 const source = name => fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph', name), 'utf8');
 const editor = source('geneograph-editor-view.js');
+const controls = source('geneograph-controls.js');
+const inspectorContext = controls.slice(controls.indexOf('function bindGeneographConnectionInspectorContext'),
+    controls.indexOf('function bindGeneographCanvasObjects(root'));
+const canvasObjects = controls.slice(controls.indexOf('function bindGeneographCanvasObjects(root'),
+    controls.indexOf('function bindGeneographEditor(root'));
+const pointer = source('geneograph-pointer.js');
+const contextMenu = pointer.slice(pointer.indexOf('function bindGeneoConnectionContextMenu'),
+    pointer.indexOf('\n}', pointer.indexOf('function bindGeneoConnectionContextMenu')) + 2);
 const selection = editor.slice(editor.indexOf('const geneoPresentedSelections'),
     editor.indexOf('function renderGeneographEditorPreserveScroll(options'));
 
@@ -62,10 +70,17 @@ let inspectorWrites = 0;
 function makeInspector()
 {
     inspector = element();
+    const handlers = new Map();
+    inspector.dataset.geneoInspectorConnection = connections.values().next().value;
+    inspector.matches = selector => selector === '[data-geneo-inspector-connection]'
+        && Boolean(inspector.dataset.geneoInspectorConnection);
+    inspector.querySelector = () => null;
+    inspector.addEventListener = (type, listener) => handlers.set(type, listener);
+    inspector.getBoundingClientRect = () => ({ left: 5, bottom: 50 });
+    inspector.dispatch = (type, event) => handlers.get(type)?.({ target: inspector,
+        preventDefault() {}, stopPropagation() {}, ...event });
     Object.defineProperty(inspector, 'outerHTML', { set() { this.isConnected = false; inspectorWrites++; makeInspector(); } });
 }
-makeInspector();
-inspector.scrollTop = 17;
 const main = { querySelector(selector) { return {
     '[data-geneo-stage]': stage, '.geneo-inspector': inspector, '[data-geneo-canvas-wrap]': wrap
 }[selector]; } };
@@ -74,8 +89,11 @@ const diagram = { connections: [link] };
 const board = { diagram };
 let nodes = new Set();
 let connections = new Set();
+makeInspector();
+inspector.scrollTop = 17;
 let fullRenders = 0;
 let boundInspector;
+const menus = [];
 let lastInspectorSelection;
 const state = {};
 const context = vm.createContext({
@@ -86,7 +104,8 @@ const context = vm.createContext({
     getGeneographNode: id => ({ id }), getGeneographConnection: () => link,
     renderGeneographResizeHandles: node => node.id + '-handles',
     renderGeneographInspector() { lastInspectorSelection = [...nodes, ...connections]; return 'inspector'; },
-    localizeUI() {}, bindGeneographEditor(root) { boundInspector = root; },
+    localizeUI() {}, bindGeneographEditor(root) { boundInspector = root; context.bindGeneographConnectionInspectorContext(root); },
+    geneoLayerDrag: null, openGeneographObjectContextMenu(...args) { menus.push(args); },
     renderGeneographEditorPreserveScroll() { fullRenders++; },
     renderGeneographEditorSidebar() {}, bindGeneographSidebarControls() {},
     geneoFamilyChildBusGroups: () => ({ byConnection: new Map() }),
@@ -95,7 +114,8 @@ const context = vm.createContext({
     bindGeneographConnectionSelectionControls(root) { assert.equal(root, group); }
 });
 sidebar.querySelector = selector => selector === '.geneo-sidebar' ? { scrollTop: 12 } : null;
-vm.runInContext(selection + '\nrememberGeneographSelection(main.querySelector("[data-geneo-stage]"), selectedGeneographBoard().diagram);', context);
+vm.runInContext(inspectorContext + canvasObjects + contextMenu + '\n' + selection
+    + '\nrememberGeneographSelection(main.querySelector("[data-geneo-stage]"), selectedGeneographBoard().diagram);', context);
 
 first.focus();
 nodes = new Set(['first']);
@@ -126,6 +146,12 @@ assert.equal(group.classList.contains('selected'), true);
 assert.equal(bus.classList.contains('selected'), true);
 assert.equal(group.controls[0].markup, 'segment');
 assert.equal(document.activeElement, hit);
+inspector.dispatch('contextmenu', { clientX: 10, clientY: 20 });
+inspector.dispatch('keydown', { key: 'F10', shiftKey: true });
+assert.deepEqual(JSON.parse(JSON.stringify(menus)), [
+    ['link', 10, 20, 'inspector', ['link']],
+    ['link', 25, 50, 'inspector', ['link']]
+]);
 
 nodes.clear();
 connections.clear();
@@ -142,4 +168,22 @@ assert.equal(fullRenders, 0);
 board.diagram = {};
 context.refreshGeneographSelection('canvasSelection');
 assert.equal(fullRenders, 1);
+
+// Hydration can bind a single new article without rebinding the editor.
+const cardEvents = new Map();
+const cropEvents = new Map();
+const crop = { addEventListener: (type, listener) => cropEvents.set(type, listener) };
+const article = {
+    dataset: { geneoNode: 'mounted' },
+    matches: selector => selector === 'article[data-geneo-node]',
+    querySelector: () => null,
+    querySelectorAll(selector) {
+        assert.notEqual(selector, '[data-geneo-node]', 'the article itself is the binding root');
+        return selector === '[data-geneo-image-crop-handle]' ? [crop] : [];
+    },
+    addEventListener(type, listener) { cardEvents.set(type, listener); }
+};
+context.bindGeneographCanvasObjects(article);
+assert.deepEqual([...cardEvents.keys()], ['contextmenu', 'keydown', 'pointerdown', 'click', 'dblclick']);
+assert.deepEqual([...cropEvents.keys()], ['keydown']);
 console.log('Geneograph selection retains cards, connectors, viewport and focus, refreshes the inspector and handles, and falls back on diagram replacement.');

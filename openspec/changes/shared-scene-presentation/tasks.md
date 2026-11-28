@@ -9,6 +9,14 @@
 - [x] #529 Stage 2 binds the shared index to retained Geneograph DOM/SVG using screen-space overscan and incremental geometry updates. Deterministic coverage includes crossing segments, interaction pins and frame cancellation.
 - [x] #529 retains connector SVG and unchanged groups during live geometry edits. Geometry changes feed the existing visibility index without replacing the SVG.
 - [x] #529 can transfer the eligible bottom run of connector strokes to viewport Canvas at lower zoom or high density. Canvas readiness and SVG stroke masking are published in the same frame. SVG hit targets and export stay available.
+- [x] #529 reuses compatible segment bounds and Path2D resources across route publications. The PNG snapshot renders complete board detail without publishing live connector entries.
+- [x] #529 uses shared frame admission for visible cards and overscan. A current-geometry object Canvas covers transient incomplete visible work when available. Mounted pins remain outside the handoff.
+- [x] #529 persistent overview paints cards in model order and mounts interactive pins on demand. Canvas pointer targets use the shared index and the existing card actions.
+- [x] #529 admits SVG connector groups from the shared segment index, retains long crossing routes and budgets overscan. Visible SVG controls stay mounted until dense Canvas route picking is ready.
+- [x] #529 Canvas route picking uses rendered Path2D geometry and rehydrates a native route pin on interaction. Compatible Canvas strokes can now omit their SVG groups.
+- [x] #529 returns compatible visible SVG groups under the shared hydration quota. Canvas covers pending work and the frame publishes SVG only when the run is ready.
+- [x] #529 admits compatible connector runs around native SVG groups with at most four viewport backing stores. Deterministic coverage verifies interleaved mounting and paint-order picking.
+- [x] #529 preserves connector backing pixels across hydration frames when the viewport and ordered strokes match. Tests check reuse and invalidation after style and camera updates.
 - [ ] #529 Stage 3 binds frame-budgeted admission and handoff to retained board DOM/SVG and current-geometry Canvas paint. Verify fallback readiness, geometry revisions, stacking, pinned editing overlays and atomic handoff during rapid zoom reversal.
 - [ ] #530 measures Tree index construction time, retained memory and rendering benefits against a matched scan baseline, alongside separate layout-cache behavior. Keep accepted camera, zoom stages, routing and portraits.
 - [ ] Founder checks both consumers in a real browser and captures matched production evidence. This stage has no browser performance or visual parity claim.

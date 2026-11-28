@@ -1323,16 +1323,15 @@ function clearGeneographConnectionClick()
     geneoCanvasRuntime.connectionClick = null;
 }
 
-function handleGeneographConnectionClick(event)
+function handleGeneographConnectionClick(event, path = event.currentTarget)
 {
-    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return handleGeneographConnectionClickWithDiagnosticsBody(event);
-    return appPerf.geneoAction('connectionSelection', () => handleGeneographConnectionClickWithDiagnosticsBody(event));
+    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return handleGeneographConnectionClickWithDiagnosticsBody(event, path);
+    return appPerf.geneoAction('connectionSelection', () => handleGeneographConnectionClickWithDiagnosticsBody(event, path));
 }
 
-function handleGeneographConnectionClickWithDiagnosticsBody(event)
+function handleGeneographConnectionClickWithDiagnosticsBody(event, path)
 {
     event.stopPropagation();
-    const path = event.currentTarget;
     const connectionId = path?.dataset.geneoConnection || '';
     const modified = event.shiftKey || event.ctrlKey || event.metaKey;
     if (!connectionId || geneoCanvasRuntime.suppressNodeClick)
@@ -1369,20 +1368,20 @@ function handleGeneographConnectionClickWithDiagnosticsBody(event)
     refreshGeneographSelection('connectionSelection');
 }
 
-function handleGeneographFamilyBusSelection(event)
+function handleGeneographFamilyBusSelection(event, path = event.currentTarget)
 {
-    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return handleGeneographFamilyBusSelectionWithDiagnosticsBody(event);
-    return appPerf.geneoAction('connectionSelection', () => handleGeneographFamilyBusSelectionWithDiagnosticsBody(event));
+    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return handleGeneographFamilyBusSelectionWithDiagnosticsBody(event, path);
+    return appPerf.geneoAction('connectionSelection', () => handleGeneographFamilyBusSelectionWithDiagnosticsBody(event, path));
 }
 
-function handleGeneographFamilyBusSelectionWithDiagnosticsBody(event)
+function handleGeneographFamilyBusSelectionWithDiagnosticsBody(event, path)
 {
     if (event.type === 'keydown' && ['ArrowUp', 'ArrowDown'].includes(event.key)
-        && event.currentTarget.hasAttribute('data-geneo-family-bus-rail'))
+        && path.hasAttribute('data-geneo-family-bus-rail'))
     {
         event.preventDefault();
         event.stopPropagation();
-        const ids = (event.currentTarget.dataset.geneoFamilyBus || '').split(',');
+        const ids = (path.dataset.geneoFamilyBus || '').split(',');
         const bus = geneoFamilyChildBusGroups().buses.find(item =>
             item.connectionIds.join(',') === ids.join(','));
         if (!bus) return;
@@ -1403,7 +1402,7 @@ function handleGeneographFamilyBusSelectionWithDiagnosticsBody(event)
     event.preventDefault();
     event.stopPropagation();
     if (event.type === 'click' && geneoCanvasRuntime.suppressNodeClick) return;
-    const ids = (event.currentTarget.dataset.geneoFamilyBus || '').split(',')
+    const ids = (path.dataset.geneoFamilyBus || '').split(',')
         .filter(id => Boolean(getGeneographConnection(id)));
     if (!ids.length) return;
     const modified = event.shiftKey || event.ctrlKey || event.metaKey;
@@ -1418,7 +1417,7 @@ function handleGeneographFamilyBusSelectionWithDiagnosticsBody(event)
     else setGeneographSelection([], ids, { connectionId: ids.at(-1) });
     refreshGeneographSelection('connectionSelection');
     if (event.type === 'keydown')
-        main.querySelector(`${event.currentTarget.hasAttribute('data-geneo-family-bus-rail')
+        main.querySelector(`${path.hasAttribute('data-geneo-family-bus-rail')
             ? '[data-geneo-family-bus-rail]' : ''}[data-geneo-family-bus="${CSS.escape(ids.join(','))}"]`)
             ?.focus({ preventScroll: true });
 }
@@ -1446,12 +1445,12 @@ function geneoSetFamilyBusRailY(bus, value)
     });
 }
 
-function startGeneographFamilyBusRailDrag(event)
+function startGeneographFamilyBusRailDrag(event, path = event.currentTarget)
 {
     if (geneoPointerState || event.isPrimary === false || event.button !== 0
         || !['select', 'pan'].includes(geneoEffectiveCanvasTool())
         || event.shiftKey || event.ctrlKey || event.metaKey) return;
-    const ids = (event.currentTarget.dataset.geneoFamilyBus || '').split(',');
+    const ids = (path.dataset.geneoFamilyBus || '').split(',');
     const bus = geneoFamilyChildBusGroups().buses.find(item =>
         item.connectionIds.join(',') === ids.join(','));
     if (!bus) return;

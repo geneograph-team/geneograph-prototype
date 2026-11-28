@@ -1,7 +1,8 @@
-function syncGeneographPersonCardTextFit()
+function syncGeneographPersonCardTextFit(root = main, zoom = state.geneoZoom / 100, articles = null)
 {
-    const gap = Math.max(.5, state.geneoZoom / 100);
-    const cards = [...main.querySelectorAll('.geneo-node-person .geneo-person-node-content')];
+    const gap = Math.max(.5, zoom);
+    const selector = '.geneo-node-person .geneo-person-node-content';
+    const cards = articles ? articles.flatMap(article => [...article.querySelectorAll(selector)]) : [...root.querySelectorAll(selector)];
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
     if (trace) appPerf.count(trace, 'cardFitCandidates', cards.length, true);
     for (const content of cards)
@@ -112,7 +113,6 @@ function renderGeneographEditorWithDiagnosticsBody()
     const gridStep = geneoGridStep();
     const gridOriginX = geneoGridOrigin(bounds.left, zoom, gridStep);
     const gridOriginY = geneoGridOrigin(bounds.top, zoom, gridStep);
-    const ordered = diagram.nodes.slice().sort((a, b) => (a.type === 'panel' ? -1000 : 0) + a.order - ((b.type === 'panel' ? -1000 : 0) + b.order));
     const stageClasses = [
         'geneo-canvas-stage',
         geneoEffectiveCanvasTool() === 'select' && state.geneoTool !== 'select' ? 'temporary-select-tool' : '',
@@ -296,7 +296,7 @@ function renderGeneographEditorWithDiagnosticsBody()
         ${renderGeneoCreationToolPanel('drawing')}
         ${renderGeneoCreationToolPanel('shape')}
         <div class="geneo-editor-main ${state.geneoInspectorCollapsed ? 'inspector-collapsed' : ''}"><div class="geneo-canvas-viewport" data-geneo-canvas-viewport style="--geneo-canvas-background:${escapeHtml(geneoPaintCssColor(diagram.canvas.backgroundPaint))}"><div class="geneo-canvas-wrap" data-geneo-canvas-wrap><div class="geneo-board-space pattern-${escapeHtml(diagram.canvas.backgroundPattern)}" style="width:${bounds.width * zoom}px;height:${bounds.height * zoom}px;--geneo-canvas-zoom:${zoom};--geneo-grid-spacing:${GENEO_GRID_SIZE * zoom * gridStep}px;--geneo-grid-origin-x:${gridOriginX}px;--geneo-grid-origin-y:${gridOriginY}px"><div class="${stageClasses}" data-geneo-stage style="width:${bounds.width}px;height:${bounds.height}px;transform:scale(${zoom})">
-          ${renderGeneographConnectors()}<div class="geneo-panel-draft" data-geneo-panel-draft hidden><span data-geneo-panel-draft-size></span></div><div class="geneo-selection-marquee" data-geneo-marquee hidden></div><div class="geneo-alignment-guides" aria-hidden="true"><div class="geneo-alignment-guide vertical" data-geneo-align-x hidden></div><div class="geneo-alignment-guide horizontal" data-geneo-align-y hidden></div></div>${ordered.map(renderGeneographObject).join('')}
+          ${renderGeneographConnectors()}<div class="geneo-panel-draft" data-geneo-panel-draft hidden><span data-geneo-panel-draft-size></span></div><div class="geneo-selection-marquee" data-geneo-marquee hidden></div><div class="geneo-alignment-guides" aria-hidden="true"><div class="geneo-alignment-guide vertical" data-geneo-align-x hidden></div><div class="geneo-alignment-guide horizontal" data-geneo-align-y hidden></div></div>
           </div></div></div><div class="geneo-zoom-overlay canvas-zoom"><button class="geneo-zoom-button zoom-button" type="button" data-geneo-zoom="out" aria-label="Zoom out">${icon.zoomOut}</button><span class="geneo-zoom-value zoom-value">${geneoDisplayZoom()}%</span><button class="geneo-zoom-button zoom-button" type="button" data-geneo-zoom="in" aria-label="Zoom in">${icon.zoomIn}</button><button class="geneo-zoom-button zoom-button" type="button" data-geneo-zoom="fit" aria-label="Fit board">${icon.home}</button></div></div>${renderGeneographInspector()}</div>
           </section>`;
     const html = measure('markup', markup);
@@ -304,35 +304,13 @@ function renderGeneographEditorWithDiagnosticsBody()
     measure('dom', mount);
     measure('localization', () => localizeUI(main, { suppressObserverReplay: true }));
 
-    const autoHeightsChanged = measure('autoSize', syncGeneographAutoPersonCardHeights);
-
     if (trace)
     {
-        appPerf.count(trace, 'recordsRendered', ordered.length);
         appPerf.count(trace, 'boardObjects', diagram.nodes.length);
         appPerf.count(trace, 'boardPeople', diagram.people.length);
         appPerf.count(trace, 'boardFamilies', diagram.families.length);
         appPerf.count(trace, 'boardConnections', diagram.connections.length);
         appPerf.count(trace, 'edges', diagram.connections.length);
-        measure('cards', syncGeneographPersonCardTextFit);
-    }
-    else syncGeneographPersonCardTextFit();
-
-    const autoPlaceSizesChanged = measure('autoSize', syncGeneographAutoPlaceSizes);
-
-    if (
-        autoHeightsChanged
-        || autoPlaceSizesChanged
-    )
-    {
-        localizeUI(
-            main.querySelector(
-                '.geneo-connections'
-            ),
-            {
-                suppressObserverReplay: true
-            }
-        );
     }
 
     measure('binding', bindGeneographEditor);
@@ -448,7 +426,8 @@ function refreshGeneographSelection(action)
         }
         if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
         rememberGeneographSelection(stage, board.diagram);
-        if (connectionsChanged && typeof geneoRefreshSceneSelection === 'function') geneoRefreshSceneSelection();
+        if ((nodesChanged || connectionsChanged || primary !== previous.primary)
+            && typeof geneoRefreshSceneSelection === 'function') geneoRefreshSceneSelection();
     };
     if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return refresh();
     return appPerf.geneoAction(action, refresh);

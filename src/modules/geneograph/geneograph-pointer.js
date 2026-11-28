@@ -835,10 +835,10 @@ function startGeneographPanGesture(event, fromConnect = false)
     return true;
 }
 
-function startGeneographObjectDrag(event)
+function startGeneographObjectDrag(event, nodeElement = event.target.closest('[data-geneo-node]'))
 {
     if (geneoPointerState || event.isPrimary === false) return;
-    const nodeElement = event.target.closest('[data-geneo-node]'); if (!nodeElement || event.button !== 0 ||
+    if (!nodeElement || event.button !== 0 ||
       event.target.closest(
           [
               'button',

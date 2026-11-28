@@ -1435,7 +1435,7 @@ function geneoAutoPersonHeightSignature(
     ]);
 }
 
-function syncGeneographAutoPersonCardHeights()
+function syncGeneographAutoPersonCardHeights(candidates)
 {
     const diagram = selectedGeneographDiagram();
 
@@ -1452,36 +1452,15 @@ function syncGeneographAutoPersonCardHeights()
         .autoPersonHeightSignatures =
             signatureCache;
 
-    const autoNodeIds =
-        new Set(
-            diagram.nodes
-                .filter(node =>
-                    geneoPersonCardUsesAutoHeight(
-                        node,
-                        diagram
-                    )
-                )
-                .map(node => node.id)
-        );
-
-    for (
-        const nodeId
-        of signatureCache.keys()
-    )
+    const autoNodes = (candidates || diagram.nodes).filter(node => geneoPersonCardUsesAutoHeight(node, diagram));
+    if (!candidates)
     {
-        if (!autoNodeIds.has(nodeId))
-        {
-            signatureCache.delete(nodeId);
-        }
+        const autoNodeIds = new Set(autoNodes.map(node => node.id));
+        for (const nodeId of signatureCache.keys())
+            if (!autoNodeIds.has(nodeId)) signatureCache.delete(nodeId);
     }
 
-    diagram.nodes
-        .filter(node =>
-            geneoPersonCardUsesAutoHeight(
-                node,
-                diagram
-            )
-        )
+    autoNodes
         .forEach(node =>
         {
             const element = main.querySelector(
@@ -1589,7 +1568,7 @@ function geneoPlaceUsesAutoSize(node)
     );
 }
 
-function syncGeneographAutoPlaceSizes()
+function syncGeneographAutoPlaceSizes(candidates)
 {
     const diagram =
         selectedGeneographDiagram();
@@ -1600,6 +1579,8 @@ function syncGeneographAutoPlaceSizes()
     }
 
     const changed = [];
+    const autoNodes = (candidates || diagram.nodes).filter(geneoPlaceUsesAutoSize);
+    if (!autoNodes.length) return false;
 
     /*
        * Text is measured using the Place label's actual
@@ -1616,8 +1597,7 @@ function syncGeneographAutoPlaceSizes()
     const cssPixels = value =>
         Number.parseFloat(value) || 0;
 
-    diagram.nodes
-        .filter(geneoPlaceUsesAutoSize)
+    autoNodes
         .forEach(node =>
         {
             const element =

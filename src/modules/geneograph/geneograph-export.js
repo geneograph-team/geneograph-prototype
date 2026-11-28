@@ -1,4 +1,4 @@
-// PNG export runs against a detached copy of the already-rendered board.
+// PNG export renders a full-detail board snapshot independently of the viewport.
 const geneoPngExportRuntime = {
     busy: false
 };
@@ -69,6 +69,19 @@ function geneoPngRequiredPhotos(board, visibleNodes)
     });
 
     return photos;
+}
+
+function geneoPngBuildStage(nodes, bounds)
+{
+    const stage = document.createElement('div');
+    stage.className = 'geneo-canvas-stage';
+    stage.style.width = `${bounds.width}px`;
+    stage.style.height = `${bounds.height}px`;
+    stage.innerHTML = renderGeneographConnectors(null, { publish: false })
+        + geneoOrderedBoardNodes(nodes).map(renderGeneographObject).join('');
+    localizeUI(stage, { suppressObserverReplay: true });
+    geneoPngRemoveEditorContent(stage);
+    return stage;
 }
 
 function geneoPngRemoveEditorContent(stage)
@@ -456,19 +469,14 @@ async function runGeneographPngExport()
             throw error;
         }
         const requiredPhotos = geneoPngRequiredPhotos(board, visibleNodes);
-        const liveStage = main.querySelector('[data-geneo-stage]');
-        if (!liveStage) throw new Error('Board stage is not mounted.');
-
-        const stage = liveStage.cloneNode(true);
-        stage.querySelector('.geneo-edge-canvas')?.remove();
-        stage.querySelectorAll('[data-geneo-canvas-stroke]').forEach(element => element.removeAttribute('data-geneo-canvas-stroke'));
-        stage.querySelectorAll('[data-geneo-culled]').forEach(element => element.removeAttribute('data-geneo-culled'));
-        geneoPngRemoveEditorContent(stage);
+        const stage = geneoPngBuildStage(visibleNodes, geneoCanvasRuntime.bounds || geneoDerivedCanvasBounds(board.diagram));
         host = document.createElement('div');
         host.className = 'geneo-export-host';
         host.setAttribute('aria-hidden', 'true');
         host.appendChild(stage);
         document.body.appendChild(host);
+        await document.fonts.ready;
+        syncGeneographPersonCardTextFit(stage, 1);
         const bounds = geneoPngMeasure(stage);
         const boardWidth = bounds.right - bounds.left + GENEO_PNG_PADDING * 2;
         const boardHeight = bounds.bottom - bounds.top + GENEO_PNG_PADDING * 2;
@@ -490,8 +498,7 @@ async function runGeneographPngExport()
         host.appendChild(frame);
 
         const logoPromise = geneoPngLogo();
-        const [, , logo] = await Promise.all([
-            document.fonts.ready,
+        const [, logo] = await Promise.all([
             geneoPngPrepareImages(stage, requiredPhotos),
             logoPromise
         ]);

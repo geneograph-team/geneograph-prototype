@@ -9,6 +9,19 @@
 - [ ] Capture Stage 2 browser measurements on matched boards. Compare admission counts with mounted counts and check keyboard focus, editing, undo/redo, project switches and full-board export.
 - [x] Retain the connector SVG during live geometry edits, update coordinate-only changes in place and limit replacement to structurally changed connector groups.
 - [x] Add hysteretic Canvas stroke presentation for eligible connectors using the existing viewport frame and current routes. Preserve SVG hit targets, ordering, active controls and the full SVG export path.
+- [x] Verify connection inspector context menus after targeted refresh. Reuse compatible connector stroke resources and report painted strokes alongside visible connector groups.
+- [x] Build PNG snapshots from complete board model content at full detail, independently of the live viewport.
+- [x] Make canvas object bindings attachable to one newly mounted article, and allow auto-sizing to take an explicit batch of board objects.
+- [x] Mount cards from viewport and pin demand, preserve retained order, and hydrate bounded overscan in the shared frame. Fit and bind newly admitted cards.
+- [x] Hydrate visible cards before overscan under a shared frame quota. Paint incomplete visible demand from live geometry, preserving mounted pins and restoring DOM in the same frame when visible demand is ready.
+- [x] Use spatial model picking for Canvas-represented cards and keep persistent overview to interactive pins while Canvas is available. Share production card actions and respect overlapping paint order.
+- [ ] Verify Canvas card pointer routing, editing, keyboard navigation and ordering in real browser transitions.
+- [x] Mount SVG connector groups from viewport and pin demand. Budget overscan admission and retain the full model export.
+- [x] Move the compatible connector paint prefix to Canvas without mounting its SVG groups. Hit-test current paths and pin the SVG group before invoking existing route actions.
+- [x] Budget visible SVG hydration for Canvas-compatible routes before overscan. Keep current Canvas paint until the visible SVG run is ready, including on rapid zoom reversal.
+- [x] Paint compatible runs on both sides of SVG-only connectors in stack order. Bound Canvas backing stores and respect the same order when picking.
+- [x] Reuse connector Canvas pixels for an unchanged viewport and stroke run. Invalidate on paint, geometry, viewport or Canvas context changes, and distinguish Canvas coverage from stroke writes in Diagnostics.
+- [ ] Verify Canvas route controls and inline Canvas stacking in the browser. Measure residual SVG groups on dense mixed-style boards.
 - [ ] Implement Stage 3 semantic zoom, frame-budgeted hydration and atomic current-geometry Canvas fallback with dense-edge handling.
 - [ ] Run native regression suite and hosted/direct-file browser tests, including interaction and overhead profiling; collect founder baseline with improved instrumentation.
 - [ ] Profile remaining unclassified actions and optimize measured causes per #529, with structural and browser regression evidence.

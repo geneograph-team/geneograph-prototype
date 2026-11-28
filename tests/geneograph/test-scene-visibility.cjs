@@ -19,7 +19,6 @@ class Element
 
     setAttribute(name) { this.toggleAttribute(name, true); }
     removeAttribute(name) { this.toggleAttribute(name, false); }
-    get culled() { return this.attributes.has('data-geneo-culled'); }
 }
 
 const listeners = new Map();
@@ -28,18 +27,32 @@ const wrap = {
     addEventListener: (name, callback) => listeners.set(name, callback),
     removeEventListener: name => listeners.delete(name)
 };
-const first = new Element({ geneoNode: 'first' });
-const last = new Element({ geneoNode: 'last' });
 const crossing = new Element({ geneoConnectionGroup: 'crossing' });
 const distant = new Element({ geneoConnectionGroup: 'distant' });
 const bus = new Element({ geneoFamilyBusGroup: 'distant,other' });
-const cards = [first, last];
-let svg = { querySelectorAll: () => [bus, crossing, distant] };
+const cards = [];
+const fitted = [];
+let svgGroups = [];
+const makeSvg = () => ({
+    get children() { return svgGroups; },
+    querySelectorAll: () => svgGroups,
+    querySelector: () => null,
+    insertBefore(group, next) {
+        svgGroups.splice(next ? svgGroups.indexOf(next) : svgGroups.length, 0, group);
+        group.remove = () => svgGroups.splice(svgGroups.indexOf(group), 1);
+    }
+});
+let svg = makeSvg();
 const stage = {
     isConnected: true,
     closest: () => wrap, contains: element => cards.includes(element),
     querySelector: () => svg, querySelectorAll: () => cards,
-    addEventListener() {}, removeEventListener() {}
+    insertBefore(card, next) {
+        if (!card.dataset.geneoNode) return;
+        cards.splice(next ? cards.indexOf(next) : cards.length, 0, card);
+        card.remove = () => cards.splice(cards.indexOf(card), 1);
+    },
+    addEventListener() {}, removeEventListener() {}, setAttribute() {}
 };
 const diagram = { nodes: [
     { id: 'first', x: -20, y: 0, width: 20, height: 20 },
@@ -50,7 +63,28 @@ let frameId = 0;
 const runtime = { bounds: { left: -1000, top: -1000 } };
 const ctx = vm.createContext({
     stage, runtime, geneoCanvasRuntime: runtime, diagram, state: { geneoZoom: 100 },
-    document: { activeElement: null }, geneoImageCropRuntime: null, geneoPointerState: null,
+    document: {
+        activeElement: null,
+        createElementNS() {
+            return { set innerHTML(key) {
+                this.firstElementChild = [bus, crossing, distant].find(group =>
+                    (group.dataset.geneoConnectionGroup ?? 'bus:' + group.dataset.geneoFamilyBusGroup) === key);
+                this.firstElementChild.classList = { contains: () => false, toggle() {} };
+            } };
+        },
+        createElement() {
+            return { content: {}, set innerHTML(id) { this.content.firstElementChild = new Element({ geneoNode: id }); } };
+        }
+    }, geneoImageCropRuntime: null, geneoPointerState: null,
+    performance: { now: () => 0 },
+    geneoOrderedBoardNodes: nodes => nodes,
+    geneoObjectPaintOrder: () => 20,
+    geneoSelectedConnectionIdSet: () => new Set(),
+    geneoNodeEffectiveVisible: () => true,
+    renderGeneographObject: node => node.id,
+    localizeUI() {}, bindGeneographCanvasObjects() {}, bindGeneographConnectorGroups() {},
+    syncGeneographAutoPersonCardHeights() {}, syncGeneographAutoPlaceSizes() {},
+    syncGeneographPersonCardTextFit(root, zoom, nodes) { fitted.push(...nodes.map(node => node.dataset.geneoNode)); },
     selectedGeneographDiagram: () => diagram,
     geneoScrollCamera: (wrap, bounds, k) => ({
         x: -wrap.scrollLeft - bounds.left * k, y: -wrap.scrollTop - bounds.top * k, k
@@ -70,41 +104,46 @@ for (const file of ['src/shared/scene-presentation.js', 'src/modules/geneograph/
     run(fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'));
 
 run(`
-    const edge = (key, points) => ({ key, segmentBounds: geneoSceneSegmentBounds(points) });
+    const edge = (key, points) => ({ key, markup: key, segmentBounds: geneoSceneSegmentBounds(points) });
     const cross = edge('crossing', [{x: -900, y: 20}, {x: 900, y: 20}]);
     const far = edge('distant', [{x: 530, y: -20}, {x: 540, y: 90}]);
-    const rail = {...far, key: 'bus:distant,other'};
+    const rail = {...far, key: 'bus:distant,other', markup: 'bus:distant,other', busIds: ['distant', 'other']};
     geneoRecordSceneConnections([rail, cross, far]);
     geneoMountSceneVisibility(stage, diagram);
 `);
-assert.deepEqual(cards.map(card => card.culled), [false, true]);
-assert.deepEqual(svg.querySelectorAll().map(path => path.culled), [true, false, true]);
+const ids = () => cards.map(card => card.dataset.geneoNode);
+assert.deepEqual(ids(), ['first']);
+const first = cards[0];
+assert.deepEqual(fitted, ['first']);
+assert.deepEqual(svgGroups, [crossing]);
 assert.equal(run("geneoSceneNodeCandidates(sceneRect(520, 0, 30, 20))[0].id"), 'last');
 
-ctx.document.activeElement = { closest: selector => selector.startsWith('article') ? last : null };
-run("state.geneoInlineEditNodeId = 'first'; geneoPointerState = {connectionId: 'distant'}; geneoRequestSceneVisibility()");
+run("state.geneoInlineEditNodeId = 'first'; geneoPointerState = {connectionId: 'distant', nodeId: 'last'}; geneoRequestSceneVisibility()");
 frame();
-assert.deepEqual(cards.map(card => card.culled), [false, false]);
-assert.deepEqual(svg.querySelectorAll().map(path => path.culled), [false, false, false]);
+assert.deepEqual(ids(), ['first', 'last']);
+const last = cards[1];
+assert.deepEqual(svgGroups, [bus, crossing, distant]);
 
 wrap.scrollLeft += 530;
 listeners.get('scroll')();
 frame();
-assert.equal(first.culled, false, 'inline editing pins a node past the overscan');
+assert.equal(cards[0], first, 'inline editing pins a node past the overscan');
+assert.equal(cards[1], last, 'retained cards keep their DOM identity');
+assert.deepEqual(fitted, ['first', 'last'], 'unchanged cards are not fitted again during pan');
 ctx.document.activeElement = null;
 run("geneoPointerState = null; state.geneoInlineEditNodeId = null; geneoRequestSceneVisibility()");
 frame();
-assert.deepEqual(cards.map(card => card.culled), [true, false]);
+assert.deepEqual(ids(), ['last']);
 
 run('diagram.nodes[0].x = 530; geneoUpdateSceneGeometry([diagram.nodes[0]])');
 frame();
-assert.equal(first.culled, false);
+assert.deepEqual(ids(), ['first', 'last']);
 assert.equal(run("geneoSceneNodeCandidates(sceneRect(-30, -10, 40, 40)).length"), 0);
-const replacement = new Element({ geneoConnectionGroup: 'crossing' });
-svg = { querySelectorAll: () => [replacement] };
+svgGroups = [];
+svg = makeSvg();
 run("geneoRecordSceneConnections([edge('crossing', [{x: -20,y:0}, {x: 20,y:0}])])");
 frame();
-assert.equal(replacement.culled, true);
+assert.deepEqual(svgGroups, []);
 assert.equal(run('runtime.sceneVisibility.edgeBounds.size'), 1);
 
 run('geneoRequestSceneVisibility()');
@@ -114,6 +153,78 @@ assert.equal(listeners.size, 0);
 assert.equal(frames.size, 0);
 obsolete();
 assert.equal(runtime.sceneVisibility, null);
+
+// Visible content and a separate overscan budget share the production frame.
+const originalNodes = diagram.nodes;
+cards.length = 0;
+wrap.scrollLeft = 1000;
+diagram.nodes = [{ id: 'visible', x: 10, y: 20, width: 20, height: 20 },
+    ...Array.from({ length: 40 }, (_, i) => ({ id: `near-${i}`, x: 200, y: 20, width: 20, height: 20 }))];
+run('geneoMountSceneVisibility(stage, diagram)');
+assert.equal(cards.length, 32);
+assert.equal(ids()[0], 'visible');
+frame();
+assert.equal(cards.length, 41);
+run('geneoDisposeSceneVisibility()');
+diagram.nodes = originalNodes;
+
+const createElement = ctx.document.createElement;
+const objectCanvases = [];
+ctx.document.createElement = tag => {
+    if (tag !== 'canvas') return createElement();
+    const canvas = new Element();
+    canvas.style = {};
+    canvas.remove = () => {};
+    canvas.getContext = () => ({ resetTransform() {}, clearRect() {}, setTransform() {}, roundRect() {} });
+    objectCanvases.push(canvas);
+    return canvas;
+};
+const paintedCards = [];
+ctx.paintedCards = paintedCards;
+run('geneoDrawFallbackCard = (context, node) => paintedCards.push(node.id)');
+cards.length = 0;
+diagram.nodes = Array.from({ length: 40 }, (_, i) => ({ id: `visible-${i}`, x: 10, y: 20, width: 20, height: 20 }));
+run("state.selectedGeneoNodeId = 'visible-0'; geneoMountSceneVisibility(stage, diagram)");
+assert.equal(cards.length, 33, 'the active card gets a synchronous pin plus the visible budget');
+assert.equal(paintedCards.length, 39);
+assert.equal(objectCanvases[0].hidden, false);
+assert.equal(cards[0].attributes.has('data-geneo-canvas-card'), false);
+assert.equal(cards[1].attributes.has('data-geneo-canvas-card'), true);
+frame();
+assert.equal(cards.length, 40);
+assert.equal(objectCanvases[0].hidden, true);
+assert.equal(cards.some(card => card.attributes.has('data-geneo-canvas-card')), false);
+assert.equal(run("geneoCardZoomTier(.22, 'overview')"), 'overview');
+assert.equal(run("geneoCardZoomTier(.22, 'compact')"), 'compact');
+assert.equal(run("geneoCardZoomTier(.60, 'full')"), 'full');
+assert.equal(run("geneoCardZoomTier(.60, 'compact')"), 'compact');
+run('state.selectedGeneoNodeId = null; geneoDisposeSceneVisibility()');
+
+cards.length = 0;
+wrap.scrollLeft = wrap.scrollTop = 180;
+const canvasTargets = [];
+const blank = { closest: () => null };
+stage.contains = element => element === blank || cards.includes(element);
+ctx.geneoEffectiveCanvasTool = () => 'select';
+ctx.geneoPointerToCanvas = () => ({ x: 15, y: 25 });
+ctx.geneoPointInsideRect = (point, bounds) => point.x >= bounds.left && point.x <= bounds.right
+    && point.y >= bounds.top && point.y <= bounds.bottom;
+ctx.geneoCardCanvasActions = new WeakMap();
+ctx.bindGeneographCanvasObjects = card => ctx.geneoCardCanvasActions.set(card,
+    new Map([['click', () => canvasTargets.push(card.dataset.geneoNode)]]));
+run('state.geneoZoom = 18; geneoMountSceneVisibility(stage, diagram)');
+assert.equal(cards.length, 0, 'overview does not mount non-pinned DOM');
+assert.equal(run('runtime.sceneVisibility.canvasCards.size'), 40);
+assert.equal(run("geneoPickCanvasCard(runtime.sceneVisibility, {x:15, y:25}, 20, 39)"), null);
+assert.equal(frames.size, 0, 'persistent overview does not queue unused DOM work');
+let stopped = false;
+listeners.get('click')({ target: blank, type: 'click', stopImmediatePropagation() { stopped = true; } });
+assert.deepEqual(canvasTargets, ['visible-39'], 'topmost Canvas card invokes the existing card action');
+assert.equal(stopped, true);
+assert.deepEqual(ids(), ['visible-39'], 'the activated card is mounted as an interactive pin');
+run('geneoDisposeSceneVisibility(); state.geneoZoom = 100');
+diagram.nodes = originalNodes;
+ctx.document.createElement = createElement;
 
 // A local route edit replaces only the changed group and preserves the SVG,
 // paint order and unaffected targets.
@@ -174,30 +285,169 @@ ctx.paintWrap = wrap;
 ctx.paintStage = { insertBefore() {} };
 const painted = [];
 let failContext = false;
-const paintCanvas = new Element();
-paintCanvas.style = {};
-paintCanvas.getContext = () => failContext ? null : ({
-    resetTransform() {}, clearRect() {}, setTransform() {}, setLineDash() {},
-    stroke: route => painted.push(route.path)
+const paintCanvases = [];
+ctx.document.createElement = () => {
+    const canvas = new Element();
+    canvas.style = {};
+    canvas.getContext = () => failContext ? null : ({
+        resetTransform() {}, clearRect() {}, setTransform() {}, setLineDash() {},
+        save() {}, restore() {},
+        stroke: route => painted.push(route.path),
+        isPointInStroke: (route, x) => (route.path === 'bus:distant,other' || route.path === 'distant') && x === 10
+    });
+    paintCanvases.push(canvas);
+    return canvas;
+};
+const paintSvg = {
+    children: paintGroups,
+    querySelector: () => null,
+    insertBefore(layer, next) {
+        layer.remove();
+        paintGroups.splice(next ? paintGroups.indexOf(next) : paintGroups.length, 0, layer);
+        layer.parentNode = this;
+    }
+};
+ctx.paintSvg = paintSvg;
+ctx.document.createElementNS = () => ({
+    dataset: {}, setAttribute() {},
+    appendChild(canvas) { canvas.parentNode = this; },
+    remove() {
+        if (paintGroups.includes(this)) paintGroups.splice(paintGroups.indexOf(this), 1);
+        this.parentNode = null;
+    }
 });
-ctx.document.createElement = () => paintCanvas;
 ctx.Path2D = function (path) { this.path = path; };
 run(`
-    const visible = new Set(['bus:distant,other', 'crossing', 'distant']);
+    const visible = [rail, cross, far];
     const paintScene = {
-        wrap: paintWrap, stage: paintStage, svg: { children: paintGroups },
-        strokes: new Map([...visible].map(key => [key, {path: key, color: 'red', width: 2}]))
+        wrap: paintWrap, stage: paintStage, svg: paintSvg,
+        edgeEntries: new Map(visible.map(entry => [entry.key, {...entry, stroke: {path: entry.key, color: 'red', width: 2}}])),
+        edgeOrder: new Map(visible.map((entry, index) => [entry.key, index])),
+        connectionOrder: new Map(),
+        edges: {query: () => visible}
     };
     const camera = {x: -50, y: -10, k: .5};
-    geneoPresentDenseEdges(paintScene, camera, visible, new Set(['crossing']));
+    const paint = pinned => {
+        const {runs} = geneoConnectorCanvasPlan(paintScene, camera, visible, pinned, new Set());
+        return geneoPaintConnectorCanvas(paintScene, camera, runs);
+    };
+    paint(new Set(['crossing']));
 `);
-assert.deepEqual(painted, ['bus:distant,other'], 'only the bottom run transfers before the pinned target');
-assert.equal(bus.attributes.has('data-geneo-canvas-stroke'), true);
-assert.equal(updated.attributes.has('data-geneo-canvas-stroke'), false);
-assert.equal(distant.attributes.has('data-geneo-canvas-stroke'), false);
-assert.equal(paintCanvas.hidden, false);
+assert.deepEqual(painted, ['bus:distant,other', 'distant'], 'compatible runs transfer on either side of a pinned route');
+run("paint(new Set(['crossing']))");
+assert.equal(painted.length, 2, 'unchanged camera and strokes reuse the backing pixels');
+assert.equal(run('paintScene.edgeStrokeWrites'), 0);
+run("paintScene.edgeEntries.get('distant').stroke = {...paintScene.edgeEntries.get('distant').stroke, color:'blue'}; paint(new Set(['crossing']))");
+assert.deepEqual(painted, ['bus:distant,other', 'distant', 'distant'], 'only the recolored run is repainted');
+assert.equal(run('paintScene.edgeStrokeWrites'), 1);
+run("camera.x++; paint(new Set(['crossing']))");
+assert.equal(run('paintScene.edgeStrokeWrites'), 2, 'a changed camera redraws every active run');
+assert.deepEqual(Array.from(run('paintScene.canvasEdges')), ['bus:distant,other', 'distant']);
+assert.ok(paintGroups.indexOf(paintCanvases[1].parentNode) > paintGroups.indexOf(updated), 'the upper Canvas run stays above native SVG');
+assert.equal(run('geneoPickCanvasEdge(paintScene, {x:10,y:0}, .5, cross).entry.key'), 'distant');
+assert.equal(run('geneoPickCanvasEdge(paintScene, {x:10,y:0}, .5, far)'), null);
+assert.equal(run('geneoPickCanvasEdge(paintScene, {x:11,y:0}, .5)'), null);
+assert.equal(paintCanvases[0].hidden, false);
+run('paintScene.paths = new Map(); geneoPresentSceneConnectorGroups(paintScene, [rail], [], new Set(), camera)');
+assert.equal(run('paintScene.paths.size'), 0, 'Canvas coverage omits the SVG group');
+const busPath = { dataset: { geneoFamilyBus: 'distant,other' } };
+const edgeClicks = [];
+ctx.edgeClickTarget = { closest: () => null };
+ctx.geneoPointerToCanvas = () => ({ x: 10, y: 0 });
+ctx.handleGeneographFamilyBusSelection = (_event, path) => edgeClicks.push(path);
+ctx.edgeInputStage = { isConnected: true, contains: () => true };
+ctx.busPath = busPath;
+run(`
+    Object.assign(paintScene, {stage: edgeInputStage, diagram, nodeById: new Map(),
+        nodes: {query: () => []}, frame: {flush() {
+            paintScene.paths.set('bus:distant,other', {querySelector: () => busPath});
+        }}});
+    runtime.sceneVisibility = paintScene;
+`);
+assert.equal(run("geneoHandleCanvasEdgeInput(paintScene, {type:'click', target:edgeClickTarget, stopImmediatePropagation() {}})"), true);
+assert.deepEqual(edgeClicks, [busPath], 'a Canvas route invokes the native path action after pinning');
+assert.equal(run('paintScene.pointerEdge'), 'bus:distant,other');
+run('runtime.sceneVisibility = null');
 failContext = true;
-run('geneoPresentDenseEdges(paintScene, camera, visible, new Set())');
-assert.equal(paintCanvas.hidden, true);
-assert.equal(bus.attributes.has('data-geneo-canvas-stroke'), false, 'SVG is restored when Canvas is unavailable');
+run('paint(new Set())');
+assert.equal(paintCanvases[0].hidden, true);
+assert.equal(run('paintScene.canvasEdges.size'), 0, 'SVG demand is restored when Canvas is unavailable');
+
+// A large compatible run stays on Canvas until the visible SVG quota catches
+// up. Reversing the camera discards the partial SVG rather than showing both.
+failContext = false;
+svgGroups = [];
+ctx.returnSvg = makeSvg();
+ctx.document.createElementNS = () => ({ set innerHTML(key) {
+    this.firstElementChild = new Element({ geneoConnectionGroup: key });
+} });
+run(`
+    const returnEdges = Array.from({length: 140}, (_, index) => {
+        const key = 'return-' + index;
+        return {...edge(key, [{x:0, y:0}, {x:100, y:0}]), stroke: {path:key, color:'red', width:2}};
+    });
+    const returnScene = {
+        wrap: paintWrap, stage: paintStage, svg: returnSvg, paths: new Map(), connectionOrder: new Map(),
+        edgeOrder: new Map(returnEdges.map((entry, index) => [entry.key, index])),
+        edgeEntries: new Map(returnEdges.map(entry => [entry.key, entry])),
+        frame: {request() { returnScene.queued = true; }}
+    };
+    const showReturnEdges = k => {
+        returnScene.queued = false;
+        geneoPresentSceneConnectorGroups(returnScene, returnEdges, [], new Set(), {...camera, k});
+    };
+    showReturnEdges(.5);
+`);
+assert.equal(svgGroups.length, 0);
+assert.equal(run('returnScene.canvasEdges.size'), 140);
+run('showReturnEdges(.9)');
+assert.equal(svgGroups.length, 128);
+assert.equal(svgGroups.every(group => group.attributes.has('data-geneo-edge-hydrating')), true);
+assert.equal(run('returnScene.canvasEdges.size'), 140);
+assert.equal(run('returnScene.queued'), true);
+run('showReturnEdges(.5)');
+assert.equal(svgGroups.length, 0);
+assert.equal(run('returnScene.queued'), false);
+run('showReturnEdges(.9); showReturnEdges(.9)');
+assert.equal(svgGroups.length, 140);
+assert.equal(svgGroups.some(group => group.attributes.has('data-geneo-edge-hydrating')), false);
+assert.equal(run('returnScene.canvasEdges.size'), 0);
+assert.equal(paintCanvases.at(-1).hidden, true);
+run(`
+    const publishStroke = (path, color) => {
+        geneoRecordSceneConnections([{...edge('crossing', [{x: -1, y: 0}, {x: 1, y: 0}]),
+            stroke: {path, color, width: 2}}]);
+        return runtime.sceneConnectionEntries[0];
+    };
+    const original = publishStroke('M -1 0 L 1 0', 'red');
+    original.stroke.canvasPath = new Path2D(original.stroke.path);
+    const unchanged = publishStroke(original.stroke.path, 'red');
+    const recolored = publishStroke(original.stroke.path, 'blue');
+    const rerouted = publishStroke('M 1 0 L -1 0', 'blue');
+`);
+assert.equal(run('unchanged.segmentBounds === original.segmentBounds'), true);
+assert.equal(run('unchanged.stroke === original.stroke'), true);
+assert.equal(run('recolored.stroke.canvasPath === original.stroke.canvasPath'), true);
+assert.equal(run('recolored.stroke.color'), 'blue');
+assert.equal(run('rerouted.stroke.canvasPath'), undefined);
+
+// Export renders all model cards and connector markup into an independent
+// stage. The empty live stage cannot supply the offscreen content.
+const exportCalls = [];
+ctx.document.createElement = () => ({ style: {}, querySelectorAll: () => [] });
+ctx.renderGeneographConnectors = (live, options) => {
+    assert.equal(live, null);
+    assert.equal(options.publish, false);
+    exportCalls.push('connectors');
+    return '<svg></svg>';
+};
+ctx.geneoOrderedBoardNodes = nodes => nodes.slice().reverse();
+ctx.renderGeneographObject = node => {
+    exportCalls.push(node.id);
+    return `<article>${node.id}</article>`;
+};
+run(fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-export.js'), 'utf8'));
+assert.equal(run('geneoPngBuildStage(diagram.nodes, {width: 800, height: 600}).innerHTML'),
+    '<svg></svg><article>last</article><article>first</article>');
+assert.deepEqual(exportCalls, ['connectors', 'last', 'first']);
 console.log('Geneograph spatial visibility regression passed.');
