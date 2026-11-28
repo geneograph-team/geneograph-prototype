@@ -24,10 +24,10 @@ const appPerf = (() =>
     for (const kind of ['layoutSwitch', 'folderNavigation', 'scroll', 'resize', 'previewHydrate']) operations.get('Archive').add(kind);
     const geneoActions = new Set(['boardOpen', 'editorRefresh', 'canvasSelection', 'layerSelection', 'connectionSelection',
         'layerSearch', 'layerFilter', 'layerOrder', 'layerVisibility', 'layerLock', 'panelCollapse', 'inspectorToggle', 'toolSwitch',
-        'edit', 'delete', 'historySnapshot', 'undo', 'redo', 'canvasSetting', 'connection', 'boardMutation',
+        'edit', 'addObject', 'delete', 'historySnapshot', 'undo', 'redo', 'canvasSetting', 'connection', 'boardMutation',
         'syncOpen', 'syncSearch', 'syncPresentation', 'syncStage', 'syncRefresh', 'syncApply', 'syncPicker',
-        'zoom', 'move-group', 'resize', 'pan', 'marquee', 'pencil', 'draw-panel', 'draw-shape', 'waypoint', 'segment', 'family-bus-rail', 'crop']);
-    const geneoGestures = new Set(['zoom', 'move-group', 'resize', 'pan', 'marquee', 'pencil', 'draw-panel', 'draw-shape', 'waypoint', 'segment', 'family-bus-rail', 'crop']);
+        'zoom', 'move-group', 'resize', 'pan', 'marquee', 'pencil', 'draw-panel', 'draw-shape', 'waypoint', 'segment', 'family-bus-rail', 'crop', 'layerDrag', 'connectionPreview']);
+    const geneoGestures = new Set(['zoom', 'move-group', 'resize', 'pan', 'marquee', 'pencil', 'draw-panel', 'draw-shape', 'waypoint', 'segment', 'family-bus-rail', 'crop', 'layerDrag', 'connectionPreview']);
     let geneoGesture = null;
     const frameKinds = new Set(['selection', 'review', 'editor', 'profile', 'picker', 'preview', 'layoutSwitch', 'folderNavigation', 'scroll', 'resize', 'multiSelection']);
     const providerKeys = new Set(['people:index', 'families:index', 'families:graph', 'families:labels', 'people:directory',
@@ -492,6 +492,10 @@ const appPerf = (() =>
         globalThis.removeEventListener?.('blur', expected.blur);
         finish(expected.trace, status);
     }
+    function geneoGestureCancelOwner(owner)
+    {
+        if (geneoGesture?.owner === owner && current !== geneoGesture.trace) geneoGestureEnd('canceled');
+    }
     function geneoGestureStart(kind, owner, isCurrent)
     {
         if (geneoGesture) geneoGestureEnd('canceled');
@@ -543,11 +547,11 @@ const appPerf = (() =>
     function geneoGestureRun(kind, owner, isCurrent, fn, { ending = false, canceled = false, idle = false } = {})
     {
         if (!geneoGestureEnabled() || !geneoGestures.has(kind)
-            || !owner || globalThis.document?.hidden) return fn();
+            || !owner || !isCurrent() || globalThis.document?.hidden) return fn();
         let session = geneoGesture;
         if (!session || session.owner !== owner || session.trace.action !== kind || !valid(session.trace))
             session = geneoGestureStart(kind, owner, isCurrent);
-        if (!session) return fn();
+        if (!session || current === session.trace) return fn();
         const trace = session.trace, stats = trace.gesture;
         const previous = current;
         current = trace;
@@ -879,7 +883,7 @@ const appPerf = (() =>
     }
     return { modules, selectableModules, enabled, configure, settings, start, stop, clear, begin, run,
         measure, phase, albumsContext, observeAlbumImage, cancelAlbumImage, pruneAlbumImageObservations, albumsMediaEpoch, albumsMediaMetric, span, count, mark, pass, finish, snapshot, download, valid, now,
-        currentDetailed, recordProvider, recordLifecycle, recordDomain, geneoAction, geneoMeasure, geneoGestureEnabled, geneoGestureRun, geneoGestureEnd,
+        currentDetailed, recordProvider, recordLifecycle, recordDomain, geneoAction, geneoMeasure, geneoGestureEnabled, geneoGestureRun, geneoGestureEnd, geneoGestureCancelOwner,
         archiveDetailed, archiveContext, archiveMetric, archiveTaskBegin, archiveTaskValid, archiveTaskFinish, archiveOnStop,
         kind(trace, kind) { if (valid(trace) && trace.module === 'Family Tree' && treeKinds.has(kind)) trace.kind = kind; },
         cache(trace, value) { if (detailed(trace) && ['hit', 'miss', 'pending'].includes(value)) trace.cache = value; },

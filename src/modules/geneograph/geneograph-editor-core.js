@@ -4724,9 +4724,10 @@ function queueGeneographWheelZoom(event)
         if (!delta) return;
         const clientX = geneoCanvasRuntime.zoomClientX;
         const clientY = geneoCanvasRuntime.zoomClientY;
-        const anchor = geneoViewportPointAtClient(clientX, clientY);
         const runtime = geneoCanvasRuntime;
-        const apply = () => setGeneographZoom(geneoNextZoom(delta < 0 ? 1 : -1), { anchor, clientX, clientY });
+        // Wheel updates are aggregated only in Detailed mode, never one Basic row per frame.
+        const apply = () => setGeneographZoomWithDiagnosticsBody(geneoNextZoom(delta < 0 ? 1 : -1),
+            { anchor: geneoViewportPointAtClient(clientX, clientY), clientX, clientY });
         if (typeof appPerf === 'undefined' || !appPerf.geneoGestureEnabled?.()) apply();
         else appPerf.geneoGestureRun('zoom', runtime, () => state.activeModule === 'Geneograph'
             && state.geneoView === 'board' && geneoCanvasRuntime === runtime, apply, { idle: true });

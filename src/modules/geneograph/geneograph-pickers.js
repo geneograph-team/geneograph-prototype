@@ -1325,6 +1325,12 @@ function clearGeneographConnectionClick()
 
 function handleGeneographConnectionClick(event)
 {
+    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return handleGeneographConnectionClickWithDiagnosticsBody(event);
+    return appPerf.geneoAction('connectionSelection', () => handleGeneographConnectionClickWithDiagnosticsBody(event));
+}
+
+function handleGeneographConnectionClickWithDiagnosticsBody(event)
+{
     event.stopPropagation();
     const path = event.currentTarget;
     const connectionId = path?.dataset.geneoConnection || '';
@@ -1364,6 +1370,12 @@ function handleGeneographConnectionClick(event)
 }
 
 function handleGeneographFamilyBusSelection(event)
+{
+    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return handleGeneographFamilyBusSelectionWithDiagnosticsBody(event);
+    return appPerf.geneoAction('connectionSelection', () => handleGeneographFamilyBusSelectionWithDiagnosticsBody(event));
+}
+
+function handleGeneographFamilyBusSelectionWithDiagnosticsBody(event)
 {
     if (event.type === 'keydown' && ['ArrowUp', 'ArrowDown'].includes(event.key)
         && event.currentTarget.hasAttribute('data-geneo-family-bus-rail'))

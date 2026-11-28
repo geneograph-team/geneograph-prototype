@@ -1427,6 +1427,18 @@ function beginGeneographInlineEdit(
     } = {}
 )
 {
+    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return beginGeneographInlineEditWithDiagnosticsBody(nodeId, { selectAll, surface });
+    return appPerf.geneoAction('edit', () => beginGeneographInlineEditWithDiagnosticsBody(nodeId, { selectAll, surface }));
+}
+
+function beginGeneographInlineEditWithDiagnosticsBody(
+    nodeId,
+    {
+        selectAll = false,
+        surface = 'canvas'
+    } = {}
+)
+{
     const node =
         getGeneographNode(
             nodeId
@@ -1484,6 +1496,14 @@ function beginGeneographInlineEdit(
 }
 
 function addGeneographObject(
+    type
+)
+{
+    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return addGeneographObjectWithDiagnosticsBody(type);
+    return appPerf.geneoAction('addObject', () => addGeneographObjectWithDiagnosticsBody(type));
+}
+
+function addGeneographObjectWithDiagnosticsBody(
     type
 )
 {

@@ -1504,7 +1504,7 @@ function geneoTreeImportCommitBody()
     if (!draft) return false;
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
     const prepare = () => geneoTreeImportPreview(draft);
-    const plan = trace ? appPerf.measure(trace, 'projection', prepare) : prepare();
+    const plan = trace ? appPerf.phase(trace, 'projection', prepare) : prepare();
     if (plan.error) { draft.error = plan.error; geneoTreeImportRender(); return false; }
     const board = getGeneographBoard(draft.boardId, { projectId: draft.projectId });
     if (!geneoReviewPatchesSafe(board, plan.patches)) return false;
@@ -1514,7 +1514,7 @@ function geneoTreeImportCommitBody()
     try
     {
         const write = () => geneoReviewWritePatches(board, plan.patches, 'after', rollback);
-        if (trace) appPerf.measure(trace, 'evidence', write);
+        if (trace) appPerf.phase(trace, 'evidence', write);
         else write();
         if (plan.patches.length)
             geneoPushHistorySnapshot(JSON.stringify({ geneoReviewHistory: true, boardId: board.id, side: 'before', patches: plan.patches }));

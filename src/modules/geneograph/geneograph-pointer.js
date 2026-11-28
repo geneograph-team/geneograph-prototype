@@ -4,6 +4,7 @@ let geneoLayerRangeAnchor = null;
 
 function geneoCancelLayerDrag()
 {
+    if (geneoLayerDrag && typeof appPerf !== 'undefined') appPerf.geneoGestureCancelOwner?.(geneoLayerDrag);
     if (geneoLayerDrag?.frame) cancelAnimationFrame(geneoLayerDrag.frame);
     geneoLayerDrag?.controller.abort();
     geneoLayerDrag = null;
@@ -32,7 +33,19 @@ function geneoStartLayerDrag(id)
     return true;
 }
 
+function geneoLayerGestureCurrent(drag)
+{
+    return state.activeModule === 'Geneograph' && state.geneoView === 'board' && geneoLayerDrag === drag;
+}
+
 function geneoUpdateLayerDrop(x, y)
+{
+    const drag = geneoLayerDrag;
+    if (!drag || typeof appPerf === 'undefined' || !appPerf.geneoGestureEnabled?.()) return geneoUpdateLayerDropBody(x, y);
+    return appPerf.geneoGestureRun('layerDrag', drag, () => geneoLayerGestureCurrent(drag), () => geneoUpdateLayerDropBody(x, y));
+}
+
+function geneoUpdateLayerDropBody(x, y)
 {
     const drag = geneoLayerDrag;
     if (!drag) return false;
@@ -88,6 +101,13 @@ function geneoLayerAutoScroll()
 }
 
 function geneoFinishLayerDrop()
+{
+    const drag = geneoLayerDrag;
+    if (!drag || typeof appPerf === 'undefined' || !appPerf.geneoGestureEnabled?.()) return geneoFinishLayerDropBody();
+    return appPerf.geneoGestureRun('layerDrag', drag, () => geneoLayerGestureCurrent(drag), geneoFinishLayerDropBody, { ending: true });
+}
+
+function geneoFinishLayerDropBody()
 {
     const drag = geneoLayerDrag;
     if (!drag) return;
@@ -786,12 +806,23 @@ function updateGeneographConnectionPreview(event)
     {
         geneoCanvasRuntime.connectionPreviewFrame = null;
         if (!state.geneoConnectionDraft) return;
-        const point = geneoCanvasRuntime.connectionHoverTarget?.element?.isConnected
-            ? geneoConnectionPoint(geneoCanvasRuntime.connectionHoverTarget.reference)
-            : geneoPointerToCanvas({ clientX, clientY });
-        geneoCanvasRuntime.connectionPreviewPoint = point;
-        const preview = main.querySelector('[data-geneo-connection-preview]');
-        if (preview) preview.setAttribute('d', geneoRoundedPolylinePath(geneoConnectionPreviewPoints(state.geneoConnectionDraft, point), geneoConnectionToolStyle().cornerRadius));
+        const draft = state.geneoConnectionDraft;
+        const runtime = geneoCanvasRuntime;
+        const update = () =>
+        {
+            const point = geneoCanvasRuntime.connectionHoverTarget?.element?.isConnected
+                ? geneoConnectionPoint(geneoCanvasRuntime.connectionHoverTarget.reference)
+                : geneoPointerToCanvas({ clientX, clientY });
+            geneoCanvasRuntime.connectionPreviewPoint = point;
+            const preview = main.querySelector('[data-geneo-connection-preview]');
+            if (preview) preview.setAttribute('d', geneoRoundedPolylinePath(geneoConnectionPreviewPoints(state.geneoConnectionDraft, point), geneoConnectionToolStyle().cornerRadius));
+        };
+        // Avoid replacing an active canvas drag observation with its preview callback.
+        if (geneoPointerState || geneoImageCropRuntime?.drag || geneoLayerDrag
+            || typeof appPerf === 'undefined' || !appPerf.geneoGestureEnabled?.()) update();
+        else appPerf.geneoGestureRun('connectionPreview', draft, () => state.activeModule === 'Geneograph'
+            && state.geneoView === 'board' && state.geneoConnectionDraft === draft && geneoCanvasRuntime === runtime,
+            update, { idle: true });
     });
 }
 

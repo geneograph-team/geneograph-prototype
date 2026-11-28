@@ -15,6 +15,9 @@ const context = vm.createContext({
         removeEventListener(kind, fn) { if (listeners.get(kind) === fn) listeners.delete(kind); } },
     tick(timestamp) { const entries = [...frames]; frames.clear(); for (const [, fn] of entries) fn(timestamp); },
     idle() { const entries = [...timers]; timers.clear(); for (const [, fn] of entries) fn(); },
+    captureFrame: () => [...frames.values()][0],
+    hide() { context.document.hidden = true; listeners.get('visibilitychange')?.(); },
+    show() { context.document.hidden = false; },
     frameCount: () => frames.size, timerCount: () => timers.size, listenerCount: () => listeners.size
 });
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/core/application-performance.js'), 'utf8'), context);
@@ -87,6 +90,28 @@ appPerf.start();
 assert.throws(() => appPerf.geneoGestureRun('pan', owner, current, () => { throw Error('private'); }));
 assert.equal(appPerf.snapshot().samples.at(-1).status, 'failed');
 assert.equal(frameCount(), 0);
+appPerf.geneoGestureRun('layerDrag', owner, current, () => advance(1));
+const stale = captureFrame();
+appPerf.geneoGestureCancelOwner(owner);
+assert.equal(appPerf.snapshot().samples.at(-1).status, 'canceled');
+appPerf.geneoGestureRun('layerDrag', owner, current, () => advance(1));
+stale(10000);
+assert.equal(frameCount(), 1);
+appPerf.geneoGestureRun('layerDrag', owner, current, () =>
+{
+    appPerf.geneoGestureCancelOwner(owner);
+    appPerf.geneoGestureRun('layerDrag', owner, current, () => advance(3));
+}, { ending: true });
+assert.equal(appPerf.snapshot().samples.at(-1).status, 'completed');
+assert.equal(appPerf.snapshot().samples.at(-1).gesture.updates, 1);
+assert.equal(appPerf.snapshot().samples.at(-1).gesture.commitTotalMs, 3);
+appPerf.geneoGestureRun('pan', owner, current, () => advance(1));
+hide();
+assert.equal(appPerf.snapshot().samples.at(-1).status, 'canceled');
+assert.equal(frameCount(), 0);
+show();
+appPerf.geneoGestureRun('resize', owner, current, () => advance(1), { ending: true, canceled: true });
+assert.equal(appPerf.snapshot().samples.at(-1).status, 'canceled');
 appPerf.stop();
 console.log('Geneograph diagnostics: attribution, phase union, aggregate gestures, frame gaps, epoch cleanup and privacy passed.');
 `, context);
