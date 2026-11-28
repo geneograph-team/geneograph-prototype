@@ -7,7 +7,7 @@ let clock = 100;
 const context = vm.createContext({ assert, performance: { now: () => clock }, advance: ms => { clock += ms; }, console });
 for (const file of ['core/application-performance.js', 'modules/family-tree/tree-performance.js'])
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src', file), 'utf8'), context);
-vm.runInContext("const recorder = appPerf;\nassert.equal(recorder.begin('Projects', 'render'), null);\nassert.equal(recorder.run('People', 'render', () => 9), 9);\nassert.equal(recorder.configure({ scope: 'selected', modules: ['People', 'Family Tree', 'private'], mode: 'basic' }), true);\nassert.equal(recorder.start(), true);\nassert.equal(recorder.configure({ mode: 'detailed' }), false);\nassert.equal(recorder.begin('Places', 'render'), null);\nassert.equal(recorder.begin('People', 'private-name'), null);\nassert.equal(recorder.run('People', 'render', () => { advance(12); return 'private-data'; }), 'private-data');\nconst basic = treePerf.begin('private-project', 'focus', { ancestorGenerations: 5 });\ntreePerf.count(basic, 'cards', 10);\ntreePerf.measure(basic, 'people', () => advance(8));\ntreePerf.finish(basic, 'completed');\nconst pending = treePerf.begin('other-project', 'render', {});\nrecorder.stop();\nlet snapshot = recorder.snapshot();\nassert.equal(snapshot.schemaVersion, 3);\nassert.equal(snapshot.samples.length, 3);\nassert.equal(snapshot.samples[0].totalMs, 12);\nassert.equal(snapshot.samples[1].totalMs, 8);\nassert.equal(snapshot.samples[1].counts, undefined);\nassert.equal(snapshot.samples[2].status, 'stopped');\nassert.equal(recorder.configure({ scope: 'all', mode: 'detailed' }), true);\nrecorder.start();\ntreePerf.finish(pending, 'completed');\nconst tree = treePerf.begin('another-private-project', 'focus', { ancestorGenerations: 5 });\ntreePerf.count(tree, 'cards', 42);\ntreePerf.count(tree, 'private-person', 999);\ntreePerf.span(tree, 'people', 3);\ntreePerf.span(tree, 'private-place', 7);\ntreePerf.pass(tree, { solverMs: 5, privateValue: 'private-data' });\ntreePerf.finish(tree, 'completed');\nassert.throws(() => recorder.run('Projects', 'gedcomParse', () => { throw Error('private-error'); }), /private-error/);\nassert.equal(recorder.run('Projects', 'activation', () => false), false);\nsnapshot = recorder.snapshot();\nassert.equal(snapshot.samples[2].status, 'stopped');\nassert.equal(snapshot.samples[3].counts.cards, 42);\nassert.equal(snapshot.samples[4].status, 'failed');\nassert.equal(snapshot.samples[5].status, 'failed');\nassert.equal(JSON.stringify(snapshot).includes('private'), false);\nfor (let i = 0; i < 260; i++) recorder.run('Notes', 'render', () => advance(1));\nassert.equal(recorder.status().count, 256);\nassert.equal(recorder.status().dropped, 10);\nrecorder.clear();\nassert.equal(recorder.status().active, false);\nassert.equal(recorder.status().count, 0);\nassert.equal(recorder.configure({ scope: 'selected', modules: [] }), true);\nassert.equal(recorder.start(), false);\nconsole.log('Application diagnostics: scope, modes, lifecycle, timing, privacy and capacity passed.');\n", context);
+vm.runInContext("const recorder = appPerf;\nassert.equal(recorder.begin('Projects', 'render'), null);\nassert.equal(recorder.run('People', 'render', () => 9), 9);\nassert.equal(recorder.configure({ scope: 'selected', modules: ['People', 'Family Tree', 'private'], mode: 'basic' }), true);\nassert.equal(recorder.start(), true);\nassert.equal(recorder.configure({ mode: 'detailed' }), false);\nassert.equal(recorder.begin('Places', 'render'), null);\nassert.equal(recorder.begin('People', 'private-name'), null);\nassert.equal(recorder.run('People', 'render', () => { advance(12); return 'private-data'; }), 'private-data');\nconst basic = treePerf.begin('private-project', 'focus', { ancestorGenerations: 5 });\ntreePerf.count(basic, 'cards', 10);\ntreePerf.measure(basic, 'people', () => advance(8));\ntreePerf.finish(basic, 'completed');\nconst pending = treePerf.begin('other-project', 'render', {});\nrecorder.stop();\nlet snapshot = recorder.snapshot();\nassert.equal(snapshot.schemaVersion, 3);\nassert.equal(snapshot.samples.length, 3);\nassert.equal(snapshot.samples[0].totalMs, 12);\nassert.equal(snapshot.samples[1].totalMs, 8);\nassert.equal(snapshot.samples[1].counts, undefined);\nassert.equal(snapshot.samples[2].status, 'stopped');\nassert.equal(recorder.configure({ scope: 'all', mode: 'detailed' }), true);\nrecorder.start();\ntreePerf.finish(pending, 'completed');\nconst tree = treePerf.begin('another-private-project', 'focus', { ancestorGenerations: 5 });\ntreePerf.count(tree, 'cards', 42);\ntreePerf.count(tree, 'private-person', 999);\ntreePerf.span(tree, 'people', 3);\ntreePerf.span(tree, 'private-place', 7);\ntreePerf.pass(tree, { solverMs: 5, privateValue: 'private-data' });\ntreePerf.finish(tree, 'completed');\nassert.throws(() => recorder.run('Projects', 'gedcomParse', () => { throw Error('private-error'); }), /private-error/);\nassert.equal(recorder.run('Projects', 'activation', () => false), false);\nsnapshot = recorder.snapshot();\nassert.equal(snapshot.samples[2].status, 'stopped');\nassert.equal(snapshot.samples[3].counts.cards, 42);\nassert.equal(snapshot.samples[4].status, 'failed');\nassert.equal(snapshot.samples[5].status, 'failed');\nassert.equal(JSON.stringify(snapshot).includes('private'), false);\nfor (let i = 0; i < 4100; i++) recorder.run('Notes', 'render', () => advance(1));\nassert.equal(recorder.status().count, 4096);\nassert.equal(recorder.status().dropped, 10);\nassert.equal(recorder.snapshot().capacity, 4096);\nassert.equal(recorder.snapshot().samples[0].seq, 11);\nassert.equal(recorder.snapshot().samples.at(-1).seq, 4106);\nrecorder.clear();\nassert.equal(recorder.status().active, false);\nassert.equal(recorder.status().count, 0);\nassert.equal(recorder.configure({ scope: 'selected', modules: [] }), true);\nassert.equal(recorder.start(), false);\nconsole.log('Application diagnostics: scope, modes, lifecycle, timing, privacy and capacity passed.');\n", context);
 
 const providerContext = vm.createContext({
     assert, console, performance: { now: () => clock },
@@ -97,7 +97,7 @@ appPerf.configure({ scope: 'all' });
 appPerf.start();
 assert.equal(appPerf.snapshot().browser.longTasks.status, 'unsupported');
 const evicted = appPerf.begin('Places', 'mapInitialize', null, 'asynchronous');
-for (let index = 0; index < 256; index++) appPerf.run('Notes', 'render', () => advance(1));
+for (let index = 0; index < 4096; index++) appPerf.run('Notes', 'render', () => advance(1));
 appPerf.finish(evicted, 'completed');
 assert.equal(appPerf.snapshot().dropped, 1);
 assert.equal(appPerf.snapshot().samples.some(sample => sample.seq === evicted.seq), false);
@@ -139,18 +139,18 @@ assert.equal(phaseSnapshot.epochSummaries.recordings[0].albumsImages.maxPixels, 
 assert.equal(phaseSnapshot.epochSummaries.recordings[0].albumsImages.sources.unknown, 1);
 assert.equal(phaseSnapshot.epochSummaries.recordings[0].environment.browserMajor, 123);
 assert.ok(!JSON.stringify(phaseSnapshot).includes('private'));
-for (let index = 0; index < 270; index++) appPerf.run('Albums', 'render', () => advance(2));
+for (let index = 0; index < 4110; index++) appPerf.run('Albums', 'render', () => advance(2));
 appPerf.stop();
 const result = appPerf.snapshot();
 const epochSummary = result.epochSummaries.recordings[0];
 assert.equal(epochSummary.incomplete, 1);
 assert.equal(evictedPending.status, 'pending');
-assert.equal(result.samples.length, 256);
+assert.equal(result.samples.length, 4096);
 assert.equal(result.dropped, 19);
 const aggregate = epochSummary.operations['Albums/render/synchronous/completed'];
-assert.equal(aggregate.count, 271);
-assert.equal(aggregate.totalMs, 554);
-assert.equal(aggregate.histogram[1], 270);
+assert.equal(aggregate.count, 4111);
+assert.equal(aggregate.totalMs, 8234);
+assert.equal(aggregate.histogram[1], 4110);
 assert.equal(aggregate.histogram[3], 1);
 for (let index = 0; index < 9; index++) { appPerf.start(); appPerf.stop(); }
 assert.equal(appPerf.snapshot().epochSummaries.recordings.length, 8);
@@ -450,3 +450,39 @@ assert.equal(button('start').hidden, false);
 assert.equal(button('export').hidden, true);
 console.log('Diagnostics panel bindings: ready/active/results, selection, confirmation and export passed with test doubles.');
 `, panelContext);
+
+// Extended recording retention: two complete wraps, chronology across epochs,
+// pending traces, summaries, and reset at a nonzero head.
+vm.runInContext(`
+{
+appPerf.clear();
+appPerf.configure({ scope: 'all', mode: 'basic' });
+appPerf.start();
+for (let i = 0; i < 4096; i++) appPerf.run('People', 'render', () => advance(1));
+assert.equal(appPerf.snapshot().capacity, 4096);
+assert.equal(appPerf.status().dropped, 0);
+appPerf.stop();
+appPerf.start();
+const oldPending = appPerf.begin('Places', 'mapInitialize', null, 'asynchronous');
+for (let i = 0; i < 8195; i++) appPerf.run('People', 'render', () => advance(1));
+appPerf.finish(oldPending, 'completed');
+const pending = appPerf.begin('Places', 'mapInitialize', null, 'asynchronous');
+appPerf.stop();
+const wrapped = appPerf.snapshot();
+assert.equal(wrapped.samples.length, 4096);
+assert.equal(wrapped.dropped, 8197);
+assert.equal(wrapped.samples[0].seq, 8198);
+assert.equal(wrapped.samples.at(-1).seq, 12293);
+assert.ok(wrapped.samples.every((sample, index) => sample.seq === 8198 + index));
+assert.equal(wrapped.samples.at(-1).status, 'stopped');
+assert.equal(pending.status, 'stopped');
+assert.equal(wrapped.epochSummaries.recordings[1].operations['Places/mapInitialize/asynchronous/completed'].count, 1);
+appPerf.clear();
+appPerf.start();
+appPerf.run('People', 'render', () => advance(1));
+assert.equal(appPerf.snapshot().samples[0].seq, 1);
+assert.equal(appPerf.status().dropped, 0);
+appPerf.stop();
+console.log('Application diagnostics: 4096 capacity, multiple wraps and chronological export passed.');
+}
+`, providerContext);

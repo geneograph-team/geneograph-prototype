@@ -1,7 +1,7 @@
 // Local opt-in timings. No record, request, exception, project ID or user text is retained.
 const appPerf = (() =>
 {
-    const limit = 256;
+    const limit = 4096;
     const modules = Object.freeze(['Projects', 'Family Tree', 'People', 'Geneograph',
         'Albums', 'Archive', 'Notes', 'Places', 'Publish']);
     const selectableModules = Object.freeze(modules.filter(module => module !== 'Publish'));
@@ -58,7 +58,9 @@ const appPerf = (() =>
     const statuses = new Set(['completed', 'canceled', 'failed', 'stopped', 'unchanged', 'empty']);
     const passFields = ['startupMs', 'bundleMs', 'constructorMs', 'postMs', 'waitMs', 'solverMs', 'roundTripMs'];
     let active = false, epoch = 0, next = 0, dropped = 0, startTime = 0;
-    let samples = [];
+    let samples = [], sampleHead = 0;
+    // The array fills lazily; once full, overwrite the oldest slot in O(1).
+    const orderedSamples = () => sampleHead ? samples.slice(sampleHead).concat(samples.slice(0, sampleHead)) : samples;
     let current = null, frame = null, observer = null, observationStart = 0;
     let longTasks = { status: 'inactive' };
     let lifecycle = {};
@@ -369,7 +371,7 @@ const appPerf = (() =>
             observer = null;
         }
         for (const cancel of pendingImages.values()) cancel();
-        for (const trace of samples) finish(trace, 'stopped');
+        for (const trace of orderedSamples()) finish(trace, 'stopped');
         archiveStopCleanup?.();
         archiveStopCleanup = null;
         active = false;
@@ -380,6 +382,7 @@ const appPerf = (() =>
     {
         stop();
         samples = [];
+        sampleHead = 0;
         lifecycle = {};
         longTasks = { status: 'inactive' };
         summaryCoverage = null;
@@ -417,10 +420,12 @@ const appPerf = (() =>
                 trace.cousins = Boolean(view.showCousins);
             }
         }
-        samples.push(trace);
-        if (samples.length > limit)
+        if (samples.length < limit) samples.push(trace);
+        else
         {
-            samples.shift().retained = false;
+            samples[sampleHead].retained = false;
+            samples[sampleHead] = trace;
+            sampleHead = (sampleHead + 1) % limit;
             dropped++;
         }
         return trace;
@@ -826,7 +831,7 @@ const appPerf = (() =>
             browser: { frameOpportunitySupported: frameSupported(), longTasks: { ...longTasks } },
             readModelLifecycle: structuredLifecycle(lifecycle),
             ...(archiveSummary ? { archivePerformance: JSON.parse(JSON.stringify(archiveSummary)) } : {}),
-            samples: samples.map(trace =>
+            samples: orderedSamples().map(trace =>
             ({
                 seq: trace.seq, recording: trace.epoch, module: trace.module, mode: trace.mode,
                 kind: trace.kind, atMs: trace.atMs, status: trace.status, totalMs: trace.totalMs,
