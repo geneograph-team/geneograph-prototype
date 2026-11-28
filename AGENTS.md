@@ -29,7 +29,7 @@ When adding, moving or revising documentation, follow `doc/documentation-archite
 - Work only in the canonical checkout `E:\Geneograph\Concept\geneograph-prototype`. Confirm the working directory first; `C:\Users\Nick-PC\Documents\Geneograph` may be a separate workspace. Preserve all pre-existing files and edits.
 - **Never run Git commands or manage Git state:** no status, diff, checkout, branch, stage, commit, rebase, merge, push or PR. Ignore contradictory Git commands in other documents and report them as not run. Inspect edited files directly and leave version control to the user.
 - When explicitly assigned a GitHub issue, Codex may use connected **Issues tools only** to update its description, checklist or progress. Read it first; preserve the agreed scope and decisions; mark tasks complete only after their checks. Prefer one meaningful update over noisy comments. Without specific authorization, do not close/reopen issues, change labels, assignees or milestones, create new issues or alter unrelated tasks. If issue access fails, provide an issue-ready summary.
-- Codex may run risk-justified browser QA **without asking permission for each test**; follow section 6.
+- Default to founder-led manual browser QA; Codex runs focused browser checks only when justified by section 6.
 
 ### ChatGPT GitHub PR workflow
 
@@ -46,9 +46,20 @@ When adding, moving or revising documentation, follow `doc/documentation-archite
   72 characters, no conventional-commit prefix).
 - Review the final changed-file list and diff, run appropriate available checks, and create a PR targeting `default`. Link the issue when applicable; explain root cause, scope, tests, limitations and manual QA. Leave it unmerged. Revise the existing PR branch when feasible.
 
-### Issue scoping
+### Issue scoping and token efficiency
 
-When creating or refining a GitHub issue, add a short **Implementation entry points** section listing concrete starting file paths and, where useful, function or symbol names. **List anchors only:** do not explain each file's purpose or prescribe a complete implementation path. These are starting points, not an exhaustive file list or a limit on the work. During implementation, investigate any additional files, dependencies and workflows needed to satisfy the issue.
+Keep the issue body a compact, current implementation brief, not a transcript or a history of the investigation. Use these sections as applicable:
+
+- **Goal / owner:** outcome, current status and recommended execution environment. ChatGPT handles product discovery, scope, coordination, independent review and small isolated PRs; Codex handles broad source investigation, cross-module changes, complex implementation, debugging and technical verification. Discovery and review do not authorize implementation.
+- **Requirements:** approved behavior, essential decisions, invariants and known risks. Mark unresolved product/architecture decisions explicitly; do not silently settle them.
+- **Scope / dependencies:** one owner per shared mechanism, related issues, prerequisites and non-goals. Avoid unnecessary serial dependencies and reopening accepted work.
+- **Acceptance:** concrete, verifiable outcomes and proportionate regression coverage; distinguish agent checks from founder browser QA. Do not repeat generic engineering constraints from this file.
+- **Implementation entry points:** concrete starting paths and useful symbols, anchors only. These are not an exhaustive file list or a prescribed implementation plan.
+- **References:** link authoritative specs/contracts and specific historical evidence, rather than copying them into sibling issues.
+
+Prefer a few thousand characters for a focused implementation issue; use more only for genuinely necessary requirements. Keep tracking umbrellas shorter than child tasks. Preserve important approved details even when they cannot fit this guideline. When compressing a long issue, preserve its prior scope/evidence in a linked reference comment or authoritative document before replacing the body. Clearly distinguish historical proposals from still-applicable approved requirements; keep current decisions, critical safeguards and unresolved questions visible in the body. Consult only relevant reference sections; do not indiscriminately ingest full issue histories, raw logs or unrelated specs. Never discard an approved requirement to meet a size target.
+
+Keep substantive progress and decisions current in the issue body or one concise handoff; put detailed measurements and historical rationale in linked evidence. Do not append repetitive status narratives or duplicate common contracts across issues. For large assignments, use coherent stages and compact handoffs (completed work, changed owners, remaining decisions, next verification). Scope economy does not reduce required source investigation or verification.
 
 ## 3. Investigate before implementing
 
@@ -92,12 +103,18 @@ For new and affected workflows, use project-scoped read boundaries. Declare cach
 Verification depth follows regression impact, **not lines changed**:
 
 - **Low:** isolated documentation, copy or non-interactive style: review exact edits, formatting and applicable static checks.
-- **Medium:** interactions, shared controls, state changes and styles: cover affected states and related entry points; use browser QA when it adds meaningful evidence.
-- **High:** shared records, relationship changes, imports/exports, cross-module behavior or recovery: check invariants, invalid/cancel/repeat cases and downstream consumers, with targeted regression tests **and browser QA wherever technically possible**, even for a tiny patch.
+- **Medium:** interactions, shared controls, state changes and styles: cover affected states and related entry points with targeted checks; delegate ordinary interactive/visual browser QA to the founder.
+- **High:** shared records, relationship changes, imports/exports, cross-module behavior or recovery: check invariants, invalid/cancel/repeat cases and downstream consumers with targeted regression tests and appropriate real-browser evidence, even for a tiny patch. Founder-led QA is preferred where it can establish that evidence; delegation does not remove material acceptance criteria.
 
 Relevant interactive checks include EN/RU, light/dark, desktop/mobile, keyboard/focus, selection/modal states, feedback and the browser console. Data changes must preserve identity, relationships, source links and project scope. Syntax checks or isolated mocks alone do not prove that the user workflow works.
 
-**Local Codex is authorized to run risk-justified browser QA automatically.** No case-by-case founder approval is needed; do not launch the browser for documentation-only changes. In the canonical Windows checkout, reuse `http://127.0.0.1:8000/index.html` when it serves `src/`; otherwise use an available temporary local static server without dependencies or tracked files. `scripts/serve-local.cjs` is not present. The restricted Codex browser cannot open `file://`: verify file-opening compatibility separately when possible, or report it as manual QA pending. Do not weaken browser security. Hosted maps/geocoding may require separate network and permitted referrer testing.
+**Founder-led browser QA is the default to conserve agent tokens.** Codex should first run relevant existing deterministic tests, syntax/static checks and targeted source verification, then provide a compact browser checklist for the founder: exact build/environment, setup or sample workload, essential steps, expected outcomes and requested Diagnostics or screenshots if needed. Delegate visual parity, layout/interaction, ordinary navigation, language/theme/responsive/keyboard and direct-file checks where practical. Reuse founder recordings and accepted evidence for unchanged behavior; avoid repeated full browser matrices or indiscriminate screenshots.
+
+Codex may run a minimal targeted browser test without separate approval when technical evidence cannot reasonably be obtained from deterministic tests or founder QA (for example, debugging a reproduced defect, actual worker execution, native input/paint profiling, outgoing analytics payloads, or a critical failure/rollback path). Explain the reason and limit the run to the necessary scenario; seek founder direction before broad browser campaigns or repeated profiling. An explicit founder request for browser QA takes precedence within the assigned scope. Do not launch a browser for documentation-only changes. Do not skip security, data-integrity, compatibility or performance evidence merely to save tokens.
+
+For necessary local browser work, reuse `http://127.0.0.1:8000/index.html` when it serves `src/`; otherwise use a temporary local static server without dependencies or tracked files. The restricted Codex browser cannot open `file://`; delegate native direct-file checks. Do not weaken browser security. Hosted maps/geocoding may require permitted referrer/network testing.
+
+Keep agent-executed checks, founder-reported results and pending/unperformed checks distinct. Never mark delegated QA as passed before receiving the result, and do not close/archive a change with unresolved material acceptance criteria unless the founder explicitly accepts the deferral under the applicable completion rules. No repeated browser run solely to produce more evidence of unchanged behavior.
 
 Before handoff, review edited files for unrelated changes, temporary artifacts and whitespace; local Codex must do this **without Git**, while GitHub PR work reviews its branch diff. Report the exact tests performed, their results, unresolved acceptance criteria, untested browser behavior and risks. If automated QA is unavailable, explain why and give specific manual steps; **never claim unperformed QA passed**. Do not conflate implementation checks with user experience verification.
 
