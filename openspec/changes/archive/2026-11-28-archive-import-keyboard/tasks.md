@@ -8,7 +8,7 @@
 - [ ] Native Node suites/localization catalog and real browser QA: both preparation and confirmed commit progress including paint opportunity, add-more/remove/cancel, mixed and partial failures, original assets, captured destinations/linking, large high-resolution image batches and shared picker forms. Measure per-file commit/final-render costs and compare before/after; per-file canonical notifications deliberately retained, no measured reduction claimed.
 - [ ] Verify current-folder and different-parent folder creation with existing filters/history and success feedback.
 - [ ] Keyboard-only real browser matrix for all three layouts after entry, switch, folder open, result refresh, preview close; variable grid widths, first/last/empty, edit guards, nested controls, scroll/focus, narrow, EN/RU, light/dark, hosted/direct-file. No actual browser QA claimed.
-- [ ] Founder acceptance and canonical spec consolidation/archive.
+- [x] Founder acceptance and canonical spec consolidation/archive.
 
 ## Updated scope verification
 
@@ -46,4 +46,13 @@ Medians are taken per phase and may not add to the median total. Both versions r
 
 Edge native load and explicit image decode displayed the generated JPEG, PNG and WebP truncations that the pinned bitmap check rejected. The new validator rejected the tested tail, mid-file and header-only truncations, empty files and a mismatched JPEG/PNG type. It accepted valid JPEG, PNG and WebP through both import entry points. Hosted and direct-file Edge passed the portrait, project cover and shared photo-picker upload checks, plus a typed Blob draft matching the GEDCOM attachment entry contract. Automated regressions passed for Albums, Archive, upload staging, GEDCOM, project data, typed mutations, Diagnostics and localization.
 
-JPEG and PNG require the expected terminal marker within the final 64 KiB. WebP checks its declared RIFF length against the file. This catches the tested truncation cases while leaving browser-tolerated internal damage possible even when the container boundaries are present. Unusual JPEG/PNG trailers longer than the scan window can be rejected. Founder acceptance on independent real scans remains pending.
+JPEG and PNG require the expected terminal marker within the final 64 KiB. WebP checks its declared RIFF length against the file. This catches the tested truncation cases while leaving browser-tolerated internal damage possible even when the container boundaries are present. Unusual JPEG/PNG trailers longer than the scan window can be rejected. At the time of these measurements, founder acceptance on independent real scans remained pending.
+
+
+## Founder acceptance — 28 November 2026
+
+Founder explicitly accepted and requested closure of #512 and archival of this change. Implemented changes are on default at 41e31c3b (initial import and keyboard work), 3d835663 (extended scope), and d1f735d3 (shared validation refinement); archive reviewed against 1c3969e7. The earlier unchecked verification items and historical timing comparisons above remain historical evidence; acceptance does not assert that additional checks were run.
+
+Final matched Edge medians against 3d83566: 158-image Albums 826 → 580 ms, Archive 3,392 → 710 ms; 24 independently encoded larger scans Albums 1,743 → 864 ms, Archive 5,988 → 340 ms. Validation no longer requires a bitmap per image; scoped notifications remain 10 and two respectively. Browser-tolerated internal damage may remain undetected, and unusual JPEG/PNG trailers exceeding the 64 KiB boundary window may be rejected. These are accepted limitations of the documented shared policy, not comprehensive corruption detection or browser memory/paint guarantees.
+
+No additional native tests, independent real-collection timing, full mixed PDF/DOCX stress, assistive technology/paint, complete guarded-edit/focus matrix or browser folder/filter/history checks were performed during this documentation-only closeout. Prior reported checks remain as recorded. Founder acceptance closes this work without asserting those remaining checks passed. Revisit only if new defects or regression evidence warrant it. Canonical specifications now own the final behavior; the dated archive preserves the historical delta and evidence.
