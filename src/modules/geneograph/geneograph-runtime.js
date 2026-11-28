@@ -33,6 +33,24 @@ function cancelGeneographZoomFrame()
 {
     geneoCanvasRuntime.zoomFrame?.cancel();
     geneoCanvasRuntime.zoomDelta = 0;
+    geneoCanvasRuntime.zoomSettleFrame?.cancel();
+    if (geneoCanvasRuntime.zooming) finishGeneographZoom(geneoCanvasRuntime);
+}
+
+function finishGeneographZoom(runtime)
+{
+    runtime.zooming = false;
+    runtime.suppressEdgeExpansion = false;
+}
+
+function scheduleGeneographZoomSettle(runtime)
+{
+    runtime.zoomSettleFrame ??= createSceneFrame(() =>
+    {
+        if (geneoCanvasRuntime === runtime) finishGeneographZoom(runtime);
+    });
+    runtime.zoomSettleFrame.cancel();
+    runtime.zoomSettleFrame.request();
 }
 
 function createGeneoPaintRuntime()

@@ -113,4 +113,41 @@ wheel(4, 12);
 context.geneoCanvasRuntime = { zoomDelta: 0 };
 tick();
 assert.equal(zooms.length, 1, 'old board camera work cannot mutate its successor');
+
+vm.runInContext(read('modules/geneograph/geneograph-runtime.js'), context);
+const first = context.createGeneoCanvasRuntime('first');
+context.geneoCanvasRuntime = first;
+const startSettle = runtime =>
+{
+    runtime.zooming = true;
+    runtime.suppressEdgeExpansion = true;
+    context.scheduleGeneographZoomSettle(runtime);
+    return callbacks.values().next().value;
+};
+const superseded = startSettle(first);
+const exiting = startSettle(first);
+superseded();
+assert.equal(first.zooming, true, 'an obsolete frame cannot release a newer zoom on the same board');
+context.cancelGeneographZoomFrame();
+assert.equal(callbacks.size, 0);
+assert.equal(first.zooming, false);
+assert.equal(first.suppressEdgeExpansion, false);
+
+const second = context.createGeneoCanvasRuntime('second');
+context.geneoCanvasRuntime = second;
+startSettle(second);
+exiting();
+assert.equal(second.zooming, true);
+assert.equal(second.suppressEdgeExpansion, true);
+tick();
+assert.equal(second.zooming, false);
+assert.equal(second.suppressEdgeExpansion, false);
+
+startSettle(second);
+const third = context.createGeneoCanvasRuntime('third');
+third.zooming = third.suppressEdgeExpansion = true;
+context.geneoCanvasRuntime = third;
+tick();
+assert.equal(third.zooming, true, 'an old runtime callback cannot release its successor’s zoom');
+assert.equal(third.suppressEdgeExpansion, true);
 console.log('Shared scenes: indexed visibility, stable order, mutable geometry, camera, frame cancellation, admission and handoff passed.');

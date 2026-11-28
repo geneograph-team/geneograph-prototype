@@ -4652,7 +4652,8 @@ function applyGeneographZoomToDom(options = {})
     const wrap = main.querySelector('[data-geneo-canvas-wrap]');
     const boardSpace = wrap?.querySelector('.geneo-board-space');
     const stage = boardSpace?.querySelector('[data-geneo-stage]');
-    const bounds = geneoCanvasRuntime.bounds;
+    const runtime = geneoCanvasRuntime;
+    const bounds = runtime.bounds;
     if (!wrap || !boardSpace || !stage || !bounds) return false;
     const zoom = state.geneoZoom / 100;
     const gridStep = geneoGridStep();
@@ -4676,14 +4677,8 @@ function applyGeneographZoomToDom(options = {})
         wrap.scrollLeft = -translation.x - bounds.left * zoom;
         wrap.scrollTop = -translation.y - bounds.top * zoom;
     }
-    if (geneoCanvasRuntime.zoomSettleFrame) cancelAnimationFrame(geneoCanvasRuntime.zoomSettleFrame);
     captureGeneographViewport();
-    geneoCanvasRuntime.zoomSettleFrame = requestAnimationFrame(() =>
-    {
-        geneoCanvasRuntime.zoomSettleFrame = null;
-        geneoCanvasRuntime.zooming = false;
-        geneoCanvasRuntime.suppressEdgeExpansion = false;
-    });
+    scheduleGeneographZoomSettle(runtime);
     return true;
 }
 

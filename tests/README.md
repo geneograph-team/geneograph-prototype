@@ -4,6 +4,7 @@ Reusable regression checks are tracked in this directory, grouped by the domain 
 
 | Directory | Purpose |
 | --- | --- |
+| `shared/` | Cross-module scene visibility, camera, scheduling and layer handoff |
 | `family-tree/` | Layout, occurrences, routing, viewport, display settings, cache, recorder and internal stress-project checks |
 | `projects/` | GEDCOM import and canonical project-data contract |
 | `people/` | Person identity matching |
@@ -16,6 +17,7 @@ Reusable regression checks are tracked in this directory, grouped by the domain 
 Run an individual reusable check from the repository root with a current Node.js version (Node 22 was used for the integrated Tree verification):
 
 ```sh
+node tests/shared/test-shared-scene-presentation.cjs
 node tests/family-tree/test-family-tree-elk.cjs
 node tests/projects/check-gedcom-import.cjs
 node tests/projects/check-project-data-contract.cjs
