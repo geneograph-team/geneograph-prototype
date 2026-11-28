@@ -574,6 +574,7 @@ function render()
 
 function renderApplicationShell()
 {
+    appPerf.geneoGestureEnd?.('canceled');
     cancelSharedSearch();
     if (typeof pruneGedcomPlaceMatchingJobs === 'function') pruneGedcomPlaceMatchingJobs();
     setProjectReadModelActive(state.projectOpen ? currentProjectId() : null);

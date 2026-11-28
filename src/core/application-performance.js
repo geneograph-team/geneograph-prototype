@@ -10,7 +10,7 @@ const appPerf = (() =>
     for (const kind of treeKinds) operations.get('Family Tree').add(kind);
     for (const kind of ['activation', 'gedcomParse', 'gedcomMap', 'gedcomCommit']) operations.get('Projects').add(kind);
     operations.get('Geneograph').add('boardOpen');
-    for (const kind of ['boardRender', 'review', 'mutation']) operations.get('Geneograph').add(kind);
+    for (const kind of ['boardRender', 'review', 'mutation', 'interaction', 'gesture']) operations.get('Geneograph').add(kind);
     operations.get('Places').add('mapInitialize');
     operations.get('Places').add('review');
     operations.get('People').add('profile');
@@ -22,6 +22,13 @@ const appPerf = (() =>
     for (const kind of actions) operations.get('Albums').add(kind);
     operations.get('Publish').add('preview');
     for (const kind of ['layoutSwitch', 'folderNavigation', 'scroll', 'resize', 'previewHydrate']) operations.get('Archive').add(kind);
+    const geneoActions = new Set(['boardOpen', 'editorRefresh', 'canvasSelection', 'layerSelection', 'connectionSelection',
+        'layerSearch', 'layerFilter', 'layerOrder', 'layerVisibility', 'layerLock', 'panelCollapse', 'inspectorToggle', 'toolSwitch',
+        'edit', 'delete', 'historySnapshot', 'undo', 'redo', 'canvasSetting', 'connection', 'boardMutation',
+        'syncOpen', 'syncSearch', 'syncPresentation', 'syncStage', 'syncRefresh', 'syncApply', 'syncPicker',
+        'zoom', 'move-group', 'resize', 'pan', 'marquee', 'pencil', 'draw-panel', 'draw-shape', 'waypoint', 'segment', 'family-bus-rail', 'crop']);
+    const geneoGestures = new Set(['zoom', 'move-group', 'resize', 'pan', 'marquee', 'pencil', 'draw-panel', 'draw-shape', 'waypoint', 'segment', 'family-bus-rail', 'crop']);
+    let geneoGesture = null;
     const frameKinds = new Set(['selection', 'review', 'editor', 'profile', 'picker', 'preview', 'layoutSwitch', 'folderNavigation', 'scroll', 'resize', 'multiSelection']);
     const providerKeys = new Set(['people:index', 'families:index', 'families:graph', 'families:labels', 'people:directory',
         'people:link-search', 'places:associations', 'places:duplicate-pairs', 'places:inspector-events', 'people:photo-filter-search', 'people:geneo-match-names', 'notes:search-resources', 'people:album-tag-search', 'albums:tag-memberships', 'albums:photo-search']);
@@ -33,7 +40,8 @@ const appPerf = (() =>
         'portraitDemand', 'portraitWait', 'portraitDecode', 'renderSync',
         'lookup', 'index', 'query', 'filter', 'sort', 'detail', 'markup', 'dom', 'analysis',
         'evidence', 'editor', 'imageMarkup', 'mapSetup', 'markupBuild', 'domReplace',
-        'binding', 'localization', 'mount', 'previewResize', 'previewEncode', 'retainedNodes', 'observers', 'layoutReadsWrites']);
+        'binding', 'localization', 'mount', 'previewResize', 'previewEncode', 'retainedNodes', 'observers', 'layoutReadsWrites', 'normalization', 'history', 'autoSize', 'routing', 'alignment',
+        'sidebar', 'snapshot', 'matching', 'rail', 'reviewDetail', 'reviewSummary', 'gestureUpdate', 'gestureCommit']);
     const metrics = new Set(['projectPeople', 'projectFamilies', 'visiblePeople', 'visibleFamilies',
         'cards', 'placeholders', 'families', 'edges', 'paths', 'diagnostics', 'mountedCards',
         'mountedPlaceholders', 'mountedControls', 'mountedPaths', 'passes', 'secondPass',
@@ -43,7 +51,10 @@ const appPerf = (() =>
         'placeEventGroupsPrepared', 'placeEventGroupsRendered', 'placeEventRowsRendered',
         'archiveResultFiles', 'archiveResultFolders', 'archiveImageCandidates', 'archiveMountedRows',
         'archiveMountedTiles', 'archiveMountedMobileItems', 'archiveMountedStripItems', 'archiveMountedImages',
-        'archiveMountedSources', 'archiveHydratedPreviews', 'archiveImageBytesKnown', 'archiveImageSourceBytes']);
+        'archiveMountedSources', 'archiveHydratedPreviews', 'archiveImageBytesKnown', 'archiveImageSourceBytes',
+        'boardObjects', 'boardPeople', 'boardFamilies', 'boardConnections', 'objectsRecreated', 'objectsUpdated',
+        'cardFitCandidates', 'cardFitPasses', 'cardFitMeasurements', 'connectorBuilds', 'snapshotRecords',
+        'syncPlanHits', 'syncPlanMisses']);
     const statuses = new Set(['completed', 'canceled', 'failed', 'stopped', 'unchanged', 'empty']);
     const passFields = ['startupMs', 'bundleMs', 'constructorMs', 'postMs', 'waitMs', 'solverMs', 'roundTripMs'];
     let active = false, epoch = 0, next = 0, dropped = 0, startTime = 0;
@@ -349,6 +360,7 @@ const appPerf = (() =>
     function stop()
     {
         if (!active) return false;
+        geneoGestureEnd('stopped');
         cancelFrame();
         if (observer)
         {
@@ -413,18 +425,20 @@ const appPerf = (() =>
         }
         return trace;
     }
-    function run(module, kind, fn)
+    function run(module, kind, fn, action)
     {
         if (!enabled(module)) return fn();
         const trace = begin(module, kind, null, 'synchronous');
         if (!trace) return fn();
+        if (module === 'Geneograph' && geneoActions.has(action)) trace.action = action;
         const previous = current;
         current = trace;
         try
         {
             const result = fn();
             finish(trace, result === false ? 'failed' : 'completed');
-            if (trace.status !== 'completed' || !detailed(trace) || !(frameKinds.has(kind) || module === 'Albums' && ['render', 'gridHydrate'].includes(kind))) return result;
+            if (trace.status !== 'completed' || !detailed(trace) || !(frameKinds.has(kind) || module === 'Albums' && ['render', 'gridHydrate'].includes(kind)
+                || module === 'Geneograph' && ['boardRender', 'interaction', 'boardOpen'].includes(kind))) return result;
             if (!frameSupported()) recording.frames.unsupported++;
             else if (frame !== null) recording.frames.coalesced++;
             else
@@ -446,6 +460,140 @@ const appPerf = (() =>
             throw error;
         }
         finally { current = previous; }
+    }
+
+
+    // Scoped action attribution. No authored values, coordinates or identifiers are exported.
+    function geneoAction(action, fn)
+    {
+        if (!enabled('Geneograph')) return fn();
+        if (current?.module === 'Geneograph' && current.epoch === epoch && current.status === 'pending'
+            && (!action || current.action === action)) return fn();
+        return run('Geneograph', 'interaction', fn, action || 'editorRefresh');
+    }
+    function geneoMeasure(stage, fn, fallbackAction)
+    {
+        const trace = currentDetailed('Geneograph');
+        if (!trace && fallbackAction && current?.module !== 'Geneograph')
+            return geneoAction(fallbackAction, () => geneoMeasure(stage, fn));
+        return trace?.timing === 'synchronous' ? phase(trace, stage, fn) : measure(trace, stage, fn);
+    }
+    function geneoGestureEnabled()
+    {
+        return enabled('Geneograph') && config.mode === 'detailed';
+    }
+    function geneoGestureEnd(status = 'completed', expected = geneoGesture)
+    {
+        if (!expected || geneoGesture !== expected) return;
+        geneoGesture = null;
+        if (expected.frame !== null) cancelAnimationFrame(expected.frame);
+        if (expected.timer !== null) clearTimeout(expected.timer);
+        globalThis.document?.removeEventListener?.('visibilitychange', expected.visibility);
+        globalThis.removeEventListener?.('blur', expected.blur);
+        finish(expected.trace, status);
+    }
+    function geneoGestureStart(kind, owner, isCurrent)
+    {
+        if (geneoGesture) geneoGestureEnd('canceled');
+        const trace = begin('Geneograph', 'gesture', null, 'asynchronous');
+        if (!trace) return null;
+        trace.action = kind;
+        const stats = trace.gesture = { updates: 0, updateTotalMs: 0, updateMaxMs: 0,
+            commits: 0, commitTotalMs: 0, commitMaxMs: 0, frameCallbacks: 0,
+            frameGaps: 0, frameGapTotalMs: 0, frameGapMaxMs: null,
+            gapsOver33Ms: 0, gapsOver50Ms: 0, frameStatus: frameSupported() ? 'notObserved' : 'unsupported' };
+        const session = { trace, owner, isCurrent, frame: null, timer: null, last: null };
+        session.visibility = () =>
+        {
+            if (globalThis.document?.hidden) geneoGestureEnd('canceled', session);
+        };
+        session.blur = () => geneoGestureEnd('canceled', session);
+        geneoGesture = session;
+        globalThis.document?.addEventListener?.('visibilitychange', session.visibility);
+        globalThis.addEventListener?.('blur', session.blur);
+        if (frameSupported())
+        {
+            const sample = timestamp =>
+            {
+                if (geneoGesture !== session) return;
+                session.frame = null;
+                if (!valid(trace) || !session.isCurrent() || globalThis.document?.hidden)
+                { geneoGestureEnd('canceled', session); return; }
+                if (Number.isFinite(timestamp))
+                {
+                    stats.frameStatus = 'observed';
+                    stats.frameCallbacks++;
+                    if (session.last !== null && timestamp >= session.last)
+                    {
+                        const gap = timestamp - session.last;
+                        stats.frameGaps++;
+                        stats.frameGapTotalMs += gap;
+                        stats.frameGapMaxMs = Math.max(stats.frameGapMaxMs ?? 0, gap);
+                        if (gap > 33) stats.gapsOver33Ms++;
+                        if (gap > 50) stats.gapsOver50Ms++;
+                    }
+                    session.last = timestamp;
+                }
+                session.frame = requestAnimationFrame(sample);
+            };
+            session.frame = requestAnimationFrame(sample);
+        }
+        return session;
+    }
+    function geneoGestureRun(kind, owner, isCurrent, fn, { ending = false, canceled = false, idle = false } = {})
+    {
+        if (!geneoGestureEnabled() || !geneoGestures.has(kind)
+            || !owner || globalThis.document?.hidden) return fn();
+        let session = geneoGesture;
+        if (!session || session.owner !== owner || session.trace.action !== kind || !valid(session.trace))
+            session = geneoGestureStart(kind, owner, isCurrent);
+        if (!session) return fn();
+        const trace = session.trace, stats = trace.gesture;
+        const previous = current;
+        current = trace;
+        const started = now();
+        let failed = false;
+        try { return fn(); }
+        catch (error) { failed = true; throw error; }
+        finally
+        {
+            current = previous;
+            if (geneoGesture === session)
+            {
+                const elapsed = Math.max(0, now() - started);
+                if (ending)
+                {
+                    stats.commits++;
+                    stats.commitTotalMs += elapsed;
+                    stats.commitMaxMs = Math.max(stats.commitMaxMs, elapsed);
+                    span(trace, 'gestureCommit', elapsed);
+                }
+                else
+                {
+                    stats.updates++;
+                    stats.updateTotalMs += elapsed;
+                    stats.updateMaxMs = Math.max(stats.updateMaxMs, elapsed);
+                    span(trace, 'gestureUpdate', elapsed);
+                }
+                if (failed || ending) geneoGestureEnd(failed ? 'failed' : canceled ? 'canceled' : 'completed', session);
+                else if (!isCurrent()) geneoGestureEnd('canceled', session);
+                else if (idle)
+                {
+                    if (session.timer !== null) clearTimeout(session.timer);
+                    session.timer = setTimeout(() => geneoGestureEnd(isCurrent() ? 'completed' : 'canceled', session), 160);
+                }
+            }
+        }
+    }
+    function geneoGestureSnapshot(trace)
+    {
+        const stats = trace.gesture;
+        if (!stats) return undefined;
+        return { updates: stats.updates, updateTotalMs: round(stats.updateTotalMs), updateMaxMs: round(stats.updateMaxMs),
+            commits: stats.commits, commitTotalMs: round(stats.commitTotalMs), commitMaxMs: round(stats.commitMaxMs),
+            frameStatus: stats.frameStatus, frameCallbacks: stats.frameCallbacks, frameGaps: stats.frameGaps,
+            frameGapTotalMs: round(stats.frameGapTotalMs), frameGapMaxMs: stats.frameGapMaxMs === null ? null : round(stats.frameGapMaxMs),
+            gapsOver33Ms: stats.gapsOver33Ms, gapsOver50Ms: stats.gapsOver50Ms };
     }
 
     function currentDetailed(module)
@@ -680,7 +828,7 @@ const appPerf = (() =>
                 kind: trace.kind, atMs: trace.atMs, status: trace.status, totalMs: trace.totalMs,
                 timing: trace.timing, parentSeq: trace.parentSeq,
                 ...(trace.mode === 'detailed' ? {
-                    action: trace.action, renderPath: trace.renderPath,
+                    action: trace.action, renderPath: trace.renderPath, gesture: trace.module === 'Geneograph' ? geneoGestureSnapshot(trace) : undefined,
                     workload: trace.workload && JSON.parse(JSON.stringify(trace.workload)),
                     synchronousCoverage: trace.coveredMs === undefined || trace.totalMs === undefined ? undefined : {
                         coveredMs: round(Math.min(trace.totalMs, trace.coveredMs)),
@@ -731,7 +879,7 @@ const appPerf = (() =>
     }
     return { modules, selectableModules, enabled, configure, settings, start, stop, clear, begin, run,
         measure, phase, albumsContext, observeAlbumImage, cancelAlbumImage, pruneAlbumImageObservations, albumsMediaEpoch, albumsMediaMetric, span, count, mark, pass, finish, snapshot, download, valid, now,
-        currentDetailed, recordProvider, recordLifecycle, recordDomain,
+        currentDetailed, recordProvider, recordLifecycle, recordDomain, geneoAction, geneoMeasure, geneoGestureEnabled, geneoGestureRun, geneoGestureEnd,
         archiveDetailed, archiveContext, archiveMetric, archiveTaskBegin, archiveTaskValid, archiveTaskFinish, archiveOnStop,
         kind(trace, kind) { if (valid(trace) && trace.module === 'Family Tree' && treeKinds.has(kind)) trace.kind = kind; },
         cache(trace, value) { if (detailed(trace) && ['hit', 'miss', 'pending'].includes(value)) trace.cache = value; },

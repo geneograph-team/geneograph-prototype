@@ -208,6 +208,12 @@ function geneoLayerOrderPlan(action, ids = [...geneoSelectedNodeIdSet()], target
 
 function geneoApplyLayerOrder(action, ids, targetId, before)
 {
+    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return geneoApplyLayerOrderWithDiagnosticsBody(action, ids, targetId, before);
+    return appPerf.geneoAction('layerOrder', () => geneoApplyLayerOrderWithDiagnosticsBody(action, ids, targetId, before));
+}
+
+function geneoApplyLayerOrderWithDiagnosticsBody(action, ids, targetId, before)
+{
     const plans = geneoLayerOrderPlan(action, ids, targetId, before);
     if (!plans.length) return false;
     geneoPushHistory();
@@ -409,6 +415,12 @@ function openGeneographObjectContextMenu(nodeId, clientX, clientY, surface = 'ca
 
 function deleteGeneographSelection({ detachFamilies = false } = {})
 {
+    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return deleteGeneographSelectionWithDiagnosticsBody({ detachFamilies });
+    return appPerf.geneoAction('delete', () => deleteGeneographSelectionWithDiagnosticsBody({ detachFamilies }));
+}
+
+function deleteGeneographSelectionWithDiagnosticsBody({ detachFamilies = false } = {})
+{
     const diagram = selectedGeneographDiagram();
     const connections = selectedGeneographConnections();
     const nodes = selectedGeneographNodes();
@@ -555,6 +567,12 @@ function geneoShowAlignmentGuides(guides)
 }
 
 function geneoMoveAlignmentContext(pointerState)
+{
+    if (typeof appPerf === 'undefined' || !appPerf.geneoMeasure) return geneoMoveAlignmentContextWithDiagnosticsBody(pointerState);
+    return appPerf.geneoMeasure('alignment', () => geneoMoveAlignmentContextWithDiagnosticsBody(pointerState));
+}
+
+function geneoMoveAlignmentContextWithDiagnosticsBody(pointerState)
 {
     if (pointerState.alignmentContext) return pointerState.alignmentContext;
     const movingIds = new Set(pointerState.nodes.map(item => item.id));
@@ -726,6 +744,12 @@ function setGeneographConnectionHoverTarget(element)
 }
 
 function activateGeneographConnectionPoint(reference)
+{
+    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return activateGeneographConnectionPointWithDiagnosticsBody(reference);
+    return appPerf.geneoAction('connection', () => activateGeneographConnectionPointWithDiagnosticsBody(reference));
+}
+
+function activateGeneographConnectionPointWithDiagnosticsBody(reference)
 {
     if (!state.geneoConnectionDraft)
     {
@@ -989,7 +1013,26 @@ function startGeneographResize(
     return true;
 }
 
+function geneoDiagnosticPointerOwner(event)
+{
+    if (state.activeModule !== 'Geneograph' || state.geneoView !== 'board') return null;
+    const crop = geneoImageCropRuntime?.drag;
+    if (crop?.pointerId === event.pointerId && crop) return { owner: crop, kind: 'crop', current: () => geneoImageCropRuntime?.drag === crop };
+    const owner = geneoPointerState;
+    if (!owner || owner.pointerId !== undefined && owner.pointerId !== event.pointerId) return null;
+    return { owner, kind: owner.kind, current: () => geneoPointerState === owner };
+}
+
 function moveGeneographObject(event)
+{
+    if (typeof appPerf === 'undefined' || !appPerf.geneoGestureEnabled?.()) return moveGeneographObjectBody(event);
+    const gesture = geneoDiagnosticPointerOwner(event);
+    if (!gesture) return moveGeneographObjectBody(event);
+    return appPerf.geneoGestureRun(gesture.kind, gesture.owner, () => state.activeModule === 'Geneograph'
+        && state.geneoView === 'board' && gesture.current(), () => moveGeneographObjectBody(event));
+}
+
+function moveGeneographObjectBody(event)
 {
     const cropDrag = geneoImageCropRuntime?.drag;
     if (cropDrag && cropDrag.pointerId === event.pointerId)
@@ -1516,6 +1559,7 @@ function updateGeneographLiveGeometry(
             top: 0
         };
 
+    const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
     nodes.forEach(item =>
     {
         const element =
@@ -1528,6 +1572,7 @@ function updateGeneographLiveGeometry(
             );
 
         if (!element) return;
+        if (trace) appPerf.count(trace, 'objectsUpdated', 1, true);
 
         element.style.left =
             `${
@@ -1559,6 +1604,16 @@ function updateGeneographLiveGeometry(
 }
 
 function endGeneographObjectDrag(event)
+{
+    if (typeof appPerf === 'undefined' || !appPerf.geneoGestureEnabled?.()) return endGeneographObjectDragBody(event);
+    const gesture = geneoDiagnosticPointerOwner(event);
+    if (!gesture || gesture.kind === 'pencil' && event.type === 'pointerup' && (event.buttons & 1)) return endGeneographObjectDragBody(event);
+    return appPerf.geneoGestureRun(gesture.kind, gesture.owner, () => state.activeModule === 'Geneograph'
+        && state.geneoView === 'board' && gesture.current(), () => endGeneographObjectDragBody(event),
+        { ending: true, canceled: event.type === 'pointercancel' });
+}
+
+function endGeneographObjectDragBody(event)
 {
     if (geneoImageCropRuntime?.drag?.pointerId === event.pointerId)
     {
@@ -1733,6 +1788,14 @@ function endGeneographObjectDrag(event)
 }
 
 function commitGeneoInlineEdit(
+    cancel = false
+)
+{
+    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return commitGeneoInlineEditWithDiagnosticsBody(cancel);
+    return appPerf.geneoAction('edit', () => commitGeneoInlineEditWithDiagnosticsBody(cancel));
+}
+
+function commitGeneoInlineEditWithDiagnosticsBody(
     cancel = false
 )
 {

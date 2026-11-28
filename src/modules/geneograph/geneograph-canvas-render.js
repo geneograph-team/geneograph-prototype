@@ -1,5 +1,13 @@
 function renderGeneographConnectors()
 {
+    if (typeof appPerf === 'undefined' || !appPerf.geneoMeasure) return renderGeneographConnectorsWithDiagnosticsBody();
+    return appPerf.geneoMeasure('routing', () => renderGeneographConnectorsWithDiagnosticsBody());
+}
+
+function renderGeneographConnectorsWithDiagnosticsBody()
+{
+    const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
+    if (trace) appPerf.count(trace, 'connectorBuilds', 1, true);
     const diagram = selectedGeneographDiagram();
     if (!diagram) return '';
     const { buses, byConnection } = geneoFamilyChildBusGroups(diagram);
@@ -880,6 +888,8 @@ function renderGeneographObject(node)
         return '';
     }
 
+    const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
+    if (trace) appPerf.count(trace, 'objectsRecreated', 1, true);
     const appearance =
         node.appearance || {};
 

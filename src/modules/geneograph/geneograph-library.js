@@ -2455,7 +2455,7 @@ function bindGeneographHome()
 function openGeneographBoard(...args)
 {
     if (typeof appPerf === 'undefined' || !appPerf.enabled('Geneograph')) return openGeneographBoardWithDiagnosticsBody(...args);
-    return appPerf.run('Geneograph', 'boardOpen', () => openGeneographBoardWithDiagnosticsBody(...args));
+    return appPerf.run('Geneograph', 'boardOpen', () => openGeneographBoardWithDiagnosticsBody(...args), 'boardOpen');
 }
 
 function openGeneographBoardWithDiagnosticsBody(id)

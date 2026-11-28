@@ -204,6 +204,12 @@ function geneoReviewMatchNames(read)
 
 function geneoTreeImportMatches(person, projectId, draft = geneoTreeImportDraft, { evaluateEligibility = true, eligibleOnly = false } = {})
 {
+    if (typeof appPerf === 'undefined' || !appPerf.geneoMeasure) return geneoTreeImportMatchesWithDiagnosticsBody(person, projectId, draft, { evaluateEligibility, eligibleOnly });
+    return appPerf.geneoMeasure('matching', () => geneoTreeImportMatchesWithDiagnosticsBody(person, projectId, draft, { evaluateEligibility, eligibleOnly }));
+}
+
+function geneoTreeImportMatchesWithDiagnosticsBody(person, projectId, draft = geneoTreeImportDraft, { evaluateEligibility = true, eligibleOnly = false } = {})
+{
     const names = normalizeGeneographPersonNames(person);
     const name = geneoPersonDisplayName(person).toLocaleLowerCase();
     const graph = draft ? (draft.matchGraph ||= geneoReviewGraph(draft.diagram)) : new Map();
@@ -644,9 +650,20 @@ function geneoReviewCollection(key, board)
 
 function geneoReviewRecordSnapshot(board)
 {
+    if (typeof appPerf === 'undefined' || !appPerf.geneoMeasure) return geneoReviewRecordSnapshotWithDiagnosticsBody(board);
+    return appPerf.geneoMeasure('snapshot', () => geneoReviewRecordSnapshotWithDiagnosticsBody(board), 'syncRefresh');
+}
+
+function geneoReviewRecordSnapshotWithDiagnosticsBody(board)
+{
     const records = new Map();
+    const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
     for (const key of ['people', 'families', 'events', 'archiveFiles', 'notes', 'sourceLinks', 'board.people', 'board.families', 'board.connections', 'board.nodes'])
-        for (const record of geneoReviewCollection(key, board) || []) records.set(`${key}:${record.id}`, structuredClone(record));
+    {
+        const collection = geneoReviewCollection(key, board) || [];
+        if (trace) appPerf.count(trace, 'snapshotRecords', collection.length, true);
+        for (const record of collection) records.set(`${key}:${record.id}`, structuredClone(record));
+    }
     return records;
 }
 
@@ -1477,7 +1494,7 @@ function geneoReviewMutationDomains(patches)
 function geneoTreeImportCommit()
 {
     if (typeof appPerf !== 'undefined' && appPerf.enabled('Geneograph'))
-        return appPerf.run('Geneograph', 'mutation', geneoTreeImportCommitBody);
+        return appPerf.run('Geneograph', 'mutation', geneoTreeImportCommitBody, 'syncApply');
     return geneoTreeImportCommitBody();
 }
 

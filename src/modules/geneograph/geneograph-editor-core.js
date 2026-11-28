@@ -40,6 +40,12 @@ function renderGeneoModeTool(
 
 function activateGeneographConnectionTool()
 {
+    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return activateGeneographConnectionToolWithDiagnosticsBody();
+    return appPerf.geneoAction('toolSwitch', () => activateGeneographConnectionToolWithDiagnosticsBody());
+}
+
+function activateGeneographConnectionToolWithDiagnosticsBody()
+{
     cancelGeneographPencilStroke();
     cancelGeneographConnectionDraft();
 
@@ -3986,6 +3992,12 @@ function geneoNodeMaximumSize(
 
 function touchGeneographBoard(board = selectedGeneographBoard(), changes = null)
 {
+    if (typeof appPerf === 'undefined' || !appPerf.geneoMeasure) return touchGeneographBoardWithDiagnosticsBody(board, changes);
+    return appPerf.geneoMeasure('evidence', () => touchGeneographBoardWithDiagnosticsBody(board, changes), 'boardMutation');
+}
+
+function touchGeneographBoardWithDiagnosticsBody(board = selectedGeneographBoard(), changes = null)
+{
     if (!board) return;
     board.modifiedAt = new Date().toISOString();
     invalidateGeneographBoardPreview(board.id);
@@ -4004,6 +4016,12 @@ function geneoEnsureHistory()
 }
 
 function geneoSnapshot()
+{
+    if (typeof appPerf === 'undefined' || !appPerf.geneoMeasure) return geneoSnapshotWithDiagnosticsBody();
+    return appPerf.geneoMeasure('history', () => geneoSnapshotWithDiagnosticsBody(), 'historySnapshot');
+}
+
+function geneoSnapshotWithDiagnosticsBody()
 {
     return JSON.stringify(selectedGeneographDiagram());
 }
@@ -4071,6 +4089,12 @@ function geneoRestoreSnapshot(
 
 function undoGeneographChange()
 {
+    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return undoGeneographChangeWithDiagnosticsBody();
+    return appPerf.geneoAction('undo', () => undoGeneographChangeWithDiagnosticsBody());
+}
+
+function undoGeneographChangeWithDiagnosticsBody()
+{
     cancelGeneographPencilStroke();
     geneoEnsureHistory();
     const snapshot = geneoHistoryRuntime.undo.at(-1);
@@ -4084,6 +4108,12 @@ function undoGeneographChange()
 }
 
 function redoGeneographChange()
+{
+    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return redoGeneographChangeWithDiagnosticsBody();
+    return appPerf.geneoAction('redo', () => redoGeneographChangeWithDiagnosticsBody());
+}
+
+function redoGeneographChangeWithDiagnosticsBody()
 {
     cancelGeneographPencilStroke();
     geneoEnsureHistory();
@@ -4552,6 +4582,12 @@ function cancelGeneographEdgeExpansion({ pending = false } = {})
 
 function scheduleGeneographViewportRestore(point, afterRestore = null)
 {
+    if (typeof appPerf === 'undefined' || !appPerf.geneoMeasure) return scheduleGeneographViewportRestoreWithDiagnosticsBody(point, afterRestore);
+    return appPerf.geneoMeasure('viewport', () => scheduleGeneographViewportRestoreWithDiagnosticsBody(point, afterRestore));
+}
+
+function scheduleGeneographViewportRestoreWithDiagnosticsBody(point, afterRestore = null)
+{
     const boardId = selectedGeneographBoard()?.id || '';
     cancelGeneographViewportRestore();
     const token = geneoCanvasRuntime.viewportRestoreToken;
@@ -4655,6 +4691,12 @@ function applyGeneographZoomToDom(options = {})
 
 function setGeneographZoom(nextZoom, options = {})
 {
+    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return setGeneographZoomWithDiagnosticsBody(nextZoom, options);
+    return appPerf.geneoAction('zoom', () => setGeneographZoomWithDiagnosticsBody(nextZoom, options));
+}
+
+function setGeneographZoomWithDiagnosticsBody(nextZoom, options = {})
+{
     const zoom = Math.max(10, Math.min(200, Math.round(nextZoom)));
     if (zoom === state.geneoZoom) return false;
     const center = options.center || (!options.anchor ? geneoCurrentViewportCenter() : null);
@@ -4683,7 +4725,11 @@ function queueGeneographWheelZoom(event)
         const clientX = geneoCanvasRuntime.zoomClientX;
         const clientY = geneoCanvasRuntime.zoomClientY;
         const anchor = geneoViewportPointAtClient(clientX, clientY);
-        setGeneographZoom(geneoNextZoom(delta < 0 ? 1 : -1), { anchor, clientX, clientY });
+        const runtime = geneoCanvasRuntime;
+        const apply = () => setGeneographZoom(geneoNextZoom(delta < 0 ? 1 : -1), { anchor, clientX, clientY });
+        if (typeof appPerf === 'undefined' || !appPerf.geneoGestureEnabled?.()) apply();
+        else appPerf.geneoGestureRun('zoom', runtime, () => state.activeModule === 'Geneograph'
+            && state.geneoView === 'board' && geneoCanvasRuntime === runtime, apply, { idle: true });
     });
 }
 
