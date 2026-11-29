@@ -22,7 +22,7 @@ function buildFamilyTreeStressTestFixture(project, gedcom = FAMILY_TREE_STRESS_T
 }
 
 // Temporary deterministic board workloads. Reuse bundled image bytes only.
-function buildFamilyTreeStressTestBoards(draft, sourceMedia)
+function buildFamilyTreeStressTestBoards(draft)
 {
     const projectId = draft.project.id;
     const timestamp = draft.project.createdAt;
@@ -36,23 +36,26 @@ function buildFamilyTreeStressTestBoards(draft, sourceMedia)
     const members = [family.partnerAId, family.partnerBId, ...family.childIds];
     const memberSet = new Set(members);
     const ordered = [...members.map(id => byId.get(id)), ...people.filter(person => !memberSet.has(person.id))];
-    const photoIds = ['photo-silver-portrait', 'photo-family-table', 'photo-barnaby-portrait',
-        'photo-luna-portrait', 'photo-grandparents-garden', 'photo-daisy-school',
-        'photo-silver-luna-wedding', 'photo-purrington-family'];
-    const media = photoIds.map((id, index) =>
-    {
-        const photo = sourceMedia.find(item => item.projectId === 'p1' && item.id === id);
-        if (!photo || !photo.src.startsWith('./assets/photos/'))
-            throw new Error('Stress board image fixture is unavailable: ' + id);
-        return {
-            id: projectId + '-qa-photo-' + (index + 1), projectId, kind: 'photo',
-            title: 'QA image ' + (index + 1), filename: photo.filename, src: photo.src,
-            mimeType: photo.mimeType, width: photo.width, height: photo.height, sizeBytes: photo.sizeBytes,
-            personIds: [], personRegions: {}, albumIds: [], placeId: null, placeText: '',
-            caption: 'Illustrative bundled image for QA, not genealogical evidence.',
-            favorite: false, createdAt: timestamp, updatedAt: timestamp
-        };
-    });
+    // Fixed metadata for bundled JPEGs, independent of editable Whiskerfield
+    // photo records (the assets remain available if those records are deleted).
+    const photoAssets = [
+        ['silver-portrait.jpg', 1000, 829, 648690],
+        ['family-table-2010.jpg', 3316, 2148, 824965],
+        ['barnaby-portrait.jpg', 1000, 1202, 263723],
+        ['luna-portrait.jpg', 1000, 1014, 225045],
+        ['grandparents-garden.jpg', 1448, 1086, 1163142],
+        ['daisy-school-portrait.jpg', 1000, 1500, 192632],
+        ['silver-luna-wedding.jpg', 1122, 1402, 372220],
+        ['purrington-family-visit.jpg', 1466, 1000, 256676]
+    ];
+    const media = photoAssets.map(([filename, width, height, sizeBytes], index) => ({
+        id: projectId + '-qa-photo-' + (index + 1), projectId, kind: 'photo',
+        title: 'QA image ' + (index + 1), filename, src: './assets/photos/' + filename,
+        mimeType: 'image/jpeg', width, height, sizeBytes,
+        personIds: [], personRegions: {}, albumIds: [], placeId: null, placeText: '',
+        caption: 'Illustrative bundled image for QA, not genealogical evidence.',
+        favorite: false, createdAt: timestamp, updatedAt: timestamp
+    }));
     const collection = { id: projectId + '-qa-boards', projectId, name: 'Canvas QA',
         description: 'Temporary deterministic Geneograph rendering workloads.' };
     const boards = [];
@@ -186,7 +189,7 @@ function ensureFamilyTreeStressTestProjectLoaded(projectId)
         // The importer prepares and validates a detached draft including derived events.
         // Publish complete collections together; do not activate or create a second project.
         const draft = buildFamilyTreeStressTestFixture(project);
-        Object.assign(draft.records, buildFamilyTreeStressTestBoards(draft, sampleData.media));
+        Object.assign(draft.records, buildFamilyTreeStressTestBoards(draft));
         const errors = validateProjectDraft(draft.project, draft.records);
         if (errors.length) throw new Error(errors.join('\n'));
         const next = Object.fromEntries(Object.entries(draft.records).map(([key, records]) =>

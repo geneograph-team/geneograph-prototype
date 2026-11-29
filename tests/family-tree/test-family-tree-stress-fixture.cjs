@@ -131,8 +131,10 @@ const peopleIds = new Set(scoped('people').map(person => person.id));
 const mediaIds = new Set(boardMedia.map(photo => photo.id));
 for (const photo of boardMedia)
 {
-    assert.ok(sample.media.some(original => original.projectId === 'p1' && original.src === photo.src));
-    assert.ok(fs.existsSync(path.join(__dirname, '../../src', photo.src)));
+    const original = sample.media.find(item => item.projectId === 'p1' && item.src === photo.src);
+    assert.ok(original);
+    for (const field of ['width', 'height', 'sizeBytes', 'mimeType']) assert.equal(photo[field], original[field]);
+    assert.equal(fs.statSync(path.join(__dirname, '../../src', photo.src)).size, photo.sizeBytes);
     assert.equal(photo.personIds.length, 0);
     assert.equal(photo.albumIds.length, 0);
     assert.equal(Object.keys(photo.personRegions).length, 0);
@@ -155,7 +157,11 @@ for (const board of boards)
 assert.equal(JSON.stringify(boards[1].diagram.nodes), JSON.stringify(boards[2].diagram.nodes));
 assert.ok(boards[2].diagram.connections.length > 5 * boards[1].diagram.connections.length);
 assert.ok(boards[4].diagram.connections.length > 1800);
-const regenerated = context.buildFamilyTreeStressTestBoards(draft, sample.media);
+// Generation does not depend on mutable Whiskerfield media records.
+const allMedia = sample.media;
+sample.media = boardMedia;
+const regenerated = context.buildFamilyTreeStressTestBoards(draft);
+sample.media = allMedia;
 assert.equal(JSON.stringify(regenerated.boards), JSON.stringify(boards), 'QA layouts are deterministic');
 const firstBoard = boards[0];
 firstBoard.title = 'Edited QA board';
