@@ -19,19 +19,23 @@ const pointer = read('geneograph-pointer.js');
 // context and check that the DOM stays available until restoration.
 new Function('assert', section(scene, 'geneoPrepareViewportCanvas', 'geneoConnectorCanvasPlan')
     + section(scene, 'geneoPresentObjectCanvases', 'geneoSceneNodeEntry') + `
-let lost = false, requests = 0, draws = 0, clears = 0;
-const listeners = {};
-const canvas = { style: {}, hidden: false, getContext: () => context,
-    setAttribute() {}, addEventListener(type, handler) { listeners[type] = handler; } };
+let lost = false, requests = 0, draws = 0, clears = 0, selectionStrokes = 0;
+const canvases = [];
 const context = { isContextLost: () => lost, resetTransform() {}, clearRect() { clears++; },
-    setTransform() {}, roundRect() {}, save() {}, restore() {} };
-const document = { createElement: () => canvas };
+    setTransform() {}, roundRect() {}, save() {}, restore() {}, beginPath() {}, setLineDash() {},
+    stroke() { selectionStrokes++; } };
+const document = { createElement: () => {
+    const item = { style: {}, hidden: false, listeners: {}, getContext: () => context,
+        setAttribute() {}, addEventListener(type, handler) { this.listeners[type] = handler; } };
+    canvases.push(item);
+    return item;
+} };
 const card = { attributes: new Map(),
     toggleAttribute(name, value) { this.attributes.set(name, Boolean(value)); } };
 const scene = { stage: { insertBefore() {} }, wrap: { clientWidth: 100, clientHeight: 100 },
     cards: new Map([['a', card]]), frame: { request() { requests++; } } };
 const geneoCanvasRuntime = { bounds: { left: 0, top: 0 }, sceneVisibility: scene };
-const entry = { key: 'a', node: { id: 'a' } };
+const entry = { key: 'a', node: { id: 'a', x: 0, y: 0, width: 20, height: 20 } };
 const camera = { x: 0, y: 0, k: .2 };
 const geneoObjectCanvasRuns = () => [{ z: 20, entries: [entry], before: null }];
 let selection = new Set();
@@ -49,27 +53,30 @@ assert.equal(card.attributes.get('data-geneo-canvas-overlay'), true);
 assert.equal(draws, 1, 'unchanged hydration frame reuses object pixels');
 selection = new Set(['a']);
 assert.equal(present(), true);
-assert.equal(draws, 2, 'selection changes invalidate object pixels');
+assert.equal(draws, 1, 'selection changes reuse static object pixels');
+assert.equal(selectionStrokes, 1, 'selection outline renders on lightweight overlay canvas');
+assert.equal(canvases[1].hidden, false);
 scene.objectGeometryRevision = 1;
 assert.equal(present(), true);
-assert.equal(draws, 3, 'geometry changes invalidate object pixels');
+assert.equal(draws, 2, 'geometry changes invalidate object pixels');
 lost = true;
-listeners.contextlost();
+canvases[0].listeners.contextlost();
 assert.equal(requests, 1);
 assert.equal(present(), false);
-assert.equal(canvas.hidden, true);
+assert.equal(canvases[0].hidden, true);
+assert.equal(canvases[1].hidden, true);
 assert.equal(card.attributes.get('data-geneo-canvas-card'), false);
 assert.equal(card.attributes.get('data-geneo-canvas-overlay'), false);
 assert.equal(scene.canvasCards.size, 0);
-assert.equal(draws, 3);
-assert.equal(clears, 3);
+assert.equal(draws, 2);
 lost = false;
-listeners.contextrestored();
+canvases[0].listeners.contextrestored();
 assert.equal(requests, 2);
 assert.equal(present(), true);
 assert.equal(card.attributes.get('data-geneo-canvas-card'), true);
+assert.equal(canvases[1].hidden, false);
 geneoCanvasRuntime.sceneVisibility = null;
-listeners.contextlost();
+canvases[0].listeners.contextlost();
 assert.equal(requests, 2);
 `)(assert);
 
@@ -220,4 +227,45 @@ geneoPointerState = {kind:'resize', pointerId:1, moved:true, nodeId:'node'};
 finish('pointerup');
 assert.equal(renders, 4, 'out-of-bounds resize recomputes the canvas');
 `)(assert);
-console.log('Geneograph scene stabilization: context loss and route gesture history passed.');
+
+// In-place canvas edge expansion updates bounds, scroll, SVG viewBox and mounted card
+// positions without triggering a full editor rebuild.
+const editorCore = read('geneograph-editor-core.js');
+new Function('assert', section(editorCore, 'expandGeneographCanvasNearEdge', 'geneoCanvasPointForNode') + `
+const GENEO_CANVAS_EDGE_THRESHOLD = 100, GENEO_CANVAS_EXPANSION = 200, GENEO_WORLD_LIMIT = 10000;
+const state = { geneoZoom: 50 };
+let fullRebuilds = 0, captured = 0, sceneRequests = 0;
+const props = new Map();
+const boardSpace = { style: { width: '', height: '', setProperty(k, v) { props.set(k, v); } } };
+const stage = { style: { width: '', height: '' } };
+const svgAttrs = new Map();
+const svg = { setAttribute(k, v) { svgAttrs.set(k, v); } };
+const card = { style: { left: '100px', top: '50px' } };
+const wrap = { scrollLeft: 20, scrollTop: 20, clientWidth: 400, clientHeight: 300,
+    querySelector: sel => sel === '.geneo-board-space' ? boardSpace : null };
+const main = { querySelector: sel => sel === '[data-geneo-canvas-wrap]' ? wrap : null };
+const scene = { stage, svg, cards: new Map([['n1', card]]),
+    nodeById: new Map([['n1', { id: 'n1', x: 0, y: 0 }]]),
+    frame: { request() { sceneRequests++; } } };
+const geneoCanvasRuntime = { bounds: { left: -100, top: -50, right: 900, bottom: 950, width: 1000, height: 1000 } };
+const geneoPointerState = null;
+const requestAnimationFrame = fn => fn();
+const geneoCurrentViewportCenter = () => ({ x: 0, y: 0 });
+const geneoSceneCurrent = () => scene;
+const geneoGridStep = () => 1;
+const geneoGridOrigin = (v) => v;
+const captureGeneographViewport = () => { captured++; };
+const renderGeneographEditorPreserveCenter = () => { fullRebuilds++; };
+expandGeneographCanvasNearEdge();
+assert.equal(fullRebuilds, 0, 'edge expansion must not trigger a full editor rebuild');
+assert.equal(geneoCanvasRuntime.bounds.left, -300);
+assert.equal(geneoCanvasRuntime.bounds.top, -250);
+assert.equal(svgAttrs.get('viewBox'), '-300 -250 1400 1200');
+assert.equal(card.style.left, '300px');
+assert.equal(card.style.top, '250px');
+assert.equal(wrap.scrollLeft, 120);
+assert.equal(wrap.scrollTop, 120);
+assert.equal(captured, 1);
+assert.equal(sceneRequests, 1);
+`)(assert);
+console.log('Geneograph scene stabilization: context loss, route gesture history and in-place edge expansion passed.');

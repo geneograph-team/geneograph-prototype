@@ -247,6 +247,10 @@ diagram.nodes = Array.from({ length: 40 }, (_, i) => ({ id: `native-${i}`, type:
 run('geneoMountSceneVisibility(stage, diagram)');
 assert.equal(cards.length, 32, 'native-only visible cards hydrate within the per-frame patch limit');
 assert.equal(frames.size, 1);
+// A selection refresh must not admit unrelated pending DOM cards during the click.
+run("state.selectedGeneoNodeId = 'native-0'; geneoRefreshSceneSelection()");
+assert.equal(cards.length, 32, 'selection-only refresh avoids admitting unrelated pending cards');
+run('state.selectedGeneoNodeId = null');
 frame();
 assert.equal(cards.length, 40);
 run('geneoDisposeSceneVisibility()');

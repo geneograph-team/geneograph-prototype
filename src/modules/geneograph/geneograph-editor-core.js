@@ -4781,6 +4781,36 @@ function expandGeneographCanvasNearEdge()
         next.width = next.right - next.left;
         next.height = next.bottom - next.top;
         geneoCanvasRuntime.bounds = next;
+        const scene = typeof geneoSceneCurrent === 'function' ? geneoSceneCurrent() : null;
+        const boardSpace = wrap.querySelector('.geneo-board-space');
+        const stage = scene?.stage || boardSpace?.querySelector('[data-geneo-stage]');
+        const svg = scene?.svg || stage?.querySelector('.geneo-connections');
+        if (scene && boardSpace && stage && svg)
+        {
+            const gridStep = geneoGridStep();
+            boardSpace.style.width = `${next.width * zoom}px`;
+            boardSpace.style.height = `${next.height * zoom}px`;
+            boardSpace.style.setProperty('--geneo-grid-origin-x', `${geneoGridOrigin(next.left, zoom, gridStep)}px`);
+            boardSpace.style.setProperty('--geneo-grid-origin-y', `${geneoGridOrigin(next.top, zoom, gridStep)}px`);
+            stage.style.width = `${next.width}px`;
+            stage.style.height = `${next.height}px`;
+            svg.setAttribute('viewBox', `${next.left} ${next.top} ${next.width} ${next.height}`);
+            if (next.left !== bounds.left || next.top !== bounds.top)
+            {
+                for (const [key, card] of scene.cards || [])
+                {
+                    const node = scene.nodeById?.get(key);
+                    if (!node) continue;
+                    card.style.left = `${node.x - next.left}px`;
+                    card.style.top = `${node.y - next.top}px`;
+                }
+                wrap.scrollLeft += (bounds.left - next.left) * zoom;
+                wrap.scrollTop += (bounds.top - next.top) * zoom;
+            }
+            captureGeneographViewport();
+            scene.frame.request();
+            return;
+        }
         renderGeneographEditorPreserveCenter(center);
     });
 }
