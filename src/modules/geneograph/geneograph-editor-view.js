@@ -460,6 +460,41 @@ function refreshGeneographSelection(action, { force = false } = {})
     return appPerf.geneoAction(action, refresh);
 }
 
+function toggleGeneographInspector()
+{
+    const toggle = () =>
+    {
+        const board = selectedGeneographBoard();
+        const editorMain = main.querySelector('.geneo-editor-main');
+        const inspector = editorMain?.querySelector('.geneo-inspector');
+        if (!board || !editorMain || !inspector)
+        {
+            state.geneoInspectorCollapsed = !state.geneoInspectorCollapsed;
+            renderGeneographEditorPreserveScroll({ action: 'inspectorToggle' });
+            return;
+        }
+        const focused = document.activeElement;
+        const focusToggle = Boolean(focused?.closest?.('[data-geneo-inspector-toggle]'));
+        if (typeof geneoPaintRuntime !== 'undefined' && geneoPaintRuntime.popover && typeof closeGeneoPaintPopover === 'function')
+            closeGeneoPaintPopover({ restoreFocus: false });
+        state.geneoInspectorCollapsed = !state.geneoInspectorCollapsed;
+        editorMain.classList.toggle('inspector-collapsed', state.geneoInspectorCollapsed);
+        inspector.outerHTML = renderGeneographInspector();
+        const next = editorMain.querySelector('.geneo-inspector');
+        if (next)
+        {
+            if (typeof localizeUI === 'function') localizeUI(next, { suppressObserverReplay: true });
+            bindGeneographEditor(next);
+        }
+        if (focusToggle) next?.querySelector('[data-geneo-inspector-toggle]')?.focus({ preventScroll: true });
+        if (typeof geneoRequestSceneVisibility === 'function') geneoRequestSceneVisibility();
+        if (typeof geneoImageCropRuntime !== 'undefined' && geneoImageCropRuntime && typeof geneoPositionImageCropToolbar === 'function')
+            requestAnimationFrame(geneoPositionImageCropToolbar);
+    };
+    if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return toggle();
+    return appPerf.geneoAction('inspectorToggle', toggle);
+}
+
 function refreshGeneographRouteInspector(connectionId)
 {
     const inspector = main.querySelector('.geneo-inspector');

@@ -867,6 +867,7 @@ function geneoUpdateSceneGeometry(nodes = [])
     {
         scene.nodes.set(geneoSceneNodeEntry(node));
         scene.cardPaintCache?.delete(node.id);
+        scene.nativeOnlyByNode?.delete(node.id);
     }
     scene.frame.request();
 }
@@ -1309,18 +1310,28 @@ function geneoPresentSceneVisibility(scene)
     const visibleKeys = new Set(visibleNodes.map(entry => entry.key));
     // Rich content and photographs retain their existing presentation until
     // the lightweight painter can reproduce their content and media crop.
+    const nativeOnlyCache = scene.nativeOnlyByNode ??= new Map();
     for (const entry of nearNodes)
     {
-        const node = entry.node;
-        if (['image', 'text', 'sticky', 'panel', 'place'].includes(node.type)) nativeOnly.add(entry.key);
-        else if (node.type === 'person')
+        let forceNative = nativeOnlyCache.get(entry.key);
+        if (forceNative === undefined)
         {
-            const person = scene.personById.get(node.personId);
-            if (!person || !geneoPersonCardEffectiveSettings(node, scene.diagram, person).fields.photo) continue;
-            const avatar = geneoPersonAvatarModel(person);
-            if (avatar.embeddedPhoto || (avatar.primaryPhotoId
-                && getPhoto(avatar.primaryPhotoId, { projectId: avatar.projectId }))) nativeOnly.add(entry.key);
+            const node = entry.node;
+            forceNative = false;
+            if (['image', 'text', 'sticky', 'panel', 'place'].includes(node.type)) forceNative = true;
+            else if (node.type === 'person')
+            {
+                const person = scene.personById.get(node.personId);
+                if (person && geneoPersonCardEffectiveSettings(node, scene.diagram, person).fields.photo)
+                {
+                    const avatar = geneoPersonAvatarModel(person);
+                    if (avatar.embeddedPhoto || (avatar.primaryPhotoId
+                        && getPhoto(avatar.primaryPhotoId, { projectId: avatar.projectId }))) forceNative = true;
+                }
+            }
+            nativeOnlyCache.set(entry.key, forceNative);
         }
+        if (forceNative) nativeOnly.add(entry.key);
     }
     const measure = (stageName, fn) => typeof appPerf === 'undefined' ? fn() : appPerf.geneoMeasure(stageName, fn);
     try

@@ -2892,10 +2892,7 @@ function bindGeneographEditor(root = main)
         const nextZoom = button.dataset.geneoZoom === 'in' ? geneoNextZoom(1) : button.dataset.geneoZoom === 'out' ? geneoNextZoom(-1) : 65;
         setGeneographZoom(nextZoom, { center: geneoCurrentViewportCenter() });
     }));
-    root.querySelector('[data-geneo-inspector-toggle]')?.addEventListener('click', () =>
-    {
-        state.geneoInspectorCollapsed = !state.geneoInspectorCollapsed; renderGeneographEditorPreserveScroll({ action: 'inspectorToggle' });
-    });
+    root.querySelector('[data-geneo-inspector-toggle]')?.addEventListener('click', () => toggleGeneographInspector());
     root
         .querySelector(
             '[data-geneo-export]'

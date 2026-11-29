@@ -47,7 +47,15 @@ function geneoAlignmentBestMatch(axis, moving, targets, rawDelta, otherDelta, zo
                 candidates.push({ key, targetId: target.id, anchor, position, offset, distance, rect, kind: 'direct' });
         }
     }
-    const people = rects.filter(item => item.target.type === 'person');
+    const otherAxis = axis === 'x' ? 'y' : 'x';
+    const movingOtherCenter = geneoAlignmentAnchor(moving, otherAxis, 'center') + otherDelta;
+    const people = rects.filter(item =>
+    {
+        if (item.target.type !== 'person') return false;
+        const start = geneoAlignmentAnchor(item.rect, otherAxis, 'start');
+        const end = geneoAlignmentAnchor(item.rect, otherAxis, 'end');
+        return movingOtherCenter >= start && movingOtherCenter <= end;
+    });
     for (let i = 0; i < people.length; i++)
     {
         for (let j = i + 1; j < people.length; j++)
@@ -59,10 +67,8 @@ function geneoAlignmentBestMatch(axis, moving, targets, rawDelta, otherDelta, zo
             const gapStart = geneoAlignmentAnchor(first.rect, axis, 'end');
             const gapEnd = geneoAlignmentAnchor(second.rect, axis, 'start');
             if (gapEnd <= gapStart) continue;
-            const otherAxis = axis === 'x' ? 'y' : 'x';
             const overlapStart = Math.max(geneoAlignmentAnchor(first.rect, otherAxis, 'start'), geneoAlignmentAnchor(second.rect, otherAxis, 'start'));
             const overlapEnd = Math.min(geneoAlignmentAnchor(first.rect, otherAxis, 'end'), geneoAlignmentAnchor(second.rect, otherAxis, 'end'));
-            const movingOtherCenter = geneoAlignmentAnchor(moving, otherAxis, 'center') + otherDelta;
             if (overlapEnd <= overlapStart || movingOtherCenter < overlapStart || movingOtherCenter > overlapEnd) continue;
             const position = (geneoAlignmentAnchor(first.rect, axis, 'center')
                 + geneoAlignmentAnchor(second.rect, axis, 'center')) / 2;
