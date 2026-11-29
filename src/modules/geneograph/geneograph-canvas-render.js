@@ -16,18 +16,25 @@ function renderGeneographConnectionSelectionControls(connection, points, style, 
     return { segments, waypoints };
 }
 
-function renderGeneographConnectors(liveSvg = null, { publish = true } = {})
+function renderGeneographConnectors(liveSvg = null, { publish = true, affectedNodeIds = null } = {})
 {
-    if (typeof appPerf === 'undefined' || !appPerf.geneoMeasure) return renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish);
-    return appPerf.geneoMeasure('routing', () => renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish));
+    if (typeof appPerf === 'undefined' || !appPerf.geneoMeasure)
+        return renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affectedNodeIds);
+    return appPerf.geneoMeasure('routing', () => renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affectedNodeIds));
 }
 
-function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish)
+function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affectedNodeIds = null)
 {
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
     if (trace) appPerf.count(trace, 'connectorBuilds', 1, true);
     const diagram = selectedGeneographDiagram();
     if (!diagram) return '';
+    if (publish && affectedNodeIds?.size && geneoCanvasRuntime.sceneConnectionEntries?.length)
+    {
+        const hasTouched = diagram.connections.some(connection =>
+            affectedNodeIds.has(connection.from?.nodeId) || affectedNodeIds.has(connection.to?.nodeId));
+        if (!hasTouched) return '';
+    }
     const { buses, byConnection } = geneoFamilyChildBusGroups(diagram);
     const bounds = geneoCanvasRuntime.bounds || geneoDerivedCanvasBounds(diagram);
     const previewPath = state.geneoConnectionDraft
@@ -43,6 +50,9 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish)
             connectionPaintRank(first)
           - connectionPaintRank(second)
         );
+    const previousByKey = publish && affectedNodeIds?.size && geneoCanvasRuntime.sceneConnectionEntries?.length
+        ? new Map(geneoCanvasRuntime.sceneConnectionEntries.map(entry => [entry.key, entry])) : null;
+    const affectedKeys = previousByKey ? new Set() : null;
     const entries = [];
     const markup = `<svg class="geneo-connections" viewBox="${bounds.left} ${bounds.top} ${bounds.width} ${bounds.height}" style="--geneo-connection-hit-width:${14 / Math.max(.1, state.geneoZoom / 100)}px;--geneo-segment-hit-width:${18 / Math.max(.1, state.geneoZoom / 100)}px" aria-label="Board connections">
         ${buses.map(bus =>
@@ -65,6 +75,7 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish)
                 ...geneoSceneSegmentBounds([{ x: bus.minX, y: bus.railY }, { x: bus.maxX, y: bus.railY }], bus.style.width)
             ] };
             entries.push(entry);
+            if (affectedKeys) affectedKeys.add(entry.key);
             const dash = geneoConnectionDashArray(bus.style.pattern, bus.style.width);
             if (paint.enabled) entry.stroke = { path: busPath, color: geneoPaintCssColor(paint), width: bus.style.width, dash };
             return entry.markup = `<g class="geneo-connection geneo-family-bus ${selected ? 'selected' : ''} ${paint.enabled ? '' : 'no-stroke'}" data-geneo-family-bus-group="${escapeHtml(bus.connectionIds.join(','))}">
@@ -76,8 +87,18 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish)
         }).filter(() => !publish).join('')}
         ${orderedConnections.map(connection =>
         {
-            const selected = selectedConnectionIds.has(connection.id);
             const bus = byConnection.get(connection.id);
+            if (previousByKey && !bus && !affectedNodeIds.has(connection.from?.nodeId)
+                && !affectedNodeIds.has(connection.to?.nodeId))
+            {
+                const reused = previousByKey.get(connection.id);
+                if (reused)
+                {
+                    entries.push(reused);
+                    return '';
+                }
+            }
+            const selected = selectedConnectionIds.has(connection.id);
             const points = geneoConnectionPoints(connection, byConnection);
             const end = points.at(-1);
             const style = geneoEffectiveConnectionStyle(connection, diagram);
@@ -91,6 +112,7 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish)
             }
             const entry = { key: connection.id, connection, points, style, bus, segmentBounds };
             entries.push(entry);
+            if (affectedKeys) affectedKeys.add(entry.key);
             const busEndXs = bus ? [...bus.ends.values()].map(point => point.x) : [];
             const busCut = bus && busEndXs.filter(x => x === end.x).length === 1
                 && end.x !== bus.start.x && (end.x === bus.minX || end.x === bus.maxX)
@@ -162,7 +184,9 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish)
     {
         const mounted = new Set([...liveSvg.querySelectorAll('[data-geneo-connection-group], [data-geneo-family-bus-group]')]
             .map(geneoConnectorGroupKey));
-        geneoPatchLiveConnectorGroups(liveSvg, entries.filter(entry => mounted.has(entry.key)), geneoCanvasRuntime.sceneConnectionEntries);
+        geneoPatchLiveConnectorGroups(liveSvg,
+            entries.filter(entry => mounted.has(entry.key) && (!affectedKeys || affectedKeys.has(entry.key))),
+            geneoCanvasRuntime.sceneConnectionEntries);
     }
     if (publish) geneoRecordSceneConnections(entries);
     return markup;

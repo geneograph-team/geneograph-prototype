@@ -4664,6 +4664,13 @@ function applyGeneographZoomToDom(options = {})
     const gridStep = geneoGridStep();
     const gridOriginX = geneoGridOrigin(bounds.left, zoom, gridStep);
     const gridOriginY = geneoGridOrigin(bounds.top, zoom, gridStep);
+    // Read viewport geometry before writing boardSpace/stage styles to avoid
+    // forcing synchronous layout inside wheel-zoom callbacks.
+    const anchorScreen = (options.anchor || options.center)
+        ? (options.anchor
+            ? (() => { const rect = wrap.getBoundingClientRect(); return { x: options.clientX - rect.left, y: options.clientY - rect.top }; })()
+            : { x: wrap.clientWidth / 2, y: wrap.clientHeight / 2 })
+        : null;
     boardSpace.style.width = `${bounds.width * zoom}px`;
     boardSpace.style.height = `${bounds.height * zoom}px`;
     boardSpace.style.setProperty('--geneo-canvas-zoom', zoom);
@@ -4673,12 +4680,9 @@ function applyGeneographZoomToDom(options = {})
     stage.style.transform = `scale(${zoom})`;
     const value = main.querySelector('.geneo-zoom-value');
     if (value) value.textContent = `${geneoDisplayZoom()}%`;
-    if (options.anchor || options.center)
+    if (anchorScreen)
     {
-        const rect = options.anchor ? wrap.getBoundingClientRect() : null;
-        const screen = rect ? { x: options.clientX - rect.left, y: options.clientY - rect.top }
-            : { x: wrap.clientWidth / 2, y: wrap.clientHeight / 2 };
-        const translation = sceneAnchorTranslation(options.anchor || options.center, screen, zoom);
+        const translation = sceneAnchorTranslation(options.anchor || options.center, anchorScreen, zoom);
         wrap.scrollLeft = -translation.x - bounds.left * zoom;
         wrap.scrollTop = -translation.y - bounds.top * zoom;
     }
@@ -4686,7 +4690,11 @@ function applyGeneographZoomToDom(options = {})
     scheduleGeneographZoomSettle(runtime);
     // Wheel zoom already runs inside an animation frame. Publish the scene
     // for the new camera before that frame can paint, not one frame later.
-    if (runtime.sceneVisibility) runtime.sceneVisibility.frame.flush();
+    if (runtime.sceneVisibility)
+    {
+        if (options.fromWheel && runtime.zooming) runtime.sceneVisibility.frame.request();
+        else runtime.sceneVisibility.frame.flush();
+    }
     return true;
 }
 
@@ -4726,7 +4734,7 @@ function queueGeneographWheelZoom(event)
         const { zoomClientX: clientX, zoomClientY: clientY } = runtime;
         // Wheel updates are aggregated only in Detailed mode, never one Basic row per frame.
         const apply = () => setGeneographZoomWithDiagnosticsBody(geneoNextZoom(delta < 0 ? 1 : -1),
-            { anchor: geneoViewportPointAtClient(clientX, clientY), clientX, clientY });
+            { anchor: geneoViewportPointAtClient(clientX, clientY), clientX, clientY, fromWheel: true });
         if (typeof appPerf === 'undefined' || !appPerf.geneoGestureEnabled?.()) apply();
         else appPerf.geneoGestureRun('zoom', runtime, () => state.activeModule === 'Geneograph'
             && state.geneoView === 'board' && geneoCanvasRuntime === runtime, apply, { idle: true });

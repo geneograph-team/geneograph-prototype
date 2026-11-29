@@ -119,7 +119,7 @@ run(`
     const planEntries = Array.from({length: 11}, (_, index) => ({key: String(index), node: {id: String(index)}}));
     const planScene = {nodeById: new Map(planEntries.map(entry => [entry.key, entry.node])),
         cardOrder: new Map(planEntries.map((entry, index) => [entry.key, index])), cards: new Map()};
-    const planned = geneoObjectCanvasRuns(planScene, planEntries, new Set(['1', '3', '5', '7', '9']));
+    const planned = geneoObjectCanvasRuns(planScene, planEntries, new Set(), new Set(['1', '3', '5', '7', '9']));
     if (planned.length !== 4 || planned.map(run => run.entries[0].key).join(',') !== '0,2,4,6')
         throw new Error('Bounded object runs lost paint order');
 `);
@@ -216,6 +216,8 @@ diagram.nodes = Array.from({ length: 40 }, (_, i) => ({ id: `visible-${i}`, x: 1
 run("state.selectedGeneoNodeId = 'visible-0'; geneoMountSceneVisibility(stage, diagram)");
 assert.equal(cards.length, 33, 'the active card gets a synchronous pin plus the visible budget');
 assert.equal(paintedCards.length, 40, 'compatible selected pin retains its Canvas base underneath native controls');
+assert.equal(run("geneoObjectCanvasRuns(runtime.sceneVisibility, diagram.nodes.map(n => ({key: n.id, node: n})), new Set(['visible-10']), new Set()).length"), 1,
+    'compatible middle pin does not split the Canvas run');
 assert.equal(objectCanvases[0].hidden, false);
 assert.equal(cards[0].attributes.has('data-geneo-canvas-card'), false);
 assert.equal(cards[0].attributes.has('data-geneo-canvas-overlay'), true);

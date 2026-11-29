@@ -268,4 +268,44 @@ assert.equal(wrap.scrollTop, 120);
 assert.equal(captured, 1);
 assert.equal(sceneRequests, 1);
 `)(assert);
-console.log('Geneograph scene stabilization: context loss, route gesture history and in-place edge expansion passed.');
+
+// Scoped localizeUI skips global applyLanguage(); full-body localizeUI retains it.
+const l10nRuntime = fs.readFileSync(path.join(__dirname, '../../src/localization/runtime.js'), 'utf8');
+const localizeStart = l10nRuntime.indexOf('function localizeUI(');
+assert.ok(localizeStart >= 0);
+new Function('assert', l10nRuntime.slice(localizeStart) + `
+let applied = 0;
+const applyLanguage = () => { applied++; };
+const document = { body: { id: 'body' } };
+const state = { language: 'en' };
+localizeUI({ id: 'card' }, { suppressObserverReplay: true });
+assert.equal(applied, 0, 'scoped English localizeUI must not invoke global applyLanguage');
+localizeUI(document.body);
+assert.equal(applied, 1, 'document.body localizeUI still applies global language');
+`)(assert);
+
+// Live resize of a cropped image node updates .geneo-image-node-media crop style and class.
+new Function('assert', section(pointer, 'updateGeneographLiveGeometry', 'restoreGeneographMarqueeSelection') + `
+const classSet = new Set();
+let mediaStyle = '';
+const media = {
+    setAttribute(name, value) { if (name === 'style') mediaStyle = value; },
+    classList: { toggle(name, on) { if (on) classSet.add(name); else classSet.delete(name); } }
+};
+const element = { style: {}, querySelector: sel => sel === '.geneo-image-node-media' ? media : null };
+const main = { querySelector: sel => sel.includes('article[data-geneo-node') ? element : null };
+const CSS = { escape: v => v };
+const geneoCanvasRuntime = { bounds: { left: 0, top: 0 } };
+const geneoUpdateSceneGeometry = () => {};
+const resolveGeneographImageSource = () => ({ width: 1466, height: 1000 });
+const geneoImageCropStyle = (node, src, crop) => \`--crop-w:\${node.width}px;--crop-h:\${node.height}px;--crop-z:\${crop.zoom}\`;
+const geneoNumber = (v, fallback) => Number.isFinite(v) ? v : fallback;
+const imgNode = { id: 'img-7', type: 'image', x: 10, y: 20, width: 420, height: 260,
+    imageCrop: { zoom: 1.4, x: 0.1, y: 0 }, appearance: { imageOpacity: 80 } };
+updateGeneographLiveGeometry(imgNode, [imgNode]);
+assert.equal(element.style.width, '420px');
+assert.equal(element.style.height, '260px');
+assert.equal(mediaStyle, '--crop-w:420px;--crop-h:260px;--crop-z:1.4;--geneo-image-opacity: 0.8;');
+assert.equal(classSet.has('has-crop'), true);
+`)(assert);
+console.log('Geneograph scene stabilization: context loss, route gesture history, edge expansion, scoped localization and cropped image resize passed.');

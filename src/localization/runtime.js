@@ -2266,7 +2266,10 @@ function localizeUI(
     } = {}
 )
 {
-    applyLanguage();
+    if (root === document.body)
+    {
+        applyLanguage();
+    }
 
     if (
         state.language !== 'ru'

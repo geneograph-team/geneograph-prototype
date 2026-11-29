@@ -435,28 +435,15 @@ function geneoObjectCanvasRuns(scene, visible, pinned, nativeOnly = new Set())
             run = null;
             continue;
         }
-        if (pinned.has(entry.key))
-        {
-            if (visibleKeys.has(entry.key))
-            {
-                if (!run || (run.z < 15) !== (entry.z < 15))
-                {
-                    run = { z: entry.z, entries: [], before: null };
-                    runs.push(run);
-                }
-                run.entries.push(entry);
-                run.interactive = entry.key === state.selectedGeneoNodeId ? 2 : 1;
-            }
-            if (run) run.before = scene.cards.get(entry.key) || null;
-            run = null;
-            continue;
-        }
+        if (!visibleKeys.has(entry.key)) continue;
         if (!run || (run.z < 15) !== (entry.z < 15))
         {
             run = { z: entry.z, entries: [], before: null };
             runs.push(run);
         }
         run.entries.push(entry);
+        if (pinned.has(entry.key))
+            run.interactive = Math.max(run.interactive || 0, entry.key === state.selectedGeneoNodeId ? 2 : 1);
     }
     // Keep viewport backing stores bounded while still transferring the
     // largest compatible runs when retained objects split the paint order.
@@ -488,7 +475,7 @@ function geneoPresentObjectCanvases(scene, camera, visible, pinned, useCanvas, n
     const selectionColor = runs.length ? getComputedStyle(scene.stage).getPropertyValue('--gg-primary').trim() : '';
     const bounds = geneoCanvasRuntime.bounds;
     const highlight = geneoCanvasRuntime.objectHighlight || 'none';
-    const paintCacheKey = [scene.objectGeometryRevision || 0, scene.board?.modifiedAt || '',
+    const paintCacheKey = [scene.board?.modifiedAt || '',
         typeof state !== 'undefined' ? state.theme || '' : ''].join('|');
     if (scene.cardPaintKey !== paintCacheKey)
     {
@@ -538,14 +525,10 @@ function geneoPresentObjectCanvases(scene, camera, visible, pinned, useCanvas, n
                 }
                 const dimmed = trackSelectionInBase && !selected.has(node.id)
                     && geneoCanvasObjectDimmed(node, person, highlight);
-                if (dimmed)
-                {
-                    context.save();
-                    context.globalAlpha = .38;
-                }
+                if (dimmed) context.globalAlpha = .38;
                 geneoDrawFallbackCard(context, node, camera.k, scene.cardTier, false, '',
                     person, scene.diagram, descriptor, paintState);
-                if (dimmed) context.restore();
+                if (dimmed) context.globalAlpha = 1;
             }
             slot.view = view;
             slot.entries = entries;
@@ -880,7 +863,11 @@ function geneoUpdateSceneGeometry(nodes = [])
     const scene = geneoSceneCurrent();
     if (!scene) return;
     scene.objectGeometryRevision = (scene.objectGeometryRevision || 0) + 1;
-    for (const node of nodes) scene.nodes.set(geneoSceneNodeEntry(node));
+    for (const node of nodes)
+    {
+        scene.nodes.set(geneoSceneNodeEntry(node));
+        scene.cardPaintCache?.delete(node.id);
+    }
     scene.frame.request();
 }
 
@@ -1083,7 +1070,8 @@ function geneoPresentSceneCards(scene, visible, near, pinned, camera, nativeOnly
         }
         scene.stage.insertBefore(card, next);
         scene.cards.set(key, card);
-        measure('localization', () => localizeUI(card, { suppressObserverReplay: true }));
+        if (state.language === 'ru')
+            measure('localization', () => localizeUI(card, { suppressObserverReplay: true }));
         measure('binding', () => bindGeneographCanvasObjects(card));
         patchedNodes.push(node);
         patchedCards.push(card);

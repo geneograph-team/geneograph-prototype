@@ -1637,6 +1637,22 @@ function updateGeneographLiveGeometry(
 
         element.style.height =
             `${item.height}px`;
+
+        if (item.type === 'image' && item.imageCrop
+            && typeof resolveGeneographImageSource === 'function'
+            && typeof geneoImageCropStyle === 'function')
+        {
+            const media = element.querySelector('.geneo-image-node-media');
+            const source = media ? resolveGeneographImageSource(item) : null;
+            if (media && source?.width > 0 && source.height > 0)
+            {
+                const cropStyle = geneoImageCropStyle(item, source, item.imageCrop);
+                const opacity = typeof geneoNumber === 'function'
+                    ? geneoNumber(item.appearance?.imageOpacity, 100, 0, 100) / 100 : 1;
+                media.setAttribute('style', `${cropStyle ? `${cropStyle};` : ''}--geneo-image-opacity: ${opacity};`);
+                media.classList.toggle('has-crop', Boolean(cropStyle));
+            }
+        }
     });
 
     const svg =
@@ -1646,7 +1662,7 @@ function updateGeneographLiveGeometry(
 
     if (svg)
     {
-        renderGeneographConnectors(svg);
+        renderGeneographConnectors(svg, { affectedNodeIds: new Set(nodes.map(item => item.id)) });
     }
 }
 

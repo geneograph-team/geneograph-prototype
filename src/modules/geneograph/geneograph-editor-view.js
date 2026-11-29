@@ -383,6 +383,9 @@ function refreshGeneographSelection(action, { force = false } = {})
         const measure = (stageName, fn) => typeof appPerf === 'undefined' || !appPerf.geneoMeasure
             ? fn() : appPerf.geneoMeasure(stageName, fn);
         const focused = document.activeElement;
+        const inspectorScroll = !state.geneoInspectorCollapsed ? inspector.scrollTop : 0;
+        const sidebarEl = sidebar.querySelector('.geneo-sidebar');
+        const sidebarScroll = sidebarEl?.scrollTop || 0;
         closeGeneographObjectContextMenu();
         if (geneoPaintRuntime.popover) closeGeneoPaintPopover({ restoreFocus: false });
         for (const card of stage.querySelectorAll('article[data-geneo-node]'))
@@ -417,10 +420,9 @@ function refreshGeneographSelection(action, { force = false } = {})
             {
                 const layer = focused?.closest('[data-geneo-layer], [data-geneo-layer-connection]');
                 const searches = focused === sidebar.querySelector('#geneoLayerSearch');
-                const scroll = sidebar.querySelector('.geneo-sidebar')?.scrollTop || 0;
                 renderGeneographEditorSidebar(board);
                 bindGeneographSidebarControls();
-                sidebar.querySelector('.geneo-sidebar').scrollTop = scroll;
+                if (sidebarScroll) sidebar.querySelector('.geneo-sidebar').scrollTop = sidebarScroll;
                 for (const attribute of ['data-geneo-layer', 'data-geneo-layer-connection'])
                     if (layer?.hasAttribute(attribute))
                         sidebar.querySelector(`[${attribute}="${CSS.escape(layer.getAttribute(attribute))}"]`)?.focus({ preventScroll: true });
@@ -437,7 +439,6 @@ function refreshGeneographSelection(action, { force = false } = {})
         });
         if (!state.geneoInspectorCollapsed)
         {
-            const scroll = inspector.scrollTop;
             const markup = measure('markup', () => renderGeneographInspector());
             const next = measure('dom', () =>
             {
@@ -446,7 +447,7 @@ function refreshGeneographSelection(action, { force = false } = {})
             });
             measure('localization', () => localizeUI(next, { suppressObserverReplay: true }));
             measure('binding', () => bindGeneographEditor(next));
-            next.scrollTop = scroll;
+            if (inspectorScroll) next.scrollTop = inspectorScroll;
             if (focused === inspector && next.hasAttribute('tabindex')) next.focus({ preventScroll: true });
         }
         if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
