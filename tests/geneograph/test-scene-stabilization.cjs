@@ -308,4 +308,48 @@ assert.equal(element.style.height, '260px');
 assert.equal(mediaStyle, '--crop-w:420px;--crop-h:260px;--crop-z:1.4;--geneo-image-opacity: 0.8;');
 assert.equal(classSet.has('has-crop'), true);
 `)(assert);
-console.log('Geneograph scene stabilization: context loss, route gesture history, edge expansion, scoped localization and cropped image resize passed.');
+
+// Affected-node connector routing uses canonical source/target and family references.
+const canvasRender = read('geneograph-canvas-render.js');
+new Function('assert', section(canvasRender, 'renderGeneographConnectorsWithDiagnosticsBody', 'geneoPersonAvatarModel') + `
+const routed = [];
+const recorded = [];
+const diagram = {
+    connections: [
+        { id: 'c1', kind: 'visual', source: { nodeId: 'n1' }, target: { nodeId: 'n2' } },
+        { id: 'c2', kind: 'visual', source: { nodeId: 'n3' }, target: { nodeId: 'n4' } },
+        { id: 'fp', kind: 'family-partner', familyId: 'fam-1', source: { nodeId: 'p1' }, target: { nodeId: 'p2' } },
+        { id: 'fc', kind: 'family-child', familyId: 'fam-1', source: { familyId: 'fam-1' }, target: { nodeId: 'ch1' } }
+    ]
+};
+const state = { geneoZoom: 100 };
+const existing = diagram.connections.map(c => ({ key: c.id, connection: c, segmentBounds: [] }));
+const geneoCanvasRuntime = { bounds: { left: 0, top: 0, width: 100, height: 100 }, sceneConnectionEntries: existing };
+const selectedGeneographDiagram = () => diagram;
+const geneoFamilyChildBusGroups = () => ({ buses: [], byConnection: new Map() });
+const geneoSelectedConnectionIdSet = () => new Set();
+const geneoConnectionEffectiveVisible = () => true;
+const geneoConnectionToolStyle = () => ({ cornerRadius: 4, line: { enabled: true }, width: 1, arrows: 'none' });
+const geneoConnectionPoints = conn => { routed.push(conn.id); return [{ x: 0, y: 0 }, { x: 10, y: 10 }]; };
+const geneoEffectiveConnectionStyle = () => ({ line: { enabled: true }, width: 1, cornerRadius: 4, arrows: 'none' });
+const geneoSceneSegmentBounds = () => [];
+const renderGeneographRelationshipDateLabel = () => '';
+const geneoRoundedPolylinePath = () => 'M 0 0 L 10 10';
+const geneoConnectionDashArray = () => '';
+const geneoPaintCssColor = () => '#000';
+const geneoFamilyJunction = () => null;
+const geneoConnectionLabel = () => 'link';
+const escapeHtml = v => String(v);
+const t = v => v;
+const geneoRecordSceneConnections = entries => { recorded.push(entries.map(e => e.key)); };
+renderGeneographConnectorsWithDiagnosticsBody(null, true, new Set(['unconnected']));
+assert.deepEqual(routed, [], 'unconnected node skips routing');
+assert.equal(recorded.length, 0);
+renderGeneographConnectorsWithDiagnosticsBody(null, true, new Set(['n1']));
+assert.deepEqual(routed, ['c1'], 'moving source node recomputes only its connected edge');
+assert.equal(recorded.length, 1);
+routed.length = 0;
+renderGeneographConnectorsWithDiagnosticsBody(null, true, new Set(['p1']));
+assert.deepEqual(routed, ['fc', 'fp'], 'moving a parent recomputes both family-child and family-partner edges');
+`)(assert);
+console.log('Geneograph scene stabilization: context loss, route gesture history, edge expansion, scoped localization, cropped image resize and connector endpoints passed.');

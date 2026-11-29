@@ -29,11 +29,22 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
     if (trace) appPerf.count(trace, 'connectorBuilds', 1, true);
     const diagram = selectedGeneographDiagram();
     if (!diagram) return '';
+    let connectionAffected = null;
     if (publish && affectedNodeIds?.size && geneoCanvasRuntime.sceneConnectionEntries?.length)
     {
-        const hasTouched = diagram.connections.some(connection =>
-            affectedNodeIds.has(connection.from?.nodeId) || affectedNodeIds.has(connection.to?.nodeId));
-        if (!hasTouched) return '';
+        const affectedFamilyIds = new Set();
+        for (const connection of diagram.connections)
+        {
+            if (!connection.familyId) continue;
+            if (affectedNodeIds.has(connection.source?.nodeId) || affectedNodeIds.has(connection.target?.nodeId))
+                affectedFamilyIds.add(connection.familyId);
+        }
+        connectionAffected = connection => affectedNodeIds.has(connection.source?.nodeId)
+            || affectedNodeIds.has(connection.target?.nodeId)
+            || (connection.familyId && affectedFamilyIds.has(connection.familyId))
+            || (connection.source?.familyId && affectedFamilyIds.has(connection.source.familyId))
+            || (connection.target?.familyId && affectedFamilyIds.has(connection.target.familyId));
+        if (!diagram.connections.some(connectionAffected)) return '';
     }
     const { buses, byConnection } = geneoFamilyChildBusGroups(diagram);
     const bounds = geneoCanvasRuntime.bounds || geneoDerivedCanvasBounds(diagram);
@@ -88,8 +99,7 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
         ${orderedConnections.map(connection =>
         {
             const bus = byConnection.get(connection.id);
-            if (previousByKey && !bus && !affectedNodeIds.has(connection.from?.nodeId)
-                && !affectedNodeIds.has(connection.to?.nodeId))
+            if (previousByKey && !bus && !connectionAffected(connection))
             {
                 const reused = previousByKey.get(connection.id);
                 if (reused)
