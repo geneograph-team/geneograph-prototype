@@ -9,7 +9,7 @@ version: v0.1.0
 
 <!-- markdownlint-enable MD025 -->
 
-This document describes the branch management strategy for pull requests made by the ChatGPT chat version through the connected GitHub repository. It does not apply to Codex working in the local checkout; Codex must not run Git commands or commit changes.
+This document describes branch management for the authorized connected GitHub PR workflow. It does not grant local workspace agents branch or commit permissions. Local agents follow the Git inspection and fetch policy in [AGENTS.md](../AGENTS.md#local-workspace-agents).
 
 ## Change history style
 

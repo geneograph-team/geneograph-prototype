@@ -26,7 +26,7 @@
 | `openspec/changes/archive/` | Historical completed change artifacts, which may be superseded | Current feature authority |
 | `openspec/README.md` and `openspec/config.yaml` | OpenSpec organization and concise integration context | Copies of AGENTS.md or the design guide |
 | `doc/browser-geocoder-setup.md` and other focused service guides | Operational setup, provider restrictions, troubleshooting and service-specific verification | General product design or duplicate provider code documentation |
-| `doc/git-branching-model.md`, `doc/git-commit-style.md` | GitHub chat PR branching, commits and review convention | Permission for local Codex to run Git |
+| `doc/git-branching-model.md`, `doc/git-commit-style.md` | Connected GitHub PR branching, commits and review convention | Local agent Git permissions (owned by `AGENTS.md`) |
 | `.github/` templates | Intake prompts and PR review checklist | Long-lived behavior requirements |
 | `.editorconfig`, `.gitattributes`, source files | Format rules and actual executable behavior, respectively | Product decisions or vision |
 

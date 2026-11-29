@@ -9,7 +9,7 @@ version: v0.1.2
 
 <!-- markdownlint-enable MD025 -->
 
-This document defines commit-message standards for pull requests made by the ChatGPT chat version through the connected GitHub repository. It does not apply to Codex working in the local checkout; Codex must not run Git commands or commit changes.
+This document defines commit-message standards for the authorized connected GitHub PR workflow. It does not grant local workspace agents commit permissions. Local agents follow the Git inspection and fetch policy in [AGENTS.md](../AGENTS.md#local-workspace-agents).
 
 ## Purpose
 
