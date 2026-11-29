@@ -106,8 +106,39 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish)
             const marker = connection.kind === 'visual' && style.arrows !== 'none'
                 ? `<defs><marker id="${escapeHtml(markerId)}" viewBox="0 0 8 8" markerWidth="5" markerHeight="5" refX="8" refY="4" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="${escapeHtml(geneoPaintCssColor(linePaint))}"></path></marker></defs>` : '';
             const arrowAttrs = marker ? `${['start', 'both'].includes(style.arrows) ? `marker-start="url(#${escapeHtml(markerId)})"` : ''} ${['end', 'both'].includes(style.arrows) ? `marker-end="url(#${escapeHtml(markerId)})"` : ''}` : '';
-            if (linePaint.enabled && !marker && !dateMarkup && connection.kind !== 'family-partner')
-                entry.stroke = { path, color: geneoPaintCssColor(linePaint), width: style.width, dash };
+            const arrows = [];
+            if (marker && points.length >= 2)
+            {
+                const pushArrow = (tip, from) =>
+                {
+                    const dx = tip.x - from.x;
+                    const dy = tip.y - from.y;
+                    const length = Math.hypot(dx, dy);
+                    if (length > 0.001) arrows.push({ x: tip.x, y: tip.y, ux: dx / length, uy: dy / length });
+                };
+                if (['start', 'both'].includes(style.arrows))
+                {
+                    const next = points.find((point, index) => index > 0 && (point.x !== points[0].x || point.y !== points[0].y));
+                    if (next) pushArrow(points[0], next);
+                }
+                if (['end', 'both'].includes(style.arrows))
+                {
+                    const last = points.at(-1);
+                    let previous = null;
+                    for (let index = points.length - 2; index >= 0; index--)
+                    {
+                        if (points[index].x !== last.x || points[index].y !== last.y)
+                        {
+                            previous = points[index];
+                            break;
+                        }
+                    }
+                    if (previous) pushArrow(last, previous);
+                }
+            }
+            if (linePaint.enabled && !dateMarkup && connection.kind !== 'family-partner')
+                entry.stroke = { path, color: geneoPaintCssColor(linePaint), width: style.width, dash,
+                    arrows: arrows.length ? arrows : null, arrowStyle: marker ? style.arrows : 'none' };
             const familyJunction = connection.kind === 'family-partner' && connection.familyId
                 ? geneoFamilyJunction(connection.familyId)
                 : null;

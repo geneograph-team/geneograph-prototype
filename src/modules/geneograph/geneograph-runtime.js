@@ -42,6 +42,7 @@ function finishGeneographZoom(runtime)
 {
     runtime.zooming = false;
     runtime.suppressEdgeExpansion = false;
+    runtime.sceneVisibility?.frame?.request();
 }
 
 function scheduleGeneographZoomSettle(runtime)

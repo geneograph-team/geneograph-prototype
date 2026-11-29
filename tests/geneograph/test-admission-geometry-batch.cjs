@@ -34,7 +34,7 @@ const scene = {cardTier:'full', nodeById:new Map(entries.map(e => [e.key,e.node]
 geneoPresentSceneCards(scene, entries, [], new Set(), {k:1});
 assert.equal(indexes, 3, 'every changed card is indexed');
 assert.equal(connectors, 1, 'one connector publication covers the admission batch');
-assert.equal(phases.filter(stage => stage === 'autoSize').length, 3);
+assert.equal(phases.filter(stage => stage === 'autoSize').length, 1, 'autoSize runs as one batched pass per admission');
 assert.equal(phases.filter(stage => stage === 'binding').length, 3);
 assert.equal(phases.filter(stage => stage === 'scene').length, 1);
 `)(assert);

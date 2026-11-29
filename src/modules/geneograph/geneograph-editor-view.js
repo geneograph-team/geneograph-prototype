@@ -380,6 +380,8 @@ function refreshGeneographSelection(action, { force = false } = {})
         if (!force && !nodesChanged && !connectionsChanged && primary === previous.primary
             && connection === previous.connection && waypoint === previous.waypoint) return;
 
+        const measure = (stageName, fn) => typeof appPerf === 'undefined' || !appPerf.geneoMeasure
+            ? fn() : appPerf.geneoMeasure(stageName, fn);
         const focused = document.activeElement;
         closeGeneographObjectContextMenu();
         if (geneoPaintRuntime.popover) closeGeneoPaintPopover({ restoreFocus: false });
@@ -396,49 +398,62 @@ function refreshGeneographSelection(action, { force = false } = {})
         }
         if (force || connectionsChanged || connection !== previous.connection || waypoint !== previous.waypoint)
         {
-            const presented = force ? new Set([...stage.querySelectorAll('[data-geneo-connection-group].selected')]
-                .map(group => group.dataset.geneoConnectionGroup)) : previous.connections;
-            refreshGeneographConnectionSelection(stage, board.diagram, connections, presented, { force });
+            measure('connectors', () =>
+            {
+                const presented = force ? new Set([...stage.querySelectorAll('[data-geneo-connection-group].selected')]
+                    .map(group => group.dataset.geneoConnectionGroup)) : previous.connections;
+                refreshGeneographConnectionSelection(stage, board.diagram, connections, presented, { force });
+            });
         }
 
-        const addedConnections = [...connections].filter(id => !previous.connections.has(id));
-        const needsDisclosure = addedConnections.some(id => !sidebar.querySelector(
-            `[data-geneo-layer-connection="${CSS.escape(id)}"]`));
-        if (state.geneoItemFilter?.status === 'selected' || needsDisclosure)
+        measure('sidebar', () =>
         {
-            const layer = focused?.closest('[data-geneo-layer], [data-geneo-layer-connection]');
-            const searches = focused === sidebar.querySelector('#geneoLayerSearch');
-            const scroll = sidebar.querySelector('.geneo-sidebar')?.scrollTop || 0;
-            renderGeneographEditorSidebar(board);
-            bindGeneographSidebarControls();
-            sidebar.querySelector('.geneo-sidebar').scrollTop = scroll;
-            for (const attribute of ['data-geneo-layer', 'data-geneo-layer-connection'])
-                if (layer?.hasAttribute(attribute))
-                    sidebar.querySelector(`[${attribute}="${CSS.escape(layer.getAttribute(attribute))}"]`)?.focus({ preventScroll: true });
-            if (searches) sidebar.querySelector('#geneoLayerSearch')?.focus({ preventScroll: true });
-        }
-        else
-        {
-            for (const row of sidebar.querySelectorAll('[data-geneo-layer]'))
-                row.classList.toggle('selected', nodes.has(row.dataset.geneoLayer));
-            for (const row of sidebar.querySelectorAll('[data-geneo-layer-connection]'))
-                row.classList.toggle('selected', connections.has(row.dataset.geneoLayerConnection));
-            if (connectionsChanged) geneoConnectionDisclosureSelection.set(board.id, new Set(connections));
-        }
+            const addedConnections = [...connections].filter(id => !previous.connections.has(id));
+            const connectionRows = [...sidebar.querySelectorAll('[data-geneo-layer-connection]')];
+            const existingConnections = new Set(connectionRows.map(row => row.dataset.geneoLayerConnection));
+            const needsDisclosure = addedConnections.length > 0 && addedConnections.length <= 20
+                && addedConnections.some(id => !existingConnections.has(id));
+            if (state.geneoItemFilter?.status === 'selected' || needsDisclosure)
+            {
+                const layer = focused?.closest('[data-geneo-layer], [data-geneo-layer-connection]');
+                const searches = focused === sidebar.querySelector('#geneoLayerSearch');
+                const scroll = sidebar.querySelector('.geneo-sidebar')?.scrollTop || 0;
+                renderGeneographEditorSidebar(board);
+                bindGeneographSidebarControls();
+                sidebar.querySelector('.geneo-sidebar').scrollTop = scroll;
+                for (const attribute of ['data-geneo-layer', 'data-geneo-layer-connection'])
+                    if (layer?.hasAttribute(attribute))
+                        sidebar.querySelector(`[${attribute}="${CSS.escape(layer.getAttribute(attribute))}"]`)?.focus({ preventScroll: true });
+                if (searches) sidebar.querySelector('#geneoLayerSearch')?.focus({ preventScroll: true });
+            }
+            else
+            {
+                for (const row of sidebar.querySelectorAll('[data-geneo-layer]'))
+                    row.classList.toggle('selected', nodes.has(row.dataset.geneoLayer));
+                for (const row of connectionRows)
+                    row.classList.toggle('selected', connections.has(row.dataset.geneoLayerConnection));
+                if (connectionsChanged) geneoConnectionDisclosureSelection.set(board.id, new Set(connections));
+            }
+        });
         if (!state.geneoInspectorCollapsed)
         {
             const scroll = inspector.scrollTop;
-            inspector.outerHTML = renderGeneographInspector();
-            const next = main.querySelector('.geneo-inspector');
-            localizeUI(next, { suppressObserverReplay: true });
-            bindGeneographEditor(next);
+            const markup = measure('markup', () => renderGeneographInspector());
+            const next = measure('dom', () =>
+            {
+                inspector.outerHTML = markup;
+                return main.querySelector('.geneo-inspector');
+            });
+            measure('localization', () => localizeUI(next, { suppressObserverReplay: true }));
+            measure('binding', () => bindGeneographEditor(next));
             next.scrollTop = scroll;
             if (focused === inspector && next.hasAttribute('tabindex')) next.focus({ preventScroll: true });
         }
         if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
         rememberGeneographSelection(stage, board.diagram);
         if ((force || nodesChanged || connectionsChanged || primary !== previous.primary)
-            && typeof geneoRefreshSceneSelection === 'function') geneoRefreshSceneSelection();
+            && typeof geneoRefreshSceneSelection === 'function')
+            measure('scene', () => geneoRefreshSceneSelection());
     };
     if (typeof appPerf === 'undefined' || !appPerf.geneoAction) return refresh();
     return appPerf.geneoAction(action, refresh);
@@ -477,11 +492,11 @@ function refreshGeneographConnectionSelection(stage, diagram, selected, previous
         group?.classList.remove('selected');
         group?.querySelectorAll('[data-geneo-segment], [data-geneo-waypoint]').forEach(control => control.remove());
     }
-    const byConnection = added.length ? geneoFamilyChildBusGroups(diagram).byConnection : null;
-    for (const id of added)
+    const addedGroups = added.filter(id => groups.has(id));
+    const byConnection = addedGroups.length ? geneoFamilyChildBusGroups(diagram).byConnection : null;
+    for (const id of addedGroups)
     {
         const group = groups.get(id);
-        if (!group) continue;
         const connection = getGeneographConnection(id);
         const { segments, waypoints } = renderGeneographConnectionSelectionControls(connection,
             geneoConnectionPoints(connection, byConnection), geneoEffectiveConnectionStyle(connection, diagram), byConnection.get(id));
@@ -498,7 +513,7 @@ function refreshGeneographConnectionSelection(stage, diagram, selected, previous
             && Number(point.dataset.geneoWaypoint) === state.selectedGeneoWaypointIndex);
     for (const bus of svg.querySelectorAll('[data-geneo-family-bus-group]'))
         bus.classList.toggle('selected', bus.dataset.geneoFamilyBusGroup.split(',').every(id => selected.has(id)));
-    if (!added.length && !removed.length) return;
+    if (!groups.size || (!addedGroups.length && !removed.length)) return;
     const rank = connection => connection.kind === 'family-partner' ? 2 : selected.has(connection.id) ? 1 : 0;
     const ordered = diagram.connections.filter(connection => groups.has(connection.id))
         .sort((first, second) => rank(first) - rank(second));

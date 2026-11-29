@@ -1887,15 +1887,22 @@ function endGeneographObjectDragBody(event)
             return;
         }
     }
-    if (stateBefore.kind === 'move-group' && node && node.type !== 'panel' && !membershipChanged
-        && stateBefore.nodes.length === 1 && !stateBefore.connections.length && geneoSceneCurrent())
+    if ((stateBefore.kind === 'move-group' && stateBefore.nodes.length === 1 && !stateBefore.connections.length
+        || stateBefore.kind === 'resize') && node && node.type !== 'panel' && !membershipChanged && geneoSceneCurrent())
     {
         const bounds = geneoCanvasRuntime.bounds;
         if (bounds && node.x >= bounds.left && node.y >= bounds.top
             && node.x + node.width <= bounds.right && node.y + node.height <= bounds.bottom)
         {
+            if (stateBefore.kind === 'resize' && node.type === 'person' && typeof syncGeneographPersonCardTextFit === 'function')
+            {
+                const stage = main.querySelector('[data-geneo-stage]');
+                const card = stage?.querySelector?.(`article[data-geneo-node="${CSS.escape(node.id)}"]`);
+                if (card) syncGeneographPersonCardTextFit(stage, state.geneoZoom / 100, [card]);
+            }
             refreshGeneographSelection('canvasSelection');
-            for (const field of ['x', 'y'])
+            const fields = stateBefore.kind === 'resize' ? ['x', 'y', 'width', 'height'] : ['x', 'y'];
+            for (const field of fields)
             {
                 const input = main.querySelector(`[data-geneo-layout="${field}"]`);
                 if (input) input.value = Math.round(node[field]);

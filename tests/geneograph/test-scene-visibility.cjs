@@ -215,19 +215,51 @@ cards.length = 0;
 diagram.nodes = Array.from({ length: 40 }, (_, i) => ({ id: `visible-${i}`, x: 10, y: 20, width: 20, height: 20 }));
 run("state.selectedGeneoNodeId = 'visible-0'; geneoMountSceneVisibility(stage, diagram)");
 assert.equal(cards.length, 33, 'the active card gets a synchronous pin plus the visible budget');
-assert.equal(paintedCards.length, 39);
+assert.equal(paintedCards.length, 40, 'compatible selected pin retains its Canvas base underneath native controls');
 assert.equal(objectCanvases[0].hidden, false);
 assert.equal(cards[0].attributes.has('data-geneo-canvas-card'), false);
+assert.equal(cards[0].attributes.has('data-geneo-canvas-overlay'), true);
 assert.equal(cards[1].attributes.has('data-geneo-canvas-card'), true);
+assert.equal(cards[1].attributes.has('data-geneo-canvas-overlay'), false);
 frame();
 assert.equal(cards.length, 40);
 assert.equal(objectCanvases[0].hidden, true);
 assert.equal(cards.some(card => card.attributes.has('data-geneo-canvas-card')), false);
+assert.equal(cards.some(card => card.attributes.has('data-geneo-canvas-overlay')), false);
 assert.equal(run("geneoCardZoomTier(.22, 'overview')"), 'overview');
 assert.equal(run("geneoCardZoomTier(.22, 'compact')"), 'compact');
 assert.equal(run("geneoCardZoomTier(.60, 'full')"), 'full');
 assert.equal(run("geneoCardZoomTier(.60, 'compact')"), 'compact');
 run('state.selectedGeneoNodeId = null; geneoDisposeSceneVisibility()');
+
+// Native-only pins stay off Canvas, and newly visible native-only cards hydrate cooperatively.
+paintedCards.length = 0;
+cards.length = 0;
+diagram.nodes = [{ id: 'visible-0', type: 'image', x: 10, y: 20, width: 20, height: 20 },
+    ...Array.from({ length: 39 }, (_, i) => ({ id: `visible-${i + 1}`, x: 10, y: 20, width: 20, height: 20 }))];
+run("state.selectedGeneoNodeId = 'visible-0'; geneoMountSceneVisibility(stage, diagram)");
+assert.equal(paintedCards.length, 39, 'native-only pin must not be painted to Canvas');
+assert.equal(cards[0].attributes.has('data-geneo-canvas-overlay'), false);
+run('state.selectedGeneoNodeId = null; geneoDisposeSceneVisibility()');
+
+cards.length = 0;
+diagram.nodes = Array.from({ length: 40 }, (_, i) => ({ id: `native-${i}`, type: 'image', x: 10, y: 20, width: 20, height: 20 }));
+run('geneoMountSceneVisibility(stage, diagram)');
+assert.equal(cards.length, 32, 'native-only visible cards hydrate within the per-frame patch limit');
+assert.equal(frames.size, 1);
+frame();
+assert.equal(cards.length, 40);
+run('geneoDisposeSceneVisibility()');
+
+cards.length = 0;
+wrap.scrollLeft = wrap.scrollTop = 180;
+run('state.geneoZoom = 18; geneoMountSceneVisibility(stage, diagram)');
+assert.equal(cards.length, 32, 'overview mode still hydrates native-only cards within the frame budget');
+assert.equal(frames.size, 1);
+frame();
+assert.equal(cards.length, 40);
+run('geneoDisposeSceneVisibility(); state.geneoZoom = 100');
+diagram.nodes = Array.from({ length: 40 }, (_, i) => ({ id: `visible-${i}`, x: 10, y: 20, width: 20, height: 20 }));
 
 cards.length = 0;
 wrap.scrollLeft = wrap.scrollTop = 180;
@@ -467,6 +499,23 @@ assert.equal(run('unchanged.stroke === original.stroke'), true);
 assert.equal(run('recolored.stroke.canvasPath === original.stroke.canvasPath'), true);
 assert.equal(run('recolored.stroke.color'), 'blue');
 assert.equal(run('rerouted.stroke.canvasPath'), undefined);
+
+// Non-transferable SVG connector groups hydrate cooperatively within GENEO_EDGE_PATCH_LIMIT
+// instead of mounting unboundedly in a single synchronous frame.
+svgGroups = [];
+svg = makeSvg();
+run(`
+    const nonTransferEdges = Array.from({length: 160}, (_, i) => ({key: 'nt-' + i, markup: 'nt-' + i}));
+    const ntScene = {stage, wrap: {clientWidth: 100, clientHeight: 100}, svg: stage.querySelector('.geneo-connections'), paths: new Map(),
+        edgeEntries: new Map(nonTransferEdges.map(item => [item.key, item])),
+        edgeOrder: new Map(nonTransferEdges.map((item, index) => [item.key, index])),
+        connectionOrder: new Map(), frame: {requests: 0, request() { this.requests++; }}};
+    geneoPresentSceneConnectorGroups(ntScene, nonTransferEdges, [], new Set(), {...camera, k: .9});
+`);
+assert.equal(svgGroups.length, 128, 'non-transferable connectors respect the per-frame patch limit');
+assert.equal(run('ntScene.frame.requests'), 1, 'remaining non-transferable connectors schedule a follow-up frame');
+run('geneoPresentSceneConnectorGroups(ntScene, nonTransferEdges, [], new Set(), {...camera, k: .9})');
+assert.equal(svgGroups.length, 160, 'follow-up frame completes the remaining non-transferable connectors');
 
 // Export renders all model cards and connector markup into an independent
 // stage. The empty live stage cannot supply the offscreen content.
