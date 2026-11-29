@@ -3182,6 +3182,29 @@
     pointer-events: none;
 }
 
+.geneo-node[data-geneo-canvas-overlay],
+.geneo-node-person[data-geneo-canvas-overlay]:is(.selected, :focus-visible) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+.geneo-node[data-geneo-canvas-overlay] > .geneo-node-content {
+    opacity: 0;
+}
+
+.geneo-node-person[data-geneo-canvas-overlay]::after {
+    visibility: hidden;
+}
+
+.geneo-node-drawing[data-geneo-canvas-overlay] > .geneo-node-content {
+    opacity: 1;
+}
+
+.geneo-node-drawing[data-geneo-canvas-overlay] .geneo-drawing-line {
+    opacity: 0;
+}
+
 .geneo-canvas-stage:is([data-geneo-card-tier="compact"], [data-geneo-card-tier="overview"])
     .geneo-node-person .geneo-person-life {
     opacity: 0;

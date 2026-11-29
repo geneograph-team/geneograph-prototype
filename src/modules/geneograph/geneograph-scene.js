@@ -334,9 +334,10 @@ function geneoDrawFallbackCard(context, node, zoom, tier, selected, selectionCol
     context.restore();
 }
 
-function geneoObjectCanvasRuns(scene, visible, pinned)
+function geneoObjectCanvasRuns(scene, visible, pinned, nativeOnly = new Set())
 {
     const entries = visible.map(entry => ({ ...entry, z: geneoObjectPaintOrder(entry.node) }));
+    const visibleKeys = new Set(entries.map(entry => entry.key));
     const included = new Set(entries.map(entry => entry.key));
     for (const key of pinned)
     {
@@ -351,6 +352,16 @@ function geneoObjectCanvasRuns(scene, visible, pinned)
     {
         if (pinned.has(entry.key))
         {
+            if (visibleKeys.has(entry.key) && !nativeOnly.has(entry.key))
+            {
+                if (!run || (run.z < 15) !== (entry.z < 15))
+                {
+                    run = { z: entry.z, entries: [], before: null };
+                    runs.push(run);
+                }
+                run.entries.push(entry);
+                run.interactive = entry.key === state.selectedGeneoNodeId ? 2 : 1;
+            }
             if (run) run.before = scene.cards.get(entry.key) || null;
             run = null;
             continue;
@@ -364,7 +375,10 @@ function geneoObjectCanvasRuns(scene, visible, pinned)
     }
     // Keep viewport backing stores bounded while still transferring the
     // largest compatible runs when retained objects split the paint order.
-    const chosen = new Set([...runs].sort((a, b) => b.entries.length - a.entries.length).slice(0, 4));
+    for (const candidate of runs)
+        candidate.missing = candidate.entries.reduce((count, entry) => count + Number(!scene.cards.has(entry.key)), 0);
+    const chosen = new Set([...runs].sort((a, b) => (b.interactive || 0) - (a.interactive || 0)
+        || b.missing - a.missing || b.entries.length - a.entries.length).slice(0, 4));
     return runs.filter(run => chosen.has(run));
 }
 
@@ -380,11 +394,11 @@ function geneoCanvasObjectDimmed(node, person, highlight)
     return true;
 }
 
-function geneoPresentObjectCanvases(scene, camera, visible, pinned, useCanvas)
+function geneoPresentObjectCanvases(scene, camera, visible, pinned, useCanvas, nativeOnly = new Set())
 {
     scene.objectCanvases ??= [];
     scene.objectCanvasViews ??= [];
-    const runs = useCanvas ? geneoObjectCanvasRuns(scene, visible, pinned) : [];
+    const runs = useCanvas ? geneoObjectCanvasRuns(scene, visible, pinned, nativeOnly) : [];
     const selected = geneoSelectedNodeIdSet();
     const selectionColor = runs.length ? getComputedStyle(scene.stage).getPropertyValue('--gg-primary').trim() : '';
     const bounds = geneoCanvasRuntime.bounds;
@@ -440,7 +454,10 @@ function geneoPresentObjectCanvases(scene, camera, visible, pinned, useCanvas)
         canvas.hidden = !ready || index >= runs.length;
     scene.canvasCards = ready ? new Set(runs.flatMap(run => run.entries.map(entry => entry.key))) : new Set();
     for (const [key, card] of scene.cards)
-        card.toggleAttribute('data-geneo-canvas-card', scene.canvasCards.has(key));
+    {
+        card.toggleAttribute('data-geneo-canvas-card', scene.canvasCards.has(key) && !pinned.has(key));
+        card.toggleAttribute('data-geneo-canvas-overlay', scene.canvasCards.has(key) && pinned.has(key));
+    }
     return ready;
 }
 
@@ -831,7 +848,7 @@ function geneoHandleCanvasCardInput(scene, event)
     if (event.type !== 'pointerdown') event.stopImmediatePropagation();
 }
 
-function geneoPresentSceneCards(scene, visible, near, pinned, camera)
+function geneoPresentSceneCards(scene, visible, near, pinned, camera, nativeOnly = new Set())
 {
     const required = new Map();
     for (const entry of visible)
@@ -843,9 +860,12 @@ function geneoPresentSceneCards(scene, visible, near, pinned, camera)
     }
     scene.cardDensityOverview = required.size > (scene.cardDensityOverview ? 800 : GENEO_CARD_OVERSCAN_LIMIT);
     const overview = scene.cardTier === 'overview' || scene.cardDensityOverview;
-    const overscan = (overview ? [] : near).filter(entry => !required.has(entry.key) && geneoNodeEffectiveVisible(entry.node))
-        .sort((first, second) => Number(scene.cards.has(second.key)) - Number(scene.cards.has(first.key)))
-        .slice(0, Math.max(0, GENEO_CARD_OVERSCAN_LIMIT - required.size));
+    const overscan = near.filter(entry => (!overview || nativeOnly.has(entry.key))
+        && !required.has(entry.key) && geneoNodeEffectiveVisible(entry.node))
+        .sort((first, second) => Number(nativeOnly.has(second.key)) - Number(nativeOnly.has(first.key))
+            || Number(scene.cards.has(second.key)) - Number(scene.cards.has(first.key)))
+        .slice(0, Math.max(0, GENEO_CARD_OVERSCAN_LIMIT - (overview
+            ? [...required.keys()].filter(key => nativeOnly.has(key)).length : required.size)));
     const wanted = new Set([...required.keys(), ...overscan.map(entry => entry.key)]);
     for (const [key, card] of scene.cards)
     {
@@ -897,12 +917,14 @@ function geneoPresentSceneCards(scene, visible, near, pinned, camera)
     const admission = hydrateSceneLayer({ visible: overview ? [] : visibleDemand, overscan,
         ready: entry => scene.cards.has(entry.key), patch,
         limit: GENEO_CARD_PATCH_LIMIT, deadline, now });
-    const usesCanvas = measure('scene', () => geneoPresentObjectCanvases(scene, camera, visibleDemand, pinned, overview || admission.visiblePending > 0));
+    const usesCanvas = measure('scene', () => geneoPresentObjectCanvases(scene, camera,
+        visible.filter(entry => required.has(entry.key)), pinned,
+        overview || admission.visiblePending > 0, nativeOnly));
     if (overview && usesCanvas)
     {
         for (const [key, card] of scene.cards)
         {
-            if (!scene.canvasCards.has(key)) continue;
+            if (pinned.has(key) || !scene.canvasCards.has(key)) continue;
             card.remove();
             scene.cards.delete(key);
         }
@@ -1049,16 +1071,20 @@ function geneoPresentSceneVisibility(scene)
     const near = sceneViewport(canvas, wrap.clientWidth, wrap.clientHeight, GENEO_SCENE_OVERSCAN);
     const visible = sceneViewport(canvas, wrap.clientWidth, wrap.clientHeight);
     const pinnedNodes = new Set();
+    const nativeOnly = new Set();
     const pinnedEdges = new Set();
     const focused = document.activeElement;
     const card = focused?.closest('article[data-geneo-node]');
     const path = focused?.closest('[data-geneo-connection-group], [data-geneo-family-bus-group]');
     if (card && stage.contains(card)) pinnedNodes.add(card.dataset.geneoNode);
+    if (card && focused?.closest('.geneo-node-content')) nativeOnly.add(card.dataset.geneoNode);
     if (path && stage.contains(path))
         pinnedEdges.add(geneoConnectorGroupKey(path));
     for (const id of [scene.pointerCard, state.selectedGeneoNodeId, state.geneoInlineEditNodeId, geneoImageCropRuntime?.nodeId,
         state.geneoConnectionDraft?.nodeId, geneoPointerState?.nodeId])
         if (id) pinnedNodes.add(id);
+    if (state.geneoInlineEditNodeId) nativeOnly.add(state.geneoInlineEditNodeId);
+    if (geneoImageCropRuntime?.nodeId) nativeOnly.add(geneoImageCropRuntime.nodeId);
     // The gesture owner needs native controls. Other moved records remain in
     // the scene index and are painted from current geometry when visible.
     const draggedEdges = [scene.pointerEdge, state.selectedGeneoConnectionId, geneoPointerState?.connectionId,
@@ -1074,23 +1100,26 @@ function geneoPresentSceneVisibility(scene)
     scene.cardTier = geneoCardZoomTier(canvas.k, scene.cardTier ?? 'full');
     stage.setAttribute('data-geneo-card-tier', scene.cardTier);
     const visibleNodes = scene.nodes.query(visible);
+    const nearNodes = scene.nodes.query(near);
+    const visibleKeys = new Set(visibleNodes.map(entry => entry.key));
     // Rich content and photographs retain their existing presentation until
     // the lightweight painter can reproduce their content and media crop.
-    for (const entry of visibleNodes)
+    for (const entry of nearNodes)
     {
         const node = entry.node;
-        if (['image', 'text', 'sticky', 'panel', 'place'].includes(node.type)) pinnedNodes.add(entry.key);
+        if (['image', 'text', 'sticky', 'panel', 'place'].includes(node.type)) nativeOnly.add(entry.key);
         else if (node.type === 'person')
         {
             const person = scene.personById.get(node.personId);
             if (!person || !geneoPersonCardEffectiveSettings(node, scene.diagram, person).fields.photo) continue;
             const avatar = geneoPersonAvatarModel(person);
             if (avatar.embeddedPhoto || (avatar.primaryPhotoId
-                && getPhoto(avatar.primaryPhotoId, { projectId: avatar.projectId }))) pinnedNodes.add(entry.key);
+                && getPhoto(avatar.primaryPhotoId, { projectId: avatar.projectId }))) nativeOnly.add(entry.key);
         }
+        if (nativeOnly.has(entry.key) && visibleKeys.has(entry.key)) pinnedNodes.add(entry.key);
     }
     const measure = (stageName, fn) => typeof appPerf === 'undefined' ? fn() : appPerf.geneoMeasure(stageName, fn);
-    measure('cards', () => geneoPresentSceneCards(scene, visibleNodes, scene.nodes.query(near), pinnedNodes, canvas));
+    measure('cards', () => geneoPresentSceneCards(scene, visibleNodes, nearNodes, pinnedNodes, canvas, nativeOnly));
     geneoSyncConnectorPresentation(scene);
     const visibleEdges = scene.edges.query(visible);
     measure('connectors', () => geneoPresentSceneConnectorGroups(scene, visibleEdges, scene.edges.query(near), pinnedEdges, canvas));

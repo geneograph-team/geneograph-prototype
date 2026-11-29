@@ -1653,20 +1653,23 @@ function updateGeneographLiveGeometry(
 function restoreGeneographMarqueeSelection(gesture)
 {
     const previous = gesture?.selectionBefore;
-    if (!previous || previous.diagram !== selectedGeneographDiagram()) return;
+    if (!previous || previous.diagram !== selectedGeneographDiagram()) return false;
     setGeneographSelection(previous.nodes, previous.connections,
         { nodeId: previous.nodeId, connectionId: previous.connectionId });
     state.selectedGeneoWaypointIndex = previous.waypoint;
+    return true;
 }
 
 function cancelGeneographMarquee()
 {
     if (geneoPointerState?.kind !== 'marquee') return false;
-    restoreGeneographMarqueeSelection(geneoPointerState);
+    const restored = restoreGeneographMarqueeSelection(geneoPointerState);
     geneoPointerState = null;
     const marquee = main.querySelector('[data-geneo-marquee]');
     if (marquee) marquee.hidden = true;
     if (typeof appPerf !== 'undefined') appPerf.geneoGestureEnd?.('canceled');
+    if (restored && state.geneoView === 'board' && main.querySelector('[data-geneo-stage]'))
+        refreshGeneographSelection('canvasSelection', { force: true });
     return true;
 }
 
@@ -1832,7 +1835,7 @@ function endGeneographObjectDragBody(event)
         {
             geneoCanvasRuntime.suppressNodeClick = false;
         });
-        refreshGeneographSelection('canvasSelection'); return;
+        refreshGeneographSelection('canvasSelection', { force: event?.type === 'pointercancel' }); return;
     }
     if (!stateBefore.moved)
     {
@@ -1876,6 +1879,7 @@ function endGeneographObjectDragBody(event)
         if (bounds && route?.waypoints?.every(point => point.x >= bounds.left && point.x <= bounds.right
             && point.y >= bounds.top && point.y <= bounds.bottom))
         {
+            refreshGeneographRouteInspector(stateBefore.connectionId);
             const undo = main.querySelector('[data-geneo-undo]');
             const redo = main.querySelector('[data-geneo-redo]');
             if (undo) undo.disabled = !geneoHistoryRuntime.undo.length;
