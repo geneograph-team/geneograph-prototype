@@ -14,13 +14,29 @@
 
 The project card advertises 6,481 people before loading. Opening it for the first time uses the existing GEDCOM parser, mapper and detached canonical validator. Only complete validated collections are installed; the importer derives timeline events. No network fetch, second project creation, or additional dependency. Reopening preserves edits. Fully reload after changing the fixture.
 
+## Geneograph Canvas QA (#529)
+
+After first opening **Stress Test**, open Geneograph and the **Canvas QA** collection.
+
+| Board | Person cards | Image objects | Links |
+| --- | ---: | ---: | --- |
+| QA 0100 — Sparse | 100 | 20 | Sparse |
+| QA 0200 — Sparse | 200 | 40 | Sparse |
+| QA 0200 — Dense | 200 | 40 | Dense |
+| QA 0500 — Dense | 500 | 100 | Dense |
+| QA 1000 — Dense | 1,000 | 200 | Dense |
+
+The 200-person pair has identical object geometry, people and media; the dense board adds visual links. Each board includes a family from the approved fixture with a partner connection and shared child rail, long manual crossing routes, mixed link styles, cropped images, overlapping shapes, notes, drawings, a panel and a board-local place. Synthetic visual links assert no genealogical relationship. Eight separate project photo records reference existing bundled Whiskerfield JPEG files; no copied image bytes or Whiskerfield person, place, album or evidence links.
+
+The complete detached draft is validated before publication. Reload to reset; reopening preserves edits. Use the same board and sequence across builds for matched measurements; begin with the 200-card pair. Actual object counts include the extra images and other objects. Boards stay within current editable-board count limits (2,000 nodes, 4,000 links); larger 2,000/5,000-person workloads remain separate. First activation includes GEDCOM mapping and fixture construction/validation, not just board rendering.
+
 ## Verification
 
 Run `node tests/family-tree/test-family-tree-stress-fixture.cjs`, `node tests/projects/check-gedcom-import.cjs`, `node tests/projects/check-project-data-contract.cjs` and `node scripts/check-localization-catalog.cjs`. Check real browser first-open timings, both Tree orientations, focus/navigation and incomplete ancestry, People directory, switching to Whiskerfield and reopening with edits, HTTP(S) and direct file opening. Node timings are not browser layout timings.
 
 ## Mandatory removal before open user testing
 
-- [ ] Delete `src/seed/family-tree-stress-data.js`, `src/seed/family-tree-stress-test.js` and their script tags in `src/index.html`.
+- [ ] Delete `src/seed/family-tree-stress-data.js`, `src/seed/family-tree-stress-test.js` (including generated QA boards and photo records) and their script tags in `src/index.html`. Keep the existing Whiskerfield JPEGs.
 - [ ] Remove `p-family-tree-stress` metadata and lazy-count special case from `src/seed/sample-data.js`.
 - [ ] Remove the first-open hook from `src/shared/shared-actions.js` and technical project translations from `src/localization/shared-projects.js`.
 - [ ] Remove `tests/family-tree/test-family-tree-stress-fixture.cjs`, this guide, dedicated OpenSpec requirement, and temporary references in `README.md`, `AGENTS.md`, `doc/source-map.md` and `tests/README.md`.

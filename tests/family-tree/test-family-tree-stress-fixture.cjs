@@ -9,6 +9,8 @@ const vm = require('node:vm');
 const context = vm.createContext({
     console, performance, structuredClone, TextDecoder, TextEncoder, Blob, File, URL, Response, AbortSignal,
     state: { language: 'en' }, prototypeSessionEditRevision: 0,
+    geneoThemeColor: dark => dark,
+    getComputedStyle: () => ({ getPropertyValue: () => '#18211F' }),
     validProjectById: id => vm.runInContext('sampleData', context).projects.find(project => project.id === id),
     document: { documentElement: { lang: 'en' } },
     t: value => value, translateText: value => value,
@@ -24,13 +26,22 @@ for (const file of [
     'core/project-read-model', 'shared/relationships', 'shared/project-read-providers', 'modules/family-tree/relationships', 'shared/tree-seed-model',
     'modules/people/person-form-fields', 'modules/people/person-editor', 'modules/people/relationship-editor',
     'modules/archive/archive-sources', 'modules/people/directory', 'core/validation', 'modules/archive/archive-documents',
-    'modules/projects/gedcom-import', 'seed/family-tree-stress-data', 'seed/family-tree-stress-test'
+    'modules/projects/gedcom-import', 'seed/family-tree-stress-data', 'seed/family-tree-stress-test',
+    'modules/albums/photo-layout-and-crop', 'modules/albums/person-photo',
+    'modules/geneograph/geneograph-runtime', 'modules/geneograph/geneograph-shadow',
+    'modules/geneograph/geneograph-model', 'modules/geneograph/geneograph-editor-core',
+    'modules/geneograph/geneograph-sidebar'
 ])
 {
     const filename = path.join(__dirname, '../../src', file + '.js');
     vm.runInContext(fs.readFileSync(filename, 'utf8'), context, { filename });
 }
 
+// Match the palette setup of check-project-data-contract.cjs.
+const palette = fs.readFileSync(path.join(__dirname, '../../src/core/state-tree-core.js'), 'utf8');
+const tones = fs.readFileSync(path.join(__dirname, '../../src/modules/family-tree/tree-branches.js'), 'utf8');
+vm.runInContext(palette.slice(palette.indexOf('const TREE_PALETTE_DEFAULTS'), palette.indexOf('function normalizeTreePalette'))
+    + tones.slice(tones.indexOf('function treePaletteLinearRgb'), tones.indexOf('function applyTreePalette')), context);
 const run = code => vm.runInContext(code, context);
 const projectId = 'p-family-tree-stress';
 const focus = 'p-family-tree-stress-person-1';
@@ -38,13 +49,16 @@ const sample = run('sampleData');
 const project = sample.projects.find(item => item.id === projectId);
 const scoped = key => sample[key].filter(record => record.projectId === projectId);
 const whiskerfield = () => JSON.stringify([sample.people.filter(p => p.projectId === 'p1'),
-    sample.families.filter(f => f.projectId === 'p1')]);
+    sample.families.filter(f => f.projectId === 'p1'), sample.media.filter(m => m.projectId === 'p1'),
+    sample.boards.filter(b => b.projectId === 'p1')]);
 const p1Before = whiskerfield();
 assert.equal(sample.projects.length, 2);
 assert.equal(project.defaultPersonId, focus);
 assert.equal(context.getProjectPeopleCount(projectId), 6481);
 assert.equal(scoped('people').length, 0);
 assert.equal(scoped('families').length, 0);
+assert.equal(scoped('boards').length, 0);
+assert.equal(scoped('media').length, 0);
 assert.equal(context.ensureFamilyTreeStressTestProjectLoaded('p1'), true);
 
 const source = run('FAMILY_TREE_STRESS_TEST_GEDCOM');
@@ -108,6 +122,43 @@ assert.equal(context.getProjectPeopleCount(projectId), 6481);
 assert.equal(whiskerfield(), p1Before);
 assert.equal(JSON.stringify(scoped('people')), JSON.stringify(draft.records.people));
 assert.equal(JSON.stringify(scoped('families')), JSON.stringify(draft.records.families));
+const boards = scoped('boards');
+const boardMedia = scoped('media');
+assert.equal(boards.length, 5);
+assert.equal(boardMedia.length, 8);
+assert.equal(scoped('boardCollections').length, 1);
+const peopleIds = new Set(scoped('people').map(person => person.id));
+const mediaIds = new Set(boardMedia.map(photo => photo.id));
+for (const photo of boardMedia)
+{
+    assert.ok(sample.media.some(original => original.projectId === 'p1' && original.src === photo.src));
+    assert.ok(fs.existsSync(path.join(__dirname, '../../src', photo.src)));
+    assert.equal(photo.personIds.length, 0);
+    assert.equal(photo.albumIds.length, 0);
+    assert.equal(Object.keys(photo.personRegions).length, 0);
+    assert.equal(photo.placeId, null);
+}
+assert.deepEqual(Array.from(boards, board => board.diagram.people.length), [100, 200, 200, 500, 1000]);
+for (const board of boards)
+{
+    const { diagram } = board;
+    assert.equal(diagram.nodes.filter(node => node.type === 'person').length, diagram.people.length);
+    assert.equal(diagram.nodes.filter(node => node.type === 'image').length, diagram.people.length / 5);
+    assert.ok(diagram.people.every(person => peopleIds.has(person.treePersonId)));
+    assert.ok(diagram.nodes.filter(node => node.type === 'image').every(node =>
+        node.imageRef.scope === 'project' && mediaIds.has(node.imageRef.id)));
+    assert.ok(diagram.connections.some(connection => connection.kind === 'family-partner'));
+    assert.ok(diagram.connections.filter(connection => connection.kind === 'family-child').length >= 2);
+    assert.ok(diagram.connections.some(connection => connection.route.mode === 'manual'));
+    assert.ok(diagram.nodes.length <= 2000 && diagram.connections.length <= 4000);
+}
+assert.equal(JSON.stringify(boards[1].diagram.nodes), JSON.stringify(boards[2].diagram.nodes));
+assert.ok(boards[2].diagram.connections.length > 5 * boards[1].diagram.connections.length);
+assert.ok(boards[4].diagram.connections.length > 1800);
+const regenerated = context.buildFamilyTreeStressTestBoards(draft, sample.media);
+assert.equal(JSON.stringify(regenerated.boards), JSON.stringify(boards), 'QA layouts are deterministic');
+const firstBoard = boards[0];
+firstBoard.title = 'Edited QA board';
 const treePeople = context.getTreePeopleFromSampleData(projectId);
 const directory = context.peopleDirectoryContext(projectId).records;
 assert.equal(treePeople.length, 6481);
@@ -122,6 +173,10 @@ assert.equal(scoped('people').length, 6481);
 assert.equal(scoped('families').length, 1950);
 assert.equal(scoped('events').length, eventCount);
 assert.equal(scoped('people').find(person => person.id === focus).names.first, 'Edited');
+assert.equal(scoped('boards').length, 5);
+assert.equal(scoped('boards')[0], firstBoard);
+assert.equal(scoped('boards')[0].title, 'Edited QA board');
+assert.equal(scoped('media').length, 8);
 assert.equal(whiskerfield(), p1Before);
 console.log(JSON.stringify({ ok: true, people: 6481, families: 1950,
     buildMs: Math.round(buildMs), firstOpenMs: Math.round(openMs),

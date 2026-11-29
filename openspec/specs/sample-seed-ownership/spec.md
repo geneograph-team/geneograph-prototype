@@ -46,6 +46,7 @@ is temporary and must be deleted with the fixture.
 - **AND** its project card advertises 6,481 people
 - **WHEN** the tester opens the technical project
 - **THEN** 6,481 people, 1,950 families and derived timeline events are available atomically
+- **AND** the temporary Canvas QA boards and isolated illustrative media records are published in the same validated activation, without changing Whiskerfield
 - **AND** a second opening does not regenerate or discard edits
 - **AND** file-based startup and first activation require no network fetch
 
