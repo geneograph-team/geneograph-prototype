@@ -24,7 +24,7 @@ const listeners = {};
 const canvas = { style: {}, hidden: false, getContext: () => context,
     setAttribute() {}, addEventListener(type, handler) { listeners[type] = handler; } };
 const context = { isContextLost: () => lost, resetTransform() {}, clearRect() { clears++; },
-    setTransform() {}, roundRect() {} };
+    setTransform() {}, roundRect() {}, save() {}, restore() {} };
 const document = { createElement: () => canvas };
 const card = { masked: false, toggleAttribute(name, value) { this.masked = value; } };
 const scene = { stage: { insertBefore() {} }, wrap: { clientWidth: 100, clientHeight: 100 },
@@ -33,10 +33,22 @@ const geneoCanvasRuntime = { bounds: { left: 0, top: 0 }, sceneVisibility: scene
 const entry = { key: 'a', node: { id: 'a' } };
 const camera = { x: 0, y: 0, k: .2 };
 const geneoObjectCanvasRuns = () => [{ z: 20, entries: [entry], before: null }];
+let selection = new Set();
+const geneoSelectedNodeIdSet = () => selection;
+const getComputedStyle = () => ({ getPropertyValue: () => 'green' });
 const geneoDrawFallbackCard = () => { draws++; };
+const geneoCanvasObjectDimmed = () => false;
 const present = () => geneoPresentObjectCanvases(scene, camera, [entry], new Set(), true);
 assert.equal(present(), true);
 assert.equal(card.masked, true);
+assert.equal(present(), true);
+assert.equal(draws, 1, 'unchanged hydration frame reuses object pixels');
+selection = new Set(['a']);
+assert.equal(present(), true);
+assert.equal(draws, 2, 'selection changes invalidate object pixels');
+scene.objectGeometryRevision = 1;
+assert.equal(present(), true);
+assert.equal(draws, 3, 'geometry changes invalidate object pixels');
 lost = true;
 listeners.contextlost();
 assert.equal(requests, 1);
@@ -44,8 +56,8 @@ assert.equal(present(), false);
 assert.equal(canvas.hidden, true);
 assert.equal(card.masked, false);
 assert.equal(scene.canvasCards.size, 0);
-assert.equal(draws, 1);
-assert.equal(clears, 1);
+assert.equal(draws, 3);
+assert.equal(clears, 3);
 lost = false;
 listeners.contextrestored();
 assert.equal(requests, 2);
@@ -59,12 +71,19 @@ assert.equal(requests, 2);
 // Bind real route controls and finish the real pointer gesture. No-op and
 // canceled gestures must preserve both undo and redo, including at capacity.
 new Function('assert', section(controls, 'bindGeneographConnectionSelectionControls', 'bindGeneographConnectorGroups')
+    + section(pointer, 'restoreGeneographMarqueeSelection', 'cancelGeneographMarquee')
     + section(pointer, 'endGeneographObjectDragBody', 'commitGeneoInlineEdit') + `
 const initial = { connections: [{ id: 'link', route: { mode: 'auto', waypoints: [] } }] };
 const board = { diagram: JSON.parse(JSON.stringify(initial)) };
 const geneoHistoryRuntime = { undo: ['old', 'latest'], redo: ['future'] };
-const geneoCanvasRuntime = {};
+const geneoCanvasRuntime = { bounds: {left:-100, top:-100, right:100, bottom:100} };
 const geneoImageCropRuntime = null;
+const marquee = { hidden: false };
+const main = { querySelector: () => marquee };
+const state = {};
+let restoredSelection;
+const selectedGeneographDiagram = () => board.diagram;
+const setGeneographSelection = (nodes, connections, primary) => { restoredSelection = {nodes, connections, primary}; };
 let geneoPointerState = null, geneoDrawPanPending = false, touched = 0, renders = 0;
 const handlers = {};
 const segment = { dataset: { geneoConnection: 'link', geneoSegment: '1' },
@@ -80,7 +99,9 @@ const clearGeneographConnectionClick = noop, selectGeneographConnection = noop,
     handleGeneographConnectionClick = noop, geneoRequestSceneVisibility = noop,
     geneoClearAlignmentGuides = noop;
 const getGeneographConnection = id => board.diagram.connections.find(c => c.id === id);
-const getGeneographNode = () => null;
+let movedNode = null;
+const getGeneographNode = () => movedNode;
+const geneoContainingPanelForNode = () => null;
 const selectedGeneographBoard = () => board;
 const geneoSnapshot = () => JSON.stringify(board.diagram);
 const geneoPushHistorySnapshot = snapshot => {
@@ -89,6 +110,7 @@ const geneoPushHistorySnapshot = snapshot => {
     geneoHistoryRuntime.redo = [];
 };
 const geneoEffectiveCanvasTool = () => 'select';
+const geneoSceneCurrent = () => ({});
 const geneoSelectedConnectionIdSet = () => new Set();
 const geneoConnectionPoints = () => [{x:0,y:0},{x:10,y:0},{x:10,y:20},{x:30,y:20}];
 const snapGeneographPoint = p => ({...p});
@@ -102,6 +124,18 @@ const unchangedHistory = () => {
     assert.deepEqual(geneoHistoryRuntime.undo, ['old','latest']);
     assert.deepEqual(geneoHistoryRuntime.redo, ['future']);
 };
+geneoPointerState = { kind: 'marquee', pointerId: 1, moved: true };
+endGeneographObjectDragBody({ type: 'pointerup', pointerId: 2 });
+assert.equal(marquee.hidden, false, 'unrelated pointer must not end marquee');
+finish('pointerup');
+assert.equal(marquee.hidden, true, 'release hides retained marquee');
+marquee.hidden = false;
+geneoPointerState = { kind: 'marquee', pointerId: 1, moved: true,
+    selectionBefore:{diagram:board.diagram, nodes:['a','b'], connections:['link'], nodeId:'a', connectionId:'link', waypoint:2} };
+finish('pointercancel');
+assert.equal(marquee.hidden, true, 'cancel hides retained marquee');
+assert.deepEqual(restoredSelection, {nodes:['a','b'], connections:['link'], primary:{nodeId:'a', connectionId:'link'}});
+assert.equal(state.selectedGeneoWaypointIndex, 2);
 bindGeneographConnectionSelectionControls(root);
 handlers['segment-pointerdown'](event);
 assert.equal(getGeneographConnection('link').route.mode, 'manual');
@@ -141,6 +175,15 @@ assert.equal(geneoSnapshot(), beforeWaypoint);
 assert.deepEqual(geneoHistoryRuntime.undo, savedUndo);
 assert.deepEqual(geneoHistoryRuntime.redo, ['waypoint-future']);
 assert.equal(touched, 1);
-assert.equal(renders, 3);
+assert.equal(renders, 2, 'committing a live route retains the editor; cancel rebuilds the restored diagram');
+movedNode = {id:'node', type:'person', x:10, y:20, width:30, height:40, parentPanelId:null};
+geneoPointerState = {kind:'move-group', pointerId:1, moved:true, nodeId:'node', nodes:[{id:'node'}], connections:[]};
+finish('pointerup');
+assert.equal(renders, 2, 'in-bounds single-node movement retains the editor');
+assert.equal(touched, 2);
+movedNode.x = 90;
+geneoPointerState = {kind:'move-group', pointerId:1, moved:true, nodeId:'node', nodes:[{id:'node'}], connections:[]};
+finish('pointerup');
+assert.equal(renders, 3, 'out-of-bounds movement recomputes the canvas');
 `)(assert);
 console.log('Geneograph scene stabilization: context loss and route gesture history passed.');

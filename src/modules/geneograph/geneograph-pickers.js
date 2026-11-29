@@ -1460,10 +1460,11 @@ function startGeneographFamilyBusRailDrag(event, path = event.currentTarget)
         startGeneographPanGesture(event);
         return;
     }
-    geneoPushHistory();
+    const beforeSnapshot = geneoSnapshot();
     setGeneographSelection([], ids, { connectionId: ids.at(-1) });
     geneoPointerState = {
         kind: 'family-bus-rail', pointerId: event.pointerId,
+        beforeSnapshot, deferredHistory: true,
         connectionIds: ids, start: geneoPointerToCanvas(event),
         railY: bus.railY, lowerBound: bus.lowerBound, upperBound: bus.upperBound,
         moved: false

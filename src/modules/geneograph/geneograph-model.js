@@ -731,7 +731,8 @@ function normalizeGeneographPersonCardOverrides(
 
 function geneoPersonCardEffectiveSettings(
     node,
-    diagram = selectedGeneographDiagram()
+    diagram = selectedGeneographDiagram(),
+    personOverride = undefined
 )
 {
     const boardSettings =
@@ -750,7 +751,7 @@ function geneoPersonCardEffectiveSettings(
     {
         return {
             ...boardSettings,
-            cornerRadius: geneoCardAppearanceForNode(node, diagram)?.cornerRadius ?? boardSettings.cornerRadius,
+            cornerRadius: geneoCardAppearanceForNode(node, diagram, personOverride)?.cornerRadius ?? boardSettings.cornerRadius,
             heightMode: overrides.heightMode
         };
     }
@@ -810,7 +811,7 @@ function geneoPersonCardEffectiveSettings(
 
         cornerRadius:
           overrides.cornerRadius === null
-              ? geneoCardAppearanceForNode(node, diagram)?.cornerRadius ?? boardSettings.cornerRadius
+              ? geneoCardAppearanceForNode(node, diagram, personOverride)?.cornerRadius ?? boardSettings.cornerRadius
               : overrides.cornerRadius
     };
 }
@@ -1435,7 +1436,7 @@ function geneoAutoPersonHeightSignature(
     ]);
 }
 
-function syncGeneographAutoPersonCardHeights(candidates)
+function syncGeneographAutoPersonCardHeights(candidates, onGeometryChanged = null)
 {
     const diagram = selectedGeneographDiagram();
 
@@ -1531,10 +1532,8 @@ function syncGeneographAutoPersonCardHeights(candidates)
 
     if (!changed.length) return false;
 
-    updateGeneographLiveGeometry(
-        changed[0],
-        changed
-    );
+    if (onGeometryChanged) onGeometryChanged(changed);
+    else updateGeneographLiveGeometry(changed[0], changed);
 
     const selected = selectedGeneographNode();
 
@@ -1568,7 +1567,7 @@ function geneoPlaceUsesAutoSize(node)
     );
 }
 
-function syncGeneographAutoPlaceSizes(candidates)
+function syncGeneographAutoPlaceSizes(candidates, onGeometryChanged = null)
 {
     const diagram =
         selectedGeneographDiagram();
@@ -1743,10 +1742,8 @@ function syncGeneographAutoPlaceSizes(candidates)
         return false;
     }
 
-    updateGeneographLiveGeometry(
-        changed[0],
-        changed
-    );
+    if (onGeometryChanged) onGeometryChanged(changed);
+    else updateGeneographLiveGeometry(changed[0], changed);
 
     const selected =
         selectedGeneographNode();
@@ -1784,13 +1781,13 @@ function syncGeneographAutoPlaceSizes(candidates)
     return true;
 }
 
-function geneoNodeCornerRadius(node)
+function geneoNodeCornerRadius(node, diagram = selectedGeneographDiagram(), personOverride = undefined)
 {
     if (node?.type === 'person')
     {
         return (
             geneoPersonCardEffectiveSettings(
-                node
+                node, diagram, personOverride
             ).cornerRadius
         );
     }

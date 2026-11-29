@@ -1,0 +1,51 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const source = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-scene.js'), 'utf8');
+const start = source.indexOf('function geneoDrawFallbackPerson(');
+const end = source.indexOf('function geneoObjectCanvasRuns(', start);
+assert.ok(start >= 0 && end > start);
+
+new Function('assert', source.slice(start, end) + `
+const calls = [];
+const context = new Proxy({getLineDash: () => []}, {
+    get(target, name) {
+        if (name in target) return target[name];
+        return (...args) => calls.push([name, ...args]);
+    },
+    set(target, name, value) { target[name] = value; return true; }
+});
+const geneoResolveVisibleNodeAppearance = () => ({ fill: 'fill', stroke: { enabled: true }, text: 'ink', strokeWidth: 1 });
+const geneoPaintCssColor = value => typeof value === 'string' ? value : 'border';
+const geneoNodeCornerRadius = () => 0;
+const normalizeGeneographShapeKind = kind => kind;
+const geneoNodeTitle = () => 'Label';
+const geneoDrawingWorldPoints = () => [{x: 0, y: 0}, {x: 20, y: 20}];
+const geneoPersonCardEffectiveSettings = () => ({style:'standard', fields:{photo:true},
+    photoAlignment:'left', nameAlignment:'left', nameFontSize:16, nameFormat:'full'});
+const geneoPersonCardPhotoBaseSize = () => 64;
+const geneoPersonAvatarPaint = () => ({fill:'avatar', ink:'avatar-ink'});
+const geneoPersonInitials = () => 'AB';
+const geneoPersonCardDisplayName = () => 'Ada Brown';
+const shape = {type: 'shape', shapeKind: 'diamond', x: 0, y: 0, width: 100, height: 80};
+geneoDrawFallbackCard(context, shape, 1, 'compact', true, 'selection');
+assert.ok(calls.some(call => call[0] === 'moveTo' && call[1] === 50 && call[2] === 0));
+assert.ok(calls.some(call => call[0] === 'lineTo' && call[1] === 100 && call[2] === 40));
+assert.equal(calls.filter(call => call[0] === 'stroke').length, 2);
+assert.equal(context.strokeStyle, 'selection');
+calls.length = 0;
+geneoDrawFallbackCard(context, {...shape, shapeKind: 'ellipse'}, 1, 'compact', false, 'selection');
+assert.ok(calls.some(call => call[0] === 'ellipse'));
+assert.equal(calls.filter(call => call[0] === 'stroke').length, 1);
+calls.length = 0;
+geneoDrawFallbackCard(context, {...shape, type: 'drawing'}, 1, 'compact', true, 'selection');
+assert.equal(calls.filter(call => call[0] === 'stroke').length, 2);
+calls.length = 0;
+geneoDrawFallbackCard(context, {...shape, type: 'person', width: 240, height: 120}, .1, 'overview', false, 'selection', {}, {});
+assert.ok(calls.some(call => call[0] === 'fillText' && call[1] === 'AB'), 'overview keeps the avatar');
+assert.ok(calls.some(call => call[0] === 'fillText' && call[1] === 'Ada Brown'), 'overview keeps the person name');
+`)(assert);
+
+console.log('Geneograph fallback painter selection and shape regression passed.');

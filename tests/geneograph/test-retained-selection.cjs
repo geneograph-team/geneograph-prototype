@@ -40,7 +40,7 @@ for (const item of [first, second])
     });
 }
 const layer = element({ geneoLayer: 'first' });
-const sidebar = { querySelectorAll: () => [layer] };
+const sidebar = { querySelectorAll: selector => selector === '[data-geneo-layer]' ? [layer] : [] };
 const hit = element({ geneoConnection: 'link' });
 const group = element({ geneoConnectionGroup: 'link' });
 group.nextElementSibling = null;
@@ -108,6 +108,7 @@ const context = vm.createContext({
     geneoLayerDrag: null, openGeneographObjectContextMenu(...args) { menus.push(args); },
     renderGeneographEditorPreserveScroll() { fullRenders++; },
     renderGeneographEditorSidebar() {}, bindGeneographSidebarControls() {},
+    geneoConnectionDisclosureSelection: new Map(),
     geneoFamilyChildBusGroups: () => ({ byConnection: new Map() }),
     geneoConnectionPoints() {}, geneoEffectiveConnectionStyle() {},
     renderGeneographConnectionSelectionControls: () => ({ segments: 'segment', waypoints: '' }),

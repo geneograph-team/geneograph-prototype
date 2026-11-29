@@ -1,0 +1,58 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const read = file => fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph', file), 'utf8');
+const section = (source, first, next) => {
+    const start = source.indexOf('function ' + first + '(');
+    const end = source.indexOf('function ' + next + '(', start);
+    assert.ok(start >= 0 && end > start);
+    return source.slice(start, end);
+};
+const picker = read('geneograph-pickers.js');
+const pointer = read('geneograph-pointer.js');
+new Function('assert', section(picker, 'startGeneographFamilyBusRailDrag', 'geneoRelativeDefaultGender')
+    + section(pointer, 'endGeneographObjectDragBody', 'commitGeneoInlineEdit') + `
+const board = {diagram:{connections:[{id:'c', route:{mode:'auto', railY:10}}]}};
+const geneoHistoryRuntime = {undo:['before'], redo:['future']};
+const geneoCanvasRuntime = {};
+const geneoImageCropRuntime = null;
+let geneoPointerState = null, geneoDrawPanPending = false, renders = 0;
+const selectedGeneographBoard = () => board;
+const geneoEffectiveCanvasTool = () => 'select';
+const geneoFamilyChildBusGroups = () => ({buses:[{connectionIds:['c'], railY:10, lowerBound:0, upperBound:100}]});
+const geneoSnapshot = () => JSON.stringify(board.diagram);
+const geneoPushHistory = () => { geneoHistoryRuntime.undo.push(geneoSnapshot()); geneoHistoryRuntime.redo = []; };
+const geneoPushHistorySnapshot = snapshot => { geneoHistoryRuntime.undo.push(snapshot); geneoHistoryRuntime.redo = []; };
+const setGeneographSelection = () => {};
+const geneoPointerToCanvas = () => ({x:0, y:0});
+const geneoRequestSceneVisibility = () => {}, geneoClearAlignmentGuides = () => {};
+const renderGeneographEditorPreserveScroll = () => { renders++; };
+const requestAnimationFrame = callback => callback();
+const getGeneographNode = () => null;
+const touchGeneographBoard = () => {};
+const path = {dataset:{geneoFamilyBus:'c'}};
+const event = {button:0, pointerId:1, currentTarget:path, preventDefault(){}, stopPropagation(){}};
+startGeneographFamilyBusRailDrag(event);
+assert.equal(geneoHistoryRuntime.undo.length, 1);
+assert.deepEqual(geneoHistoryRuntime.redo, ['future']);
+board.diagram.connections[0].route.railY = 40;
+endGeneographObjectDragBody({type:'pointercancel', pointerId:2});
+assert.equal(board.diagram.connections[0].route.railY, 40);
+endGeneographObjectDragBody({type:'pointercancel', pointerId:1});
+assert.equal(board.diagram.connections[0].route.railY, 10);
+assert.deepEqual(geneoHistoryRuntime.undo, ['before']);
+assert.deepEqual(geneoHistoryRuntime.redo, ['future']);
+assert.equal(renders, 1);
+startGeneographFamilyBusRailDrag(event);
+endGeneographObjectDragBody({type:'pointerup', pointerId:1});
+assert.deepEqual(geneoHistoryRuntime.redo, ['future'], 'a no-op leaves redo intact');
+startGeneographFamilyBusRailDrag(event);
+board.diagram.connections[0].route.railY = 40;
+geneoPointerState.moved = true;
+endGeneographObjectDragBody({type:'pointerup', pointerId:1});
+assert.equal(JSON.parse(geneoHistoryRuntime.undo.at(-1)).connections[0].route.railY, 10);
+assert.deepEqual(geneoHistoryRuntime.redo, []);
+`)(assert);
+console.log('Geneograph family rail cancellation restores geometry and history.');

@@ -73,7 +73,7 @@ function renderGeneographEditor(...args)
     return appPerf.run('Geneograph', 'boardRender', () => renderGeneographEditorWithDiagnosticsBody(...args));
 }
 
-function renderGeneographEditorWithDiagnosticsBody()
+function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {})
 {
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
     geneoClearAlignmentGuides();
@@ -316,6 +316,7 @@ function renderGeneographEditorWithDiagnosticsBody()
     measure('binding', bindGeneographEditor);
     const stage = main.querySelector('[data-geneo-stage]');
     rememberGeneographSelection(stage, diagram);
+    if (viewportCenter) restoreGeneographViewportCenter(viewportCenter);
     measure('viewport', () => geneoMountSceneVisibility(stage, diagram));
     if (geneoImageCropRuntime) requestAnimationFrame(geneoPositionImageCropToolbar);
     ensureGeneographKeyboardBinding();
@@ -396,7 +397,10 @@ function refreshGeneographSelection(action)
         if (connectionsChanged || connection !== previous.connection || waypoint !== previous.waypoint)
             refreshGeneographConnectionSelection(stage, board.diagram, connections, previous.connections);
 
-        if (connectionsChanged || state.geneoItemFilter?.status === 'selected')
+        const addedConnections = [...connections].filter(id => !previous.connections.has(id));
+        const needsDisclosure = addedConnections.some(id => !sidebar.querySelector(
+            `[data-geneo-layer-connection="${CSS.escape(id)}"]`));
+        if (state.geneoItemFilter?.status === 'selected' || needsDisclosure)
         {
             const layer = focused?.closest('[data-geneo-layer], [data-geneo-layer-connection]');
             const searches = focused === sidebar.querySelector('#geneoLayerSearch');
@@ -413,6 +417,9 @@ function refreshGeneographSelection(action)
         {
             for (const row of sidebar.querySelectorAll('[data-geneo-layer]'))
                 row.classList.toggle('selected', nodes.has(row.dataset.geneoLayer));
+            for (const row of sidebar.querySelectorAll('[data-geneo-layer-connection]'))
+                row.classList.toggle('selected', connections.has(row.dataset.geneoLayerConnection));
+            if (connectionsChanged) geneoConnectionDisclosureSelection.set(board.id, new Set(connections));
         }
         if (!state.geneoInspectorCollapsed)
         {
@@ -466,6 +473,7 @@ function refreshGeneographConnectionSelection(stage, diagram, selected, previous
         const { segments, waypoints } = renderGeneographConnectionSelectionControls(connection,
             geneoConnectionPoints(connection, byConnection), geneoEffectiveConnectionStyle(connection, diagram), byConnection.get(id));
         group.classList.add('selected');
+        group.querySelectorAll('[data-geneo-segment], [data-geneo-waypoint]').forEach(control => control.remove());
         group.querySelector('.geneo-connection-line').insertAdjacentHTML('beforebegin', segments);
         const junction = group.querySelector('.geneo-family-junction');
         if (junction) junction.insertAdjacentHTML('beforebegin', waypoints);
@@ -518,7 +526,7 @@ function renderGeneographEditorPreserveScrollBody({
         ? sidebar.querySelector('.geneo-sidebar')?.scrollTop ?? null
         : null;
 
-    renderGeneographEditor();
+    renderGeneographEditor({ viewportCenter: center });
 
     scheduleGeneographViewportRestore(center, () =>
     {
@@ -580,7 +588,7 @@ function geneoNodeCenter(
 function renderGeneographEditorPreserveCenter(center = null)
 {
     const point = center || geneoCurrentViewportCenter();
-    renderGeneographEditor();
+    renderGeneographEditor({ viewportCenter: point });
     scheduleGeneographViewportRestore(point);
 }
 

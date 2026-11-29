@@ -1215,14 +1215,15 @@ function renderGeneoItemFilterMenu()
 const geneoConnectionDisclosureState = new Map();
 const geneoConnectionDisclosureSelection = new Map();
 
-function geneoSidebarConnectionOwner(connection, diagram)
+function geneoSidebarConnectionOwner(connection, diagram, indexes = null)
 {
     const reference = connection.kind === 'family-child' ? connection.target : connection.source;
-    if (reference?.nodeId && diagram.nodes.some(node => node.id === reference.nodeId)) return reference.nodeId;
-    const family = diagram.families.find(item => item.id === (reference?.familyId || connection.familyId));
+    if (reference?.nodeId && (indexes ? indexes.nodes.has(reference.nodeId) : diagram.nodes.some(node => node.id === reference.nodeId))) return reference.nodeId;
+    const familyId = reference?.familyId || connection.familyId;
+    const family = indexes ? indexes.families.get(familyId) : diagram.families.find(item => item.id === familyId);
     for (const id of family?.partnerIds || [])
     {
-        const node = diagram.nodes.find(item => item.type === 'person' && item.personId === id);
+        const node = indexes ? indexes.personNodes.get(id) : diagram.nodes.find(item => item.type === 'person' && item.personId === id);
         if (node) return node.id;
     }
     return '';

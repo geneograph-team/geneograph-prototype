@@ -2469,6 +2469,7 @@ function bindGeneographEditor(root = main)
                 () =>
                 {
                     setGeneoCtrlSelectPressed(false);
+                    cancelGeneographMarquee();
                     cancelGeneographPencilStroke();
                     cancelGeneographConnectionDraft();
 
@@ -2817,16 +2818,22 @@ function bindGeneographEditor(root = main)
         else if (canvasTool === 'select')
         {
             const additive = event.shiftKey;
+            const previousNodes = [...geneoSelectedNodeIdSet()];
+            const previousConnections = [...geneoSelectedConnectionIdSet()];
 
             geneoPointerState = {
                 kind: 'marquee',
+                pointerId: event.pointerId,
+                selectionBefore: { diagram: selectedGeneographDiagram(), nodes: previousNodes,
+                    connections: previousConnections, nodeId: state.selectedGeneoNodeId,
+                    connectionId: state.selectedGeneoConnectionId, waypoint: state.selectedGeneoWaypointIndex },
                 start: geneoPointerToCanvas(event),
                 current: geneoPointerToCanvas(event),
                 baseIds: additive
-                    ? [...geneoSelectedNodeIdSet()]
+                    ? previousNodes
                     : [],
                 baseConnectionIds: additive
-                    ? [...geneoSelectedConnectionIdSet()]
+                    ? previousConnections
                     : [],
                 additive,
                 panelId: panelInterior ? placementNodeElement.dataset.geneoNode : null,
@@ -3568,6 +3575,10 @@ function ensureGeneographPointerBinding()
     window.addEventListener('pointermove', moveGeneographObject);
     window.addEventListener('pointerup', endGeneographObjectDrag);
     window.addEventListener('pointercancel', endGeneographObjectDrag);
+    window.addEventListener('blur', () =>
+    {
+        if (cancelGeneographMarquee()) refreshGeneographSelection('canvasSelection');
+    });
     document.addEventListener('selectstart', event =>
     {
         if (geneoPointerState?.kind === 'move-group' && geneoPointerState.axisLockAllowed)
@@ -4144,6 +4155,12 @@ function ensureGeneographKeyboardBinding()
         {
             event.preventDefault(); redoGeneographChange(); return;
         }
+        if (event.key === 'Escape' && cancelGeneographMarquee())
+        {
+            event.preventDefault();
+            refreshGeneographSelection('canvasSelection');
+            return;
+        }
         if (event.key === 'Escape' && (state.geneoTool === 'pencil' || geneoPointerState?.kind === 'pencil'))
         {
             event.preventDefault();
@@ -4160,8 +4177,11 @@ function ensureGeneographKeyboardBinding()
             geneoPointerState = null;
             const board = selectedGeneographBoard();
             if (board) board.diagram = JSON.parse(drag.beforeSnapshot);
-            geneoHistoryRuntime.undo.length = drag.undoLength;
-            geneoHistoryRuntime.redo = drag.redo;
+            if (!drag.deferredHistory)
+            {
+                geneoHistoryRuntime.undo.length = drag.undoLength;
+                geneoHistoryRuntime.redo = drag.redo;
+            }
             geneoClearAlignmentGuides();
             renderGeneographEditorPreserveScroll();
             return;

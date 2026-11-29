@@ -4170,10 +4170,13 @@ function selectGeneographCanvas()
 {
     state.selectedGeneoNodeId = null; state.selectedGeneoNodeIds = []; state.selectedGeneoConnectionId = null; state.selectedGeneoConnectionIds = []; state.selectedGeneoWaypointIndex = null;
 }
-function setGeneographSelection(nodeIds = [], connectionIds = [], primary = {})
+function setGeneographSelection(nodeIds = [], connectionIds = [], primary = {}, indexes = null)
 {
-    const validIds = [...new Set(Array.isArray(nodeIds) ? nodeIds : [])].filter(id => Boolean(getGeneographNode(id)));
-    const validConnectionIds = [...new Set(Array.isArray(connectionIds) ? connectionIds : [])].filter(id => Boolean(getGeneographConnection(id)));
+    const currentIndexes = indexes?.diagram === selectedGeneographDiagram() ? indexes : null;
+    const validIds = [...new Set(Array.isArray(nodeIds) ? nodeIds : [])]
+        .filter(id => currentIndexes ? currentIndexes.nodes.has(id) : Boolean(getGeneographNode(id)));
+    const validConnectionIds = [...new Set(Array.isArray(connectionIds) ? connectionIds : [])]
+        .filter(id => currentIndexes ? currentIndexes.connections.has(id) : Boolean(getGeneographConnection(id)));
     if (geneoImageCropRuntime && (validIds.some(id => id !== geneoImageCropRuntime.nodeId) || validConnectionIds.length))
         geneoFinishImageCrop(true, { render: false, restoreFocus: false });
     state.selectedGeneoNodeIds = validIds;
@@ -4232,6 +4235,7 @@ function selectGeneographConnection(connectionId, waypointIndex = null, options 
 function geneoNodeEffectiveVisible(node)
 {
     if (!node?.visible) return false;
+    if (!node.parentPanelId) return true;
     const parent = getGeneographNode(node.parentPanelId);
     return !parent || geneoNodeEffectiveVisible(parent);
 }
@@ -4287,6 +4291,7 @@ function geneoConnectionEffectiveVisible(connection)
 function geneoNodeEffectiveLocked(node)
 {
     if (!node) return true;
+    if (!node.parentPanelId) return node.locked;
     const parent = getGeneographNode(node.parentPanelId);
     return node.locked || (parent ? geneoNodeEffectiveLocked(parent) : false);
 }
@@ -4679,7 +4684,9 @@ function applyGeneographZoomToDom(options = {})
     }
     captureGeneographViewport();
     scheduleGeneographZoomSettle(runtime);
-    geneoRequestSceneVisibility();
+    // Wheel zoom already runs inside an animation frame. Publish the scene
+    // for the new camera before that frame can paint, not one frame later.
+    if (runtime.sceneVisibility) runtime.sceneVisibility.frame.flush();
     return true;
 }
 
@@ -5072,11 +5079,12 @@ function geneoConnectionIntersectsRect(connection, rect, busByConnection)
     });
 }
 
-function geneoConnectionsIntersectingRect(diagram, rect)
+function geneoConnectionsIntersectingRect(diagram, rect, candidates = null)
 {
     let busByConnection;
     return diagram.connections.filter(connection =>
     {
+        if (candidates && !candidates.has(connection.id)) return false;
         if (connection.kind === 'family-child' && !(connection.route?.mode === 'manual' && connection.route.waypoints?.length))
             busByConnection ??= geneoFamilyChildBusGroups(diagram).byConnection;
         return geneoConnectionIntersectsRect(connection, rect, busByConnection);

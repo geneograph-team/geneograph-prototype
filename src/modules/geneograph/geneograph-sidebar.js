@@ -4,6 +4,16 @@ function renderGeneographEditorSidebar(board)
     const query = state.geneoLayerSearch.trim().toLowerCase();
     const tokens = personSearchTokens(state.geneoLayerSearch);
     const peopleById = new Map(diagram.people.map(person => [person.id, person]));
+    const nodesById = new Map(diagram.nodes.map(node => [node.id, node]));
+    const childrenByParent = new Map();
+    const ownerIndexes = { nodes: nodesById, families: new Map(diagram.families.map(family => [family.id, family])), personNodes: new Map() };
+    for (const node of diagram.nodes)
+    {
+        if (node.type === 'person' && !ownerIndexes.personNodes.has(node.personId)) ownerIndexes.personNodes.set(node.personId, node);
+        if (!node.parentPanelId) continue;
+        if (!childrenByParent.has(node.parentPanelId)) childrenByParent.set(node.parentPanelId, []);
+        childrenByParent.get(node.parentPanelId).push(node);
+    }
     const selectedIds = geneoSelectedNodeIdSet();
     const selectedConnectionIds = geneoSelectedConnectionIdSet();
     const matches = node => geneoItemFilterMatches(node.type, geneoNodeEffectiveVisible(node), selectedIds.has(node.id))
@@ -23,7 +33,7 @@ function renderGeneographEditorSidebar(board)
     const visibleIds = new Set(diagram.nodes.filter(matches).map(node => node.id));
     connections.forEach(connection =>
     {
-        const owner = geneoSidebarConnectionOwner(connection, diagram);
+        const owner = geneoSidebarConnectionOwner(connection, diagram, ownerIndexes);
         if (!owner) { orphanConnections.push(connection); return; }
         if (!ownedConnections.has(owner)) ownedConnections.set(owner, []);
         ownedConnections.get(owner).push(connection);
@@ -31,10 +41,10 @@ function renderGeneographEditorSidebar(board)
     });
     [...visibleIds].forEach(id =>
     {
-        let node = diagram.nodes.find(item => item.id === id);
+        let node = nodesById.get(id);
         const seen = new Set();
         while (node?.parentPanelId && !seen.has(node.parentPanelId))
-        { seen.add(node.parentPanelId); visibleIds.add(node.parentPanelId); node = diagram.nodes.find(item => item.id === node.parentPanelId); }
+        { seen.add(node.parentPanelId); visibleIds.add(node.parentPanelId); node = nodesById.get(node.parentPanelId); }
     });
     const rootItems = diagram.nodes.filter(node => !node.parentPanelId && visibleIds.has(node.id)).sort((a, b) => b.order - a.order);
     const row = (
@@ -170,19 +180,19 @@ function renderGeneographEditorSidebar(board)
     geneoConnectionDisclosureSelection.set(board.id, new Set(selectedConnectionIds));
     connections.filter(connection => selectedConnectionIds.has(connection.id) && !previousConnectionSelection.has(connection.id)).forEach(connection =>
     {
-        let owner = diagram.nodes.find(node => node.id === geneoSidebarConnectionOwner(connection, diagram));
+        let owner = nodesById.get(geneoSidebarConnectionOwner(connection, diagram, ownerIndexes));
         const seen = new Set();
         while (owner && !seen.has(owner.id))
         {
             seen.add(owner.id);
             expanded.add(owner.id);
             if (owner.type === 'panel') state.geneoCollapsedPanels[owner.id] = false;
-            owner = diagram.nodes.find(node => node.id === owner.parentPanelId);
+            owner = nodesById.get(owner.parentPanelId);
         }
     });
     const renderBlock = (node, depth = 0) =>
     {
-        const children = diagram.nodes.filter(child => child.parentPanelId === node.id && visibleIds.has(child.id)).sort((a, b) => b.order - a.order);
+        const children = (childrenByParent.get(node.id) || []).filter(child => visibleIds.has(child.id)).sort((a, b) => b.order - a.order);
         const links = ownedConnections.get(node.id) || [];
         const expandable = children.length || links.length;
         const collapsed = !query && !filterActive && (node.type === 'panel' ? Boolean(state.geneoCollapsedPanels[node.id]) : !expanded.has(node.id));
@@ -1007,7 +1017,8 @@ function geneoPersonAvatarPaint(appearance, diagram)
 function geneoPersonGenderAppearance(
     node,
     diagram =
-        selectedGeneographDiagram()
+        selectedGeneographDiagram(),
+    personOverride = undefined
 )
 {
     if (node?.type !== 'person')
@@ -1015,13 +1026,13 @@ function geneoPersonGenderAppearance(
         return null;
     }
 
-    const person =
-        (
+    const person = personOverride === undefined
+        ? (
             diagram.people || []
         ).find(
             item =>
                 item.id === node.personId
-        );
+        ) : personOverride;
 
     const gender = diagram?.canvas?.colorPersonCardsByGender
         ? ['male', 'female'].includes(person?.gender) ? person.gender : 'unknown'
@@ -1031,15 +1042,16 @@ function geneoPersonGenderAppearance(
     return { gender: gender === 'neutral' ? '' : gender, ...appearance };
 }
 
-function geneoCardAppearanceForNode(node, diagram = selectedGeneographDiagram())
+function geneoCardAppearanceForNode(node, diagram = selectedGeneographDiagram(), personOverride = undefined)
 {
-    return geneoPersonGenderAppearance(node, diagram);
+    return geneoPersonGenderAppearance(node, diagram, personOverride);
 }
 
 function geneoResolveVisibleNodeAppearance(
     node,
     diagram =
-        selectedGeneographDiagram()
+        selectedGeneographDiagram(),
+    personOverride = undefined
 )
 {
     const savedAppearance =
@@ -1048,7 +1060,8 @@ function geneoResolveVisibleNodeAppearance(
     const genderAppearance =
         geneoPersonGenderAppearance(
             node,
-            diagram
+            diagram,
+            personOverride
         );
 
     if (!genderAppearance)
@@ -1060,7 +1073,9 @@ function geneoResolveVisibleNodeAppearance(
             stroke:
             savedAppearance.stroke,
             text:
-            savedAppearance.text
+            savedAppearance.text,
+            strokeWidth: savedAppearance.strokeWidth,
+            strokePattern: savedAppearance.strokePattern
         };
     }
 

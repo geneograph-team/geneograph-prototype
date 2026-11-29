@@ -876,17 +876,15 @@ function startGeneographObjectDrag(event, nodeElement = event.target.closest('[d
         event.stopPropagation();
     }
     const beforeSnapshot = geneoSnapshot();
-    const undoLength = geneoHistoryRuntime.undo.length;
-    const redo = [...geneoHistoryRuntime.redo];
-    geneoPushHistory(); const point = geneoPointerToCanvas(event);
+    const point = geneoPointerToCanvas(event);
     const selection = pendingSelectNodeId ? [node] : selectedGeneographNodes();
     const nodes = geneoGroupMoveSnapshot(selection);
     const connections = geneoConnectionMoveSnapshot(nodes, pendingSelectNodeId ? [] : selectedGeneographConnections());
     if (!nodes.length && !connections.length)
     {
-        geneoHistoryRuntime.undo.pop(); return;
+        return;
     }
-    geneoPointerState = { kind: 'move-group', pointerId: event.pointerId, beforeSnapshot, undoLength, redo, nodeId: node.id, start: point, x: node.x, y: node.y, nodes, connections, pendingSelectNodeId, axisLockAllowed: true, axisLock: null, moved: false,
+    geneoPointerState = { kind: 'move-group', pointerId: event.pointerId, beforeSnapshot, deferredHistory: true, nodeId: node.id, start: point, x: node.x, y: node.y, nodes, connections, pendingSelectNodeId, axisLockAllowed: true, axisLock: null, moved: false,
         panThreshold: geneoEffectiveCanvasTool() === 'pan', clientX: event.clientX, clientY: event.clientY };
 }
 
@@ -923,19 +921,16 @@ function startGeneographSelectedConnectionDrag(event, connection)
         return startGeneographPanGesture(event);
     if (!geneoSelectedConnectionIdSet().has(connection.id)) selectGeneographConnection(connection.id);
     const beforeSnapshot = geneoSnapshot();
-    const undoLength = geneoHistoryRuntime.undo.length;
-    const redo = [...geneoHistoryRuntime.redo];
-    geneoPushHistory();
     const nodes = geneoGroupMoveSnapshot(selectedGeneographNodes());
     const connections = geneoConnectionMoveSnapshot(nodes, selectedGeneographConnections());
     if (!nodes.length && !connections.length)
     {
-        geneoHistoryRuntime.undo.pop(); return true;
+        return true;
     }
     geneoPointerState = {
         kind: 'move-group',
         pointerId: event.pointerId,
-        beforeSnapshot, undoLength, redo,
+        beforeSnapshot, deferredHistory: true,
         nodeId: nodes[0]?.id || null,
         start: geneoPointerToCanvas(event),
         x: nodes[0]?.x || 0,
@@ -993,14 +988,11 @@ function startGeneographResize(
     }
 
     const beforeSnapshot = geneoSnapshot();
-    const undoLength = geneoHistoryRuntime.undo.length;
-    const redo = [...geneoHistoryRuntime.redo];
-    geneoPushHistory();
 
     geneoPointerState = {
         kind: 'resize',
         pointerId: event.pointerId,
-        beforeSnapshot, undoLength, redo,
+        beforeSnapshot, deferredHistory: true,
 
         nodeId:
           node.id,
@@ -1049,6 +1041,22 @@ function geneoDiagnosticPointerOwner(event)
     const owner = geneoPointerState;
     if (!owner || owner.pointerId !== undefined && owner.pointerId !== event.pointerId) return null;
     return { owner, kind: owner.kind, current: () => geneoPointerState === owner };
+}
+
+function geneoMarqueeRootIds(hitNodes)
+{
+    const byId = new Map(hitNodes.map(node => [node.id, node]));
+    const selectedPanels = new Set(hitNodes.filter(node => node.type === 'panel').map(node => node.id));
+    return hitNodes.filter(node =>
+    {
+        let parentId = node.parentPanelId;
+        while (parentId)
+        {
+            if (selectedPanels.has(parentId)) return false;
+            parentId = (byId.get(parentId) || getGeneographNode(parentId))?.parentPanelId;
+        }
+        return true;
+    }).map(node => node.id);
 }
 
 function moveGeneographObject(event)
@@ -1202,7 +1210,7 @@ function moveGeneographObjectBody(event)
         geneoPointerState.current = point;
         geneoPointerState.moved = Math.abs(right - left) > 2 || Math.abs(bottom - top) > 2;
         const rect = { left, top, right, bottom };
-        const hitIds = geneoSceneNodeCandidates(rect).filter(node =>
+        const hitNodes = geneoSceneNodeCandidates(rect).filter(node =>
         {
             if (!geneoNodeEffectiveVisible(node)) return false;
             if (geneoPointerState.panelId && !geneoNodeInsidePanel(node, geneoPointerState.panelId)) return false;
@@ -1210,13 +1218,16 @@ function moveGeneographObjectBody(event)
                 && node.x + node.width <= right && node.y + node.height <= bottom)) return false;
             if (node.type === 'drawing') return geneoDrawingIntersectsRect(node, rect);
             return node.x < right && node.x + node.width > left && node.y < bottom && node.y + node.height > top;
-        }).map(node => node.id);
-        const selectedPanels = new Set(hitIds.filter(id => getGeneographNode(id)?.type === 'panel'));
-        const rootHitIds = hitIds.filter(id => ![...selectedPanels].some(panelId => geneoNodeInsidePanel(getGeneographNode(id), panelId)));
-        const hitConnectionIds = geneoConnectionsIntersectingRect(selectedGeneographDiagram(), rect);
+        });
+        const rootHitIds = geneoMarqueeRootIds(hitNodes);
+        const diagram = selectedGeneographDiagram();
+        const hitConnectionIds = geneoConnectionsIntersectingRect(diagram, rect, geneoSceneConnectionCandidates(rect));
         const nextIds = geneoPointerState.additive ? [...new Set([...geneoPointerState.baseIds, ...rootHitIds])] : rootHitIds;
         const nextConnectionIds = geneoPointerState.additive ? [...new Set([...geneoPointerState.baseConnectionIds, ...hitConnectionIds])] : hitConnectionIds;
-        setGeneographSelection(nextIds, nextConnectionIds, { nodeId: rootHitIds.at(-1) || nextIds.at(-1), connectionId: hitConnectionIds.at(-1) || nextConnectionIds.at(-1) });
+        const indexes = { diagram, nodes: new Set(diagram.nodes.map(node => node.id)),
+            connections: new Set(diagram.connections.map(connection => connection.id)) };
+        setGeneographSelection(nextIds, nextConnectionIds,
+            { nodeId: rootHitIds.at(-1) || nextIds.at(-1), connectionId: hitConnectionIds.at(-1) || nextConnectionIds.at(-1) }, indexes);
         const bounds = geneoCanvasRuntime.bounds || { left: 0, top: 0 };
         const marquee = main.querySelector('[data-geneo-marquee]');
         if (marquee)
@@ -1229,6 +1240,9 @@ function moveGeneographObjectBody(event)
         main.querySelectorAll('article[data-geneo-node]').forEach(element => element.classList.toggle('selected', selectedIds.has(element.dataset.geneoNode)));
         const selectedConnectionIds = geneoSelectedConnectionIdSet();
         main.querySelectorAll('[data-geneo-connection-group]').forEach(element => element.classList.toggle('selected', selectedConnectionIds.has(element.dataset.geneoConnectionGroup)));
+        main.querySelectorAll('[data-geneo-family-bus-group]').forEach(element => element.classList.toggle('selected',
+            element.dataset.geneoFamilyBusGroup.split(',').every(id => selectedConnectionIds.has(id))));
+        geneoRequestSceneVisibility();
         return;
     }
     const node = getGeneographNode(geneoPointerState.nodeId);
@@ -1636,6 +1650,26 @@ function updateGeneographLiveGeometry(
     }
 }
 
+function restoreGeneographMarqueeSelection(gesture)
+{
+    const previous = gesture?.selectionBefore;
+    if (!previous || previous.diagram !== selectedGeneographDiagram()) return;
+    setGeneographSelection(previous.nodes, previous.connections,
+        { nodeId: previous.nodeId, connectionId: previous.connectionId });
+    state.selectedGeneoWaypointIndex = previous.waypoint;
+}
+
+function cancelGeneographMarquee()
+{
+    if (geneoPointerState?.kind !== 'marquee') return false;
+    restoreGeneographMarqueeSelection(geneoPointerState);
+    geneoPointerState = null;
+    const marquee = main.querySelector('[data-geneo-marquee]');
+    if (marquee) marquee.hidden = true;
+    if (typeof appPerf !== 'undefined') appPerf.geneoGestureEnd?.('canceled');
+    return true;
+}
+
 function endGeneographObjectDrag(event)
 {
     if (typeof appPerf === 'undefined' || !appPerf.geneoGestureEnabled?.()) return endGeneographObjectDragBody(event);
@@ -1790,6 +1824,9 @@ function endGeneographObjectDragBody(event)
     }
     if (stateBefore.kind === 'marquee')
     {
+        if (event?.type === 'pointercancel') restoreGeneographMarqueeSelection(stateBefore);
+        const marquee = main.querySelector('[data-geneo-marquee]');
+        if (marquee) marquee.hidden = true;
         geneoCanvasRuntime.suppressNodeClick = stateBefore.moved;
         requestAnimationFrame(() =>
         {
@@ -1814,6 +1851,7 @@ function endGeneographObjectDragBody(event)
         geneoCanvasRuntime.suppressNodeClick = false;
     });
     const node = getGeneographNode(stateBefore.nodeId);
+    let membershipChanged = false;
     if (stateBefore.kind === 'resize' && node?.type === 'panel')
     {
         reconcileGeneographPanelMembership(node.id);
@@ -1825,10 +1863,47 @@ function endGeneographObjectDragBody(event)
         movedPanels.forEach(panel => reconcileGeneographPanelMembership(panel.id));
         if (movedNodes.length === 1 && movedNodes[0].type !== 'panel')
         {
-            movedNodes[0].parentPanelId = geneoContainingPanelForNode(movedNodes[0])?.id || null;
+            const parentId = geneoContainingPanelForNode(movedNodes[0])?.id || null;
+            membershipChanged = (movedNodes[0].parentPanelId || null) !== parentId;
+            movedNodes[0].parentPanelId = parentId;
         }
     }
-    touchGeneographBoard(); renderGeneographEditorPreserveScroll();
+    touchGeneographBoard();
+    if (['segment', 'waypoint'].includes(stateBefore.kind) && geneoSceneCurrent())
+    {
+        const bounds = geneoCanvasRuntime.bounds;
+        const route = getGeneographConnection(stateBefore.connectionId)?.route;
+        if (bounds && route?.waypoints?.every(point => point.x >= bounds.left && point.x <= bounds.right
+            && point.y >= bounds.top && point.y <= bounds.bottom))
+        {
+            const undo = main.querySelector('[data-geneo-undo]');
+            const redo = main.querySelector('[data-geneo-redo]');
+            if (undo) undo.disabled = !geneoHistoryRuntime.undo.length;
+            if (redo) redo.disabled = !geneoHistoryRuntime.redo.length;
+            return;
+        }
+    }
+    if (stateBefore.kind === 'move-group' && node && node.type !== 'panel' && !membershipChanged
+        && stateBefore.nodes.length === 1 && !stateBefore.connections.length && geneoSceneCurrent())
+    {
+        const bounds = geneoCanvasRuntime.bounds;
+        if (bounds && node.x >= bounds.left && node.y >= bounds.top
+            && node.x + node.width <= bounds.right && node.y + node.height <= bounds.bottom)
+        {
+            refreshGeneographSelection('canvasSelection');
+            for (const field of ['x', 'y'])
+            {
+                const input = main.querySelector(`[data-geneo-layout="${field}"]`);
+                if (input) input.value = Math.round(node[field]);
+            }
+            const undo = main.querySelector('[data-geneo-undo]');
+            const redo = main.querySelector('[data-geneo-redo]');
+            if (undo) undo.disabled = !geneoHistoryRuntime.undo.length;
+            if (redo) redo.disabled = !geneoHistoryRuntime.redo.length;
+            return;
+        }
+    }
+    renderGeneographEditorPreserveScroll();
 }
 
 function commitGeneoInlineEdit(

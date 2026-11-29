@@ -3183,7 +3183,7 @@
 }
 
 .geneo-canvas-stage:is([data-geneo-card-tier="compact"], [data-geneo-card-tier="overview"])
-    .geneo-node-person:not([data-geneo-pinned-card]):not(:focus-within) .geneo-person-life {
+    .geneo-node-person .geneo-person-life {
     opacity: 0;
 }
 
