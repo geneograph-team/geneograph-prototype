@@ -15,13 +15,15 @@ function geneoReviewIdentity(person, boardPerson = false)
 
 function geneoReviewStatus(draft, person, plan)
 {
-    if (plan.errors.some(error => error.personId === person.id)) return { key: 'conflicts', label: 'Needs resolution', icon: icon.warning };
+    if (plan.index?.errorsByPerson ? plan.index.errorsByPerson.has(person.id) : plan.errors.some(error => error.personId === person.id))
+        return { key: 'conflicts', label: 'Needs resolution', icon: icon.warning };
     const choice = draft.choices.get(person.id);
     const tree = getPerson(choice);
     if ((!tree || tree.deleted || tree.projectId !== draft.projectId) && choice !== 'create' && choice !== 'unlink')
         return { key: 'unlinked', label: person.treePersonId ? 'Tree record unavailable' : 'Not linked to Family Tree', icon: icon.people };
     const pendingFacts = tree && geneoTreeImportFields(person, tree).some(([key]) => !draft.fields.get(person.id)?.has(key));
-    const pendingRelations = choice !== 'unlink' && plan.relations.some(relation =>
+    const personRelations = plan.index?.relationsByPerson ? (plan.index.relationsByPerson.get(person.id) || []) : plan.relations;
+    const pendingRelations = choice !== 'unlink' && personRelations.some(relation =>
     {
         if (!relation.ids.includes(person.id) || plan.statuses.get(relation.id) === 'Same relationship') return false;
         if (geneoReviewAutomaticParentLink(draft, relation) && relation.ids.some(id => draft.choices.get(id) === 'create')) return false;
@@ -30,8 +32,10 @@ function geneoReviewStatus(draft, person, plan)
             : !draft.relationChoices.has(relation.id);
     });
     if (pendingFacts || pendingRelations) return { key: 'differences', label: 'Differences to review', icon: icon.checklist };
-    if (plan.operations.some(operation => operation.personId === person.id || operation.ids?.includes(person.id)))
-        return { key: 'staged', label: 'Changes selected', icon: icon.checklist };
+    const staged = plan.index?.stagedPeople
+        ? plan.index.stagedPeople.has(person.id)
+        : plan.operations.some(operation => operation.personId === person.id || operation.ids?.includes(person.id));
+    if (staged) return { key: 'staged', label: 'Changes selected', icon: icon.checklist };
     return { key: 'linked', label: 'No changes', icon: icon.check };
 }
 
@@ -41,18 +45,21 @@ function geneoReviewSearch(label, value, attributes)
     return `<label class="app-search-field">${icon.search}<input type="search" ${attributes} aria-label="${text}" placeholder="${text}" value="${escapeHtml(value)}"></label>`;
 }
 
-function geneoReviewRail(draft, plan)
+function geneoReviewRailParts(draft, plan, options = {})
 {
     const branch = draft.scope === 'branch' ? geneoReviewRoles(draft.diagram, draft.anchorId) : null;
     const tokens = personSearchTokens(draft.search);
     const groups = new Map([['Selected person', []], ['Changes selected', []], ['To review', []], ['No changes', []]]);
     const statuses = { unlinked: 'Not linked', differences: 'With differences', staged: 'With selected changes' };
+    const stagedPeople = plan.index?.stagedPeople || null;
     for (const person of draft.people)
     {
         const selected = draft.activePersonId === person.id;
         const { key, label, icon: statusIcon } = geneoReviewStatus(draft, person, plan);
         const unresolved = ['conflicts', 'unlinked', 'differences'].includes(key);
-        const staged = plan.operations.some(operation => operation.personId === person.id || operation.ids?.includes(person.id));
+        const staged = stagedPeople
+            ? stagedPeople.has(person.id)
+            : plan.operations.some(operation => operation.personId === person.id || operation.ids?.includes(person.id));
         const matchesStatus = draft.status === 'all' || draft.status === 'unlinked' && !plan.mapping.has(person.id)
             || draft.status === 'differences' && unresolved || draft.status === 'staged' && staged;
         if (!selected && (!matchesStatus || branch && !branch.has(person.id) || tokens.length
@@ -63,19 +70,27 @@ function geneoReviewRail(draft, plan)
             ${geneoReviewAvatar(person, true)}<span><strong title="${name}">${name}</strong><small>${escapeHtml(t(staged && key !== 'conflicts' ? 'Changes selected' : label))}</small></span>
             <span class="gr-state ${staged ? 'staged' : key}" aria-hidden="true">${staged ? icon.check : statusIcon}</span></button>`);
     }
-    const rows = [...groups].filter(([, people]) => people.length).map(([group, people]) =>
+    const rowsHtml = [...groups].filter(([, people]) => people.length).map(([group, people]) =>
         `<section class="gr-rail-group"><h3>${escapeHtml(t(group))}${group === 'Selected person' ? '' : ` · ${people.length}`}</h3>${people.join('')}</section>`).join('');
-    return `<nav class="gr-rail" aria-label="${escapeHtml(t('People'))}">
-        <div class="gr-search-row">${geneoReviewSearch('Search board people', draft.search, 'data-gr-search')}
-        <div class="gr-filter"><button type="button" class="icon-button ${draft.status !== 'all' || branch ? 'active' : ''}" data-gr-filter-toggle aria-controls="grReviewFilters" aria-expanded="${Boolean(draft.filterOpen)}" aria-label="${escapeHtml(t('Filter review status'))}" title="${escapeHtml(t('Filter review status'))}">${icon.filter}</button>
+    if (options.listOnly) return { rowsHtml };
+    const filterHtml = `<div class="gr-filter"><button type="button" class="icon-button ${draft.status !== 'all' || branch ? 'active' : ''}" data-gr-filter-toggle aria-controls="grReviewFilters" aria-expanded="${Boolean(draft.filterOpen)}" aria-label="${escapeHtml(t('Filter review status'))}" title="${escapeHtml(t('Filter review status'))}">${icon.filter}</button>
         ${draft.filterOpen ? `<div class="gr-filter-menu" id="grReviewFilters">
             ${[['People', [['board', 'All people'], ['branch', 'Family branch']], draft.scope, 'scope'],
                 ['Review status', [['all', 'All statuses'], ...Object.entries(statuses)], draft.status, 'status']].map(([heading, entries, current, dimension]) =>
                 `<div class="gr-filter-group" role="group" aria-label="${escapeHtml(t(heading))}"><strong>${escapeHtml(t(heading))}</strong>${entries.map(([key, label]) =>
-                    `<button type="button" data-gr-${dimension}="${key}" aria-pressed="${key === current}"><span>${escapeHtml(t(label))}</span>${key === current ? icon.check : ''}</button>`).join('')}</div>`).join('')}</div>` : ''}</div></div>
-        ${branch ? `<button class="gr-filter-chip" type="button" data-gr-scope aria-label="${escapeHtml(t('Clear branch filter'))}">${escapeHtml(t('Family branch'))}${icon.close}</button>` : ''}
-        ${draft.status !== 'all' ? `<button class="gr-filter-chip" type="button" data-gr-status="all" aria-label="${escapeHtml(t('Clear status filter'))}">${escapeHtml(t(statuses[draft.status]))}${icon.close}</button>` : ''}
-        <div class="gr-people-list">${rows}</div></nav>`;
+                    `<button type="button" data-gr-${dimension}="${key}" aria-pressed="${key === current}"><span>${escapeHtml(t(label))}</span>${key === current ? icon.check : ''}</button>`).join('')}</div>`).join('')}</div>` : ''}</div>`;
+    const chipsHtml = `${branch ? `<button class="gr-filter-chip" type="button" data-gr-scope aria-label="${escapeHtml(t('Clear branch filter'))}">${escapeHtml(t('Family branch'))}${icon.close}</button>` : ''}${draft.status !== 'all' ? `<button class="gr-filter-chip" type="button" data-gr-status="all" aria-label="${escapeHtml(t('Clear status filter'))}">${escapeHtml(t(statuses[draft.status]))}${icon.close}</button>` : ''}`;
+    return { rowsHtml, filterHtml, chipsHtml };
+}
+
+function geneoReviewRail(draft, plan)
+{
+    const parts = geneoReviewRailParts(draft, plan);
+    return `<nav class="gr-rail" aria-label="${escapeHtml(t('People'))}">
+        <div class="gr-search-row">${geneoReviewSearch('Search board people', draft.search, 'data-gr-search')}
+        ${parts.filterHtml}</div>
+        ${parts.chipsHtml}
+        <div class="gr-people-list">${parts.rowsHtml}</div></nav>`;
 }
 
 function geneoReviewDuplicate(draft, personId, treeId)
@@ -135,7 +150,12 @@ function geneoReviewRelativePhrase(draft, relation, personId, create = false)
 
 function geneoReviewPersonOperations(draft, person, plan, includeConnections = true)
 {
-    const operations = plan.operations.filter(operation => operation.personId === person.id || includeConnections && operation.ids?.includes(person.id));
+    const operations = includeConnections
+        ? (plan.index?.operationsWithConnectionsByPerson ? (plan.index.operationsWithConnectionsByPerson.get(person.id) || [])
+            : plan.operations.filter(operation => operation.personId === person.id || operation.ids?.includes(person.id)))
+        : (plan.index?.operationsByPerson ? (plan.index.operationsByPerson.get(person.id) || [])
+            : plan.operations.filter(operation => operation.personId === person.id));
+    const findRelation = id => plan.index?.relationsById ? plan.index.relationsById.get(id) : plan.relations.find(item => item.id === id);
     return `<ul class="gr-operation-list">${operations.map(operation =>
     {
         if (operation.type === 'identity')
@@ -145,14 +165,14 @@ function geneoReviewPersonOperations(draft, person, plan, includeConnections = t
         }
         if (operation.type === 'relationshipField')
         {
-            const relation = plan.relations.find(item => item.id === operation.relationId);
+            const relation = findRelation(operation.relationId);
             const counterpart = relation ? geneoReviewRelationSubjects(relation, person.id).map(id => geneoPersonDisplayName(geneoReviewPersonById(draft, id))).join(', ') : '';
             const direction = operation.source === 'board' ? 'Copy to Family Tree' : 'Copy to board';
             return `<li><strong>${escapeHtml(t(direction))}</strong> · ${escapeHtml([counterpart, operation.displayLabel || [operation.context, t(operation.label)].filter(Boolean).join(' · ')].filter(Boolean).join(' · '))}: ${escapeHtml(operation.clear ? t('Clear value') : operation.value)}</li>`;
         }
         if (operation.type === 'fact') return `<li><strong>${escapeHtml(t(operation.source === 'board' ? 'Family Tree' : 'On board'))}</strong> · ${operation.context ? escapeHtml(operation.context) + ' · ' : ''}${escapeHtml(t(operation.label))}: ${escapeHtml(operation.clear ? t('Clear value') : operation.value)}</li>`;
         if (operation.type === 'boardPerson') return `<li>${escapeHtml(t('Add person to board'))}: ${escapeHtml(connectPersonName(getPerson(operation.treeId)))}</li>`;
-        const relation = plan.relations.find(item => item.id === operation.relationId);
+        const relation = findRelation(operation.relationId);
         return `<li><strong>${escapeHtml(t(operation.source === 'board' ? 'Family Tree' : 'On board'))}</strong> · ${escapeHtml(geneoReviewRelativePhrase(draft, relation, person.id))}${operation.clears?.length ? ` · ${escapeHtml(t('Clear value'))}: ${escapeHtml(operation.clears.map(t).join(', '))}` : ''}</li>`;
     }).join('')}</ul>`;
 }
@@ -272,11 +292,11 @@ function geneoReviewSummary(draft, plan)
 
 const GENEO_REVIEW_PLAN_DOMAINS = ['people', 'families', 'boards', 'places', 'events', 'archive', 'notes', 'sources'];
 
-function geneoTreeImportRender(reusePlan = false, action = reusePlan ? 'syncPresentation' : 'syncStage')
+function geneoTreeImportRender(reusePlan = false, action = reusePlan ? 'syncPresentation' : 'syncStage', region = 'all')
 {
     if (typeof appPerf !== 'undefined' && appPerf.enabled('Geneograph') && !appPerf.currentDetailed('Geneograph'))
-        return appPerf.run('Geneograph', 'review', () => geneoTreeImportRenderBody(reusePlan), action);
-    return geneoTreeImportRenderBody(reusePlan);
+        return appPerf.run('Geneograph', 'review', () => geneoTreeImportRenderBody(reusePlan, region), action);
+    return geneoTreeImportRenderBody(reusePlan, region);
 }
 
 function geneoReviewPreviewForRender(draft, reusePlan, trace)
@@ -294,29 +314,9 @@ function geneoReviewPreviewForRender(draft, reusePlan, trace)
     return plan;
 }
 
-function geneoTreeImportRenderBody(reusePlan)
+function geneoEnhanceReviewSelects(container)
 {
-    const draft = geneoTreeImportDraft;
-    const modal = modalBackdrop.querySelector('.geneo-family-review');
-    if (!draft || !modal) return;
-    const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
-    const plan = geneoReviewPreviewForRender(draft, reusePlan, trace);
-    if (trace) appPerf.count(trace, 'visiblePeople', draft.people.length);
-    const active = document.activeElement;
-    const focusKey = active && modal.contains(active) ? active.dataset.grFocus : '';
-    const selection = active instanceof HTMLInputElement ? active.selectionStart : null;
-    const scrolls = ['.gr-rail', '.gr-detail', '.gr-final'].map(selector => [selector, modal.querySelector(selector)?.scrollTop || 0]);
-    if (!draft.relationshipExpanded) draft.relationshipExpanded = new Map();
-    modal.querySelectorAll('[data-gr-relationship-settings]').forEach(element => draft.relationshipExpanded.set(element.dataset.grRelationshipSettings, element.open));
-    const body = modal.querySelector('[data-gr-body]');
-    modal.classList.toggle('gr-mobile-detail', draft.mobileDetail);
-    const measure = (stage, fn) => trace ? appPerf.phase(trace, stage, fn) : fn();
-    const markup = () => `${measure('rail', () => geneoReviewRail(draft, plan))}${measure('reviewDetail', () => geneoReviewPersonDetail(draft, plan))}`;
-    const html = measure('detail', markup);
-    measure('dom', () => { body.innerHTML = html; });
-    measure('reviewSummary', () => { modal.querySelector('[data-gr-changes]').innerHTML = draft.summaryOpen ? geneoReviewSummary(draft, plan) : ''; });
-    modal.querySelector('[data-gr-changes]').hidden = !draft.summaryOpen;
-    modal.querySelectorAll('select.common-select').forEach(select =>
+    container?.querySelectorAll('select.common-select').forEach(select =>
     {
         if (select.parentElement.classList.contains('common-select-shell')) return;
         const shell = document.createElement('span'); shell.className = 'common-select-shell';
@@ -324,6 +324,174 @@ function geneoTreeImportRenderBody(reusePlan)
         const chevron = document.createElement('span'); chevron.className = 'common-select-chevron'; chevron.setAttribute('aria-hidden', 'true'); chevron.innerHTML = icon.chevron;
         shell.append(chevron);
     });
+}
+
+function geneoStampReviewFocus(container)
+{
+    container?.querySelectorAll('button, input, select, summary[data-gr-config-summary]').forEach(element =>
+    {
+        element.dataset.grFocus = [...element.attributes].filter(attribute => attribute.name.startsWith('data-gr-') && attribute.name !== 'data-gr-focus').map(attribute => `${attribute.name}:${attribute.value}`).join('|') + (element.dataset.source || '');
+    });
+}
+
+function geneoReplaceReviewDetail(body, html)
+{
+    const current = body.querySelector('.gr-detail');
+    const holder = document.createElement('div');
+    holder.innerHTML = html;
+    const next = holder.firstElementChild;
+    if (current && next) { current.replaceWith(next); return next; }
+    if (!current && next) { body.append(next); return next; }
+    return null;
+}
+
+function geneoUpdateReviewRailDom(railEl, parts, includeChrome)
+{
+    if (includeChrome)
+    {
+        const filterEl = railEl.querySelector('.gr-filter');
+        if (filterEl)
+        {
+            const holder = document.createElement('div');
+            holder.innerHTML = parts.filterHtml;
+            const nextFilter = holder.firstElementChild;
+            if (nextFilter) filterEl.replaceWith(nextFilter);
+        }
+        railEl.querySelectorAll('.gr-filter-chip').forEach(chip => chip.remove());
+        const peopleList = railEl.querySelector('.gr-people-list');
+        if (peopleList && parts.chipsHtml)
+        {
+            const holder = document.createElement('div');
+            holder.innerHTML = parts.chipsHtml;
+            for (const chip of [...holder.children]) peopleList.before(chip);
+        }
+    }
+    const peopleList = railEl.querySelector('.gr-people-list');
+    if (peopleList) peopleList.innerHTML = parts.rowsHtml;
+    return peopleList;
+}
+
+function geneoTreeImportRenderBody(reusePlan, region = 'all')
+{
+    const draft = geneoTreeImportDraft;
+    const modal = modalBackdrop.querySelector('.geneo-family-review');
+    if (!draft || !modal) return;
+    const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
+    const plan = geneoReviewPreviewForRender(draft, reusePlan, trace);
+    if (trace) appPerf.count(trace, 'visiblePeople', draft.people.length);
+    const body = modal.querySelector('[data-gr-body]');
+    const railEl = body?.querySelector('.gr-rail');
+    const detailEl = body?.querySelector('.gr-detail');
+    const mounted = Boolean(railEl && detailEl);
+    const active = document.activeElement;
+    const focusKey = active && modal.contains(active) ? active.dataset.grFocus : '';
+    const selection = active instanceof HTMLInputElement ? active.selectionStart : null;
+    const measure = (stage, fn) => trace ? appPerf.phase(trace, stage, fn) : fn();
+    const localized = [];
+    if (mounted && region === 'railList')
+    {
+        const parts = measure('rail', () => geneoReviewRailParts(draft, plan, { listOnly: true }));
+        const peopleList = measure('dom', () => geneoUpdateReviewRailDom(railEl, parts, false));
+        if (peopleList)
+        {
+            localizeUI(peopleList, { suppressObserverReplay: true });
+            geneoStampReviewFocus(peopleList);
+        }
+        return;
+    }
+    if (mounted && region === 'rail')
+    {
+        const parts = measure('rail', () => geneoReviewRailParts(draft, plan));
+        measure('dom', () => geneoUpdateReviewRailDom(railEl, parts, true));
+        localizeUI(railEl, { suppressObserverReplay: true });
+        geneoStampReviewFocus(railEl);
+        if (focusKey)
+        {
+            const target = [...railEl.querySelectorAll('[data-gr-focus]')].find(element => element.dataset.grFocus === focusKey);
+            target?.focus({ preventScroll: true });
+        }
+        return;
+    }
+    if (mounted && region === 'summary')
+    {
+        const changes = modal.querySelector('[data-gr-changes]');
+        const html = measure('reviewSummary', () => draft.summaryOpen ? geneoReviewSummary(draft, plan) : '');
+        measure('dom', () => { changes.innerHTML = html; changes.hidden = !draft.summaryOpen; });
+        const summaryBtn = modal.querySelector('[data-gr-summary]');
+        summaryBtn.setAttribute('aria-expanded', Boolean(draft.summaryOpen));
+        if (draft.summaryOpen)
+        {
+            localizeUI(changes, { suppressObserverReplay: true });
+            geneoStampReviewFocus(changes);
+        }
+        return;
+    }
+    const scrolls = ['.gr-rail', '.gr-detail', '.gr-final'].map(selector => [selector, modal.querySelector(selector)?.scrollTop || 0]);
+    if (!draft.relationshipExpanded) draft.relationshipExpanded = new Map();
+    modal.querySelectorAll('[data-gr-relationship-settings]').forEach(element => draft.relationshipExpanded.set(element.dataset.grRelationshipSettings, element.open));
+    modal.classList.toggle('gr-mobile-detail', draft.mobileDetail);
+    if (mounted && region === 'selection')
+    {
+        const parts = measure('rail', () => geneoReviewRailParts(draft, plan, { listOnly: true }));
+        const detailHtml = measure('reviewDetail', () => geneoReviewPersonDetail(draft, plan));
+        let nextDetail = null;
+        const peopleList = measure('dom', () =>
+        {
+            const list = geneoUpdateReviewRailDom(railEl, parts, false);
+            nextDetail = geneoReplaceReviewDetail(body, detailHtml);
+            return list;
+        });
+        if (!draft.summaryOpen)
+        {
+            const changes = modal.querySelector('[data-gr-changes]');
+            changes.innerHTML = '';
+            changes.hidden = true;
+            modal.querySelector('[data-gr-summary]').setAttribute('aria-expanded', false);
+        }
+        const reviewError = modal.querySelector('[data-gr-locate-error]');
+        const affected = plan.errors.find(error => error.personId && draft.people.some(person => person.id === error.personId));
+        reviewError.hidden = !affected || affected.personId === draft.activePersonId;
+        reviewError.dataset.grLocateError = affected?.personId || '';
+        for (const container of [peopleList, nextDetail].filter(Boolean))
+        {
+            geneoEnhanceReviewSelects(container);
+            localizeUI(container, { suppressObserverReplay: true });
+            geneoStampReviewFocus(container);
+        }
+        for (const [selector, scroll] of scrolls) if (modal.querySelector(selector)) modal.querySelector(selector).scrollTop = scroll;
+        return;
+    }
+    const parts = measure('rail', () => geneoReviewRailParts(draft, plan));
+    const detailHtml = measure('reviewDetail', () => geneoReviewPersonDetail(draft, plan));
+    const changes = modal.querySelector('[data-gr-changes]');
+    const summaryHtml = measure('reviewSummary', () => draft.summaryOpen ? geneoReviewSummary(draft, plan) : '');
+    if (!mounted)
+    {
+        const railHtml = `<nav class="gr-rail" aria-label="${escapeHtml(t('People'))}">
+            <div class="gr-search-row">${geneoReviewSearch('Search board people', draft.search, 'data-gr-search')}
+            ${parts.filterHtml}</div>
+            ${parts.chipsHtml}
+            <div class="gr-people-list">${parts.rowsHtml}</div></nav>`;
+        const html = measure('detail', () => `${railHtml}${detailHtml}`);
+        measure('dom', () => { body.innerHTML = html; });
+        localized.push(modal);
+    }
+    else
+    {
+        const searchInput = railEl.querySelector('[data-gr-search]');
+        if (searchInput && searchInput.value !== draft.search) searchInput.value = draft.search;
+        measure('dom', () =>
+        {
+            geneoUpdateReviewRailDom(railEl, parts, true);
+            const nextDetail = geneoReplaceReviewDetail(body, detailHtml);
+            if (nextDetail) localized.push(nextDetail);
+        });
+        localized.push(railEl);
+    }
+    changes.innerHTML = summaryHtml;
+    changes.hidden = !draft.summaryOpen;
+    if (draft.summaryOpen && mounted) localized.push(changes);
+    for (const container of localized) geneoEnhanceReviewSelects(container);
     modal.querySelector('[data-gr-error]').textContent = draft.error || plan.error || '';
     const blockedField = plan.errors.find(error => error.relationId && draft.relationshipFields.has(error.relationId));
     const clearField = modal.querySelector('[data-gr-reset-blocked-fields]');
@@ -341,17 +509,20 @@ function geneoTreeImportRenderBody(reusePlan)
     const next = modal.querySelector('[data-gr-next]');
     next.textContent = t('Apply changes');
     next.disabled = !plan.patches.length || Boolean(plan.error);
-    localizeUI(modal, { suppressObserverReplay: true });
-    for (const [selector, scroll] of scrolls) if (modal.querySelector(selector)) modal.querySelector(selector).scrollTop = scroll;
-    modal.querySelectorAll('button, input, select, summary[data-gr-config-summary]').forEach(element =>
+    for (const container of localized)
     {
-        element.dataset.grFocus = [...element.attributes].filter(attribute => attribute.name.startsWith('data-gr-') && attribute.name !== 'data-gr-focus').map(attribute => `${attribute.name}:${attribute.value}`).join('|') + (element.dataset.source || '');
-    });
+        localizeUI(container, { suppressObserverReplay: true });
+        geneoStampReviewFocus(container);
+    }
+    if (mounted) geneoStampReviewFocus(modal.querySelector('.gr-footer'));
+    for (const [selector, scroll] of scrolls) if (modal.querySelector(selector)) modal.querySelector(selector).scrollTop = scroll;
     if (focusKey)
     {
+        const currentActive = document.activeElement;
         const target = [...modal.querySelectorAll('[data-gr-focus]')].find(element => element.dataset.grFocus === focusKey);
-        target?.focus({ preventScroll: true });
-        if (target instanceof HTMLInputElement && ['text', 'search'].includes(target.type) && selection !== null) target.setSelectionRange(selection, selection);
+        if (target && target !== currentActive) target.focus({ preventScroll: true });
+        if (target && target instanceof HTMLInputElement && ['text', 'search'].includes(target.type) && selection !== null && target !== currentActive)
+            target.setSelectionRange(selection, selection);
     }
 }
 
@@ -607,7 +778,9 @@ function openGeneographTreeImportBody(options)
         {
             if (draft.choices.get(person.id) === 'create')
             {
-                for (const relation of geneoReviewAllRelations(draft).filter(item => item.ids.includes(person.id)))
+                const relations = draft.preview?.plan?.index?.relationsByPerson?.get(person.id)
+                    || geneoReviewAllRelations(draft).filter(item => item.ids.includes(person.id));
+                for (const relation of relations)
                     if (draft.relationChoices.has(relation.id)) geneoReviewUndoRecordRow(draft, relation.id);
                 draft.rowIdentityOrigins?.delete(person.id);
                 draft.choices.set(person.id, 'skip');
@@ -629,7 +802,9 @@ function openGeneographTreeImportBody(options)
                 : tree && !tree.deleted && tree.projectId === draft.projectId ? tree.id : 'skip');
             if (!wasUnlink)
             {
-                for (const relation of geneoReviewAllRelations(draft).filter(item => item.ids.includes(person.id)))
+                const relations = draft.preview?.plan?.index?.relationsByPerson?.get(person.id)
+                    || geneoReviewAllRelations(draft).filter(item => item.ids.includes(person.id));
+                for (const relation of relations)
                 {
                     geneoReviewUndoRecordRow(draft, relation.id);
                     draft.relationshipFields.delete(relation.id);
@@ -655,7 +830,7 @@ function openGeneographTreeImportBody(options)
         else if (button.hasAttribute('data-gr-relationship-field'))
         {
             const { grRelationshipId: id, grRelationshipField: key, source } = button.dataset;
-            const relation = geneoReviewAllRelations(draft).find(item => item.id === id);
+            const relation = draft.preview?.plan?.index?.relationsById?.get(id) || geneoReviewAllRelations(draft).find(item => item.id === id);
             if ([...draft.boardLinkMoves.values()].some(move => relation?.ids.includes(move.from) || relation?.ids.includes(move.to)))
             {
                 draft.error = t('Apply or undo the link change before syncing this relationship.');
@@ -697,7 +872,10 @@ function openGeneographTreeImportBody(options)
         else return;
         const presentationOnly = ['scope', 'status', 'filter-toggle', 'person', 'locate', 'locate-error', 'list', 'summary']
             .some(action => button.hasAttribute(`data-gr-${action}`));
-        geneoTreeImportRender(presentationOnly, button.hasAttribute('data-gr-refresh') ? 'syncRefresh' : presentationOnly ? 'syncPresentation' : 'syncStage');
+        const region = ['scope', 'status', 'filter-toggle'].some(action => button.hasAttribute(`data-gr-${action}`)) ? 'rail'
+            : button.hasAttribute('data-gr-summary') ? 'summary'
+                : ['person', 'locate-error', 'list'].some(action => button.hasAttribute(`data-gr-${action}`)) ? 'selection' : 'all';
+        geneoTreeImportRender(presentationOnly, button.hasAttribute('data-gr-refresh') ? 'syncRefresh' : presentationOnly ? 'syncPresentation' : 'syncStage', region);
         if (button.closest('.gr-filter-menu')) modal.querySelector('[data-gr-filter-toggle]')?.focus();
         if (button.hasAttribute('data-gr-filter-toggle') && draft.filterOpen) modal.querySelector('.gr-filter-menu button[aria-pressed="true"]')?.focus();
         if (button.hasAttribute('data-gr-person') || button.hasAttribute('data-gr-locate') || button.hasAttribute('data-gr-locate-error'))
@@ -711,7 +889,7 @@ function openGeneographTreeImportBody(options)
     {
         if (event.target.hasAttribute('data-gr-search')) geneoTreeImportDraft.search = event.target.value;
         else return;
-        geneoTreeImportRender(true, 'syncSearch');
+        geneoTreeImportRender(true, 'syncSearch', 'railList');
     });
     modal.addEventListener('change', event =>
     {
@@ -738,7 +916,7 @@ function openGeneographTreeImportBody(options)
             return;
         }
         if (event.key === 'Escape' && geneoTreeImportDraft?.filterOpen)
-        { event.preventDefault(); event.stopPropagation(); geneoTreeImportDraft.filterOpen = false; geneoTreeImportRender(true); modal.querySelector('[data-gr-filter-toggle]')?.focus(); }
+        { event.preventDefault(); event.stopPropagation(); geneoTreeImportDraft.filterOpen = false; geneoTreeImportRender(true, 'syncPresentation', 'rail'); modal.querySelector('[data-gr-filter-toggle]')?.focus(); }
     });
     geneoTreeImportRender();
     if (options.match) modal.querySelector('[data-gr-link]')?.click();

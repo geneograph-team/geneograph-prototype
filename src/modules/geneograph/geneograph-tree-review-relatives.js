@@ -98,8 +98,12 @@ function geneoReviewRelationshipNotice(fields)
 
 function geneoReviewRelations(draft, person, plan)
 {
-    const relations = plan.relations.filter(relation => relation.ids.includes(person.id) && !geneoReviewAutomaticParentLink(draft, relation, person.id) && (plan.statuses.get(relation.id) !== 'Same relationship' || plan.errors.some(error => error.relationId === relation.id)));
+    const personRelations = plan.index?.relationsByPerson ? (plan.index.relationsByPerson.get(person.id) || []) : plan.relations;
+    const errorRelationIds = plan.index?.errorRelationIds;
+    const relations = personRelations.filter(relation => relation.ids.includes(person.id) && !geneoReviewAutomaticParentLink(draft, relation, person.id)
+        && (plan.statuses.get(relation.id) !== 'Same relationship' || (errorRelationIds ? errorRelationIds.has(relation.id) : plan.errors.some(error => error.relationId === relation.id))));
     if (!relations.length) return '';
+    const familyIndex = typeof acquireProjectReadModel === 'function' ? projectFamilyIndex(acquireProjectReadModel(draft.projectId)) : null;
     const matches = new Map();
     const automaticMatch = id =>
     {
@@ -122,7 +126,7 @@ function geneoReviewRelations(draft, person, plan)
             const proposedType = draft.transferTypes?.get(relation.id) ?? sourceType;
             const status = plan.statuses.get(relation.id);
             const parentFamilies = relation.origin !== 'tree' && relation.type === 'child' ? geneoReviewTreeFamilyCandidates(draft, relation) : [];
-            const error = plan.errors.find(item => item.relationId === relation.id);
+            const error = plan.index?.errorsByRelation ? plan.index.errorsByRelation.get(relation.id) : plan.errors.find(item => item.relationId === relation.id);
             const title = subjects.map(id => geneoPersonDisplayName(geneoReviewPersonById(draft, id))).join(` ${t('and')} `);
             const gender = geneoReviewPersonById(draft, subjects[0])?.gender;
             const role = { Parents: gender === 'female' ? 'Mother' : gender === 'male' ? 'Father' : 'Parent', Partners: 'Partner', Children: 'Child', Siblings: 'Sibling' }[group];
@@ -184,7 +188,7 @@ function geneoReviewRelations(draft, person, plan)
             return `<article class="gr-relation gr-record-row" data-gr-record-row="${escapeHtml(relation.id)}">
                 <div class="gr-relative-heading"><span>${escapeHtml(t(role))}</span></div><div class="gr-values"><div class="gr-relative-cell ${choice === 'tree' ? 'is-destination' : ''}">${boardCell}</div><div class="gr-transfers">${relation.origin === 'tree' ? arrow('tree', canLeft) : arrow('board', canRight || choice === 'board')}</div><div class="gr-relative-cell ${choice === 'board' ? 'is-destination' : ''}">${treeCell}</div></div>
                 ${needsConfiguration || error || draft.relationshipExpanded?.has(relation.id) ? `<details class="gr-relationship-settings" data-gr-relationship-settings="${escapeHtml(relation.id)}" ${expanded ? 'open' : ''}><summary data-gr-config-summary="${escapeHtml(relation.id)}" aria-label="${escapeHtml(`${typeFieldLabel}: ${title} · ${t(proposedType || 'Choose relationship type')}`)}">${escapeHtml(t(proposedType || 'Choose relationship type'))}${icon.chevron}</summary><div class="gr-relationship-fields">${!sourceType || draft.transferTypes.has(relation.id) ? `<label class="gr-label">${escapeHtml(typeFieldLabel)}<select class="common-select" data-gr-transfer-type="${escapeHtml(relation.id)}"><option value="">${escapeHtml(t('Choose relationship type'))}</option>${types.map(type => `<option value="${escapeHtml(type)}" ${type === proposedType ? 'selected' : ''}>${escapeHtml(t(type))}</option>`).join('')}</select></label>` : ''}
-                ${relation.type === 'sibling' && relation.origin !== 'tree' ? `<label class="gr-label gr-parent-choice">${escapeHtml(t('Shared parents'))}<select class="common-select" data-gr-sibling="${escapeHtml(relation.id)}"><option value="">${escapeHtml(t('Choose shared parents'))}</option>${sampleData.families.filter(family => family.projectId === draft.projectId && (family.childIds || []).some(id => relation.ids.map(personId => draft.choices.get(personId)).includes(id))).map(family => `<option value="${escapeHtml(family.id)}" ${draft.siblingFamilies.get(relation.id) === family.id ? 'selected' : ''}>${escapeHtml(geneoReviewFamilyParents(family).map(id => connectPersonName(getPerson(id))).join(` ${t('and')} `))}</option>`).join('')}</select></label>` : ''}
+                ${relation.type === 'sibling' && relation.origin !== 'tree' ? `<label class="gr-label gr-parent-choice">${escapeHtml(t('Shared parents'))}<select class="common-select" data-gr-sibling="${escapeHtml(relation.id)}"><option value="">${escapeHtml(t('Choose shared parents'))}</option>${(familyIndex ? [...new Set(relation.ids.flatMap(personId => familyIndex.parentFamilies(draft.choices.get(personId))))] : sampleData.families.filter(family => family.projectId === draft.projectId && (family.childIds || []).some(id => relation.ids.map(personId => draft.choices.get(personId)).includes(id)))).map(family => `<option value="${escapeHtml(family.id)}" ${draft.siblingFamilies.get(relation.id) === family.id ? 'selected' : ''}>${escapeHtml(geneoReviewFamilyParents(family).map(id => connectPersonName(getPerson(id))).join(` ${t('and')} `))}</option>`).join('')}</select></label>` : ''}
                 ${parentFamilies.length > 1 ? `<label class="gr-label gr-parent-choice">${escapeHtml(t('Parents'))}<select class="common-select" data-gr-tree-family="${escapeHtml(relation.id)}"><option value="">${escapeHtml(t('Choose parents'))}</option>${parentFamilies.map(family => `<option value="${escapeHtml(family.id)}" ${draft.treeFamilyChoices?.get(relation.id) === family.id ? 'selected' : ''}>${escapeHtml(geneoReviewFamilyParents(family).map(id => connectPersonName(getPerson(id))).join(` ${t('and')} `))}</option>`).join('')}</select></label>` : ''}
                 ${error ? `<p class="gr-error">${escapeHtml(error.message)}</p>` : ''}</div></details>` : ''}
                 ${choice ? `<span class="sr-only" role="status">${escapeHtml(`${t(choice === 'board' ? 'Will be connected in Family Tree' : 'Will be updated on the board')}: ${title} · ${t(proposedType)}`)}</span>` : ''}</article>`;

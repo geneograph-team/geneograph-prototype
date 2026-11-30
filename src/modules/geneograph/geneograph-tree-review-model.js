@@ -186,7 +186,7 @@ function geneoReviewMatchNames(read)
 {
     return read.read('people:geneo-match-names', ['people'], () =>
     {
-        const display = new Map(), first = new Map();
+        const display = new Map(), first = new Map(), order = new Map();
         const append = (index, key, person) =>
         {
             if (!index.has(key)) index.set(key, []);
@@ -194,11 +194,12 @@ function geneoReviewMatchNames(read)
         };
         for (const person of projectPeopleIndex(read).eligible)
         {
+            order.set(person, order.size);
             append(display, connectPersonName(person).toLocaleLowerCase(), person);
             const given = person.names?.first?.trim().toLocaleLowerCase();
             if (given) append(first, given, person);
         }
-        return { display, first, births: new Map() };
+        return { display, first, births: new Map(), order };
     }, [state.language]);
 }
 
@@ -234,7 +235,7 @@ function geneoTreeImportMatchesWithDiagnosticsBody(person, projectId, draft = ge
         // Eligibility requires an exact display name or a matching given name.
         const shortlist = new Set([...(index.display.get(name) || []), ...(index.first.get(names.first.trim().toLocaleLowerCase()) || [])]);
         // Preserve the original candidate order for equal scores and display names.
-        candidates = shortlist.size > 1 ? candidates.filter(candidate => shortlist.has(candidate)) : [...shortlist];
+        candidates = shortlist.size > 1 ? [...shortlist].sort((a, b) => (index.order.get(a) ?? 0) - (index.order.get(b) ?? 0)) : [...shortlist];
     }
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
     if (trace) appPerf.count(trace, 'recordsScanned', candidates.length, true);
@@ -358,41 +359,93 @@ function geneoReviewCoalesceBoardParents(draft, projected, mapping, treeFamily, 
 function geneoReviewAllRelations(draft)
 {
     const relations = [...draft.relations];
-    const boardByTree = new Map(draft.people.map(person => [draft.choices.get(person.id), person.id])
-        .filter(([id]) => id && !['create', 'skip', 'unlink'].includes(id) && sampleData.people.some(person => person.id === id && !person.deleted && person.projectId === draft.projectId)));
-    for (const family of sampleData.families.filter(item => item.projectId === draft.projectId))
+    const read = typeof acquireProjectReadModel === 'function' ? acquireProjectReadModel(draft.projectId) : null;
+    const peopleIndex = read ? projectPeopleIndex(read) : null;
+    const familyIndex = read ? projectFamilyIndex(read) : null;
+    const eligibleTreePerson = id =>
+    {
+        if (!id || ['create', 'skip', 'unlink'].includes(id)) return false;
+        const person = peopleIndex ? peopleIndex.rawById.get(id) : sampleData.people.find(item => item.id === id && item.projectId === draft.projectId);
+        return Boolean(person && !person.deleted && person.projectId === draft.projectId);
+    };
+    const boardByTree = new Map(draft.people.map(person => [draft.choices.get(person.id), person.id]).filter(([id]) => eligibleTreePerson(id)));
+    const resolvedBoardIds = new Map();
+    const resolveBoardId = id =>
+    {
+        if (boardByTree.has(id)) return boardByTree.get(id);
+        if (resolvedBoardIds.has(id)) return resolvedBoardIds.get(id);
+        const resolved = geneoReviewTreeBoardPerson(draft, id)?.id || null;
+        resolvedBoardIds.set(id, resolved);
+        return resolved;
+    };
+    const sortedPairKey = ids => (ids.length === 2
+        ? (ids[0] < ids[1] ? `${ids[0]}\u0000${ids[1]}` : `${ids[1]}\u0000${ids[0]}`)
+        : [...ids].sort().join('\u0000'));
+    const seenRelationIds = new Set();
+    const seenSiblingPairs = new Set();
+    const seenPartnerPairs = new Set();
+    const seenChildPairs = new Set();
+    for (const relation of relations)
+    {
+        if (relation.id) seenRelationIds.add(relation.id);
+        if (relation.type === 'sibling') seenSiblingPairs.add(sortedPairKey(relation.ids));
+        else if (relation.type === 'partner') seenPartnerPairs.add(sortedPairKey(relation.ids));
+        else if (relation.type === 'child' && relation.ids.length >= 2)
+            seenChildPairs.add(`${relation.ids[0]}\u0000${relation.ids.at(-1)}`);
+    }
+    const families = familyIndex ? familyIndex.families : sampleData.families.filter(item => item.projectId === draft.projectId);
+    for (const family of families)
     {
         const parents = geneoReviewFamilyParents(family);
         const children = family.childIds || [];
-        if (!parents.length || ![...parents, ...children].some(id => boardByTree.has(id))) continue;
-        const boardId = id => boardByTree.get(id) || geneoReviewTreeBoardPerson(draft, id)?.id;
-        const boardParents = parents.map(boardId);
+        if (!parents.length || (!parents.some(id => boardByTree.has(id)) && !children.some(id => boardByTree.has(id)))) continue;
+        const boardParents = parents.map(resolveBoardId);
         if (boardParents.some(id => !id)) continue;
         geneoReviewPrepareFamilyIds(draft, family.id);
-        for (const child of children.filter(id => boardByTree.has(id)))
+        const parentMatched = parents.some(id => boardByTree.has(id));
+        for (const child of children)
         {
-            for (const sibling of children.filter(id => id !== child && boardId(id)))
+            if (!boardByTree.has(child)) continue;
+            const childBoardId = resolveBoardId(child);
+            for (const sibling of children)
             {
-                const key = `tree:${family.id}:sibling:${[child, sibling].sort().join(':')}`;
-                const ids = [boardId(child), boardId(sibling)];
-                if (!relations.some(relation => relation.id === key || relation.type === 'sibling' && geneoReviewEqual([...relation.ids].sort(), [...ids].sort())))
+                if (sibling === child) continue;
+                const siblingBoardId = resolveBoardId(sibling);
+                if (!siblingBoardId) continue;
+                const key = `tree:${family.id}:sibling:${child < sibling ? `${child}:${sibling}` : `${sibling}:${child}`}`;
+                const ids = [childBoardId, siblingBoardId];
+                const pair = sortedPairKey(ids);
+                if (!seenRelationIds.has(key) && !seenSiblingPairs.has(pair))
+                {
+                    seenRelationIds.add(key);
+                    seenSiblingPairs.add(pair);
                     relations.push({ id: key, type: 'sibling', ids, treeIds: [child, sibling], treeFamilyId: family.id, origin: 'tree' });
+                }
             }
         }
-        if (parents.length === 2 && !relations.some(relation => relation.type === 'partner' && geneoReviewEqual([...relation.ids].sort(), [...boardParents].sort())))
+        if (parents.length === 2 && parentMatched)
         {
-            if (parents.some(id => boardByTree.has(id)))
+            const pair = sortedPairKey(boardParents);
+            if (!seenPartnerPairs.has(pair))
+            {
+                seenPartnerPairs.add(pair);
                 relations.push({ id: `tree:${family.id}:partner`, type: 'partner', ids: boardParents, treeIds: parents, treeFamilyId: family.id, origin: 'tree' });
+            }
         }
         for (const childId of children)
         {
-            const child = boardId(childId);
-            if (!child || ![...parents, childId].some(id => boardByTree.has(id))) continue;
-            for (const parent of parents)
+            const childInBoard = boardByTree.has(childId);
+            if (!parentMatched && !childInBoard) continue;
+            const child = resolveBoardId(childId);
+            if (!child) continue;
+            for (let pi = 0; pi < parents.length; pi++)
             {
-                const ids = [boardId(parent), child];
-                if (!boardByTree.has(parent) && !boardByTree.has(childId)) continue;
-                if (relations.some(relation => relation.type === 'child' && relation.ids.at(-1) === child && relation.ids[0] === ids[0])) continue;
+                const parent = parents[pi];
+                if (!boardByTree.has(parent) && !childInBoard) continue;
+                const ids = [boardParents[pi], child];
+                const childKey = `${ids[0]}\u0000${child}`;
+                if (seenChildPairs.has(childKey)) continue;
+                seenChildPairs.add(childKey);
                 relations.push({ id: `tree:${family.id}:child:${childId}:parent:${parent}`, type: 'child', ids,
                     treeIds: [parent, childId], treeFamilyId: family.id, origin: 'tree' });
             }
@@ -658,11 +711,15 @@ function geneoReviewRecordSnapshotWithDiagnosticsBody(board)
 {
     const records = new Map();
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
+    const canonicalKeys = new Set(['people', 'families', 'events', 'archiveFiles', 'notes', 'sourceLinks']);
     for (const key of ['people', 'families', 'events', 'archiveFiles', 'notes', 'sourceLinks', 'board.people', 'board.families', 'board.connections', 'board.nodes'])
     {
         const collection = geneoReviewCollection(key, board) || [];
-        if (trace) appPerf.count(trace, 'snapshotRecords', collection.length, true);
-        for (const record of collection) records.set(`${key}:${record.id}`, structuredClone(record));
+        const scoped = canonicalKeys.has(key) && board?.projectId
+            ? collection.filter(record => record?.projectId === board.projectId)
+            : collection;
+        if (trace) appPerf.count(trace, 'snapshotRecords', scoped.length, true);
+        for (const record of scoped) records.set(`${key}:${record.id}`, structuredClone(record));
     }
     return records;
 }
@@ -720,14 +777,20 @@ function geneoReviewPrepareFamilyIds(draft, familyId)
         draft.treeConnectionIds.set(`tree:${familyId}:child:${childId}`, createRuntimeId('geneo-connection'));
         for (const parent of parents)
             draft.treeConnectionIds.set(`tree:${familyId}:child:${childId}:parent:${parent}`, createRuntimeId('geneo-connection'));
-        for (const sibling of family.childIds)
-        {
-            if (sibling === childId) continue;
-            const key = `tree:${familyId}:sibling:${[childId, sibling].sort().join(':')}`;
-            if (!draft.treeConnectionIds.has(key)) draft.treeConnectionIds.set(key, createRuntimeId('geneo-connection'));
-            if (!draft.treeSubsetFamilyIds.has(key)) draft.treeSubsetFamilyIds.set(key, createRuntimeId('geneo-family'));
-        }
     }
+}
+
+function geneoReviewEnsureSiblingIds(draft, relation)
+{
+    if (relation?.type !== 'sibling' || !relation.treeFamilyId || relation.treeIds?.length !== 2) return;
+    const family = draft.baseline.get(`families:${relation.treeFamilyId}`);
+    if (!family || family.projectId !== draft.projectId) return;
+    const [a, b] = relation.treeIds;
+    const children = family.childIds || [];
+    if (!children.includes(a) || !children.includes(b)) return;
+    const key = `tree:${family.id}:sibling:${a < b ? `${a}:${b}` : `${b}:${a}`}`;
+    if (!draft.treeConnectionIds.has(key)) draft.treeConnectionIds.set(key, createRuntimeId('geneo-connection'));
+    if (!draft.treeSubsetFamilyIds.has(key)) draft.treeSubsetFamilyIds.set(key, createRuntimeId('geneo-family'));
 }
 
 function geneoReviewTreeBoardPerson(draft, treeId)
@@ -755,11 +818,15 @@ function geneoReviewTreeFamilyCandidates(draft, relation)
     const ids = relation.treeIds || relation.ids.map(id => draft.relativeTargets?.get(`${relation.id}|${id}`) || draft.choices.get(id));
     if (ids.some(id => !id || ['create', 'skip', 'unlink'].includes(id))) return [];
     const parents = relation.type === 'child' ? ids.slice(0, -1) : ids;
-    const candidates = sampleData.families.filter(family => family.projectId === draft.projectId
+    const read = typeof acquireProjectReadModel === 'function' ? acquireProjectReadModel(draft.projectId) : null;
+    const families = read
+        ? (parents.length ? projectFamilyIndex(read).partnerFamilies(parents[0]) : projectFamilyIndex(read).families)
+        : sampleData.families.filter(family => family.projectId === draft.projectId);
+    const candidates = families.filter(family => family.projectId === draft.projectId
         && (relation.type === 'child' ? (family.childIds || []).includes(ids.at(-1)) && parents.every(parent => geneoReviewFamilyParents(family).includes(parent))
             : geneoReviewEqual(geneoReviewFamilyParents(family).sort(), [...parents].sort())));
     if (relation.type !== 'child' || candidates.length) return candidates;
-    return sampleData.families.filter(family => family.projectId === draft.projectId
+    return families.filter(family => family.projectId === draft.projectId
         && geneoReviewEqual(geneoReviewFamilyParents(family).sort(), [...parents].sort()));
 }
 
@@ -822,29 +889,105 @@ function geneoTreeImportPreview(draft)
         fail('The board is no longer available.');
         return { ...result, error: result.errors[0].message };
     }
-    const projected = { people: [...sampleData.people], families: [...sampleData.families],
+    const canonicalKeys = new Set(['people', 'families', 'events', 'archiveFiles', 'notes', 'sourceLinks']);
+    const modelRead = typeof acquireProjectReadModel === 'function' ? acquireProjectReadModel(draft.projectId) : null;
+    const peopleIndex = modelRead ? projectPeopleIndex(modelRead) : null;
+    const familyIndex = modelRead ? projectFamilyIndex(modelRead) : null;
+    const projected = {
+        people: peopleIndex ? [...peopleIndex.rawById.values()] : sampleData.people.filter(person => person.projectId === draft.projectId),
+        families: familyIndex ? [...familyIndex.families] : sampleData.families.filter(family => family.projectId === draft.projectId),
         'board.people': structuredClone(board.diagram.people), 'board.families': structuredClone(board.diagram.families),
-        'board.connections': structuredClone(board.diagram.connections), 'board.nodes': structuredClone(board.diagram.nodes) };
+        'board.connections': structuredClone(board.diagram.connections), 'board.nodes': structuredClone(board.diagram.nodes)
+    };
+    const projectedPeopleById = new Map(projected.people.map(record => [record.id, record]));
+    const projectedFamiliesById = new Map();
+    const projectedFamiliesByParent = new Map();
+    const projectedFamiliesByChild = new Map();
+    const addToIndexSet = (index, key, value) =>
+    {
+        if (!key) return;
+        let bucket = index.get(key);
+        if (!bucket) { bucket = new Set(); index.set(key, bucket); }
+        bucket.add(value);
+    };
+    const indexProjectedFamily = family =>
+    {
+        if (!family) return;
+        if (family.id) projectedFamiliesById.set(family.id, family);
+        for (const parentId of geneoReviewFamilyParents(family)) addToIndexSet(projectedFamiliesByParent, parentId, family);
+        for (const childId of family.childIds || []) addToIndexSet(projectedFamiliesByChild, childId, family);
+    };
+    for (const family of projected.families) indexProjectedFamily(family);
+    const projectedBoardPeopleById = new Map(projected['board.people'].map(record => [record.id, record]));
+    const projectedBoardFamiliesById = new Map(projected['board.families'].map(record => [record.id, record]));
+    const projectedBoardNodesByPersonId = new Map();
+    for (const node of projected['board.nodes'])
+        if (node?.personId && !projectedBoardNodesByPersonId.has(node.personId)) projectedBoardNodesByPersonId.set(node.personId, node);
+    const boardFamiliesByChild = new Map();
+    const indexBoardFamilyChild = (family, childId) => addToIndexSet(boardFamiliesByChild, childId, family);
+    for (const family of projected['board.families'])
+        for (const child of family.children || []) indexBoardFamilyChild(family, child.personId);
+    const boardSiblingsFast = ids =>
+    {
+        if (!ids.length) return projected['board.families'].length > 0;
+        const firstFamilies = boardFamiliesByChild.get(ids[0]);
+        if (!firstFamilies?.size) return false;
+        for (const family of firstFamilies)
+            if (ids.every(id => family.children.some(child => child.personId === id))) return true;
+        if (ids.length !== 2) return false;
+        const secondFamilies = boardFamiliesByChild.get(ids[1]);
+        if (!secondFamilies?.size) return false;
+        const firstParents = new Set();
+        for (const family of firstFamilies) for (const parentId of family.partnerIds || []) firstParents.add(parentId);
+        if (!firstParents.size) return false;
+        for (const family of secondFamilies)
+            if ((family.partnerIds || []).some(parentId => firstParents.has(parentId))) return true;
+        return false;
+    };
     // Canonical records are shared for reads and detached at the actual write site.
     const owned = new WeakSet();
     const appendRecord = (key, record) =>
     {
         projected[key].push(record);
         owned.add(record);
+        if (key === 'people') projectedPeopleById.set(record.id, record);
+        else if (key === 'families') indexProjectedFamily(record);
         return record;
     };
     const writableRecord = (key, record) =>
     {
         if (owned.has(record)) return record;
         const detached = structuredClone(record);
-        projected[key][projected[key].indexOf(record)] = detached;
+        const index = projected[key].indexOf(record);
+        if (index >= 0) projected[key][index] = detached;
         owned.add(detached);
+        if (key === 'people') projectedPeopleById.set(detached.id, detached);
+        else if (key === 'families')
+        {
+            for (const parentId of geneoReviewFamilyParents(record)) projectedFamiliesByParent.get(parentId)?.delete(record);
+            for (const childId of record.childIds || []) projectedFamiliesByChild.get(childId)?.delete(record);
+            indexProjectedFamily(detached);
+        }
         return detached;
     };
     const touchedPeople = new Set();
     const touchedFamilies = new Set();
     const fieldFamilies = new Map();
     const relationshipDateChecks = new Map();
+    const liveCollections = new Map();
+    const liveRecord = (key, id) =>
+    {
+        if (!id) return null;
+        let byId = liveCollections.get(key);
+        if (!byId)
+        {
+            byId = new Map();
+            for (const record of geneoReviewCollection(key, board) || [])
+                if (record && !byId.has(record.id)) byId.set(record.id, record);
+            liveCollections.set(key, byId);
+        }
+        return byId.get(id) || null;
+    };
     const reads = new Set();
     const read = (key, id) =>
     {
@@ -853,20 +996,35 @@ function geneoTreeImportPreview(draft)
         if (reads.has(token)) return;
         reads.add(token);
         const before = draft.baseline.get(token) || null;
-        const current = geneoReviewCollection(key, board)?.find(record => record.id === id) || null;
+        const current = liveRecord(key, id);
         if (!geneoReviewEqual(before, current)) fail('A reviewed record changed. Refresh the review to keep your choices and compare the latest values.');
     };
     const operation = (personId, type, label, extras = {}) => result.operations.push({ personId, type, label, ...extras });
+    const draftPeopleById = new Set(draft.people.map(person => person.id));
+    const draftFamiliesById = new Map((draft.diagram?.families || []).map(family => [family.id, family]));
+    const draftConnectionsById = new Map((draft.diagram?.connections || []).map(connection => [connection.id, connection]));
+    const boardDiagramFamilyIds = new Set((board.diagram.families || []).map(family => family.id));
+    const relationsByPersonDraft = new Map();
+    for (const relation of result.relations)
+        for (const id of new Set(relation.ids)) addToIndexSet(relationsByPersonDraft, id, relation);
+    const hasStagedRelationForPerson = id =>
+    {
+        const list = relationsByPersonDraft.get(id);
+        if (!list) return false;
+        for (const relation of list) if (draft.relationChoices.has(relation.id)) return true;
+        return false;
+    };
     const used = new Map();
+    const mappingByTreeId = new Map();
     for (const person of board.diagram.people)
     {
         const chosen = draft.choices.has(person.id) ? draft.choices.get(person.id) : person.treePersonId;
         const treeId = chosen === 'create' ? draft.newIds.get(person.id) : chosen && !['skip', 'unlink'].includes(chosen) ? chosen : '';
         if (!treeId) continue;
-        if (chosen !== 'create' && !sampleData.people.some(item => item.id === treeId && !item.deleted && item.projectId === draft.projectId))
+        const treeRec = chosen === 'create' ? null : projectedPeopleById.get(treeId);
+        if (chosen !== 'create' && (!treeRec || treeRec.deleted || treeRec.projectId !== draft.projectId))
         {
-            if (draft.fields.get(person.id)?.size || treeId !== person.treePersonId
-                || draft.relations.some(relation => relation.ids.includes(person.id) && draft.relationChoices.has(relation.id)))
+            if (draft.fields.get(person.id)?.size || treeId !== person.treePersonId || hasStagedRelationForPerson(person.id))
                 fail('Choose an available person in this project.', person.id);
             continue;
         }
@@ -874,6 +1032,7 @@ function geneoTreeImportPreview(draft)
             fail('This Tree person is already represented on the board. Locate the existing person instead.', person.id);
         used.set(treeId, person.id);
         result.mapping.set(person.id, treeId);
+        mappingByTreeId.set(treeId, person.id);
     }
     for (const person of draft.people)
     {
@@ -883,21 +1042,22 @@ function geneoTreeImportPreview(draft)
         const changedIdentity = choice === 'create' || choice === 'unlink' && Boolean(person.treePersonId) || Boolean(treeId && treeId !== person.treePersonId);
         if (!changedIdentity && !fields.size) continue;
         read('board.people', person.id);
-        const boardPerson = projected['board.people'].find(record => record.id === person.id);
+        const boardPerson = projectedBoardPeopleById.get(person.id);
         if (!boardPerson) { fail('Reviewed person is no longer available.', person.id); continue; }
         if (choice === 'unlink')
         {
-            if (fields.size || draft.relations.some(relation => relation.ids.includes(person.id) && draft.relationChoices.has(relation.id)))
+            if (fields.size || hasStagedRelationForPerson(person.id))
             { fail('Remove this person’s selected transfers before unlinking, or keep the link.', person.id); continue; }
             boardPerson.treePersonId = null;
             boardPerson.syncState = 'local';
             operation(person.id, 'identity', 'Unlink from Family Tree');
             continue;
         }
-        let tree = projected.people.find(record => record.id === treeId && !record.deleted && record.projectId === draft.projectId);
+        let tree = projectedPeopleById.get(treeId);
+        if (tree && (tree.deleted || tree.projectId !== draft.projectId)) tree = null;
         if (choice === 'create')
         {
-            if (projected.people.some(record => record.id === treeId)) { fail('A new person ID is already in use.', person.id); continue; }
+            if (projectedPeopleById.has(treeId) || liveRecord('people', treeId)) { fail('A new person ID is already in use.', person.id); continue; }
             tree = geneoTreeImportNewPerson(boardPerson, treeId, draft.projectId);
             appendRecord('people', tree);
             touchedPeople.add(treeId);
@@ -916,7 +1076,7 @@ function geneoTreeImportPreview(draft)
             if (!GENEO_REVIEW_FACTS.some(([field]) => field === key) || !['board', 'tree'].includes(source))
             { fail('The selected fact is unavailable.', person.id); continue; }
             read('people', treeId);
-            const originalTree = sampleData.people.find(record => record.id === treeId);
+            const originalTree = liveRecord('people', treeId);
             const from = source === 'board' ? person : originalTree;
             if (!from) { fail('The selected fact is unavailable.', person.id); continue; }
             const value = geneoReviewFact(from, key);
@@ -939,11 +1099,17 @@ function geneoTreeImportPreview(draft)
             if (error) fail(error, person.id);
         }
     }
+    const personFamiliesMatched = (parentIds, childId) =>
+    {
+        const pool = parentIds.length ? (projectedFamiliesByParent.get(parentIds[0]) || [])
+            : childId ? (projectedFamiliesByChild.get(childId) || []) : projected.families;
+        return [...pool];
+    };
     for (const originalRelation of result.relations)
     {
         let relation = originalRelation;
         const owner = draft.relationReviewers?.get(relation.id) || (relation.ids.includes(draft.anchorId) ? draft.anchorId
-            : relation.ids.find(id => draft.people.some(person => person.id === id)) || draft.anchorId);
+            : relation.ids.find(id => draftPeopleById.has(id)) || draft.anchorId);
         const automatic = geneoReviewAutomaticParentLink(draft, relation) && relation.ids.some(id => draft.choices.get(id) === 'create');
         const decision = automatic ? 'board' : draft.relationChoices.get(relation.id);
         const configuredType = draft.transferTypes?.get(relation.id);
@@ -953,16 +1119,17 @@ function geneoTreeImportPreview(draft)
         let ids = relation.ids.map(id => result.mapping.get(id));
         if (relation.origin === 'tree')
         {
-            const siblingExists = relation.type === 'sibling' && geneoReviewBoardSiblings(projected['board.families'], relation.ids);
+            const siblingExists = relation.type === 'sibling' && boardSiblingsFast(relation.ids);
             if (siblingExists && !decision) { result.statuses.set(relation.id, 'Same relationship'); continue; }
             result.statuses.set(relation.id, 'Not connected on board');
             if (!decision) continue;
+            if (relation.type === 'sibling') geneoReviewEnsureSiblingIds(draft, relation);
             if (relation.treeIds)
             {
                 if (relation.type === 'child' && relation.treeIds.length > 2)
                 {
-                    const missingParent = relation.treeIds.slice(0, -1).some(id => !projected['board.nodes'].some(node => node.personId === geneoReviewTreeBoardPerson(draft, id)?.id)
-                        && ![...result.mapping].some(([personId, treeId]) => treeId === id && projected['board.nodes'].some(node => node.personId === personId)));
+                    const missingParent = relation.treeIds.slice(0, -1).some(id => !projectedBoardNodesByPersonId.has(geneoReviewTreeBoardPerson(draft, id)?.id)
+                        && !projectedBoardNodesByPersonId.has(mappingByTreeId.get(id)));
                     const selected = draft.treeParentChoices?.get(relation.id);
                     if (missingParent && !selected)
                     { fail('Choose the parents to include on the board.', owner, relation.id); continue; }
@@ -979,36 +1146,41 @@ function geneoTreeImportPreview(draft)
                     const treeId = relation.treeIds[index];
                     const personId = relation.ids[index];
                     read('people', treeId);
-                    const tree = projected.people.find(person => person.id === treeId && person.projectId === draft.projectId && !person.deleted);
-                    if (!tree) { fail('Choose an available person in this project.', owner, relation.id); continue; }
-                    const mapped = [...result.mapping].find(([, value]) => value === treeId)?.[0];
+                    const tree = projectedPeopleById.get(treeId);
+                    if (!tree || tree.projectId !== draft.projectId || tree.deleted) { fail('Choose an available person in this project.', owner, relation.id); continue; }
+                    const mapped = mappingByTreeId.get(treeId);
                     if (mapped && mapped !== personId)
                     { relation = { ...relation, ids: relation.ids.map((id, slot) => slot === index ? mapped : id) }; continue; }
                     if (draft.choices.get(personId) === 'unlink')
                     { fail('Keep this person linked before adding their Tree relationship.', personId, relation.id); continue; }
-                    let person = projected['board.people'].find(item => item.id === personId);
+                    let person = projectedBoardPeopleById.get(personId);
                     if (!person)
                     {
                         person = structuredClone(geneoReviewTreeBoardPerson(draft, treeId));
                         projected['board.people'].push(person);
+                        projectedBoardPeopleById.set(person.id, person);
                     }
-                    const noCard = !projected['board.nodes'].some(node => node.personId === personId);
+                    const noCard = !projectedBoardNodesByPersonId.has(personId);
                     if (noCard)
                     {
                         const diagram = { ...board.diagram, people: projected['board.people'], nodes: projected['board.nodes'], families: projected['board.families'], connections: projected['board.connections'] };
                         if (!geneoReviewPlaceTreeCard(draft, diagram, person, relation, treeId, owner))
                         { fail('There is no clear space for this card. Make room on the board and try again.', owner, relation.id); continue; }
+                        const createdNode = projected['board.nodes'].at(-1);
+                        if (createdNode?.personId && !projectedBoardNodesByPersonId.has(createdNode.personId))
+                            projectedBoardNodesByPersonId.set(createdNode.personId, createdNode);
                         operation(owner, 'boardPerson', 'Add person to board', { addedPersonId: person.id, treeId, relationId: relation.id });
                     }
                     result.mapping.set(personId, treeId);
+                    mappingByTreeId.set(treeId, personId);
                 }
                 ids = relation.ids.map(id => result.mapping.get(id));
             }
             if (decision !== 'tree' || !ids.every(Boolean))
             { fail('Choose a Family Tree record for each person in this relationship.', relation.ids.at(-1), relation.id); continue; }
-            if (relation.ids.some(id => !projected['board.nodes'].some(node => node.type === 'person' && node.personId === id)))
+            if (relation.ids.some(id => projectedBoardNodesByPersonId.get(id)?.type !== 'person'))
             { fail('There is no clear space for this card. Make room on the board and try again.', owner, relation.id); continue; }
-            const treeFamily = projected.families.find(family => family.id === relation.treeFamilyId);
+            const treeFamily = projectedFamiliesById.get(relation.treeFamilyId);
             if (!treeFamily || !draft.treeFamilyIds?.has(treeFamily.id) || !draft.treeConnectionIds?.has(relation.id))
             { fail('A reviewed record changed. Refresh the review to keep your choices and compare the latest values.'); continue; }
             read('families', treeFamily.id);
@@ -1020,6 +1192,7 @@ function geneoTreeImportPreview(draft)
                 {
                     family = { id: draft.treeSubsetFamilyIds.get(relation.id), partnerIds: [], children: [], relationshipType: 'Sibling relationship', relationshipStatus: 'active', events: [] };
                     projected['board.families'].push(family);
+                    projectedBoardFamiliesById.set(family.id, family);
                 }
                 for (let index = 0; index < relation.ids.length; index++)
                 {
@@ -1027,9 +1200,13 @@ function geneoTreeImportPreview(draft)
                     const types = geneoReviewFamilyParents(treeFamily).map(parent => parentChildRelationshipType(treeFamily, parent, ids[index]));
                     const type = draft.transferTypes.get(relation.id) || (new Set(types).size === 1 ? types[0] : '');
                     if (!type) fail('Choose relationship type', owner, relation.id);
-                    else family.children.push({ personId: relation.ids[index], parentageType: geneoBoardParentageValue(type) });
+                    else
+                    {
+                        family.children.push({ personId: relation.ids[index], parentageType: geneoBoardParentageValue(type) });
+                        indexBoardFamilyChild(family, relation.ids[index]);
+                    }
                 }
-                const [first, second] = relation.ids.map(id => projected['board.nodes'].find(node => node.personId === id));
+                const [first, second] = relation.ids.map(id => projectedBoardNodesByPersonId.get(id));
                 projected['board.connections'].push({ id: draft.treeConnectionIds.get(relation.id), kind: 'family-sibling', familyId: family.id,
                     source: { nodeId: first.id, port: 'top' }, target: { nodeId: second.id, port: 'top' }, name: '', visible: true, style: {}, route: { mode: 'auto', waypoints: [] } });
                 operation(owner, 'relationship', 'Family connections',
@@ -1043,13 +1220,14 @@ function geneoTreeImportPreview(draft)
                 family = { id: parents.length === 1 ? draft.treeSubsetFamilyIds.get(`${treeFamily.id}|${ids[0]}`) || draft.treeFamilyIds.get(treeFamily.id) : draft.treeFamilyIds.get(treeFamily.id), partnerIds: [...parents], children: [],
                     relationshipType: 'Unknown relationship', relationshipStatus: 'unknown', events: [] };
                 projected['board.families'].push(family);
+                projectedBoardFamiliesById.set(family.id, family);
             }
             else read('board.families', family.id);
-            const nodeFor = id => projected['board.nodes'].find(node => node.type === 'person' && node.personId === id);
+            const nodeFor = id => { const n = projectedBoardNodesByPersonId.get(id); return n?.type === 'person' ? n : null; };
             let source, target;
             if (relation.type === 'partner')
             {
-                if (!board.diagram.families.some(item => item.id === family.id))
+                if (!boardDiagramFamilyIds.has(family.id))
                 {
                     geneoReviewCopyRelationship(treeFamily, family);
                     geneoReviewApplyTransferType(draft, relation, family);
@@ -1064,7 +1242,7 @@ function geneoTreeImportPreview(draft)
                     if (draft.treeParentChoices?.get(relation.id) !== 'all')
                     { fail('Choose the parents to include on the board.', owner, relation.id); continue; }
                     const [first, second] = parents.map(nodeFor).sort((a, b) => a.x - b.x);
-                    if (!board.diagram.families.some(item => item.id === family.id)) geneoReviewCopyRelationship(treeFamily, family);
+                    if (!boardDiagramFamilyIds.has(family.id)) geneoReviewCopyRelationship(treeFamily, family);
                     projected['board.connections'].push({ id: draft.treeConnectionIds.get(`tree:${treeFamily.id}:partner`), kind: 'family-partner', familyId: family.id,
                         source: { nodeId: first.id, port: 'right' }, target: { nodeId: second.id, port: 'left' }, name: '', visible: true, style: {}, route: { mode: 'auto', waypoints: [] } });
                 }
@@ -1074,25 +1252,30 @@ function geneoTreeImportPreview(draft)
                 { fail('A parent link already exists on the board. Review it separately instead of replacing its family.', relation.ids.at(-1), relation.id); continue; }
                 const childId = relation.ids.at(-1);
                 if (!family.children.some(child => child.personId === childId))
+                {
                     family.children.push({ personId: childId, parentageType: geneoBoardParentageValue(types[0]),
                         parentChildTypes: Object.fromEntries(parents.map((parent, index) =>
                             [parent, geneoBoardParentageValue(types[index])])) });
+                    indexBoardFamilyChild(family, childId);
+                }
                 source = parents.length === 2 ? { familyId: family.id, port: 'bottom' } : { nodeId: nodeFor(parents[0]).id, port: 'bottom' };
                 target = { nodeId: nodeFor(relation.ids.at(-1)).id, port: 'top' };
             }
             if (!projected['board.connections'].some(connection => connection.kind === (relation.type === 'partner' ? 'family-partner' : 'family-child') && connection.familyId === family.id && (relation.type === 'partner' || connection.target.nodeId === target.nodeId)))
                 projected['board.connections'].push({ id: draft.treeConnectionIds.get(relation.id), kind: relation.type === 'partner' ? 'family-partner' : 'family-child',
                     familyId: family.id, source, target, name: '', visible: true, style: {}, route: { mode: 'auto', waypoints: [] } });
-            const representedChild = draft.people.some(person => person.id === relation.ids.at(-1));
+            const representedChild = draftPeopleById.has(relation.ids.at(-1));
             operation(representedChild ? relation.ids.at(-1) : owner, 'relationship', 'Family connections', { relationId: relation.id, ids: relation.ids, source: 'tree', clears });
             continue;
         }
-        const source = draft.diagram.families.find(family => family.id === relation.familyId);
+        const source = draftFamiliesById.get(relation.familyId);
         const parentIds = relation.type === 'child' ? ids.slice(0, -1) : ids;
+        const complete = ids.every(Boolean);
+        const candidatePool = relation.type === 'sibling' || !complete ? [] : personFamiliesMatched(parentIds, ids.at(-1));
         const sameParents = family => geneoReviewEqual(geneoReviewFamilyParents(family).sort(), [...parentIds].sort());
-        const exactFamilies = relation.type === 'sibling' || !ids.every(Boolean) ? [] : projected.families.filter(family => family.projectId === draft.projectId && sameParents(family));
-        const connectedFamilies = relation.type === 'child' && ids.every(Boolean)
-            ? projected.families.filter(family => family.projectId === draft.projectId && (family.childIds || []).includes(ids.at(-1))
+        const exactFamilies = candidatePool.filter(family => family.projectId === draft.projectId && sameParents(family));
+        const connectedFamilies = relation.type === 'child' && complete
+            ? candidatePool.filter(family => family.projectId === draft.projectId && (family.childIds || []).includes(ids.at(-1))
                 && parentIds.every(id => geneoReviewFamilyParents(family).includes(id))) : exactFamilies;
         const exactCandidates = connectedFamilies.length ? connectedFamilies : exactFamilies;
         const selectedFamily = exactCandidates.find(family => family.id === draft.treeFamilyChoices?.get(relation.id));
@@ -1113,16 +1296,16 @@ function geneoTreeImportPreview(draft)
         }
         let target = selectedFamily || exactCandidates[0] || null;
         let ambiguousFamily = false;
-        if (!target && relation.type === 'child')
+        if (!target && relation.type === 'child' && complete)
         {
-            const candidates = projected.families.filter(family => family.projectId === draft.projectId && (family.childIds || []).includes(ids.at(-1))
-                && parentIds.every(id => geneoReviewFamilyParents(family).includes(id)));
+            const candidates = (projectedFamiliesByParent.get(parentIds[0]) ? [...projectedFamiliesByParent.get(parentIds[0])] : [])
+                .filter(family => family.projectId === draft.projectId && (family.childIds || []).includes(ids.at(-1))
+                    && parentIds.every(id => geneoReviewFamilyParents(family).includes(id)));
             target = candidates.length === 1 ? candidates[0] : candidates.find(family => family.id === draft.treeFamilyChoices?.get(relation.id)) || null;
             ambiguousFamily = candidates.length > 1 && !target;
         }
-        const complete = ids.every(Boolean);
         const connectionExists = target && (relation.type !== 'child' || (target.childIds || []).includes(ids.at(-1)));
-        const storedTreeFamily = target && sampleData.families.find(family => family.id === target.id);
+        const storedTreeFamily = target && liveRecord('families', target.id);
         if (complete && source && connectionExists && storedTreeFamily)
         {
             const fields = geneoReviewRelationshipFields(relation, source, storedTreeFamily, ids);
@@ -1133,7 +1316,7 @@ function geneoTreeImportPreview(draft)
             read('board.families', source.id);
             read('families', target.id);
             for (const id of relation.ids) { read('board.people', id); read('people', result.mapping.get(id)); }
-            const boardFamily = projected['board.families'].find(family => family.id === source.id);
+            const boardFamily = projectedBoardFamiliesById.get(source.id);
             for (const field of fields)
             {
                 const direction = decisions.get(field.key);
@@ -1155,9 +1338,27 @@ function geneoTreeImportPreview(draft)
             }
             continue;
         }
-        const matches = relation.type === 'sibling' && complete && geneoReviewBoardSiblings(projected.families.filter(family => family.projectId === draft.projectId).map(family => ({
-            partnerIds: geneoReviewFamilyParents(family), children: (family.childIds || []).map(personId => ({ personId }))
-        })), ids);
+        let matches = false;
+        if (relation.type === 'sibling' && complete)
+        {
+            const familiesA = projectedFamiliesByChild.get(ids[0]);
+            if (familiesA?.size)
+            {
+                for (const fam of familiesA)
+                    if (ids.every(id => (fam.childIds || []).includes(id))) { matches = true; break; }
+                if (!matches && ids.length === 2)
+                {
+                    const familiesB = projectedFamiliesByChild.get(ids[1]);
+                    if (familiesB?.size)
+                    {
+                        const parentsA = new Set();
+                        for (const fam of familiesA) for (const pid of geneoReviewFamilyParents(fam)) parentsA.add(pid);
+                        for (const fam of familiesB)
+                            if (geneoReviewFamilyParents(fam).some(pid => parentsA.has(pid))) { matches = true; break; }
+                    }
+                }
+            }
+        }
         result.statuses.set(relation.id, matches ? 'Same relationship' : !complete ? 'Resolve identities first' : 'Not connected in Tree');
         if (!decision || matches) continue;
         if (ambiguousFamily) { fail('Choose the parent family to update.', relation.ids.at(-1), relation.id); continue; }
@@ -1170,8 +1371,8 @@ function geneoTreeImportPreview(draft)
         if (relation.type === 'sibling')
         {
             const [familyId, onlyParent = ''] = (draft.siblingFamilies.get(relation.id) || '').split('::');
-            const parentFamily = projected.families.find(family => family.id === familyId && family.projectId === draft.projectId);
-            target = parentFamily;
+            const parentFamily = projectedFamiliesById.get(familyId);
+            target = parentFamily && parentFamily.projectId === draft.projectId ? parentFamily : null;
             if (!target || !(target.childIds || []).some(id => ids.includes(id)))
             { fail('Choose the recorded parent family for these siblings.', relation.ids.at(-1), relation.id); continue; }
             read('families', target.id);
@@ -1180,7 +1381,7 @@ function geneoTreeImportPreview(draft)
             {
                 if (!geneoReviewFamilyParents(parentFamily).includes(onlyParent))
                 { fail('Choose the recorded parent family for these siblings.', relation.ids.at(-1), relation.id); continue; }
-                target = projected.families.find(family => family.projectId === draft.projectId
+                target = [...(projectedFamiliesByParent.get(onlyParent) || [])].find(family => family.projectId === draft.projectId
                     && geneoReviewEqual(geneoReviewFamilyParents(family), [onlyParent]));
                 if (!target)
                 {
@@ -1193,6 +1394,7 @@ function geneoTreeImportPreview(draft)
                 {
                     if ((target.childIds || []).includes(childId)) continue;
                     target.childIds.push(childId);
+                    addToIndexSet(projectedFamiliesByChild, childId, target);
 
                     target.parentChildTypes = target.parentChildTypes || {};
                     target.parentChildTypes[`${onlyParent}|${childId}`] = parentChildRelationshipType(parentFamily, onlyParent, childId);
@@ -1206,9 +1408,10 @@ function geneoTreeImportPreview(draft)
                 if (!selectedParents.length) { fail('The selected family has no recorded parents.', relation.ids.at(-1), relation.id); continue; }
                 target = writableRecord('families', target);
                 target.childIds = [...new Set([...(target.childIds || []), other])];
+                addToIndexSet(projectedFamiliesByChild, other, target);
 
                 target.parentChildTypes = target.parentChildTypes || {};
-                const connection = draft.diagram.connections.find(item => item.id === relation.id);
+                const connection = draftConnectionsById.get(relation.id);
                 const type = draft.transferTypes?.get(relation.id) || draft.parentTypes.get(relation.id) || PARENT_CHILD_RELATIONSHIP_TYPES.find(item => item.toLowerCase() === String(connection?.parentageType || '').toLowerCase());
                 if (!type) { fail('The recorded parentage type is unavailable.', relation.ids.at(-1), relation.id); continue; }
                 for (const parent of selectedParents) target.parentChildTypes[`${parent}|${other}`] = type;
@@ -1221,7 +1424,7 @@ function geneoTreeImportPreview(draft)
             {
                 const key = relation.type === 'child' ? JSON.stringify([source.id, relation.ids[0]]) : source.id;
                 const id = draft.familyIds.get(key);
-                target = projected.families.find(family => family.id === id);
+                target = projectedFamiliesById.get(id);
                 if (!target)
                 {
                     target = geneoReviewNewFamily(id, draft.projectId, parentIds);
@@ -1243,6 +1446,7 @@ function geneoTreeImportPreview(draft)
             {
                 const childId = ids.at(-1);
                 target.childIds = [...new Set([...(target.childIds || []), childId])];
+                addToIndexSet(projectedFamiliesByChild, childId, target);
 
                 target.parentChildTypes = target.parentChildTypes || {};
                 const child = source.children.find(item => item.personId === relation.ids.at(-1));
@@ -1278,24 +1482,24 @@ function geneoTreeImportPreview(draft)
         && relation.type === 'child' && draft.relationChoices.get(relation.id) === 'tree').map(relation => relation.treeFamilyId));
     for (const id of importedFamilies)
     {
-        const family = projected.families.find(item => item.id === id);
+        const family = projectedFamiliesById.get(id);
         if (family) geneoReviewCoalesceBoardParents(draft, projected, result.mapping, family, read);
     }
     // Validate the projected ancestry, including existing links, without invoking live mutators.
     const ancestry = new Map();
-    for (const family of touchedFamilies.size ? projected.families.filter(item => item.projectId === draft.projectId) : [])
+    if (touchedFamilies.size)
     {
-        for (const child of family.childIds || [])
+        for (const family of projected.families)
         {
-            if (!ancestry.has(child)) ancestry.set(child, new Set());
-            for (const parent of geneoReviewFamilyParents(family)) ancestry.get(child).add(parent);
+            for (const child of family.childIds || [])
+            {
+                if (!ancestry.has(child)) ancestry.set(child, new Set());
+                for (const parent of geneoReviewFamilyParents(family)) ancestry.get(child).add(parent);
+            }
         }
+        if (projectParentCycle(projectedPeopleById, projected.families, geneoReviewFamilyParents, family => family.childIds))
+            fail('This connection would create a relationship loop.');
     }
-    if (touchedFamilies.size && projectParentCycle(
-        new Map(projected.people.filter(person => person.projectId === draft.projectId).map(person => [person.id, person])),
-        projected.families.filter(family => family.projectId === draft.projectId),
-        geneoReviewFamilyParents, family => family.childIds
-    )) fail('This connection would create a relationship loop.');
     const boardAncestors = new Map(projected['board.people'].map(person => [person.id, new Set()]));
     for (const family of projected['board.families'])
         for (const child of family.children)
@@ -1310,8 +1514,10 @@ function geneoTreeImportPreview(draft)
         seen.add(id);
         return [...(graph.get(id) || [])].some(parent => parent === ancestor || hasAncestor(graph, parent, ancestor, seen));
     };
-    for (const family of projected.families.filter(item => touchedFamilies.has(item.id)))
+    for (const familyId of touchedFamilies)
     {
+        const family = projectedFamiliesById.get(familyId);
+        if (!family) continue;
         const [a, b] = geneoReviewFamilyParents(family);
         if (a && b && (hasAncestor(ancestry, a, b) || hasAncestor(ancestry, b, a))) fail('Direct ancestors cannot be partners.');
     }
@@ -1320,41 +1526,109 @@ function geneoTreeImportPreview(draft)
         const [a, b] = relation.ids;
         if (hasAncestor(boardAncestors, a, b) || hasAncestor(boardAncestors, b, a)) fail(relation.type === 'partner' ? 'Direct ancestors cannot be partners.' : 'Direct ancestors cannot be siblings.');
     }
-    for (const family of projected.families.filter(item => touchedFamilies.has(item.id) || fieldFamilies.has(item.id)))
+    for (const familyId of new Set([...touchedFamilies, ...fieldFamilies.keys()]))
     {
+        const family = projectedFamiliesById.get(familyId);
+        if (!family) continue;
         for (const id of [...geneoReviewFamilyParents(family), ...(family.childIds || [])])
         {
-            const person = projected.people.find(item => item.id === id && !item.deleted && item.projectId === draft.projectId);
-            if (!person) fail('Choose an available person in this project.');
+            const person = projectedPeopleById.get(id);
+            if (!person || person.deleted || person.projectId !== draft.projectId) fail('Choose an available person in this project.');
             if (touchedFamilies.has(family.id)) touchedPeople.add(id);
         }
         for (const child of family.childIds || [])
         {
-            const biological = new Set(projected.families.filter(item => item.projectId === draft.projectId && (item.childIds || []).includes(child))
-                .flatMap(item => geneoReviewFamilyParents(item).filter(parent => parentChildRelationshipType(item, parent, child) === 'Biological')));
-            const genders = [...biological].map(id => projected.people.find(person => person.id === id)?.gender);
+            const biological = new Set();
+            for (const item of projectedFamiliesByChild.get(child) || [])
+            {
+                if (item.projectId !== draft.projectId) continue;
+                for (const parent of geneoReviewFamilyParents(item))
+                    if (parentChildRelationshipType(item, parent, child) === 'Biological') biological.add(parent);
+            }
+            const genders = [...biological].map(id => projectedPeopleById.get(id)?.gender);
             if (biological.size > 2 || genders.filter(gender => gender === 'male').length > 1 || genders.filter(gender => gender === 'female').length > 1)
                 fail('The biological parents conflict with an existing parent family. Review the parentage type.');
         }
     }
+    const projectEvents = (touchedPeople.size || touchedFamilies.size || fieldFamilies.size)
+        ? sampleData.events.filter(event => event?.projectId === draft.projectId)
+        : null;
     const affectedEvent = event => touchedFamilies.has(event.familyId) || (!fieldFamilies.has(event.familyId)
         && [...(event.personIds || []), ...(event.relatedPersonIds || [])].some(id => touchedPeople.has(id)));
     if (touchedPeople.size || touchedFamilies.size)
     {
-        const rebuilt = buildSampleEvents({ people: structuredClone(projected.people), families: structuredClone(projected.families), places: sampleData.places });
-        projected.events = [...sampleData.events.filter(event => !affectedEvent(event)), ...rebuilt.filter(affectedEvent)];
+        const scopedFamilyIds = new Set(touchedFamilies);
+        for (const pid of touchedPeople)
+        {
+            for (const fam of projectedFamiliesByParent.get(pid) || []) scopedFamilyIds.add(fam.id);
+            for (const fam of projectedFamiliesByChild.get(pid) || []) scopedFamilyIds.add(fam.id);
+        }
+        const scopedPersonIds = new Set(touchedPeople);
+        const scopedFamilies = [];
+        for (const fid of scopedFamilyIds)
+        {
+            const fam = projectedFamiliesById.get(fid);
+            if (!fam) continue;
+            scopedFamilies.push(structuredClone(fam));
+            for (const pid of geneoReviewFamilyParents(fam)) scopedPersonIds.add(pid);
+            for (const cid of fam.childIds || []) scopedPersonIds.add(cid);
+        }
+        const scopedPeople = [];
+        for (const pid of scopedPersonIds)
+        {
+            const person = projectedPeopleById.get(pid);
+            if (person) scopedPeople.push(structuredClone(person));
+        }
+        const rebuilt = buildSampleEvents({ people: scopedPeople, families: scopedFamilies, places: sampleData.places });
+        projected.events = [...projectEvents.filter(event => !affectedEvent(event)), ...rebuilt.filter(affectedEvent)];
         const eventProjects = new Map(projected.events.map(event => [event.id, event.projectId]));
-        const removed = new Set(sampleData.events.filter(event => affectedEvent(event) && !eventProjects.has(event.id)).map(event => event.id));
-        projected.archiveFiles = projectEventReferences(sampleData.archiveFiles, eventProjects);
-        projected.notes = projectEventReferences(sampleData.notes, eventProjects);
-        projected.sourceLinks = (sampleData.sourceLinks || []).filter(link => !(link.targetType === 'event' && removed.has(link.targetId)));
+        const removed = new Set(projectEvents.filter(event => affectedEvent(event) && !eventProjects.has(event.id)).map(event => event.id));
+        const projectArchiveFiles = (sampleData.archiveFiles || []).filter(record => record?.projectId === draft.projectId);
+        const projectNotes = (sampleData.notes || []).filter(record => record?.projectId === draft.projectId);
+        const projectSourceLinks = (sampleData.sourceLinks || []).filter(record => record?.projectId === draft.projectId);
+        projected.archiveFiles = projectEventReferences(projectArchiveFiles, eventProjects);
+        projected.notes = projectEventReferences(projectNotes, eventProjects);
+        projected.sourceLinks = projectSourceLinks.filter(link => !(link.targetType === 'event' && removed.has(link.targetId)));
     }
     if (fieldFamilies.size)
     {
-        const build = (people, families) => buildSampleEvents({ people: structuredClone(people), families: structuredClone(families), places: sampleData.places });
-        const before = build(sampleData.people, sampleData.families);
-        const after = build(projected.people, projected.families);
-        projected.events ||= [...sampleData.events];
+        const fieldFamilyIds = [...fieldFamilies.keys()];
+        const beforePeople = [];
+        const beforeFamilies = [];
+        const afterPeople = [];
+        const afterFamilies = [];
+        const seenBeforePeople = new Set();
+        const seenAfterPeople = new Set();
+        for (const fid of fieldFamilyIds)
+        {
+            const rawFam = liveRecord('families', fid);
+            if (rawFam)
+            {
+                beforeFamilies.push(structuredClone(rawFam));
+                for (const pid of geneoReviewFamilyParents(rawFam))
+                {
+                    if (seenBeforePeople.has(pid)) continue;
+                    seenBeforePeople.add(pid);
+                    const p = liveRecord('people', pid);
+                    if (p) beforePeople.push(structuredClone(p));
+                }
+            }
+            const nextFam = projectedFamiliesById.get(fid);
+            if (nextFam)
+            {
+                afterFamilies.push(structuredClone(nextFam));
+                for (const pid of geneoReviewFamilyParents(nextFam))
+                {
+                    if (seenAfterPeople.has(pid)) continue;
+                    seenAfterPeople.add(pid);
+                    const p = projectedPeopleById.get(pid);
+                    if (p) afterPeople.push(structuredClone(p));
+                }
+            }
+        }
+        const before = buildSampleEvents({ people: beforePeople, families: beforeFamilies, places: sampleData.places });
+        const after = buildSampleEvents({ people: afterPeople, families: afterFamilies, places: sampleData.places });
+        projected.events ||= [...projectEvents];
         for (const [familyId, relation] of fieldFamilies)
         {
             const oldEvents = before.filter(event => event.familyId === familyId);
@@ -1381,7 +1655,8 @@ function geneoTreeImportPreview(draft)
     }
     for (const [key, after] of Object.entries(projected))
     {
-        const before = geneoReviewCollection(key, board) || [];
+        const rawBefore = geneoReviewCollection(key, board) || [];
+        const before = canonicalKeys.has(key) ? rawBefore.filter(record => record?.projectId === draft.projectId) : rawBefore;
         const changed = key === 'people' ? touchedPeople
             : key === 'families' ? new Set([...touchedFamilies, ...fieldFamilies.keys()]) : null;
         if (changed && !changed.size) continue;
@@ -1403,6 +1678,67 @@ function geneoTreeImportPreview(draft)
             result.patches.push({ key, id, before: structuredClone(left), after: structuredClone(right) });
         }
     }
+    const errorsByPerson = new Map();
+    const errorsByRelation = new Map();
+    const errorRelationIds = new Set();
+    for (const error of result.errors)
+    {
+        if (error.personId)
+        {
+            if (!errorsByPerson.has(error.personId)) errorsByPerson.set(error.personId, []);
+            errorsByPerson.get(error.personId).push(error);
+        }
+        if (error.relationId)
+        {
+            errorRelationIds.add(error.relationId);
+            if (!errorsByRelation.has(error.relationId)) errorsByRelation.set(error.relationId, error);
+        }
+    }
+    const operationsByPerson = new Map();
+    const operationsWithConnectionsByPerson = new Map();
+    const stagedPeople = new Set();
+    const appendOp = (map, id, op) =>
+    {
+        if (!id) return;
+        let list = map.get(id);
+        if (!list) { list = []; map.set(id, list); }
+        list.push(op);
+    };
+    for (const op of result.operations)
+    {
+        if (op.personId)
+        {
+            stagedPeople.add(op.personId);
+            appendOp(operationsByPerson, op.personId, op);
+            appendOp(operationsWithConnectionsByPerson, op.personId, op);
+        }
+        for (const id of op.ids || [])
+        {
+            stagedPeople.add(id);
+            if (id !== op.personId) appendOp(operationsWithConnectionsByPerson, id, op);
+        }
+    }
+    const relationsById = new Map();
+    const relationsByPerson = new Map();
+    for (const relation of result.relations)
+    {
+        if (relation.id) relationsById.set(relation.id, relation);
+        for (const id of new Set(relation.ids))
+        {
+            if (!relationsByPerson.has(id)) relationsByPerson.set(id, []);
+            relationsByPerson.get(id).push(relation);
+        }
+    }
+    result.index = {
+        errorsByPerson,
+        errorsByRelation,
+        errorRelationIds,
+        operationsByPerson,
+        operationsWithConnectionsByPerson,
+        stagedPeople,
+        relationsById,
+        relationsByPerson
+    };
     result.error = result.errors[0]?.message || '';
     return result;
 }
