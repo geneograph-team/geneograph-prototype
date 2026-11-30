@@ -368,6 +368,96 @@ function createHarness(overrides = {})
         assert.deepEqual(await pAfterDispose, { ok: 'fresh' });
     }
 
+    // 8. Canceled/superseded frame request with a missing reply recovers via drain timeout
+    //    and does not stall subsequent queued requests; dispose clears drain timer.
+    {
+        const h = createHarness({ canUseWorker: () => false, defaultTimeoutMs: 1200 });
+        const ctrl = new AbortController();
+        const p1 = h.service.request({ id: 'hang-cancel' }, { owner: 'family-tree', signal: ctrl.signal });
+        h.frames[0].emitReady();
+        assert.equal(h.frames[0].posted.length, 1);
+
+        h.advance(200);
+        ctrl.abort();
+        await assert.rejects(p1, err => err.code === 'canceled');
+
+        const p2 = h.service.request({ id: 'queued-after-hang' }, { owner: 'family-tree' });
+        assert.equal(h.frames.length, 1);
+        assert.equal(h.frames[0].posted.length, 1, 'queued job waits while draining canceled frame solve');
+
+        // Drain timer has remaining 1000 ms (1200 - 200) and destroys/recreates hung frame.
+        assert.equal(h.fireTimer(1000), true, 'drain timeout fires after remaining budget');
+        assert.equal(h.frames[0].destroyed, true, 'hung iframe destroyed when drain timeout expires');
+        assert.equal(h.frames.length, 2, 'fresh iframe recreated for queued request');
+
+        h.frames[1].emitReady();
+        h.frames[1].emitResult(h.frames[1].posted[0].id, { ok: 'recovered' }, 14);
+        assert.deepEqual(await p2, { ok: 'recovered' });
+
+        // Disposal during an active drain timeout clears timers cleanly.
+        const c2 = new AbortController();
+        const p3 = h.service.request({ id: 'dispose-during-drain' }, { owner: 'family-tree', signal: c2.signal });
+        c2.abort();
+        await assert.rejects(p3, err => err.code === 'canceled');
+        assert.equal(h.timers.size, 1, 'drain timer is active before dispose');
+        h.service.dispose();
+        assert.equal(h.timers.size, 0, 'dispose clears remaining drain timer');
+    }
+
+    // 9. defaultElkFrameTransport validates origin on hosted builds and retains '*' on file://.
+    for (const [origin, expectedTarget, rejectForeign] of [
+        ['https://geneograph.test', 'https://geneograph.test', true],
+        ['null', '*', false]
+    ])
+    {
+        const listeners = {};
+        const postedTargets = [];
+        const received = [];
+        const fakeContentWindow = {
+            postMessage(payload, target) { postedTargets.push({ payload, target }); }
+        };
+        const fakeFrame = {
+            hidden: false,
+            title: '',
+            src: '',
+            contentWindow: fakeContentWindow,
+            addEventListener(type, fn) { listeners[`frame:${type}`] = fn; },
+            removeEventListener(type, fn) { if (listeners[`frame:${type}`] === fn) delete listeners[`frame:${type}`]; },
+            remove() {}
+        };
+        const domCtx = vm.createContext({
+            console,
+            setTimeout,
+            clearTimeout,
+            window: {
+                location: { origin },
+                addEventListener(type, fn) { listeners[`win:${type}`] = fn; },
+                removeEventListener(type, fn) { if (listeners[`win:${type}`] === fn) delete listeners[`win:${type}`]; }
+            },
+            document: {
+                body: { append() {} },
+                createElement() { return fakeFrame; }
+            }
+        });
+        vm.runInContext(
+            fs.readFileSync(path.join(__dirname, '../../src/shared/elk-layout-service.js'), 'utf8'),
+            domCtx
+        );
+        const transport = domCtx.defaultElkFrameTransport({
+            onMessage: data => received.push(data),
+            onError() {}
+        });
+        transport.post({ type: 'layout-graph', id: 1, graph: {} });
+        assert.equal(postedTargets[0].target, expectedTarget);
+
+        listeners['win:message']({ source: fakeContentWindow, origin: 'https://evil.example', data: { type: 'layout-ready', evil: true } });
+        assert.equal(received.length, rejectForeign ? 0 : 1);
+
+        listeners['win:message']({ source: fakeContentWindow, origin, data: { type: 'layout-ready' } });
+        assert.equal(received.at(-1).type, 'layout-ready');
+        transport.destroy();
+    }
+
     await tick();
     console.log('Shared ELK layout service: handshake, correlation, supersede, cancel, fallback, timeout, queue and disposal passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

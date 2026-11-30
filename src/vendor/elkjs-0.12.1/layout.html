@@ -6,13 +6,16 @@
 <script>
     const constructorStarted = performance.now();
     const solver = typeof ELK === 'function' ? new ELK() : null;
+    const targetOrigin = location.origin && location.origin !== 'null' ? location.origin : '*';
     const readyTiming = {
         bundleMs: constructorStarted - bundleStarted,
         constructorMs: performance.now() - constructorStarted
     };
     window.addEventListener('message', async event =>
     {
-        if (event.source !== window.parent || event.data?.type !== 'layout-graph') return;
+        if (event.source !== window.parent
+            || (targetOrigin !== '*' && event.origin !== targetOrigin)
+            || event.data?.type !== 'layout-graph') return;
         const { id, graph } = event.data;
         try
         {
@@ -24,12 +27,12 @@
                 id,
                 layout,
                 solverMs: performance.now() - started
-            }, '*');
+            }, targetOrigin);
         }
         catch (error)
         {
-            event.source.postMessage({ type: 'layout-result', id, error: String(error?.message || error) }, '*');
+            event.source.postMessage({ type: 'layout-result', id, error: String(error?.message || error) }, targetOrigin);
         }
     });
-    window.parent.postMessage({ type: 'layout-ready', ...readyTiming }, '*');
+    window.parent.postMessage({ type: 'layout-ready', ...readyTiming }, targetOrigin);
 </script>

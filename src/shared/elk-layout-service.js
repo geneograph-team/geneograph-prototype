@@ -56,10 +56,13 @@ function defaultElkFrameTransport(callbacks)
     const frame = document.createElement('iframe');
     frame.hidden = true;
     frame.title = 'Local graph layout';
+    const expectedOrigin = typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null'
+        ? window.location.origin : null;
     let destroyed = false;
     function onWindowMessage(event)
     {
         if (destroyed || !frame.contentWindow || event.source !== frame.contentWindow) return;
+        if (expectedOrigin && event.origin !== expectedOrigin) return;
         callbacks.onMessage(event.data);
     }
     function onFrameError()
@@ -75,7 +78,7 @@ function defaultElkFrameTransport(callbacks)
         post(message)
         {
             if (destroyed || !frame.contentWindow) throw new Error('ELK frame is not connected');
-            frame.contentWindow.postMessage(message, '*');
+            frame.contentWindow.postMessage(message, expectedOrigin || '*');
         },
         destroy()
         {
@@ -190,6 +193,7 @@ function createElkLayoutService(options = {})
         {
             const job = activeJob;
             activeJob = null;
+            clearJobTimer(job);
             settleJob(job, 'reject', error);
         }
         while (queue.length)
@@ -212,6 +216,7 @@ function createElkLayoutService(options = {})
             {
                 if (activeJob.settled)
                 {
+                    clearJobTimer(activeJob);
                     activeJob = null;
                     pump();
                     return;
@@ -223,6 +228,7 @@ function createElkLayoutService(options = {})
         {
             const job = activeJob;
             activeJob = null;
+            clearJobTimer(job);
             settleJob(job, 'reject', new ElkLayoutError(wasReady ? 'solver' : 'unavailable', reason));
         }
         if (!wasReady) failAllPending(new ElkLayoutError('unavailable', reason));
@@ -338,9 +344,19 @@ function createElkLayoutService(options = {})
             if (context?.kind === 'worker' && job.posted) destroyContext();
             activeJob = null;
             pump();
+            return;
         }
         // In frame mode with a posted solve, wait for the synchronous frame reply to finish
-        // and discard it before dispatching queued work so we do not claim false interruption.
+        // and discard it before dispatching queued work so we do not claim false interruption,
+        // while keeping a bounded drain timeout so a missing reply cannot wedge the queue.
+        const remaining = Math.max(1, job.timeoutMs - Math.max(0, now() - job.postDoneAt));
+        job.timer = setTimer(() =>
+        {
+            if (activeJob !== job) return;
+            activeJob = null;
+            destroyContext();
+            pump();
+        }, remaining);
     }
 
     function dispatchActive()

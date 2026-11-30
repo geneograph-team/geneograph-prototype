@@ -2,7 +2,7 @@
 
 ## Provider and identity
 
-Family Tree SHALL use one local ELK 0.12.1 placement provider and one incremental D3-assisted renderer in Vertical and Horizontal. Vertical is the default. Fan is disabled. Geometry errors offer a localized Retry. When valid ELK geometry cannot be represented by the inline router, the view may display native routes with a diagnostic. The app sends only anonymous layout data to the local solver frame.
+Family Tree SHALL use one local ELK 0.12.1 placement provider and one incremental D3-assisted renderer in Vertical and Horizontal. Vertical is the default. Fan is disabled. Geometry errors offer a localized Retry. When valid ELK geometry cannot be represented by the inline router, the view may display native routes with a diagnostic. The app sends only anonymous layout data to the local solver service.
 
 Every card appearance SHALL resolve to one canonical person. Duplicates are visual occurrences with stable context IDs and one primary occurrence. Detect reconnections through relationship paths, including collateral marriage bridges and incompatible generation contexts. Ordinary partnerships, repeated family records, and legitimate drawable cycles do not by themselves require copies. Preserve all recorded family memberships and roles, including when visual instances partition a family’s children. A repeated person’s visible upstream ancestry has one owner. Offer transfer only to a compatible occurrence when it preserves reachability and generations. An occurrence whose ancestry is shown elsewhere does not acquire an unknown-parent placeholder on that basis.
 
@@ -38,3 +38,17 @@ The inline router uses one clear rail corridor per generation band and orders cl
 The keyed renderer mounts visible cards, controls and intersecting connectors. Selection, pan, zoom, branch colors, and semantic detail changes SHALL trigger no ELK solve. Superseded and disposed requests SHALL not publish. The active project retains up to eight compatible layouts across orientations in a bounded in-memory LRU. Cache hits reuse geometry with current display records. Leaving Tree or switching projects disposes the active cache. Tree timing operations use the shared [application diagnostics recorder](../application-diagnostics/spec.md), respecting module scope and detail mode. Detailed mode retains existing stage timings, counters and ELK pass fields; Basic mode retains high-level durations and outcomes. Leaving Tree or switching projects disposes the layout cache but SHALL NOT stop or clear global recording.
 
 See [card details and coloring](../family-tree-person-cards/spec.md) and [viewport and zoom](../family-tree-zoom/spec.md).
+
+## Requirements
+
+### Requirement: Shared local ELK layout execution service
+Family Tree and other local consumers SHALL run anonymous ELK 0.12.1 graphs through one shared local execution service without reading canonical data, DOM trees, or renderers. On hosted origins, the service SHALL reuse one session Worker and terminate active Worker solves immediately on abort or supersession. Where Workers are unavailable, it SHALL fall back once per session to one reusable iframe and suppress stale replies without claiming main-thread interruption.
+
+#### Scenario: Hosted Worker execution stays responsive and cancels immediately
+- **WHEN** Family Tree requests an ELK layout on a hosted origin where dedicated Web Workers are permitted
+- **THEN** the shared service runs the pinned ELK 0.12.1 bundle in a dedicated Worker off the main thread and reuses that warm Worker on subsequent passes and requests without repeating startup latency
+- **AND** aborting or superseding an active Worker solve terminates the Worker immediately so superseded solves do not queue main-thread stalls, while preserving identical placement geometry
+
+#### Scenario: Direct-file or Worker-restricted fallback preserves execution and isolates owners
+- **WHEN** Workers are unavailable (`file:` protocol, `SecurityError`, load failure, or startup timeout)
+- **THEN** the service falls back once per session to one reusable local iframe, runs queued solves serially across distinct owners, supersedes or cancels per owner without discarding other owners' queued work, and discards late/unknown/malformed replies
