@@ -43,65 +43,6 @@ function pruneTreeElkRecentLayouts()
     }
 }
 
-function calculateLocalElkGraph(request, graph)
-{
-    return new Promise((resolve, reject) =>
-    {
-        if (request !== treeElkRequest) return reject(new Error('Layout superseded'));
-        const frame = document.createElement('iframe');
-        frame.hidden = true;
-        frame.title = 'Local graph layout';
-        const trace = request.trace;
-        const started = trace && treePerf.now();
-        const timings = {};
-        let posted = 0;
-        frame.src = 'vendor/elkjs-0.12.1/layout.html' + (trace ? '#performance' : '');
-        function finish(error, layout)
-        {
-            clearTimeout(timeout);
-            window.removeEventListener('message', receive);
-            frame.remove();
-            request.cancel = null;
-            if (trace)
-            {
-                timings.roundTripMs = treePerf.now() - started;
-                treePerf.pass(trace, timings);
-            }
-            if (error) reject(new Error(error));
-            else resolve(layout);
-        }
-        function receive(event)
-        {
-            if (event.source !== frame.contentWindow) return;
-            if (event.data?.type === 'layout-ready')
-            {
-                if (trace)
-                {
-                    timings.startupMs = treePerf.now() - started;
-                    timings.bundleMs = event.data.bundleMs;
-                    timings.constructorMs = event.data.constructorMs;
-                    posted = treePerf.now();
-                }
-                frame.contentWindow.postMessage({ type: 'layout-graph', id: 1, graph }, '*');
-                if (trace) timings.postMs = treePerf.now() - posted;
-            }
-            else if (event.data?.type === 'layout-result' && event.data.id === 1)
-            {
-                if (trace)
-                {
-                    timings.waitMs = treePerf.now() - posted;
-                    timings.solverMs = event.data.solverMs;
-                }
-                finish(event.data.error, event.data.layout);
-            }
-        }
-        const timeout = setTimeout(() => finish('ELK layout timed out'), 45000);
-        request.cancel = () => finish('Layout superseded');
-        window.addEventListener('message', receive);
-        document.body.append(frame);
-    });
-}
-
 // Derive the native ordering once per request without altering recorded membership.
 function treeChronologicalFamilies(projection)
 {
@@ -385,7 +326,8 @@ function treeElkLayoutForProjection(projectId, projection, view, trace = null)
             treeElkRecentLayouts.delete(key);
             treeElkRecentLayouts.set(key, cached);
         }
-        const request = { key, projection, orientation, ...cached, trace };
+        const abort = typeof AbortController === 'function' ? new AbortController() : null;
+        const request = { key, projection, orientation, ...cached, trace, abort, cancel: () => abort?.abort() };
         treeElkRequest = request;
         treePerf.cache(trace, request.geometry ? 'hit' : 'miss');
         // Defer even input errors until the pending presentation is mounted.
@@ -397,7 +339,11 @@ function treeElkLayoutForProjection(projectId, projection, view, trace = null)
                 const measure = (stage, fn) => treePerf.measure(trace, stage, fn);
                 request.model = measure('input', () => prepareElkTreeInput(projection, expansion, direction, measure, orderedFamilies));
                 request.geometry = await solveElkTree(request.model.people, request.model.families, direction,
-                    graph => calculateLocalElkGraph(request, graph), request.model.focusId, measure);
+                    graph => requestElkLayout(graph, {
+                        owner: 'family-tree',
+                        signal: request.abort?.signal,
+                        onTiming: trace ? timings => treePerf.pass(trace, timings) : null
+                    }), request.model.focusId, measure);
                 if (treeElkRequest !== request) return;
                 // Native fallback geometry can be displayed with its diagnosis, but is not a reusable solve.
                 const currentGeneration = treeElkCurrentProjectGeneration(projectId);

@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const metrics = { status: '', passes: -1 };
 const validProjects = new Map([['p1', { id: 'p1' }], ['p2', { id: 'p2' }]]);
 const sandbox = vm.createContext({
+    AbortController, AbortSignal,
     TREE_GEOMETRY: { cardWidth: 300 }, state: { activeModule: 'Family Tree' },
     genealogyDateSortValue: value => value,
     currentFamilyTreeProjectId: () => project,
@@ -82,8 +83,11 @@ async function complete(id, name, gender)
 
     open('late');
     await tick();
+    const lateSignal = request().abort.signal;
+    assert.equal(lateSignal.aborted, false);
     const abandoned = pending;
     assert.equal(open('a').geometry, a);
+    assert.equal(lateSignal.aborted, true, 'superseding Tree request aborts its AbortSignal');
     abandoned.resolve();
     await tick();
     assert.equal(request().geometry, a);

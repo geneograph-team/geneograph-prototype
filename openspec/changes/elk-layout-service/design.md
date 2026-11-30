@@ -1,0 +1,11 @@
+# Design: Shared local ELK layout service (#534)
+
+## Context
+Accepted browser diagnostics (`#530` / latest recordings) established that native ELK computation accounts for ~94% of large cold Family Tree layouts (`819–833 ms` at 279 cards, `2,203 + 2,192 ms` at 407 cards), directly causing page-wide main-thread long tasks of `825 ms` and `2,201 ms`, while recreating a fresh `layout.html` iframe per pass pays `32–90 ms` warm startup (up to `487–733 ms` cold) and discards JIT warmth every solve.
+
+## Architecture
+- **Shared service (`src/shared/elk-layout-service.js`):** Exposes `ElkLayoutError`, `createElkLayoutService`, `requestElkLayout`, and `disposeElkLayoutService`. Serializes active solves behind one lane (`maxQueueLength = 4`), correlates each request with a monotonic ID, enforces latest intent per `owner` (`superseded`) without dropping distinct owners, supports `AbortSignal` cancellation (`canceled`), per-job timeouts (`timeout`, default `45000 ms`), startup handshake timeouts (`15000 ms`), and explicit disposal (`disposed`).
+- **Transports:**
+  - `layout-worker.js` (`http:`/`https:`): Loads `lib/elk.bundled.js` via `importScripts`, constructs one session-persistent `ELK`, and installs `self.onmessage` *after* `new ELK()` (overriding GWT's auto-installed worker handler). Superseding or aborting an active worker job immediately calls `worker.terminate()` and lazily respawns a fresh worker on demand.
+  - `layout.html` (`file://` or worker-blocked fallback): Reuses one persistent hidden iframe across solves, always reporting `bundleMs`, `constructorMs`, and `solverMs` per job without hash toggles. Because `iframe` solves run synchronously on the main thread, canceling or superseding an active frame solve rejects immediately (`canceled`/`superseded`) and suppresses the reply on completion before draining the queue, avoiding false claims of synchronous interruption.
+- **Consumers & Diagnostics:** `tree-elk-layout.js` integrates through `requestElkLayout({ owner: 'family-tree', signal, onTiming })` inside `solveElkTree`. `application-performance.js` permanently captures `passTimings[].transport` (`worker`|`frame`) and `passTimings[].queueMs` alongside existing numeric fields, keeping schema 3 compatibility and privacy guarantees.

@@ -58,7 +58,8 @@ const appPerf = (() =>
         'cardFitCandidates', 'cardFitPasses', 'cardFitMeasurements', 'connectorBuilds', 'snapshotRecords',
         'syncPlanHits', 'syncPlanMisses']);
     const statuses = new Set(['completed', 'canceled', 'failed', 'stopped', 'unchanged', 'empty']);
-    const passFields = ['startupMs', 'bundleMs', 'constructorMs', 'postMs', 'waitMs', 'solverMs', 'roundTripMs'];
+    const passFields = ['startupMs', 'bundleMs', 'constructorMs', 'queueMs', 'postMs', 'waitMs', 'solverMs', 'roundTripMs'];
+    const passTransports = new Set(['worker', 'frame']);
     let active = false, epoch = 0, next = 0, dropped = 0, startTime = 0;
     let samples = [], sampleHead = 0;
     // The array fills lazily; once full, overwrite the oldest slot in O(1).
@@ -676,6 +677,7 @@ const appPerf = (() =>
     {
         if (!detailed(trace) || trace.passTimings.length >= 2) return;
         const entry = {};
+        if (passTransports.has(values?.transport)) entry.transport = values.transport;
         for (const field of passFields)
             if (Number.isFinite(values[field]) && values[field] >= 0) entry[field] = round(values[field]);
         trace.passTimings.push(entry);
@@ -858,8 +860,10 @@ const appPerf = (() =>
                     stages: Object.fromEntries([...stages].filter(key => trace.stages[key]).map(key =>
                         [key, { ms: trace.stages[key].ms, calls: trace.stages[key].calls }])),
                     counts: Object.fromEntries([...metrics].filter(key => Object.hasOwn(trace.counts, key)).map(key => [key, trace.counts[key]])),
-                    passTimings: trace.passTimings.map(entry => Object.fromEntries(passFields
-                        .filter(key => Object.hasOwn(entry, key)).map(key => [key, entry[key]]))),
+                    passTimings: trace.passTimings.map(entry => Object.fromEntries([
+                        ...(passTransports.has(entry.transport) ? [['transport', entry.transport]] : []),
+                        ...passFields.filter(key => Object.hasOwn(entry, key)).map(key => [key, entry[key]])
+                    ])),
                     milestones: { pendingFeedback: trace.milestones.pendingFeedback,
                         scenePublished: trace.milestones.scenePublished, frameOpportunity: trace.milestones.frameOpportunity }
                 } : {})
