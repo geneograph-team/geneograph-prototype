@@ -18,9 +18,10 @@
 - [x] #529 admits compatible connector runs around native SVG groups with at most four viewport backing stores. Deterministic coverage verifies interleaved mounting and paint-order picking.
 - [x] #529 preserves connector backing pixels across hydration frames when the viewport and ordered strokes match. Tests check reuse and invalidation after style and camera updates.
 - [x] #529 adds object Canvas context-loss recovery and focused regression coverage for route gesture history.
-- [ ] #529 Stage 3 founder verification of frame-budgeted admission and handoff: fallback readiness, geometry revisions, stacking, pinned editing overlays, keyboard navigation and rapid zoom reversal. See the production acceptance protocol in `tests/README.md`.
+- [x] #529 Stage 3 founder verification of frame-budgeted admission and handoff: fallback readiness, geometry revisions, stacking, pinned editing overlays, keyboard navigation and rapid zoom reversal. *(Closed & archived 2026-11-30 alongside `#542`/`#543`; Geneograph responsiveness archived to `openspec/changes/archive/2026-11-30-geneograph-responsiveness`.)*
 - [ ] #530 measures Tree index construction time, retained memory and rendering benefits against a matched scan baseline, alongside separate layout-cache behavior. Keep accepted camera, zoom stages, routing and portraits.
 - [ ] Founder checks both consumers in a real browser and captures matched production evidence. This stage has no browser performance or visual parity claim.
 
-#543 Phase 2 status (2026-11-30):
-- Geneograph moved to the two-pipeline presentation architecture (PixiJS WebGL2 for dense/zoomed-out presentation + DOM/SVG for full-detail editing and WebGL-unavailable fallback; temporary Canvas2D viewport painter retired). Pending founder final sign-off for archival and `#530` Tree measurements.
+#543 & #530 status (2026-11-30):
+- Geneograph moved to the two-pipeline presentation architecture (DOM/SVG + PixiJS WebGL2; `#529`/`#542`/`#543` closed & archived).
+- `#530` implemented cross-module Tree layout cache retention (`retainRecent: true` tied to `project-read-model.js` generation/disposal and a 12,000-node cumulative LRU budget), indexed `treeSceneConnectors` (`3,558.9 ms` → `96.1 ms`, `37.03x` speedup on 2,000 obstacles / 3,997 routes with bit-for-bit parity), zoom-guarded `renderTreeViewport` pan writes, indexed `flatten()` validation (`O(P+F+E)`), and deterministic `createSceneVisibility` index vs scan equivalence (`12.68 ms` build over 5,997 items; `1.91 ms` indexed vs `12.20 ms` scan across 50 viewport pans). Pending Founder Browser QA for `#530`/`#533` closeout.

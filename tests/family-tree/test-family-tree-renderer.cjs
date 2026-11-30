@@ -113,4 +113,128 @@ assert.equal(zoomFilter(event('mousedown', target(), { button: 2 })), false);
 assert.equal(zoomFilter(event('mousedown', target(), { ctrlKey: true })), false);
 runtime.scene = null;
 assert.equal(zoomFilter(event('wheel', target('button'))), false);
+
+// Indexed treeSceneConnectors produces bit-for-bit identical SVG paths to brute-force scan
+// across crossing lanes and obstacles in both vertical and horizontal orientations.
+for (const horizontal of [false, true])
+{
+    const crossDescriptors = [];
+    const crossObstacles = [];
+    for (let i = 0; i < 85; i++)
+    {
+        const x = (i % 15) * 80 - 300;
+        const y = Math.floor(i / 15) * 110 - 200;
+        crossObstacles.push({ left: x + 12, top: y + 8, right: x + 46, bottom: y + 40 });
+        crossDescriptors.push({
+            familyId: 'fam-' + (i % 9),
+            className: 'tree-line descendant',
+            role: 'descendant',
+            points: horizontal
+                ? [point(y, x), point(y + 40, x), point(y + 40, x + 120), point(y + 90, x + 120)]
+                : [point(x, y), point(x, y + 40), point(x + 120, y + 40), point(x + 120, y + 90)]
+        });
+    }
+    const indexedRoutes = context.treeSceneConnectors(crossDescriptors, crossObstacles, horizontal);
+    const savedIndex = context.createSceneVisibility;
+    context.createSceneVisibility = undefined;
+    const bruteRoutes = context.treeSceneConnectors(crossDescriptors, crossObstacles, horizontal);
+    context.createSceneVisibility = savedIndex;
+    assert.deepEqual(
+        indexedRoutes.map(r => r.d),
+        bruteRoutes.map(r => r.d),
+        'Indexed treeSceneConnectors matches brute-force scan bit-for-bit (' + horizontal + ')'
+    );
+}
+
+// renderTreeViewport skips zoom-only dataset/CSS variable writes during pure pan frames.
+let zoomWrites = 0;
+let attrWrites = 0;
+const makeClassList = () => ({ add() {}, toggle() {}, contains: () => false });
+const stageMock = {
+    dataset: new Proxy({}, {
+        set(target, prop, val) { attrWrites++; target[prop] = val; return true; }
+    }),
+    style: {
+        transform: '',
+        setProperty() { zoomWrites++; }
+    },
+    contains: () => false
+};
+const zoomValueMock = {
+    text: '',
+    set textContent(v) { zoomWrites++; this.text = v; },
+    get textContent() { return this.text; }
+};
+const emptyGroup = () => ({ children: [], querySelectorAll: () => [], insertBefore() {} });
+const makeMockIndex = list => ({ query: () => list });
+const viewportScene = {
+    cards: Array.from({ length: 5 }, (_, i) => ({ id: 'c' + i, bounds: sceneBoundsFor(i) })),
+    placeholders: [],
+    controls: [],
+    paths: [],
+    visibility: null,
+    primaryByPerson: new Map()
+};
+function sceneBoundsFor(i) { return { left: i * 100, top: 0, right: i * 100 + 80, bottom: 60 }; }
+viewportScene.visibility = {
+    cards: makeMockIndex([]),
+    placeholders: makeMockIndex([]),
+    controls: makeMockIndex([]),
+    paths: makeMockIndex([])
+};
+const panRuntime = {
+    canvas: { clientWidth: 800, clientHeight: 600, getBoundingClientRect: () => ({ left: 0, top: 0, right: 800, bottom: 600 }) },
+    stage: stageMock,
+    shell: { querySelector: sel => sel === '.zoom-value' ? zoomValueMock : null },
+    cards: emptyGroup(),
+    placeholders: emptyGroup(),
+    controls: emptyGroup(),
+    lines: emptyGroup(),
+    transform: { x: 0, y: 0, k: 0.8 },
+    contentRevision: 1,
+    branchSettings: null,
+    scene: viewportScene
+};
+context.document = { activeElement: null };
+context.treeDetailLevel = k => (k >= 0.7 ? 'full' : 'compact');
+context.joinSceneChildren = () => ({ each() { return this; }, filter() { return this; }, attr() { return this; } });
+context.renderTreePersonCard = () => '';
+context.renderTreeParentPlaceholder = () => '';
+context.renderTreeFocusControl = () => '';
+context.updateTreePortraits = () => {};
+context.paintTreeColors = () => {};
+
+context.renderTreeViewport(panRuntime);
+const initialZoomWrites = zoomWrites;
+const initialAttrWrites = attrWrites;
+assert.ok(initialZoomWrites > 0 && initialAttrWrites > 0);
+panRuntime.transform = { x: -120, y: 40, k: 0.8 };
+context.renderTreeViewport(panRuntime);
+assert.equal(zoomWrites, initialZoomWrites, 'pure pan skips redundant CSS variable and zoom-value writes');
+assert.equal(attrWrites, initialAttrWrites, 'pure pan skips redundant dataset attribute writes');
+panRuntime.transform = { x: -120, y: 40, k: 0.5 };
+context.renderTreeViewport(panRuntime);
+assert.ok(zoomWrites > initialZoomWrites && attrWrites > initialAttrWrites, 'zoom change updates zoom attributes and styles');
+
+// Equivalence & scale check: createSceneVisibility vs brute-force scan with negative bounds & offscreen-endpoint crossing routes.
+const largeItems = [];
+for (let i = 0; i < 600; i++)
+{
+    const left = (i % 30) * 260 - 1500;
+    const top = Math.floor(i / 30) * 180 - 1000;
+    largeItems.push({ key: 'n-' + i, bounds: { left, top, right: left + 200, bottom: top + 120 } });
+}
+largeItems.push({
+    key: 'spanning-edge',
+    segmentBounds: [{ left: -2500, top: 50, right: 3500, bottom: 70 }],
+    bounds: { left: -2500, top: 50, right: 3500, bottom: 70 }
+});
+const visIndex = context.createSceneVisibility(largeItems);
+const testVp = { left: -200, top: 0, right: 600, bottom: 400 };
+const indexedKeys = visIndex.query(testVp, 'n-0').map(e => e.key);
+const scanKeys = largeItems
+    .filter(e => e.key === 'n-0' || (e.segmentBounds || [e.bounds]).some(b => context.sceneIntersects(testVp, b)))
+    .map(e => e.key);
+assert.deepEqual([...indexedKeys], scanKeys, 'indexed scene visibility matches scan order with negative bounds and spanning edges');
+
 console.log('Tree Fit, spanning culling, rounded terminals, square junctions, underpasses, centered partner dashes and zoom filter passed.');

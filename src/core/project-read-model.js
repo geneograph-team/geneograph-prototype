@@ -36,6 +36,7 @@ function disposeProjectReadModel()
     activeProjectReadModel?.entries.clear();
     activeProjectReadModel = null;
     projectReadGeneration++;
+    if (typeof disposeTreeElkLayout === 'function') disposeTreeElkLayout();
 }
 
 // Staged import activation may read a draft before its owning commit succeeds.

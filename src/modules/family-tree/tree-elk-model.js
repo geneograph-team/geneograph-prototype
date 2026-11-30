@@ -1055,7 +1055,10 @@ async function solveElkTree(people, families, direction, calculate, focusId = nu
             issues = [],
             reservations = [],
             seenEdges = new Set(),
-            allShapes = new Map();
+            allShapes = new Map(),
+            boxCounts = new Map(),
+            junctionCounts = new Map(),
+            pathsByEdgeId = new Map();
         const finite = (...values) => values.every(Number.isFinite);
         const absolute = (p, x, y) => (
         {
@@ -1081,8 +1084,16 @@ async function solveElkTree(people, families, direction, calculate, focusId = nu
                 return;
             }
             allShapes.set(node.id, shape);
-            if (peopleById.has(node.id)) boxes.push(shape);
-            else if (familyById.has(node.id)) junctions.push(shape);
+            if (peopleById.has(node.id))
+            {
+                boxes.push(shape);
+                boxCounts.set(node.id, (boxCounts.get(node.id) || 0) + 1);
+            }
+            else if (familyById.has(node.id))
+            {
+                junctions.push(shape);
+                junctionCounts.set(node.id, (junctionCounts.get(node.id) || 0) + 1);
+            }
             else if (!isRoot) groups.push(shape);
             for (const port of node.ports || [])
             {
@@ -1121,15 +1132,22 @@ async function solveElkTree(people, families, direction, calculate, focusId = nu
                         issues.push('Invalid section: ' + edge.id);
                         continue;
                     }
-                    paths.push(
-                    {
+                    const sectionPath = {
                         id: edge.id,
                         section: section.id,
                         family: info.familyId,
                         role: info.role,
                         person: info.person,
                         points: points.map(p => absolute(p, x, y))
-                    });
+                    };
+                    paths.push(sectionPath);
+                    let edgePaths = pathsByEdgeId.get(edge.id);
+                    if (!edgePaths)
+                    {
+                        edgePaths = [];
+                        pathsByEdgeId.set(edge.id, edgePaths);
+                    }
+                    edgePaths.push(sectionPath);
                 }
             }
             for (const child of node.children || []) walk(child, x, y);
@@ -1140,16 +1158,16 @@ async function solveElkTree(people, families, direction, calculate, focusId = nu
         for (const id of model.edgeInfo.keys())
             if (!seenEdges.has(id)) issues.push('Missing edge: ' + id);
         for (const person of people)
-            if (boxes.filter(b => b.id === person.id).length !== 1) issues.push('Expected one card: ' + person.id);
+            if ((boxCounts.get(person.id) || 0) !== 1) issues.push('Expected one card: ' + person.id);
         for (const family of families)
-            if (junctions.filter(b => b.id === family.id).length !== 1) issues.push('Expected one junction: ' + family.id);
+            if ((junctionCounts.get(family.id) || 0) !== 1) issues.push('Expected one junction: ' + family.id);
         const portsById = new Map(ports.map(p => [p.id, p]));
         // Endpoint/section continuity: ELK can split a single edge at hierarchy ports.
         // Check the returned polyline network rather than inventing a missing segment.
         const near = (a, b) => Math.abs(a.x - b.x) < .1 && Math.abs(a.y - b.y) < .1;
         for (const [id, info] of model.edgeInfo)
         {
-            const pieces = paths.filter(p => p.id === id),
+            const pieces = pathsByEdgeId.get(id) || [],
                 a = portsById.get(info.source),
                 b = portsById.get(info.target);
             if (!a || !b || !pieces.length)

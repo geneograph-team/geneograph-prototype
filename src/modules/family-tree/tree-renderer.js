@@ -115,6 +115,17 @@ function treeSceneConnectors(descriptors, obstacles, horizontal = false)
     const depth = horizontal ? 'x' : 'y';
     const segments = routes.flatMap(route => route.points.slice(1).map((b, i) =>
         ({ a: route.points[i], b, family: familyOf(route), bounds: scenePathBounds([route.points[i], b]) })));
+    const useIndex = typeof createSceneVisibility === 'function';
+    const obstacleIndex = useIndex && obstacles.length
+        ? createSceneVisibility(obstacles.map((bounds, index) => ({ key: index, bounds })))
+        : null;
+    const segmentIndex = useIndex && segments.length
+        ? createSceneVisibility(segments.map((segment, index) => ({ key: index, segment, bounds: segment.bounds })))
+        : null;
+    const perpIndex = useIndex && segments.length
+        ? createSceneVisibility(segments.filter(s => s.a[cross] === s.b[cross])
+            .map((segment, index) => ({ key: index, segment, bounds: segment.bounds })))
+        : null;
     const halfGap = TREE_GEOMETRY.connectorLaneGap / 2;
     return routes.map(route =>
     {
@@ -142,7 +153,10 @@ function treeSceneConnectors(descriptors, obstacles, horizontal = false)
             {
                 const sign = Math.sign(b[cross] - a[cross]);
                 const length = Math.abs(b[cross] - a[cross]);
-                const marks = segments.filter(s => s.family !== related && s.a[cross] === s.b[cross]
+                const perpCandidates = perpIndex
+                    ? perpIndex.query(scenePathBounds([a, b])).map(entry => entry.segment)
+                    : segments;
+                const marks = perpCandidates.filter(s => s.family !== related && s.a[cross] === s.b[cross]
                     && a[depth] > Math.min(s.a[depth], s.b[depth]) && a[depth] < Math.max(s.a[depth], s.b[depth]))
                     .map(s => sign * (s.a[cross] - a[cross]))
                     .filter(d => d > halfGap && d < length - halfGap).sort((x, y) => x - y);
@@ -157,8 +171,16 @@ function treeSceneConnectors(descriptors, obstacles, horizontal = false)
             }
             pieces.at(-1).push(b);
         }
-        const safe = rect => !obstacles.some(box => sceneIntersects(rect, box))
-            && !segments.some(segment => segment.family !== related && sceneIntersects(rect, segment.bounds));
+        const safe = rect =>
+        {
+            const hasObstacle = obstacleIndex
+                ? obstacleIndex.query(rect).length > 0
+                : obstacles.some(box => sceneIntersects(rect, box));
+            if (hasObstacle) return false;
+            if (segmentIndex)
+                return !segmentIndex.query(rect).some(entry => entry.segment.family !== related);
+            return !segments.some(segment => segment.family !== related && sceneIntersects(rect, segment.bounds));
+        };
         return { ...route, bounds: scenePathBounds(points), d: pieces.map(points => treeRoundedConnector(points, safe)).join(' ') };
     });
 }
@@ -232,18 +254,25 @@ function renderTreeViewport(runtime)
     const viewport = sceneViewport(transform, canvas.clientWidth, canvas.clientHeight, 96);
     const detail = treeDetailLevel(transform.k);
     stage.style.transform = 'translate(' + transform.x + 'px, ' + transform.y + 'px) scale(' + transform.k + ')';
-    const activeAction = document.activeElement?.closest('.card-actions');
-    if ((detail === 'label' || detail === 'marker') && stage.contains(activeAction))
-        activeAction.closest('.tree-person-card').focus({ preventScroll: true });
-    stage.dataset.detailLevel = detail;
-    stage.dataset.singleInitial = String(54 * transform.k < 44);
-    stage.dataset.compactParent = String(transform.k < .76);
-    stage.dataset.hideFocus = String(transform.k <= .60);
-    stage.style.setProperty('--tree-overview-connection-width', 1.5 / transform.k + 'px');
-    stage.style.setProperty('--tree-overview-parent-border-width', 1 / transform.k + 'px');
-    stage.style.setProperty('--tree-overview-plus-size', Math.min(70, 15 / transform.k) + 'px');
-    stage.style.setProperty('--tree-overview-name-size', Math.min(78, Math.max(25, 11 / transform.k)) + 'px');
-    runtime.shell.querySelector('.zoom-value').textContent = Math.round(transform.k * 100) + '%';
+    if (detail === 'label' || detail === 'marker')
+    {
+        const activeAction = document.activeElement?.closest('.card-actions');
+        if (activeAction && stage.contains(activeAction))
+            activeAction.closest('.tree-person-card').focus({ preventScroll: true });
+    }
+    if (runtime.lastViewportZoom !== transform.k)
+    {
+        runtime.lastViewportZoom = transform.k;
+        stage.dataset.detailLevel = detail;
+        stage.dataset.singleInitial = String(54 * transform.k < 44);
+        stage.dataset.compactParent = String(transform.k < .76);
+        stage.dataset.hideFocus = String(transform.k <= .60);
+        stage.style.setProperty('--tree-overview-connection-width', 1.5 / transform.k + 'px');
+        stage.style.setProperty('--tree-overview-parent-border-width', 1 / transform.k + 'px');
+        stage.style.setProperty('--tree-overview-plus-size', Math.min(70, 15 / transform.k) + 'px');
+        stage.style.setProperty('--tree-overview-name-size', Math.min(78, Math.max(25, 11 / transform.k)) + 'px');
+        (runtime.zoomValueEl ??= runtime.shell.querySelector('.zoom-value')).textContent = Math.round(transform.k * 100) + '%';
+    }
 
     const active = document.activeElement;
     const focusedKey = stage.contains(active) ? active.closest('[data-tree-occurrence-id]')?.dataset.treeOccurrenceId : null;

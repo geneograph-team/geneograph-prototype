@@ -5,10 +5,12 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
 const metrics = { status: '', passes: -1 };
+const validProjects = new Map([['p1', { id: 'p1' }], ['p2', { id: 'p2' }]]);
 const sandbox = vm.createContext({
     TREE_GEOMETRY: { cardWidth: 300 }, state: { activeModule: 'Family Tree' },
     genealogyDateSortValue: value => value,
     currentFamilyTreeProjectId: () => project,
+    validProjectById: id => validProjects.get(id) || null,
     renderFamilyTree() {},
     console: { warn() {} },
     treePerf: {
@@ -19,7 +21,9 @@ const sandbox = vm.createContext({
     }
 });
 let project = 'p1', solves = 0, pending;
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/core/project-read-model.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/family-tree/tree-elk-layout.js'), 'utf8'), sandbox);
+sandbox.setProjectReadModelActive('p1');
 sandbox.prepareElkTreeInput = p => ({ people: [{ id: p.focusPersonId }], families: [], focusId: p.focusPersonId });
 sandbox.solveElkTree = (people, _families, direction) =>
 {
@@ -148,5 +152,70 @@ async function complete(id, name, gender)
     await tick();
     assert.equal(size(), 0);
     assert.equal(request(), null);
-    console.log('Recent Tree layout LRU, two-pass hit accounting, fresh display, compatibility, failure and cancellation passed.');
+
+    // Same-project cross-module retention: retainRecent:true cancels active request
+    // while keeping completed geometry for return with zero solves and fresh facts.
+    const navGeom = await complete('nav-a', 'Before Nav');
+    const solvesBeforeNav = solves;
+    sandbox.disposeTreeElkLayout({ retainRecent: true });
+    assert.equal(request(), null);
+    assert.equal(size(), 1);
+    const navHit = open('nav-a', 'Updated While Away');
+    assert.equal(navHit.geometry, navGeom);
+    assert.equal(navHit.name, 'Updated While Away');
+    assert.equal(metrics.status, 'hit');
+    assert.equal(metrics.passes, 0);
+    assert.equal(solves, solvesBeforeNav);
+
+    // Project read-model disposal (switch, close, same-ID replacement, import staging/rollback)
+    // clears recent layouts and bumps generation so late async replies cannot insert.
+    open('stale-after-gen');
+    await tick();
+    const staleGenReply = pending;
+    sandbox.disposeProjectReadModel();
+    sandbox.setProjectReadModelActive(project);
+    assert.equal(size(), 0, 'disposeProjectReadModel clears retained Tree layouts');
+    assert.equal(request(), null);
+    staleGenReply.resolve();
+    await tick();
+    assert.equal(size(), 0, 'late reply from disposed generation must not re-enter cache');
+
+    // Same-ID project replacement creates a new project object reference, bumping generation & evicting cache.
+    const replacedGeom = await complete('replace-check');
+    assert.equal(size(), 1);
+    validProjects.set(project, { id: project });
+    sandbox.setProjectReadModelActive(project);
+    assert.equal(size(), 0, 'same-ID replacement evicts prior project geometry');
+    assert.notEqual(open('replace-check'), replacedGeom);
+    await tick();
+    pending.resolve();
+    await tick();
+    assert.equal(size(), 1);
+
+    // Clear via withoutProjectReadModelRetention (import staging/rollback) also clears Tree layout cache.
+    sandbox.withoutProjectReadModelRetention(() => {});
+    sandbox.setProjectReadModelActive(project);
+    assert.equal(size(), 0, 'import staging/rollback clears retained Tree layouts');
+
+    // Cumulative node budget (~12,000 nodes max across retained entries, keeping at least 1 newest entry).
+    sandbox.prepareElkTreeInput = p => ({
+        people: Array.from({ length: p.sizeHint || 1 }, (_, i) => ({ id: `${p.focusPersonId}-${i}` })),
+        families: [],
+        focusId: `${p.focusPersonId}-0`
+    });
+    const openLarge = async (id, sizeHint) =>
+    {
+        const p = { focusPersonId: id, sizeHint, people: [{ id, name: id, gender: 'unknown' }], families: [],
+            branchRoles: { parentPresenceByPerson: new Map(), focusActionPersonIds: new Set() } };
+        assert.equal(sandbox.treeElkLayoutForProjection(project, p, view, {}), null);
+        await tick();
+        pending.resolve();
+        await tick();
+    };
+    await openLarge('big-1', 7000);
+    assert.equal(size(), 1);
+    await openLarge('big-2', 7000);
+    assert.equal(size(), 1, 'cumulative node budget evicts older large entries while keeping newest');
+
+    console.log('Recent Tree layout LRU, cross-module retention, generation disposal, node budget, failure and cancellation passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

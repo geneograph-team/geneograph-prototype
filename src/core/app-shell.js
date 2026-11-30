@@ -583,7 +583,7 @@ function renderApplicationShell()
     if (state.activeModule !== 'Family Tree')
     {
         exitTreeFullscreen();
-        disposeTreeElkLayout();
+        disposeTreeElkLayout({ retainRecent: Boolean(state.projectOpen && currentProjectId()) });
         disposeTreeRenderer();
     }
     if (typeof archiveDiagnosticReset === 'function' && state.activeModule !== 'Archive' && archiveDiagnosticRoot) archiveDiagnosticReset();

@@ -1,7 +1,9 @@
 let treeElkRequest = null;
 const treeElkRecentLayouts = new Map();
 const TREE_ELK_RECENT_LIMIT = 8;
+const TREE_ELK_RECENT_MAX_NODES = 12000;
 let treeElkCacheProjectId = null;
+let treeElkCacheGeneration = null;
 
 function disposeTreeElkLayout({ retainRecent = false } = {})
 {
@@ -13,6 +15,31 @@ function disposeTreeElkLayout({ retainRecent = false } = {})
     {
         treeElkRecentLayouts.clear();
         treeElkCacheProjectId = null;
+        treeElkCacheGeneration = null;
+    }
+}
+
+function treeElkCurrentProjectGeneration(projectId)
+{
+    return typeof acquireProjectReadModel === 'function'
+        ? acquireProjectReadModel(projectId).generation
+        : null;
+}
+
+function pruneTreeElkRecentLayouts()
+{
+    let totalNodes = 0;
+    for (const entry of treeElkRecentLayouts.values())
+    {
+        totalNodes += entry.model?.people?.length || 0;
+    }
+    while (treeElkRecentLayouts.size > TREE_ELK_RECENT_LIMIT
+        || (treeElkRecentLayouts.size > 1 && totalNodes > TREE_ELK_RECENT_MAX_NODES))
+    {
+        const oldestKey = treeElkRecentLayouts.keys().next().value;
+        const oldest = treeElkRecentLayouts.get(oldestKey);
+        treeElkRecentLayouts.delete(oldestKey);
+        totalNodes -= oldest?.model?.people?.length || 0;
     }
 }
 
@@ -331,10 +358,13 @@ function treeElkLayoutForProjection(projectId, projection, view, trace = null)
     const expansion = new Map(view.ancestryExpansion);
     const orientation = view.orientation === 'horizontal' ? 'horizontal' : 'vertical';
     const direction = orientation === 'horizontal' ? 'RIGHT' : 'DOWN';
-    if (treeElkCacheProjectId !== projectId)
+    const generation = treeElkCurrentProjectGeneration(projectId);
+    if (treeElkCacheProjectId !== projectId
+        || (generation !== null && treeElkCacheGeneration !== generation))
     {
         disposeTreeElkLayout();
         treeElkCacheProjectId = projectId;
+        treeElkCacheGeneration = generation;
     }
     const orderedFamilies = treeChronologicalFamilies(projection);
     const key = JSON.stringify([projectId, orientation, TREE_GEOMETRY, projection.focusPersonId, view.ancestorGenerations,
@@ -368,11 +398,13 @@ function treeElkLayoutForProjection(projectId, projection, view, trace = null)
                     graph => calculateLocalElkGraph(request, graph), request.model.focusId, measure);
                 if (treeElkRequest !== request) return;
                 // Native fallback geometry can be displayed with its diagnosis, but is not a reusable solve.
-                if (Array.isArray(request.geometry.underpasses))
+                const currentGeneration = treeElkCurrentProjectGeneration(projectId);
+                if (Array.isArray(request.geometry.underpasses)
+                    && treeElkCacheProjectId === projectId
+                    && (currentGeneration === null || treeElkCacheGeneration === currentGeneration))
                 {
                     treeElkRecentLayouts.set(key, { model: request.model, geometry: request.geometry });
-                    if (treeElkRecentLayouts.size > TREE_ELK_RECENT_LIMIT)
-                        treeElkRecentLayouts.delete(treeElkRecentLayouts.keys().next().value);
+                    pruneTreeElkRecentLayouts();
                 }
             }
             catch (error)
