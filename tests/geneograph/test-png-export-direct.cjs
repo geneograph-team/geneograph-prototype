@@ -170,7 +170,12 @@ async function runTest()
         },
         Image: FakeImage,
         console,
-        setTimeout,
+        setTimeout(callback, delay)
+        {
+            const timer = setTimeout(callback, delay);
+            timer.unref();
+            return timer;
+        },
         location: { protocol: 'http:' },
         state: {},
         t: str => str,

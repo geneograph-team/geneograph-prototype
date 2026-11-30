@@ -1,7 +1,5 @@
 # Places Russian localization
 
-## Requirements
-
 ### Requirement: Contextual review vocabulary
 
 Places Needs review and inspector SHALL use the Russian action «Отклонить»,
