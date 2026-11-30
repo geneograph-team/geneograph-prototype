@@ -64,4 +64,6 @@ If two current documents conflict, find the authoritative owner in the table, ch
 4. **Verify claims and links.** Check relevant code, approved decisions, paths, Markdown structure, formatting and exact checks performed. For documentation-only work, browser QA is normally unnecessary.
 5. **Report and preserve traceability.** Summarize what changed and what remains provisional in the issue/PR. Keep historical artifacts intact. Changes to CI/deployment still require separate explicit founder approval.
 
+Keep canonical capabilities grouped by durable product or shared-runtime boundary, not by individual issue. A current spec records non-obvious behavioral invariants and testable scenarios; link to the data contract, source map and test protocol instead of duplicating their details. When consolidating capabilities, preserve distinct requirements, fix live links and leave historical archives intact. See [OpenSpec workflow](../openspec/README.md) for structure and validation.
+
 This policy is intentionally small: it does not require new tooling, review ceremonies, extra metadata on every file or a duplicate set of specs.

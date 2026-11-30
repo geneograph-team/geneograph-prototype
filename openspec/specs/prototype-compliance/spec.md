@@ -1,5 +1,9 @@
 # Prototype legal notices
 
+## Purpose
+
+Define access to localized notices, distributed licenses and provider attribution.
+
 ## Requirements
 
 ### Requirement: Accessible prototype licensing and data-use information

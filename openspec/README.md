@@ -12,6 +12,31 @@ OpenSpec is the project's compact record of **current behavior** plus
   Historical changes may describe superseded implementations; they are
   **not** authoritative current requirements.
 
+## Canonical capabilities and validation
+
+The current capabilities are grouped by stable ownership rather than one spec per issue. Use a short `## Purpose`, one `## Requirements`, meaningful `### Requirement: ...` headings with SHALL/MUST language, and at least one concrete `#### Scenario: ...` with WHEN/THEN per requirement. Scenarios describe expected behavior, not proof that a test ran. Preserve distinct accepted rules when merging; use links instead of duplicating data fields, code ownership and test procedures.
+
+When changing canonical specs, run both commands from the repository root with the installed OpenSpec CLI:
+
+```sh
+openspec validate --strict --specs
+openspec validate --strict --changes
+```
+
+No active changes means there is no active delta to validate, not that the canonical specs passed. Report the actual CLI version, results and any warnings or unavailable checks; do not mechanically rewrite requirements just to silence warnings. Archive paths and former capability names in historical artifacts remain historical references.
+
+### Consolidated capability map
+
+| Former capabilities | Current owner |
+| --- | --- |
+| Places records, map, geocoding, Needs review, duplicates, localization | [Places](specs/places/spec.md) |
+| Family Tree cards and zoom | [Family Tree](specs/family-tree/spec.md) |
+| Interface theme and UI color system | [Interface theme and color system](specs/interface-theme/spec.md) |
+| Albums, Archive previews, shared media previews | [Albums, Archive and shared media presentation](specs/media-previews/spec.md) |
+| Existing-parent family selection, sibling parent selection, relative status defaults | [Relationship editing](specs/relationship-editing/spec.md) |
+| Person search and shared search input | [Search and shared pickers](specs/person-search/spec.md) |
+| Notes search/editor requirements formerly in person search | [Notes](specs/notes/spec.md) |
+
 ## Automatic closeout for future changes
 
 Follow [AGENTS.md](../AGENTS.md#execution-continuity) for execution continuity

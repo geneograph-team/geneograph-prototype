@@ -1,4 +1,8 @@
-# Person search
+# Search and shared pickers
+
+## Purpose
+
+Define consistent full-population person discovery, bounded result presentation and native search input continuity.
 
 ## Requirements
 
@@ -12,8 +16,12 @@ Interactive person searches SHALL normalize case, whitespace and Unicode diacrit
 
 ### Requirement: Localized search preparation
 
-Localized search fields retain the raw and existing translated variants, including catalog names, places, relationship and living status labels, and count-derived phrases. Embedded translation uses a bounded index of the existing catalog to find possible matches before applying the original ordered, boundary-aware rules. It retains no new per-person index.
+Localized search fields SHALL retain the raw and existing translated variants, including catalog names, places, relationship and living status labels, and count-derived phrases. Embedded translation uses a bounded index of the existing catalog to find possible matches before applying the original ordered, boundary-aware rules. It retains no new per-person index.
 
+#### Scenario: Search localized labels
+
+- **WHEN** a localized directory prepares searchable fields
+- **THEN** raw and existing translated variants remain searchable without a new per-person translation index
 
 ### Requirement: Bounded shared picker preparation
 
@@ -23,10 +31,15 @@ Shared person pickers SHALL search the full eligible population using the existi
 - **WHEN** the user searches for an eligible person outside the current page
 - **THEN** the search includes that person and prepares details only for the visible results.
 
-### Requirement: Notes search freshness
 
-Notes search SHALL preserve full-result matching across current note text, linked resource and person labels, related notes and collection names. A retained linked-resource projection SHALL remain scoped to the active project and current language.
 
-### Requirement: Compatible Notes editor continuity
+### Requirement: Lossless main-view search input
+Compatible search-result refreshes SHALL preserve the native focused search input, its current value and caret; they SHALL NOT depend on asynchronous refocusing of a newly created input. Query updates SHALL use the latest complete native value and not publish intermediate IME composition. Pending refreshes SHALL remain scoped to the originating current input, module, project and language and SHALL NOT publish into a superseded view. Existing full-population query, filter, ordering, counts, selection and detail lifecycle semantics SHALL be preserved.
 
-Compatible refreshes of the same open note SHALL retain the connected editor and its editing state when project, record, content and language are compatible. Incompatible selection/content or leaving Notes SHALL release the previous editor. Body edits SHALL update the row excerpt and date, and save feedback SHALL belong to the selected canonical note without stale callbacks affecting another editor. Person-link validation SHALL use project-scoped eligible IDs while preserving canonical link semantics. See the shared search input capability for native input continuity.
+#### Scenario: Rapid typing
+- **WHEN** a researcher rapidly types, deletes or replaces characters in a shared main-view search field
+- **THEN** the field retains the complete native text and focus during compatible refreshes, and the final query produces the existing matching result set.
+
+#### Scenario: Navigation during pending refresh
+- **WHEN** the owning view or project changes before publication
+- **THEN** stale refresh work does not alter results or steal focus in the destination view.

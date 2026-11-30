@@ -1,6 +1,12 @@
 # Global settings
 
-## Settings organization and navigation
+## Purpose
+
+Define current settings sections, identity presentation and responsive navigation.
+
+## Requirements
+
+### Requirement: Settings organization and navigation
 
 Global settings SHALL expose General, Storage & backup, Diagnostics and About
 in that order. General SHALL group functional Interface theme and Language
@@ -19,7 +25,12 @@ First-party external destinations SHALL use shared text links; third-party
 provider attribution wording, destinations and existing inline link styling
 SHALL be preserved. New labels and accessible names SHALL support EN/RU.
 
-## About version identity
+#### Scenario: Open global settings
+
+- **WHEN** the user opens Settings or About
+- **THEN** the current ordered sections, available settings and localized legal/provider links remain accessible without presenting unavailable storage as working
+
+### Requirement: About version identity
 
 About SHALL show one Version row with the normalized Git version and short
 build revision as a single string, for example `1.6.1-96219dd` or
@@ -31,9 +42,14 @@ If clipboard access is unavailable, offer selectable text for manual copy
 and localized feedback. Separate Build and Channel rows SHALL NOT appear.
 Full revision, tag, distance and channel remain in Diagnostics. The shared
 identity and derivation rules are defined in
-[Application diagnostics](../application-diagnostics/spec.md#artifact-build-identity).
+[Application diagnostics](../application-diagnostics/spec.md#requirement-artifact-build-identity).
 
-## Responsive content scrolling
+#### Scenario: Copy About version
+
+- **WHEN** a user activates the copy action
+- **THEN** the exact normalized displayed version is copied or selectable text and feedback are offered
+
+### Requirement: Responsive content scrolling
 
 At ordinary desktop and narrow viewport sizes the settings dialog SHALL
 retain stable dimensions across section changes, with header, navigation
@@ -48,7 +64,12 @@ panel and reach all actions. Settings navigation SHALL NOT stop or restart
 Diagnostics recordings; nested confirmations retain their existing lifecycle.
 Other modals keep their own scrolling behavior.
 
-## Consistent settings presentation
+#### Scenario: Switch sections on a short screen
+
+- **WHEN** the user changes settings sections at a supported viewport
+- **THEN** navigation and content remain reachable using the applicable scroll owner, without stopping Diagnostics
+
+### Requirement: Consistent settings presentation
 
 Groups SHALL use a subtle theme-adaptive surface using existing semantic
 palette tokens, medium corner rounding, clear group headings and subtle
@@ -57,3 +78,8 @@ their control row on narrow screens. Informational rows without actions
 span the available grid. Header/footer spacing is compact while preserving
 reachability. Provider link styling and Diagnostics state presentation
 remain unchanged.
+
+#### Scenario: Change language or viewport
+
+- **WHEN** settings controls are rendered on narrow or desktop layouts
+- **THEN** shared surfaces and responsive control sizing preserve focus and readable content

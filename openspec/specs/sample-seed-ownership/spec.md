@@ -1,5 +1,9 @@
 # Sample seed ownership
 
+## Purpose
+
+Define data-only sample startup, stable evidence references and isolation and removal of the temporary stress fixture.
+
 ## Requirements
 
 ### Requirement: Seed data and runtime stay separate

@@ -121,7 +121,7 @@ secret tokens or reliable shared per-day quotas.
   Geoapify to about 3 requests/second and LocationIQ to under one
   request/second; temporary provider cooldowns reduce repeated failures.
 
-Automatic GEDCOM coordinate lookup starts after import commit and selects one configured provider (Geoapify if configured, otherwise LocationIQ). It does not switch providers after an unsuccessful response; quota stops the automatic queue. Manual and automatic recognized-settlement queries share input-based normalization and language. See [Places geocoding](../openspec/specs/places-geocoding/spec.md) for matching and review behavior.
+Automatic GEDCOM coordinate lookup starts after import commit and selects one configured provider (Geoapify if configured, otherwise LocationIQ). It does not switch providers after an unsuccessful response; quota stops the automatic queue. Manual and automatic recognized-settlement queries share input-based normalization and language. See [Places geocoding](../openspec/specs/places/spec.md#requirement-recall-first-automatic-import-matching) for matching and review behavior.
 
 **Daily limits cannot be coordinated across all browsers without a
 backend.** Verify current pricing, quotas and attribution in the linked

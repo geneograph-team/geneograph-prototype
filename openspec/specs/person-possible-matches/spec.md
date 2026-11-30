@@ -1,5 +1,9 @@
 # Add Person possible matches
 
+## Purpose
+
+Define conservative advisory name-based identity discovery without modifying canonical records.
+
 ## Requirements
 
 ### Requirement: Conservative identity candidate discovery
@@ -47,3 +51,8 @@ The UI SHALL debounce matching input, preserve form focus and scroll, avoid
 unneeded card replacement, and keep selection while the candidate remains
 eligible. Candidate retrieval SHALL be separate from matching evaluation so
 it can be replaced by SQL-backed retrieval later.
+
+#### Scenario: Change possible-match input
+
+- **WHEN** a user types a name or corroborating field
+- **THEN** matching updates after debounce while retaining focus, scroll and an eligible selection

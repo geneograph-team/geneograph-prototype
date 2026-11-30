@@ -1,11 +1,22 @@
 # Project read model
 
+## Purpose
+
+Define project-scoped derived read ownership, revision invalidation and atomic mutation notification.
+
 ## Requirements
 
-- Live providers use explicit project ownership and read canonical objects without writing through the read model.
-- The active project retains one lazy compatible value per provider key. Exit, project replacement and rollback release its generation. Off-project reads are uncached.
-- Typed successful edits invalidate affected domains. An unclassified edit invalidates retained projections conservatively.
-- People and Profile use the shared person and family indexes. An ID query does not build relationship adjacency or the directory. People prepares detailed rows after pagination.
+### Requirement: Active-project read retention
+
+- Live providers SHALL use explicit project ownership and read canonical objects without writing through the read model.
+- The active project SHALL retain one lazy compatible value per provider key. Exit, project replacement and rollback release its generation. Off-project reads are uncached.
+- Typed successful edits SHALL invalidate affected domains. An unclassified edit invalidates retained projections conservatively.
+- People and Profile SHALL use the shared person and family indexes. An ID query does not build relationship adjacency or the directory. People prepares detailed rows after pagination.
+
+#### Scenario: Switch projects or replace the active project
+
+- **WHEN** a read-model generation is disposed or a non-active project is read
+- **THEN** obsolete retained values are released and non-active reads do not populate the active cache
 
 ### Requirement: Scoped mutation boundaries
 

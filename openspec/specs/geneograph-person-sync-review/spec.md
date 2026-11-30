@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the person-first review dialogue, preview freshness, explicit field transfer, and atomic transaction behavior for Geneograph Board ↔ Family Tree synchronization.
+Define person-first review, preview freshness, explicit transfers and atomic Board ↔ Tree synchronization.
 
 ## Requirements
 
@@ -12,8 +12,14 @@ Sync MAY reuse a detached preview for search, filtering, person navigation and s
 
 #### Scenario: Search or filter during board sync
 
-- **WHEN** a user types in the board people search box or toggles status/branch filters while Sync is open
+- **WHEN** a user types in the board people search box or toggles status/branch filters while Sync is open and the cached plan remains compatible
 - **THEN** only the affected rail chrome and people list are updated, the search input element stays mounted with its current focus, and unrelated preview/detail recomputation is skipped.
+
+#### Scenario: Regional refresh discovers an invalid plan
+
+- **WHEN** a regional presentation refresh rebuilds an incompatible plan
+- **THEN** all dependent review regions, summary, errors, Refresh and Apply readiness reflect the new plan while the connected search input is retained
+- **AND** dismissing the filter menu removes it and resets its expanded state.
 
 #### Scenario: Concurrent canonical edit outside the initially matched set
 

@@ -1,6 +1,8 @@
 # Canonical project model
 
-[Project data contract](../../../doc/project-data-contract.md) defines authored fields, detached preparation, and the requirements for future backup and GEDCOM work.
+## Purpose
+
+Define core project identity, validation, family and evidence invariants. [Project data contract](../../../doc/project-data-contract.md) owns authored fields, detached preparation and future backup requirements.
 
 ## Requirements
 

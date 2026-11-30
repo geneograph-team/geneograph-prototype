@@ -1,0 +1,82 @@
+# Relationship editing
+
+## Purpose
+
+Define explicit, validated family choices and conservative editable defaults when connecting or creating relatives.
+
+## Requirements
+
+### Requirement: Reciprocal explicit family choice
+When connecting an existing Parent to a child, the UI SHALL present that parent's eligible partner families and a separate connect-parent-only choice. A selected family SHALL plainly identify that both people will become recorded parents. Exactly one eligible partner family SHALL default to “Both parents” and remain editable; multiple eligible families SHALL require deliberate selection.
+
+#### Scenario: Parent with one partner family
+- **WHEN** a researcher selects a parent who has one eligible partner family
+- **THEN** that family is selected as “Both parents” by default, with the parent-only alternative still available
+
+#### Scenario: Parent with two partner families
+- **WHEN** a researcher selects a parent who has two eligible partner families
+- **THEN** neither family is silently selected and Connect requires a choice
+
+### Requirement: Validate all intended parent links
+The connection SHALL validate all chosen parent links before mutation for cycles, duplicate links, project ownership, biological parent count and role conflicts. A parent-only choice SHALL NOT attach the parent's partner. The selected type SHALL apply to every explicitly selected parent. When adding a partner as parent to the existing children of the unique single-parent family, inherit each child's recorded type from the existing parent. When a new parent is added to a unique eligible existing family, the selected child receives the chosen type and other existing children inherit the recorded type of the existing parent. Reject conflicting proposed links without partial writes. Existing ambiguous or non-biological parentage is not automatically rewritten. Parentage edits to Biological SHALL validate the same biological constraints. Preserve explicit source-family role hints in sibling isolation and explicit Add father/mother roles in possible-match links.
+
+#### Scenario: Co-parent is already linked
+- **WHEN** the child already has a link to the other parent in the chosen family
+- **THEN** the operation fails without adding duplicate parent links
+
+### Requirement: Preserve reciprocal paths and accessibility
+Child-to-parent and sibling connections SHALL retain their behavior. The modal SHALL preserve EN/RU selection, keyboard semantics and matched label/control alignment at desktop widths.
+
+#### Scenario: Search changes candidate
+- **WHEN** another parent is selected after searching
+- **THEN** the picker presents only that parent's eligible families and no stale selection is applied
+
+### Requirement: Explicit selection
+When neither sibling has a recorded parent, the selector SHALL offer unknown father, unknown mother and both unknown parents and state whether one or two records will be created.
+
+#### Scenario: Both parents
+- **WHEN** the researcher selects both unknown parents
+- **THEN** the description explains that two parent records will be created for both siblings
+
+### Requirement: Deferred canonical creation
+Choosing an option SHALL NOT mutate records. On valid confirmation, only the intended parent(s) SHALL be created and both siblings SHALL be linked within one family using the explicitly selected relationship type.
+
+#### Scenario: Mother-only adoptive selection
+- **WHEN** unknown mother and Adoptive are selected and the connection is confirmed
+- **THEN** exactly one mother record and one family with adoptive links to both children are created
+
+### Requirement: Preserve recorded parents and validation
+Existing recorded family choices SHALL be preserved. Stale or invalid unknown-parent selections, ancestry cycles and incompatible recorded parent links SHALL be blocked without creating duplicate People.
+
+#### Scenario: Recorded parent appears
+- **WHEN** a sibling acquires a recorded parent before a synthetic parent choice is confirmed
+- **THEN** the synthetic parent selection is rejected
+
+### Requirement: Conservative historical preselection
+When creating a relative of a linked person in Family Tree/People or
+Geneograph, the initial status SHALL be Deceased only when the anchor
+person's latest possible birth year is at least 125 years before the
+current year (parent/sibling/partner) or 140 years (child).
+
+#### Scenario: An old parent
+- **WHEN** Add parent opens with a linked person whose latest possible
+  birth year meets the 125-year cutoff
+- **THEN** Deceased is preselected for the new relative
+
+### Requirement: Uncertain dates default to Living
+Missing, invalid, or open-ended birth dates SHALL NOT establish the
+Deceased preselection. Bounded ranges SHALL use their latest possible
+year.
+
+#### Scenario: Unbounded birth
+- **WHEN** a linked person's birth is recorded as After 1880
+- **THEN** Living stays preselected
+
+### Requirement: Suggestion is editable, not evidence
+The user SHALL be able to change the preselection. A suggested Deceased
+status SHALL NOT create death dates or Places. Existing-person edits
+SHALL preserve their existing status semantics.
+
+#### Scenario: Override suggested status
+- **WHEN** the user chooses Living before saving
+- **THEN** the new relative is saved as Living

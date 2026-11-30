@@ -1,5 +1,9 @@
 # Notes
 
+## Purpose
+
+Define Note search, retained editor and history, and scoped bulk management.
+
 ## Requirements
 
 ### Requirement: Independent bulk selection
@@ -27,6 +31,11 @@ retain eligible records through compatible refreshes and sorting, prune
 excluded records and clear on module exit or context change. The open
 editor and its scroll/content SHALL remain independent of checked notes.
 
+#### Scenario: Check a different note
+
+- **WHEN** a user checks a row while another note is open
+- **THEN** bulk selection changes independently of the editor and follows the current result context
+
 ### Requirement: Scoped bulk note management
 
 The contextual bar SHALL expose Favourite, Collection and Archive actions
@@ -48,6 +57,11 @@ links consistently with single deletion, and safely close a deleted
 note's editor. The current board model has no note-backed node type.
 No new persistent record schema or global undo mechanism is introduced.
 
+#### Scenario: Cancel a staged collection change
+
+- **WHEN** the user cancels or the selected targets become stale
+- **THEN** no staged membership changes are committed and unrelated records remain unchanged
+
 ### Requirement: Notes editor history
 
 Notes SHALL expose accessible Undo and Redo buttons at the start of its
@@ -60,3 +74,26 @@ SHALL isolate history per record and remove stale listeners on teardown.
 Other rich-text editors and the plain-text fallback SHALL remain unchanged.
 New controls SHALL support EN/RU, existing theme tokens and responsive
 keyboard and touch interactions.
+
+#### Scenario: Undo a rich-text edit
+
+- **WHEN** the active Quill history action is invoked
+- **THEN** plain text and Delta remain synchronized, with history isolated to the active note
+
+### Requirement: Notes search freshness
+
+Notes search SHALL preserve full-result matching across current note text, linked resource and person labels, related notes and collection names. A retained linked-resource projection SHALL remain scoped to the active project and current language.
+
+#### Scenario: Edit a linked record
+
+- **WHEN** a linked person or resource label changes in the active Notes project
+- **THEN** the next compatible query uses fresh labels within the active project and language
+
+### Requirement: Compatible Notes editor continuity
+
+Compatible refreshes of the same open note SHALL retain the connected editor and its editing state when project, record, content and language are compatible. Incompatible selection/content or leaving Notes SHALL release the previous editor. Body edits SHALL update the row excerpt and date, and save feedback SHALL belong to the selected canonical note without stale callbacks affecting another editor. Person-link validation SHALL use project-scoped eligible IDs while preserving canonical link semantics. See [Search and shared pickers](../person-search/spec.md) for native input continuity.
+
+#### Scenario: Refresh an open note
+
+- **WHEN** a compatible search or result update leaves the same note open
+- **THEN** the editor instance and editing state remain; incompatible content or selection releases obsolete listeners

@@ -1,11 +1,145 @@
-# Shared media previews
+# Albums, Archive and shared media presentation
+
+## Purpose
+
+Define bounded derivative ownership and the retained preview, browsing, tagging and presentation behavior of Albums and Archive.
 
 ## Requirements
+
+### Requirement: Shared preview lifecycle and identity
 
 Archive Details/Icons/filmstrip, Albums Grid/List/inspector and upload staging SHALL share one preview generation slot. The runtime owns source validation, stale-target cancellation, encodes, display-size derivative URLs, LRU storage, mounted-image leases, and disposal. Adapter policy owns source resolution and eligibility, location, layout, diagnostics, and tiers. Portraits share local source validation and keep their specialized crop, face-region, cache and generation policies. Full-resolution viewers continue to use original sources.
 
 Cache identity SHALL use record identity, source and size revision, and tier, without serializing an inline original into a key or DOM attribute. Offscreen mounts may stay warm until resource pressure. If a generated derivative cannot fit because entry or encoded-byte capacity is unavailable under protected leases, the runtime SHALL remember the required encoded size and keep the target blocked until both limits can be satisfied using safely reclaimable entries. Unchanged or insufficient capacity SHALL NOT trigger repeated original opens, decode or encode. Warm compatible derivatives remain restorable subject to mount limits; eligible blocked targets resume when capacity genuinely permits, respecting focus/viewport priority and stale-target checks. Eviction SHALL detach all lease holders before revocation. A source replacement or project/module exit SHALL invalidate obsolete targets. An asynchronous completion SHALL check target and scope before mounting. Supported sources are local blob and image data URLs, same-origin HTTP(S), and files within the direct-file application directory. Unsupported, oversized or failed previews keep their fallback.
 
+#### Scenario: Capacity is blocked by active leases
+
+- **WHEN** a generated derivative exceeds currently reclaimable capacity
+- **THEN** the target waits for enough safe capacity instead of reopening the original repeatedly, and stale completion never mounts in another scope
+
+### Requirement: Albums preview budgets and sizing
+
 Archive retains its folder-local policy. Albums retains compatible derivatives across pages and modes within a project, with limits of 256 cache entries, 16 MiB encoded bytes, 120 mounted preview images, and at most 160 pending cold targets plus 160 warm restores. A frame mounts at most six warm derivatives. Grid detailed card mounts use separate layout policy with a 128-card retained buffer and up to six observer-driven preparations per frame. Focus can request a preview ahead of prefetch. Albums uses alpha-capable WebP at 128 px for List, 384 px for Grid and 512 px for the inspector before a device scale of up to 2. Scaling SHALL preserve the source aspect and SHALL NOT upscale. Guardrails cap source metadata at 48 Mi pixels and 24 MiB, check known inline payload size, and reject oversized decoded dimensions before canvas drawing.
 
+#### Scenario: Demand exceeds the Albums buffer
+
+- **WHEN** a user scrolls across a large photo result
+- **THEN** visible demand takes priority, mounts and cache remain within the defined limits, and compatible derivatives can be reused
+
+### Requirement: Media preview diagnostics
+
 Diagnostics SHALL report measured decode, generation and queue timing, source category, outcomes, mounts and cache limits without including asset locations or claiming browser memory. Archive retains its existing diagnostic field meanings.
+
+#### Scenario: Observe preview work
+
+- **WHEN** Detailed recording observes actual generation or cache activity
+- **THEN** only measured resource counters, timings and source categories are reported without asset locations or claims of resident memory
+
+### Requirement: Display-sized media previews and retained interactions
+
+Ordinary Grid, List and inspector previews SHALL use the shared media preview runtime with bounded work and warm reuse. The Grid SHALL retain its justified layout. List SHALL retain its page-size controls, ordering, complete current page and pagination. Compatible selection, favorites and inspector changes SHALL retain unaffected rows/cards, previews, scroll and observers. Changes to filtered membership or order SHALL refresh the owning result. Full-resolution lightbox and tagging SHALL use the original source. See the shared preview lifecycle and sizing requirements above.
+
+#### Scenario: Select a different photo
+
+- **WHEN** a compatible Albums selection changes without changing result membership or order
+- **THEN** unaffected cards, previews and scroll remain mounted; original viewers still use the original source
+
+### Requirement: Keyboard browsing and sticky List header
+
+The Albums photo workspace SHALL accept unmodified arrows immediately when it owns keyboard input. List moves through the displayed page with Up/Down. Grid uses the current justified row for horizontal movement and chooses the closest horizontal center in the adjacent row for vertical movement. Enter opens the existing photo viewer through the edit guard. Keep selection, retained cards, inspector, keyboard focus and scroll in sync. Independent controls and bulk selections retain their semantics. The sticky List header SHALL stay above scrolling previews and row controls.
+
+#### Scenario: Navigate the photo workspace
+
+- **WHEN** the workspace owns unmodified arrow or Enter input
+- **THEN** selection follows the actual List or justified Grid geometry and Enter opens the existing guarded viewer
+
+### Requirement: Albums grid and tagging result continuity
+
+Albums SHALL retain the full ordered photo result for search, filtering, scrolling and selection while preparing detailed grid cards on demand. Compatible resizing SHALL preserve the current card instances. Albums and Archive tagging SHALL rank the full eligible population and display up to 20 suggestions for empty search and up to 50 matches for active search. When matches exceed the cap, the modal SHALL display the shown and total counts and a refinement hint. The **Back to photo** button and existing face-area activation SHALL leave tagging in the same modal while preserving the image view and committed data. Face-area activation SHALL select the associated person, and Cancel SHALL retain its entry-dependent behavior. Region and primary-photo controls SHALL retain existing canonical update and confirmation semantics.
+
+Empty search SHALL label the capped suggestions as Suggested people. Search SHALL exclude already-tagged, deleted and foreign-project candidates before ranking and applying the display cap. No pagination or Show more action extends the capped candidate list. The Back to photo and face-area transitions SHALL NOT create a tag or undo committed tags or regions; keyboard activation of an existing face area SHALL use the same transition. Archive SHALL preserve its existing owner refresh behavior and omit primary-profile-photo controls.
+
+#### Scenario: Search beyond initial suggestions
+
+- **WHEN** an eligible untagged person is outside the initial suggestions
+- **THEN** search ranks the full eligible population but displays only the capped result window with appropriate counts and refinement guidance
+
+### Requirement: Bounded Archive previews
+
+Archive SHALL hydrate Details, Icons and Image filmstrip previews with display-sized derivatives through the shared media preview runtime, using its folder-local policy for jobs and storage. The full-resolution viewer SHALL continue to use the original document source. The current folder-local buffer SHALL retain at most 256 cached results, 4 MiB encoded derivatives, 100 mounted derivative images and one running generation job. No original-document URL is owned by this buffer.
+
+#### Scenario: Switch between preview layouts
+
+- **WHEN** a supported image becomes visible in Details, Icons or the Image filmstrip and then switches layout in the same Archive folder/view, project and size tier
+- **THEN** the layouts reuse a compatible derivative while the viewer can display the original resolution. Details keeps its compact file-type badge until an image derivative is ready and preserves it for unsupported, failed and non-image files.
+
+#### Scenario: Stale or failed preview
+
+- **WHEN** a preview is unsupported, fails, or finishes after its target has left the current project or view
+- **THEN** the current tile keeps its generic fallback and cannot receive the stale preview
+
+#### Scenario: Scroll through a collection larger than the cache
+
+- **WHEN** a preview leaves the near-viewport window
+- **THEN** retain its mounted derivative until mount or cache capacity is needed; scrolling back within the retained buffer SHALL keep the same image node without generating a derivative again
+- **AND** on pressure detach least-recently-used offscreen elements, restoring their generic placeholders; retain encoded derivatives until their own cache budget requires eviction
+- **AND** never revoke a URL while its image remains mounted; protect near-viewport leases, waiting if no safe slot is available
+
+#### Scenario: Cached preview while generating another thumbnail
+
+- **WHEN** a compatible cached thumbnail becomes needed during another generation job
+- **THEN** restore it without waiting for that job, subject to the mounted-element limit; prioritize actual viewport misses over near-viewport prefetch
+
+#### Scenario: Leave an Archive folder
+
+- **WHEN** the active Archive folder/view, project or module changes
+- **THEN** cancel obsolete preview work, detach mounted previews and release owned cached derivatives; stale callbacks SHALL NOT populate the new scope
+- **AND** layout changes within the same folder retain compatible encoded derivatives
+
+#### Scenario: Authored thumbnail of an oversized original
+
+- **WHEN** a distinct supported small authored thumbnail is available for a document whose original exceeds the thumbnail-source budget
+- **THEN** the thumbnail may be hydrated using its own observable dimensions and source size rather than the original's metadata, without opening the oversized original for preview generation
+
+### Requirement: Retained desktop single selection
+
+Archive SHALL retain rows and tile image nodes during compatible desktop single-file selection.
+
+#### Scenario: Select another file
+
+- **WHEN** a user selects another file in the same desktop list and the selection and inspector composition are compatible
+- **THEN** Archive updates selection and inspector state while keeping unaffected list and preview nodes mounted
+
+#### Scenario: First compatible desktop selection
+
+- **WHEN** a file is first selected in an ordinary desktop list without an active draft or bulk composition change
+- **THEN** the existing list and previews are retained, the selection state and select-all affordance are synchronized, and the inspector alone is replaced
+
+### Requirement: Responsive Archive presentation
+
+Ordinary Details and Icons list rendering SHALL construct only the active desktop or mobile variant. A breakpoint transition SHALL rebuild the applicable presentation while preserving canonical selection and compatible focus/scroll behavior. An active file edit or rename SHALL retain its input DOM across breakpoint changes. The existing Image viewer retains its independent presentation and resize behavior.
+
+#### Scenario: Cross a breakpoint during rename
+
+- **WHEN** an Archive file rename is active when the viewport changes
+- **THEN** the input DOM is retained; ordinary non-editing views build only the active variant
+
+### Requirement: Immediate Archive keyboard browsing
+
+The active file workspace SHALL be keyboard-ready on entry, layout switch, folder opening, preview dismissal and result refresh without an initial click or Tab. Preserve valid current selection; when no item is selected the first directional key selects the first eligible item. Do not steal focus or keys from independent active controls.
+
+Details SHALL navigate Up/Down through the displayed list. Icons SHALL navigate Left/Right/Up/Down according to the actual visual grid, with narrow list presentation following its displayed order. Enter SHALL open the selected file's existing preview or explicitly open a selected folder. Image SHALL navigate Left/Right through its ordered image sequence without requiring focus on a clicked preview. Boundaries SHALL NOT wrap. Keep selection, inspector, focus and scroll synchronized and retain compatible list nodes and preview derivatives. Preserve guarded edits, modified shortcuts, nested controls, menus, dialogs, text entry and other modules.
+
+#### Scenario: Enter Archive or switch layouts
+
+- **WHEN** the file workspace becomes active without an initial click
+- **THEN** unmodified arrows navigate the displayed order or geometry and Enter uses the existing guarded preview or folder action
+
+### Requirement: Create folder without navigation
+
+Successful Archive folder creation SHALL close the creation dialog, refresh the current location and give localized success feedback, without automatically opening the new folder, changing location/filter/history, or redirecting to a chosen parent. Explicit folder opening and existing validation/ownership semantics remain available.
+
+#### Scenario: Create a folder
+
+- **WHEN** folder creation succeeds
+- **THEN** the dialog closes, the current location refreshes and localized feedback appears without redirecting the user
