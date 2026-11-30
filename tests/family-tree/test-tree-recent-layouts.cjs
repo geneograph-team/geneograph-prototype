@@ -197,6 +197,41 @@ async function complete(id, name, gender)
     sandbox.setProjectReadModelActive(project);
     assert.equal(size(), 0, 'import staging/rollback clears retained Tree layouts');
 
+    // GEDCOM commit starts the imported tree layout inside withoutProjectReadModelRetention
+    // (generation === null) and activates retention immediately afterward: keep the in-flight
+    // request alive, adopt the new generation, cache on completion, and avoid duplicate solves.
+    project = 'p1';
+    sandbox.setProjectReadModelActive('p1');
+    await complete('before-import');
+    assert.equal(size(), 1);
+    sandbox.withoutProjectReadModelRetention(() =>
+    {
+        assert.equal(size(), 0, 'entering withoutProjectReadModelRetention clears prior project cache');
+        project = 'p2';
+        assert.equal(open('imported-root'), null);
+    });
+    sandbox.setProjectReadModelActive('p2');
+    assert.notEqual(request(), null, 'setProjectReadModelActive from null must not cancel newly started import layout');
+    await tick();
+    const solvesBeforeCommitResolve = solves;
+    pending.resolve();
+    await tick();
+    assert.equal(size(), 1, 'resolved import layout adopts new project generation and populates cache');
+    const importedHit = open('imported-root');
+    assert.ok(importedHit?.geometry);
+    assert.equal(metrics.status, 'hit');
+    assert.equal(solves, solvesBeforeCommitResolve, 're-rendering after adopting generation must not trigger a duplicate solve');
+    open('rollback-check');
+    await tick();
+    const rollbackPending = pending;
+    sandbox.disposeProjectReadModel();
+    assert.equal(size(), 0, 'rollback/close disposal still clears recent layouts');
+    assert.equal(request(), null, 'rollback/close disposal still cancels active request');
+    rollbackPending.resolve();
+    await tick();
+    assert.equal(size(), 0);
+    sandbox.setProjectReadModelActive('p2');
+
     // Cumulative node budget (~12,000 nodes max across retained entries, keeping at least 1 newest entry).
     sandbox.prepareElkTreeInput = p => ({
         people: Array.from({ length: p.sizeHint || 1 }, (_, i) => ({ id: `${p.focusPersonId}-${i}` })),

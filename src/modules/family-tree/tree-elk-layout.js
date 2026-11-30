@@ -359,6 +359,8 @@ function treeElkLayoutForProjection(projectId, projection, view, trace = null)
     const orientation = view.orientation === 'horizontal' ? 'horizontal' : 'vertical';
     const direction = orientation === 'horizontal' ? 'RIGHT' : 'DOWN';
     const generation = treeElkCurrentProjectGeneration(projectId);
+    if (treeElkCacheProjectId === projectId && treeElkCacheGeneration === null && generation !== null)
+        treeElkCacheGeneration = generation;
     if (treeElkCacheProjectId !== projectId
         || (generation !== null && treeElkCacheGeneration !== generation))
     {
@@ -399,6 +401,8 @@ function treeElkLayoutForProjection(projectId, projection, view, trace = null)
                 if (treeElkRequest !== request) return;
                 // Native fallback geometry can be displayed with its diagnosis, but is not a reusable solve.
                 const currentGeneration = treeElkCurrentProjectGeneration(projectId);
+                if (treeElkCacheProjectId === projectId && treeElkCacheGeneration === null && currentGeneration !== null)
+                    treeElkCacheGeneration = currentGeneration;
                 if (Array.isArray(request.geometry.underpasses)
                     && treeElkCacheProjectId === projectId
                     && (currentGeneration === null || treeElkCacheGeneration === currentGeneration))

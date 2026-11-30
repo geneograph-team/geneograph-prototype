@@ -13,7 +13,7 @@ function setProjectReadModelActive(projectId)
     if (projectReadRetentionPaused) return;
     const project = projectId ? validProjectById(projectId) : null;
     if (activeProjectReadModel?.project === project || (!activeProjectReadModel && !project)) return;
-    disposeProjectReadModel();
+    if (activeProjectReadModel) disposeProjectReadModel();
     if (project)
     {
         if (typeof appPerf !== 'undefined') appPerf.recordLifecycle(
