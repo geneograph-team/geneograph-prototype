@@ -216,4 +216,215 @@ assert.equal(photoLookups, 2, 'geneoUpdateSceneGeometry invalidates cached nativ
 assert.equal(settingsLookups, 2);
 `)(assert);
 
-console.log('Geneograph editor responsiveness: inspectorToggle, multi-node fast commit, midpoint alignment and nativeOnly cache passed.');
+// Step 1: Wheel zoom reads wrap layout once before DOM writes and avoids post-write captureGeneographViewport.
+const editorCoreSrc = read('geneograph-editor-core.js');
+new Function('assert', section(editorCoreSrc, 'geneoScrollCamera', 'setGeneographZoom') + `
+let rectCalls = 0;
+let captureCalls = 0;
+let flushCalls = 0;
+let requestCalls = 0;
+const stage = { style: {} };
+const boardSpace = { style: { setProperty() {} }, querySelector: () => stage };
+const wrap = {
+    clientWidth: 1000, clientHeight: 800, scrollLeft: 100, scrollTop: 80,
+    querySelector: () => boardSpace,
+    getBoundingClientRect: () => { rectCalls++; return { left: 20, top: 30 }; }
+};
+const main = { querySelector: sel => sel === '[data-geneo-canvas-wrap]' ? wrap : {} };
+const state = { geneoZoom: 50, geneoBoardViewports: {}, theme: 'light' };
+const geneoCanvasRuntime = {
+    bounds: { left: -500, top: -400, width: 2000, height: 1600 },
+    zooming: true,
+    sceneVisibility: { frame: { request: () => { requestCalls++; }, flush: () => { flushCalls++; } } }
+};
+const selectedGeneographBoard = () => ({ id: 'b1' });
+const sceneWorldPoint = (cam, pt) => ({ x: (pt.x - cam.x) / cam.k, y: (pt.y - cam.y) / cam.k });
+const sceneAnchorTranslation = (pt, screen, k) => ({ x: screen.x - pt.x * k, y: screen.y - pt.y * k });
+const geneoGridStep = () => 1;
+const geneoGridOrigin = () => 0;
+const geneoDisplayZoom = () => state.geneoZoom;
+const captureGeneographViewport = () => { captureCalls++; };
+const scheduleGeneographZoomSettle = () => {};
+const GENEO_GRID_SIZE = 20;
+
+const info = geneoViewportAnchorAtClient(220, 230);
+assert.equal(rectCalls, 1);
+state.geneoZoom = 100;
+applyGeneographZoomToDom({ anchor: info.anchor, anchorScreen: info.anchorScreen, viewportSize: info.viewportSize, clientX: 220, clientY: 230, fromWheel: true });
+assert.equal(rectCalls, 1, 'applyGeneographZoomToDom reuses anchorScreen without re-reading getBoundingClientRect');
+assert.equal(captureCalls, 0, 'wheel zoom saves viewport mathematically without post-write captureGeneographViewport');
+assert.ok(Number.isFinite(state.geneoBoardViewports.b1?.center?.x) && state.geneoBoardViewports.b1.zoom === 100);
+assert.equal(requestCalls, 1);
+assert.equal(flushCalls, 0);
+`)(assert);
+
+// Step 2: geneoSceneSelectionColor caches getComputedStyle per theme and selectionOnly skips connector SVG hydration.
+new Function('assert', section(sceneSrc, 'geneoSceneSelectionColor', 'geneoPaintConnectorCanvas')
+    + section(sceneSrc, 'geneoPresentSceneConnectorGroups', 'geneoSyncConnectorPresentation') + `
+let styleCalls = 0;
+let hydrateVisibleLen = -1;
+let hydrateOverscanLen = -1;
+let paintedRunsLen = -1;
+let theme = 'light';
+const state = { theme };
+const document = { documentElement: { getAttribute: () => theme } };
+const getComputedStyle = () => { styleCalls++; return { getPropertyValue: () => '#2b7a58' }; };
+const scene = { stage: {}, svg: { querySelector: () => null }, paths: new Map(), edgeEntries: new Map(), canvasEdges: new Set(), selectionOnly: true };
+assert.equal(geneoSceneSelectionColor(scene), '#2b7a58');
+assert.equal(geneoSceneSelectionColor(scene), '#2b7a58');
+assert.equal(styleCalls, 1, 'selectionColor cached per theme');
+theme = 'dark'; state.theme = 'dark';
+assert.equal(geneoSceneSelectionColor(scene), '#2b7a58');
+assert.equal(styleCalls, 2, 'selectionColor refreshes on theme change');
+
+const geneoSelectedConnectionIdSet = () => new Set();
+const geneoConnectorCanvasPlan = () => ({ runs: [{ entries: [] }], persistent: true });
+const geneoCompareConnectorEntries = () => 0;
+const hydrateSceneLayer = ({ visible, overscan }) => { hydrateVisibleLen = visible.length; hydrateOverscanLen = overscan.length; return { visiblePending: 0, pending: false }; };
+const geneoPaintConnectorCanvas = (_s, _c, runs) => { paintedRunsLen = runs.length; return true; };
+const geneoCanvasRuntime = { zooming: false };
+const GENEO_EDGE_OVERSCAN_LIMIT = 40;
+const GENEO_EDGE_PATCH_LIMIT = 10;
+const GENEO_CARD_BUDGET_MS = 8;
+geneoPresentSceneConnectorGroups(scene, [{ key: 'e1' }, { key: 'e2' }], [{ key: 'e3' }], new Set(), { x: 0, y: 0, k: 0.2 });
+assert.equal(hydrateVisibleLen, 0, 'selectionOnly skips non-pinned connector hydration');
+assert.equal(hydrateOverscanLen, 0);
+assert.equal(paintedRunsLen, 1, 'selectionOnly still repaints canvas overlay runs');
+`)(assert);
+
+// Step 3 (#542): Retained helpers refresh tool chrome, sidebar, nodes, connections, and canvas settings without boardRender.
+new Function('assert', section(editorViewSrc, 'updateGeneographUndoRedoDisabled', 'nextGeneoObjectPosition') + `
+let fullRenders = 0;
+let sceneGeoNodes = [];
+let connectorCalls = 0;
+let selectionCalls = 0;
+let rememberCalls = 0;
+let visibilityRequests = 0;
+let localized = [];
+let toolBound = 0;
+let sidebarBound = 0;
+let inspectorBound = 0;
+const focusLog = [];
+const classListMock = () => {
+    const set = new Set();
+    return {
+        set,
+        toggle(cls, force) { if (force === undefined) { if (set.has(cls)) set.delete(cls); else set.add(cls); } else if (force) set.add(cls); else set.delete(cls); },
+        contains: cls => set.has(cls)
+    };
+};
+const toolBtnSelect = { dataset: { geneoTool: 'select' }, classList: classListMock(), attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } };
+const toolBtnPan = { dataset: { geneoTool: 'pan' }, classList: classListMock(), attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } };
+const toolGroup = { classList: classListMock() };
+const stageEl = { classList: classListMock(), querySelector: () => null };
+const boardSpaceEl = { className: 'geneo-board-space pattern-dots', style: { setProperty() {} } };
+const svgEl = {};
+let inspectorEl = { scrollTop: 22, set outerHTML(_) { inspectorEl = { scrollTop: 0, querySelector: () => null }; } };
+const searchInput = { value: 'Whisker', focus() { focusLog.push('search'); }, setSelectionRange(a, b) { focusLog.push(['range', a, b]); } };
+let sidebarInner = { scrollTop: 18 };
+const sidebar = {
+    querySelector: sel => sel === '.geneo-sidebar' ? sidebarInner : sel === '#geneoLayerSearch' ? searchInput : null
+};
+const undoBtn = { disabled: true }, redoBtn = { disabled: true };
+const node1 = { id: 'n1', type: 'note', x: 50, y: 60, width: 100, height: 60, visible: true };
+let cardEl = {
+    hasAttribute: () => false,
+    setAttribute() {},
+    replaceWith(next) { cardEl = next; }
+};
+const editorMain = {
+    classList: classListMock(),
+    insertAdjacentHTML() {},
+    querySelector: sel => ({
+        '[data-geneo-stage]': stageEl,
+        '.geneo-board-space': boardSpaceEl,
+        '.geneo-connections': svgEl,
+        '.geneo-inspector': inspectorEl
+    })[sel] || null
+};
+const editor = {
+    querySelector: sel => sel === '.geneo-editor-main' ? editorMain : sel === '.geneo-tool-group' ? toolGroup : null,
+    querySelectorAll: sel => sel === '[data-geneo-tool]' ? [toolBtnSelect, toolBtnPan] : []
+};
+const main = {
+    querySelector: sel => ({
+        '.geneo-editor': editor,
+        '.geneo-editor-main': editorMain,
+        '[data-geneo-undo]': undoBtn,
+        '[data-geneo-redo]': redoBtn
+    })[sel] || null
+};
+const scene = {
+    stage: stageEl,
+    svg: svgEl,
+    cardTier: 'full',
+    cards: new Map([['n1', cardEl]]),
+    nodeById: new Map([['n1', node1]]),
+    cardPaintCache: new Map([['n1', {}]]),
+    nativeOnlyByNode: new Map([['n1', false]]),
+    objectGeometryRevision: 1
+};
+const document = {
+    activeElement: null,
+    createElement: () => ({ content: {}, set innerHTML(_) { this.content.firstElementChild = { hasAttribute: () => false, setAttribute() {}, insertAdjacentHTML() {}, replaceWith() {} }; } })
+};
+const state = { geneoTool: 'select', geneoZoom: 100, language: 'en', geneoInspectorCollapsed: false };
+const geneoHistoryRuntime = { undo: [{}], redo: [] };
+const geneoCanvasRuntime = { bounds: { left: 0, top: 0, right: 1000, bottom: 1000 } };
+const geneoPaintRuntime = { popover: null };
+const selectedGeneographBoard = () => ({ id: 'b1', diagram: { canvas: { backgroundPattern: 'grid', alwaysShowSockets: true }, connections: [] } });
+const geneoSceneCurrent = () => scene;
+const geneoEffectiveCanvasTool = () => state.geneoTool;
+const renderGeneographEditorPreserveScroll = () => { fullRenders++; };
+const renderGeneoConnectionToolPanel = () => '';
+const renderGeneoCreationToolPanel = () => '';
+const renderGeneographEditorSidebar = () => { sidebarInner = { scrollTop: 0 }; };
+const bindGeneographSidebarControls = () => { sidebarBound++; };
+const renderGeneographInspector = () => '<aside class="geneo-inspector"></aside>';
+const bindGeneographEditor = () => { inspectorBound++; };
+const localizeUI = el => { localized.push(el); };
+const geneoRequestSceneVisibility = () => { visibilityRequests++; };
+const geneoSelectedNodeIdSet = () => new Set(['n1']);
+const geneoSelectedConnectionIdSet = () => new Set();
+const geneoNodeEffectiveVisible = n => n.visible !== false;
+const renderGeneographObject = n => '<article id="' + n.id + '"></article>';
+const renderGeneographResizeHandles = () => '<div></div>';
+const bindGeneographCanvasObjects = () => { toolBound++; };
+const geneoUpdateSceneGeometry = nodes => { sceneGeoNodes.push(...nodes); };
+const renderGeneographConnectors = () => { connectorCalls++; };
+const refreshGeneographConnectionSelection = () => { selectionCalls++; };
+const rememberGeneographSelection = () => { rememberCalls++; };
+const geneoGridStep = () => 1;
+const geneoGridOrigin = () => 0;
+const GENEO_GRID_SIZE = 20;
+
+refreshGeneographToolChrome({ action: null });
+assert.equal(toolBtnSelect.attrs['aria-pressed'], 'true');
+assert.equal(toolBtnPan.attrs['aria-pressed'], 'false');
+assert.equal(undoBtn.disabled, false);
+
+refreshGeneographSidebarOnly({ action: null, preserveFocusSelector: '#geneoLayerSearch', caretEnd: true });
+assert.equal(sidebarInner.scrollTop, 18);
+assert.equal(sidebarBound, 1);
+assert.deepEqual(focusLog, ['search', ['range', 7, 7]]);
+
+refreshGeneographNodesRetained([node1], { action: null, rebuildConnectors: true });
+assert.equal(sceneGeoNodes.length, 1);
+assert.equal(connectorCalls, 1);
+assert.equal(toolBound, 1);
+assert.equal(inspectorBound, 1);
+
+refreshGeneographConnectionsRetained([], { action: null });
+assert.equal(connectorCalls, 2);
+assert.equal(selectionCalls, 1);
+
+refreshGeneographCanvasSettingRetained({ action: null });
+assert.equal(boardSpaceEl.className, 'geneo-board-space pattern-grid');
+assert.equal(stageEl.classList.contains('show-sockets'), true);
+assert.equal(scene.cardPaintCache.size, 0);
+assert.equal(scene.objectGeometryRevision, 2);
+assert.equal(fullRenders, 0, 'all retained #542 helpers must avoid full boardRender');
+assert.ok(visibilityRequests >= 2 && rememberCalls >= 2);
+`)(assert);
+
+console.log('Geneograph editor responsiveness: inspectorToggle, multi-node fast commit, midpoint alignment, nativeOnly cache, wheel zoom, marquee/selection and #542 retained helpers passed.');

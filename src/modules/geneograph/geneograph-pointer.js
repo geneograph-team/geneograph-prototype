@@ -1266,11 +1266,27 @@ function moveGeneographObjectBody(event)
             marquee.style.width = `${right - left}px`; marquee.style.height = `${bottom - top}px`;
         }
         const selectedIds = geneoSelectedNodeIdSet();
-        main.querySelectorAll('article[data-geneo-node]').forEach(element => element.classList.toggle('selected', selectedIds.has(element.dataset.geneoNode)));
         const selectedConnectionIds = geneoSelectedConnectionIdSet();
-        main.querySelectorAll('[data-geneo-connection-group]').forEach(element => element.classList.toggle('selected', selectedConnectionIds.has(element.dataset.geneoConnectionGroup)));
-        main.querySelectorAll('[data-geneo-family-bus-group]').forEach(element => element.classList.toggle('selected',
-            element.dataset.geneoFamilyBusGroup.split(',').every(id => selectedConnectionIds.has(id))));
+        const scene = typeof geneoSceneCurrent === 'function' ? geneoSceneCurrent() : null;
+        if (scene?.cards && scene?.paths)
+        {
+            for (const [id, element] of scene.cards)
+                element.classList.toggle('selected', selectedIds.has(id));
+            for (const element of scene.paths.values())
+            {
+                if (element.dataset.geneoConnectionGroup)
+                    element.classList.toggle('selected', selectedConnectionIds.has(element.dataset.geneoConnectionGroup));
+                else if (element.dataset.geneoFamilyBusGroup)
+                    element.classList.toggle('selected', element.dataset.geneoFamilyBusGroup.split(',').every(id => selectedConnectionIds.has(id)));
+            }
+        }
+        else
+        {
+            main.querySelectorAll('article[data-geneo-node]').forEach(element => element.classList.toggle('selected', selectedIds.has(element.dataset.geneoNode)));
+            main.querySelectorAll('[data-geneo-connection-group]').forEach(element => element.classList.toggle('selected', selectedConnectionIds.has(element.dataset.geneoConnectionGroup)));
+            main.querySelectorAll('[data-geneo-family-bus-group]').forEach(element => element.classList.toggle('selected',
+                element.dataset.geneoFamilyBusGroup.split(',').every(id => selectedConnectionIds.has(id))));
+        }
         geneoRequestSceneVisibility();
         return;
     }

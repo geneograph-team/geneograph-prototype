@@ -177,7 +177,8 @@ function bindGeneographNodeHeader(root = main)
             geneoPushHistory();
             current[key] = !current[key];
             touchGeneographBoard();
-            renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
+            if (entityType === 'node') refreshGeneographNodesRetained([current], { rebuildConnectors: key === 'visible', refreshSidebar: true });
+            else refreshGeneographConnectionsRetained([current], { refreshSidebar: true });
             requestAnimationFrame(() => main.querySelector(selector)?.focus({ preventScroll: true }));
         });
     }
@@ -517,7 +518,7 @@ function bindGeneographPersonCardControls(root = main)
         geneoPushHistory();
         node.appearance = structuredClone(geneoNodeDefaults(node.type).appearance);
         touchGeneographBoard();
-        renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
+        refreshGeneographNodesRetained([node]);
     });
 
     root
@@ -1060,9 +1061,7 @@ function bindGeneographPersonMultiAppearance(root = main)
         geneoPushHistory();
         nodes.forEach(node => update(node));
         touchGeneographBoard();
-        renderGeneographEditorPreserveScroll({
-            preserveInspectorScroll: true, preserveSidebarScroll: true
-        });
+        refreshGeneographNodesRetained(nodes);
     };
     const updatePaint = (property, field, value) => commit(node =>
     {
@@ -1255,14 +1254,16 @@ function geneoApplyBulkArrangement(nodes, command)
         if (!endpoints.every(node => moves.get(node.id).dx === delta.dx && moves.get(node.id).dy === delta.dy)) return;
         connection.route.waypoints.forEach(point => { point.x += delta.dx; point.y += delta.dy; });
     });
+    const moved = [];
     moves.forEach(({ dx, dy }, id) =>
     {
         const node = getGeneographNode(id);
         node.x += dx;
         node.y += dy;
+        moved.push(node);
     });
     touchGeneographBoard();
-    renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
+    refreshGeneographNodesRetained(moved, { rebuildConnectors: true });
 }
 
 function bindGeneographGenericBulkControls(root = main)
@@ -1277,7 +1278,7 @@ function bindGeneographGenericBulkControls(root = main)
         geneoPushHistory();
         nodes.forEach(node => geneoUpdateBulkNodeAppearance(node, property, field, value, diagram));
         touchGeneographBoard();
-        renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
+        refreshGeneographNodesRetained(nodes);
     };
     root.querySelectorAll('[data-geneo-bulk-paint-hex]').forEach(input => input.addEventListener('change', () =>
     {
@@ -1322,7 +1323,7 @@ function bindGeneographGenericBulkControls(root = main)
         geneoPushHistory();
         nodes.forEach(node => { node.shapeKind = kind; });
         touchGeneographBoard();
-        renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
+        refreshGeneographNodesRetained(nodes);
     });
     root.querySelector('[data-geneo-bulk-node-reset]')?.addEventListener('click', () =>
     {
@@ -1332,7 +1333,7 @@ function bindGeneographGenericBulkControls(root = main)
         const diagram = selectedGeneographDiagram();
         nodes.forEach(node => geneoResetBulkNodeAppearance(node, diagram));
         touchGeneographBoard();
-        renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
+        refreshGeneographNodesRetained(nodes);
     });
     root.querySelectorAll('[data-geneo-bulk-arrange]').forEach(button => button.addEventListener('click', () =>
         geneoApplyBulkArrangement(selected(), button.dataset.geneoBulkArrange)));
@@ -1350,7 +1351,11 @@ function bindGeneographGenericBulkControls(root = main)
         geneoPushHistory();
         targets.forEach(item => { item[property] = value; });
         touchGeneographBoard();
-        renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
+        const groupNodes = geneoObjectGroupNodes();
+        if (connections.length || property === 'visible')
+            refreshGeneographConnectionsRetained(connections, { refreshSidebar: true });
+        if (groupNodes.length)
+            refreshGeneographNodesRetained(groupNodes, { rebuildConnectors: property === 'visible', refreshSidebar: !connections.length });
     }));
 }
 
@@ -1650,8 +1655,8 @@ function bindGeneographIntentionalCanvasClick(
                 return;
             }
 
-            if (hadConnectionDraft) renderGeneographEditorPreserveScroll({ action: 'canvasSelection' });
-            else refreshGeneographSelection('canvasSelection');
+            if (hadConnectionDraft) refreshGeneographToolChrome({ action: null });
+            refreshGeneographSelection('canvasSelection', { force: hadConnectionDraft });
         }
     );
 }
@@ -1780,9 +1785,9 @@ function openGeneoCreationPatternMenu(anchor, tool)
 
 function bindGeneoConnectionControls(root = main)
 {
-    const toolPanel = root.querySelector('[data-geneo-connection-panel]');
-    const connectButton = root.querySelector('[data-geneo-connection-main]');
-    const editor = root.querySelector('.geneo-editor');
+    const toolPanel = root.matches?.('[data-geneo-connection-panel]') ? root : root.querySelector('[data-geneo-connection-panel]');
+    const connectButton = main.querySelector('[data-geneo-connection-main]');
+    const editor = main.querySelector('.geneo-editor');
     if (toolPanel && connectButton && editor && window.innerWidth > 900)
     {
         const left = connectButton.getBoundingClientRect().left - editor.getBoundingClientRect().left;
@@ -1888,8 +1893,8 @@ function bindGeneoConnectionControls(root = main)
     root.querySelector('[data-geneo-connection-panel-close]')?.addEventListener('click', () =>
     {
         geneoConnectionToolRuntime.panelOpen = false;
-        renderGeneographEditorPreserveScroll();
-        root.querySelector('[data-geneo-connection-main]')?.focus({ preventScroll: true });
+        refreshGeneographToolChrome();
+        main.querySelector('[data-geneo-connection-main]')?.focus({ preventScroll: true });
     });
     root.querySelector('[data-geneo-connection-tool-reset]')?.addEventListener('click', () =>
     {
@@ -1906,7 +1911,7 @@ function bindGeneoConnectionControls(root = main)
         if (input.value === selectedGeneographDiagram().connectionDefaults.arrows) delete connection.style.arrows;
         else connection.style.arrows = input.value;
         touchGeneographBoard();
-        renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
+        refreshGeneographConnectionsRetained([connection]);
     }));
     root.querySelector('[data-geneo-connection-radius]')?.addEventListener('change', event =>
     {
@@ -1920,7 +1925,7 @@ function bindGeneoConnectionControls(root = main)
             delete connection.style.cornerRadius;
         else connection.style.cornerRadius = radius;
         touchGeneographBoard();
-        renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
+        refreshGeneographConnectionsRetained([connection]);
     });
     root.querySelector('[data-geneo-connection-reset-default]')?.addEventListener('click', () =>
     {
@@ -1930,7 +1935,7 @@ function bindGeneoConnectionControls(root = main)
         connection.style = {};
         delete connection.showRelationshipDates;
         touchGeneographBoard();
-        renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
+        refreshGeneographConnectionsRetained([connection]);
     });
     root.querySelector('[data-geneo-connection-multi-reset-default]')?.addEventListener('click', () =>
     {
@@ -1940,7 +1945,7 @@ function bindGeneoConnectionControls(root = main)
         geneoPushHistory();
         connections.forEach(connection => { connection.style = {}; delete connection.showRelationshipDates; });
         touchGeneographBoard();
-        renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
+        refreshGeneographConnectionsRetained(connections);
     });
 }
 
@@ -1974,12 +1979,12 @@ function bindGeneoCreationToolControls()
             const settings = geneoCreationToolSettings(tool);
             settings.appearance = structuredClone(geneoNodeDefaults(tool).appearance);
             if (tool === 'shape') settings.shapeKind = 'rectangle';
-            renderGeneographEditorPreserveScroll();
+            refreshGeneographToolChrome();
         });
         panel.querySelector('[data-geneo-creation-close]')?.addEventListener('click', () =>
         {
             geneoCreationToolSettings(tool).panelOpen = false;
-            renderGeneographEditorPreserveScroll();
+            refreshGeneographToolChrome();
         });
     });
     refreshGeneoCreationToolUi('drawing');
@@ -2483,7 +2488,7 @@ function bindGeneographEditor(root = main)
 
                     hideGeneographPanelDraftDom();
 
-                    renderGeneographEditorPreserveScroll();
+                    refreshGeneographToolChrome();
                 }
             );
         });
@@ -2661,7 +2666,7 @@ function bindGeneographEditor(root = main)
         geneoCreationToolSettings('drawing').panelOpen = false;
         state.geneoTool = 'pan';
         setGeneoCtrlSelectPressed(false);
-        renderGeneographEditorPreserveScroll();
+        refreshGeneographToolChrome();
     });
     bindGeneographCanvasObjects(root);
     bindGeneographConnectorGroups(root);
@@ -2939,9 +2944,7 @@ function bindGeneographEditor(root = main)
 
                 touchGeneographBoard();
 
-                renderGeneographEditorPreserveScroll({
-                    preserveInspectorScroll: true
-                });
+                refreshGeneographNodesRetained([node], { refreshSidebar: field === 'label' || field === 'title' });
             });
         });
     bindGeneoPaintControls(root);
@@ -2972,7 +2975,8 @@ function bindGeneographEditor(root = main)
                 entity.appearance.styleOverrides.strokePattern = true;
             }
             touchGeneographBoard();
-            renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
+            if (scope === 'connection') refreshGeneographConnectionsRetained([entity]);
+            else refreshGeneographNodesRetained([entity]);
         });
     });
     root.querySelectorAll('[data-geneo-stroke-width]').forEach(input =>
@@ -3012,7 +3016,8 @@ function bindGeneographEditor(root = main)
                 entity.appearance.styleOverrides.strokeWidth = true;
             }
             touchGeneographBoard();
-            renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
+            if (scope === 'connection') refreshGeneographConnectionsRetained([entity]);
+            else refreshGeneographNodesRetained([entity]);
         };
         input.addEventListener('change', commitStrokeWidth);
         input.addEventListener('keydown', event =>
@@ -3035,7 +3040,7 @@ function bindGeneographEditor(root = main)
             geneoPushHistory();
             node.appearance.cornerRadius = radius;
             touchGeneographBoard();
-            renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
+            refreshGeneographNodesRetained([node]);
         };
         nodeRadiusInput.addEventListener('change', commitNodeRadius);
         nodeRadiusInput.addEventListener('keydown', event =>
@@ -3058,7 +3063,7 @@ function bindGeneographEditor(root = main)
             geneoPushHistory();
             node.appearance.imageOpacity = opacity;
             touchGeneographBoard();
-            renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
+            refreshGeneographNodesRetained([node]);
         };
         imageOpacityInput.addEventListener('change', commitImageOpacity);
         imageOpacityInput.addEventListener('keydown', event =>
@@ -3086,7 +3091,7 @@ function bindGeneographEditor(root = main)
             node.appearance.fontSize = fontSize;
             if (node.type === 'place') node.placeSizeMode = 'manual';
             touchGeneographBoard();
-            renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
+            refreshGeneographNodesRetained([node]);
         };
         nodeFontSizeInput.addEventListener('change', commitNodeFontSize);
         nodeFontSizeInput.addEventListener('keydown', event =>
@@ -3193,10 +3198,16 @@ function bindGeneographEditor(root = main)
 
                     touchGeneographBoard();
 
-                    renderGeneographEditorPreserveScroll({
-                        preserveInspectorScroll:
-                  true
-                    });
+                    if (node.type === 'panel')
+                    {
+                        renderGeneographEditorPreserveScroll({
+                            preserveInspectorScroll: true
+                        });
+                    }
+                    else
+                    {
+                        refreshGeneographNodesRetained([node], { rebuildConnectors: true });
+                    }
                 }
             );
         });
@@ -3345,7 +3356,7 @@ function bindGeneographEditor(root = main)
         geneoPushHistory();
         node.shapeKind = kind;
         touchGeneographBoard();
-        renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
+        refreshGeneographNodesRetained([node]);
     });
     root
         .querySelector('[data-geneo-replace-image]')
@@ -3405,7 +3416,7 @@ function bindGeneographEditor(root = main)
         if (event.target.checked === selectedGeneographDiagram().connectionDefaults.showRelationshipDates)
             delete connection.showRelationshipDates;
         else connection.showRelationshipDates = event.target.checked;
-        touchGeneographBoard(); renderGeneographEditorPreserveScroll();
+        touchGeneographBoard(); refreshGeneographConnectionsRetained([connection]);
     });
     root
         .querySelector('[data-geneo-connection-routing]')
@@ -3448,9 +3459,7 @@ function bindGeneographEditor(root = main)
 
             touchGeneographBoard();
 
-            renderGeneographEditorPreserveScroll({
-                preserveInspectorScroll: true
-            });
+            refreshGeneographConnectionsRetained([connection]);
         });
 
     root
@@ -3478,16 +3487,14 @@ function bindGeneographEditor(root = main)
 
             touchGeneographBoard();
 
-            renderGeneographEditorPreserveScroll({
-                preserveInspectorScroll: true
-            });
+            refreshGeneographConnectionsRetained([connection]);
         });
     root.querySelectorAll('[data-geneo-background-pattern]').forEach(button => button.addEventListener('click', () => updateGeneoCanvasSetting('backgroundPattern', button.dataset.geneoBackgroundPattern)));
     root.querySelector('[data-geneo-sockets]')?.addEventListener('change', event => updateGeneoCanvasSetting('alwaysShowSockets', event.target.checked));
     root.querySelector('[data-geneo-snap]')?.addEventListener('change', event => updateGeneoCanvasSetting('snapToGrid', event.target.checked));
     root.querySelector('[data-geneo-object-highlight]')?.addEventListener('change', event => {
         geneoCanvasRuntime.objectHighlight = event.target.value;
-        renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
+        refreshGeneographCanvasSettingRetained();
     });
     root.querySelector('[data-geneo-person-gender-colors]')?.addEventListener('change', event => updateGeneoCanvasSetting('colorPersonCardsByGender', event.target.checked));
     const cardDefaults = selectedGeneographDiagram().cardAppearanceDefaults;
@@ -3560,7 +3567,7 @@ function bindGeneographShadowControls(root = main)
             geneoPushHistory();
             nodes.forEach(node => { node.appearance.shadowEnabled = input.checked; });
             touchGeneographBoard();
-            renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
+            refreshGeneographNodesRetained(nodes);
         });
     });
 }
@@ -3599,10 +3606,7 @@ function updateGeneoCanvasSettingWithDiagnosticsBody(field, value)
     canvas[field] = value;
     touchGeneographBoard();
 
-    renderGeneographEditorPreserveScroll({
-        preserveInspectorScroll: true,
-        preserveSidebarScroll: true
-    });
+    refreshGeneographCanvasSettingRetained();
 }
 
 function bindGeneographSidebarControls()
@@ -3634,7 +3638,7 @@ function bindGeneographSidebarControls()
         const expanded = geneoConnectionDisclosureState.get(selectedGeneographBoard().id);
         const id = button.dataset.geneoCollapseConnections;
         if (expanded.has(id)) expanded.delete(id); else expanded.add(id);
-        renderGeneographEditorPreserveScroll({ preserveSidebarScroll: true });
+        refreshGeneographSidebarOnly({ action: null, preserveFocusSelector: `[data-geneo-collapse-connections="${CSS.escape(id)}"]` });
     }));
     if (
         !sidebar.dataset
@@ -3722,22 +3726,28 @@ function bindGeneographSidebarControls()
     {
         state.geneoItemFilter.types = [...sidebar.querySelectorAll('[data-geneo-item-filter-type]:checked')]
             .map(item => item.dataset.geneoItemFilterType);
-        renderGeneographEditorPreserveScroll({ action: 'layerFilter', preserveSidebarScroll: true });
-        sidebar.querySelector(`[data-geneo-item-filter-type="${input.dataset.geneoItemFilterType}"]`)?.focus({ preventScroll: true });
+        refreshGeneographSidebarOnly({
+            action: 'layerFilter',
+            preserveFocusSelector: `[data-geneo-item-filter-type="${input.dataset.geneoItemFilterType}"]`
+        });
     }));
     sidebar.querySelectorAll('[data-geneo-item-filter-status]').forEach(input => input.addEventListener('change', () =>
     {
         state.geneoItemFilter.status = input.dataset.geneoItemFilterStatus;
-        renderGeneographEditorPreserveScroll({ action: 'layerFilter', preserveSidebarScroll: true });
-        sidebar.querySelector(`[data-geneo-item-filter-status="${input.dataset.geneoItemFilterStatus}"]`)?.focus({ preventScroll: true });
+        refreshGeneographSidebarOnly({
+            action: 'layerFilter',
+            preserveFocusSelector: `[data-geneo-item-filter-status="${input.dataset.geneoItemFilterStatus}"]`
+        });
     }));
     sidebar.querySelectorAll('[data-geneo-item-filter-clear]').forEach(button => button.addEventListener('click', () =>
     {
         state.geneoItemFilter = { types: [], status: 'all' };
         state.geneoLayerSearch = '';
         state.geneoItemFilterOpen = false;
-        renderGeneographEditorPreserveScroll({ preserveSidebarScroll: true });
-        sidebar.querySelector('#geneoLayerSearch')?.focus({ preventScroll: true });
+        refreshGeneographSidebarOnly({
+            action: 'layerFilter',
+            preserveFocusSelector: '#geneoLayerSearch'
+        });
     }));
     if (!sidebar.dataset.geneoItemFilterDismissBound)
     {
@@ -3764,12 +3774,11 @@ function bindGeneographSidebarControls()
     }
     sidebar.querySelector('#geneoLayerSearch')?.addEventListener('input', event =>
     {
-        state.geneoLayerSearch = event.target.value; renderGeneographEditorPreserveScroll({ action: 'layerSearch' }); requestAnimationFrame(() =>
-        {
-            const input = sidebar.querySelector('#geneoLayerSearch'); if (input)
-            {
-                input.focus(); input.setSelectionRange(input.value.length, input.value.length);
-            }
+        state.geneoLayerSearch = event.target.value;
+        refreshGeneographSidebarOnly({
+            action: 'layerSearch',
+            preserveFocusSelector: '#geneoLayerSearch',
+            caretEnd: true
         });
     });
     sidebar
@@ -3975,19 +3984,22 @@ function bindGeneographSidebarControls()
     {
         event.stopPropagation(); const node = getGeneographNode(button.dataset.geneoToggleVisible); if (node)
         {
-            geneoPushHistory(); node.visible = !node.visible; touchGeneographBoard(); renderGeneographEditorPreserveScroll({ action: 'layerVisibility' });
+            geneoPushHistory(); node.visible = !node.visible; touchGeneographBoard();
+            refreshGeneographNodesRetained([node], { action: 'layerVisibility', rebuildConnectors: true, refreshSidebar: true });
         }
     }));
     sidebar.querySelectorAll('[data-geneo-toggle-lock]').forEach(button => button.addEventListener('click', event =>
     {
         event.stopPropagation(); const node = getGeneographNode(button.dataset.geneoToggleLock); if (node)
         {
-            geneoPushHistory(); node.locked = !node.locked; touchGeneographBoard(); renderGeneographEditorPreserveScroll({ action: 'layerLock' });
+            geneoPushHistory(); node.locked = !node.locked; touchGeneographBoard();
+            refreshGeneographNodesRetained([node], { action: 'layerLock', refreshSidebar: true });
         }
     }));
     sidebar.querySelectorAll('[data-geneo-collapse-panel]').forEach(button => button.addEventListener('click', () =>
     {
-        const id = button.dataset.geneoCollapsePanel; state.geneoCollapsedPanels[id] = !state.geneoCollapsedPanels[id]; renderGeneographEditorPreserveScroll({ action: 'panelCollapse' });
+        const id = button.dataset.geneoCollapsePanel; state.geneoCollapsedPanels[id] = !state.geneoCollapsedPanels[id];
+        refreshGeneographSidebarOnly({ action: 'panelCollapse', preserveFocusSelector: `[data-geneo-collapse-panel="${CSS.escape(id)}"]` });
     }));
     const renameInput =
         sidebar.querySelector(
@@ -4163,7 +4175,7 @@ function ensureGeneographKeyboardBinding()
             event.preventDefault();
             cancelGeneographPencilStroke();
             state.geneoTool = 'pan';
-            renderGeneographEditorPreserveScroll();
+            refreshGeneographToolChrome();
             return;
         }
         if (event.key === 'Escape' && geneoPointerState?.kind === 'move-group')
@@ -4205,12 +4217,12 @@ function ensureGeneographKeyboardBinding()
 
             finishGeneographPlacementTool();
 
-            renderGeneographEditorPreserveScroll();
+            refreshGeneographToolChrome();
             return;
         }
         if (event.key === 'Escape' && state.geneoConnectionDraft)
         {
-            event.preventDefault(); cancelGeneographConnectionDraft(); renderGeneographEditorPreserveScroll(); return;
+            event.preventDefault(); cancelGeneographConnectionDraft(); refreshGeneographToolChrome(); return;
         }
         if (event.key === 'Escape' && geneoCanvasRuntime.connectionClick)
         {

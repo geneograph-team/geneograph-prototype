@@ -42,6 +42,7 @@ function finishGeneographZoom(runtime)
 {
     runtime.zooming = false;
     runtime.suppressEdgeExpansion = false;
+    if (typeof captureGeneographViewport === 'function') captureGeneographViewport();
     runtime.sceneVisibility?.frame?.request();
 }
 

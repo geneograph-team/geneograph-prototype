@@ -35,9 +35,13 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
         const affectedFamilyIds = new Set();
         for (const connection of diagram.connections)
         {
-            if (!connection.familyId) continue;
+            if (!connection.familyId && !connection.source?.familyId && !connection.target?.familyId) continue;
             if (affectedNodeIds.has(connection.source?.nodeId) || affectedNodeIds.has(connection.target?.nodeId))
-                affectedFamilyIds.add(connection.familyId);
+            {
+                if (connection.familyId) affectedFamilyIds.add(connection.familyId);
+                if (connection.source?.familyId) affectedFamilyIds.add(connection.source.familyId);
+                if (connection.target?.familyId) affectedFamilyIds.add(connection.target.familyId);
+            }
         }
         connectionAffected = connection => affectedNodeIds.has(connection.source?.nodeId)
             || affectedNodeIds.has(connection.target?.nodeId)
@@ -63,11 +67,22 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
         );
     const previousByKey = publish && affectedNodeIds?.size && geneoCanvasRuntime.sceneConnectionEntries?.length
         ? new Map(geneoCanvasRuntime.sceneConnectionEntries.map(entry => [entry.key, entry])) : null;
+    const connectionById = previousByKey ? new Map(diagram.connections.map(connection => [connection.id, connection])) : null;
     const affectedKeys = previousByKey ? new Set() : null;
     const entries = [];
     const markup = `<svg class="geneo-connections" viewBox="${bounds.left} ${bounds.top} ${bounds.width} ${bounds.height}" style="--geneo-connection-hit-width:${14 / Math.max(.1, state.geneoZoom / 100)}px;--geneo-segment-hit-width:${18 / Math.max(.1, state.geneoZoom / 100)}px" aria-label="Board connections">
         ${buses.map(bus =>
         {
+            const busKey = 'bus:' + bus.connectionIds.join(',');
+            if (previousByKey && !bus.connectionIds.some(id => connectionAffected(connectionById.get(id))))
+            {
+                const reused = previousByKey.get(busKey);
+                if (reused)
+                {
+                    entries.push(reused);
+                    return '';
+                }
+            }
             const trunkPath = geneoPolylinePath([bus.start, { x: bus.start.x, y: bus.railY }]);
             const leftEnds = [...bus.ends.values()].filter(point => point.x === bus.minX);
             const rightEnds = [...bus.ends.values()].filter(point => point.x === bus.maxX);
@@ -81,7 +96,7 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
             const busPath = `${trunkPath} ${railPath}`;
             const paint = bus.style.line;
             const selected = bus.connectionIds.every(id => selectedConnectionIds.has(id));
-            const entry = { key: 'bus:' + bus.connectionIds.join(','), busIds: bus.connectionIds, railPath, segmentBounds: [
+            const entry = { key: busKey, busIds: bus.connectionIds, railPath, segmentBounds: [
                 ...geneoSceneSegmentBounds([bus.start, { x: bus.start.x, y: bus.railY }], bus.style.width),
                 ...geneoSceneSegmentBounds([{ x: bus.minX, y: bus.railY }, { x: bus.maxX, y: bus.railY }], bus.style.width)
             ] };
@@ -99,7 +114,7 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
         ${orderedConnections.map(connection =>
         {
             const bus = byConnection.get(connection.id);
-            if (previousByKey && !bus && !connectionAffected(connection))
+            if (previousByKey && !connectionAffected(connection))
             {
                 const reused = previousByKey.get(connection.id);
                 if (reused)

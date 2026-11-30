@@ -103,10 +103,22 @@ function geneoConnectorCanvasPlan(scene, camera, visible, pinned, selected)
     return { runs, persistent: scene.denseEdges || scene.edgeZoomMode === 'canvas' };
 }
 
+function geneoSceneSelectionColor(scene)
+{
+    const themeKey = [typeof state !== 'undefined' ? state.theme || '' : '',
+        typeof document !== 'undefined' ? document.documentElement?.getAttribute?.('data-theme') || '' : ''].join('|');
+    if (scene.selectionColorKey !== themeKey || !scene.selectionColor)
+    {
+        scene.selectionColor = getComputedStyle(scene.stage).getPropertyValue('--gg-primary').trim();
+        scene.selectionColorKey = themeKey;
+    }
+    return scene.selectionColor;
+}
+
 function geneoPaintConnectorCanvas(scene, camera, runs)
 {
     const selected = geneoSelectedConnectionIdSet();
-    const selectionColor = runs.length ? getComputedStyle(scene.stage).getPropertyValue('--gg-primary').trim() : '';
+    const selectionColor = runs.length ? geneoSceneSelectionColor(scene) : '';
     const { clientWidth, clientHeight } = scene.wrap;
     const { left, top } = geneoCanvasRuntime.bounds;
     const viewport = [camera.x, camera.y, camera.k, clientWidth, clientHeight, left, top,
@@ -472,7 +484,11 @@ function geneoPresentObjectCanvases(scene, camera, visible, pinned, useCanvas, n
     scene.objectCanvases ??= [];
     const runs = useCanvas ? geneoObjectCanvasRuns(scene, visible, pinned, nativeOnly) : [];
     const selected = geneoSelectedNodeIdSet();
-    const selectionColor = runs.length ? getComputedStyle(scene.stage).getPropertyValue('--gg-primary').trim() : '';
+    const selectionColor = runs.length
+        ? (typeof geneoSceneSelectionColor === 'function'
+            ? geneoSceneSelectionColor(scene)
+            : getComputedStyle(scene.stage).getPropertyValue('--gg-primary').trim())
+        : '';
     const bounds = geneoCanvasRuntime.bounds;
     const highlight = geneoCanvasRuntime.objectHighlight || 'none';
     const paintCacheKey = [scene.board?.modifiedAt || '',
@@ -506,7 +522,8 @@ function geneoPresentObjectCanvases(scene, camera, visible, pinned, useCanvas, n
             break;
         }
         canvas.style.zIndex = run.z;
-        scene.stage.insertBefore(canvas, run.before);
+        if (canvas.parentNode !== scene.stage || canvas.nextSibling !== run.before)
+            scene.stage.insertBefore(canvas, run.before);
         if (!reusable)
         {
             const paintState = { lastFont: '' };
@@ -1216,15 +1233,16 @@ function geneoPresentSceneConnectorGroups(scene, visible, near, pinned, camera)
     for (const key of pinned)
         if (required.has(key) && !transferable.has(key) && !scene.paths.has(key)) patch({ key });
     const zooming = typeof geneoCanvasRuntime !== 'undefined' && Boolean(geneoCanvasRuntime.zooming);
-    const nonTransferableVisible = visible.filter(entry => !transferable.has(entry.key) && !pinned.has(entry.key));
-    const visibleQueue = (persistent || zooming) ? nonTransferableVisible : [...nonTransferableVisible, ...transferableEntries];
+    const selectionOnly = Boolean(scene.selectionOnly);
+    const nonTransferableVisible = selectionOnly ? [] : visible.filter(entry => !transferable.has(entry.key) && !pinned.has(entry.key));
+    const visibleQueue = (persistent || zooming || selectionOnly) ? nonTransferableVisible : [...nonTransferableVisible, ...transferableEntries];
     const now = () => performance.now();
-    const admission = hydrateSceneLayer({ visible: visibleQueue, overscan: zooming ? [] : overscan,
+    const admission = hydrateSceneLayer({ visible: visibleQueue, overscan: (zooming || selectionOnly) ? [] : overscan,
         ready: entry => scene.paths.has(entry.key) || !scene.edgeEntries.get(entry.key)?.markup, patch,
         limit: GENEO_EDGE_PATCH_LIMIT, deadline: now() + GENEO_CARD_BUDGET_MS, now });
     const usesCanvas = typeof appPerf === 'undefined'
-        ? geneoPaintConnectorCanvas(scene, camera, persistent || zooming || admission.visiblePending ? runs : [])
-        : appPerf.geneoMeasure('scene', () => geneoPaintConnectorCanvas(scene, camera, persistent || zooming || admission.visiblePending ? runs : []));
+        ? geneoPaintConnectorCanvas(scene, camera, persistent || zooming || selectionOnly || admission.visiblePending ? runs : [])
+        : appPerf.geneoMeasure('scene', () => geneoPaintConnectorCanvas(scene, camera, persistent || zooming || selectionOnly || admission.visiblePending ? runs : []));
     for (const entry of transferableEntries)
     {
         const group = scene.paths.get(entry.key);

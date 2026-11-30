@@ -352,4 +352,68 @@ routed.length = 0;
 renderGeneographConnectorsWithDiagnosticsBody(null, true, new Set(['p1']));
 assert.deepEqual(routed, ['fc', 'fp'], 'moving a parent recomputes both family-child and family-partner edges');
 `)(assert);
+
+// Sibling family buses reuse cached bus + children when unaffected, and match full recomputation when affected.
+new Function('assert', section(canvasRender, 'renderGeneographConnectorsWithDiagnosticsBody', 'geneoPersonAvatarModel') + `
+const routed = [];
+let recordedEntries = [];
+let polyCalls = 0;
+const fam1Bus = { connectionIds: ['fc1a', 'fc1b'], start: { x: 100, y: 100 }, railY: 140,
+    minX: 50, maxX: 150, ends: new Map([['fc1a', { x: 50, y: 200 }], ['fc1b', { x: 150, y: 200 }]]),
+    style: { line: { enabled: true, color: '#111' }, width: 2, cornerRadius: 6, pattern: 'solid' } };
+const fam2Bus = { connectionIds: ['fc2a', 'fc2b'], start: { x: 500, y: 100 }, railY: 140,
+    minX: 450, maxX: 550, ends: new Map([['fc2a', { x: 450, y: 200 }], ['fc2b', { x: 550, y: 200 }]]),
+    style: { line: { enabled: true, color: '#222' }, width: 2, cornerRadius: 6, pattern: 'solid' } };
+const diagram = {
+    connections: [
+        { id: 'fp1', kind: 'family-partner', familyId: 'fam-1', source: { nodeId: 'p1' }, target: { nodeId: 'p2' } },
+        { id: 'fc1a', kind: 'family-child', familyId: 'fam-1', source: { familyId: 'fam-1' }, target: { nodeId: 'c1a' } },
+        { id: 'fc1b', kind: 'family-child', familyId: 'fam-1', source: { familyId: 'fam-1' }, target: { nodeId: 'c1b' } },
+        { id: 'fp2', kind: 'family-partner', familyId: 'fam-2', source: { nodeId: 'p3' }, target: { nodeId: 'p4' } },
+        { id: 'fc2a', kind: 'family-child', familyId: 'fam-2', source: { familyId: 'fam-2' }, target: { nodeId: 'c2a' } },
+        { id: 'fc2b', kind: 'family-child', familyId: 'fam-2', source: { familyId: 'fam-2' }, target: { nodeId: 'c2b' } }
+    ]
+};
+const state = { geneoZoom: 100 };
+const geneoCanvasRuntime = { bounds: { left: 0, top: 0, width: 1000, height: 1000 }, sceneConnectionEntries: [] };
+const selectedGeneographDiagram = () => diagram;
+const geneoFamilyChildBusGroups = () => ({
+    buses: [fam1Bus, fam2Bus],
+    byConnection: new Map([['fc1a', fam1Bus], ['fc1b', fam1Bus], ['fc2a', fam2Bus], ['fc2b', fam2Bus]])
+});
+const geneoSelectedConnectionIdSet = () => new Set();
+const geneoConnectionEffectiveVisible = () => true;
+const geneoConnectionToolStyle = () => ({ cornerRadius: 4, line: { enabled: true }, width: 1, arrows: 'none' });
+const geneoConnectionPoints = conn => { routed.push(conn.id); return [{ x: 0, y: 0 }, { x: 10, y: 10 }]; };
+const geneoEffectiveConnectionStyle = () => ({ line: { enabled: true }, width: 2, cornerRadius: 6, arrows: 'none' });
+const geneoSceneSegmentBounds = () => [];
+const renderGeneographRelationshipDateLabel = () => '';
+const geneoPolylinePath = pts => { polyCalls++; return 'M ' + pts.map(p => p.x + ' ' + p.y).join(' L '); };
+const geneoRoundedPolylinePath = () => 'M 0 0 L 10 10';
+const geneoConnectionDashArray = () => '';
+const geneoPaintCssColor = paint => paint?.color || '#000';
+const geneoFamilyJunction = () => null;
+const geneoConnectionLabel = () => 'link';
+const escapeHtml = v => String(v);
+const t = v => v;
+const geneoRecordSceneConnections = entries => { geneoCanvasRuntime.sceneConnectionEntries = entries; recordedEntries = entries; };
+
+renderGeneographConnectorsWithDiagnosticsBody(null, true, null);
+const initialByKey = new Map(recordedEntries.map(e => [e.key, e]));
+const fam2BusEntry = initialByKey.get('bus:fc2a,fc2b');
+const fam2ChildEntry = initialByKey.get('fc2a');
+routed.length = 0; polyCalls = 0;
+
+renderGeneographConnectorsWithDiagnosticsBody(null, true, new Set(['c1a']));
+assert.deepEqual(routed.sort(), ['fc1a', 'fc1b', 'fp1'], 'moving a child in fam-1 only reroutes fam-1');
+const afterByKey = new Map(recordedEntries.map(e => [e.key, e]));
+assert.equal(afterByKey.get('bus:fc2a,fc2b'), fam2BusEntry, 'unaffected sibling family bus entry is reused');
+assert.equal(afterByKey.get('fc2a'), fam2ChildEntry, 'unaffected sibling family-child entry is reused');
+assert.notEqual(afterByKey.get('bus:fc1a,fc1b'), initialByKey.get('bus:fc1a,fc1b'), 'affected family bus is recomputed');
+
+// Equivalence vs full recomputation on fam-1 bus and children
+const incKeys = recordedEntries.map(e => e.key);
+renderGeneographConnectorsWithDiagnosticsBody(null, true, null);
+assert.deepEqual(incKeys, recordedEntries.map(e => e.key), 'incremental entries preserve exact full-recompute key ordering');
+`)(assert);
 console.log('Geneograph scene stabilization: context loss, route gesture history, edge expansion, scoped localization, cropped image resize and connector endpoints passed.');
