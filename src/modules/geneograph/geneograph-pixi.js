@@ -88,27 +88,7 @@ var GeneoPixiRenderer = (function (global)
 
     function isEnabled()
     {
-        if (!global.PIXI?.Application)
-        {
-            return false;
-        }
-        try
-        {
-            const search = global.location?.search || '';
-            if (search)
-            {
-                const mode = new URLSearchParams(search).get('renderer');
-                if (mode === 'canvas2d')
-                {
-                    return false;
-                }
-            }
-        }
-        catch (_error)
-        {
-            // Ignore restricted location search access.
-        }
-        return true;
+        return Boolean(global.PIXI?.Application);
     }
 
     function parseCssColor(cssColor)

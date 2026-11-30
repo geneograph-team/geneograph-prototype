@@ -51,48 +51,6 @@ function geneoConnectorStrokeRuns(entries, pinned, selected)
     return runs.sort((a, b) => b.entries.length - a.entries.length).slice(0, 4);
 }
 
-function geneoPrepareViewportCanvas(canvas, scene, camera)
-{
-    const context = canvas.getContext?.('2d');
-    if (!context || context.isContextLost?.()) return null;
-    const { clientWidth, clientHeight } = scene.wrap;
-    const bounds = geneoCanvasRuntime.bounds;
-    const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
-    const pixelWidth = Math.ceil(clientWidth * dpr);
-    const pixelHeight = Math.ceil(clientHeight * dpr);
-    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
-    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
-    canvas.style.left = `${-camera.x / camera.k - bounds.left}px`;
-    canvas.style.top = `${-camera.y / camera.k - bounds.top}px`;
-    canvas.style.width = `${clientWidth / camera.k}px`;
-    canvas.style.height = `${clientHeight / camera.k}px`;
-    context.resetTransform();
-    context.clearRect(0, 0, pixelWidth, pixelHeight);
-    context.setTransform(camera.k * dpr, 0, 0, camera.k * dpr, camera.x * dpr, camera.y * dpr);
-    return context;
-}
-
-function geneoEnsureViewportCanvasSlot(slots, index, className, scene, onInvalidate)
-{
-    let slot = slots[index];
-    if (!slot)
-    {
-        const canvas = document.createElement('canvas');
-        canvas.className = className;
-        canvas.setAttribute('aria-hidden', 'true');
-        slot = { canvas, layer: null, view: null, entries: null, strokes: null };
-        slots[index] = slot;
-        for (const type of ['contextlost', 'contextrestored'])
-            canvas.addEventListener?.(type, () =>
-            {
-                slot.view = null;
-                onInvalidate?.(slot, index);
-                if (geneoCanvasRuntime.sceneVisibility === scene) scene.frame?.request();
-            });
-    }
-    return slot;
-}
-
 function geneoConnectorCanvasPlan(scene, camera, visible, pinned, selected)
 {
     scene.denseEdges = geneoUseDenseEdgeCanvas(visible.length, scene.denseEdges);
@@ -103,29 +61,11 @@ function geneoConnectorCanvasPlan(scene, camera, visible, pinned, selected)
     return { runs, persistent: scene.denseEdges || scene.edgeZoomMode === 'canvas' };
 }
 
-function geneoSceneSelectionColor(scene)
-{
-    const themeKey = [typeof state !== 'undefined' ? state.theme || '' : '',
-        typeof document !== 'undefined' ? document.documentElement?.getAttribute?.('data-theme') || '' : ''].join('|');
-    if (scene.selectionColorKey !== themeKey || !scene.selectionColor)
-    {
-        scene.selectionColor = getComputedStyle(scene.stage).getPropertyValue('--gg-primary').trim();
-        scene.selectionColorKey = themeKey;
-    }
-    return scene.selectionColor;
-}
-
 function geneoPaintConnectorCanvas(scene, camera, runs)
 {
-    const selected = geneoSelectedConnectionIdSet();
     if (typeof GeneoPixiRenderer !== 'undefined' && GeneoPixiRenderer.ensureReady(scene))
     {
         const ok = GeneoPixiRenderer.presentEdges(scene, camera, runs);
-        for (const slot of scene.edgeCanvasSlots || [])
-        {
-            slot.canvas.hidden = true;
-            slot.layer?.remove();
-        }
         scene.edgeHitContext = GeneoPixiRenderer.ensureHitContext(scene);
         scene.edgeStrokeWrites = 0;
         scene.edgeCanvasUnavailable = false;
@@ -133,118 +73,10 @@ function geneoPaintConnectorCanvas(scene, camera, runs)
         scene.canvasEdges = new Set(complete ? runs.flatMap(run => run.entries.map(entry => entry.key)) : []);
         return complete;
     }
-    const selectionColor = runs.length ? geneoSceneSelectionColor(scene) : '';
-    const { clientWidth, clientHeight } = scene.wrap;
-    const { left, top } = geneoCanvasRuntime.bounds;
-    const viewport = [camera.x, camera.y, camera.k, clientWidth, clientHeight, left, top,
-        Math.min(2, globalThis.devicePixelRatio || 1)].join('|');
-    scene.edgeCanvasSlots ??= [];
     scene.edgeStrokeWrites = 0;
-    let context = null;
-    let complete = runs.length > 0;
-    scene.edgeCanvasUnavailable = false;
-    for (const [index, run] of runs.entries())
-    {
-        const slot = geneoEnsureViewportCanvasSlot(scene.edgeCanvasSlots, index, 'geneo-edge-canvas', scene);
-        const { canvas } = slot;
-        const strokes = run.entries.map(entry => entry.stroke);
-        const selection = run.entries.map(entry => entry.busIds
-            ? entry.busIds.every(id => selected.has(id)) : selected.has(entry.key));
-        const view = viewport + '|' + run.bottom + '|' + selectionColor + '|' + selection.map(Number).join('');
-        const reusable = slot.view === view
-            && slot.strokes.length === strokes.length
-            && strokes.every((stroke, position) => stroke === slot.strokes[position]);
-        context = reusable ? canvas.getContext('2d') : geneoPrepareViewportCanvas(canvas, scene, camera);
-        if (!context?.isPointInStroke || context.isContextLost?.())
-        {
-            slot.view = null;
-            complete = false;
-            scene.edgeCanvasUnavailable = true;
-            break;
-        }
-        if (run.bottom)
-        {
-            slot.layer?.remove();
-            if (canvas.nextElementSibling !== scene.svg) scene.stage.insertBefore(canvas, scene.svg);
-        }
-        else
-        {
-            slot.layer ??= document.createElementNS(scene.svg.namespaceURI, 'foreignObject');
-            const { layer } = slot;
-            layer.setAttribute('aria-hidden', 'true');
-            layer.setAttribute('pointer-events', 'none');
-            if (canvas.parentNode !== layer) layer.appendChild(canvas);
-            layer.setAttribute('x', -camera.x / camera.k);
-            layer.setAttribute('y', -camera.y / camera.k);
-            layer.setAttribute('width', scene.wrap.clientWidth / camera.k);
-            layer.setAttribute('height', scene.wrap.clientHeight / camera.k);
-            canvas.style.left = '0';
-            canvas.style.top = '0';
-            const last = run.entries.at(-1);
-            let next = null;
-            for (const group of scene.svg.children)
-            {
-                const entry = scene.edgeEntries.get(geneoConnectorGroupKey(group));
-                if (entry && geneoCompareConnectorEntries(scene, entry, last, selected) > 0)
-                {
-                    next = group;
-                    break;
-                }
-            }
-            const reference = next || scene.svg.querySelector('[data-geneo-connection-preview], [data-geneo-pencil-preview]');
-            if (layer.parentNode !== scene.svg || layer.nextElementSibling !== reference)
-                scene.svg.insertBefore(layer, reference);
-        }
-        if (!reusable)
-        {
-            context.lineCap = context.lineJoin = 'round';
-            for (const [position, stroke] of strokes.entries())
-            {
-                if (selection[position])
-                {
-                    context.strokeStyle = selectionColor;
-                    context.lineWidth = stroke.width + 4 / camera.k;
-                    context.setLineDash([]);
-                    context.stroke(stroke.canvasPath ??= new Path2D(stroke.path));
-                }
-                context.strokeStyle = stroke.color;
-                context.lineWidth = stroke.width;
-                context.setLineDash(stroke.dash ? stroke.dash.split(' ').map(Number) : []);
-                context.stroke(stroke.canvasPath ??= new Path2D(stroke.path));
-                if (stroke.arrows?.length && typeof context.beginPath === 'function')
-                {
-                    const arrowLength = stroke.width * 5;
-                    const arrowHalfWidth = stroke.width * 2.5;
-                    context.fillStyle = stroke.color;
-                    for (const arrow of stroke.arrows)
-                    {
-                        const baseX = arrow.x - arrow.ux * arrowLength;
-                        const baseY = arrow.y - arrow.uy * arrowLength;
-                        const perpX = -arrow.uy * arrowHalfWidth;
-                        const perpY = arrow.ux * arrowHalfWidth;
-                        context.beginPath();
-                        context.moveTo(arrow.x, arrow.y);
-                        context.lineTo(baseX + perpX, baseY + perpY);
-                        context.lineTo(baseX - perpX, baseY - perpY);
-                        context.closePath();
-                        context.fill();
-                    }
-                }
-            }
-            slot.view = view;
-            slot.strokes = strokes;
-            scene.edgeStrokeWrites += strokes.length;
-        }
-    }
-    for (const [index, slot] of scene.edgeCanvasSlots.entries())
-    {
-        slot.canvas.hidden = !complete || index >= runs.length;
-        if (slot.canvas.hidden) slot.layer?.remove();
-    }
-    if (complete) scene.edgeHitContext = context;
-    // The SVG admission pass consumes this set before the browser can paint.
-    scene.canvasEdges = new Set(complete ? runs.flatMap(run => run.entries.map(entry => entry.key)) : []);
-    return complete;
+    scene.edgeCanvasUnavailable = runs.length > 0;
+    scene.canvasEdges = new Set();
+    return false;
 }
 
 function geneoCardZoomTier(zoom, previous)
@@ -498,8 +330,6 @@ function geneoCanvasObjectDimmed(node, person, highlight)
 
 function geneoPresentObjectCanvases(scene, camera, visible, pinned, useCanvas, nativeOnly = new Set())
 {
-    scene.objectCanvasSlots ??= [];
-    scene.objectCanvases ??= [];
     const runs = useCanvas ? geneoObjectCanvasRuns(scene, visible, pinned, nativeOnly) : [];
     const paintCacheKey = [scene.board?.modifiedAt || '',
         typeof state !== 'undefined' ? state.theme || '' : ''].join('|');
@@ -508,174 +338,27 @@ function geneoPresentObjectCanvases(scene, camera, visible, pinned, useCanvas, n
         scene.cardPaintKey = paintCacheKey;
         scene.cardPaintCache = new Map();
     }
+    let ready = false;
     if (typeof GeneoPixiRenderer !== 'undefined' && GeneoPixiRenderer.ensureReady(scene))
     {
         const ok = GeneoPixiRenderer.presentCards(scene, camera, runs);
-        for (const slot of scene.objectCanvasSlots)
-        {
-            slot.canvas.hidden = true;
-        }
-        for (const slot of scene.objectSelectionSlots || [])
-        {
-            slot.canvas.hidden = true;
-        }
-        const ready = ok && runs.length > 0;
+        ready = ok && runs.length > 0;
         scene.canvasUnavailable = false;
         scene.canvasCards = ready
             ? new Set(runs.flatMap(run => run.entries.map(entry => entry.key)))
             : new Set();
-        for (const [key, card] of scene.cards)
-        {
-            card.toggleAttribute('data-geneo-canvas-card', scene.canvasCards.has(key) && !pinned.has(key));
-            card.toggleAttribute('data-geneo-canvas-overlay', scene.canvasCards.has(key) && pinned.has(key));
-        }
-        return ready;
     }
-    const selected = geneoSelectedNodeIdSet();
-    const selectionColor = runs.length
-        ? (typeof geneoSceneSelectionColor === 'function'
-            ? geneoSceneSelectionColor(scene)
-            : getComputedStyle(scene.stage).getPropertyValue('--gg-primary').trim())
-        : '';
-    const bounds = geneoCanvasRuntime.bounds;
-    const highlight = geneoCanvasRuntime.objectHighlight || 'none';
-    const view = [camera.x, camera.y, camera.k, scene.wrap.clientWidth, scene.wrap.clientHeight,
-        bounds.left, bounds.top, Math.min(2, globalThis.devicePixelRatio || 1), scene.cardTier,
-        scene.objectGeometryRevision || 0, scene.board?.modifiedAt || '', highlight].join('|');
-    let ready = runs.length > 0;
-    scene.canvasUnavailable = false;
-    const trackSelectionInBase = highlight !== 'none';
-    for (const [index, run] of (ready ? runs : []).entries())
+    else
     {
-        const slot = geneoEnsureViewportCanvasSlot(scene.objectCanvasSlots, index, 'geneo-object-canvas', scene);
-        const { canvas } = slot;
-        scene.objectCanvases[index] = canvas;
-        const entries = run.entries.map(entry => trackSelectionInBase
-            ? [entry.key, entry.node, selected.has(entry.key)] : [entry.key, entry.node]);
-        const reusable = slot.view === view && slot.entries?.length === entries.length
-            && entries.every((entry, position) => entry.every((value, field) => value === slot.entries[position][field]));
-        const context = reusable ? canvas.getContext?.('2d') : geneoPrepareViewportCanvas(canvas, scene, camera);
-        if (!context || context.isContextLost?.() || typeof context.roundRect !== 'function')
-        {
-            slot.view = null;
-            ready = false;
-            scene.canvasUnavailable = true;
-            break;
-        }
-        canvas.style.zIndex = run.z;
-        if (canvas.parentNode !== scene.stage || canvas.nextSibling !== run.before)
-            scene.stage.insertBefore(canvas, run.before);
-        if (!reusable)
-        {
-            const paintState = { lastFont: '' };
-            for (const { key, node } of run.entries)
-            {
-                const person = scene.personById?.get(node.personId);
-                let descriptor = scene.cardPaintCache?.get(key);
-                if (!descriptor || descriptor.node !== node || descriptor.person !== person)
-                {
-                    if (typeof geneoCardPaintDescriptor === 'function'
-                        && typeof geneoResolveVisibleNodeAppearance === 'function')
-                    {
-                        descriptor = geneoCardPaintDescriptor(node, person, scene.diagram);
-                        scene.cardPaintCache?.set(key, descriptor);
-                    }
-                }
-                const dimmed = trackSelectionInBase && !selected.has(node.id)
-                    && geneoCanvasObjectDimmed(node, person, highlight);
-                if (dimmed) context.globalAlpha = .38;
-                geneoDrawFallbackCard(context, node, camera.k, scene.cardTier, false, '',
-                    person, scene.diagram, descriptor, paintState);
-                if (dimmed) context.globalAlpha = 1;
-            }
-            slot.view = view;
-            slot.entries = entries;
-        }
+        scene.canvasUnavailable = runs.length > 0;
+        scene.canvasCards = new Set();
     }
-    for (const [index, slot] of scene.objectCanvasSlots.entries())
-        slot.canvas.hidden = !ready || index >= runs.length;
-    scene.canvasCards = ready ? new Set(runs.flatMap(run => run.entries.map(entry => entry.key))) : new Set();
-    geneoPresentObjectSelectionCanvas(scene, camera, runs, selected, selectionColor, ready);
     for (const [key, card] of scene.cards)
     {
         card.toggleAttribute('data-geneo-canvas-card', scene.canvasCards.has(key) && !pinned.has(key));
         card.toggleAttribute('data-geneo-canvas-overlay', scene.canvasCards.has(key) && pinned.has(key));
     }
     return ready;
-}
-
-function geneoPresentObjectSelectionCanvas(scene, camera, runs, selected, selectionColor, ready)
-{
-    scene.objectSelectionSlots ??= [];
-    const selectedEntries = ready && selected.size
-        ? runs.flatMap(run => run.entries.filter(entry => selected.has(entry.key))) : [];
-    if (!selectedEntries.length)
-    {
-        if (scene.objectSelectionSlots[0]) scene.objectSelectionSlots[0].canvas.hidden = true;
-        return;
-    }
-    const slot = geneoEnsureViewportCanvasSlot(scene.objectSelectionSlots, 0,
-        'geneo-object-canvas geneo-object-selection-canvas', scene);
-    const { canvas } = slot;
-    const bounds = geneoCanvasRuntime.bounds;
-    const view = [camera.x, camera.y, camera.k, scene.wrap.clientWidth, scene.wrap.clientHeight,
-        bounds.left, bounds.top, Math.min(2, globalThis.devicePixelRatio || 1),
-        scene.objectGeometryRevision || 0, selectionColor].join('|');
-    const keys = selectedEntries.map(entry => entry.key);
-    const reusable = slot.view === view && slot.entries?.length === keys.length
-        && keys.every((key, index) => key === slot.entries[index]);
-    const context = reusable ? canvas.getContext?.('2d') : geneoPrepareViewportCanvas(canvas, scene, camera);
-    if (!context || context.isContextLost?.() || typeof context.roundRect !== 'function')
-    {
-        slot.view = null;
-        canvas.hidden = true;
-        return;
-    }
-    canvas.style.zIndex = Math.max(...runs.map(run => run.z)) + 1;
-    if (canvas.parentNode !== scene.stage) scene.stage.insertBefore(canvas, null);
-    if (!reusable)
-    {
-        context.strokeStyle = selectionColor;
-        context.setLineDash?.([]);
-        for (const { key, node } of selectedEntries)
-        {
-            const descriptor = scene.cardPaintCache?.get(key);
-            const { x, y, width, height } = node;
-            context.beginPath?.();
-            if (node.type === 'drawing')
-            {
-                const points = descriptor?.drawingPoints || (typeof geneoDrawingWorldPoints === 'function' ? geneoDrawingWorldPoints(node) : []);
-                if (!points.length) continue;
-                const [first, ...rest] = points;
-                context.moveTo?.(first.x, first.y);
-                for (let index = 0; index < rest.length - 1; index++)
-                {
-                    const point = rest[index], next = rest[index + 1];
-                    context.quadraticCurveTo?.(point.x, point.y, (point.x + next.x) / 2, (point.y + next.y) / 2);
-                }
-                if (rest.length) context.lineTo?.(rest.at(-1).x, rest.at(-1).y);
-                context.lineWidth = (descriptor?.strokeWidth || 1) + 4 / camera.k;
-                context.stroke?.();
-                continue;
-            }
-            const shape = descriptor?.shape || 'rectangle';
-            if (shape === 'ellipse') context.ellipse?.(x + width / 2, y + height / 2, width / 2, height / 2, 0, 0, Math.PI * 2);
-            else if (shape === 'diamond' || shape === 'triangle' || shape === 'hexagon')
-            {
-                const vertices = shape === 'diamond' ? [[.5, 0], [1, .5], [.5, 1], [0, .5]]
-                    : shape === 'triangle' ? [[.5, 0], [1, 1], [0, 1]]
-                        : [[.25, 0], [.75, 0], [1, .5], [.75, 1], [.25, 1], [0, .5]];
-                vertices.forEach(([px, py], index) => context[index ? 'lineTo' : 'moveTo']?.(x + width * px, y + height * py));
-                context.closePath?.();
-            }
-            else context.roundRect(x, y, width, height, descriptor?.radius || 0);
-            context.lineWidth = 2 / camera.k;
-            context.stroke?.();
-        }
-        slot.view = view;
-        slot.entries = keys;
-    }
-    canvas.hidden = false;
 }
 
 function geneoSceneNodeEntry(node)
@@ -859,13 +542,6 @@ function geneoDisposeSceneVisibility()
     geneoCanvasRuntime.sceneVisibility = null;
     scene.frame.cancel();
     scene.observer?.disconnect();
-    for (const { canvas, layer } of scene.edgeCanvasSlots || [])
-    {
-        canvas.remove();
-        layer?.remove();
-    }
-    for (const canvas of scene.objectCanvases || []) canvas.remove();
-    for (const { canvas } of scene.objectSelectionSlots || []) canvas.remove();
     scene.wrap.removeEventListener('scroll', scene.request);
     for (const type of ['pointerdown', 'click', 'dblclick', 'contextmenu'])
         scene.wrap.removeEventListener(type, scene.canvasInput, true);

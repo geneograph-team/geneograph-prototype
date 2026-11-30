@@ -166,7 +166,6 @@ let installedFont = null;
 let computedStyleCalls = 0;
 let themeAttr = 'light';
 let currentSearch = '';
-let fallback2dDraws = 0;
 
 class FakeApplication
 {
@@ -287,7 +286,7 @@ const ctx = vm.createContext({
                 resetTransform() {},
                 clearRect() {},
                 setTransform() {},
-                roundRect() { fallback2dDraws++; },
+                roundRect() {},
                 save() {},
                 restore() {},
                 beginPath() {},
@@ -351,13 +350,8 @@ vm.runInContext(presentationSrc, ctx);
 vm.runInContext(pixiSrc, ctx);
 vm.runInContext(sceneSrc, ctx);
 
-// Query override ?renderer=canvas2d disables PixiJS cleanly.
-currentSearch = '?renderer=canvas2d';
-assert.equal(ctx.GeneoPixiRenderer.isEnabled(), false, '?renderer=canvas2d disables PixiJS');
-currentSearch = '';
+// Enabled by default when PIXI.Application exists; missing PIXI disables safely for DOM/SVG fallback.
 assert.equal(ctx.GeneoPixiRenderer.isEnabled(), true, 'PixiJS enabled by default when PIXI.Application exists');
-
-// Missing PIXI also disables safely.
 const savedPixi = ctx.PIXI;
 ctx.PIXI = undefined;
 assert.equal(ctx.GeneoPixiRenderer.isEnabled(), false, 'Missing global PIXI disables PixiJS');
@@ -366,13 +360,14 @@ ctx.PIXI = savedPixi;
 const scene = makeScene([n1, n2, n3], conns, 'board-1');
 runtime.sceneVisibility = scene;
 
-// Before async WebGL init resolves, scene functions fall back to Canvas2D cleanly.
+// Before async WebGL init resolves, scene functions return false so DOM/SVG handles the frame.
 assert.equal(
     ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, [{ key: 'n1', node: n1 }], new Set(), true),
-    true,
-    'Canvas2D handles initial frame while PIXI initializes asynchronously'
+    false,
+    'DOM/SVG handles initial frame while PIXI initializes asynchronously'
 );
-assert.ok(fallback2dDraws > 0, 'Canvas2D drew cards before Pixi ready');
+assert.equal(scene.canvasUnavailable, true);
+assert.equal(scene.canvasCards.size, 0);
 
 setImmediate(() =>
 {
@@ -430,12 +425,15 @@ setImmediate(() =>
     assert.equal(canvasEl.style.width, '2600px');
     assert.equal(canvasEl.style.height, '3000px');
 
-    // WebGL context loss drops back to Canvas2D cleanly and restores on webglcontextrestored.
+    // WebGL context loss falls back cleanly to DOM/SVG and recovers on webglcontextrestored.
     canvasEl.listeners.webglcontextlost({ preventDefault() {} });
     assert.equal(ctx.GeneoPixiRenderer.ensureReady(scene), false);
-    const drawsBeforeFallback = fallback2dDraws;
-    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, [{ key: 'n1', node: n1 }], new Set(), true), true);
-    assert.ok(fallback2dDraws > drawsBeforeFallback, 'Canvas2D renders while WebGL context is lost');
+    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, [{ key: 'n1', node: n1 }], new Set(), true), false);
+    assert.equal(scene.canvasUnavailable, true, 'scene.canvasUnavailable signals DOM/SVG fallback while WebGL context is lost');
+    assert.equal(scene.canvasCards.size, 0, 'canvasCards cleared while WebGL context is lost');
+    assert.equal(ctx.geneoPaintConnectorCanvas(scene, { x: 0, y: 0, k: 0.2 }, [{ entries: scene.connectionEntries }]), false);
+    assert.equal(scene.edgeCanvasUnavailable, true);
+    assert.equal(scene.canvasEdges.size, 0);
 
     canvasEl.listeners.webglcontextrestored();
     assert.equal(ctx.GeneoPixiRenderer.ensureReady(scene), true);

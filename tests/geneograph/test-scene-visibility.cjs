@@ -197,20 +197,38 @@ assert.equal(cards.length, 41);
 run('geneoDisposeSceneVisibility()');
 diagram.nodes = originalNodes;
 
-const createElement = ctx.document.createElement;
-const objectCanvases = [];
-ctx.document.createElement = tag => {
-    if (tag !== 'canvas') return createElement();
-    const canvas = new Element();
-    canvas.style = {};
-    canvas.remove = () => {};
-    canvas.getContext = () => ({ resetTransform() {}, clearRect() {}, setTransform() {}, roundRect() {}, save() {}, restore() {} });
-    objectCanvases.push(canvas);
-    return canvas;
-};
 const paintedCards = [];
+let cardsHidden = false;
+let edgesHidden = false;
+let pixiUnavailable = false;
+let painted = [];
 ctx.paintedCards = paintedCards;
-run('geneoDrawFallbackCard = (context, node) => paintedCards.push(node.id)');
+ctx.GeneoPixiRenderer = {
+    isEnabled: () => true,
+    ensureReady: () => !pixiUnavailable,
+    beginScenePass: () => !pixiUnavailable,
+    endScenePass: () => !pixiUnavailable,
+    markNodesDirty: () => {},
+    dispose: () => {},
+    presentCards: (_scene, _camera, runs) =>
+    {
+        cardsHidden = !runs.length;
+        for (const run of runs)
+            for (const entry of run.entries) paintedCards.push(entry.key);
+        return true;
+    },
+    presentEdges: (_scene, _camera, runs) =>
+    {
+        edgesHidden = !runs.length;
+        for (const run of runs)
+            for (const entry of run.entries) painted.push(entry.key);
+        return true;
+    },
+    ensureHitContext: () => pixiUnavailable ? null : ({
+        save() {}, restore() {}, resetTransform() {}, setLineDash() {},
+        isPointInStroke: (route, x) => (route.path === 'bus:distant,other' || route.path === 'distant') && x === 10
+    })
+};
 cards.length = 0;
 diagram.nodes = Array.from({ length: 40 }, (_, i) => ({ id: `visible-${i}`, x: 10, y: 20, width: 20, height: 20 }));
 run("state.selectedGeneoNodeId = 'visible-0'; geneoMountSceneVisibility(stage, diagram)");
@@ -218,14 +236,14 @@ assert.equal(cards.length, 33, 'the active card gets a synchronous pin plus the 
 assert.equal(paintedCards.length, 40, 'compatible selected pin retains its Canvas base underneath native controls');
 assert.equal(run("geneoObjectCanvasRuns(runtime.sceneVisibility, diagram.nodes.map(n => ({key: n.id, node: n})), new Set(['visible-10']), new Set()).length"), 1,
     'compatible middle pin does not split the Canvas run');
-assert.equal(objectCanvases[0].hidden, false);
+assert.equal(cardsHidden, false);
 assert.equal(cards[0].attributes.has('data-geneo-canvas-card'), false);
 assert.equal(cards[0].attributes.has('data-geneo-canvas-overlay'), true);
 assert.equal(cards[1].attributes.has('data-geneo-canvas-card'), true);
 assert.equal(cards[1].attributes.has('data-geneo-canvas-overlay'), false);
 frame();
 assert.equal(cards.length, 40);
-assert.equal(objectCanvases[0].hidden, true);
+assert.equal(cardsHidden, true);
 assert.equal(cards.some(card => card.attributes.has('data-geneo-canvas-card')), false);
 assert.equal(cards.some(card => card.attributes.has('data-geneo-canvas-overlay')), false);
 assert.equal(run("geneoCardZoomTier(.22, 'overview')"), 'overview');
@@ -291,7 +309,6 @@ assert.equal(stopped, true);
 assert.deepEqual(ids(), ['visible-39'], 'the activated card is mounted as an interactive pin');
 run('geneoDisposeSceneVisibility(); state.geneoZoom = 100');
 diagram.nodes = originalNodes;
-ctx.document.createElement = createElement;
 
 // A local route edit replaces only the changed group and preserves the SVG,
 // paint order and unaffected targets.
@@ -350,21 +367,8 @@ for (const group of paintGroups) group.classList = { contains: () => false };
 ctx.paintGroups = paintGroups;
 ctx.paintWrap = wrap;
 ctx.paintStage = { insertBefore() {} };
-const painted = [];
-let failContext = false;
-const paintCanvases = [];
-ctx.document.createElement = () => {
-    const canvas = new Element();
-    canvas.style = {};
-    canvas.getContext = () => failContext ? null : ({
-        resetTransform() {}, clearRect() {}, setTransform() {}, setLineDash() {},
-        save() {}, restore() {},
-        stroke: route => painted.push(route.path),
-        isPointInStroke: (route, x) => (route.path === 'bus:distant,other' || route.path === 'distant') && x === 10
-    });
-    paintCanvases.push(canvas);
-    return canvas;
-};
+painted.length = 0;
+pixiUnavailable = false;
 const paintSvg = {
     children: paintGroups,
     querySelector: () => null,
@@ -375,14 +379,6 @@ const paintSvg = {
     }
 };
 ctx.paintSvg = paintSvg;
-ctx.document.createElementNS = () => ({
-    dataset: {}, setAttribute() {},
-    appendChild(canvas) { canvas.parentNode = this; },
-    remove() {
-        if (paintGroups.includes(this)) paintGroups.splice(paintGroups.indexOf(this), 1);
-        this.parentNode = null;
-    }
-});
 ctx.Path2D = function (path) { this.path = path; };
 run(`
     const visible = [rail, cross, far];
@@ -401,28 +397,14 @@ run(`
     paint(new Set(['crossing']));
 `);
 assert.deepEqual(painted, ['bus:distant,other', 'distant'], 'compatible runs transfer on either side of a pinned route');
-run("paint(new Set(['crossing']))");
-assert.equal(painted.length, 2, 'unchanged camera and strokes reuse the backing pixels');
-assert.equal(run('paintScene.edgeStrokeWrites'), 0);
-run("paintScene.edgeEntries.get('distant').stroke = {...paintScene.edgeEntries.get('distant').stroke, color:'blue'}; paint(new Set(['crossing']))");
-assert.deepEqual(painted, ['bus:distant,other', 'distant', 'distant'], 'only the recolored run is repainted');
-assert.equal(run('paintScene.edgeStrokeWrites'), 1);
-run("camera.x++; paint(new Set(['crossing']))");
-assert.equal(run('paintScene.edgeStrokeWrites'), 2, 'a changed camera redraws every active run');
 assert.deepEqual(Array.from(run('paintScene.canvasEdges')), ['bus:distant,other', 'distant']);
-ctx.geneoSelectedConnectionIdSet = () => new Set(['distant']);
-const strokesBeforeSelection = painted.length;
-run("paint(new Set(['crossing']))");
-assert.deepEqual(painted.slice(strokesBeforeSelection), ['distant', 'distant'],
-    'selection repaints a Canvas route with its highlight and original stroke');
 assert.equal(run("geneoConnectorStrokeRuns([paintScene.edgeEntries.get('distant')], new Set(), new Set(['distant'])).length"), 1,
     'selected routes remain transferable unless interaction-pinned');
 ctx.geneoSelectedConnectionIdSet = () => new Set();
-assert.ok(paintGroups.indexOf(paintCanvases[1].parentNode) > paintGroups.indexOf(updated), 'the upper Canvas run stays above native SVG');
 assert.equal(run('geneoPickCanvasEdge(paintScene, {x:10,y:0}, .5, cross).entry.key'), 'distant');
 assert.equal(run('geneoPickCanvasEdge(paintScene, {x:10,y:0}, .5, far)'), null);
 assert.equal(run('geneoPickCanvasEdge(paintScene, {x:11,y:0}, .5)'), null);
-assert.equal(paintCanvases[0].hidden, false);
+assert.equal(edgesHidden, false);
 run('paintScene.paths = new Map(); geneoPresentSceneConnectorGroups(paintScene, [rail], [], new Set(), camera)');
 assert.equal(run('paintScene.paths.size'), 0, 'Canvas coverage omits the SVG group');
 const busPath = { dataset: { geneoFamilyBus: 'distant,other' } };
@@ -443,14 +425,14 @@ assert.equal(run("geneoHandleCanvasEdgeInput(paintScene, {type:'click', target:e
 assert.deepEqual(edgeClicks, [busPath], 'a Canvas route invokes the native path action after pinning');
 assert.equal(run('paintScene.pointerEdge'), 'bus:distant,other');
 run('runtime.sceneVisibility = null');
-failContext = true;
+pixiUnavailable = true;
 run('paint(new Set())');
-assert.equal(paintCanvases[0].hidden, true);
-assert.equal(run('paintScene.canvasEdges.size'), 0, 'SVG demand is restored when Canvas is unavailable');
+assert.equal(run('paintScene.edgeCanvasUnavailable'), true);
+assert.equal(run('paintScene.canvasEdges.size'), 0, 'SVG demand is restored when WebGL is unavailable');
 
-// A large compatible run stays on Canvas until the visible SVG quota catches
+// A large compatible run stays on PixiJS until the visible SVG quota catches
 // up. Reversing the camera discards the partial SVG rather than showing both.
-failContext = false;
+pixiUnavailable = false;
 svgGroups = [];
 ctx.returnSvg = makeSvg();
 ctx.document.createElementNS = () => ({ set innerHTML(key) {
@@ -487,7 +469,7 @@ run('showReturnEdges(.9); showReturnEdges(.9)');
 assert.equal(svgGroups.length, 140);
 assert.equal(svgGroups.some(group => group.attributes.has('data-geneo-edge-hydrating')), false);
 assert.equal(run('returnScene.canvasEdges.size'), 0);
-assert.equal(paintCanvases.at(-1).hidden, true);
+assert.equal(edgesHidden, true);
 run(`
     const publishStroke = (path, color) => {
         geneoRecordSceneConnections([{...edge('crossing', [{x: -1, y: 0}, {x: 1, y: 0}]),

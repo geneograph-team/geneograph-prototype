@@ -258,25 +258,12 @@ assert.equal(requestCalls, 1);
 assert.equal(flushCalls, 0);
 `)(assert);
 
-// Step 2: geneoSceneSelectionColor caches getComputedStyle per theme and selectionOnly skips connector SVG hydration.
-new Function('assert', section(sceneSrc, 'geneoSceneSelectionColor', 'geneoPaintConnectorCanvas')
-    + section(sceneSrc, 'geneoPresentSceneConnectorGroups', 'geneoSyncConnectorPresentation') + `
-let styleCalls = 0;
+// Step 2: selectionOnly skips connector SVG hydration while still passing canvas runs.
+new Function('assert', section(sceneSrc, 'geneoPresentSceneConnectorGroups', 'geneoSyncConnectorPresentation') + `
 let hydrateVisibleLen = -1;
 let hydrateOverscanLen = -1;
 let paintedRunsLen = -1;
-let theme = 'light';
-const state = { theme };
-const document = { documentElement: { getAttribute: () => theme } };
-const getComputedStyle = () => { styleCalls++; return { getPropertyValue: () => '#2b7a58' }; };
 const scene = { stage: {}, svg: { querySelector: () => null }, paths: new Map(), edgeEntries: new Map(), canvasEdges: new Set(), selectionOnly: true };
-assert.equal(geneoSceneSelectionColor(scene), '#2b7a58');
-assert.equal(geneoSceneSelectionColor(scene), '#2b7a58');
-assert.equal(styleCalls, 1, 'selectionColor cached per theme');
-theme = 'dark'; state.theme = 'dark';
-assert.equal(geneoSceneSelectionColor(scene), '#2b7a58');
-assert.equal(styleCalls, 2, 'selectionColor refreshes on theme change');
-
 const geneoSelectedConnectionIdSet = () => new Set();
 const geneoConnectorCanvasPlan = () => ({ runs: [{ entries: [] }], persistent: true });
 const geneoCompareConnectorEntries = () => 0;
@@ -489,6 +476,54 @@ state.geneoLayerSearch = 'c0';
 renderGeneographEditorSidebar(board, { listOnly: true });
 assert.equal(listMounts, 2);
 assert.ok(layerListEl._html.includes('aria-expanded="true"'), 'narrow search <=80 connections auto-expands matching disclosures');
+`)(assert);
+
+// Step 5 (#542 follow-up): connectionSelection disclosure uses listOnly sidebar refresh.
+new Function('assert', section(editorViewSrc, 'refreshGeneographSelection', 'refreshGeneographRouteInspector') + `
+const sidebarRenderCalls = [];
+const sidebarBindCalls = [];
+const state = {
+    activeModule: 'Geneograph',
+    geneoView: 'board',
+    geneoItemFilter: { status: 'all' },
+    geneoInspectorCollapsed: true,
+    geneoInlineEditNodeId: null,
+    selectedGeneoNodeId: null,
+    selectedGeneoConnectionId: 'c-new',
+    selectedGeneoWaypointIndex: null
+};
+const board = { id: 'b1', diagram: { nodes: [], connections: [{ id: 'c-new' }] } };
+const sidebarEl = { scrollTop: 0 };
+const sidebar = { querySelector: sel => sel === '.geneo-sidebar' ? sidebarEl : null, querySelectorAll: () => [] };
+const inspector = { scrollTop: 0 };
+const stage = { querySelector: () => null, querySelectorAll: () => [] };
+const editorMain = { querySelector: sel => sel === '.geneo-sidebar' ? sidebar : sel === '.geneo-inspector' ? inspector : sel === '[data-geneo-stage]' ? stage : null };
+const main = { querySelector: sel => sel === '.geneo-editor-main' ? editorMain : sel === '[data-geneo-stage]' ? stage : sel === '.geneo-inspector' ? inspector : null };
+const document = { activeElement: null };
+const appPerf = { geneoAction: (_a, fn) => fn(), geneoMeasure: (_s, fn) => fn() };
+const geneoImageCropRuntime = null;
+const geneoPaintRuntime = {};
+const closeGeneographObjectContextMenu = () => {};
+const geneoSelectedNodeIdSet = () => new Set();
+const geneoSelectedConnectionIdSet = () => new Set(['c-new']);
+const geneoPresentedSelections = new WeakMap([[stage, {
+    diagram: board.diagram, nodes: new Set(), connections: new Set(),
+    primary: null, connection: null, waypoint: null, resizeId: null
+}]]);
+const rememberGeneographSelection = () => {};
+const selectedGeneographBoard = () => board;
+const refreshGeneographConnectionSelection = () => {};
+const renderGeneographEditorSidebar = (_b, opts) => sidebarRenderCalls.push(opts || {});
+const bindGeneographSidebarControls = opts => sidebarBindCalls.push(opts || {});
+const geneoRefreshSceneSelection = () => {};
+const updateGeneographToolbarDisabled = () => {};
+const syncGeneographInspectorToggleControls = () => {};
+const updateGeneographUndoRedoDisabled = () => {};
+const updateGeneographObjectActionControls = () => {};
+
+refreshGeneographSelection('connectionSelection');
+assert.deepEqual(sidebarRenderCalls, [{ listOnly: true }], 'connectionSelection uses listOnly sidebar refresh');
+assert.deepEqual(sidebarBindCalls, [{ listOnly: true }], 'connectionSelection binds only layer list controls');
 `)(assert);
 
 console.log('Geneograph editor responsiveness: inspectorToggle, multi-node fast commit, midpoint alignment, nativeOnly cache, wheel zoom, marquee/selection, #542 retained helpers and layerSearch passed.');

@@ -15,69 +15,41 @@ const scene = read('geneograph-scene.js');
 const controls = read('geneograph-controls.js');
 const pointer = read('geneograph-pointer.js');
 
-// Exercise actual production functions against a deliberately lost Canvas
-// context and check that the DOM stays available until restoration.
-new Function('assert', section(scene, 'geneoPrepareViewportCanvas', 'geneoConnectorCanvasPlan')
-    + section(scene, 'geneoPresentObjectCanvases', 'geneoSceneNodeEntry') + `
-let lost = false, requests = 0, draws = 0, clears = 0, selectionStrokes = 0;
-const canvases = [];
-const context = { isContextLost: () => lost, resetTransform() {}, clearRect() { clears++; },
-    setTransform() {}, roundRect() {}, save() {}, restore() {}, beginPath() {}, setLineDash() {},
-    stroke() { selectionStrokes++; } };
-const document = { createElement: () => {
-    const item = { style: {}, hidden: false, listeners: {}, getContext: () => context,
-        setAttribute() {}, addEventListener(type, handler) { this.listeners[type] = handler; } };
-    canvases.push(item);
-    return item;
-} };
+// Exercise actual production functions when WebGL / PixiJS becomes unavailable
+// (context loss) and verify DOM cards stay available until restoration.
+new Function('assert', section(scene, 'geneoPresentObjectCanvases', 'geneoSceneNodeEntry') + `
+let lost = false, draws = 0;
 const card = { attributes: new Map(),
     toggleAttribute(name, value) { this.attributes.set(name, Boolean(value)); } };
-const scene = { stage: { insertBefore() {} }, wrap: { clientWidth: 100, clientHeight: 100 },
-    cards: new Map([['a', card]]), frame: { request() { requests++; } } };
+const scene = { stage: {}, wrap: { clientWidth: 100, clientHeight: 100 },
+    cards: new Map([['a', card]]), frame: { request() {} } };
 const geneoCanvasRuntime = { bounds: { left: 0, top: 0 }, sceneVisibility: scene };
 const entry = { key: 'a', node: { id: 'a', x: 0, y: 0, width: 20, height: 20 } };
 const camera = { x: 0, y: 0, k: .2 };
 const geneoObjectCanvasRuns = () => [{ z: 20, entries: [entry], before: null }];
-let selection = new Set();
-const geneoSelectedNodeIdSet = () => selection;
-const getComputedStyle = () => ({ getPropertyValue: () => 'green' });
-const geneoDrawFallbackCard = () => { draws++; };
-const geneoCanvasObjectDimmed = () => false;
+const GeneoPixiRenderer = {
+    ensureReady: () => !lost,
+    presentCards: (_scene, _camera, runs) => { if (runs.length) draws++; return true; }
+};
 const present = (pinned = new Set()) => geneoPresentObjectCanvases(scene, camera, [entry], pinned, true);
 assert.equal(present(), true);
+assert.equal(scene.canvasUnavailable, false);
 assert.equal(card.attributes.get('data-geneo-canvas-card'), true);
 assert.equal(card.attributes.get('data-geneo-canvas-overlay'), false);
 assert.equal(present(new Set(['a'])), true);
 assert.equal(card.attributes.get('data-geneo-canvas-card'), false);
 assert.equal(card.attributes.get('data-geneo-canvas-overlay'), true);
-assert.equal(draws, 1, 'unchanged hydration frame reuses object pixels');
-selection = new Set(['a']);
-assert.equal(present(), true);
-assert.equal(draws, 1, 'selection changes reuse static object pixels');
-assert.equal(selectionStrokes, 1, 'selection outline renders on lightweight overlay canvas');
-assert.equal(canvases[1].hidden, false);
-scene.objectGeometryRevision = 1;
-assert.equal(present(), true);
-assert.equal(draws, 2, 'geometry changes invalidate object pixels');
+assert.equal(draws, 2);
 lost = true;
-canvases[0].listeners.contextlost();
-assert.equal(requests, 1);
 assert.equal(present(), false);
-assert.equal(canvases[0].hidden, true);
-assert.equal(canvases[1].hidden, true);
+assert.equal(scene.canvasUnavailable, true);
 assert.equal(card.attributes.get('data-geneo-canvas-card'), false);
 assert.equal(card.attributes.get('data-geneo-canvas-overlay'), false);
 assert.equal(scene.canvasCards.size, 0);
-assert.equal(draws, 2);
 lost = false;
-canvases[0].listeners.contextrestored();
-assert.equal(requests, 2);
 assert.equal(present(), true);
+assert.equal(scene.canvasUnavailable, false);
 assert.equal(card.attributes.get('data-geneo-canvas-card'), true);
-assert.equal(canvases[1].hidden, false);
-geneoCanvasRuntime.sceneVisibility = null;
-canvases[0].listeners.contextlost();
-assert.equal(requests, 2);
 `)(assert);
 
 const editorView = read('geneograph-editor-view.js');

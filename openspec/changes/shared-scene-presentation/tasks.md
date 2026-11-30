@@ -21,3 +21,6 @@
 - [ ] #529 Stage 3 founder verification of frame-budgeted admission and handoff: fallback readiness, geometry revisions, stacking, pinned editing overlays, keyboard navigation and rapid zoom reversal. See the production acceptance protocol in `tests/README.md`.
 - [ ] #530 measures Tree index construction time, retained memory and rendering benefits against a matched scan baseline, alongside separate layout-cache behavior. Keep accepted camera, zoom stages, routing and portraits.
 - [ ] Founder checks both consumers in a real browser and captures matched production evidence. This stage has no browser performance or visual parity claim.
+
+#543 Phase 2 status (2026-11-30):
+- Geneograph moved to the two-pipeline presentation architecture (PixiJS WebGL2 for dense/zoomed-out presentation + DOM/SVG for full-detail editing and WebGL-unavailable fallback; temporary Canvas2D viewport painter retired). Pending founder final sign-off for archival and `#530` Tree measurements.

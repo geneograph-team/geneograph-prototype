@@ -3158,21 +3158,6 @@
     pointer-events: none;
 }
 
-.geneo-edge-canvas,
-.geneo-object-canvas {
-    position: absolute;
-    pointer-events: none;
-}
-
-.geneo-edge-canvas {
-    z-index: 15;
-}
-
-.geneo-connections foreignObject > .geneo-edge-canvas {
-    position: static;
-    display: block;
-}
-
 .geneo-connection[data-geneo-edge-hydrating] {
     display: none;
 }
