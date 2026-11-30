@@ -377,18 +377,28 @@ function geneoTreeImportRenderBody(reusePlan, region = 'all')
     const modal = modalBackdrop.querySelector('.geneo-family-review');
     if (!draft || !modal) return;
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
+    const previousPlan = draft.preview?.plan || null;
     const plan = geneoReviewPreviewForRender(draft, reusePlan, trace);
     if (trace) appPerf.count(trace, 'visiblePeople', draft.people.length);
     const body = modal.querySelector('[data-gr-body]');
     const railEl = body?.querySelector('.gr-rail');
     const detailEl = body?.querySelector('.gr-detail');
     const mounted = Boolean(railEl && detailEl);
+    let effectiveRegion = plan !== previousPlan ? 'all' : region;
+    const filterMenuEl = mounted ? railEl.querySelector('.gr-filter-menu') : null;
+    if (mounted && !draft.filterOpen && filterMenuEl)
+    {
+        filterMenuEl.remove();
+        railEl.querySelector('[data-gr-filter-toggle]')?.setAttribute('aria-expanded', false);
+    }
+    else if (mounted && draft.filterOpen && !filterMenuEl && !['rail', 'all'].includes(effectiveRegion))
+        effectiveRegion = 'all';
     const active = document.activeElement;
     const focusKey = active && modal.contains(active) ? active.dataset.grFocus : '';
     const selection = active instanceof HTMLInputElement ? active.selectionStart : null;
     const measure = (stage, fn) => trace ? appPerf.phase(trace, stage, fn) : fn();
     const localized = [];
-    if (mounted && region === 'railList')
+    if (mounted && effectiveRegion === 'railList')
     {
         const parts = measure('rail', () => geneoReviewRailParts(draft, plan, { listOnly: true }));
         const peopleList = measure('dom', () => geneoUpdateReviewRailDom(railEl, parts, false));
@@ -399,7 +409,7 @@ function geneoTreeImportRenderBody(reusePlan, region = 'all')
         }
         return;
     }
-    if (mounted && region === 'rail')
+    if (mounted && effectiveRegion === 'rail')
     {
         const parts = measure('rail', () => geneoReviewRailParts(draft, plan));
         measure('dom', () => geneoUpdateReviewRailDom(railEl, parts, true));
@@ -412,7 +422,7 @@ function geneoTreeImportRenderBody(reusePlan, region = 'all')
         }
         return;
     }
-    if (mounted && region === 'summary')
+    if (mounted && effectiveRegion === 'summary')
     {
         const changes = modal.querySelector('[data-gr-changes]');
         const html = measure('reviewSummary', () => draft.summaryOpen ? geneoReviewSummary(draft, plan) : '');
@@ -430,7 +440,7 @@ function geneoTreeImportRenderBody(reusePlan, region = 'all')
     if (!draft.relationshipExpanded) draft.relationshipExpanded = new Map();
     modal.querySelectorAll('[data-gr-relationship-settings]').forEach(element => draft.relationshipExpanded.set(element.dataset.grRelationshipSettings, element.open));
     modal.classList.toggle('gr-mobile-detail', draft.mobileDetail);
-    if (mounted && region === 'selection')
+    if (mounted && effectiveRegion === 'selection')
     {
         const parts = measure('rail', () => geneoReviewRailParts(draft, plan, { listOnly: true }));
         const detailHtml = measure('reviewDetail', () => geneoReviewPersonDetail(draft, plan));

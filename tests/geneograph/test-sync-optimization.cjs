@@ -609,6 +609,66 @@ draft.status = 'all';
 geneoTreeImportRender(false, 'syncStage', 'all');
 assert.equal(modal.querySelector('[data-gr-search]'), searchInput);
 assert.equal(searchInput.value, '');
+
+// Dismissing open filter menu while selecting a person or toggling summary removes menu DOM & resets aria-expanded
+draft.filterOpen = true;
+geneoTreeImportRender(true, 'syncPresentation', 'rail');
+assert.ok(modal.querySelector('.gr-filter-menu'));
+assert.equal(modal.querySelector('[data-gr-filter-toggle]').getAttribute('aria-expanded'), 'true');
+draft.filterOpen = false;
+draft.summaryOpen = true;
+railPartCalls = 0; detailCalls = 0; summaryCalls = 0;
+geneoTreeImportRender(true, 'syncPresentation', 'summary');
+assert.equal(modal.querySelector('.gr-filter-menu'), null);
+assert.equal(modal.querySelector('[data-gr-filter-toggle]').getAttribute('aria-expanded'), 'false');
+assert.equal(railPartCalls, 0);
+assert.equal(detailCalls, 0);
+assert.equal(summaryCalls, 1);
+
+draft.filterOpen = true;
+geneoTreeImportRender(true, 'syncPresentation', 'rail');
+assert.ok(modal.querySelector('.gr-filter-menu'));
+draft.filterOpen = false;
+draft.summaryOpen = false;
+railPartCalls = 0; railListOnlyCalls = 0; detailCalls = 0; summaryCalls = 0;
+draft.activePersonId = draft.people[0].id;
+geneoTreeImportRender(true, 'syncPresentation', 'selection');
+assert.equal(modal.querySelector('.gr-filter-menu'), null);
+assert.equal(modal.querySelector('[data-gr-filter-toggle]').getAttribute('aria-expanded'), 'false');
+assert.equal(railListOnlyCalls, 1);
+assert.equal(detailCalls, 1);
+assert.equal(summaryCalls, 0);
+
+// Plan invalidation during a regional render (e.g. concurrent edit during 'railList') must widen to 'all'
+// so detail, footer error, Refresh CTA and Apply disabled state all update cleanly while searchInput stays mounted
+const concLinked = board.diagram.people.find(item => item.treePersonId && getPerson(item.treePersonId));
+assert.ok(concLinked);
+concLinked.names.first = 'BoardEditedName';
+const concDraft = geneoTreeImportDraft = geneoReviewDraft(board, concLinked.id);
+concDraft.fields.set(concLinked.id, new Map([['names.first', 'board']]));
+concDraft.summaryOpen = true;
+geneoTreeImportRender(false, 'syncStage', 'all');
+const concSearchInput = modal.querySelector('[data-gr-search]');
+assert.equal(modal.querySelector('[data-gr-next]').disabled, false);
+assert.equal(modal.querySelector('[data-gr-refresh]').hidden, true);
+assert.equal(modal.querySelector('[data-gr-error]').textContent, '');
+
+const liveTreePerson = getPerson(concDraft.choices.get(concLinked.id));
+liveTreePerson.names.last = 'ConcurrentTreeMutation';
+invalidateProjectReadModel('p1', ['people']);
+detailCalls = 0; summaryCalls = 0;
+const detailBeforeInvalidation = modal.querySelector('.gr-detail');
+concSearchInput.focus();
+concDraft.search = 'Board';
+geneoTreeImportRender(true, 'syncSearch', 'railList');
+assert.equal(modal.querySelector('[data-gr-search]'), concSearchInput);
+assert.equal(document.activeElement, concSearchInput);
+assert.notEqual(modal.querySelector('.gr-detail'), detailBeforeInvalidation);
+assert.equal(detailCalls, 1);
+assert.equal(summaryCalls, 1);
+assert.ok(modal.querySelector('[data-gr-error]').textContent.includes('A reviewed record changed'));
+assert.equal(modal.querySelector('[data-gr-refresh]').hidden, false);
+assert.equal(modal.querySelector('[data-gr-next]').disabled, true);
 `, context);
     assert.ok(localizeCalls.length >= 6);
     assert.ok(localizeCalls.every(call => call.opts && call.opts.suppressObserverReplay === true));
