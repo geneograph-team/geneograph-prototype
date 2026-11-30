@@ -834,7 +834,8 @@ var GeneoPixiRenderer = (function (global)
             }
             if (pInfo.nameText)
             {
-                const fontSize = Math.max(8, parseFloat(pInfo.nameFont) || 14);
+                const sizeMatch = String(pInfo.nameFont || '').match(/(\d+(?:\.\d+)?)px/i);
+                const fontSize = Math.max(8, sizeMatch ? Number(sizeMatch[1]) : (parseFloat(pInfo.nameFont) || 14));
                 const nameTxt = new PIXI.BitmapText({
                     text: pInfo.nameText,
                     style: { fontFamily: FONT_NAME, fontSize, fill: textColor.color }
@@ -844,7 +845,7 @@ var GeneoPixiRenderer = (function (global)
                 nameTxt.position.set(pInfo.nameX - node.x, pInfo.nameY - node.y);
                 if (nameTxt.width > pInfo.available)
                 {
-                    nameTxt.scale.set(Math.max(0.08, pInfo.available / nameTxt.width));
+                    nameTxt.scale.set(Math.max(0.05, pInfo.available / nameTxt.width));
                 }
                 container.addChild(nameTxt);
             }

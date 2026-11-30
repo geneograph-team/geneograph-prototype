@@ -457,6 +457,37 @@ setImmediate(() =>
     assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 0.2 }, [{ entries: scene2.connectionEntries }]), true);
     assert.notEqual(scene2._pixi.edgeChunks.get(0).graphics, firstChunkGraphics);
 
+    // Person nameFont ('650 15px system-ui') parses the px size (15), never the weight (650).
+    const pNode = { id: 'p-node', type: 'person', x: 0, y: 0, width: 220, height: 90 };
+    scene2.cardOrder.set('p-node', 99);
+    scene2.cardPaintCache.set('p-node', {
+        node: pNode,
+        person: { id: 'p1' },
+        fillColor: '#ffffff',
+        strokeColor: '#334455',
+        strokeEnabled: true,
+        strokeWidth: 1,
+        dash: [],
+        shadowEnabled: true,
+        radius: 6,
+        shape: 'rectangle',
+        personInfo: {
+            showPhoto: false,
+            align: 'center',
+            nameX: 110,
+            nameY: 45,
+            available: 190,
+            textColor: '#111111',
+            nameFont: '650 15px system-ui',
+            nameText: 'Augustus Whiskerfield'
+        }
+    });
+    assert.equal(ctx.geneoPresentObjectCanvases(scene2, { x: 0, y: 0, k: 0.2 }, [{ key: 'p-node', node: pNode }], new Set(), true), true);
+    const personContainer = scene2._pixi.cardViews.get('p-node').container;
+    const personText = personContainer.children.find(child => child instanceof FakeBitmapText && child.text === 'Augustus Whiskerfield');
+    assert.ok(personText, 'Person card BitmapText rendered');
+    assert.equal(personText.style.fontSize, 15, 'Person card nameFont parses 15px instead of font weight 650');
+
     ctx.GeneoPixiRenderer.destroyAll();
     assert.equal(destroyedApps, 1);
     console.log('Geneograph PixiJS renderer tests passed.');

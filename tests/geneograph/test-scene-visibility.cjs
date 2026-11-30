@@ -113,15 +113,15 @@ assert.equal(run("geneoCanvasObjectDimmed({type:'person'}, {treePersonId:'other'
 assert.equal(run("geneoCanvasObjectDimmed({type:'drawing'}, null, 'person')"), true);
 assert.equal(run("geneoCanvasObjectDimmed({type:'drawing'}, null, 'drawing')"), false);
 
-// Interleaved retained objects must not force all transferable cards back to
-// DOM. The four largest runs stay in original paint order.
+// Interleaved native-only objects split paint runs, and all compatible runs
+// transfer uniformly to PixiJS in original paint order without a backing-store cap.
 run(`
     const planEntries = Array.from({length: 11}, (_, index) => ({key: String(index), node: {id: String(index)}}));
     const planScene = {nodeById: new Map(planEntries.map(entry => [entry.key, entry.node])),
         cardOrder: new Map(planEntries.map((entry, index) => [entry.key, index])), cards: new Map()};
     const planned = geneoObjectCanvasRuns(planScene, planEntries, new Set(), new Set(['1', '3', '5', '7', '9']));
-    if (planned.length !== 4 || planned.map(run => run.entries[0].key).join(',') !== '0,2,4,6')
-        throw new Error('Bounded object runs lost paint order');
+    if (planned.length !== 6 || planned.map(run => run.entries[0].key).join(',') !== '0,2,4,6,8,10')
+        throw new Error('Interleaved object runs did not transfer uniformly in paint order');
 `);
 
 run(`

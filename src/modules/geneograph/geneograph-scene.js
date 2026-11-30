@@ -307,13 +307,7 @@ function geneoObjectCanvasRuns(scene, visible, pinned, nativeOnly = new Set())
         if (pinned.has(entry.key))
             run.interactive = Math.max(run.interactive || 0, entry.key === state.selectedGeneoNodeId ? 2 : 1);
     }
-    // Keep viewport backing stores bounded while still transferring the
-    // largest compatible runs when retained objects split the paint order.
-    for (const candidate of runs)
-        candidate.missing = candidate.entries.reduce((count, entry) => count + Number(!scene.cards.has(entry.key)), 0);
-    const chosen = new Set([...runs].sort((a, b) => (b.interactive || 0) - (a.interactive || 0)
-        || b.missing - a.missing || b.entries.length - a.entries.length).slice(0, 4));
-    return runs.filter(run => chosen.has(run));
+    return runs;
 }
 
 function geneoCanvasObjectDimmed(node, person, highlight)
