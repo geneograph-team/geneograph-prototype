@@ -11,6 +11,7 @@ These pinned browser distributions are served locally by the prototype:
 - Quill `2.0.3` (`quill-2.0.3/dist/`), BSD-3-Clause, JavaScript and Snow CSS
 - MapLibre GL JS `6.16.0` (`maplibre-gl-6.16.0/dist/`), BSD-3-Clause, CSS and lazy HTTP(S) module with its adjacent worker
 - html-to-image `1.11.13` (`html-to-image.js` and source map), MIT
+- PixiJS `8.14.2` (`pixi-8.14.2/dist/pixi.min.js`, `pixi-8.14.2/LICENSE.txt`, SHA-256 `babadf3dd83fbc82cae6f4c79ab2bf80d8ea886089a3c1c84b1f37aede1452af`, 710,211 bytes), MIT, WebGL2 board renderer for Geneograph
 
 The primary license files are included here. Full bundle-level transitive notice and corresponding-source verification remains tracked under #428.
 

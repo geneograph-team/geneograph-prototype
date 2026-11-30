@@ -6,6 +6,8 @@ const geneoPngExportRuntime = {
 const GENEO_PNG_PADDING = 48;
 const GENEO_PNG_MAX_SIDE = 8192;
 const GENEO_PNG_MAX_PIXELS = 16777216;
+const GENEO_PNG_DIRECT_NODE_THRESHOLD = 250;
+const GENEO_PNG_DIRECT_EDGE_THRESHOLD = 500;
 
 function geneoPngAssetError(label, phase, cause)
 {
@@ -433,12 +435,373 @@ function geneoPngCanvasBlob(canvas)
 {
     return new Promise((resolve, reject) =>
     {
-        canvas.toBlob(blob =>
+        try
         {
-            if (blob && blob.type === 'image/png' && blob.size > 8) resolve(blob);
-            else reject(new Error('PNG encoding returned no image.'));
-        }, 'image/png');
+            canvas.toBlob(blob =>
+            {
+                if (blob && blob.type === 'image/png' && blob.size > 8) resolve(blob);
+                else reject(new Error('PNG encoding returned no image.'));
+            }, 'image/png');
+        }
+        catch (error)
+        {
+            if (error?.name === 'SecurityError')
+            {
+                reject(geneoPngAssetError('board image', 'embed', error));
+                return;
+            }
+            reject(error);
+        }
     });
+}
+
+function geneoPngDirectBounds(diagram, visibleNodes, connectorEntries = [])
+{
+    const bounds = {
+        left: Infinity,
+        top: Infinity,
+        right: -Infinity,
+        bottom: -Infinity
+    };
+    const drawingFn = typeof geneoDrawingWorldPoints === 'function' ? geneoDrawingWorldPoints : null;
+    for (const node of visibleNodes || [])
+    {
+        if (!node) continue;
+        let left = Number(node.x);
+        let top = Number(node.y);
+        let right = left + Math.max(0, Number(node.width) || 0);
+        let bottom = top + Math.max(0, Number(node.height) || 0);
+        if (node.type === 'drawing' && drawingFn)
+        {
+            for (const pt of drawingFn(node) || [])
+            {
+                left = Math.min(left, pt.x);
+                top = Math.min(top, pt.y);
+                right = Math.max(right, pt.x);
+                bottom = Math.max(bottom, pt.y);
+            }
+        }
+        if (Number.isFinite(left) && Number.isFinite(top) && Number.isFinite(right) && Number.isFinite(bottom))
+        {
+            bounds.left = Math.min(bounds.left, left - 36);
+            bounds.top = Math.min(bounds.top, top - 36);
+            bounds.right = Math.max(bounds.right, right + 36);
+            bounds.bottom = Math.max(bounds.bottom, bottom + 36);
+        }
+    }
+    for (const entry of connectorEntries || [])
+    {
+        for (const box of entry.segmentBounds || [])
+        {
+            if (!box || !Number.isFinite(box.left)) continue;
+            bounds.left = Math.min(bounds.left, box.left - 8);
+            bounds.top = Math.min(bounds.top, box.top - 8);
+            bounds.right = Math.max(bounds.right, box.right + 8);
+            bounds.bottom = Math.max(bounds.bottom, box.bottom + 8);
+        }
+    }
+    if (!Number.isFinite(bounds.left))
+    {
+        throw new Error('Geneograph PNG has no measurable content.');
+    }
+    bounds.left = Math.floor(bounds.left);
+    bounds.top = Math.floor(bounds.top);
+    bounds.right = Math.ceil(bounds.right);
+    bounds.bottom = Math.ceil(bounds.bottom);
+    return bounds;
+}
+
+async function geneoPngLoadDirectImages(requiredPhotos)
+{
+    const loaded = new Map();
+    if (!requiredPhotos?.size) return loaded;
+    await Promise.all([...requiredPhotos].map(async ([rawSource, label]) =>
+    {
+        const key = String(rawSource);
+        if (loaded.has(key)) return;
+        const image = await geneoPngLoadImage(key, label);
+        loaded.set(key, image);
+    }));
+    return loaded;
+}
+
+function geneoPngDrawSvgStroke(context, stroke)
+{
+    if (!stroke?.path) return;
+    context.save();
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.strokeStyle = stroke.color;
+    context.lineWidth = stroke.width || 2;
+    const dash = stroke.dash
+        ? String(stroke.dash).trim().split(/\s+/).map(Number).filter(value => value > 0)
+        : [];
+    context.setLineDash?.(dash);
+    if (typeof Path2D === 'function')
+    {
+        context.stroke(stroke.canvasPath ??= new Path2D(stroke.path));
+    }
+    else if (typeof context.beginPath === 'function')
+    {
+        const tokens = String(stroke.path).match(/[MLQ]|-?[\d.]+(?:e[+-]?\d+)?/gi) || [];
+        context.beginPath();
+        let index = 0;
+        while (index < tokens.length)
+        {
+            const cmd = tokens[index++];
+            if (cmd === 'M') context.moveTo?.(Number(tokens[index++]), Number(tokens[index++]));
+            else if (cmd === 'L') context.lineTo?.(Number(tokens[index++]), Number(tokens[index++]));
+            else if (cmd === 'Q')
+            {
+                context.quadraticCurveTo?.(
+                    Number(tokens[index++]),
+                    Number(tokens[index++]),
+                    Number(tokens[index++]),
+                    Number(tokens[index++])
+                );
+            }
+        }
+        context.stroke();
+    }
+    if (stroke.arrows?.length && typeof context.beginPath === 'function')
+    {
+        const width = stroke.width || 2;
+        const arrowLength = width * 5;
+        const arrowHalfWidth = width * 2.5;
+        context.fillStyle = stroke.color;
+        for (const arrow of stroke.arrows)
+        {
+            const baseX = arrow.x - arrow.ux * arrowLength;
+            const baseY = arrow.y - arrow.uy * arrowLength;
+            const perpX = -arrow.uy * arrowHalfWidth;
+            const perpY = arrow.ux * arrowHalfWidth;
+            context.beginPath();
+            context.moveTo(arrow.x, arrow.y);
+            context.lineTo(baseX + perpX, baseY + perpY);
+            context.lineTo(baseX - perpX, baseY - perpY);
+            context.closePath();
+            context.fill();
+        }
+    }
+    context.restore();
+}
+
+function geneoPngDrawRelationshipDate(context, dateLabel, uiPalette)
+{
+    const text = dateLabel?.text;
+    const midpoint = dateLabel?.midpoint;
+    if (!text || !midpoint) return;
+    const width = Math.max(72, Math.min(260, text.length * 7 + 20));
+    const height = 24;
+    const x = midpoint.x - width / 2;
+    const y = midpoint.y - 18 - height / 2 - 1;
+    context.save();
+    context.fillStyle = uiPalette?.getPropertyValue?.('--gg-panel')?.trim() || '#ffffff';
+    context.strokeStyle = uiPalette?.getPropertyValue?.('--gg-primary')?.trim() || '#2b7a58';
+    context.lineWidth = 1;
+    context.setLineDash?.([]);
+    context.beginPath?.();
+    if (typeof context.roundRect === 'function') context.roundRect(x, y, width, height, 4);
+    else context.rect?.(x, y, width, height);
+    context.fill?.();
+    context.stroke?.();
+    context.fillStyle = uiPalette?.getPropertyValue?.('--gg-text')?.trim() || '#1a1a1a';
+    context.font = '800 12px system-ui, Arial, sans-serif';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText?.(text, midpoint.x, y + height / 2, width - 12);
+    context.restore();
+}
+
+function geneoPngDrawImageNode(context, node, descriptor, board, loadedImages)
+{
+    const source = typeof resolveGeneographImageSource === 'function'
+        ? resolveGeneographImageSource(node, { board, diagram: board.diagram })
+        : null;
+    const img = source?.available && source.photo?.src
+        ? loadedImages?.get(String(source.photo.src))
+        : null;
+    if (!img) return;
+    const crop = node.imageCrop;
+    const naturalWidth = source.width || img.naturalWidth || node.width;
+    const naturalHeight = source.height || img.naturalHeight || node.height;
+    const metrics = crop && naturalWidth > 0 && naturalHeight > 0 && typeof geneoImageCropMetrics === 'function'
+        ? geneoImageCropMetrics(node, { width: naturalWidth, height: naturalHeight }, crop)
+        : null;
+    const opacity = typeof geneoNumber === 'function'
+        ? geneoNumber(node.appearance?.imageOpacity, 100, 0, 100) / 100
+        : 1;
+    context.save();
+    context.beginPath?.();
+    if (typeof context.roundRect === 'function')
+    {
+        context.roundRect(node.x, node.y, node.width, node.height, descriptor?.radius || 0);
+    }
+    else
+    {
+        context.rect?.(node.x, node.y, node.width, node.height);
+    }
+    context.clip?.();
+    context.globalAlpha = opacity;
+    if (metrics)
+    {
+        const drawW = metrics.width * metrics.zoom;
+        const drawH = metrics.height * metrics.zoom;
+        const drawX = node.x + (node.width - drawW) / 2 - metrics.x * node.width;
+        const drawY = node.y + (node.height - drawH) / 2 - metrics.y * node.height;
+        context.drawImage?.(img, drawX, drawY, drawW, drawH);
+    }
+    else if (naturalWidth > 0 && naturalHeight > 0)
+    {
+        const ratio = Math.max(node.width / naturalWidth, node.height / naturalHeight);
+        const drawW = naturalWidth * ratio;
+        const drawH = naturalHeight * ratio;
+        context.drawImage?.(
+            img,
+            node.x + (node.width - drawW) / 2,
+            node.y + (node.height - drawH) / 2,
+            drawW,
+            drawH
+        );
+    }
+    else
+    {
+        context.drawImage?.(img, node.x, node.y, node.width, node.height);
+    }
+    context.restore();
+}
+
+function geneoPngDrawDirectNode(context, node, board, personById, scale, descriptor, loadedImages, paintState)
+{
+    const person = node.personId ? personById.get(node.personId) : null;
+    const info = descriptor || (typeof geneoCardPaintDescriptor === 'function'
+        ? geneoCardPaintDescriptor(node, person, board.diagram)
+        : null);
+    if (info?.shadowEnabled && info.fillColor !== 'transparent' && node.type !== 'drawing')
+    {
+        context.save();
+        context.shadowColor = 'rgba(0, 0, 0, 0.16)';
+        context.shadowBlur = 12 * scale;
+        context.shadowOffsetY = 4 * scale;
+        context.fillStyle = info.fillColor;
+        context.beginPath?.();
+        if (typeof context.roundRect === 'function')
+        {
+            context.roundRect(node.x, node.y, node.width, node.height, info.radius || 0);
+        }
+        else
+        {
+            context.rect?.(node.x, node.y, node.width, node.height);
+        }
+        context.fill?.();
+        context.restore();
+    }
+    if (typeof geneoDrawFallbackCard === 'function')
+    {
+        geneoDrawFallbackCard(context, node, Math.max(scale, 0.65), 'full', false, '',
+            person, board.diagram, info, paintState);
+    }
+    if (node.type === 'image')
+    {
+        geneoPngDrawImageNode(context, node, info, board, loadedImages);
+    }
+    else if (node.type === 'person' && info?.personInfo?.showPhoto && person && loadedImages?.size)
+    {
+        const avatar = typeof geneoPersonAvatarModel === 'function' ? geneoPersonAvatarModel(person) : null;
+        const photo = avatar
+            ? (typeof getPhoto === 'function' ? getPhoto(avatar.primaryPhotoId, { projectId: board.projectId }) : null)
+                || avatar.embeddedPhoto
+            : null;
+        const img = photo?.src ? loadedImages.get(String(photo.src)) : null;
+        if (img && info.personInfo.avatarSize > 0)
+        {
+            const { avatarX, avatarY, avatarSize, avatarRadius } = info.personInfo;
+            const natW = img.naturalWidth || avatarSize;
+            const natH = img.naturalHeight || avatarSize;
+            const ratio = Math.max(avatarSize / natW, avatarSize / natH);
+            const drawW = natW * ratio;
+            const drawH = natH * ratio;
+            context.save();
+            context.beginPath?.();
+            if (typeof context.roundRect === 'function')
+            {
+                context.roundRect(avatarX, avatarY, avatarSize, avatarSize, avatarRadius);
+            }
+            else
+            {
+                context.rect?.(avatarX, avatarY, avatarSize, avatarSize);
+            }
+            context.clip?.();
+            context.drawImage?.(
+                img,
+                avatarX + (avatarSize - drawW) / 2,
+                avatarY + (avatarSize - drawH) / 2,
+                drawW,
+                drawH
+            );
+            context.restore();
+        }
+    }
+}
+
+function geneoPngRenderDirectCanvas({
+    board,
+    visibleNodes,
+    connectorEntries = [],
+    worldOriginX,
+    worldOriginY,
+    boardWidth,
+    boardHeight,
+    scale,
+    background,
+    loadedImages = new Map()
+})
+{
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.ceil(boardWidth * scale));
+    canvas.height = Math.max(1, Math.ceil(boardHeight * scale));
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Canvas drawing is unavailable.');
+
+    context.fillStyle = background;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+
+    context.setTransform(scale, 0, 0, scale, -worldOriginX * scale, -worldOriginY * scale);
+    const orderedNodes = typeof geneoOrderedBoardNodes === 'function'
+        ? geneoOrderedBoardNodes(visibleNodes)
+        : visibleNodes.slice();
+    const personById = new Map((board.diagram.people || []).map(person => [person.id, person]));
+    const paintState = { lastFont: '' };
+    const panelNodes = [];
+    const foregroundNodes = [];
+    for (const node of orderedNodes)
+    {
+        if (node.type === 'panel') panelNodes.push(node);
+        else foregroundNodes.push(node);
+    }
+
+    for (const node of panelNodes)
+    {
+        geneoPngDrawDirectNode(context, node, board, personById, scale, null, loadedImages, paintState);
+    }
+
+    const uiPalette = typeof getComputedStyle === 'function' && typeof document !== 'undefined' && document.documentElement
+        ? getComputedStyle(document.documentElement)
+        : null;
+    for (const entry of connectorEntries)
+    {
+        const stroke = entry.exportStroke || entry.stroke;
+        if (stroke) geneoPngDrawSvgStroke(context, stroke);
+        if (entry.dateLabel) geneoPngDrawRelationshipDate(context, entry.dateLabel, uiPalette);
+    }
+
+    for (const node of foregroundNodes)
+    {
+        geneoPngDrawDirectNode(context, node, board, personById, scale, null, loadedImages, paintState);
+    }
+
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    return canvas;
 }
 
 async function runGeneographPngExport()
@@ -469,47 +832,117 @@ async function runGeneographPngExport()
             throw error;
         }
         const requiredPhotos = geneoPngRequiredPhotos(board, visibleNodes);
-        const stage = geneoPngBuildStage(visibleNodes, geneoCanvasRuntime.bounds || geneoDerivedCanvasBounds(board.diagram));
-        host = document.createElement('div');
-        host.className = 'geneo-export-host';
-        host.setAttribute('aria-hidden', 'true');
-        host.appendChild(stage);
-        document.body.appendChild(host);
-        await document.fonts.ready;
-        syncGeneographPersonCardTextFit(stage, 1);
-        const bounds = geneoPngMeasure(stage);
-        const boardWidth = bounds.right - bounds.left + GENEO_PNG_PADDING * 2;
-        const boardHeight = bounds.bottom - bounds.top + GENEO_PNG_PADDING * 2;
-        if (!Number.isFinite(boardWidth) || !Number.isFinite(boardHeight))
-        {
-            throw new Error('Invalid board bounds.');
-        }
-        const scale = geneoPngOutputScale(boardWidth, boardHeight, attribution);
+        const visibleConnections = (board.diagram.connections || []).filter(geneoConnectionEffectiveVisible);
+        const preferDirectCanvas = visibleNodes.length > GENEO_PNG_DIRECT_NODE_THRESHOLD
+            || visibleConnections.length > GENEO_PNG_DIRECT_EDGE_THRESHOLD;
         const background = geneoPaintCssColor(board.diagram.canvas.backgroundPaint);
-        const frame = document.createElement('div');
-        frame.className = 'geneo-export-snapshot';
-        frame.style.width = `${boardWidth}px`;
-        frame.style.height = `${boardHeight}px`;
-        frame.style.backgroundColor = background;
-        stage.style.position = 'absolute';
-        stage.style.left = `${GENEO_PNG_PADDING - bounds.left}px`;
-        stage.style.top = `${GENEO_PNG_PADDING - bounds.top}px`;
-        frame.appendChild(stage);
-        host.appendChild(frame);
+        let bounds;
+        let boardWidth;
+        let boardHeight;
+        let scale;
+        let logo = null;
 
-        const logoPromise = geneoPngLogo();
-        const [, logo] = await Promise.all([
-            geneoPngPrepareImages(stage, requiredPhotos),
-            logoPromise
-        ]);
-        capturedCanvas = await htmlToImage.toCanvas(frame, {
-            width: boardWidth,
-            height: boardHeight,
-            pixelRatio: scale,
-            skipAutoScale: true,
-            fontEmbedCSS: '',
-            backgroundColor: background
-        });
+        if (preferDirectCanvas)
+        {
+            const connectorEntries = [];
+            renderGeneographConnectors(null, { publish: false, collectEntries: connectorEntries });
+            bounds = geneoPngDirectBounds(board.diagram, visibleNodes, connectorEntries);
+            boardWidth = bounds.right - bounds.left + GENEO_PNG_PADDING * 2;
+            boardHeight = bounds.bottom - bounds.top + GENEO_PNG_PADDING * 2;
+            if (!Number.isFinite(boardWidth) || !Number.isFinite(boardHeight))
+            {
+                throw new Error('Invalid board bounds.');
+            }
+            scale = geneoPngOutputScale(boardWidth, boardHeight, attribution);
+            await document.fonts.ready;
+            const [loadedImages, loadedLogo] = await Promise.all([
+                geneoPngLoadDirectImages(requiredPhotos),
+                geneoPngLogo()
+            ]);
+            logo = loadedLogo;
+            capturedCanvas = geneoPngRenderDirectCanvas({
+                board,
+                visibleNodes,
+                connectorEntries,
+                worldOriginX: bounds.left - GENEO_PNG_PADDING,
+                worldOriginY: bounds.top - GENEO_PNG_PADDING,
+                boardWidth,
+                boardHeight,
+                scale,
+                background,
+                loadedImages
+            });
+        }
+        else
+        {
+            const stageBounds = geneoCanvasRuntime.bounds || geneoDerivedCanvasBounds(board.diagram);
+            const stage = geneoPngBuildStage(visibleNodes, stageBounds);
+            host = document.createElement('div');
+            host.className = 'geneo-export-host';
+            host.setAttribute('aria-hidden', 'true');
+            host.appendChild(stage);
+            document.body.appendChild(host);
+            await document.fonts.ready;
+            syncGeneographPersonCardTextFit(stage, 1);
+            bounds = geneoPngMeasure(stage);
+            boardWidth = bounds.right - bounds.left + GENEO_PNG_PADDING * 2;
+            boardHeight = bounds.bottom - bounds.top + GENEO_PNG_PADDING * 2;
+            if (!Number.isFinite(boardWidth) || !Number.isFinite(boardHeight))
+            {
+                throw new Error('Invalid board bounds.');
+            }
+            scale = geneoPngOutputScale(boardWidth, boardHeight, attribution);
+            const frame = document.createElement('div');
+            frame.className = 'geneo-export-snapshot';
+            frame.style.width = `${boardWidth}px`;
+            frame.style.height = `${boardHeight}px`;
+            frame.style.backgroundColor = background;
+            stage.style.position = 'absolute';
+            stage.style.left = `${GENEO_PNG_PADDING - bounds.left}px`;
+            stage.style.top = `${GENEO_PNG_PADDING - bounds.top}px`;
+            frame.appendChild(stage);
+            host.appendChild(frame);
+
+            const logoPromise = geneoPngLogo();
+            const [, loadedLogo] = await Promise.all([
+                geneoPngPrepareImages(stage, requiredPhotos),
+                logoPromise
+            ]);
+            logo = loadedLogo;
+            try
+            {
+                capturedCanvas = await htmlToImage.toCanvas(frame, {
+                    width: boardWidth,
+                    height: boardHeight,
+                    pixelRatio: scale,
+                    skipAutoScale: true,
+                    fontEmbedCSS: '',
+                    backgroundColor: background
+                });
+            }
+            catch (captureError)
+            {
+                if (captureError?.name !== 'RangeError' && !(captureError instanceof RangeError))
+                {
+                    throw captureError;
+                }
+                const connectorEntries = [];
+                renderGeneographConnectors(null, { publish: false, collectEntries: connectorEntries });
+                const loadedImages = await geneoPngLoadDirectImages(requiredPhotos);
+                capturedCanvas = geneoPngRenderDirectCanvas({
+                    board,
+                    visibleNodes,
+                    connectorEntries,
+                    worldOriginX: stageBounds.left + bounds.left - GENEO_PNG_PADDING,
+                    worldOriginY: stageBounds.top + bounds.top - GENEO_PNG_PADDING,
+                    boardWidth,
+                    boardHeight,
+                    scale,
+                    background,
+                    loadedImages
+                });
+            }
+        }
         if (!capturedCanvas.width || !capturedCanvas.height)
         {
             throw new Error('Board capture returned an empty canvas.');

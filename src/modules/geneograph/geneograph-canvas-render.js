@@ -16,14 +16,14 @@ function renderGeneographConnectionSelectionControls(connection, points, style, 
     return { segments, waypoints };
 }
 
-function renderGeneographConnectors(liveSvg = null, { publish = true, affectedNodeIds = null } = {})
+function renderGeneographConnectors(liveSvg = null, { publish = true, affectedNodeIds = null, collectEntries = null } = {})
 {
     if (typeof appPerf === 'undefined' || !appPerf.geneoMeasure)
-        return renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affectedNodeIds);
-    return appPerf.geneoMeasure('routing', () => renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affectedNodeIds));
+        return renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affectedNodeIds, collectEntries);
+    return appPerf.geneoMeasure('routing', () => renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affectedNodeIds, collectEntries));
 }
 
-function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affectedNodeIds = null)
+function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affectedNodeIds = null, collectEntries = null)
 {
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
     if (trace) appPerf.count(trace, 'connectorBuilds', 1, true);
@@ -186,6 +186,27 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
             if (linePaint.enabled && !dateMarkup && connection.kind !== 'family-partner')
                 entry.stroke = { path, color: geneoPaintCssColor(linePaint), width: style.width, dash,
                     arrows: arrows.length ? arrows : null, arrowStyle: marker ? style.arrows : 'none' };
+            if (Array.isArray(collectEntries))
+            {
+                if (linePaint.enabled)
+                {
+                    entry.exportStroke = entry.stroke || {
+                        path,
+                        color: geneoPaintCssColor(linePaint),
+                        width: style.width,
+                        dash,
+                        arrows: arrows.length ? arrows : null,
+                        arrowStyle: marker ? style.arrows : 'none'
+                    };
+                }
+                if (dateMarkup)
+                {
+                    entry.dateLabel = {
+                        text: geneoPartnerRelationshipDateLabel(connection),
+                        midpoint: geneoPolylineMidpoint(points)
+                    };
+                }
+            }
             const familyJunction = connection.kind === 'family-partner' && connection.familyId
                 ? geneoFamilyJunction(connection.familyId)
                 : null;
@@ -214,6 +235,7 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
             geneoCanvasRuntime.sceneConnectionEntries);
     }
     if (publish) geneoRecordSceneConnections(entries);
+    if (Array.isArray(collectEntries)) collectEntries.push(...entries);
     return markup;
 }
 

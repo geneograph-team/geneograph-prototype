@@ -721,7 +721,7 @@ function refreshGeneographInspectorOnly(editorMain = main.querySelector('.geneo-
     }
 }
 
-function refreshGeneographSidebarOnly({ action = 'layerFilter', preserveFocusSelector = null, caretEnd = false } = {})
+function refreshGeneographSidebarOnly({ action = 'layerFilter', preserveFocusSelector = null, caretEnd = false, listOnly = false } = {})
 {
     const run = () =>
     {
@@ -733,11 +733,11 @@ function refreshGeneographSidebarOnly({ action = 'layerFilter', preserveFocusSel
             return;
         }
         const sidebarScroll = sidebarEl.scrollTop || 0;
-        renderGeneographEditorSidebar(board);
-        bindGeneographSidebarControls();
+        renderGeneographEditorSidebar(board, { listOnly });
+        bindGeneographSidebarControls({ listOnly });
         const nextSidebar = sidebar.querySelector('.geneo-sidebar');
         if (sidebarScroll && nextSidebar) nextSidebar.scrollTop = sidebarScroll;
-        if (preserveFocusSelector)
+        if (!listOnly && preserveFocusSelector)
         {
             const target = sidebar.querySelector(preserveFocusSelector);
             if (target)

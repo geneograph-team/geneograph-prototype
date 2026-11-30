@@ -3609,29 +3609,34 @@ function updateGeneoCanvasSettingWithDiagnosticsBody(field, value)
     refreshGeneographCanvasSettingRetained();
 }
 
-function bindGeneographSidebarControls()
+let geneoLayerSearchTimer = null;
+
+function bindGeneographSidebarControls({ listOnly = false } = {})
 {
     geneoCancelLayerDrag();
-    const layerList = sidebar.querySelector('.geneo-layer-list');
-    layerList?.addEventListener('dragover', event =>
+    if (!listOnly)
     {
-        if (!geneoLayerDrag) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = geneoUpdateLayerDrop(event.clientX, event.clientY) ? 'move' : 'none';
-    });
-    layerList?.addEventListener('drop', event =>
-    {
-        if (!geneoLayerDrag) return;
-        event.preventDefault(); geneoUpdateLayerDrop(event.clientX, event.clientY); geneoFinishLayerDrop();
-    });
-    layerList?.addEventListener('dragleave', event =>
-    {
-        if (geneoLayerDrag && !layerList.contains(event.relatedTarget))
+        const layerList = sidebar.querySelector('.geneo-layer-list');
+        layerList?.addEventListener('dragover', event =>
         {
-            geneoLayerDrag.targetId = '';
-            layerList.querySelectorAll('.layer-drop-before, .layer-drop-after').forEach(element => element.classList.remove('layer-drop-before', 'layer-drop-after'));
-        }
-    });
+            if (!geneoLayerDrag) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = geneoUpdateLayerDrop(event.clientX, event.clientY) ? 'move' : 'none';
+        });
+        layerList?.addEventListener('drop', event =>
+        {
+            if (!geneoLayerDrag) return;
+            event.preventDefault(); geneoUpdateLayerDrop(event.clientX, event.clientY); geneoFinishLayerDrop();
+        });
+        layerList?.addEventListener('dragleave', event =>
+        {
+            if (geneoLayerDrag && !layerList.contains(event.relatedTarget))
+            {
+                geneoLayerDrag.targetId = '';
+                layerList.querySelectorAll('.layer-drop-before, .layer-drop-after').forEach(element => element.classList.remove('layer-drop-before', 'layer-drop-after'));
+            }
+        });
+    }
     sidebar.querySelectorAll('[data-geneo-layer-connection]').forEach(row => row.addEventListener('dragstart', event => event.preventDefault()));
     sidebar.querySelectorAll('[data-geneo-collapse-connections]').forEach(button => button.addEventListener('click', () =>
     {
@@ -3709,38 +3714,77 @@ function bindGeneographSidebarControls()
             true
         );
     }
-    sidebar.querySelector('[data-geneo-all-boards]')?.addEventListener('click', () =>
+    if (!listOnly)
     {
-        if (typeof appPerf !== 'undefined') appPerf.geneoGestureEnd?.('canceled');
-        captureGeneographViewport(); cancelGeneographConnectionDraft(); state.geneoView = 'home'; selectGeneographCanvas(); renderGeneographHome();
-    });
-    sidebar.querySelector('[data-geneo-item-filter-trigger]')?.addEventListener('click', event =>
-    {
-        state.geneoItemFilterOpen = !state.geneoItemFilterOpen;
-        const menu = sidebar.querySelector('[data-geneo-item-filter-menu]');
-        if (menu) menu.hidden = !state.geneoItemFilterOpen;
-        event.currentTarget.setAttribute('aria-expanded', String(state.geneoItemFilterOpen));
-        if (state.geneoItemFilterOpen) menu?.querySelector('input')?.focus();
-    });
-    sidebar.querySelectorAll('[data-geneo-item-filter-type]').forEach(input => input.addEventListener('change', () =>
-    {
-        state.geneoItemFilter.types = [...sidebar.querySelectorAll('[data-geneo-item-filter-type]:checked')]
-            .map(item => item.dataset.geneoItemFilterType);
-        refreshGeneographSidebarOnly({
-            action: 'layerFilter',
-            preserveFocusSelector: `[data-geneo-item-filter-type="${input.dataset.geneoItemFilterType}"]`
+        sidebar.querySelector('[data-geneo-all-boards]')?.addEventListener('click', () =>
+        {
+            if (typeof appPerf !== 'undefined') appPerf.geneoGestureEnd?.('canceled');
+            captureGeneographViewport(); cancelGeneographConnectionDraft(); state.geneoView = 'home'; selectGeneographCanvas(); renderGeneographHome();
         });
-    }));
-    sidebar.querySelectorAll('[data-geneo-item-filter-status]').forEach(input => input.addEventListener('change', () =>
-    {
-        state.geneoItemFilter.status = input.dataset.geneoItemFilterStatus;
-        refreshGeneographSidebarOnly({
-            action: 'layerFilter',
-            preserveFocusSelector: `[data-geneo-item-filter-status="${input.dataset.geneoItemFilterStatus}"]`
+        sidebar.querySelector('[data-geneo-item-filter-trigger]')?.addEventListener('click', event =>
+        {
+            state.geneoItemFilterOpen = !state.geneoItemFilterOpen;
+            const menu = sidebar.querySelector('[data-geneo-item-filter-menu]');
+            if (menu) menu.hidden = !state.geneoItemFilterOpen;
+            event.currentTarget.setAttribute('aria-expanded', String(state.geneoItemFilterOpen));
+            if (state.geneoItemFilterOpen) menu?.querySelector('input')?.focus();
         });
-    }));
+        sidebar.querySelectorAll('[data-geneo-item-filter-type]').forEach(input => input.addEventListener('change', () =>
+        {
+            state.geneoItemFilter.types = [...sidebar.querySelectorAll('[data-geneo-item-filter-type]:checked')]
+                .map(item => item.dataset.geneoItemFilterType);
+            refreshGeneographSidebarOnly({
+                action: 'layerFilter',
+                preserveFocusSelector: `[data-geneo-item-filter-type="${input.dataset.geneoItemFilterType}"]`
+            });
+        }));
+        sidebar.querySelectorAll('[data-geneo-item-filter-status]').forEach(input => input.addEventListener('change', () =>
+        {
+            state.geneoItemFilter.status = input.dataset.geneoItemFilterStatus;
+            refreshGeneographSidebarOnly({
+                action: 'layerFilter',
+                preserveFocusSelector: `[data-geneo-item-filter-status="${input.dataset.geneoItemFilterStatus}"]`
+            });
+        }));
+        if (!sidebar.dataset.geneoItemFilterDismissBound)
+        {
+            sidebar.dataset.geneoItemFilterDismissBound = 'true';
+            document.addEventListener('pointerdown', event =>
+            {
+                if (!state.geneoItemFilterOpen || event.target.closest?.('[data-geneo-item-filter-trigger], [data-geneo-item-filter-menu]')) return;
+                state.geneoItemFilterOpen = false;
+                const menu = sidebar.querySelector('[data-geneo-item-filter-menu]');
+                if (menu) menu.hidden = true;
+                sidebar.querySelector('[data-geneo-item-filter-trigger]')?.setAttribute('aria-expanded', 'false');
+            });
+            document.addEventListener('keydown', event =>
+            {
+                if (event.key !== 'Escape' || !state.geneoItemFilterOpen) return;
+                event.preventDefault();
+                state.geneoItemFilterOpen = false;
+                const menu = sidebar.querySelector('[data-geneo-item-filter-menu]');
+                if (menu) menu.hidden = true;
+                const trigger = sidebar.querySelector('[data-geneo-item-filter-trigger]');
+                trigger?.setAttribute('aria-expanded', 'false');
+                trigger?.focus({ preventScroll: true });
+            });
+        }
+        sidebar.querySelector('#geneoLayerSearch')?.addEventListener('input', event =>
+        {
+            state.geneoLayerSearch = event.target.value;
+            if (geneoLayerSearchTimer) clearTimeout(geneoLayerSearchTimer);
+            const run = () =>
+            {
+                geneoLayerSearchTimer = null;
+                refreshGeneographSidebarOnly({ action: 'layerSearch', listOnly: true });
+            };
+            if (!state.geneoLayerSearch) run();
+            else geneoLayerSearchTimer = setTimeout(run, 120);
+        });
+    }
     sidebar.querySelectorAll('[data-geneo-item-filter-clear]').forEach(button => button.addEventListener('click', () =>
     {
+        if (geneoLayerSearchTimer) { clearTimeout(geneoLayerSearchTimer); geneoLayerSearchTimer = null; }
         state.geneoItemFilter = { types: [], status: 'all' };
         state.geneoLayerSearch = '';
         state.geneoItemFilterOpen = false;
@@ -3749,38 +3793,6 @@ function bindGeneographSidebarControls()
             preserveFocusSelector: '#geneoLayerSearch'
         });
     }));
-    if (!sidebar.dataset.geneoItemFilterDismissBound)
-    {
-        sidebar.dataset.geneoItemFilterDismissBound = 'true';
-        document.addEventListener('pointerdown', event =>
-        {
-            if (!state.geneoItemFilterOpen || event.target.closest?.('[data-geneo-item-filter-trigger], [data-geneo-item-filter-menu]')) return;
-            state.geneoItemFilterOpen = false;
-            const menu = sidebar.querySelector('[data-geneo-item-filter-menu]');
-            if (menu) menu.hidden = true;
-            sidebar.querySelector('[data-geneo-item-filter-trigger]')?.setAttribute('aria-expanded', 'false');
-        });
-        document.addEventListener('keydown', event =>
-        {
-            if (event.key !== 'Escape' || !state.geneoItemFilterOpen) return;
-            event.preventDefault();
-            state.geneoItemFilterOpen = false;
-            const menu = sidebar.querySelector('[data-geneo-item-filter-menu]');
-            if (menu) menu.hidden = true;
-            const trigger = sidebar.querySelector('[data-geneo-item-filter-trigger]');
-            trigger?.setAttribute('aria-expanded', 'false');
-            trigger?.focus({ preventScroll: true });
-        });
-    }
-    sidebar.querySelector('#geneoLayerSearch')?.addEventListener('input', event =>
-    {
-        state.geneoLayerSearch = event.target.value;
-        refreshGeneographSidebarOnly({
-            action: 'layerSearch',
-            preserveFocusSelector: '#geneoLayerSearch',
-            caretEnd: true
-        });
-    });
     sidebar
         .querySelectorAll(
             '[data-geneo-layer]'

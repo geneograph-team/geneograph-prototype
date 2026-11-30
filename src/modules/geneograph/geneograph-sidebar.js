@@ -1,4 +1,4 @@
-function renderGeneographEditorSidebar(board)
+function renderGeneographEditorSidebar(board, { listOnly = false } = {})
 {
     const diagram = board.diagram;
     const query = state.geneoLayerSearch.trim().toLowerCase();
@@ -21,10 +21,12 @@ function renderGeneographEditorSidebar(board)
             ? personSearchMatches(tokens, personSearchHaystack(peopleById.get(node.personId),
                 [geneoNodeTitle(node), node.type, t(node.type), node.visible === false ? t('Hidden') : '']))
             : `${geneoNodeTitle(node)} ${node.type} ${t(node.type)} ${node.visible === false ? t('Hidden') : ''}`.toLowerCase().includes(query)));
-    const connections = diagram.connections.filter(connection => {
+    const connections = diagram.connections.filter(connection =>
+    {
         if (!geneoItemFilterMatches(connection.kind, geneoConnectionEffectiveVisible(connection), selectedConnectionIds.has(connection.id))) return false;
+        if (!query) return true;
         const names = `${geneoConnectionLabel(connection)} ${geneoDefaultConnectionLabel(connection)} ${geneoConnectionKindLabel(connection)} ${connection.kind} ${connection.visible === false ? t('Hidden') : ''}`;
-        return !query || names.toLowerCase().includes(query);
+        return names.toLowerCase().includes(query);
     });
     const filter = state.geneoItemFilter || { types: [], status: 'all' };
     const filterActive = filter.types.length || filter.status !== 'all';
@@ -190,18 +192,30 @@ function renderGeneographEditorSidebar(board)
             owner = nodesById.get(owner.parentPanelId);
         }
     });
+    const autoExpandConnections = (Boolean(query) || Boolean(filterActive)) && connections.length <= 80;
     const renderBlock = (node, depth = 0) =>
     {
         const children = (childrenByParent.get(node.id) || []).filter(child => visibleIds.has(child.id)).sort((a, b) => b.order - a.order);
         const links = ownedConnections.get(node.id) || [];
         const expandable = children.length || links.length;
-        const collapsed = !query && !filterActive && (node.type === 'panel' ? Boolean(state.geneoCollapsedPanels[node.id]) : !expanded.has(node.id));
+        const collapsed = node.type === 'panel'
+            ? (!query && !filterActive && Boolean(state.geneoCollapsedPanels[node.id]))
+            : (!autoExpandConnections && !expanded.has(node.id));
         return `<div class="geneo-item-block" data-geneo-layer-block="${escapeHtml(node.id)}">${expandable ? `<div class="geneo-layer-panel-head" style="--layer-depth:${depth}"><button class="geneo-layer-disclosure" type="button" ${node.type === 'panel' ? 'data-geneo-collapse-panel' : 'data-geneo-collapse-connections'}="${escapeHtml(node.id)}" aria-label="${escapeHtml(geneoNodeTitle(node))}" aria-expanded="${!collapsed}">${icon.chevron}</button>${row(node, depth)}</div>` : row(node, depth)}${collapsed ? '' : children.map(child => renderBlock(child, depth + 1)).join('') + links.map(connection => connectionRow(connection, depth + 1)).join('')}</div>`;
     };
     const itemsMarkup = rootItems.map(node => renderBlock(node)).join('') + (orphanConnections.length ? `<div class="geneo-other-connections"><div class="geneo-context-heading">${escapeHtml(t('Other connections'))}</div>${orphanConnections.map(connection => connectionRow(connection, 0)).join('')}</div>` : '');
+    const listInnerMarkup = `${itemsMarkup}${!rootItems.length && !orphanConnections.length ? `<div class="geneo-item-empty">${escapeHtml(t(diagram.nodes.length || diagram.connections.length ? 'No matching items' : 'No items on this board'))}${(diagram.nodes.length || diagram.connections.length) && (query || filterActive) ? `<button type="button" data-geneo-item-filter-clear>${escapeHtml(t('Clear search and filters'))}</button>` : ''}</div>` : ''}`;
+    const existingList = listOnly ? sidebar.querySelector('.geneo-layer-list') : null;
+    if (existingList)
+    {
+        existingList.innerHTML = listInnerMarkup;
+        sidebar.querySelector('[data-geneo-item-filter-trigger]')?.classList?.toggle('active', Boolean(filterActive));
+        localizeUI(existingList, { suppressObserverReplay: true });
+        return;
+    }
     sidebar.innerHTML = `<nav class="geneo-sidebar geneo-board-panel" aria-label="Geneograph board navigation">
         <section class="geneo-sidebar-section navigation"><div class="side-section-title">Navigation</div><div class="side-nav">${renderGeneoAllBoardsNavigationButton({ editor: true })}</div></section>
-        <section class="geneo-sidebar-section geneo-layers"><div class="side-section-title">${escapeHtml(t('Board items'))}</div><div class="geneo-sidebar-section-body"><div class="geneo-layer-tools"><input class="geneo-object-search" id="geneoLayerSearch" type="search" aria-label="${escapeHtml(t('Search board items'))}" placeholder="${escapeHtml(t('Search board items'))}" value="${escapeHtml(state.geneoLayerSearch)}"><button class="geneo-item-filter-trigger ${filterActive ? 'active' : ''}" type="button" data-geneo-item-filter-trigger aria-label="${escapeHtml(t('Filter items'))}" title="${escapeHtml(t('Filter items'))}" aria-expanded="${Boolean(state.geneoItemFilterOpen)}" aria-controls="geneoItemFilterMenu">${icon.filter}</button><div id="geneoItemFilterMenu">${renderGeneoItemFilterMenu()}</div></div><div class="geneo-layer-list">${itemsMarkup}${!rootItems.length && !orphanConnections.length ? `<div class="geneo-item-empty">${escapeHtml(t(diagram.nodes.length || diagram.connections.length ? 'No matching items' : 'No items on this board'))}${(diagram.nodes.length || diagram.connections.length) && (query || filterActive) ? `<button type="button" data-geneo-item-filter-clear>${escapeHtml(t('Clear search and filters'))}</button>` : ''}</div>` : ''}</div></div></section>
+        <section class="geneo-sidebar-section geneo-layers"><div class="side-section-title">${escapeHtml(t('Board items'))}</div><div class="geneo-sidebar-section-body"><div class="geneo-layer-tools"><input class="geneo-object-search" id="geneoLayerSearch" type="search" aria-label="${escapeHtml(t('Search board items'))}" placeholder="${escapeHtml(t('Search board items'))}" value="${escapeHtml(state.geneoLayerSearch)}"><button class="geneo-item-filter-trigger ${filterActive ? 'active' : ''}" type="button" data-geneo-item-filter-trigger aria-label="${escapeHtml(t('Filter items'))}" title="${escapeHtml(t('Filter items'))}" aria-expanded="${Boolean(state.geneoItemFilterOpen)}" aria-controls="geneoItemFilterMenu">${icon.filter}</button><div id="geneoItemFilterMenu">${renderGeneoItemFilterMenu()}</div></div><div class="geneo-layer-list">${listInnerMarkup}</div></div></section>
       </nav>`;
 
     localizeUI(

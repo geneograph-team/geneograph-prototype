@@ -427,4 +427,68 @@ assert.equal(fullRenders, 0, 'all retained #542 helpers must avoid full boardRen
 assert.ok(visibilityRequests >= 2 && rememberCalls >= 2);
 `)(assert);
 
-console.log('Geneograph editor responsiveness: inspectorToggle, multi-node fast commit, midpoint alignment, nativeOnly cache, wheel zoom, marquee/selection and #542 retained helpers passed.');
+// Step 6 (#542 layerSearch): skips empty-query connection label scan, caps broad auto-expansion (>80 connections), and patches listOnly without replacing #geneoLayerSearch.
+const sidebarSrc = read('geneograph-sidebar.js');
+new Function('assert', section(sidebarSrc, 'renderGeneographEditorSidebar', 'geneoConnectionEndpointNames') + `
+let labelCalls = 0;
+let fullMounts = 0;
+let listMounts = 0;
+const filterTrigger = { classList: { toggle() {} } };
+const layerListEl = { _html: '', set innerHTML(v) { this._html = v; listMounts++; } };
+const sidebar = {
+    _html: '',
+    set innerHTML(v) { this._html = v; fullMounts++; },
+    querySelector: sel => sel === '.geneo-layer-list' ? layerListEl : sel === '[data-geneo-item-filter-trigger]' ? filterTrigger : null
+};
+const state = { geneoLayerSearch: '', geneoCollapsedPanels: {}, geneoItemFilter: { types: [], status: 'all' }, geneoItemFilterOpen: false };
+const icon = { chevron: '>', mapCenter: 'o', eye: 'e', eyeOff: 'eo', lock: 'l', unlock: 'u', link: '-', filter: 'f' };
+const t = v => String(v);
+const escapeHtml = v => String(v);
+const personSearchTokens = q => q.trim().toLowerCase().split(/\\s+/).filter(Boolean);
+const personSearchHaystack = (_p, extra) => extra.join(' ').toLowerCase();
+const personSearchMatches = (toks, hay) => toks.every(tok => hay.includes(tok));
+const geneoSelectedNodeIdSet = () => new Set();
+const geneoSelectedConnectionIdSet = () => new Set();
+const geneoConnectionDisclosureState = new Map();
+const geneoConnectionDisclosureSelection = new Map();
+const geneoItemFilterMatches = () => true;
+const geneoNodeEffectiveVisible = () => true;
+const geneoConnectionEffectiveVisible = () => true;
+const geneoNodeEffectiveLocked = () => false;
+const geneoNodeTitle = n => n.title || n.id;
+const geneoNodeIcon = () => '';
+const renderGeneographLayerNameCell = (_t, _id, name) => name;
+const geneoLayerRenameMatches = () => false;
+const geneoConnectionLabel = c => { labelCalls++; return c.id; };
+const geneoDefaultConnectionLabel = c => { labelCalls++; return c.id; };
+const geneoConnectionKindLabel = () => 'Link';
+const geneoSidebarConnectionOwner = c => c.owner;
+const geneoEffectiveConnectionStyle = () => ({ line: { enabled: true } });
+const normalizeGeneographLayerName = v => v || '';
+const renderGeneoAllBoardsNavigationButton = () => '';
+const renderGeneoItemFilterMenu = () => '';
+const localizeUI = () => {};
+
+const n1 = { id: 'n1', type: 'person', personId: 'p1', title: 'Person Match', order: 1, visible: true, locked: false };
+const connections = [];
+for (let i = 0; i < 90; i++) connections.push({ id: 'c' + i, kind: 'visual', owner: 'n1', visible: true });
+const board = { id: 'b1', diagram: { nodes: [n1], people: [{ id: 'p1' }], families: [], connections } };
+
+renderGeneographEditorSidebar(board);
+assert.equal(labelCalls, 0, 'empty query skips building connection search labels');
+assert.equal(fullMounts, 1);
+
+state.geneoLayerSearch = 'c';
+renderGeneographEditorSidebar(board, { listOnly: true });
+assert.equal(fullMounts, 1, 'listOnly preserves existing sidebar shell and search input');
+assert.equal(listMounts, 1);
+assert.ok(layerListEl._html.includes('aria-expanded="false"'), 'broad search matching >80 connections keeps connection disclosures collapsed');
+
+board.diagram.connections = connections.slice(0, 5);
+state.geneoLayerSearch = 'c0';
+renderGeneographEditorSidebar(board, { listOnly: true });
+assert.equal(listMounts, 2);
+assert.ok(layerListEl._html.includes('aria-expanded="true"'), 'narrow search <=80 connections auto-expands matching disclosures');
+`)(assert);
+
+console.log('Geneograph editor responsiveness: inspectorToggle, multi-node fast commit, midpoint alignment, nativeOnly cache, wheel zoom, marquee/selection, #542 retained helpers and layerSearch passed.');
