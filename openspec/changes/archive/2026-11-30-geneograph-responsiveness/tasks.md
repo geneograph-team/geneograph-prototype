@@ -46,4 +46,5 @@ Performance recovery against `9f7fec9` (`dev.34` founder QA failure: zoom up to 
 #543 Phase 2 cutover & PNG export completion (2026-11-30):
 - Graduated pinned PixiJS `v8.14.2` (`src/vendor/pixi-8.14.2/`, `src/modules/geneograph/geneograph-pixi.js`) into the live scene presentation path (`src/modules/geneograph/geneograph-scene.js`), verified in browser (`(9).json`), and retired temporary Canvas2D viewport slots so unavailable/initializing WebGL degrades cleanly to DOM/SVG (two-pipeline architecture).
 - Fixed `QA 1000 — Dense` PNG export `RangeError` via direct-canvas export (`src/modules/geneograph/geneograph-export.js`, verified on local server), and migrated `connectionSelection` sidebar disclosure updates to `{ listOnly: true }`.
-- Pending founder final acceptance and archive (`#529`, `#542`, `#543`, `#460`).
+- Applied final PixiJS `nameFont` px parsing fix (`src/modules/geneograph/geneograph-pixi.js`) and removed legacy 4-run cap in `geneoObjectCanvasRuns` (`src/modules/geneograph/geneograph-scene.js`); `17/17` Geneograph/shared regressions pass.
+- Archived `2026-11-30` at founder direction alongside closure of `#529`, `#542`, and `#543`.
