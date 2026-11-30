@@ -6,7 +6,9 @@
 <script>
     const constructorStarted = performance.now();
     const solver = typeof ELK === 'function' ? new ELK() : null;
-    const targetOrigin = location.origin && location.origin !== 'null' ? location.origin : '*';
+    const targetOrigin = (location.protocol === 'http:' || location.protocol === 'https:')
+        && location.origin && location.origin !== 'null'
+        ? location.origin : '*';
     const readyTiming = {
         bundleMs: constructorStarted - bundleStarted,
         constructorMs: performance.now() - constructorStarted

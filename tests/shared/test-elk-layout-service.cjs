@@ -404,10 +404,12 @@ function createHarness(overrides = {})
         assert.equal(h.timers.size, 0, 'dispose clears remaining drain timer');
     }
 
-    // 9. defaultElkFrameTransport validates origin on hosted builds and retains '*' on file://.
-    for (const [origin, expectedTarget, rejectForeign] of [
-        ['https://geneograph.test', 'https://geneograph.test', true],
-        ['null', '*', false]
+    // 9. defaultElkFrameTransport validates origin on http/https and retains '*' on file://
+    //    (including Chromium's origin === 'file://' with opaque 'null' message origins).
+    for (const [protocol, origin, eventOrigin, expectedTarget, rejectForeign] of [
+        ['https:', 'https://geneograph.test', 'https://geneograph.test', 'https://geneograph.test', true],
+        ['file:', 'null', 'null', '*', false],
+        ['file:', 'file://', 'null', '*', false]
     ])
     {
         const listeners = {};
@@ -430,7 +432,7 @@ function createHarness(overrides = {})
             setTimeout,
             clearTimeout,
             window: {
-                location: { origin },
+                location: { protocol, origin },
                 addEventListener(type, fn) { listeners[`win:${type}`] = fn; },
                 removeEventListener(type, fn) { if (listeners[`win:${type}`] === fn) delete listeners[`win:${type}`]; }
             },
@@ -453,7 +455,7 @@ function createHarness(overrides = {})
         listeners['win:message']({ source: fakeContentWindow, origin: 'https://evil.example', data: { type: 'layout-ready', evil: true } });
         assert.equal(received.length, rejectForeign ? 0 : 1);
 
-        listeners['win:message']({ source: fakeContentWindow, origin, data: { type: 'layout-ready' } });
+        listeners['win:message']({ source: fakeContentWindow, origin: eventOrigin, data: { type: 'layout-ready' } });
         assert.equal(received.at(-1).type, 'layout-ready');
         transport.destroy();
     }

@@ -2045,7 +2045,393 @@ function refineElkTreeCentering(raw, model, people, families, baseline, route, f
             }
         }
     }
-    return accepted.length || compacted ? { ...layout, centeredFamilies: accepted } : baseline;
+    const groupById = new Map(model.groups.map(g => [g.id, g]));
+    const protectedSpine = new Set();
+    if (model.owner.has(focusId))
+    {
+        const spineQueue = [model.owner.get(focusId)];
+        for (const gid of spineQueue)
+        {
+            if (protectedSpine.has(gid)) continue;
+            protectedSpine.add(gid);
+            const g = groupById.get(gid);
+            if (!g) continue;
+            for (const memberId of g.members)
+                for (const parentFam of incoming.get(memberId) || [])
+                    spineQueue.push(model.owner.get(parentFam.id));
+        }
+    }
+
+    function pushableSiblingClosure(candidateGroupId, anchorParentFamilyIds, anchorGroupId, excludedGroupIds)
+    {
+        const root = groupById.get(candidateGroupId);
+        const anchorGroup = groupById.get(anchorGroupId);
+        if (!root || !anchorGroup || candidateGroupId === anchorGroupId
+            || protectedSpine.has(candidateGroupId) || excludedGroupIds.has(candidateGroupId)
+            || root.generation !== anchorGroup.generation) return null;
+        if (!root.members.every(memberId =>
+        {
+            const parents = incoming.get(memberId) || [];
+            return !parents.length || parents.every(f => anchorParentFamilyIds.has(f.id));
+        })) return null;
+
+        const closure = new Set([candidateGroupId]);
+        const bfs = [candidateGroupId];
+        for (const gid of bfs)
+        {
+            for (const fam of unions.get(gid) || [])
+                for (const childId of fam.children)
+                {
+                    const childGroupId = model.owner.get(childId);
+                    if (!childGroupId || closure.has(childGroupId)) continue;
+                    if (childGroupId === anchorGroupId || protectedSpine.has(childGroupId)
+                        || excludedGroupIds.has(childGroupId)) return null;
+                    closure.add(childGroupId);
+                    bfs.push(childGroupId);
+                }
+        }
+        for (const gid of closure)
+        {
+            if (gid === candidateGroupId) continue;
+            const g = groupById.get(gid);
+            if (!g) return null;
+            for (const memberId of g.members)
+                for (const parentFam of incoming.get(memberId) || [])
+                    if (!closure.has(model.owner.get(parentFam.id))) return null;
+        }
+        return closure;
+    }
+
+    function resolvePushablePlan(groupId, movedMembers, rawDelta, anchorParentFamilyIds, excludedGroupIds)
+    {
+        const dir = Math.sign(rawDelta);
+        const wanted = Math.abs(rawDelta);
+        const anchorGroup = groupById.get(groupId);
+        if (!dir || wanted <= EPS || !anchorGroup) return null;
+
+        const currentBoxesById = new Map(current.boxes.map(b => [b.id, b]));
+        const anchorBoxes = anchorGroup.members.map(id => currentBoxesById.get(id)).filter(Boolean);
+        const movedBoxes = anchorBoxes.filter(b => movedMembers.has(b.id));
+        const stationaryMates = anchorBoxes.filter(b => !movedMembers.has(b.id));
+        if (!movedBoxes.length) return null;
+
+        const anchorEnv = shapes.get(groupId);
+        const leadPad = Math.min(...anchorBoxes.map(b => b[axis])) - anchorEnv[axis];
+        const trailPad = anchorEnv[axis] + anchorEnv[extent] - Math.max(...anchorBoxes.map(b => b[axis] + b[extent]));
+        const minMovedId = anchorBoxes.reduce((best, b) => !best || b[axis] < best[axis] ? b : best, null)?.id;
+        const maxMovedId = anchorBoxes.reduce((best, b) => !best || b[axis] + b[extent] > best[axis] + best[extent] ? b : best, null)?.id;
+
+        const movedShapes = movedBoxes.map(b => (
+        {
+            id: b.id,
+            owner: groupId,
+            generation: anchorGroup.generation,
+            start: b[axis] - (b.id === minMovedId ? leadPad : 0),
+            end: b[axis] + b[extent] + (b.id === maxMovedId ? trailPad : 0)
+        }));
+
+        let movedMagnitude = wanted;
+        const shiftByGroup = new Map();
+
+        const clampAll = overflow =>
+        {
+            const next = Math.max(0, movedMagnitude - overflow);
+            const dropped = movedMagnitude - next;
+            movedMagnitude = next;
+            for (const [gid, mag] of shiftByGroup) shiftByGroup.set(gid, Math.max(0, mag - dropped));
+        };
+
+        for (let iter = 0; iter < model.groups.length + 4; iter++)
+        {
+            if (movedMagnitude <= EPS) return null;
+            let absorbed = false;
+            let clamped = false;
+
+            if (dir < 0)
+            {
+                const floor = Math.min(...movedBoxes.map(b => b[axis]));
+                if (movedMagnitude > floor + EPS) { clampAll(movedMagnitude - Math.max(0, floor)); clamped = true; }
+            }
+            for (const box of movedBoxes)
+            {
+                for (const mate of stationaryMates)
+                {
+                    if (dir > 0 && mate[axis] >= box[axis] + box[extent] - EPS)
+                    {
+                        const avail = Math.max(0, mate[axis] - box[axis] - box[extent] - TREE_GEOMETRY.partnerGap);
+                        if (movedMagnitude > avail + EPS) { clampAll(movedMagnitude - avail); clamped = true; }
+                    }
+                    else if (dir < 0 && mate[axis] + mate[extent] <= box[axis] + EPS)
+                    {
+                        const avail = Math.max(0, box[axis] - mate[axis] - mate[extent] - TREE_GEOMETRY.partnerGap);
+                        if (movedMagnitude > avail + EPS) { clampAll(movedMagnitude - avail); clamped = true; }
+                    }
+                }
+            }
+
+            const activeMoving = [...movedShapes.map(s => ({ ...s, shift: movedMagnitude }))];
+            for (const [gid, mag] of shiftByGroup)
+            {
+                if (mag <= EPS) continue;
+                for (const item of occupiedByOwner.get(gid) || [])
+                {
+                    const s = shapes.get(item.id);
+                    if (s) activeMoving.push({ id: item.id, owner: gid, generation: item.generation, start: s[axis], end: s[axis] + s[extent], shift: mag });
+                }
+            }
+
+            for (const item of activeMoving)
+            {
+                if (dir < 0 && item.owner !== groupId && item.shift > item.start + EPS)
+                {
+                    clampAll(item.shift - Math.max(0, item.start));
+                    clamped = true;
+                }
+                for (const other of occupiedByGeneration.get(item.generation) || [])
+                {
+                    if (other.owner === groupId || other.owner === item.owner) continue;
+                    const s = shapes.get(other.id);
+                    if (!s) continue;
+                    const oStart = s[axis], oEnd = s[axis] + s[extent];
+                    if (dir > 0 ? oStart < item.end - EPS : oEnd > item.start + EPS) continue;
+                    const gap0 = dir > 0 ? oStart - item.end : item.start - oEnd;
+                    const otherShift = shiftByGroup.get(other.owner) || 0;
+                    const currentGap = gap0 + otherShift - item.shift;
+                    const clr = Math.max(clearanceByGroup.get(item.owner), clearanceByGroup.get(other.owner));
+                    const minGap = Math.min(clr, Math.max(0, gap0));
+                    const deficit = minGap - currentGap;
+                    if (deficit <= EPS) continue;
+                    if (shiftByGroup.has(other.owner))
+                    {
+                        const closure = pushableSiblingClosure(other.owner, anchorParentFamilyIds, groupId, excludedGroupIds);
+                        for (const cg of closure || [other.owner])
+                            shiftByGroup.set(cg, Math.max(shiftByGroup.get(cg) || 0, otherShift + deficit));
+                        absorbed = true;
+                        continue;
+                    }
+                    const closure = item.generation === anchorGroup.generation
+                        ? pushableSiblingClosure(other.owner, anchorParentFamilyIds, groupId, excludedGroupIds)
+                        : null;
+                    if (closure)
+                    {
+                        for (const cg of closure)
+                            shiftByGroup.set(cg, Math.max(shiftByGroup.get(cg) || 0, otherShift + deficit));
+                        absorbed = true;
+                        continue;
+                    }
+                    clampAll(deficit);
+                    clamped = true;
+                }
+                if (absorbed) break;
+            }
+            if (!absorbed && !clamped) break;
+        }
+        if (movedMagnitude <= EPS) return null;
+        return { delta: dir * movedMagnitude, dir, shiftByGroup };
+    }
+
+    function railBandMetrics(candidateLayout, groupFamIds)
+    {
+        const crossAxis = vertical ? 'y' : 'x';
+        const cardsById = new Map(candidateLayout.boxes.map(b => [b.id, b]));
+        const junctionById = new Map(candidateLayout.junctions.map(j => [j.id, j]));
+        const spans = [];
+        let misalignment = 0;
+        const railLevels = new Set();
+        for (const famId of groupFamIds)
+        {
+            const fam = families.find(f => f.id === famId);
+            const j = junctionById.get(famId);
+            if (!fam || !j || !fam.children.length) continue;
+            const jPos = j[axis] + j[extent] / 2;
+            const childCenters = fam.children.map(cid => cardsById.get(cid)).filter(Boolean).map(c => c[axis] + c[extent] / 2);
+            if (!childCenters.length) continue;
+            const cMin = Math.min(...childCenters), cMax = Math.max(...childCenters);
+            misalignment += Math.abs(jPos - (cMin + cMax) / 2);
+            spans.push({ lo: Math.min(jPos, cMin), hi: Math.max(jPos, cMax) });
+            for (const path of candidateLayout.paths)
+            {
+                if (path.family !== famId || path.role !== 'child' || path.points.length < 3) continue;
+                railLevels.add(Math.round(path.points[1][crossAxis] * 50));
+            }
+        }
+        let overlap = 0;
+        for (let i = 0; i < spans.length; i++)
+            for (let k = i + 1; k < spans.length; k++)
+                overlap += Math.max(0, Math.min(spans[i].hi, spans[k].hi) - Math.max(spans[i].lo, spans[k].lo) + 8);
+        return { overlap, lanes: railLevels.size, misalignment };
+    }
+
+    function tryPartialGroupTranslation(groupId, movedMembers, plan, protectedPairs, groupFamIds)
+    {
+        const { delta, dir, shiftByGroup } = plan;
+        const groupDelta = gid => gid === groupId ? 0 : (shiftByGroup.has(gid) ? dir * shiftByGroup.get(gid) : 0);
+        const boxShift = box => movedMembers.has(box.id) ? delta : groupDelta(model.owner.get(box.id));
+        const nextBoxes = current.boxes.map(b =>
+        {
+            const d = boxShift(b);
+            return d ? { ...b, [axis]: b[axis] + d } : b;
+        });
+        const origGroupBoxes = current.boxes.filter(b => model.owner.get(b.id) === groupId);
+        const origGroupEnv = current.groups.find(g => g.id === groupId);
+        const nextGroupBoxes = nextBoxes.filter(b => model.owner.get(b.id) === groupId);
+        const leadPad = Math.min(...origGroupBoxes.map(b => b[axis])) - origGroupEnv[axis];
+        const trailPad = origGroupEnv[axis] + origGroupEnv[extent] - Math.max(...origGroupBoxes.map(b => b[axis] + b[extent]));
+        const nextStart = Math.min(...nextGroupBoxes.map(b => b[axis])) - leadPad;
+        const nextEnd = Math.max(...nextGroupBoxes.map(b => b[axis] + b[extent])) + trailPad;
+
+        const nextGroups = current.groups.map(g =>
+        {
+            if (g.id === groupId) return { ...g, [axis]: nextStart, [extent]: nextEnd - nextStart };
+            const d = groupDelta(g.id);
+            return d ? { ...g, [axis]: g[axis] + d } : g;
+        });
+        const nextReservations = (current.reservations || []).map(r =>
+        {
+            const d = groupDelta(r.owner);
+            return d ? { ...r, [axis]: r[axis] + d } : r;
+        });
+        const nextJunctions = current.junctions.map(j =>
+        {
+            const d = groupDelta(model.owner.get(j.id));
+            return d ? { ...j, [axis]: j[axis] + d } : j;
+        });
+        const nextPorts = current.ports.map(p =>
+        {
+            const d = movedMembers.has(p.node) ? delta : groupDelta(model.owner.get(p.node));
+            return d ? { ...p, [axis]: p[axis] + d } : p;
+        });
+        const trial = {
+            ...current,
+            boxes: nextBoxes,
+            groups: nextGroups,
+            reservations: nextReservations,
+            junctions: nextJunctions,
+            ports: nextPorts
+        };
+        trial[sceneExtent] = Math.max(current[sceneExtent], ...[...trial.groups, ...trial.reservations].map(g => g[axis] + g[extent] + (vertical ? 48 : 64)));
+        const nextOffsets = errors(trial);
+        if (protectedPairs.some(p => Math.abs(nextOffsets.get(p.f.id)) > Math.abs(offsets.get(p.f.id)) + EPS)) return false;
+
+        let candidate;
+        try
+        {
+            candidate = route(trial, model);
+        }
+        catch (_error)
+        {
+            return false;
+        }
+        if (candidate.issues.length || candidate.paths.some(p => p.native)) return false;
+        const prevMetrics = railBandMetrics(layout, groupFamIds);
+        const nextMetrics = railBandMetrics(candidate, groupFamIds);
+        const improved = nextMetrics.overlap < prevMetrics.overlap - EPS
+            || nextMetrics.lanes < prevMetrics.lanes
+            || (nextMetrics.overlap <= prevMetrics.overlap + EPS && nextMetrics.misalignment < prevMetrics.misalignment - 1);
+        if (!improved) return false;
+
+        conflicts ??= elkCenteringConflicts(layout, axis);
+        const candidateGeometry = elkCenteringGeometry(candidate);
+        conflictGeometry ??= elkCenteringGeometry(layout);
+        const affected = elkCenteringChangedIds(conflictGeometry, candidateGeometry);
+        const nextConflicts = elkCenteringConflicts(candidate, axis, affected);
+        if ([...nextConflicts].some(([key, count]) => count > (conflicts.get(key) || 0))) return false;
+
+        current = trial;
+        layout = candidate;
+        offsets = nextOffsets;
+        for (const key of conflicts.keys())
+            if (JSON.parse(key).slice(1).some(id => affected.has(id))) conflicts.delete(key);
+        for (const [key, count] of nextConflicts) conflicts.set(key, count);
+        conflictGeometry = candidateGeometry;
+        shapes = new Map([...current.groups, ...current.reservations].map(g => [g.id, g]));
+        return true;
+    }
+
+    let separated = false;
+    let remainingSeparationAttempts = 16;
+    for (const pair of model.primaryPairs || [])
+    {
+        if (!remainingSeparationAttempts || !pair.secondary.length) continue;
+        const groupFams = (unions.get(pair.group) || []).filter(f => f.children.length);
+        if (groupFams.length < 2) continue;
+        const groupFamIds = new Set(groupFams.map(f => f.id));
+        const initialMetrics = railBandMetrics(layout, groupFamIds);
+        if (initialMetrics.overlap <= EPS && initialMetrics.lanes <= 1) continue;
+
+        const anchorParentFamilyIds = new Set((incoming.get(pair.anchor) || []).map(f => f.id));
+        const excludedGroupIds = new Set(groupFams.flatMap(f => f.children.map(cid => model.owner.get(cid))).filter(Boolean));
+        const group = groupById.get(pair.group);
+        const familyByIdLocal = new Map(families.map(f => [f.id, f]));
+
+        // Candidate A: slide outward secondary partners toward their disjoint child midpoint.
+        for (const secFamId of pair.secondary)
+        {
+            if (!remainingSeparationAttempts) break;
+            const secFam = familyByIdLocal.get(secFamId);
+            if (!secFam?.children.length) continue;
+            const cardsById = new Map(current.boxes.map(b => [b.id, b]));
+            const secPartner = secFam.parents.find(id => id !== pair.anchor);
+            const anchorBox = cardsById.get(pair.anchor), partnerBox = cardsById.get(secPartner);
+            if (!anchorBox || !partnerBox) continue;
+            const anchorCenter = anchorBox[axis] + anchorBox[extent] / 2;
+            const partnerCenter = partnerBox[axis] + partnerBox[extent] / 2;
+            const dir = Math.sign(partnerCenter - anchorCenter);
+            const childCenters = secFam.children.map(cid => cardsById.get(cid)).filter(Boolean).map(c => c[axis] + c[extent] / 2);
+            if (!dir || !childCenters.length) continue;
+            const childMid = (Math.min(...childCenters) + Math.max(...childCenters)) / 2;
+            const rawDelta = childMid - partnerCenter;
+            if (dir * rawDelta <= EPS) continue;
+
+            const movedMembers = new Set([secPartner]);
+            for (const memberId of group?.members || [])
+            {
+                if (memberId === pair.anchor || memberId === secPartner) continue;
+                const b = cardsById.get(memberId);
+                if (!b) continue;
+                const mCenter = b[axis] + b[extent] / 2;
+                if (dir * (mCenter - partnerCenter) > EPS) movedMembers.add(memberId);
+            }
+            const plan = resolvePushablePlan(pair.group, movedMembers, rawDelta, anchorParentFamilyIds, excludedGroupIds);
+            if (!plan) continue;
+            remainingSeparationAttempts--;
+            if (tryPartialGroupTranslation(pair.group, movedMembers, plan, pairs, groupFamIds)) separated = true;
+        }
+
+        // Candidate B: when secondary partners lie on one side and already cover their children,
+        // slide the primary couple outward toward its own disjoint child midpoint.
+        if (remainingSeparationAttempts)
+        {
+            const primFam = familyByIdLocal.get(pair.primary);
+            const cardsById = new Map(current.boxes.map(b => [b.id, b]));
+            const anchorBox = cardsById.get(pair.anchor);
+            const secSides = pair.secondaryPeople.map(id =>
+            {
+                const b = cardsById.get(id);
+                return b && anchorBox ? Math.sign((b[axis] + b[extent] / 2) - (anchorBox[axis] + anchorBox[extent] / 2)) : 0;
+            }).filter(Boolean);
+            const primBoxes = pair.primaryPeople.map(id => cardsById.get(id)).filter(Boolean);
+            const primChildren = (primFam?.children || []).map(cid => cardsById.get(cid)).filter(Boolean).map(c => c[axis] + c[extent] / 2);
+            if (secSides.length && secSides.every(s => s === secSides[0]) && primBoxes.length === 2 && primChildren.length)
+            {
+                const dir = -secSides[0];
+                const primCenter = primBoxes.reduce((sum, b) => sum + b[axis] + b[extent] / 2, 0) / 2;
+                const primMid = (Math.min(...primChildren) + Math.max(...primChildren)) / 2;
+                const rawDelta = primMid - primCenter;
+                if (dir * rawDelta > EPS)
+                {
+                    const movedMembers = new Set(pair.primaryPeople);
+                    const plan = resolvePushablePlan(pair.group, movedMembers, rawDelta, anchorParentFamilyIds, excludedGroupIds);
+                    if (plan)
+                    {
+                        remainingSeparationAttempts--;
+                        if (tryPartialGroupTranslation(pair.group, movedMembers, plan, pairs, groupFamIds)) separated = true;
+                    }
+                }
+            }
+        }
+    }
+    return accepted.length || compacted || separated ? { ...layout, centeredFamilies: accepted } : baseline;
 }
 
 // Connected components outside the focus household, its descendants and all

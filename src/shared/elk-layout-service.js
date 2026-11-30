@@ -56,7 +56,9 @@ function defaultElkFrameTransport(callbacks)
     const frame = document.createElement('iframe');
     frame.hidden = true;
     frame.title = 'Local graph layout';
-    const expectedOrigin = typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null'
+    const expectedOrigin = typeof window !== 'undefined'
+        && (window.location?.protocol === 'http:' || window.location?.protocol === 'https:')
+        && window.location.origin && window.location.origin !== 'null'
         ? window.location.origin : null;
     let destroyed = false;
     function onWindowMessage(event)
