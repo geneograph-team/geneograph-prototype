@@ -1,0 +1,70 @@
+# Shared scene presentation
+
+## Purpose
+
+Define the shared presentation boundary for Family Tree and Geneograph without requiring a common drawing backend or moving domain layout and editing into the renderer.
+
+## Requirements
+
+### Requirement: Shared scene presentation with independent consumers
+
+Family Tree and Geneograph SHALL share presentation primitives while retaining independent module runtimes, camera input, domain interactions, layout and editing ownership. Presentation SHALL consume prepared geometry independently of ELK; the drawing backend SHALL NOT own the canonical graph, solver or editor history.
+
+#### Scenario: An adapter presents a viewport
+
+- **WHEN** an adapter publishes scene entries or changes the camera
+- **THEN** visibility SHALL use stable presentation keys, world bounds and conservative connector segment bounds, including crossing segments whose endpoints are outside the viewport
+- **AND** indexed and scan queries SHALL preserve equivalent visible content and stable layer order without duplicate keys
+- **AND** a focused or otherwise pinned item SHALL remain available to the owning adapter even outside the ordinary viewport query
+- **AND** small-scene scans and grid queries SHALL use the same presentation records; oversized bounds and queries SHALL retain an exact-intersection fallback
+
+#### Scenario: An older frame arrives
+
+- **WHEN** a scene or zoom frame is superseded, the module exits or its runtime is replaced
+- **THEN** the owning adapter SHALL cancel obsolete work and prevent stale callbacks from presenting or modifying a successor runtime
+- **AND** the mounted scene SHALL release its listeners, frame work and live presentation resources on disposal
+- **AND** compatible retained resources SHALL have explicit ownership, compatibility checks and bounded retention policies
+
+### Requirement: Family Tree retained presentation and compatible layout reuse
+
+Family Tree SHALL retain its D3 camera, keyed DOM/SVG/CSS presentation, six semantic detail stages and existing occurrence, focus, routing and portrait behavior. Camera movement SHALL NOT invoke an ELK solve. Completed compatible ELK geometry SHALL be reusable across same-project module navigation without retaining the mounted Tree.
+
+#### Scenario: Return to a compatible Tree view
+
+- **WHEN** the user returns to the same project with compatible layout inputs
+- **THEN** Tree SHALL derive the current projection and present fresh content using the compatible completed geometry with zero solver passes
+- **AND** the existing LRU SHALL retain at most eight completed entries and evict older entries above a cumulative 12,000 model-person-node threshold, retaining at least the newest entry
+- **AND** active requests, DOM, frame work and portrait leases SHALL be disposed on departure independently of completed geometry
+
+#### Scenario: Project or layout identity changes
+
+- **WHEN** relevant layout inputs become incompatible or project ownership is disposed or replaced
+- **THEN** Tree SHALL NOT reuse incompatible geometry and stale requests SHALL NOT populate the successor cache
+- **AND** project close, switch, replacement, import staging and rollback SHALL clear obsolete geometry
+- **AND** a valid newly imported project's initial pending layout SHALL be permitted to adopt its committed project generation
+
+### Requirement: Geneograph presentation with native editing and accelerated drawing
+
+Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometry and interactions, using DOM/SVG and the locally pinned PixiJS WebGL backend for dense presentation. The retired temporary Canvas2D viewport painter SHALL NOT be a third production pipeline. Canvas used for hit testing, media or PNG export is outside that retirement.
+
+#### Scenario: A board scene changes representation while zooming or editing
+
+- **WHEN** the board changes semantic detail or hydrates retained content
+- **THEN** the adapter SHALL prioritize visible demand before overscan using bounded cooperative admission where applicable
+- **AND** it SHALL present compatible current geometry without duplicate base representations or gaps, preserving supported ordering and pinned native editing, focus and drag controls
+- **AND** rich content and media that require native presentation SHALL remain native
+- **AND** PixiJS drawing SHALL be driven by the owning scene pass, not an independent continuous animation loop
+
+#### Scenario: Accelerated rendering is unavailable
+
+- **WHEN** PixiJS is initializing, unavailable or its WebGL context is lost
+- **THEN** the board SHALL retain or restore visible DOM/SVG content rather than depend on the retired viewport painter
+- **AND** the backend SHALL support context recovery and request presentation through the live scene owner
+- **AND** the board SHALL preserve its editing and PNG export paths independently of the accelerated viewport
+
+#### Scenario: The board scene is disposed
+
+- **WHEN** the board scene is replaced or the editor exits
+- **THEN** the scene adapter SHALL cancel obsolete visibility and zoom work, detach listeners and release active card views
+- **AND** the persistent accelerated backend SHALL hide its canvas and reuse only compatible presentation resources, with explicit teardown available
+- **AND** the retained backend SHALL NOT become an independent canonical model or solver

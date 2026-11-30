@@ -1,3 +1,5 @@
+> **Closeout note (30 Nov 2026):** The original design below is historical. #543 superseded the temporary Canvas2D viewport painter with Geneograph's DOM/SVG + PixiJS WebGL presentation; #530 retained Tree DOM/SVG/CSS and added compatible geometry retention. The [canonical shared scene specification](../../../specs/shared-scene-presentation/spec.md) governs current behavior. No additional backend migration or generic renderer is required.
+
 # Scene presentation contract
 
 `src/shared/scene-presentation.js` is a classic script. Adapters provide world-space bounds, unique presentation keys per layer and conservative painted segment bounds. Tree can publish fresh immutable geometry; editable boards can replace, upsert or remove entries. Queries preserve layer order and deduplicate connector segments, and can include a pinned key outside the viewport. The V3 uniform grid uses the same records as small-scene scans. Oversized records and queries fall back to exact bounds checks. The index snapshots geometry and does not change supplied records.
