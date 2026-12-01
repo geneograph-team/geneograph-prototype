@@ -76,9 +76,17 @@ function archiveValidateImage(source, extension) {
     return inspectUploadImage(source, { mimeType: uploadImageTypes.get(extension) || '', maxBytes: archiveDocumentMaxBytes });
 }
 
+function archivePdfModuleUrl() {
+    return new URL(VENDOR_BASE + 'pdfjs-dist/build/pdf.min.mjs', document.baseURI).href;
+}
+
+function archivePdfWorkerUrl() {
+    return new URL(VENDOR_BASE + 'pdfjs-dist/build/pdf.worker.min.mjs', document.baseURI).href;
+}
+
 async function archiveDocumentRenderPdf(blob, host, modal, { preview = false } = {}) {
-    const pdfjs = await import('../../vendor/pdfjs-5.6.205.min.mjs');
-    pdfjs.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdfjs-worker-5.6.205.min.mjs', location.href).href;
+    const pdfjs = await import(archivePdfModuleUrl());
+    pdfjs.GlobalWorkerOptions.workerSrc = archivePdfWorkerUrl();
     const bytes = await blob.arrayBuffer();
     const pdf = await pdfjs.getDocument({ data: bytes, isEvalSupported: false, useSystemFonts: true }).promise;
     if (!modal.isConnected) {
@@ -267,8 +275,8 @@ async function archiveValidateDocument(extension, buffer) {
         return;
     }
     if (extension === 'pdf') {
-        const pdfjs = await import('../../vendor/pdfjs-5.6.205.min.mjs');
-        pdfjs.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdfjs-worker-5.6.205.min.mjs', location.href).href;
+        const pdfjs = await import(archivePdfModuleUrl());
+        pdfjs.GlobalWorkerOptions.workerSrc = archivePdfWorkerUrl();
         const task = pdfjs.getDocument({ data: buffer, isEvalSupported: false });
         try { await task.promise; }
         finally { await task.destroy(); }

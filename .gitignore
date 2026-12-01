@@ -15,3 +15,6 @@ temp
 /.npm
 /node_modules
 npm-debug.log*
+
+# Build results
+/bin

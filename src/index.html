@@ -6,9 +6,8 @@
         <title>GeneoGraph - Interactive demo</title>
         <script src="core/theme.js"></script>
         <link rel="icon" href="assets/ui/logo.svg" type="image/svg+xml">
-        <link rel="stylesheet" href="vendor/maplibre-gl-6.16.0/dist/maplibre-gl.css">
-        <link rel="stylesheet" href="vendor/quill-2.0.3/dist/quill.snow.css">
-        <script src="vendor/quill-2.0.3/dist/quill.js"></script>
+        <!-- Bundled from npm by `npm run build`; src/ is source, bin/ is served. -->
+        <link rel="stylesheet" href="vendor.css">
         <link rel="stylesheet" href="core/palette/geneograph-v3.css">
         <link rel="stylesheet" href="core/foundation.css">
         <link rel="stylesheet" href="shared/controls.css">
@@ -61,6 +60,7 @@
 
         <script src="browser-config.js"></script>
         <script src="build-info.js"></script>
+        <script src="vendor.bundle.js" defer></script>
         <script src="core/build-info.js" defer></script>
 
         <script src="core/icons.js" defer></script>
@@ -106,7 +106,6 @@
         <script src="shared/elk-layout-service.js" defer></script>
         <script src="modules/family-tree/tree-elk-model.js" defer></script>
         <script src="modules/family-tree/tree-elk-layout.js" defer></script>
-        <script src="vendor/d3-7.9.0/dist/d3.min.js" defer></script>
         <script src="modules/family-tree/tree-portraits.js" defer></script>
         <script src="modules/family-tree/tree-branches.js" defer></script>
         <script src="modules/family-tree/tree-renderer.js" defer></script>
@@ -148,7 +147,6 @@
         <script src="modules/geneograph/geneograph-canvas-render.js" defer></script>
         <script src="modules/geneograph/geneograph-sidebar.js" defer></script>
         <script src="modules/geneograph/geneograph-inspector.js" defer></script>
-        <script src="vendor/pixi-8.14.2/dist/pixi.min.js" defer></script>
         <script src="modules/geneograph/geneograph-pixi.js" defer></script>
         <script src="modules/geneograph/geneograph-scene.js" defer></script>
         <script src="modules/geneograph/geneograph-editor-view.js" defer></script>
@@ -162,7 +160,6 @@
         <script src="modules/geneograph/geneograph-tree-import.js" defer></script>
         <script src="modules/geneograph/geneograph-board-preview.js" defer></script>
         <script src="modules/geneograph/geneograph-board-files.js" defer></script>
-        <script src="vendor/html-to-image.js" defer></script>
         <script src="modules/geneograph/geneograph-export.js" defer></script>
         <script src="assets/boards/whiskerfield-tree-research.js" defer></script>
         <script src="seed/seed-boards.js" defer></script>
@@ -182,9 +179,6 @@
         <script src="modules/archive/archive-controls.js" defer></script>
         <script src="seed/seed-notes-records.js" defer></script>
         <script src="modules/notes/notes-model.js" defer></script>
-        <script src="vendor/papaparse-5.5.3.min.js" defer></script>
-        <script src="vendor/mammoth-1.13.0.min.js" defer></script>
-        <script src="vendor/dompurify-3.3.0.min.js" defer></script>
         <script src="modules/archive/archive-documents.js" defer></script>
         <script src="modules/archive/archive-image-view.js" defer></script>
         <script src="modules/notes/browser.js" defer></script>

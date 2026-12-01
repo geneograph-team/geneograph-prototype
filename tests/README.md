@@ -1,6 +1,6 @@
 # Tests
 
-Reusable regression checks are tracked in this directory, grouped by the domain they exercise. They use Node.js built-ins and the existing local application source and vendor bundles. No package installation, new test framework or build step is required.
+Reusable regression checks are tracked in this directory, grouped by the domain they exercise. They use Node.js built-ins, the existing local application source and the third-party packages installed in `node_modules/` (run `npm ci` first). No new test framework or build step is required.
 
 | Directory | Purpose |
 | --- | --- |

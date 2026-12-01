@@ -1,5 +1,5 @@
 const bundleStarted = performance.now();
-importScripts('lib/elk.bundled.js');
+importScripts('../../../node_modules/elkjs/lib/elk.bundled.js');
 const constructorStarted = performance.now();
 const solver = typeof ELK === 'function' ? new ELK() : null;
 const readyTiming = {

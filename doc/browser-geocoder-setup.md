@@ -18,10 +18,11 @@ Do **not** put API keys into an issue, pull request, `src/index.html`,
 `src/browser-config.js`, README, workflow YAML or screenshots. Do not
 share keys in chat.
 
-The GitHub Pages action copies `src/` to `dist/`, then writes a
-**browser-readable** `dist/browser-config.js` using the two Actions
-secrets. The tracked `src/browser-config.js` has **empty keys** and
-remains safe to commit. The deployed keys are **public by design**:
+The GitHub Pages action installs the npm dependencies, builds the `bin/`
+artifact, then writes a **browser-readable** `bin/browser-config.js` using
+the two Actions secrets. The tracked `src/browser-config.js` has
+**empty keys** and remains safe to commit. The deployed keys are **public by
+design**:
 GitHub Secrets prevent accidental publication in Git *history*, not
 inspection by the visitor's browser. Never describe browser keys as
 private secrets. The deployment is still a static website and requires
@@ -39,15 +40,15 @@ GitHub Pages cannot usually make requests from localhost or `file://`.
 
 PR #161 has been merged. The current deploy workflow is triggered by
 qualifying pushes to `default`, **not** by a feature-branch PR. Opening
-a PR or running a local `src/index.html` checkout does not inject secrets.
+a PR or a local build opened from `bin/index.html` does not inject secrets.
 
 A successful deployment performs these steps:
 
-1. Check out `default` and copy `src/*` into `dist/`.
+1. Check out `default`, run `npm ci` and build the `bin/` artifact.
 2. Read the two **repository Actions secrets** in the build job.
-3. Overwrite **only the generated copy** `dist/browser-config.js`
+3. Overwrite **only the generated copy** `bin/browser-config.js`
    with `window.GENEOGRAPH_CONFIG = { geoapifyKey, locationiqKey }`.
-4. Upload and publish `dist/` via GitHub Pages. The tracked
+4. Upload and publish `bin/` via GitHub Pages. The tracked
    `src/browser-config.js` remains empty and unchanged.
 
 When checking the deployed website, verify in its browser console

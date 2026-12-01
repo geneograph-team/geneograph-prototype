@@ -9,6 +9,12 @@ on:
         paths:
             - ".github/workflows/**"
             - "src/**"
+            - "build/**"
+            - "scripts/**"
+            - "package.json"
+            - "package-lock.json"
+            - "rollup.config.js"
+            - "LICENSE.txt"
             - "*.html"
             - "*.css"
             - "*.js"
@@ -43,20 +49,26 @@ jobs:
               with:
                   fetch-depth: 0
 
+            - name: Set up Node.js
+              uses: actions/setup-node@v5
+              with:
+                  node-version-file: ".node-version"
+                  cache: "npm"
+
+            - name: Install dependencies
+              run: npm ci
+
             - name: Validate localization catalog
               run: node scripts/check-localization-catalog.cjs
 
+            # Produces the self-contained bin/ artifact: bundled libraries,
+            # concatenated application scripts, copied assets and generated
+            # third-party notices. No node_modules/ is needed at runtime.
             - name: Build prototype
-              run: |
-                  mkdir `
-                      -p ${{ github.workspace }}/dist/
-                  Copy-Item `
-                      -Path ${{ github.workspace }}/src/* `
-                      -Destination ${{ github.workspace }}/dist/ `
-                      -Recurse
+              run: npm run build
 
             - name: Generate prototype build identity
-              run: node scripts/generate-build-info.cjs dist/build-info.js
+              run: node scripts/generate-build-info.cjs bin/build-info.js
 
             # Browser tokens are public in the deployed artifact. Repository secrets
             # prevent committing them to source; provider restrictions remain essential.
@@ -69,7 +81,7 @@ jobs:
                       geoapifyKey = [string]$env:GEOAPIFY_BROWSER_KEY
                       locationiqKey = [string]$env:LOCATIONIQ_BROWSER_KEY
                   } | ConvertTo-Json -Compress
-                  $destination = Join-Path '${{ github.workspace }}' 'dist/browser-config.js'
+                  $destination = Join-Path '${{ github.workspace }}' 'bin/browser-config.js'
                   [System.IO.File]::WriteAllText($destination, "window.GENEOGRAPH_CONFIG = $config;")
                   if ([string]::IsNullOrWhiteSpace($env:GEOAPIFY_BROWSER_KEY) -or
                       [string]::IsNullOrWhiteSpace($env:LOCATIONIQ_BROWSER_KEY)) {
@@ -80,7 +92,7 @@ jobs:
               id: deployment
               uses: actions/upload-pages-artifact@v5
               with:
-                  path: ${{ github.workspace }}/dist
+                  path: ${{ github.workspace }}/bin
 
     deploy-prototype:
         name: "Deploy prototype"

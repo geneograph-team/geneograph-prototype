@@ -1,0 +1,20 @@
+// Entry of bin/vendor.bundle.js.
+//
+// The prototype is a set of classic scripts that expect these libraries as
+// globals, exactly as the former vendor <script> tags provided them. Bundling
+// them here keeps that contract while the packages themselves come from npm.
+import * as d3 from 'd3';
+import * as PIXI from 'pixi.js';
+import Quill from 'quill';
+import DOMPurify from 'dompurify';
+import Papa from 'papaparse';
+import mammoth from 'mammoth/mammoth.browser.js';
+import * as htmlToImage from 'html-to-image';
+
+globalThis.d3 = d3;
+globalThis.PIXI = PIXI;
+globalThis.Quill = Quill;
+globalThis.DOMPurify = DOMPurify;
+globalThis.Papa = Papa;
+globalThis.mammoth = mammoth;
+globalThis.htmlToImage = htmlToImage;

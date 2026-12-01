@@ -16,7 +16,7 @@ function defaultElkWorkerTransport(callbacks)
 {
     if (typeof Worker !== 'function')
         throw new ElkLayoutError('unavailable', 'Web Worker is unavailable');
-    const worker = new Worker('vendor/elkjs-0.12.1/layout-worker.js');
+    const worker = new Worker('shared/elkjs/layout-worker.js');
     let destroyed = false;
     worker.onmessage = event =>
     {
@@ -73,7 +73,7 @@ function defaultElkFrameTransport(callbacks)
     }
     window.addEventListener('message', onWindowMessage);
     frame.addEventListener('error', onFrameError);
-    frame.src = 'vendor/elkjs-0.12.1/layout.html';
+    frame.src = 'shared/elkjs/layout.html';
     document.body.append(frame);
     return {
         kind: 'frame',

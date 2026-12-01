@@ -1,10 +1,14 @@
 const modules = ['Family Tree', 'People', 'Geneograph', 'Albums', 'Archive', 'Notes', 'Places']; ///Publish module is temp disabled, add 'Publish' to turn it on when needed
 
+// Browser libraries are installed by npm; every consumer resolves this one
+// document-relative base. The bundle build rewrites only this declaration.
+const VENDOR_BASE = '../node_modules/';
+
 const PLACE_MAP_MODES = Object.freeze(['browse', 'add', 'move', 'center']);
 
 const PLACES_MAP_CONFIG = Object.freeze({
     provider: 'openfreemap',
-    moduleUrl: 'vendor/maplibre-gl-6.16.0/dist/maplibre-gl.mjs',
+    moduleUrl: VENDOR_BASE + 'maplibre-gl/dist/maplibre-gl.mjs',
     styles: Object.freeze({
         light: 'https://tiles.openfreemap.org/styles/liberty',
         dark: 'assets/map-styles/liberty-dark.json'

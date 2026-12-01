@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const ELK = require('../../src/vendor/elkjs-0.12.1/lib/elk.bundled.js');
+const ELK = require('elkjs/lib/elk.bundled.js');
 const { approvedTreeCases } = require('../family-tree/tree-cases.cjs');
 
 const treeContext = vm.createContext({
@@ -29,7 +29,7 @@ vm.runInContext(
     serviceContext
 );
 
-const workerDir = path.join(__dirname, '../../src/vendor/elkjs-0.12.1');
+const workerDir = path.join(__dirname, '../../src/shared/elkjs');
 const workerScript = new vm.Script(fs.readFileSync(path.join(workerDir, 'layout-worker.js'), 'utf8'), {
     filename: 'layout-worker.js'
 });
@@ -45,7 +45,8 @@ function createRealWorkerTransport(callbacks)
         clearTimeout,
         importScripts(scriptPath)
         {
-            const resolved = path.join(workerDir, scriptPath);
+            // Worker-relative resolution, as a browser does for importScripts.
+            const resolved = path.resolve(workerDir, scriptPath);
             vm.runInContext(fs.readFileSync(resolved, 'utf8'), workerCtx, { filename: scriptPath });
         },
         postMessage(data)
