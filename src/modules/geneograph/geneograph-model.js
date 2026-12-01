@@ -2181,7 +2181,9 @@ function setBoardCollections(
     if (touchModified)
     {
         touchGeneographBoard(
-            board
+            board,
+            null,
+            { recordActivity: false }
         );
     }
 
@@ -2294,7 +2296,9 @@ function setGeneographBoardArchived(
     if (touchModified)
     {
         touchGeneographBoard(
-            board
+            board,
+            null,
+            { recordActivity: false }
         );
     }
 
@@ -2339,6 +2343,18 @@ function createGeneographCollection({
     sampleData.boardCollections.push(
         collection
     );
+    if (typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId,
+            category: 'board-collection',
+            action: 'created',
+            module: 'Geneograph',
+            targetId: collection.id,
+            targetType: 'board-collection',
+            label: collection.name
+        });
+    }
     markPrototypeSessionEdited();
 
     return collection;

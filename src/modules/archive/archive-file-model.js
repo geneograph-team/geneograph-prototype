@@ -685,6 +685,7 @@ function archiveSetConnectionsAtomically(writes = [], changes = null)
         sampleData.sourceLinks = beforeSourceLinks;
     };
 
+    const changedOwners = new Map();
     try
     {
         for (const write of pending)
@@ -702,6 +703,7 @@ function archiveSetConnectionsAtomically(writes = [], changes = null)
             const domains = ownerType === 'source' ? sourceLinkMutationDomains(entityType)
                 : entityType === 'source' ? ['archive', 'sources'] : ['archive'];
             recordProjectMutation(mutations, owner?.projectId, ...domains);
+            if (owner) changedOwners.set(`${ownerType}:${ownerId}`, { ownerType, ownerId, owner });
             changedCount++;
             if (entityType === 'place') placeReferences = true;
         }
@@ -712,6 +714,23 @@ function archiveSetConnectionsAtomically(writes = [], changes = null)
         throw error;
     }
 
+    if (typeof recordProjectActivity === 'function')
+    {
+        for (const entry of changedOwners.values())
+        {
+            const category = entry.ownerType === 'source' ? 'source' : 'archive-file';
+            const label = entry.ownerType === 'source' ? entry.owner.title : entry.owner.name;
+            recordProjectActivity({
+                projectId: entry.owner.projectId,
+                category,
+                action: 'updated',
+                module: 'Archive',
+                targetId: entry.ownerId,
+                targetType: category,
+                label
+            });
+        }
+    }
     if (changes)
     {
         for (const [projectId, domains] of mutations) recordProjectMutation(changes, projectId, ...domains);
@@ -966,6 +985,7 @@ function saveArchiveFileEdit()
         return;
     }
 
+    const beforeSnapshot = JSON.stringify([file.description || '', file.documentDate]);
     file.description =
         draft.description
         || '';
@@ -986,6 +1006,19 @@ function saveArchiveFileEdit()
     file.updatedAt =
         new Date()
             .toISOString();
+    const afterSnapshot = JSON.stringify([file.description || '', file.documentDate]);
+    if (beforeSnapshot !== afterSnapshot && typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId: file.projectId,
+            category: 'archive-file',
+            action: 'updated',
+            module: 'Archive',
+            targetId: file.id,
+            targetType: 'archive-file',
+            label: file.name
+        });
+    }
 
     markPrototypeSessionEdited();
 
@@ -1131,8 +1164,21 @@ function saveArchiveFileRename()
         showToast(t('Enter a file name before saving.'));
         return;
     }
+    const previousName = file.name || '';
     file.name = name;
     file.updatedAt = new Date().toISOString();
+    if (previousName !== name && typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId: file.projectId,
+            category: 'archive-file',
+            action: 'updated',
+            module: 'Archive',
+            targetId: file.id,
+            targetType: 'archive-file',
+            label: file.name
+        });
+    }
     markPrototypeSessionEdited();
     state.archiveFileNameEditingId = '';
     state.archiveFileNameOriginal = '';

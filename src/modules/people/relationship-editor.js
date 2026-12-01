@@ -2160,7 +2160,7 @@ function connectPeopleByRelationship({
     }
 
     if (changes) recordProjectMutation(changes, result.family?.projectId, 'families');
-    else commitFamilyMutation(result.family?.projectId);
+    else commitFamilyMutation(result.family?.projectId, false, [anchorId, relativeId]);
 
     return {
         ...result,
@@ -2565,7 +2565,9 @@ function commitAddPersonModalCreate(title, subtitle, options = {})
         }
     }
 
-    applyAddPersonAttachmentDrafts(newPerson.id, changes);
+    const applyAttachments = () => applyAddPersonAttachmentDrafts(newPerson.id, changes);
+    if (typeof withActivitySuppression === 'function') withActivitySuppression(applyAttachments);
+    else applyAttachments();
     if (sampleData.places.length !== placesBeforeCreate) recordProjectMutation(changes, newPerson.projectId, 'places');
     rebuildSampleEventsAndPruneSourceLinks(changes);
 
@@ -2584,6 +2586,18 @@ function commitAddPersonModalCreate(title, subtitle, options = {})
         state.treeCenterTargetId = newPerson.id;
     }
 
+    if (typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId: newPerson.projectId,
+            category: 'person',
+            action: 'added',
+            module: 'People',
+            targetId: newPerson.id,
+            targetType: 'person',
+            label: formatPersonFullName(newPerson) || 'Unnamed person'
+        });
+    }
     markPrototypeProjectsEdited(changes);
     clearPeopleSelection();
 
@@ -3532,7 +3546,7 @@ function unlinkParentChildRelationship({ parentId, childId, familyId = '' } = {}
     }
 
     unlinkRemoveFamilyIfEmptyAndOrphaned(family);
-    commitFamilyMutation(family.projectId);
+    commitFamilyMutation(family.projectId, false, [parentId, childId]);
 
     return {
         ok: true,
@@ -3590,7 +3604,7 @@ function unlinkPartnerRelationship({ personAId, personBId, familyId = '', keepCh
     }
 
     unlinkRemoveFamilyById(family.id);
-    commitFamilyMutation(family.projectId);
+    commitFamilyMutation(family.projectId, false, [personAId, personBId]);
 
     return {
         ok: true,
@@ -3598,12 +3612,29 @@ function unlinkPartnerRelationship({ personAId, personBId, familyId = '', keepCh
     };
 }
 
-function commitFamilyMutation(projectId, placeCreated = false)
+function commitFamilyMutation(projectId, placeCreated = false, affectedPersonIds = [])
 {
     const changes = new Map();
     recordProjectMutation(changes, projectId, 'families');
     if (placeCreated) recordProjectMutation(changes, currentProjectId(), 'places');
     rebuildSampleEventsAndPruneSourceLinks(changes);
+    if (typeof recordProjectActivity === 'function' && Array.isArray(affectedPersonIds))
+    {
+        for (const personId of new Set(affectedPersonIds.filter(Boolean)))
+        {
+            const person = getPerson(personId);
+            if (!person || person.deleted) continue;
+            recordProjectActivity({
+                projectId: person.projectId,
+                category: 'person',
+                action: 'updated',
+                module: 'People',
+                targetId: person.id,
+                targetType: 'person',
+                label: formatPersonFullName(person) || 'Unnamed person'
+            });
+        }
+    }
     markPrototypeProjectsEdited(changes);
 }
 
@@ -4519,7 +4550,7 @@ function saveRelationshipEdit(context)
         setParentChildRelationshipType(family, latest.parentId, latest.childId, type);
     }
     family.updatedAt = new Date().toISOString();
-    commitFamilyMutation(family.projectId, (sampleData.places?.length || 0) !== placeCount);
+    commitFamilyMutation(family.projectId, (sampleData.places?.length || 0) !== placeCount, [context.personId, context.relatedPersonId]);
     return true;
 }
 

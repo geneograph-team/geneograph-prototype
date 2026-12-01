@@ -1021,6 +1021,18 @@ function createMediaFromPhotoUpload({
     sampleData.media.push(
         photo
     );
+    if (typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId,
+            category: 'photo',
+            action: 'added',
+            module: 'Albums',
+            targetId: photo.id,
+            targetType: 'photo',
+            label: photo.title || photo.filename || 'Photo'
+        });
+    }
     if (changes) recordProjectMutation(changes, projectId, 'media');
     else markPrototypeSessionEdited(projectId, ['media'], { placeReferences: false });
 
@@ -2745,6 +2757,18 @@ function removeCurrentPersonPhoto()
     person.primaryPhotoId = '';
     person.primaryPhotoCrop = null;
     markPersonUpdated(person, undefined, ['people']);
+    if (typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId: person.projectId,
+            category: 'person',
+            action: 'updated',
+            module: 'People',
+            targetId: person.id,
+            targetType: 'person',
+            label: formatPersonFullName(person) || 'Unnamed person'
+        });
+    }
     resetPersonPhotoPickerState();
     closeModal({ force: true });
     renderAfterPersonPrimaryPhotoChange();

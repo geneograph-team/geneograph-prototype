@@ -265,6 +265,7 @@ function saveAlbumsPhotoEditBody()
         return;
     }
 
+    const beforeSnapshot = JSON.stringify([photo.date, photo.placeId || null, photo.placeText || '', photo.caption || '']);
     photo.date =
         mediaDateFromGenealogyModel(
             draft.date
@@ -286,6 +287,19 @@ function saveAlbumsPhotoEditBody()
 
     photo.updatedAt =
         new Date().toISOString();
+    const afterSnapshot = JSON.stringify([photo.date, photo.placeId || null, photo.placeText || '', photo.caption || '']);
+    if (beforeSnapshot !== afterSnapshot && typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId: photo.projectId,
+            category: 'photo',
+            action: 'updated',
+            module: 'Albums',
+            targetId: photo.id,
+            targetType: 'photo',
+            label: photo.title || photo.filename || 'Photo'
+        });
+    }
     markPrototypeSessionEdited();
 
     resetAlbumsPhotoEditState();
@@ -412,8 +426,21 @@ function saveAlbumsPhotoRename()
         showToast(t('Enter a photo name before saving.'));
         return;
     }
+    const previousTitle = photo.title || '';
     photo.title = name;
     photo.updatedAt = new Date().toISOString();
+    if (previousTitle !== name && typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId: photo.projectId,
+            category: 'photo',
+            action: 'updated',
+            module: 'Albums',
+            targetId: photo.id,
+            targetType: 'photo',
+            label: photo.title || photo.filename || 'Photo'
+        });
+    }
     markPrototypeSessionEdited();
     state.albumsNameEditingId = '';
     state.albumsNameOriginal = '';

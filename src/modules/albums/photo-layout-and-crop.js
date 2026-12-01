@@ -299,6 +299,18 @@ function setPhotoPersonIds(photoId, personIds, { rerender = true, changes = null
         );
     }
     photo.updatedAt = new Date().toISOString();
+    if (typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId: photo.projectId,
+            category: 'photo',
+            action: 'updated',
+            module: 'Albums',
+            targetId: photo.id,
+            targetType: 'photo',
+            label: photo.title || photo.filename || 'Photo'
+        });
+    }
     const mutations = changes || new Map();
     recordProjectMutation(mutations, photo.projectId, 'media');
     recordPhotoPrimaryRepairs(mutations, repairPrimaryPhotoReferences([photo.id]));
@@ -317,18 +329,36 @@ function setPersonPhotoIds(personId, photoIds, { rerender = true, changes = null
         )
     );
     const mutations = changes || new Map();
+    const updatedPhotos = [];
     getProjectPhotos(person.projectId).forEach(photo =>
     {
         const ids = new Set(photo.personIds || []);
-        if (changes && selected.has(photo.id) === ids.has(person.id)
+        const membershipChanged = selected.has(photo.id) !== ids.has(person.id);
+        if (changes && !membershipChanged
             && (ids.has(person.id) || !Object.hasOwn(photo.personRegions || {}, person.id))) return;
         if (selected.has(photo.id)) ids.add(person.id);
         else ids.delete(person.id);
         photo.personIds = [...ids];
         if (photo.personRegions && !ids.has(person.id)) delete photo.personRegions[person.id];
         photo.updatedAt = new Date().toISOString();
+        if (membershipChanged) updatedPhotos.push(photo);
         recordProjectMutation(mutations, photo.projectId, 'media');
     });
+    if (typeof recordProjectActivity === 'function')
+    {
+        updatedPhotos.forEach(photo =>
+        {
+            recordProjectActivity({
+                projectId: photo.projectId,
+                category: 'photo',
+                action: 'updated',
+                module: 'Albums',
+                targetId: photo.id,
+                targetType: 'photo',
+                label: photo.title || photo.filename || 'Photo'
+            });
+        });
+    }
     recordPhotoPrimaryRepairs(mutations, repairPrimaryPhotoReferences());
     if (!changes)
     {
@@ -355,6 +385,18 @@ function setPersonPrimaryPhoto(personId, photoId, crop = null, { rerender = true
         recordProjectMutation(changes, person.projectId, 'people');
     }
     else markPersonUpdated(person, undefined, ['people']);
+    if (typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId: person.projectId,
+            category: 'person',
+            action: 'updated',
+            module: 'People',
+            targetId: person.id,
+            targetType: 'person',
+            label: formatPersonFullName(person) || 'Unnamed person'
+        });
+    }
     if (rerender) render();
     if (notify) showToast('Primary photo updated.');
     return true;

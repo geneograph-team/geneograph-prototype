@@ -1114,6 +1114,18 @@ function setNoteEntityLinks(
         {
             note.updatedAt =
                 new Date().toISOString();
+            if (typeof recordProjectActivity === 'function')
+            {
+                recordProjectActivity({
+                    projectId: note.projectId,
+                    category: 'note',
+                    action: 'updated',
+                    module: 'Notes',
+                    targetId: note.id,
+                    targetType: 'note',
+                    label: localizedDataFieldValue(note.title) || note.title || 'Untitled note'
+                });
+            }
             markPrototypeSessionEdited(note.projectId, domains, { placeReferences });
         }
     }
@@ -1666,6 +1678,18 @@ function setNoteCollections(
     {
         note.updatedAt =
             new Date().toISOString();
+        if (typeof recordProjectActivity === 'function')
+        {
+            recordProjectActivity({
+                projectId: note.projectId,
+                category: 'note',
+                action: 'updated',
+                module: 'Notes',
+                targetId: note.id,
+                targetType: 'note',
+                label: localizedDataFieldValue(note.title) || note.title || 'Untitled note'
+            });
+        }
         markPrototypeSessionEdited(note.projectId, ['notes'], { placeReferences: false });
     }
 

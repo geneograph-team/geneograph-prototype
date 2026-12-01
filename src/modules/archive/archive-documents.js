@@ -331,6 +331,18 @@ async function archiveImportFiles(selected, { projectId = currentProjectId(), fo
                 const kind = image ? 'img' : extension === 'pdf' ? 'pdf' : extension === 'csv' ? 'sheet' : 'doc';
                 const previewUrl = image ? URL.createObjectURL(source) : '';
                 sampleData.archiveFiles.push({ id, projectId, folderId, name: source.name, kind, type: image ? 'Image' : extension.toUpperCase(), mimeType: source.type, sizeBytes: source.size, ...dimensions, favorite: false, description: '', previewUrl, linkedPersonIds: [], linkedEventIds: [], linkedNoteIds: [], documentPlaceId: null, linkedPlaceIds: [], addedAt: now, updatedAt: now });
+                if (typeof recordProjectActivity === 'function')
+                {
+                    recordProjectActivity({
+                        projectId,
+                        category: 'archive-file',
+                        action: 'added',
+                        module: 'Archive',
+                        targetId: id,
+                        targetType: 'archive-file',
+                        label: source.name
+                    });
+                }
                 unpublished = true;
                 archiveDocumentBytes.set(id, source);
                 if (image) archiveUploadedImageUrls.set(id, previewUrl);

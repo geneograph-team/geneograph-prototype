@@ -306,6 +306,18 @@ function addPhotosToAlbums(
         changedPhotoIds.add(
             photo.id
         );
+        if (typeof recordProjectActivity === 'function')
+        {
+            recordProjectActivity({
+                projectId: photo.projectId,
+                category: 'photo',
+                action: 'updated',
+                module: 'Albums',
+                targetId: photo.id,
+                targetType: 'photo',
+                label: photo.title || photo.filename || 'Photo'
+            });
+        }
     });
 
     if (changedPhotoIds.size) markPrototypeSessionEdited();

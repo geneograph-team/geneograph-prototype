@@ -1849,12 +1849,17 @@ function geneoTreeImportCommitBody()
     const rollback = [];
     try
     {
-        const write = () => geneoReviewWritePatches(board, plan.patches, 'after', rollback);
-        if (trace) appPerf.phase(trace, 'evidence', write);
-        else write();
-        if (plan.patches.length)
-            geneoPushHistorySnapshot(JSON.stringify({ geneoReviewHistory: true, boardId: board.id, side: 'before', patches: plan.patches }));
-        touchGeneographBoard(board, geneoReviewMutationDomains(plan.patches));
+        const applySync = () =>
+        {
+            const write = () => geneoReviewWritePatches(board, plan.patches, 'after', rollback);
+            if (trace) appPerf.phase(trace, 'evidence', write);
+            else write();
+            if (plan.patches.length)
+                geneoPushHistorySnapshot(JSON.stringify({ geneoReviewHistory: true, boardId: board.id, side: 'before', patches: plan.patches }));
+            touchGeneographBoard(board, geneoReviewMutationDomains(plan.patches), { recordActivity: false });
+        };
+        if (typeof withActivitySuppression === 'function') withActivitySuppression(applySync);
+        else applySync();
     }
     catch (error)
     {
@@ -1864,6 +1869,27 @@ function geneoTreeImportCommitBody()
         draft.error = t('No changes were applied. Review your choices and try again.');
         geneoTreeImportRender();
         return false;
+    }
+    if (plan.patches.length && typeof recordProjectActivity === 'function')
+    {
+        const touchesTree = plan.patches.some(patch => !patch.key.startsWith('board.'));
+        const touchesBoard = plan.patches.some(patch => patch.key.startsWith('board.'));
+        const direction = touchesTree && touchesBoard
+            ? 'both'
+            : touchesTree
+                ? 'board-to-tree'
+                : 'tree-to-board';
+        recordProjectActivity({
+            projectId: board.projectId,
+            special: true,
+            type: 'tree-geneograph-sync',
+            module: 'Geneograph',
+            targetId: board.id,
+            targetType: 'board',
+            boardId: board.id,
+            label: board.title,
+            meta: { direction }
+        });
     }
     geneoTreeImportDraft = null;
     closeModal();

@@ -1634,7 +1634,40 @@ function openArchiveMoveModal({
                     ? 1
                     : stats.movableCount;
 
-            if (movedCount) markPrototypeSessionEdited();
+            if (movedCount)
+            {
+                if (typeof recordProjectActivity === 'function')
+                {
+                    if (movingFolder)
+                    {
+                        recordProjectActivity({
+                            projectId: movingFolder.projectId,
+                            category: 'archive-folder',
+                            action: 'updated',
+                            module: 'Archive',
+                            targetId: movingFolder.id,
+                            targetType: 'archive-folder',
+                            label: movingFolder.name
+                        });
+                    }
+                    else
+                    {
+                        stats.movableFiles.forEach(file =>
+                        {
+                            recordProjectActivity({
+                                projectId: file.projectId,
+                                category: 'archive-file',
+                                action: 'updated',
+                                module: 'Archive',
+                                targetId: file.id,
+                                targetType: 'archive-file',
+                                label: file.name
+                            });
+                        });
+                    }
+                }
+                markPrototypeSessionEdited();
+            }
 
             const movedMessage =
                 movingFolder

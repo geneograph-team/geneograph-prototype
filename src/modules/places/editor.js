@@ -925,6 +925,11 @@ function commitPlaceEditorDraft()
             || (placeHasRadiusValue(existing)
                 && Number(existing.approximateRadiusMeters) !== draft.approximateRadiusMeters))
     );
+    const placeChanged = !existing
+        || existing.name !== draft.name
+        || JSON.stringify(existing.alternativeNames || []) !== JSON.stringify(draft.alternativeNames)
+        || coordinatesChanged
+        || radiusChanged;
     if (existing && typeof invalidateGedcomPlaceMatch === 'function') invalidateGedcomPlaceMatch(existing);
     place.name = draft.name;
     place.alternativeNames = draft.alternativeNames.slice();
@@ -940,6 +945,18 @@ function commitPlaceEditorDraft()
         clearPlaceReviewDismissals(place.id, PLACE_REVIEW_COORDINATE_ISSUE_TYPES);
     }
     if (!existing) sampleData.places.unshift(place);
+    if (placeChanged && typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId,
+            category: 'place',
+            action: existing ? 'updated' : 'added',
+            module: 'Places',
+            targetId: place.id,
+            targetType: 'place',
+            label: place.name
+        });
+    }
     markPrototypeSessionEdited(projectId, ['places'], { placeReferences: false });
     state.selectedPlaceId =
         place.id;

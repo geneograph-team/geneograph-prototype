@@ -376,13 +376,29 @@ function deleteNotesRecords(noteIds, projectId = currentProjectId())
 {
     if (!projectId || currentProjectId() !== projectId) return 0;
     const requested = new Set(noteIds);
-    const ids = new Set(sampleData.notes.filter(note =>
-        note.projectId === projectId && requested.has(note.id)).map(note => note.id));
+    const deletedNotes = sampleData.notes.filter(note =>
+        note.projectId === projectId && requested.has(note.id));
+    const ids = new Set(deletedNotes.map(note => note.id));
     if (!ids.size) return 0;
 
     sampleData.sourceLinks = (sampleData.sourceLinks || []).filter(link =>
         !(link.projectId === projectId && link.targetType === 'note' && ids.has(link.targetId)));
     sampleData.notes = sampleData.notes.filter(note => note.projectId !== projectId || !ids.has(note.id));
+    if (typeof recordProjectActivity === 'function')
+    {
+        deletedNotes.forEach(note =>
+        {
+            recordProjectActivity({
+                projectId,
+                category: 'note',
+                action: 'deleted',
+                module: 'Notes',
+                targetId: note.id,
+                targetType: 'note',
+                label: localizedDataFieldValue(note.title) || note.title || 'Untitled note'
+            });
+        });
+    }
     for (const note of sampleData.notes)
     {
         if (note.projectId !== projectId || !note.relatedNoteIds?.some(id => ids.has(id))) continue;
@@ -641,7 +657,7 @@ function openNotesMenu(
                 note.favorite =
                     !note.favorite;
 
-                touchNote(note);
+                touchNote(note, { recordActivity: false });
 
                 showToast(
                     note.favorite
@@ -655,7 +671,7 @@ function openNotesMenu(
                 note.archived =
                     !note.archived;
 
-                touchNote(note);
+                touchNote(note, { recordActivity: false });
 
                 state.notesView =
                     note.archived
@@ -954,9 +970,22 @@ function openEditCollectionModal(
                 return;
             }
 
+            const previousName = collection.name || '';
             collection.name = name;
             collection.description =
                 description;
+            if (previousName !== name && typeof recordProjectActivity === 'function')
+            {
+                recordProjectActivity({
+                    projectId: collection.projectId,
+                    category: 'note-collection',
+                    action: 'renamed',
+                    module: 'Notes',
+                    targetId: collection.id,
+                    targetType: 'note-collection',
+                    label: collection.name
+                });
+            }
 
             closeModal();
             renderNotes();
@@ -1103,6 +1132,18 @@ function openDeleteCollectionModal(
                 {
                     sampleData.noteCollections
                         .splice(index, 1);
+                    if (typeof recordProjectActivity === 'function')
+                    {
+                        recordProjectActivity({
+                            projectId: collection.projectId,
+                            category: 'note-collection',
+                            action: 'deleted',
+                            module: 'Notes',
+                            targetId: collection.id,
+                            targetType: 'note-collection',
+                            label: collection.name
+                        });
+                    }
                 }
 
                 if (
@@ -1298,6 +1339,18 @@ function createCentralNote(
     sampleData.notes.unshift(
         newNote
     );
+    if (typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId: newNote.projectId,
+            category: 'note',
+            action: 'created',
+            module: 'Notes',
+            targetId: newNote.id,
+            targetType: 'note',
+            label: localizedDataFieldValue(newNote.title) || newNote.title || 'Untitled note'
+        });
+    }
     markPrototypeSessionEdited();
 
     if (creationContext)
@@ -1487,15 +1540,28 @@ function openNewCollectionModal()
             const id =
                 createRuntimeId('note-col');
 
+            const activeProjectId = currentProjectId();
             sampleData.noteCollections.push({
                 id,
 
                 projectId:
-              currentProjectId(),
+              activeProjectId,
 
                 name,
                 description
             });
+            if (typeof recordProjectActivity === 'function')
+            {
+                recordProjectActivity({
+                    projectId: activeProjectId,
+                    category: 'note-collection',
+                    action: 'created',
+                    module: 'Notes',
+                    targetId: id,
+                    targetType: 'note-collection',
+                    label: name
+                });
+            }
 
             state.notesView =
                 'collection';

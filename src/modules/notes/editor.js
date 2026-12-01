@@ -159,7 +159,7 @@ function bindNotesSidebarControls(
 function touchNote(
     note,
     {
-        refreshPreview = true, bodyOnly = false, domains = ['notes'], placeReferences = false
+        refreshPreview = true, bodyOnly = false, domains = ['notes'], placeReferences = false, recordActivity = true
     } = {}
 )
 {
@@ -170,6 +170,18 @@ function touchNote(
 
     note.updatedAt =
         new Date().toISOString();
+    if (recordActivity && typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId: note.projectId,
+            category: 'note',
+            action: 'updated',
+            module: 'Notes',
+            targetId: note.id,
+            targetType: 'note',
+            label: localizedDataFieldValue(note.title) || note.title || 'Untitled note'
+        });
+    }
     markPrototypeSessionEdited(note.projectId, domains, { placeReferences });
 
     if (refreshPreview)
@@ -979,6 +991,18 @@ function duplicateCentralNote(
             false
         }
     );
+    if (typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId: copy.projectId,
+            category: 'note',
+            action: 'created',
+            module: 'Notes',
+            targetId: copy.id,
+            targetType: 'note',
+            label: localizedDataFieldValue(copy.title) || copy.title || 'Untitled note'
+        });
+    }
     if (batch) return copy;
     markPrototypeSessionEdited(copy.projectId, copiedSourceIds.length ? ['notes', 'sources'] : ['notes'],
         { placeReferences: copy.linkedPlaceIds.length > 0 });
@@ -1796,7 +1820,7 @@ function bindNoteEditorControls()
             {
                 note.favorite =
                     !note.favorite;
-                touchNote(note);
+                touchNote(note, { recordActivity: false });
                 renderNotesPreservingInteraction();
                 showToast(
                     note.favorite

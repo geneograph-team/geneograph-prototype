@@ -1007,6 +1007,15 @@ function saveEditPersonModalValues(personId, initialRelationships = [])
 
     const changes = new Map();
     const placeCount = sampleData.places.length;
+    const beforePersonSnapshot = JSON.stringify([
+        person.names,
+        person.gender,
+        person.livingStatus,
+        person.birth,
+        person.death,
+        person.attributes,
+        person.events
+    ]);
     const birthPlace = resolvePlaceInputSelector('#addPersonBirthPlace');
     const deathPlace = resolvePlaceInputSelector('#addPersonDeathPlace');
 
@@ -1061,19 +1070,48 @@ function saveEditPersonModalValues(personId, initialRelationships = [])
 
     applyAddPersonAdditionalFacts(person, additionalFacts);
     const initialById = new Map(initialRelationships.map(values => [values.relationshipId, JSON.stringify(values)]));
-    savePersonRelationshipBlock(personId, {
-        ...relationshipValues,
-        relationships: relationshipValues.relationships.filter(values =>
-            initialById.get(values.relationshipId) !== JSON.stringify(values))
-    }, changes);
-    applyAddPersonAttachmentDrafts(
-        personId, changes
-    );
+    const changedRelationships = relationshipValues.relationships.filter(values =>
+        initialById.get(values.relationshipId) !== JSON.stringify(values));
+    const applySubMutations = () =>
+    {
+        savePersonRelationshipBlock(personId, {
+            ...relationshipValues,
+            relationships: changedRelationships
+        }, changes);
+        applyAddPersonAttachmentDrafts(
+            personId, changes
+        );
+    };
+    if (typeof withActivitySuppression === 'function') withActivitySuppression(applySubMutations);
+    else applySubMutations();
 
+    const attachmentsOrPlacesChanged = changes.size > 0 || sampleData.places.length !== placeCount;
+    const afterPersonSnapshot = JSON.stringify([
+        person.names,
+        person.gender,
+        person.livingStatus,
+        person.birth,
+        person.death,
+        person.attributes,
+        person.events
+    ]);
     if (sampleData.places.length !== placeCount) recordProjectMutation(changes, currentProjectId(), 'places');
     updatePersonTimestamp(person);
     recordProjectMutation(changes, person.projectId, 'people');
     rebuildSampleEventsAndPruneSourceLinks(changes);
+    if ((afterPersonSnapshot !== beforePersonSnapshot || changedRelationships.length > 0 || attachmentsOrPlacesChanged)
+        && typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId: person.projectId,
+            category: 'person',
+            action: 'updated',
+            module: 'People',
+            targetId: person.id,
+            targetType: 'person',
+            label: formatPersonFullName(person) || 'Unnamed person'
+        });
+    }
     markPrototypeProjectsEdited(changes);
 
     closeModal({ force: true });

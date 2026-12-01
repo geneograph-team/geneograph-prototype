@@ -2203,6 +2203,9 @@ function openGeneographBoardDetailsModal({
 
                 if (editing)
                 {
+                    const previousTitle = board.title;
+                    const previousDescription = board.description || '';
+                    const previousCollectionIds = JSON.stringify(board.collectionIds || []);
                     board.title =
                         title;
 
@@ -2223,8 +2226,24 @@ function openGeneographBoardDetailsModal({
                         }
                     );
 
+                    const collectionsChanged = JSON.stringify(board.collectionIds || []) !== previousCollectionIds;
+                    if (title !== previousTitle && typeof recordProjectActivity === 'function')
+                    {
+                        recordProjectActivity({
+                            projectId: board.projectId,
+                            category: 'board',
+                            action: 'renamed',
+                            module: 'Geneograph',
+                            targetId: board.id,
+                            targetType: 'board',
+                            boardId: board.id,
+                            label: board.title
+                        });
+                    }
                     touchGeneographBoard(
-                        board
+                        board,
+                        null,
+                        { recordActivity: previousDescription !== board.description || collectionsChanged }
                     );
 
                     closeModal();
@@ -2271,6 +2290,19 @@ function openGeneographBoardDetailsModal({
                 sampleData.boards.unshift(
                     newBoard
                 );
+                if (typeof recordProjectActivity === 'function')
+                {
+                    recordProjectActivity({
+                        projectId: newBoard.projectId,
+                        category: 'board',
+                        action: 'created',
+                        module: 'Geneograph',
+                        targetId: newBoard.id,
+                        targetType: 'board',
+                        boardId: newBoard.id,
+                        label: newBoard.title
+                    });
+                }
                 markPrototypeSessionEdited();
 
                 state.selectedGeneoBoardId =
@@ -2503,6 +2535,10 @@ function openGeneographSettingsModal()
                     return;
                 }
 
+                const previousTitle = board.title;
+                const previousDescription = board.description || '';
+                const previousCollectionIds = JSON.stringify(board.collectionIds || []);
+
                 board.title =
                     name;
 
@@ -2529,8 +2565,24 @@ function openGeneographSettingsModal()
                     }
                 );
 
+                const collectionsChanged = JSON.stringify(board.collectionIds || []) !== previousCollectionIds;
+                if (name !== previousTitle && typeof recordProjectActivity === 'function')
+                {
+                    recordProjectActivity({
+                        projectId: board.projectId,
+                        category: 'board',
+                        action: 'renamed',
+                        module: 'Geneograph',
+                        targetId: board.id,
+                        targetType: 'board',
+                        boardId: board.id,
+                        label: board.title
+                    });
+                }
                 touchGeneographBoard(
-                    board
+                    board,
+                    null,
+                    { recordActivity: previousDescription !== board.description || collectionsChanged }
                 );
 
                 closeModal();
@@ -3990,17 +4042,30 @@ function geneoNodeMaximumSize(
     };
 }
 
-function touchGeneographBoard(board = selectedGeneographBoard(), changes = null)
+function touchGeneographBoard(board = selectedGeneographBoard(), changes = null, options = {})
 {
-    if (typeof appPerf === 'undefined' || !appPerf.geneoMeasure) return touchGeneographBoardWithDiagnosticsBody(board, changes);
-    return appPerf.geneoMeasure('evidence', () => touchGeneographBoardWithDiagnosticsBody(board, changes), 'boardMutation');
+    if (typeof appPerf === 'undefined' || !appPerf.geneoMeasure) return touchGeneographBoardWithDiagnosticsBody(board, changes, options);
+    return appPerf.geneoMeasure('evidence', () => touchGeneographBoardWithDiagnosticsBody(board, changes, options), 'boardMutation');
 }
 
-function touchGeneographBoardWithDiagnosticsBody(board = selectedGeneographBoard(), changes = null)
+function touchGeneographBoardWithDiagnosticsBody(board = selectedGeneographBoard(), changes = null, options = {})
 {
     if (!board) return;
     board.modifiedAt = new Date().toISOString();
     invalidateGeneographBoardPreview(board.id);
+    if (options?.recordActivity !== false && typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId: board.projectId,
+            category: 'board',
+            action: 'updated',
+            module: 'Geneograph',
+            targetId: board.id,
+            targetType: 'board',
+            boardId: board.id,
+            label: board.title
+        });
+    }
     if (changes)
     {
         recordProjectMutation(changes, board.projectId, 'boards');

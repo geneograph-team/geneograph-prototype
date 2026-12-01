@@ -627,6 +627,18 @@ function deleteSavedPlace(placeId, { unlinkedOnly = false, projectId = currentPr
     sampleData.placeIssues = (sampleData.placeIssues || []).filter(issue =>
         issue.projectId !== projectId || (issue.placeId !== placeId && issue.otherPlaceId !== placeId));
     rebuildSampleEventsAndPruneSourceLinks(changes);
+    if (typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId,
+            category: 'place',
+            action: 'deleted',
+            module: 'Places',
+            targetId: place.id,
+            targetType: 'place',
+            label: place.name
+        });
+    }
     markPrototypeProjectsEdited(changes);
     return true;
 }
@@ -764,6 +776,18 @@ function mergeSavedPlaces(keepId, removeId, { aliases = true, locationChoice, fi
         if (!preserveSelection || state.selectedPlaceId === removeId) state.selectedPlaceId = keepId;
     }
     rebuildSampleEventsAndPruneSourceLinks(changes);
+    if (typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId,
+            category: 'place',
+            action: 'merged',
+            module: 'Places',
+            targetId: keep.id,
+            targetType: 'place',
+            label: keep.name
+        });
+    }
     markPrototypeProjectsEdited(changes);
     return true;
 }

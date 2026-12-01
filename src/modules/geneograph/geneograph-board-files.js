@@ -388,6 +388,19 @@ function importGeneographBoardPayload(payload, projectId = currentProjectId())
     geneoApplyThemeDefaultsToDiagram(board.diagram);
     // Commit only after normalization has succeeded.
     sampleData.boards.unshift(board);
+    if (typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId: board.projectId || currentProjectId(),
+            special: true,
+            type: 'ggboard-import',
+            module: 'Geneograph',
+            targetId: board.id,
+            targetType: 'board',
+            boardId: board.id,
+            label: board.title
+        });
+    }
     markPrototypeSessionEdited();
     if (payload.viewport)
         state.geneoBoardViewports[board.id] = {

@@ -1904,14 +1904,25 @@ sampleData.notifications = [
 }));
 
 sampleData.activity = [
-    { id: 'activity-photos-added', projectId: 'p1', module: 'Albums', tone: 'red', title: 'Photos added', detail: '4 photos added to Family photos', occurredAt: '2026-05-24T10:42:00Z' },
-    { id: 'activity-person-updated', projectId: 'p1', module: 'People', tone: 'purple', title: 'Person updated', detail: 'Luna Purrington profile updated', occurredAt: '2026-05-23T10:42:00Z' },
-    { id: 'activity-gedcom-imported', projectId: 'p1', module: 'Family Tree', tone: 'amber', title: 'GEDCOM imported', detail: '24 people imported from GEDCOM', occurredAt: '2026-05-25T09:00:00Z' },
-    { id: 'activity-note-added', projectId: 'p1', module: 'Notes', tone: '', title: 'Research note added', detail: 'Surname origin note updated', occurredAt: '2026-05-21T11:00:00Z' },
-    { id: 'activity-relationship-connected', projectId: 'p1', module: 'Family Tree', tone: '', title: 'Relationship connected', detail: 'Luna Purrington was connected to the tree', occurredAt: '2026-05-18T12:00:00Z' },
-    { id: 'activity-file-linked', projectId: 'p1', module: 'Archive', tone: 'amber', title: 'Archive file linked', detail: 'Pawford household register linked to Silver Whiskerfield', occurredAt: '2026-05-14T09:00:00Z' },
-    { id: 'activity-duplicate-reviewed', projectId: 'p1', module: 'People', tone: '', title: 'Duplicate reviewed', detail: 'Possible duplicate was marked reviewed', occurredAt: '2026-05-10T14:00:00Z' },
-    { id: 'activity-photo-tags', projectId: 'p1', module: 'Albums', tone: 'red', title: 'Photo tags added', detail: 'Three portraits were linked to people', occurredAt: '2026-05-07T15:00:00Z' }
+    // Authored Whiskerfield sample research history (session-only metadata, not historical evidence).
+    { id: 'seed-act-1', seq: 1, projectId: 'p1', category: 'person', action: 'added', module: 'People', targetId: 'barnaby', targetType: 'person', labelSnapshot: 'Barnaby Whiskerfield', occurredAt: '2026-05-05T12:15:00Z', provenance: 'sample' },
+    { id: 'seed-act-2', seq: 2, projectId: 'p1', category: 'place', action: 'added', module: 'Places', targetId: 'place-old-cattery', targetType: 'place', labelSnapshot: 'Old Cattery, North Yorkshire, England', occurredAt: '2026-05-07T12:10:00Z', provenance: 'sample' },
+    { id: 'seed-act-3', seq: 3, projectId: 'p1', category: 'archive-folder', action: 'created', module: 'Archive', targetId: 'pawford', targetType: 'archive-folder', labelSnapshot: 'Family records', occurredAt: '2026-05-09T12:00:00Z', provenance: 'sample' },
+    { id: 'seed-act-4', seq: 4, projectId: 'p1', category: 'source', action: 'created', module: 'Archive', targetId: 'as1', targetType: 'source', labelSnapshot: 'Pawford County Archive — parish and household registers', occurredAt: '2026-05-11T12:20:00Z', provenance: 'sample' },
+    { id: 'seed-act-5', seq: 5, projectId: 'p1', category: 'archive-file', action: 'added', module: 'Archive', targetId: 'af1', targetType: 'archive-file', labelSnapshot: 'pawford_household_register_2004.png', occurredAt: '2026-05-13T12:05:00Z', provenance: 'sample' },
+    { id: 'seed-act-6', seq: 6, projectId: 'p1', category: 'archive-file', action: 'added', module: 'Archive', targetId: 'af3', targetType: 'archive-file', labelSnapshot: 'pawford_register_index_page_12.png', occurredAt: '2026-05-13T12:40:00Z', provenance: 'sample' },
+    { id: 'seed-act-7', seq: 7, projectId: 'p1', category: 'archive-file', action: 'linked', module: 'Archive', targetId: 'af1', targetType: 'archive-file', labelSnapshot: 'pawford_household_register_2004.png', occurredAt: '2026-05-15T12:00:00Z', provenance: 'sample' },
+    { id: 'seed-act-8', seq: 8, projectId: 'p1', category: 'note-collection', action: 'created', module: 'Notes', targetId: 'note-col-pawford', targetType: 'note-collection', labelSnapshot: 'Pawford research', occurredAt: '2026-05-17T12:00:00Z', provenance: 'sample' },
+    { id: 'seed-act-9', seq: 9, projectId: 'p1', category: 'note', action: 'created', module: 'Notes', targetId: 'note-daisy-parentage', targetType: 'note', labelSnapshot: 'Daisy’s birth extract: name and place to verify', occurredAt: '2026-05-19T12:15:00Z', provenance: 'sample' },
+    { id: 'seed-act-10', seq: 10, projectId: 'p1', category: 'note', action: 'updated', module: 'Notes', targetId: 'note-pawford-household', targetType: 'note', labelSnapshot: 'Pawford register index, 2004', occurredAt: '2026-05-20T12:10:00Z', provenance: 'sample' },
+    { id: 'seed-act-11', seq: 11, projectId: 'p1', category: 'album', action: 'created', module: 'Albums', targetId: 'al-family', targetType: 'album', labelSnapshot: 'Family album', occurredAt: '2026-05-21T12:00:00Z', provenance: 'sample' },
+    { id: 'seed-act-12', seq: 12, projectId: 'p1', category: 'place', action: 'updated', module: 'Places', targetId: 'place-pawford', targetType: 'place', labelSnapshot: 'Pawford, North Yorkshire, England', occurredAt: '2026-05-22T12:00:00Z', provenance: 'sample' },
+    { id: 'seed-act-13', seq: 13, projectId: 'p1', category: 'board', action: 'updated', module: 'Geneograph', targetId: 'gb1', targetType: 'board', boardId: 'gb1', labelSnapshot: 'Whiskerfield tree research', occurredAt: '2026-05-23T12:00:00Z', provenance: 'sample' },
+    { id: 'seed-act-14', seq: 14, projectId: 'p1', category: 'person', action: 'updated', module: 'People', targetId: 'luna', targetType: 'person', labelSnapshot: 'Luna Whiskerfield', occurredAt: '2026-05-24T12:00:00Z', provenance: 'sample' },
+    { id: 'seed-act-15', seq: 15, projectId: 'p1', category: 'person', action: 'updated', module: 'People', targetId: 'silver', targetType: 'person', labelSnapshot: 'Silver Whiskerfield', occurredAt: '2026-05-24T12:30:00Z', provenance: 'sample' },
+    { id: 'seed-act-16', seq: 16, projectId: 'p1', category: 'photo', action: 'added', module: 'Albums', targetId: 'photo-silver-portrait', targetType: 'photo', labelSnapshot: 'Silver portrait', occurredAt: '2026-05-25T12:10:00Z', provenance: 'sample' },
+    { id: 'seed-act-17', seq: 17, projectId: 'p1', category: 'photo', action: 'added', module: 'Albums', targetId: 'photo-family-table', targetType: 'photo', labelSnapshot: 'Family table', occurredAt: '2026-05-25T12:20:00Z', provenance: 'sample' },
+    { id: 'seed-act-18', seq: 18, projectId: 'p1', category: 'photo', action: 'added', module: 'Albums', targetId: 'photo-luna-portrait', targetType: 'photo', labelSnapshot: 'Luna portrait', occurredAt: '2026-05-25T12:30:00Z', provenance: 'sample' }
 ];
 
 function projectNotifications(projectId = currentProjectId())

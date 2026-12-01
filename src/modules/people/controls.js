@@ -41,6 +41,13 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
     const requestedIds = [...new Set(Array.isArray(personIds) ? personIds.filter(Boolean) : [])];
     const validIds = requestedIds.filter(personId => Boolean(getPerson(personId)));
     if (!validIds.length) return;
+    const deletedPeople = validIds.map(personId =>
+    {
+        const target = getPerson(personId);
+        return target
+            ? { id: target.id, projectId: target.projectId, label: formatPersonFullName(target) || 'Unnamed person' }
+            : null;
+    }).filter(Boolean);
 
     const deletedIds = new Set(validIds);
     removeSourceLinksForTargets(
@@ -188,6 +195,21 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
     if (deletedIds.has(state.treeCenterTargetId)) state.treeCenterTargetId = fallbackId;
 
     rebuildSampleEventsAndPruneSourceLinks();
+    if (typeof recordProjectActivity === 'function')
+    {
+        deletedPeople.forEach(entry =>
+        {
+            recordProjectActivity({
+                projectId: entry.projectId,
+                category: 'person',
+                action: 'deleted',
+                module: 'People',
+                targetId: entry.id,
+                targetType: 'person',
+                label: entry.label
+            });
+        });
+    }
     markPrototypeSessionEdited();
     closeModal();
     render();

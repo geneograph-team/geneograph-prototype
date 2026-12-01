@@ -1752,7 +1752,7 @@ function openArchiveConnectionPicker({ ownerType, ownerIds, entityType })
                       let committed;
                       try
                       {
-                          committed = archiveSetConnectionsAtomically(
+                          const writeConnections = () => archiveSetConnectionsAtomically(
                               ids.map(ownerId => ({
                                   ownerType,
                                   ownerId,
@@ -1761,6 +1761,9 @@ function openArchiveConnectionPicker({ ownerType, ownerIds, entityType })
                                   shouldLink: true
                               })), changes
                           );
+                          committed = typeof withActivitySuppression === 'function'
+                              ? withActivitySuppression(writeConnections)
+                              : writeConnections();
                       }
                       catch (error)
                       {
@@ -1784,6 +1787,18 @@ function openArchiveConnectionPicker({ ownerType, ownerIds, entityType })
                           return;
                       }
 
+                      if (typeof recordProjectActivity === 'function')
+                      {
+                          recordProjectActivity({
+                              projectId: createdSource.projectId,
+                              category: 'source',
+                              action: 'created',
+                              module: 'Archive',
+                              targetId: createdSource.id,
+                              targetType: 'source',
+                              label: createdSource.title
+                          });
+                      }
                       markPrototypeProjectsEdited(changes);
                       closeModal();
                       state.archiveSelectedFileIds =
@@ -2408,6 +2423,7 @@ function openArchiveUnlinkConfirm({
 function deleteArchiveFilesPermanently(fileIds)
 {
     const ids = new Set(fileIds);
+    const deletedFiles = (sampleData.archiveFiles || []).filter(file => ids.has(file.id));
     ids.forEach(archiveReleaseDocument);
     removeSourceLinksForTargets(
         'file',
@@ -2418,6 +2434,21 @@ function deleteArchiveFilesPermanently(fileIds)
         note.linkedArchiveFileIds = (note.linkedArchiveFileIds || []).filter(id => !ids.has(id));
     });
     sampleData.archiveFiles = (sampleData.archiveFiles || []).filter(file => !ids.has(file.id));
+    if (typeof recordProjectActivity === 'function')
+    {
+        deletedFiles.forEach(file =>
+        {
+            recordProjectActivity({
+                projectId: file.projectId,
+                category: 'archive-file',
+                action: 'deleted',
+                module: 'Archive',
+                targetId: file.id,
+                targetType: 'archive-file',
+                label: file.name
+            });
+        });
+    }
     if (ids.size) markPrototypeSessionEdited();
     state.archiveSelectedFileIds = [];
     if (ids.has(state.archiveSelectedFileId)) state.archiveSelectedFileId = null;
@@ -2482,6 +2513,7 @@ function openArchiveDeleteFolderConfirm(folderId)
                         )
                 );
 
+                const deletedFolders = (sampleData.archiveFolders || []).filter(item => ids.has(item.id));
                 sampleData.archiveFolders =
                     (
                         sampleData.archiveFolders
@@ -2491,6 +2523,21 @@ function openArchiveDeleteFolderConfirm(folderId)
                             item.id
                         )
                     );
+                if (typeof recordProjectActivity === 'function')
+                {
+                    deletedFolders.forEach(item =>
+                    {
+                        recordProjectActivity({
+                            projectId: item.projectId,
+                            category: 'archive-folder',
+                            action: 'deleted',
+                            module: 'Archive',
+                            targetId: item.id,
+                            targetType: 'archive-folder',
+                            label: item.name
+                        });
+                    });
+                }
                 if (ids.size) markPrototypeSessionEdited();
 
                 closeModal();
@@ -2563,6 +2610,33 @@ function archiveMoveBulkItems(items, destinationId)
     const now = new Date().toISOString();
     items.folders.forEach(folder => { folder.parentId = destinationId; folder.updatedAt = now; });
     items.files.forEach(file => { file.folderId = destinationId; file.updatedAt = now; });
+    if (typeof recordProjectActivity === 'function')
+    {
+        items.folders.forEach(folder =>
+        {
+            recordProjectActivity({
+                projectId: folder.projectId,
+                category: 'archive-folder',
+                action: 'updated',
+                module: 'Archive',
+                targetId: folder.id,
+                targetType: 'archive-folder',
+                label: folder.name
+            });
+        });
+        items.files.forEach(file =>
+        {
+            recordProjectActivity({
+                projectId: file.projectId,
+                category: 'archive-file',
+                action: 'updated',
+                module: 'Archive',
+                targetId: file.id,
+                targetType: 'archive-file',
+                label: file.name
+            });
+        });
+    }
     markPrototypeSessionEdited();
     state.archiveSelectedFolderIds = [];
     state.archiveSelectedFileIds = [];
@@ -2799,7 +2873,23 @@ function openArchiveBulkDeleteConfirm(folderIds, fileIds)
         <button class="button danger" type="button" data-archive-bulk-delete-confirm>${escapeHtml(t('Delete permanently'))}</button></div></div>`);
     modalBackdrop.querySelector('[data-archive-bulk-delete-confirm]')?.addEventListener('click', () => {
         deleteArchiveFilesPermanently([...deletedFiles]);
+        const deletedFolders = (sampleData.archiveFolders || []).filter(folder => deletedFolderIds.has(folder.id));
         sampleData.archiveFolders = (sampleData.archiveFolders || []).filter(folder => !deletedFolderIds.has(folder.id));
+        if (typeof recordProjectActivity === 'function')
+        {
+            deletedFolders.forEach(folder =>
+            {
+                recordProjectActivity({
+                    projectId: folder.projectId,
+                    category: 'archive-folder',
+                    action: 'deleted',
+                    module: 'Archive',
+                    targetId: folder.id,
+                    targetType: 'archive-folder',
+                    label: folder.name
+                });
+            });
+        }
         if (deletedFolderIds.size) markPrototypeSessionEdited();
         state.archiveSelectedFolderIds = [];
         state.archiveSelectedFileIds = [];
@@ -2823,6 +2913,18 @@ function openArchiveDeleteSourceConfirm(sourceId)
             source.id
         );
         sampleData.sources = (sampleData.sources || []).filter(item => item.id !== source.id);
+        if (typeof recordProjectActivity === 'function')
+        {
+            recordProjectActivity({
+                projectId: source.projectId,
+                category: 'source',
+                action: 'deleted',
+                module: 'Archive',
+                targetId: source.id,
+                targetType: 'source',
+                label: source.title
+            });
+        }
         markPrototypeSessionEdited();
         state.archiveSelectedSourceId = null;
         closeModal();

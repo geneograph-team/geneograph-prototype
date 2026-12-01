@@ -77,3 +77,14 @@ Geneograph Sync SHALL stage only selected intended changes, validate the resulti
 - **THEN** preview does not mutate either side
 - **AND** apply changes only the approved target records
 - **AND** rollback restores the previous state without removing unrelated links
+
+### Requirement: Session-only grouped recent activity
+
+Project activity SHALL record real committed mutations as session-only `sampleData.activity` entries excluded from durable backup exports (`#332`) and removed when a project is deleted. Whiskerfield sample entries SHALL carry `provenance: 'sample'` metadata without any visible UI badge, and ordinary events SHALL group per project, local calendar day, category, and action (with board updates coalesced per board per day), preserving label snapshots for deleted records so earlier and deletion rows remain visible as non-clickable unavailable entries.
+
+#### Scenario: Grouped daily activity and deletion safety
+
+- **WHEN** multiple records in the same project, category, and action are mutated on the same local day and one is later deleted
+- **THEN** they coalesce into one daily group with child target deduplication
+- **AND** deleting a project removes all associated activity rows
+- **AND** deleted individual targets render with preserved labels as non-clickable unavailable entries instead of broken links

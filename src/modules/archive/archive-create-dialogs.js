@@ -121,6 +121,18 @@ function createArchiveFolderRecord(
         .push(
             folder
         );
+    if (typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId,
+            category: 'archive-folder',
+            action: 'created',
+            module: 'Archive',
+            targetId: folder.id,
+            targetType: 'archive-folder',
+            label: folder.name
+        });
+    }
     markPrototypeSessionEdited();
 
     if (
@@ -989,6 +1001,18 @@ function openArchiveSourceModal(
 
             const now =
                 new Date().toISOString();
+            const beforeSourceSnapshot = source
+                ? JSON.stringify([
+                    source.title || '',
+                    source.category || '',
+                    source.providedBy || '',
+                    source.placeId || null,
+                    source.reference || '',
+                    source.url || '',
+                    source.accessedDate || null,
+                    source.notes || ''
+                ])
+                : '';
 
             const target =
                 source
@@ -1083,6 +1107,28 @@ function openArchiveSourceModal(
                 recordProjectMutation(changes, projectId, ...domains);
                 commitCreated(target, changes, storedAt.created ? getPlace(storedAt.placeId) : null);
                 return;
+            }
+            const afterSourceSnapshot = JSON.stringify([
+                target.title || '',
+                target.category || '',
+                target.providedBy || '',
+                target.placeId || null,
+                target.reference || '',
+                target.url || '',
+                target.accessedDate || null,
+                target.notes || ''
+            ]);
+            if ((created || beforeSourceSnapshot !== afterSourceSnapshot) && typeof recordProjectActivity === 'function')
+            {
+                recordProjectActivity({
+                    projectId,
+                    category: 'source',
+                    action: created ? 'created' : 'updated',
+                    module: 'Archive',
+                    targetId: target.id,
+                    targetType: 'source',
+                    label: target.title
+                });
             }
             markPrototypeSessionEdited(projectId, domains);
 
@@ -1280,21 +1326,47 @@ function openArchiveRenameItemModal(
 
             if (file)
             {
+                const previousName = file.name || '';
                 file.name =
                     value;
 
                 file.updatedAt =
                     now;
+                if (previousName !== value && typeof recordProjectActivity === 'function')
+                {
+                    recordProjectActivity({
+                        projectId: file.projectId,
+                        category: 'archive-file',
+                        action: 'updated',
+                        module: 'Archive',
+                        targetId: file.id,
+                        targetType: 'archive-file',
+                        label: file.name
+                    });
+                }
 
             }
 
             if (folder)
             {
+                const previousName = folder.name || '';
                 folder.name =
                     value;
 
                 folder.updatedAt =
                     now;
+                if (previousName !== value && typeof recordProjectActivity === 'function')
+                {
+                    recordProjectActivity({
+                        projectId: folder.projectId,
+                        category: 'archive-folder',
+                        action: 'renamed',
+                        module: 'Archive',
+                        targetId: folder.id,
+                        targetType: 'archive-folder',
+                        label: folder.name
+                    });
+                }
             }
 
             closeModal();

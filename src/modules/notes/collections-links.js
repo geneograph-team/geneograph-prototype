@@ -938,6 +938,21 @@ function openNoteCollectionsModal(
                     // Only explicitly chosen new collections are committed. Cancel never creates them.
                     const newCollections = pendingCollections.filter(collection => collectionDecisions.get(collection.id) === true);
                     sampleData.noteCollections.push(...newCollections);
+                    if (typeof recordProjectActivity === 'function')
+                    {
+                        newCollections.forEach(collection =>
+                        {
+                            recordProjectActivity({
+                                projectId,
+                                category: 'note-collection',
+                                action: 'created',
+                                module: 'Notes',
+                                targetId: collection.id,
+                                targetType: 'note-collection',
+                                label: collection.name
+                            });
+                        });
+                    }
                     const result = applyNotesBulkCollections(currentNotes, collectionDecisions, projectId);
                     if (result.changed || newCollections.length)
                         markPrototypeSessionEdited(projectId, ['notes'], { placeReferences: false });

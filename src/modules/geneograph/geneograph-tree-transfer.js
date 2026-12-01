@@ -131,7 +131,20 @@ function geneoAddPeopleToBoard(boardId, { created = false } = {})
         }
         return node;
     }).filter(Boolean);
-    if (needsChange || created) touchGeneographBoard(board, new Map());
+    if (created && typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId: board.projectId,
+            category: 'board',
+            action: 'created',
+            module: 'Geneograph',
+            targetId: board.id,
+            targetType: 'board',
+            boardId: board.id,
+            label: board.title
+        });
+    }
+    if (needsChange || created) touchGeneographBoard(board, new Map(), { recordActivity: !created && needsChange });
     if (nodes.length)
     {
         setGeneographNodeSelection(nodes.map(node => node.id), nodes[0].id);

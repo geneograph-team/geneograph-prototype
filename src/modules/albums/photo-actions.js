@@ -771,6 +771,18 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
                     person.primaryPhotoId = '';
                     person.primaryPhotoCrop = null;
                     markPersonUpdated(person, undefined, ['people']);
+                    if (typeof recordProjectActivity === 'function')
+                    {
+                        recordProjectActivity({
+                            projectId: person.projectId,
+                            category: 'person',
+                            action: 'updated',
+                            module: 'People',
+                            targetId: person.id,
+                            targetType: 'person',
+                            label: formatPersonFullName(person) || 'Unnamed person'
+                        });
+                    }
                 }
                 refreshOwner();
                 return;
@@ -2104,6 +2116,21 @@ function deletePhotosPermanently(
 
     sampleData.events =
         rebuildSampleEventsAndPruneSourceLinks();
+    if (typeof recordProjectActivity === 'function')
+    {
+        photos.forEach(photo =>
+        {
+            recordProjectActivity({
+                projectId: photo.projectId,
+                category: 'photo',
+                action: 'deleted',
+                module: 'Albums',
+                targetId: photo.id,
+                targetType: 'photo',
+                label: photo.title || photo.filename || 'Photo'
+            });
+        });
+    }
     markPrototypeSessionEdited();
 
     ensureSelectedAlbumPhoto();

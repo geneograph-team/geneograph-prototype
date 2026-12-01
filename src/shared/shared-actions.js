@@ -136,8 +136,21 @@ function updateProjectName(projectId, value)
     const project = sampleData.projects.find(item => item.id === projectId);
     const name = cleanEditFieldValue(value);
     if (!project || !name) return false;
+    const changed = project.name !== name;
     project.name = name;
     touchProjectModified(project);
+    if (changed && typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId: project.id,
+            category: 'project',
+            action: 'renamed',
+            module: 'Overview',
+            targetId: project.id,
+            targetType: 'project',
+            label: project.name
+        });
+    }
     return true;
 }
 
@@ -2057,6 +2070,18 @@ function createBlankProject({ name, description = '' })
     };
 
     sampleData.projects.push(project);
+    if (typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId: project.id,
+            category: 'project',
+            action: 'created',
+            module: 'Overview',
+            targetId: project.id,
+            targetType: 'project',
+            label: project.name
+        });
+    }
     markPrototypeSessionEdited();
     return project;
 }

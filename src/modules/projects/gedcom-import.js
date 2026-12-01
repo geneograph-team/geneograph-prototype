@@ -2130,11 +2130,19 @@ function commitGedcomImportWithDiagnosticsBody(draft, report = gedcomImportRepor
         activity: [...(sampleData.activity || []), {
             id: `gedcom-import:${projectId}`,
             projectId,
+            special: true,
             type: 'gedcom-import',
+            category: 'project',
+            action: 'imported',
             module: 'Family Tree',
+            targetId: projectId,
+            targetType: 'project',
+            labelSnapshot: draft.project.name,
+            meta: { peopleCount: draft.records.people.length },
             title: 'GEDCOM imported',
             detail: 'View GEDCOM import report',
-            occurredAt: new Date().toISOString()
+            occurredAt: new Date().toISOString(),
+            provenance: 'session'
         }]
     };
     const previousState = { ...state, treeProjectViews: structuredClone(state.treeProjectViews) };

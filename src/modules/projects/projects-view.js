@@ -1,3 +1,20 @@
+let recentActivityUiState = {
+    projectId: null,
+    expandedGroupIds: new Set(),
+    tabLimit: 10
+};
+const recentActivityRenderedGroups = new Map();
+
+function syncRecentActivityUiProject(projectId = currentProjectId())
+{
+    if (recentActivityUiState.projectId === projectId) return;
+    recentActivityUiState = {
+        projectId,
+        expandedGroupIds: new Set(),
+        tabLimit: 10
+    };
+}
+
 function renderStartup(...args)
 {
     if (typeof appPerf === 'undefined' || !appPerf.enabled('Projects')) return renderStartupWithDiagnosticsBody(...args);
@@ -597,11 +614,11 @@ function renderOpenProjectBody()
     }
     if (state.openSide === 'activity')
     {
-        return `<div class="panel activity-panel"><h2>Recent activity</h2><div class="panel-body">${renderActivityRows(8)}</div></div>`;
+        return `<div class="panel activity-panel"><h2>Recent activity</h2><div class="panel-body">${renderActivityRows(null, { mode: 'activity' })}</div></div>`;
     }
     return `
         <div class="overview-grid">
-          <div class="panel activity-panel"><h2>Recent activity</h2><div class="panel-body">${renderActivityRows(4)}
+          <div class="panel activity-panel"><h2>Recent activity</h2><div class="panel-body">${renderActivityRows(4, { mode: 'overview' })}
             <div class="project-activity-footer">
               <button class="text-action project-overview-link" type="button" data-open-side-main="activity">
                 <span class="project-overview-link-text">View all</span>
@@ -1111,54 +1128,26 @@ function renderProjectCard(project)
 
 function renderStartupRecentActivityCard()
 {
-    const items = [
-        {
-            projectId: 'p1',
-            project: 'Whiskerfield Family Tree',
-            module: 'Albums',
-            icon: icon.image,
-            tone: 'photos',
-            title: '4 photos added',
-            detail:
-            'Whiskerfield family album photos are ready to organize',
-            occurredAt:
-            '2026-05-24T10:42:00Z'
-        },
-        {
-            projectId: 'p1',
-            project: 'Whiskerfield Family Tree',
-            module: 'People',
-            icon: icon.people,
-            tone: 'people',
-            title: 'Birthplace verified',
-            detail:
-            'Luna Purrington’s recorded birthplace was confirmed',
-            occurredAt:
-            '2026-05-23T18:20:00Z'
-        },
-        {
-            projectId: 'p1',
-            project: 'Whiskerfield Family Tree',
-            module: 'Family Tree',
-            icon: icon.importOutline,
-            tone: 'files',
-            title: 'GEDCOM import reviewed',
-            detail:
-            '17 people were added to the project',
-            occurredAt:
-            '2026-05-22T10:42:00Z'
-        }
-    ].filter(item =>
-        sampleData.projects.some(
-            project =>
-                project.id ===
-            item.projectId
-        )
-    );
-
-    if (!items.length)
+    for (const key of [...recentActivityRenderedGroups.keys()])
     {
-        return '';
+        if (key.startsWith('startup:')) recentActivityRenderedGroups.delete(key);
+    }
+
+    const groups = typeof groupProjectActivity === 'function'
+        ? groupProjectActivity(sampleData.activity).slice(0, 5)
+        : [];
+
+    if (!groups.length)
+    {
+        return `
+            <div class="right-card">
+              <h2>${escapeHtml(translateText('Recent activity'))}</h2>
+              <div class="project-activity-empty compact">
+                <strong>${escapeHtml(t('No project activity yet'))}</strong>
+                <span>${escapeHtml(t('Activity will appear as you add and edit project records.'))}</span>
+              </div>
+            </div>
+        `;
     }
 
     return `
@@ -1176,33 +1165,59 @@ function renderStartupRecentActivityCard()
               startup-action-list
             ">
 
-            ${items
-                .map(item =>
+            ${groups
+                .map(group =>
                 {
-                    const title =
-                        translateText(
-                            item.title
-                        );
+                    const copy = formatActivityGroupCopy(group);
+                    const projectName = localizedDataFieldValue(group.projectName) || group.projectName || '';
+                    const date = formatProjectDate(group.occurredAt);
+                    const lookupKey = `startup:${group.id}`;
+                    recentActivityRenderedGroups.set(lookupKey, group);
+                    const ariaLabel = `${copy.title}${projectName ? `, ${projectName}` : ''}${copy.detail ? `, ${copy.detail}` : ''}`;
 
-                    const projectName =
-                        translateText(
-                            item.project
-                        );
+                    if (!copy.isClickable)
+                    {
+                        return `
+                  <div
+                    class="
+                      startup-action-row
+                      startup-activity-row
+                      is-unavailable
+                    "
+                    aria-disabled="true">
 
-                    const detail =
-                        translateText(
-                            item.detail
-                        );
+                    <span
+                      class="
+                        startup-action-icon
+                        ${escapeHtml(copy.tone)}
+                      ">
+                      ${copy.iconSvg}
+                    </span>
 
-                    const date =
-                        formatProjectDate(
-                            item.occurredAt
-                        );
+                    <span
+                      class="
+                        startup-action-copy
+                      ">
 
-                    const ariaLabel =
-                        translateAttributeValue(
-                            `Open ${item.project} ${item.module} activity`
-                        );
+                      <strong data-user-content>
+                        ${escapeHtml(copy.title)}
+                      </strong>
+
+                      <span
+                        class="
+                          startup-action-project
+                        "
+                        data-user-content>
+                        ${escapeHtml(projectName)}
+                      </span>
+
+                      <span data-user-content>
+                        ${escapeHtml(copy.detail)} · ${escapeHtml(date)}
+                      </span>
+                    </span>
+                  </div>
+                `;
+                    }
 
                     return `
                   <button
@@ -1211,28 +1226,15 @@ function renderStartupRecentActivityCard()
                       startup-activity-row
                     "
                     type="button"
-                    data-startup-open-module="${
-                        escapeHtml(
-                            item.module
-                        )
-                    }"
-                    data-startup-project="${
-                        escapeHtml(
-                            item.projectId
-                        )
-                    }"
-                    aria-label="${
-                        escapeHtml(
-                            ariaLabel
-                        )
-                    }">
+                    data-startup-activity-key="${escapeHtml(lookupKey)}"
+                    aria-label="${escapeHtml(ariaLabel)}">
 
                     <span
                       class="
                         startup-action-icon
-                        ${item.tone}
+                        ${escapeHtml(copy.tone)}
                       ">
-                      ${item.icon}
+                      ${copy.iconSvg}
                     </span>
 
                     <span
@@ -1240,29 +1242,20 @@ function renderStartupRecentActivityCard()
                         startup-action-copy
                       ">
 
-                      <strong>
-                        ${escapeHtml(
-                            title
-                        )}
+                      <strong data-user-content>
+                        ${escapeHtml(copy.title)}
                       </strong>
 
                       <span
                         class="
                           startup-action-project
-                        ">
-                        ${escapeHtml(
-                            projectName
-                        )}
+                        "
+                        data-user-content>
+                        ${escapeHtml(projectName)}
                       </span>
 
-                      <span>
-                        ${escapeHtml(
-                            detail
-                        )}
-                        ·
-                        ${escapeHtml(
-                            date
-                        )}
+                      <span data-user-content>
+                        ${escapeHtml(copy.detail)} · ${escapeHtml(date)}
                       </span>
                     </span>
 
@@ -1292,6 +1285,31 @@ function renderOfflineProjectsCard()
 
 function bindStartupRightColumn()
 {
+    main.querySelectorAll('[data-startup-activity-key]').forEach(row =>
+    {
+        const trigger = () =>
+        {
+            const group = recentActivityRenderedGroups.get(row.dataset.startupActivityKey || '');
+            if (group && typeof executeProjectActivityAction === 'function')
+            {
+                executeProjectActivityAction(group);
+            }
+        };
+        row.addEventListener('click', event =>
+        {
+            event.stopPropagation();
+            trigger();
+        });
+        row.addEventListener('keydown', event =>
+        {
+            if (event.key === 'Enter' || event.key === ' ')
+            {
+                event.preventDefault();
+                event.stopPropagation();
+                trigger();
+            }
+        });
+    });
     main.querySelectorAll('[data-startup-open-module]').forEach(row =>
     {
         row.addEventListener('click', event =>
@@ -1424,50 +1442,147 @@ function bindOpenProjectRightColumn()
             renderOpenProject();
         });
     });
+    main.querySelectorAll('[data-activity-toggle]').forEach(button =>
+    {
+        button.addEventListener('click', () =>
+        {
+            const lookupKey = button.dataset.activityToggle || '';
+            const group = recentActivityRenderedGroups.get(lookupKey);
+            if (!group) return;
+            if (recentActivityUiState.expandedGroupIds.has(group.id))
+                recentActivityUiState.expandedGroupIds.delete(group.id);
+            else
+                recentActivityUiState.expandedGroupIds.add(group.id);
+            renderOpenProject();
+            requestAnimationFrame(() =>
+                main.querySelector(`[data-activity-toggle="${CSS.escape(lookupKey)}"]`)?.focus({ preventScroll: true })
+            );
+        });
+    });
+    main.querySelectorAll('[data-activity-exec]').forEach(button =>
+    {
+        button.addEventListener('click', () =>
+        {
+            const group = recentActivityRenderedGroups.get(button.dataset.activityExec || '');
+            if (group && typeof executeProjectActivityAction === 'function')
+            {
+                executeProjectActivityAction(group);
+            }
+        });
+    });
+    main.querySelectorAll('[data-activity-child]').forEach(button =>
+    {
+        button.addEventListener('click', () =>
+        {
+            const group = recentActivityRenderedGroups.get(button.dataset.activityChild || '');
+            const childIndex = Number(button.dataset.activityChildIndex);
+            if (group && Number.isInteger(childIndex) && typeof executeProjectActivityAction === 'function')
+            {
+                executeProjectActivityAction(group, childIndex);
+            }
+        });
+    });
+    main.querySelector('[data-activity-show-more]')?.addEventListener('click', () =>
+    {
+        recentActivityUiState.tabLimit += 10;
+        renderOpenProject();
+        requestAnimationFrame(() =>
+            main.querySelector('[data-activity-show-more]')?.focus({ preventScroll: true })
+        );
+    });
 }
 
 
-function renderActivityRows(count)
+function renderActivityRows(limit = null, { mode = 'overview' } = {})
 {
-    const activityIcons = {
-        Albums: icon.image,
-        People: icon.people,
-        'Family Tree': icon.treeOutline,
-        Notes: icon.note,
-        Archive: icon.file,
-        Places: icon.mapPin,
-        Geneograph: icon.whiteboard
-    };
-    const rows = (sampleData.activity || [])
-        .filter(row => row.projectId === currentProjectId())
-        .slice()
-        .sort((first, second) => Date.parse(second.occurredAt || '') - Date.parse(first.occurredAt || ''));
-    if (!rows.length)
+    const projectId = currentProjectId();
+    syncRecentActivityUiProject(projectId);
+    for (const key of [...recentActivityRenderedGroups.keys()])
+    {
+        if (key.startsWith('project:')) recentActivityRenderedGroups.delete(key);
+    }
+
+    const groups = typeof groupProjectActivity === 'function'
+        ? groupProjectActivity(sampleData.activity, { projectId })
+        : [];
+    if (!groups.length)
     {
         return `<div class="project-activity-empty"><strong>${escapeHtml(t('No project activity yet'))}</strong><span>${escapeHtml(t('Activity will appear as you add and edit project records.'))}</span></div>`;
     }
-    const toneByModule = {
-        Albums: 'photos',
-        People: 'people',
-        'Family Tree': 'people',
-        Notes: 'notes',
-        Archive: 'files',
-        Places: 'places',
-        Geneograph: 'boards'
-    };
-    return `<div class="project-activity-list">${rows.slice(0, count).map(row =>
+
+    const cap = mode === 'activity' ? recentActivityUiState.tabLimit : (limit || 4);
+    const visible = groups.slice(0, cap);
+
+    const rowsHtml = visible.map(group =>
     {
-        const hasReport = row.type === 'gedcom-import' && gedcomImportReports.has(row.projectId);
-        const isGedcomImport = hasReport || row.id === 'activity-gedcom-imported'
-            || (row.module === 'Family Tree' && /gedcom|import/i.test(row.title));
-        const tone = isGedcomImport ? 'files' : (toneByModule[row.module] || 'people');
-        const svg = isGedcomImport ? icon.importOutline : (activityIcons[row.module] || icon.clock);
-        const action = hasReport ? 'data-gedcom-activity-report' : `data-open-project-module="${row.module}"`;
-        return `<button class="project-activity-row" type="button" ${action}>
-            <span class="project-activity-icon ${tone}">${svg}</span>
-            <span class="project-activity-copy"><strong>${escapeHtml(row.title)}</strong><span>${escapeHtml(row.detail)}</span></span>
-            <span class="project-activity-time">${escapeHtml(formatProjectDate(row.occurredAt))}</span>
-        </button>`;
-    }).join('')}</div>`;
+        const copy = formatActivityGroupCopy(group);
+        const lookupKey = `project:${group.id}`;
+        recentActivityRenderedGroups.set(lookupKey, group);
+        const timeText = formatProjectDate(group.occurredAt);
+
+        if (copy.isExpandable)
+        {
+            const isExpanded = recentActivityUiState.expandedGroupIds.has(group.id);
+            const panelId = `activity-children-${lookupKey.replace(/[^a-zA-Z0-9_-]/g, '-')}`;
+            const childrenHtml = isExpanded
+                ? `<div class="project-activity-children" id="${escapeHtml(panelId)}" role="region" aria-label="${escapeHtml(copy.title)}">
+                    ${group.items.map((child, childIndex) =>
+                    {
+                        if (child.available)
+                        {
+                            return `<button class="project-activity-child" type="button" data-activity-child="${escapeHtml(lookupKey)}" data-activity-child-index="${childIndex}">
+                                <span class="project-activity-child-label" data-user-content>${escapeHtml(child.label)}</span>
+                                <span class="project-activity-child-chevron" aria-hidden="true">›</span>
+                            </button>`;
+                        }
+                        return `<div class="project-activity-child is-unavailable" aria-disabled="true">
+                            <span class="project-activity-child-label" data-user-content>${escapeHtml(child.label)}</span>
+                            <span class="project-activity-badge-deleted">${escapeHtml(t('Deleted'))}</span>
+                        </div>`;
+                    }).join('')}
+                </div>`
+                : '';
+
+            return `<div class="project-activity-group ${isExpanded ? 'is-expanded' : ''}">
+                <button class="project-activity-row is-expandable" type="button" data-activity-toggle="${escapeHtml(lookupKey)}" aria-expanded="${isExpanded ? 'true' : 'false'}" aria-controls="${escapeHtml(panelId)}">
+                    <span class="project-activity-icon ${escapeHtml(copy.tone)}">${copy.iconSvg}</span>
+                    <span class="project-activity-copy"><strong data-user-content>${escapeHtml(copy.title)}</strong><span data-user-content>${escapeHtml(copy.detail)}</span></span>
+                    <span class="project-activity-meta">
+                        <span class="project-activity-time">${escapeHtml(timeText)}</span>
+                        <span class="project-activity-chevron" aria-hidden="true">${icon.chevron}</span>
+                    </span>
+                </button>
+                ${childrenHtml}
+            </div>`;
+        }
+
+        if (copy.isClickable)
+        {
+            return `<div class="project-activity-group">
+                <button class="project-activity-row" type="button" data-activity-exec="${escapeHtml(lookupKey)}">
+                    <span class="project-activity-icon ${escapeHtml(copy.tone)}">${copy.iconSvg}</span>
+                    <span class="project-activity-copy"><strong data-user-content>${escapeHtml(copy.title)}</strong><span data-user-content>${escapeHtml(copy.detail)}</span></span>
+                    <span class="project-activity-time">${escapeHtml(timeText)}</span>
+                </button>
+            </div>`;
+        }
+
+        return `<div class="project-activity-group">
+            <div class="project-activity-row is-unavailable" aria-disabled="true">
+                <span class="project-activity-icon ${escapeHtml(copy.tone)}">${copy.iconSvg}</span>
+                <span class="project-activity-copy"><strong data-user-content>${escapeHtml(copy.title)}</strong><span data-user-content>${escapeHtml(copy.detail)}</span></span>
+                <span class="project-activity-time">${escapeHtml(timeText)}</span>
+            </div>
+        </div>`;
+    }).join('');
+
+    const paginationHtml = mode === 'activity' && groups.length > 10
+        ? `<div class="project-activity-pagination">
+            <span class="project-activity-count">${escapeHtml(t('Showing {shown} of {total}').replace('{shown}', String(visible.length)).replace('{total}', String(groups.length)))}</span>
+            ${visible.length < groups.length ? `<button class="button secondary small" type="button" data-activity-show-more>${escapeHtml(t('Show more'))}</button>` : ''}
+        </div>`
+        : '';
+
+    return `<div class="project-activity-list">${rowsHtml}</div>${paginationHtml}`;
 }
 

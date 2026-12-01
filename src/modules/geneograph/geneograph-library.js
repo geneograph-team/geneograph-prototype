@@ -1907,6 +1907,7 @@ function openEditGeneographCollectionModal(
                 return;
             }
 
+            const previousName = collection.name;
             collection.name =
                 name;
 
@@ -1915,6 +1916,18 @@ function openEditGeneographCollectionModal(
                     ?.value
                     .trim()
             || '';
+            if (previousName !== name && typeof recordProjectActivity === 'function')
+            {
+                recordProjectActivity({
+                    projectId: collection.projectId,
+                    category: 'board-collection',
+                    action: 'renamed',
+                    module: 'Geneograph',
+                    targetId: collection.id,
+                    targetType: 'board-collection',
+                    label: collection.name
+                });
+            }
 
             closeModal();
 
@@ -2071,6 +2084,18 @@ function openDeleteGeneographCollectionModal(
                             index,
                             1
                         );
+                    if (typeof recordProjectActivity === 'function')
+                    {
+                        recordProjectActivity({
+                            projectId: collection.projectId,
+                            category: 'board-collection',
+                            action: 'deleted',
+                            module: 'Geneograph',
+                            targetId: collection.id,
+                            targetType: 'board-collection',
+                            label: collection.name
+                        });
+                    }
                 }
 
                 if (
@@ -2418,7 +2443,9 @@ function bindGeneographHome()
                             !board.favorite;
 
                         touchGeneographBoard(
-                            board
+                            board,
+                            null,
+                            { recordActivity: false }
                         );
                     }
 
@@ -2572,6 +2599,19 @@ function deleteGeneographBoard(
 
     // Remove the canvas container, not the records it references.
     sampleData.boards.splice(index, 1);
+    if (typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId,
+            category: 'board',
+            action: 'deleted',
+            module: 'Geneograph',
+            targetId: board.id,
+            targetType: 'board',
+            boardId: board.id,
+            label: board.title
+        });
+    }
     markPrototypeSessionEdited();
 
     return true;

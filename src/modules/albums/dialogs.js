@@ -115,6 +115,18 @@ function openNewAlbumModal()
                 sampleData.albums.push(
                     album
                 );
+                if (typeof recordProjectActivity === 'function')
+                {
+                    recordProjectActivity({
+                        projectId,
+                        category: 'album',
+                        action: 'created',
+                        module: 'Albums',
+                        targetId: album.id,
+                        targetType: 'album',
+                        label: album.name
+                    });
+                }
                 markPrototypeSessionEdited();
 
                 state.albumsView =
@@ -272,6 +284,18 @@ function openEditAlbumModal()
 
                 album.description =
                     nextDescription;
+                if ((nextName || sourceName) !== sourceName && typeof recordProjectActivity === 'function')
+                {
+                    recordProjectActivity({
+                        projectId: album.projectId,
+                        category: 'album',
+                        action: 'renamed',
+                        module: 'Albums',
+                        targetId: album.id,
+                        targetType: 'album',
+                        label: album.name
+                    });
+                }
                 markPrototypeSessionEdited();
 
                 closeModal();
@@ -295,6 +319,18 @@ function openDeleteAlbumConfirm(albumId)
         if (albumIndex >= 0)
         {
             sampleData.albums.splice(albumIndex, 1);
+            if (typeof recordProjectActivity === 'function')
+            {
+                recordProjectActivity({
+                    projectId: album.projectId,
+                    category: 'album',
+                    action: 'deleted',
+                    module: 'Albums',
+                    targetId: album.id,
+                    targetType: 'album',
+                    label: album.name
+                });
+            }
             markPrototypeSessionEdited();
         }
         const now = new Date().toISOString();
@@ -1716,6 +1752,18 @@ function openAddToAlbumModal()
             sampleData.albums.push(
                 album
             );
+            if (typeof recordProjectActivity === 'function')
+            {
+                recordProjectActivity({
+                    projectId,
+                    category: 'album',
+                    action: 'created',
+                    module: 'Albums',
+                    targetId: album.id,
+                    targetType: 'album',
+                    label: album.name
+                });
+            }
             markPrototypeSessionEdited();
 
             selectedAlbumIds.add(
@@ -1900,6 +1948,18 @@ function removePhotoFromAlbum(
 
     photo.updatedAt =
         new Date().toISOString();
+    if (typeof recordProjectActivity === 'function')
+    {
+        recordProjectActivity({
+            projectId: photo.projectId,
+            category: 'photo',
+            action: 'updated',
+            module: 'Albums',
+            targetId: photo.id,
+            targetType: 'photo',
+            label: photo.title || photo.filename || 'Photo'
+        });
+    }
     markPrototypeSessionEdited();
 
     return true;
