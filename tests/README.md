@@ -4,14 +4,17 @@ Reusable regression checks are tracked in this directory, grouped by the domain 
 
 | Directory | Purpose |
 | --- | --- |
-| `shared/` | Cross-module scene visibility, camera, scheduling and layer handoff |
+| `shared/` | Cross-module scene visibility, camera, scheduling, layer handoff and ELK transport/parity |
 | `family-tree/` | Layout, occurrences, routing, viewport, display settings, cache, recorder and internal stress-project checks |
+| `geneograph/` | Board editing, history, geometry, presentation, Pixi lifecycle, export and Sync |
 | `projects/` | GEDCOM import and canonical project-data contract |
-| `people/` | Person identity matching |
+| `people/` | Person identity matching, search, directory preparation, read-model ownership and typed invalidation |
 | `places/` | Unlinked Places and safe canonical reference handling |
 | `notes/` | Search projection freshness and compatible rich-text editor retention |
 | `search/` | Shared search scheduling, composition, cancellation and connected-input retention |
 | `albums/` | Photo search freshness, tagging ranking, face regions, primary-photo cleanup and resize order |
+| `archive/` | Preview leases, cache budgets, presentation and keyboard browsing |
+| `diagnostics/` | Recorder lifecycle, instrumentation, build identity and Global Settings |
 | `temp/` | Ignored disposable test scripts, experiments and logs |
 
 Run an individual reusable check from the repository root with a current Node.js version (Node 22 was used for the integrated Tree verification):
@@ -27,12 +30,31 @@ node tests/places/test-unlinked-places.cjs
 node tests/search/test-shared-search-input.cjs
 ```
 
-Select the checks relevant to the change. A nonzero exit means failure. `tree-cases.cjs` is a shared topology builder, not an executable test. The internal stress-project check must be removed with its temporary application fixture before open user testing; see the [removal guide](../doc/family-tree-stress-test.md).
+Select the checks relevant to the change. A nonzero exit means failure. Maintained executable scripts use `test-*.cjs` or `check-*.cjs` names within domain directories; exclude ignored `tests/temp/` and non-executable helpers. Run each executable in its own Node process. For example, `family-tree/tree-cases.cjs` builds fresh synthetic topologies and `geneograph/source-section.cjs` extracts named production-source sections, failing explicitly if a section boundary is missing. Neither is a standalone test.
+
+## Test selection and maintenance
+
+Follow the risk-based verification policy in [AGENTS.md](../AGENTS.md#6-verification-and-completion). This is an exploratory prototype, not a coverage-driven production test program.
+
+| Regression risk | Preferred evidence |
+| --- | --- |
+| Canonical records, relationships, evidence, project isolation, transactions, import/export and Sync | Deterministic regression checks, including invalid, cancel, repeat and rollback cases where applicable |
+| Geometry, algorithms, shared cache/resource ownership and asynchronous lifecycle | Deterministic invariants, work counts, cancellation and failure cases; real-browser evidence for native behavior |
+| Ordinary UI interaction | Existing focused checks or a new regression case where significant risk warrants it; founder browser QA |
+| Styling, copy and visual exploration | Review and targeted static checks plus founder visual QA where relevant; automate only meaningful stable contracts |
+| Investigations and experimental benchmarks | Disposable scripts or recordings in ignored `tests/temp/` |
+
+Extend an existing suitable suite before creating another executable. Preserve distinct scenarios and fresh process isolation; extract only genuinely shared setup into small domain-local helpers. Do not consolidate merely to reduce file count. Assert outcomes and stable invariants rather than incidental implementation details, exact private markup or palette-token names. Structural checks may protect meaningful responsive layout, focus, accessibility or ownership contracts; they do not prove actual browser layout, input or paint.
+
+When rationalizing checks, explain what changed, why, and how the protected behavior is still covered. Review unique material coverage reductions with the founder before proceeding. Verify changed helpers' failure paths and do not weaken tests just to make a run pass. Keep the existing localization checks and the internal stress-project check in the maintained suite while their corresponding behavior and fixture exist. Remove the internal stress-project check with its temporary application fixture before open user testing; see the [removal guide](../doc/family-tree-stress-test.md).
+
+Run targeted suites for focused changes and the full maintained suite for broad cross-module changes, test-suite maintenance and integrated closeout. Report the exact commands, tested revision and working changes, Node version/environment, pass/fail counts, timeouts and unperformed checks. When comparing suite duration, use the same process execution method and environment; do not infer performance gains from ordinary timing variation. No coverage target, permanent test per issue, new runner or additional framework is required.
 
 ## Global settings verification
 
 Run `node tests/diagnostics/test-global-settings.cjs` for focused markup,
-section navigation and scroll-state checks. Browser QA additionally covers
+section navigation, scroll-state and structural surface/radius checks. Exact
+palette-token choices remain a visual QA concern. Browser QA additionally covers
 content-only scrolling, stable header/footer, keyboard focus, narrow and
 very short viewport fallback, EN/RU, themes, tour and Diagnostics confirmations.
 
@@ -99,4 +121,4 @@ The accepted viewport uses DOM/SVG and locally pinned PixiJS WebGL. Canvas2D rem
 
 Use the same board snapshot, build identity, browser/device, viewport, locale, theme and action sequence for comparisons. Record actual project, board object and connection counts. Exercise ordinary and dense representative boards, warm return, pan across long links, cursor-anchored zoom through detail/representation changes, rapid reversal, selection, native rich content, keyboard and drag/resize/marquee, segment/rail edits, undo/redo, board/project switches and PNG export. Test fallback while Pixi initializes, is unavailable or loses context, and recovery where technically feasible. Preserve correct native editing and current geometry without blank or duplicate base representations.
 
-Report actual available synchronous stages, gesture handler/commit timings, callback gaps (not paint/FPS), resource counts and memory measurements or labeled proxies. Separate historical lab and current production evidence, cold and warm work, and canceled outcomes; reuse accepted child evidence. Check retained resource ownership across transitions. Report unperformed coverage, including protocol, locale/theme, narrow, low-end and browser variations, rather than inventing results. Final founder acceptance belongs to #460; no broad retuning without a reproduced regression.
+Report actual available synchronous stages, gesture handler/commit timings, callback gaps (not paint/FPS), resource counts and memory measurements or labeled proxies. Separate historical lab and current production evidence, cold and warm work, and canceled outcomes; reuse accepted child evidence. Check retained resource ownership across transitions. Report unperformed coverage, including protocol, locale/theme, narrow, low-end and browser variations, rather than inventing results. Reuse the accepted #460 evidence for unchanged behavior; no broad retuning without a reproduced regression.
