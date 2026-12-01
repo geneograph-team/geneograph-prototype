@@ -79,7 +79,7 @@ function treeBranchOriginIds(graph, reference, origins)
 function resolveTreeBranches(graph, reference, preset, includeCollateral)
 {
     const { origins, levels } = treeBranchPaths(preset);
-    const ancestor = new Map(), collateral = new Map(), transitions = new Map(), links = new Set();
+    const ancestor = new Map(), collateral = new Map(), states = new Map(), transitions = new Map(), links = new Set();
     const originIds = treeBranchOriginIds(graph, reference, origins);
     const split = levels.length;
     const queue = graph.ids.has(reference) ? [{ id: reference, slot: 0, path: '' }] : [];
@@ -87,6 +87,7 @@ function resolveTreeBranches(graph, reference, preset, includeCollateral)
     for (let i = 0; i < queue.length; i++)
     {
         const { id, slot, path } = queue[i];
+        const stateKey = JSON.stringify([slot, path]);
         const key = JSON.stringify([id, slot, path]);
         if (seen.has(key)) continue;
         seen.add(key);
@@ -94,20 +95,24 @@ function resolveTreeBranches(graph, reference, preset, includeCollateral)
         {
             if (!ancestor.has(id)) ancestor.set(id, new Set());
             ancestor.get(id).add(slot);
+            if (!states.has(id)) states.set(id, new Set());
+            states.get(id).add(stateKey);
         }
         graph.parents.get(id)?.forEach((edge, side) =>
         {
             if (!edge || edge.parent === reference) return;
             const prefix = path === null ? null : path + side;
             const next = prefix === null ? slot : levels[prefix.length - 1][parseInt(prefix, 2)];
+            const nextPath = prefix !== null && prefix.length < split ? prefix : null;
+            const nextState = JSON.stringify([next, nextPath]);
             for (const family of edge.families)
             {
                 links.add(JSON.stringify([edge.parent, id, family]));
-                const link = JSON.stringify([edge.parent, id, family, slot]);
+                const link = JSON.stringify([edge.parent, id, family, slot, path]);
                 if (!transitions.has(link)) transitions.set(link, new Set());
-                transitions.get(link).add(next);
+                transitions.get(link).add(nextState);
             }
-            queue.push({ id: edge.parent, slot: next, path: prefix?.length < split ? prefix : null });
+            queue.push({ id: edge.parent, slot: next, path: nextPath });
         });
     }
     // Resolve descendants from the reference, not from the current viewport
@@ -143,63 +148,102 @@ function resolveTreeBranches(graph, reference, preset, includeCollateral)
             }
         }
     }
-    return { reference, origins, originIds, ancestor, descendants, collateral, transitions, links,
+    return { reference, origins, originIds, ancestor, descendants, collateral, states, transitions, links,
         visits: seen.size + descendantWork.length + collateralVisits };
 }
 
 function treeBranchSceneSlots(scene, resolution)
 {
-    const candidates = new Map(), outgoing = new Map();
+    const candidateStates = new Map(), outgoing = new Map();
+    const hasVisualAncestralChild = new Set();
     const people = scene.byOccurrence;
     const work = [];
-    for (const card of scene.cards)
-    {
-        const person = card.canonicalPersonId || card.id;
-        const slots = resolution.ancestor.get(person) || resolution.collateral.get(person);
-        if (person === resolution.reference || resolution.descendants.has(person)
-            || (slots?.size === 1 && !(card.occurrenceCount > 1 && resolution.ancestor.has(person))))
-        {
-            const slot = person === resolution.reference ? 0 : resolution.descendants.has(person) ? 'descendants' : [...slots][0];
-            candidates.set(card.id, new Set([slot]));
-            work.push([card.id, slot]);
-        }
-    }
     for (const family of scene.colorFamilies || [])
         for (const child of family.children)
             for (const parent of family.parents)
             {
-                if (!people.has(child) || !(people.get(parent)?.occurrenceCount > 1)) continue;
+                if (!people.has(child) || !people.has(parent)) continue;
                 const key = JSON.stringify([people.get(parent).canonicalPersonId || parent,
                     people.get(child).canonicalPersonId || child, family.canonicalId]);
                 if (!resolution.links.has(key)) continue;
+                hasVisualAncestralChild.add(parent);
                 if (!outgoing.has(child)) outgoing.set(child, []);
                 outgoing.get(child).push({ parent, family: family.canonicalId });
             }
+    for (const card of scene.cards)
+    {
+        const person = card.canonicalPersonId || card.id;
+        if (person === resolution.reference)
+        {
+            const key = JSON.stringify([0, '']);
+            candidateStates.set(card.id, new Set([key]));
+            work.push([card.id, key]);
+            continue;
+        }
+        if (resolution.descendants.has(person))
+        {
+            const key = JSON.stringify(['descendants', null]);
+            candidateStates.set(card.id, new Set([key]));
+            work.push([card.id, key]);
+            continue;
+        }
+        const ancestorSlots = resolution.ancestor.get(person);
+        if (ancestorSlots)
+        {
+            if (!hasVisualAncestralChild.has(card.id) && !(card.occurrenceCount > 1) && ancestorSlots.size === 1)
+            {
+                const seedStates = resolution.states?.get(person) || new Set([JSON.stringify([[...ancestorSlots][0], null])]);
+                candidateStates.set(card.id, new Set(seedStates));
+                for (const stateKey of seedStates) work.push([card.id, stateKey]);
+            }
+            continue;
+        }
+        const collateralSlots = resolution.collateral.get(person);
+        if (collateralSlots?.size === 1)
+        {
+            const key = JSON.stringify([[...collateralSlots][0], null]);
+            candidateStates.set(card.id, new Set([key]));
+            work.push([card.id, key]);
+        }
+    }
     for (let i = 0; i < work.length; i++)
     {
-        const [child, slot] = work[i];
+        const [child, stateKey] = work[i];
+        const [slot, path] = JSON.parse(stateKey);
+        if (slot === 'descendants') continue;
         const childId = people.get(child).canonicalPersonId || child;
         for (const { parent, family } of outgoing.get(child) || [])
         {
             const person = people.get(parent).canonicalPersonId || parent;
             if (person === resolution.reference) continue;
-            const next = resolution.transitions.get(JSON.stringify([person, childId, family, slot]));
-            for (const parentSlot of next || [])
+            const next = resolution.transitions.get(JSON.stringify([person, childId, family, slot, path]));
+            for (const nextState of next || [])
             {
-                if (!candidates.has(parent)) candidates.set(parent, new Set());
-                if (candidates.get(parent).has(parentSlot)) continue;
-                candidates.get(parent).add(parentSlot);
-                work.push([parent, parentSlot]);
+                if (!candidateStates.has(parent)) candidateStates.set(parent, new Set());
+                if (candidateStates.get(parent).has(nextState)) continue;
+                candidateStates.get(parent).add(nextState);
+                work.push([parent, nextState]);
             }
         }
     }
     // A shared visual context is unresolved if a participating ancestral child
-    // cannot supply a branch. Propagate that uncertainty through repeated parents.
-    const blocked = new Set([...outgoing.keys()].filter(id => !candidates.get(id)?.size));
+    // cannot supply a branch. Propagate that uncertainty through connected parents.
+    const blocked = new Set([...outgoing.keys()].filter(id => !candidateStates.get(id)?.size));
     for (const child of blocked)
         for (const { parent } of outgoing.get(child) || []) blocked.add(parent);
-    return new Map([...candidates].filter(([id, slots]) => !blocked.has(id) && slots.size === 1)
-        .map(([id, slots]) => [id, slots.has(0) ? 'descendants' : [...slots][0]]));
+    const result = new Map();
+    for (const [id, stateKeys] of candidateStates)
+    {
+        if (blocked.has(id)) continue;
+        const distinctSlots = new Set();
+        for (const stateKey of stateKeys) distinctSlots.add(JSON.parse(stateKey)[0]);
+        if (distinctSlots.size === 1)
+        {
+            const [slot] = distinctSlots;
+            result.set(id, slot === 0 ? 'descendants' : slot);
+        }
+    }
+    return result;
 }
 
 function treeBranchConnectionSlot(endpoints, slots)

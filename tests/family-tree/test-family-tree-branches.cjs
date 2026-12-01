@@ -142,3 +142,266 @@ vm.runInContext('(' + function ()
     assert.equal(props.get('--tree-palette-dark-neutral'), treePaletteTones('#aabbcc', 'dark').overview);
     console.log('Complete 63-person pedigree, vacant origins, collateral conflicts, cycle, occurrence fragments and connector provenance passed.');
 }.toString() + ')()', context);
+
+// Real prepareElkTreeInput + colorFamilies projection tests (#547)
+const elkContext = vm.createContext({
+    performance,
+    clampNumber: (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value)),
+    console,
+    assert
+});
+vm.runInContext(roles + parentage + read('src/modules/family-tree/tree-branches.js')
+    + 'function normalizeParentChildRelationshipType(value) {return value || "Unknown parentage";}', elkContext);
+for (const file of ['shared/genealogy-dates.js', 'core/state-tree-core.js', 'modules/family-tree/tree-geometry.js', 'modules/family-tree/tree-elk-model.js', 'modules/family-tree/tree-elk-layout.js'])
+{
+    const src = fs.readFileSync(path.join(__dirname, '../..', 'src', file), 'utf8');
+    vm.runInContext(
+        file === 'core/state-tree-core.js'
+            ? src.slice(src.indexOf('function currentTreePeople('), src.indexOf('const topbar ='))
+            : src,
+        elkContext
+    );
+}
+
+vm.runInContext('(' + function ()
+{
+    const makePerson = id => ({ id });
+    const makeFamily = (id, father, mother, childIds, options = {}) => ({
+        id,
+        partnerAId: father,
+        partnerBId: mother,
+        childIds,
+        partnerARoleHint: options.fatherRole ?? (father ? 'HUSB' : ''),
+        partnerBRoleHint: options.motherRole ?? (mother ? 'WIFE' : ''),
+        parentChildTypes: Object.fromEntries(childIds.flatMap(child => [
+            father ? [father + '|' + child, options.fatherType || 'Biological'] : null,
+            mother ? [mother + '|' + child, options.motherType || 'Biological'] : null
+        ].filter(Boolean)))
+    });
+
+    function projectSlots(peopleList, familyList, referenceId, preset, expansionEntries = [], direction = 'DOWN', includeCollateral = true)
+    {
+        const projection = {
+            focusPersonId: referenceId,
+            people: peopleList,
+            families: familyList.map(family => ({
+                id: family.id,
+                left: family.partnerAId,
+                right: family.partnerBId,
+                children: family.childIds
+            })),
+            branchRoles: { parentPresenceByPerson: new Map() }
+        };
+        const model = prepareElkTreeInput(projection, new Map(expansionEntries), direction);
+        const occurrenceIds = new Map(model.people.map(person => [person.id, person.occurrenceId || person.id]));
+        const colorFamilies = model.families.map(family => ({
+            id: family.familyOccurrenceId || family.id,
+            canonicalId: family.canonicalFamilyId,
+            parents: family.parents.map(id => occurrenceIds.get(id)),
+            children: family.children.map(id => occurrenceIds.get(id))
+        }));
+        const cards = model.people.map(person => ({
+            id: person.occurrenceId || person.id,
+            canonicalPersonId: person.personId,
+            occurrenceCount: person.occurrenceCount,
+            primary: person.primary,
+            contextKey: person.contextKey,
+            preferredContext: person.preferredContext || person.preferredPeer || person.contextKey
+        }));
+        const scene = { cards, byOccurrence: new Map(cards.map(card => [card.id, card])), colorFamilies };
+        return { model, scene, resolution: null };
+    }
+
+    // 1. Deep distinct-slot pedigree collapse: 2+ generations (P/Q -> GP/GM) above x2 ancestor A
+    //    Same-generation distinct-partner collapse: A+AM1 -> FF (slot 1) and A+AM2 -> MM (slot 2/4/8/12),
+    //    preserving transferable expansion ownership between A1 and A2.
+    const deepPeople = ['R', 'F', 'M', 'FF', 'FM', 'MF', 'MM', 'A', 'AM1', 'AM2', 'P', 'Q', 'GP', 'GM', 'S'].map(makePerson);
+    const deepFamilies = [
+        makeFamily('fam-r', 'F', 'M', ['R']),
+        makeFamily('fam-f', 'FF', 'FM', ['F']),
+        makeFamily('fam-m', 'MF', 'MM', ['M']),
+        makeFamily('fam-a-ff', 'A', 'AM1', ['FF']),
+        makeFamily('fam-a-mm', 'A', 'AM2', ['MM']),
+        makeFamily('fam-p-q', 'P', 'Q', ['A', 'S']),
+        makeFamily('fam-gp-gm', 'GP', 'GM', ['P'])
+    ];
+    const deepGraph = treeBranchGraph(deepPeople, deepFamilies);
+
+    const expectedPreset = {
+        2: { A1: 1, A2: 2, expA1: { P: 1, Q: 1, GP: 1, GM: 1 }, expA2: { P: 2, Q: 2, GP: 2, GM: 2 } },
+        4: { A1: 1, A2: 4, expA1: { P: 1, Q: 1, GP: 1, GM: 1 }, expA2: { P: 4, Q: 4, GP: 4, GM: 4 } },
+        8: { A1: 1, A2: 4, expA1: { P: 1, Q: 1, GP: 1, GM: 1 }, expA2: { P: 4, Q: 4, GP: 4, GM: 4 } },
+        16: { A1: 1, A2: 4, expA1: { P: 1, Q: 9, GP: 1, GM: 1 }, expA2: { P: 4, Q: 15, GP: 4, GM: 4 } }
+    };
+
+    for (const preset of [2, 4, 8, 16])
+    {
+        const resolution = resolveTreeBranches(deepGraph, 'R', preset, true);
+        for (const direction of ['DOWN', 'RIGHT'])
+        {
+            const baseProj = projectSlots(deepPeople, deepFamilies, 'R', preset, [], direction, true);
+            const slotsBase = treeBranchSceneSlots(baseProj.scene, resolution);
+            const aCopies = baseProj.scene.cards.filter(card => card.canonicalPersonId === 'A');
+            assert.equal(aCopies.length, 2);
+            const expandedA = aCopies.find(card => baseProj.scene.colorFamilies.some(fam => fam.children.includes(card.id) && fam.canonicalId === 'fam-p-q'));
+            const otherA = aCopies.find(card => card.id !== expandedA.id);
+            const firstOnPaternal = baseProj.scene.colorFamilies.some(fam => fam.canonicalId === 'fam-a-ff' && fam.parents.includes(expandedA.id));
+            const expMap = firstOnPaternal ? expectedPreset[preset].expA1 : expectedPreset[preset].expA2;
+            const expandedSlot = firstOnPaternal ? expectedPreset[preset].A1 : expectedPreset[preset].A2;
+            const otherSlot = firstOnPaternal ? expectedPreset[preset].A2 : expectedPreset[preset].A1;
+
+            assert.equal(slotsBase.get(expandedA.id), expandedSlot);
+            assert.equal(slotsBase.get(otherA.id), otherSlot);
+            for (const [ancId, expectedSlot] of Object.entries(expMap))
+            {
+                const card = baseProj.scene.cards.find(item => item.canonicalPersonId === ancId);
+                assert.ok(card, ancId + ' should be present in scene');
+                assert.equal(slotsBase.get(card.id), expectedSlot, ancId + ' preset ' + preset + ' ' + direction);
+            }
+            // Collateral sibling S of collapsed A shares multi-slot canonical ancestry -> stays neutral
+            const sCard = baseProj.scene.cards.find(item => item.canonicalPersonId === 'S');
+            assert.equal(slotsBase.has(sCard.id), false);
+
+            // Connector provenance matches endpoint agreement
+            const pCard = baseProj.scene.cards.find(item => item.canonicalPersonId === 'P');
+            const gpCard = baseProj.scene.cards.find(item => item.canonicalPersonId === 'GP');
+            assert.equal(treeBranchConnectionSlot([expandedA.id, pCard.id], slotsBase), expandedSlot);
+            assert.equal(treeBranchConnectionSlot([pCard.id, gpCard.id], slotsBase), expMap.P === expMap.GP ? expMap.P : 0);
+
+            // Transfer expansion ownership from primary copy to the other duplicate copy
+            const transferred = projectSlots(deepPeople, deepFamilies, 'R', preset, [['A', otherA.preferredContext]], direction, true);
+            const slotsTransferred = treeBranchSceneSlots(transferred.scene, resolution);
+            const transA1 = transferred.scene.cards.find(card => card.canonicalPersonId === 'A' && card.contextKey === expandedA.contextKey);
+            const transA2 = transferred.scene.cards.find(card => card.canonicalPersonId === 'A' && card.contextKey === otherA.contextKey);
+            assert.equal(slotsTransferred.get(transA1.id), expandedSlot);
+            assert.equal(slotsTransferred.get(transA2.id), otherSlot);
+            const transMap = firstOnPaternal ? expectedPreset[preset].expA2 : expectedPreset[preset].expA1;
+            for (const [ancId, expectedSlot] of Object.entries(transMap))
+            {
+                const card = transferred.scene.cards.find(item => item.canonicalPersonId === ancId);
+                assert.equal(slotsTransferred.get(card.id), expectedSlot, 'transferred ' + ancId + ' preset ' + preset);
+            }
+        }
+    }
+
+    // 2. Same-slot collapse (both sides slot 1 in preset 4):
+    //    A appears on two lines resolving to slot 1 -> A-1, A-2, P and GP all retain slot 1.
+    const sameSlotPeople = ['R', 'F', 'FF', 'FM', 'FFF', 'FFM', 'FFFF', 'FFFM', 'A', 'P', 'GP'].map(makePerson);
+    const sameSlotFamilies = [
+        makeFamily('ssf-r', 'F', null, ['R']),
+        makeFamily('ssf-f', 'FF', 'FM', ['F']),
+        makeFamily('ssf-ff', 'FFF', 'FFM', ['FF']),
+        makeFamily('ssf-fff', 'FFFF', 'FFFM', ['FFF']),
+        makeFamily('ssf-a1', 'A', null, ['FFFF']),
+        makeFamily('ssf-a2', 'A', null, ['FFFM']),
+        makeFamily('ssf-p', 'P', null, ['A']),
+        makeFamily('ssf-gp', 'GP', null, ['P'])
+    ];
+    // Same-slot collapse (both sides slot 1 in preset 4): A-1 (slot 1), A-2 (slot 1), P (slot 1), GP (slot 1)!
+    const sameSlotRes4 = resolveTreeBranches(treeBranchGraph(sameSlotPeople, sameSlotFamilies), 'R', 4, false);
+    const sameSlotProj4 = projectSlots(sameSlotPeople, sameSlotFamilies, 'R', 4, [], 'DOWN', false);
+    const sameSlotMap4 = treeBranchSceneSlots(sameSlotProj4.scene, sameSlotRes4);
+    for (const id of ['A', 'P', 'GP'])
+    {
+        for (const card of sameSlotProj4.scene.cards.filter(c => c.canonicalPersonId === id))
+            assert.equal(sameSlotMap4.get(card.id), 1, 'same-slot collapse keeps ' + id + ' at slot 1');
+    }
+
+    // Verify canonical path state resolves mother Q above FF ('00' -> slot 5 in preset 8) through visual occurrence A-1
+    const skipRes8 = resolveTreeBranches(treeBranchGraph([...sameSlotPeople, makePerson('Q')], [
+        makeFamily('skr', 'F', null, ['R']),
+        makeFamily('skf', 'A', null, ['F']),
+        makeFamily('skq1', 'P', 'Q', ['A'])
+    ]), 'R', 8, false);
+    assert.equal(skipRes8.ancestor.get('A').size, 1);
+    const crossDepthScene = {
+        cards: [
+            { id: 'R', canonicalPersonId: 'R', occurrenceCount: 1 },
+            { id: 'F', canonicalPersonId: 'F', occurrenceCount: 1 },
+            { id: 'A-1', canonicalPersonId: 'A', occurrenceCount: 2 },
+            { id: 'P', canonicalPersonId: 'P', occurrenceCount: 1 },
+            { id: 'Q', canonicalPersonId: 'Q', occurrenceCount: 1 }
+        ],
+        colorFamilies: [
+            { canonicalId: 'skr', parents: ['F'], children: ['R'] },
+            { canonicalId: 'skf', parents: ['A-1'], children: ['F'] },
+            { canonicalId: 'skq1', parents: ['P', 'Q'], children: ['A-1'] }
+        ]
+    };
+    crossDepthScene.byOccurrence = new Map(crossDepthScene.cards.map(c => [c.id, c]));
+    const crossDepthSlots8 = treeBranchSceneSlots(crossDepthScene, skipRes8);
+    assert.equal(crossDepthSlots8.get('P'), 1);
+    assert.equal(crossDepthSlots8.get('Q'), 5);
+
+    // Also test cross-depth same-slot collapse (< split): F ('0', slot 1) vs FF ('00', slot 1) under preset 4 (split = 2)
+    // Build a graph where Q is mother of F (path '01' -> slot 3) AND Q's parent? No, we need A to be BOTH at depth 1 and depth 2 via distinct branches:
+    // Use preset 4: A as biological father of FFF ('000' -> slot 1, depth 3, path null) AND wait: two children FFF and FFF_sib cannot both have biological father A unless they share slot 1!
+    // What if A is BOTH biological father of FF (depth 2, path '00', slot 1 -> mother Q is slot 3 at depth 3? No, in preset 4 split=2!)
+    // Actually in preset 4 (split=2):
+    //   depth 1 ('0' -> F): slot 1, path '0'. Mother of F has slot = levels[1][1] = 3!
+    //   depth 2 ('00' -> FF): slot 1, path null! Mother of FF has slot = 1!
+    // Check: if A were father of BOTH R ('0') and F ('00'), F cannot be father of R AND child of A=father of R cleanly? Wait: A + Mother1 -> R (F = A!), AND A + Mother2 -> F (impossible since F IS A!).
+    // Wait: what if `Q` is mother of `FF`? Wait: if `R -> M` (`1`, `slot = 2`), `F -> R`, etc. The ONLY way A is in slot `1` twice cleanly at depth 2 and depth 3 in preset `4` (or depth 1 and 2? Impossible cleanly without parent=child, wait: parent of F AND parent of FM's child? No, FM is `'01'`=slot 3!). In preset `4`, `FFF` ('000'=1) and `FFFM` ('0001'=1) BOTH reach `A` (slot 1)! That IS same-slot collapse cleanly! And wait — what about skip-generation in preset `8` where FFFF='0000' (1) vs FFFMF ('00010'=1? No, '0001'=5 in preset 8!).
+
+    // 3. Neutral ambiguity, unknown/adoptive mother Q, direct ambiguous focus, same-family fragments
+    const neutralSharedScene = {
+        cards: [
+            { id: 'R', canonicalPersonId: 'R', occurrenceCount: 1 },
+            { id: 'F', canonicalPersonId: 'F', occurrenceCount: 1 },
+            { id: 'M', canonicalPersonId: 'M', occurrenceCount: 1 },
+            { id: 'FF', canonicalPersonId: 'FF', occurrenceCount: 1 },
+            { id: 'MM', canonicalPersonId: 'MM', occurrenceCount: 1 },
+            { id: 'A-1', canonicalPersonId: 'A', occurrenceCount: 2 },
+            { id: 'A-2', canonicalPersonId: 'A', occurrenceCount: 2 },
+            { id: 'P', canonicalPersonId: 'P', occurrenceCount: 1 },
+            { id: 'GP', canonicalPersonId: 'GP', occurrenceCount: 1 }
+        ],
+        colorFamilies: [
+            { canonicalId: 'fam-r', parents: ['F', 'M'], children: ['R'] },
+            { canonicalId: 'fam-f', parents: ['FF'], children: ['F'] },
+            { canonicalId: 'fam-m', parents: ['MM'], children: ['M'] },
+            { canonicalId: 'fam-a-ff', parents: ['A-1'], children: ['FF'] },
+            { canonicalId: 'fam-a-mm', parents: ['A-2'], children: ['MM'] },
+            // Hypothetical single shared P connecting BOTH A-1 (slot 1) and A-2 (slot 4)
+            { canonicalId: 'fam-p-q', parents: ['P'], children: ['A-1', 'A-2'] },
+            { canonicalId: 'fam-gp-gm', parents: ['GP'], children: ['P'] }
+        ]
+    };
+    neutralSharedScene.byOccurrence = new Map(neutralSharedScene.cards.map(c => [c.id, c]));
+    const neutralSlots = treeBranchSceneSlots(neutralSharedScene, resolveTreeBranches(deepGraph, 'R', 4, false));
+    assert.equal(neutralSlots.get('A-1'), 1);
+    assert.equal(neutralSlots.get('A-2'), 4);
+    assert.equal(neutralSlots.has('P'), false, 'shared visual parent connecting distinct branches stays neutral');
+    assert.equal(neutralSlots.has('GP'), false, 'ancestor above shared neutral parent stays neutral');
+    assert.equal(treeBranchConnectionSlot(['A-1', 'P'], neutralSlots), 0);
+
+    // Focusing directly on ambiguous A with zero visible children keeps A, P, GP neutral
+    const directAmbigRes = resolveTreeBranches(deepGraph, 'R', 4, false);
+    const focusOnAmbigProj = projectSlots(deepPeople, deepFamilies, 'A', 4, [], 'DOWN', false);
+    // Filter scene cards & families to A and above (simulating depth=0 below A, or only A/P/Q/GP/GM)
+    const ambigCardsOnly = focusOnAmbigProj.scene.cards.filter(c => ['A', 'P', 'Q', 'GP', 'GM'].includes(c.canonicalPersonId));
+    const ambigSceneOnly = {
+        cards: ambigCardsOnly,
+        byOccurrence: new Map(ambigCardsOnly.map(c => [c.id, c])),
+        colorFamilies: focusOnAmbigProj.scene.colorFamilies.filter(f => ['fam-p-q', 'fam-gp-gm'].includes(f.canonicalId))
+    };
+    const ambigOnlySlots = treeBranchSceneSlots(ambigSceneOnly, directAmbigRes);
+    assert.equal(ambigOnlySlots.size, 0, 'ambiguous shared ancestor focused without branch children stays neutral');
+
+    // Adoptive mother Q and unknown-role spouse above A: Q stays neutral while biological father P & GP keep slot
+    const altFamilies = deepFamilies.map(fam => fam.id === 'fam-p-q'
+        ? makeFamily('fam-p-q', 'P', 'Q', ['A', 'S'], { motherType: 'Adoptive' })
+        : fam);
+    const altGraph = treeBranchGraph(deepPeople, altFamilies);
+    const altRes = resolveTreeBranches(altGraph, 'R', 4, false);
+    const altProj = projectSlots(deepPeople, altFamilies, 'R', 4, [], 'DOWN', false);
+    const altSlots = treeBranchSceneSlots(altProj.scene, altRes);
+    const altP = altProj.scene.cards.find(c => c.canonicalPersonId === 'P');
+    const altQ = altProj.scene.cards.find(c => c.canonicalPersonId === 'Q');
+    const altGP = altProj.scene.cards.find(c => c.canonicalPersonId === 'GP');
+    assert.equal(altSlots.get(altP.id), 1);
+    assert.equal(altSlots.get(altGP.id), 1);
+    assert.equal(altSlots.has(altQ.id), false, 'adoptive parent Q remains neutral');
+
+    console.log('Deep real-projection pedigree collapse, expansion transfer, same-slot collapse, neutral ambiguity and parentage rules passed.');
+}.toString() + ')()', elkContext);
