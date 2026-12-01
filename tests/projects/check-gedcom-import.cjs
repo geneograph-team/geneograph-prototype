@@ -1263,8 +1263,202 @@ async function verifySessionMatchingJobs()
     }
 }
 
-verifyAttachments().then(verifyOnlinePhotos).then(verifyMyHeritageCutouts).then(verifyAutomaticPlaceMatching)
-    .then(verifySessionMatchingJobs).then(() =>
+async function verifyCancellableOnlinePhotos()
+{
+    const previousFetch = context.fetch;
+    const previousDraft = context.createPhotoUploadDraft;
+    try
+    {
+        const base = 'https://sites-cf.mhcache.com/';
+        const first = base + 'first.jpg';
+        const second = base + 'second.jpg';
+        const third = base + 'third.jpg';
+        const input = parse(file(['1 SOUR MYHERITAGE',
+            '0 @I1@ INDI', '1 OBJE', '2 FILE ' + first, '2 _PERSONALPHOTO Y',
+            '0 @I2@ INDI', '1 OBJE', '2 FILE ' + second,
+            '0 @I3@ INDI', '1 OBJE', '2 FILE ' + third]));
+        const refs = context.gedcomAttachmentReferences(input, true);
+        context.createPhotoUploadDraft = async entryFile => ({
+            filename: entryFile.name, src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg',
+            width: 800, height: 600, sizeBytes: entryFile.size || 1
+        });
+
+        // 1. Stop during fetch: retain prior success, omit aborted/unattempted URLs.
+        const stopController = new AbortController();
+        const requested = [];
+        const progress = [];
+        context.fetch = async (key, options) =>
+        {
+            requested.push(key);
+            if (key === second)
+            {
+                return new Promise((resolve, reject) =>
+                {
+                    options.signal.addEventListener('abort', () =>
+                        reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })), { once: true });
+                    stopController.abort();
+                });
+            }
+            return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/jpeg' } });
+        };
+        const partial = await context.downloadGedcomPhotos(refs, new Map(), stopController.signal, s => progress.push(s));
+        assert.deepEqual(requested, [first, second]);
+        assert.equal(partial.size, 1);
+        assert.equal(partial.get(first).status, 'Ready to import');
+        assert.equal(partial.has(second), false);
+        assert.equal(partial.has(third), false);
+        assert.deepEqual(JSON.parse(JSON.stringify(progress.at(-1))), {
+            processed: 1, total: 3, ready: 1, consolidated: 0, failed: 0, remaining: 2
+        });
+
+        // Partial commit succeeds with retained photo and accurate remaining online count.
+        const partialStaged = new Map([...refs].filter(([key]) => partial.has(key)));
+        const partialDraft = context.mapGedcomImport(input, project, partial, partialStaged);
+        assert.deepEqual(Array.from(partialDraft.errors), []);
+        assert.equal(partialDraft.records.media.length, 1);
+        assert.equal(partialDraft.records.people[0].primaryPhotoId, partialDraft.records.media[0].id);
+        assert.equal(partialDraft.onlinePhotoCount, 2);
+        assertImportedCollections(partialDraft);
+
+        // 2. Resume without re-downloading first.jpg; second fails, third succeeds.
+        requested.length = 0;
+        context.fetch = async key =>
+        {
+            requested.push(key);
+            if (key === second) return new Response(null, { status: 404 });
+            return new Response(new Uint8Array([4, 5, 6]), { headers: { 'content-type': 'image/jpeg' } });
+        };
+        const resumed = await context.downloadGedcomPhotos(refs, new Map(), new AbortController().signal, () => {}, partial);
+        assert.deepEqual(requested, [second, third]);
+        assert.equal(resumed.get(first).file, partial.get(first).file);
+        assert.equal(resumed.get(second).status, 'Linked photo could not be downloaded');
+        assert.equal(resumed.get(third).status, 'Ready to import');
+        assert.deepEqual(JSON.parse(JSON.stringify(context.gedcomPhotoDownloadSummary(refs, resumed))), {
+            processed: 3, total: 3, ready: 2, consolidated: 0, failed: 1, remaining: 0
+        });
+
+        // 3. Retry failed only without re-fetching ready items.
+        requested.length = 0;
+        context.fetch = async key =>
+        {
+            requested.push(key);
+            return new Response(new Uint8Array([7, 8]), { headers: { 'content-type': 'image/jpeg' } });
+        };
+        const retried = await context.downloadGedcomPhotos(refs, new Map(), new AbortController().signal, () => {}, resumed);
+        assert.deepEqual(requested, [second]);
+        assert.deepEqual(JSON.parse(JSON.stringify(context.gedcomPhotoDownloadSummary(refs, retried))), {
+            processed: 3, total: 3, ready: 3, consolidated: 0, failed: 0, remaining: 0
+        });
+
+        // 4. Stop during stream read cancels reader promptly without committing half-read file.
+        const streamController = new AbortController();
+        let readerCancelled = false;
+        let readCalls = 0;
+        context.fetch = async () => ({
+            ok: true,
+            headers: { get: name => name.toLowerCase() === 'content-type' ? 'image/jpeg' : null },
+            body: {
+                getReader()
+                {
+                    return {
+                        async read()
+                        {
+                            readCalls++;
+                            if (readCalls === 1) return { done: false, value: new Uint8Array([1, 2]) };
+                            streamController.abort();
+                            return { done: false, value: new Uint8Array([3, 4]) };
+                        },
+                        async cancel() { readerCancelled = true; }
+                    };
+                }
+            }
+        });
+        const streamAborted = await context.downloadGedcomPhotos(refs, new Map(), streamController.signal, () => {});
+        assert.equal(readerCancelled, true);
+        assert.equal(streamAborted.size, 0);
+
+        // 5. Stop during createPhotoUploadDraft exits promptly and ignores late rejection/resolution.
+        const validateController = new AbortController();
+        let settleValidation;
+        context.fetch = async () => new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/jpeg' } });
+        context.createPhotoUploadDraft = () => new Promise((_, reject) =>
+        {
+            settleValidation = reject;
+            validateController.abort();
+        });
+        const valAborted = await context.downloadGedcomPhotos(refs, new Map(), validateController.signal, () => {});
+        assert.equal(valAborted.size, 0);
+        settleValidation(new Error('Late validation failure after abort'));
+        await new Promise(resolve => setTimeout(resolve, 0));
+
+        // 6. Zero-success stop & all-fail keep genealogy valid without empty Imported album.
+        context.createPhotoUploadDraft = async entryFile => ({
+            filename: entryFile.name, src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg',
+            width: 800, height: 600, sizeBytes: entryFile.size || 1
+        });
+        const zeroDraft = context.mapGedcomImport(input, project, valAborted, new Map());
+        assert.deepEqual(Array.from(zeroDraft.errors), []);
+        assert.equal(zeroDraft.records.media.length, 0);
+        assert.equal(zeroDraft.records.albums.length, 0);
+        assert.equal(zeroDraft.onlinePhotoCount, 3);
+
+        context.fetch = async () => new Response(null, { status: 500 });
+        const allFailed = await context.downloadGedcomPhotos(refs, new Map(), new AbortController().signal, () => {});
+        assert.deepEqual(JSON.parse(JSON.stringify(context.gedcomPhotoDownloadSummary(refs, allFailed))), {
+            processed: 3, total: 3, ready: 0, consolidated: 0, failed: 3, remaining: 0
+        });
+        const failDraft = context.mapGedcomImport(input, project, allFailed, refs);
+        assert.deepEqual(Array.from(failDraft.errors), []);
+        assert.equal(failDraft.records.media.length, 0);
+        assert.equal(failDraft.records.albums.length, 0);
+
+        // 7. Fallback cutouts downloaded earlier are consolidated when original succeeds on retry.
+        const original = base + mhOriginal, cropA = base + mhCutoutA, cropB = base + mhCutoutB;
+        const cutoutInput = parse(file(mhPhotoRows(original, cropA, cropB)));
+        const cutoutRefs = context.gedcomAttachmentReferences(cutoutInput, true);
+        context.createPhotoUploadDraft = async entryFile => ({
+            filename: entryFile.name, src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg',
+            width: entryFile.name === mhOriginal ? 1000 : 200, height: entryFile.name === mhOriginal ? 400 : 200, sizeBytes: entryFile.size || 1
+        });
+        context.fetch = async key => key === original ? new Response(null, { status: 404 })
+            : new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/jpeg' } });
+        const cutoutFallback = await context.downloadGedcomPhotos(cutoutRefs, new Map(), new AbortController().signal, () => {});
+        assert.deepEqual(JSON.parse(JSON.stringify(context.gedcomPhotoDownloadSummary(cutoutRefs, cutoutFallback))), {
+            processed: 3, total: 3, ready: 2, consolidated: 0, failed: 1, remaining: 0
+        });
+        requested.length = 0;
+        context.fetch = async key =>
+        {
+            requested.push(key);
+            return new Response(new Uint8Array([1, 2, 3, 4]), { headers: { 'content-type': 'image/jpeg' } });
+        };
+        const cutoutRetried = await context.downloadGedcomPhotos(cutoutRefs, new Map(), new AbortController().signal, () => {}, cutoutFallback);
+        assert.deepEqual(requested, [original]);
+        assert.deepEqual(JSON.parse(JSON.stringify(context.gedcomPhotoDownloadSummary(cutoutRefs, cutoutRetried))), {
+            processed: 3, total: 3, ready: 1, consolidated: 2, failed: 0, remaining: 0
+        });
+        const consolidatedDraft = context.mapGedcomImport(cutoutInput, project, cutoutRetried, cutoutRefs);
+        assert.equal(consolidatedDraft.records.media.length, 1);
+
+        // 8. Aggregate local + online attachment count limit is respected.
+        const localReserved = new Map();
+        for (let i = 0; i < 499; i++)
+            localReserved.set('local-' + i + '.jpg', { status: 'Ready to import', file: { size: 1 } });
+        context.fetch = async () => new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/jpeg' } });
+        const limitMatches = await context.downloadGedcomPhotos(refs, localReserved, new AbortController().signal, () => {});
+        assert.equal(limitMatches.get(first).status, 'Ready to import');
+        assert.equal(limitMatches.get(second).status, 'Attachment size or count limit exceeded');
+        assert.equal(limitMatches.get(third).status, 'Attachment size or count limit exceeded');
+    }
+    finally
+    {
+        context.fetch = previousFetch;
+        context.createPhotoUploadDraft = previousDraft;
+    }
+}
+
+verifyAttachments().then(verifyOnlinePhotos).then(verifyMyHeritageCutouts).then(verifyCancellableOnlinePhotos)
+    .then(verifyAutomaticPlaceMatching).then(verifySessionMatchingJobs).then(() =>
 {
     console.log('GEDCOM decoding, canonical mapping, warnings, attachment matching, and invalid inputs passed.');
 }).catch(error =>

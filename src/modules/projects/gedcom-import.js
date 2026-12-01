@@ -443,75 +443,193 @@ async function matchGedcomAttachments(references, folderFiles, current, reserved
     return matches;
 }
 
-async function downloadGedcomPhotos(references, localMatches, signal, onProgress)
+function gedcomPhotoDownloadSummary(references, matches)
+{
+    let ready = 0;
+    let consolidated = 0;
+    let failed = 0;
+    for (const key of references.keys())
+    {
+        const entry = matches?.get(key);
+        if (!entry) continue;
+        if (entry.status === 'Ready to import') ready++;
+        else if (entry.status === 'Consolidated portrait crop') consolidated++;
+        else failed++;
+    }
+    const processed = ready + consolidated + failed;
+    const total = references.size;
+    return { processed, total, ready, consolidated, failed, remaining: Math.max(0, total - processed) };
+}
+
+function gedcomAwaitWithAbort(promise, signal)
+{
+    promise.catch(() => {});
+    if (signal.aborted) return Promise.reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+    return new Promise((resolve, reject) =>
+    {
+        let settled = false;
+        const onAbort = () =>
+        {
+            if (settled) return;
+            settled = true;
+            reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+        };
+        signal.addEventListener('abort', onAbort, { once: true });
+        promise.then(
+            value =>
+            {
+                if (settled) return;
+                settled = true;
+                signal.removeEventListener('abort', onAbort);
+                resolve(value);
+            },
+            error =>
+            {
+                if (settled) return;
+                settled = true;
+                signal.removeEventListener('abort', onAbort);
+                reject(error);
+            }
+        );
+    });
+}
+
+async function downloadGedcomPhotos(references, localMatches, signal, onProgress, existingMatches = new Map())
 {
     const matches = new Map();
+    const orderedReferences = gedcomPhotoReferenceOrder(references);
     let { bytes, count } = gedcomAttachmentUsage(localMatches);
+    for (const [key, reference] of orderedReferences)
+    {
+        const prior = existingMatches?.get(key);
+        if (prior?.status !== 'Ready to import' || !prior.file || !prior.photo) continue;
+        if (count >= GEDCOM_ATTACHMENT_LIMIT || bytes + prior.file.size > GEDCOM_ATTACHMENT_BYTES) continue;
+        matches.set(key, { ...reference, found: Boolean(prior.found), file: prior.file, photo: prior.photo,
+            extension: prior.extension, status: 'Ready to import' });
+        bytes += prior.file.size;
+        count++;
+    }
     const extensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
     const consolidations = gedcomPhotoConsolidations(references);
-    for (const [key, reference] of gedcomPhotoReferenceOrder(references))
+    const reportProgress = () => onProgress(gedcomPhotoDownloadSummary(references, matches));
+    for (const [key, reference] of orderedReferences)
     {
         if (signal.aborted) break;
-        const entry = { ...reference, found: false, status: 'Linked photo could not be downloaded' };
-        matches.set(key, entry);
-        if (gedcomConsolidatedPhoto(consolidations.get(key), matches))
+        const retained = matches.get(key);
+        if (retained)
         {
-            entry.status = 'Consolidated portrait crop';
-            onProgress(matches.size);
+            if (gedcomConsolidatedPhoto(consolidations.get(key), matches))
+            {
+                const retainedFile = retained.file;
+                matches.set(key, { ...reference, found: false, status: 'Consolidated portrait crop' });
+                if (retainedFile && ![...matches.values(), ...localMatches.values()]
+                    .some(item => item.status === 'Ready to import' && item.file === retainedFile))
+                {
+                    count = Math.max(0, count - 1);
+                    bytes = Math.max(0, bytes - retainedFile.size);
+                }
+                reportProgress();
+            }
             continue;
         }
+        if (gedcomConsolidatedPhoto(consolidations.get(key), matches))
+        {
+            matches.set(key, { ...reference, found: false, status: 'Consolidated portrait crop' });
+            reportProgress();
+            continue;
+        }
+        const entry = { ...reference, found: false, status: 'Linked photo could not be downloaded' };
+        let committed = false;
         try
         {
             const maxBytes = Math.min(PHOTO_UPLOAD_MAX_BYTES, GEDCOM_ATTACHMENT_BYTES - bytes);
             if (count >= GEDCOM_ATTACHMENT_LIMIT || maxBytes <= 0)
             {
                 entry.status = 'Attachment size or count limit exceeded';
+                matches.set(key, entry);
+                committed = true;
                 continue;
             }
             const response = await fetch(key, { mode: 'cors', credentials: 'omit', redirect: 'error',
                 referrerPolicy: 'no-referrer', signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]) });
-            if (!response.ok || !response.body) continue;
+            if (signal.aborted) break;
+            if (!response.ok || !response.body)
+            {
+                matches.set(key, entry);
+                committed = true;
+                continue;
+            }
             entry.found = true;
             const type = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
             const extension = extensions[type];
             const reader = response.body.getReader();
+            const cancelReader = () => { reader.cancel().catch(() => {}); };
+            signal.addEventListener('abort', cancelReader, { once: true });
             try
             {
                 if (!Object.hasOwn(extensions, type))
                 {
                     entry.status = 'Unsupported file type';
+                    matches.set(key, entry);
+                    committed = true;
                     continue;
                 }
                 const chunks = [];
                 let size = 0;
                 while (true)
                 {
+                    if (signal.aborted) break;
                     const { done, value } = await reader.read();
-                    if (done) break;
+                    if (done || signal.aborted) break;
                     size += value.byteLength;
                     if (size > maxBytes) break;
                     chunks.push(value);
                 }
+                if (signal.aborted) break;
                 if (size > maxBytes)
                 {
                     entry.status = 'Attachment size or count limit exceeded';
+                    matches.set(key, entry);
+                    committed = true;
                     continue;
                 }
                 const basename = new URL(key).pathname.split('/').at(-1);
-                const safeName = basename?.replace(/[^a-z0-9._-]/gi, '').slice(-120) || 'Photo-' + matches.size;
+                const safeName = basename?.replace(/[^a-z0-9._-]/gi, '').slice(-120) || 'Photo-' + (matches.size + 1);
                 const filename = safeName.toLowerCase().endsWith('.' + extension) ? safeName : safeName + '.' + extension;
                 const file = new File(chunks, filename, { type });
-                entry.photo = await createPhotoUploadDraft(file);
+                const photo = await gedcomAwaitWithAbort(createPhotoUploadDraft(file), signal);
+                if (signal.aborted) break;
+                entry.photo = photo;
                 entry.file = file;
                 entry.extension = extension;
                 entry.status = 'Ready to import';
                 bytes += file.size;
                 count++;
+                matches.set(key, entry);
+                committed = true;
             }
-            finally { await reader.cancel().catch(() => {}); }
+            finally
+            {
+                signal.removeEventListener('abort', cancelReader);
+                await reader.cancel().catch(() => {});
+            }
         }
-        catch { /* Unreadable or unavailable images do not block the genealogy. */ }
-        finally { if (!signal.aborted) onProgress(matches.size); }
+        catch
+        {
+            if (!signal.aborted)
+            {
+                matches.set(key, entry);
+                committed = true;
+            }
+        }
+        finally
+        {
+            if (!signal.aborted)
+            {
+                if (!committed) matches.set(key, entry);
+                reportProgress();
+            }
+        }
     }
     return matches;
 }
@@ -3062,7 +3180,6 @@ function openImportModal()
             </div>
             <div class="gedcom-file-row" data-gedcom-online hidden>
                 <button type="button" class="button secondary" data-gedcom-download>${escapeHtml(t('Download linked photos'))}</button>
-                <span data-gedcom-download-status aria-live="polite"></span>
             </div>
             <div data-gedcom-attachment-status aria-live="polite"></div>
         </section>
@@ -3073,6 +3190,7 @@ function openImportModal()
             <button class="button secondary" type="button" data-close>${escapeHtml(t('Cancel'))}</button>
             <button class="button primary" type="submit" hidden disabled>${escapeHtml(t('Import to new project'))}</button>
         </div></div></form></div>`);
+    const modal = modalBackdrop.querySelector('.gedcom-import-modal');
     const form = modalBackdrop.querySelector('[data-gedcom-import]');
     const find = selector => form.querySelector(selector);
     const input = find('#gedcomFile');
@@ -3094,13 +3212,73 @@ function openImportModal()
     const localRow = find('[data-gedcom-local]');
     const onlineRow = find('[data-gedcom-online]');
     const download = find('[data-gedcom-download]');
-    const downloadStatus = find('[data-gedcom-download-status]');
+    const downloadProgress = createUploadProgress(modal, null, null, {
+        container: onlineRow, lockModal: false, ariaLabel: t('Linked photo download progress')
+    });
     let parsed, project, references, onlineReferences;
     let matches = new Map();
     let onlineMatches = new Map();
-    let downloadController;
+    let downloadController = null;
+    let downloading = false;
+    let stopping = false;
+    let progressFrame = null;
+    let pendingSummary = null;
     let revision = 0;
     const isCurrent = request => form.isConnected && request === revision;
+    function gedcomPhotoDownloadDetail(summary)
+    {
+        const parts = [t('{count} ready').replace('{count}', summary.ready)];
+        if (summary.failed > 0) parts.push(t('{count} failed').replace('{count}', summary.failed));
+        if (summary.remaining > 0) parts.push(t('{count} remaining').replace('{count}', summary.remaining));
+        return parts.join(' · ');
+    }
+    function cancelProgressFrame()
+    {
+        if (progressFrame !== null)
+        {
+            if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(progressFrame);
+            else clearTimeout(progressFrame);
+            progressFrame = null;
+        }
+        pendingSummary = null;
+    }
+    function abortDownload()
+    {
+        cancelProgressFrame();
+        downloadController?.abort();
+        downloadController = null;
+        downloading = false;
+        stopping = false;
+    }
+    function syncDownloadButton()
+    {
+        if (!onlineReferences?.size) return;
+        if (downloading)
+        {
+            download.hidden = false;
+            download.textContent = stopping ? t('Stopping…') : t('Stop');
+            download.disabled = stopping;
+            return;
+        }
+        const summary = gedcomPhotoDownloadSummary(onlineReferences, onlineMatches);
+        if (summary.remaining > 0)
+        {
+            download.hidden = false;
+            download.textContent = summary.processed > 0 ? t('Resume') : t('Download linked photos');
+            download.disabled = false;
+        }
+        else if (summary.failed > 0)
+        {
+            download.hidden = false;
+            download.textContent = t('Retry failed');
+            download.disabled = false;
+        }
+        else
+        {
+            download.hidden = true;
+            download.disabled = true;
+        }
+    }
     function showError(failure)
     {
         const detail = failure instanceof GedcomImportError
@@ -3145,9 +3323,12 @@ function openImportModal()
         if (!file) return;
         const request = ++revision;
         parsed = null;
-        downloadController?.abort();
+        abortDownload();
         onlineMatches = new Map();
-        downloadStatus.textContent = '';
+        delete onlineRow.dataset.hasProgress;
+        downloadProgress.reset();
+        download.hidden = false;
+        download.textContent = t('Download linked photos');
         download.disabled = false;
         folderChoose.disabled = folderRemove.disabled = false;
         clearFolder();
@@ -3183,6 +3364,7 @@ function openImportModal()
             attachments.hidden = !references.size && !onlineReferences.size;
             localRow.hidden = !references.size;
             onlineRow.hidden = !onlineReferences.size;
+            syncDownloadButton();
             attachmentHelp.hidden = !references.size;
             attachmentStatus.replaceChildren();
             if (references.size)
@@ -3214,6 +3396,7 @@ function openImportModal()
         folderInput.value = '';
         if (!parsed || !files.length) return;
         const request = ++revision;
+        abortDownload();
         error.hidden = true;
         folderChoose.textContent = t('Change folder');
         const roots = new Set(files.map(file => file.webkitRelativePath?.split('/')[0] || ''));
@@ -3238,54 +3421,121 @@ function openImportModal()
             renderPreview(buildDraft());
             attachmentStatus.textContent = t('The folder could not be read. Select another folder or continue without attachments.');
         }
-        finally { if (isCurrent(request)) submit.disabled = download.disabled = false; }
+        finally
+        {
+            if (isCurrent(request))
+            {
+                submit.disabled = false;
+                syncDownloadButton();
+            }
+        }
     });
     function removeFolder()
     {
         ++revision;
+        abortDownload();
         clearFolder();
         renderPreview(buildDraft());
         if (!onlineMatches.size)
             attachmentStatus.insertAdjacentHTML('afterbegin', '<p>' + escapeHtml(t('Attachments will be skipped.')) + '</p>');
-        submit.disabled = download.disabled = false;
+        submit.disabled = false;
+        syncDownloadButton();
         folderChoose.focus();
     }
     folderRemove.addEventListener('click', removeFolder);
     download.addEventListener('click', async () =>
     {
         if (!parsed || download.disabled) return;
+        if (downloading)
+        {
+            if (stopping) return;
+            stopping = true;
+            cancelProgressFrame();
+            syncDownloadButton();
+            downloadProgress.setPhase(t('Stopping photo download…'), { announce: true });
+            downloadController?.abort();
+            return;
+        }
         const request = ++revision;
         const controller = new AbortController();
         downloadController = controller;
+        downloading = true;
+        stopping = false;
+        const hadFocus = document.activeElement === download;
         const closeObserver = new MutationObserver(() =>
         {
             if (!form.isConnected) controller.abort();
         });
         closeObserver.observe(modalBackdrop, { childList: true });
-        download.disabled = folderChoose.disabled = folderRemove.disabled = submit.disabled = true;
-        const progress = done =>
+        folderChoose.disabled = folderRemove.disabled = submit.disabled = true;
+        onlineRow.dataset.hasProgress = 'true';
+        syncDownloadButton();
+        const initialSummary = gedcomPhotoDownloadSummary(onlineReferences, onlineMatches);
+        downloadProgress.begin(t('Downloading linked photos…'), onlineReferences.size, gedcomPhotoDownloadDetail(initialSummary));
+        if (initialSummary.processed > 0)
+            downloadProgress.update(initialSummary.processed, initialSummary.failed, true, gedcomPhotoDownloadDetail(initialSummary));
+        const scheduleProgress = summary =>
         {
-            if (isCurrent(request))
-                downloadStatus.textContent = t('Downloading linked photos: {done} of {total}')
-                    .replace('{done}', done).replace('{total}', onlineReferences.size);
+            pendingSummary = summary;
+            if (progressFrame !== null) return;
+            const flush = () =>
+            {
+                progressFrame = null;
+                const latest = pendingSummary;
+                pendingSummary = null;
+                if (!latest || !isCurrent(request) || !downloading || stopping) return;
+                downloadProgress.update(latest.processed, latest.failed, false, gedcomPhotoDownloadDetail(latest));
+            };
+            progressFrame = typeof requestAnimationFrame === 'function'
+                ? requestAnimationFrame(flush)
+                : setTimeout(flush, 16);
         };
-        progress(0);
         try
         {
-            const result = await downloadGedcomPhotos(onlineReferences, matches, controller.signal, progress);
+            const result = await downloadGedcomPhotos(onlineReferences, matches, controller.signal, scheduleProgress, onlineMatches);
+            cancelProgressFrame();
             if (!isCurrent(request)) return;
+            const wasStopped = controller.signal.aborted;
             onlineMatches = result;
+            if (onlineMatches.size > 0)
+                downloadProgress.setPhase(t('Updating import preview…'), { indeterminate: true });
             renderPreview(buildDraft());
-            downloadStatus.textContent = '';
+            const summary = gedcomPhotoDownloadSummary(onlineReferences, onlineMatches);
+            const finalPhase = wasStopped ? t('Photo download stopped')
+                : summary.failed > 0 ? t('Linked photo download finished with issues')
+                : t('Linked photo download complete');
+            downloadProgress.complete(finalPhase, gedcomPhotoDownloadDetail(summary), {
+                processed: summary.processed, total: summary.total,
+                state: wasStopped ? 'stopped' : summary.failed > 0 ? 'issues' : 'complete', announce: true
+            });
         }
         catch
         {
-            if (isCurrent(request)) downloadStatus.textContent = t('Linked photo could not be downloaded');
+            cancelProgressFrame();
+            if (!isCurrent(request)) return;
+            const summary = gedcomPhotoDownloadSummary(onlineReferences, onlineMatches);
+            downloadProgress.complete(t('Linked photo could not be downloaded'), gedcomPhotoDownloadDetail(summary), {
+                processed: summary.processed, total: summary.total, state: 'issues', announce: true
+            });
         }
         finally
         {
             closeObserver.disconnect();
-            if (isCurrent(request)) download.disabled = folderChoose.disabled = folderRemove.disabled = submit.disabled = false;
+            cancelProgressFrame();
+            const wasStopping = stopping;
+            if (downloadController === controller)
+            {
+                downloadController = null;
+                downloading = false;
+                stopping = false;
+            }
+            if (isCurrent(request))
+            {
+                folderChoose.disabled = folderRemove.disabled = submit.disabled = false;
+                syncDownloadButton();
+                if (wasStopping || hadFocus || document.activeElement === document.body)
+                    (!download.hidden && !download.disabled ? download : submit).focus();
+            }
         }
     });
     form.addEventListener('submit', event =>
@@ -3293,6 +3543,7 @@ function openImportModal()
         event.preventDefault();
         if (!parsed || !name.value.trim() || submit.disabled) return;
         const request = ++revision;
+        abortDownload();
         const controls = [submit, choose, name, folderChoose, folderRemove, download, input, folderInput];
         const previousDisabled = controls.map(control => control.disabled);
         controls.forEach(control => { control.disabled = true; });
@@ -3312,7 +3563,11 @@ function openImportModal()
         }
         finally
         {
-            if (isCurrent(request)) controls.forEach((control, index) => { control.disabled = previousDisabled[index]; });
+            if (isCurrent(request))
+            {
+                controls.forEach((control, index) => { control.disabled = previousDisabled[index]; });
+                syncDownloadButton();
+            }
         }
         closeModal();
         try { startGedcomPlaceMatchingJob(draft, report); }

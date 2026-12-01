@@ -3002,12 +3002,14 @@ button.app-chip:disabled,
 .gedcom-attachments {
     display: grid;
     gap: var(--space-3);
-    padding-block: var(--space-4);
+    padding-block: var(--space-3);
     border-block: 1px solid var(--border-default);
 }
 
 .gedcom-attachments h3 {
     margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
 }
 
 .gedcom-error-panel,
@@ -3026,13 +3028,33 @@ button.app-chip:disabled,
 }
 
 .gedcom-attachment-warnings {
-    margin-top: var(--space-2);
+    margin-top: 0;
+    padding: var(--space-2) var(--space-3);
+    font-size: 0.875rem;
     background: color-mix(in srgb, #b78b46 10%, transparent);
 }
 
 .gedcom-attachment-warnings ul {
     max-height: 12rem;
     overflow: auto;
+}
+
+[data-gedcom-attachment-status],
+.gedcom-import-body [data-gedcom-warnings] {
+    display: grid;
+    gap: var(--space-2);
+}
+
+[data-gedcom-attachment-status]:empty,
+.gedcom-import-body [data-gedcom-warnings]:empty {
+    display: none;
+}
+
+[data-gedcom-attachment-status] > p,
+.gedcom-import-body [data-gedcom-warnings] > p {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
 }
 
 .gedcom-file-row {
@@ -3045,6 +3067,42 @@ button.app-chip:disabled,
 .gedcom-file-selector,
 [data-gedcom-online] {
     flex-wrap: wrap;
+}
+[data-gedcom-online] .upload-progress-inline {
+    flex: 1 0 100%;
+    min-width: 0;
+}
+[data-gedcom-online][data-has-progress="true"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm, 8px);
+    background: var(--surface-raised);
+}
+[data-gedcom-online][data-has-progress="true"] .upload-progress-inline {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+[data-gedcom-online][data-has-progress="true"] [data-gedcom-download] {
+    grid-column: 2;
+    grid-row: 1;
+}
+@media (max-width: 560px) {
+    [data-gedcom-online][data-has-progress="true"] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    [data-gedcom-online][data-has-progress="true"] [data-gedcom-download] {
+        grid-column: 1;
+        grid-row: 2;
+        justify-self: start;
+    }
 }
 
 .gedcom-file-identity {

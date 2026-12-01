@@ -106,53 +106,120 @@ function uploadPaint()
     });
 }
 
-function createUploadProgress(modal, input, drop)
+function createUploadProgress(modal, input, drop, { container = null, lockModal = true, ariaLabel = null } = {})
 {
     const panel = document.createElement('div');
-    panel.className = 'upload-progress';
+    panel.className = container ? 'upload-progress upload-progress-inline' : 'upload-progress';
     panel.hidden = true;
-    panel.innerHTML = '<strong data-upload-phase></strong><progress max="1" aria-label="' + escapeHtml(rpText('Import progress', 'Ход добавления')) + '"></progress><span data-upload-count></span><span class="upload-progress-announcement" role="status" aria-live="polite"></span>';
-    modal.querySelector('.modal-header').after(panel);
-    const phase = panel.querySelector('[data-upload-phase]'), bar = panel.querySelector('progress');
+    const progressLabel = ariaLabel || rpText('Import progress', 'Ход добавления');
+    panel.innerHTML = '<div class="upload-progress-header"><strong data-upload-phase></strong><span class="upload-progress-ratio" data-upload-ratio hidden></span></div><progress max="1" aria-label="' + escapeHtml(progressLabel) + '"></progress><span data-upload-count></span><span class="upload-progress-announcement" role="status" aria-live="polite"></span>';
+    if (container) container.append(panel);
+    else modal.querySelector('.modal-header').after(panel);
+    const phase = panel.querySelector('[data-upload-phase]'), ratio = panel.querySelector('[data-upload-ratio]'), bar = panel.querySelector('progress');
     const count = panel.querySelector('[data-upload-count]'), live = panel.querySelector('[role="status"]');
     const body = modal.querySelector('.modal-body') || modal;
     let disabled = [], total = 0, lastAnnouncement = 0, label = '';
-    function update(processed, failed = 0, announce = false)
+    function updateRatio(processed)
     {
-        bar.value = processed;
-        count.textContent = rpText(`${processed} of ${total} processed · ${failed} failed`, `Обработано: ${processed} из ${total} · Ошибок: ${failed}`);
+        if (!ratio) return;
+        const show = Boolean(container && total > 0);
+        ratio.textContent = show ? processed + ' / ' + total : '';
+        ratio.hidden = !show;
+    }
+    function update(processed, failed = 0, announce = false, detail = null)
+    {
+        bar.value = Math.min(processed, Math.max(1, total));
+        updateRatio(processed);
+        count.textContent = detail != null
+            ? detail
+            : rpText(`${processed} of ${total} processed · ${failed} failed`, `Обработано: ${processed} из ${total} · Ошибок: ${failed}`);
         const now = performance.now();
         if (announce || processed === total || now - lastAnnouncement >= 1000)
         {
-            live.textContent = label + '. ' + count.textContent;
+            const ratioText = ratio && !ratio.hidden ? ' ' + ratio.textContent : '';
+            live.textContent = count.textContent ? label + ratioText + '. ' + count.textContent : label + ratioText;
             lastAnnouncement = now;
         }
     }
     return {
-        begin(text, amount)
+        begin(text, amount, detail = null)
         {
             label = text; total = amount;
-            disabled = [...modal.querySelectorAll('button, input')].map(node => [node, node.disabled]);
-            disabled.forEach(([node]) => { node.disabled = true; });
-            input.disabled = true;
-            drop.setAttribute('aria-disabled', 'true');
-            body.setAttribute('aria-busy', 'true');
+            if (lockModal)
+            {
+                disabled = [...modal.querySelectorAll('button, input')].map(node => [node, node.disabled]);
+                disabled.forEach(([node]) => { node.disabled = true; });
+                if (input) input.disabled = true;
+                drop?.setAttribute('aria-disabled', 'true');
+                body.setAttribute('aria-busy', 'true');
+            }
+            panel.setAttribute('data-progress-state', 'running');
             panel.hidden = false; phase.textContent = text; bar.max = Math.max(1, total);
-            update(0, 0, true);
+            update(0, 0, true, detail);
         },
         update,
+        setPhase(text, { indeterminate = false, announce = false } = {})
+        {
+            label = text;
+            phase.textContent = text;
+            if (indeterminate) bar.removeAttribute('value');
+            if (announce)
+            {
+                live.textContent = text;
+                lastAnnouncement = performance.now();
+            }
+        },
         finalizing()
         {
             phase.textContent = rpText('Finishing import…', 'Завершение добавления…');
             bar.removeAttribute('value');
             live.textContent = phase.textContent;
         },
+        complete(text, detail = '', { processed = total, total: nextTotal = total, announce = true, state = 'complete' } = {})
+        {
+            label = text;
+            total = nextTotal;
+            phase.textContent = text;
+            panel.setAttribute('data-progress-state', state);
+            bar.max = Math.max(1, total);
+            bar.value = Math.min(processed, bar.max);
+            updateRatio(processed);
+            count.textContent = detail;
+            panel.hidden = false;
+            if (announce)
+            {
+                const ratioText = ratio && !ratio.hidden ? ' ' + ratio.textContent : '';
+                live.textContent = detail ? text + ratioText + '. ' + detail : text + ratioText;
+                lastAnnouncement = performance.now();
+            }
+        },
+        reset()
+        {
+            label = '';
+            total = 0;
+            phase.textContent = '';
+            if (ratio)
+            {
+                ratio.textContent = '';
+                ratio.hidden = true;
+            }
+            count.textContent = '';
+            live.textContent = '';
+            panel.removeAttribute('data-progress-state');
+            bar.max = 1;
+            bar.value = 0;
+            panel.hidden = true;
+        },
         end()
         {
-            disabled.forEach(([node, wasDisabled]) => { node.disabled = wasDisabled; });
-            disabled = [];
-            drop.removeAttribute('aria-disabled');
-            body.removeAttribute('aria-busy');
+            if (lockModal)
+            {
+                disabled.forEach(([node, wasDisabled]) => { node.disabled = wasDisabled; });
+                disabled = [];
+                drop?.removeAttribute('aria-disabled');
+                body.removeAttribute('aria-busy');
+            }
+            panel.removeAttribute('data-progress-state');
             panel.hidden = true;
         }
     };

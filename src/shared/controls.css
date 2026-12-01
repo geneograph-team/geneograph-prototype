@@ -1071,6 +1071,66 @@
     color: var(--text-secondary);
     flex: none;
 }
+.upload-progress-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+.upload-progress-ratio {
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.upload-progress-inline {
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm, 8px);
+    background: var(--surface-raised);
+    font-size: 0.875rem;
+}
+.upload-progress-inline [data-upload-count] {
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+.upload-progress-inline progress {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 6px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--surface-row-divider);
+}
+.upload-progress-inline progress::-webkit-progress-bar {
+    background: var(--surface-row-divider);
+    border-radius: 999px;
+}
+.upload-progress-inline progress::-webkit-progress-value {
+    background: var(--gg-primary);
+    border-radius: 999px;
+}
+.upload-progress-inline progress::-moz-progress-bar {
+    background: var(--gg-primary);
+    border-radius: 999px;
+}
+.upload-progress-inline[data-progress-state="issues"] progress::-webkit-progress-value {
+    background: var(--gg-status-warning-accent);
+}
+.upload-progress-inline[data-progress-state="issues"] progress::-moz-progress-bar {
+    background: var(--gg-status-warning-accent);
+}
+.upload-progress-inline[data-progress-state="stopped"] progress::-webkit-progress-value {
+    background: var(--text-muted);
+}
+.upload-progress-inline[data-progress-state="stopped"] progress::-moz-progress-bar {
+    background: var(--text-muted);
+}
 .upload-progress[hidden] { display: none; }
 .upload-progress strong { color: var(--text-primary); }
 .upload-progress progress { width: 100%; accent-color: var(--gg-primary); }
