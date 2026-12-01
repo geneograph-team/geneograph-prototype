@@ -8,7 +8,7 @@ Define access to localized notices, distributed licenses and provider attributio
 
 ### Requirement: Accessible prototype licensing and data-use information
 
-The GeneoGraph website SHALL provide the shared user-facing privacy and licensing notices for the website and prototype. Settings → About SHALL link to the appropriate localized website privacy and license sections without duplicating the legal document in the prototype. Original distributed license files and first-party GPL text SHALL remain available with the prototype. Notices SHALL distinguish first-party software from third-party components and assets, retain applicable original license terms and explain browser-local research and external requests. Contextual provider and map credits SHALL remain in the prototype.
+The GeneoGraph website SHALL provide the shared user-facing privacy and licensing notices for the website and prototype. Settings → About SHALL link to the appropriate localized website privacy and license sections without duplicating the legal document in the prototype. Original distributed license files, upstream bundled-dependency notices, and first-party GPL text SHALL remain available with the prototype, and documented advisory dispositions SHALL be recorded alongside dependency pins. Notices SHALL distinguish first-party software from third-party components and assets, retain applicable original license terms and explain browser-local research and external requests. Contextual provider and map credits SHALL remain in the prototype.
 
 #### Scenario: Open notices from the prototype
 
@@ -21,3 +21,9 @@ The GeneoGraph website SHALL provide the shared user-facing privacy and licensin
 - **WHEN** the prototype is opened through a local file URL
 - **THEN** its normal local behavior remains available, with original license files included in the distribution
 - **AND** the website notice links are external and require network access.
+
+#### Scenario: Build verifies GPL parity and notice coverage
+
+- **WHEN** `npm run build` produces `bin/`
+- **THEN** `bin/LICENSE.txt` matches repository and source-tree `LICENSE.txt` byte-for-byte
+- **AND** `bin/THIRD-PARTY-NOTICES.txt` includes both bundled Rollup packages and supplemental runtime/header notices (`maplibre-gl` with bundled sub-notices, `pdfjs-dist`, `elkjs`, and `quill` header attribution).

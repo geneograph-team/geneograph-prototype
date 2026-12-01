@@ -143,3 +143,18 @@ Successful Archive folder creation SHALL close the creation dialog, refresh the 
 
 - **WHEN** folder creation succeeds
 - **THEN** the dialog closes, the current location refreshes and localized feedback appears without redirecting the user
+
+### Requirement: Safe DOCX document previews
+
+Archive and Resource Picker DOCX previews SHALL use the same HTML sanitization
+policy before inserting converted content into the document. Mammoth external
+file access SHALL remain disabled. The policy SHALL use DOMPurify's HTML profile,
+forbid iframe, object, embed and form elements, and remove href and target
+attributes. Ordinary supported text, formatting, tables, lists and embedded
+images remain previewable.
+
+#### Scenario: Preview a converted DOCX
+
+- **WHEN** either preview path receives converted DOCX HTML
+- **THEN** the shared sanitizer removes unsafe content before insertion and
+  preserves supported inert document content
