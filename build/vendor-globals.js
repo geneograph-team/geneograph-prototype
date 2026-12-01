@@ -8,7 +8,7 @@ import * as PIXI from 'pixi.js';
 import Quill from 'quill';
 import DOMPurify from 'dompurify';
 import Papa from 'papaparse';
-import mammoth from 'mammoth/mammoth.browser.js';
+import mammoth from 'mammoth';
 import * as htmlToImage from 'html-to-image';
 
 globalThis.d3 = d3;

@@ -7,10 +7,10 @@ Static browser prototype for genealogy research. There is no framework, backend,
 ```sh
 npm ci                          # install the pinned libraries and build tools
 npm run build                   # produce the self-contained bin/
-npx --yes serve . -l 8000       # or any static server rooted at the repository
+npm run serve:bin               # serve bin/ via the pinned local server on port 8000
 ```
 
-Then open `http://127.0.0.1:8000/bin/index.html`, or open `bin/index.html` directly from `file://`. `src/` is the source tree: its shell references `vendor.bundle.js` and `vendor.css`, which only exist after a build, so `src/index.html` is not a runnable page on its own.
+Then open `http://127.0.0.1:8000/`, or open `bin/index.html` directly from `file://`. `src/` is the source tree: its shell references `vendor.bundle.js` and `vendor.css`, which only exist after a build, so `src/index.html` is not a runnable page on its own.
 
 ## Build
 
@@ -82,9 +82,9 @@ automatic tag/release policy is changed.
 
 ## Tests and scripts
 
-- [`tests/`](tests/README.md): reusable regression checks grouped by domain; run locally with Node.js.
+- [`tests/`](tests/README.md): reusable regression checks grouped by domain; run targeted checks directly with Node.js (for example `node tests/archive/test-docx-sanitization.cjs` or domain suites; `package.json` intentionally keeps npm's default failing `test` placeholder script).
 - `tests/temp/`: ignored disposable experiments and outputs.
-- `scripts/`: pipeline-critical utilities: the localization catalog check and build identity generation.
+- `scripts/`: pipeline-critical utilities: `node scripts/check-localization-catalog.cjs` and build identity generation.
 - `rollup.config.js`: the `bin/` bundle pipeline described under [Build](#build).
 
 ## Documentation
@@ -113,4 +113,17 @@ automatic tag/release policy is changed.
 
 GeneoGraph's first-party prototype software remains licensed under GNU GPL 3. See [LICENSE.txt](LICENSE.txt). Third-party libraries, map styles, data and media retain their applicable terms; this statement does not grant rights in third-party material or change existing license grants.
 
-The GeneoGraph website owns the shared [privacy policy](https://geneograph.com/legal.html#privacy) and [licenses and credits](https://geneograph.com/legal.html#licenses). Settings → About opens the corresponding English or Russian section from both the hosted and local prototype. These website links require an internet connection; distributed license files remain local. The published [GPL text](src/LICENSE.txt) must remain byte-identical to the repository license. Third-party libraries install from npm at the `package.json` pins. `npm run build` generates `bin/THIRD-PARTY-NOTICES.txt` for bundled dependencies and copies the license of each asset kept in `bin/vendor/`. Further verification of bundled notices, media provenance and provider terms remains tracked under [#427](https://github.com/geneograph-team/geneograph-prototype/issues/427). The public repository and its deployment history provide source access; an exact deployed-revision check remains required before distribution acceptance.
+The GeneoGraph website owns the shared [privacy policy](https://geneograph.com/legal.html#privacy) and [licenses and credits](https://geneograph.com/legal.html#licenses). Settings → About opens the corresponding English or Russian section from both the hosted and local prototype. These website links require an internet connection; reconciling any external website Legal index/path updates remains coordinated separately with the website owner. Distributed license files remain local: the published [GPL text](src/LICENSE.txt) and built `bin/LICENSE.txt` must remain byte-identical to [LICENSE.txt](LICENSE.txt). Third-party libraries install from npm at the `package.json` pins. `npm run build` generates `bin/THIRD-PARTY-NOTICES.txt` from the bundled graph plus `build/supplemental-notices/` for copied runtime assets (`maplibre-gl` including its 16 bundled dependencies, `pdfjs-dist`, `elkjs`) and upstream precompiled headers (`quill`), and copies per-package license/notice files into `bin/vendor/`. The public repository and its deployment history provide source access; an exact deployed-revision check remains required before distribution acceptance.
+
+## Dependency review policy
+
+Review third-party changes cleanly without blind upgrades or `npm audit fix --force`:
+
+1. Run `npm audit --json` and `npm audit --omit=dev --json`; map each advisory to installed lockfile versions, actual shipped bundle/asset paths in `bin/`, browser reachability, and targeted remediation.
+2. Bundle `mammoth` through its normal package entry (not precompiled `mammoth.browser.js`) so `@xmldom/xmldom`, `jszip`, and `underscore` resolve to the audited lockfile pins, and sanitize imported DOCX HTML in both Archive and Resource Picker through `DOMPurify.sanitize`.
+3. Keep exact `package.json` pins and verify `npm ci`, `npm run build`, `bin/THIRD-PARTY-NOTICES.txt`, and `DOMPurify`/PDF/DOCX checks before accepting updates.
+
+Current documented advisory dispositions:
+- `dompurify` upgraded to `3.5.0` (resolves `CVE-2026-0540` and published bypass advisories `<=3.4.16`).
+- `pdfjs-dist` upgraded to `6.5.438` (resolves `GHSA-hq66-cqwq-w95j`; Archive viewer continues passing `isEvalSupported: false`).
+- `quill` remains pinned at `2.0.3`: `GHSA-v3m3-f69x-jf25` (Low, XSS via HTML export / `getSemanticHTML()`) is unreachable in GeneoGraph because Notes store and render `quill-delta-v1` exclusively and never invoke HTML export; accepted as residual risk.

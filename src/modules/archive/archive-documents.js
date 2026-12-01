@@ -31,6 +31,14 @@ function archiveUpdateRegionVisibility() {
     });
 }
 
+function sanitizeImportedDocumentHtml(html) {
+    return DOMPurify.sanitize(String(html || ''), {
+        USE_PROFILES: { html: true },
+        FORBID_TAGS: ['iframe', 'object', 'embed', 'form'],
+        FORBID_ATTR: ['href', 'target']
+    });
+}
+
 function archiveDocumentExtension(name) {
     return String(name || '').split('.').pop().toLowerCase();
 }
@@ -251,7 +259,7 @@ async function renderArchiveDocumentContent(file, modal, { preview = false, onEr
             const converted = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() }, { externalFileAccess: false });
             const article = document.createElement('article');
             article.className = 'archive-document-article';
-            article.innerHTML = DOMPurify.sanitize(converted.value, { USE_PROFILES: { html: true }, FORBID_TAGS: ['iframe', 'object', 'embed', 'form'] });
+            article.innerHTML = sanitizeImportedDocumentHtml(converted.value);
             host.append(article);
         } else {
             await archiveDocumentRenderPdf(blob, host, modal, { preview });

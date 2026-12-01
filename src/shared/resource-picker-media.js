@@ -449,7 +449,7 @@
                 if (!modal.isConnected) return;
                 const article = document.createElement('article');
                 article.className = 'archive-document-article';
-                article.innerHTML = DOMPurify.sanitize(converted.value, { USE_PROFILES: { html: true }, FORBID_TAGS: ['iframe', 'object', 'embed', 'form'], FORBID_ATTR: ['href', 'target'] });
+                article.innerHTML = sanitizeImportedDocumentHtml(converted.value);
                 host.append(article);
             }
             else if (extension === 'pdf')

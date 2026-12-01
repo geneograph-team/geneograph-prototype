@@ -12,11 +12,13 @@ import rollupPluginLicense from 'rollup-plugin-license';
 
 import commonjs from '@rollup/plugin-commonjs';
 import { nodeResolve } from '@rollup/plugin-node-resolve';
+import terser from '@rollup/plugin-terser';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const sourceRoot = join(root, 'src');
 const outputRoot = join(root, 'bin');
 const outputVendorRoot = join(outputRoot, 'vendor');
+const supplementalNoticesRoot = join(root, 'build', 'supplemental-notices');
 
 /* ------------------------------------------------------------------ inputs */
 
@@ -36,10 +38,16 @@ const RUNTIME_ASSETS = [
     ['elkjs', 'LICENSE.md']
 ];
 
+const SUPPLEMENTAL_COPY_ASSETS = [
+    [join(supplementalNoticesRoot, 'maplibre-gl-BUNDLED-NOTICES.txt'), join('maplibre-gl', 'BUNDLED-NOTICES.txt')]
+];
+
 const VENDOR_CSS = ['maplibre-gl/dist/maplibre-gl.css', 'quill/dist/quill.snow.css'];
 
 // src/index.html declares where the bundled outputs are inserted.
 const VENDOR_BUNDLE_REFERENCE = 'vendor.bundle.js';
+
+const SUPPLEMENTAL_NOTICES_MARKER = 'Supplemental notices for copied runtime assets and precompiled headers';
 
 /* ------------------------------------------------------------ path rewrite */
 
@@ -56,37 +64,76 @@ const ELK_REFERENCE = ['../../../node_modules/', '../../vendor/'];
 /* ----------------------------------------------------------- shell parsing */
 
 // The single place that understands src/index.html, the authoritative order.
-const SCRIPT_TAG = /<script\b[^>]*\bsrc="([^"]+)"/;
-const STYLESHEET_TAG = /<link\b[^>]*\bhref="([^"]+\.css)"/;
+const SCRIPT_TAG = /<script\b[^>]*\bsrc="([^"]+)"/i;
+const STYLESHEET_TAG = /<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+\.css)"|<link\b[^>]*\bhref="([^"]+\.css)"[^>]*\brel="stylesheet"/i;
+const ANY_SCRIPT_TAG = /<script\b[^>]*>/gi;
+const ANY_LINK_TAG = /<link\b[^>]*>/gi;
+const UNCLOSED_TAG = /<(?:script|link)\b(?![^>]*>)/i;
 const SCRIPT_SRC_ATTRIBUTE = /src="[^"]+"/;
 
 const isApplicationScript = reference => reference.endsWith('.js')
     && reference !== VENDOR_BUNDLE_REFERENCE
     && !STANDALONE_SCRIPTS.has(reference);
 
+function stripHtmlCommentsByLine(rawLines)
+{
+    let inComment = false;
+    return rawLines.map(line =>
+    {
+        let out = '';
+        let cursor = 0;
+        while (cursor < line.length)
+        {
+            if (inComment)
+            {
+                const end = line.indexOf('-->', cursor);
+                if (end < 0) { cursor = line.length; break; }
+                inComment = false;
+                cursor = end + 3;
+                continue;
+            }
+            const start = line.indexOf('<!--', cursor);
+            if (start < 0)
+            {
+                out += line.slice(cursor);
+                break;
+            }
+            out += line.slice(cursor, start);
+            inComment = true;
+            cursor = start + 4;
+        }
+        return out;
+    });
+}
+
 function readShell()
 {
-    const entries = fs.readFileSync(join(sourceRoot, 'index.html'), 'utf8')
-        .split(/\r?\n/)
-        .map(line =>
-        {
-            const script = SCRIPT_TAG.exec(line);
-            if (script) return { line, kind: 'script', reference: script[1] };
-            const stylesheet = STYLESHEET_TAG.exec(line);
-            if (stylesheet) return { line, kind: 'stylesheet', reference: stylesheet[1] };
-            return { line, kind: 'markup' };
-        });
-
-    // Libraries are bundled from build/vendor-globals.js, never loaded from the
-    // shell. Reject the old direct node_modules tags instead of shipping them.
-    for (const entry of entries)
+    const rawLines = fs.readFileSync(join(sourceRoot, 'index.html'), 'utf8').split(/\r?\n/);
+    const strippedLines = stripHtmlCommentsByLine(rawLines);
+    const entries = rawLines.map((line, index) =>
     {
-        if (entry.reference && entry.reference.startsWith('../node_modules/'))
+        const lineNumber = index + 1;
+        const clean = strippedLines[index];
+        if (UNCLOSED_TAG.test(clean))
         {
-            throw new Error('src/index.html must not reference node_modules: '
-                + entry.reference + '. Import the package in build/vendor-globals.js instead.');
+            throw new Error(`Unsupported multiline <script> or <link> tag at src/index.html:${lineNumber}. Keep each tag on one line.`);
         }
-    }
+        const scriptCount = [...clean.matchAll(ANY_SCRIPT_TAG)].length;
+        const linkCount = [...clean.matchAll(ANY_LINK_TAG)].length;
+        if (scriptCount + linkCount > 1)
+        {
+            throw new Error(`Unsupported multiple <script> or <link> tags on one line at src/index.html:${lineNumber}.`);
+        }
+        if (clean.includes('node_modules'))
+        {
+            throw new Error(`src/index.html:${lineNumber} must not reference node_modules. Import the package in build/vendor-globals.js instead.`);
+        }
+        const script = SCRIPT_TAG.exec(clean);
+        if (script) return { line, lineNumber, kind: 'script', reference: script[1] };
+        const stylesheet = STYLESHEET_TAG.exec(clean);
+        if (stylesheet) return { line, lineNumber, kind: 'stylesheet', reference: stylesheet[1] || stylesheet[2] };
+        return { line, lineNumber, kind: 'markup' };
+    });
 
     return entries;
 }
@@ -95,9 +142,26 @@ function readShell()
    rewritten bin/index.html. */
 function planShell(entries)
 {
-    const scripts = entries
-        .filter(entry => entry.kind === 'script' && isApplicationScript(entry.reference))
-        .map(entry => entry.reference);
+    const scripts = [];
+    const seenScripts = new Set();
+    let vendorBundleSeen = false;
+
+    for (const entry of entries)
+    {
+        if (entry.kind !== 'script') continue;
+        if (entry.reference === VENDOR_BUNDLE_REFERENCE)
+        {
+            if (vendorBundleSeen)
+                throw new Error(`Duplicate ${VENDOR_BUNDLE_REFERENCE} tag at src/index.html:${entry.lineNumber}`);
+            vendorBundleSeen = true;
+            continue;
+        }
+        if (!isApplicationScript(entry.reference)) continue;
+        if (seenScripts.has(entry.reference))
+            throw new Error(`Duplicate application script reference at src/index.html:${entry.lineNumber}: ${entry.reference}`);
+        seenScripts.add(entry.reference);
+        scripts.push(entry.reference);
+    }
 
     const lines = [];
     let bundleWritten = false;
@@ -124,6 +188,7 @@ function planShell(entries)
         lines.push(entry.line);
     }
 
+    if (!vendorBundleSeen) throw new Error(`src/index.html does not declare ${VENDOR_BUNDLE_REFERENCE}`);
     if (!scripts.length) throw new Error('src/index.html lists no application scripts');
     if (!bundleWritten) throw new Error('src/index.html has no place for the bundled scripts');
 
@@ -158,19 +223,90 @@ function buildVendorCss()
         .join('\n');
 }
 
+/* ----------------------------------------------------- supplemental notices */
+
+function readPackageMeta(packageName)
+{
+    return JSON.parse(fs.readFileSync(join(root, 'node_modules', packageName, 'package.json'), 'utf8'));
+}
+
+function formatLicenseBlock(packageName, licenseFile, extraNoticeText = '')
+{
+    const meta = readPackageMeta(packageName);
+    const licenseText = fs.readFileSync(join(root, 'node_modules', packageName, licenseFile), 'utf8').trim();
+    const lines = [
+        `Name: ${meta.name}`,
+        `Version: ${meta.version}`,
+        `License: ${meta.license || 'See license text'}`,
+        `Homepage: ${meta.homepage || ''}`,
+        'License Text:',
+        '===',
+        '',
+        licenseText
+    ];
+    if (extraNoticeText.trim())
+    {
+        lines.push('', `Bundled dependencies in ${meta.name}:`, '===', '', extraNoticeText.trim());
+    }
+    return lines.join('\n');
+}
+
+function buildSupplementalNotices()
+{
+    const maplibreBundled = fs.readFileSync(join(supplementalNoticesRoot, 'maplibre-gl-BUNDLED-NOTICES.txt'), 'utf8');
+    const quillHeader = fs.readFileSync(join(supplementalNoticesRoot, 'quill-header-NOTICE.txt'), 'utf8').trim();
+
+    const blocks = [
+        '--------------------------------------------------------------------------------',
+        SUPPLEMENTAL_NOTICES_MARKER,
+        '--------------------------------------------------------------------------------',
+        formatLicenseBlock('maplibre-gl', 'LICENSE.txt', maplibreBundled),
+        formatLicenseBlock('pdfjs-dist', 'LICENSE'),
+        formatLicenseBlock('elkjs', 'LICENSE.md'),
+        [
+            'Name: quill-upstream-header',
+            'Version: 2.0.3',
+            'License: BSD-3-Clause',
+            'Upstream copyright notice preserved from precompiled Quill distribution:',
+            '===',
+            '',
+            quillHeader
+        ].join('\n')
+    ];
+
+    return blocks.join('\n\n---\n\n') + '\n';
+}
+
 /* -------------------------------------------------------------- file copy */
 
-function copyTree(directory, destination, skip)
+function toPosixRelative(baseDir, absolutePath)
+{
+    return relative(baseDir, absolutePath).split(sep).join('/');
+}
+
+function watchTree(context, directory)
+{
+    if (!fs.existsSync(directory)) return;
+    context.addWatchFile(directory);
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true }))
+    {
+        const absolute = join(directory, entry.name);
+        if (entry.isDirectory()) watchTree(context, absolute);
+        else context.addWatchFile(absolute);
+    }
+}
+
+function copyTree(directory, destination, skip, writtenPaths)
 {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true }))
     {
         const absolute = join(directory, entry.name);
-        const name = relative(sourceRoot, absolute).split(sep).join('/');
+        const name = toPosixRelative(sourceRoot, absolute);
         const target = join(destination, entry.name);
 
         if (entry.isDirectory())
         {
-            copyTree(absolute, target, skip);
+            copyTree(absolute, target, skip, writtenPaths);
             continue;
         }
         if (skip(name)) continue;
@@ -182,19 +318,47 @@ function copyTree(directory, destination, skip)
             if (!source.includes(ELK_REFERENCE[0]))
                 throw new Error(name + ' must reference ' + ELK_REFERENCE[0]);
             fs.writeFileSync(target, source.replaceAll(ELK_REFERENCE[0], ELK_REFERENCE[1]), 'utf8');
-            continue;
         }
-        fs.copyFileSync(absolute, target);
+        else
+        {
+            fs.copyFileSync(absolute, target);
+        }
+        writtenPaths.add(toPosixRelative(outputRoot, target));
     }
 }
 
-function copyRuntimeAssets()
+function copyRuntimeAssets(writtenPaths)
 {
     for (const [packageName, file] of RUNTIME_ASSETS)
     {
         const destination = join(outputVendorRoot, packageName, file);
         fs.mkdirSync(dirname(destination), { recursive: true });
         fs.copyFileSync(join(root, 'node_modules', packageName, file), destination);
+        writtenPaths.add(toPosixRelative(outputRoot, destination));
+    }
+    for (const [sourceFile, relDest] of SUPPLEMENTAL_COPY_ASSETS)
+    {
+        const destination = join(outputVendorRoot, relDest);
+        fs.mkdirSync(dirname(destination), { recursive: true });
+        fs.copyFileSync(sourceFile, destination);
+        writtenPaths.add(toPosixRelative(outputRoot, destination));
+    }
+}
+
+function pruneStaleOutput(directory, writtenPaths)
+{
+    if (!fs.existsSync(directory)) return;
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true }))
+    {
+        const absolute = join(directory, entry.name);
+        if (entry.isDirectory())
+        {
+            pruneStaleOutput(absolute, writtenPaths);
+            if (!fs.readdirSync(absolute).length) fs.rmdirSync(absolute);
+            continue;
+        }
+        const rel = toPosixRelative(outputRoot, absolute);
+        if (!writtenPaths.has(rel)) fs.unlinkSync(absolute);
     }
 }
 
@@ -218,6 +382,20 @@ function verifyOutput()
     const app = fs.readFileSync(join(outputRoot, 'app.js'), 'utf8');
     if (app.includes("'../node_modules/'"))
         throw new Error('bin/app.js still references node_modules; VENDOR_BASE was not rewritten');
+
+    const rootLicense = fs.readFileSync(join(root, 'LICENSE.txt'));
+    const sourceLicense = fs.readFileSync(join(sourceRoot, 'LICENSE.txt'));
+    const builtLicense = fs.readFileSync(join(outputRoot, 'LICENSE.txt'));
+    if (Buffer.compare(rootLicense, sourceLicense) !== 0 || Buffer.compare(rootLicense, builtLicense) !== 0)
+        throw new Error('LICENSE.txt mismatch across root, src/, and bin/');
+
+    const notices = fs.readFileSync(join(outputRoot, 'THIRD-PARTY-NOTICES.txt'), 'utf8');
+    const pkg = JSON.parse(fs.readFileSync(join(root, 'package.json'), 'utf8'));
+    for (const depName of Object.keys(pkg.dependencies || {}))
+    {
+        if (!notices.includes(`Name: ${depName}`))
+            throw new Error(`bin/THIRD-PARTY-NOTICES.txt is missing notice for dependency: ${depName}`);
+    }
 }
 
 function geneographAppPlugin()
@@ -229,20 +407,52 @@ function geneographAppPlugin()
 
         buildStart()
         {
-            fs.rmSync(outputRoot, { recursive: true, force: true });
+            if (!this.meta.watchMode)
+                fs.rmSync(outputRoot, { recursive: true, force: true });
+
+            watchTree(this, sourceRoot);
+            watchTree(this, supplementalNoticesRoot);
+            this.addWatchFile(join(root, 'LICENSE.txt'));
+            this.addWatchFile(join(root, 'package.json'));
+            for (const css of VENDOR_CSS)
+                this.addWatchFile(join(root, 'node_modules', css));
+
             plan = planShell(readShell());
         },
 
         writeBundle()
         {
+            const writtenPaths = new Set(['vendor.bundle.js', 'vendor.bundle.js.map', 'THIRD-PARTY-NOTICES.txt']);
             const bundled = new Set(plan.scripts);
-            copyTree(sourceRoot, outputRoot, name => name === 'index.html'
-                || (name.endsWith('.js') && !STANDALONE_SCRIPTS.has(name) && bundled.has(name)));
+            copyTree(
+                sourceRoot,
+                outputRoot,
+                name => name === 'index.html' || (name.endsWith('.js') && !STANDALONE_SCRIPTS.has(name) && bundled.has(name)),
+                writtenPaths
+            );
 
-            copyRuntimeAssets();
-            fs.writeFileSync(join(outputRoot, 'app.js'), buildAppBundle(plan.scripts), 'utf8');
-            fs.writeFileSync(join(outputRoot, 'vendor.css'), buildVendorCss(), 'utf8');
-            fs.writeFileSync(join(outputRoot, 'index.html'), plan.html, 'utf8');
+            copyRuntimeAssets(writtenPaths);
+
+            const writeOutputFile = (name, contents) =>
+            {
+                fs.writeFileSync(join(outputRoot, name), contents, 'utf8');
+                writtenPaths.add(name);
+            };
+            writeOutputFile('app.js', buildAppBundle(plan.scripts));
+            writeOutputFile('vendor.css', buildVendorCss());
+            writeOutputFile('index.html', plan.html);
+
+            const noticesPath = join(outputRoot, 'THIRD-PARTY-NOTICES.txt');
+            const existingNotices = fs.existsSync(noticesPath) ? fs.readFileSync(noticesPath, 'utf8') : '';
+            const markerIndex = existingNotices.indexOf(SUPPLEMENTAL_NOTICES_MARKER);
+            const baseNotices = markerIndex >= 0
+                ? existingNotices.slice(0, markerIndex).replace(/\n*-+\s*$/, '').trimEnd()
+                : existingNotices.trimEnd();
+            writeOutputFile('THIRD-PARTY-NOTICES.txt', `${baseNotices}\n\n${buildSupplementalNotices()}`);
+
+            if (this.meta.watchMode)
+                pruneStaleOutput(outputRoot, writtenPaths);
+
             verifyOutput();
         }
     };
@@ -268,6 +478,12 @@ export default {
         nodeResolve({
             browser: true,
             preferBuiltins: false
+        }),
+
+        terser({
+            format: {
+                comments: false
+            }
         }),
 
         rollupPluginLicense({
