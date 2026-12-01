@@ -29,6 +29,10 @@
 # JavaScript sources
 *.js text eol=lf encoding=utf-8
 
+# Visual Studio Code files
+*.code-workspace text eol=crlf encoding=utf-8
+.vscode/*.json text eol=crlf encoding=utf-8
+
 # Git configs
 .gitattributes text eol=lf encoding=utf-8
 .gitignore text eol=lf encoding=utf-8

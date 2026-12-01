@@ -1,0 +1,20 @@
+{
+    "folders": [
+        {
+            "name": "GeneoGraph Prototype",
+            "path": "."
+        }
+    ],
+
+    "settings": {
+        "redhat.telemetry.enabled": false
+    },
+
+    "extensions": {
+        "recommendations": [
+            "editorconfig.editorconfig",
+            "davidanson.vscode-markdownlint",
+            "redhat.vscode-yaml"
+        ]
+    }
+}

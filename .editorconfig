@@ -49,6 +49,20 @@ indent_size = 4
 indent_style = space
 insert_final_newline = true
 
+# Visual Studio Code files
+[*.code-workspace]
+charset = utf-8
+end_of_line = crlf
+indent_size = 4
+indent_style = space
+insert_final_newline = true
+[.vscode/*.json]
+charset = utf-8
+end_of_line = crlf
+indent_size = 4
+indent_style = space
+insert_final_newline = true
+
 # Git configs
 [.{gitattributes,gitignore}]
 charset = utf-8
