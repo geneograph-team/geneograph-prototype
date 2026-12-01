@@ -3,8 +3,15 @@
 # System cache
 .DS_Store
 Thumbs.db
-.agents
-temp
 
-# Keep the disposable test directory; its local ignore rules exclude its contents.
+# Temp files
+temp
 !/tests/temp/
+
+# Agent files
+/.agents
+
+# NPM cache
+/.npm
+/node_modules
+npm-debug.log*
