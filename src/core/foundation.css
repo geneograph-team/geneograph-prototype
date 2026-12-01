@@ -3002,8 +3002,9 @@ button.app-chip:disabled,
 .gedcom-attachments {
     display: grid;
     gap: var(--space-3);
-    padding-block: var(--space-3);
-    border-block: 1px solid var(--border-default);
+    padding-top: 0;
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--border-default);
 }
 
 .gedcom-attachments h3 {
@@ -3016,27 +3017,118 @@ button.app-chip:disabled,
 .gedcom-attachment-warnings {
     padding: var(--space-3);
     border: 1px solid var(--border-default);
-    border-radius: 8px;
+    border-radius: var(--radius-sm, 8px);
     overflow-wrap: anywhere;
 }
 
 .gedcom-error-panel {
     display: grid;
     gap: var(--space-2);
-    border-color: var(--text-danger, #c66b64);
-    background: color-mix(in srgb, var(--text-danger, #c66b64) 10%, transparent);
+    border-color: var(--gg-status-error-accent);
+    background: color-mix(in srgb, var(--gg-status-error-accent) 10%, var(--surface-raised));
 }
 
 .gedcom-attachment-warnings {
     margin-top: 0;
     padding: var(--space-2) var(--space-3);
     font-size: 0.875rem;
-    background: color-mix(in srgb, #b78b46 10%, transparent);
+    border-color: color-mix(in srgb, var(--gg-status-warning-accent) 35%, var(--border-default));
+    background: color-mix(in srgb, var(--gg-status-warning-accent) 8%, var(--surface-raised));
 }
 
 .gedcom-attachment-warnings ul {
     max-height: 12rem;
     overflow: auto;
+}
+
+.gedcom-outcome-list {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.gedcom-outcome-item {
+    display: grid;
+    gap: var(--space-1);
+    font-size: 0.875rem;
+}
+
+.gedcom-outcome-item[data-severity="warning"] {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid color-mix(in srgb, var(--gg-status-warning-accent) 35%, var(--border-default));
+    border-radius: var(--radius-sm, 8px);
+    background: color-mix(in srgb, var(--gg-status-warning-accent) 8%, var(--surface-raised));
+}
+
+.gedcom-outcome-item[data-severity="info"] {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--surface-row-divider);
+}
+
+.gedcom-outcome-item[data-severity="info"]:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.gedcom-outcome-head strong {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.gedcom-outcome-reason,
+.gedcom-outcome-action {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+}
+
+.gedcom-outcome-details {
+    margin-top: var(--space-1);
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+}
+
+.gedcom-attachment-warnings summary,
+.gedcom-outcome-details summary {
+    cursor: pointer;
+    color: var(--text-secondary);
+    border-radius: 4px;
+    padding: 2px 4px;
+    margin-inline-start: -4px;
+}
+
+.gedcom-attachment-warnings summary:hover,
+.gedcom-outcome-details summary:hover {
+    color: var(--text-primary);
+}
+
+.gedcom-attachment-warnings summary:focus-visible,
+.gedcom-outcome-details summary:focus-visible {
+    outline: 2px solid var(--gg-primary);
+    outline-offset: 2px;
+}
+
+.gedcom-outcome-details ul {
+    margin: var(--space-1) 0 0;
+    padding-inline-start: 1.25rem;
+    max-height: 10rem;
+    overflow: auto;
+}
+
+.gedcom-outcome-sample {
+    font-family: inherit;
+    font-size: 0.75rem;
+    padding: 0.0625rem 0.35rem;
+    border-radius: 4px;
+    background: var(--surface-field);
+    border: 1px solid var(--border-default);
+    color: var(--text-primary);
+}
+
+.gedcom-outcome-clean {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
 }
 
 [data-gedcom-attachment-status],
@@ -3273,14 +3365,20 @@ button.app-chip:disabled,
     }
 }
 
-.gedcom-import-footer {
+.gedcom-import-footer,
+.gedcom-result-footer {
     align-items: center;
     flex-wrap: wrap;
 }
 
-.gedcom-import-footer .gedcom-session-note {
+.gedcom-import-footer .gedcom-session-note,
+.gedcom-result-footer .gedcom-outcome-clean {
     flex: 1 1 15rem;
     margin: 0;
+}
+
+.gedcom-result-footer > button {
+    margin-inline-start: auto;
 }
 
 .gedcom-import-footer-actions {

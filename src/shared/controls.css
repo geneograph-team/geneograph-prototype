@@ -1126,10 +1126,10 @@
     background: var(--gg-status-warning-accent);
 }
 .upload-progress-inline[data-progress-state="stopped"] progress::-webkit-progress-value {
-    background: var(--text-muted);
+    background: var(--text-secondary);
 }
 .upload-progress-inline[data-progress-state="stopped"] progress::-moz-progress-bar {
-    background: var(--text-muted);
+    background: var(--text-secondary);
 }
 .upload-progress[hidden] { display: none; }
 .upload-progress strong { color: var(--text-primary); }

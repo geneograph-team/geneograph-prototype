@@ -232,6 +232,9 @@ assert.ok(attachmentHtml.includes('missing.jpg'));
 assert.ok(!attachmentHtml.includes('Portrait crops consolidated'));
 assert.ok(!attachmentHtml.includes('Fallback portraits retained'));
 assert.ok(!attachmentHtml.includes('fallback.jpg'));
+const attachmentAttentionOnly = context.gedcomAttachmentSummary(attachmentReview, false, { hideSummaryLine: true });
+assert.ok(!attachmentAttentionOnly.includes('3 of 4 file references matched'));
+assert.ok(attachmentAttentionOnly.includes('Attachments that need attention (1)'));
 const resultSource = context.showGedcomImportResult.toString();
 assert.ok(!resultSource.includes('gedcomPlaceMatchingSummary'));
 assert.ok(resultSource.includes('attributionHtml'));
@@ -840,7 +843,10 @@ async function verifyAttachments()
     ]);
     const emptyCounts = context.gedcomImportReport(map(file(['0 @I1@ INDI'])));
     assert.deepEqual(JSON.parse(JSON.stringify(emptyCounts.rows)), [['People', 1]]);
-    assert.ok(draft.warnings.some(warning => warning.tag === 'FILE'));
+    assert.equal(draft.warnings.some(warning => ['OBJE', 'FILE'].includes(warning.tag)), false);
+    assert.equal(draft.localAttachmentLines.file.count, 6);
+    assert.equal(draft.remoteAttachments[0].count, 1);
+    assert.equal(draft.remoteAttachments[0].kind, 'photo');
 }
 
 async function verifyOnlinePhotos()
@@ -1457,8 +1463,108 @@ async function verifyCancellableOnlinePhotos()
     }
 }
 
+async function verifyImportReportOutcomes()
+{
+    // 1. Synthetic Familio 3-photo fixture: grouped into 3 unavailable photographs, not 6 raw skipped tags.
+    const secretA = 'https://familio.org/api/v1/images/user_files/private-token-1/a';
+    const secretB = 'https://familio.org/api/v1/images/user_files/private-token-2/b';
+    const secretC = 'https://familio.org/api/v1/images/user_files/private-token-3/c';
+    const familioInput = parse(file(['1 SOUR FAMILIO',
+        '0 @I1@ INDI', '1 NAME Ivan /Petrov/',
+        '1 OBJE', '2 FORM jpg', '2 FILE ' + secretA,
+        '1 OBJE', '2 FORM jpg', '2 FILE ' + secretB,
+        '0 @I2@ INDI', '1 NAME Anna /Petrova/',
+        '1 OBJE', '2 FORM jpg', '2 FILE ' + secretC]));
+    const familioDraft = context.mapGedcomImport(familioInput, project);
+    assert.equal(familioDraft.warnings.length, 0);
+    assert.equal(familioDraft.remoteAttachments.length, 1);
+    assert.equal(familioDraft.remoteAttachments[0].count, 3);
+    assert.equal(familioDraft.remoteAttachments[0].kind, 'photo');
+    const familioReport = context.gedcomImportReport(familioDraft);
+    const familioHtml = context.gedcomImportWarnings(familioReport, { phase: 'final' });
+    assert.ok(familioHtml.includes('3 photographs not imported'));
+    assert.ok(familioHtml.includes('Online photo downloads from Familio are not supported by this importer.'));
+    assert.ok(familioHtml.includes('OBJE</strong> × 3'));
+    assert.ok(familioHtml.includes('FILE</strong> × 3'));
+    assert.ok(!familioHtml.includes('Skipped or unsupported GEDCOM data'));
+    assert.ok(!familioHtml.includes('CORS'));
+    assert.ok(!familioHtml.includes('private-token-1'));
+
+    // 2. Shared remote URL deduplication + unknown file type never called photograph.
+    const unknownRemote = 'https://example.invalid/archive/doc-123';
+    const sharedUnknown = map(file([
+        '0 @I1@ INDI', '1 OBJE @R1@',
+        '0 @I2@ INDI', '1 OBJE @R1@',
+        '0 @R1@ OBJE', '1 FILE ' + unknownRemote
+    ]));
+    const sharedHtml = context.gedcomImportWarnings(context.gedcomImportReport(sharedUnknown), { phase: 'preview' });
+    assert.ok(sharedHtml.includes('1 online file not imported (2 references)'));
+    assert.ok(!sharedHtml.includes('photograph'));
+    assert.ok(!sharedHtml.includes('doc-123'));
+
+    // 3. MyHeritage preview reconciliation vs final report + zero warnings for consolidation.
+    const mhUrlA = 'https://sites-cf.mhcache.com/one.jpg';
+    const mhUrlB = 'https://sites-cf.mhcache.com/two.jpg';
+    const mhInput = parse(file(['1 SOUR MYHERITAGE',
+        '0 @I1@ INDI', '1 OBJE', '2 FILE ' + mhUrlA,
+        '0 @I2@ INDI', '1 OBJE', '2 FILE ' + mhUrlB]));
+    const mhRefs = context.gedcomAttachmentReferences(mhInput, true);
+    const partialMap = new Map([[mhUrlA, { ...mhRefs.get(mhUrlA), found: true, status: 'Ready to import',
+        file: new File([new Uint8Array([1])], 'one.jpg', { type: 'image/jpeg' }),
+        photo: { filename: 'one.jpg', src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg', width: 100, height: 100, sizeBytes: 1 } }]]);
+    const partialStaged = new Map([[mhUrlA, mhRefs.get(mhUrlA)]]);
+    const mhReport = context.gedcomImportReport(context.mapGedcomImport(mhInput, project, partialMap, partialStaged));
+    const mhPreviewWithCard = context.gedcomImportWarnings(mhReport, { phase: 'preview', hasOnlineProgress: true });
+    assert.ok(!mhPreviewWithCard.includes('1 online photograph'));
+    const mhFinalHtml = context.gedcomImportWarnings(mhReport, { phase: 'final' });
+    assert.ok(mhFinalHtml.includes('1 online photograph not downloaded'));
+    assert.ok(!mhFinalHtml.includes('one.jpg'));
+
+    // 4. Parentage, field value, text dates, custom unknown tag occurrences (bounded at 25), and clean zero-warning state.
+    const tagList = Array.from({ length: 27 }, (_, i) => `1 _CUST${i} value-${i}`);
+    const complex = map(file([
+        '0 @I1@ INDI', '1 SEX X', '1 BIRT', '2 DATE Spring 1892', '1 FAMC @F1@', '2 PEDI customrel', ...tagList,
+        '0 @I2@ INDI', '1 NAME Parent /Test/',
+        '0 @F1@ FAM', '1 HUSB @I2@', '1 CHIL @I1@'
+    ]));
+    const complexReport = context.gedcomImportReport(complex);
+    const complexHtml = context.gedcomImportWarnings(complexReport, { phase: 'final' });
+    assert.ok(complexHtml.includes('1 parentage detail left unasserted'));
+    assert.ok(complexHtml.includes('1 unsupported field value skipped'));
+    assert.ok(complexHtml.includes('Dates preserved as text (1)'));
+    assert.ok(complexHtml.includes('Spring 1892'));
+    assert.ok(complexHtml.includes('customrel'));
+    assert.ok(complexHtml.includes('27 unsupported GEDCOM tag occurrences skipped'));
+    assert.ok(complexHtml.includes('Showing the first 25 tag types.'));
+    assert.ok(!classifiedHtml.includes('gedcom-outcome-sample'));
+
+    const cleanReport = context.gedcomImportReport(map(file(['0 @I1@ INDI', '1 NAME Clean /Test/'])));
+    assert.equal(context.gedcomImportWarnings(cleanReport, { phase: 'preview' }), '');
+    assert.equal(context.gedcomImportWarnings(cleanReport, { phase: 'final' }), '');
+    assert.equal(context.gedcomImportCleanNotice(cleanReport), 'Imported without warnings.');
+    const attachmentWarnReport = { ...cleanReport, attachments: [{ name: 'missing.jpg', found: false, status: 'File not found' }] };
+    assert.equal(context.gedcomImportWarnings(attachmentWarnReport, { phase: 'final' }), '');
+    assert.equal(context.gedcomImportCleanNotice(attachmentWarnReport), '');
+
+    // 5. Russian pluralization forms for 1, 3, and 5+.
+    const prevLang = context.state.language;
+    try
+    {
+        context.state.language = 'ru';
+        const forms = { one: 'фотография', few: 'фотографии', many: 'фотографий', other: 'фотографии' };
+        assert.equal(context.gedcomCountPhrase(1, 'photograph', 'photographs', forms), '1 фотография');
+        assert.equal(context.gedcomCountPhrase(3, 'photograph', 'photographs', forms), '3 фотографии');
+        assert.equal(context.gedcomCountPhrase(5, 'photograph', 'photographs', forms), '5 фотографий');
+        assert.equal(context.gedcomCountPhrase(21, 'photograph', 'photographs', forms), '21 фотография');
+    }
+    finally
+    {
+        context.state.language = prevLang;
+    }
+}
+
 verifyAttachments().then(verifyOnlinePhotos).then(verifyMyHeritageCutouts).then(verifyCancellableOnlinePhotos)
-    .then(verifyAutomaticPlaceMatching).then(verifySessionMatchingJobs).then(() =>
+    .then(verifyImportReportOutcomes).then(verifyAutomaticPlaceMatching).then(verifySessionMatchingJobs).then(() =>
 {
     console.log('GEDCOM decoding, canonical mapping, warnings, attachment matching, and invalid inputs passed.');
 }).catch(error =>

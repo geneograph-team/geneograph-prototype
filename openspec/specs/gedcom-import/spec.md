@@ -50,12 +50,12 @@ The importer SHALL match files only from the selected folder, including subfolde
 
 ### Requirement: Explain import outcomes
 
-Fatal errors SHALL stay visible in the dialog and explain the reason, recovery and that no project was created. The preview and result SHALL disclose the session-only lifetime. The result SHALL report actual imported records and attachment outcomes, and remain available in the imported project's overview.
+Fatal errors SHALL stay visible in the dialog and explain the reason, recovery and that no project was created. The preview and result SHALL disclose the session-only lifetime. The preview, final result and imported project's overview report SHALL derive consistent, localized human-readable outcomes from actual parser, mapping and staging results: grouping related GEDCOM tags (such as unimported attachment `OBJE`/`FILE` pairs) into distinct logical items, distinguishing unimported remote files, local attachment issues, parentage/field omissions, formatting normalization and unsafe omissions, explaining why and actionable next steps where applicable, and placing tag names, occurrence counts and bounded line examples inside expandable technical details without exposing private URLs. Deliberate bookkeeping omissions, consolidated crops and retained fallback portraits SHALL NOT appear as warnings; clean imports show a concise warning-free confirmation on completion without cluttering the preview.
 
 #### Scenario: Finish or fail an import
 
-- **WHEN** the user completes or cannot complete import
-- **THEN** the dialog or result explains actual outcomes and the session-only lifetime without suggesting a failed project was created
+- **WHEN** the user previews, completes or cannot complete import
+- **THEN** the dialog and overview report present accurate grouped outcomes with expandable tag/line details and the session-only lifetime without doubling attachment tags, asserting unverified causes or suggesting a failed project was created
 
 ### Requirement: Preserve supported genealogy and evidence from MyHeritage exports
 
