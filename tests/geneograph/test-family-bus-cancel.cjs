@@ -4,12 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const read = file => fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph', file), 'utf8');
-const section = (source, first, next) => {
-    const start = source.indexOf('function ' + first + '(');
-    const end = source.indexOf('function ' + next + '(', start);
-    assert.ok(start >= 0 && end > start);
-    return source.slice(start, end);
-};
+const section = require('./source-section.cjs');
 const picker = read('geneograph-pickers.js');
 const pointer = read('geneograph-pointer.js');
 new Function('assert', section(picker, 'startGeneographFamilyBusRailDrag', 'geneoRelativeDefaultGender')

@@ -4,12 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-pointer.js'), 'utf8');
-const section = (first, next) => {
-    const start = source.indexOf('function ' + first + '(');
-    const end = source.indexOf('function ' + next + '(', start);
-    assert.ok(start >= 0 && end > start);
-    return source.slice(start, end);
-};
+const sourceSection = require('./source-section.cjs');
+const section = (first, next) => sourceSection(source, first, next);
 new Function('assert', section('startGeneographObjectDrag', 'geneoPanelDirectTarget')
     + section('endGeneographObjectDragBody', 'commitGeneoInlineEdit') + `
 const initial = {nodes:[{id:'n', type:'person', x:0, y:0, width:10, height:10}]};

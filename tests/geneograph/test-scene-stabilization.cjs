@@ -4,12 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const read = name => fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph', name), 'utf8');
-const section = (source, start, end) => {
-    const first = source.indexOf('function ' + start + '(');
-    const last = source.indexOf('function ' + end + '(', first);
-    assert.ok(first >= 0 && last > first);
-    return source.slice(first, last);
-};
+const section = require('./source-section.cjs');
 
 const scene = read('geneograph-scene.js');
 const controls = read('geneograph-controls.js');
