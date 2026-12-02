@@ -219,6 +219,7 @@ Other important boundaries:
 
 - No durable project database, account authentication, permissions, or collaborative synchronization.
 - GEDCOM import supports a selected set of 5.5.1 genealogy records. Export and round-trip interchange remain outside the prototype.
+- MyHeritage exports may supply redundant portrait files without a parent-photo reference, or coordinates that do not align with the staged image. Import consolidates only verified matches; otherwise a separate portrait is intentionally retained to preserve the selected portrait. See [GEDCOM portrait matching limitations](../openspec/specs/gedcom-import/spec.md#requirement-verify-myheritage-portraits-without-parent-identity).
 - No production upload/storage service for photos and archive files.
 - No general server-side map/geocoding authority; map rendering and geocoding rely on browser configuration and external providers; there is no private geocoding proxy.
 - A local undo stack and a downloaded board file do not constitute project-wide persistence or backup.
