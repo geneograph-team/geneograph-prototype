@@ -30,15 +30,20 @@ predicates change. Run `node tests/places/test-road-shield-filters.cjs` after `n
 it exercises the installed style-spec evaluator, including the unguarded
 warning control.
 
-The hosted light style remains upstream-owned. As reviewed on 2 Dec 2026,
-the upstream Liberty repository still had the unsafe comparisons; related
-[OpenFreeMap styles issue #21](https://github.com/hyperknot/openfreemap-styles/issues/21)
-also describes nullable numeric filters. The current served light JSON and
-actual offending tiles could not be independently inspected in the implementation
-environment. Light-side warning resolution is therefore unverified. If hosted
-QA confirms the same warning in light mode, review an upstream fix first or
-approve a narrowly scoped style-load transformation that guards only matching
-road-shield filters; do not silently fork the hosted style or suppress warnings.
+The hosted light style remains upstream-owned. Founder browser QA on 2 Dec
+2026 confirmed the same three warnings in Light after verifying the Dark
+fix. The adapter now registers MapLibre's constructor `transformStyle`
+callback to insert the same guard only before the exact unguarded numeric
+comparison in those named symbol layers from `openmaptiles` /
+`transportation_name`. MapLibre 6.16.0 retains this callback for subsequent
+`setStyle` calls, including theme switches, and applies it before style
+validation/worker compilation. Already guarded styles are unchanged.
+The callback does not mutate the incoming style, copy prior overlays,
+replace upstream URLs, or suppress warnings. Changed upstream expressions
+are left alone; review them rather than assuming this compatibility fix
+covers all future styles. Remove the mitigation when upstream fixes the
+served style and hosted QA confirms it. See
+[OpenFreeMap styles issue #21](https://github.com/hyperknot/openfreemap-styles/issues/21).
 No causal connection to map loading delay has been established.
 
 **Cartographic ownership:** Edit the **paint properties in the style JSON**,

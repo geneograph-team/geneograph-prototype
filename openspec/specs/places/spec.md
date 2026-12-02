@@ -80,6 +80,10 @@ Light SHALL use upstream OpenFreeMap Liberty. Dark SHALL use the
 GeneoGraph-maintained local Liberty-derived
 `src/assets/map-styles/liberty-dark.json` style. The obsolete Dark paint
 override approach is historical and is not the current runtime.
+The adapter SHALL guard the known nullable road-shield reference-length
+comparisons before MapLibre evaluates the hosted style, including on theme
+changes, without changing other upstream style content. See
+[map style maintenance](../../../doc/map-style-maintenance.md).
 
 #### Scenario: Change effective theme
 - **WHEN** a hosted Places map changes between Light and Dark

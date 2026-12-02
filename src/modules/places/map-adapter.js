@@ -55,11 +55,45 @@ const placesMapAdapter = (function ()
             : PLACES_MAP_CONFIG.styles.light;
     }
 
+    // OpenFreeMap Liberty may deliver nullable ref_length values. Patch only
+    // the known unsafe expressions before MapLibre compiles the style, including
+    // on subsequent setStyle calls. Leave future upstream fixes untouched.
+    function guardRoadShieldFilters(previousStyle, nextStyle)
+    {
+        if (!Array.isArray(nextStyle?.layers)) return nextStyle;
+
+        const ids = ['highway-shield-non-us', 'highway-shield-us-interstate', 'road_shield_us'];
+        const comparison = JSON.stringify(['<=', ['get', 'ref_length'], 6]);
+        const guard = ['==', ['typeof', ['get', 'ref_length']], 'number'];
+        const guardKey = JSON.stringify(guard);
+        let changed = false;
+        const layers = nextStyle.layers.map(layer =>
+        {
+            if (!ids.includes(layer.id) || layer.type !== 'symbol'
+                || layer.source !== 'openmaptiles' || layer['source-layer'] !== 'transportation_name'
+                || !Array.isArray(layer.filter) || layer.filter[0] !== 'all') return layer;
+
+            const index = layer.filter.findIndex((part, i) => i > 0 && JSON.stringify(part) === comparison);
+            if (index < 0 || layer.filter.slice(1, index).some(part => JSON.stringify(part) === guardKey))
+            {
+                return layer;
+            }
+
+            const filter = layer.filter.slice();
+            filter.splice(index, 0, guard);
+            changed = true;
+            return { ...layer, filter };
+        });
+
+        return changed ? { ...nextStyle, layers } : nextStyle;
+    }
+
     function createMap(host, theme)
     {
         const map = new library.Map({
             container: host,
             style: styleUrl(theme),
+            transformStyle: guardRoadShieldFilters,
             center: [PLACES_MAP_CONFIG.defaultCenter.lng, PLACES_MAP_CONFIG.defaultCenter.lat],
             zoom: PLACES_MAP_CONFIG.defaultZoom,
             minZoom: PLACES_MAP_CONFIG.minZoom,
