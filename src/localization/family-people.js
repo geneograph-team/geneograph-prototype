@@ -484,6 +484,7 @@ const RU_UI_PEOPLE = {
     'Search findings': 'Поиск находок',
     'Refresh': 'Обновить',
     'Checking project records...': 'Проверка записей проекта...',
+    'Updating...': 'Обновление...',
     'Updating results...': 'Обновление результатов...',
     'Review check failed': 'Ошибка проверки',
     'Up to date': 'Актуально',

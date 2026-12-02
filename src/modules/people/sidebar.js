@@ -927,29 +927,95 @@ function bindPersonSidebar(root, context = 'tree')
     bindToasts(root);
 }
 
+function openPersonInsightActionsMenu(personId, finding, context, anchor)
+{
+    if (!finding || !anchor) return;
+    const currentMenu = document.getElementById('projectMenu');
+    if (currentMenu?.classList.contains('person-insight-action-menu')
+        && currentMenu.dataset.findingId === finding.id
+        && (menuLifecycleAnchor === anchor || (anchor.id && menuLifecycleAnchor?.id === anchor.id)))
+    {
+        closeMenu();
+        return;
+    }
+    closeMenu();
+
+    const projectId = currentProjectId();
+    const hasFamily = Boolean(finding.targetRefs?.familyIds?.length);
+    const title = t(finding.ruleTitle);
+
+    const menu = document.createElement('div');
+    menu.className = 'menu-popover app-action-menu person-insight-action-menu';
+    menu.id = 'projectMenu';
+    menu.dataset.findingId = finding.id;
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', `${t('Actions for')} ${title}`);
+    menu.innerHTML = `
+        <button type="button" role="menuitem" data-insight-menu-action="review">${escapeHtml(t('Open in Review center'))}</button>
+        ${hasFamily
+            ? `<button type="button" role="menuitem" data-insight-menu-action="rel">${escapeHtml(t('Manage relationships'))}</button>`
+            : `<button type="button" role="menuitem" data-insight-menu-action="edit">${escapeHtml(t('Edit person'))}</button>`}
+        <button type="button" role="menuitem" data-insight-menu-action="dismiss">${escapeHtml(t('Dismiss'))}</button>
+    `;
+
+    document.body.appendChild(menu);
+    positionAnchoredActionMenu(menu, anchor);
+
+    menu.addEventListener('click', event =>
+    {
+        const action = event.target.closest('[data-insight-menu-action]')?.dataset.insightMenuAction;
+        if (!action) return;
+        closeMenu();
+        if (action === 'review')
+        {
+            if (typeof openPeopleReviewCenter === 'function')
+                openPeopleReviewCenter({ projectId, findingId: finding.id });
+            return;
+        }
+        const livePerson = getPerson(personId);
+        if (action === 'rel')
+        {
+            if (livePerson && !livePerson.deleted) openManageRelationshipsModal?.(livePerson.id, context);
+            return;
+        }
+        if (action === 'edit')
+        {
+            if (livePerson && !livePerson.deleted) openEditPersonModal?.(livePerson.id);
+            return;
+        }
+        if (action === 'dismiss')
+        {
+            if (typeof dismissProjectInsight === 'function' && dismissProjectInsight(projectId, finding.id))
+            {
+                if (typeof syncPersonSidebarInsightsSection === 'function') syncPersonSidebarInsightsSection(context);
+                if (context === 'people' && typeof sidebar !== 'undefined' && sidebar)
+                {
+                    const badge = sidebar.querySelector('[data-people-review-badge]');
+                    if (badge && typeof updatePeopleReviewBadgeElement === 'function')
+                        updatePeopleReviewBadgeElement(badge);
+                }
+            }
+        }
+    });
+
+    bindMenuLifecycle(anchor);
+}
+
 function bindPersonSidebarInsights(root, context = 'tree')
 {
     const selectedId = personSidebarSelectedId(context);
     const projectId = currentProjectId();
-    root.querySelectorAll('[data-person-insight-edit]').forEach(btn =>
-        btn.addEventListener('click', () =>
-        {
-            const id = btn.dataset.personInsightEdit;
-            if (id) openEditPersonModal?.(id);
-        })
-    );
-    root.querySelectorAll('[data-person-insight-rel]').forEach(btn =>
-        btn.addEventListener('click', () =>
-        {
-            const id = btn.dataset.personInsightRel;
-            if (id) openManageRelationshipsModal?.(id, context);
-        })
-    );
+    const { items } = typeof getPersonInsights === 'function' && selectedId
+        ? getPersonInsights(projectId, selectedId)
+        : { items: [] };
+    const byId = new Map(items.map(item => [item.id, item]));
+
     root.querySelectorAll('[data-person-insight-review]').forEach(btn =>
         btn.addEventListener('click', () =>
         {
+            const ref = btn.dataset.personInsightReview;
             if (typeof openPeopleReviewCenter === 'function')
-                openPeopleReviewCenter({ projectId, findingId: btn.dataset.personInsightReview });
+                openPeopleReviewCenter({ projectId, ...(byId.has(ref) ? { findingId: ref } : {}) });
         })
     );
     root.querySelectorAll('[data-person-insight-review-dismissed]').forEach(btn =>
@@ -961,19 +1027,12 @@ function bindPersonSidebarInsights(root, context = 'tree')
                 openPeopleReviewCenter({ projectId, showDismissed: true, search: name });
         })
     );
-    root.querySelectorAll('[data-person-insight-dismiss]').forEach(btn =>
-        btn.addEventListener('click', () =>
+    root.querySelectorAll('[data-person-insight-menu]').forEach(btn =>
+        btn.addEventListener('click', event =>
         {
-            if (typeof dismissProjectInsight === 'function' && dismissProjectInsight(projectId, btn.dataset.personInsightDismiss))
-            {
-                if (typeof syncPersonSidebarInsightsSection === 'function') syncPersonSidebarInsightsSection(context);
-                if (context === 'people' && typeof sidebar !== 'undefined' && sidebar)
-                {
-                    const badge = sidebar.querySelector('[data-people-review-badge]');
-                    if (badge && typeof updatePeopleReviewBadgeElement === 'function')
-                        updatePeopleReviewBadgeElement(badge);
-                }
-            }
+            event.stopPropagation();
+            const finding = byId.get(btn.dataset.personInsightMenu);
+            if (finding && selectedId) openPersonInsightActionsMenu(selectedId, finding, context, btn);
         })
     );
 }

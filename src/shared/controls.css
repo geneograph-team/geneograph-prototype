@@ -1552,12 +1552,40 @@
     top: 0;
     z-index: 20;
     width: 100%;
+    min-height: 44px;
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    gap: var(--space-3);
     padding: 8px var(--space-3);
     border-bottom: 1px solid var(--border-default);
     background: var(--surface-sidebar);
+}
+
+.app-review-toolbar-severity {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin-left: auto;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.app-review-toolbar-severity svg {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+}
+
+.app-review-toolbar-severity.is-contradiction {
+    color: var(--gg-accent-rose-sepia-accent);
+}
+
+.app-review-toolbar-severity.is-warning {
+    color: var(--gg-status-warning-accent);
 }
 
 .app-review-inspector-body {

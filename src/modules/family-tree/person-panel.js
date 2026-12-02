@@ -805,11 +805,13 @@ function renderPersonInsightsSection(person)
         ? t('Check failed')
         : !hasCompletedScan
             ? t('Checking...')
-            : counts.active > 0
-                ? (state.language === 'ru'
-                    ? `${counts.active} ${counts.active === 1 ? 'проблема' : counts.active < 5 ? 'проблемы' : 'проблем'}`
-                    : `${counts.active} ${counts.active === 1 ? 'issue' : 'issues'}`)
-                : t('No issues');
+            : status === 'stale' && !items.length
+                ? t('Updating...')
+                : counts.active > 0
+                    ? (state.language === 'ru'
+                        ? `${counts.active} ${counts.active === 1 ? 'проблема' : counts.active < 5 ? 'проблемы' : 'проблем'}`
+                        : `${counts.active} ${counts.active === 1 ? 'issue' : 'issues'}`)
+                    : t('No issues');
 
     let body = '';
     if (status === 'error')
@@ -823,10 +825,13 @@ function renderPersonInsightsSection(person)
     {
         body = `<div class="panel-muted">${escapeHtml(t('Checking project records...'))}</div>`;
     }
+    else if (!items.length && status !== 'current')
+    {
+        body = `<div class="panel-muted">${escapeHtml(t('Updating results...'))}</div>`;
+    }
     else if (!items.length)
     {
         const qualifiers = [];
-        if (status === 'stale') qualifiers.push(t('Updating results...'));
         if (counts.dismissed > 0) qualifiers.push(t('{count} dismissed').replace('{count}', String(counts.dismissed)));
         if (counts.disabledRules > 0) qualifiers.push(t('{count} rules disabled').replace('{count}', String(counts.disabledRules)));
         body = `<div class="person-insights-positive">
@@ -836,29 +841,36 @@ function renderPersonInsightsSection(person)
     }
     else
     {
-        body = `${status === 'stale' ? `<p class="panel-muted">${escapeHtml(t('Updating results...'))}</p>` : ''}<div class="person-insights-list">
+        body = `${status === 'stale' ? `<p class="panel-muted person-insights-stale-note">${escapeHtml(t('Updating results...'))}</p>` : ''}<div class="person-insights-list" role="list">
             ${items.map(item =>
             {
-                const sevClass = item.severity === 'contradiction' ? 'is-contradiction' : 'is-warning';
-                const sevLabel = item.severity === 'contradiction' ? t('Contradiction') : t('Warning');
-                const hasFamily = Boolean(item.targetRefs?.familyIds?.length);
+                const isContradiction = item.severity === 'contradiction';
+                const sevClass = isContradiction ? 'is-contradiction' : 'is-warning';
+                const sevLabel = isContradiction ? t('Contradiction') : t('Warning');
                 const formatted = typeof formatInsightFinding === 'function'
                     ? formatInsightFinding(item)
-                    : { summary: item.summary, evidenceLines: item.evidence || [] };
-                return `<article class="person-insight-item">
-                    <div class="person-insight-item-head">
-                      <span class="app-review-severity ${sevClass}">${escapeHtml(sevLabel)}</span>
-                      <strong>${escapeHtml(t(item.ruleTitle))}</strong>
-                    </div>
-                    <p class="person-insight-summary">${escapeHtml(formatted.summary)}</p>
-                    ${formatted.evidenceLines.length ? `<ul class="person-insight-evidence">${formatted.evidenceLines.map(line => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : ''}
-                    <div class="person-insight-actions">
-                      <button class="button secondary small" type="button" data-person-insight-edit="${escapeHtml(person.id)}">${escapeHtml(t('Edit person'))}</button>
-                      ${hasFamily ? `<button class="button secondary small" type="button" data-person-insight-rel="${escapeHtml(person.id)}">${escapeHtml(t('Relationships'))}</button>` : ''}
-                      <button class="button ghost small" type="button" data-person-insight-review="${escapeHtml(item.id)}">${escapeHtml(t('Review center'))}</button>
-                      <button class="button ghost small" type="button" data-person-insight-dismiss="${escapeHtml(item.id)}">${escapeHtml(t('Dismiss'))}</button>
-                    </div>
-                </article>`;
+                    : { ruleTitle: t(item.ruleTitle), subtitle: (item.evidence || []).slice(0, 2).join(' · '), summary: item.summary };
+                const rowSub = formatted.subtitle || formatted.summary;
+                return `<div class="person-insight-row" role="listitem">
+                    <button
+                      class="person-insight-row-main"
+                      type="button"
+                      data-person-insight-review="${escapeHtml(item.id)}"
+                      aria-label="${escapeHtml(`${sevLabel}: ${formatted.ruleTitle}`)}">
+                      <span class="person-insight-row-head">
+                        <span class="person-insight-icon ${sevClass}" title="${escapeHtml(sevLabel)}" aria-hidden="true">${icon.warning || ''}</span>
+                        <strong>${escapeHtml(formatted.ruleTitle)}</strong>
+                      </span>
+                      ${rowSub ? `<span class="person-insight-row-evidence">${escapeHtml(rowSub)}</span>` : ''}
+                    </button>
+                    <button
+                      class="more-button person-insight-more"
+                      type="button"
+                      data-person-insight-menu="${escapeHtml(item.id)}"
+                      aria-haspopup="menu"
+                      aria-expanded="false"
+                      aria-label="${escapeHtml(`${t('Actions for')} ${formatted.ruleTitle}`)}">${icon.more}</button>
+                </div>`;
             }).join('')}
         </div>`;
     }

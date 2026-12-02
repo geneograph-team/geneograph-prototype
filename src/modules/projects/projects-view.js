@@ -1398,18 +1398,41 @@ function renderOpenProjectInsightsCardWithDiagnosticsBody(project)
         }
         if (insights.counts.contradictions === 0 && insights.counts.warnings === 0)
         {
-            const qualifiers = [];
-            if (insights.counts.dismissed > 0) qualifiers.push(`${insights.counts.dismissed} dismissed`);
-            if (insights.counts.disabledRules > 0) qualifiers.push(`${insights.counts.disabledRules} rules disabled`);
+            if (insights.status !== 'current')
+            {
+                items.push({
+                    attr: 'data-open-project-review-severity="all"',
+                    icon: icon.people,
+                    tone: 'people',
+                    title: 'Genealogical review',
+                    detail: 'Updating results...'
+                });
+            }
+            else
+            {
+                const qualifiers = [];
+                if (insights.counts.dismissed > 0) qualifiers.push(`${insights.counts.dismissed} dismissed`);
+                if (insights.counts.disabledRules > 0) qualifiers.push(`${insights.counts.disabledRules} rules disabled`);
+                items.push({
+                    attr: 'data-open-project-review-severity="all"',
+                    icon: icon.check || icon.people,
+                    tone: 'people',
+                    positive: true,
+                    title: 'No inconsistencies detected',
+                    detail: qualifiers.length
+                        ? `Enabled checks clear (${qualifiers.join(' · ')}).`
+                        : 'No contradictions or warnings found across enabled rules.'
+                });
+            }
+        }
+        else if (insights.status === 'stale')
+        {
             items.push({
                 attr: 'data-open-project-review-severity="all"',
-                icon: icon.check || icon.people,
+                icon: icon.people,
                 tone: 'people',
-                positive: true,
-                title: 'No inconsistencies detected',
-                detail: qualifiers.length
-                    ? `Enabled checks clear (${qualifiers.join(' · ')}).`
-                    : 'No contradictions or warnings found across enabled rules.'
+                title: 'Genealogical review',
+                detail: 'Updating results...'
             });
         }
     }

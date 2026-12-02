@@ -328,11 +328,6 @@ function renderPeopleReviewPersonCard(person, finding, primaryAction)
     const birth = typeof timelineYearFromValue === 'function' ? timelineYearFromValue(person.birth) : '';
     const death = typeof timelineYearFromValue === 'function' ? timelineYearFromValue(person.death) : '';
     const lifespan = [birth, death].filter(Boolean).join(' – ');
-    const isRelationshipRule = Boolean(finding.targetRefs?.familyIds?.length);
-    const primaryLabel = isRelationshipRule ? t('Manage relationships') : t('Edit person');
-    const primaryAttr = isRelationshipRule
-        ? `data-review-manage-rel="${escapeHtml(person.id)}"`
-        : `data-review-edit-person="${escapeHtml(person.id)}"`;
     return `
         <div class="people-review-person-card">
           ${renderPersonAvatar(person, 'small-avatar')}
@@ -340,16 +335,84 @@ function renderPeopleReviewPersonCard(person, finding, primaryAction)
             <strong>${escapeHtml(name)}</strong>
             ${lifespan ? `<span>${escapeHtml(lifespan)}</span>` : ''}
           </div>
-          <details class="people-review-person-actions">
-            <summary class="more-button" aria-label="${escapeHtml(t('Actions for'))} ${escapeHtml(name)}">${icon.more}</summary>
-            <div class="people-review-person-card-actions">
-            ${primaryAction?.targetId === person.id ? '' : `<button class="button ${primaryAction ? 'ghost' : 'secondary'} small" type="button" ${primaryAttr}>${escapeHtml(primaryLabel)}</button>`}
-            <button class="button ghost small" type="button" data-review-open-profile="${escapeHtml(person.id)}">${escapeHtml(t('Profile'))}</button>
-            <button class="button ghost small" type="button" data-review-show-tree="${escapeHtml(person.id)}">${escapeHtml(t('Family Tree'))}</button>
-            </div>
-          </details>
+          <button
+            class="more-button people-review-person-more"
+            type="button"
+            data-review-person-menu="${escapeHtml(person.id)}"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-label="${escapeHtml(t('Actions for'))} ${escapeHtml(name)}">
+            ${icon.more}
+          </button>
         </div>
     `;
+}
+
+function openReviewPersonActionsMenu(personId, finding, primaryAction, anchor)
+{
+    const currentMenu = document.getElementById('projectMenu');
+    if (currentMenu?.classList.contains('people-review-action-menu')
+        && currentMenu.dataset.personId === personId
+        && (menuLifecycleAnchor === anchor || (anchor.id && menuLifecycleAnchor?.id === anchor.id)))
+    {
+        closeMenu();
+        return;
+    }
+    closeMenu();
+    closePeopleReviewFilterPopover(false);
+
+    const person = getPerson(personId);
+    if (!person || person.deleted || !anchor) return;
+
+    const hasFamily = Boolean(finding?.targetRefs?.familyIds?.length);
+    const skipEdit = primaryAction?.kind === 'edit' && primaryAction.targetId === person.id;
+    const skipRel = primaryAction?.kind === 'rel' && primaryAction.targetId === person.id;
+    const name = insightPersonLabel(person);
+
+    const menu = document.createElement('div');
+    menu.className = 'menu-popover app-action-menu people-review-action-menu';
+    menu.id = 'projectMenu';
+    menu.dataset.personId = personId;
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', `${t('Actions for')} ${name}`);
+    menu.innerHTML = `
+        ${skipEdit ? '' : `<button type="button" role="menuitem" data-review-menu-action="edit">${escapeHtml(t('Edit person'))}</button>`}
+        ${hasFamily && !skipRel ? `<button type="button" role="menuitem" data-review-menu-action="rel">${escapeHtml(t('Manage relationships'))}</button>` : ''}
+        <button type="button" role="menuitem" data-review-menu-action="profile">${escapeHtml(t('Open profile'))}</button>
+        <button type="button" role="menuitem" data-review-menu-action="tree">${escapeHtml(t('Show in Family Tree'))}</button>
+    `;
+
+    document.body.appendChild(menu);
+    positionAnchoredActionMenu(menu, anchor);
+
+    menu.addEventListener('click', event =>
+    {
+        const action = event.target.closest('[data-review-menu-action]')?.dataset.reviewMenuAction;
+        if (!action) return;
+        closeMenu();
+        const livePerson = getPerson(personId);
+        if (!livePerson || livePerson.deleted) return;
+        if (action === 'edit')
+        {
+            openEditPersonModal?.(livePerson.id);
+        }
+        else if (action === 'rel')
+        {
+            openManageRelationshipsModal?.(livePerson.id, 'people');
+        }
+        else if (action === 'profile')
+        {
+            if (typeof appNavigationMarkIntent === 'function') appNavigationMarkIntent();
+            openPeopleProfileFromRow?.(livePerson.id);
+        }
+        else if (action === 'tree')
+        {
+            if (typeof appNavigationMarkIntent === 'function') appNavigationMarkIntent();
+            showPersonInFamilyTree?.(livePerson.id);
+        }
+    });
+
+    bindMenuLifecycle(anchor);
 }
 
 function renderPeopleReviewInspector(finding, projectId)
@@ -364,16 +427,15 @@ function renderPeopleReviewInspector(finding, projectId)
         </aside>`;
     }
 
-    const toolbar = `<div class="app-review-inspector-toolbar">
+    const collapseBtn = `
         <button class="people-collapse-button people-sidebar-toggle-icon" type="button" id="collapseReviewInspector" data-review-inspector-toggle aria-label="${escapeHtml(t('Hide details sidebar'))}" title="${escapeHtml(t('Hide details sidebar'))}">
           ${icon.doublechevronSidebar}
-        </button>
-    </div>`;
+        </button>`;
 
     if (!finding)
     {
         return `<aside class="app-review-inspector people-review-inspector" aria-label="${escapeHtml(t('Finding details'))}">
-            ${toolbar}
+            <div class="app-review-inspector-toolbar">${collapseBtn}</div>
             <div class="app-review-inspector-body">
               <p class="panel-muted">${escapeHtml(t('Select a finding to inspect recorded evidence and actions.'))}</p>
             </div>
@@ -388,12 +450,19 @@ function renderPeopleReviewInspector(finding, projectId)
     const action = isDismissed ? null : reviewPrimaryActionForFinding(finding);
     const primaryAction = action?.kind === 'compare' ? null : action;
 
+    const toolbar = `<div class="app-review-inspector-toolbar has-severity">
+        ${collapseBtn}
+        <span class="app-review-toolbar-severity ${sevClass}">
+          ${icon.warning || ''}
+          <span>${escapeHtml(sevLabel)}</span>
+        </span>
+    </div>`;
+
     return `
         <aside class="app-review-inspector people-review-inspector" aria-label="${escapeHtml(t('Finding details'))}">
           ${toolbar}
           <div class="app-review-inspector-body">
             <div class="app-review-inspector-summary">
-              <span class="app-review-severity ${sevClass}">${escapeHtml(sevLabel)}</span>
               <h2>${escapeHtml(formatted ? formatted.ruleTitle : t(finding.ruleTitle))}</h2>
               <p>${escapeHtml(formatted ? formatted.summary : finding.summary)}</p>
             </div>
@@ -444,6 +513,13 @@ function renderPeopleReviewZeroState(snapshot, hasQueryOrFilter)
             <strong>${escapeHtml(t('No matching review items'))}</strong>
             <p>${escapeHtml(t('Try clearing your search or filters.'))}</p>
             <button class="button secondary" type="button" data-review-clear-filters>${escapeHtml(t('Clear search and filters'))}</button>
+        </div>`;
+    }
+    if (snapshot.status !== 'current')
+    {
+        return `<div class="app-review-empty-state" role="status">
+            <strong>${escapeHtml(t('Updating results...'))}</strong>
+            <p>${escapeHtml(t('Evaluating recorded dates, biological links, and potential duplicates.'))}</p>
         </div>`;
     }
     const disabledCount = snapshot.counts?.disabledRules || 0;
@@ -760,21 +836,20 @@ function renderPeopleReviewCenter(perfTrace = null)
 
 function bindPeopleReviewInspector(projectId)
 {
-    main.querySelectorAll('.people-review-person-actions').forEach(disclosure =>
-    {
-        disclosure.addEventListener('keydown', event =>
+    const selectedFinding = computePeopleReviewViewData(projectId).visibleAll
+        .find(item => item.id === peopleReviewUiState.selectedId) || null;
+    const primaryAction = selectedFinding && !selectedFinding.dismissal
+        ? reviewPrimaryActionForFinding(selectedFinding)
+        : null;
+    const inspectorPrimary = primaryAction?.kind === 'compare' ? null : primaryAction;
+
+    main.querySelectorAll('[data-review-person-menu]').forEach(btn =>
+        btn.addEventListener('click', event =>
         {
-            if (event.key !== 'Escape' || !disclosure.open) return;
             event.stopPropagation();
-            disclosure.open = false;
-            disclosure.querySelector('summary')?.focus();
-        });
-        disclosure.addEventListener('click', event =>
-        {
-            if (!event.target.closest('button')) return;
-            disclosure.open = false;
-        });
-    });
+            openReviewPersonActionsMenu(btn.dataset.reviewPersonMenu, selectedFinding, inspectorPrimary, btn);
+        })
+    );
     main.querySelectorAll('[data-review-inspector-toggle]').forEach(btn =>
         btn.addEventListener('click', () =>
         {

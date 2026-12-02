@@ -700,6 +700,129 @@ function makePerson(id, overrides = {}, context = null)
     assert.equal(coarseSnap.status, 'current');
     assert.equal(coarseSnap.metrics.mode, 'full', 'Coarse invalidation must fall back to full scan');
 
+    // Review Center inspector & shared Person Insights markup checks
+    context.renderPersonAvatar = () => '<span class="avatar-stub"></span>';
+    context.timelineYearFromValue = d => d?.first?.year ? String(d.first.year) : '';
+    const insMarkup = context.renderPeopleReviewInspector(coarseSnap.activeFindings[0], 'p-family-tree-stress');
+    assert.match(insMarkup, /data-review-person-menu=/, 'Inspector person card must use anchored menu button');
+    assert.doesNotMatch(insMarkup, /<details class="people-review-person-actions"/, 'Inspector must not use expanding inline <details>');
+    assert.match(insMarkup, /app-review-inspector-toolbar has-severity/, 'Inspector toolbar must carry restrained severity indicator');
+    assert.doesNotMatch(insMarkup, /app-review-severity/, 'Inspector must not render glowing severity pill capsule');
+
+    context.renderInspectorSection = (id, title, meta, body) => `<section data-sec="${id}" data-meta="${meta}">${body}</section>`;
+    context.getProjectPhotos = () => [];
+    context.placeReviewPlaceCount = () => 0;
+    context.currentProject = () => context.validProjectById(context.currentProjectId());
+    load('modules/family-tree/person-panel.js');
+    load('modules/projects/projects-view.js');
+    context.renderOpenProject = () => {};
+
+    // P1: Ownership-accurate connected-family parity (A-B in F1, B-C in F2), membership change, delete/restore, and interrupted scan recovery
+    context.sampleData.projects.push({ id: 'p-chain', name: 'Chain', createdAt: '2026-01-01T00:00:00Z', modifiedAt: '2026-01-01T00:00:00Z', status: 'Local project', cover: 'paper', desc: '' });
+    const dExact = y => ({ dateType: 'Exact date', calendar: 'Gregorian', state: 'date', first: { year: y, month: 1, day: 1 }, second: null, dateLabel: `1 Jan ${y}` });
+    context.sampleData.people.push(
+        { id: 'ch-A', projectId: 'p-chain', gender: 'male', names: { first: 'Arthur', last: 'Chain' }, birth: dExact(1900) },
+        { id: 'ch-B', projectId: 'p-chain', gender: 'female', names: { first: 'Beatrice', last: 'Chain' }, birth: dExact(1920), death: dExact(1910) },
+        { id: 'ch-C', projectId: 'p-chain', gender: 'male', names: { first: 'Charles', last: 'Other' }, birth: dExact(1940) }
+    );
+    context.sampleData.families.push(
+        { id: 'ch-F1', projectId: 'p-chain', partnerAId: 'ch-A', childIds: ['ch-B'], parentChildTypes: { 'ch-A|ch-B': 'Biological' }, events: [] },
+        { id: 'ch-F2', projectId: 'p-chain', partnerAId: 'ch-B', partnerBId: 'ch-C', childIds: [], parentChildTypes: {}, events: [{ id: 'ev-m2', gedcomTag: 'MARR', date: dExact(1905) }] }
+    );
+    context.state.currentProjectId = 'p-chain';
+    context.setProjectReadModelActive('p-chain');
+    const chainFull0 = context.runProjectInsightsScanSync('p-chain');
+    assert.ok(chainFull0.activeFindings.some(f => f.id === 'death-before-birth|person:ch-B'));
+    assert.ok(chainFull0.activeFindings.some(f => f.ruleId === 'marriage-outside-lifespan' && f.targetRefs.familyIds.includes('ch-F2')));
+
+    const assertExactParity = (inc, label) =>
+    {
+        const full = context.runProjectInsightsScanSync('p-chain');
+        const mapShape = snap => snap.activeFindings.map(f => ({ id: f.id, fp: f.evidenceFingerprint }));
+        assert.deepEqual(mapShape(inc), mapShape(full), `${label}: finding IDs and fingerprints must match full scan`);
+        assert.deepEqual(inc.counts, full.counts, `${label}: counts must match full scan`);
+    };
+
+    // Edit A -> must add F1 biological-parent-born-after-child WITHOUT losing B's personal or F2 findings
+    context.sampleData.people.find(p => p.id === 'ch-A').birth = dExact(1950);
+    context.notifyProjectInsightsDirty('p-chain', { personIds: ['ch-A'] });
+    context.invalidateProjectReadModel('p-chain', ['people']);
+    const chainInc1 = await waitForCurrent('p-chain');
+    assert.equal(chainInc1.metrics.mode, 'incremental');
+    assertExactParity(chainInc1, 'Connected-family edit A (F1/F2)');
+
+    // Family F1 membership change -> remove B from ch-F1
+    context.sampleData.families.find(f => f.id === 'ch-F1').childIds = [];
+    context.notifyProjectInsightsDirty('p-chain', { personIds: ['ch-A'], familyIds: ['ch-F1'] });
+    context.invalidateProjectReadModel('p-chain', ['families']);
+    const chainInc2 = await waitForCurrent('p-chain');
+    assert.equal(chainInc2.metrics.mode, 'incremental');
+    assertExactParity(chainInc2, 'Family membership removal');
+
+    // Delete & restore C
+    context.sampleData.people.find(p => p.id === 'ch-C').deleted = true;
+    context.notifyProjectInsightsDirty('p-chain', { personIds: ['ch-C'] });
+    context.invalidateProjectReadModel('p-chain', ['people']);
+    const chainDel = await waitForCurrent('p-chain');
+    assertExactParity(chainDel, 'Delete person C');
+
+    context.sampleData.people.find(p => p.id === 'ch-C').deleted = false;
+    context.notifyProjectInsightsDirty('p-chain', { personIds: ['ch-C'] });
+    context.invalidateProjectReadModel('p-chain', ['people']);
+    const chainRes = await waitForCurrent('p-chain');
+    assertExactParity(chainRes, 'Restore person C');
+
+    // Two edits interrupting an active incremental scan must preserve baseline immutability & first dirty set
+    const beforeBaseline = vm.runInContext('insightsRuntime.baseline', context);
+    context.sampleData.people.find(p => p.id === 'ch-A').birth = dExact(1900);
+    context.scheduleProjectInsightsScan('p-chain', {
+        reason: 'edit', preserveStale: true, incremental: true, dirty: { personIds: ['ch-A'], familyIds: [] }
+    });
+    assert.strictEqual(vm.runInContext('insightsRuntime.baseline', context), beforeBaseline, 'In-flight job must not replace committed baseline early');
+    // Immediately interrupt with second edit to B while first job is pending
+    context.sampleData.people.find(p => p.id === 'ch-B').death = null;
+    context.notifyProjectInsightsDirty('p-chain', { personIds: ['ch-B'] });
+    context.invalidateProjectReadModel('p-chain', ['people']);
+    const chainInterrupted = await waitForCurrent('p-chain');
+    assertExactParity(chainInterrupted, 'Two edits interrupting active incremental scan');
+
+    // Error / cancellation recovery must clear baseline cleanly & recover on next scan
+    vm.runInContext(`scheduleProjectInsightsScan('nonexistent-id', {}); insightsRuntime.baseline = { projectId: 'p-chain', generation: -999 };`, context);
+    const recovered = context.runProjectInsightsScanSync('p-chain');
+    assert.equal(recovered.status, 'current');
+
+    // P2: Truthful stale results (completed-empty -> edit introduces finding -> stale -> current) & redesigned Person Insights UI
+    context.sampleData.projects.push({ id: 'p-stale', name: 'StaleCheck', createdAt: '2026-01-01T00:00:00Z', modifiedAt: '2026-01-01T00:00:00Z', status: 'Local project', cover: 'paper', desc: '' });
+    const stalePerson = { id: 'st-1', projectId: 'p-stale', gender: 'female', names: { first: 'Clara', last: 'Clear' }, birth: dExact(1900) };
+    context.sampleData.people.push(stalePerson);
+    context.state.currentProjectId = 'p-stale';
+    context.setProjectReadModelActive('p-stale');
+    const staleInit = context.runProjectInsightsScanSync('p-stale');
+    assert.equal(staleInit.counts.active, 0);
+
+    stalePerson.death = dExact(1885);
+    context.notifyProjectInsightsDirty('p-stale', { personIds: ['st-1'] });
+    context.invalidateProjectReadModel('p-stale', ['people']);
+    const staleMid = context.getProjectInsightsSnapshot('p-stale', { scheduleIfMissing: false });
+    assert.equal(staleMid.status, 'stale');
+    const reviewZeroStale = context.renderPeopleReviewZeroState(staleMid, false);
+    assert.match(reviewZeroStale, /Updating results/, 'Stale Review zero-state must show Updating results');
+    assert.doesNotMatch(reviewZeroStale, /No inconsistencies detected/, 'Stale Review zero-state must not claim No inconsistencies detected');
+    const overviewStale = context.renderOpenProjectInsightsCardWithDiagnosticsBody({ id: 'p-stale' });
+    assert.match(overviewStale, /Updating results/, 'Stale Overview card must show Updating results');
+    assert.doesNotMatch(overviewStale, /No inconsistencies detected/, 'Stale Overview card must not claim No inconsistencies detected');
+    const personStale = context.renderPersonInsightsSection(stalePerson);
+    assert.match(personStale, /Updating results/, 'Stale Person Insights must show Updating results');
+    assert.doesNotMatch(personStale, /No inconsistencies detected/, 'Stale Person Insights must not claim No inconsistencies detected');
+
+    const staleDone = await waitForCurrent('p-stale');
+    assert.equal(staleDone.status, 'current');
+    assert.equal(staleDone.counts.active, 1);
+    const personRedesigned = context.renderPersonInsightsSection(stalePerson);
+    assert.match(personRedesigned, /person-insight-row-main/, 'Person Insights must render compact clickable rows');
+    assert.match(personRedesigned, /data-person-insight-menu=/, 'Person Insights must render single ⋯ overlay trigger per row');
+    assert.doesNotMatch(personRedesigned, /person-insight-item/, 'Person Insights must not render stacked bordered cards');
+
     console.log('test-project-insights: ALL PASS');
 })().catch(error =>
 {

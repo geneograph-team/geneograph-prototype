@@ -1472,9 +1472,49 @@ function updatePeopleReviewBadgeElement(badgeEl)
 
 // ---------- Cooperative 5-Phase & Incremental Job Runner ----------
 
+function createCowBucketMap(sourceMap)
+{
+    const overlay = new Map();
+    return {
+        get(key)
+        {
+            return overlay.has(key) ? overlay.get(key) : sourceMap.get(key);
+        },
+        has(key)
+        {
+            const s = overlay.has(key) ? overlay.get(key) : sourceMap.get(key);
+            return Boolean(s && s.size > 0);
+        },
+        setWritable(key)
+        {
+            if (!overlay.has(key))
+            {
+                const existing = sourceMap.get(key);
+                overlay.set(key, existing ? new Set(existing) : new Set());
+            }
+            return overlay.get(key);
+        },
+        materialize()
+        {
+            const merged = new Map(sourceMap);
+            for (const [key, set] of overlay)
+            {
+                if (set.size > 0) merged.set(key, set);
+                else merged.delete(key);
+            }
+            return merged;
+        }
+    };
+}
+
 function insightsAddBucketEntry(map, key, personId)
 {
     if (!key) return;
+    if (typeof map.setWritable === 'function')
+    {
+        map.setWritable(key).add(personId);
+        return;
+    }
     let set = map.get(key);
     if (!set) { set = new Set(); map.set(key, set); }
     set.add(personId);
@@ -1486,20 +1526,34 @@ function insightsRemovePersonFromBuckets(personId, surnameBuckets, yearFirstBuck
     if (!prev) return;
     for (const sk of prev.surnames)
     {
-        const set = surnameBuckets.get(sk);
-        if (set)
+        if (typeof surnameBuckets.setWritable === 'function')
         {
-            set.delete(personId);
-            if (set.size === 0) surnameBuckets.delete(sk);
+            if (surnameBuckets.has(sk)) surnameBuckets.setWritable(sk).delete(personId);
+        }
+        else
+        {
+            const set = surnameBuckets.get(sk);
+            if (set)
+            {
+                set.delete(personId);
+                if (set.size === 0) surnameBuckets.delete(sk);
+            }
         }
     }
     if (prev.yearFirst)
     {
-        const set = yearFirstBuckets.get(prev.yearFirst);
-        if (set)
+        if (typeof yearFirstBuckets.setWritable === 'function')
         {
-            set.delete(personId);
-            if (set.size === 0) yearFirstBuckets.delete(prev.yearFirst);
+            if (yearFirstBuckets.has(prev.yearFirst)) yearFirstBuckets.setWritable(prev.yearFirst).delete(personId);
+        }
+        else
+        {
+            const set = yearFirstBuckets.get(prev.yearFirst);
+            if (set)
+            {
+                set.delete(personId);
+                if (set.size === 0) yearFirstBuckets.delete(prev.yearFirst);
+            }
         }
     }
     personBucketKeys.delete(personId);
@@ -1648,20 +1702,53 @@ function createInsightsJobState(projectId, generation, options = {})
     {
         const directPeople = new Set(options.dirty.personIds || []);
         const directFamilies = new Set(options.dirty.familyIds || []);
-        const seedPeople = new Set(directPeople);
-        const seedFamilies = new Set(directFamilies);
+        const evalFamilies = new Set(directFamilies);
+        const liveFamiliesById = new Map();
+        const familyMembersOf = f => [f.partnerAId, f.partnerBId, ...(f.childIds || [])].filter(Boolean);
+
         for (const family of familyIndex.families)
         {
-            const members = [family.partnerAId, family.partnerBId, ...(family.childIds || [])].filter(Boolean);
+            liveFamiliesById.set(family.id, family);
+            const members = familyMembersOf(family);
             if (directFamilies.has(family.id) || members.some(id => directPeople.has(id)))
+                evalFamilies.add(family.id);
+        }
+        // Include previous families for directly edited/deleted people so removed memberships are invalidated.
+        for (const pid of directPeople)
+        {
+            for (const oldFid of (baseline.familiesByPerson?.get(pid) || []))
+                evalFamilies.add(oldFid);
+        }
+
+        // Duplicate pairs depend on directPeople, deleted people, and members of any family with changed membership.
+        const evalDupPeople = new Set(directPeople);
+        for (const fid of evalFamilies)
+        {
+            const prevMembers = baseline.familyMembersById?.get(fid) || [];
+            const curFamily = liveFamiliesById.get(fid);
+            const curMembers = curFamily ? familyMembersOf(curFamily) : [];
+            const sameMembership = prevMembers.length === curMembers.length
+                && prevMembers.every((id, idx) => id === curMembers[idx]);
+            if (directFamilies.has(fid) || !sameMembership)
             {
-                seedFamilies.add(family.id);
-                for (const id of members) seedPeople.add(id);
+                for (const id of prevMembers) evalDupPeople.add(id);
+                for (const id of curMembers) evalDupPeople.add(id);
             }
         }
-        const deletedOrOldKeys = [...seedPeople];
+        // Also detect any deleted people whose IDs were not passed directly.
+        for (const pid of baseline.intervalsById.keys())
+        {
+            if (!peopleIndex.eligibleById.has(pid))
+            {
+                evalDupPeople.add(pid);
+                for (const oldFid of (baseline.familiesByPerson?.get(pid) || []))
+                    evalFamilies.add(oldFid);
+            }
+        }
+
+        const evalDupIds = [...evalDupPeople];
         const prevNeighbors = insightsCollectBucketNeighbors(
-            seedPeople,
+            evalDupIds,
             baseline.surnameBuckets,
             baseline.yearFirstBuckets,
             baseline.sharedParentBuckets,
@@ -1669,24 +1756,49 @@ function createInsightsJobState(projectId, generation, options = {})
             baseline.personBucketKeys,
             baseline.parentsByChild
         );
+
         const survivingFindings = (baseline.rawFindings || []).filter(f =>
         {
-            if (f.affectedPersonIds?.some(id => seedPeople.has(id))) return false;
-            if (f.targetRefs?.familyIds?.some(fid => seedFamilies.has(fid))) return false;
-            return true;
+            const fIds = f.targetRefs?.familyIds || [];
+            if (fIds.length > 0)
+            {
+                return !fIds.some(fid => evalFamilies.has(fid) || !liveFamiliesById.has(fid));
+            }
+            if (f.ruleId === 'potential-duplicate-people')
+            {
+                return !f.affectedPersonIds?.some(id => evalDupPeople.has(id) || !peopleIndex.eligibleById.has(id));
+            }
+            const ownerId = f.primaryPersonId || f.affectedPersonIds?.[0] || f.targetRefs?.personIds?.[0] || '';
+            if (!ownerId) return true;
+            return !directPeople.has(ownerId) && peopleIndex.eligibleById.has(ownerId);
         });
-        for (const pid of deletedOrOldKeys)
+
+        // Copy-on-write overlays keep the committed baseline completely immutable until publication.
+        const intervalsById = new Map(baseline.intervalsById);
+        const nameTokensById = new Map(baseline.nameTokensById);
+        const personBucketKeys = new Map(baseline.personBucketKeys);
+        const surnameBuckets = createCowBucketMap(baseline.surnameBuckets);
+        const yearFirstBuckets = createCowBucketMap(baseline.yearFirstBuckets);
+
+        for (const pid of evalDupIds)
         {
-            insightsRemovePersonFromBuckets(pid, baseline.surnameBuckets, baseline.yearFirstBuckets, baseline.personBucketKeys);
-            baseline.intervalsById.delete(pid);
-            baseline.nameTokensById.delete(pid);
+            insightsRemovePersonFromBuckets(pid, surnameBuckets, yearFirstBuckets, personBucketKeys);
+            intervalsById.delete(pid);
+            nameTokensById.delete(pid);
         }
-        const targetPeople = deletedOrOldKeys.map(id => peopleIndex.eligibleById.get(id)).filter(Boolean);
-        const targetFamilies = familyIndex.families.filter(f => seedFamilies.has(f.id));
+
+        const targetPersonRules = [...directPeople].map(id => peopleIndex.eligibleById.get(id)).filter(Boolean);
+        const targetIndexPeople = evalDupIds.map(id => peopleIndex.eligibleById.get(id)).filter(Boolean);
+        const targetFamilies = [...evalFamilies].map(fid => liveFamiliesById.get(fid)).filter(Boolean);
+
         return {
             projectId,
             generation,
             mode: 'incremental',
+            dirtySnapshot: {
+                personIds: [...directPeople],
+                familyIds: [...directFamilies]
+            },
             phase: 'intervals',
             startMs,
             setupEndMs: startMs,
@@ -1694,19 +1806,22 @@ function createInsightsJobState(projectId, generation, options = {})
             allPeople: peopleIndex.eligible,
             peopleById: peopleIndex.eligibleById,
             allFamilies: familyIndex.families,
-            people: targetPeople,
+            indexPeople: targetIndexPeople,
+            people: targetPersonRules,
             families: targetFamilies,
-            seedPeople,
+            seedPeople: evalDupPeople,
             prevNeighbors,
             placesById,
-            intervalsById: baseline.intervalsById,
-            nameTokensById: baseline.nameTokensById,
-            surnameBuckets: baseline.surnameBuckets,
-            yearFirstBuckets: baseline.yearFirstBuckets,
-            personBucketKeys: baseline.personBucketKeys,
+            intervalsById,
+            nameTokensById,
+            surnameBuckets,
+            yearFirstBuckets,
+            personBucketKeys,
             sharedParentBuckets: new Map(),
             partnersByPerson: new Map(),
             parentsByChild: new Map(),
+            familiesByPerson: new Map(),
+            familyMembersById: new Map(),
             directParentChildPairs: new Set(),
             pairs: [],
             intervalCursor: 0,
@@ -1725,6 +1840,7 @@ function createInsightsJobState(projectId, generation, options = {})
         projectId,
         generation,
         mode: 'full',
+        dirtySnapshot: null,
         phase: 'intervals',
         startMs,
         setupEndMs: startMs,
@@ -1732,6 +1848,7 @@ function createInsightsJobState(projectId, generation, options = {})
         allPeople: peopleIndex.eligible,
         peopleById: peopleIndex.eligibleById,
         allFamilies: familyIndex.families,
+        indexPeople: peopleIndex.eligible,
         people: peopleIndex.eligible,
         families: familyIndex.families,
         seedPeople: null,
@@ -1745,6 +1862,8 @@ function createInsightsJobState(projectId, generation, options = {})
         sharedParentBuckets: new Map(),
         partnersByPerson: new Map(),
         parentsByChild: new Map(),
+        familiesByPerson: new Map(),
+        familyMembersById: new Map(),
         directParentChildPairs: new Set(),
         pairs: [],
         intervalCursor: 0,
@@ -1773,9 +1892,9 @@ function stepInsightsJob(job, budgetMs = INSIGHTS_SLICE_BUDGET_MS)
 
     if (job.phase === 'intervals')
     {
-        while (job.intervalCursor < job.people.length)
+        while (job.intervalCursor < job.indexPeople.length)
         {
-            const person = job.people[job.intervalCursor++];
+            const person = job.indexPeople[job.intervalCursor++];
             job.intervalsById.set(person.id, {
                 birth: dateToFeasibleInterval(person.birth),
                 death: dateToFeasibleInterval(person.death)
@@ -1792,6 +1911,9 @@ function stepInsightsJob(job, budgetMs = INSIGHTS_SLICE_BUDGET_MS)
             const family = job.allFamilies[job.famIndexCursor++];
             const pA = family.partnerAId || '';
             const pB = family.partnerBId || '';
+            const members = [pA, pB, ...(family.childIds || [])].filter(Boolean);
+            job.familyMembersById.set(family.id, members);
+            for (const mId of members) insightsAddBucketEntry(job.familiesByPerson, mId, family.id);
             if (pA && pB)
             {
                 if (!job.partnersByPerson.has(pA)) job.partnersByPerson.set(pA, new Set());
@@ -1817,9 +1939,9 @@ function stepInsightsJob(job, budgetMs = INSIGHTS_SLICE_BUDGET_MS)
 
     if (job.phase === 'buckets')
     {
-        while (job.bucketCursor < job.people.length)
+        while (job.bucketCursor < job.indexPeople.length)
         {
-            const person = job.people[job.bucketCursor++];
+            const person = job.indexPeople[job.bucketCursor++];
             const tokens = insightPersonNameTokens(person);
             job.nameTokensById.set(person.id, tokens);
             const firstInit = tokens.first.length ? insightLatinToken(tokens.first[0]).slice(0, 1) : '';
@@ -1939,17 +2061,26 @@ function finalizeInsightsJobSnapshot(job, reason = 'open')
         ? [...job.survivingFindings, ...job.rawFindings]
         : job.rawFindings;
 
+    const surnameBuckets = typeof job.surnameBuckets.materialize === 'function'
+        ? job.surnameBuckets.materialize()
+        : job.surnameBuckets;
+    const yearFirstBuckets = typeof job.yearFirstBuckets.materialize === 'function'
+        ? job.yearFirstBuckets.materialize()
+        : job.yearFirstBuckets;
+
     insightsRuntime.baseline = {
         projectId: job.projectId,
         generation: job.generation,
         rawFindings: combinedRaw,
         intervalsById: job.intervalsById,
         nameTokensById: job.nameTokensById,
-        surnameBuckets: job.surnameBuckets,
-        yearFirstBuckets: job.yearFirstBuckets,
+        surnameBuckets,
+        yearFirstBuckets,
         personBucketKeys: job.personBucketKeys,
         sharedParentBuckets: job.sharedParentBuckets,
-        parentsByChild: job.parentsByChild
+        parentsByChild: job.parentsByChild,
+        familiesByPerson: job.familiesByPerson,
+        familyMembersById: job.familyMembersById
     };
 
     const setupMs = Math.max(0, job.setupEndMs - job.startMs);
@@ -2016,6 +2147,8 @@ function runProjectInsightsScanSync(projectId)
     }
     catch (error)
     {
+        insightsRuntime.baseline = null;
+        insightsRuntime.pendingDirty = null;
         const snapshot = buildProjectedSnapshot(projectId, generation, [], 'error', error?.message || 'Scan failed', null, false);
         insightsRuntime.snapshot = snapshot;
         return snapshot;
@@ -2069,6 +2202,8 @@ function scheduleProjectInsightsScan(projectId, { reason = 'open', preserveStale
             catch (error)
             {
                 insightsRuntime.activeJob = null;
+                insightsRuntime.baseline = null;
+                insightsRuntime.pendingDirty = null;
                 insightsRuntime.snapshot = buildProjectedSnapshot(projectId, generation, [], 'error', error?.message || 'Scan failed', null, false);
                 refreshInsightsConsumersUi();
             }
@@ -2078,6 +2213,8 @@ function scheduleProjectInsightsScan(projectId, { reason = 'open', preserveStale
     catch (error)
     {
         insightsRuntime.activeJob = null;
+        insightsRuntime.baseline = null;
+        insightsRuntime.pendingDirty = null;
         insightsRuntime.snapshot = buildProjectedSnapshot(projectId, generation, [], 'error', error?.message || 'Scan failed', null, false);
     }
 }
@@ -2113,7 +2250,22 @@ function scheduleInsightsDebounce(projectId, generation)
         clearTimeout(insightsRuntime.timerId);
         insightsRuntime.timerId = null;
     }
+    const interrupted = insightsRuntime.activeJob;
     insightsRuntime.activeJob = null;
+
+    if (interrupted && interrupted.projectId === projectId && interrupted.generation === generation)
+    {
+        const pending = ensureInsightsPendingDirty(projectId, generation);
+        if (interrupted.mode === 'incremental' && interrupted.dirtySnapshot)
+        {
+            for (const id of interrupted.dirtySnapshot.personIds || []) pending.personIds.add(id);
+            for (const id of interrupted.dirtySnapshot.familyIds || []) pending.familyIds.add(id);
+        }
+        else
+        {
+            pending.forceFull = true;
+        }
+    }
 
     if (insightsRuntime.snapshot?.projectId === projectId)
     {
