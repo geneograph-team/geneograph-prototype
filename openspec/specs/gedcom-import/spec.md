@@ -73,7 +73,7 @@ Preserve supported event and education details. Use shared Source records for un
 
 The importer SHALL import engagement, marriage banns, marriage contracts, marriage licenses, marriage settlements, divorce filings, and family census entries as linked Notes. Keep the event label, original date, place, and attached note text. Keep existing marriage, divorce, and annulment events as relationship events.
 
-Map GEDCOM CAL and INT to the Calculated date type when the date can be parsed, keeping the original GEDCOM text. Education and Occupation import GEDCOM FROM and TO periods into their existing start and end fields. Periods on other records remain preserved as text.
+Map GEDCOM CAL and INT to the Calculated date type when the date can be parsed, keeping the original GEDCOM text. Education and Occupation import GEDCOM FROM and TO periods into their existing start and end fields. Custom facts (including GEDCOM EVEN) intentionally do not support structured duration periods in the current prototype. Their single genealogy date can represent supported date qualifiers and uncertainty bounds (such as BET ... AND ...), which are distinct from a start/end duration. Unsupported FROM/TO period text remains preserved as original date text, rather than inventing a structured start date or discarding an endpoint. Full localized duration formatting, duration-aware timeline year/sorting and editing for custom facts are deferred; raw period text and absence of a derived timeline year are accepted limitations of the current text fallback. Periods on other records remain preserved as text.
 
 #### Scenario: Import a family census and an education period
 
