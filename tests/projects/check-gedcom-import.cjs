@@ -1641,11 +1641,13 @@ async function verifyImplicitPortrait()
             height: target.height || target.side || fallbackSide, close() { closed++; } };
     };
     context.document = { createElement: () => ({ getContext: () => ({
+        clearRect() {},
         drawImage(image, ...args) { draw = { image, args }; },
         getImageData()
         {
             const name = draw.image.file.name;
-            if (name === 'original.jpg') assert.deepEqual(draw.args.slice(0, 4), [32, 32, 32, 32]);
+            if (name === 'original.jpg' && !wrong && pixelMode !== 'flat' && !draw.image.file.recovery) assert.deepEqual(draw.args.slice(0, 4), [32, 32, 32, 32]);
+            if (draw.image.file.recovery && draw.args.slice(0, 4).join(',') !== '30,30,40,40') return { data: makeStripes(0, true) };
             if (draw.image.file.mode === 'wrong' || name?.includes('wrong') || (name === 'original.jpg' && wrong))
                 return { data: makeStripes(0, true) };
             if (draw.image.file.mode === 'near')
@@ -1677,6 +1679,37 @@ async function verifyImplicitPortrait()
         assert.equal(fallback.get('portrait.jpg').status, 'Ready to import');
         assert.equal(context.mapGedcomImport(parsed, project, fallback, refs).records.media.length, 2);
         wrong = false;
+
+        // Geometry recovery: source coordinates are in a larger pixel space.
+        const recoveryParsed = parse(file([
+            '1 SOUR MYHERITAGE', '0 @I1@ INDI', '1 NAME Sample /Test/',
+            '1 OBJE', '2 FILE portrait.jpg', '2 _PHOTO_RIN C1', '2 _PRIM_CUTOUT Y', '2 _PERSONALPHOTO Y',
+            '1 OBJE', '2 FILE original.jpg', '2 _PHOTO_RIN P1', '2 _POSITION 40 40 90 90'
+        ]));
+        const recoveryRefs = context.gedcomAttachmentReferences(recoveryParsed);
+        const recoveredMatches = makeMatches();
+        for (const [key, entry] of recoveredMatches)
+        {
+            Object.assign(entry, recoveryRefs.get(key));
+            if (key === 'original.jpg')
+            {
+                entry.file.side = 80;
+                entry.file.recovery = true;
+                entry.photo.width = entry.photo.height = 80;
+            }
+        }
+        await context.gedcomVerifyImplicitPortraits(recoveryRefs, recoveredMatches, () => true);
+        const verified = recoveredMatches.get('portrait.jpg');
+        assert.equal(verified.status, 'Consolidated portrait crop');
+        assert.equal(verified.verifiedPortrait.recoveredPosition, '30 30 70 70');
+        assert.equal(context.gedcomAttachmentUsage(recoveredMatches).count, 2, 'Fallback bytes remain reserved');
+        const recoveredDraft = context.mapGedcomImport(recoveryParsed, project, recoveredMatches, recoveryRefs);
+        assert.deepEqual(Array.from(recoveredDraft.errors), []);
+        assert.equal(recoveredDraft.records.media.length, 1);
+        assert.equal(recoveredDraft.records.media[0].personRegions[recoveredDraft.records.people[0].id].x, 30 / 80);
+        const recoveryReport = recoveredDraft.attachmentReport.find(item => item.status === 'Consolidated portrait crop');
+        assert.equal(recoveryReport.positionRecovery.recorded, '40 40 90 90');
+        assert.equal(recoveryReport.positionRecovery.verified, '30 30 70 70');
 
         // 2. >32 eligible pairs must all be reached without truncation (40th pair consolidates).
         const batchLines = ['1 SOUR MYHERITAGE'];
@@ -1817,7 +1850,7 @@ async function verifyImplicitPortrait()
             '1 SOUR MYHERITAGE',
             '0 @I1@ INDI', '1 NAME BadPos /Test/',
             '1 OBJE', '2 FILE portrait.jpg', '2 _PHOTO_RIN C1', '2 _PRIM_CUTOUT Y', '2 _PERSONALPHOTO Y',
-            '1 OBJE', '2 FILE original.jpg', '2 _PHOTO_RIN P1', '2 _POSITION 32 32 128 128'
+            '1 OBJE', '2 FILE original.jpg', '2 _PHOTO_RIN P1', '2 _POSITION 32 32 200 200'
         ]));
         const badPosRefs = context.gedcomAttachmentReferences(badPosParsed);
         const badPosMatches = makeMatches();
@@ -1885,7 +1918,7 @@ async function verifyImplicitPortrait()
             assert.equal(run1.get(cropUrl).status, 'Ready to import');
             assert.equal(run1.get(wrongOrigUrl).status, 'Ready to import');
             assert.equal(run1.get(origUrl).status, 'Linked photo could not be downloaded');
-            assert.equal(decodeCalls, 2);
+            assert.equal(decodeCalls, 3);
 
             // Retry with still-missing second original must skip redundant decoding of checked negative crop.
             decodeCalls = 0;
