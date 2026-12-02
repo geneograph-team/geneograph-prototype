@@ -11,7 +11,7 @@ const slice = (name, start, end) =>
     return source.slice(first, last);
 };
 const people = [
-    { id: 'luna', projectId: 'p1', names: { prefix: 'Dr.', first: 'Luna', middle: 'Mabel', last: 'Purrington', maiden: 'Whiskerfield', suffix: 'II' } },
+    { id: 'luna', projectId: 'p1', names: { prefix: 'Dr.', first: 'Luna', middle: 'Mabel', last: 'Purrington', maiden: 'Whiskerfield', suffix: 'II' }, profile: { alternativeNames: 'Luna Mabel Former' } },
     { id: 'other', projectId: 'p1', names: { first: 'Luna', middle: 'Mabel', last: 'Smith' } },
     { id: 'other2', projectId: 'p1', names: { first: 'Paul', last: 'Purrington' } },
     { id: 'ru', projectId: 'p1', names: { first: 'Анна', middle: 'Сергеевна', last: 'Фёдорова' } },
@@ -36,7 +36,7 @@ const api = new Function(...Object.keys(deps), read('shared/person-name-helpers.
     + '\n' + slice('modules/people/directory.js', 'function peopleRecordsMatchingFilters(', 'function peopleFilterResultCount(')
     + '\nreturn { personSearchTokens, personSearchHaystack, personSearchMatches, treePersonPickerResults, peopleRecordsMatchingFilters };')(...Object.values(deps));
 const match = (person, query, fields = []) => api.personSearchMatches(api.personSearchTokens(query), api.personSearchHaystack(person, fields));
-for (const query of ['Lu Ma Pu', 'Pu Lu Ma', 'LUNA   ma pu', 'Mab Purr', 'Whisk Ma', 'Dr Lu II', 'Лу', 'Мурр'])
+for (const query of ['Lu Ma Pu', 'Pu Lu Ma', 'LUNA   ma pu', 'Mab Purr', 'Whisk Ma', 'Lu Former', 'Dr Lu II', 'Лу', 'Мурр'])
 {
     // Localized example is explicitly provided only for surname.
     if (query === 'Лу') continue;
@@ -50,6 +50,7 @@ assert.ok(match(people[3], 'фед сер ан'));
 assert.ok(match(people[4], 'Gar elo'));
 assert.equal(JSON.stringify(luna), original);
 assert.deepEqual(api.treePersonPickerResults('Lu Ma Pu').map(person => person.id), ['luna']);
+assert.deepEqual(api.treePersonPickerResults('Lu Former').map(person => person.id), ['luna']);
 assert.deepEqual(api.treePersonPickerResults('  ').map(person => person.id), ['luna']);
 const directory = people.filter(person => person.projectId === 'p1' && !person.deleted).map(person => ({
     id: person.id, surname: person.names.last, name: deps.connectPersonName(person),
@@ -59,6 +60,7 @@ const directory = people.filter(person => person.projectId === 'p1' && !person.d
 assert.deepEqual(api.peopleRecordsMatchingFilters(directory, {}, 'Pu Lu Ma').map(row => row.id), ['luna']);
 assert.deepEqual(api.peopleRecordsMatchingFilters(directory, {}, 'Ma Paul'), []);
 assert.deepEqual(api.peopleRecordsMatchingFilters(directory, {}, 'Whisk Lon').map(row => row.id), ['luna']);
+assert.deepEqual(api.peopleRecordsMatchingFilters(directory, {}, 'Lu Former').map(row => row.id), ['luna']);
 assert.deepEqual(api.peopleRecordsMatchingFilters(directory, {}, 'Lu 1 source').map(row => row.id), ['luna', 'other']);
 assert.deepEqual(api.peopleRecordsMatchingFilters(directory, { surnames: ['Smith'] }, 'Lu Ma Pu'), []);
 assert.equal(api.peopleRecordsMatchingFilters(directory, {}, ' ').length, directory.length);

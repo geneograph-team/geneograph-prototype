@@ -1889,6 +1889,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
             const nameNodes = node.children.filter(child => child.tag === 'NAME');
             const name = nameNodes[0];
             const names = { first: '', last: '' };
+            let formerName = '';
             if (name)
             {
                 used.add(name);
@@ -1934,7 +1935,12 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
                     if (surnameKey(married) !== surnameKey(names.last))
                     {
                         if (names.last && names.maiden && surnameKey(names.maiden) !== surnameKey(names.last))
-                            warn('_MARNM', marriedNode.line, 'name-conflict', married);
+                        {
+                            // The explicit maiden name occupies its own field.
+                            // Preserve the displaced recorded name as an alias,
+                            // not a guessed surname history or a skipped value.
+                            formerName = formatPersonFullName({ names });
+                        }
                         if (names.last && !names.maiden) names.maiden = names.last;
                         names.last = married;
                     }
@@ -1958,6 +1964,8 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
             const aliasTags = myHeritage ? ['NICK', '_FORMERNAME', '_AKA'] : ['NICK'];
             const aliases = nameNodes.flatMap(candidate => candidate.children.filter(child => aliasTags.includes(child.tag)))
                 .map(alias => readText(alias).trim()).filter(Boolean);
+            if (formerName && !aliases.some(alias => alias.normalize('NFC').toLowerCase() === formerName.normalize('NFC').toLowerCase()))
+                aliases.push(formerName);
             if (aliases.length) record.profile.alternativeNames = [...new Set(aliases)].join('; ');
             importNotes(node, [record.id]);
             for (const description of node.children.filter(child => child.tag === 'DSCR'))

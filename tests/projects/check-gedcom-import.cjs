@@ -544,10 +544,14 @@ for (const exporterLines of [
         '0 @I5@ INDI', '1 NAME Mia', '2 _MARNM OnlyMarried',
         '0 @I6@ INDI', '1 NAME Clara /Standard/',
         '0 @I7@ INDI', '1 NAME Olga /KeepBirth/', '2 _MARNM NewMarried', '1 NAME Olga /KeepBirth/', '2 TYPE maiden',
-        '0 @I8@ INDI', '1 NAME Vera /Middle/', '2 _MARNM Final Two', '1 NAME Vera /Early/', '2 TYPE maiden',
+        '0 @I8@ INDI', '1 NAME Vera /Middle/', '2 _MARNM Final Two', '2 NICK Vee', '1 NAME Vera /Early/', '2 TYPE maiden',
         '0 @I9@ INDI', '1 NAME Rosa /DupSame/', '2 _MARNM Married', '2 _MARNM married',
         '0 @I10@ INDI', '1 NAME Anna /Original/', '2 _MARNM MarriedA', '2 _MARNM MarriedB',
         '0 @I11@ INDI', '1 NAME Bad /Placement/', '1 _MARNM OutsideName',
+        '0 @I12@ INDI', '1 NAME Ada /Van Dyke/', '2 _MARNM New', '2 NICK Ada Van Dyke',
+        '1 NAME Ada /Old/', '2 TYPE maiden',
+        '0 @I13@ INDI', '1 NAME Ruth /Current/', '2 _MARNM Birth', '1 NAME Ruth /Birth/', '2 TYPE maiden',
+        '0 @I14@ INDI', '1 NAME /Former/', '2 _MARNM Married', '1 NAME /Maiden/', '2 TYPE maiden',
         '0 @F1@ FAM', '1 HUSB @I11@', '1 _MARNM FamilyContext'
     ]));
     assert.deepEqual(Array.from(marnmResult.errors), []);
@@ -570,6 +574,19 @@ for (const exporterLines of [
     assert.equal(byFirst('Olga').names.maiden, 'KeepBirth');
     assert.equal(byFirst('Vera').names.last, 'Final Two');
     assert.equal(byFirst('Vera').names.maiden, 'Early');
+    assert.equal(byFirst('Vera').profile.alternativeNames, 'Vee; Vera Middle');
+    assert.equal(context.personSearchMatches(context.personSearchTokens('Vera Middle'),
+        context.personSearchHaystack(byFirst('Vera'))), true);
+    assert.equal(byFirst('Olga').profile.alternativeNames, undefined);
+    const compound = marnmResult.records.people.find(person => person.names.last === 'New');
+    assert.equal(compound.names.maiden, 'Old');
+    assert.equal(compound.profile.alternativeNames, 'Ada Van Dyke');
+    assert.equal(byFirst('Ruth').names.last, 'Birth');
+    assert.equal(byFirst('Ruth').names.maiden, 'Birth');
+    assert.equal(byFirst('Ruth').profile.alternativeNames, 'Ruth Current');
+    const surnameOnly = marnmResult.records.people.find(person => person.names.last === 'Married' && !person.names.first);
+    assert.equal(surnameOnly.names.maiden, 'Maiden');
+    assert.equal(surnameOnly.profile.alternativeNames, 'Former');
     assert.equal(byFirst('Rosa').names.last, 'Married');
     assert.equal(byFirst('Rosa').names.maiden, 'DupSame');
     assert.equal(byFirst('Anna').names.last, 'Original');
@@ -579,12 +596,13 @@ for (const exporterLines of [
 
     const conflictWarnings = marnmResult.warnings.filter(warning => warning.kind === 'name-conflict');
     const unsupportedMarnm = marnmResult.warnings.filter(warning => warning.tag === '_MARNM' && warning.kind !== 'name-conflict');
-    assert.equal(conflictWarnings.reduce((sum, warning) => sum + warning.count, 0), 3); // Vera + 2x Anna
+    assert.equal(conflictWarnings.reduce((sum, warning) => sum + warning.count, 0), 2); // Only Anna's ambiguous married values
+    assert.deepEqual(Array.from(conflictWarnings[0].samples), ['MarriedA', 'MarriedB']);
     assert.equal(unsupportedMarnm.reduce((sum, warning) => sum + warning.count, 0), 2); // OutsideName + FamilyContext
     const outcomes = context.buildGedcomImportOutcomes(context.gedcomImportReport(marnmResult), { phase: 'final' });
     const conflictOutcome = outcomes.find(item => item.id === 'name-conflict');
     assert.ok(conflictOutcome);
-    assert.match(conflictOutcome.title, /3 conflicting surnames skipped/);
+    assert.match(conflictOutcome.title, /2 conflicting surnames skipped/);
 }
 
 const familio = map(file([
