@@ -195,6 +195,11 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
     if (deletedIds.has(state.treeCenterTargetId)) state.treeCenterTargetId = fallbackId;
 
     rebuildSampleEventsAndPruneSourceLinks();
+    if (typeof pruneOrphanedReviewDismissals === 'function')
+    {
+        for (const projectId of new Set(deletedPeople.map(entry => entry.projectId)))
+            pruneOrphanedReviewDismissals(projectId);
+    }
     if (typeof recordProjectActivity === 'function')
     {
         deletedPeople.forEach(entry =>
@@ -643,22 +648,26 @@ function bindPeopleSidebar(root)
         ?.addEventListener('click', openCreatePeopleFilterModal);
 
     root
-        .querySelector('[data-people-side]')
-        ?.addEventListener('click', () =>
+        .querySelectorAll('[data-people-side]')
+        .forEach(button => button.addEventListener('click', () =>
         {
+            const targetSide = button.dataset.peopleSide || 'people';
             clearPeopleSelection();
             state.peopleView = 'directory';
-            state.peopleSide = 'people';
-            state.peopleSavedViewId = '';
-            state.peopleSavedView = 'All people';
-            state.peopleFilters =
-                peopleFiltersWithDefaults(
-                    defaultPeopleFilters
-                );
+            state.peopleSide = targetSide;
+            if (targetSide === 'people')
+            {
+                state.peopleSavedViewId = '';
+                state.peopleSavedView = 'All people';
+                state.peopleFilters =
+                    peopleFiltersWithDefaults(
+                        defaultPeopleFilters
+                    );
+            }
 
             renderPeople();
             renderTopbar();
-        });
+        }));
 
     root
         .querySelector('[data-open-profile]')

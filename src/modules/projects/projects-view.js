@@ -1134,7 +1134,7 @@ function renderStartupRecentActivityCard()
     }
 
     const groups = typeof groupProjectActivity === 'function'
-        ? groupProjectActivity(sampleData.activity).slice(0, 5)
+        ? groupProjectActivity(sampleData.activity).slice(0, 3)
         : [];
 
     if (!groups.length)
@@ -1346,34 +1346,114 @@ function renderOpenProjectInsightsCard(project)
 
 function renderOpenProjectInsightsCardWithDiagnosticsBody(project)
 {
-    const projectPeople = getPeople(project.id);
-    const projectFiles = (sampleData.archiveFiles || []).filter(file => file.projectId === project.id);
     const projectPhotos = getProjectPhotos(project.id);
-    const missingFacts = projectPeople.filter(person =>
-        !formatGenealogyDateLabel(person.birth)
-        || (!person.birth?.placeId && !person.birth?.placeText)
-    ).length;
-    const missingSourceData = projectFiles.filter(file =>
-        !sourceIdsForTarget(
-            'file',
-            file.id,
-            file.projectId
-        ).length
-    ).length;
     const unsortedPhotos = projectPhotos.filter(photo => !(photo.albumIds || []).length).length;
     const placeCleanup = placeReviewPlaceCount(project.id);
-    const items = [
-        missingFacts ? { module: 'People', icon: icon.people, tone: 'people', title: 'Missing facts', detail: `${missingFacts} ${missingFacts === 1 ? 'person is' : 'people are'} missing birth details.` } : null,
-        missingSourceData ? { module: 'Archive', icon: icon.file, tone: 'sources', title: 'Missing source data', detail: `${missingSourceData} archive ${missingSourceData === 1 ? 'file is' : 'files are'} missing source information.` } : null,
-        unsortedPhotos ? { module: 'Albums', icon: icon.image, tone: 'photos', title: 'Unsorted photos', detail: `${unsortedPhotos} ${unsortedPhotos === 1 ? 'photo is' : 'photos are'} not assigned to an album.` } : null,
-        placeCleanup ? { module: 'Places', icon: icon.mapPin, tone: 'places', title: 'Place cleanup', detail: `${placeCleanup} ${placeCleanup === 1 ? 'place needs' : 'places need'} review.` } : null
-    ].filter(Boolean);
+    const insights = typeof getProjectInsightsSnapshot === 'function'
+        ? getProjectInsightsSnapshot(project.id, { scheduleIfMissing: true })
+        : null;
+
+    const items = [];
+    if (!insights || (insights.status === 'scanning' && !insights.rawFindings.length))
+    {
+        items.push({
+            attr: 'data-open-project-review-severity="all"',
+            icon: icon.people,
+            tone: 'people',
+            title: 'Genealogical review',
+            detail: 'Checking project records...'
+        });
+    }
+    else if (insights.status === 'error')
+    {
+        items.push({
+            attr: 'data-open-project-review-severity="all"',
+            icon: icon.warning || icon.people,
+            tone: 'events',
+            title: 'Consistency check failed',
+            detail: 'Open Review center to retry.'
+        });
+    }
+    else
+    {
+        if (insights.counts.contradictions > 0)
+        {
+            items.push({
+                attr: 'data-open-project-review-severity="contradiction"',
+                icon: icon.warning || icon.people,
+                tone: 'events',
+                title: 'Contradictions',
+                detail: `${insights.counts.contradictions} ${insights.counts.contradictions === 1 ? 'contradiction requires' : 'contradictions require'} review.`
+            });
+        }
+        if (insights.counts.warnings > 0)
+        {
+            items.push({
+                attr: 'data-open-project-review-severity="warning"',
+                icon: icon.people,
+                tone: 'people',
+                title: 'Warnings',
+                detail: `${insights.counts.warnings} ${insights.counts.warnings === 1 ? 'warning needs' : 'warnings need'} review.`
+            });
+        }
+        if (insights.counts.contradictions === 0 && insights.counts.warnings === 0)
+        {
+            const qualifiers = [];
+            if (insights.counts.dismissed > 0) qualifiers.push(`${insights.counts.dismissed} dismissed`);
+            if (insights.counts.disabledRules > 0) qualifiers.push(`${insights.counts.disabledRules} rules disabled`);
+            items.push({
+                attr: 'data-open-project-review-severity="all"',
+                icon: icon.check || icon.people,
+                tone: 'people',
+                positive: true,
+                title: 'No inconsistencies detected',
+                detail: qualifiers.length
+                    ? `Enabled checks clear (${qualifiers.join(' · ')}).`
+                    : 'No contradictions or warnings found across enabled rules.'
+            });
+        }
+    }
+
+    items.push(placeCleanup
+        ? {
+            attr: 'data-open-project-places-review',
+            icon: icon.mapPin,
+            tone: 'places',
+            title: 'Place cleanup',
+            detail: `${placeCleanup} ${placeCleanup === 1 ? 'place needs' : 'places need'} review.`
+        }
+        : {
+            attr: 'data-open-project-module="Places"',
+            icon: icon.mapPin,
+            tone: 'places',
+            positive: true,
+            title: 'No places needing review',
+            detail: 'All project places look consistent.'
+        });
+
+    items.push(unsortedPhotos
+        ? {
+            attr: 'data-open-project-module="Albums"',
+            icon: icon.image,
+            tone: 'photos',
+            title: 'Unsorted photos',
+            detail: `${unsortedPhotos} ${unsortedPhotos === 1 ? 'photo is' : 'photos are'} not assigned to an album.`
+        }
+        : {
+            attr: 'data-open-project-module="Albums"',
+            icon: icon.image,
+            tone: 'photos',
+            positive: true,
+            title: 'No unsorted photos',
+            detail: 'All project photos are organized in albums.'
+        });
+
     return `<div class="right-card"><h2 class="project-insights-heading"><span aria-hidden="true">${icon.tip}</span>Project insights</h2><div class="startup-action-list">
-        ${items.length ? items.map(item => `<button class="startup-action-row project-insight-row" type="button" data-open-project-module="${item.module}" aria-label="Open ${escapeHtml(item.module)} for ${escapeHtml(item.title)}">
+        ${items.map(item => `<button class="startup-action-row project-insight-row ${item.positive ? 'is-positive' : ''}" type="button" ${item.attr} aria-label="${escapeHtml(item.title)}">
           <div class="startup-action-icon ${item.tone}">${item.icon}</div>
           <div class="startup-action-copy"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.detail)}</span></div>
           <span class="project-insight-chevron" aria-hidden="true">${icon.chevron}</span>
-        </button>`).join('') : `<div class="project-insights-empty">${escapeHtml(t('Start by adding a person or opening a project module.'))}</div>`}
+        </button>`).join('')}
       </div></div>`;
 }
 
@@ -1409,6 +1489,24 @@ function bindOpenProjectRightColumn()
         }
         navigateToProjectModule(currentProjectId(), moduleName);
     };
+    main.querySelectorAll('[data-open-project-review-severity]').forEach(button =>
+    {
+        button.addEventListener('click', () =>
+        {
+            if (typeof openPeopleReviewCenter === 'function')
+            {
+                openPeopleReviewCenter({
+                    projectId: currentProjectId(),
+                    severity: button.dataset.openProjectReviewSeverity || 'all'
+                });
+            }
+        });
+    });
+    main.querySelector('[data-open-project-places-review]')?.addEventListener('click', () =>
+    {
+        state.placesView = 'review';
+        navigateToProjectModule(currentProjectId(), 'Places');
+    });
     main.querySelectorAll('[data-open-project-module]').forEach(element =>
     {
         element.addEventListener('click', event =>

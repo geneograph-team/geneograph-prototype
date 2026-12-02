@@ -1,0 +1,604 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+function readSrc(relPath)
+{
+    return fs.readFileSync(path.join(__dirname, '../../src', relPath), 'utf8');
+}
+
+function createInsightsContext()
+{
+    const context = vm.createContext({
+        console,
+        Math,
+        Date,
+        Map,
+        Set,
+        JSON,
+        Number,
+        String,
+        Boolean,
+        Array,
+        Object,
+        structuredClone,
+        performance,
+        setTimeout,
+        clearTimeout,
+        window: { GENEO_SEED_BOARD_ASSETS: [], addEventListener() {} },
+        document: { documentElement: { lang: 'en' } },
+        state: {
+            language: 'en',
+            projectOpen: true,
+            currentProjectId: 'p1',
+            activeModule: 'Projects',
+            openSide: 'overview',
+            peopleView: 'directory',
+            peopleSide: 'people',
+            geneoBoardViewports: {},
+            inspectorSections: { insights: true }
+        },
+        icon: new Proxy({}, { get: (_t, p) => `<svg data-icon="${String(p)}"></svg>` }),
+        t: value => value,
+        translateText: value => value,
+        localizedDataFieldValue: value => value,
+        escapeHtml: value => String(value ?? ''),
+        formatProjectDate: value => String(value || '').slice(0, 10),
+        timelineYearFromValue: date => date?.first?.year ? String(date.first.year) : '',
+        cleanEditFieldValue: value => String(value ?? ''),
+        sourceIdsForTarget: () => [],
+        getPlaceDisplay: () => '',
+        getPersonDisplayName: id =>
+        {
+            const person = (context.sampleData.people || []).find(p => p && p.id === id);
+            return person ? `${person.given || ''} ${person.surname || ''}`.trim() : 'Unknown';
+        },
+        localizeUI() {},
+        render() {},
+        getPerson(id) { return (context.sampleData.people || []).find(p => p && p.id === id) || null; },
+        getPeople(projectId) { return (context.sampleData.people || []).filter(p => p && p.projectId === projectId); },
+        validProjectById(id) { return (context.sampleData.projects || []).find(p => p && p.id === id) || null; },
+        currentProjectId() { return context.state.currentProjectId; },
+        markPrototypeSessionEdited(projectId, domains)
+        {
+            context.invalidateProjectReadModel(projectId, domains);
+        }
+    });
+
+    context.sampleData = {
+        projects: [{ id: 'p1', name: 'Test Project', createdAt: '2026-01-01T00:00:00Z', modifiedAt: '2026-01-01T00:00:00Z', status: 'Local project', cover: 'paper', desc: '' }],
+        people: [],
+        families: [],
+        places: [],
+        placeSavedFilters: [],
+        placeIssues: [],
+        reviewDismissals: [],
+        events: [],
+        media: [],
+        albums: [],
+        archiveFolders: [],
+        archiveFiles: [],
+        sources: [],
+        sourceLinks: [],
+        noteCollections: [],
+        notes: [],
+        boardCollections: [],
+        boards: [],
+        links: [],
+        publishDrafts: [],
+        activity: [],
+        notifications: []
+    };
+
+    const load = relPath => vm.runInContext(readSrc(relPath), context, { filename: path.join(__dirname, '../../src', relPath) });
+    for (const file of [
+        'shared/genealogy-dates.js',
+        'shared/person-name-helpers.js',
+        'core/project-read-model.js',
+        'shared/relationships.js',
+        'shared/project-read-providers.js',
+        'shared/tree-seed-model.js',
+        'modules/places/place-record-helpers.js',
+        'modules/family-tree/relationships.js',
+        'shared/project-insights.js',
+        'core/validation.js'
+    ])
+    {
+        load(file);
+    }
+    return { context, load };
+}
+
+function exactDate(contextOrYear, a, b = null, c = null, d = {})
+{
+    if (typeof contextOrYear === 'number')
+    {
+        const year = contextOrYear;
+        const month = a ?? null;
+        const day = b ?? null;
+        const { dateType = 'Exact date', calendar = 'Gregorian', second = null } = c || {};
+        return {
+            state: 'known',
+            dateType,
+            calendar,
+            first: { year, month, day },
+            second,
+            dateLabel: second ? `${dateType} ${year}-${second.year}` : `${dateType} ${year}${month ? '-' + month : ''}${day ? '-' + day : ''}`
+        };
+    }
+    const context = contextOrYear;
+    const year = a;
+    const month = b ?? null;
+    const day = c ?? null;
+    const { dateType = 'Exact date', calendar = 'Gregorian', second = null } = d || {};
+    const base = context.normalizeGenealogyDateInput({
+        state: 'known',
+        dateType,
+        calendar,
+        first: { year, month, day },
+        second
+    }, dateType);
+    base.placeId = null;
+    base.placeText = '';
+    base.address = '';
+    return base;
+}
+
+function emptyTestPersonDate(context, extra = {})
+{
+    const base = context.emptyGenealogyDate('Exact date');
+    return {
+        ...base,
+        placeId: null,
+        placeText: '',
+        address: '',
+        ...extra
+    };
+}
+
+function makePerson(id, overrides = {}, context = null)
+{
+    const emptyB = context ? emptyTestPersonDate(context) : { state: 'empty', dateType: 'Exact date', calendar: 'Gregorian', first: { year: null, month: null, day: null }, second: null };
+    const emptyD = context ? emptyTestPersonDate(context, { burialPlaceId: null, burialPlaceText: '', cause: '' }) : { state: 'empty', dateType: 'Exact date', calendar: 'Gregorian', first: { year: null, month: null, day: null }, second: null };
+    const {
+        projectId = 'p1',
+        first = 'Test',
+        middle = '',
+        last = 'Person',
+        maiden = '',
+        gender = 'unknown',
+        livingStatus = 'Unknown',
+        birth = emptyB,
+        death = emptyD,
+        events = [],
+        attributes = [],
+        alternativeNames = null
+    } = overrides;
+    return {
+        id,
+        projectId,
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+        names: { first, middle, last, maiden, prefix: '', suffix: '' },
+        gender,
+        livingStatus,
+        avatarClass: '',
+        birth,
+        death,
+        profile: { alternativeNames },
+        attributes,
+        events,
+        notes: [],
+        citations: []
+    };
+}
+
+// ---------- 1. Calendar Arithmetic & All 10 Rules + Boundaries ----------
+{
+    const { context } = createInsightsContext();
+    context.setProjectReadModelActive('p1');
+
+    // Text-only & empty dates produce null intervals and never flag.
+    assert.equal(context.dateToFeasibleInterval({ state: 'text', originalText: 'Unknown summer' }), null);
+    assert.equal(context.dateToFeasibleInterval({ state: 'empty', first: { year: null, month: null, day: null } }), null);
+
+    // Mixed Gregorian vs Julian calendars:
+    // Julian 1900-03-01 == Gregorian 1900-03-14 (Julian leap day existed in 1900).
+    // Person with birth Gregorian 1900-03-15 and death Julian 1900-03-01 (Gregorian 1900-03-14) -> death precedes birth by 1 day!
+    context.sampleData.people = [
+        makePerson('p-db', {
+            first: 'Bad', last: 'Dates',
+            birth: exactDate(1900, 3, 15, { calendar: 'Gregorian' }),
+            death: exactDate(1900, 3, 1, { calendar: 'Julian' })
+        }),
+        // About/Circa within 2 years should NOT false-positive death-before-birth
+        makePerson('p-circa-ok', {
+            first: 'Approx', last: 'Safe',
+            birth: exactDate(1900, null, null, { dateType: 'About / Circa' }),
+            death: exactDate(1899, null, null, { dateType: 'About / Circa' })
+        }),
+        // Missing death date with livingStatus 'Deceased' should NOT fabricate conflict
+        makePerson('p-nodeath', {
+            first: 'NoDeath', last: 'Safe',
+            livingStatus: 'Deceased',
+            birth: exactDate(1900)
+        }),
+        // Text-only birth should NOT trigger missing-evidence warning
+        makePerson('p-textonly', {
+            first: 'Text', last: 'Safe',
+            birth: { state: 'text', dateType: 'Exact date', calendar: 'Gregorian', first: { year: null, month: null, day: null }, second: null, originalText: 'Springtime' }
+        }),
+        // Long lifespan boundaries: exactly 110 years (ok) vs 111 years (flags)
+        makePerson('p-age110', {
+            first: 'Age110', last: 'Exact',
+            birth: exactDate(1900, 5, 10),
+            death: exactDate(2010, 5, 10)
+        }),
+        makePerson('p-age111', {
+            first: 'Age111', last: 'Flagged',
+            birth: exactDate(1900, 5, 10),
+            death: exactDate(2011, 5, 10)
+        }),
+        // Open 'Before' / 'After' should NOT trigger > 110
+        makePerson('p-before-safe', {
+            first: 'Before', last: 'Safe',
+            birth: exactDate(1900),
+            death: exactDate(2050, null, null, { dateType: 'Before' })
+        }),
+        // Life event allowlist vs excluded posthumous BURI & unknown EVEN
+        makePerson('p-lifeevents', {
+            first: 'Events', last: 'Check',
+            birth: exactDate(1920),
+            death: exactDate(1980),
+            events: [
+                { id: 'ev-bapm', gedcomTag: 'BAPM', typeLabel: 'Baptism', date: exactDate(1919) },
+                { id: 'ev-buri', gedcomTag: 'BURI', typeLabel: 'Burial', date: exactDate(1985) }
+            ],
+            attributes: [
+                { id: 'attr-educ', tag: 'EDUC', fromDate: exactDate(1985), toDate: null },
+                { id: 'attr-reli', tag: 'RELI', date: exactDate(1985) }
+            ]
+        }),
+        // Mother & Father & Children for biological parentage & boundary tests
+        makePerson('m-young', { first: 'Helena', last: 'Line', gender: 'female', birth: exactDate(1950, 6, 1) }),
+        makePerson('c-young-13', { first: 'Alice', last: 'Line', birth: exactDate(1964, 5, 31) }), // mom max 13 -> flag
+        makePerson('c-young-14', { first: 'Beatrice', last: 'Line', birth: exactDate(1964, 6, 1) }), // mom min 14 -> ok
+        makePerson('m-old', { first: 'Margaret', last: 'Line', gender: 'female', birth: exactDate(1900, 6, 1), death: exactDate(1940, 1, 1) }),
+        makePerson('c-mom-dead', { first: 'Oliver', last: 'Line', birth: exactDate(1941, 1, 1) }),
+        makePerson('c-mom-50', { first: 'Clara', last: 'Line', birth: exactDate(1950, 6, 1) }), // age 50 exact -> ok
+        makePerson('c-mom-51', { first: 'Diana', last: 'Line', birth: exactDate(1951, 6, 1) }), // age 51 -> flag
+        makePerson('f-main', { first: 'Robert', last: 'Line', gender: 'male', birth: exactDate(1900, 5, 31), death: exactDate(1950, 5, 31) }),
+        makePerson('c-dad-65', { first: 'Edward', last: 'Line', birth: exactDate(1965, 5, 31) }), // age 65 -> ok (also posthumous flag)
+        makePerson('c-dad-66', { first: 'Frederick', last: 'Line', birth: exactDate(1966, 5, 31) }), // age 66 -> flag
+        // Posthumous paternity exact 9 calendar months boundary (1950-05-31 + 9 months = 1951-02-28)
+        makePerson('c-post-safe', { first: 'George', last: 'Line', birth: exactDate(1951, 2, 27) }), // < 9 mo -> ok
+        makePerson('c-post-flag', { first: 'Henry', last: 'Line', birth: exactDate(1951, 2, 28) }), // >= 9 mo -> flag
+        // Adoptive parent born after child (must NOT flag!) & Ambiguous role parent (gender vs hint conflict -> skip mother/father warning!)
+        makePerson('p-adopt-after', { first: 'AdoptParent', last: 'Safe', gender: 'female', birth: exactDate(2010) }),
+        makePerson('c-adopt', { first: 'AdoptChild', last: 'Safe', birth: exactDate(1990) }),
+        makePerson('p-ambig', { first: 'AmbigParent', last: 'Safe', gender: 'male', birth: exactDate(1900) }),
+        makePerson('c-ambig', { first: 'AmbigChild', last: 'Safe', birth: exactDate(1905) }),
+        // Spouse marriage outside lifespan + young marriage age
+        makePerson('s-husband', { first: 'Husband', last: 'Spouse', gender: 'male', birth: exactDate(1920, 4, 10), death: exactDate(1970, 1, 1) }),
+        makePerson('s-wife', { first: 'Wife', last: 'Spouse', gender: 'female', birth: exactDate(1930, 4, 10) }),
+        // Conservative duplicates:
+        // Pair A/B: same name + same birth year + same birthplace -> Flag!
+        makePerson('dup-a', { first: 'Arthur', last: 'Pendleton', gender: 'male', birth: { ...exactDate(1885), placeText: 'Pawford' } }),
+        makePerson('dup-b', { first: 'Arthur', last: 'Pendleton', gender: 'male', birth: { ...exactDate(1885), placeText: 'Pawford, UK' } }),
+        // Pair C/D: same name ONLY, no dates/places/parents -> Must NOT flag!
+        makePerson('nodup-c', { first: 'Thomas', last: 'Wright', gender: 'male' }),
+        makePerson('nodup-d', { first: 'Thomas', last: 'Wright', gender: 'male' }),
+        // Pair E/F: same name + conflicting gender -> Must NOT flag!
+        makePerson('nodup-e', { first: 'Jordan', last: 'Blake', gender: 'male', birth: exactDate(1910) }),
+        makePerson('nodup-f', { first: 'Jordan', last: 'Blake', gender: 'female', birth: exactDate(1910) })
+    ];
+
+    context.sampleData.families = [
+        {
+            id: 'fam-m-young', projectId: 'p1', partnerAId: '', partnerBId: 'm-young', partnerARoleHint: '', partnerBRoleHint: 'WIFE',
+            relationshipType: 'Single parent', childIds: ['c-young-13', 'c-young-14'],
+            parentChildTypes: { 'm-young|c-young-13': 'Biological', 'm-young|c-young-14': 'Biological' },
+            events: [], attributes: [], notes: [], citations: [], mediaIds: []
+        },
+        {
+            id: 'fam-m-old', projectId: 'p1', partnerAId: '', partnerBId: 'm-old', partnerARoleHint: '', partnerBRoleHint: 'WIFE',
+            relationshipType: 'Single parent', childIds: ['c-mom-dead', 'c-mom-50', 'c-mom-51'],
+            parentChildTypes: { 'm-old|c-mom-dead': 'Biological', 'm-old|c-mom-50': 'Biological', 'm-old|c-mom-51': 'Biological' },
+            events: [], attributes: [], notes: [], citations: [], mediaIds: []
+        },
+        {
+            id: 'fam-dad', projectId: 'p1', partnerAId: 'f-main', partnerBId: '', partnerARoleHint: 'HUSB', partnerBRoleHint: '',
+            relationshipType: 'Single parent', childIds: ['c-dad-65', 'c-dad-66', 'c-post-safe', 'c-post-flag'],
+            parentChildTypes: { 'f-main|c-dad-65': 'Biological', 'f-main|c-dad-66': 'Biological', 'f-main|c-post-safe': 'Biological', 'f-main|c-post-flag': 'Biological' },
+            events: [], attributes: [], notes: [], citations: [], mediaIds: []
+        },
+        {
+            id: 'fam-adopt', projectId: 'p1', partnerAId: '', partnerBId: 'p-adopt-after', partnerARoleHint: '', partnerBRoleHint: 'WIFE',
+            relationshipType: 'Single parent', childIds: ['c-adopt'],
+            parentChildTypes: { 'p-adopt-after|c-adopt': 'Adoptive' },
+            events: [], attributes: [], notes: [], citations: [], mediaIds: []
+        },
+        // Gender male vs WIFE role hint -> ambiguous role (Rule 4 role-neutral STILL flags born after? Here p-ambig born 1900 < 1905; Rules 5/6/10 skip ambiguous role!)
+        {
+            id: 'fam-ambig', projectId: 'p1', partnerAId: '', partnerBId: 'p-ambig', partnerARoleHint: '', partnerBRoleHint: 'WIFE',
+            relationshipType: 'Single parent', childIds: ['c-ambig'],
+            parentChildTypes: { 'p-ambig|c-ambig': 'Biological' },
+            events: [], attributes: [], notes: [], citations: [], mediaIds: []
+        },
+        // Marriage: 1933-04-09 -> wife max 2, wait: husband age 12 (<14); 1971 -> after husband's 1970 death; DIV before wife's birth 1929
+        {
+            id: 'fam-spouse', projectId: 'p1', partnerAId: 's-husband', partnerBId: 's-wife', partnerARoleHint: 'HUSB', partnerBRoleHint: 'WIFE',
+            relationshipType: 'Married', childIds: [], parentChildTypes: {},
+            events: [
+                { id: 'ev-marr-young', gedcomTag: 'MARR', date: exactDate(1933, 4, 9) },
+                { id: 'ev-marr-dead', gedcomTag: 'MARR', date: exactDate(1971, 1, 1) },
+                { id: 'ev-div-early', gedcomTag: 'DIV', date: exactDate(1929, 1, 1) }
+            ],
+            attributes: [], notes: [], citations: [], mediaIds: []
+        }
+    ];
+
+    context.invalidateProjectReadModel('p1', ['people', 'families', 'places']);
+    const snap = context.runProjectInsightsScanSync('p1');
+    const byRuleAndKey = new Set(snap.activeFindings.map(f => `${f.ruleId}|${f.targetKey}`));
+
+    assert.ok(byRuleAndKey.has('death-before-birth|person:p-db'), 'Mixed Gregorian/Julian death before birth must flag');
+    assert.ok(!byRuleAndKey.has('death-before-birth|person:p-circa-ok'), 'About/Circa ±2yr tolerance prevents false death-before-birth');
+    assert.ok(!byRuleAndKey.has('death-before-birth|person:p-nodeath'));
+    assert.ok(!byRuleAndKey.has('death-before-birth|person:p-textonly'));
+
+    assert.ok(!byRuleAndKey.has('unusually-long-lifespan|person:p-age110'), 'Exact 110 years must NOT flag (>110 strictly)');
+    assert.ok(byRuleAndKey.has('unusually-long-lifespan|person:p-age111'), '111 years must flag');
+    assert.ok(!byRuleAndKey.has('unusually-long-lifespan|person:p-before-safe'), 'Open Before bound must not flag >110');
+
+    assert.ok(byRuleAndKey.has('life-event-outside-lifespan|person:p-lifeevents|event:ev-bapm'), 'Baptism before birth flags');
+    assert.ok(byRuleAndKey.has('life-event-outside-lifespan|person:p-lifeevents|event:attr-educ:from'), 'Education after death flags');
+    assert.ok(!byRuleAndKey.has('life-event-outside-lifespan|person:p-lifeevents|event:ev-buri'), 'Posthumous BURI excluded');
+    assert.ok(!byRuleAndKey.has('life-event-outside-lifespan|person:p-lifeevents|event:attr-reli'), 'Non-living RELI excluded');
+
+    assert.ok(byRuleAndKey.has('unusual-biological-parent-age|parent:m-young|child:c-young-13|family:fam-m-young'));
+    assert.ok(!byRuleAndKey.has('unusual-biological-parent-age|parent:m-young|child:c-young-14|family:fam-m-young'));
+    assert.ok(!byRuleAndKey.has('unusual-biological-parent-age|parent:m-old|child:c-mom-50|family:fam-m-old'));
+    assert.ok(byRuleAndKey.has('unusual-biological-parent-age|parent:m-old|child:c-mom-51|family:fam-m-old'));
+    assert.ok(byRuleAndKey.has('biological-mother-deceased-before-childbirth|mother:m-old|child:c-mom-dead|family:fam-m-old'));
+    assert.ok(!byRuleAndKey.has('unusual-biological-parent-age|parent:f-main|child:c-dad-65|family:fam-dad'));
+    assert.ok(byRuleAndKey.has('unusual-biological-parent-age|parent:f-main|child:c-dad-66|family:fam-dad'));
+
+    assert.ok(!byRuleAndKey.has('possible-posthumous-paternity|father:f-main|child:c-post-safe|family:fam-dad'), 'Feb 27 < 9 mo must NOT flag');
+    assert.ok(byRuleAndKey.has('possible-posthumous-paternity|father:f-main|child:c-post-flag|family:fam-dad'), 'Feb 28 == 9 calendar months inclusive MUST flag');
+
+    assert.ok(!byRuleAndKey.has('biological-parent-born-after-child|parent:p-adopt-after|child:c-adopt|family:fam-adopt'), 'Non-biological adoptive link excluded');
+    assert.ok(!byRuleAndKey.has('unusual-biological-parent-age|parent:p-ambig|child:c-ambig|family:fam-ambig'), 'Ambiguous role skips role-specific threshold');
+
+    assert.ok(byRuleAndKey.has('marriage-outside-lifespan|person:s-husband|family:fam-spouse|event:ev-marr-dead'));
+    assert.ok(byRuleAndKey.has('unusually-young-marriage-age|person:s-husband|family:fam-spouse|event:ev-marr-young'));
+    assert.ok(byRuleAndKey.has('unusually-young-marriage-age|person:s-wife|family:fam-spouse|event:ev-marr-young'));
+    assert.ok(byRuleAndKey.has('life-event-outside-lifespan|person:s-wife|family:fam-spouse|event:ev-div-early'));
+    // Ensure MARR does NOT also emit redundant life-event-outside-lifespan
+    assert.ok(!snap.activeFindings.some(f => f.ruleId === 'life-event-outside-lifespan' && f.targetRefs.eventIds.includes('ev-marr-dead')));
+
+    // Duplicates
+    assert.equal(snap.activeFindings.filter(f => f.ruleId === 'potential-duplicate-people').length, 1);
+    assert.ok(byRuleAndKey.has('potential-duplicate-people|pair:dup-a|dup-b'));
+    assert.equal(snap.byPersonId.get('dup-a').some(f => f.ruleId === 'potential-duplicate-people'), true);
+    assert.equal(snap.byPersonId.get('dup-b').some(f => f.ruleId === 'potential-duplicate-people'), true);
+
+    // Biological parent born after child explicitly
+    context.sampleData.people.push(
+        makePerson('p-born-after', { first: 'Future', last: 'Dad', gender: 'male', birth: exactDate(1990) }),
+        makePerson('c-older', { first: 'Older', last: 'Child', birth: exactDate(1985) })
+    );
+    context.sampleData.families.push({
+        id: 'fam-after', projectId: 'p1', partnerAId: 'p-born-after', partnerBId: '', partnerARoleHint: 'HUSB', partnerBRoleHint: '',
+        relationshipType: 'Single parent', childIds: ['c-older'], parentChildTypes: { 'p-born-after|c-older': 'Biological' },
+        events: [], attributes: [], notes: [], citations: [], mediaIds: []
+    });
+    context.invalidateProjectReadModel('p1', ['people', 'families']);
+    const snap2 = context.runProjectInsightsScanSync('p1');
+    assert.ok(snap2.activeFindings.some(f => f.ruleId === 'biological-parent-born-after-child' && f.primaryPersonId === 'p-born-after'));
+    assert.ok(!snap2.activeFindings.some(f => f.ruleId === 'unusual-biological-parent-age' && f.targetKey.includes('p-born-after')), 'Parent born after child should not duplicate <14 warning');
+}
+
+// ---------- 2. Dismissals (Unrelated vs Evidence Edit), Rule Toggles, Orphan Pruning & #341 Exclusion ----------
+{
+    const { context } = createInsightsContext();
+    context.sampleData.people = [
+        makePerson('p-d1', { first: 'Bad', last: 'Person', birth: exactDate(1920), death: exactDate(1910) })
+    ];
+    const snap1 = context.runProjectInsightsScanSync('p1');
+    assert.equal(snap1.counts.active, 1);
+    const finding = snap1.activeFindings[0];
+
+    // Dismissing does NOT add any Recent activity entry (#341 exclusion)
+    assert.equal(context.dismissProjectInsight('p1', finding), true);
+    assert.equal(context.sampleData.activity.length, 0);
+    assert.equal(context.sampleData.reviewDismissals.length, 1);
+    let snap2 = context.getProjectInsightsSnapshot('p1', { scheduleIfMissing: false });
+    assert.equal(snap2.counts.active, 0);
+    assert.equal(snap2.counts.dismissed, 1);
+
+    // Unrelated edit (e.g., changing first name) keeps death-before-birth dismissal active!
+    context.sampleData.people[0].names.first = 'Renamed';
+    snap2 = context.runProjectInsightsScanSync('p1');
+    assert.equal(snap2.counts.active, 0);
+    assert.equal(snap2.counts.dismissed, 1);
+
+    // Material evidence change (changing death date to 1905) alters fingerprint and reactivates finding!
+    context.sampleData.people[0].death = exactDate(1905);
+    snap2 = context.runProjectInsightsScanSync('p1');
+    assert.equal(snap2.counts.active, 1, 'Changed evidence must reactivate dismissed finding');
+    assert.equal(snap2.counts.dismissed, 0);
+
+    // Rule toggle preserves applicable dismissals for warning rules
+    context.sampleData.people = [
+        makePerson('p-w1', { first: 'Old', last: 'Centenarian', birth: exactDate(1800), death: exactDate(1920) })
+    ];
+    context.sampleData.reviewDismissals = [];
+    let warnSnap = context.runProjectInsightsScanSync('p1');
+    assert.equal(warnSnap.counts.warnings, 1);
+    assert.equal(context.dismissProjectInsight('p1', warnSnap.activeFindings[0]), true);
+    // Disable rule -> dismissal record MUST stay preserved
+    context.setProjectWarningRuleEnabled('p1', 'unusually-long-lifespan', false);
+    assert.equal(context.sampleData.reviewDismissals.length, 1);
+    assert.equal(context.sampleData.projects[0].reviewSettings.disabledWarningRules[0], 'unusually-long-lifespan');
+    // Re-enable rule -> dismissal still holds!
+    context.setProjectWarningRuleEnabled('p1', 'unusually-long-lifespan', true);
+    warnSnap = context.runProjectInsightsScanSync('p1');
+    assert.equal(warnSnap.counts.warnings, 0);
+    assert.equal(warnSnap.counts.dismissed, 1);
+
+    // Deleting person prunes orphaned dismissal
+    context.sampleData.people = [];
+    assert.equal(context.pruneOrphanedReviewDismissals('p1'), 1);
+    assert.equal(context.sampleData.reviewDismissals.length, 0);
+}
+
+// ---------- 3. #332 Validation Contract & Detached ID-Remapping Round-Trip ----------
+{
+    const { context } = createInsightsContext();
+    const owned = vm.runInContext('PROJECT_OWNED_COLLECTIONS', context);
+    const draftCols = vm.runInContext('PROJECT_DRAFT_COLLECTIONS', context);
+    assert.ok(owned.includes('reviewDismissals'));
+    assert.ok(draftCols.includes('reviewDismissals'));
+
+    context.sampleData.people = [
+        makePerson('old-a', { first: 'Arthur', last: 'Pendleton', gender: 'male', birth: { ...exactDate(context, 1885), placeText: 'Pawford' } }, context),
+        makePerson('old-b', { first: 'Arthur', last: 'Pendleton', gender: 'male', birth: { ...exactDate(context, 1885), placeText: 'Pawford' } }, context)
+    ];
+    const snap = context.runProjectInsightsScanSync('p1');
+    const dupFinding = snap.activeFindings.find(f => f.ruleId === 'potential-duplicate-people');
+    assert.ok(dupFinding);
+    context.dismissProjectInsight('p1', dupFinding);
+    context.setProjectWarningRuleEnabled('p1', 'unusually-long-lifespan', false);
+
+    // Validate original project draft with prepareProjectDraft
+    const rawProject = structuredClone(context.sampleData.projects[0]);
+    const rawRecords = {
+        people: structuredClone(context.sampleData.people),
+        families: [],
+        places: [],
+        reviewDismissals: structuredClone(context.sampleData.reviewDismissals)
+    };
+    const valid = context.prepareProjectDraft(rawProject, rawRecords);
+    assert.deepEqual(Array.from(valid.errors), []);
+
+    // Reject invalid reviewSettings & invalid reviewDismissals
+    const badSettings = context.prepareProjectDraft(
+        { ...rawProject, reviewSettings: { disabledWarningRules: ['death-before-birth'] } },
+        rawRecords
+    );
+    assert.ok(badSettings.errors.length > 0, 'Must reject disabling a contradiction rule in reviewSettings');
+
+    const badRef = context.prepareProjectDraft(rawProject, {
+        ...rawRecords,
+        reviewDismissals: [{ ...rawRecords.reviewDismissals[0], targetRefs: { personIds: ['old-a', 'missing-id'] } }]
+    });
+    assert.ok(badRef.errors.length > 0, 'Must reject dangling personId in reviewDismissals');
+
+    // Detached ID remapping (#332 restore simulation where IDs flip sort order too!)
+    const remapped = context.remapProjectReviewMetadata(rawProject, rawRecords, {
+        projectId: 'p-restored',
+        people: new Map([['old-a', 'z-person-1'], ['old-b', 'a-person-2']])
+    });
+    remapped.records.people = remapped.records.people.map(p => ({
+        ...p,
+        id: p.id === 'old-a' ? 'z-person-1' : 'a-person-2',
+        projectId: 'p-restored'
+    }));
+    const preparedRestored = context.prepareProjectDraft(remapped.project, remapped.records);
+    assert.deepEqual(Array.from(preparedRestored.errors), [], 'Remapped project draft must pass validation');
+    assert.equal(remapped.records.reviewDismissals[0].targetKey, 'pair:a-person-2|z-person-1', 'Sorted pair key must be rebuilt on remap');
+
+    // Load restored project and verify dismissal STILL suppresses the finding!
+    context.sampleData.projects.push(preparedRestored.project);
+    context.sampleData.people.push(...preparedRestored.records.people);
+    context.sampleData.reviewDismissals.push(...preparedRestored.records.reviewDismissals);
+    const restoredSnap = context.runProjectInsightsScanSync('p-restored');
+    assert.equal(restoredSnap.counts.active, 0, 'ID-independent fingerprint must preserve dismissal after #332 remap');
+    assert.equal(restoredSnap.counts.dismissed, 1);
+    assert.equal(restoredSnap.counts.disabledRules, 1);
+}
+
+// ---------- 4. Whiskerfield Seed Sanity & Cancellation / Async Parity + 6,481-person Benchmark ----------
+(async () =>
+{
+    const { context, load } = createInsightsContext();
+    const seedVm = vm.createContext({});
+    vm.runInContext(readSrc('seed/sample-data.js'), seedVm);
+    Object.assign(context.sampleData, structuredClone(vm.runInContext('sampleData', seedVm)));
+    context.setProjectReadModelActive('p1');
+    const syncSnap = context.runProjectInsightsScanSync('p1');
+    assert.ok(syncSnap.metrics.personCount >= 10, `Expected seeded Whiskerfield people, got ${syncSnap.metrics.personCount}`);
+    assert.equal(syncSnap.counts.contradictions, 0, 'Whiskerfield sample data should have 0 contradictions');
+    assert.equal(syncSnap.counts.warnings, 0, 'Whiskerfield sample data should have 0 warnings');
+
+    // Cooperative async scan parity & project-switch cancellation
+    context.sampleData.projects.push({ id: 'p-other', name: 'Other', createdAt: '2026-01-01T00:00:00Z', modifiedAt: '2026-01-01T00:00:00Z', status: 'Local project', cover: 'paper', desc: '' });
+    context.scheduleProjectInsightsScan('p1', { reason: 'open' });
+    context.disposeProjectReadModel(); // switches generation / cancels immediately
+    assert.equal(context.getProjectInsightsSnapshot('p1', { scheduleIfMissing: false }), null, 'disposeProjectReadModel must cancel active scan');
+
+    // Stress Test 6,481-person performance benchmark
+    load('modules/people/person-form-fields.js');
+    load('modules/people/person-editor.js');
+    load('modules/people/relationship-editor.js');
+    load('modules/archive/archive-sources.js');
+    load('modules/archive/archive-documents.js');
+    load('modules/projects/gedcom-import.js');
+    load('seed/family-tree-stress-data.js');
+    const gedcomText = vm.runInContext('FAMILY_TREE_STRESS_TEST_GEDCOM', context);
+    const stressProject = context.sampleData.projects.find(p => p.id === 'p-family-tree-stress');
+    const mapped = context.mapGedcomImport(context.parseGedcomImport(gedcomText), stressProject);
+    assert.ok(mapped && mapped.records, `Stress GEDCOM import errors: ${JSON.stringify(mapped && mapped.errors)}`);
+    context.sampleData.people.push(...mapped.records.people);
+    context.sampleData.families.push(...mapped.records.families);
+    context.sampleData.places.push(...mapped.records.places);
+    context.state.currentProjectId = 'p-family-tree-stress';
+    context.setProjectReadModelActive('p-family-tree-stress');
+    context.invalidateProjectReadModel('p-family-tree-stress', ['people', 'families', 'places']);
+
+    const stressSnap = context.runProjectInsightsScanSync('p-family-tree-stress');
+    assert.equal(stressSnap.status, 'current');
+    assert.ok(stressSnap.metrics.personCount === 6481, `Expected 6481 people, got ${stressSnap.metrics.personCount}`);
+    console.log(
+        `test-project-insights: stress benchmark (${stressSnap.metrics.personCount} people, ${stressSnap.metrics.familyCount} families, `
+        + `${stressSnap.metrics.duplicatePairsEvaluated} dup pairs) finished in ${stressSnap.metrics.durationMs.toFixed(1)} ms `
+        + `[contradictions=${stressSnap.counts.contradictions}, warnings=${stressSnap.counts.warnings}]`
+    );
+    assert.ok(stressSnap.metrics.durationMs < 2000, `Expected stress scan under 2000ms, got ${stressSnap.metrics.durationMs}ms`);
+
+    // Review Center render-path regression check (guards against perfTrace TDZ crash in directory.js)
+    const noopEl = () => ({
+        classList: { remove() {}, add() {} },
+        innerHTML: '',
+        querySelector: () => null,
+        querySelectorAll: () => []
+    });
+    context.workspace = noopEl();
+    context.sidebar = noopEl();
+    context.main = noopEl();
+    context.sampleData.peopleSavedViews = [];
+    context.appNavigationObserve = () => {};
+    context.replaceSharedSearchMarkup = (root, html) => { root.innerHTML = html; };
+    context.bindPeopleSidebar = () => {};
+    context.bindToasts = () => {};
+    context.appPerf = { enabled: () => true, currentDetailed: () => null, run: (_m, _k, fn) => fn(), count() {}, span() {}, now: () => 0 };
+    load('modules/people/review-center.js');
+    load('modules/people/directory.js');
+    context.peopleProjectHasPeople = () => true;
+    context.state.peopleView = 'directory';
+    context.state.peopleSide = 'review';
+    context.renderPeople('render');
+    assert.match(context.main.innerHTML, /people-review-shell/, 'Review Center should render .people-review-shell');
+    assert.match(context.main.innerHTML, /Review center/, 'Review Center heading must render');
+    assert.match(context.sidebar.innerHTML, /data-people-side="review"/, 'People sidebar should expose Review center link');
+
+    console.log('test-project-insights: ALL PASS');
+})().catch(error =>
+{
+    console.error(error);
+    process.exit(1);
+});

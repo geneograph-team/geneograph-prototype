@@ -419,7 +419,7 @@ function createActivityTestContext(language = 'en')
 
     const startupHtml = context.renderStartupRecentActivityCard();
     const startupRowCount = (startupHtml.match(/class="[^"]*startup-activity-row/g) || []).length;
-    assert.equal(startupRowCount, 5, 'Startup Recent activity must render at most 5 cross-project groups');
+    assert.equal(startupRowCount, 3, 'Startup Recent activity must render at most 3 cross-project groups');
 
     context.state.currentProjectId = 'p1';
     const overviewHtml = context.renderActivityRows(4, { mode: 'overview' });

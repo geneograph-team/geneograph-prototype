@@ -1944,8 +1944,15 @@ function renderPeopleWithDiagnosticsBody()
         state.peopleView = 'directory';
     }
 
-    const { peopleById, records } = peopleDirectoryContext(projectId);
     const perfTrace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('People');
+    if (state.peopleSide === 'review' && typeof renderPeopleReviewCenter === 'function')
+    {
+        main.classList.remove('people-profile-main');
+        renderPeopleSidebar(peopleProjectHasPeople());
+        return renderPeopleReviewCenter(perfTrace);
+    }
+
+    const { peopleById, records } = peopleDirectoryContext(projectId);
     if (perfTrace) appPerf.count(perfTrace, 'projectPeople', records.length);
     const selected = selectedPeoplePerson(peopleById);
     prunePeopleSelection(peopleById);
@@ -2086,14 +2093,23 @@ function renderPeopleSidebarInner(profileAvailable = peopleProjectHasPeople())
               <span>Profile</span>
             </button>
 
-            <button
-              class="side-link people-nav-unavailable"
+            ${(() =>
+            {
+                const snap = typeof getProjectInsightsSnapshot === 'function'
+                    ? getProjectInsightsSnapshot(currentProjectId(), { scheduleIfMissing: true })
+                    : null;
+                const badgeText = !snap || snap.status === 'idle' ? ''
+                    : snap.status === 'scanning' && !snap.rawFindings.length ? '…'
+                    : snap.counts.active > 0 ? String(snap.counts.active) : '';
+                return `<button
+              class="side-link ${state.peopleView !== 'profile' && state.peopleSide === 'review' ? 'active' : ''}"
               type="button"
-              data-placeholder-view="Review center">
+              data-people-side="review">
               ${icon.search}
               <span>Review center</span>
-              <span class="people-review-count">5</span>
-            </button>
+              <span class="side-nav-review-count" data-people-review-badge ${badgeText ? '' : 'hidden'}>${escapeHtml(badgeText)}</span>
+            </button>`;
+            })()}
 
             <button
               class="side-link people-nav-unavailable"

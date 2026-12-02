@@ -923,6 +923,58 @@ function bindPersonSidebar(root, context = 'tree')
             )
         );
     bindRelationshipList(root, context);
+    bindPersonSidebarInsights(root, context);
     bindToasts(root);
+}
+
+function bindPersonSidebarInsights(root, context = 'tree')
+{
+    const selectedId = personSidebarSelectedId(context);
+    const projectId = currentProjectId();
+    root.querySelectorAll('[data-person-insight-edit]').forEach(btn =>
+        btn.addEventListener('click', () =>
+        {
+            const id = btn.dataset.personInsightEdit;
+            if (id) openEditPersonModal?.(id);
+        })
+    );
+    root.querySelectorAll('[data-person-insight-rel]').forEach(btn =>
+        btn.addEventListener('click', () =>
+        {
+            const id = btn.dataset.personInsightRel;
+            if (id) openManageRelationshipsModal?.(id, context);
+        })
+    );
+    root.querySelectorAll('[data-person-insight-review]').forEach(btn =>
+        btn.addEventListener('click', () =>
+        {
+            if (typeof openPeopleReviewCenter === 'function')
+                openPeopleReviewCenter({ projectId, findingId: btn.dataset.personInsightReview });
+        })
+    );
+    root.querySelectorAll('[data-person-insight-review-dismissed]').forEach(btn =>
+        btn.addEventListener('click', () =>
+        {
+            const person = getPerson(btn.dataset.personInsightReviewDismissed);
+            const name = person ? insightPersonLabel(person) : '';
+            if (typeof openPeopleReviewCenter === 'function')
+                openPeopleReviewCenter({ projectId, mode: 'dismissed', search: name });
+        })
+    );
+    root.querySelectorAll('[data-person-insight-dismiss]').forEach(btn =>
+        btn.addEventListener('click', () =>
+        {
+            if (typeof dismissProjectInsight === 'function' && dismissProjectInsight(projectId, btn.dataset.personInsightDismiss))
+            {
+                if (typeof syncPersonSidebarInsightsSection === 'function') syncPersonSidebarInsightsSection(context);
+                if (context === 'people' && typeof sidebar !== 'undefined' && sidebar)
+                {
+                    const badge = sidebar.querySelector('[data-people-review-badge]');
+                    if (badge && typeof updatePeopleReviewBadgeElement === 'function')
+                        updatePeopleReviewBadgeElement(badge);
+                }
+            }
+        })
+    );
 }
 

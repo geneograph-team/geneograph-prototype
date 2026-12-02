@@ -740,6 +740,7 @@ const sampleData = {
         }
     ],
     placeIssues: [],
+    reviewDismissals: [],
     events: [],
     media: [
         { id: 'photo-silver-portrait', projectId: 'p1', kind: 'photo', title: 'Silver portrait', filename: 'silver-portrait.jpg', src: './assets/photos/silver-portrait.jpg', mimeType: 'image/jpeg', width: 1000, height: 829, sizeBytes: 648690, personIds: ['silver'], personRegions: { silver: { x: 0.08, y: 0.01, width: 0.84, height: 0.78 } }, albumIds: ['al-family', 'al-personal'], date: {"date":"03.03.1998","dateLabel":"03 Mar 1998","dateType":"Exact date","state":"known","calendar":"Gregorian","first":{"year":1998,"month":3,"day":3},"second":null,"originalText":"03.03.1998","sortDate":"19980303","date2":"","date2Label":"","sortDate2":"","placeId":null,"reason":"","burialPlaceId":null}, placeId: 'place-pawford', placeText: 'Pawford', caption: 'Portrait of Silver Whiskerfield.', favorite: true, createdAt: '2026-05-01T10:00:00Z', updatedAt: '2026-05-01T10:00:00Z' },

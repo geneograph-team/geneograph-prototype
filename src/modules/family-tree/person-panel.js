@@ -794,6 +794,92 @@ function personSidebarTreePerson(personOrId)
     return personById(personId);
 }
 
+function renderPersonInsightsSection(person)
+{
+    if (!person?.id || typeof getPersonInsights !== 'function')
+        return renderInspectorSection('insights', 'Insights', t('No issues'), `<div class="panel-muted">${escapeHtml(t('No inconsistencies detected for this person.'))}</div>`);
+
+    const projectId = person.projectId || currentProjectId();
+    const { status, items, counts } = getPersonInsights(projectId, person.id);
+    const meta = status === 'scanning' && !items.length && counts.dismissed === 0
+        ? t('Checking...')
+        : status === 'error'
+            ? t('Check failed')
+            : counts.active > 0
+                ? (state.language === 'ru'
+                    ? `${counts.active} ${counts.active === 1 ? 'проблема' : counts.active < 5 ? 'проблемы' : 'проблем'}`
+                    : `${counts.active} ${counts.active === 1 ? 'issue' : 'issues'}`)
+                : t('No issues');
+
+    let body = '';
+    if (status === 'error')
+    {
+        body = `<div class="person-insights-empty">
+            <div class="panel-muted">${escapeHtml(t('Could not finish checking project records.'))}</div>
+            <button class="link" type="button" data-person-insight-review="${escapeHtml(person.id)}">${escapeHtml(t('Open in Review center'))}</button>
+        </div>`;
+    }
+    else if (status === 'scanning' && !items.length)
+    {
+        body = `<div class="panel-muted">${escapeHtml(t('Checking project records...'))}</div>`;
+    }
+    else if (!items.length)
+    {
+        const qualifiers = [];
+        if (counts.dismissed > 0) qualifiers.push(t('{count} dismissed').replace('{count}', String(counts.dismissed)));
+        if (counts.disabledRules > 0) qualifiers.push(t('{count} rules disabled').replace('{count}', String(counts.disabledRules)));
+        body = `<div class="person-insights-positive">
+            <p class="panel-muted">${escapeHtml(t('No inconsistencies detected for this person.'))}${qualifiers.length ? ` (${escapeHtml(qualifiers.join(' · '))})` : ''}</p>
+            ${counts.dismissed > 0 ? `<button class="link" type="button" data-person-insight-review-dismissed="${escapeHtml(person.id)}">${escapeHtml(t('View dismissed in Review center'))}</button>` : ''}
+        </div>`;
+    }
+    else
+    {
+        body = `<div class="person-insights-list">
+            ${items.map(item =>
+            {
+                const sevClass = item.severity === 'contradiction' ? 'is-contradiction' : 'is-warning';
+                const sevLabel = item.severity === 'contradiction' ? t('Contradiction') : t('Warning');
+                const hasFamily = Boolean(item.targetRefs?.familyIds?.length);
+                return `<article class="person-insight-item">
+                    <div class="person-insight-item-head">
+                      <span class="people-review-severity ${sevClass}">${escapeHtml(sevLabel)}</span>
+                      <strong>${escapeHtml(t(item.ruleTitle))}</strong>
+                    </div>
+                    <p class="person-insight-summary" data-i18n-skip>${escapeHtml(item.summary)}</p>
+                    ${item.evidence.length ? `<ul class="person-insight-evidence" data-i18n-skip>${item.evidence.map(line => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : ''}
+                    <div class="person-insight-actions">
+                      <button class="button secondary small" type="button" data-person-insight-edit="${escapeHtml(person.id)}">${escapeHtml(t('Edit person'))}</button>
+                      ${hasFamily ? `<button class="button secondary small" type="button" data-person-insight-rel="${escapeHtml(person.id)}">${escapeHtml(t('Relationships'))}</button>` : ''}
+                      <button class="button ghost small" type="button" data-person-insight-review="${escapeHtml(item.id)}">${escapeHtml(t('Review center'))}</button>
+                      <button class="button ghost small" type="button" data-person-insight-dismiss="${escapeHtml(item.id)}">${escapeHtml(t('Dismiss'))}</button>
+                    </div>
+                </article>`;
+            }).join('')}
+        </div>`;
+    }
+
+    return renderInspectorSection('insights', 'Insights', meta, body);
+}
+
+function syncPersonSidebarInsightsSection(context = 'tree')
+{
+    const root = typeof getPersonSidebarElement === 'function' ? getPersonSidebarElement(context) : null;
+    if (!root) return;
+    const selectedId = typeof personSidebarSelectedId === 'function' ? personSidebarSelectedId(context) : '';
+    const person = selectedId ? getPerson(selectedId) : null;
+    const sectionBody = root.querySelector('#section-insights');
+    const existingSection = sectionBody?.closest('.panel-section');
+    if (!person || !existingSection) return;
+    const tpl = document.createElement('template');
+    tpl.innerHTML = renderPersonInsightsSection(person).trim();
+    const nextSection = tpl.content.firstElementChild;
+    if (!nextSection) return;
+    existingSection.replaceWith(nextSection);
+    if (typeof bindPersonSidebarInsights === 'function') bindPersonSidebarInsights(root, context);
+    localizeUI(nextSection);
+}
+
 
 function renderPersonSidebar(
     personOrId,
@@ -968,7 +1054,7 @@ function renderPersonSidebar(
           aria-label="Selected person details">
         ${renderFamilyTreePersonHero(person, { photoCount, fileCount: archiveCount, noteCount })}
         <div class="family-person-actions">${actionsContent}</div>
-        ${renderInspectorSection('insights', 'Insights', 'No insights found', '<div class="panel-muted">No insights found for this person.</div>')}
+        ${renderPersonInsightsSection(centralPerson || person)}
         ${renderInspectorSection(
             'timeline',
             'Timeline',

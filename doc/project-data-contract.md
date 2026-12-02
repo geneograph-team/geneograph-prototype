@@ -58,7 +58,7 @@ V1 retains project metadata and the collections below. The metadata-only Whisker
 
 | Data | Included collections |
 | --- | --- |
-| Genealogy | `people`, `families` |
+| Genealogy | `people`, `families`, `reviewDismissals` (plus optional `project.reviewSettings`) |
 | Places | `places`, `placeSavedFilters`, `placeIssues` |
 | Photos | `media`, `albums` |
 | Evidence | `archiveFolders`, `archiveFiles`, `sources`, `sourceLinks`, `links` |
@@ -66,7 +66,7 @@ V1 retains project metadata and the collections below. The metadata-only Whisker
 | Geneograph | `boardCollections`, `boards` |
 | Publishing | `publishDrafts` |
 
-Exclude generated timeline rows and counters, activity, notifications, active filters and selections, scroll and viewport state, and media bytes and session locators. Saved Places filters are project records.
+Exclude generated timeline rows and counters, activity, notifications, active filters and selections, scroll and viewport state, and media bytes and session locators. Never persist computed consistency findings, indexes, scan timestamps, status, or scheduler queues (#312); only authored `project.reviewSettings` and `reviewDismissals` belong in the backup boundary. Saved Places filters are project records.
 
 `prepareProjectDraft(project, records)` accepts project metadata separately from the collections. Missing collections are treated as empty. Unknown collections and input containing `events`, `activity`, or `notifications` are rejected. The input must be JSON-compatible and is limited to 1,000,000 values across metadata and collections, with at most 64 nested levels. The function validates on a detached copy and returns either diagnostics or the detached project and records with regenerated events. It does not commit the project. The backup serializer is responsible for excluding binary locators before producing the backup.
 

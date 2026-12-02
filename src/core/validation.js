@@ -4,6 +4,7 @@ const PROJECT_OWNED_COLLECTIONS = Object.freeze([
     'places',
     'placeSavedFilters',
     'placeIssues',
+    'reviewDismissals',
     'events',
     'media',
     'albums',
@@ -23,6 +24,23 @@ const PROJECT_OWNED_COLLECTIONS = Object.freeze([
 
 const PROJECT_DRAFT_COLLECTIONS = Object.freeze(PROJECT_OWNED_COLLECTIONS.filter(key =>
     !['events', 'activity', 'notifications'].includes(key)));
+
+const PROJECT_VALIDATION_WARNING_RULE_IDS = Object.freeze([
+    'unusual-biological-parent-age',
+    'unusually-long-lifespan',
+    'unusually-young-marriage-age',
+    'potential-duplicate-people',
+    'possible-posthumous-paternity'
+]);
+
+const PROJECT_VALIDATION_REVIEW_RULE_IDS = Object.freeze([
+    'death-before-birth',
+    'marriage-outside-lifespan',
+    'life-event-outside-lifespan',
+    'biological-parent-born-after-child',
+    'biological-mother-deceased-before-childbirth',
+    ...PROJECT_VALIDATION_WARNING_RULE_IDS
+]);
 
 function isProjectDataRecord(value)
 {
@@ -91,6 +109,99 @@ function prepareProjectDraft(project, records)
     {
         return { errors: ['Invalid project records prevented timeline reconstruction.'] };
     }
+}
+
+function lookupRemappedId(mapOrObj, oldId)
+{
+    if (!mapOrObj || typeof oldId !== 'string') return oldId;
+    if (mapOrObj instanceof Map) return mapOrObj.get(oldId) || '';
+    return Object.hasOwn(mapOrObj, oldId) ? mapOrObj[oldId] : '';
+}
+
+function buildCanonicalReviewTargetKey(ruleId, refs)
+{
+    const personIds = refs?.personIds || [];
+    const familyIds = refs?.familyIds || [];
+    const eventIds = refs?.eventIds || [];
+    if (ruleId === 'potential-duplicate-people' && personIds.length >= 2)
+    {
+        const sorted = [personIds[0], personIds[1]].sort();
+        return `pair:${sorted[0]}|${sorted[1]}`;
+    }
+    if (['death-before-birth', 'unusually-long-lifespan'].includes(ruleId))
+        return `person:${personIds[0] || ''}`;
+    if (['marriage-outside-lifespan', 'unusually-young-marriage-age'].includes(ruleId))
+        return `person:${personIds[0] || ''}|family:${familyIds[0] || ''}|event:${eventIds[0] || ''}`;
+    if (ruleId === 'life-event-outside-lifespan')
+        return `person:${personIds[0] || ''}${familyIds.length ? `|family:${familyIds[0]}` : ''}|event:${eventIds[0] || ''}`;
+    if (['biological-parent-born-after-child', 'unusual-biological-parent-age'].includes(ruleId))
+        return `parent:${personIds[0] || ''}|child:${personIds[1] || ''}|family:${familyIds[0] || ''}`;
+    if (ruleId === 'biological-mother-deceased-before-childbirth')
+        return `mother:${personIds[0] || ''}|child:${personIds[1] || ''}|family:${familyIds[0] || ''}`;
+    if (ruleId === 'possible-posthumous-paternity')
+        return `father:${personIds[0] || ''}|child:${personIds[1] || ''}|family:${familyIds[0] || ''}`;
+    return [
+        ...personIds.map(id => `person:${id}`),
+        ...familyIds.map(id => `family:${id}`),
+        ...eventIds.map(id => `event:${id}`)
+    ].join('|');
+}
+
+function remapProjectReviewMetadata(project, records, idMaps = {})
+{
+    const nextProject = structuredClone(project || {});
+    const nextRecords = structuredClone(records || {});
+    const targetProjectId = idMaps.projectId || nextProject.id;
+    nextProject.id = targetProjectId;
+    if (nextProject.reviewSettings && isProjectDataRecord(nextProject.reviewSettings))
+    {
+        const disabled = Array.isArray(nextProject.reviewSettings.disabledWarningRules)
+            ? [...new Set(nextProject.reviewSettings.disabledWarningRules.filter(id =>
+                PROJECT_VALIDATION_WARNING_RULE_IDS.includes(id)))]
+            : [];
+        nextProject.reviewSettings = { disabledWarningRules: disabled };
+    }
+    const sourceDismissals = Array.isArray(nextRecords.reviewDismissals) ? nextRecords.reviewDismissals : [];
+    const seen = new Set();
+    const remappedDismissals = [];
+    for (let index = 0; index < sourceDismissals.length; index++)
+    {
+        const entry = sourceDismissals[index];
+        if (!isProjectDataRecord(entry) || !PROJECT_VALIDATION_REVIEW_RULE_IDS.includes(entry.ruleId)) continue;
+        const refs = entry.targetRefs;
+        if (!isProjectDataRecord(refs)) continue;
+        const remappedRefs = {};
+        let dropped = false;
+        for (const [field, mapKey] of [['personIds', 'people'], ['familyIds', 'families'], ['eventIds', 'events']])
+        {
+            if (!Array.isArray(refs[field]) || !refs[field].length) continue;
+            const map = idMaps[mapKey];
+            const mapped = [];
+            for (const oldId of refs[field])
+            {
+                const newId = map ? lookupRemappedId(map, oldId) : oldId;
+                if (!newId) { dropped = true; break; }
+                mapped.push(newId);
+            }
+            if (dropped) break;
+            remappedRefs[field] = mapped;
+        }
+        if (dropped || !Object.keys(remappedRefs).length) continue;
+        const nextTargetKey = buildCanonicalReviewTargetKey(entry.ruleId, remappedRefs);
+        const dedupKey = `${entry.ruleId}|${nextTargetKey}|${entry.evidenceFingerprint}`;
+        if (seen.has(dedupKey)) continue;
+        seen.add(dedupKey);
+        const mappedId = idMaps.reviewDismissals ? lookupRemappedId(idMaps.reviewDismissals, entry.id) : '';
+        remappedDismissals.push({
+            ...entry,
+            id: mappedId || `${targetProjectId}-rev-dis-${index + 1}`,
+            projectId: targetProjectId,
+            targetKey: nextTargetKey,
+            targetRefs: remappedRefs
+        });
+    }
+    nextRecords.reviewDismissals = remappedDismissals;
+    return { project: nextProject, records: nextRecords };
 }
 
 function projectParentCycle(people, families, parentsFor, childrenFor)
@@ -167,7 +278,26 @@ function validateProjectDraft(project, records, { deferEventReferences = false }
         }
     }
     rejectUnknownFields('project', project, ['id', 'name', 'desc', 'status', 'cover', 'coverPhotoId', 'coverImageSrc',
-        'coverPosition', 'defaultPersonId', 'createdAt', 'modifiedAt', 'created', 'modified', 'files', 'notes']);
+        'coverPosition', 'defaultPersonId', 'createdAt', 'modifiedAt', 'reviewSettings', 'created', 'modified', 'files', 'notes']);
+    if (Object.hasOwn(project, 'reviewSettings'))
+    {
+        const settings = project.reviewSettings;
+        if (!isProjectDataRecord(settings))
+            errors.push('project.reviewSettings must be a record.');
+        else
+        {
+            rejectUnknownFields('project.reviewSettings', settings, ['disabledWarningRules']);
+            if (Object.hasOwn(settings, 'disabledWarningRules'))
+            {
+                const disabled = settings.disabledWarningRules;
+                if (!Array.isArray(disabled)
+                    || new Set(disabled).size !== disabled.length
+                    || disabled.some(ruleId => typeof ruleId !== 'string'
+                        || !PROJECT_VALIDATION_WARNING_RULE_IDS.includes(ruleId)))
+                    errors.push('project.reviewSettings.disabledWarningRules must list unique supported warning rule IDs.');
+            }
+        }
+    }
     if (Object.hasOwn(project, 'cover') && !['paper', 'tree', 'golden-tree', 'photo'].includes(project.cover))
         errors.push('project.cover must identify a supported cover style.');
     if (Object.hasOwn(project, 'coverImageSrc') && typeof project.coverImageSrc !== 'string')
@@ -635,6 +765,46 @@ function validateProjectDraft(project, records, { deferEventReferences = false }
             || Object.keys(issue.fingerprints).length !== 2
             || [issue.placeId, issue.otherPlaceId].some(id => typeof issue.fingerprints[id] !== 'string'))
             errors.push(owner + '.fingerprints must contain text for both places.');
+    }
+    const reviewDismissals = indexes.get('reviewDismissals');
+    if (reviewDismissals.size > 50000)
+        errors.push('reviewDismissals exceeds the maximum limit of 50,000 records.');
+    for (const dismissal of reviewDismissals.values())
+    {
+        const owner = 'reviewDismissals/' + dismissal.id;
+        rejectUnknownFields(owner, dismissal, ['id', 'projectId', 'ruleId', 'ruleVersion',
+            'targetKey', 'targetRefs', 'evidenceFingerprint', 'dismissedAt']);
+        if (typeof dismissal.ruleId !== 'string' || !PROJECT_VALIDATION_REVIEW_RULE_IDS.includes(dismissal.ruleId))
+            errors.push(owner + '.ruleId is unsupported.');
+        if (!Number.isInteger(dismissal.ruleVersion) || dismissal.ruleVersion < 1)
+            errors.push(owner + '.ruleVersion must be a positive integer.');
+        if (typeof dismissal.targetKey !== 'string' || !dismissal.targetKey.trim())
+            errors.push(owner + '.targetKey must be nonempty text.');
+        if (typeof dismissal.evidenceFingerprint !== 'string' || !dismissal.evidenceFingerprint.trim())
+            errors.push(owner + '.evidenceFingerprint must be nonempty text.');
+        if (typeof dismissal.dismissedAt !== 'string' || !Number.isFinite(Date.parse(dismissal.dismissedAt)))
+            errors.push(owner + '.dismissedAt must be a valid timestamp.');
+        if (!isProjectDataRecord(dismissal.targetRefs))
+        {
+            errors.push(owner + '.targetRefs must be a record.');
+            continue;
+        }
+        rejectUnknownFields(owner + '.targetRefs', dismissal.targetRefs, ['personIds', 'familyIds', 'eventIds']);
+        let totalRefs = 0;
+        for (const [refField, targetCollection] of [['personIds', 'people'], ['familyIds', 'families'], ['eventIds', 'events']])
+        {
+            if (!Object.hasOwn(dismissal.targetRefs, refField)) continue;
+            const list = dismissal.targetRefs[refField];
+            if (!Array.isArray(list) || new Set(list).size !== list.length)
+            {
+                errors.push(owner + '.targetRefs.' + refField + ' must contain unique record IDs.');
+                continue;
+            }
+            for (const refId of list) requireReference(owner, 'targetRefs.' + refField, targetCollection, refId);
+            totalRefs += list.length;
+        }
+        if (totalRefs === 0)
+            errors.push(owner + '.targetRefs must reference at least one project record.');
     }
     const linkCollections = new Map(Object.entries({
         person: 'people', family: 'families', place: 'places', event: 'events', photo: 'media',
@@ -2300,6 +2470,7 @@ function validateSampleData()
         'places',
         'placeSavedFilters',
         'placeIssues',
+        'reviewDismissals',
         'sources',
         'sourceLinks',
         'archiveFiles',
@@ -2653,6 +2824,16 @@ function validateSampleData()
         if (issue.status !== 'dismissed') warn(`Place issue ${issue.id} must be a dismissal record`);
         if (!['missing_coordinates', 'invalid_coordinates', 'possible_duplicate', 'unlinked'].includes(issue.type)) warn(`Place issue ${issue.id} has invalid type ${issue.type}`);
         if (!Number.isFinite(Date.parse(issue.dismissedAt || ''))) warn(`Place issue ${issue.id} has an invalid dismissedAt timestamp`);
+    });
+
+    (sampleData.reviewDismissals || []).forEach(dismissal =>
+    {
+        if (!projectIds.has(dismissal.projectId))
+            warn(`Review dismissal ${dismissal.id} points to missing project ${dismissal.projectId}`);
+        if (!PROJECT_VALIDATION_REVIEW_RULE_IDS.includes(dismissal.ruleId))
+            warn(`Review dismissal ${dismissal.id} has invalid ruleId ${dismissal.ruleId}`);
+        if (!Number.isFinite(Date.parse(dismissal.dismissedAt || '')))
+            warn(`Review dismissal ${dismissal.id} has an invalid dismissedAt timestamp`);
     });
 
     if (sampleData.media.length !== 14) warn(`Expected exactly 14 seeded media records; found ${sampleData.media.length}`);

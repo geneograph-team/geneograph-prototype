@@ -88,3 +88,13 @@ Project activity SHALL record real committed mutations as session-only `sampleDa
 - **THEN** they coalesce into one daily group with child target deduplication
 - **AND** deleting a project removes all associated activity rows
 - **AND** deleted individual targets render with preserved labels as non-clickable unavailable entries instead of broken links
+
+### Requirement: Session-derived genealogical insights and persistent review decisions
+
+Computed consistency findings and scan state SHALL remain session-derived and bound to `projectReadGeneration` (`shared/project-insights.js`), while authored per-project warning rule toggles (`project.reviewSettings`) and evidence-fingerprinted dismissal decisions (`sampleData.reviewDismissals`) SHALL persist as project-owned data validated by `prepareProjectDraft` and remappable across `#332` restore with fresh record IDs without emitting Recent activity rows.
+
+#### Scenario: Evidence-aware dismissal and ID remapping
+
+- **WHEN** a consistency finding is dismissed, unrelated facts change, and the project is later restored under remapped IDs
+- **THEN** the ID-independent `evidenceFingerprint` preserves the dismissal across restore and unrelated edits
+- **AND** changing the finding’s underlying dates or biological parentage reactivates it

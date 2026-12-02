@@ -3618,6 +3618,8 @@ function commitFamilyMutation(projectId, placeCreated = false, affectedPersonIds
     recordProjectMutation(changes, projectId, 'families');
     if (placeCreated) recordProjectMutation(changes, currentProjectId(), 'places');
     rebuildSampleEventsAndPruneSourceLinks(changes);
+    if (typeof pruneOrphanedReviewDismissals === 'function')
+        pruneOrphanedReviewDismissals(projectId);
     if (typeof recordProjectActivity === 'function' && Array.isArray(affectedPersonIds))
     {
         for (const personId of new Set(affectedPersonIds.filter(Boolean)))

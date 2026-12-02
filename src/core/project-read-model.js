@@ -2,7 +2,7 @@
 // per key and the coordinator retains only the currently opened project.
 const PROJECT_READ_DOMAINS = Object.freeze([
     'projects', 'people', 'families', 'places', 'media', 'sources', 'notes',
-    'boards', 'events', 'archive', 'albums', 'activity'
+    'boards', 'events', 'archive', 'albums', 'activity', 'reviewDismissals'
 ]);
 let activeProjectReadModel = null;
 let projectReadGeneration = 0;
@@ -22,6 +22,8 @@ function setProjectReadModelActive(projectId)
             project, generation: projectReadGeneration, fallback: 0,
             revisions: new Map(), entries: new Map()
         };
+        if (typeof scheduleProjectInsightsScan === 'function')
+            scheduleProjectInsightsScan(project.id, { reason: 'open' });
     }
 }
 
@@ -36,6 +38,7 @@ function disposeProjectReadModel()
     activeProjectReadModel?.entries.clear();
     activeProjectReadModel = null;
     projectReadGeneration++;
+    if (typeof disposeProjectInsights === 'function') disposeProjectInsights();
     if (typeof disposeTreeElkLayout === 'function') disposeTreeElkLayout();
 }
 
@@ -63,6 +66,8 @@ function invalidateProjectReadModel(projectId, domains)
         perf?.recordLifecycle(module, 'evictedEntries', active.entries.size);
         active.fallback++;
         active.entries.clear();
+        if (typeof scheduleProjectInsightsUpdate === 'function')
+            scheduleProjectInsightsUpdate(active.project.id, null);
         return;
     }
     if (active.project.id !== projectId) return;
@@ -80,6 +85,9 @@ function invalidateProjectReadModel(projectId, domains)
     }
     perf?.recordLifecycle(module, 'evictedEntries', before - active.entries.size);
     if (before === active.entries.size) perf?.recordLifecycle(module, 'unaffectedInvalidations');
+    if (domains.some(domain => ['people', 'families', 'places'].includes(domain))
+        && typeof scheduleProjectInsightsUpdate === 'function')
+        scheduleProjectInsightsUpdate(active.project.id, domains);
 }
 
 function acquireProjectReadModel(projectId)

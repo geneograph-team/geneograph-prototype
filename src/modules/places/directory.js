@@ -161,7 +161,7 @@ function renderPlacesSidebar(list, owners)
                 ${icon.warning}
                 <span>Needs review</span>
 
-                <span class="badge">
+                <span class="side-nav-review-count">
                   ${issueCount}
                 </span>
               </button>
