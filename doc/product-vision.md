@@ -1,6 +1,6 @@
 # GeneoGraph Product Vision and Module Design
 
-**Revision:** 2026-08-31  
+**Revision:** 2026-12-02  
 **Document type:** Product vision and module concept  
 **Audience:** Product designers, stakeholders, collaborators, and prospective users
 
@@ -890,9 +890,27 @@ Results should make their type and context obvious. Opening a result should pres
 
 ---
 
-## 25. Prospective AI assistant
+## 25. Extensibility and prospective AI assistance
 
-AI should strengthen the five product pillars rather than redefine the product around AI.
+AI should strengthen the five product pillars rather than redefine the product around AI. GeneoGraph should be an extensible research platform, not a product dependent on its own AI assistant.
+
+### Extensibility by design
+
+The future offline-first desktop application should be designed from the beginning with a reusable application core and clear, documented, versionable integration boundaries. The native interface and future external clients should use the same domain operations and integrity rules. Stable project-scoped identifiers, structured records, predictable validation errors and transactional changes should make the workspace understandable to software as well as people. External tools should not need unrestricted database writes or UI automation to work with the project.
+
+This is a broader opportunity than AI: community-developed importers and exporters, historical archive connectors, research utilities, custom reports and visualizations, and other plugins or integrations should be possible without modifying the application core. Prefer established interoperable standards over proprietary integration protocols where practical.
+
+### Bring your own AI
+
+Users should eventually be able to connect their preferred compatible AI assistant, including local agents, to search selected research records, save transcriptions, create notes and sources, link evidence, and propose people, events, relationships or boards. Model Context Protocol (MCP) is the preferred candidate for future AI interoperability, implemented over the same application operations used by other integrations. No particular model, AI provider, proprietary AI engine or hosted inference service is required. AI-discovered claims should retain evidence, provenance, uncertainty and review status rather than silently becoming established genealogical facts.
+
+### Integration trust and safety
+
+External access should be opt-in, limited to explicitly authorized projects and operations, and revocable. Integrations should respect living-person privacy, minimize disclosed data, preserve original material, and use the application's validation, permission checks, transactions, conflict handling and recovery mechanisms. Important or destructive changes require appropriate human review; assistants must not approve their own sensitive proposals. Documents and external research content are untrusted inputs. Local storage does not guarantee local processing: users must understand when their chosen external service may receive research data. Community extensions should be subject to permission and trust boundaries rather than unrestricted access.
+
+### Launch boundary
+
+Extensibility is an approved architectural principle for the desktop product, not a first-launch integration feature. Establish shared domain operations and suitable boundaries as part of normal desktop design without prematurely building a public API server, plugin runtime, marketplace or MCP adapter. The capabilities below describe possible outcomes of future integrations or optional assistance, not a commitment to develop a native AI assistant. Exact API contracts, plugin execution model, permissions UX, supported clients and integration release timing remain subject to future design and demand validation.
 
 ### AI for organization
 
@@ -1022,7 +1040,8 @@ Portability is essential. A family archive may need to outlive a device, subscri
 - real local photo, recording, and file storage;
 - import and export;
 - consistent search, sorting, filters, and collections;
-- responsive and accessible interfaces.
+- responsive and accessible interfaces;
+- an extensible desktop application core with shared validated operations and integration boundaries (see [extensibility and prospective AI assistance](#25-extensibility-and-prospective-ai-assistance)).
 
 ### Connected workspace
 
@@ -1040,8 +1059,9 @@ Portability is essential. A family archive may need to outlive a device, subscri
 - book, poster, map, presentation, and album generation;
 - reusable user templates.
 
-### Intelligent assistance
+### Future integrations and intelligent assistance
 
+- documented APIs, optional community plugins and AI interoperability as demand justifies them; see the launch boundary in section 25;
 - local transcription and media organization;
 - suggested people, places, and connections;
 - natural-language search;
@@ -1110,7 +1130,7 @@ Its five pillars define the product:
 
 Online and offline freedom completes the vision. Users can choose cloud access and collaboration, local privacy and low cost, or a hybrid of both. The offline product remains a maintained first-class experience rather than a reduced companion.
 
-Prospective AI supports the pillars through organization, suggested connections, visual layouts, search, transcription, and creative drafting. It remains optional, reviewable, and compatible with a privacy-preserving local workflow.
+Extensibility by design supports future community tools, plugins and integrations, including bring-your-own AI assistance. AI remains optional, reviewable, and compatible with a privacy-preserving local workflow; neither a native AI assistant nor a public integration ecosystem is a first-launch requirement.
 
 The defining GeneoGraph experience is simple:
 
