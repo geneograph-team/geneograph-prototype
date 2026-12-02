@@ -477,6 +477,78 @@ const RU_UI_GENEO = {
     'PNG image':
         'Изображение PNG',
 
+    'Board image':
+        'Изображение холста',
+
+    'Export board image':
+        'Экспорт изображения холста',
+
+    'Standard PNG':
+        'Стандартный PNG',
+
+    'Export format':
+        'Формат экспорта',
+
+    'High resolution PNG':
+        'PNG высокого разрешения',
+
+    'Standalone SVG':
+        'Автономный SVG',
+
+    'Vector text and shapes stay sharp when enlarged. Some rich text and photos are embedded as images.':
+        'Векторный текст и фигуры остаются чёткими при увеличении. Фотографии и некоторые блоки форматированного текста встраиваются как изображения.',
+
+    'Photos keep their original detail. If the browser cannot create this PNG, try Standard PNG or SVG.':
+        'Детализация фотографий не меняется. Если браузер не сможет создать этот PNG, попробуйте стандартный PNG или SVG.',
+
+    'The browser could not create this high resolution PNG. Try Standard PNG or SVG.':
+        'Браузер не смог создать PNG высокого разрешения. Попробуйте стандартный PNG или SVG.',
+
+    'Preparing SVG…':
+        'Подготовка SVG…',
+
+    'SVG download started.':
+        'Скачивание SVG началось.',
+
+    'The SVG could not be created. Check board images and try again, or export PNG.':
+        'Не удалось создать SVG. Проверьте изображения на холсте и повторите попытку или экспортируйте PNG.',
+
+    'Export format':
+        'Формат экспорта',
+
+    'High resolution PNG':
+        'PNG высокого разрешения',
+
+    'Standalone SVG':
+        'Автономный SVG',
+
+    'Vector text and shapes stay sharp when enlarged. Some rich text and photos are embedded as images.':
+        'Векторный текст и фигуры остаются чёткими при увеличении. Фотографии и некоторые блоки форматированного текста встраиваются как изображения.',
+
+    'Photos keep their original detail. If the browser cannot create this PNG, try Standard PNG or SVG.':
+        'Детализация фотографий не меняется. Если браузер не сможет создать этот PNG, попробуйте стандартный PNG или SVG.',
+
+    'The browser could not create this high resolution PNG. Try Standard PNG or SVG.':
+        'Браузер не смог создать PNG высокого разрешения. Попробуйте стандартный PNG или SVG.',
+
+    'Preparing SVG…':
+        'Подготовка SVG…',
+
+    'SVG download started.':
+        'Скачивание SVG началось.',
+
+    'The SVG could not be created. Check board images and try again, or export PNG.':
+        'Не удалось создать SVG. Проверьте изображения на холсте и повторите попытку или экспортируйте PNG.',
+
+    'Calculating image size…':
+        'Определение размера изображения…',
+
+    'Resolution reduced to fit PNG limits.':
+        'Разрешение уменьшено с учётом ограничений PNG.',
+
+    'Could not calculate the board image size.':
+        'Не удалось определить размер изображения холста.',
+
     'Boards stay in this demo until reload. Export again after making changes.':
         'Холсты сохраняются в демо только до перезагрузки. После изменений экспортируйте их снова.',
 

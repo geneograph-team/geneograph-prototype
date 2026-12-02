@@ -4,8 +4,16 @@ const geneoPngExportRuntime = {
 };
 
 const GENEO_PNG_PADDING = 48;
-const GENEO_PNG_MAX_SIDE = 8192;
-const GENEO_PNG_MAX_PIXELS = 16777216;
+const GENEO_PNG_STANDARD_PROFILE = Object.freeze({
+    maxScale: 2,
+    maxSide: 8192,
+    maxPixels: 16777216
+});
+const GENEO_PNG_HIGH_PROFILE = Object.freeze({
+    maxScale: 4,
+    maxSide: Infinity,
+    maxPixels: Infinity
+});
 const GENEO_PNG_DIRECT_NODE_THRESHOLD = 250;
 const GENEO_PNG_DIRECT_EDGE_THRESHOLD = 500;
 
@@ -80,7 +88,7 @@ function geneoPngBuildStage(nodes, bounds)
     stage.style.width = `${bounds.width}px`;
     stage.style.height = `${bounds.height}px`;
     stage.innerHTML = renderGeneographConnectors(null, { publish: false })
-        + geneoOrderedBoardNodes(nodes).map(renderGeneographObject).join('');
+        + geneoOrderedBoardNodes(nodes).map(node => renderGeneographObject(node, { snapshot: true })).join('');
     localizeUI(stage, { suppressObserverReplay: true });
     geneoPngRemoveEditorContent(stage);
     return stage;
@@ -94,6 +102,7 @@ function geneoPngRemoveEditorContent(stage)
         .forEach(person => person.removeAttribute('data-geneo-person-link-status'));
     stage.querySelectorAll(
         '.geneo-panel-draft, .geneo-selection-marquee, '
+        + '.geneo-image-crop-preview, .geneo-image-crop-bounds, .geneo-image-crop-toolbar, '
         + '.geneo-connection-hit, .geneo-segment-hit, '
         + '.geneo-connection-selection-guide, .geneo-waypoint, '
         + '.geneo-family-junction, .geneo-connection-preview, '
@@ -393,18 +402,18 @@ function geneoPngDimensions(boardWidth, boardHeight, scale, attribution)
     };
 }
 
-function geneoPngOutputScale(boardWidth, boardHeight, attribution)
+function geneoPngOutputScale(boardWidth, boardHeight, attribution, profile = GENEO_PNG_STANDARD_PROFILE)
 {
     const fits = scale =>
     {
         const dimensions = geneoPngDimensions(boardWidth, boardHeight, scale, attribution);
-        return dimensions.width <= GENEO_PNG_MAX_SIDE
-            && dimensions.height <= GENEO_PNG_MAX_SIDE
-            && dimensions.width * dimensions.height <= GENEO_PNG_MAX_PIXELS;
+        return dimensions.width <= profile.maxSide
+            && dimensions.height <= profile.maxSide
+            && dimensions.width * dimensions.height <= profile.maxPixels;
     };
-    if (fits(2)) return 2;
+    if (fits(profile.maxScale)) return profile.maxScale;
     let low = 0;
-    let high = 2;
+    let high = profile.maxScale;
     for (let index = 0; index < 36; index++)
     {
         const middle = (low + high) / 2;
@@ -804,7 +813,389 @@ function geneoPngRenderDirectCanvas({
     return canvas;
 }
 
-async function runGeneographPngExport()
+function openGeneographVisualExport()
+{
+    const board = selectedGeneographBoard();
+    if (!board || geneoPngExportRuntime.busy) return;
+    openModal(`
+        <div class="modal geneo-visual-export-modal" role="dialog" aria-modal="true" aria-labelledby="geneoVisualExportTitle">
+            <div class="modal-header">
+                <h2 id="geneoVisualExportTitle">${escapeHtml(t('Export board image'))}</h2>
+                <button class="close-button" type="button" data-close aria-label="${escapeHtml(t('Close'))}">${icon.close}</button>
+            </div>
+            <form data-geneo-visual-export>
+                <div class="modal-body">
+                    <div class="field">
+                        <label for="geneoVisualExportFormat">${escapeHtml(t('Export format'))}</label>
+                        <select id="geneoVisualExportFormat" name="format" aria-describedby="geneoVisualExportSize">
+                            <option value="standard">${escapeHtml(t('Standard PNG'))}</option>
+                            <option value="high">${escapeHtml(t('High resolution PNG'))}</option>
+                            <option value="svg">${escapeHtml(t('Standalone SVG'))}</option>
+                        </select>
+                    </div>
+                    <p id="geneoVisualExportSize" data-geneo-export-size role="status">${escapeHtml(t('Calculating image size…'))}</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="button secondary" type="button" data-close>${escapeHtml(t('Cancel'))}</button>
+                    <button class="button primary" type="submit" disabled>${escapeHtml(t('Export'))}</button>
+                </div>
+            </form>
+        </div>`);
+    const form = modalBackdrop.querySelector('[data-geneo-visual-export]');
+    if (!form) return;
+    const submit = form.querySelector('[type="submit"]');
+    const format = form.elements.namedItem('format');
+    const updateSize = () => updateGeneographVisualExportSize(board, form, submit, format.value);
+    format.addEventListener('change', updateSize);
+    form.addEventListener('submit', event =>
+    {
+        event.preventDefault();
+        if (submit.disabled || selectedGeneographBoard()?.id !== board.id) return;
+        closeModal();
+        if (format.value === 'svg') runGeneographSvgExport();
+        else runGeneographPngExport(format.value === 'high' ? GENEO_PNG_HIGH_PROFILE : GENEO_PNG_STANDARD_PROFILE);
+    });
+    updateSize();
+}
+
+function geneoPngUsesDirectCanvas(board, nodes)
+{
+    return nodes.length > GENEO_PNG_DIRECT_NODE_THRESHOLD
+        || (board.diagram.connections || []).filter(geneoConnectionEffectiveVisible).length
+            > GENEO_PNG_DIRECT_EDGE_THRESHOLD;
+}
+
+const GENEO_SVG_NS = 'http://www.w3.org/2000/svg';
+
+function geneoSvgElement(tag, attributes = {}, content)
+{
+    const element = document.createElementNS(GENEO_SVG_NS, tag);
+    for (const [name, value] of Object.entries(attributes))
+    {
+        if (value === '' || value == null) continue;
+        if (name === 'xml:space') element.setAttributeNS('http://www.w3.org/XML/1998/namespace', name, value);
+        else element.setAttribute(name, value);
+    }
+    if (content != null) element.textContent = content;
+    return element;
+}
+
+function geneoSvgCopyGeometry(source)
+{
+    const tag = source.localName;
+    if (!/^(svg|g|defs|marker|clipPath|path|rect|circle|ellipse|line|polyline|polygon|text|tspan)$/.test(tag)) return null;
+    const attributes = {};
+    for (const name of ['id', 'viewBox', 'preserveAspectRatio', 'x', 'y', 'x1', 'x2', 'y1', 'y2',
+        'width', 'height', 'd', 'points', 'r', 'rx', 'ry', 'cx', 'cy', 'transform', 'markerWidth', 'markerHeight',
+        'markerUnits', 'refX', 'refY', 'orient', 'text-anchor', 'dominant-baseline', 'clip-path',
+        'marker-start', 'marker-mid', 'marker-end'])
+    {
+        const value = source.getAttribute(name);
+        if (value && (!/^(clip-path|marker-)/.test(name) || /^url\(#geneo-png-\d+\)$/.test(value)))
+            attributes[name] = value;
+    }
+    const style = getComputedStyle(source);
+    for (const property of ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin',
+        'stroke-dasharray', 'fill-opacity', 'stroke-opacity', 'opacity', 'font-family', 'font-size',
+        'font-weight', 'font-style', 'text-anchor', 'dominant-baseline'])
+    {
+        const value = style.getPropertyValue(property);
+        if (value && !/url\s*\(/i.test(value)) attributes[property] = value;
+    }
+    const element = geneoSvgElement(tag, attributes);
+    for (const child of source.childNodes)
+    {
+        if (child.nodeType === 1)
+        {
+            const copy = geneoSvgCopyGeometry(child);
+            if (copy) element.append(copy);
+        }
+        else if (child.nodeType === 3 && (tag === 'text' || tag === 'tspan')) element.append(child.textContent);
+    }
+    return element;
+}
+
+function geneoSvgRasterSource(source)
+{
+    if (!/^data:image\/(?:png|jpeg|webp|gif);base64,[a-z0-9+/]+=*$/i.test(source))
+        throw geneoPngAssetError('board image', 'embed');
+    return source;
+}
+
+function geneoSvgText(parent, node, origin)
+{
+    const value = node.textContent;
+    if (!value.trim()) return;
+    const style = getComputedStyle(node.parentElement);
+    const range = document.createRange();
+    const textStyle = {
+        fill: style.color, 'font-family': style.fontFamily, 'font-size': style.fontSize,
+        'font-weight': style.fontWeight, 'font-style': style.fontStyle,
+        'letter-spacing': style.letterSpacing, 'text-decoration': style.textDecorationLine,
+        'dominant-baseline': 'central', 'xml:space': 'preserve'
+    };
+    const flush = (start, end, rect) =>
+    {
+        if (!rect || end <= start) return;
+        parent.append(geneoSvgElement('text', {
+            ...textStyle, x: rect.left - origin.left, y: rect.top - origin.top + rect.height / 2
+        }, value.slice(start, end).replace(/\s+/g, style.whiteSpace.startsWith('pre') ? '$&' : ' ')));
+    };
+    let start = 0;
+    let line;
+    for (let index = 0; index < value.length; index++)
+    {
+        range.setStart(node, index);
+        range.setEnd(node, index + 1);
+        const rect = range.getBoundingClientRect();
+        if (!rect.width) continue;
+        if (line && Math.abs(line.top - rect.top) > 1)
+        {
+            flush(start, index, line);
+            start = index;
+            line = null;
+        }
+        line ||= rect;
+    }
+    flush(start, value.length, line);
+}
+
+async function geneoSvgProjectElement(parent, source, origin, clips)
+{
+    const style = getComputedStyle(source);
+    if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return;
+    const rect = source.getBoundingClientRect();
+    const box = { x: rect.left - origin.left, y: rect.top - origin.top, width: rect.width, height: rect.height };
+    if (source.namespaceURI === GENEO_SVG_NS)
+    {
+        const geometry = geneoSvgCopyGeometry(source);
+        if (!geometry) return;
+        for (const [name, value] of Object.entries(box)) geometry.setAttribute(name, value);
+        geometry.setAttribute('overflow', 'visible');
+        parent.append(geometry);
+        return;
+    }
+    if (source.matches('.geneo-rich-text-copy') && rect.width && rect.height
+        && [...source.children].some(child => child.localName !== 'p' || child.childElementCount
+            || child.getAttribute('style') || child.className))
+    {
+        const bitmap = await htmlToImage.toPng(source, { pixelRatio: 2, fontEmbedCSS: '' });
+        parent.append(geneoSvgElement('image', { ...box, href: geneoSvgRasterSource(bitmap) }));
+        return;
+    }
+    if (Number(style.opacity) < 1)
+    {
+        const group = geneoSvgElement('g', { opacity: style.opacity });
+        parent.append(group);
+        parent = group;
+    }
+    const radius = Math.max(0, parseFloat(style.borderTopLeftRadius) || 0);
+    const stroke = parseFloat(style.borderTopWidth) || 0;
+    if (rect.width && rect.height && (style.backgroundColor !== 'rgba(0, 0, 0, 0)' || stroke))
+    {
+        parent.append(geneoSvgElement('rect', {
+            ...box, rx: radius, fill: style.backgroundColor,
+            stroke: stroke ? style.borderTopColor : 'none', 'stroke-width': stroke,
+            'stroke-dasharray': style.borderTopStyle === 'dashed' ? '8 7' : ''
+        }));
+    }
+    if (rect.width && rect.height && (style.overflowX === 'hidden' || style.overflowX === 'clip' || radius && source.localName === 'img'))
+    {
+        const id = 'geneo-export-clip-' + clips.childElementCount;
+        const clip = geneoSvgElement('clipPath', { id });
+        clip.append(geneoSvgElement('rect', { ...box, rx: radius }));
+        clips.append(clip);
+        const group = geneoSvgElement('g', { 'clip-path': 'url(#' + id + ')' });
+        parent.append(group);
+        parent = group;
+    }
+    if (source.localName === 'img')
+    {
+        const fit = style.objectFit === 'cover' ? 'xMidYMid slice'
+            : style.objectFit === 'contain' ? 'xMidYMid meet' : 'none';
+        parent.append(geneoSvgElement('image', { ...box, href: geneoSvgRasterSource(source.src), preserveAspectRatio: fit }));
+        return;
+    }
+    for (const child of source.childNodes)
+    {
+        if (child.nodeType === 1) await geneoSvgProjectElement(parent, child, origin, clips);
+        else if (child.nodeType === 3) geneoSvgText(parent, child, origin);
+    }
+}
+
+function geneoDownloadVisualExport(blob, filename)
+{
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    try
+    {
+        document.body.appendChild(link);
+        link.click();
+    }
+    finally
+    {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+}
+
+async function runGeneographSvgExport()
+{
+    if (geneoPngExportRuntime.busy) return;
+    const originalBoard = selectedGeneographBoard();
+    if (!originalBoard) return;
+    geneoPngSetBusy(true);
+    showActionToast({ message: t('Preparing SVG…'), duration: 600000 });
+    let host;
+    try
+    {
+        if (state.geneoInlineEditNodeId) commitGeneoInlineEdit(false);
+        const board = selectedGeneographBoard();
+        if (board?.id !== originalBoard.id) throw new Error('Board changed before export.');
+        const nodes = board.diagram.nodes.filter(geneoNodeEffectiveVisible);
+        if (!nodes.length) throw new Error('No visible board objects.');
+        const stage = geneoPngBuildStage(nodes, geneoCanvasRuntime.bounds || geneoDerivedCanvasBounds(board.diagram));
+        host = document.createElement('div');
+        host.className = 'geneo-export-host';
+        host.setAttribute('aria-hidden', 'true');
+        host.append(stage);
+        document.body.append(host);
+        await document.fonts.ready;
+        syncGeneographPersonCardTextFit(stage, 1);
+        await geneoPngPrepareImages(stage, geneoPngRequiredPhotos(board, nodes));
+        const origin = stage.getBoundingClientRect();
+        const bounds = geneoPngMeasure(stage);
+        const x = bounds.left - GENEO_PNG_PADDING;
+        const y = bounds.top - GENEO_PNG_PADDING;
+        const attribution = t('Created with GeneoGraph');
+        const dimensions = geneoPngDimensions(bounds.right - bounds.left + GENEO_PNG_PADDING * 2,
+            bounds.bottom - bounds.top + GENEO_PNG_PADDING * 2, 1, attribution);
+        const { width, height, brand } = dimensions;
+        const svg = geneoSvgElement('svg', { width, height, viewBox: [x, y, width, height].join(' ') });
+        svg.append(geneoSvgElement('title', {}, board.title));
+        svg.append(geneoSvgElement('rect', { x, y, width, height, fill: geneoPaintCssColor(board.diagram.canvas.backgroundPaint) }));
+        const clips = geneoSvgElement('defs');
+        svg.append(clips);
+        const ordered = [...stage.children].sort((a, b) =>
+        {
+            const rank = element => element.matches('.geneo-node-panel') ? 0 : element.matches('.geneo-connections') ? 1 : 2;
+            return rank(a) - rank(b);
+        });
+        for (const element of ordered) await geneoSvgProjectElement(svg, element, origin, clips);
+        const palette = getComputedStyle(document.documentElement);
+        const badgeX = x + width - brand.inset - brand.width;
+        const badgeY = y + height - brand.inset - brand.height;
+        const center = badgeY + brand.height / 2;
+        svg.append(geneoSvgElement('rect', {
+            x: badgeX, y: badgeY, width: brand.width, height: brand.height, rx: 8,
+            fill: palette.getPropertyValue('--gg-accent-heritage-green-container').trim()
+        }));
+        const logo = await geneoPngLogo();
+        const logoCanvas = document.createElement('canvas');
+        logoCanvas.width = 2 * Math.ceil(brand.logoWidth);
+        logoCanvas.height = 2 * brand.logoHeight;
+        logoCanvas.getContext('2d').drawImage(logo, 0, 0, logoCanvas.width, logoCanvas.height);
+        svg.append(geneoSvgElement('image', {
+            x: badgeX + brand.paddingX, y: center - brand.logoHeight / 2,
+            width: brand.logoWidth, height: brand.logoHeight, href: geneoSvgRasterSource(logoCanvas.toDataURL())
+        }));
+        svg.append(geneoSvgElement('text', {
+            x: badgeX + brand.paddingX + brand.logoWidth + brand.gap, y: center,
+            fill: palette.getPropertyValue('--gg-accent-heritage-green-on-container').trim(),
+            'font-family': 'Inter, Segoe UI, sans-serif', 'font-size': brand.fontSize,
+            'font-weight': 600, 'dominant-baseline': 'central'
+        }, attribution));
+        geneoDownloadVisualExport(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }),
+            geneoPngFilename(board.title).replace(/\.png$/, '.svg'));
+        hideToast();
+        showToast(t('SVG download started.'));
+    }
+    catch (error)
+    {
+        console.error('Geneograph SVG export failed:', error);
+        hideToast();
+        showToast(t('The SVG could not be created. Check board images and try again, or export PNG.'));
+    }
+    finally
+    {
+        host?.remove();
+        geneoPngSetBusy(false);
+    }
+}
+
+async function updateGeneographVisualExportSize(board, form, submit, format)
+{
+    const status = form.querySelector('[data-geneo-export-size]');
+    let host;
+    submit.disabled = true;
+    status.textContent = t('Calculating image size…');
+    try
+    {
+        await document.fonts.ready;
+        if (!form.isConnected || selectedGeneographBoard()?.id !== board.id
+            || form.elements.namedItem('format').value !== format) return;
+        const nodes = board.diagram.nodes.filter(geneoNodeEffectiveVisible);
+        if (!nodes.length)
+        {
+            status.textContent = t('Add visible objects before exporting this board.');
+            return;
+        }
+        if (format === 'svg')
+        {
+            status.textContent = t('Vector text and shapes stay sharp when enlarged. Some rich text and photos are embedded as images.');
+            submit.disabled = false;
+            return;
+        }
+        let bounds;
+        if (geneoPngUsesDirectCanvas(board, nodes))
+        {
+            const connectorEntries = [];
+            renderGeneographConnectors(null, { publish: false, collectEntries: connectorEntries });
+            bounds = geneoPngDirectBounds(board.diagram, nodes, connectorEntries);
+        }
+        else
+        {
+            const stage = geneoPngBuildStage(nodes, geneoCanvasRuntime.bounds || geneoDerivedCanvasBounds(board.diagram));
+            host = document.createElement('div');
+            host.className = 'geneo-export-host';
+            host.setAttribute('aria-hidden', 'true');
+            host.appendChild(stage);
+            document.body.appendChild(host);
+            syncGeneographPersonCardTextFit(stage, 1);
+            bounds = geneoPngMeasure(stage);
+        }
+        const width = bounds.right - bounds.left + GENEO_PNG_PADDING * 2;
+        const height = bounds.bottom - bounds.top + GENEO_PNG_PADDING * 2;
+        const attribution = t('Created with GeneoGraph');
+        const profile = format === 'high' ? GENEO_PNG_HIGH_PROFILE : GENEO_PNG_STANDARD_PROFILE;
+        const scale = geneoPngOutputScale(width, height, attribution, profile);
+        const dimensions = geneoPngDimensions(width, height, scale, attribution);
+        const size = document.createElement('strong');
+        size.textContent = `${dimensions.width} × ${dimensions.height} px · ${Number(scale.toFixed(2))}×`;
+        status.replaceChildren(size);
+        if (scale < profile.maxScale)
+        {
+            status.append(document.createElement('br'), t('Resolution reduced to fit PNG limits.'));
+        }
+        if (format === 'high') status.append(document.createElement('br'),
+            t('Photos keep their original detail. If the browser cannot create this PNG, try Standard PNG or SVG.'));
+        submit.disabled = false;
+    }
+    catch (error)
+    {
+        status.textContent = t(error.kind === 'capacity'
+            ? 'This board is too large to export as one PNG.'
+            : 'Could not calculate the board image size.');
+    }
+    finally
+    {
+        host?.remove();
+    }
+}
+
+async function runGeneographPngExport(profile = GENEO_PNG_STANDARD_PROFILE)
 {
     if (geneoPngExportRuntime.busy) return;
     const originalBoard = selectedGeneographBoard();
@@ -832,9 +1223,7 @@ async function runGeneographPngExport()
             throw error;
         }
         const requiredPhotos = geneoPngRequiredPhotos(board, visibleNodes);
-        const visibleConnections = (board.diagram.connections || []).filter(geneoConnectionEffectiveVisible);
-        const preferDirectCanvas = visibleNodes.length > GENEO_PNG_DIRECT_NODE_THRESHOLD
-            || visibleConnections.length > GENEO_PNG_DIRECT_EDGE_THRESHOLD;
+        const preferDirectCanvas = geneoPngUsesDirectCanvas(board, visibleNodes);
         const background = geneoPaintCssColor(board.diagram.canvas.backgroundPaint);
         let bounds;
         let boardWidth;
@@ -853,7 +1242,7 @@ async function runGeneographPngExport()
             {
                 throw new Error('Invalid board bounds.');
             }
-            scale = geneoPngOutputScale(boardWidth, boardHeight, attribution);
+            scale = geneoPngOutputScale(boardWidth, boardHeight, attribution, profile);
             await document.fonts.ready;
             const [loadedImages, loadedLogo] = await Promise.all([
                 geneoPngLoadDirectImages(requiredPhotos),
@@ -891,7 +1280,7 @@ async function runGeneographPngExport()
             {
                 throw new Error('Invalid board bounds.');
             }
-            scale = geneoPngOutputScale(boardWidth, boardHeight, attribution);
+            scale = geneoPngOutputScale(boardWidth, boardHeight, attribution, profile);
             const frame = document.createElement('div');
             frame.className = 'geneo-export-snapshot';
             frame.style.width = `${boardWidth}px`;
@@ -949,22 +1338,36 @@ async function runGeneographPngExport()
         }
 
         const dimensions = geneoPngDimensions(boardWidth, boardHeight, scale, attribution);
-        finalCanvas = document.createElement('canvas');
-        finalCanvas.width = Math.max(dimensions.width, capturedCanvas.width);
-        finalCanvas.height = Math.max(dimensions.height, capturedCanvas.height);
-        if (finalCanvas.width > GENEO_PNG_MAX_SIDE
-            || finalCanvas.height > GENEO_PNG_MAX_SIDE
-            || finalCanvas.width * finalCanvas.height > GENEO_PNG_MAX_PIXELS)
+        if (!Number.isSafeInteger(dimensions.width) || !Number.isSafeInteger(dimensions.height))
+            throw new Error('PNG dimensions cannot be represented.');
+        const finalWidth = Math.max(dimensions.width, capturedCanvas.width);
+        const finalHeight = Math.max(dimensions.height, capturedCanvas.height);
+        if (finalWidth > profile.maxSide
+            || finalHeight > profile.maxSide
+            || finalWidth * finalHeight > profile.maxPixels)
         {
             const error = new Error('PNG dimensions exceed capacity.');
             error.kind = 'capacity';
             throw error;
         }
+        finalCanvas = capturedCanvas;
+        if (finalWidth !== capturedCanvas.width || finalHeight !== capturedCanvas.height)
+        {
+            finalCanvas = document.createElement('canvas');
+            finalCanvas.width = finalWidth;
+            finalCanvas.height = finalHeight;
+        }
         const context = finalCanvas.getContext('2d');
         if (!context) throw new Error('Canvas drawing is unavailable.');
-        context.fillStyle = background;
-        context.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
-        context.drawImage(capturedCanvas, (finalCanvas.width - capturedCanvas.width) / 2, 0);
+        if (finalCanvas !== capturedCanvas)
+        {
+            context.fillStyle = background;
+            context.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+            context.drawImage(capturedCanvas, (finalCanvas.width - capturedCanvas.width) / 2, 0);
+            capturedCanvas.width = 0;
+            capturedCanvas.height = 0;
+            capturedCanvas = null;
+        }
         const brand = dimensions.brand;
         const badgeLeft = finalCanvas.width - brand.inset - brand.width;
         const badgeTop = finalCanvas.height - brand.inset - brand.height;
@@ -981,22 +1384,9 @@ async function runGeneographPngExport()
         context.fillText(attribution, badgeLeft + brand.paddingX + brand.logoWidth + brand.gap, centerY);
 
         const blob = await geneoPngCanvasBlob(finalCanvas);
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = geneoPngFilename(boardTitle);
-        try
-        {
-            document.body.appendChild(link);
-            link.click();
-        }
-        finally
-        {
-            link.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 60000);
-        }
+        geneoDownloadVisualExport(blob, geneoPngFilename(boardTitle));
         hideToast();
-        showToast(t(scale < 1.999 ? 'PNG exported at reduced resolution.' : 'PNG download started.'));
+        showToast(t(scale < profile.maxScale ? 'PNG exported at reduced resolution.' : 'PNG download started.'));
     }
     catch (error)
     {
@@ -1010,13 +1400,15 @@ async function runGeneographPngExport()
                     : 'A required board image or the logo is unavailable. Check the asset and try again.'
                 : error.kind === 'capacity'
                     ? 'This board is too large to export as one PNG.'
-                    : 'The PNG could not be created. Try again or use a smaller board.';
+                    : profile === GENEO_PNG_HIGH_PROFILE
+                        ? 'The browser could not create this high resolution PNG. Try Standard PNG or SVG.'
+                        : 'The PNG could not be created. Try again or use a smaller board.';
         showToast(t(message));
     }
     finally
     {
         host?.remove();
-        if (capturedCanvas)
+        if (capturedCanvas && capturedCanvas !== finalCanvas)
         {
             capturedCanvas.width = 0;
             capturedCanvas.height = 0;

@@ -18,7 +18,7 @@ function openGeneographExportMenu(anchor)
     menu.setAttribute('aria-label', t('Export board'));
     menu.innerHTML = `
         <button type="button" role="menuitem" data-geneo-export-file>${icon.export}<span>${escapeHtml(t('Editable board file'))}</span></button>
-        <button type="button" role="menuitem" data-geneo-export-png>${icon.image}<span>${escapeHtml(t('PNG image'))}</span></button>
+        <button type="button" role="menuitem" data-geneo-export-png>${icon.image}<span>${escapeHtml(t('Board image'))}</span></button>
         <p>${escapeHtml(t('Boards stay in this demo until reload. Export again after making changes.'))}</p>`;
     document.body.appendChild(menu);
     const rect = anchor.getBoundingClientRect();
@@ -34,7 +34,7 @@ function openGeneographExportMenu(anchor)
     menu.querySelector('[data-geneo-export-png]').addEventListener('click', () =>
     {
         closeMenu();
-        runGeneographPngExport();
+        openGeneographVisualExport();
     });
     bindMenuLifecycle(anchor);
     menu.querySelector('button')?.focus();

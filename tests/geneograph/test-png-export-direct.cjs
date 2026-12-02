@@ -294,6 +294,20 @@ async function runTest()
     assert.ok(panelDrawIndex >= 0 && strokeIndex > panelDrawIndex && cardDrawIndex > strokeIndex,
         'Direct canvas paints panels below connectors and foreground cards above connectors');
 
+    const profile = { maxScale: 3, maxSide: 4096, maxPixels: 4000000 };
+    const scale = ctx.geneoPngOutputScale(4000, 2000, 'Created with GeneoGraph', profile);
+    const dimensions = ctx.geneoPngDimensions(4000, 2000, scale, 'Created with GeneoGraph');
+    assert.ok(scale < 1 && scale > 0.65, 'Pixel budget reduces the requested scale');
+    assert.ok(dimensions.width * dimensions.height <= profile.maxPixels, 'Output stays within the selected pixel budget');
+    assert.ok(dimensions.width <= profile.maxSide && dimensions.height <= profile.maxSide,
+        'Output stays within the selected side limit');
+    const high = vm.runInContext('GENEO_PNG_HIGH_PROFILE', ctx);
+    assert.equal(ctx.geneoPngOutputScale(4000, 2000, 'Created with GeneoGraph', high), 4,
+        'High resolution requests the full scale beyond Standard PNG capacity');
+    assert.equal(ctx.geneoSvgRasterSource('data:image/png;base64,AAAA'), 'data:image/png;base64,AAAA');
+    assert.throws(() => ctx.geneoSvgRasterSource('https://example.test/image.png'));
+    assert.throws(() => ctx.geneoSvgRasterSource('data:image/svg+xml;base64,AAAA'));
+
     // Case 2: Small board throwing RangeError inside htmlToImage.toCanvas falls back cleanly to direct canvas.
     htmlToImageCalls = 0;
     encodeCalls = 0;

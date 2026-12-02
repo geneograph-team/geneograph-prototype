@@ -334,6 +334,30 @@
 }
 
 .geneo-board-create-modal,
+.modal.geneo-visual-export-modal {
+    width: min(100%, 440px);
+}
+
+.geneo-visual-export-modal .modal-body {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.geneo-visual-export-modal select {
+    width: 100%;
+}
+
+.geneo-visual-export-modal [data-geneo-export-size] {
+    margin: 0;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.geneo-visual-export-modal [data-geneo-export-size] strong {
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
 .geneo-board-settings-modal {
     width:
         min(720px,

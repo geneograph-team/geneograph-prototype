@@ -60,7 +60,15 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 - **WHEN** PixiJS is initializing, unavailable or its WebGL context is lost
 - **THEN** the board SHALL retain or restore visible DOM/SVG content rather than depend on the retired viewport painter
 - **AND** the backend SHALL support context recovery and request presentation through the live scene owner
-- **AND** the board SHALL preserve its editing and PNG export paths independently of the accelerated viewport
+- **AND** the board SHALL preserve editing and whole-board visual export independently of the accelerated viewport
+
+#### Scenario: A user exports a board image
+
+- **WHEN** a user opens Board image export
+- **THEN** the dialog SHALL offer Standard PNG by default, High resolution PNG, and standalone SVG
+- **AND** PNG settings SHALL show the planned dimensions and effective scale before export
+- **AND** High resolution PNG SHALL request the full preset scale and surface browser encoding failures
+- **AND** SVG SHALL use vector geometry and text where supported and embed raster photos and rich-text captures directly in the file
 
 #### Scenario: The board scene is disposed
 

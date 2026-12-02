@@ -732,11 +732,12 @@ function renderGeneographPlaceContent(node)
 }
 
 function renderGeneographNodeContent(
-    node
+    node,
+    snapshot = false
 )
 {
     const editing =
-        state.geneoInlineEditNodeId
+        !snapshot && state.geneoInlineEditNodeId
           === node.id;
 
     if (node.type === 'person')
@@ -754,7 +755,7 @@ function renderGeneographNodeContent(
             resolveGeneographImageSource(
                 node
             );
-        const editingCrop = geneoImageCropRuntime?.nodeId === node.id
+        const editingCrop = !snapshot && geneoImageCropRuntime?.nodeId === node.id
             && geneoImageCropRuntime.boardId === selectedGeneographBoard()?.id;
         const crop = editingCrop ? geneoImageCropRuntime.draft : node.imageCrop;
         const cropStyle = crop && source.width > 0 && source.height > 0
@@ -1030,7 +1031,7 @@ function geneoObjectPaintOrder(node)
     return node.type === 'panel' ? Math.max(1, Math.min(10, node.order)) : 20 + node.order;
 }
 
-function renderGeneographObject(node)
+function renderGeneographObject(node, { snapshot = false } = {})
 {
     if (
         !geneoNodeEffectiveVisible(node)
@@ -1231,11 +1232,12 @@ function renderGeneographObject(node)
           <div
             class="geneo-node-content">
             ${renderGeneographNodeContent(
-                node
+                node,
+                snapshot
             )}
           </div>
 
-          ${node.type === 'image' && geneoImageCropRuntime?.nodeId === node.id
+          ${!snapshot && node.type === 'image' && geneoImageCropRuntime?.nodeId === node.id
                 && geneoImageCropRuntime.boardId === selectedGeneographBoard()?.id
                 ? (() => { const source = resolveGeneographImageSource(node);
                     const crop = geneoImageCropRuntime.draft;

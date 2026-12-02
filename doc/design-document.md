@@ -181,7 +181,9 @@ Shapes and drawings have separate creation-strip settings, copied into new objec
 
 ### Board files and export
 
-`src/modules/geneograph/geneograph-board-files.js` validates and downloads editable `.ggboard` JSON and imports it into the current project. `src/modules/geneograph/geneograph-export.js` renders a board PNG for download, subject to browser image access and size limits. Board export/import is a real prototype capability, unlike generic project autosave. Validate board assets and project references when importing. Neither file format implies a server-side backup or collaboration model.
+`src/modules/geneograph/geneograph-board-files.js` validates and downloads editable `.ggboard` JSON and imports it into the current project. Board image export is a separate action. It covers the whole visible board, including content outside the editor viewport.
+
+The export dialog defaults to Standard PNG and displays PNG dimensions and scale before export. Standard retains the existing pixel budget. High resolution PNG requests 4× scale without a separate application pixel cap. An encoding failure prompts the user to try Standard PNG or SVG. Standalone SVG uses native vector geometry and text where supported, with embedded raster photos and raster captures for rich-text blocks that need browser layout to preserve their appearance.
 
 ## 8. Albums and Archive
 
