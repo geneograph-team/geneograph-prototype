@@ -1425,6 +1425,18 @@ function timelineOtherPersonNames(event, personId)
 function timelineEventDetail(event, personId)
 {
     const datePlaceLines = timelineEventDatePlaceLines(event);
+    const factDetail = (...details) =>
+    {
+        const primary = details.map(cleanEditFieldValue).filter(Boolean);
+        const note = String(event.notes || '');
+        const description = String(event.description || '').trim();
+        return [
+            timelineDetailLines(primary),
+            note.trim() && note.trim() !== description && !primary.includes(note.trim())
+                ? escapeHtml(note).replace(/\r\n|\r|\n/g, '<br>') : '',
+            timelineDetailLines(datePlaceLines)
+        ].filter(Boolean).join('<br>');
+    };
 
     if (event.type === 'childBirth')
     {
@@ -1443,28 +1455,16 @@ function timelineEventDetail(event, personId)
 
     if (event.type === 'education')
     {
-        return timelineDetailLines(
-            event.institutionName,
-            event.educationValue,
-            datePlaceLines
-        );
+        return factDetail(event.institutionName, event.educationValue);
     }
 
     if (event.type === 'occupation')
     {
-        return timelineDetailLines(
-            event.occupation,
-            event.company,
-            datePlaceLines
-        );
+        return factDetail(event.occupation, event.company);
     }
     if (event.type === 'customFact')
     {
-        return timelineDetailLines(
-            event.description,
-            datePlaceLines,
-            event.notes
-        );
+        return factDetail(event.description);
     }
 
     return timelineDetailLines(datePlaceLines);

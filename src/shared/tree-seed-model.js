@@ -590,6 +590,7 @@ function buildSampleEvents(context = null)
                     address: attribute.address || '',
                     title: 'Education',
                     description: educationTimelineDescription(attribute),
+                    notes: attribute.notes,
                     institutionName,
                     institutionType: educationInstitutionTypeLabel(attribute),
                     educationValue,
@@ -634,6 +635,7 @@ function buildSampleEvents(context = null)
                     address: attribute.address || '',
                     title: 'Occupation',
                     description: [occupation, company].filter(Boolean).join(' at ') || 'Occupation fact',
+                    notes: attribute.notes,
                     company,
                     occupation,
                     dateRangeLabel: timelineDateRangeLabel(fromDate, toDate)

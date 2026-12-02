@@ -412,10 +412,33 @@ assert.equal(heritage.records.sourceLinks.find(link => link.sourceId === firstCi
 assert.ok(!heritage.records.sourceLinks.some(link => link.sourceId === secondCitation.id && link.targetType === 'event'));
 assert.equal(heritage.records.sourceLinks.filter(link => link.targetType === 'person').length, 2);
 assert.equal(heritage.records.sourceLinks.filter(link => link.targetType === 'note').length, 0);
-assert.equal(heritage.records.notes.length, 1);
+assert.equal(heritage.records.notes.length, 0);
 assert.ok(heritage.records.events.some(event => event.title === 'Departure' && event.placeText === 'Departure place'));
-assert.ok(heritage.records.notes.find(note => note.body === 'Education note').linkedEventIds.length);
+assert.equal(heritage.records.events.find(event => event.type === 'education').notes, 'Education note');
 assert.equal(heritage.warnings.length, 0);
+
+for (const exporter of ['FAMILIO', 'OTHER'])
+{
+    const mapped = map(file([
+        '1 SOUR ' + exporter, '0 @I1@ INDI', '1 NAME Test /Person/', '1 NOTE Independent note',
+        '1 EDUC College', '2 DATE 1980', '2 PLAC Example town', '2 NOTE Mechanical engineering',
+        '3 CONT Evening course', '2 NOTE @N1@',
+        '1 OCCU Mechanic', '2 NOTE Workshop duties',
+        '1 EVEN', '2 TYPE Award', '2 NOTE Award description',
+        '0 @N1@ NOTE Shared research', '0 @I2@ INDI', '1 NOTE @N1@'
+    ]));
+    assert.deepEqual(Array.from(mapped.errors), []);
+    const education = mapped.records.events.find(event => event.type === 'education');
+    assert.equal(education.notes, 'Mechanical engineering\nEvening course');
+    assert.equal(education.placeText, 'Example town');
+    assert.ok(education.fromDate);
+    assert.equal(mapped.records.events.find(event => event.type === 'occupation').notes, 'Workshop duties');
+    assert.equal(mapped.records.events.find(event => event.title === 'Award').notes, 'Award description');
+    assert.equal(mapped.records.notes.length, 2);
+    const shared = mapped.records.notes.find(note => note.body === 'Shared research');
+    assert.equal(shared.linkedPersonIds.length, 2);
+    assert.ok(shared.linkedEventIds.includes(education.id));
+}
 
 const citationRows = [
     '1 SOUR MYHERITAGE',
@@ -822,7 +845,7 @@ async function verifyAttachments()
     assert.equal(matches.get('notes.csv').status, 'File not found');
     assert.equal(matches.get('bad.exe').status, 'Unsupported file type');
     assert.equal(matches.get('unreadable.txt').status, 'File could not be read');
-    assert.equal(matches.get('huge.txt').status, 'Attachment size or count limit exceeded');
+    assert.match(matches.get('huge.txt').status, /exceeds 20 MiB/);
     assert.equal((await context.matchGedcomAttachments(references, folder, () => false)).size, 0);
     const draft = context.mapGedcomImport(source, project, matches, references);
     assert.deepEqual(Array.from(draft.errors), []);
@@ -925,8 +948,8 @@ async function verifyMyHeritageCutouts()
     const folder = [mhCutoutA, mhCutoutB, mhOriginal].map(name =>
     {
         const file = { name, size: 1, type: 'image/jpeg', webkitRelativePath: 'Root/' + name,
-            async arrayBuffer() { read.push(name); return new Uint8Array([1]).buffer; } };
-        file.slice = () => file;
+            async arrayBuffer() { throw new Error('Image matching should not buffer the original before preparing the photo'); } };
+        file.slice = () => { read.push(name); return file; };
         return file;
     });
     const localMatches = await context.matchGedcomAttachments(local, folder, () => true);
@@ -1453,8 +1476,20 @@ async function verifyCancellableOnlinePhotos()
         context.fetch = async () => new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/jpeg' } });
         const limitMatches = await context.downloadGedcomPhotos(refs, localReserved, new AbortController().signal, () => {});
         assert.equal(limitMatches.get(first).status, 'Ready to import');
-        assert.equal(limitMatches.get(second).status, 'Attachment size or count limit exceeded');
-        assert.equal(limitMatches.get(third).status, 'Attachment size or count limit exceeded');
+        assert.match(limitMatches.get(second).status, /500-file limit/);
+        assert.match(limitMatches.get(third).status, /500-file limit/);
+
+        const sharedFile = { size: 20 * 1024 * 1024 };
+        const byteReserved = new Map([
+            ['local-a', { status: 'Ready to import', file: sharedFile }],
+            ['local-alias', { status: 'Ready to import', file: sharedFile }],
+            ...Array.from({ length: 9 }, (_, i) => [
+                'local-' + i, { status: 'Ready to import', file: { size: sharedFile.size - (i === 0 ? 1 : 0) } }
+            ])
+        ]);
+        const byteMatches = await context.downloadGedcomPhotos(refs, byteReserved, new AbortController().signal, () => {});
+        assert.equal(byteMatches.get(first).status, 'Ready to import', 'Exactly 200 MiB is accepted');
+        assert.match(byteMatches.get(second).status, /200 MiB in total/, 'One additional byte exceeds the import budget');
     }
     finally
     {
@@ -1563,7 +1598,68 @@ async function verifyImportReportOutcomes()
     }
 }
 
-verifyAttachments().then(verifyOnlinePhotos).then(verifyMyHeritageCutouts).then(verifyCancellableOnlinePhotos)
+async function verifyImplicitPortrait()
+{
+    const parsed = parse(file([
+        '1 SOUR MYHERITAGE', '0 @I1@ INDI', '1 NAME Sample /Person/',
+        '1 OBJE', '2 FILE portrait.jpg', '2 _PHOTO_RIN C1', '2 _PRIM_CUTOUT Y', '2 _PERSONALPHOTO Y',
+        '1 OBJE', '2 FILE original.jpg', '2 _PHOTO_RIN P1', '2 _POSITION 32 32 64 64'
+    ]));
+    const refs = context.gedcomAttachmentReferences(parsed);
+    const makeMatches = () => new Map([...refs].map(([key, reference]) =>
+    {
+        const side = key === 'portrait.jpg' ? 32 : 96;
+        return [key, { ...reference, found: true, status: 'Ready to import',
+            file: { name: key, size: 1, side },
+            photo: { filename: key, src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg',
+                width: side, height: side, sizeBytes: 1 } }];
+    }));
+    const oldDocument = context.document;
+    const oldBitmap = context.createImageBitmap;
+    let draw, wrong = false, closed = 0;
+    context.createImageBitmap = async file => ({ file, width: file.side, height: file.side, close() { closed++; } });
+    context.document = { createElement: () => ({ getContext: () => ({
+        drawImage(image, ...args) { draw = { image, args }; },
+        getImageData()
+        {
+            const original = draw.image.file.name === 'original.jpg';
+            if (original) assert.deepEqual(draw.args.slice(0, 4), [32, 32, 32, 32]);
+            const data = new Uint8ClampedArray(32 * 32 * 4);
+            for (let i = 0; i < data.length; i += 4)
+            {
+                const shade = ((i / 128 | 0) % 4) * 70;
+                data.fill(original && wrong ? 255 - shade : shade, i, i + 3);
+                data[i + 3] = 255;
+            }
+            return { data };
+        }
+    }) }) };
+    try
+    {
+        const matches = makeMatches();
+        await context.gedcomVerifyImplicitPortraits(refs, matches, () => true);
+        assert.equal(matches.get('portrait.jpg').status, 'Consolidated portrait crop');
+        const mapped = context.mapGedcomImport(parsed, project, matches, refs);
+        assert.deepEqual(Array.from(mapped.errors), []);
+        assert.equal(mapped.records.media.length, 1);
+        assert.equal(mapped.records.people[0].primaryPhotoId, mapped.records.media[0].id);
+        assert.equal(mapped.records.media[0].personRegions[mapped.records.people[0].id].x, 1 / 3);
+        assert.equal(closed, 2);
+
+        wrong = true;
+        const fallback = makeMatches();
+        await context.gedcomVerifyImplicitPortraits(refs, fallback, () => true);
+        assert.equal(fallback.get('portrait.jpg').status, 'Ready to import');
+        assert.equal(context.mapGedcomImport(parsed, project, fallback, refs).records.media.length, 2);
+    }
+    finally
+    {
+        context.document = oldDocument;
+        context.createImageBitmap = oldBitmap;
+    }
+}
+
+verifyAttachments().then(verifyOnlinePhotos).then(verifyMyHeritageCutouts).then(verifyImplicitPortrait).then(verifyCancellableOnlinePhotos)
     .then(verifyImportReportOutcomes).then(verifyAutomaticPlaceMatching).then(verifySessionMatchingJobs).then(() =>
 {
     console.log('GEDCOM decoding, canonical mapping, warnings, attachment matching, and invalid inputs passed.');

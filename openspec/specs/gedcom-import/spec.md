@@ -39,6 +39,8 @@ The project overview dropzone SHALL remain inactive until import into an existin
 
 ### Requirement: Match optional local attachments
 
+Local and online attachment staging SHALL share a 200 MiB original-file budget and a 500-file budget, including distinct files retained across retries. The per-file limit remains 20 MiB. A rejected attachment SHALL leave the genealogy and eligible attachments importable. The importer SHALL identify the limit when known and keep the backup budget independent.
+
 The initial dialog SHALL offer GEDCOM selection as its single file action. After a valid preview, referenced local files SHALL reveal a separate optional folder picker. Selecting, changing or removing the folder SHALL preserve the selected genealogy and its project name.
 
 The importer SHALL match files only from the selected folder, including subfolders. It SHALL prefer a relative-path match and accept suffix or filename matches only when unambiguous. Shared files SHALL reuse one canonical Photos or Archive record. Files without a supported representation or link SHALL be reported separately from imported files. Folder errors and missing files SHALL allow the genealogy to proceed.
@@ -106,6 +108,27 @@ For explicit, unambiguous MyHeritage cutout-to-original identity links, stage or
 
 - **WHEN** explicit identity and the pixel rectangle are valid
 - **THEN** the original is stored once with normalized person regions and primary flags; unresolved cases preserve available fallback portraits
+
+### Requirement: Verify MyHeritage portraits without parent identity
+
+The importer SHALL reuse an original for an implicit MyHeritage portrait only when same-person metadata and a bounded local image comparison verify a unique match to the recorded rectangle. Other cases SHALL retain the staged portrait. The comparison SHALL use available staged files and release temporary decoded images.
+
+#### Scenario: An implicit portrait matches a recorded region
+
+- **WHEN** a staged primary cutout without an explicit parent matches a unique recorded region on a staged original
+- **THEN** the original SHALL retain its photo data and person-specific regions
+- **AND** the portrait SHALL resolve to that original and its recorded region without a redundant media record
+
+### Requirement: Preserve inline event descriptions in facts
+
+The importer SHALL preserve plain inline notes on Education, Occupation, and custom events in the existing fact Notes field across exporters. It SHALL preserve shared note references and retain standalone notes when rich formatting or additional note structure needs a separate record.
+
+#### Scenario: An event has a multiline description and a shared note
+
+- **WHEN** an education event has a plain inline description with continuation lines and a reference to a shared note
+- **THEN** the fact SHALL retain the full inline description and its line breaks without a redundant standalone note
+- **AND** the shared note SHALL retain its independent record and event link
+- **AND** Profile SHALL show the description below any main fact value
 
 ### Requirement: Organize imported photos and research notes
 
