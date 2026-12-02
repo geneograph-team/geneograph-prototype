@@ -61,7 +61,7 @@ Fatal errors SHALL stay visible in the dialog and explain the reason, recovery a
 
 ### Requirement: Preserve supported genealogy and evidence from MyHeritage exports
 
-The importer SHALL identify MyHeritage by the GEDCOM header source. When its married surname differs from its recorded surname, import the married surname as the last name and the recorded surname as the maiden name, while respecting an explicitly recorded maiden name. Other exporters retain the standard surname mapping.
+The importer SHALL identify MyHeritage by the GEDCOM header source. Across all exporters (including MyHeritage, Familio, Agelong Tree, other sources, and absent or unknown `HEAD.SOUR`), when an individual's primary `NAME` carries an unambiguous distinct `_MARNM` married surname, import the married surname as `names.last` and preserve the recorded original surname as `names.maiden` when no conflicting explicit maiden name is already recorded; preserve any explicitly recorded maiden name and report conflicting `_MARNM` or conflicting maiden values without overwriting existing or ambiguous data. Ignore empty or case/NFC-equivalent `_MARNM` values, and leave `_MARNM` tags outside individual `NAME` records unconsumed. Standard names without `_MARNM` retain standard surname mapping.
 
 Preserve supported event and education details. Use shared Source records for undetailed citations and standalone sources; create citation-specific Sources for detailed evidence, inheriting original source metadata and retaining readable locators, dates, roles, excerpts and literal citation quality in Source Notes. Assign a URL only when a safe HTTP(S) destination is unambiguous. Reuse identical evidence only within the original source; preserve supported person/event links and explicit research Notes. Do not generate citation Notes or infer facts. Omit redundant unused base records when citation-specific Sources retain the original metadata. Preserve unresolved family citations as Sources with a report warning instead of assigning them to unrelated people. Omit residence/contact details, recorded ages and export bookkeeping from the report. Report online-only MyHeritage photos once per distinct file URL.
 
@@ -135,6 +135,16 @@ The importer SHALL preserve plain inline notes on Education, Occupation, and cus
 - **THEN** the fact SHALL retain the full inline description and its line breaks without a redundant standalone note
 - **AND** the shared note SHALL retain its independent record and event link
 - **AND** Profile SHALL show the description below any main fact value
+
+### Requirement: Normalize URL-only notes as online Sources
+
+Across all exporters (including absent or unknown `HEAD.SOUR`), the importer SHALL automatically convert an imported GEDCOM `NOTE` containing only a single complete, unambiguous, valid HTTP(S) URL (after continuation reconstruction and whitespace trimming, without formatting, link-label differences, child records, or citation/source links) into an ordinary online Source without creating a duplicate Note or conversion warning. It SHALL preserve the exact authored URL, derive the initial Source title from its hostname without fetching remote pages, preserve all person/event/place associations (after place consolidation), reuse an identical URL-only Source without merging distinct `SOUR` records, retain mixed/rich/unsafe/source-linked/child-bearing Notes losslessly, preserve fact descriptions and Familio settlement omissions, and reflect resulting canonical records in ordinary counts and `Imported` containers with no dedicated UI controls or conversion messages.
+
+#### Scenario: Import a standalone or shared URL-only note
+
+- **WHEN** an imported GEDCOM contains a plain `NOTE` whose entire trimmed text is a valid HTTP(S) URL attached to supported person, event, or place records
+- **THEN** the importer SHALL create (or reuse) an ordinary online Source with the exact URL and hostname-derived title linked to those records
+- **AND** SHALL omit the converted Note and skip creating an empty `Imported` Notes collection if no other Notes remain.
 
 ### Requirement: Organize imported photos and research notes
 

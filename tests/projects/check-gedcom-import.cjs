@@ -521,10 +521,71 @@ assert.equal(citationFamily.records.sourceLinks[0].targetType, 'event');
 assert.equal(citationFamily.records.sourceLinks[0].targetId, citationFamily.records.events.find(event => event.type === 'marriage').id);
 assert.ok(citationFamily.warnings.some(warning => warning.kind === 'citation-target'));
 
-const otherExporter = map(file(['1 SOUR AgelongTree', '0 @I1@ INDI',
+const agelongTree = map(file(['1 SOUR AgelongTree', '0 @I1@ INDI',
     '1 NAME Ada /Birth/', '2 SURN Birth', '2 _MARNM Married']));
-assert.equal(otherExporter.records.people[0].names.last, 'Birth');
-assert.equal(otherExporter.records.people[0].names.maiden, undefined);
+assert.equal(agelongTree.records.people[0].names.last, 'Married');
+assert.equal(agelongTree.records.people[0].names.maiden, 'Birth');
+assert.equal(agelongTree.warnings.length, 0);
+
+for (const exporterLines of [
+    ['1 SOUR MYHERITAGE'],
+    ['1 SOUR FAMILIO'],
+    ['1 SOUR AgelongTree'],
+    ['1 SOUR OTHER_EXPORTER'],
+    []
+])
+{
+    const marnmResult = map(file([
+        ...exporterLines,
+        '0 @I1@ INDI', '1 NAME Ada /Birth/', '2 SURN Birth', '2 _MARNM Married-Hyphen',
+        '0 @I2@ INDI', '1 NAME Eve /Original/', '2 _MARNM original',
+        '0 @I3@ INDI', '1 NAME Zoe /Re\u0301ne/', '2 _MARNM R\u00e9ne',
+        '0 @I4@ INDI', '1 NAME Nina /Blank/', '2 _MARNM   ',
+        '0 @I5@ INDI', '1 NAME Mia', '2 _MARNM OnlyMarried',
+        '0 @I6@ INDI', '1 NAME Clara /Standard/',
+        '0 @I7@ INDI', '1 NAME Olga /KeepBirth/', '2 _MARNM NewMarried', '1 NAME Olga /KeepBirth/', '2 TYPE maiden',
+        '0 @I8@ INDI', '1 NAME Vera /Middle/', '2 _MARNM Final Two', '1 NAME Vera /Early/', '2 TYPE maiden',
+        '0 @I9@ INDI', '1 NAME Rosa /DupSame/', '2 _MARNM Married', '2 _MARNM married',
+        '0 @I10@ INDI', '1 NAME Anna /Original/', '2 _MARNM MarriedA', '2 _MARNM MarriedB',
+        '0 @I11@ INDI', '1 NAME Bad /Placement/', '1 _MARNM OutsideName',
+        '0 @F1@ FAM', '1 HUSB @I11@', '1 _MARNM FamilyContext'
+    ]));
+    assert.deepEqual(Array.from(marnmResult.errors), []);
+    assert.equal(marnmResult.records.families.length, 1);
+    assert.equal(marnmResult.records.events.filter(event => event.type === 'marriage').length, 0);
+
+    const byFirst = first => marnmResult.records.people.find(person => person.names.first === first);
+    assert.equal(byFirst('Ada').names.last, 'Married-Hyphen');
+    assert.equal(byFirst('Ada').names.maiden, 'Birth');
+    assert.equal(byFirst('Eve').names.last, 'Original');
+    assert.equal(byFirst('Eve').names.maiden, undefined);
+    assert.equal(byFirst('Zoe').names.maiden, undefined);
+    assert.equal(byFirst('Nina').names.last, 'Blank');
+    assert.equal(byFirst('Nina').names.maiden, undefined);
+    assert.equal(byFirst('Mia').names.last, 'OnlyMarried');
+    assert.equal(byFirst('Mia').names.maiden, undefined);
+    assert.equal(byFirst('Clara').names.last, 'Standard');
+    assert.equal(byFirst('Clara').names.maiden, undefined);
+    assert.equal(byFirst('Olga').names.last, 'NewMarried');
+    assert.equal(byFirst('Olga').names.maiden, 'KeepBirth');
+    assert.equal(byFirst('Vera').names.last, 'Final Two');
+    assert.equal(byFirst('Vera').names.maiden, 'Early');
+    assert.equal(byFirst('Rosa').names.last, 'Married');
+    assert.equal(byFirst('Rosa').names.maiden, 'DupSame');
+    assert.equal(byFirst('Anna').names.last, 'Original');
+    assert.equal(byFirst('Anna').names.maiden, undefined);
+    assert.equal(byFirst('Bad').names.last, 'Placement');
+    assert.equal(byFirst('Bad').names.maiden, undefined);
+
+    const conflictWarnings = marnmResult.warnings.filter(warning => warning.kind === 'name-conflict');
+    const unsupportedMarnm = marnmResult.warnings.filter(warning => warning.tag === '_MARNM' && warning.kind !== 'name-conflict');
+    assert.equal(conflictWarnings.reduce((sum, warning) => sum + warning.count, 0), 3); // Vera + 2x Anna
+    assert.equal(unsupportedMarnm.reduce((sum, warning) => sum + warning.count, 0), 2); // OutsideName + FamilyContext
+    const outcomes = context.buildGedcomImportOutcomes(context.gedcomImportReport(marnmResult), { phase: 'final' });
+    const conflictOutcome = outcomes.find(item => item.id === 'name-conflict');
+    assert.ok(conflictOutcome);
+    assert.match(conflictOutcome.title, /3 conflicting surnames skipped/);
+}
 
 const familio = map(file([
     '1 SOUR FAMILIO', '0 @I1@ INDI', '1 NAME Ada /Birth/', '2 _MARNM Married',
@@ -1957,8 +2018,113 @@ async function verifyImplicitPortrait()
     }
 }
 
-verifyAttachments().then(verifyOnlinePhotos).then(verifyMyHeritageCutouts).then(verifyImplicitPortrait).then(verifyCancellableOnlinePhotos)
-    .then(verifyImportReportOutcomes).then(verifyAutomaticPlaceMatching).then(verifySessionMatchingJobs).then(() =>
+function verifyUrlOnlyNotes()
+{
+    for (const exporterLines of [
+        ['1 SOUR AgelongTree'],
+        ['1 SOUR MYHERITAGE'],
+        ['1 SOUR FAMILIO'],
+        ['1 SOUR OTHER_EXPORTER'],
+        []
+    ])
+    {
+        const allConverted = map(file([
+            ...exporterLines,
+            '0 @I1@ INDI', '1 NAME Ada /Test/',
+            '1 NOTE   https://www.archive.example.org/rec', '2 CONC ?id=42#p2  ',
+            '1 BIRT', '2 DATE 1900', '2 PLAC Pawford, England',
+            '3 NOTE https://gazetteer.example.org/pawford',
+            '2 NOTE @N1@',
+            '0 @I2@ INDI', '1 NAME Bob /Test/',
+            '1 NOTE https://www.archive.example.org/rec?id=42#p2',
+            '1 DEAT', '2 DATE 1970', '2 PLAC pawford, england',
+            '3 NOTE https://gazetteer.example.org/pawford',
+            '1 NOTE @N1@',
+            '0 @N1@ NOTE https://shared.example.org/tree/item'
+        ]));
+        assert.deepEqual(Array.from(allConverted.errors), []);
+        assert.equal(allConverted.warnings.length, 0);
+        assert.equal(allConverted.records.notes.length, 0);
+        assert.equal(allConverted.records.noteCollections.length, 0);
+        assert.equal(allConverted.records.places.length, 1);
+        assert.equal(allConverted.records.sources.length, 3);
+
+        const archiveSrc = allConverted.records.sources.find(s => s.url === 'https://www.archive.example.org/rec?id=42#p2');
+        const gazetteerSrc = allConverted.records.sources.find(s => s.url === 'https://gazetteer.example.org/pawford');
+        const sharedSrc = allConverted.records.sources.find(s => s.url === 'https://shared.example.org/tree/item');
+        assert.ok(archiveSrc && gazetteerSrc && sharedSrc);
+        assert.equal(archiveSrc.title, 'archive.example.org');
+        assert.equal(archiveSrc.category, 'online');
+        assert.equal(gazetteerSrc.title, 'gazetteer.example.org');
+        assert.equal(sharedSrc.title, 'shared.example.org');
+
+        const linksFor = source => allConverted.records.sourceLinks.filter(link => link.sourceId === source.id);
+        assert.deepEqual(linksFor(archiveSrc).map(l => `${l.targetType}:${l.targetId}`).sort(), [
+            `person:${allConverted.records.people[0].id}`,
+            `person:${allConverted.records.people[1].id}`
+        ].sort());
+        assert.deepEqual(linksFor(gazetteerSrc).map(l => `${l.targetType}:${l.targetId}`), [
+            `place:${allConverted.records.places[0].id}`
+        ]);
+        const sharedTargets = new Set(linksFor(sharedSrc).map(l => l.targetType));
+        assert.ok(sharedTargets.has('person') && sharedTargets.has('event'));
+        const report = context.gedcomImportReport(allConverted);
+        assert.equal(report.rows.find(([label]) => label === 'Sources')[1], 3);
+        assert.equal(report.rows.some(([label]) => label === 'Notes'), false);
+    }
+
+    const mixed = map(file([
+        '1 SOUR FAMILIO',
+        '0 @S1@ SOUR', '1 TITL Formal Source', '1 NOTE https://source-note.example.org/a',
+        '0 @I1@ INDI', '1 NAME Mixed /Cases/',
+        '1 NOTE https://www.archive.example.org/doc',
+        '1 SOUR @S1@', '2 PAGE https://www.archive.example.org/doc',
+        '2 NOTE https://citation-note.example.org/b',
+        '1 NOTE javascript:alert(1)',
+        '1 NOTE ftp://files.example.org/pub',
+        '1 NOTE https://user:pass@example.org/secret',
+        '1 NOTE https://localhost/local',
+        '1 NOTE https://a.example.org https://b.example.org',
+        '1 NOTE See https://mixed.example.org/page',
+        '1 NOTE <b>https://bold.example.org</b>',
+        '1 NOTE <a href="https://href.example.org">Archive Label</a>',
+        '1 NOTE https://with-child.example.org/a', '2 _EXTRA child-data',
+        '1 NOTE @N_SHARED_CHILD@', '2 _LINKCHILD pointer-child',
+        '1 EDUC Academy', '2 NOTE https://fact.example.org/edu',
+        '1 BIRT', '2 PLAC Village', '3 NOTE https://familio.org/settlements/12345678-1234-1234-1234-123456789abc',
+        '0 @N_SHARED_CHILD@ NOTE https://pointer-child.example.org/x',
+        '0 @N_UNLINKED@ NOTE https://unlinked.example.org/unused'
+    ]));
+    assert.deepEqual(Array.from(mixed.errors), []);
+    // S1 citation source + converted archive.example.org/doc remain separate (never merged).
+    const urlSources = mixed.records.sources.filter(s => s.url === 'https://www.archive.example.org/doc');
+    assert.equal(urlSources.length, 2);
+    assert.ok(urlSources.some(s => s.title === 'Formal Source'));
+    assert.ok(urlSources.some(s => s.title === 'archive.example.org'));
+    assert.ok(!mixed.records.sources.some(s => s.url.includes('familio.org/settlements/')));
+    assert.ok(!mixed.records.sources.some(s => s.url.includes('unlinked.example.org')));
+    assert.equal(mixed.records.events.find(e => e.type === 'education').notes, 'https://fact.example.org/edu');
+
+    const retainedBodies = mixed.records.notes.map(n => n.body);
+    assert.ok(retainedBodies.some(b => b.includes('javascript:alert(1)')));
+    assert.ok(retainedBodies.some(b => b.includes('ftp://files.example.org/pub')));
+    assert.ok(retainedBodies.some(b => b.includes('user:pass@example.org')));
+    assert.ok(retainedBodies.some(b => b.includes('https://localhost/local')));
+    assert.ok(retainedBodies.some(b => b.includes('b.example.org')));
+    assert.ok(retainedBodies.some(b => b.includes('See https://mixed.example.org/page')));
+    assert.ok(retainedBodies.some(b => b.includes('bold.example.org')));
+    assert.ok(retainedBodies.some(b => b.includes('Archive Label')));
+    assert.ok(retainedBodies.some(b => b.includes('with-child.example.org')));
+    assert.ok(retainedBodies.some(b => b.includes('pointer-child.example.org')));
+    assert.ok(retainedBodies.some(b => b.includes('source-note.example.org')));
+    assert.ok(retainedBodies.some(b => b.includes('citation-note.example.org')));
+    assert.ok(!retainedBodies.some(b => b === 'https://www.archive.example.org/doc'));
+    assert.equal(mixed.records.noteCollections.length, 1);
+    assert.equal(mixed.records.noteCollections[0].name, 'Imported');
+}
+
+verifyAttachments().then(verifyOnlinePhotos).then(verifyMyHeritageCutouts).then(verifyImplicitPortrait).then(verifyUrlOnlyNotes)
+    .then(verifyCancellableOnlinePhotos).then(verifyImportReportOutcomes).then(verifyAutomaticPlaceMatching).then(verifySessionMatchingJobs).then(() =>
 {
     console.log('GEDCOM decoding, canonical mapping, warnings, attachment matching, and invalid inputs passed.');
 }).catch(error =>

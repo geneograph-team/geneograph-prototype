@@ -1484,6 +1484,21 @@ function gedcomCitationUrl(contents)
     return !ambiguous && candidates.size === 1 ? candidates.values().next().value : '';
 }
 
+function gedcomWholeNoteUrl(text)
+{
+    const trimmed = String(text || '').trim();
+    if (!trimmed || /[\s\u0000-\u001f\u007f<>"']/.test(trimmed) || !/^https?:\/\//i.test(trimmed)
+        || !gedcomSafeHtmlLink(trimmed)) return null;
+    try
+    {
+        const url = new URL(trimmed);
+        if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return null;
+        if (!url.hostname || !url.hostname.includes('.') || /^\.|\.$|\.\./.test(url.hostname)) return null;
+        return { url: trimmed, title: url.hostname.replace(/^www\./i, '') || url.hostname };
+    }
+    catch { return null; }
+}
+
 // Compare the original evidence structure, independent of line numbers and
 // CONT/CONC wrapping. Keeping even unsupported fields in the identity avoids
 // collapsing two citations whose surviving readable text happens to agree.
@@ -1705,6 +1720,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
         notes.set(key, note);
         return note;
     };
+    const noteNormalizationMeta = new Map();
     const importNotes = (owner, personIds, eventId, placeId, factNotes = null) =>
     {
         const imported = new Set();
@@ -1728,7 +1744,14 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
                 const content = readRichText(source);
                 if (!content.body.trim()) continue;
                 note = addNote(source, content);
+                const hasChildren = source.children.some(child => child.tag !== 'CONT' && child.tag !== 'CONC');
+                const hasRichMeta = Boolean(content.ops || content.simplified || content.unsafe);
+                const urlInfo = (!hasChildren && !hasRichMeta) ? gedcomWholeNoteUrl(content.body) : null;
+                noteNormalizationMeta.set(note, { ineligible: hasChildren || hasRichMeta || !urlInfo, urlInfo });
             }
+            const meta = noteNormalizationMeta.get(note);
+            if (meta && (owner.tag === 'SOUR' || (pointer && link.children.length > 0)))
+                meta.ineligible = true;
             for (const id of personIds)
                 if (!note.linkedPersonIds.includes(id)) note.linkedPersonIds.push(id);
             if (eventId && !note.linkedEventIds.includes(eventId)) note.linkedEventIds.push(eventId);
@@ -1887,17 +1910,34 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
                     }
                 }
             }
-            if ((myHeritage || familio) && name)
+            if (name)
             {
-                const marriedNode = take(name, '_MARNM');
-                const married = marriedNode?.value.trim();
+                const marriedNodes = name.children.filter(child => child.tag === '_MARNM');
+                for (const marriedNode of marriedNodes) used.add(marriedNode);
                 const surnameKey = value => value.normalize('NFC').toLowerCase();
-                if (married && surnameKey(married) !== surnameKey(names.last))
+                const distinct = new Map();
+                for (const marriedNode of marriedNodes)
                 {
-                    if (names.last && names.maiden && surnameKey(names.maiden) !== surnameKey(names.last))
-                        warn('_MARNM', marriedNode.line, 'name-conflict', married);
-                    if (names.last && !names.maiden) names.maiden = names.last;
-                    names.last = married;
+                    const value = marriedNode.value.trim();
+                    if (!value) continue;
+                    const key = surnameKey(value);
+                    if (!distinct.has(key)) distinct.set(key, { node: marriedNode, value });
+                }
+                if (distinct.size > 1)
+                {
+                    for (const entry of distinct.values())
+                        warn('_MARNM', entry.node.line, 'name-conflict', entry.value);
+                }
+                else if (distinct.size === 1)
+                {
+                    const { node: marriedNode, value: married } = distinct.values().next().value;
+                    if (surnameKey(married) !== surnameKey(names.last))
+                    {
+                        if (names.last && names.maiden && surnameKey(names.maiden) !== surnameKey(names.last))
+                            warn('_MARNM', marriedNode.line, 'name-conflict', married);
+                        if (names.last && !names.maiden) names.maiden = names.last;
+                        names.last = married;
+                    }
                 }
             }
             const sex = take(node, 'SEX');
@@ -2552,6 +2592,47 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
     const unresolvedCoordinateEvidence = new Set([...conflictingPlaces, ...invalidCoordinatePlaces]);
     const placeRecords = consolidateGedcomPlaces([...places.values()], unresolvedCoordinateEvidence, people, families, [...notes.values()], checkDeadline,
         place => warn('PLAC', placeSourceLines.get(place), 'place-coordinates-conflict', place.name));
+    const sourceLinkedNoteIds = new Set([...sourceLinks.values()]
+        .filter(link => link.targetType === 'note')
+        .map(link => link.targetId));
+    const urlOnlySources = new Map();
+    const convertedNoteKeys = new Set();
+    for (const [key, note] of notes)
+    {
+        checkDeadline();
+        const meta = noteNormalizationMeta.get(note);
+        if (!meta || meta.ineligible || !meta.urlInfo || sourceLinkedNoteIds.has(note.id)
+            || note.bodyDelta || note.bodyFormat || note.favorite || note.archived
+            || note.tags.length || note.checklist.length
+            || note.linkedPhotoIds.length || note.linkedArchiveFileIds.length || note.relatedNoteIds.length
+            || !(note.linkedPersonIds.length || note.linkedEventIds.length || note.linkedPlaceIds.length)) continue;
+        let source = urlOnlySources.get(meta.urlInfo.url);
+        if (!source)
+        {
+            source = {
+                id: projectId + '-source-' + (sources.size + 1),
+                projectId,
+                title: meta.urlInfo.title,
+                category: 'online',
+                providedBy: '',
+                reference: '',
+                url: meta.urlInfo.url,
+                placeId: null,
+                accessedDate: '',
+                notes: '',
+                favorite: false,
+                createdAt: importedAt,
+                updatedAt: importedAt
+            };
+            urlOnlySources.set(meta.urlInfo.url, source);
+            sources.set('url-note:' + meta.urlInfo.url, source);
+        }
+        for (const personId of note.linkedPersonIds) linkSource(source.id, 'person', personId);
+        for (const eventId of note.linkedEventIds) linkSource(source.id, 'event', eventId);
+        for (const placeId of note.linkedPlaceIds) linkSource(source.id, 'place', placeId);
+        convertedNoteKeys.add(key);
+    }
+    for (const key of convertedNoteKeys) notes.delete(key);
     const records = { people, families, places: placeRecords, media: [...media.values()], notes: [...notes.values()], archiveFiles,
         sources: [...sources.values()], sourceLinks: [...sourceLinks.values()], albums: [], noteCollections: [] };
     // Create ordinary project-owned containers only for final imported records.
@@ -3838,9 +3919,9 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
         pushOutcome({
             id: 'name-conflict',
             severity: 'warning',
-            title: t('{items} skipped').replace('{items}', gedcomCountPhrase(count, 'conflicting maiden name', 'conflicting maiden names',
-                { one: 'противоречивая девичья фамилия', few: 'противоречивые девичьи фамилии', many: 'противоречивых девичьих фамилий', other: 'противоречивых девичьих фамилий' })),
-            reason: t('An existing maiden name was already recorded, so the conflicting value was not overwritten.'),
+            title: t('{items} skipped').replace('{items}', gedcomCountPhrase(count, 'conflicting surname', 'conflicting surnames',
+                { one: 'противоречивая фамилия', few: 'противоречивые фамилии', many: 'противоречивых фамилий', other: 'противоречивых фамилий' })),
+            reason: t('Conflicting surname values were recorded, so ambiguous or existing values were not overwritten.'),
             action: t('Review affected people if you need to adjust recorded surnames.'),
             tags: nameConflicts
         });

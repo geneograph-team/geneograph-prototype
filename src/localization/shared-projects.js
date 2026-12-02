@@ -1034,7 +1034,7 @@ const RU_UI_PROJECTS = Object.freeze({
     "These linked photographs were not downloaded before import.": "Эти связанные фотографии не были скачаны до импорта.",
     "You can add the missing photographs manually later.": "Недостающие фотографии можно добавить вручную позже.",
     "{items} skipped": "Пропущено: {items}",
-    "An existing maiden name was already recorded, so the conflicting value was not overwritten.": "Девичья фамилия уже была указана, поэтому противоречащее значение не перезаписано.",
+    "Conflicting surname values were recorded, so ambiguous or existing values were not overwritten.": "Указаны противоречивые значения фамилий, поэтому неоднозначные или существующие значения не перезаписаны.",
     "Review affected people if you need to adjust recorded surnames.": "При необходимости проверьте фамилии в карточках соответствующих людей.",
     "The place records were imported without applying invalid coordinates.": "Записи мест импортированы без недопустимых координат.",
     "Review affected places in Places to set coordinates manually.": "При необходимости укажите координаты вручную в разделе «Места».",
