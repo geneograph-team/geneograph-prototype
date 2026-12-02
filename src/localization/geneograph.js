@@ -483,53 +483,44 @@ const RU_UI_GENEO = {
     'Export board image':
         'Экспорт изображения холста',
 
-    'Standard PNG':
-        'Стандартный PNG',
-
     'Export format':
         'Формат экспорта',
 
-    'High resolution PNG':
-        'PNG высокого разрешения',
+    'PNG':
+        'PNG',
 
-    'Standalone SVG':
-        'Автономный SVG',
+    'SVG':
+        'SVG',
 
-    'Vector text and shapes stay sharp when enlarged. Some rich text and photos are embedded as images.':
-        'Векторный текст и фигуры остаются чёткими при увеличении. Фотографии и некоторые блоки форматированного текста встраиваются как изображения.',
+    'Sharing and everyday use':
+        'Для отправки и обычного просмотра',
 
-    'Photos keep their original detail. If the browser cannot create this PNG, try Standard PNG or SVG.':
-        'Детализация фотографий не меняется. Если браузер не сможет создать этот PNG, попробуйте стандартный PNG или SVG.',
+    'Large diagrams and scalable vectors':
+        'Крупные схемы и чёткий векторный масштаб',
 
-    'The browser could not create this high resolution PNG. Try Standard PNG or SVG.':
-        'Браузер не смог создать PNG высокого разрешения. Попробуйте стандартный PNG или SVG.',
+    'Vector text and shapes stay sharp when enlarged. Photos and complex rich text are embedded as images.':
+        'Векторный текст и фигуры остаются чёткими при увеличении. Фотографии и сложное форматирование встраиваются как изображения.',
 
-    'Preparing SVG…':
-        'Подготовка SVG…',
+    'Large board scaled down to fit safely. For sharp text at deep zoom, choose SVG.':
+        'Большой холст уменьшен для безопасного сохранения PNG. Для чёткого текста при увеличении выберите SVG.',
 
-    'SVG download started.':
-        'Скачивание SVG началось.',
+    'This board is too large to export as one PNG. Choose SVG instead.':
+        'Этот холст слишком велик для одного PNG. Выберите SVG.',
 
-    'The SVG could not be created. Check board images and try again, or export PNG.':
-        'Не удалось создать SVG. Проверьте изображения на холсте и повторите попытку или экспортируйте PNG.',
+    'The PNG could not be created. Try again or export SVG.':
+        'Не удалось создать PNG. Повторите попытку или экспортируйте SVG.',
 
-    'Export format':
-        'Формат экспорта',
+    'Exporting…':
+        'Экспорт…',
 
-    'High resolution PNG':
-        'PNG высокого разрешения',
+    'Export is already in progress.':
+        'Экспорт уже выполняется.',
 
-    'Standalone SVG':
-        'Автономный SVG',
+    'Select a board before exporting.':
+        'Перед экспортом выберите холст.',
 
-    'Vector text and shapes stay sharp when enlarged. Some rich text and photos are embedded as images.':
-        'Векторный текст и фигуры остаются чёткими при увеличении. Фотографии и некоторые блоки форматированного текста встраиваются как изображения.',
-
-    'Photos keep their original detail. If the browser cannot create this PNG, try Standard PNG or SVG.':
-        'Детализация фотографий не меняется. Если браузер не сможет создать этот PNG, попробуйте стандартный PNG или SVG.',
-
-    'The browser could not create this high resolution PNG. Try Standard PNG or SVG.':
-        'Браузер не смог создать PNG высокого разрешения. Попробуйте стандартный PNG или SVG.',
+    'The board image could not be created. Try again or choose SVG.':
+        'Не удалось создать изображение холста. Повторите попытку или выберите SVG.',
 
     'Preparing SVG…':
         'Подготовка SVG…',
@@ -542,9 +533,6 @@ const RU_UI_GENEO = {
 
     'Calculating image size…':
         'Определение размера изображения…',
-
-    'Resolution reduced to fit PNG limits.':
-        'Разрешение уменьшено с учётом ограничений PNG.',
 
     'Could not calculate the board image size.':
         'Не удалось определить размер изображения холста.',

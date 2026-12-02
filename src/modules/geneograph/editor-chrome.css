@@ -981,6 +981,99 @@
     line-height: 1.4;
 }
 
+.geneo-export-format-group {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.geneo-export-format-legend {
+    margin-bottom: 10px;
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.geneo-export-format-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.geneo-export-format-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    background: var(--surface-card);
+    cursor: pointer;
+    transition: border-color var(--ease), background-color var(--ease);
+}
+
+.geneo-export-format-card:hover {
+    background: var(--surface-card-hover);
+}
+
+.geneo-export-format-card input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.geneo-export-format-card:has(input:checked) {
+    border-color: var(--brand-green-300);
+    background: var(--surface-selected);
+}
+
+.geneo-export-format-card:has(input:focus-visible) {
+    outline: var(--control-focus-width) solid var(--control-focus-color);
+    outline-offset: 2px;
+}
+
+.geneo-export-format-card:has(input:disabled) {
+    opacity: .6;
+    cursor: default;
+}
+
+.geneo-export-format-title {
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.geneo-export-format-desc {
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.geneo-export-size {
+    margin: 12px 0 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.geneo-export-size strong {
+    color: var(--text-primary);
+}
+
+.geneo-export-error {
+    margin: 10px 0 0;
+    color: var(--red);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+@media (max-width: 520px) {
+    .geneo-export-format-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 .geneo-object-context-menu {
     box-sizing: border-box;
     width: min(250px, calc(100vw - 24px));

@@ -48,6 +48,10 @@ async function runTest()
             this.children.push(child);
             return child;
         },
+        append(...items)
+        {
+            this.children.push(...items);
+        },
         remove() {},
         click()
         {
@@ -61,6 +65,10 @@ async function runTest()
         querySelectorAll()
         {
             return [];
+        },
+        setAttributeNS(_ns, k, v)
+        {
+            this.attributes.set(k, String(v));
         },
         getContext(kind)
         {
@@ -94,9 +102,13 @@ async function runTest()
                 fill() { drawnOps.push('fill'); },
                 stroke() { drawnOps.push('stroke'); },
                 fillText(text) { drawnOps.push(['fillText', text]); },
-                drawImage() { drawnOps.push('drawImage'); },
+                drawImage(img) { drawnOps.push('drawImage:' + (img?.tagName || 'image')); },
                 measureText: text => ({ width: String(text || '').length * 8 })
             };
+        },
+        toDataURL()
+        {
+            return 'data:image/png;base64,AAAA';
         },
         toBlob(cb, type)
         {
@@ -145,6 +157,7 @@ async function runTest()
         }
     };
 
+    let lastSerializedSvg = '';
     const ctx = vm.createContext({
         URL: Object.assign(
             function FakeURL(u)
@@ -161,11 +174,29 @@ async function runTest()
             encodeCalls++;
             return encodeURIComponent(str);
         },
+        Blob: class FakeBlob
+        {
+            constructor(parts, options)
+            {
+                this.parts = parts;
+                this.type = options?.type || '';
+                this.size = parts.reduce((sum, part) => sum + String(part).length, 0);
+            }
+        },
         XMLSerializer: class
         {
-            serializeToString()
+            serializeToString(el)
             {
-                return '<svg xmlns="http://www.w3.org/2000/svg"></svg>';
+                const render = node =>
+                {
+                    if (typeof node === 'string') return node;
+                    const attrs = [...node.attributes.entries()].map(([k, v]) => ` ${k}="${v}"`).join('');
+                    const body = node.textContent != null ? String(node.textContent)
+                        : node.children.map(render).join('');
+                    return `<${node.tagName}${attrs}>${body}</${node.tagName}>`;
+                };
+                lastSerializedSvg = render(el);
+                return lastSerializedSvg;
             }
         },
         Image: FakeImage,
@@ -262,13 +293,17 @@ async function runTest()
                 if (tag === 'canvas') createdCanvases.push(el);
                 return el;
             },
+            createElementNS(_ns, tag)
+            {
+                return new FakeElement(tag);
+            },
             querySelectorAll: () => []
         }
     });
 
     vm.runInContext(exportSrc, ctx);
 
-    // Case 1: Large board (> 250 nodes) bypasses htmlToImage completely and paints panel -> connectors -> cards.
+    // Case 1: Large board (> 250 nodes) bypasses htmlToImage, uses single canvas with attribution, and paints panel -> connectors -> cards.
     currentNodes = [
         { id: 'panel-bg', type: 'panel', title: 'Group', x: -20, y: -20, width: 400, height: 300 },
         ...Array.from({ length: 260 }, (_, idx) => ({
@@ -282,10 +317,13 @@ async function runTest()
         }))
     ];
     currentConnections = [{ id: 'c1' }];
-    await ctx.runGeneographPngExport();
+    createdCanvases.length = 0;
+    const pngResult = await ctx.runGeneographPngExport();
+    assert.equal(pngResult.ok, true, 'Direct PNG export succeeds');
     assert.equal(htmlToImageCalls, 0, 'Large board must not call htmlToImage.toCanvas');
     // encodeURIComponent is only called once for the small GeneoGraph attribution SVG logo.
     assert.equal(encodeCalls, 1, 'Large board must only serialize the small attribution logo SVG');
+    assert.equal(drawnOps.includes('drawImage:canvas'), false, 'Direct PNG allocates a single full-board canvas including attribution');
     assert.ok(downloaded && downloaded.download === 'QA Export Test.png', 'PNG download initiated');
     assert.ok(toastMessage.includes('PNG'), 'Completion toast shown');
     const panelDrawIndex = drawnOps.findIndex(op => Array.isArray(op) && op[0] === 'fallbackCard' && op[1] === 'panel-bg');
@@ -301,14 +339,33 @@ async function runTest()
     assert.ok(dimensions.width * dimensions.height <= profile.maxPixels, 'Output stays within the selected pixel budget');
     assert.ok(dimensions.width <= profile.maxSide && dimensions.height <= profile.maxSide,
         'Output stays within the selected side limit');
-    const high = vm.runInContext('GENEO_PNG_HIGH_PROFILE', ctx);
-    assert.equal(ctx.geneoPngOutputScale(4000, 2000, 'Created with GeneoGraph', high), 4,
-        'High resolution requests the full scale beyond Standard PNG capacity');
+
+    const adaptive = vm.runInContext('GENEO_PNG_ADAPTIVE_PROFILE', ctx);
+    assert.equal(adaptive.maxPixels, 33554432, 'Adaptive PNG enforces 32 MP finite pixel ceiling');
+    assert.equal(adaptive.maxSide, 12288, 'Adaptive PNG enforces finite 12288 px max side');
+    const denseScale = ctx.geneoPngOutputScale(15228, 7718, 'Created with GeneoGraph', adaptive);
+    const denseDim = ctx.geneoPngDimensions(15228, 7718, denseScale, 'Created with GeneoGraph');
+    assert.ok(denseScale < vm.runInContext('GENEO_PNG_REDUCED_DETAIL_SCALE', ctx), 'Dense 15k board drops below 0.75 reduced-detail threshold');
+    assert.ok(denseDim.width <= adaptive.maxSide && denseDim.height <= adaptive.maxSide && denseDim.width * denseDim.height <= adaptive.maxPixels,
+        'Dense board fits within adaptive finite budget');
+
     assert.equal(ctx.geneoSvgRasterSource('data:image/png;base64,AAAA'), 'data:image/png;base64,AAAA');
     assert.throws(() => ctx.geneoSvgRasterSource('https://example.test/image.png'));
     assert.throws(() => ctx.geneoSvgRasterSource('data:image/svg+xml;base64,AAAA'));
 
-    // Case 2: Small board throwing RangeError inside htmlToImage.toCanvas falls back cleanly to direct canvas.
+    // Case 2: Large board (> 250 nodes) SVG export uses direct vector emitter without unsafe markup.
+    downloaded = null;
+    lastSerializedSvg = '';
+    const svgResult = await ctx.runGeneographSvgExport();
+    assert.equal(svgResult.ok, true, 'Direct SVG export succeeds for large board');
+    assert.equal(downloaded?.download, 'QA Export Test.svg', 'SVG download initiated');
+    assert.ok(lastSerializedSvg.includes('viewBox='), 'SVG has valid viewBox');
+    assert.ok(lastSerializedSvg.includes('M 10 10 L 80 80'), 'Direct SVG includes vector connector paths');
+    assert.ok(lastSerializedSvg.includes('>1901<'), 'Direct SVG includes relationship date text');
+    assert.ok(lastSerializedSvg.includes('>Created with GeneoGraph<'), 'Direct SVG includes attribution text');
+    assert.ok(!/<script|\son[a-z]+=/i.test(lastSerializedSvg), 'SVG output contains no script or inline event handlers');
+
+    // Case 3: Small board throwing RangeError inside htmlToImage.toCanvas falls back cleanly to direct canvas.
     htmlToImageCalls = 0;
     encodeCalls = 0;
     drawnOps.length = 0;
