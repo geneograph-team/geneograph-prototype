@@ -958,7 +958,7 @@ function bindPersonSidebarInsights(root, context = 'tree')
             const person = getPerson(btn.dataset.personInsightReviewDismissed);
             const name = person ? insightPersonLabel(person) : '';
             if (typeof openPeopleReviewCenter === 'function')
-                openPeopleReviewCenter({ projectId, mode: 'dismissed', search: name });
+                openPeopleReviewCenter({ projectId, showDismissed: true, search: name });
         })
     );
     root.querySelectorAll('[data-person-insight-dismiss]').forEach(btn =>

@@ -2598,6 +2598,8 @@ function commitAddPersonModalCreate(title, subtitle, options = {})
             label: formatPersonFullName(newPerson) || 'Unnamed person'
         });
     }
+    if (typeof notifyProjectInsightsDirty === 'function')
+        notifyProjectInsightsDirty(newPerson.projectId, { personIds: [newPerson.id] });
     markPrototypeProjectsEdited(changes);
     clearPeopleSelection();
 
@@ -3636,6 +3638,12 @@ function commitFamilyMutation(projectId, placeCreated = false, affectedPersonIds
                 label: formatPersonFullName(person) || 'Unnamed person'
             });
         }
+    }
+    if (typeof notifyProjectInsightsDirty === 'function')
+    {
+        notifyProjectInsightsDirty(projectId, {
+            personIds: Array.isArray(affectedPersonIds) ? affectedPersonIds.filter(Boolean) : []
+        });
     }
     markPrototypeProjectsEdited(changes);
 }

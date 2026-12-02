@@ -6,11 +6,15 @@ let mobileDetailsCloseButton = null;
 
 function mountPlacesMobileDetailsClose()
 {
-    if (mobileSurface !== 'details' || state.activeModule !== 'Places' || innerWidth > 900)
+    if (mobileSurface !== 'details' || innerWidth > 900)
     {
         return;
     }
-    const toolbar = main.querySelector('.places-inspector-toolbar');
+    const toolbar = state.activeModule === 'Places'
+        ? main.querySelector('.places-inspector-toolbar')
+        : state.activeModule === 'People' && state.peopleSide === 'review'
+            ? main.querySelector('.app-review-inspector-toolbar')
+            : null;
     if (toolbar && mobileDetailsCloseButton)
     {
         toolbar.appendChild(mobileDetailsCloseButton);
@@ -19,6 +23,8 @@ function mountPlacesMobileDetailsClose()
 
 function mobileDetailTarget()
 {
+    if (state.activeModule === 'People' && state.peopleSide === 'review')
+        return main.querySelector('.app-review-inspector:not(.collapsed)');
     const selectors = {
         'Family Tree': '.tree-inspector',
         People: '.people-person-sidebar',
@@ -32,6 +38,15 @@ function mobileDetailTarget()
 
 function expandMobileDetailTarget()
 {
+    if (state.activeModule === 'People' && state.peopleSide === 'review')
+    {
+        if (state.peopleReviewInspectorCollapsed)
+        {
+            state.peopleReviewInspectorCollapsed = false;
+            renderPeople();
+        }
+        return;
+    }
     if (state.activeModule === 'Family Tree' && state.treeInspectorCollapsed)
     {
         state.treeInspectorCollapsed = false;
@@ -333,6 +348,7 @@ function appNavigationSnapshot()
     if (location.module === 'People')
     {
         location.view = state.peopleView;
+        location.side = state.peopleSide;
         if (location.view === 'profile') location.personId = state.selectedPeopleId;
     }
     if (location.module === 'Geneograph')
@@ -448,6 +464,7 @@ function appNavigationLabel(location)
         location.sourceId && archiveSourceById(location.sourceId, location.projectId)?.name
     ];
     const view = location.module === 'People' && location.view === 'profile' ? t('Profile')
+        : location.module === 'People' && location.side === 'review' ? t('Review center')
         : location.module === 'Geneograph' && location.view === 'board' ? t('Board')
         : location.module === 'Archive' && location.archiveView === 'sources' ? t('Sources')
         : location.module === 'Albums' && location.view === 'album' ? t('Album') : '';
@@ -483,7 +500,9 @@ function appNavigationRestore(location)
     if (location.module === 'People')
     {
         state.peopleView = location.view || 'directory';
-        state.peopleSide = state.peopleView === 'profile' ? 'profile' : 'people';
+        state.peopleSide = state.peopleView === 'profile'
+            ? 'profile'
+            : (location.side === 'review' ? 'review' : 'people');
         if (location.personId) { state.selectedPeopleId = location.personId; state.selectedPersonId = location.personId; }
     }
     if (location.module === 'Geneograph')

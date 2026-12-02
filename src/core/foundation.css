@@ -3708,7 +3708,8 @@ body.mobile-details-open .people-person-sidebar #restoreInspector,
 body.mobile-details-open .albums-detail [data-albums-detail-toggle],
 body.mobile-details-open .archive-inspector [data-archive-inspector-collapse],
 body.mobile-details-open .places-inspector [data-places-inspector-toggle],
-body.mobile-details-open .geneo-inspector [data-geneo-inspector-toggle] {
+body.mobile-details-open .geneo-inspector [data-geneo-inspector-toggle],
+body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-inspector-toggle] {
     display: none !important;
 }
 
@@ -3806,7 +3807,8 @@ body.mobile-details-open .geneo-inspector [data-geneo-inspector-toggle] {
     }
 
     body:not(.mobile-details-open) .places-inspector,
-    body:not(.mobile-details-open) .geneo-inspector {
+    body:not(.mobile-details-open) .geneo-inspector,
+    body:not(.mobile-details-open) .app-review-inspector {
         display: none !important;
     }
 
@@ -3851,7 +3853,8 @@ body.mobile-details-open .geneo-inspector [data-geneo-inspector-toggle] {
     body.mobile-details-open .albums-detail,
     body.mobile-details-open .archive-inspector,
     body.mobile-details-open .places-inspector,
-    body.mobile-details-open .geneo-inspector {
+    body.mobile-details-open .geneo-inspector,
+    body.mobile-details-open .app-review-inspector {
         display: block !important;
         position: fixed !important;
         z-index: 1002 !important;

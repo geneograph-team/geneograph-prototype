@@ -549,149 +549,6 @@
 
 /* ---------- People Review Center & Person Insights ---------- */
 
-.people-review-shell {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    gap: var(--space-4);
-    height: 100%;
-    min-height: 0;
-}
-
-.people-review-main {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    min-height: 0;
-    gap: var(--space-3);
-}
-
-.people-review-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-}
-
-.people-review-head-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-}
-
-.people-review-controls {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-}
-
-.people-review-tabs {
-    display: inline-flex;
-    gap: var(--space-2);
-}
-
-.people-review-filters {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-    flex: 1 1 auto;
-    justify-content: flex-end;
-}
-
-.people-review-filters .app-search-field {
-    min-width: 210px;
-}
-
-.people-review-notice {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-sm);
-    background: var(--gg-status-warning-subtle-container);
-    border: 1px solid var(--gg-status-warning-outline);
-    color: var(--text-primary);
-    font-size: 13px;
-}
-
-.people-review-content {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
-}
-
-.people-review-row-summary {
-    display: block;
-    font-weight: 650;
-    color: var(--text-primary);
-    line-height: 1.35;
-}
-
-.places-review-group-count.is-contradiction,
-.people-review-severity.is-contradiction {
-    background: color-mix(in srgb, var(--gg-accent-rose-sepia-accent) 16%, transparent);
-    border: 1px solid color-mix(in srgb, var(--gg-accent-rose-sepia-accent) 55%, transparent);
-    color: var(--gg-accent-rose-sepia-accent);
-}
-
-.people-review-severity.is-warning {
-    background: var(--gg-status-warning-subtle-container);
-    border: 1px solid var(--gg-status-warning-outline);
-    color: var(--gg-status-warning-accent);
-}
-
-.people-review-severity {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1.4;
-}
-
-.people-review-inspector {
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-    padding: var(--space-4);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    overflow: auto;
-}
-
-.people-review-inspector.empty {
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-}
-
-.people-review-inspector-head h2 {
-    margin: 8px 0 6px;
-    font-size: 17px;
-}
-
-.people-review-inspector-head p {
-    margin: 0;
-    color: var(--text-secondary);
-    line-height: 1.45;
-}
-
-.people-review-inspector-section h3,
-.people-review-compare-card h3 {
-    margin: 0 0 8px;
-    font-size: 13px;
-    color: var(--text-secondary);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-}
-
 .people-review-evidence-list {
     margin: 0;
     padding-left: 18px;
@@ -708,6 +565,14 @@
     background: var(--bg-app);
 }
 
+.people-review-compare-card h3 {
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
 .people-review-compare-table {
     width: 100%;
     border-collapse: collapse;
@@ -722,53 +587,93 @@
     vertical-align: top;
 }
 
-.people-review-compare-actions,
-.people-review-button-row {
+.app-review-shell .app-review-group-count,
+.side-link .side-nav-review-count[data-people-review-badge] {
+    border: 0;
+}
+
+.people-review-inspector .app-review-inspector-toolbar {
+    justify-content: flex-start;
+    padding-inline: var(--space-4);
+}
+
+.people-review-primary-action {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 8px;
 }
 
-.people-review-target-actions {
+@media (min-width: 901px) {
+    .app-review-shell:not(.inspector-collapsed) .people-review-queue-primary {
+        display: none;
+    }
+}
+
+.people-review-target-cards {
     display: grid;
-    gap: var(--space-3);
 }
 
-.people-review-person-actions strong {
-    display: block;
+.people-review-filter-popover > .people-filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.people-review-filter-popover .app-review-filter-field > select {
+    width: 100%;
+    min-width: 0;
+}
+
+.people-review-filter-popover {
+    overflow-y: auto;
+}
+
+.people-review-person-card {
+    position: relative;
+    border-top: 1px solid var(--border-default);
+    padding: var(--space-3) 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-3);
+}
+
+.people-review-person-card-info {
+    display: grid;
+    gap: 2px;
+    padding-inline-end: 44px;
+    overflow-wrap: anywhere;
+}
+
+.people-review-person-card-info strong {
     font-size: 13px;
 }
 
-.people-review-inspector-footer {
-    margin-top: auto;
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--border-default);
-    display: flex;
-    justify-content: flex-end;
-}
-
-.people-review-empty {
-    padding: var(--space-6);
-    text-align: center;
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-md);
-    background: var(--bg-surface);
-}
-
-.people-review-empty.is-positive {
-    border-color: color-mix(in srgb, var(--gg-accent-heritage-green-outline) 50%, var(--border-default));
-}
-
-.people-review-empty strong {
-    display: block;
-    font-size: 16px;
-    margin-bottom: 6px;
-}
-
-.people-review-empty p {
-    margin: 0 0 12px;
+.people-review-person-card-info span {
+    font-size: 12px;
     color: var(--text-secondary);
+}
+
+.people-review-person-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: var(--space-2);
+}
+
+.people-review-person-actions {
+    grid-column: 1 / -1;
+}
+
+.people-review-person-actions > summary {
+    position: absolute;
+    inset-inline-end: 0;
+    top: var(--space-3);
+    display: inline-grid;
+    place-items: center;
+    list-style: none;
+    cursor: pointer;
+}
+
+.people-review-person-actions > summary::-webkit-details-marker {
+    display: none;
 }
 
 .people-rules-section + .people-rules-section {
@@ -867,11 +772,5 @@
     --activity-accent: var(--gg-accent-heritage-green-accent);
     --activity-container: var(--gg-accent-heritage-green-subtle-container);
     --activity-outline: var(--gg-accent-heritage-green-outline);
-}
-
-@media (max-width: 960px) {
-    .people-review-shell {
-        grid-template-columns: 1fr;
-    }
 }
 

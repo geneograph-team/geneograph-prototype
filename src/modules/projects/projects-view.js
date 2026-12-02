@@ -1354,17 +1354,7 @@ function renderOpenProjectInsightsCardWithDiagnosticsBody(project)
         : null;
 
     const items = [];
-    if (!insights || (insights.status === 'scanning' && !insights.rawFindings.length))
-    {
-        items.push({
-            attr: 'data-open-project-review-severity="all"',
-            icon: icon.people,
-            tone: 'people',
-            title: 'Genealogical review',
-            detail: 'Checking project records...'
-        });
-    }
-    else if (insights.status === 'error')
+    if (insights && insights.status === 'error')
     {
         items.push({
             attr: 'data-open-project-review-severity="all"',
@@ -1372,6 +1362,16 @@ function renderOpenProjectInsightsCardWithDiagnosticsBody(project)
             tone: 'events',
             title: 'Consistency check failed',
             detail: 'Open Review center to retry.'
+        });
+    }
+    else if (!insights || !insights.hasCompletedScan)
+    {
+        items.push({
+            attr: 'data-open-project-review-severity="all"',
+            icon: icon.people,
+            tone: 'people',
+            title: 'Genealogical review',
+            detail: 'Checking project records...'
         });
     }
     else

@@ -215,6 +215,15 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
             });
         });
     }
+    if (typeof notifyProjectInsightsDirty === 'function')
+    {
+        for (const projectId of new Set(deletedPeople.map(entry => entry.projectId)))
+        {
+            notifyProjectInsightsDirty(projectId, {
+                personIds: deletedPeople.filter(e => e.projectId === projectId).map(e => e.id)
+            });
+        }
+    }
     markPrototypeSessionEdited();
     closeModal();
     render();

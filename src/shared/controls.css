@@ -1169,3 +1169,521 @@
 .side-link .side-nav-review-count[hidden] {
     display: none;
 }
+
+/* Shared Review Queue Shell, Controls, Groups, Rows & Collapsible Inspector */
+.app-review-shell {
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--inspector-width);
+    background: var(--surface-workspace);
+    overflow: hidden;
+}
+
+.app-review-shell.inspector-collapsed {
+    grid-template-columns: minmax(0, 1fr) var(--inspector-collapsed-width);
+}
+
+.app-review-main {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--surface-app);
+}
+
+.app-review-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-6) 0;
+    flex-wrap: wrap;
+}
+
+.app-review-title-wrap {
+    min-width: 0;
+    display: grid;
+    gap: 4px;
+}
+
+.app-review-title-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.app-review-freshness {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border-default);
+    background: var(--surface-field);
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.app-review-freshness.is-updating {
+    color: var(--gg-status-warning-accent);
+    border-color: var(--gg-status-warning-outline);
+    background: var(--gg-status-warning-subtle-container);
+}
+
+.app-review-freshness.is-error {
+    color: var(--gg-accent-rose-sepia-accent);
+    border-color: color-mix(in srgb, var(--gg-accent-rose-sepia-accent) 45%, transparent);
+    background: color-mix(in srgb, var(--gg-accent-rose-sepia-accent) 14%, transparent);
+}
+
+.app-review-head-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+}
+
+.app-review-controls {
+    flex: 0 0 auto;
+    min-height: 58px;
+    padding: 12px var(--space-6);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
+.app-review-controls-left {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.app-review-controls .app-search-field {
+    flex: 1 1 240px;
+    max-width: 360px;
+}
+
+.app-review-summary-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.app-review-active-filters {
+    margin: 0 var(--space-6) 10px;
+}
+
+.app-review-banner {
+    margin: 0 var(--space-6) 10px;
+    padding: var(--space-2) var(--space-3);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--gg-status-warning-subtle-container);
+    border: 1px solid var(--gg-status-warning-outline);
+    color: var(--text-primary);
+    font-size: 13px;
+}
+
+.app-review-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.app-review-list-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0 var(--space-6) var(--space-6);
+    position: relative;
+    isolation: isolate;
+    overflow: auto;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+    background: var(--table-surface);
+}
+
+.app-review-group {
+    border-bottom: 1px solid var(--border-default);
+}
+
+.app-review-group:last-child {
+    border-bottom: 0;
+}
+
+.app-review-group > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 52px;
+    padding: var(--space-3) var(--space-4);
+    color: var(--text-primary);
+    background: var(--table-header-surface);
+    cursor: pointer;
+    list-style: none;
+}
+
+.app-review-group > summary::-webkit-details-marker {
+    display: none;
+}
+
+.app-review-group > summary::before {
+    content: '▸';
+    flex: 0 0 auto;
+    color: var(--text-secondary);
+    font-size: 16px;
+    line-height: 1;
+}
+
+.app-review-group[open] > summary::before {
+    transform: rotate(90deg);
+}
+
+.app-review-group > summary:hover {
+    background: var(--table-row-hover);
+}
+
+.app-review-group > summary:focus-visible {
+    outline: 2px solid var(--brand-green-300);
+    outline-offset: -3px;
+}
+
+.app-review-group > summary strong {
+    flex: 1;
+    font-size: 14px;
+}
+
+.app-review-group-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    min-height: 24px;
+    padding: 2px 8px;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    background: var(--surface-field);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.app-review-group-count.is-warning {
+    border-color: var(--gg-status-warning-outline);
+    background: var(--gg-status-warning-subtle-container);
+    color: var(--gg-status-warning-accent);
+}
+
+.app-review-group-count.is-contradiction {
+    border-color: color-mix(in srgb, var(--gg-accent-rose-sepia-accent) 55%, transparent);
+    background: color-mix(in srgb, var(--gg-accent-rose-sepia-accent) 16%, transparent);
+    color: var(--gg-accent-rose-sepia-accent);
+}
+
+.app-review-group-description {
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border-default);
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.app-review-group-description > svg {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    margin-top: 2px;
+    color: var(--text-tertiary);
+}
+
+.app-review-list-row {
+    min-width: 0;
+    min-height: 68px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border-default);
+    cursor: pointer;
+    transition: background var(--ease);
+}
+
+.app-review-list-row:last-child {
+    border-bottom: 0;
+}
+
+.app-review-list-row:hover {
+    background: var(--table-row-hover);
+}
+
+.app-review-list-row.active {
+    background: var(--table-row-selected);
+    box-shadow: inset 3px 0 0 var(--table-current-marker);
+}
+
+.app-review-list-row:focus-visible {
+    outline: 2px solid var(--brand-green-300);
+    outline-offset: -3px;
+}
+
+.app-review-row-info {
+    min-width: 0;
+    display: grid;
+    gap: 3px;
+}
+
+.app-review-row-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.app-review-row-title {
+    font-size: 14px;
+    font-weight: 650;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.app-review-row-role {
+    font-size: 12px;
+    color: var(--text-tertiary);
+}
+
+.app-review-row-evidence {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
+
+.app-review-row-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+}
+
+.app-review-quiet-button {
+    color: var(--text-secondary);
+}
+
+.app-review-quiet-button:hover {
+    color: var(--text-primary);
+}
+
+.app-review-severity {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.app-review-severity.is-contradiction {
+    background: color-mix(in srgb, var(--gg-accent-rose-sepia-accent) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--gg-accent-rose-sepia-accent) 55%, transparent);
+    color: var(--gg-accent-rose-sepia-accent);
+}
+
+.app-review-severity.is-warning {
+    background: var(--gg-status-warning-subtle-container);
+    border: 1px solid var(--gg-status-warning-outline);
+    color: var(--gg-status-warning-accent);
+}
+
+.app-review-inspector {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    border-left: 1px solid var(--border-default);
+    background: var(--surface-sidebar);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    display: flex;
+    flex-direction: column;
+}
+
+.app-review-inspector.collapsed {
+    overflow: hidden;
+    scrollbar-gutter: auto;
+    align-items: center;
+    justify-content: flex-start;
+    padding: var(--space-3) 8px;
+}
+
+.app-review-inspector-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 8px var(--space-3);
+    border-bottom: 1px solid var(--border-default);
+    background: var(--surface-sidebar);
+}
+
+.app-review-inspector-body {
+    flex: 1 1 auto;
+    padding: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.app-review-inspector-summary h2 {
+    margin: 8px 0 6px;
+    font-size: 17px;
+}
+
+.app-review-inspector-summary p {
+    margin: 0;
+    color: var(--text-secondary);
+    line-height: 1.45;
+}
+
+.app-review-inspector-section h3 {
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.app-review-inspector-footer {
+    margin-top: auto;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border-default);
+    display: flex;
+    justify-content: flex-start;
+}
+
+.app-review-empty-state {
+    box-sizing: border-box;
+    min-height: 100%;
+    padding: var(--space-6);
+    text-align: center;
+    display: grid;
+    gap: 8px;
+    justify-items: center;
+    align-content: center;
+}
+
+.app-review-empty-state strong {
+    font-size: 16px;
+}
+
+.app-review-empty-state p {
+    margin: 0;
+    color: var(--text-secondary);
+    max-width: 46ch;
+}
+
+.app-review-filter-field {
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+}
+
+.app-review-filter-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+@media (max-width: 900px) {
+    .app-review-shell,
+    .app-review-shell.inspector-collapsed {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    body:not(.mobile-details-open) .app-review-inspector {
+        display: none !important;
+    }
+
+    .app-review-head {
+        padding: 12px 12px 0;
+    }
+
+    .app-review-head .app-page-title {
+        font-size: 20px;
+        line-height: 1.2;
+    }
+
+    .app-review-controls {
+        padding: 12px;
+    }
+
+    .app-review-controls .app-search-field {
+        flex: 1 1 100%;
+        max-width: none;
+    }
+
+    .app-review-active-filters {
+        margin-inline: 12px;
+    }
+
+    .app-review-banner {
+        margin-inline: 12px;
+        padding-inline: 0;
+    }
+
+    .app-review-list-panel {
+        margin: 0 12px 12px;
+    }
+
+    .app-review-list-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-2);
+        padding: var(--space-3);
+    }
+
+    .app-review-row-actions {
+        justify-content: flex-start;
+    }
+
+    .app-review-list-row .mobile-item-details span {
+        display: none;
+    }
+}

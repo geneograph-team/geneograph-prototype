@@ -120,7 +120,9 @@ let insightsRuntime = {
     timerId: null,
     debounceId: null,
     snapshot: null,
-    activeJob: null
+    activeJob: null,
+    baseline: null,
+    pendingDirty: null
 };
 
 // ---------- Exact Calendar & Interval Arithmetic ----------
@@ -526,6 +528,104 @@ function insightDatesCompatibleForDuplicate(leftInterval, rightInterval)
     return { status: 'weak' };
 }
 
+// ---------- Presentation-Time Localization & Formatting ----------
+
+function resolveInsightTemplateText(template, translateFn = null)
+{
+    if (!template || !template.key) return '';
+    const translate = typeof translateFn === 'function'
+        ? translateFn
+        : (typeof t === 'function' ? t : (v => v));
+    let out = translate(template.key);
+    const params = template.params || {};
+    for (const [key, val] of Object.entries(params))
+    {
+        if (key.endsWith('Key'))
+        {
+            const target = key.slice(0, -3);
+            out = out.replaceAll(`{${target}}`, translate(String(val ?? '')));
+        }
+        else
+        {
+            out = out.replaceAll(`{${key}}`, String(val ?? ''));
+        }
+    }
+    return out;
+}
+
+function formatInsightFinding(finding)
+{
+    if (!finding)
+    {
+        return {
+            ruleTitle: '',
+            ruleDescription: '',
+            leadTitle: '',
+            roleLabel: '',
+            subtitle: '',
+            summary: '',
+            evidenceLines: [],
+            searchText: ''
+        };
+    }
+    const translate = typeof t === 'function' ? t : (v => v);
+    const rule = PROJECT_INSIGHT_RULE_MAP.get(finding.ruleId);
+    const ruleTitle = translate(finding.ruleTitle || rule?.title || '');
+    const ruleDescription = translate(rule?.description || '');
+    const summary = finding.summaryTemplate
+        ? resolveInsightTemplateText(finding.summaryTemplate, translate)
+        : (finding.summary || '');
+    const evidenceLines = Array.isArray(finding.evidenceTemplates)
+        ? finding.evidenceTemplates.map(tpl => resolveInsightTemplateText(tpl, translate)).filter(Boolean)
+        : (finding.evidence || []);
+
+    const lead = finding.rowLead || {};
+    const leadIds = Array.isArray(lead.personIds) && lead.personIds.length
+        ? lead.personIds
+        : (finding.affectedPersonIds || []);
+    const resolvedNames = leadIds.map(id =>
+    {
+        const live = typeof getPerson === 'function' ? getPerson(id) : null;
+        return live ? insightPersonLabel(live) : (lead.fallbackNames?.[id] || '');
+    }).filter(Boolean);
+    const leadTitle = resolvedNames.length
+        ? resolvedNames.join(lead.isPair ? ' ↔ ' : ' · ')
+        : summary;
+    const roleLabel = lead.roleKey ? translate(lead.roleKey) : '';
+    const subtitle = lead.subtitleTemplate
+        ? resolveInsightTemplateText(lead.subtitleTemplate, translate)
+        : evidenceLines.slice(0, 2).join(' · ');
+
+    const rawEnglish = [
+        finding.ruleTitle || rule?.title || '',
+        finding.summaryTemplate ? resolveInsightTemplateText(finding.summaryTemplate, v => v) : (finding.summary || ''),
+        ...(Array.isArray(finding.evidenceTemplates)
+            ? finding.evidenceTemplates.map(tpl => resolveInsightTemplateText(tpl, v => v))
+            : (finding.evidence || []))
+    ].join(' ');
+
+    const searchText = [
+        ruleTitle,
+        leadTitle,
+        roleLabel,
+        subtitle,
+        summary,
+        ...evidenceLines,
+        rawEnglish
+    ].filter(Boolean).join(' ').toLowerCase();
+
+    return {
+        ruleTitle,
+        ruleDescription,
+        leadTitle,
+        roleLabel,
+        subtitle,
+        summary,
+        evidenceLines,
+        searchText
+    };
+}
+
 // ---------- Rule Evaluation Engine (Per Person / Per Family / Duplicate Index) ----------
 
 function makeInsightFinding({
@@ -537,13 +637,22 @@ function makeInsightFinding({
     affectedPersonIds,
     primaryPersonId,
     title,
-    summary,
-    evidence,
+    summary = '',
+    summaryTemplate = null,
+    evidence = [],
+    evidenceTemplates = null,
+    rowLead = null,
     fingerprintFacts,
     duplicateComparison = null
 })
 {
     const rule = PROJECT_INSIGHT_RULE_MAP.get(ruleId);
+    const renderedSummary = summaryTemplate
+        ? resolveInsightTemplateText(summaryTemplate, v => v)
+        : summary;
+    const renderedEvidence = Array.isArray(evidenceTemplates)
+        ? evidenceTemplates.map(tpl => resolveInsightTemplateText(tpl, v => v)).filter(Boolean)
+        : (evidence || []).filter(Boolean);
     return {
         id: `${ruleId}|${targetKey}`,
         projectId,
@@ -552,8 +661,11 @@ function makeInsightFinding({
         severity: severity || rule?.severity || 'warning',
         ruleTitle: rule?.title || title,
         title: title || rule?.title || ruleId,
-        summary,
-        evidence: evidence.filter(Boolean),
+        summary: renderedSummary,
+        summaryTemplate,
+        evidence: renderedEvidence,
+        evidenceTemplates,
+        rowLead,
         targetKey,
         targetRefs,
         affectedPersonIds: [...new Set((affectedPersonIds || []).filter(Boolean))],
@@ -579,11 +691,22 @@ function evaluatePersonInsightRules(projectId, person, birthInterval, deathInter
             affectedPersonIds: [person.id],
             primaryPersonId: person.id,
             title: 'Death recorded before birth',
-            summary: `${personLabel}: death (${deathInterval.display}) precedes birth (${birthInterval.display}).`,
-            evidence: [
-                `Birth: ${birthInterval.display}`,
-                `Death: ${deathInterval.display}`
+            summaryTemplate: {
+                key: '{person}: death ({death}) precedes birth ({birth}).',
+                params: { person: personLabel, death: deathInterval.display, birth: birthInterval.display }
+            },
+            evidenceTemplates: [
+                { key: 'Birth: {date}', params: { date: birthInterval.display } },
+                { key: 'Death: {date}', params: { date: deathInterval.display } }
             ],
+            rowLead: {
+                personIds: [person.id],
+                fallbackNames: { [person.id]: personLabel },
+                subtitleTemplate: {
+                    key: 'Death {death} · Birth {birth}',
+                    params: { death: deathInterval.display, birth: birthInterval.display }
+                }
+            },
             fingerprintFacts: [
                 canonicalDateFingerprintPart(person.birth),
                 canonicalDateFingerprintPart(person.death)
@@ -605,12 +728,23 @@ function evaluatePersonInsightRules(projectId, person, birthInterval, deathInter
                 affectedPersonIds: [person.id],
                 primaryPersonId: person.id,
                 title: 'Unusually long lifespan',
-                summary: `${personLabel}: recorded lifespan exceeds 110 years (minimum ${minAge} years).`,
-                evidence: [
-                    `Birth: ${birthInterval.display}`,
-                    `Death: ${deathInterval.display}`,
-                    `Minimum age: ${minAge} years`
+                summaryTemplate: {
+                    key: '{person}: recorded lifespan exceeds 110 years (minimum {age} years).',
+                    params: { person: personLabel, age: String(minAge) }
+                },
+                evidenceTemplates: [
+                    { key: 'Birth: {date}', params: { date: birthInterval.display } },
+                    { key: 'Death: {date}', params: { date: deathInterval.display } },
+                    { key: 'Minimum age: {age} years', params: { age: String(minAge) } }
                 ],
+                rowLead: {
+                    personIds: [person.id],
+                    fallbackNames: { [person.id]: personLabel },
+                    subtitleTemplate: {
+                        key: 'Birth {birth} · Death {death} · Min {age} yrs',
+                        params: { birth: birthInterval.display, death: deathInterval.display, age: String(minAge) }
+                    }
+                },
                 fingerprintFacts: [
                     canonicalDateFingerprintPart(person.birth),
                     canonicalDateFingerprintPart(person.death)
@@ -661,11 +795,26 @@ function evaluatePersonInsightRules(projectId, person, birthInterval, deathInter
                 affectedPersonIds: [person.id],
                 primaryPersonId: person.id,
                 title: 'Life event outside lifespan',
-                summary: `${personLabel}: ${candidate.label} (${evInterval.display}) occurs ${beforeBirth ? 'before birth' : 'after death'}.`,
-                evidence: [
-                    `${candidate.label}: ${evInterval.display}`,
-                    beforeBirth ? `Birth: ${birthInterval.display}` : `Death: ${deathInterval.display}`
+                summaryTemplate: {
+                    key: beforeBirth ? '{person}: {eventLabel} ({event}) occurs before birth.' : '{person}: {eventLabel} ({event}) occurs after death.',
+                    params: { person: personLabel, eventLabelKey: candidate.label, event: evInterval.display }
+                },
+                evidenceTemplates: [
+                    { key: '{label}: {value}', params: { labelKey: candidate.label, value: evInterval.display } },
+                    { key: beforeBirth ? 'Birth: {date}' : 'Death: {date}', params: { date: beforeBirth ? birthInterval.display : deathInterval.display } }
                 ],
+                rowLead: {
+                    personIds: [person.id],
+                    fallbackNames: { [person.id]: personLabel },
+                    subtitleTemplate: {
+                        key: beforeBirth ? '{eventLabel} {event} · Birth {date}' : '{eventLabel} {event} · Death {date}',
+                        params: {
+                            eventLabelKey: candidate.label,
+                            event: evInterval.display,
+                            date: beforeBirth ? birthInterval.display : deathInterval.display
+                        }
+                    }
+                },
                 fingerprintFacts: [
                     candidate.label,
                     canonicalDateFingerprintPart(candidate.dateObj),
@@ -711,11 +860,22 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                         affectedPersonIds: partnerIds,
                         primaryPersonId: pid,
                         title: 'Marriage outside participant lifespan',
-                        summary: `${personLabel}: marriage (${evInterval.display}) occurs ${beforeBirth ? 'before birth' : 'after death'}.`,
-                        evidence: [
-                            `Marriage: ${evInterval.display}`,
-                            beforeBirth ? `Birth: ${birth.display}` : `Death: ${death.display}`
+                        summaryTemplate: {
+                            key: beforeBirth ? '{person}: marriage ({event}) occurs before birth.' : '{person}: marriage ({event}) occurs after death.',
+                            params: { person: personLabel, event: evInterval.display }
+                        },
+                        evidenceTemplates: [
+                            { key: 'Marriage: {date}', params: { date: evInterval.display } },
+                            { key: beforeBirth ? 'Birth: {date}' : 'Death: {date}', params: { date: beforeBirth ? birth.display : death.display } }
                         ],
+                        rowLead: {
+                            personIds: [pid],
+                            fallbackNames: { [pid]: personLabel },
+                            subtitleTemplate: {
+                                key: beforeBirth ? 'Marriage {event} · Birth {date}' : 'Marriage {event} · Death {date}',
+                                params: { event: evInterval.display, date: beforeBirth ? birth.display : death.display }
+                            }
+                        },
                         fingerprintFacts: [
                             canonicalDateFingerprintPart(event.date),
                             beforeBirth ? canonicalDateFingerprintPart(person.birth) : canonicalDateFingerprintPart(person.death)
@@ -736,12 +896,23 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                             affectedPersonIds: partnerIds,
                             primaryPersonId: pid,
                             title: 'Unusually young marriage age',
-                            summary: `${personLabel}: marriage (${evInterval.display}) recorded under age 14 (maximum ${maxAge} years).`,
-                            evidence: [
-                                `Birth: ${birth.display}`,
-                                `Marriage: ${evInterval.display}`,
-                                `Maximum age: ${maxAge} years`
+                            summaryTemplate: {
+                                key: '{person}: marriage ({event}) recorded under age 14 (maximum {age} years).',
+                                params: { person: personLabel, event: evInterval.display, age: String(maxAge) }
+                            },
+                            evidenceTemplates: [
+                                { key: 'Birth: {date}', params: { date: birth.display } },
+                                { key: 'Marriage: {date}', params: { date: evInterval.display } },
+                                { key: 'Maximum age: {age} years', params: { age: String(maxAge) } }
                             ],
+                            rowLead: {
+                                personIds: [pid],
+                                fallbackNames: { [pid]: personLabel },
+                                subtitleTemplate: {
+                                    key: 'Marriage {event} · Max {age} yrs',
+                                    params: { event: evInterval.display, age: String(maxAge) }
+                                }
+                            },
                             fingerprintFacts: [
                                 canonicalDateFingerprintPart(person.birth),
                                 canonicalDateFingerprintPart(event.date)
@@ -771,11 +942,26 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                     affectedPersonIds: [pid],
                     primaryPersonId: pid,
                     title: 'Life event outside lifespan',
-                    summary: `${personLabel}: ${label} (${evInterval.display}) occurs ${beforeBirth ? 'before birth' : 'after death'}.`,
-                    evidence: [
-                        `${label}: ${evInterval.display}`,
-                        beforeBirth ? `Birth: ${birth.display}` : `Death: ${death.display}`
+                    summaryTemplate: {
+                        key: beforeBirth ? '{person}: {eventLabel} ({event}) occurs before birth.' : '{person}: {eventLabel} ({event}) occurs after death.',
+                        params: { person: personLabel, eventLabelKey: label, event: evInterval.display }
+                    },
+                    evidenceTemplates: [
+                        { key: '{label}: {value}', params: { labelKey: label, value: evInterval.display } },
+                        { key: beforeBirth ? 'Birth: {date}' : 'Death: {date}', params: { date: beforeBirth ? birth.display : death.display } }
                     ],
+                    rowLead: {
+                        personIds: [pid],
+                        fallbackNames: { [pid]: personLabel },
+                        subtitleTemplate: {
+                            key: beforeBirth ? '{eventLabel} {event} · Birth {date}' : '{eventLabel} {event} · Death {date}',
+                            params: {
+                                eventLabelKey: label,
+                                event: evInterval.display,
+                                date: beforeBirth ? birth.display : death.display
+                            }
+                        }
+                    },
                     fingerprintFacts: [
                         event.gedcomTag,
                         canonicalDateFingerprintPart(event.date),
@@ -816,11 +1002,28 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                     affectedPersonIds: [parentId, childId],
                     primaryPersonId: parentId,
                     title: 'Biological parent born after child',
-                    summary: `Biological parent ${parentLabel} (${parentBirth.display}) is born after child ${childLabel} (${childBirth.display}).`,
-                    evidence: [
-                        `Parent birth: ${parentBirth.display}`,
-                        `Child birth: ${childBirth.display}`
+                    summaryTemplate: {
+                        key: 'Biological parent {parent} ({parentBirth}) is born after child {child} ({childBirth}).',
+                        params: {
+                            parent: parentLabel,
+                            parentBirth: parentBirth.display,
+                            child: childLabel,
+                            childBirth: childBirth.display
+                        }
+                    },
+                    evidenceTemplates: [
+                        { key: 'Parent birth: {date}', params: { date: parentBirth.display } },
+                        { key: 'Child birth: {date}', params: { date: childBirth.display } }
                     ],
+                    rowLead: {
+                        personIds: [parentId, childId],
+                        fallbackNames: { [parentId]: parentLabel, [childId]: childLabel },
+                        roleKey: 'Biological parent → Child',
+                        subtitleTemplate: {
+                            key: 'Parent birth {parentBirth} · Child birth {childBirth}',
+                            params: { parentBirth: parentBirth.display, childBirth: childBirth.display }
+                        }
+                    },
                     fingerprintFacts: [
                         canonicalDateFingerprintPart(parent.birth),
                         canonicalDateFingerprintPart(child.birth)
@@ -839,11 +1042,28 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                     affectedPersonIds: [parentId, childId],
                     primaryPersonId: parentId,
                     title: 'Biological mother deceased before childbirth',
-                    summary: `Biological mother ${parentLabel} died (${parentDeath.display}) before ${childLabel}’s birth (${childBirth.display}).`,
-                    evidence: [
-                        `Mother death: ${parentDeath.display}`,
-                        `Child birth: ${childBirth.display}`
+                    summaryTemplate: {
+                        key: 'Biological mother {mother} died ({motherDeath}) before {child}’s birth ({childBirth}).',
+                        params: {
+                            mother: parentLabel,
+                            motherDeath: parentDeath.display,
+                            child: childLabel,
+                            childBirth: childBirth.display
+                        }
+                    },
+                    evidenceTemplates: [
+                        { key: 'Mother death: {date}', params: { date: parentDeath.display } },
+                        { key: 'Child birth: {date}', params: { date: childBirth.display } }
                     ],
+                    rowLead: {
+                        personIds: [parentId, childId],
+                        fallbackNames: { [parentId]: parentLabel, [childId]: childLabel },
+                        roleKey: 'Biological mother → Child',
+                        subtitleTemplate: {
+                            key: 'Mother death {motherDeath} · Child birth {childBirth}',
+                            params: { motherDeath: parentDeath.display, childBirth: childBirth.display }
+                        }
+                    },
                     fingerprintFacts: [
                         canonicalDateFingerprintPart(parent.death),
                         canonicalDateFingerprintPart(child.birth)
@@ -860,7 +1080,13 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                 const tooOld = minAge !== null && minAge > maxBound;
                 if (tooYoung || tooOld)
                 {
-                    const ageDesc = tooYoung ? `under 14 (max ${maxAge})` : `over ${maxBound} (min ${minAge})`;
+                    const summaryKey = tooYoung
+                        ? (role === 'mother'
+                            ? 'Biological mother {parent} age at {child}’s birth is under 14 (max {age} years).'
+                            : 'Biological father {parent} age at {child}’s birth is under 14 (max {age} years).')
+                        : (role === 'mother'
+                            ? 'Biological mother {parent} age at {child}’s birth is over {bound} (min {age} years).'
+                            : 'Biological father {parent} age at {child}’s birth is over {bound} (min {age} years).');
                     out.push(makeInsightFinding({
                         projectId,
                         ruleId: 'unusual-biological-parent-age',
@@ -869,12 +1095,32 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                         affectedPersonIds: [parentId, childId],
                         primaryPersonId: parentId,
                         title: 'Unusual biological parent age',
-                        summary: `Biological ${role} ${parentLabel} age at ${childLabel}’s birth is ${ageDesc} years.`,
-                        evidence: [
-                            `Parent birth: ${parentBirth.display}`,
-                            `Child birth: ${childBirth.display}`,
-                            tooYoung ? `Maximum age at childbirth: ${maxAge} years` : `Minimum age at childbirth: ${minAge} years`
+                        summaryTemplate: {
+                            key: summaryKey,
+                            params: {
+                                parent: parentLabel,
+                                child: childLabel,
+                                age: String(tooYoung ? maxAge : minAge),
+                                bound: String(maxBound)
+                            }
+                        },
+                        evidenceTemplates: [
+                            { key: 'Parent birth: {date}', params: { date: parentBirth.display } },
+                            { key: 'Child birth: {date}', params: { date: childBirth.display } },
+                            {
+                                key: tooYoung ? 'Maximum age at childbirth: {age} years' : 'Minimum age at childbirth: {age} years',
+                                params: { age: String(tooYoung ? maxAge : minAge) }
+                            }
                         ],
+                        rowLead: {
+                            personIds: [parentId, childId],
+                            fallbackNames: { [parentId]: parentLabel, [childId]: childLabel },
+                            roleKey: role === 'mother' ? 'Biological mother → Child' : 'Biological father → Child',
+                            subtitleTemplate: {
+                                key: tooYoung ? 'Max age {age} yrs · Child birth {childBirth}' : 'Min age {age} yrs · Child birth {childBirth}',
+                                params: { age: String(tooYoung ? maxAge : minAge), childBirth: childBirth.display }
+                            }
+                        },
                         fingerprintFacts: [
                             role,
                             canonicalDateFingerprintPart(parent.birth),
@@ -898,11 +1144,28 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                         affectedPersonIds: [parentId, childId],
                         primaryPersonId: parentId,
                         title: 'Possible posthumous paternity inconsistency',
-                        summary: `${childLabel} (${childBirth.display}) is recorded as born at least 9 calendar months after father ${parentLabel}’s death (${parentDeath.display}).`,
-                        evidence: [
-                            `Father death: ${parentDeath.display}`,
-                            `Child birth: ${childBirth.display}`
+                        summaryTemplate: {
+                            key: '{child} ({childBirth}) is recorded as born at least 9 calendar months after father {father}’s death ({fatherDeath}).',
+                            params: {
+                                child: childLabel,
+                                childBirth: childBirth.display,
+                                father: parentLabel,
+                                fatherDeath: parentDeath.display
+                            }
+                        },
+                        evidenceTemplates: [
+                            { key: 'Father death: {date}', params: { date: parentDeath.display } },
+                            { key: 'Child birth: {date}', params: { date: childBirth.display } }
                         ],
+                        rowLead: {
+                            personIds: [parentId, childId],
+                            fallbackNames: { [parentId]: parentLabel, [childId]: childLabel },
+                            roleKey: 'Biological father → Child',
+                            subtitleTemplate: {
+                                key: 'Father death {fatherDeath} · Child birth {childBirth}',
+                                params: { fatherDeath: parentDeath.display, childBirth: childBirth.display }
+                            }
+                        },
                         fingerprintFacts: [
                             canonicalDateFingerprintPart(parent.death),
                             canonicalDateFingerprintPart(child.birth)
@@ -917,119 +1180,6 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
 }
 
 // ---------- Conservative Bounded Duplicate Candidate Generation & Evaluation ----------
-
-function buildDuplicateCandidatePairs(peopleList, families, intervalsById, placesById)
-{
-    const rawSurnameBuckets = new Map();
-    const sharedParentBuckets = new Map();
-    const yearFirstBuckets = new Map();
-    const directParentChildPairs = new Set();
-    const partnersByPerson = new Map();
-    const parentsByChild = new Map();
-
-    const addBucket = (map, key, personId) =>
-    {
-        if (!key) return;
-        let list = map.get(key);
-        if (!list) { list = []; map.set(key, list); }
-        list.push(personId);
-    };
-
-    for (const family of families)
-    {
-        const pA = family.partnerAId || '';
-        const pB = family.partnerBId || '';
-        if (pA && pB)
-        {
-            if (!partnersByPerson.has(pA)) partnersByPerson.set(pA, new Set());
-            if (!partnersByPerson.has(pB)) partnersByPerson.set(pB, new Set());
-            partnersByPerson.get(pA).add(pB);
-            partnersByPerson.get(pB).add(pA);
-        }
-        for (const childId of family.childIds || [])
-        {
-            if (!parentsByChild.has(childId)) parentsByChild.set(childId, new Set());
-            for (const pId of [pA, pB].filter(Boolean))
-            {
-                parentsByChild.get(childId).add(pId);
-                const pair = pId < childId ? `${pId}|${childId}` : `${childId}|${pId}`;
-                directParentChildPairs.add(pair);
-                addBucket(sharedParentBuckets, pId, childId);
-            }
-        }
-    }
-
-    const nameTokensById = new Map();
-    for (const person of peopleList)
-    {
-        const tokens = insightPersonNameTokens(person);
-        nameTokensById.set(person.id, tokens);
-        const firstInit = tokens.first.length ? insightLatinToken(tokens.first[0]).slice(0, 1) : '';
-        const seenSurnames = new Set();
-        for (const surname of tokens.surnames)
-        {
-            const key = insightLatinToken(surname);
-            if (!key || seenSurnames.has(key)) continue;
-            seenSurnames.add(key);
-            addBucket(rawSurnameBuckets, key, person.id);
-        }
-        const birthYear = intervalsById.get(person.id)?.birth?.exactYear;
-        if (birthYear && firstInit)
-            addBucket(yearFirstBuckets, `${birthYear}|${firstInit}`, person.id);
-    }
-
-    // Partition overly large surname buckets by first initial to maintain strict upper bounds on large trees.
-    const finalBuckets = [];
-    for (const [key, list] of rawSurnameBuckets)
-    {
-        if (list.length < 2) continue;
-        if (list.length <= INSIGHTS_DUPLICATE_SURNAME_PARTITION_THRESHOLD)
-        {
-            finalBuckets.push(list);
-            continue;
-        }
-        const sub = new Map();
-        for (const id of list)
-        {
-            const first = nameTokensById.get(id)?.first?.[0];
-            const init = first ? insightLatinToken(first).slice(0, 1) : '_';
-            addBucket(sub, `${key}:${init}`, id);
-        }
-        for (const subList of sub.values())
-        {
-            if (subList.length >= 2) finalBuckets.push(subList.slice(0, INSIGHTS_DUPLICATE_BUCKET_CAP));
-        }
-    }
-    for (const list of sharedParentBuckets.values())
-    {
-        if (list.length >= 2) finalBuckets.push(list.slice(0, INSIGHTS_DUPLICATE_BUCKET_CAP));
-    }
-    for (const list of yearFirstBuckets.values())
-    {
-        if (list.length >= 2) finalBuckets.push(list.slice(0, INSIGHTS_DUPLICATE_BUCKET_CAP));
-    }
-
-    const pairKeys = new Set();
-    const pairs = [];
-    for (const bucket of finalBuckets)
-    {
-        for (let i = 0; i < bucket.length; i += 1)
-        {
-            for (let j = i + 1; j < bucket.length; j += 1)
-            {
-                const a = bucket[i];
-                const b = bucket[j];
-                if (a === b) continue;
-                const key = a < b ? `${a}|${b}` : `${b}|${a}`;
-                if (pairKeys.has(key)) continue;
-                pairKeys.add(key);
-                pairs.push(a < b ? [a, b] : [b, a]);
-            }
-        }
-    }
-
-    return { pairs, nameTokensById, directParentChildPairs, partnersByPerson, parentsByChild };
-}
 
 function evaluateDuplicatePair(projectId, personA, personB, ctx)
 {
@@ -1057,24 +1207,30 @@ function evaluateDuplicatePair(projectId, personA, personB, ctx)
     if (surnameSim < 2 && birthCheck.status !== 'match') return null;
 
     // Require at least one independent corroborating signal (never name alone).
-    const evidence = [];
+    const evidenceTemplates = [];
     let strongSignals = 0;
     let supportingSignals = 0;
 
     if (givenSim === 3 && surnameSim === 3)
-        evidence.push('Exact name match');
+        evidenceTemplates.push({ key: 'Exact name match', params: {} });
     else
-        evidence.push('Similar spelling');
+        evidenceTemplates.push({ key: 'Similar spelling', params: {} });
 
     if (birthCheck.status === 'match')
     {
         strongSignals += 1;
-        evidence.push(`Birth dates compatible (${intA.birth.display} / ${intB.birth.display})`);
+        evidenceTemplates.push({
+            key: 'Birth dates compatible ({left} / {right})',
+            params: { left: intA.birth.display, right: intB.birth.display }
+        });
     }
     if (deathCheck.status === 'match')
     {
         strongSignals += 1;
-        evidence.push(`Death dates compatible (${intA.death.display} / ${intB.death.display})`);
+        evidenceTemplates.push({
+            key: 'Death dates compatible ({left} / {right})',
+            params: { left: intA.death.display, right: intB.death.display }
+        });
     }
 
     const parentsA = ctx.parentsByChild.get(personA.id);
@@ -1088,7 +1244,7 @@ function evaluateDuplicatePair(projectId, personA, personB, ctx)
     {
         strongSignals += 1;
         const pName = insightPersonLabel(ctx.peopleById.get(sharedParentIds[0]));
-        evidence.push(`Shared recorded parent (${pName})`);
+        evidenceTemplates.push({ key: 'Shared recorded parent ({name})', params: { name: pName } });
     }
 
     const partnersA = ctx.partnersByPerson.get(personA.id);
@@ -1102,7 +1258,7 @@ function evaluateDuplicatePair(projectId, personA, personB, ctx)
     {
         supportingSignals += 1;
         const pName = insightPersonLabel(ctx.peopleById.get(sharedPartnerIds[0]));
-        evidence.push(`Shared partner (${pName})`);
+        evidenceTemplates.push({ key: 'Shared partner ({name})', params: { name: pName } });
     }
 
     const birthPlaceA = insightNormalizedPlaceKey(personA.birth, ctx.placesById);
@@ -1114,12 +1270,12 @@ function evaluateDuplicatePair(projectId, personA, personB, ctx)
     if (sharedBirthPlace)
     {
         supportingSignals += 1;
-        evidence.push(`Matching birthplace (${birthPlaceA})`);
+        evidenceTemplates.push({ key: 'Matching birthplace ({place})', params: { place: birthPlaceA } });
     }
     else if (sharedDeathPlace)
     {
         supportingSignals += 1;
-        evidence.push(`Matching death place (${deathPlaceA})`);
+        evidenceTemplates.push({ key: 'Matching death place ({place})', params: { place: deathPlaceA } });
     }
 
     const qualified = strongSignals >= 1 || (supportingSignals >= 2 && givenSim >= 2 && surnameSim >= 2)
@@ -1140,8 +1296,16 @@ function evaluateDuplicatePair(projectId, personA, personB, ctx)
         affectedPersonIds: sortedIds,
         primaryPersonId: sortedIds[0],
         title: 'Potential duplicate people',
-        summary: `${leftLabel} and ${rightLabel} may represent the same person.`,
-        evidence,
+        summaryTemplate: {
+            key: '{left} and {right} may represent the same person.',
+            params: { left: leftLabel, right: rightLabel }
+        },
+        evidenceTemplates,
+        rowLead: {
+            personIds: sortedIds,
+            fallbackNames: { [sortedIds[0]]: leftLabel, [sortedIds[1]]: rightLabel },
+            isPair: true
+        },
         fingerprintFacts: [
             insightPersonDuplicateFingerprintPart(left, ctx.placesById),
             insightPersonDuplicateFingerprintPart(right, ctx.placesById),
@@ -1192,7 +1356,7 @@ function projectFindingsSortComparator(first, second)
     return first.targetKey.localeCompare(second.targetKey);
 }
 
-function buildProjectedSnapshot(projectId, generation, rawFindings, status, error = null, metrics = null)
+function buildProjectedSnapshot(projectId, generation, rawFindings, status, error = null, metrics = null, hasCompletedScan = false)
 {
     const project = (sampleData.projects || []).find(p => p && p.id === projectId);
     const disabledRules = getProjectDisabledWarningRules(project);
@@ -1230,11 +1394,13 @@ function buildProjectedSnapshot(projectId, generation, rawFindings, status, erro
 
     const contradictions = activeFindings.filter(f => f.severity === 'contradiction').length;
     const warnings = activeFindings.filter(f => f.severity === 'warning').length;
+    const completed = status === 'current' ? true : Boolean(hasCompletedScan);
 
     return Object.freeze({
         projectId,
         generation,
         status,
+        hasCompletedScan: completed,
         rawFindings: Object.freeze(sortedRaw),
         activeFindings: Object.freeze(activeFindings),
         dismissedFindings: Object.freeze(dismissedFindings),
@@ -1288,7 +1454,13 @@ function updatePeopleReviewBadgeElement(badgeEl)
         badgeEl.hidden = true;
         return;
     }
-    if (snap.status === 'scanning' && !snap.rawFindings.length)
+    if (snap.status === 'error')
+    {
+        badgeEl.textContent = '!';
+        badgeEl.hidden = false;
+        return;
+    }
+    if (!snap.hasCompletedScan)
     {
         badgeEl.textContent = '…';
         badgeEl.hidden = false;
@@ -1298,85 +1470,506 @@ function updatePeopleReviewBadgeElement(badgeEl)
     badgeEl.hidden = snap.counts.active <= 0;
 }
 
-// ---------- Cooperative Job Runner & Lifecycle ----------
+// ---------- Cooperative 5-Phase & Incremental Job Runner ----------
 
-function createInsightsJobState(projectId, generation)
+function insightsAddBucketEntry(map, key, personId)
 {
+    if (!key) return;
+    let set = map.get(key);
+    if (!set) { set = new Set(); map.set(key, set); }
+    set.add(personId);
+}
+
+function insightsRemovePersonFromBuckets(personId, surnameBuckets, yearFirstBuckets, personBucketKeys)
+{
+    const prev = personBucketKeys.get(personId);
+    if (!prev) return;
+    for (const sk of prev.surnames)
+    {
+        const set = surnameBuckets.get(sk);
+        if (set)
+        {
+            set.delete(personId);
+            if (set.size === 0) surnameBuckets.delete(sk);
+        }
+    }
+    if (prev.yearFirst)
+    {
+        const set = yearFirstBuckets.get(prev.yearFirst);
+        if (set)
+        {
+            set.delete(personId);
+            if (set.size === 0) yearFirstBuckets.delete(prev.yearFirst);
+        }
+    }
+    personBucketKeys.delete(personId);
+}
+
+function insightsCollectBucketNeighbors(seedIds, surnameBuckets, yearFirstBuckets, sharedParentBuckets, nameTokensById, personBucketKeys, parentsByChild)
+{
+    const neighborsBySeed = new Map();
+    const ensureSet = sid =>
+    {
+        let s = neighborsBySeed.get(sid);
+        if (!s) { s = new Set(); neighborsBySeed.set(sid, s); }
+        return s;
+    };
+    const subCache = new Map();
+    const surnameSubBucket = (sk, rawSet) =>
+    {
+        if (subCache.has(sk)) return subCache.get(sk);
+        const sub = new Map();
+        for (const id of rawSet)
+        {
+            const first = nameTokensById.get(id)?.first?.[0];
+            const init = first ? insightLatinToken(first).slice(0, 1) : '_';
+            let list = sub.get(init);
+            if (!list) { list = []; sub.set(init, list); }
+            if (list.length < INSIGHTS_DUPLICATE_BUCKET_CAP) list.push(id);
+        }
+        subCache.set(sk, sub);
+        return sub;
+    };
+
+    for (const sid of seedIds)
+    {
+        const target = ensureSet(sid);
+        const keys = personBucketKeys.get(sid);
+        if (keys)
+        {
+            for (const sk of keys.surnames)
+            {
+                const rawSet = surnameBuckets.get(sk);
+                if (!rawSet || rawSet.size < 2) continue;
+                if (rawSet.size <= INSIGHTS_DUPLICATE_SURNAME_PARTITION_THRESHOLD)
+                {
+                    let c = 0;
+                    for (const id of rawSet) { if (++c > INSIGHTS_DUPLICATE_BUCKET_CAP) break; target.add(id); }
+                }
+                else
+                {
+                    const sub = surnameSubBucket(sk, rawSet);
+                    const first = nameTokensById.get(sid)?.first?.[0];
+                    const init = first ? insightLatinToken(first).slice(0, 1) : '_';
+                    for (const id of (sub.get(init) || [])) target.add(id);
+                }
+            }
+            if (keys.yearFirst)
+            {
+                let c = 0;
+                for (const id of (yearFirstBuckets.get(keys.yearFirst) || []))
+                {
+                    if (++c > INSIGHTS_DUPLICATE_BUCKET_CAP) break;
+                    target.add(id);
+                }
+            }
+        }
+        for (const pId of (parentsByChild.get(sid) || []))
+        {
+            let c = 0;
+            for (const id of (sharedParentBuckets.get(pId) || []))
+            {
+                if (++c > INSIGHTS_DUPLICATE_BUCKET_CAP) break;
+                target.add(id);
+            }
+        }
+    }
+    return neighborsBySeed;
+}
+
+function finalizeFullDuplicateCandidatePairs(job)
+{
+    const finalBuckets = [];
+    for (const [, set] of job.surnameBuckets)
+    {
+        if (set.size < 2) continue;
+        if (set.size <= INSIGHTS_DUPLICATE_SURNAME_PARTITION_THRESHOLD)
+        {
+            finalBuckets.push([...set]);
+            continue;
+        }
+        const sub = new Map();
+        for (const id of set)
+        {
+            const first = job.nameTokensById.get(id)?.first?.[0];
+            const init = first ? insightLatinToken(first).slice(0, 1) : '_';
+            let list = sub.get(init);
+            if (!list) { list = []; sub.set(init, list); }
+            if (list.length < INSIGHTS_DUPLICATE_BUCKET_CAP) list.push(id);
+        }
+        for (const subList of sub.values())
+        {
+            if (subList.length >= 2) finalBuckets.push(subList);
+        }
+    }
+    for (const set of job.sharedParentBuckets.values())
+    {
+        if (set.size >= 2) finalBuckets.push([...set].slice(0, INSIGHTS_DUPLICATE_BUCKET_CAP));
+    }
+    for (const set of job.yearFirstBuckets.values())
+    {
+        if (set.size >= 2) finalBuckets.push([...set].slice(0, INSIGHTS_DUPLICATE_BUCKET_CAP));
+    }
+    const pairKeys = new Set();
+    const pairs = [];
+    for (const bucket of finalBuckets)
+    {
+        for (let i = 0; i < bucket.length; i += 1)
+        {
+            for (let j = i + 1; j < bucket.length; j += 1)
+            {
+                const a = bucket[i];
+                const b = bucket[j];
+                if (a === b) continue;
+                const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+                if (pairKeys.has(key)) continue;
+                pairKeys.add(key);
+                pairs.push(a < b ? [a, b] : [b, a]);
+            }
+        }
+    }
+    return pairs;
+}
+
+function createInsightsJobState(projectId, generation, options = {})
+{
+    const nowFn = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    const startMs = nowFn();
     const context = acquireProjectReadModel(projectId);
     const peopleIndex = projectPeopleIndex(context);
     const familyIndex = projectFamilyIndex(context);
     const placesById = new Map((sampleData.places || []).filter(p => p && p.projectId === projectId).map(p => [p.id, p]));
-    const intervalsById = new Map();
-    for (const person of peopleIndex.eligible)
+
+    const baseline = options.incremental && insightsRuntime.baseline?.projectId === projectId && insightsRuntime.baseline?.generation === generation
+        ? insightsRuntime.baseline
+        : null;
+
+    if (baseline && options.dirty)
     {
-        intervalsById.set(person.id, {
-            birth: dateToFeasibleInterval(person.birth),
-            death: dateToFeasibleInterval(person.death)
+        const directPeople = new Set(options.dirty.personIds || []);
+        const directFamilies = new Set(options.dirty.familyIds || []);
+        const seedPeople = new Set(directPeople);
+        const seedFamilies = new Set(directFamilies);
+        for (const family of familyIndex.families)
+        {
+            const members = [family.partnerAId, family.partnerBId, ...(family.childIds || [])].filter(Boolean);
+            if (directFamilies.has(family.id) || members.some(id => directPeople.has(id)))
+            {
+                seedFamilies.add(family.id);
+                for (const id of members) seedPeople.add(id);
+            }
+        }
+        const deletedOrOldKeys = [...seedPeople];
+        const prevNeighbors = insightsCollectBucketNeighbors(
+            seedPeople,
+            baseline.surnameBuckets,
+            baseline.yearFirstBuckets,
+            baseline.sharedParentBuckets,
+            baseline.nameTokensById,
+            baseline.personBucketKeys,
+            baseline.parentsByChild
+        );
+        const survivingFindings = (baseline.rawFindings || []).filter(f =>
+        {
+            if (f.affectedPersonIds?.some(id => seedPeople.has(id))) return false;
+            if (f.targetRefs?.familyIds?.some(fid => seedFamilies.has(fid))) return false;
+            return true;
         });
+        for (const pid of deletedOrOldKeys)
+        {
+            insightsRemovePersonFromBuckets(pid, baseline.surnameBuckets, baseline.yearFirstBuckets, baseline.personBucketKeys);
+            baseline.intervalsById.delete(pid);
+            baseline.nameTokensById.delete(pid);
+        }
+        const targetPeople = deletedOrOldKeys.map(id => peopleIndex.eligibleById.get(id)).filter(Boolean);
+        const targetFamilies = familyIndex.families.filter(f => seedFamilies.has(f.id));
+        return {
+            projectId,
+            generation,
+            mode: 'incremental',
+            phase: 'intervals',
+            startMs,
+            setupEndMs: startMs,
+            maxSliceMs: 0,
+            allPeople: peopleIndex.eligible,
+            peopleById: peopleIndex.eligibleById,
+            allFamilies: familyIndex.families,
+            people: targetPeople,
+            families: targetFamilies,
+            seedPeople,
+            prevNeighbors,
+            placesById,
+            intervalsById: baseline.intervalsById,
+            nameTokensById: baseline.nameTokensById,
+            surnameBuckets: baseline.surnameBuckets,
+            yearFirstBuckets: baseline.yearFirstBuckets,
+            personBucketKeys: baseline.personBucketKeys,
+            sharedParentBuckets: new Map(),
+            partnersByPerson: new Map(),
+            parentsByChild: new Map(),
+            directParentChildPairs: new Set(),
+            pairs: [],
+            intervalCursor: 0,
+            famIndexCursor: 0,
+            bucketCursor: 0,
+            personCursor: 0,
+            familyCursor: 0,
+            pairCursor: 0,
+            sliceCount: 0,
+            survivingFindings,
+            rawFindings: []
+        };
     }
-    const candidateData = buildDuplicateCandidatePairs(peopleIndex.eligible, familyIndex.families, intervalsById, placesById);
+
     return {
         projectId,
         generation,
-        startMs: typeof performance !== 'undefined' ? performance.now() : Date.now(),
-        people: peopleIndex.eligible,
+        mode: 'full',
+        phase: 'intervals',
+        startMs,
+        setupEndMs: startMs,
+        maxSliceMs: 0,
+        allPeople: peopleIndex.eligible,
         peopleById: peopleIndex.eligibleById,
+        allFamilies: familyIndex.families,
+        people: peopleIndex.eligible,
         families: familyIndex.families,
-        intervalsById,
+        seedPeople: null,
+        prevNeighbors: null,
         placesById,
-        candidateData,
+        intervalsById: new Map(),
+        nameTokensById: new Map(),
+        surnameBuckets: new Map(),
+        yearFirstBuckets: new Map(),
+        personBucketKeys: new Map(),
+        sharedParentBuckets: new Map(),
+        partnersByPerson: new Map(),
+        parentsByChild: new Map(),
+        directParentChildPairs: new Set(),
+        pairs: [],
+        intervalCursor: 0,
+        famIndexCursor: 0,
+        bucketCursor: 0,
         personCursor: 0,
         familyCursor: 0,
         pairCursor: 0,
         sliceCount: 0,
+        survivingFindings: [],
         rawFindings: []
     };
 }
 
 function stepInsightsJob(job, budgetMs = INSIGHTS_SLICE_BUDGET_MS)
 {
-    const now = () => typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
     const start = now();
     job.sliceCount += 1;
-
-    while (job.personCursor < job.people.length)
+    const recordSlice = () =>
     {
-        const person = job.people[job.personCursor++];
-        const intervals = job.intervalsById.get(person.id) || {};
-        const list = evaluatePersonInsightRules(job.projectId, person, intervals.birth, intervals.death);
-        for (const f of list) job.rawFindings.push(f);
-        if (job.personCursor % 50 === 0 && budgetMs > 0 && now() - start >= budgetMs) return false;
-    }
-
-    while (job.familyCursor < job.families.length)
-    {
-        const family = job.families[job.familyCursor++];
-        const list = evaluateFamilyInsightRules(job.projectId, family, job.peopleById, job.intervalsById);
-        for (const f of list) job.rawFindings.push(f);
-        if (job.familyCursor % 50 === 0 && budgetMs > 0 && now() - start >= budgetMs) return false;
-    }
-
-    const pairCtx = {
-        peopleById: job.peopleById,
-        intervalsById: job.intervalsById,
-        placesById: job.placesById,
-        ...job.candidateData
+        const elapsed = now() - start;
+        if (elapsed > job.maxSliceMs) job.maxSliceMs = elapsed;
     };
-    const pairs = job.candidateData.pairs;
-    while (job.pairCursor < pairs.length)
+    const shouldYield = () => budgetMs > 0 && now() - start >= budgetMs;
+
+    if (job.phase === 'intervals')
     {
-        const [idA, idB] = pairs[job.pairCursor++];
-        const personA = job.peopleById.get(idA);
-        const personB = job.peopleById.get(idB);
-        if (personA && personB)
+        while (job.intervalCursor < job.people.length)
         {
-            const f = evaluateDuplicatePair(job.projectId, personA, personB, pairCtx);
-            if (f) job.rawFindings.push(f);
+            const person = job.people[job.intervalCursor++];
+            job.intervalsById.set(person.id, {
+                birth: dateToFeasibleInterval(person.birth),
+                death: dateToFeasibleInterval(person.death)
+            });
+            if (job.intervalCursor % 100 === 0 && shouldYield()) { recordSlice(); return false; }
         }
-        if (job.pairCursor % 80 === 0 && budgetMs > 0 && now() - start >= budgetMs) return false;
+        job.phase = 'families-index';
     }
 
+    if (job.phase === 'families-index')
+    {
+        while (job.famIndexCursor < job.allFamilies.length)
+        {
+            const family = job.allFamilies[job.famIndexCursor++];
+            const pA = family.partnerAId || '';
+            const pB = family.partnerBId || '';
+            if (pA && pB)
+            {
+                if (!job.partnersByPerson.has(pA)) job.partnersByPerson.set(pA, new Set());
+                if (!job.partnersByPerson.has(pB)) job.partnersByPerson.set(pB, new Set());
+                job.partnersByPerson.get(pA).add(pB);
+                job.partnersByPerson.get(pB).add(pA);
+            }
+            for (const childId of family.childIds || [])
+            {
+                if (!job.parentsByChild.has(childId)) job.parentsByChild.set(childId, new Set());
+                for (const pId of [pA, pB].filter(Boolean))
+                {
+                    job.parentsByChild.get(childId).add(pId);
+                    const pair = pId < childId ? `${pId}|${childId}` : `${childId}|${pId}`;
+                    job.directParentChildPairs.add(pair);
+                    insightsAddBucketEntry(job.sharedParentBuckets, pId, childId);
+                }
+            }
+            if (job.famIndexCursor % 100 === 0 && shouldYield()) { recordSlice(); return false; }
+        }
+        job.phase = 'buckets';
+    }
+
+    if (job.phase === 'buckets')
+    {
+        while (job.bucketCursor < job.people.length)
+        {
+            const person = job.people[job.bucketCursor++];
+            const tokens = insightPersonNameTokens(person);
+            job.nameTokensById.set(person.id, tokens);
+            const firstInit = tokens.first.length ? insightLatinToken(tokens.first[0]).slice(0, 1) : '';
+            const seenSurnames = new Set();
+            for (const surname of tokens.surnames)
+            {
+                const key = insightLatinToken(surname);
+                if (!key || seenSurnames.has(key)) continue;
+                seenSurnames.add(key);
+                insightsAddBucketEntry(job.surnameBuckets, key, person.id);
+            }
+            const birthYear = job.intervalsById.get(person.id)?.birth?.exactYear;
+            const yearFirst = birthYear && firstInit ? `${birthYear}|${firstInit}` : '';
+            if (yearFirst) insightsAddBucketEntry(job.yearFirstBuckets, yearFirst, person.id);
+            job.personBucketKeys.set(person.id, { surnames: seenSurnames, yearFirst });
+            if (job.bucketCursor % 100 === 0 && shouldYield()) { recordSlice(); return false; }
+        }
+
+        if (job.mode === 'incremental')
+        {
+            const nextBySeed = insightsCollectBucketNeighbors(
+                job.seedPeople,
+                job.surnameBuckets,
+                job.yearFirstBuckets,
+                job.sharedParentBuckets,
+                job.nameTokensById,
+                job.personBucketKeys,
+                job.parentsByChild
+            );
+            const seenKeys = new Set();
+            const pairs = [];
+            for (const sid of job.seedPeople)
+            {
+                if (!job.peopleById.has(sid)) continue;
+                const prevSet = job.prevNeighbors?.get(sid);
+                const nextSet = nextBySeed.get(sid);
+                const candidates = new Set([...(prevSet || []), ...(nextSet || [])]);
+                for (const otherId of candidates)
+                {
+                    if (sid === otherId || !job.peopleById.has(otherId)) continue;
+                    const key = sid < otherId ? `${sid}|${otherId}` : `${otherId}|${sid}`;
+                    if (seenKeys.has(key)) continue;
+                    seenKeys.add(key);
+                    pairs.push(sid < otherId ? [sid, otherId] : [otherId, sid]);
+                }
+            }
+            job.pairs = pairs;
+        }
+        else
+        {
+            job.pairs = finalizeFullDuplicateCandidatePairs(job);
+        }
+        job.setupEndMs = now();
+        job.phase = 'people';
+    }
+
+    if (job.phase === 'people')
+    {
+        while (job.personCursor < job.people.length)
+        {
+            const person = job.people[job.personCursor++];
+            const intervals = job.intervalsById.get(person.id) || {};
+            const list = evaluatePersonInsightRules(job.projectId, person, intervals.birth, intervals.death);
+            for (const f of list) job.rawFindings.push(f);
+            if (job.personCursor % 50 === 0 && shouldYield()) { recordSlice(); return false; }
+        }
+        job.phase = 'families';
+    }
+
+    if (job.phase === 'families')
+    {
+        while (job.familyCursor < job.families.length)
+        {
+            const family = job.families[job.familyCursor++];
+            const list = evaluateFamilyInsightRules(job.projectId, family, job.peopleById, job.intervalsById);
+            for (const f of list) job.rawFindings.push(f);
+            if (job.familyCursor % 50 === 0 && shouldYield()) { recordSlice(); return false; }
+        }
+        job.phase = 'duplicates';
+    }
+
+    if (job.phase === 'duplicates')
+    {
+        const pairCtx = {
+            peopleById: job.peopleById,
+            intervalsById: job.intervalsById,
+            placesById: job.placesById,
+            nameTokensById: job.nameTokensById,
+            directParentChildPairs: job.directParentChildPairs,
+            partnersByPerson: job.partnersByPerson,
+            parentsByChild: job.parentsByChild
+        };
+        const pairs = job.pairs;
+        while (job.pairCursor < pairs.length)
+        {
+            const [idA, idB] = pairs[job.pairCursor++];
+            const personA = job.peopleById.get(idA);
+            const personB = job.peopleById.get(idB);
+            if (personA && personB)
+            {
+                const f = evaluateDuplicatePair(job.projectId, personA, personB, pairCtx);
+                if (f) job.rawFindings.push(f);
+            }
+            if (job.pairCursor % 80 === 0 && shouldYield()) { recordSlice(); return false; }
+        }
+        job.phase = 'done';
+    }
+
+    recordSlice();
     return true;
+}
+
+function finalizeInsightsJobSnapshot(job, reason = 'open')
+{
+    const endMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const combinedRaw = job.mode === 'incremental'
+        ? [...job.survivingFindings, ...job.rawFindings]
+        : job.rawFindings;
+
+    insightsRuntime.baseline = {
+        projectId: job.projectId,
+        generation: job.generation,
+        rawFindings: combinedRaw,
+        intervalsById: job.intervalsById,
+        nameTokensById: job.nameTokensById,
+        surnameBuckets: job.surnameBuckets,
+        yearFirstBuckets: job.yearFirstBuckets,
+        personBucketKeys: job.personBucketKeys,
+        sharedParentBuckets: job.sharedParentBuckets,
+        parentsByChild: job.parentsByChild
+    };
+
+    const setupMs = Math.max(0, job.setupEndMs - job.startMs);
+    const totalMs = Math.max(0, endMs - job.startMs);
+    const evalMs = Math.max(0, endMs - job.setupEndMs);
+
+    return buildProjectedSnapshot(job.projectId, job.generation, combinedRaw, 'current', null, {
+        mode: job.mode,
+        reason,
+        setupMs,
+        evalMs,
+        durationMs: totalMs,
+        maxSliceMs: job.maxSliceMs,
+        duplicatePairsEvaluated: job.pairs.length,
+        evaluatedPeople: job.people.length,
+        evaluatedFamilies: job.families.length,
+        sliceCount: job.sliceCount,
+        personCount: job.allPeople.length,
+        familyCount: job.allFamilies.length
+    }, true);
 }
 
 function clearInsightsTimers()
@@ -1400,25 +1993,21 @@ function disposeProjectInsights()
     insightsRuntime.projectId = '';
     insightsRuntime.generation = -1;
     insightsRuntime.snapshot = null;
+    insightsRuntime.baseline = null;
+    insightsRuntime.pendingDirty = null;
 }
 
 function runProjectInsightsScanSync(projectId)
 {
     if (!projectId || !(sampleData.projects || []).some(p => p && p.id === projectId)) return null;
     clearInsightsTimers();
+    insightsRuntime.pendingDirty = null;
     const generation = typeof projectReadGeneration === 'number' ? projectReadGeneration : 0;
     try
     {
         const job = createInsightsJobState(projectId, generation);
         stepInsightsJob(job, 0);
-        const endMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
-        const snapshot = buildProjectedSnapshot(projectId, generation, job.rawFindings, 'current', null, {
-            durationMs: Math.max(0, endMs - job.startMs),
-            duplicatePairsEvaluated: job.candidateData.pairs.length,
-            sliceCount: job.sliceCount,
-            personCount: job.people.length,
-            familyCount: job.families.length
-        });
+        const snapshot = finalizeInsightsJobSnapshot(job, 'sync');
         insightsRuntime.projectId = projectId;
         insightsRuntime.generation = generation;
         insightsRuntime.activeJob = null;
@@ -1427,13 +2016,13 @@ function runProjectInsightsScanSync(projectId)
     }
     catch (error)
     {
-        const snapshot = buildProjectedSnapshot(projectId, generation, [], 'error', error?.message || 'Scan failed');
+        const snapshot = buildProjectedSnapshot(projectId, generation, [], 'error', error?.message || 'Scan failed', null, false);
         insightsRuntime.snapshot = snapshot;
         return snapshot;
     }
 }
 
-function scheduleProjectInsightsScan(projectId, { reason = 'open', preserveStale = false } = {})
+function scheduleProjectInsightsScan(projectId, { reason = 'open', preserveStale = false, incremental = false, dirty = null } = {})
 {
     if (!projectId || !(sampleData.projects || []).some(p => p && p.id === projectId)) return;
     if (insightsRuntime.timerId !== null)
@@ -1442,16 +2031,21 @@ function scheduleProjectInsightsScan(projectId, { reason = 'open', preserveStale
         insightsRuntime.timerId = null;
     }
     const generation = typeof projectReadGeneration === 'number' ? projectReadGeneration : 0;
-    const prevRaw = preserveStale && insightsRuntime.snapshot?.projectId === projectId
-        ? [...(insightsRuntime.snapshot.rawFindings || [])]
-        : [];
+    const prevSame = insightsRuntime.snapshot?.projectId === projectId && insightsRuntime.snapshot?.generation === generation
+        ? insightsRuntime.snapshot
+        : null;
+    const prevRaw = preserveStale && prevSame ? [...(prevSame.rawFindings || [])] : [];
+    const hadBaseline = Boolean(preserveStale && prevSame?.hasCompletedScan);
+
     insightsRuntime.projectId = projectId;
     insightsRuntime.generation = generation;
-    insightsRuntime.snapshot = buildProjectedSnapshot(projectId, generation, prevRaw, preserveStale ? 'stale' : 'scanning');
+    insightsRuntime.snapshot = buildProjectedSnapshot(
+        projectId, generation, prevRaw, preserveStale ? 'stale' : 'scanning', null, null, hadBaseline
+    );
 
     try
     {
-        const job = createInsightsJobState(projectId, generation);
+        const job = createInsightsJobState(projectId, generation, { incremental, dirty });
         insightsRuntime.activeJob = job;
 
         const tick = () =>
@@ -1468,22 +2062,14 @@ function scheduleProjectInsightsScan(projectId, { reason = 'open', preserveStale
                     insightsRuntime.timerId = setTimeout(tick, 0);
                     return;
                 }
-                const endMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
                 insightsRuntime.activeJob = null;
-                insightsRuntime.snapshot = buildProjectedSnapshot(projectId, generation, job.rawFindings, 'current', null, {
-                    durationMs: Math.max(0, endMs - job.startMs),
-                    duplicatePairsEvaluated: job.candidateData.pairs.length,
-                    sliceCount: job.sliceCount,
-                    personCount: job.people.length,
-                    familyCount: job.families.length,
-                    reason
-                });
+                insightsRuntime.snapshot = finalizeInsightsJobSnapshot(job, reason);
                 refreshInsightsConsumersUi();
             }
             catch (error)
             {
                 insightsRuntime.activeJob = null;
-                insightsRuntime.snapshot = buildProjectedSnapshot(projectId, generation, [], 'error', error?.message || 'Scan failed');
+                insightsRuntime.snapshot = buildProjectedSnapshot(projectId, generation, [], 'error', error?.message || 'Scan failed', null, false);
                 refreshInsightsConsumersUi();
             }
         };
@@ -1492,15 +2078,31 @@ function scheduleProjectInsightsScan(projectId, { reason = 'open', preserveStale
     catch (error)
     {
         insightsRuntime.activeJob = null;
-        insightsRuntime.snapshot = buildProjectedSnapshot(projectId, generation, [], 'error', error?.message || 'Scan failed');
+        insightsRuntime.snapshot = buildProjectedSnapshot(projectId, generation, [], 'error', error?.message || 'Scan failed', null, false);
     }
 }
 
-function scheduleProjectInsightsUpdate(projectId, domains = null)
+function ensureInsightsPendingDirty(projectId, generation)
 {
-    if (!projectId) return;
-    if (Array.isArray(domains) && domains.length && !domains.some(d => ['people', 'families', 'places'].includes(d)))
-        return;
+    if (!insightsRuntime.pendingDirty
+        || insightsRuntime.pendingDirty.projectId !== projectId
+        || insightsRuntime.pendingDirty.generation !== generation)
+    {
+        insightsRuntime.pendingDirty = {
+            projectId,
+            generation,
+            personIds: new Set(),
+            familyIds: new Set(),
+            placeIds: new Set(),
+            forceFull: false,
+            awaitingInvalidation: false
+        };
+    }
+    return insightsRuntime.pendingDirty;
+}
+
+function scheduleInsightsDebounce(projectId, generation)
+{
     if (insightsRuntime.debounceId !== null)
     {
         clearTimeout(insightsRuntime.debounceId);
@@ -1512,20 +2114,78 @@ function scheduleProjectInsightsUpdate(projectId, domains = null)
         insightsRuntime.timerId = null;
     }
     insightsRuntime.activeJob = null;
-    const generation = typeof projectReadGeneration === 'number' ? projectReadGeneration : 0;
+
     if (insightsRuntime.snapshot?.projectId === projectId)
     {
+        const prev = insightsRuntime.snapshot;
         insightsRuntime.snapshot = buildProjectedSnapshot(
-            projectId, generation, insightsRuntime.snapshot.rawFindings || [], 'stale'
+            projectId,
+            generation,
+            prev.rawFindings || [],
+            'stale',
+            null,
+            prev.metrics,
+            Boolean(prev.hasCompletedScan && prev.generation === generation)
         );
     }
+
     insightsRuntime.debounceId = setTimeout(() =>
     {
         insightsRuntime.debounceId = null;
         const currentGen = typeof projectReadGeneration === 'number' ? projectReadGeneration : generation;
-        if (currentGen !== generation || !(sampleData.projects || []).some(p => p && p.id === projectId)) return;
-        scheduleProjectInsightsScan(projectId, { reason: 'edit', preserveStale: true });
+        if (currentGen !== generation || !(sampleData.projects || []).some(p => p && p.id === projectId))
+        {
+            insightsRuntime.pendingDirty = null;
+            return;
+        }
+        const pending = insightsRuntime.pendingDirty;
+        insightsRuntime.pendingDirty = null;
+        const dirtyTotal = pending ? pending.personIds.size + pending.familyIds.size : 0;
+        const canIncremental = Boolean(
+            pending
+            && !pending.forceFull
+            && dirtyTotal > 0
+            && dirtyTotal <= 50
+            && insightsRuntime.baseline?.projectId === projectId
+            && insightsRuntime.baseline?.generation === generation
+        );
+        scheduleProjectInsightsScan(projectId, {
+            reason: 'edit',
+            preserveStale: true,
+            incremental: canIncremental,
+            dirty: canIncremental ? pending : null
+        });
     }, INSIGHTS_COALESCE_DELAY_MS);
+}
+
+function notifyProjectInsightsDirty(projectId, { personIds = [], familyIds = [], placeIds = [] } = {})
+{
+    if (!projectId) return;
+    const generation = typeof projectReadGeneration === 'number' ? projectReadGeneration : 0;
+    const pending = ensureInsightsPendingDirty(projectId, generation);
+    for (const id of personIds || []) if (id) pending.personIds.add(id);
+    for (const id of familyIds || []) if (id) pending.familyIds.add(id);
+    if ((placeIds || []).length) pending.forceFull = true;
+    pending.awaitingInvalidation = true;
+    Promise.resolve().then(() => { pending.awaitingInvalidation = false; });
+    scheduleInsightsDebounce(projectId, generation);
+}
+
+function scheduleProjectInsightsUpdate(projectId, domains = null)
+{
+    if (!projectId) return;
+    if (Array.isArray(domains) && domains.length && !domains.some(d => ['people', 'families', 'places'].includes(d)))
+        return;
+    const generation = typeof projectReadGeneration === 'number' ? projectReadGeneration : 0;
+    const pending = ensureInsightsPendingDirty(projectId, generation);
+    if (pending.awaitingInvalidation && (!Array.isArray(domains) || !domains.includes('places')))
+    {
+        pending.awaitingInvalidation = false;
+        scheduleInsightsDebounce(projectId, generation);
+        return;
+    }
+    pending.forceFull = true;
+    scheduleInsightsDebounce(projectId, generation);
 }
 
 function getProjectInsightsSnapshot(projectId = currentProjectId(), { scheduleIfMissing = true } = {})
@@ -1545,11 +2205,23 @@ function getProjectInsightsSnapshot(projectId = currentProjectId(), { scheduleIf
 function getPersonInsights(projectId, personId)
 {
     const snapshot = getProjectInsightsSnapshot(projectId, { scheduleIfMissing: true });
-    if (!snapshot || !personId) return { status: 'idle', items: [], dismissedItems: [], counts: { active: 0, dismissed: 0, disabledRules: 0 } };
+    if (!snapshot || !personId)
+    {
+        return {
+            status: 'idle',
+            hasCompletedScan: false,
+            error: null,
+            items: [],
+            dismissedItems: [],
+            counts: { active: 0, dismissed: 0, disabledRules: 0 }
+        };
+    }
     const items = snapshot.byPersonId.get(personId) || [];
     const dismissedItems = snapshot.dismissedFindings.filter(f => f.affectedPersonIds.includes(personId));
     return {
         status: snapshot.status,
+        hasCompletedScan: Boolean(snapshot.hasCompletedScan),
+        error: snapshot.error || null,
         items,
         dismissedItems,
         counts: {
@@ -1565,13 +2237,15 @@ function getPersonInsights(projectId, personId)
 function reprojectCurrentInsightsSnapshot(projectId)
 {
     if (!insightsRuntime.snapshot || insightsRuntime.snapshot.projectId !== projectId) return;
+    const prev = insightsRuntime.snapshot;
     insightsRuntime.snapshot = buildProjectedSnapshot(
         projectId,
-        insightsRuntime.snapshot.generation,
-        insightsRuntime.snapshot.rawFindings || [],
-        insightsRuntime.snapshot.status,
-        insightsRuntime.snapshot.error,
-        insightsRuntime.snapshot.metrics
+        prev.generation,
+        prev.rawFindings || [],
+        prev.status,
+        prev.error,
+        prev.metrics,
+        Boolean(prev.hasCompletedScan)
     );
 }
 

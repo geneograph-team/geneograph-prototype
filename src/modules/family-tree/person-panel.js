@@ -800,11 +800,11 @@ function renderPersonInsightsSection(person)
         return renderInspectorSection('insights', 'Insights', t('No issues'), `<div class="panel-muted">${escapeHtml(t('No inconsistencies detected for this person.'))}</div>`);
 
     const projectId = person.projectId || currentProjectId();
-    const { status, items, counts } = getPersonInsights(projectId, person.id);
-    const meta = status === 'scanning' && !items.length && counts.dismissed === 0
-        ? t('Checking...')
-        : status === 'error'
-            ? t('Check failed')
+    const { status, hasCompletedScan, items, counts } = getPersonInsights(projectId, person.id);
+    const meta = status === 'error'
+        ? t('Check failed')
+        : !hasCompletedScan
+            ? t('Checking...')
             : counts.active > 0
                 ? (state.language === 'ru'
                     ? `${counts.active} ${counts.active === 1 ? 'проблема' : counts.active < 5 ? 'проблемы' : 'проблем'}`
@@ -819,13 +819,14 @@ function renderPersonInsightsSection(person)
             <button class="link" type="button" data-person-insight-review="${escapeHtml(person.id)}">${escapeHtml(t('Open in Review center'))}</button>
         </div>`;
     }
-    else if (status === 'scanning' && !items.length)
+    else if (!hasCompletedScan)
     {
         body = `<div class="panel-muted">${escapeHtml(t('Checking project records...'))}</div>`;
     }
     else if (!items.length)
     {
         const qualifiers = [];
+        if (status === 'stale') qualifiers.push(t('Updating results...'));
         if (counts.dismissed > 0) qualifiers.push(t('{count} dismissed').replace('{count}', String(counts.dismissed)));
         if (counts.disabledRules > 0) qualifiers.push(t('{count} rules disabled').replace('{count}', String(counts.disabledRules)));
         body = `<div class="person-insights-positive">
@@ -835,19 +836,22 @@ function renderPersonInsightsSection(person)
     }
     else
     {
-        body = `<div class="person-insights-list">
+        body = `${status === 'stale' ? `<p class="panel-muted">${escapeHtml(t('Updating results...'))}</p>` : ''}<div class="person-insights-list">
             ${items.map(item =>
             {
                 const sevClass = item.severity === 'contradiction' ? 'is-contradiction' : 'is-warning';
                 const sevLabel = item.severity === 'contradiction' ? t('Contradiction') : t('Warning');
                 const hasFamily = Boolean(item.targetRefs?.familyIds?.length);
+                const formatted = typeof formatInsightFinding === 'function'
+                    ? formatInsightFinding(item)
+                    : { summary: item.summary, evidenceLines: item.evidence || [] };
                 return `<article class="person-insight-item">
                     <div class="person-insight-item-head">
-                      <span class="people-review-severity ${sevClass}">${escapeHtml(sevLabel)}</span>
+                      <span class="app-review-severity ${sevClass}">${escapeHtml(sevLabel)}</span>
                       <strong>${escapeHtml(t(item.ruleTitle))}</strong>
                     </div>
-                    <p class="person-insight-summary" data-i18n-skip>${escapeHtml(item.summary)}</p>
-                    ${item.evidence.length ? `<ul class="person-insight-evidence" data-i18n-skip>${item.evidence.map(line => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : ''}
+                    <p class="person-insight-summary">${escapeHtml(formatted.summary)}</p>
+                    ${formatted.evidenceLines.length ? `<ul class="person-insight-evidence">${formatted.evidenceLines.map(line => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : ''}
                     <div class="person-insight-actions">
                       <button class="button secondary small" type="button" data-person-insight-edit="${escapeHtml(person.id)}">${escapeHtml(t('Edit person'))}</button>
                       ${hasFamily ? `<button class="button secondary small" type="button" data-person-insight-rel="${escapeHtml(person.id)}">${escapeHtml(t('Relationships'))}</button>` : ''}

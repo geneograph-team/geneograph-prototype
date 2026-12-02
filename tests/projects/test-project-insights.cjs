@@ -570,10 +570,20 @@ function makePerson(id, overrides = {}, context = null)
     );
     assert.ok(stressSnap.metrics.durationMs < 2000, `Expected stress scan under 2000ms, got ${stressSnap.metrics.durationMs}ms`);
 
-    // Review Center render-path regression check (guards against perfTrace TDZ crash in directory.js)
+    // 5-phase cooperative sliced setup + evaluation metrics check
+    const slicedJob = context.createInsightsJobState('p-family-tree-stress', vm.runInContext('projectReadGeneration', context));
+    let slicedDone = false;
+    while (!slicedDone) slicedDone = context.stepInsightsJob(slicedJob, 1);
+    assert.ok(slicedJob.sliceCount > 1, `Expected multi-slice execution under 1ms budget, got ${slicedJob.sliceCount}`);
+    const finalizedSliced = context.finalizeInsightsJobSnapshot(slicedJob, 'test');
+    assert.equal(finalizedSliced.metrics.mode, 'full');
+    assert.ok(finalizedSliced.metrics.setupMs >= 0 && finalizedSliced.metrics.evalMs >= 0, 'Must measure setupMs and evalMs separately');
+
+    // Review Center UX rework, localization, freshness & incremental parity checks
     const noopEl = () => ({
-        classList: { remove() {}, add() {} },
+        classList: { remove() {}, add() {}, toggle() {} },
         innerHTML: '',
+        scrollTop: 0,
         querySelector: () => null,
         querySelectorAll: () => []
     });
@@ -582,19 +592,113 @@ function makePerson(id, overrides = {}, context = null)
     context.main = noopEl();
     context.sampleData.peopleSavedViews = [];
     context.appNavigationObserve = () => {};
+    context.appNavigationMarkIntent = () => {};
     context.replaceSharedSearchMarkup = (root, html) => { root.innerHTML = html; };
     context.bindPeopleSidebar = () => {};
     context.bindToasts = () => {};
-    context.appPerf = { enabled: () => true, currentDetailed: () => null, run: (_m, _k, fn) => fn(), count() {}, span() {}, now: () => 0 };
+    context.appPerf = { enabled: () => true, currentDetailed: () => null, run: (_m, _k, fn) => fn(), count() {}, span() {}, now: () => 0, recordLifecycle() {}, recordDomain() {}, recordProvider() {} };
     load('modules/people/review-center.js');
     load('modules/people/directory.js');
     context.peopleProjectHasPeople = () => true;
     context.state.peopleView = 'directory';
     context.state.peopleSide = 'review';
+    context.renderPersonAvatar = (_person, className) => `<div class="${className}"></div>`;
     context.renderPeople('render');
-    assert.match(context.main.innerHTML, /people-review-shell/, 'Review Center should render .people-review-shell');
-    assert.match(context.main.innerHTML, /Review center/, 'Review Center heading must render');
+    assert.match(context.main.innerHTML, /app-review-shell/, 'Review Center should render .app-review-shell');
+    assert.match(context.main.innerHTML, /id="peopleReviewFilterButton"/, 'Review Center should render shared Filters trigger');
+    assert.doesNotMatch(context.main.innerHTML, /data-review-rule-filter/, 'Toolbar rule dropdown must be removed');
+    assert.doesNotMatch(context.main.innerHTML, /data-review-group="__dismissed__"/, 'Dismissed group must be hidden by default');
     assert.match(context.sidebar.innerHTML, /data-people-side="review"/, 'People sidebar should expose Review center link');
+
+    // Explicit group collapse persistence & Show dismissed filter
+    vm.runInContext(`
+        peopleReviewUiState.groupOpenState.set('potential-duplicate-people', false);
+        peopleReviewUiState.showDismissed = true;
+    `, context);
+    context.renderPeopleReviewCenter();
+    assert.match(context.main.innerHTML, /data-review-group="__dismissed__"/, 'Enabling showDismissed must render Dismissed group');
+    assert.doesNotMatch(context.main.innerHTML, /data-review-group="potential-duplicate-people"[^>]*open/, 'Explicitly collapsed group must stay collapsed');
+
+    // Presentation-time EN/RU localization & bilingual search
+    const ruFinding = stressSnap.activeFindings.find(f => f.summaryTemplate);
+    assert.ok(ruFinding, 'Findings must carry structured summaryTemplate');
+    const prevT = context.t;
+    context.t = key => ({
+        'Birth: {date}': 'Рождение: {date}',
+        'Death: {date}': 'Смерть: {date}',
+        '{person}: death ({death}) precedes birth ({birth}).': '{person}: смерть ({death}) указана раньше рождения ({birth}).'
+    }[key] || key);
+    const sampleDeathBeforeBirth = context.makeInsightFinding({
+        projectId: 'p1',
+        ruleId: 'death-before-birth',
+        targetKey: 'person:p_loc',
+        targetRefs: { personIds: ['p_loc'], familyIds: [], eventIds: [] },
+        affectedPersonIds: ['p_loc'],
+        summaryTemplate: { key: '{person}: death ({death}) precedes birth ({birth}).', params: { person: 'Анна Петрова', death: '1890', birth: '1900' } },
+        evidenceTemplates: [{ key: 'Birth: {date}', params: { date: '1900' } }, { key: 'Death: {date}', params: { date: '1890' } }],
+        rowLead: { personIds: ['p_loc'], fallbackNames: { p_loc: 'Анна Петрова' } },
+        fingerprintFacts: ['1900', '1890']
+    });
+    const ruFormatted = context.formatInsightFinding(sampleDeathBeforeBirth);
+    assert.ok(ruFormatted.summary.includes('указана раньше рождения') && ruFormatted.summary.includes('Анна Петрова'));
+    assert.equal(context.reviewFindingMatchesQuery(sampleDeathBeforeBirth, 'раньше рождения'), true, 'Search must match localized text');
+    assert.equal(context.reviewFindingMatchesQuery(sampleDeathBeforeBirth, 'precedes birth'), true, 'Search must match English/raw text');
+    context.t = prevT;
+
+    // Truthful freshness states before first completed scan & error state
+    context.sampleData.projects.push({ id: 'p-fresh', name: 'Fresh', createdAt: '2026-01-01T00:00:00Z', modifiedAt: '2026-01-01T00:00:00Z', status: 'Local project', cover: 'paper', desc: '' });
+    context.state.currentProjectId = 'p-fresh';
+    const badgeMock = { textContent: '', hidden: true };
+    context.scheduleProjectInsightsScan('p-fresh', { reason: 'open' });
+    const pendingSnap = context.getProjectInsightsSnapshot('p-fresh', { scheduleIfMissing: false });
+    assert.equal(pendingSnap.hasCompletedScan, false);
+    const pendingHtml = context.renderPeopleReviewZeroState(pendingSnap, false);
+    assert.match(pendingHtml, /Checking project records/, 'Pending scan must never claim No inconsistencies detected');
+    assert.doesNotMatch(pendingHtml, /No inconsistencies detected/);
+    context.updatePeopleReviewBadgeElement(badgeMock);
+    assert.equal(badgeMock.textContent, '…');
+    assert.equal(badgeMock.hidden, false);
+
+    // Incremental targeted-edit parity & coarse fallback on 6,481-person project
+    context.state.currentProjectId = 'p-family-tree-stress';
+    context.setProjectReadModelActive('p-family-tree-stress');
+    context.runProjectInsightsScanSync('p-family-tree-stress');
+    const targetPerson = context.sampleData.people.find(p => p.projectId === 'p-family-tree-stress' && p.birth);
+    targetPerson.death = {
+        dateType: 'Exact date', calendar: 'Gregorian', state: 'date',
+        first: { year: 1500, month: 1, day: 1 }, second: null, dateLabel: '1 Jan 1500'
+    };
+    context.notifyProjectInsightsDirty('p-family-tree-stress', { personIds: [targetPerson.id] });
+    context.invalidateProjectReadModel('p-family-tree-stress', ['people']);
+    const staleWhileWaiting = context.getProjectInsightsSnapshot('p-family-tree-stress', { scheduleIfMissing: false });
+    assert.equal(staleWhileWaiting.status, 'stale');
+    assert.equal(staleWhileWaiting.hasCompletedScan, true);
+    const waitForCurrent = async (pid, maxWaitMs = 2500) =>
+    {
+        const started = Date.now();
+        while (Date.now() - started < maxWaitMs)
+        {
+            const snap = context.getProjectInsightsSnapshot(pid, { scheduleIfMissing: false });
+            if (snap && (snap.status === 'current' || snap.status === 'error')) return snap;
+            await new Promise(resolve => setTimeout(resolve, 15));
+        }
+        return context.getProjectInsightsSnapshot(pid, { scheduleIfMissing: false });
+    };
+    const incSnap = await waitForCurrent('p-family-tree-stress');
+    assert.equal(incSnap.status, 'current', `Incremental scan error: ${incSnap.error}`);
+    assert.equal(incSnap.metrics.mode, 'incremental', 'Targeted person edit must run incremental closure');
+    const fullCheckSnap = context.runProjectInsightsScanSync('p-family-tree-stress');
+    assert.deepEqual(
+        incSnap.activeFindings.map(f => f.id),
+        fullCheckSnap.activeFindings.map(f => f.id),
+        'Incremental closure findings must match full scan exactly'
+    );
+
+    // Coarse invalidation without notifyProjectInsightsDirty must fall back to full scan
+    context.invalidateProjectReadModel('p-family-tree-stress', null);
+    const coarseSnap = await waitForCurrent('p-family-tree-stress');
+    assert.equal(coarseSnap.status, 'current');
+    assert.equal(coarseSnap.metrics.mode, 'full', 'Coarse invalidation must fall back to full scan');
 
     console.log('test-project-insights: ALL PASS');
 })().catch(error =>

@@ -1112,6 +1112,8 @@ function saveEditPersonModalValues(personId, initialRelationships = [])
             label: formatPersonFullName(person) || 'Unnamed person'
         });
     }
+    if (typeof notifyProjectInsightsDirty === 'function')
+        notifyProjectInsightsDirty(person.projectId, { personIds: [person.id] });
     markPrototypeProjectsEdited(changes);
 
     closeModal({ force: true });
