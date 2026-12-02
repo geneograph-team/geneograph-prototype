@@ -5056,6 +5056,17 @@
       "filter": [
         "all",
         [
+          "==",
+          [
+            "typeof",
+            [
+              "get",
+              "ref_length"
+            ]
+          ],
+          "number"
+        ],
+        [
           "<=",
           [
             "get",
@@ -5133,6 +5144,17 @@
       "minzoom": 7,
       "filter": [
         "all",
+        [
+          "==",
+          [
+            "typeof",
+            [
+              "get",
+              "ref_length"
+            ]
+          ],
+          "number"
+        ],
         [
           "<=",
           [
@@ -5215,6 +5237,17 @@
       "minzoom": 9,
       "filter": [
         "all",
+        [
+          "==",
+          [
+            "typeof",
+            [
+              "get",
+              "ref_length"
+            ]
+          ],
+          "number"
+        ],
         [
           "<=",
           [

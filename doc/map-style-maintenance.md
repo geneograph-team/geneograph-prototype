@@ -19,6 +19,28 @@ glyph endpoints remain on OpenFreeMap; label expressions and layer ordering
 are unchanged, including non-Latin name fallback. No MapTiler assets,
 additional keys or services are introduced.
 
+**Nullable road-shield properties (#558):** The dark adaptation intentionally
+adds a numeric `typeof` guard before the existing `ref_length <= 6`
+condition in `highway-shield-non-us`, `highway-shield-us-interstate` and
+`road_shield_us`. MapLibre's `all` expression stops at its first false
+operand (confirmed in the locked style-spec 26.11.0 source); missing, null
+and nonnumeric lengths are rejected without coercion. Preserve the guard
+when refreshing the upstream baseline. No paint, layout, network or geometry
+predicates change. Run `node tests/places/test-road-shield-filters.cjs` after `npm ci`;
+it exercises the installed style-spec evaluator, including the unguarded
+warning control.
+
+The hosted light style remains upstream-owned. As reviewed on 2 Dec 2026,
+the upstream Liberty repository still had the unsafe comparisons; related
+[OpenFreeMap styles issue #21](https://github.com/hyperknot/openfreemap-styles/issues/21)
+also describes nullable numeric filters. The current served light JSON and
+actual offending tiles could not be independently inspected in the implementation
+environment. Light-side warning resolution is therefore unverified. If hosted
+QA confirms the same warning in light mode, review an upstream fix first or
+approve a narrowly scoped style-load transformation that guards only matching
+road-shield filters; do not silently fork the hosted style or suppress warnings.
+No causal connection to map loading delay has been established.
+
 **Cartographic ownership:** Edit the **paint properties in the style JSON**,
 not the GeneoGraph v3 UI palette. Current dark direction (approximate hex
 samples; judge on real rendered tiles):
