@@ -1070,6 +1070,7 @@ const RU_UI_PROJECTS = Object.freeze({
     "Download linked photos": "Скачать связанные фотографии",
     "Downloading linked photos: {done} of {total}": "Скачивание фотографий: {done} из {total}",
     "Downloading linked photos…": "Скачивание связанных фотографий…",
+    "Verifying portrait matches…": "Проверка совпадений портретов…",
     "Linked photo download progress": "Ход скачивания связанных фотографий",
     "{count} ready": "готово: {count}",
     "{count} failed": "с ошибкой: {count}",

@@ -111,7 +111,7 @@ For explicit, unambiguous MyHeritage cutout-to-original identity links, stage or
 
 ### Requirement: Verify MyHeritage portraits without parent identity
 
-The importer SHALL reuse an original for an implicit MyHeritage portrait only when same-person metadata and a bounded local image comparison verify a unique match to the recorded rectangle. Other cases SHALL retain the staged portrait. The comparison SHALL use available staged files and release temporary decoded images.
+The importer SHALL stage originals before implicit MyHeritage portrait candidates and reuse an original only when same-person metadata and a cooperatively scheduled, bounded local image comparison (bounding per-image pixel dimensions, per-portrait candidate counts, temporary decoded buffers, and UI yields with cancellation support) verify a unique match to the recorded rectangle. Unstaged same-person originals SHALL not block verification against valid staged originals, while decode failures, exceeded image bounds, ambiguity, or insufficient evidence SHALL retain the staged fallback portrait. On resume, retry, or mapping, the importer SHALL avoid repeating unchanged negative comparisons, reconcile newly staged originals, and restore the retained fallback portrait if a previously verified original ceases to be usable.
 
 #### Scenario: An implicit portrait matches a recorded region
 

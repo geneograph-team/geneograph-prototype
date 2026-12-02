@@ -1606,6 +1606,7 @@ async function verifyImplicitPortrait()
         '1 OBJE', '2 FILE original.jpg', '2 _PHOTO_RIN P1', '2 _POSITION 32 32 64 64'
     ]));
     const refs = context.gedcomAttachmentReferences(parsed);
+    assert.deepEqual(Array.from(context.gedcomPhotoReferenceOrder(refs).map(([key]) => key)), ['original.jpg', 'portrait.jpg']);
     const makeMatches = () => new Map([...refs].map(([key, reference]) =>
     {
         const side = key === 'portrait.jpg' ? 32 : 96;
@@ -1616,29 +1617,53 @@ async function verifyImplicitPortrait()
     }));
     const oldDocument = context.document;
     const oldBitmap = context.createImageBitmap;
-    let draw, wrong = false, closed = 0;
-    context.createImageBitmap = async file => ({ file, width: file.side, height: file.side, close() { closed++; } });
+    let draw, wrong = false, closed = 0, decodeCalls = 0;
+    let pixelMode = 'match';
+    const makeStripes = (shift = 0, invert = false) =>
+    {
+        const data = new Uint8ClampedArray(32 * 32 * 4);
+        for (let i = 0; i < data.length; i += 4)
+        {
+            const shade = ((i / 128 | 0) % 4) * 70;
+            const value = invert ? 255 - shade : Math.max(0, Math.min(255, shade + shift));
+            data.fill(value, i, i + 3);
+            data[i + 3] = 255;
+        }
+        return data;
+    };
+    context.createImageBitmap = async target =>
+    {
+        decodeCalls++;
+        if (target.failDecode) throw new Error('Decode failed');
+        if (target.mismatchDimensions) return { file: target, width: 10, height: 10, close() { closed++; } };
+        const fallbackSide = target.name?.includes('crop') ? 40 : target.name?.includes('orig') ? 80 : 96;
+        return { file: target, width: target.width || target.side || fallbackSide,
+            height: target.height || target.side || fallbackSide, close() { closed++; } };
+    };
     context.document = { createElement: () => ({ getContext: () => ({
         drawImage(image, ...args) { draw = { image, args }; },
         getImageData()
         {
-            const original = draw.image.file.name === 'original.jpg';
-            if (original) assert.deepEqual(draw.args.slice(0, 4), [32, 32, 32, 32]);
-            const data = new Uint8ClampedArray(32 * 32 * 4);
-            for (let i = 0; i < data.length; i += 4)
-            {
-                const shade = ((i / 128 | 0) % 4) * 70;
-                data.fill(original && wrong ? 255 - shade : shade, i, i + 3);
-                data[i + 3] = 255;
-            }
-            return { data };
+            const name = draw.image.file.name;
+            if (name === 'original.jpg') assert.deepEqual(draw.args.slice(0, 4), [32, 32, 32, 32]);
+            if (draw.image.file.mode === 'wrong' || name?.includes('wrong') || (name === 'original.jpg' && wrong))
+                return { data: makeStripes(0, true) };
+            if (draw.image.file.mode === 'near')
+                return { data: makeStripes(2, false) };
+            if (pixelMode === 'flat')
+                return { data: new Uint8ClampedArray(32 * 32 * 4).fill(255) };
+            return { data: makeStripes(0, false) };
         }
     }) }) };
     try
     {
+        // 1. Exact match + fallback on wrong candidate + phase notification.
+        const phases = [];
         const matches = makeMatches();
-        await context.gedcomVerifyImplicitPortraits(refs, matches, () => true);
+        await context.gedcomVerifyImplicitPortraits(refs, matches, () => true, { onPhase: phase => phases.push(phase) });
         assert.equal(matches.get('portrait.jpg').status, 'Consolidated portrait crop');
+        assert.ok(matches.get('portrait.jpg').fallback?.file);
+        assert.deepEqual(phases, ['Verifying portrait matches…']);
         const mapped = context.mapGedcomImport(parsed, project, matches, refs);
         assert.deepEqual(Array.from(mapped.errors), []);
         assert.equal(mapped.records.media.length, 1);
@@ -1651,6 +1676,246 @@ async function verifyImplicitPortrait()
         await context.gedcomVerifyImplicitPortraits(refs, fallback, () => true);
         assert.equal(fallback.get('portrait.jpg').status, 'Ready to import');
         assert.equal(context.mapGedcomImport(parsed, project, fallback, refs).records.media.length, 2);
+        wrong = false;
+
+        // 2. >32 eligible pairs must all be reached without truncation (40th pair consolidates).
+        const batchLines = ['1 SOUR MYHERITAGE'];
+        for (let i = 1; i <= 40; i++)
+        {
+            batchLines.push(`0 @I${i}@ INDI`, `1 NAME Person${i} /Test/`,
+                '1 OBJE', `2 FILE crop-${i}.jpg`, `2 _PHOTO_RIN C${i}`, '2 _PRIM_CUTOUT Y', '2 _PERSONALPHOTO Y',
+                '1 OBJE', `2 FILE orig-${i}.jpg`, `2 _PHOTO_RIN P${i}`, '2 _POSITION 10 10 50 50');
+        }
+        const batchParsed = parse(file(batchLines));
+        const batchRefs = context.gedcomAttachmentReferences(batchParsed);
+        const batchMatches = new Map([...batchRefs].map(([key, ref]) =>
+        {
+            const side = key.startsWith('crop-') ? 40 : 120;
+            return [key, { ...ref, found: true, status: 'Ready to import',
+                file: { name: key, size: 1, side },
+                photo: { filename: key, src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg',
+                    width: side, height: side, sizeBytes: 1 } }];
+        }));
+        await context.gedcomVerifyImplicitPortraits(batchRefs, batchMatches, () => true);
+        for (let i = 1; i <= 40; i++)
+            assert.equal(batchMatches.get(`crop-${i}.jpg`).status, 'Consolidated portrait crop');
+
+        // 3. Shared group original for two people + unrelated photo intact.
+        const sharedParsed = parse(file([
+            '1 SOUR MYHERITAGE',
+            '0 @I1@ INDI', '1 NAME Alice /Test/',
+            '1 OBJE', '2 FILE a-crop.jpg', '2 _PHOTO_RIN CA', '2 _PRIM_CUTOUT Y', '2 _PERSONALPHOTO Y',
+            '1 OBJE', '2 FILE group.jpg', '2 _PHOTO_RIN PG', '2 _POSITION 10 10 50 50',
+            '1 OBJE', '2 FILE solo.jpg', '2 _PHOTO_RIN PS',
+            '0 @I2@ INDI', '1 NAME Bob /Test/',
+            '1 OBJE', '2 FILE b-crop.jpg', '2 _PHOTO_RIN CB', '2 _PRIM_CUTOUT Y', '2 _PERSONALPHOTO Y',
+            '1 OBJE', '2 FILE group.jpg', '2 _PHOTO_RIN PG', '2 _POSITION 60 10 100 50'
+        ]));
+        const sharedRefs = context.gedcomAttachmentReferences(sharedParsed);
+        const sharedMatches = new Map([...sharedRefs].map(([key, ref]) =>
+        {
+            const width = key === 'group.jpg' ? 120 : 40;
+            const height = key === 'group.jpg' ? 80 : 40;
+            return [key, { ...ref, found: true, status: 'Ready to import',
+                file: { name: key, size: 1, width, height },
+                photo: { filename: key, src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg',
+                    width, height, sizeBytes: 1 } }];
+        }));
+        await context.gedcomVerifyImplicitPortraits(sharedRefs, sharedMatches, () => true);
+        assert.equal(sharedMatches.get('a-crop.jpg').status, 'Consolidated portrait crop');
+        assert.equal(sharedMatches.get('b-crop.jpg').status, 'Consolidated portrait crop');
+        const sharedMapped = context.mapGedcomImport(sharedParsed, project, sharedMatches, sharedRefs);
+        assert.equal(sharedMapped.records.media.length, 2); // group.jpg + solo.jpg
+        const groupMedia = sharedMapped.records.media.find(m => m.filename === 'group.jpg');
+        assert.equal(sharedMapped.records.people[0].primaryPhotoId, groupMedia.id);
+        assert.equal(sharedMapped.records.people[1].primaryPhotoId, groupMedia.id);
+        assert.ok(groupMedia.personRegions[sharedMapped.records.people[0].id]);
+        assert.ok(groupMedia.personRegions[sharedMapped.records.people[1].id]);
+        assert.notDeepEqual(groupMedia.personRegions[sharedMapped.records.people[0].id],
+            groupMedia.personRegions[sharedMapped.records.people[1].id]);
+
+        // 4. Multiple candidates: clear winner vs ambiguous near-match vs conflicting _POSITION.
+        const multiParsed = parse(file([
+            '1 SOUR MYHERITAGE',
+            '0 @I1@ INDI', '1 NAME Multi /Test/',
+            '1 OBJE', '2 FILE c1.jpg', '2 _PHOTO_RIN C1', '2 _PRIM_CUTOUT Y', '2 _PERSONALPHOTO Y',
+            '1 OBJE', '2 FILE cand-good.jpg', '2 _PHOTO_RIN P1', '2 _POSITION 0 0 40 40',
+            '1 OBJE', '2 FILE cand-bad.jpg', '2 _PHOTO_RIN P2', '2 _POSITION 0 0 40 40',
+            '1 OBJE', '2 FILE cand-conflict.jpg', '2 _PHOTO_RIN P3', '2 _POSITION 0 0 40 40',
+            '1 OBJE', '2 FILE cand-conflict.jpg', '2 _PHOTO_RIN P3', '2 _POSITION 5 5 45 45'
+        ]));
+        const multiRefs = context.gedcomAttachmentReferences(multiParsed);
+        const makeMulti = (badMode = 'wrong') => new Map([...multiRefs].map(([key, ref]) =>
+            [key, { ...ref, found: true, status: 'Ready to import',
+                file: { name: key, size: 1, side: 80, mode: key === 'cand-bad.jpg' ? badMode : 'match' },
+                photo: { filename: key, src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg',
+                    width: 80, height: 80, sizeBytes: 1 } }]));
+        const multiGood = makeMulti('wrong');
+        await context.gedcomVerifyImplicitPortraits(multiRefs, multiGood, () => true);
+        assert.equal(multiGood.get('c1.jpg').status, 'Consolidated portrait crop');
+        assert.equal(multiGood.get('c1.jpg').verifiedPortrait.parentKey, 'cand-good.jpg');
+
+        const multiAmbiguous = makeMulti('near');
+        await context.gedcomVerifyImplicitPortraits(multiRefs, multiAmbiguous, () => true);
+        assert.equal(multiAmbiguous.get('c1.jpg').status, 'Ready to import');
+
+        // 5. Pixel cap (>25 MP rejected, 4032x3024 accepted), unstaged vs decode-failed sibling,
+        // non-MyHeritage & explicit conflict unchanged.
+        const phoneMatches = makeMatches();
+        phoneMatches.get('original.jpg').file.width = 4032;
+        phoneMatches.get('original.jpg').file.height = 3024;
+        phoneMatches.get('original.jpg').photo.width = 4032;
+        phoneMatches.get('original.jpg').photo.height = 3024;
+        await context.gedcomVerifyImplicitPortraits(refs, phoneMatches, () => true);
+        assert.equal(phoneMatches.get('portrait.jpg').status, 'Consolidated portrait crop');
+
+        const hugeMatches = makeMatches();
+        hugeMatches.get('original.jpg').file.width = 5001;
+        hugeMatches.get('original.jpg').file.height = 5000;
+        hugeMatches.get('original.jpg').photo.width = 5001;
+        hugeMatches.get('original.jpg').photo.height = 5000;
+        await context.gedcomVerifyImplicitPortraits(refs, hugeMatches, () => true);
+        assert.equal(hugeMatches.get('portrait.jpg').status, 'Ready to import');
+
+        const sibParsed = parse(file([
+            '1 SOUR MYHERITAGE',
+            '0 @I1@ INDI', '1 NAME Sibling /Test/',
+            '1 OBJE', '2 FILE crop.jpg', '2 _PHOTO_RIN C1', '2 _PRIM_CUTOUT Y', '2 _PERSONALPHOTO Y',
+            '1 OBJE', '2 FILE orig-a.jpg', '2 _PHOTO_RIN P1', '2 _POSITION 0 0 40 40',
+            '1 OBJE', '2 FILE orig-b.jpg', '2 _PHOTO_RIN P2', '2 _POSITION 0 0 40 40'
+        ]));
+        const sibRefs = context.gedcomAttachmentReferences(sibParsed);
+        const sibUnstaged = new Map(['crop.jpg', 'orig-a.jpg'].map(key => [key, {
+            ...sibRefs.get(key), found: true, status: 'Ready to import',
+            file: { name: key, size: 1, side: 80 },
+            photo: { filename: key, src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg', width: 80, height: 80, sizeBytes: 1 }
+        }]));
+        await context.gedcomVerifyImplicitPortraits(sibRefs, sibUnstaged, () => true);
+        assert.equal(sibUnstaged.get('crop.jpg').status, 'Consolidated portrait crop');
+
+        const sibDecodeFail = new Map(['crop.jpg', 'orig-a.jpg', 'orig-b.jpg'].map(key => [key, {
+            ...sibRefs.get(key), found: true, status: 'Ready to import',
+            file: { name: key, size: 1, side: 80, mismatchDimensions: key === 'orig-b.jpg' },
+            photo: { filename: key, src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg', width: 80, height: 80, sizeBytes: 1 }
+        }]));
+        await context.gedcomVerifyImplicitPortraits(sibRefs, sibDecodeFail, () => true);
+        assert.equal(sibDecodeFail.get('crop.jpg').status, 'Ready to import');
+
+        const otherParsed = parse(file([
+            '1 SOUR OTHER_APP',
+            '0 @I1@ INDI', '1 NAME Other /Test/',
+            '1 OBJE', '2 FILE portrait.jpg', '2 _PHOTO_RIN C1', '2 _PRIM_CUTOUT Y', '2 _PERSONALPHOTO Y',
+            '1 OBJE', '2 FILE original.jpg', '2 _PHOTO_RIN P1', '2 _POSITION 0 0 40 40'
+        ]));
+        const otherRefs = context.gedcomAttachmentReferences(otherParsed);
+        const otherMatches = makeMatches();
+        await context.gedcomVerifyImplicitPortraits(otherRefs, otherMatches, () => true);
+        assert.equal(otherMatches.get('portrait.jpg').status, 'Ready to import');
+
+        // 5b. Invalid/out-of-range _POSITION, low-detail crop, and event-linked attachment retain fallback.
+        const badPosParsed = parse(file([
+            '1 SOUR MYHERITAGE',
+            '0 @I1@ INDI', '1 NAME BadPos /Test/',
+            '1 OBJE', '2 FILE portrait.jpg', '2 _PHOTO_RIN C1', '2 _PRIM_CUTOUT Y', '2 _PERSONALPHOTO Y',
+            '1 OBJE', '2 FILE original.jpg', '2 _PHOTO_RIN P1', '2 _POSITION 32 32 128 128'
+        ]));
+        const badPosRefs = context.gedcomAttachmentReferences(badPosParsed);
+        const badPosMatches = makeMatches();
+        await context.gedcomVerifyImplicitPortraits(badPosRefs, badPosMatches, () => true);
+        assert.equal(badPosMatches.get('portrait.jpg').status, 'Ready to import');
+
+        pixelMode = 'flat';
+        const flatMatches = makeMatches();
+        await context.gedcomVerifyImplicitPortraits(refs, flatMatches, () => true);
+        assert.equal(flatMatches.get('portrait.jpg').status, 'Ready to import');
+        pixelMode = 'match';
+
+        const evtParsed = parse(file([
+            '1 SOUR MYHERITAGE',
+            '0 @I1@ INDI', '1 NAME Event /Test/',
+            '1 OBJE', '2 FILE portrait.jpg', '2 _PHOTO_RIN C1', '2 _PRIM_CUTOUT Y', '2 _PERSONALPHOTO Y',
+            '1 BIRT', '2 OBJE', '3 FILE original.jpg', '3 _PHOTO_RIN P1', '3 _POSITION 32 32 64 64'
+        ]));
+        const evtRefs = context.gedcomAttachmentReferences(evtParsed);
+        const evtMatches = makeMatches();
+        await context.gedcomVerifyImplicitPortraits(evtRefs, evtMatches, () => true);
+        assert.equal(evtMatches.get('portrait.jpg').status, 'Ready to import');
+
+        const explicitConflictParsed = parse(file([
+            '1 SOUR MYHERITAGE',
+            '0 @I1@ INDI', '1 NAME Explicit /Conflict/',
+            '1 OBJE', '2 FILE portrait.jpg', '2 _PHOTO_RIN C1', '2 _CUTOUT Y', '2 _PRIM_CUTOUT Y', '2 _PERSONALPHOTO Y',
+            '1 OBJE', '2 FILE original.jpg', '2 _PHOTO_RIN P1', '2 _POSITION 32 32 64 64'
+        ]));
+        const expRefs = context.gedcomAttachmentReferences(explicitConflictParsed);
+        const expMatches = makeMatches();
+        await context.gedcomVerifyImplicitPortraits(expRefs, expMatches, () => true);
+        assert.equal(expMatches.get('portrait.jpg').status, 'Ready to import');
+
+        // 6. Stop/resume/retry: cache unchanged negative checks, consolidate when original appears,
+        // and preserve fallback portrait if verified original ceases to be usable.
+        const previousFetch = context.fetch;
+        const previousDraft = context.createPhotoUploadDraft;
+        try
+        {
+            const base = 'https://sites-cf.mhcache.com/';
+            const cropUrl = base + 'crop.jpg';
+            const wrongOrigUrl = base + 'wrong-orig.jpg';
+            const origUrl = base + 'orig.jpg';
+            const onlineParsed = parse(file([
+                '1 SOUR MYHERITAGE',
+                '0 @I1@ INDI', '1 NAME Online /Test/',
+                '1 OBJE', '2 FILE ' + cropUrl, '2 _PHOTO_RIN C1', '2 _PRIM_CUTOUT Y', '2 _PERSONALPHOTO Y',
+                '1 OBJE', '2 FILE ' + wrongOrigUrl, '2 _PHOTO_RIN P1', '2 _POSITION 0 0 40 40',
+                '1 OBJE', '2 FILE ' + origUrl, '2 _PHOTO_RIN P2', '2 _POSITION 0 0 40 40'
+            ]));
+            const onlineRefs = context.gedcomAttachmentReferences(onlineParsed, true);
+            context.createPhotoUploadDraft = async entryFile =>
+            {
+                const side = entryFile.name.includes('crop') ? 40 : 80;
+                return { filename: entryFile.name, src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg',
+                    width: side, height: side, sizeBytes: entryFile.size || 1 };
+            };
+            let origAvailable = false;
+            context.fetch = async url => url === origUrl && !origAvailable
+                ? new Response(null, { status: 404 })
+                : new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/jpeg' } });
+            decodeCalls = 0;
+            const run1 = await context.downloadGedcomPhotos(onlineRefs, new Map(), new AbortController().signal, () => {});
+            assert.equal(run1.get(cropUrl).status, 'Ready to import');
+            assert.equal(run1.get(wrongOrigUrl).status, 'Ready to import');
+            assert.equal(run1.get(origUrl).status, 'Linked photo could not be downloaded');
+            assert.equal(decodeCalls, 2);
+
+            // Retry with still-missing second original must skip redundant decoding of checked negative crop.
+            decodeCalls = 0;
+            const run2 = await context.downloadGedcomPhotos(onlineRefs, new Map(), new AbortController().signal, () => {}, run1);
+            assert.equal(decodeCalls, 0);
+            assert.equal(run2.get(cropUrl).status, 'Ready to import');
+
+            // Retry once matching original becomes available consolidates crop.
+            origAvailable = true;
+            const run3 = await context.downloadGedcomPhotos(onlineRefs, new Map(), new AbortController().signal, () => {}, run2);
+            assert.equal(run3.get(cropUrl).status, 'Consolidated portrait crop');
+            assert.equal(run3.get(cropUrl).verifiedPortrait.parentKey, origUrl);
+            assert.ok(run3.get(cropUrl).fallback?.file);
+
+            // If verified original becomes unavailable on resume or before mapping, restore fallback portrait.
+            origAvailable = false;
+            const brokenOrig = new Map(run3);
+            brokenOrig.delete(origUrl);
+            const resumedFallback = await context.downloadGedcomPhotos(onlineRefs, new Map(), new AbortController().signal, () => {}, brokenOrig);
+            assert.equal(resumedFallback.get(cropUrl).status, 'Ready to import');
+
+            const mappedFallback = context.mapGedcomImport(onlineParsed, project, brokenOrig, onlineRefs);
+            assert.equal(mappedFallback.records.media.length, 2);
+            assert.equal(mappedFallback.attachmentReport.find(item => item.name === 'crop.jpg').status, 'Imported fallback portrait');
+        }
+        finally
+        {
+            context.fetch = previousFetch;
+            context.createPhotoUploadDraft = previousDraft;
+        }
     }
     finally
     {

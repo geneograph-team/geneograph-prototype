@@ -355,17 +355,70 @@ function gedcomPhotoConsolidations(references)
     return plans;
 }
 
-function gedcomConsolidatedPhoto(plan, matches)
+function gedcomConsolidatedPhoto(plan, matches, readyFiles = null)
 {
     const original = plan && matches.get(plan.parentKey);
+    const uniqueFile = readyFiles ? readyFiles.get(original?.file)?.size === 1
+        : ![...matches.values()].some(match => match !== original
+            && match.file === original.file && match.status === 'Ready to import');
     return original?.status === 'Ready to import' && original.photo
         && (!plan.originalFile || original.file === plan.originalFile)
         && original.links?.every(link => gedcomDirectPhotoPerson(link))
         // Another path resolving to the same File may have incompatible
         // positions or event ownership. Do not omit the only separate crop.
-        && ![...matches.values()].some(match => match !== original
-            && match.file === original.file && match.status === 'Ready to import')
+        && uniqueFile
         && plan.positions.every(position => gedcomPhotoFaceRegion(position, original.photo)) ? original : null;
+}
+
+const GEDCOM_IMPLICIT_MAX_PIXELS = 25000000;
+const GEDCOM_IMPLICIT_MAX_CANDIDATES = 8;
+const GEDCOM_IMPLICIT_SAMPLE_SIZE = 32;
+const GEDCOM_IMPLICIT_ASPECT_TOLERANCE = 0.035;
+const GEDCOM_IMPLICIT_DETAIL_MIN = 64;
+const GEDCOM_IMPLICIT_ERROR_MAX = 12;
+const GEDCOM_IMPLICIT_MARGIN_MIN = 5;
+const gedcomImplicitFileIds = new WeakMap();
+let gedcomImplicitNextFileId = 0;
+
+function gedcomImplicitFileKey(file)
+{
+    if (!file || typeof file !== 'object') return String(file || '');
+    let id = gedcomImplicitFileIds.get(file);
+    if (!id)
+    {
+        id = ++gedcomImplicitNextFileId;
+        gedcomImplicitFileIds.set(file, id);
+    }
+    return String(id);
+}
+
+function gedcomReadyFilesMap(matches)
+{
+    const readyFiles = new Map();
+    for (const match of matches.values())
+    {
+        if (match?.status !== 'Ready to import' || !match.file) continue;
+        let bucket = readyFiles.get(match.file);
+        if (!bucket)
+        {
+            bucket = new Set();
+            readyFiles.set(match.file, bucket);
+        }
+        bucket.add(match);
+    }
+    return readyFiles;
+}
+
+function gedcomAddReadyFile(readyFiles, entry)
+{
+    if (entry?.status !== 'Ready to import' || !entry.file) return;
+    let bucket = readyFiles.get(entry.file);
+    if (!bucket)
+    {
+        bucket = new Set();
+        readyFiles.set(entry.file, bucket);
+    }
+    bucket.add(entry);
 }
 
 function gedcomImplicitPortraitOwner(reference)
@@ -380,57 +433,74 @@ function gedcomImplicitPortraitOwner(reference)
 
 function gedcomPortraitPixelError(portrait, region)
 {
-    let error = 0, detail = 0, count = 0;
+    const size = GEDCOM_IMPLICIT_SAMPLE_SIZE;
+    let pixelError = 0, edgeError = 0, detail = 0, count = 0, edgeCount = 0;
     for (let index = 0; index < portrait.length; index += 4)
     {
         if (portrait[index + 3] !== 255 || region[index + 3] !== 255) return Infinity;
+        const x = (index >> 2) % size;
         for (let channel = 0; channel < 3; channel++)
         {
             const offset = index + channel;
-            error += (portrait[offset] - region[offset]) ** 2;
-            if (index >= 32 * 4)
+            pixelError += (portrait[offset] - region[offset]) ** 2;
+            if (x > 0)
             {
-                const edge = portrait[offset] - portrait[offset - 32 * 4];
-                const candidateEdge = region[offset] - region[offset - 32 * 4];
+                const edge = portrait[offset] - portrait[offset - 4];
+                const candidateEdge = region[offset] - region[offset - 4];
                 detail += edge ** 2;
-                error += (edge - candidateEdge) ** 2;
+                edgeError += (edge - candidateEdge) ** 2;
+                edgeCount++;
+            }
+            if (index >= size * 4)
+            {
+                const edge = portrait[offset] - portrait[offset - size * 4];
+                const candidateEdge = region[offset] - region[offset - size * 4];
+                detail += edge ** 2;
+                edgeError += (edge - candidateEdge) ** 2;
+                edgeCount++;
             }
             count++;
         }
     }
-    return detail / count >= 64 ? Math.sqrt(error / count) : Infinity;
+    return edgeCount && detail / edgeCount >= GEDCOM_IMPLICIT_DETAIL_MIN
+        ? Math.sqrt(pixelError / count + edgeError / edgeCount)
+        : Infinity;
 }
 
-async function gedcomReadPortraitPixels(entry, rectangle, current)
+async function gedcomReadPortraitPixels(entry, rectangle, current, sharedCanvas = null)
 {
     const { width, height } = entry.photo;
-    if (typeof createImageBitmap !== 'function' || width * height > 12000000
-        || width < 32 || height < 32 || !current()) return null;
+    const size = GEDCOM_IMPLICIT_SAMPLE_SIZE;
+    if (typeof createImageBitmap !== 'function' || width * height > GEDCOM_IMPLICIT_MAX_PIXELS
+        || width < size || height < size || !current()) return null;
     const image = await createImageBitmap(entry.file);
     try
     {
         if (!current() || image.width !== width || image.height !== height) return null;
         const [x, y, w, h] = rectangle || [0, 0, width, height];
-        if (w < 32 || h < 32) return null;
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 32;
+        if (w < size || h < size) return null;
+        const canvas = sharedCanvas || document.createElement('canvas');
+        canvas.width = canvas.height = size;
         try
         {
             const ctx = canvas.getContext('2d', { willReadFrequently: true });
             if (!ctx) return null;
             ctx.imageSmoothingQuality = 'high';
-            ctx.drawImage(image, x, y, w, h, 0, 0, 32, 32);
-            return ctx.getImageData(0, 0, 32, 32).data;
+            ctx.drawImage(image, x, y, w, h, 0, 0, size, size);
+            return ctx.getImageData(0, 0, size, size).data;
         }
-        finally { canvas.width = canvas.height = 0; }
+        finally
+        {
+            if (!sharedCanvas) canvas.width = canvas.height = 0;
+        }
     }
     finally { image.close(); }
 }
 
-async function gedcomVerifyImplicitPortraits(references, matches, current)
+async function gedcomVerifyImplicitPortraits(references, matches, current, { onPhase, onProgress } = {})
 {
     if (typeof createImageBitmap !== 'function') return;
-    const originals = new Map(), identities = new Map();
+    const identities = new Map();
     for (const [key, reference] of references)
     {
         if (!reference.myHeritage) continue;
@@ -441,10 +511,18 @@ async function gedcomVerifyImplicitPortraits(references, matches, current)
             if (!identities.has(rin)) identities.set(rin, new Set());
             identities.get(rin).add(key);
         }
+    }
+    const originals = new Map();
+    for (const [key, reference] of references)
+    {
+        if (!reference.myHeritage) continue;
         if (gedcomIsCutout(reference) || gedcomImplicitPortraitOwner(reference)
             || reference.links.some(link => !gedcomDirectPhotoPerson(link)
                 || gedcomPhotoField(link, '_PARENTRIN')
                 || (gedcomPhotoField(link, '_PARENTPHOTO') && gedcomPhotoField(link, '_PARENTPHOTO').toUpperCase() !== 'Y'))) continue;
+        const ids = new Set(reference.links.map(link => gedcomPhotoField(link, '_PHOTO_RIN')));
+        const [rin] = ids;
+        if (!rin || ids.size !== 1 || identities.get(rin)?.size !== 1) continue;
         const positions = new Map();
         for (const link of reference.links)
         {
@@ -455,60 +533,148 @@ async function gedcomVerifyImplicitPortraits(references, matches, current)
         }
         for (const [owner, position] of positions)
         {
-            if (position === '') continue;
+            if (!position) continue;
             if (!originals.has(owner)) originals.set(owner, []);
-            originals.get(owner).push({ parentKey: key, position, reference });
+            originals.get(owner).push({ parentKey: key, position, rin });
         }
     }
-    let comparisons = 0;
+    const readyFiles = gedcomReadyFilesMap(matches);
+    const jobs = [];
     for (const [key, reference] of references)
     {
-        if (!current() || comparisons >= 32) return;
         const owner = gedcomImplicitPortraitOwner(reference);
         const crop = matches.get(key);
-        const candidates = originals.get(owner);
-        if (!owner || crop?.status !== 'Ready to import' || !crop.photo
-            || !candidates?.length || candidates.length > 4 || comparisons + candidates.length > 32
-            || [...matches.values()].some(match => match !== crop && match.status === 'Ready to import' && match.file === crop.file)) continue;
+        if (!owner || crop?.status !== 'Ready to import' || !crop.photo || !crop.file
+            || readyFiles.get(crop.file)?.size !== 1) continue;
         const cropId = gedcomPhotoField(reference.links[0], '_PHOTO_RIN');
         if (!cropId || identities.get(cropId)?.size !== 1) continue;
-        comparisons += candidates.length;
-        try
+        const allCandidates = originals.get(owner);
+        if (!allCandidates?.length) continue;
+        const stagedCandidates = [];
+        for (const candidate of allCandidates)
         {
-            const pixels = await gedcomReadPortraitPixels(crop, null, current);
-            if (!pixels) continue;
-            const scores = [];
-            for (const { parentKey, position, reference: originalRef } of candidates)
+            if (candidate.rin === cropId) continue;
+            const original = matches.get(candidate.parentKey);
+            const plan = { parentKey: candidate.parentKey, positions: [candidate.position], originalFile: original?.file };
+            if (!gedcomConsolidatedPhoto(plan, matches, readyFiles)) continue;
+            stagedCandidates.push({ ...candidate, original, plan });
+        }
+        if (!stagedCandidates.length || stagedCandidates.length > GEDCOM_IMPLICIT_MAX_CANDIDATES) continue;
+        const signature = gedcomImplicitFileKey(crop.file) + '|' + stagedCandidates
+            .map(candidate => `${candidate.parentKey}\0${gedcomImplicitFileKey(candidate.original.file)}\0${candidate.position}`)
+            .sort().join('|');
+        if (crop.implicitCheckedSignature === signature) continue;
+        jobs.push({ key, reference, crop, stagedCandidates, signature });
+    }
+    if (!jobs.length || !current()) return;
+    onPhase?.(t('Verifying portrait matches…'));
+    const clock = () => typeof performance !== 'undefined' && typeof performance.now === 'function'
+        ? performance.now() : Date.now();
+    const sharedCanvas = typeof document !== 'undefined' && typeof document.createElement === 'function'
+        ? document.createElement('canvas') : null;
+    const sampleCache = new Map();
+    let sampleCount = 0;
+    const readSample = async (entry, rectangle) =>
+    {
+        const rectKey = rectangle ? rectangle.join(',') : 'full';
+        let byRect = sampleCache.get(entry.file);
+        if (byRect?.has(rectKey)) return byRect.get(rectKey);
+        const pixels = await gedcomReadPortraitPixels(entry, rectangle, current, sharedCanvas);
+        if (!pixels) return null;
+        if (sampleCount >= 512)
+        {
+            sampleCache.clear();
+            sampleCount = 0;
+        }
+        byRect = sampleCache.get(entry.file);
+        if (!byRect)
+        {
+            byRect = new Map();
+            sampleCache.set(entry.file, byRect);
+        }
+        byRect.set(rectKey, pixels);
+        sampleCount++;
+        return pixels;
+    };
+    let lastYield = clock();
+    try
+    {
+        for (let index = 0; index < jobs.length; index++)
+        {
+            if (!current()) return;
+            if (index > 0 && (index % 8 === 0 || clock() - lastYield >= 12))
             {
-                const ids = new Set(originalRef.links.map(link => gedcomPhotoField(link, '_PHOTO_RIN')));
-                const [id] = ids;
-                const original = matches.get(parentKey);
-                const plan = { parentKey, positions: [position || ''], originalFile: original?.file };
-                if (!id || id === cropId || ids.size !== 1 || identities.get(id)?.size !== 1
-                    || !gedcomConsolidatedPhoto(plan, matches)) break;
-                const [left, top, right, bottom] = position.split(/\s+/).map(Number);
+                await new Promise(resolve => setTimeout(resolve, 0));
+                lastYield = clock();
+                if (!current()) return;
+            }
+            const { key, reference, crop, stagedCandidates, signature } = jobs[index];
+            const aspectMatches = [];
+            for (const candidate of stagedCandidates)
+            {
+                const [left, top, right, bottom] = candidate.position.split(/\s+/).map(Number);
                 const width = right - left, height = bottom - top;
                 const aspectDelta = Math.abs(Math.log((width / height) / (crop.photo.width / crop.photo.height)));
-                if (aspectDelta > 0.035)
+                aspectMatches.push({ candidate, left, top, width, height, compatible: aspectDelta <= GEDCOM_IMPLICIT_ASPECT_TOLERANCE });
+            }
+            if (!aspectMatches.some(item => item.compatible))
+            {
+                crop.implicitCheckedSignature = signature;
+                continue;
+            }
+            try
+            {
+                const pixels = await readSample(crop, null);
+                if (!current()) return;
+                if (!pixels)
                 {
-                    scores.push({ plan, error: Infinity });
+                    crop.implicitCheckedSignature = signature;
                     continue;
                 }
-                const region = await gedcomReadPortraitPixels(original, [left, top, width, height], current);
-                if (!region) break;
-                scores.push({ plan, error: gedcomPortraitPixelError(pixels, region) });
+                const scores = [];
+                let incomplete = false;
+                for (const item of aspectMatches)
+                {
+                    if (!current()) return;
+                    if (!item.compatible)
+                    {
+                        scores.push({ plan: item.candidate.plan, error: Infinity });
+                        continue;
+                    }
+                    const region = await readSample(item.candidate.original, [item.left, item.top, item.width, item.height]);
+                    if (!current()) return;
+                    if (!region)
+                    {
+                        incomplete = true;
+                        break;
+                    }
+                    scores.push({ plan: item.candidate.plan, error: gedcomPortraitPixelError(pixels, region) });
+                }
+                if (!current()) return;
+                scores.sort((a, b) => a.error - b.error);
+                // JPEG re-encoding can change chroma at edges even on an exact crop.
+                if (!incomplete && scores.length === stagedCandidates.length && scores[0].error <= GEDCOM_IMPLICIT_ERROR_MAX
+                    && (scores[1]?.error ?? Infinity) >= scores[0].error + GEDCOM_IMPLICIT_MARGIN_MIN)
+                {
+                    readyFiles.get(crop.file)?.delete(crop);
+                    matches.set(key, { ...reference, found: crop.found, extension: crop.extension,
+                        status: 'Consolidated portrait crop', verifiedPortrait: scores[0].plan,
+                        fallback: { found: crop.found, file: crop.file, photo: crop.photo, extension: crop.extension } });
+                    onProgress?.();
+                }
+                else
+                    crop.implicitCheckedSignature = signature;
             }
-            scores.sort((a, b) => a.error - b.error);
-            // JPEG re-encoding can change chroma at edges even on an exact crop.
-            if (current() && scores.length === candidates.length && scores[0].error <= 12
-                && (scores[1]?.error ?? Infinity) >= scores[0].error + 5)
-                matches.set(key, { ...reference, found: crop.found, extension: crop.extension,
-                    status: 'Consolidated portrait crop', verifiedPortrait: scores[0].plan });
+            catch
+            {
+                // Decoding or comparison failure leaves the staged portrait available.
+            }
         }
-        catch
-        {
-            // Decoding or comparison failure leaves the staged portrait available.
-        }
+    }
+    finally
+    {
+        sampleCache.clear();
+        if (sharedCanvas) sharedCanvas.width = sharedCanvas.height = 0;
     }
 }
 
@@ -516,8 +682,9 @@ function gedcomPhotoReferenceOrder(references)
 {
     // Originals and unrelated attachments precede cutouts, including fallbacks.
     const entries = [...references];
-    return [...entries.filter(([, reference]) => !gedcomIsCutout(reference)),
-        ...entries.filter(([, reference]) => gedcomIsCutout(reference))];
+    const isPortraitCutout = reference => gedcomIsCutout(reference) || Boolean(gedcomImplicitPortraitOwner(reference));
+    return [...entries.filter(([, reference]) => !isPortraitCutout(reference)),
+        ...entries.filter(([, reference]) => isPortraitCutout(reference))];
 }
 
 const GEDCOM_ATTACHMENT_LIMIT = 500;
@@ -532,7 +699,7 @@ function gedcomAttachmentUsage(matches)
     return { files, count: files.size, bytes: [...files].reduce((total, file) => total + file.size, 0) };
 }
 
-async function matchGedcomAttachments(references, folderFiles, current, reserved = new Map())
+async function matchGedcomAttachments(references, folderFiles, current, reserved = new Map(), options = {})
 {
     const normalize = value => value.normalize('NFC').toLowerCase();
     const paths = new Map();
@@ -550,6 +717,7 @@ async function matchGedcomAttachments(references, folderFiles, current, reserved
         index(names, normalize(file.name), file);
     }
     const matches = new Map();
+    const readyFiles = new Map();
     const loaded = new Map();
     let { files, bytes, count: importedCount } = gedcomAttachmentUsage(reserved);
     const consolidations = gedcomPhotoConsolidations(references);
@@ -565,7 +733,7 @@ async function matchGedcomAttachments(references, folderFiles, current, reserved
         const extension = /\.([a-z0-9]{1,12})$/i.exec(reference.value)?.[1];
         const entry = { ...reference, extension, found: Boolean(file), file };
         matches.set(key, entry);
-        if (gedcomConsolidatedPhoto(consolidations.get(key), matches))
+        if (gedcomConsolidatedPhoto(consolidations.get(key), matches, readyFiles))
         {
             entry.status = 'Consolidated portrait crop';
             continue;
@@ -617,8 +785,9 @@ async function matchGedcomAttachments(references, folderFiles, current, reserved
             catch { entry.status = 'File could not be read'; }
             loaded.set(file, { status: entry.status, photo: entry.photo, blob: entry.blob });
         }
+        gedcomAddReadyFile(readyFiles, entry);
     }
-    await gedcomVerifyImplicitPortraits(references, matches, current);
+    await gedcomVerifyImplicitPortraits(references, matches, current, { onPhase: options?.onPhase });
     return matches;
 }
 
@@ -673,9 +842,10 @@ function gedcomAwaitWithAbort(promise, signal)
     });
 }
 
-async function downloadGedcomPhotos(references, localMatches, signal, onProgress, existingMatches = new Map())
+async function downloadGedcomPhotos(references, localMatches, signal, onProgress, existingMatches = new Map(), options = {})
 {
     const matches = new Map();
+    const readyFiles = new Map();
     const orderedReferences = gedcomPhotoReferenceOrder(references);
     let { files, bytes, count } = gedcomAttachmentUsage(localMatches);
     for (const [key, reference] of orderedReferences)
@@ -683,8 +853,11 @@ async function downloadGedcomPhotos(references, localMatches, signal, onProgress
         const prior = existingMatches?.get(key);
         if (prior?.status !== 'Ready to import' || !prior.file || !prior.photo) continue;
         if (!files.has(prior.file) && (count >= GEDCOM_ATTACHMENT_LIMIT || bytes + prior.file.size > GEDCOM_ATTACHMENT_BYTES)) continue;
-        matches.set(key, { ...reference, found: Boolean(prior.found), file: prior.file, photo: prior.photo,
-            extension: prior.extension, status: 'Ready to import' });
+        const retained = { ...reference, found: Boolean(prior.found), file: prior.file, photo: prior.photo,
+            extension: prior.extension, status: 'Ready to import',
+            implicitCheckedSignature: prior.implicitCheckedSignature };
+        matches.set(key, retained);
+        gedcomAddReadyFile(readyFiles, retained);
         if (!files.has(prior.file))
         {
             files.add(prior.file);
@@ -695,8 +868,24 @@ async function downloadGedcomPhotos(references, localMatches, signal, onProgress
     for (const [key, reference] of orderedReferences)
     {
         const prior = existingMatches?.get(key);
-        if (prior?.verifiedPortrait && gedcomConsolidatedPhoto(prior.verifiedPortrait, matches))
+        if (!prior?.verifiedPortrait) continue;
+        if (gedcomConsolidatedPhoto(prior.verifiedPortrait, matches, readyFiles))
             matches.set(key, { ...prior, ...reference });
+        else if (prior.fallback?.file && prior.fallback?.photo
+            && (files.has(prior.fallback.file)
+                || (count < GEDCOM_ATTACHMENT_LIMIT && bytes + prior.fallback.file.size <= GEDCOM_ATTACHMENT_BYTES)))
+        {
+            const restored = { ...reference, found: Boolean(prior.fallback.found), file: prior.fallback.file,
+                photo: prior.fallback.photo, extension: prior.fallback.extension, status: 'Ready to import' };
+            matches.set(key, restored);
+            gedcomAddReadyFile(readyFiles, restored);
+            if (!files.has(restored.file))
+            {
+                files.add(restored.file);
+                bytes += restored.file.size;
+                count++;
+            }
+        }
     }
     const extensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
     const consolidations = gedcomPhotoConsolidations(references);
@@ -707,9 +896,10 @@ async function downloadGedcomPhotos(references, localMatches, signal, onProgress
         const retained = matches.get(key);
         if (retained)
         {
-            if (gedcomConsolidatedPhoto(consolidations.get(key), matches))
+            if (gedcomConsolidatedPhoto(consolidations.get(key), matches, readyFiles))
             {
                 const retainedFile = retained.file;
+                readyFiles.get(retainedFile)?.delete(retained);
                 matches.set(key, { ...reference, found: false, status: 'Consolidated portrait crop' });
                 if (retainedFile && ![...matches.values(), ...localMatches.values()]
                     .some(item => item.status === 'Ready to import' && item.file === retainedFile))
@@ -722,7 +912,7 @@ async function downloadGedcomPhotos(references, localMatches, signal, onProgress
             }
             continue;
         }
-        if (gedcomConsolidatedPhoto(consolidations.get(key), matches))
+        if (gedcomConsolidatedPhoto(consolidations.get(key), matches, readyFiles))
         {
             matches.set(key, { ...reference, found: false, status: 'Consolidated portrait crop' });
             reportProgress();
@@ -794,6 +984,7 @@ async function downloadGedcomPhotos(references, localMatches, signal, onProgress
                 entry.file = file;
                 entry.extension = extension;
                 entry.status = 'Ready to import';
+                gedcomAddReadyFile(readyFiles, entry);
                 files.add(file);
                 bytes += file.size;
                 count++;
@@ -825,7 +1016,8 @@ async function downloadGedcomPhotos(references, localMatches, signal, onProgress
     }
     if (!signal.aborted)
     {
-        await gedcomVerifyImplicitPortraits(references, matches, () => !signal.aborted);
+        await gedcomVerifyImplicitPortraits(references, matches, () => !signal.aborted,
+            { onPhase: options?.onPhase, onProgress: reportProgress });
         if (!signal.aborted) reportProgress();
     }
     return matches;
@@ -1995,6 +2187,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
     const regionPrimaryPhotos = new Map();
     const attachmentReport = [];
     const byFile = new Map();
+    const readyFiles = gedcomReadyFilesMap(matches);
     const consolidations = myHeritage ? gedcomPhotoConsolidations(references) : new Map();
     const consolidated = [];
     const addPrimary = (map, person, id) =>
@@ -2011,16 +2204,21 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
         const entry = { name: reference.value, extension: match?.extension || /\.([a-z0-9]{1,12})$/i.exec(reference.value)?.[1],
             found: match?.found ?? false, status: match?.status || 'File not selected' };
         attachmentReport.push(entry);
-        const original = gedcomConsolidatedPhoto(consolidations.get(key) || (myHeritage ? match?.verifiedPortrait : null), matches);
+        const original = gedcomConsolidatedPhoto(consolidations.get(key) || (myHeritage ? match?.verifiedPortrait : null), matches, readyFiles);
         if (original)
         {
             consolidated.push({ reference, match: original, entry, consolidated: true });
             continue;
         }
-        if (match?.status !== 'Ready to import') continue;
-        const group = byFile.get(match.file) || [];
-        group.push({ reference, match, entry });
-        byFile.set(match.file, group);
+        const effectiveMatch = match?.status === 'Ready to import' ? match
+            : (myHeritage && match?.verifiedPortrait && match.fallback?.file && match.fallback?.photo
+                ? { ...match, ...match.fallback, status: 'Ready to import' }
+                : null);
+        if (!effectiveMatch) continue;
+        if (entry.status === 'Consolidated portrait crop') entry.status = 'Imported fallback portrait';
+        const group = byFile.get(effectiveMatch.file) || [];
+        group.push({ reference, match: effectiveMatch, entry });
+        byFile.set(effectiveMatch.file, group);
     }
     for (const item of consolidated)
     {
@@ -4012,7 +4210,8 @@ function openImportModal()
         attachmentStatus.textContent = t('Looking for referenced files…');
         try
         {
-            const result = await matchGedcomAttachments(references, files, () => isCurrent(request), onlineMatches);
+            const result = await matchGedcomAttachments(references, files, () => isCurrent(request), onlineMatches,
+                { onPhase: phase => { if (isCurrent(request)) attachmentStatus.textContent = phase; } });
             if (!isCurrent(request)) return;
             matches = result;
             renderPreview(buildDraft());
@@ -4095,7 +4294,8 @@ function openImportModal()
         };
         try
         {
-            const result = await downloadGedcomPhotos(onlineReferences, matches, controller.signal, scheduleProgress, onlineMatches);
+            const result = await downloadGedcomPhotos(onlineReferences, matches, controller.signal, scheduleProgress, onlineMatches,
+                { onPhase: phase => { if (isCurrent(request) && !stopping) downloadProgress.setPhase(phase, { indeterminate: true }); } });
             cancelProgressFrame();
             if (!isCurrent(request)) return;
             const wasStopped = controller.signal.aborted;
