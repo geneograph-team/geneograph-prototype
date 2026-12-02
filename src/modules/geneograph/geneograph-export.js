@@ -826,17 +826,23 @@ function openGeneographVisualExport()
             <form data-geneo-visual-export>
                 <div class="modal-body">
                     <fieldset class="geneo-export-format-group">
-                        <legend class="geneo-export-format-legend">${escapeHtml(t('Export format'))}</legend>
+                        <legend class="geneo-export-format-legend">${escapeHtml(t('Format'))}</legend>
                         <div class="geneo-export-format-grid">
                             <label class="geneo-export-format-card">
                                 <input type="radio" name="format" value="png" checked>
-                                <span class="geneo-export-format-title">${escapeHtml(t('PNG'))}</span>
+                                <span class="geneo-export-format-heading">
+                                    <span class="geneo-export-format-title">${escapeHtml(t('PNG'))}</span>
+                                    <span class="geneo-export-format-check" aria-hidden="true">${icon.check}</span>
+                                </span>
                                 <span class="geneo-export-format-desc">${escapeHtml(t('Sharing and everyday use'))}</span>
                             </label>
                             <label class="geneo-export-format-card">
                                 <input type="radio" name="format" value="svg">
-                                <span class="geneo-export-format-title">${escapeHtml(t('SVG'))}</span>
-                                <span class="geneo-export-format-desc">${escapeHtml(t('Large diagrams and scalable vectors'))}</span>
+                                <span class="geneo-export-format-heading">
+                                    <span class="geneo-export-format-title">${escapeHtml(t('SVG'))}</span>
+                                    <span class="geneo-export-format-check" aria-hidden="true">${icon.check}</span>
+                                </span>
+                                <span class="geneo-export-format-desc">${escapeHtml(t('Large diagrams, scalable text and shapes'))}</span>
                             </label>
                         </div>
                     </fieldset>
@@ -845,7 +851,7 @@ function openGeneographVisualExport()
                 </div>
                 <div class="modal-footer">
                     <button class="button secondary" type="button" data-close>${escapeHtml(t('Cancel'))}</button>
-                    <button class="button primary" type="submit" disabled>${escapeHtml(t('Export'))}</button>
+                    <button class="button primary" type="submit" disabled>${escapeHtml(t('Export PNG'))}</button>
                 </div>
             </form>
         </div>`);
@@ -856,8 +862,10 @@ function openGeneographVisualExport()
     const errorEl = form.querySelector('[data-geneo-export-error]');
     const radios = [...form.querySelectorAll('input[name="format"]')];
     const selectedFormat = () => radios.find(input => input.checked)?.value || 'png';
+    const updateSubmitLabel = () => { submit.textContent = t(selectedFormat() === 'svg' ? 'Export SVG' : 'Export PNG'); };
     const updateSize = () =>
     {
+        updateSubmitLabel();
         errorEl.hidden = true;
         errorEl.textContent = '';
         updateGeneographVisualExportSize(board, form, submit, selectedFormat());
@@ -886,7 +894,7 @@ function openGeneographVisualExport()
         radios.forEach(input => { input.disabled = false; });
         if (cancel) cancel.disabled = false;
         submit.disabled = false;
-        submit.textContent = t('Export');
+        updateSubmitLabel();
         errorEl.textContent = t(result?.message || 'The board image could not be created. Try again or choose SVG.');
         errorEl.hidden = false;
     });
@@ -1563,13 +1571,21 @@ async function updateGeneographVisualExportSize(board, form, submit, format)
         const profile = GENEO_PNG_ADAPTIVE_PROFILE;
         const scale = geneoPngOutputScale(width, height, attribution, profile);
         const dimensions = geneoPngDimensions(width, height, scale, attribution);
+        const sizeRow = document.createElement('span');
+        sizeRow.className = 'geneo-export-dimensions';
+        const label = document.createElement('span');
+        label.textContent = t('Image size');
         const size = document.createElement('strong');
-        size.textContent = `${dimensions.width} × ${dimensions.height} px`;
-        status.replaceChildren(size);
+        const number = new Intl.NumberFormat(state.language === 'ru' ? 'ru' : 'en');
+        size.textContent = `${number.format(dimensions.width)} × ${number.format(dimensions.height)} px`;
+        sizeRow.append(label, size);
+        status.replaceChildren(sizeRow);
         if (scale < GENEO_PNG_REDUCED_DETAIL_SCALE)
         {
-            status.append(document.createElement('br'),
-                t('Large board scaled down to fit safely. For sharp text at deep zoom, choose SVG.'));
+            const warning = document.createElement('span');
+            warning.className = 'geneo-export-size-warning';
+            warning.textContent = t('Large board scaled down to fit safely. For sharp text at deep zoom, choose SVG.');
+            status.append(warning);
         }
         submit.disabled = false;
     }

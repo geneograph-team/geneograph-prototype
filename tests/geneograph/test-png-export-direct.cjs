@@ -340,6 +340,74 @@ async function runTest()
     assert.ok(dimensions.width <= profile.maxSide && dimensions.height <= profile.maxSide,
         'Output stays within the selected side limit');
 
+    // Dialog presentation: labeled dimensions, format-specific action, retry and SVG fidelity note.
+    const radio = value => ({ value, checked: value === 'png', disabled: false,
+        addEventListener(_type, listener) { this.change = listener; } });
+    const radios = [radio('png'), radio('svg')];
+    const submit = { disabled: true, textContent: '' };
+    const cancel = { disabled: false };
+    const errorEl = { hidden: true, textContent: '' };
+    const status = new FakeElement('p');
+    status.replaceChildren = function (...children) { this.textContent = ''; this.children = children; };
+    const dialog = {
+        isConnected: true,
+        querySelector(selector)
+        {
+            if (selector === '[type="submit"]') return submit;
+            if (selector === '[data-close]') return cancel;
+            if (selector === '[data-geneo-export-error]') return errorEl;
+            if (selector === '[data-geneo-export-size]') return status;
+            if (selector === 'input[name="format"]:checked') return radios.find(input => input.checked);
+        },
+        querySelectorAll: () => radios,
+        addEventListener(_type, listener) { this.submit = listener; }
+    };
+    ctx.modalBackdrop = { querySelector: () => dialog };
+    let dialogMarkup = '';
+    ctx.openModal = markup => { dialogMarkup = markup; };
+    ctx.escapeHtml = String;
+    ctx.icon.check = '<svg aria-hidden="true"></svg>';
+    ctx.state.language = 'en';
+    ctx.openGeneographVisualExport();
+    await Promise.resolve();
+    assert.ok(dialogMarkup.includes('geneo-export-format-check'));
+    assert.ok(dialogMarkup.includes('>Format</legend>'));
+    assert.equal(submit.textContent, 'Export PNG');
+    assert.equal(submit.disabled, false);
+    assert.equal(status.children[0].children[0].textContent, 'Image size');
+    const englishSize = status.children[0].children[1].textContent;
+    assert.match(englishSize, /^[0-9,]+ × [0-9,]+ px$/);
+    assert.ok(englishSize.includes(','));
+    radios[0].checked = false;
+    radios[1].checked = true;
+    radios[1].change();
+    assert.equal(submit.textContent, 'Export SVG');
+    assert.equal(submit.disabled, true);
+    await Promise.resolve();
+    assert.equal(submit.disabled, false);
+    assert.match(status.textContent, /Photos and complex rich text/);
+    const originalSvg = ctx.runGeneographSvgExport;
+    let finishExport;
+    ctx.runGeneographSvgExport = () => new Promise(resolve => { finishExport = resolve; });
+    const failed = dialog.submit({ preventDefault() {} });
+    assert.equal(submit.textContent, 'Exporting…');
+    assert.equal(radios[0].disabled, true);
+    finishExport({ ok: false, message: 'Test failure' });
+    await failed;
+    assert.equal(submit.textContent, 'Export SVG');
+    assert.equal(submit.disabled, false);
+    assert.equal(errorEl.hidden, false);
+    ctx.runGeneographSvgExport = originalSvg;
+    radios[1].checked = false;
+    radios[0].checked = true;
+    ctx.state.language = 'ru';
+    radios[0].change();
+    await Promise.resolve();
+    assert.equal(submit.textContent, 'Export PNG');
+    assert.equal(errorEl.hidden, true);
+    assert.equal(status.children[0].children[1].textContent, englishSize.replace(/,/g, '\u00a0'));
+    ctx.state.language = 'en';
+
     const adaptive = vm.runInContext('GENEO_PNG_ADAPTIVE_PROFILE', ctx);
     assert.equal(adaptive.maxPixels, 33554432, 'Adaptive PNG enforces 32 MP finite pixel ceiling');
     assert.equal(adaptive.maxSide, 12288, 'Adaptive PNG enforces finite 12288 px max side');

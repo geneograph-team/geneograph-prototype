@@ -66,7 +66,8 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 
 - **WHEN** a user opens Board image export
 - **THEN** the dialog SHALL offer PNG (default) and SVG as selectable format options without separate Standard/High PNG presets or user-facing scale multipliers
-- **AND** PNG settings SHALL automatically choose a safe bounded resolution (recommending SVG when a large board requires significant downscaling) and show the planned pixel dimensions before export
+- **AND** the selected format SHALL have a non-color selection indicator and a format-specific export action, including after a retry
+- **AND** PNG settings SHALL automatically choose a safe bounded resolution (recommending SVG when a large board requires significant downscaling) and show labeled, locale-formatted planned pixel dimensions before export
 - **AND** SVG SHALL render standalone vector geometry and text where supported (using direct-model serialization for large boards) and embed raster photos and complex rich-text captures directly in the file
 
 #### Scenario: The board scene is disposed

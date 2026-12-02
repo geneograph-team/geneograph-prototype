@@ -483,8 +483,17 @@ const RU_UI_GENEO = {
     'Export board image':
         'Экспорт изображения холста',
 
-    'Export format':
-        'Формат экспорта',
+    'Format':
+        'Формат',
+
+    'Image size':
+        'Размер изображения',
+
+    'Export PNG':
+        'Экспорт PNG',
+
+    'Export SVG':
+        'Экспорт SVG',
 
     'PNG':
         'PNG',
@@ -495,8 +504,8 @@ const RU_UI_GENEO = {
     'Sharing and everyday use':
         'Для отправки и обычного просмотра',
 
-    'Large diagrams and scalable vectors':
-        'Крупные схемы и чёткий векторный масштаб',
+    'Large diagrams, scalable text and shapes':
+        'Крупные схемы, масштабируемый текст и фигуры',
 
     'Vector text and shapes stay sharp when enlarged. Photos and complex rich text are embedded as images.':
         'Векторный текст и фигуры остаются чёткими при увеличении. Фотографии и сложное форматирование встраиваются как изображения.',

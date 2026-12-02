@@ -1038,6 +1038,35 @@
     cursor: default;
 }
 
+.geneo-export-format-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.geneo-export-format-check {
+    display: grid;
+    place-items: center;
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    color: var(--brand-green-300);
+    visibility: hidden;
+}
+
+.geneo-export-format-check svg {
+    display: block;
+    width: 12px;
+    height: 12px;
+}
+
+.geneo-export-format-card:has(input:checked) .geneo-export-format-check {
+    visibility: visible;
+}
+
 .geneo-export-format-title {
     color: var(--text-primary);
     font-size: 14px;
@@ -1057,8 +1086,22 @@
     line-height: 1.45;
 }
 
-.geneo-export-size strong {
+.geneo-export-dimensions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px 12px;
+}
+
+.geneo-export-dimensions strong {
     color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.geneo-export-size-warning {
+    display: block;
+    margin-top: 6px;
 }
 
 .geneo-export-error {
