@@ -38,6 +38,42 @@ const geneoFamilyChildBusGroups = () => { throw new Error('not needed'); };
 assert.deepEqual(geneoConnectionsIntersectingRect(diagram, {}, new Set(['b','c'])), ['c']);
 assert.deepEqual(tested, ['b','c'], 'exact tests apply only to indexed candidates in board order');
 `)(assert);
+// Ctrl/Meta additive selection: marquee keeps prior selection, modified empty-canvas clicks never clear it.
+const controls = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-controls.js'), 'utf8');
+assert.match(controls, /const additive = event\.shiftKey \|\| event\.ctrlKey \|\| event\.metaKey;/,
+    'Ctrl/Meta marquee is additive in select and temporary (pan) select mode');
+assert.match(controls, /if \(event\.ctrlKey \|\| event\.metaKey \|\| event\.shiftKey\)\s*\{\s*return;\s*\}\s*const hadSelection/,
+    'modified empty-canvas click preserves existing selection');
+assert.match(controls, /\(event\.ctrlKey \|\| event\.metaKey\) && state\.geneoTool === 'pan' && !geneoCtrlSelectPressed/,
+    'Ctrl pointerdown in pan mode enters temporary select');
+const sceneSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-scene.js'), 'utf8');
+const cardStart = sceneSrc.indexOf('function geneoHandleCanvasCardInput(');
+const cardEnd = sceneSrc.indexOf('function geneoPresentSceneCards(', cardStart);
+new Function('assert', sceneSrc.slice(cardStart, cardEnd) + `
+const stage = { contains: () => true };
+const card = {};
+const actions = new Map([['pointerdown', () => {}]]);
+const geneoCardCanvasActions = new Map([[card, actions]]);
+let panelNode = { id: 'n1', type: 'person' };
+const scene = { canvasCards: new Set(['n1']), stage, nodeById: new Map(), cardOrder: new Map(),
+    cards: new Map([['n1', card]]), frame: { flush() {}, request() {} } };
+const geneoSceneCurrent = () => scene;
+const geneoEffectiveCanvasTool = () => 'select';
+const geneoObjectPaintOrder = () => 0;
+const geneoPointerToCanvas = () => ({ x: 0, y: 0 });
+const geneoPickCanvasCard = () => ({ key: 'n1', node: panelNode });
+let direct = false;
+const geneoPanelDirectTarget = () => direct;
+const make = mods => { const e = { type: 'pointerdown', target: { closest: () => null }, stopped: false, ...mods,
+    stopPropagation() { this.stopped = true; }, stopImmediatePropagation() {} }; return e; };
+let e = make({ ctrlKey: true }); geneoHandleCanvasCardInput(scene, e);
+assert.equal(e.stopped, true, 'Ctrl+pointerdown on Pixi card does not start a marquee behind it');
+e = make({}); geneoHandleCanvasCardInput(scene, e);
+assert.equal(e.stopped, false, 'unmodified pointerdown keeps existing propagation');
+panelNode = { id: 'n1', type: 'panel' };
+e = make({ metaKey: true }); geneoHandleCanvasCardInput(scene, e);
+assert.equal(e.stopped, false, 'Ctrl/Meta inside panel interior still allows additive marquee');
+`)(assert);
 const pointer = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-pointer.js'), 'utf8');
 const rootStart = pointer.indexOf('function geneoMarqueeRootIds(');
 const rootEnd = pointer.indexOf('function moveGeneographObject(', rootStart);
