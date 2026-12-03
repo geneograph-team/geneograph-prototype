@@ -237,7 +237,12 @@ const sceneAnchorTranslation = (pt, screen, k) => ({ x: screen.x - pt.x * k, y: 
 const geneoGridStep = () => 1;
 const geneoGridOrigin = () => 0;
 const geneoDisplayZoom = () => state.geneoZoom;
-const captureGeneographViewport = () => { captureCalls++; };
+const captureGeneographViewport = (id, snapshot) =>
+{
+    captureCalls++;
+    assert.ok(Number.isFinite(snapshot?.center?.x) && Number.isFinite(snapshot?.center?.y));
+    state.geneoBoardViewports[id] = { center: snapshot.center, zoom: state.geneoZoom };
+};
 const scheduleGeneographZoomSettle = () => {};
 const GENEO_GRID_SIZE = 20;
 
@@ -246,7 +251,7 @@ assert.equal(rectCalls, 1);
 state.geneoZoom = 100;
 applyGeneographZoomToDom({ anchor: info.anchor, anchorScreen: info.anchorScreen, viewportSize: info.viewportSize, clientX: 220, clientY: 230, fromWheel: true });
 assert.equal(rectCalls, 1, 'applyGeneographZoomToDom reuses anchorScreen without re-reading getBoundingClientRect');
-assert.equal(captureCalls, 0, 'wheel zoom saves viewport mathematically without post-write captureGeneographViewport');
+assert.equal(captureCalls, 1, 'wheel zoom saves viewport through explicit actual-scroll center snapshot');
 assert.ok(Number.isFinite(state.geneoBoardViewports.b1?.center?.x) && state.geneoBoardViewports.b1.zoom === 100);
 assert.equal(requestCalls, 0);
 assert.equal(flushCalls, 1);

@@ -69,11 +69,21 @@ assert.equal(drag.gesture.gapsOver33Ms, 2);
 assert.equal(drag.gesture.gapsOver50Ms, 1);
 assert.equal(frameCount(), 0);
 assert.equal(listenerCount(), 0);
-appPerf.geneoGestureRun('zoom', owner, current, () => advance(2), { idle: true });
+appPerf.geneoGestureRun('zoom', owner, current, () => appPerf.geneoMeasure('zoomLayout', () =>
+{
+    appPerf.geneoMeasure('zoomGeometry', () => advance(0.5));
+    appPerf.geneoMeasure('zoomScrollWrite', () => advance(1));
+    appPerf.geneoMeasure('zoomScrollRead', () => advance(0.5));
+}), { idle: true });
 appPerf.geneoGestureRun('zoom', owner, current, () => advance(3), { idle: true });
 assert.equal(timerCount(), 1);
 idle();
 assert.equal(appPerf.snapshot().samples.at(-1).gesture.updates, 2);
+const zoomStages = appPerf.snapshot().samples.at(-1).stages;
+assert.equal(zoomStages.zoomLayout.ms, 2);
+assert.equal(zoomStages.zoomGeometry.ms, 0.5);
+assert.equal(zoomStages.zoomScrollWrite.ms, 1);
+assert.equal(zoomStages.zoomScrollRead.ms, 0.5);
 assert.equal(frameCount(), 0);
 appPerf.geneoGestureRun('resize', owner, current, () => advance(1));
 live = false; tick(140);

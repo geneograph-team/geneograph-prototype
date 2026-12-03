@@ -57,6 +57,12 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 - **AND** rich content and media that require native presentation SHALL remain native; when the unscaled `.geneo-board-space` PixiJS canvas is active, panel backgrounds/borders SHALL render in a PixiJS `panelsLayer` beneath `edgesLayer` and `cardsLayer` with DOM panels switched to transparent underlay fills (keeping title pills, selection shadows, handles, and CSS fallback intact)
 - **AND** PixiJS drawing SHALL be driven by the owning scene pass, not an independent continuous animation loop
 
+#### Scenario: Publish an anchored zoom with native scrolling
+
+- **WHEN** button or wheel zoom changes board geometry, including growth at an edge
+- **THEN** final board-space dimensions, background pattern and stage scale SHALL be published together before assigning both scroll axes; grid paint changes SHALL NOT require inherited camera custom properties
+- **AND** actual browser scroll positions after assignment SHALL determine the same-frame viewport publication and saved center, preserving native rounding and clamping
+
 #### Scenario: A user extends a board selection
 
 - **WHEN** a user Ctrl/Meta-clicks a board object, connector or family bus in Select or temporary Select from Pan

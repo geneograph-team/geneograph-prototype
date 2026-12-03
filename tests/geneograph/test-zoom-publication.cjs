@@ -650,16 +650,27 @@ const captureGeneographViewport = (boardId = selectedGeneographBoard()?.id, snap
 let stylesWritten = false;
 let rawLeft = 0, rawTop = 0;
 let flushedSnapshot = null;
+let scrollWrites = 0, leftReads = 0, topReads = 0, widthWrites = 0, heightWrites = 0;
+const measured = [];
+const appPerf = { geneoMeasure(name, fn) { measured.push(name); return fn(); } };
 const wrap = {
+    scrollTo({ left, top, behavior })
+    {
+        assert.equal(behavior, 'instant');
+        assert.equal(stylesWritten, true, 'publish geometry before scrolling');
+        scrollWrites++;
+        this.scrollLeft = left;
+        this.scrollTop = top;
+    },
     get clientWidth() { if (stylesWritten) throw new Error('post-write clientWidth read'); return 800; },
     get clientHeight() { if (stylesWritten) throw new Error('post-write clientHeight read'); return 600; },
-    get scrollLeft() { return rawLeft; },
+    get scrollLeft() { leftReads++; return rawLeft; },
     set scrollLeft(v)
     {
         const max = Math.max(0, parseFloat(boardSpace.style.width || '2000') - 800);
         rawLeft = Math.round(Math.max(0, Math.min(max, v)));
     },
-    get scrollTop() { return rawTop; },
+    get scrollTop() { topReads++; return rawTop; },
     set scrollTop(v)
     {
         const max = Math.max(0, parseFloat(boardSpace.style.height || '1600') - 600);
@@ -670,9 +681,9 @@ const wrap = {
 const boardSpace = {
     style: {
         _w: '2000px', _h: '1600px',
-        set width(v) { stylesWritten = true; this._w = v; },
+        set width(v) { widthWrites++; stylesWritten = true; this._w = v; },
         get width() { return this._w; },
-        set height(v) { stylesWritten = true; this._h = v; },
+        set height(v) { heightWrites++; stylesWritten = true; this._h = v; },
         get height() { return this._h; },
         setProperty() {}
     },
@@ -697,6 +708,31 @@ applyGeneographZoomToDom({ anchor: { x: 650.4, y: 450.7 }, anchorScreen: { x: 40
 assert.deepEqual(flushedSnapshot, { clientWidth: 800, clientHeight: 600, scrollLeft: 250, scrollTop: 151 },
     'applyGeneographZoomToDom snapshot uses actual browser rounded scroll without post-write layout reads');
 assert.deepEqual(state.geneoBoardViewports['b-snap'].center, { x: 250 + 400, y: 151 + 300 });
+assert.equal(scrollWrites, 1, 'anchored zoom sets both axes together');
+assert.equal(leftReads, 1);
+assert.equal(topReads, 1);
+assert.equal(boardSpace.style.backgroundSize, '20px 20px');
+assert.equal(boardSpace.style.backgroundPosition, '0px 0px');
+assert.deepEqual(measured, ['zoomLayout', 'zoomGeometry', 'zoomScrollWrite', 'zoomScrollRead']);
+
+// Edge expansion during zoom updates world geometry but publishes board
+// space only once, without an intermediate viewport read or scroll write.
+stylesWritten = false;
+scrollWrites = leftReads = topReads = widthWrites = heightWrites = 0;
+state.geneoZoom = 10;
+applyGeneographZoomToDom({ anchor: { x: 650.4, y: 450.7 }, anchorScreen: { x: 400, y: 300 } });
+assert.equal(scrollWrites, 1);
+assert.equal(widthWrites, 1);
+assert.equal(heightWrites, 1);
+assert.equal(leftReads, 1);
+assert.equal(topReads, 1);
+assert.ok(geneoCanvasRuntime.bounds.width * 0.1 >= 800);
+assert.ok(Math.abs(geneoCanvasRuntime.bounds.left + (flushedSnapshot.scrollLeft + 400) / 0.1 - 650.4) <= 5,
+    'preserve anchor within native half-pixel rounding at 10%');
+assert.equal(boardSpace.style.backgroundSize, '2px 2px');
+// Restore origin for the existing shrink/clamp regression.
+geneoCanvasRuntime.bounds = { left: 0, top: 0, right: 2000, bottom: 1600, width: 2000, height: 1600 };
+state.geneoZoom = 100;
 
 // Bounds change where browser clamps scroll also propagates actual clamped scroll into snapshot.
 stylesWritten = false;
@@ -707,6 +743,9 @@ geneoApplyCanvasBounds({
 }, { targetScrollLeft: 999.6, targetScrollTop: 777.4, zoom: 1 });
 assert.deepEqual(flushedSnapshot, { clientWidth: 800, clientHeight: 600, scrollLeft: 400, scrollTop: 400 },
     'geneoApplyCanvasBounds snapshot uses actual browser clamped/rounded scroll without post-write layout reads');
+assert.equal(scrollWrites, 2, 'bounds resize sets both axes together');
+assert.equal(leftReads, 3, 'one bounds pre-read and one actual read per axis');
+assert.equal(topReads, 3);
 `)(assert);
 
 console.log('Geneograph zoom publication, bounds shrink-back, Home centering, Focus & Fullscreen tests passed.');

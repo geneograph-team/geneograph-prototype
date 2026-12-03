@@ -240,6 +240,12 @@ Geneograph SHALL report allowlisted action categories, actual work counters and 
 - **THEN** one bounded aggregate trace reports handler duration and animation-frame callback gaps without per-event samples, coordinates, identifiers or authored text
 - **AND** callback gaps describe observations without claiming missed frames, paint or input latency
 
+#### Scenario: Attribute zoom layout cost
+
+- **WHEN** Detailed diagnostics observe a changed Geneograph zoom
+- **THEN** the existing inclusive `zoomLayout` span SHALL expose nested `zoomGeometry`, `zoomScrollWrite` (when assigning scroll) and `zoomScrollRead` timings
+- **AND** these are synchronous JavaScript call durations including any browser work triggered by those calls, not independent browser layout or GPU timings; nested timings SHALL NOT be summed with their parent
+
 #### Scenario: Stop observing a gesture
 
 - **WHEN** a gesture completes, is canceled, or its recording, owner or module becomes stale

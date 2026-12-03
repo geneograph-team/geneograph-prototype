@@ -37,7 +37,7 @@ const appPerf = (() =>
     const stages = new Set(['navigation', 'people', 'families', 'projection', 'input', 'occurrences',
         'graph', 'flatten', 'spacing', 'routing', 'centering', 'centeringReroute', 'adapter',
         'diagnostics', 'inspector', 'scene', 'sceneQuery', 'colors', 'viewport', 'cards', 'connectors',
-        'pixiPosition', 'pixiCards', 'pixiPanels', 'pixiEdges', 'pixiSelection', 'pixiRender', 'zoomLayout',
+        'pixiPosition', 'pixiCards', 'pixiPanels', 'pixiEdges', 'pixiSelection', 'pixiRender', 'zoomLayout', 'zoomGeometry', 'zoomScrollWrite', 'zoomScrollRead',
         'portraitDemand', 'portraitWait', 'portraitDecode', 'renderSync',
         'lookup', 'index', 'query', 'filter', 'sort', 'detail', 'markup', 'dom', 'analysis',
         'evidence', 'editor', 'imageMarkup', 'mapSetup', 'markupBuild', 'domReplace',

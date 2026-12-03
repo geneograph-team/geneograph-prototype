@@ -4895,15 +4895,20 @@ function geneoApplyCanvasBounds(expansion, options = {})
     {
         // Read pre-resize scroll offsets and viewport dimensions before writing
         // boardSpace dimensions to avoid clamping or forced read-after-write layout.
-        const prevScrollLeft = wrap ? wrap.scrollLeft : 0;
-        const prevScrollTop = wrap ? wrap.scrollTop : 0;
-        const clientWidth = wrap ? wrap.clientWidth : 0;
-        const clientHeight = wrap ? wrap.clientHeight : 0;
-        const gridStep = geneoGridStep();
-        boardSpace.style.width = `${next.width * zoom}px`;
-        boardSpace.style.height = `${next.height * zoom}px`;
-        boardSpace.style.setProperty('--geneo-grid-origin-x', `${geneoGridOrigin(next.left, zoom, gridStep)}px`);
-        boardSpace.style.setProperty('--geneo-grid-origin-y', `${geneoGridOrigin(next.top, zoom, gridStep)}px`);
+        const needsViewport = applyScroll || captureViewport || flushScene;
+        const prevScrollLeft = needsViewport && wrap ? wrap.scrollLeft : 0;
+        const prevScrollTop = needsViewport && wrap ? wrap.scrollTop : 0;
+        const clientWidth = needsViewport && wrap ? wrap.clientWidth : 0;
+        const clientHeight = needsViewport && wrap ? wrap.clientHeight : 0;
+        // An expanding zoom publishes the final board-space dimensions and
+        // background together with its new scale, not here and again below.
+        if (!options.deferBoardSpaceLayout)
+        {
+            const gridStep = geneoGridStep();
+            boardSpace.style.width = `${next.width * zoom}px`;
+            boardSpace.style.height = `${next.height * zoom}px`;
+            boardSpace.style.backgroundPosition = `${geneoGridOrigin(next.left, zoom, gridStep)}px ${geneoGridOrigin(next.top, zoom, gridStep)}px`;
+        }
         stage.style.width = `${next.width}px`;
         stage.style.height = `${next.height}px`;
         svg.setAttribute('viewBox', `${next.left} ${next.top} ${next.width} ${next.height}`);
@@ -4927,23 +4932,37 @@ function geneoApplyCanvasBounds(expansion, options = {})
             targetTop = (Number.isFinite(options.targetScrollTop) ? options.targetScrollTop : prevScrollTop) + expansion.deltaScrollY;
             if (applyScroll && wrap)
             {
-                wrap.scrollLeft = targetLeft;
-                wrap.scrollTop = targetTop;
+                if (typeof wrap.scrollTo === 'function')
+                    wrap.scrollTo({ left: targetLeft, top: targetTop, behavior: 'instant' });
+                else
+                {
+                    wrap.scrollLeft = targetLeft;
+                    wrap.scrollTop = targetTop;
+                }
             }
         }
         else if (applyScroll && wrap)
         {
             if (Number.isFinite(options.targetScrollLeft)) targetLeft = options.targetScrollLeft;
             if (Number.isFinite(options.targetScrollTop)) targetTop = options.targetScrollTop;
-            if (Number.isFinite(options.targetScrollLeft)) wrap.scrollLeft = targetLeft;
-            if (Number.isFinite(options.targetScrollTop)) wrap.scrollTop = targetTop;
+            if (Number.isFinite(options.targetScrollLeft) && Number.isFinite(options.targetScrollTop)
+                && typeof wrap.scrollTo === 'function')
+                wrap.scrollTo({ left: targetLeft, top: targetTop, behavior: 'instant' });
+            else
+            {
+                if (Number.isFinite(options.targetScrollLeft)) wrap.scrollLeft = targetLeft;
+                if (Number.isFinite(options.targetScrollTop)) wrap.scrollTop = targetTop;
+            }
         }
+        if (!needsViewport) return true;
         const maxLeft = Math.max(0, next.width * zoom - clientWidth);
         const maxTop = Math.max(0, next.height * zoom - clientHeight);
         const clampedLeft = Math.max(0, Math.min(maxLeft, targetLeft));
         const clampedTop = Math.max(0, Math.min(maxTop, targetTop));
-        const actualLeft = applyScroll && wrap && Number.isFinite(wrap.scrollLeft) ? wrap.scrollLeft : clampedLeft;
-        const actualTop = applyScroll && wrap && Number.isFinite(wrap.scrollTop) ? wrap.scrollTop : clampedTop;
+        const readLeft = applyScroll && wrap ? wrap.scrollLeft : clampedLeft;
+        const readTop = applyScroll && wrap ? wrap.scrollTop : clampedTop;
+        const actualLeft = Number.isFinite(readLeft) ? readLeft : clampedLeft;
+        const actualTop = Number.isFinite(readTop) ? readTop : clampedTop;
         const viewportSnapshot = clientWidth > 0 && clientHeight > 0
             ? { clientWidth, clientHeight, scrollLeft: actualLeft, scrollTop: actualTop }
             : null;
@@ -4979,6 +4998,8 @@ function applyGeneographZoomToDom(options = {})
     let bounds = runtime.bounds;
     if (!wrap || !boardSpace || !stage || !bounds) return false;
     let viewportSnapshot = null;
+    const measure = (name, fn) => typeof appPerf !== 'undefined' && appPerf.geneoMeasure
+        ? appPerf.geneoMeasure(name, fn) : fn();
     const applyLayout = () =>
     {
         const zoom = state.geneoZoom / 100;
@@ -4997,59 +5018,76 @@ function applyGeneographZoomToDom(options = {})
             : null;
         const desiredLeft = translation ? (-translation.x - bounds.left * zoom) : wrap.scrollLeft;
         const desiredTop = translation ? (-translation.y - bounds.top * zoom) : wrap.scrollTop;
-        if (desiredLeft < 0 || desiredTop < 0
-            || desiredLeft + viewportWidth > bounds.width * zoom
-            || desiredTop + viewportHeight > bounds.height * zoom)
+        measure('zoomGeometry', () =>
         {
-            const expansion = geneoComputeEdgeExpansion(
-                bounds,
-                { scrollLeft: desiredLeft, scrollTop: desiredTop, clientWidth: viewportWidth, clientHeight: viewportHeight },
-                zoom,
-                { targetScrollLeft: desiredLeft, targetScrollTop: desiredTop, edgeThreshold: 0 }
-            );
-            if (expansion)
+            if (desiredLeft < 0 || desiredTop < 0
+                || desiredLeft + viewportWidth > bounds.width * zoom
+                || desiredTop + viewportHeight > bounds.height * zoom)
             {
-                const scene = runtime.sceneVisibility || (typeof geneoSceneCurrent === 'function' ? geneoSceneCurrent() : null);
-                const svg = scene?.svg || stage.querySelector?.('.geneo-connections');
-                geneoApplyCanvasBounds(expansion, {
-                    wrap,
-                    boardSpace,
-                    stage,
-                    svg,
-                    scene,
+                const expansion = geneoComputeEdgeExpansion(
+                    bounds,
+                    { scrollLeft: desiredLeft, scrollTop: desiredTop, clientWidth: viewportWidth, clientHeight: viewportHeight },
                     zoom,
-                    applyScroll: false,
-                    flushScene: false,
-                    captureViewport: false
-                });
-                bounds = runtime.bounds;
+                    { targetScrollLeft: desiredLeft, targetScrollTop: desiredTop, edgeThreshold: 0 }
+                );
+                if (expansion)
+                {
+                    const scene = runtime.sceneVisibility || (typeof geneoSceneCurrent === 'function' ? geneoSceneCurrent() : null);
+                    const svg = scene?.svg || stage.querySelector?.('.geneo-connections');
+                    geneoApplyCanvasBounds(expansion, {
+                        wrap,
+                        boardSpace,
+                        stage,
+                        svg,
+                        scene,
+                        zoom,
+                        applyScroll: false,
+                        flushScene: false,
+                        captureViewport: false,
+                        deferBoardSpaceLayout: true
+                    });
+                    bounds = runtime.bounds;
+                }
             }
-        }
-        const gridOriginX = geneoGridOrigin(bounds.left, zoom, gridStep);
-        const gridOriginY = geneoGridOrigin(bounds.top, zoom, gridStep);
-        boardSpace.style.width = `${bounds.width * zoom}px`;
-        boardSpace.style.height = `${bounds.height * zoom}px`;
-        boardSpace.style.setProperty('--geneo-canvas-zoom', zoom);
-        boardSpace.style.setProperty('--geneo-grid-spacing', `${GENEO_GRID_SIZE * zoom * gridStep}px`);
-        boardSpace.style.setProperty('--geneo-grid-origin-x', `${gridOriginX}px`);
-        boardSpace.style.setProperty('--geneo-grid-origin-y', `${gridOriginY}px`);
-        stage.style.transform = `scale(${zoom})`;
-        const value = runtime.zoomValueEl?.isConnected ? runtime.zoomValueEl : (runtime.zoomValueEl = main.querySelector('.geneo-zoom-value'));
-        if (value) value.textContent = `${geneoDisplayZoom()}%`;
+            const gridOriginX = geneoGridOrigin(bounds.left, zoom, gridStep);
+            const gridOriginY = geneoGridOrigin(bounds.top, zoom, gridStep);
+            boardSpace.style.width = `${bounds.width * zoom}px`;
+            boardSpace.style.height = `${bounds.height * zoom}px`;
+            // These are background-only properties. Do not invalidate inherited
+            // custom-property values for every mounted descendant on each tick.
+            const spacing = GENEO_GRID_SIZE * zoom * gridStep;
+            boardSpace.style.backgroundSize = `${spacing}px ${spacing}px`;
+            boardSpace.style.backgroundPosition = `${gridOriginX}px ${gridOriginY}px`;
+            stage.style.transform = `scale(${zoom})`;
+        });
         const targetScrollLeft = translation ? (-translation.x - bounds.left * zoom) : desiredLeft;
         const targetScrollTop = translation ? (-translation.y - bounds.top * zoom) : desiredTop;
         if (translation)
         {
-            wrap.scrollLeft = targetScrollLeft;
-            wrap.scrollTop = targetScrollTop;
+            measure('zoomScrollWrite', () =>
+            {
+                if (typeof wrap.scrollTo === 'function')
+                    wrap.scrollTo({ left: targetScrollLeft, top: targetScrollTop, behavior: 'instant' });
+                else
+                {
+                    wrap.scrollLeft = targetScrollLeft;
+                    wrap.scrollTop = targetScrollTop;
+                }
+            });
         }
         const maxScrollLeft = Math.max(0, bounds.width * zoom - viewportWidth);
         const maxScrollTop = Math.max(0, bounds.height * zoom - viewportHeight);
         const clampedLeft = Math.max(0, Math.min(maxScrollLeft, targetScrollLeft));
         const clampedTop = Math.max(0, Math.min(maxScrollTop, targetScrollTop));
-        const readActualScroll = Boolean(translation) || desiredLeft > maxScrollLeft || desiredTop > maxScrollTop;
-        const actualLeft = readActualScroll && Number.isFinite(wrap.scrollLeft) ? wrap.scrollLeft : clampedLeft;
-        const actualTop = readActualScroll && Number.isFinite(wrap.scrollTop) ? wrap.scrollTop : clampedTop;
+        // Read actual positions once per axis; native clamping and fractional
+        // rounding remain authoritative, including unanchored zoom.
+        const { left: readLeft, top: readTop } = measure('zoomScrollRead', () =>
+            ({ left: wrap.scrollLeft, top: wrap.scrollTop }));
+        const actualLeft = Number.isFinite(readLeft) ? readLeft : clampedLeft;
+        const actualTop = Number.isFinite(readTop) ? readTop : clampedTop;
+        const value = runtime.zoomValueEl?.isConnected ? runtime.zoomValueEl : (runtime.zoomValueEl = main.querySelector('.geneo-zoom-value'));
+        const label = `${geneoDisplayZoom()}%`;
+        if (value && value.textContent !== label) value.textContent = label;
         if (viewportWidth > 0 && viewportHeight > 0)
         {
             viewportSnapshot = {
@@ -5067,8 +5105,7 @@ function applyGeneographZoomToDom(options = {})
             }
         });
     };
-    if (typeof appPerf !== 'undefined' && appPerf.geneoMeasure) appPerf.geneoMeasure('zoomLayout', applyLayout);
-    else applyLayout();
+    measure('zoomLayout', applyLayout);
     // Publish the scene synchronously inside this frame so DOM, SVG, scroll,
     // and PixiJS always display the same camera together before paint.
     if (runtime.sceneVisibility)
