@@ -43,3 +43,12 @@ The sync dialogue SHALL stage only the selected fields for existing relationship
 
 - **WHEN** a user stages a relationship field transfer and applies it
 - **THEN** only that field changes on the destination and unrelated relationship attributes and events are preserved.
+
+### Requirement: Relative placement for newly admitted board cards
+
+At Apply time (and never during interactive review toggles), Sync SHALL plan positions for newly admitted relative cards around their fixed existing board anchors using the shared ELK Layered service and local obstacle clearance checks without moving existing cards or applying global enclosing-rectangle relocation; on solver failure or unavailable local space, Sync SHALL fall back safely to per-card anchor placement and preserve atomic transaction/history semantics.
+
+#### Scenario: Apply approved Tree-to-board relative additions
+
+- **WHEN** Sync Apply admits one or more missing relative cards onto an existing board
+- **THEN** existing anchor cards remain at their original positions while newly admitted cards are arranged coherently near their anchors without overlapping existing visible obstacles.

@@ -658,6 +658,7 @@
 
 .geneo-canvas-stage {
     position: relative;
+    z-index: 2;
     transform-origin: 0 0;
     overflow: visible;
 }

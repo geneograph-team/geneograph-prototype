@@ -1445,6 +1445,9 @@ function renderGeneographBulkArrange(nodes, mixed = false)
 {
     const roots = geneoBulkArrangeRoots(nodes);
     if (roots.length < 2) return '';
+    const diagram = typeof selectedGeneographDiagram === 'function' ? selectedGeneographDiagram() : null;
+    const canOrganize = typeof geneoCanOrganizeSelection === 'function'
+        && geneoCanOrganizeSelection(nodes, diagram);
     const command = (value, label, iconHtml, disabled = false) => `<button class="geneo-bulk-arrange-button" type="button"
         data-geneo-bulk-arrange="${value}" aria-label="${escapeHtml(t(label))}" title="${escapeHtml(t(label))}"
         ${disabled ? 'disabled' : ''}>${iconHtml}</button>`;
@@ -1461,10 +1464,10 @@ function renderGeneographBulkArrange(nodes, mixed = false)
                 ['bottom', 'Align bottom', icon.alignEndHorizontal]
               ].map(([value, label, iconHtml]) => command(value, label, iconHtml)).join('')}</div>
             </div></div>
-          <div class="geneo-bulk-arrange-group"><span class="geneo-setting-label">${escapeHtml(t('Distribute'))}</span>
-            <div class="geneo-bulk-command-strip" role="group" aria-label="${escapeHtml(t('Distribute'))}">
-              ${command('distributeX', 'Distribute horizontally', icon.alignHorizontalSpaceBetween)}
-              ${command('distributeY', 'Distribute vertically', icon.alignVerticalSpaceBetween)}</div></div></div>`
+          <div class="geneo-bulk-arrange-group"><span class="geneo-setting-label">${escapeHtml(t('Layout'))}</span>
+            <div class="geneo-bulk-command-strip" role="group" aria-label="${escapeHtml(t('Layout'))}">
+              ${command('distributeGrid', 'Distribute grid', icon.grid)}
+              ${command('organize', 'Organize', icon.treeOutline, !canOrganize)}</div></div></div>`
     });
 }
 

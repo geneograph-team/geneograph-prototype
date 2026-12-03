@@ -201,24 +201,43 @@ class FakeApplication
 
 function makeScene(nodes, connectionEntries, boardId = 'b1')
 {
+    const boardSpace = {
+        firstChild: null,
+        children: [],
+        insertBefore(el, ref)
+        {
+            el.parentNode = this;
+            if (!this.children.includes(el))
+            {
+                const idx = ref ? this.children.indexOf(ref) : -1;
+                if (idx >= 0) this.children.splice(idx, 0, el);
+                else this.children.push(el);
+            }
+            this.firstChild = this.children[0] || null;
+        }
+    };
+    const stage = {
+        parentNode: boardSpace,
+        firstChild: null,
+        insertBefore(el)
+        {
+            el.parentNode = this;
+        },
+        closest: () => null,
+        contains: () => true,
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        addEventListener() {},
+        removeEventListener() {},
+        setAttribute() {},
+        isConnected: true
+    };
+    boardSpace.children.push(stage);
+    boardSpace.firstChild = stage;
     return {
         diagram: { id: boardId, nodes },
         board: { id: boardId, modifiedAt: '2026-11-30T10:00:00Z' },
-        stage: {
-            firstChild: null,
-            insertBefore(el)
-            {
-                el.parentNode = this;
-            },
-            closest: () => null,
-            contains: () => true,
-            querySelector: () => null,
-            querySelectorAll: () => [],
-            addEventListener() {},
-            removeEventListener() {},
-            setAttribute() {},
-            isConnected: true
-        },
+        stage,
         wrap: {
             clientWidth: 800,
             clientHeight: 600,
@@ -419,11 +438,20 @@ setImmediate(() =>
     assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, [{ key: 'n1', node: n1 }], new Set(), true), true);
     assert.equal(computedStyleCalls, callsBeforeTheme + 1);
 
-    // Sidebar resize mutating clientWidth restores world-space CSS width and height.
+    // Sidebar resize mutating clientWidth mounts canvas on unscaled boardSpace host at viewport size.
     scene.wrap.clientWidth = 520;
     assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, [{ key: 'n1', node: n1 }], new Set(), true), true);
-    assert.equal(canvasEl.style.width, '2600px');
-    assert.equal(canvasEl.style.height, '3000px');
+    assert.equal(canvasEl.parentNode, scene.stage.parentNode);
+    assert.equal(canvasEl.style.width, '520px');
+    assert.equal(canvasEl.style.height, '600px');
+    assert.equal(canvasEl.style.transform, 'none');
+    assert.equal(canvasEl.style.zIndex, '1');
+
+    // At 0% zoom (k = 0.1) with collapsed sidebar, CSS width stays viewport-sized without CSS transform scaling.
+    scene.wrap.clientWidth = 1920;
+    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.1 }, [{ key: 'n1', node: n1 }], new Set(), true), true);
+    assert.equal(canvasEl.style.width, '1920px');
+    assert.equal(canvasEl.style.transform, 'none');
 
     // WebGL context loss falls back cleanly to DOM/SVG and recovers on webglcontextrestored.
     canvasEl.listeners.webglcontextlost({ preventDefault() {} });

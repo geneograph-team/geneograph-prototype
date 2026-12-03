@@ -543,6 +543,21 @@ const RU_UI_GENEO = {
     'Calculating image size…':
         'Определение размера изображения…',
 
+    'Layout':
+        'Раскладка',
+
+    'Distribute grid':
+        'Разместить сеткой',
+
+    'Organize':
+        'Упорядочить',
+
+    'Could not arrange selected people. Try again.':
+        'Не удалось упорядочить выбранных людей. Повторите попытку.',
+
+    'Could not place selected people on the board. Try again.':
+        'Не удалось разместить выбранных людей на холсте. Повторите попытку.',
+
     'Could not calculate the board image size.':
         'Не удалось определить размер изображения холста.',
 

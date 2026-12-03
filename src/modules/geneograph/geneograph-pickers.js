@@ -2959,7 +2959,9 @@ function createGeneographLinkedBoardPerson(
 function createGeneographPersonNodeForBoardPerson(
     boardPerson,
     {
-        relative = null
+        relative = null,
+        position = null,
+        deferPush = false
     } = {}
 )
 {
@@ -3008,20 +3010,28 @@ function createGeneographPersonNodeForBoardPerson(
         ).style === 'standard';
 
     const placement =
-        anchorNode && relative
-            ? geneoRelativeNodePlacement(
-                anchorNode,
-                relative.type,
-                reference.width,
-                reference.height
-            )
-            : {
-                ...nextGeneoObjectPosition(
+        position && Number.isFinite(position.x) && Number.isFinite(position.y)
+            ? {
+                x: position.x,
+                y: position.y,
+                parentPanelId:
+                  position.parentPanelId
+                  || null
+            }
+            : anchorNode && relative
+                ? geneoRelativeNodePlacement(
+                    anchorNode,
+                    relative.type,
                     reference.width,
                     reference.height
-                ),
-                parentPanelId: null
-            };
+                )
+                : {
+                    ...nextGeneoObjectPosition(
+                        reference.width,
+                        reference.height
+                    ),
+                    parentPanelId: null
+                };
 
     const node = {
         id:
@@ -3067,7 +3077,7 @@ function createGeneographPersonNodeForBoardPerson(
         }
     };
 
-    diagram.nodes.push(node);
+    if (!deferPush) diagram.nodes.push(node);
     return node;
 }
 

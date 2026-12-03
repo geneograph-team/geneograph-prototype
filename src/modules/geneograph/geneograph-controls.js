@@ -1194,54 +1194,157 @@ function geneoResetBulkNodeAppearance(node, diagram)
     node.personCard.cornerRadius = null;
 }
 
+let geneoOrganizeBusy = false;
+
+async function geneoApplyOrganizeSelection(nodes)
+{
+    if (geneoOrganizeBusy) return;
+    const board = selectedGeneographBoard();
+    const diagram = selectedGeneographDiagram();
+    if (!board || !diagram) return;
+    const roots = geneoBulkArrangeRoots(nodes);
+    const personCards = roots.filter(node => node.type === 'person');
+    if (!geneoCanOrganizeSelection(personCards, diagram)) return;
+
+    const snapshot = {
+        boardId: board.id,
+        projectId: board.projectId,
+        diagram,
+        modifiedAt: board.modifiedAt,
+        nodeIds: new Set(personCards.map(node => node.id))
+    };
+    const { units } = geneoExtractBoardFamilyGraph(personCards, diagram);
+    const originX = Math.min(...personCards.map(node => node.x));
+    const originY = Math.min(...personCards.map(node => node.y));
+
+    geneoOrganizeBusy = true;
+    let plan;
+    try
+    {
+        plan = await geneoPlanBoardFamilyLayout({
+            personNodes: personCards,
+            familyUnits: units,
+            originX,
+            originY,
+            snapToGrid: diagram.canvas.snapToGrid,
+            owner: 'geneo-organize'
+        });
+    }
+    catch (error)
+    {
+        console.error('Geneograph Organize layout failed:', error);
+        showToast(t('Could not arrange selected people. Try again.'));
+        return;
+    }
+    finally
+    {
+        geneoOrganizeBusy = false;
+    }
+
+    const liveBoard = selectedGeneographBoard();
+    const liveDiagram = selectedGeneographDiagram();
+    if (!liveBoard || liveBoard.id !== snapshot.boardId || currentProjectId() !== snapshot.projectId
+        || liveDiagram !== snapshot.diagram || liveBoard.modifiedAt !== snapshot.modifiedAt) return;
+
+    const liveCards = personCards.map(card => getGeneographNode(card.id))
+        .filter(node => node && node.type === 'person' && !geneoNodeEffectiveLocked(node));
+    if (liveCards.length !== snapshot.nodeIds.size) return;
+
+    for (const node of liveCards)
+    {
+        const target = plan?.positions?.get(node.id);
+        if (!target || !Number.isFinite(target.x) || !Number.isFinite(target.y)) return;
+    }
+
+    geneoPushHistory();
+    liveDiagram.connections.forEach(connection =>
+    {
+        const endpoints = [
+            ...geneoConnectionReferenceNodes(connection.source),
+            ...geneoConnectionReferenceNodes(connection.target)
+        ];
+        if (!endpoints.length || !endpoints.every(ep => snapshot.nodeIds.has(ep.id))) return;
+        connection.route = { mode: 'auto', waypoints: [] };
+    });
+    for (const node of liveCards)
+    {
+        const target = plan.positions.get(node.id);
+        node.x = target.x;
+        node.y = target.y;
+    }
+    touchGeneographBoard();
+    refreshGeneographNodesRetained(liveCards, { rebuildConnectors: true });
+}
+
 function geneoApplyBulkArrangement(nodes, command)
 {
+    if (command === 'organize')
+    {
+        geneoApplyOrganizeSelection(nodes);
+        return;
+    }
     const roots = geneoBulkArrangeRoots(nodes);
     if (roots.length < 2) return;
-    const x = command === 'distributeX' || ['left', 'centerX', 'right'].includes(command);
-    const ordered = [...roots].sort((a, b) => (x ? a.x - b.x : a.y - b.y));
-    const first = ordered[0];
-    const last = ordered.at(-1);
-    const position = new Map();
-    if (command.startsWith('distribute'))
+    const diagram = selectedGeneographDiagram();
+    const moves = new Map();
+    if (command === 'distributeGrid')
     {
-        const start = x ? first.x : first.y;
-        const end = x ? last.x + last.width : last.y + last.height;
-        const total = ordered.reduce((sum, node) => sum + (x ? node.width : node.height), 0);
-        const gap = Math.max(20, (end - start - total) / (ordered.length - 1));
-        let cursor = start;
-        ordered.forEach((node, index) =>
+        const gridDeltas = geneoPlanDistributeGrid(roots, diagram);
+        roots.forEach(root =>
         {
-            if (index > 0) position.set(node.id, cursor);
-            cursor += (x ? node.width : node.height) + gap;
+            const delta = gridDeltas.get(root.id);
+            if (!delta || (!delta.dx && !delta.dy)) return;
+            geneoObjectGroupNodes([root.id]).forEach(node =>
+            {
+                if (!geneoNodeEffectiveLocked(node)) moves.set(node.id, { dx: delta.dx, dy: delta.dy });
+            });
         });
     }
     else
     {
-        const left = Math.min(...roots.map(node => node.x));
-        const right = Math.max(...roots.map(node => node.x + node.width));
-        const top = Math.min(...roots.map(node => node.y));
-        const bottom = Math.max(...roots.map(node => node.y + node.height));
-        roots.forEach(node => position.set(node.id, ({
-            left, centerX: (left + right - node.width) / 2, right: right - node.width,
-            top, centerY: (top + bottom - node.height) / 2, bottom: bottom - node.height
-        })[command]));
-    }
-    const moves = new Map();
-    roots.forEach(root =>
-    {
-        const target = position.get(root.id);
-        if (target === undefined) return;
-        const dx = x ? target - root.x : 0;
-        const dy = x ? 0 : target - root.y;
-        if (!dx && !dy) return;
-        geneoObjectGroupNodes([root.id]).forEach(node =>
+        const x = command === 'distributeX' || ['left', 'centerX', 'right'].includes(command);
+        const ordered = [...roots].sort((a, b) => (x ? a.x - b.x : a.y - b.y));
+        const first = ordered[0];
+        const last = ordered.at(-1);
+        const position = new Map();
+        if (command.startsWith('distribute'))
         {
-            if (!geneoNodeEffectiveLocked(node)) moves.set(node.id, { dx, dy });
+            const start = x ? first.x : first.y;
+            const end = x ? last.x + last.width : last.y + last.height;
+            const total = ordered.reduce((sum, node) => sum + (x ? node.width : node.height), 0);
+            const gap = Math.max(20, (end - start - total) / (ordered.length - 1));
+            let cursor = start;
+            ordered.forEach((node, index) =>
+            {
+                if (index > 0) position.set(node.id, cursor);
+                cursor += (x ? node.width : node.height) + gap;
+            });
+        }
+        else
+        {
+            const left = Math.min(...roots.map(node => node.x));
+            const right = Math.max(...roots.map(node => node.x + node.width));
+            const top = Math.min(...roots.map(node => node.y));
+            const bottom = Math.max(...roots.map(node => node.y + node.height));
+            roots.forEach(node => position.set(node.id, ({
+                left, centerX: (left + right - node.width) / 2, right: right - node.width,
+                top, centerY: (top + bottom - node.height) / 2, bottom: bottom - node.height
+            })[command]));
+        }
+        roots.forEach(root =>
+        {
+            const target = position.get(root.id);
+            if (target === undefined) return;
+            const dx = x ? target - root.x : 0;
+            const dy = x ? 0 : target - root.y;
+            if (!dx && !dy) return;
+            geneoObjectGroupNodes([root.id]).forEach(node =>
+            {
+                if (!geneoNodeEffectiveLocked(node)) moves.set(node.id, { dx, dy });
+            });
         });
-    });
+    }
     if (!moves.size) return;
-    const diagram = selectedGeneographDiagram();
     geneoPushHistory();
     diagram.connections.forEach(connection =>
     {

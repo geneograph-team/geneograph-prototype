@@ -76,3 +76,15 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 - **THEN** the scene adapter SHALL cancel obsolete visibility and zoom work, detach listeners and release active card views
 - **AND** the persistent accelerated backend SHALL hide its canvas and reuse only compatible presentation resources, with explicit teardown available
 - **AND** the retained backend SHALL NOT become an independent canonical model or solver
+
+### Requirement: Relationship-aware placement and bulk arrangement
+
+Geneograph SHALL reuse the shared local ELK Layered execution service (#534) with board-specific relationship adapters and rectangle packing for explicit placement commands while preserving existing coordinates, locks, project isolation, and single-step Undo/redo history:
+
+- **Add to canvas:** When adding people from People/Family Tree, create only missing cards, preserve recorded partner/parent-child connections among newly added and unambiguously represented existing relatives (without duplicating cards/edges or inventing marriage events), arrange connected components top-down via ELK Layered and pack separate components outside a conservative enclosing rectangle of existing visible board objects in one atomic Undo step.
+- **Bulk Arrange:** Retain the six Align commands and replace horizontal/vertical distribution with **Distribute grid** (near-square packing of movable selected root objects/panels/groups within the selection bounds) and **Organize** (enabled when >=2 movable selected person cards share a supported existing board family relationship, arranging connected person cards top-down via ELK Layered, packing isolated selected person cards beside them, and resetting manual routing to automatic only on internal connections between reorganized cards).
+
+#### Scenario: Add multiple people and bulk-organize selected cards
+
+- **WHEN** a user adds multiple related people to a populated board or runs Distribute grid / Organize on a multi-selection
+- **THEN** Add to canvas places the non-overlapping family cluster with preserved connectors outside existing content bounds in one Undo operation, Distribute grid packs selected movable units compactly without breaking groups, and Organize arranges only connected/selected movable person cards without disturbing unselected, non-person, or locked objects.

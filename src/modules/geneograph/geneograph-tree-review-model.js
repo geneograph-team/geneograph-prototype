@@ -837,22 +837,33 @@ function geneoReviewPlaceTreeCard(draft, diagram, person, relation, treeId, owne
     const style = diagram.personCardDefaults.style;
     const size = GENEO_PERSON_CARD_GEOMETRY[style] || GENEO_PERSON_CARD_GEOMETRY.standard;
     const palette = diagram.cardAppearanceDefaults[diagram.canvas.colorPersonCardsByGender ? person.gender : 'neutral'] || diagram.cardAppearanceDefaults.neutral;
-    const anchor = diagram.nodes.find(node => node.type === 'person' && relation.ids.includes(node.personId) && node.personId !== person.id)
-        || diagram.nodes.find(node => node.type === 'person' && node.personId === owner);
-    const isChild = relation.type === 'child' && relation.ids.at(-1) === person.id;
-    let x = anchor ? anchor.x + (relation.type === 'partner' ? anchor.width + 80 : 0) : 0;
-    let y = anchor ? anchor.y + (relation.type === 'child' ? isChild ? anchor.height + 100 : -size.height - 100 : 0) : 0;
-    if (diagram.canvas.snapToGrid) { x = Math.round(x / 20) * 20; y = Math.round(y / 20) * 20; }
-    const startX = x;
-    const startY = y;
+    const preplanned = draft.syncRelativePositions?.get(treeId);
+    let x, y;
     let available = false;
-    for (let attempt = 0; attempt < 10000; attempt++)
+    if (preplanned && Number.isFinite(preplanned.x) && Number.isFinite(preplanned.y))
     {
-        const collision = Math.abs(x) + size.width > GENEO_WORLD_LIMIT || Math.abs(y) + size.height > GENEO_WORLD_LIMIT || diagram.nodes.some(node => node.visible !== false && node.type !== 'panel'
-            && x < node.x + node.width + 20 && x + size.width + 20 > node.x && y < node.y + node.height + 20 && y + size.height + 20 > node.y);
-        if (!collision) { available = true; break; }
-        x = startX + (Math.floor(attempt / 2) % 10 + 1) * (size.width + 80) * (attempt % 2 ? -1 : 1);
-        y = startY + Math.floor(attempt / 20) * (size.height + 80) * (relation.type === 'child' && !isChild ? -1 : 1);
+        x = preplanned.x;
+        y = preplanned.y;
+        available = true;
+    }
+    else
+    {
+        const anchor = diagram.nodes.find(node => node.type === 'person' && relation.ids.includes(node.personId) && node.personId !== person.id)
+            || diagram.nodes.find(node => node.type === 'person' && node.personId === owner);
+        const isChild = relation.type === 'child' && relation.ids.at(-1) === person.id;
+        x = anchor ? anchor.x + (relation.type === 'partner' ? anchor.width + 80 : 0) : 0;
+        y = anchor ? anchor.y + (relation.type === 'child' ? isChild ? anchor.height + 100 : -size.height - 100 : 0) : 0;
+        if (diagram.canvas.snapToGrid) { x = Math.round(x / 20) * 20; y = Math.round(y / 20) * 20; }
+        const startX = x;
+        const startY = y;
+        for (let attempt = 0; attempt < 10000; attempt++)
+        {
+            const collision = Math.abs(x) + size.width > GENEO_WORLD_LIMIT || Math.abs(y) + size.height > GENEO_WORLD_LIMIT || diagram.nodes.some(node => node.visible !== false && node.type !== 'panel'
+                && x < node.x + node.width + 20 && x + size.width + 20 > node.x && y < node.y + node.height + 20 && y + size.height + 20 > node.y);
+            if (!collision) { available = true; break; }
+            x = startX + (Math.floor(attempt / 2) % 10 + 1) * (size.width + 80) * (attempt % 2 ? -1 : 1);
+            y = startY + Math.floor(attempt / 20) * (size.height + 80) * (relation.type === 'child' && !isChild ? -1 : 1);
+        }
     }
     if (!available) return false;
     const node = { id: draft.treeNodeIds.get(treeId), type: 'person', personId: person.id, x, y,
@@ -1825,6 +1836,92 @@ function geneoReviewMutationDomains(patches)
             if (record) recordProjectMutation(changes, domain ? record.projectId : undefined, domain || 'boards');
     }
     return changes;
+}
+
+async function geneoTreeImportApply()
+{
+    const draft = geneoTreeImportDraft;
+    if (!draft || draft.applying) return false;
+    draft.applying = true;
+    draft.syncRelativePositions = null;
+    try
+    {
+        const preview = geneoTreeImportPreview(draft);
+        if (preview.error) return geneoTreeImportCommit();
+        const newNodePatches = (preview.patches || []).filter(patch =>
+            patch.key === 'board.nodes' && !patch.before && patch.after?.type === 'person');
+        if (newNodePatches.length >= 1 && typeof geneoPlanSyncRelativeLayout === 'function'
+            && typeof geneoExtractBoardFamilyGraph === 'function')
+        {
+            const board = getGeneographBoard(draft.boardId, { projectId: draft.projectId });
+            if (board && board.projectId === currentProjectId())
+            {
+                const snapshotModifiedAt = board.modifiedAt;
+                const snapshotDiagram = board.diagram;
+                const applyPatchMap = (collection, key) =>
+                {
+                    const byId = new Map((collection || []).map(item => [item.id, item]));
+                    for (const patch of preview.patches)
+                    {
+                        if (patch.key !== key) continue;
+                        if (patch.after) byId.set(patch.id, patch.after);
+                        else byId.delete(patch.id);
+                    }
+                    return [...byId.values()];
+                };
+                const projectedNodes = applyPatchMap(board.diagram.nodes, 'board.nodes');
+                const projectedFamilies = applyPatchMap(board.diagram.families, 'board.families');
+                const projectedConnections = applyPatchMap(board.diagram.connections, 'board.connections');
+                const projectedPersonNodes = projectedNodes.filter(node => node?.type === 'person');
+                const { units } = geneoExtractBoardFamilyGraph(projectedPersonNodes, {
+                    nodes: projectedNodes,
+                    families: projectedFamilies,
+                    connections: projectedConnections
+                });
+                const newNodes = newNodePatches.map(patch => patch.after);
+                const newIdSet = new Set(newNodes.map(node => node.id));
+                const anchorNodes = (board.diagram.nodes || []).filter(node => !newIdSet.has(node.id) && node?.type === 'person');
+                const existingObstacles = (board.diagram.nodes || []).filter(node => !newIdSet.has(node.id) && node?.visible !== false);
+                const positions = await geneoPlanSyncRelativeLayout({
+                    newNodes,
+                    anchorNodes,
+                    familyUnits: units,
+                    existingObstacles,
+                    snapToGrid: Boolean(board.diagram.canvas?.snapToGrid),
+                    owner: 'geneo-sync-relatives'
+                });
+                const liveBoard = getGeneographBoard(draft.boardId, { projectId: draft.projectId });
+                if (geneoTreeImportDraft === draft && liveBoard && liveBoard.diagram === snapshotDiagram
+                    && liveBoard.modifiedAt === snapshotModifiedAt && positions?.size === newNodes.length)
+                {
+                    const treeIdByNodeId = new Map([...(draft.treeNodeIds || [])].map(([tid, nid]) => [nid, tid]));
+                    const mappedPositions = new Map();
+                    for (const node of newNodes)
+                    {
+                        const treeId = treeIdByNodeId.get(node.id);
+                        const pt = positions.get(node.id);
+                        if (treeId && pt && Number.isFinite(pt.x) && Number.isFinite(pt.y))
+                            mappedPositions.set(treeId, pt);
+                    }
+                    if (mappedPositions.size === newNodes.length)
+                    {
+                        draft.syncRelativePositions = mappedPositions;
+                        draft.preview = null;
+                    }
+                }
+            }
+        }
+        if (geneoTreeImportDraft !== draft) return false;
+        return geneoTreeImportCommit();
+    }
+    finally
+    {
+        if (geneoTreeImportDraft === draft)
+        {
+            draft.syncRelativePositions = null;
+            draft.applying = false;
+        }
+    }
 }
 
 function geneoTreeImportCommit()

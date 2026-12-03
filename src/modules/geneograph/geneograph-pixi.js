@@ -1222,11 +1222,21 @@ var GeneoPixiRenderer = (function (global)
         const dpr = Math.min(2, global.devicePixelRatio || 1);
         const selectionColor = resolveSelectionColor(shared, scene);
 
-        const nextLeft = `${-camera.x / camera.k - bounds.left}px`;
-        const nextTop = `${-camera.y / camera.k - bounds.top}px`;
-        const nextWidth = `${clientWidth / camera.k}px`;
-        const nextHeight = `${clientHeight / camera.k}px`;
-        const nextZIndex = st.pendingCardRuns?.length ? '16' : '15';
+        const host = scene.stage?.parentNode && scene.stage.parentNode !== scene.wrap
+            ? scene.stage.parentNode
+            : scene.stage;
+        const unscaledHost = host !== scene.stage;
+
+        const nextLeft = unscaledHost
+            ? `${-camera.x - bounds.left * camera.k}px`
+            : `${-camera.x / camera.k - bounds.left}px`;
+        const nextTop = unscaledHost
+            ? `${-camera.y - bounds.top * camera.k}px`
+            : `${-camera.y / camera.k - bounds.top}px`;
+        const nextWidth = `${clientWidth}px`;
+        const nextHeight = `${clientHeight}px`;
+        const nextTransform = unscaledHost ? 'none' : `scale(${1 / camera.k})`;
+        const nextZIndex = unscaledHost ? '1' : (st.pendingCardRuns?.length ? '16' : '15');
 
         if (shared.lastWidth !== clientWidth || shared.lastHeight !== clientHeight || shared.lastDpr !== dpr)
         {
@@ -1239,9 +1249,9 @@ var GeneoPixiRenderer = (function (global)
             shared.styleCache.width = '';
             shared.styleCache.height = '';
         }
-        if (canvas.parentNode !== scene.stage)
+        if (canvas.parentNode !== host)
         {
-            scene.stage.insertBefore(canvas, scene.stage.firstChild);
+            host.insertBefore(canvas, unscaledHost ? scene.stage : host.firstChild);
         }
         setCanvasStyle(canvas, shared.styleCache, 'position', 'absolute');
         setCanvasStyle(canvas, shared.styleCache, 'pointerEvents', 'none');
@@ -1249,6 +1259,8 @@ var GeneoPixiRenderer = (function (global)
         setCanvasStyle(canvas, shared.styleCache, 'top', nextTop);
         setCanvasStyle(canvas, shared.styleCache, 'width', nextWidth);
         setCanvasStyle(canvas, shared.styleCache, 'height', nextHeight);
+        setCanvasStyle(canvas, shared.styleCache, 'transformOrigin', '0 0');
+        setCanvasStyle(canvas, shared.styleCache, 'transform', nextTransform);
         setCanvasStyle(canvas, shared.styleCache, 'zIndex', nextZIndex);
 
         return selectionColor;

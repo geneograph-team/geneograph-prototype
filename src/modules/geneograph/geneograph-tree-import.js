@@ -856,7 +856,7 @@ function openGeneographTreeImportBody(options)
         else if (button.hasAttribute('data-gr-relation')) geneoStageReviewRelation(draft, button.dataset.grRelation, button.dataset.source);
         else if (button.hasAttribute('data-gr-next'))
         {
-            geneoTreeImportCommit(); return;
+            (typeof geneoTreeImportApply === 'function' ? geneoTreeImportApply() : geneoTreeImportCommit()); return;
         }
         else if (button.hasAttribute('data-gr-summary')) draft.summaryOpen = !draft.summaryOpen;
         else if (button.hasAttribute('data-gr-refresh'))
