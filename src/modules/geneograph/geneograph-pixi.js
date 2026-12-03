@@ -499,6 +499,12 @@ var GeneoPixiRenderer = (function (global)
             cardViews: new Map(),
             panelViews: new Map(),
             activePanelKeys: new Set(),
+            dirtyViewCount: 0,
+            cardRunsRef: null,
+            cardHighlight: null,
+            cardSelectedKey: null,
+            panelEntriesRef: null,
+            panelHighlight: null,
             edgeConnectionRef: null,
             selectionKey: null,
             pendingCardRuns: null,
@@ -642,11 +648,16 @@ var GeneoPixiRenderer = (function (global)
         return entry;
     }
 
-    function releaseCardView(shared, view)
+    function releaseCardView(shared, view, st = null)
     {
         if (!view)
         {
             return;
+        }
+        if (view.dirty && st)
+        {
+            st.dirtyViewCount = Math.max(0, (st.dirtyViewCount || 0) - 1);
+            view.dirty = false;
         }
         view.container.parent?.removeChild(view.container);
         if (view.sharedCtx)
@@ -931,7 +942,13 @@ var GeneoPixiRenderer = (function (global)
         return { container, sharedCtx, node, zOrder, sig, dirty: false };
     }
 
-    function syncCardsLayer(st, scene, runs, selected, highlight)
+    function activePerfTrace()
+    {
+        const perf = typeof appPerf !== 'undefined' ? appPerf : global.appPerf;
+        return perf?.currentDetailed ? perf.currentDetailed('Geneograph') : null;
+    }
+
+    function syncCardsLayer(st, scene, runs, selected, highlight, trace = null)
     {
         const { shared } = st;
         warmBoardFont(shared, scene);
@@ -977,7 +994,7 @@ var GeneoPixiRenderer = (function (global)
         {
             if (scene.cardOrder && !scene.cardOrder.has(key))
             {
-                releaseCardView(shared, view);
+                releaseCardView(shared, view, st);
                 st.cardViews.delete(key);
                 continue;
             }
@@ -1014,7 +1031,7 @@ var GeneoPixiRenderer = (function (global)
             {
                 if (view)
                 {
-                    releaseCardView(shared, view);
+                    releaseCardView(shared, view, st);
                     st.cardViews.delete(key);
                 }
                 const person = scene.personById?.get(node.personId);
@@ -1028,6 +1045,10 @@ var GeneoPixiRenderer = (function (global)
                 view = buildCardDisplay(shared, node, desc, zOrder, sig);
                 shared.cardsLayer.addChild(view.container);
                 st.cardViews.set(key, view);
+                if (trace)
+                {
+                    (typeof appPerf !== 'undefined' ? appPerf : global.appPerf).count(trace, 'pixiCardRebuilds', 1, true);
+                }
             }
 
             if (highlight === 'none')
@@ -1180,7 +1201,7 @@ var GeneoPixiRenderer = (function (global)
             {
                 if (view)
                 {
-                    releaseCardView(shared, view);
+                    releaseCardView(shared, view, st);
                     st.panelViews.delete(key);
                 }
                 view = buildPanelDisplay(shared, node, desc, zOrder);
@@ -1211,7 +1232,7 @@ var GeneoPixiRenderer = (function (global)
         {
             if (scene.cardOrder && !scene.cardOrder.has(key))
             {
-                releaseCardView(shared, view);
+                releaseCardView(shared, view, st);
                 st.panelViews.delete(key);
                 continue;
             }
@@ -1448,13 +1469,15 @@ var GeneoPixiRenderer = (function (global)
         }
     }
 
-    function positionCanvas(st, scene, camera)
+    function positionCanvas(st, scene, camera, viewport = null)
     {
         const { shared } = st;
         const canvas = shared.app.canvas;
 
-        // Read layout metrics before writing any DOM styles.
-        const { clientWidth, clientHeight } = scene.wrap;
+        // Prefer a pre-read viewport snapshot so post-mutation style positioning
+        // never triggers a synchronous layout flush.
+        const clientWidth = viewport?.clientWidth ?? scene.wrap.clientWidth;
+        const clientHeight = viewport?.clientHeight ?? scene.wrap.clientHeight;
         const bounds = getRuntime()?.bounds || { left: 0, top: 0 };
         const dpr = Math.min(2, global.devicePixelRatio || 1);
         const selectionColor = resolveSelectionColor(shared, scene);
@@ -1535,6 +1558,12 @@ var GeneoPixiRenderer = (function (global)
         }
         st.panelViews.clear();
         st.activePanelKeys.clear();
+        st.dirtyViewCount = 0;
+        st.cardRunsRef = null;
+        st.cardHighlight = null;
+        st.cardSelectedKey = null;
+        st.panelEntriesRef = null;
+        st.panelHighlight = null;
         st.pendingPanelEntries = null;
         st.edgeConnectionRef = null;
         st.selectionKey = null;
@@ -1628,7 +1657,11 @@ var GeneoPixiRenderer = (function (global)
                     return;
                 }
                 sharedState.contextLost = true;
-                sharedState.activeScene?._pixi?.activePanelKeys?.clear();
+                if (sharedState.activeScene)
+                {
+                    sharedState.activeScene.lastPublishedSig = null;
+                    sharedState.activeScene._pixi?.activePanelKeys?.clear();
+                }
                 getRuntime()?.sceneVisibility?.frame?.request();
             });
             app.canvas.addEventListener('webglcontextrestored', () =>
@@ -1639,11 +1672,17 @@ var GeneoPixiRenderer = (function (global)
                 }
                 sharedState.contextLost = false;
                 sharedState.edgeSignature = null;
+                if (sharedState.activeScene)
+                {
+                    sharedState.activeScene.lastPublishedSig = null;
+                }
                 const activeSt = sharedState.activeScene?._pixi;
                 if (activeSt)
                 {
                     activeSt.selectionKey = null;
                     activeSt.edgeConnectionRef = null;
+                    activeSt.cardRunsRef = null;
+                    activeSt.panelEntriesRef = null;
                 }
                 getRuntime()?.sceneVisibility?.frame?.request();
             });
@@ -1728,7 +1767,7 @@ var GeneoPixiRenderer = (function (global)
         return true;
     }
 
-    function endScenePass(scene, camera)
+    function endScenePass(scene, camera, viewport = null)
     {
         const st = scene?._pixi;
         if (!st)
@@ -1736,16 +1775,17 @@ var GeneoPixiRenderer = (function (global)
             return false;
         }
         st.inScenePass = false;
-        return renderFrame(scene, camera || st.pendingCamera);
+        return renderFrame(scene, camera || st.pendingCamera, viewport);
     }
 
-    function renderFrame(scene, camera)
+    function renderFrame(scene, camera, viewport = null)
     {
         const st = scene?._pixi;
         const shared = st?.shared;
         if (!shared?.ready || shared.contextLost || !camera)
         {
             if (st) st.activePanelKeys.clear();
+            if (scene) scene._pixiCameraOnlyFast = false;
             return false;
         }
         const cardRuns = st.pendingCardRuns || [];
@@ -1766,41 +1806,67 @@ var GeneoPixiRenderer = (function (global)
             st.activePanelKeys.clear();
             shared.selectionLayer.clear();
             st.selectionKey = null;
+            st.cardRunsRef = null;
+            st.panelEntriesRef = null;
+            scene._pixiCameraOnlyFast = false;
             return true;
         }
 
-        const selectionColor = positionCanvas(st, scene, camera);
+        const trace = activePerfTrace();
+        const perf = trace ? (typeof appPerf !== 'undefined' ? appPerf : global.appPerf) : null;
+        const measureStage = (stage, fn) => (perf ? perf.geneoMeasure(stage, fn) : fn());
+
+        const selectionColor = measureStage('pixiPosition', () => positionCanvas(st, scene, camera, viewport));
         const selectedNodes = getSelectedNodeIds();
         const selectedEdges = getSelectedConnectionIds();
         const highlight = getRuntime()?.objectHighlight || 'none';
+        const cameraFast = Boolean(scene._pixiCameraOnlyFast) && !st.dirtyViewCount;
+        scene._pixiCameraOnlyFast = false;
 
         if (shared.panelsLayer)
         {
             shared.panelsLayer.visible = panelEntries.length > 0;
             if (panelEntries.length)
             {
-                syncPanelsLayer(st, scene, panelEntries, highlight);
+                if (!cameraFast || st.panelEntriesRef !== panelEntries || st.panelHighlight !== highlight)
+                {
+                    measureStage('pixiPanels', () => syncPanelsLayer(st, scene, panelEntries, highlight));
+                    st.panelEntriesRef = panelEntries;
+                    st.panelHighlight = highlight;
+                }
             }
             else
             {
                 st.activePanelKeys.clear();
+                st.panelEntriesRef = null;
             }
         }
         shared.cardsLayer.visible = cardRuns.length > 0;
         if (cardRuns.length)
         {
-            syncCardsLayer(st, scene, cardRuns, selectedNodes, highlight);
+            const selNodesKey = highlight === 'none' ? '' : [...selectedNodes].join(',');
+            if (!cameraFast || st.cardRunsRef !== cardRuns || st.cardHighlight !== highlight || st.cardSelectedKey !== selNodesKey)
+            {
+                measureStage('pixiCards', () => syncCardsLayer(st, scene, cardRuns, selectedNodes, highlight, trace));
+                st.cardRunsRef = cardRuns;
+                st.cardHighlight = highlight;
+                st.cardSelectedKey = selNodesKey;
+            }
+        }
+        else
+        {
+            st.cardRunsRef = null;
         }
         shared.edgesLayer.visible = edgeRuns.length > 0;
         if (edgeRuns.length)
         {
-            syncEdgesLayer(st, scene, edgeRuns, selectedEdges, selectionColor);
+            measureStage('pixiEdges', () => syncEdgesLayer(st, scene, edgeRuns, selectedEdges, selectionColor));
         }
-        syncSelectionLayer(st, scene, camera, cardRuns, edgeRuns, selectedNodes, selectedEdges, selectionColor);
+        measureStage('pixiSelection', () => syncSelectionLayer(st, scene, camera, cardRuns, edgeRuns, selectedNodes, selectedEdges, selectionColor));
 
         shared.world.position.set(camera.x, camera.y);
         shared.world.scale.set(camera.k);
-        shared.app.render();
+        measureStage('pixiRender', () => shared.app.render());
         shared.renders++;
         return true;
     }
@@ -1823,6 +1889,13 @@ var GeneoPixiRenderer = (function (global)
         {
             return;
         }
+        if (st.scene)
+        {
+            st.scene.lastPublishedSig = null;
+            st.scene.lastCardsPlanKey = null;
+        }
+        st.cardRunsRef = null;
+        st.panelEntriesRef = null;
         for (const item of items)
         {
             const key = typeof item === 'string' ? item : item?.id;
@@ -1831,14 +1904,16 @@ var GeneoPixiRenderer = (function (global)
                 continue;
             }
             const view = st.cardViews.get(key);
-            if (view)
+            if (view && !view.dirty)
             {
                 view.dirty = true;
+                st.dirtyViewCount = (st.dirtyViewCount || 0) + 1;
             }
             const panelView = st.panelViews.get(key);
-            if (panelView)
+            if (panelView && !panelView.dirty)
             {
                 panelView.dirty = true;
+                st.dirtyViewCount = (st.dirtyViewCount || 0) + 1;
             }
         }
     }
@@ -1850,14 +1925,34 @@ var GeneoPixiRenderer = (function (global)
         {
             return;
         }
+        if (st.scene)
+        {
+            st.scene.lastPublishedSig = null;
+            st.scene.lastCardsPlanKey = null;
+        }
+        st.cardRunsRef = null;
+        st.panelEntriesRef = null;
         for (const view of st.cardViews.values())
         {
-            view.dirty = true;
+            if (!view.dirty)
+            {
+                view.dirty = true;
+                st.dirtyViewCount = (st.dirtyViewCount || 0) + 1;
+            }
         }
         for (const panelView of st.panelViews.values())
         {
-            panelView.dirty = true;
+            if (!panelView.dirty)
+            {
+                panelView.dirty = true;
+                st.dirtyViewCount = (st.dirtyViewCount || 0) + 1;
+            }
         }
+    }
+
+    function hasDirtyViews(scene)
+    {
+        return Boolean(scene?._pixi?.dirtyViewCount > 0);
     }
 
     function getActivePanelKeys(scene)
@@ -2013,6 +2108,7 @@ var GeneoPixiRenderer = (function (global)
         renderFrame,
         markNodesDirty,
         markAllDirty,
+        hasDirtyViews,
         getActivePanelKeys,
         ensureHitContext,
         dispose,

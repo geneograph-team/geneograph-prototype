@@ -1254,6 +1254,8 @@ function geneoInvalidateSceneNodePaint(nodeIds)
         GeneoPixiRenderer.markNodesDirty(scene, ids);
     }
     scene.objectGeometryRevision = (scene.objectGeometryRevision || 0) + 1;
+    scene.lastPublishedSig = null;
+    scene.lastCardsPlanKey = null;
     scene.frame?.request?.();
 }
 

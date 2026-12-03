@@ -74,7 +74,7 @@ function createSceneFrame(render)
             });
         },
         cancel,
-        flush() { cancel(); render(); }
+        flush(arg) { cancel(); render(arg); }
     };
 }
 

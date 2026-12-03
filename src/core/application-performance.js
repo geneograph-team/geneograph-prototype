@@ -25,7 +25,7 @@ const appPerf = (() =>
     const geneoActions = new Set(['boardOpen', 'editorRefresh', 'canvasSelection', 'layerSelection', 'connectionSelection',
         'layerSearch', 'layerFilter', 'layerOrder', 'layerVisibility', 'layerLock', 'panelCollapse', 'inspectorToggle', 'toolSwitch',
         'edit', 'addObject', 'delete', 'historySnapshot', 'undo', 'redo', 'canvasSetting', 'connection', 'boardMutation',
-        'syncOpen', 'syncSearch', 'syncPresentation', 'syncStage', 'syncRefresh', 'syncApply', 'syncPicker',
+        'syncOpen', 'syncSearch', 'syncPresentation', 'syncStage', 'syncRefresh', 'syncApply', 'syncPicker', 'scenePass',
         'zoom', 'move-group', 'resize', 'pan', 'marquee', 'pencil', 'draw-panel', 'draw-shape', 'waypoint', 'segment', 'family-bus-rail', 'crop', 'layerDrag', 'connectionPreview']);
     const geneoGestures = new Set(['zoom', 'move-group', 'resize', 'pan', 'marquee', 'pencil', 'draw-panel', 'draw-shape', 'waypoint', 'segment', 'family-bus-rail', 'crop', 'layerDrag', 'connectionPreview']);
     let geneoGesture = null;
@@ -36,7 +36,8 @@ const appPerf = (() =>
         'boards', 'events', 'archive', 'albums', 'activity']);
     const stages = new Set(['navigation', 'people', 'families', 'projection', 'input', 'occurrences',
         'graph', 'flatten', 'spacing', 'routing', 'centering', 'centeringReroute', 'adapter',
-        'diagnostics', 'inspector', 'scene', 'colors', 'viewport', 'cards', 'connectors',
+        'diagnostics', 'inspector', 'scene', 'sceneQuery', 'colors', 'viewport', 'cards', 'connectors',
+        'pixiPosition', 'pixiCards', 'pixiPanels', 'pixiEdges', 'pixiSelection', 'pixiRender', 'zoomLayout',
         'portraitDemand', 'portraitWait', 'portraitDecode', 'renderSync',
         'lookup', 'index', 'query', 'filter', 'sort', 'detail', 'markup', 'dom', 'analysis',
         'evidence', 'editor', 'imageMarkup', 'mapSetup', 'markupBuild', 'domReplace',
@@ -54,7 +55,7 @@ const appPerf = (() =>
         'archiveMountedSources', 'archiveHydratedPreviews', 'archiveImageBytesKnown', 'archiveImageSourceBytes',
         'boardObjects', 'boardPeople', 'boardFamilies', 'boardConnections', 'objectsRecreated', 'objectsUpdated',
         'sceneAdmittedCards', 'sceneCanvasCards', 'sceneAdmittedConnectorGroups', 'sceneVisibleConnectorGroups', 'sceneCanvasConnectorStrokes',
-        'sceneCanvasConnectorStrokeWrites',
+        'sceneCanvasConnectorStrokeWrites', 'scenePasses', 'sceneDuplicatePasses', 'sceneCameraFastPasses', 'pixiCardRebuilds',
         'cardFitCandidates', 'cardFitPasses', 'cardFitMeasurements', 'connectorBuilds', 'snapshotRecords',
         'syncPlanHits', 'syncPlanMisses']);
     const statuses = new Set(['completed', 'canceled', 'failed', 'stopped', 'unchanged', 'empty']);

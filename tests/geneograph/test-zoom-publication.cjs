@@ -460,6 +460,129 @@ assert.match(controlsSrc, /centerGeneographViewportOn\(geneoContentCenter\(\)\)/
 assert.match(controlsSrc, /geneoSelectionFocusCenter\(\)/, 'Focus button uses selection focus center');
 assert.match(controlsSrc, /toggleGeneographFullscreen\(\)/, 'Fullscreen button toggles Geneograph fullscreen');
 
+// 4. Duplicate scene-pass deduplication, invalidation wakeups, camera-only fast path, and snapshot forwarding (#578).
+const presentationSrc = fs.readFileSync(path.join(__dirname, '../../src/shared/scene-presentation.js'), 'utf8');
+const sceneSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-scene.js'), 'utf8');
+new Function('assert', presentationSrc + '\n'
+    + sceneSrc.slice(sceneSrc.indexOf('function geneoPresentSceneVisibility(')) + '\n' + `
+const wrap = { clientWidth: 1200, clientHeight: 800, scrollLeft: 100, scrollTop: 50 };
+const stage = {
+    contains: () => false,
+    setAttribute() {},
+    querySelector: () => null
+};
+const state = {
+    geneoZoom: 20,
+    theme: 'dark',
+    selectedGeneoNodeId: null,
+    selectedGeneoNodeIds: [],
+    selectedGeneoConnectionId: null,
+    selectedGeneoConnectionIds: []
+};
+const document = { activeElement: null };
+const geneoPointerState = null;
+const geneoImageCropRuntime = null;
+const GENEO_SCENE_OVERSCAN = 240;
+let dirtyFlag = false;
+let pixiReadyFlag = true;
+let nodeQueries = 0, edgeQueries = 0, cardPasses = 0, connPasses = 0, endPasses = 0, fastCardCalls = 0, fastEdgeCalls = 0;
+let lastEndViewport = null;
+const geneoCanvasRuntime = {
+    bounds: { left: -500, top: -500, width: 3000, height: 2000 },
+    objectHighlight: 'none',
+    zooming: false,
+    sceneConnectionEntries: []
+};
+const sampleNodes = [{ key: 'n1', node: { id: 'n1', type: 'person', visible: true, x: 0, y: 0, width: 100, height: 50 } }];
+const sampleEdges = [{ key: 'e1' }];
+const scene = {
+    diagram: { id: 'b1' },
+    board: { id: 'b1', modifiedAt: 't1' },
+    stage,
+    wrap,
+    svg: {},
+    cards: new Map(),
+    paths: new Map(),
+    nodeById: new Map([['n1', sampleNodes[0].node]]),
+    personById: new Map(),
+    connectionEntries: geneoCanvasRuntime.sceneConnectionEntries,
+    nativeOnlyByNode: new Map(),
+    cardPaintCache: new Map(),
+    nodes: { query: () => { nodeQueries++; return sampleNodes; } },
+    edges: { query: () => { edgeQueries++; return sampleEdges; } },
+    frame: { request() {}, flush() {} }
+};
+const geneoCardZoomTier = k => (k < 0.25 ? 'overview' : 'full');
+const geneoScrollCamera = (w, b, k) => ({ x: -w.scrollLeft - b.left * k, y: -w.scrollTop - b.top * k, k });
+const geneoNodeEffectiveVisible = () => true;
+const geneoUseDenseEdgeCanvas = () => false;
+const geneoEdgeZoomMode = k => (k < 0.54 ? 'canvas' : 'svg');
+const geneoSyncConnectorPresentation = () => {};
+const geneoPresentSceneCards = s => { cardPasses++; s.lastCardRuns = [{ entries: sampleNodes }]; s.pendingCardHydration = false; };
+const geneoPresentSceneConnectorGroups = s => { connPasses++; s.lastEdgeRuns = [{ entries: sampleEdges }]; s.pendingEdgeHydration = false; };
+const GeneoPixiRenderer = {
+    getStatus: () => ({ ready: pixiReadyFlag, contextLost: false }),
+    hasDirtyViews: () => dirtyFlag,
+    beginScenePass: () => true,
+    presentCards: () => { fastCardCalls++; return true; },
+    presentEdges: () => { fastEdgeCalls++; return true; },
+    presentPanels: () => true,
+    endScenePass: (_s, _c, vp) => { endPasses++; lastEndViewport = vp; return true; },
+    getActivePanelKeys: () => new Set()
+};
+
+// Initial pass runs full scene queries and presentation.
+geneoPresentSceneVisibility(scene);
+assert.equal(nodeQueries, 2, 'initial pass queries visible + near nodes');
+assert.equal(cardPasses, 1);
+assert.equal(connPasses, 1);
+assert.equal(endPasses, 1);
+assert.deepEqual(lastEndViewport, { clientWidth: 1200, clientHeight: 800 });
+
+// Exact duplicate state (e.g., async scroll echo) is deduplicated with zero work.
+geneoPresentSceneVisibility(scene);
+assert.equal(nodeQueries, 2, 'duplicate pass skips spatial queries');
+assert.equal(cardPasses, 1, 'duplicate pass skips cards');
+assert.equal(connPasses, 1, 'duplicate pass skips connectors');
+assert.equal(endPasses, 1, 'duplicate pass skips Pixi endScenePass');
+
+// Camera move with unchanged visible membership triggers camera-only fast path.
+wrap.scrollLeft = 120;
+geneoPresentSceneVisibility(scene);
+assert.equal(nodeQueries, 4, 'camera change re-queries visibility');
+assert.equal(cardPasses, 1, 'camera-only pan reuses cached card plan');
+assert.equal(connPasses, 1, 'camera-only pan reuses cached edge plan');
+assert.equal(fastCardCalls, 1);
+assert.equal(fastEdgeCalls, 1);
+assert.equal(endPasses, 2);
+
+// Snapshot passed through frame.flush avoids reading wrap dimensions & sets exact viewport.
+let clientWidthThrows = false;
+const snapshotWrap = {
+    get clientWidth() { if (clientWidthThrows) throw new Error('unexpected clientWidth read'); return 1200; },
+    get clientHeight() { if (clientWidthThrows) throw new Error('unexpected clientHeight read'); return 800; },
+    get scrollLeft() { if (clientWidthThrows) throw new Error('unexpected scrollLeft read'); return 140; },
+    get scrollTop() { if (clientWidthThrows) throw new Error('unexpected scrollTop read'); return 60; }
+};
+scene.wrap = snapshotWrap;
+clientWidthThrows = true;
+const sf = createSceneFrame(arg => geneoPresentSceneVisibility(scene, arg));
+sf.flush({ clientWidth: 1200, clientHeight: 800, scrollLeft: 140, scrollTop: 60 });
+assert.equal(endPasses, 3, 'snapshot-driven frame flush executes without reading DOM layout getters');
+clientWidthThrows = false;
+
+// Invalidation flags (dirty views, geometry revision, pending hydration, theme change) always force full work.
+dirtyFlag = true;
+scene.objectGeometryRevision = 1;
+geneoPresentSceneVisibility(scene);
+assert.equal(cardPasses, 2, 'dirty views + geometry revision bypass fast path and run full card pass');
+dirtyFlag = false;
+
+scene.pendingCardHydration = true;
+geneoPresentSceneVisibility(scene);
+assert.equal(endPasses, 5, 'pending hydration bypasses duplicate-pass suppression');
+`)(assert);
+
 console.log('Geneograph zoom publication, bounds shrink-back, Home centering, Focus & Fullscreen tests passed.');
 
 

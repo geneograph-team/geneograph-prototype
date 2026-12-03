@@ -1044,6 +1044,9 @@ function refreshGeneographCanvasSettingRetained({ action = null, refreshInspecto
         if (typeof GeneoPixiRenderer !== 'undefined') GeneoPixiRenderer.markAllDirty(scene);
         scene.nativeOnlyByNode?.clear?.();
         scene.objectGeometryRevision = (scene.objectGeometryRevision || 0) + 1;
+        scene.lastPublishedSig = null;
+        scene.lastCardsPlanKey = null;
+        scene.lastEdgesPlanKey = null;
         const selected = geneoSelectedNodeIdSet();
         const selectedConns = geneoSelectedConnectionIdSet();
         const resizeId = selected.size === 1 && !selectedConns.size ? state.selectedGeneoNodeId : null;

@@ -833,6 +833,39 @@ function runRealAppearancePixiRegressionTests()
         const darkFemaleHex = parseInt(realDiagram.cardAppearanceDefaults.female.fill.color.slice(1), 16);
         assert.equal(fillOpOf(realScene._pixi.cardViews.get('nf1')).color, darkFemaleHex, 'Reset female card restores dark-theme female default');
         assert.equal(fillOpOf(realScene._pixi.cardViews.get('nm1')).color, 0xffffff, 'Explicit white override on male card survives dark theme switch');
+        assert.equal(realCtx.GeneoPixiRenderer.hasDirtyViews(realScene), false, 'All visible dirty views cleared after rebuild');
+
+        // #578: viewport snapshot avoids reading scene.wrap.clientWidth inside positionCanvas.
+        let wrapClientWidthReads = 0;
+        const origWrapWidth = realScene.wrap.clientWidth;
+        Object.defineProperty(realScene.wrap, 'clientWidth', {
+            configurable: true,
+            get() { wrapClientWidthReads++; return origWrapWidth; }
+        });
+        const pixiRuns = [{ z: 20, entries: visibleRuns }];
+        realScene._pixiCameraOnlyFast = true;
+        assert.equal(realCtx.GeneoPixiRenderer.beginScenePass(realScene), true);
+        assert.equal(realCtx.GeneoPixiRenderer.presentCards(realScene, { x: -10, y: -5, k: 0.2 }, pixiRuns), true);
+        assert.equal(realCtx.GeneoPixiRenderer.endScenePass(realScene, { x: -10, y: -5, k: 0.2 }, { clientWidth: 800, clientHeight: 600 }), true);
+        assert.equal(wrapClientWidthReads, 0, 'Pre-read viewport snapshot avoids scene.wrap.clientWidth reflow read');
+
+        // Without snapshot, positionCanvas falls back to reading scene.wrap.clientWidth.
+        assert.equal(realCtx.GeneoPixiRenderer.beginScenePass(realScene), true);
+        assert.equal(realCtx.GeneoPixiRenderer.presentCards(realScene, { x: -12, y: -6, k: 0.2 }, pixiRuns), true);
+        assert.equal(realCtx.GeneoPixiRenderer.endScenePass(realScene, { x: -12, y: -6, k: 0.2 }), true);
+        assert.equal(wrapClientWidthReads, 1, 'Fallback reads scene.wrap.clientWidth when no snapshot is passed');
+
+        // #578 + #579: markNodesDirty sets hasDirtyViews=true and forces rebuild even if cameraOnlyFast was set.
+        realCtx.GeneoPixiRenderer.markNodesDirty(realScene, [nodeMale]);
+        assert.equal(realCtx.GeneoPixiRenderer.hasDirtyViews(realScene), true);
+        nodeMale.appearance.fill = { color: '#11AA55', opacity: 100, enabled: true };
+        realScene.cardPaintCache.delete('nm1');
+        realScene._pixiCameraOnlyFast = true;
+        assert.equal(realCtx.GeneoPixiRenderer.beginScenePass(realScene), true);
+        assert.equal(realCtx.GeneoPixiRenderer.presentCards(realScene, { x: -12, y: -6, k: 0.2 }, pixiRuns), true);
+        assert.equal(realCtx.GeneoPixiRenderer.endScenePass(realScene, { x: -12, y: -6, k: 0.2 }, { clientWidth: 800, clientHeight: 600 }), true);
+        assert.equal(realCtx.GeneoPixiRenderer.hasDirtyViews(realScene), false);
+        assert.equal(fillOpOf(realScene._pixi.cardViews.get('nm1')).color, 0x11aa55, 'Dirty view rebuilds custom color even when fast path flag is set');
 
         realCtx.GeneoPixiRenderer.destroyAll();
     });
