@@ -1651,6 +1651,7 @@ function bindGeneographIntentionalCanvasClick(
 
         allowNextCanvasClick =
             !cancelled &&
+          !gesture.modified &&
           gesture.startedOnEmptyCanvas &&
           !geneographCanvasTargetIsInteractive(
               event.target
@@ -1700,6 +1701,7 @@ function bindGeneographIntentionalCanvasClick(
                 pointerId: event.pointerId,
                 startX: event.clientX,
                 startY: event.clientY,
+                modified: event.shiftKey || event.ctrlKey || event.metaKey,
                 startedOnEmptyCanvas:
               !geneographCanvasTargetIsInteractive(
                   event.target
@@ -2168,11 +2170,19 @@ function bindGeneographConnectionSelectionControls(root)
     {
         point.addEventListener('click', event =>
         {
-            event.stopPropagation(); selectGeneographConnection(point.dataset.geneoConnection, Number(point.dataset.geneoWaypoint)); refreshGeneographSelection('connectionSelection');
+            event.stopPropagation();
+            if (event.ctrlKey || event.metaKey)
+            {
+                handleGeneographConnectionClick(event, point);
+                return;
+            }
+            selectGeneographConnection(point.dataset.geneoConnection, Number(point.dataset.geneoWaypoint));
+            refreshGeneographSelection('connectionSelection');
         }); point.addEventListener('pointerdown', event =>
         {
             if (event.button !== 0) return;
             event.preventDefault(); event.stopPropagation(); clearGeneographConnectionClick();
+            if (event.ctrlKey || event.metaKey) return;
             selectGeneographConnection(point.dataset.geneoConnection, Number(point.dataset.geneoWaypoint));
             geneoPointerState = { kind: 'waypoint', pointerId: event.pointerId, connectionId: point.dataset.geneoConnection,
                 index: Number(point.dataset.geneoWaypoint), beforeSnapshot: geneoSnapshot(), deferredHistory: true, moved: false };
@@ -2182,6 +2192,7 @@ function bindGeneographConnectionSelectionControls(root)
     {
         if (event.button !== 0) return;
         event.preventDefault(); event.stopPropagation();
+        if (event.ctrlKey || event.metaKey) return;
         const connection = getGeneographConnection(segment.dataset.geneoConnection); if (!connection) return; const index = Number(segment.dataset.geneoSegment); const points = geneoConnectionPoints(connection);
         if (geneoEffectiveCanvasTool() === 'pan' && !geneoSelectedConnectionIdSet().has(connection.id))
         {
@@ -2421,7 +2432,9 @@ function bindGeneographCanvasObjects(root)
                     }
 
                     const clickedNode = getGeneographNode(element.dataset.geneoNode);
-                    if (clickedNode?.type === 'image')
+                    const modified = event.shiftKey || event.ctrlKey || event.metaKey;
+                    if (modified) geneoImageLastClick = null;
+                    if (clickedNode?.type === 'image' && !modified)
                     {
                         if (geneoImageCropRuntime?.nodeId === clickedNode.id) return;
                         const now = performance.now();
@@ -2440,12 +2453,7 @@ function bindGeneographCanvasObjects(root)
                     selectGeneographNode(
                         element.dataset
                             .geneoNode,
-                        {
-                            toggle:
-                    event.shiftKey
-                    || event.ctrlKey
-                    || event.metaKey
-                        }
+                        { toggle: modified }
                     );
 
                     refreshGeneographSelection('canvasSelection');
@@ -2456,6 +2464,7 @@ function bindGeneographCanvasObjects(root)
                 'dblclick',
                 event =>
                 {
+                    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
                     if (
                         event.target.closest(
                             interactiveSelector
@@ -2523,6 +2532,49 @@ function bindGeneographCanvasObjects(root)
     });
     root.querySelector('[data-geneo-image-crop-cancel]')?.addEventListener('click', () => geneoFinishImageCrop(false));
     root.querySelector('[data-geneo-image-crop-apply]')?.addEventListener('click', () => geneoFinishImageCrop(true));
+}
+
+function geneoPrepareCanvasSelectionPointer(event)
+{
+    if (geneoPointerState || event.button !== 0 || event.isPrimary === false
+        || state.geneoTool !== 'pan' || state.activeModule !== 'Geneograph'
+        || state.geneoView !== 'board' || modalBackdrop.classList.contains('open')
+        || event.target.closest?.('input,textarea,select,[contenteditable="true"]')) return;
+
+    if (!event.ctrlKey && !event.metaKey)
+    {
+        setGeneoCtrlSelectPressed(false);
+        return;
+    }
+    // Resolve a held modifier even when keydown did not reach this board.
+    if (geneoEffectiveCanvasTool() !== 'select')
+    {
+        setGeneoCtrlSelectPressed(false);
+        setGeneoCtrlSelectPressed(true);
+    }
+}
+
+function geneoStartCanvasMarquee(event, panelId = null)
+{
+    const additive = event.shiftKey || event.ctrlKey || event.metaKey;
+    const previousNodes = [...geneoSelectedNodeIdSet()];
+    const previousConnections = [...geneoSelectedConnectionIdSet()];
+    const point = geneoPointerToCanvas(event);
+    geneoPointerState = {
+        kind: 'marquee',
+        pointerId: event.pointerId,
+        selectionBefore: { diagram: selectedGeneographDiagram(), nodes: previousNodes,
+            connections: previousConnections, nodeId: state.selectedGeneoNodeId,
+            connectionId: state.selectedGeneoConnectionId, waypoint: state.selectedGeneoWaypointIndex },
+        start: point,
+        current: point,
+        baseIds: additive ? previousNodes : [],
+        baseConnectionIds: additive ? previousConnections : [],
+        additive,
+        panelId,
+        moved: false
+    };
+    if (!additive) setGeneographSelection();
 }
 
 function bindGeneographEditor(root = main)
@@ -2843,8 +2895,10 @@ function bindGeneographEditor(root = main)
     bindGeneographCanvasObjects(root);
     bindGeneographConnectorGroups(root);
     bindGeneographConnectionInspectorContext(root);
-    wrap?.addEventListener('pointerdown', () =>
+    // Editor binding precedes scene capture registration.
+    wrap?.addEventListener('pointerdown', event =>
     {
+        geneoPrepareCanvasSelectionPointer(event);
         if (typeof clearGeneographBoundsShrink === 'function') clearGeneographBoundsShrink(geneoCanvasRuntime);
         const pendingExpansion = Boolean(
             geneoCanvasRuntime.edgeExpansionFrame
@@ -2864,12 +2918,6 @@ function bindGeneographEditor(root = main)
         if (geneoPointerState || event.button !== 0 || event.isPrimary === false)
         {
             return;
-        }
-        if ((event.ctrlKey || event.metaKey) && state.geneoTool === 'pan' && !geneoCtrlSelectPressed
-            && state.activeModule === 'Geneograph' && state.geneoView === 'board'
-            && !modalBackdrop.classList.contains('open'))
-        {
-            setGeneoCtrlSelectPressed(true);
         }
         const canvasTool = geneoEffectiveCanvasTool();
         if (
@@ -3001,33 +3049,7 @@ function bindGeneographEditor(root = main)
         }
         else if (canvasTool === 'select')
         {
-            const additive = event.shiftKey || event.ctrlKey || event.metaKey;
-            const previousNodes = [...geneoSelectedNodeIdSet()];
-            const previousConnections = [...geneoSelectedConnectionIdSet()];
-
-            geneoPointerState = {
-                kind: 'marquee',
-                pointerId: event.pointerId,
-                selectionBefore: { diagram: selectedGeneographDiagram(), nodes: previousNodes,
-                    connections: previousConnections, nodeId: state.selectedGeneoNodeId,
-                    connectionId: state.selectedGeneoConnectionId, waypoint: state.selectedGeneoWaypointIndex },
-                start: geneoPointerToCanvas(event),
-                current: geneoPointerToCanvas(event),
-                baseIds: additive
-                    ? previousNodes
-                    : [],
-                baseConnectionIds: additive
-                    ? previousConnections
-                    : [],
-                additive,
-                panelId: panelInterior ? placementNodeElement.dataset.geneoNode : null,
-                moved: false
-            };
-
-            if (!additive)
-            {
-                setGeneographSelection();
-            }
+            geneoStartCanvasMarquee(event, panelInterior ? placementNodeElement.dataset.geneoNode : null);
         }
         else if (
             canvasTool === 'panel'

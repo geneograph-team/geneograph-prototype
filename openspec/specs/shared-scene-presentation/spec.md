@@ -57,6 +57,13 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 - **AND** rich content and media that require native presentation SHALL remain native; when the unscaled `.geneo-board-space` PixiJS canvas is active, panel backgrounds/borders SHALL render in a PixiJS `panelsLayer` beneath `edgesLayer` and `cardsLayer` with DOM panels switched to transparent underlay fills (keeping title pills, selection shadows, handles, and CSS fallback intact)
 - **AND** PixiJS drawing SHALL be driven by the owning scene pass, not an independent continuous animation loop
 
+#### Scenario: A user extends a board selection
+
+- **WHEN** a user Ctrl/Meta-clicks a board object, connector or family bus in Select or temporary Select from Pan
+- **THEN** the target SHALL toggle membership without discarding the other selected objects or connectors; a modified marquee SHALL union its current hits with the selection at gesture start
+- **AND** a modified empty-canvas click SHALL preserve selection, and cancelling a marquee SHALL restore its initial selection
+- **AND** the temporary tool SHALL be resolved before native or accelerated hit dispatch, return to Pan when released, and modified selection SHALL NOT begin object, crop or connector-route editing
+
 #### Scenario: Accelerated rendering is unavailable
 
 - **WHEN** PixiJS is initializing, unavailable or its WebGL context is lost

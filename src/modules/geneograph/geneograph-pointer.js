@@ -1902,7 +1902,7 @@ function endGeneographObjectDragBody(event)
         if (event?.type === 'pointercancel') restoreGeneographMarqueeSelection(stateBefore);
         const marquee = main.querySelector('[data-geneo-marquee]');
         if (marquee) marquee.hidden = true;
-        geneoCanvasRuntime.suppressNodeClick = stateBefore.moved;
+        geneoCanvasRuntime.suppressNodeClick = stateBefore.moved || stateBefore.additive;
         requestAnimationFrame(() =>
         {
             geneoCanvasRuntime.suppressNodeClick = false;
