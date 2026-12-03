@@ -1299,6 +1299,7 @@ function captureGeneographRichTextDraft()
 
 function destroyGeneographRichTextEditor()
 {
+    Object.values(geneoRichTextRuntime.instances).forEach(closeGeneoRichTextColorPicker);
     Object.entries(
         geneoRichTextRuntime.instances
     ).forEach(([
@@ -1413,7 +1414,8 @@ function bindGeneographRichTextSessionGuards(
             }
 
             if (
-                event.target.closest(
+                (geneoPaintRuntime.draftTarget?.richText && geneoPaintRuntime.popover?.contains(event.target))
+            || event.target.closest(
                     selector
                 )
             || event.target.closest(
@@ -1441,6 +1443,18 @@ function bindGeneographRichTextSessionGuards(
             )
             {
                 return;
+            }
+
+            if (geneoPaintRuntime.draftTarget?.richText && geneoPaintRuntime.popover)
+            {
+                if (event.key === 'Escape')
+                {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    closeGeneoPaintPopover();
+                    return;
+                }
+                if (geneoPaintRuntime.popover.contains(event.target)) return;
             }
 
             if (

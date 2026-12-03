@@ -1812,6 +1812,8 @@ function bindNotesHistoryControls(instance, toolbar)
 
 function destroyNotesRichTextEditor()
 {
+    if (typeof closeGeneoRichTextColorPicker === 'function')
+        closeGeneoRichTextColorPicker(notesRichTextRuntime.instance);
     notesRichTextRuntime.historyCleanup?.();
     notesRichTextRuntime.historyCleanup = null;
     notesRichTextRuntime.content = null;
@@ -1895,6 +1897,77 @@ function plainTextFromQuill(
         : text;
 }
 
+// Use Quill's original palette and formatting/history API, with the
+// shared confirmation transaction rather than immediate native picking.
+function bindRichTextColorPickers(instance, toolbar)
+{
+    for (const [format, label, defaultColor, resetLabel] of [
+        ['color', 'Text color', '#000000', 'Default text color'],
+        ['background', 'Highlight color', '#FFFFFF', 'No highlight']
+    ])
+    {
+        const picker = toolbar.querySelector('.ql-picker.ql-' + format);
+        const opener = picker?.querySelector('.ql-picker-label');
+        if (!opener) continue;
+        const palette = [...picker.querySelectorAll('.ql-picker-item')]
+            .map(item => item.dataset.value)
+            .filter(value => /^#[0-9a-f]{6}$/i.test(value || ''))
+            .map(color => ({ color: color.toUpperCase(), name: color.toUpperCase() }));
+        if (!palette.length) continue;
+        opener.setAttribute('aria-controls', 'geneoPaintPopover');
+        const open = event =>
+        {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (geneoPaintRuntime.opener === opener && geneoPaintRuntime.popover)
+            {
+                closeGeneoPaintPopover();
+                return;
+            }
+            if (geneoPaintRuntime.popover) closeGeneoPaintPopover({ restoreFocus: false });
+            const range = instance.getSelection(true);
+            if (!range) return;
+            const value = instance.getFormat(range.index, range.length)[format];
+            const contents = JSON.stringify(instance.getContents());
+            const formatAtOpen = JSON.stringify(value);
+            const isCurrent = () =>
+            {
+                if (!opener.isConnected || !instance.root.isConnected
+                    || contents !== JSON.stringify(instance.getContents())
+                    || formatAtOpen !== JSON.stringify(instance.getFormat(range.index, range.length)[format])) return false;
+                const current = instance.getSelection();
+                return !current || (current.index === range.index && current.length === range.length);
+            };
+            openGeneoDraftColorPicker({
+                id: toolbar.id + '-' + format, label: t(label), defaultColor,
+                color: Array.isArray(value) ? value[0] : value,
+                palette, resetLabel, resetActive: !value, mixed: Array.isArray(value), editor: instance, isCurrent,
+                onApply: next =>
+                {
+                    if (!isCurrent()) return;
+                    const history = instance.getModule('history');
+                    history?.cutoff();
+                    instance.setSelection(range.index, range.length, 'silent');
+                    instance.format(format, next, 'user');
+                    history?.cutoff();
+                }
+            }, opener);
+        };
+        // Quill's label normally opens its palette on mousedown. Consume
+        // this path before its listener while retaining the text range.
+        opener.addEventListener('mousedown', event =>
+        {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }, true);
+        opener.addEventListener('click', open, true);
+        opener.addEventListener('keydown', event =>
+        {
+            if (event.key === 'Enter' || event.key === ' ') open(event);
+        }, true);
+    }
+}
+
 function createRichTextQuill({
     editorHost,
     toolbar,
@@ -1976,6 +2049,7 @@ function createRichTextQuill({
     configureRichTextLinkControl(
         instance
     );
+    bindRichTextColorPickers(instance, toolbar);
 
     return instance;
 }

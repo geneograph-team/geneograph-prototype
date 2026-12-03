@@ -97,3 +97,7 @@ Compatible refreshes of the same open note SHALL retain the connected editor and
 
 - **WHEN** a compatible search or result update leaves the same note open
 - **THEN** the editor instance and editing state remain; incompatible content or selection releases obsolete listeners
+
+### Requirement: Confirm rich-text color formatting
+
+The shared rich-text editor SHALL preserve its existing text and highlight palettes and default/removal choices while requiring Apply to format the captured current text selection. Cancel, Escape, outside dismissal, changed content or an obsolete editor discard the color draft. Apply is one Quill user-format operation, isolated from adjacent history changes where History supports it. The shared behavior also applies to Geneograph rich-text editors.

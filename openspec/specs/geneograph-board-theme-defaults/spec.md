@@ -42,3 +42,7 @@ Edit and add-relative actions use transparent resting surfaces, subtle theme-spe
 
 - **WHEN** the effective theme changes on a board containing inherited and explicit paints
 - **THEN** inherited tones follow the shared recipe without mutating explicit paints, layout or stored Tree palette
+
+### Requirement: Explicit color-picker confirmation
+
+Application-owned paint pickers SHALL edit detached drafts, including Geneograph single, bulk, tool and default paints and Family Tree palette settings. Only Apply commits a valid current draft; Cancel, close, Escape, outside dismissal and target replacement discard it. Removal and reset inside a picker are staged choices. Unchanged drafts do not alter inheritance or history, and a bulk edit changes only intentionally edited fields. Board Apply creates at most one Undo operation; a Tree palette Apply changes only its parent settings draft. Inline paint controls outside popovers retain their existing behavior.

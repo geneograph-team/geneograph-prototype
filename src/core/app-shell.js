@@ -593,6 +593,7 @@ function render()
 
 function renderApplicationShell()
 {
+    if (geneoPaintRuntime.popover) closeGeneoPaintPopover({ restoreFocus: false });
     appPerf.geneoGestureEnd?.('canceled');
     cancelSharedSearch();
     if (state.activeModule !== 'Geneograph' || state.geneoView !== 'board')

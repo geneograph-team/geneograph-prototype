@@ -557,6 +557,28 @@
 .geneo-paint-popover-footer {
     padding-top: 12px;
     border-top: 1px solid var(--border-default);
+    display: grid;
+    gap: 8px;
+}
+
+.geneo-paint-popover-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.geneo-paint-popover-actions .button {
+    min-height: 34px;
+    padding: 6px 12px;
+}
+
+.geneo-paint-suggestions.is-rich-text-palette {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.geneo-paint-none[aria-pressed="true"] {
+    border-color: var(--brand-green-300);
 }
 
 .geneo-paint-none {

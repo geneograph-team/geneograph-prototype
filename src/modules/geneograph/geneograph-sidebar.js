@@ -2100,9 +2100,136 @@ function commitGeneoPaintAction(
     return true;
 }
 
+// Popovers edit detached paint; inline inspector inputs retain their
+// existing interaction and history lifecycle.
+function createGeneoPaintDraft(target)
+{
+    const external = target.scope === 'draft-color';
+    return {
+        reference: { scope: target.scope, id: target.id, property: target.property },
+        target: { ...target, paint: structuredClone(target.paint),
+            defaultPaint: structuredClone(target.defaultPaint), mixed: { ...target.mixed } },
+        initialPaint: structuredClone(target.paint), initialMixed: { ...target.mixed },
+        initialReset: Boolean(target.resetActive), initialOverride: geneoPaintOverrideState(target),
+        owner: external ? target : target.entity, items: target.items ? [...target.items] : null,
+        projectId: currentProjectId(), module: state.activeModule,
+        diagram: external ? null : selectedGeneographDiagram(),
+        snapshot: external ? null : geneoSnapshot(),
+        signature: geneoPaintDraftSignature(target), touched: new Set(), invalid: new Set(), reset: false
+    };
+}
+
+function geneoPaintDraftSignature(target)
+{
+    const paint = target.scope === 'connection-tool' ? geneoConnectionToolStyle().line : target.paint;
+    return JSON.stringify([paint, target.mixed, target.defaultPaint, geneoPaintOverrideState(target)]);
+}
+
+function geneoPaintDraftIsCurrent(draft, target)
+{
+    if (!draft || !target || currentProjectId() !== draft.projectId || state.activeModule !== draft.module
+        || geneoPaintTargetKey(target) !== geneoPaintTargetKey(draft.reference)
+        || draft.signature !== geneoPaintDraftSignature(target)) return false;
+    if (target.scope === 'draft-color')
+        return target === draft.owner && (!target.isCurrent || target.isCurrent());
+    if (selectedGeneographDiagram() !== draft.diagram || target.entity !== draft.owner
+        || geneoSnapshot() !== draft.snapshot) return false;
+    return !draft.items || (target.items?.length === draft.items.length
+        && draft.items.every(item => target.items.includes(item)));
+}
+
+function geneoPaintPopoverTarget(reference)
+{
+    const draft = geneoPaintRuntime.draft;
+    return draft && geneoPaintTargetKey(reference) === geneoPaintTargetKey(draft.reference)
+        ? draft.target : resolveGeneoPaintTarget(reference);
+}
+
+function stageGeneoPaintDraft(draft, changes, { reset = false } = {})
+{
+    if (!draft) return false;
+    const target = draft.target;
+    if (reset && !target.resettable) return false;
+    if (reset) changes = { ...target.defaultPaint, enabled: true };
+    for (const [field, value] of Object.entries(changes))
+    {
+        if (field === 'color' && !/^#?[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(String(value))) return false;
+        if (field === 'opacity' && (!Number.isInteger(value) || value < 0 || value > 100)) return false;
+        if (field === 'enabled' && typeof value !== 'boolean') return false;
+        if (!['color', 'opacity', 'enabled'].includes(field)) return false;
+    }
+    for (const [field, value] of Object.entries(changes))
+    {
+        if (field === 'opacity' && !target.supportsOpacity && !reset) continue;
+        if (field === 'enabled' && !target.supportsNone && !reset) continue;
+        target.paint[field] = field === 'color' ? normalizeGeneoHexColor(value) : value;
+        target.mixed[field] = false;
+        draft.touched.add(field);
+        draft.invalid.delete(field);
+    }
+    // Removal remains a valid choice; discard unparseable input, not the
+    // last valid staged paint.
+    if (!target.paint.enabled) draft.invalid.clear();
+    draft.reset = reset;
+    target.resetActive = reset;
+    return true;
+}
+
+function geneoPaintDraftChanges(draft)
+{
+    return Object.fromEntries([...draft.touched].filter(field =>
+        draft.initialMixed[field] || draft.target.paint[field] !== draft.initialPaint[field])
+        .map(field => [field, draft.target.paint[field]]));
+}
+
+function commitGeneoPaintDraft(draft, target)
+{
+    if (!draft || draft.invalid.size || !target) return false;
+    const changes = geneoPaintDraftChanges(draft);
+    const changed = Object.keys(changes).length > 0;
+    if (target.scope === 'draft-color')
+    {
+        const resetChanged = target.richText && draft.touched.size && draft.reset !== draft.initialReset;
+        if (!changed && !resetChanged) return false;
+        if (target.onApply) target.onApply(draft.reset ? false : draft.target.paint.color);
+        else target.onChange(draft.target.paint.color);
+        return true;
+    }
+    if (draft.reset && !draft.initialOverride) return false;
+    if (!changed && !(draft.reset && draft.initialOverride)) return false;
+    if (geneoBulkPaintScope(target.scope))
+    {
+        const before = geneoSnapshot();
+        // Keep untouched mixed fields and unchanged items' inheritance.
+        for (const item of target.items)
+        {
+            const paint = geneoBulkPaintValue(target, item);
+            const itemChanges = Object.fromEntries(Object.entries(changes).filter(([field, value]) => paint[field] !== value));
+            if (Object.keys(itemChanges).length)
+                geneoApplyBulkPaintChanges({ ...target, items: [item] }, itemChanges);
+        }
+        if (geneoSnapshot() === before) return false;
+        geneoPushHistorySnapshot(before);
+        touchGeneographBoard();
+        syncGeneoPaintUi(target);
+        return true;
+    }
+    return commitGeneoPaintAction(draft.reference, current => Object.assign(current.paint,
+        draft.reset ? draft.target.paint : changes), { resetOverride: draft.reset });
+}
+
+function updateGeneoPaintDraft(reference, changes, sourceInput = null, options = {})
+{
+    const draft = geneoPaintRuntime.draft;
+    if (!draft || geneoPaintTargetKey(reference) !== geneoPaintTargetKey(draft.reference)
+        || !stageGeneoPaintDraft(draft, changes, options)) return false;
+    syncGeneoPaintPopover(reference, sourceInput);
+    return true;
+}
+
 function renderGeneoPaintPopover(reference)
 {
-    const target = resolveGeneoPaintTarget(reference);
+    const target = geneoPaintPopoverTarget(reference);
     if (!target) return '';
     const paint = target.paint;
     const hsv = geneoRgbToHsv(geneoHexToRgb(paint.color));
@@ -2111,18 +2238,20 @@ function renderGeneoPaintPopover(reference)
     return `<div class="geneo-paint-popover" id="geneoPaintPopover" role="dialog" aria-modal="false" aria-labelledby="geneoPaintPopoverTitle" ${geneoPaintDataAttributes(target)}>
         <div class="geneo-paint-popover-header"><strong id="geneoPaintPopoverTitle">${escapeHtml(target.label)}</strong><button type="button" data-geneo-paint-close aria-label="Close ${escapeHtml(target.label)} color picker">${icon.close}</button></div>
         <div class="geneo-paint-popover-body">
-          <div class="geneo-paint-sv" tabindex="0" role="slider" aria-label="${escapeHtml(target.label)} saturation and brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(hsv.v)}" aria-valuetext="Saturation ${Math.round(hsv.s)}%, brightness ${Math.round(hsv.v)}%" data-geneo-paint-sv style="--geneo-hue:${Math.round(hsv.h)}"><span style="left:${hsv.s}%;top:${100 - hsv.v}%" ${target.mixed?.color ? 'hidden' : ''} aria-hidden="true"></span></div>
+          ${target.paletteOnly ? '' : `<div class="geneo-paint-sv" tabindex="0" role="slider" aria-label="${escapeHtml(target.label)} saturation and brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(hsv.v)}" aria-valuetext="Saturation ${Math.round(hsv.s)}%, brightness ${Math.round(hsv.v)}%" data-geneo-paint-sv style="--geneo-hue:${Math.round(hsv.h)}"><span style="left:${hsv.s}%;top:${100 - hsv.v}%" ${target.mixed?.color ? 'hidden' : ''} aria-hidden="true"></span></div>
           <label class="geneo-paint-slider-row"><span>Hue</span><input type="range" min="0" max="359" step="1" value="${Math.round(hsv.h)}" data-geneo-paint-hue ${disabled ? 'disabled' : ''}></label>
           ${target.supportsOpacity ? `<label class="geneo-paint-slider-row"><span>Opacity</span><input class="geneo-paint-alpha" type="range" min="0" max="100" step="1" value="${paint.opacity}" data-geneo-paint-opacity style="--geneo-paint-color:${paint.color};--geneo-paint-opacity:${paint.opacity}%" ${disabled ? 'disabled' : ''}></label>` : ''}
           <div class="geneo-paint-popover-fields${target.supportsOpacity ? '' : ' is-color-only'}"><label><span>Hex</span><input type="text" maxlength="7" value="${target.mixed?.color ? '' : paint.color}" placeholder="${target.mixed?.color ? escapeHtml(t('Mixed')) : ''}" spellcheck="false" autocomplete="off" data-geneo-paint-hex ${disabled ? 'disabled' : ''}></label>${target.supportsOpacity ? `<label><span>Opacity</span><span class="geneo-paint-percent-input"><input type="number" min="0" max="100" step="1" value="${target.mixed?.opacity ? '' : paint.opacity}" placeholder="${target.mixed?.opacity ? escapeHtml(t('Mixed')) : ''}" data-geneo-paint-opacity-number ${disabled ? 'disabled' : ''}><span aria-hidden="true">%</span></span></label>` : ''}</div>
+          `}
           <div
-            class="geneo-paint-suggestions"
+            class="geneo-paint-suggestions ${target.paletteOnly ? 'is-rich-text-palette' : ''}"
             role="group"
-            aria-label="Suggested board colors">
+            aria-label="${escapeHtml(target.paletteOnly ? target.label : t('Suggested board colors'))}">
             ${
-                geneoBoardColorGroups().map(group => `<span class="geneo-paint-group-label">${escapeHtml(t(group.name))}</span>` + group.items.map(item =>
+                (target.paletteOnly ? [{ name: '', items: target.palette }] : geneoBoardColorGroups()).map(group =>
+                    (group.name ? `<span class="geneo-paint-group-label">${escapeHtml(t(group.name))}</span>` : '') + group.items.map(item =>
                 {
-                    const selected = !target.mixed?.color &&
+                    const selected = !target.resetActive && !target.mixed?.color &&
                         normalizeGeneoHexColor(item.color)
                   === normalizeGeneoHexColor(paint.color);
 
@@ -2164,12 +2293,17 @@ function renderGeneoPaintPopover(reference)
                       class="geneo-paint-none"
                       type="button"
                       data-geneo-paint-reset>
-                      Reset to default
+                      ${escapeHtml(t(target.resetLabel || 'Reset to default'))}
                     </button>
                   `
                         : ''
             }
+            <div class="geneo-paint-popover-actions">
+                <button class="button secondary" type="button" data-geneo-paint-cancel>${escapeHtml(t('Cancel'))}</button>
+                <button class="button primary" type="button" data-geneo-paint-apply>${escapeHtml(t('Apply'))}</button>
+            </div>
           </div>
+        </div>
       </div>`;
 }
 
@@ -2193,9 +2327,9 @@ function positionGeneoPaintPopover()
     const inspectorRect = inspector.getBoundingClientRect();
     const openerRect = opener.getBoundingClientRect();
     const margin = 8;
-    const width = Math.max(280, Math.min(360, inspectorRect.width - margin * 2));
+    const width = Math.max(0, Math.min(360, inspectorRect.width - margin * 2, window.innerWidth - margin * 2));
     popover.style.width = `${width}px`;
-    popover.style.maxHeight = `${Math.max(280, inspectorRect.height - margin * 2)}px`;
+    popover.style.maxHeight = `${Math.max(0, Math.min(inspectorRect.height, window.innerHeight) - margin * 2)}px`;
     const measuredHeight = Math.min(popover.scrollHeight, inspectorRect.height - margin * 2);
     const below = openerRect.bottom + 6;
     const above = openerRect.top - measuredHeight - 6;
@@ -2209,7 +2343,8 @@ function positionGeneoPaintPopover()
 function syncGeneoPaintPopover(reference, sourceInput = null)
 {
     const popover = geneoPaintRuntime.popover;
-    const target = resolveGeneoPaintTarget(reference);
+    const target = geneoPaintPopoverTarget(reference);
+    const draft = geneoPaintRuntime.draft;
     if (!popover || !target || geneoPaintTargetKey(target) !== geneoPaintTargetKey(geneoPaintRuntime.target)) return;
     const hsv = geneoRgbToHsv(geneoHexToRgb(target.paint.color));
     geneoPaintRuntime.hsv = hsv;
@@ -2244,9 +2379,21 @@ function syncGeneoPaintPopover(reference, sourceInput = null)
         );
     }
     const hex = popover.querySelector('[data-geneo-paint-hex]');
-    if (hex && hex !== sourceInput) hex.value = target.mixed?.color ? '' : target.paint.color;
+    if (hex && hex !== sourceInput && !draft?.invalid.has('color')) hex.value = target.mixed?.color ? '' : target.paint.color;
     const number = popover.querySelector('[data-geneo-paint-opacity-number]');
-    if (number && number !== sourceInput) number.value = target.mixed?.opacity ? '' : target.paint.opacity;
+    if (number && number !== sourceInput && !draft?.invalid.has('opacity')) number.value = target.mixed?.opacity ? '' : target.paint.opacity;
+    for (const [input, field] of [[hex, 'color'], [number, 'opacity']])
+    {
+        if (!input) continue;
+        const invalid = Boolean(draft?.invalid.has(field));
+        input.classList.toggle('invalid', invalid);
+        input.setAttribute('aria-invalid', String(invalid));
+        input.placeholder = target.mixed?.[field] ? t('Mixed') : '';
+    }
+    const apply = popover.querySelector('[data-geneo-paint-apply]');
+    if (apply) apply.disabled = Boolean(draft?.invalid.size);
+    if (target.richText)
+        popover.querySelector('[data-geneo-paint-reset]')?.setAttribute('aria-pressed', String(Boolean(target.resetActive)));
     popover.querySelectorAll('input, [data-geneo-paint-suggestion]').forEach(control =>
     {
         if (!control.matches('[data-geneo-paint-close]')) control.disabled = !target.paint.enabled;
@@ -2259,7 +2406,7 @@ function syncGeneoPaintPopover(reference, sourceInput = null)
         .querySelectorAll('[data-geneo-paint-suggestion]')
         .forEach(button =>
         {
-            const selected = !target.mixed?.color &&
+            const selected = !target.resetActive && !target.mixed?.color &&
                 normalizeGeneoHexColor(
                     button.dataset.geneoPaintSuggestion
                 ) === selectedColor;
@@ -2293,19 +2440,30 @@ function syncGeneoPaintPopover(reference, sourceInput = null)
     }
 }
 
-function closeGeneoPaintPopover({ commit = true, restoreFocus = true } = {})
+function closeGeneoPaintPopover({ commit = false, restoreFocus = true } = {})
 {
-    const opener = geneoPaintRuntime.opener;
+    const { opener, popover, controller, draft } = geneoPaintRuntime;
+    if (!popover) return false;
+    if (commit && draft?.invalid.size) return false;
+    const target = commit && opener?.isConnected ? resolveGeneoPaintTarget(draft?.reference) : null;
+    const apply = Boolean(target && geneoPaintDraftIsCurrent(draft, target));
     const inspector = main.querySelector('.geneo-inspector:not(.collapsed)');
     const scrollTop = inspector?.scrollTop ?? null;
-    if (commit) commitGeneoPaintInteraction();
-    else cancelGeneoPaintInteraction();
-    geneoPaintRuntime.controller?.abort();
-    geneoPaintRuntime.popover?.remove();
+    // Dispose first: Apply callbacks can synchronously rerender or destroy
+    // the editor and must not re-enter the old transaction.
+    controller?.abort();
+    popover.remove();
     opener?.setAttribute('aria-expanded', 'false');
     geneoPaintRuntime = createGeneoPaintRuntime();
-    if (scrollTop !== null && inspector) inspector.scrollTop = scrollTop;
-    if (restoreFocus && opener?.isConnected) opener.focus({ preventScroll: true });
+    const changed = apply ? commitGeneoPaintDraft(draft, target) : false;
+    if (scrollTop !== null && inspector?.isConnected) inspector.scrollTop = scrollTop;
+    if (restoreFocus && !(changed && target?.richText) && opener?.isConnected)
+    {
+        const fallback = opener.closest('[data-geneo-paint-scope]')?.querySelector(
+            '[data-geneo-paint-toggle], [data-geneo-person-multi-paint-toggle], [data-geneo-bulk-paint-toggle], [data-geneo-connection-multi-paint-toggle]');
+        (opener.disabled ? fallback : opener)?.focus({ preventScroll: true });
+    }
+    return changed;
 }
 
 function updateGeneoPaintFromSv(event, reference, element)
@@ -2315,7 +2473,36 @@ function updateGeneoPaintFromSv(event, reference, element)
     const value = geneoNumber((rect.bottom - event.clientY) / rect.height * 100, 0, 0, 100);
     const hsv = { ...(geneoPaintRuntime.hsv || { h: 0 }), s: saturation, v: value };
     geneoPaintRuntime.hsv = hsv;
-    previewGeneoPaint(reference, { color: geneoHsvToHex(hsv) });
+    updateGeneoPaintDraft(reference, { color: geneoHsvToHex(hsv) });
+}
+
+function bindGeneoPaintDraftInput(input, reference, field)
+{
+    if (!input) return;
+    input.addEventListener('input', () =>
+    {
+        const draft = geneoPaintRuntime.draft;
+        if (!draft) return;
+        const raw = input.value.trim();
+        const valid = field === 'color' ? /^#?[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(raw)
+            : raw !== '' && Number.isInteger(Number(raw)) && Number(raw) >= 0 && Number(raw) <= 100;
+        if (!valid)
+        {
+            draft.invalid.add(field);
+            syncGeneoPaintPopover(reference, input);
+            return;
+        }
+        updateGeneoPaintDraft(reference, { [field]: field === 'color' ? raw : Number(raw) }, input);
+    });
+    input.addEventListener('blur', () => syncGeneoPaintPopover(reference));
+    input.addEventListener('keydown', event =>
+    {
+        if (event.key === 'Enter')
+        {
+            event.preventDefault();
+            input.blur();
+        }
+    });
 }
 
 function bindGeneoPaintPopover(reference)
@@ -2325,28 +2512,24 @@ function bindGeneoPaintPopover(reference)
     const sv = popover.querySelector('[data-geneo-paint-sv]');
     sv?.addEventListener('pointerdown', event =>
     {
-        if (!resolveGeneoPaintTarget(reference)?.paint.enabled) return;
+        if (!geneoPaintPopoverTarget(reference)?.paint.enabled) return;
         event.preventDefault();
-        beginGeneoPaintInteraction(reference);
         sv.setPointerCapture(event.pointerId);
         updateGeneoPaintFromSv(event, reference, sv);
     });
     sv?.addEventListener('pointermove', event =>
     {
-        if (!sv.hasPointerCapture(event.pointerId)) return;
-        updateGeneoPaintFromSv(event, reference, sv);
+        if (sv.hasPointerCapture(event.pointerId)) updateGeneoPaintFromSv(event, reference, sv);
     });
     sv?.addEventListener('pointerup', event =>
     {
         if (sv.hasPointerCapture(event.pointerId)) sv.releasePointerCapture(event.pointerId);
-        commitGeneoPaintInteraction();
     });
     sv?.addEventListener('keydown', event =>
     {
         if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
-        if (!resolveGeneoPaintTarget(reference)?.paint.enabled) return;
+        if (!geneoPaintPopoverTarget(reference)?.paint.enabled) return;
         event.preventDefault();
-        if (!geneoPaintRuntime.interaction) beginGeneoPaintInteraction(reference);
         const amount = event.shiftKey ? 10 : 1;
         const hsv = { ...geneoPaintRuntime.hsv };
         if (event.key === 'ArrowLeft') hsv.s = Math.max(0, hsv.s - amount);
@@ -2354,111 +2537,31 @@ function bindGeneoPaintPopover(reference)
         if (event.key === 'ArrowDown') hsv.v = Math.max(0, hsv.v - amount);
         if (event.key === 'ArrowUp') hsv.v = Math.min(100, hsv.v + amount);
         geneoPaintRuntime.hsv = hsv;
-        previewGeneoPaint(reference, { color: geneoHsvToHex(hsv) });
+        updateGeneoPaintDraft(reference, { color: geneoHsvToHex(hsv) });
     });
-    sv?.addEventListener('keyup', event =>
+    const hue = popover.querySelector('[data-geneo-paint-hue]');
+    hue?.addEventListener('input', () =>
     {
-        if (event.key.startsWith('Arrow')) commitGeneoPaintInteraction();
-    });
-    bindGeneoPaintRange(popover.querySelector('[data-geneo-paint-hue]'), reference, input =>
-    {
-        const hsv = { ...geneoPaintRuntime.hsv, h: Number(input.value) };
+        const hsv = { ...geneoPaintRuntime.hsv, h: Number(hue.value) };
         geneoPaintRuntime.hsv = hsv;
-        previewGeneoPaint(reference, { color: geneoHsvToHex(hsv) }, input);
+        updateGeneoPaintDraft(reference, { color: geneoHsvToHex(hsv) }, hue);
     });
-    bindGeneoPaintRange(popover.querySelector('[data-geneo-paint-opacity]'), reference, input =>
-    {
-        previewGeneoPaint(reference, { opacity: Number(input.value) }, input);
-    });
-    bindGeneoPaintTextInput(popover.querySelector('[data-geneo-paint-hex]'), reference, 'hex');
-    bindGeneoPaintTextInput(popover.querySelector('[data-geneo-paint-opacity-number]'), reference, 'opacity');
+    const opacity = popover.querySelector('[data-geneo-paint-opacity]');
+    opacity?.addEventListener('input', () => updateGeneoPaintDraft(reference, { opacity: Number(opacity.value) }, opacity));
+    bindGeneoPaintDraftInput(popover.querySelector('[data-geneo-paint-hex]'), reference, 'color');
+    bindGeneoPaintDraftInput(popover.querySelector('[data-geneo-paint-opacity-number]'), reference, 'opacity');
     popover.querySelectorAll('[data-geneo-paint-suggestion]').forEach(button => button.addEventListener('click', () =>
+        updateGeneoPaintDraft(reference, { color: button.dataset.geneoPaintSuggestion })));
+    popover.querySelector('[data-geneo-paint-toggle]')?.addEventListener('click', () =>
     {
-        commitGeneoPaintAction(reference, target =>
-        {
-            target.paint.color = button.dataset.geneoPaintSuggestion;
-        }, { field: 'color' });
-    }));
-    popover
-        .querySelector('[data-geneo-paint-toggle]')
-        ?.addEventListener('click', () =>
-        {
-            const currentTarget = resolveGeneoPaintTarget(reference);
-            if (!currentTarget) return;
-
-            const removingPaint = currentTarget.paint.enabled;
-
-            const changed = commitGeneoPaintAction(
-                reference,
-                target =>
-                {
-                    target.paint.enabled = !target.paint.enabled;
-                }
-            );
-
-            if (!changed || !removingPaint) return;
-
-            closeGeneoPaintPopover({
-                restoreFocus: false
-            });
-
-            requestAnimationFrame(() =>
-            {
-                const inspectorRow = [
-                    ...main.querySelectorAll('.geneo-paint-row')
-                ].find(row =>
-                    geneoPaintTargetMatches(row, reference)
-                );
-
-                inspectorRow
-                    ?.querySelector('[data-geneo-paint-toggle], [data-geneo-person-multi-paint-toggle], [data-geneo-bulk-paint-toggle], [data-geneo-connection-multi-paint-toggle]')
-                    ?.focus({ preventScroll: true });
-            });
-        });
-    popover
-        .querySelector(
-            '[data-geneo-paint-reset]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-            {
-                commitGeneoPaintAction(
-                    reference,
-
-                    target =>
-                    {
-                        Object.assign(
-                            target.paint,
-                            structuredClone(
-                                target.defaultPaint
-                            ),
-                            {
-                                enabled: true
-                            }
-                        );
-                    },
-
-                    {
-                        resetOverride: true
-                    }
-                );
-            }
-        );
-    popover.querySelector('[data-geneo-paint-close]')?.addEventListener('click', () => closeGeneoPaintPopover());
-}
-
-function bindGeneoPaintRange(input, reference, update)
-{
-    if (!input) return;
-    input.addEventListener('input', () =>
-    {
-        if (!geneoPaintRuntime.interaction) beginGeneoPaintInteraction(reference);
-        update(input);
+        const target = geneoPaintPopoverTarget(reference);
+        if (target) updateGeneoPaintDraft(reference, { enabled: !target.paint.enabled });
     });
-    input.addEventListener('change', commitGeneoPaintInteraction);
-    input.addEventListener('pointerup', commitGeneoPaintInteraction);
-    input.addEventListener('blur', commitGeneoPaintInteraction);
+    popover.querySelector('[data-geneo-paint-reset]')?.addEventListener('click', () =>
+        updateGeneoPaintDraft(reference, {}, null, { reset: true }));
+    popover.querySelector('[data-geneo-paint-close]')?.addEventListener('click', () => closeGeneoPaintPopover());
+    popover.querySelector('[data-geneo-paint-cancel]')?.addEventListener('click', () => closeGeneoPaintPopover());
+    popover.querySelector('[data-geneo-paint-apply]')?.addEventListener('click', () => closeGeneoPaintPopover({ commit: true }));
 }
 
 function bindGeneoPaintTextInput(input, reference, type)
@@ -2512,17 +2615,26 @@ function bindGeneoPaintTextInput(input, reference, type)
     });
 }
 
-// The same picker can edit a caller-owned, non-board color draft.
-function openGeneoDraftColorPicker({ id, label, color, defaultColor, onChange }, opener)
+// Tree settings and Quill use caller-owned color-only targets.
+function openGeneoDraftColorPicker({ id, label, color, defaultColor, onChange,
+    onApply, isCurrent, palette = null, resetLabel, resetActive = false, mixed = false, editor = null }, opener)
 {
     if (geneoPaintRuntime.popover) closeGeneoPaintPopover({ restoreFocus: false });
     geneoPaintRuntime.draftTarget = {
-        scope: 'draft-color', id, property: 'color', label, onChange,
-        paint: { color: normalizeGeneoHexColor(color), opacity: 100, enabled: true },
+        scope: 'draft-color', id, property: 'color', label, onChange, onApply, isCurrent,
+        paint: { color: normalizeGeneoHexColor(color, defaultColor), opacity: 100, enabled: true },
         defaultPaint: { color: normalizeGeneoHexColor(defaultColor), opacity: 100, enabled: true },
-        supportsOpacity: false, supportsNone: false, resettable: true
+        supportsOpacity: false, supportsNone: false, resettable: true,
+        paletteOnly: Boolean(palette), palette, resetLabel, resetActive, mixed: { color: mixed },
+        richText: Boolean(editor), editor
     };
     openGeneoPaintPopover(geneoPaintRuntime.draftTarget, opener);
+}
+
+function closeGeneoRichTextColorPicker(editor)
+{
+    if (editor && geneoPaintRuntime.draftTarget?.editor === editor)
+        closeGeneoPaintPopover({ restoreFocus: false });
 }
 
 function closeGeneoDraftColorPicker(options = {})
@@ -2537,12 +2649,14 @@ function openGeneoPaintPopover(reference, opener)
     const target = resolveGeneoPaintTarget(reference);
     const inspector = main.querySelector('.geneo-inspector:not(.collapsed)');
     if (!target || (!['connection-tool', 'creation-tool', 'draft-color'].includes(target.scope) && !inspector) || !opener) return;
+    if (geneoPaintRuntime.interaction) commitGeneoPaintInteraction();
     const scrollTop = inspector?.scrollTop;
+    geneoPaintRuntime.draft = createGeneoPaintDraft(target);
     const wrapper = document.createElement('div');
     wrapper.innerHTML = renderGeneoPaintPopover(target).trim();
     const popover = wrapper.firstElementChild;
     const draft = target.scope === 'draft-color';
-    (draft ? modalBackdrop : document.body).appendChild(popover);
+    (draft && modalBackdrop.contains(opener) ? modalBackdrop : document.body).appendChild(popover);
     localizeUI(
         popover,
         {
@@ -2556,20 +2670,25 @@ function openGeneoPaintPopover(reference, opener)
     geneoPaintRuntime.controller = controller;
     opener.setAttribute('aria-expanded', 'true');
     bindGeneoPaintPopover(geneoPaintRuntime.target);
+    syncGeneoPaintPopover(geneoPaintRuntime.target);
     positionGeneoPaintPopover();
     if (inspector && scrollTop !== undefined) inspector.scrollTop = scrollTop;
-    popover.querySelector('[data-geneo-paint-sv]')?.focus({ preventScroll: true });
+    (popover.querySelector('[data-geneo-paint-sv]')
+        || popover.querySelector('[data-geneo-paint-suggestion][aria-pressed="true"]')
+        || popover.querySelector('[data-geneo-paint-suggestion]')
+        || popover.querySelector('[data-geneo-paint-cancel]'))?.focus({ preventScroll: true });
     document.addEventListener('pointerdown', event =>
     {
         if (popover.contains(event.target) || opener.contains(event.target)) return;
-        closeGeneoPaintPopover({ restoreFocus: !draft });
+        closeGeneoPaintPopover({ restoreFocus: false });
     }, { capture: true, signal: controller.signal });
     document.addEventListener('keydown', event =>
     {
         if (event.key !== 'Escape') return;
         event.preventDefault();
-        closeGeneoPaintPopover({ commit: false });
-    }, { signal: controller.signal });
+        event.stopImmediatePropagation();
+        closeGeneoPaintPopover();
+    }, { capture: true, signal: controller.signal });
     (draft ? opener.closest('.tree-settings-panel') : inspector)?.addEventListener('scroll', positionGeneoPaintPopover, { passive: true, signal: controller.signal });
     window.addEventListener('resize', positionGeneoPaintPopover, { passive: true, signal: controller.signal });
 }
