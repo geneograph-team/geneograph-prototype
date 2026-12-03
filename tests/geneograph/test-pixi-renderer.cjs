@@ -547,5 +547,293 @@ setImmediate(() =>
 
     ctx.GeneoPixiRenderer.destroyAll();
     assert.equal(destroyedApps, 1);
+
+    runRealAppearancePixiRegressionTests();
     console.log('Geneograph PixiJS renderer tests passed.');
 });
+
+function runRealAppearancePixiRegressionTests()
+{
+    const read = rel => fs.readFileSync(path.join(__dirname, '../../', rel), 'utf8');
+    const slice = (file, start, end) =>
+    {
+        const content = read(file);
+        const from = content.indexOf(start);
+        const to = content.indexOf(end, from + start.length);
+        assert.ok(from >= 0 && to >= 0, `Missing slice ${file} :: ${start} .. ${end}`);
+        return content.slice(from, to);
+    };
+
+    const appearanceSource = [
+        slice('src/core/state-tree-core.js', 'const TREE_PALETTE_DEFAULTS', 'function normalizeTreePalette'),
+        slice('src/modules/family-tree/tree-branches.js', 'function treePaletteLinearRgb', 'function applyTreePalette'),
+        slice('src/modules/geneograph/geneograph-model.js', 'const geneoSharedPaletteCache', 'function normalizeGeneoCardAppearances'),
+        slice('src/modules/geneograph/geneograph-model.js', 'function geneoDefaultCanvasColor', 'function selectedGeneographDiagram'),
+        slice('src/modules/geneograph/geneograph-editor-core.js', 'function geneoBoardColorGroups', 'function normalizeGeneoPaint'),
+        slice('src/modules/geneograph/geneograph-editor-core.js', 'function geneoHexToRgb', 'function geneoPersonActionGapColor'),
+        slice('src/modules/geneograph/geneograph-editor-core.js', 'function geneoNodeDefaults', 'function geneoNodeMinimumSize('),
+        slice('src/modules/geneograph/geneograph-sidebar.js', 'function geneoCompositeRgb', 'function geneoTextContrastRatio'),
+        slice('src/modules/geneograph/geneograph-theme-board.js', 'function geneoApplyThemeDefaultsToDiagram', 'window.addEventListener'),
+        read('src/modules/geneograph/geneograph-shadow.js')
+    ].join('\n');
+
+    let realTheme = 'light';
+    let realDiagram = null;
+    const realRuntime = {
+        bounds: { left: 0, top: 0, width: 1200, height: 900 },
+        objectHighlight: 'none',
+        sceneVisibility: null
+    };
+
+    const realCtx = vm.createContext({
+        assert,
+        URLSearchParams,
+        Path2D: undefined,
+        performance: { now: () => 0 },
+        location: { search: '' },
+        document: {
+            activeElement: null,
+            documentElement: {
+                getAttribute: attr => (attr === 'data-theme' ? realTheme : null)
+            },
+            createElement: () => ({
+                width: 1,
+                height: 1,
+                style: {},
+                hidden: false,
+                setAttribute() {},
+                addEventListener() {},
+                remove() {},
+                getContext: () => ({
+                    fillStyle: '#000',
+                    isPointInStroke: () => true,
+                    isContextLost: () => false,
+                    resetTransform() {},
+                    clearRect() {},
+                    setTransform() {},
+                    roundRect() {},
+                    save() {},
+                    restore() {},
+                    beginPath() {},
+                    setLineDash() {},
+                    fill() {},
+                    stroke() {}
+                })
+            }),
+            body: { appendChild() {} }
+        },
+        getComputedStyle: () => ({
+            getPropertyValue: () => (realTheme === 'dark' ? '#49b583' : '#2b7a58')
+        }),
+        state: {
+            get theme() { return realTheme; },
+            geneoZoom: 20
+        },
+        PIXI: {
+            Application: FakeApplication,
+            Container: FakeContainer,
+            Graphics: FakeGraphics,
+            GraphicsContext: FakeGraphicsContext,
+            BitmapText: FakeBitmapText,
+            BitmapFont: {
+                install() {},
+                uninstall() {}
+            }
+        },
+        geneoCanvasRuntime: realRuntime,
+        geneoSelectedNodeIdSet: () => new Set(),
+        geneoSelectedConnectionIdSet: () => new Set(),
+        geneoNodeEffectiveVisible: () => true,
+        geneoOrderedBoardNodes: nodes => nodes,
+        geneoObjectPaintOrder: () => 20,
+        geneoDrawingWorldPoints: () => [],
+        geneoNodeCornerRadius: () => 8,
+        normalizeGeneographShapeKind: kind => kind || 'rectangle',
+        geneoNodeTitle: node => node.title || node.id,
+        geneoThemeColor: (dark, light) => (realTheme === 'light' ? light : dark),
+        geneoSemanticColor: token => (token === '--tree-canvas-surface' ? (realTheme === 'light' ? '#F1F2F3' : '#0B0F0E') : '#798A80'),
+        geneoNumber: (value, fallback, min = -Infinity, max = Infinity) =>
+            Math.min(max, Math.max(min, Number.isFinite(Number(value)) ? Number(value) : fallback)),
+        normalizeGeneographPersonCardSettings: () => ({}),
+        geneoDefaultConnectionStyle: () => ({ line: { color: '#798A80', opacity: 100, enabled: true } }),
+        geneoPersonCardEffectiveSettings: () => ({
+            style: 'portrait',
+            alignment: 'center',
+            nameAlignment: 'center',
+            photoAlignment: 'left',
+            nameFontSize: 15,
+            nameFormat: 'full',
+            fields: { photo: true }
+        }),
+        geneoPersonCardPhotoBaseSize: () => 48,
+        geneoPersonInitials: person => `${person.firstName?.[0] || ''}${person.lastName?.[0] || ''}`.toUpperCase() || '?',
+        geneoPersonCardDisplayName: person => person.displayName || `${person.firstName} ${person.lastName}`.trim(),
+        selectedGeneographDiagram: () => realDiagram,
+        selectedGeneographBoard: () => realRuntime.sceneVisibility?.board,
+        requestAnimationFrame: () => 1,
+        cancelAnimationFrame: () => {}
+    });
+
+    vm.runInContext(appearanceSource, realCtx);
+    vm.runInContext(presentationSrc, realCtx);
+    vm.runInContext(pixiSrc, realCtx);
+    vm.runInContext(sceneSrc, realCtx);
+
+    realDiagram = realCtx.createEmptyGeneographDiagram();
+    realDiagram.id = 'qa-579';
+    realDiagram.canvas.colorPersonCardsByGender = true;
+    const pMale = { id: 'pm1', gender: 'male', firstName: 'Arthur', lastName: 'Pendleton', displayName: 'Arthur Pendleton' };
+    const pFemale = { id: 'pf1', gender: 'female', firstName: 'Clara', lastName: 'Pendleton', displayName: 'Clara Pendleton' };
+    const pNeighbor = { id: 'pm2', gender: 'male', firstName: 'Bram', lastName: 'Pendleton', displayName: 'Bram Pendleton' };
+    realDiagram.people.push(pMale, pFemale, pNeighbor);
+
+    const makePersonNode = (id, personId, x) => ({
+        id,
+        type: 'person',
+        personId,
+        x,
+        y: 0,
+        width: 220,
+        height: 110,
+        visible: true,
+        appearance: structuredClone(realCtx.geneoPersonGenderAppearance({ type: 'person', personId }, realDiagram))
+    });
+    const nodeMale = makePersonNode('nm1', 'pm1', 0);
+    const nodeFemale = makePersonNode('nf1', 'pf1', 260);
+    const nodeNeighbor = makePersonNode('nm2', 'pm2', 520);
+    realDiagram.nodes.push(nodeMale, nodeFemale, nodeNeighbor);
+
+    const realScene = makeScene(realDiagram.nodes, [], 'qa-579');
+    realScene.diagram = realDiagram;
+    realScene.personById = new Map(realDiagram.people.map(person => [person.id, person]));
+    realRuntime.sceneVisibility = realScene;
+
+    const visibleRuns = realDiagram.nodes.map(node => ({ key: node.id, node }));
+    assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), false);
+
+    setImmediate(() =>
+    {
+        const fillOpOf = view =>
+        {
+            const ops = view.sharedCtx.ctx.ops;
+            const bodyIdx = ops.findIndex(op => op[0] === 'roundRect' && op[1] === 0 && op[2] === 0 && op[3] === view.node.width && op[4] === view.node.height);
+            return bodyIdx >= 0 && ops[bodyIdx + 1]?.[0] === 'fill' ? ops[bodyIdx + 1][1] : null;
+        };
+        const strokeOpOf = view => view.sharedCtx.ctx.ops.find(op => op[0] === 'stroke')?.[1] || null;
+        const nameTextOf = view => view.container.children.find(child => child instanceof FakeBitmapText && child.text.includes('Pendleton'));
+
+        // Warm retained views with gender-default male/female fills.
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        const warmMaleView = realScene._pixi.cardViews.get('nm1');
+        const warmFemaleView = realScene._pixi.cardViews.get('nf1');
+        const warmNeighborView = realScene._pixi.cardViews.get('nm2');
+        const maleDefaultHex = parseInt(realDiagram.cardAppearanceDefaults.male.fill.color.slice(1), 16);
+        const femaleDefaultHex = parseInt(realDiagram.cardAppearanceDefaults.female.fill.color.slice(1), 16);
+        assert.equal(fillOpOf(warmMaleView).color, maleDefaultHex, 'Initial warm male card uses male gender default fill');
+        assert.equal(fillOpOf(warmFemaleView).color, femaleDefaultHex, 'Initial warm female card uses female gender default fill');
+        assert.equal(warmNeighborView.sharedCtx, warmMaleView.sharedCtx, 'Matching default cards share GraphicsContext');
+
+        // Steady-state frame with unchanged appearance reuses exact view instances and GraphicsContext.
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        assert.equal(realScene._pixi.cardViews.get('nm1'), warmMaleView, 'Unchanged card reuses retained view');
+        assert.equal(realScene._pixi.cardViews.get('nf1'), warmFemaleView, 'Unchanged card reuses retained view');
+        assert.equal(realScene._pixi.cardViews.get('nm2'), warmNeighborView, 'Unchanged card reuses retained view');
+
+        // Test A (#579 primary bug): set explicit white fill on male + female cards and clear cache
+        // WITHOUT setting view.dirty; signature check must reject stale views while keeping untouched neighbor reused.
+        for (const edited of [nodeMale, nodeFemale])
+        {
+            edited.appearance.fill = { color: '#FFFFFF', opacity: 100, enabled: true };
+            edited.appearance.paintOverrides = { ...(edited.appearance.paintOverrides || {}), fill: true };
+            realScene.cardPaintCache.delete(edited.id);
+        }
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        const whiteMaleView = realScene._pixi.cardViews.get('nm1');
+        const whiteFemaleView = realScene._pixi.cardViews.get('nf1');
+        assert.notEqual(whiteMaleView, warmMaleView, 'Edited male view rebuilt despite dirty=false');
+        assert.notEqual(whiteFemaleView, warmFemaleView, 'Edited female view rebuilt despite dirty=false');
+        assert.equal(fillOpOf(whiteMaleView).color, 0xffffff, 'Edited male card renders custom white fill');
+        assert.equal(fillOpOf(whiteFemaleView).color, 0xffffff, 'Edited female card renders custom white fill');
+        assert.equal(realScene._pixi.cardViews.get('nm2'), warmNeighborView, 'Untouched neighbor reuses view');
+        assert.equal(fillOpOf(realScene._pixi.cardViews.get('nm2')).color, maleDefaultHex, 'Untouched neighbor retains gender default');
+
+        // Subsequent frame reuses rebuilt white views and GraphicsContext; identical custom paints share GraphicsContext.
+        const whiteMaleCtx = whiteMaleView.sharedCtx;
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        assert.equal(realScene._pixi.cardViews.get('nm1'), whiteMaleView, 'Rebuilt custom white view is retained');
+        assert.equal(realScene._pixi.cardViews.get('nf1'), whiteFemaleView, 'Rebuilt custom white view is retained');
+        assert.equal(whiteMaleView.sharedCtx, whiteMaleCtx, 'Unchanged rebuilt view reuses GraphicsContext');
+        assert.notEqual(whiteMaleView.sharedCtx, whiteFemaleView.sharedCtx, 'Male and female custom-white cards keep distinct inherited gender strokes');
+
+        // Matching fill + explicit stroke across two cards shares one GraphicsContext (refs === 2).
+        const sharedStroke = { color: '#335577', opacity: 100, enabled: true };
+        nodeMale.appearance.stroke = { ...sharedStroke };
+        nodeMale.appearance.paintOverrides.stroke = true;
+        nodeFemale.appearance.stroke = { ...sharedStroke };
+        nodeFemale.appearance.paintOverrides.stroke = true;
+        realScene.cardPaintCache.delete('nm1');
+        realScene.cardPaintCache.delete('nf1');
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        assert.equal(realScene._pixi.cardViews.get('nm1').sharedCtx, realScene._pixi.cardViews.get('nf1').sharedCtx, 'Cards with matching custom fill and stroke share GraphicsContext');
+        nodeMale.appearance.paintOverrides.stroke = false;
+        nodeFemale.appearance.paintOverrides.stroke = false;
+        realScene.cardPaintCache.delete('nm1');
+        realScene.cardPaintCache.delete('nf1');
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        const retainedWhiteMaleView = realScene._pixi.cardViews.get('nm1');
+
+        // Offscreen pan (card hidden while another stays visible) and return preserves custom white fills without reverting to gender defaults.
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, [{ key: 'nm2', node: nodeNeighbor }], new Set(), true), true);
+        assert.equal(retainedWhiteMaleView.container.visible, false);
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        assert.equal(realScene._pixi.cardViews.get('nm1'), retainedWhiteMaleView);
+        assert.equal(fillOpOf(realScene._pixi.cardViews.get('nm1')).color, 0xffffff);
+
+        // Test B: custom stroke, partial text opacity, disabled text, card-default / gender toggle + markAllDirty, reset & theme switch.
+        nodeMale.appearance.stroke = { color: '#FF3300', opacity: 80, enabled: true };
+        nodeMale.appearance.paintOverrides.stroke = true;
+        nodeMale.appearance.strokeWidth = 3;
+        nodeMale.appearance.styleOverrides = { strokeWidth: true };
+        nodeMale.appearance.text = { color: '#224488', opacity: 40, enabled: true };
+        nodeMale.appearance.paintOverrides.text = true;
+        realScene.cardPaintCache.delete('nm1');
+        realCtx.GeneoPixiRenderer.markNodesDirty(realScene, [nodeMale]);
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        const styledMaleView = realScene._pixi.cardViews.get('nm1');
+        assert.equal(strokeOpOf(styledMaleView).color, 0xff3300);
+        assert.ok(Math.abs(strokeOpOf(styledMaleView).alpha - 0.8) < 0.02);
+        assert.equal(strokeOpOf(styledMaleView).width, 3);
+        const maleNameTxt = nameTextOf(styledMaleView);
+        assert.equal(maleNameTxt.style.fill, 0x224488);
+        assert.ok(Math.abs(maleNameTxt.alpha - 0.4) < 0.02, 'Partial text opacity propagates to Pixi BitmapText.alpha');
+
+        // Disabled text sets alpha === 0 rather than opaque white fallback.
+        nodeMale.appearance.text.enabled = false;
+        realScene.cardPaintCache.delete('nm1');
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        assert.equal(nameTextOf(realScene._pixi.cardViews.get('nm1')).alpha, 0);
+
+        // Toggle gender coloring off + markAllDirty updates un-overridden neighbor to neutral while preserving explicit white override on female card.
+        realDiagram.canvas.colorPersonCardsByGender = false;
+        realScene.cardPaintCache.clear();
+        realCtx.GeneoPixiRenderer.markAllDirty(realScene);
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        const neutralDefaultHex = parseInt(realDiagram.cardAppearanceDefaults.neutral.fill.color.slice(1), 16);
+        assert.equal(fillOpOf(realScene._pixi.cardViews.get('nm2')).color, neutralDefaultHex, 'Neighbor updates to neutral when gender coloring disabled');
+        assert.equal(fillOpOf(realScene._pixi.cardViews.get('nf1')).color, 0xffffff, 'Custom white fill override survives gender coloring toggle');
+
+        // Reset female fill override + re-enable gender coloring restores female gender fill; theme switch keeps explicit override white.
+        realDiagram.canvas.colorPersonCardsByGender = true;
+        nodeFemale.appearance.paintOverrides.fill = false;
+        realTheme = 'dark';
+        realCtx.geneoApplyThemeDefaultsToDiagram(realDiagram);
+        realScene.cardPaintCache.clear();
+        realCtx.GeneoPixiRenderer.markAllDirty(realScene);
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        const darkFemaleHex = parseInt(realDiagram.cardAppearanceDefaults.female.fill.color.slice(1), 16);
+        assert.equal(fillOpOf(realScene._pixi.cardViews.get('nf1')).color, darkFemaleHex, 'Reset female card restores dark-theme female default');
+        assert.equal(fillOpOf(realScene._pixi.cardViews.get('nm1')).color, 0xffffff, 'Explicit white override on male card survives dark theme switch');
+
+        realCtx.GeneoPixiRenderer.destroyAll();
+    });
+}

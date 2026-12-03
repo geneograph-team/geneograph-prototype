@@ -1239,13 +1239,32 @@ function geneoApplyLiveNodePaint(node, element, diagram = selectedGeneographDiag
     if (node.type === 'sticky') element.classList.toggle('has-paper-fill', Boolean(fill?.enabled && fill.opacity > 0));
 }
 
-function applyGeneoPaintTargetToDom(reference)
+function geneoInvalidateSceneNodePaint(nodeIds)
+{
+    const scene = typeof geneoSceneCurrent === 'function' ? geneoSceneCurrent() : null;
+    if (!scene) return;
+    const ids = (Array.isArray(nodeIds) ? nodeIds : [nodeIds]).filter(Boolean);
+    if (!ids.length) return;
+    for (const id of ids)
+    {
+        scene.cardPaintCache?.delete(id);
+    }
+    if (typeof GeneoPixiRenderer !== 'undefined')
+    {
+        GeneoPixiRenderer.markNodesDirty(scene, ids);
+    }
+    scene.objectGeometryRevision = (scene.objectGeometryRevision || 0) + 1;
+    scene.frame?.request?.();
+}
+
+function applyGeneoPaintTargetToDom(reference, { invalidateScene = true } = {})
 {
     const target = resolveGeneoPaintTarget(reference);
     if (!target) return;
     if (target.scope === 'card-default')
     {
-        selectedGeneographDiagram()?.nodes.filter(node => node.type === 'person').forEach(node =>
+        const personNodes = selectedGeneographDiagram()?.nodes.filter(node => node.type === 'person') || [];
+        personNodes.forEach(node =>
         {
             const element = main.querySelector(`[data-geneo-node="${CSS.escape(node.id)}"]`);
             if (!element) return;
@@ -1258,11 +1277,13 @@ function applyGeneoPaintTargetToDom(reference)
             element.style.setProperty('--geneo-node-stroke-style', visible.stroke?.enabled ? visible.strokePattern : 'none');
             element.style.setProperty('--geneo-node-stroke-width', `${visible.strokeWidth}px`);
         });
+        if (invalidateScene) geneoInvalidateSceneNodePaint(personNodes.map(node => node.id));
     }
     else if (target.scope === 'node')
     {
         const element = main.querySelector(`[data-geneo-node="${CSS.escape(target.id)}"]`);
         geneoApplyLiveNodePaint(target.entity, element);
+        if (invalidateScene) geneoInvalidateSceneNodePaint([target.id]);
     }
     else if (target.scope === 'connection-default')
     {
@@ -1289,15 +1310,18 @@ function applyGeneoPaintTargetToDom(reference)
     {
         main.querySelector('[data-geneo-canvas-viewport]')?.style.setProperty('--geneo-canvas-background', geneoPaintCssColor(target.paint));
         const diagram = selectedGeneographDiagram();
+        const personIds = [];
         for (const node of diagram?.nodes || [])
         {
             if (node.type !== 'person') continue;
+            personIds.push(node.id);
             const element = main.querySelector(`[data-geneo-node="${CSS.escape(node.id)}"]`);
             if (!element) continue;
             const visible = geneoResolveVisibleNodeAppearance(node, diagram);
             element.style.setProperty('--geneo-node-text', geneoPaintCssColor(visible.text));
             geneoUpdatePersonPaintVariables(element, visible, diagram);
         }
+        if (invalidateScene) geneoInvalidateSceneNodePaint(personIds);
     }
 }
 
@@ -1375,7 +1399,11 @@ function syncGeneoPaintUi(reference, sourceInput = null, applyToDom = true)
             target.items.forEach(item => applyGeneoPaintTargetToDom({
                 scope: target.scope === 'connection-multi' ? 'connection' : 'node', id: item.id,
                 property: target.property
-            }));
+            }, { invalidateScene: false }));
+            if (target.scope !== 'connection-multi')
+            {
+                geneoInvalidateSceneNodePaint(target.items.map(item => item.id));
+            }
             if (target.property === 'fill') refreshGeneoResolvedTextRows();
         }
         syncGeneoPaintPopover(target, sourceInput);
