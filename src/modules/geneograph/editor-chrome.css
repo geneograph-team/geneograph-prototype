@@ -644,7 +644,7 @@
     min-height: 0;
     overflow: hidden;
     /* Isolate scroll-driven canvas layout from the surrounding workspace. */
-    contain: layout;
+    contain: size layout;
     background: var(--geneo-canvas-background, var(--surface-main));
 }
 
