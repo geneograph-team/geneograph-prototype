@@ -1787,6 +1787,11 @@ function bindGeneographIntentionalCanvasClick(
                 return;
             }
 
+            if (event.ctrlKey || event.metaKey || event.shiftKey)
+            {
+                return;
+            }
+
             const hadSelection =
                 Boolean(
                     state.selectedGeneoNodeId
@@ -2860,6 +2865,12 @@ function bindGeneographEditor(root = main)
         {
             return;
         }
+        if ((event.ctrlKey || event.metaKey) && state.geneoTool === 'pan' && !geneoCtrlSelectPressed
+            && state.activeModule === 'Geneograph' && state.geneoView === 'board'
+            && !modalBackdrop.classList.contains('open'))
+        {
+            setGeneoCtrlSelectPressed(true);
+        }
         const canvasTool = geneoEffectiveCanvasTool();
         if (
             canvasTool === 'sticky'
@@ -2990,7 +3001,7 @@ function bindGeneographEditor(root = main)
         }
         else if (canvasTool === 'select')
         {
-            const additive = event.shiftKey;
+            const additive = event.shiftKey || event.ctrlKey || event.metaKey;
             const previousNodes = [...geneoSelectedNodeIdSet()];
             const previousConnections = [...geneoSelectedConnectionIdSet()];
 
@@ -4308,7 +4319,7 @@ function ensureGeneographKeyboardBinding()
         {
             geneoShiftPressed = true;
         }
-        if (event.key === 'Control' && !event.repeat && state.activeModule === 'Geneograph'
+        if ((event.key === 'Control' || event.key === 'Meta') && !event.repeat && state.activeModule === 'Geneograph'
             && state.geneoView === 'board' && !modalBackdrop.classList.contains('open')
             && !event.target.closest?.('input,textarea,select,[contenteditable="true"]'))
         {
@@ -4457,7 +4468,8 @@ function ensureGeneographKeyboardBinding()
         {
             geneoShiftPressed = false;
         }
-        if (event.key === 'Control') setGeneoCtrlSelectPressed(false);
+        if ((event.key === 'Control' || event.key === 'Meta') && !event.ctrlKey && !event.metaKey)
+            setGeneoCtrlSelectPressed(false);
     });
     document.addEventListener('focusin', event =>
     {

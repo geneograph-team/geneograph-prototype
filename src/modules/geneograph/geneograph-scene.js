@@ -746,6 +746,11 @@ function geneoHandleCanvasCardInput(scene, event)
     const action = card && geneoCardCanvasActions.get(card)?.get(event.type);
     if (!action) return;
     action(event);
+    if (event.type === 'pointerdown' && (event.ctrlKey || event.metaKey)
+        && (hit.node?.type !== 'panel' || geneoPanelDirectTarget(event, card)))
+    {
+        event.stopPropagation();
+    }
     if (event.type !== 'pointerdown') event.stopImmediatePropagation();
 }
 
