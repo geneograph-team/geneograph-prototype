@@ -673,6 +673,25 @@ boardEventFamily.relationshipStatus = 'invented';
 const malformedBoardFamilyErrors = context.prepareProjectDraft(project, malformedBoardEvent).errors;
 for (const field of ['events[0].placeId', 'events[0].eventType', 'relationshipStatus'])
     assert.ok(malformedBoardFamilyErrors.some(error => error.includes('/' + boardEventFamily.id + '.' + field)));
+const siblingBoardInput = JSON.parse(before);
+const siblingDiagram = siblingBoardInput.boards[0].diagram;
+const siblingNodes = siblingDiagram.nodes.filter(node => node.type === 'person' && node.personId);
+const siblingFirst = siblingNodes[0];
+const siblingSecond = siblingNodes.find(node => node.personId !== siblingFirst.personId);
+const siblingFamily = { id: 'validation-sibling-family', partnerIds: [], relationshipType: 'Sibling relationship',
+    relationshipStatus: 'active', events: [], children: [siblingFirst, siblingSecond].map(node =>
+        ({ personId: node.personId, parentageType: 'unknown' })) };
+siblingDiagram.families.push(siblingFamily);
+const siblingConnection = { id: 'validation-sibling-connection', kind: 'family-sibling', familyId: siblingFamily.id,
+    source: { nodeId: siblingFirst.id, port: 'top' }, target: { nodeId: siblingSecond.id, port: 'top' },
+    style: {}, route: { mode: 'auto', waypoints: [] }, visible: true };
+siblingDiagram.connections.push(siblingConnection);
+assert.deepEqual(Array.from(context.prepareProjectDraft(project, siblingBoardInput).errors), [],
+    'A valid board sibling relationship survives strict project validation');
+siblingFamily.children.pop();
+assert.ok(context.prepareProjectDraft(project, siblingBoardInput).errors.some(error =>
+    error.includes(siblingConnection.id) && error.includes('endpoints must match')),
+    'Sibling endpoints must belong to their own recorded family');
 const invalidBoardMembership = JSON.parse(before);
 const boardMembershipFamily = invalidBoardMembership.boards[0].diagram.families.find(family => family.children.length);
 Object.assign(boardMembershipFamily.children[0], { parentageType: 'invented', legacyType: 'biological' });

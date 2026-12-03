@@ -157,6 +157,52 @@ function geneoTransferResolveCanonicalConnections(diagram, projectId, combinedBy
     };
 
     const canonicalFamilies = (sampleData.families || []).filter(family => !family.deleted && family.projectId === projectId);
+    // Match existing sibling groups one-to-one. A subset is not sufficient
+    // evidence when its members belong to several recorded families.
+    const siblingMemberships = new Map();
+    for (const fam of canonicalFamilies)
+    {
+        const parents = typeof familyPartnerIds === 'function'
+            ? familyPartnerIds(fam) : [fam.partnerAId, fam.partnerBId].filter(Boolean);
+        if (parents.some(id => combinedByTreeId.has(id))) continue;
+        const members = new Map();
+        for (const treeId of fam.childIds || [])
+        {
+            const entry = combinedByTreeId.get(treeId);
+            if (!entry) continue;
+            const types = typeof parentChildRelationshipType === 'function'
+                ? parents.map(id => parentChildRelationshipType(fam, id, treeId)).filter(Boolean) : [];
+            const parentageType = types.length === parents.length && types.length && new Set(types).size === 1
+                && typeof geneoBoardParentageValue === 'function' ? geneoBoardParentageValue(types[0]) : 'unknown';
+            members.set(entry.person.id, { personId: entry.person.id, parentageType });
+        }
+        if (members.size >= 2) siblingMemberships.set(fam, members);
+    }
+    const siblingMatches = new Map();
+    const claimedSiblingGroups = new Set();
+    const compatible = (group, members) => group.children.every(child =>
+        members.get(child.personId)?.parentageType === child.parentageType);
+    const siblingGroups = existingFamilies.filter(group => group.partnerIds.length === 0
+        && group.relationshipType === 'Sibling relationship' && group.children.length >= 2);
+    // Exact memberships have priority over extensions, independent of the
+    // iteration order of overlapping canonical families.
+    for (const [fam, members] of siblingMemberships)
+    {
+        const group = siblingGroups.find(item => !claimedSiblingGroups.has(item.id)
+            && item.children.length === members.size && compatible(item, members));
+        if (!group) continue;
+        siblingMatches.set(fam, group);
+        claimedSiblingGroups.add(group.id);
+    }
+    for (const group of siblingGroups)
+    {
+        if (claimedSiblingGroups.has(group.id)) continue;
+        const matches = [...siblingMemberships].filter(([, members]) =>
+            group.children.length < members.size && compatible(group, members));
+        if (matches.length !== 1 || siblingMatches.has(matches[0][0])) continue;
+        siblingMatches.set(matches[0][0], group);
+        claimedSiblingGroups.add(group.id);
+    }
     for (const fam of canonicalFamilies)
     {
         const rawPartners = typeof familyPartnerIds === 'function'
@@ -272,86 +318,80 @@ function geneoTransferResolveCanonicalConnections(diagram, projectId, combinedBy
         }
         else if (mappedPartners.length === 0 && mappedChildren.length >= 2)
         {
-            // Parentless sibling family: preserve board sibling semantics without inventing parents.
+            const members = siblingMemberships.get(fam);
+            if (!members) continue;
             const sortedSiblings = [...mappedChildren].sort((a, b) =>
                 a.node.x - b.node.x || a.node.y - b.node.y || String(a.node.id).localeCompare(String(b.node.id)));
-            const allFamilies = [...existingFamilies, ...plannedFamilies];
-            const sharesParentFamily = (firstPersonId, secondPersonId) => allFamilies.some(item =>
-                item.partnerIds.length >= 1
-                && item.children.some(child => child.personId === firstPersonId)
-                && item.children.some(child => child.personId === secondPersonId));
-            const famChildBpIds = new Set(sortedSiblings.map(item => item.person.id));
-            let siblingFamily = allFamilies.find(item =>
-                item.partnerIds.length === 0
-                && item.children.length > 0
-                && item.children.some(child => famChildBpIds.has(child.personId))
-                && item.children.every(child => famChildBpIds.has(child.personId))) || null;
-
-            const candidatePairs = [];
-            for (let i = 0; i < sortedSiblings.length - 1; i++)
+            let siblingFamily = siblingMatches.get(fam);
+            const isNew = !siblingFamily;
+            if (isNew)
             {
-                const leftEntry = sortedSiblings[i];
-                const rightEntry = sortedSiblings[i + 1];
-                if (sharesParentFamily(leftEntry.person.id, rightEntry.person.id)) continue;
-                const duplicate = [...existingConnections, ...plannedConnections].some(conn =>
-                    conn.kind === 'family-sibling'
-                    && ((conn.source?.nodeId === leftEntry.node.id && conn.target?.nodeId === rightEntry.node.id)
-                        || (conn.source?.nodeId === rightEntry.node.id && conn.target?.nodeId === leftEntry.node.id)));
-                if (!duplicate) candidatePairs.push([leftEntry, rightEntry]);
-            }
-
-            if (candidatePairs.length)
-            {
-                let createdNewSiblingFamily = false;
-                if (!siblingFamily)
-                {
-                    siblingFamily = {
-                        id: createRuntimeId('geneo-family'),
-                        partnerIds: [],
-                        children: [],
-                        relationshipType: 'Sibling relationship',
-                        relationshipStatus: 'active',
-                        events: []
-                    };
-                    createdNewSiblingFamily = true;
-                }
-                const treeChildIdByPersonId = new Map();
-                for (const tid of fam.childIds || [])
-                {
-                    const entry = combinedByTreeId.get(tid);
-                    if (entry) treeChildIdByPersonId.set(entry.person.id, tid);
-                }
-                const ensureSiblingMember = entry =>
-                {
-                    if (siblingFamily.children.some(c => c.personId === entry.person.id)
-                        || familyUpdates.some(u => u.family === siblingFamily && u.childEntry.personId === entry.person.id))
-                        return;
-                    const tid = treeChildIdByPersonId.get(entry.person.id);
-                    const rawTypes = tid && rawPartners.length && typeof parentChildRelationshipType === 'function'
-                        ? rawPartners.map(pid => parentChildRelationshipType(fam, pid, tid)).filter(Boolean)
-                        : [];
-                    const parentageType = rawTypes.length && new Set(rawTypes).size === 1
-                        ? (typeof geneoBoardParentageValue === 'function' ? geneoBoardParentageValue(rawTypes[0]) : 'biological')
-                        : 'unknown';
-                    const childEntry = { personId: entry.person.id, parentageType };
-                    if (existingFamilies.includes(siblingFamily))
-                        familyUpdates.push({ family: siblingFamily, childEntry });
-                    else
-                        siblingFamily.children.push(childEntry);
+                siblingFamily = {
+                    id: createRuntimeId('geneo-family'),
+                    partnerIds: [],
+                    children: [],
+                    relationshipType: 'Sibling relationship',
+                    relationshipStatus: 'active',
+                    events: []
                 };
-                for (const [leftEntry, rightEntry] of candidatePairs)
-                {
-                    ensureSiblingMember(leftEntry);
-                    ensureSiblingMember(rightEntry);
-                    plannedConnections.push(geneoCreateConnection(
-                        'family-sibling',
-                        { nodeId: leftEntry.node.id, port: 'top' },
-                        { nodeId: rightEntry.node.id, port: 'top' },
-                        siblingFamily.id
-                    ));
-                }
-                if (createdNewSiblingFamily) plannedFamilies.push(siblingFamily);
+                plannedFamilies.push(siblingFamily);
             }
+            for (const childEntry of members.values())
+            {
+                if (siblingFamily.children.some(child => child.personId === childEntry.personId)) continue;
+                if (isNew) siblingFamily.children.push(childEntry);
+                else familyUpdates.push({ family: siblingFamily, childEntry });
+            }
+
+            // Preserve existing edges and connect only disconnected components
+            // of this family. Prefer pairs that are not already drawn for
+            // another family, but never let a shared pair merge the records.
+            const nodeIds = new Set(sortedSiblings.map(entry => entry.node.id));
+            const components = new Map([...nodeIds].map(id => [id, id]));
+            const root = id =>
+            {
+                while (components.get(id) !== id) id = components.get(id);
+                return id;
+            };
+            const join = (first, second) =>
+            {
+                if (!nodeIds.has(first) || !nodeIds.has(second)) return false;
+                const left = root(first), right = root(second);
+                if (left === right) return false;
+                components.set(right, left);
+                return true;
+            };
+            const siblingEdges = [...existingConnections, ...plannedConnections].filter(conn =>
+                conn.kind === 'family-sibling');
+            const pairKey = (first, second) => JSON.stringify([first, second].sort());
+            const drawnPairs = new Set();
+            for (const conn of siblingEdges)
+            {
+                const first = conn.source?.nodeId, second = conn.target?.nodeId;
+                if (!nodeIds.has(first) || !nodeIds.has(second)) continue;
+                drawnPairs.add(pairKey(first, second));
+                if (conn.familyId === siblingFamily.id) join(first, second);
+            }
+            // First try neighboring cards; then alternative pairs only for
+            // components that could not be connected without a shared edge.
+            const addPair = (first, second) =>
+            {
+                if (!join(first, second)) return;
+                plannedConnections.push(geneoCreateConnection(
+                    'family-sibling', { nodeId: first, port: 'top' },
+                    { nodeId: second, port: 'top' }, siblingFamily.id));
+            };
+            const ids = sortedSiblings.map(entry => entry.node.id);
+            for (let distance = 1; distance < ids.length; distance++)
+            {
+                if (ids.every(id => root(id) === root(ids[0]))) break;
+                for (let i = 0; i + distance < ids.length; i++)
+                {
+                    const first = ids[i], second = ids[i + distance];
+                    if (!drawnPairs.has(pairKey(first, second))) addPair(first, second);
+                }
+            }
+            for (let i = 1; i < ids.length; i++) addPair(ids[i - 1], ids[i]);
         }
     }
 

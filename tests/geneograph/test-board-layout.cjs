@@ -603,6 +603,74 @@ async function testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity()
     assert.equal(repeatRel.plannedFamilies.length, 0, 'Repeat sibling/family resolution creates no duplicate families');
     assert.equal(repeatRel.plannedConnections.length, 0, 'Repeat sibling/family resolution creates no duplicate connections');
 
+    // Distinct recorded families can share children; neither subset matching
+    // nor an existing sibling edge proves the same family identity.
+    {
+        const separate = { families: [], connections: [] };
+        const ids = ['sib-a', 'sib-b', 'sib-c'];
+        const map = new Map(ids.map((id, i) => [id, {
+            person: { id }, node: { id: 'node-' + id, x: i * 300, y: 0 }
+        }]));
+        const overlap = [
+            { id: 'overlap-one', projectId: 'p1', partnerAId: 'absent-one', childIds: ids.slice(0, 2) },
+            { id: 'overlap-two', projectId: 'p1', partnerAId: 'absent-two', childIds: ids }
+        ];
+        families.push(...overlap);
+        try
+        {
+            ctx.parentChildRelationshipType = f => f.id === 'overlap-two' ? 'Adoptive' : 'Biological';
+            const plan = ctx.geneoTransferResolveCanonicalConnections(separate, 'p1', map, new Set(ids));
+            assert.equal(plan.plannedFamilies.length, 2, 'Overlapping families remain distinct');
+            assert.deepEqual(Array.from(plan.plannedFamilies[0].children, child => child.parentageType), ['biological', 'biological']);
+            assert.deepEqual(Array.from(plan.plannedFamilies[1].children, child => child.parentageType), ['adoptive', 'adoptive', 'adoptive']);
+            assert.equal(new Set(plan.plannedConnections.map(c => [c.source.nodeId, c.target.nodeId].sort().join('|'))).size,
+                plan.plannedConnections.length, 'Alternative pairs avoid unnecessary duplicate strokes');
+            separate.families.push(...plan.plannedFamilies);
+            separate.connections.push(...plan.plannedConnections);
+            map.get('sib-a').node.x = 900;
+            const repeated = ctx.geneoTransferResolveCanonicalConnections(separate, 'p1', map, new Set(ids));
+            assert.equal(repeated.plannedFamilies.length + repeated.plannedConnections.length + repeated.familyUpdates.length, 0,
+                'Reordered cards do not create duplicate family edges');
+        }
+        finally
+        {
+            families.splice(-overlap.length);
+            ctx.parentChildRelationshipType = () => 'Biological';
+        }
+    }
+
+    // Bus admission must account for child branches, not only the horizontal
+    // rail. An authored rail is preserved and its computed path matches it.
+    {
+        const saved = { nodes: diagram.nodes, connections: diagram.connections, families: diagram.families };
+        const parent = { id: 'bus-parent', type: 'person', x: 0, y: 0, width: 100, height: 100 };
+        const first = { id: 'bus-first', type: 'person', x: 0, y: 400, width: 100, height: 100 };
+        const second = { id: 'bus-second', type: 'person', x: 300, y: 400, width: 100, height: 100 };
+        const blocker = { id: 'bus-blocker', type: 'person', x: 320, y: 240, width: 60, height: 150 };
+        const connections = [first, second].map((node, i) => ({
+            id: 'bus-' + i, kind: 'family-child', familyId: 'bus-family',
+            source: { nodeId: parent.id, port: 'bottom' }, target: { nodeId: node.id, port: 'top' },
+            route: { mode: 'auto', waypoints: [] }
+        }));
+        Object.assign(diagram, { nodes: [parent, first, second], connections, families: [] });
+        try
+        {
+            const clear = ctx.geneoFamilyChildBusGroups(diagram);
+            assert.equal(clear.buses.length, 1, 'Unobstructed branches share a bus');
+            diagram.nodes.push(blocker);
+            const blocked = ctx.geneoFamilyChildBusGroups(diagram);
+            assert.equal(blocked.buses.length, 0, 'Blocked child branch disqualifies the shared bus');
+            connections[0].route.railY = 200;
+            const authored = ctx.geneoFamilyChildBusGroups(diagram);
+            assert.equal(authored.buses.length, 1, 'Explicit rail is preserved');
+            const points = ctx.geneoConnectionPoints(connections[1], authored.byConnection);
+            assert.equal(points.length, 4);
+            assert.equal(points[1].y, authored.buses[0].railY);
+            assert.equal(points[2].y, authored.buses[0].railY, 'Computed route uses actual published rail');
+        }
+        finally { Object.assign(diagram, saved); }
+    }
+
     // 3. Port normalization & Organize / Grid world-limit rejection without history/coordinate mutation.
     const flippedConn = { id: 'cf', kind: 'family-partner', familyId: 'fam1',
         source: { nodeId: 'pL', port: 'left' }, target: { nodeId: 'pR', port: 'right' }, route: { mode: 'auto', waypoints: [] } };

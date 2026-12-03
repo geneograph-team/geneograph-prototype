@@ -1563,7 +1563,7 @@ function validateProjectBoard(board, indexes, errors, validateDate, rejectUnknow
     {
         const path = owner + '/' + connection.id;
         rejectUnknownFields(path, connection, ['id', 'kind', 'familyId', 'source', 'target', 'style', 'route', 'showRelationshipDates', 'visible', 'name']);
-        if (!['visual', 'family-partner', 'family-child'].includes(connection.kind))
+        if (!['visual', 'family-partner', 'family-child', 'family-sibling'].includes(connection.kind))
             errors.push(path + '.kind must be a supported connection kind.');
         if (Object.hasOwn(connection, 'showRelationshipDates') && typeof connection.showRelationshipDates !== 'boolean')
             errors.push(path + '.showRelationshipDates must be boolean when set.');
@@ -1619,7 +1619,7 @@ function validateProjectBoard(board, indexes, errors, validateDate, rejectUnknow
                 else check(connection, field + '.' + key, local.get(collection), endpoint[key]);
             }
         }
-        if (!['family-partner', 'family-child'].includes(connection.kind)) continue;
+        if (!['family-partner', 'family-child', 'family-sibling'].includes(connection.kind)) continue;
         const family = local.get('families').get(connection.familyId);
         if (!family)
         {
@@ -1635,8 +1635,10 @@ function validateProjectBoard(board, indexes, errors, validateDate, rejectUnknow
         const childAt = personId => personId && family.children.some(child => child?.personId === personId);
         const matches = connection.kind === 'family-partner'
             ? sourcePerson !== targetPerson && family.partnerIds.includes(sourcePerson) && family.partnerIds.includes(targetPerson)
-            : (parentAt(connection.source, sourcePerson) && childAt(targetPerson))
-                || (parentAt(connection.target, targetPerson) && childAt(sourcePerson));
+            : connection.kind === 'family-sibling'
+                ? family.partnerIds.length === 0 && sourcePerson !== targetPerson && childAt(sourcePerson) && childAt(targetPerson)
+                : (parentAt(connection.source, sourcePerson) && childAt(targetPerson))
+                    || (parentAt(connection.target, targetPerson) && childAt(sourcePerson));
         if (!matches) errors.push(path + ' endpoints must match the recorded family members.');
     }
 }

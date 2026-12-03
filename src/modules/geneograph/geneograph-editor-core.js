@@ -5524,21 +5524,40 @@ function geneoFamilyChildBusGroups(diagram = selectedGeneographDiagram())
         if (!Number.isFinite(savedRailY))
         {
             const excluded = new Set(sourceNodes.map(node => node.id));
-            group.forEach(connection => { if (connection.target?.nodeId) excluded.add(connection.target.nodeId); });
             const obstacles = geneoAutomaticObstacleRects(diagram, excluded);
-            if (obstacles.length)
+            const busClear = candY =>
             {
-                const busClear = candY => !geneoPolylineHitsObstacles([{ x: minX, y: candY }, { x: maxX, y: candY }], obstacles).length;
-                if (!busClear(railY))
+                const trunk = [start, { x: start.x, y: candY }];
+                const rail = [{ x: minX, y: candY }, { x: maxX, y: candY }];
+                if (geneoPolylineHitsObstacles(trunk, obstacles).length
+                    || geneoPolylineHitsObstacles(rail, obstacles).length) return false;
+                return group.every(connection =>
                 {
-                    const step = GENEO_GRID_SIZE;
-                    const base = snapGeneographCoordinate(railY);
-                    for (let delta = step; base - delta >= lowerBound || base + delta <= upperBound; delta += step)
-                    {
-                        if (base - delta >= lowerBound && busClear(base - delta)) { railY = base - delta; break; }
-                        if (base + delta <= upperBound && busClear(base + delta)) { railY = base + delta; break; }
-                    }
+                    const end = ends.get(connection.id);
+                    const branch = { x: end.x, y: candY };
+                    return !obstacles.some(rect => rect.id !== connection.target?.nodeId
+                        && geneoAxisSegmentHitsRect(branch, end, rect));
+                });
+            };
+            if (!busClear(railY))
+            {
+                // Feasibility changes only at obstacle boundaries. Try the
+                // nearest legal rail candidates, rather than scan the world.
+                const snap = Boolean(diagram.canvas.snapToGrid);
+                const floor = y => snap ? Math.floor(y / GENEO_GRID_SIZE) * GENEO_GRID_SIZE : Math.floor(y);
+                const ceil = y => snap ? Math.ceil(y / GENEO_GRID_SIZE) * GENEO_GRID_SIZE : Math.ceil(y);
+                const lanes = new Set([ceil(lowerBound), floor(upperBound)]);
+                for (const rect of obstacles)
+                {
+                    lanes.add(floor(rect.top));
+                    lanes.add(ceil(rect.bottom));
                 }
+                const clearRail = [...lanes].filter(y => y >= lowerBound && y <= upperBound)
+                    .sort((a, b) => Math.abs(a - railY) - Math.abs(b - railY) || a - b).find(busClear);
+                // No viable shared bus: let the individual automatic routes
+                // use their normal obstacle-aware detours instead.
+                if (clearRail === undefined) continue;
+                railY = clearRail;
             }
         }
         const bus = {
@@ -5563,7 +5582,9 @@ function geneoConnectionPoints(connection, busByConnection = null)
     if (connection.kind === 'family-child')
     {
         const bus = (busByConnection || geneoFamilyChildBusGroups().byConnection).get(connection.id);
-        if (bus) defaultPoints = [start, { x: start.x, y: bus.railY }, { x: end.x, y: bus.railY }, end];
+        // A shared bus owns its published route, including an authored rail.
+        // Never report a separate detour while the renderer draws that bus.
+        if (bus) return [start, { x: start.x, y: bus.railY }, { x: end.x, y: bus.railY }, end];
     }
     if (!defaultPoints && connection.kind === 'family-sibling' && connection.source?.port === 'top' && connection.target?.port === 'top')
     {
