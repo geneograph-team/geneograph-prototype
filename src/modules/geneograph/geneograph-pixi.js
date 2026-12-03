@@ -1820,7 +1820,7 @@ var GeneoPixiRenderer = (function (global)
         const selectedNodes = getSelectedNodeIds();
         const selectedEdges = getSelectedConnectionIds();
         const highlight = getRuntime()?.objectHighlight || 'none';
-        const cameraFast = Boolean(scene._pixiCameraOnlyFast) && !st.dirtyViewCount;
+        const cameraFast = Boolean(scene._pixiCameraOnlyFast) && !hasDirtyInRuns(st, cardRuns, panelEntries);
         scene._pixiCameraOnlyFast = false;
 
         if (shared.panelsLayer)
@@ -1889,13 +1889,7 @@ var GeneoPixiRenderer = (function (global)
         {
             return;
         }
-        if (st.scene)
-        {
-            st.scene.lastPublishedSig = null;
-            st.scene.lastCardsPlanKey = null;
-        }
-        st.cardRunsRef = null;
-        st.panelEntriesRef = null;
+        let invalidatesVisible = false;
         for (const item of items)
         {
             const key = typeof item === 'string' ? item : item?.id;
@@ -1904,17 +1898,45 @@ var GeneoPixiRenderer = (function (global)
                 continue;
             }
             const view = st.cardViews.get(key);
-            if (view && !view.dirty)
+            if (view)
             {
-                view.dirty = true;
-                st.dirtyViewCount = (st.dirtyViewCount || 0) + 1;
+                if (!view.dirty)
+                {
+                    view.dirty = true;
+                    st.dirtyViewCount = (st.dirtyViewCount || 0) + 1;
+                }
+                if (view.container.visible)
+                {
+                    invalidatesVisible = true;
+                }
             }
             const panelView = st.panelViews.get(key);
-            if (panelView && !panelView.dirty)
+            if (panelView)
             {
-                panelView.dirty = true;
-                st.dirtyViewCount = (st.dirtyViewCount || 0) + 1;
+                if (!panelView.dirty)
+                {
+                    panelView.dirty = true;
+                    st.dirtyViewCount = (st.dirtyViewCount || 0) + 1;
+                }
+                if (panelView.container.visible)
+                {
+                    invalidatesVisible = true;
+                }
             }
+            if (!view && !panelView)
+            {
+                invalidatesVisible = true;
+            }
+        }
+        if (invalidatesVisible)
+        {
+            if (st.scene)
+            {
+                st.scene.lastPublishedSig = null;
+                st.scene.lastCardsPlanKey = null;
+            }
+            st.cardRunsRef = null;
+            st.panelEntriesRef = null;
         }
     }
 
@@ -1925,19 +1947,17 @@ var GeneoPixiRenderer = (function (global)
         {
             return;
         }
-        if (st.scene)
-        {
-            st.scene.lastPublishedSig = null;
-            st.scene.lastCardsPlanKey = null;
-        }
-        st.cardRunsRef = null;
-        st.panelEntriesRef = null;
+        let invalidatesVisible = st.cardViews.size === 0 && st.panelViews.size === 0;
         for (const view of st.cardViews.values())
         {
             if (!view.dirty)
             {
                 view.dirty = true;
                 st.dirtyViewCount = (st.dirtyViewCount || 0) + 1;
+            }
+            if (view.container.visible)
+            {
+                invalidatesVisible = true;
             }
         }
         for (const panelView of st.panelViews.values())
@@ -1947,12 +1967,92 @@ var GeneoPixiRenderer = (function (global)
                 panelView.dirty = true;
                 st.dirtyViewCount = (st.dirtyViewCount || 0) + 1;
             }
+            if (panelView.container.visible)
+            {
+                invalidatesVisible = true;
+            }
+        }
+        if (invalidatesVisible)
+        {
+            if (st.scene)
+            {
+                st.scene.lastPublishedSig = null;
+                st.scene.lastCardsPlanKey = null;
+            }
+            st.cardRunsRef = null;
+            st.panelEntriesRef = null;
         }
     }
 
     function hasDirtyViews(scene)
     {
         return Boolean(scene?._pixi?.dirtyViewCount > 0);
+    }
+
+    function hasDirtyVisibleViews(scene, entries = null)
+    {
+        const st = scene?._pixi;
+        if (!st?.dirtyViewCount)
+        {
+            return false;
+        }
+        if (Array.isArray(entries))
+        {
+            for (const entry of entries)
+            {
+                const key = typeof entry === 'string' ? entry : (entry?.key || entry?.id);
+                if (!key)
+                {
+                    continue;
+                }
+                if (st.cardViews.get(key)?.dirty || st.panelViews.get(key)?.dirty)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+        for (const view of st.cardViews.values())
+        {
+            if (view.dirty && view.container.visible)
+            {
+                return true;
+            }
+        }
+        for (const panelView of st.panelViews.values())
+        {
+            if (panelView.dirty && panelView.container.visible)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function hasDirtyInRuns(st, cardRuns, panelEntries)
+    {
+        if (!st?.dirtyViewCount)
+        {
+            return false;
+        }
+        for (const entry of panelEntries || [])
+        {
+            if (entry?.key && st.panelViews.get(entry.key)?.dirty)
+            {
+                return true;
+            }
+        }
+        for (const run of cardRuns || [])
+        {
+            for (const entry of run?.entries || [])
+            {
+                if (entry?.key && st.cardViews.get(entry.key)?.dirty)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     function getActivePanelKeys(scene)
@@ -2109,6 +2209,7 @@ var GeneoPixiRenderer = (function (global)
         markNodesDirty,
         markAllDirty,
         hasDirtyViews,
+        hasDirtyVisibleViews,
         getActivePanelKeys,
         ensureHitContext,
         dispose,

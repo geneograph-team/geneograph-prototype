@@ -867,6 +867,38 @@ function runRealAppearancePixiRegressionTests()
         assert.equal(realCtx.GeneoPixiRenderer.hasDirtyViews(realScene), false);
         assert.equal(fillOpOf(realScene._pixi.cardViews.get('nm1')).color, 0x11aa55, 'Dirty view rebuilds custom color even when fast path flag is set');
 
+        // #578: dirty offscreen view does NOT block camera-only fast path for onscreen cards, and rebuilds once panned back onscreen.
+        const onscreenOnlyEntries = [{ key: 'nm2', node: nodeNeighbor }, { key: 'nf1', node: nodeFemale }];
+        const onscreenOnlyRuns = [{ z: 20, entries: onscreenOnlyEntries }];
+        assert.equal(realCtx.GeneoPixiRenderer.beginScenePass(realScene), true);
+        assert.equal(realCtx.GeneoPixiRenderer.presentCards(realScene, { x: 0, y: 0, k: 0.2 }, onscreenOnlyRuns), true);
+        assert.equal(realCtx.GeneoPixiRenderer.endScenePass(realScene, { x: 0, y: 0, k: 0.2 }, { clientWidth: 800, clientHeight: 600 }), true);
+        assert.equal(realScene._pixi.cardViews.get('nm1').container.visible, false, 'nm1 is now offscreen');
+
+        realCtx.GeneoPixiRenderer.markNodesDirty(realScene, [nodeMale]);
+        nodeMale.appearance.fill = { color: '#FF8800', opacity: 100, enabled: true };
+        realScene.cardPaintCache.delete('nm1');
+        assert.equal(realCtx.GeneoPixiRenderer.hasDirtyViews(realScene), true, 'offscreen dirty view remains tracked');
+        assert.equal(realCtx.GeneoPixiRenderer.hasDirtyVisibleViews(realScene), false, 'offscreen dirty view does not report as dirty visible');
+        assert.equal(realCtx.GeneoPixiRenderer.hasDirtyVisibleViews(realScene, onscreenOnlyEntries), false, 'onscreen entry set has no dirty views');
+
+        const onscreenViewBefore = realScene._pixi.cardViews.get('nm2');
+        realScene._pixiCameraOnlyFast = true;
+        assert.equal(realCtx.GeneoPixiRenderer.beginScenePass(realScene), true);
+        assert.equal(realCtx.GeneoPixiRenderer.presentCards(realScene, { x: -4, y: -2, k: 0.2 }, onscreenOnlyRuns), true);
+        assert.equal(realCtx.GeneoPixiRenderer.endScenePass(realScene, { x: -4, y: -2, k: 0.2 }, { clientWidth: 800, clientHeight: 600 }), true);
+        assert.equal(realScene._pixi.cardViews.get('nm2'), onscreenViewBefore, 'onscreen view reuses fast path while offscreen card is dirty');
+        assert.equal(realCtx.GeneoPixiRenderer.hasDirtyViews(realScene), true, 'offscreen dirty view stays invalidated until visible');
+
+        // Panning offscreen dirty card back into visible set rebuilds it with new color and clears dirty count.
+        assert.equal(realCtx.GeneoPixiRenderer.hasDirtyVisibleViews(realScene, visibleRuns), true, 'newly visible set detects dirty offscreen view');
+        realScene._pixiCameraOnlyFast = true;
+        assert.equal(realCtx.GeneoPixiRenderer.beginScenePass(realScene), true);
+        assert.equal(realCtx.GeneoPixiRenderer.presentCards(realScene, { x: 0, y: 0, k: 0.2 }, pixiRuns), true);
+        assert.equal(realCtx.GeneoPixiRenderer.endScenePass(realScene, { x: 0, y: 0, k: 0.2 }, { clientWidth: 800, clientHeight: 600 }), true);
+        assert.equal(realCtx.GeneoPixiRenderer.hasDirtyViews(realScene), false, 'all dirty views cleared once offscreen card returns onscreen');
+        assert.equal(fillOpOf(realScene._pixi.cardViews.get('nm1')).color, 0xff8800, 'returning card renders new custom color');
+
         realCtx.GeneoPixiRenderer.destroyAll();
     });
 }

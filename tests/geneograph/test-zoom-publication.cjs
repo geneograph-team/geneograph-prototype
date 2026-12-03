@@ -518,8 +518,8 @@ const geneoNodeEffectiveVisible = () => true;
 const geneoUseDenseEdgeCanvas = () => false;
 const geneoEdgeZoomMode = k => (k < 0.54 ? 'canvas' : 'svg');
 const geneoSyncConnectorPresentation = () => {};
-const geneoPresentSceneCards = s => { cardPasses++; s.lastCardRuns = [{ entries: sampleNodes }]; s.pendingCardHydration = false; };
-const geneoPresentSceneConnectorGroups = s => { connPasses++; s.lastEdgeRuns = [{ entries: sampleEdges }]; s.pendingEdgeHydration = false; };
+let geneoPresentSceneCards = s => { cardPasses++; s.lastCardRuns = [{ entries: sampleNodes }]; s.pendingCardHydration = false; };
+let geneoPresentSceneConnectorGroups = s => { connPasses++; s.lastEdgeRuns = [{ entries: sampleEdges }]; s.pendingEdgeHydration = false; };
 const GeneoPixiRenderer = {
     getStatus: () => ({ ready: pixiReadyFlag, contextLost: false }),
     hasDirtyViews: () => dirtyFlag,
@@ -581,6 +581,132 @@ dirtyFlag = false;
 scene.pendingCardHydration = true;
 geneoPresentSceneVisibility(scene);
 assert.equal(endPasses, 5, 'pending hydration bypasses duplicate-pass suppression');
+scene.pendingCardHydration = false;
+
+// DPR change bypasses duplicate-pass suppression even when camera & CSS viewport stay identical.
+globalThis.devicePixelRatio = 1;
+geneoPresentSceneVisibility(scene);
+const passesBeforeDpr = endPasses;
+geneoPresentSceneVisibility(scene);
+assert.equal(endPasses, passesBeforeDpr, 'matching DPR deduplicates repeat pass');
+globalThis.devicePixelRatio = 1.5;
+geneoPresentSceneVisibility(scene);
+assert.equal(endPasses, passesBeforeDpr + 1, 'DPR change invalidates publishSig so PixiJS updates resolution');
+
+// Post-card connector recalculation: connector changes caused by card auto-sizing are visible in the same pass.
+let dynamicEdges = sampleEdges;
+let lastConnVisible = null;
+scene.edges = { query: () => { edgeQueries++; return dynamicEdges; } };
+const origPresentCards = geneoPresentSceneCards;
+const origPresentConnectors = geneoPresentSceneConnectorGroups;
+geneoPresentSceneCards = s =>
+{
+    cardPasses++;
+    s.lastCardRuns = [{ entries: sampleNodes }];
+    s.pendingCardHydration = false;
+    s.objectGeometryRevision = (s.objectGeometryRevision || 0) + 1;
+    dynamicEdges = [{ key: 'e1' }, { key: 'e2' }];
+    s.connectionEntries = [{ key: 'e1' }, { key: 'e2' }];
+    geneoCanvasRuntime.sceneConnectionEntries = s.connectionEntries;
+};
+geneoPresentSceneConnectorGroups = (s, vis) =>
+{
+    lastConnVisible = vis;
+    connPasses++;
+    s.lastEdgeRuns = [{ entries: vis }];
+    s.pendingEdgeHydration = false;
+};
+dirtyFlag = true;
+wrap.scrollLeft = 160;
+geneoPresentSceneVisibility(scene);
+dirtyFlag = false;
+assert.deepEqual(lastConnVisible.map(e => e.key), ['e1', 'e2'], 'connectors queried after cards receive newly updated geometry in same pass');
+assert.equal(scene.lastPublishedSig, null, 'pass whose cards mutated geometry/connections does not stamp stale pre-mutation publishSig');
+geneoPresentSceneCards = origPresentCards;
+geneoPresentSceneConnectorGroups = origPresentConnectors;
+`)(assert);
+
+// 5. Actual browser scroll clamping and rounding captured in zoom and bounds viewport snapshots without layout reads after style writes.
+new Function('assert', runtimeSrc + '\n'
+    + section(editorCoreSrc, 'geneoContentBounds', 'geneoCurrentViewportCenter') + '\n'
+    + section(editorCoreSrc, 'geneoComputeEdgeExpansion', 'applyGeneographZoomToDom') + '\n'
+    + section(editorCoreSrc, 'applyGeneographZoomToDom', 'setGeneographZoom') + `
+let state = { activeModule: 'Geneograph', geneoView: 'board', geneoZoom: 100, geneoBoardViewports: {} };
+const GENEO_GRID_SIZE = 20;
+const geneoDisplayZoom = () => state.geneoZoom;
+const geneoGridStep = () => 1;
+const geneoGridOrigin = v => v;
+const sceneAnchorTranslation = (world, screen, scale) => ({ x: screen.x - world.x * scale, y: screen.y - world.y * scale });
+const selectedGeneographBoard = () => ({ id: 'b-snap' });
+const setTimeout = () => 1;
+const clearTimeout = () => {};
+const cancelGeneographViewportRestore = () => {};
+const captureGeneographViewport = (boardId = selectedGeneographBoard()?.id, snap = null) =>
+{
+    if (!boardId || !snap?.center) return null;
+    state.geneoBoardViewports[boardId] = { center: snap.center, zoom: state.geneoZoom };
+    return state.geneoBoardViewports[boardId];
+};
+let stylesWritten = false;
+let rawLeft = 0, rawTop = 0;
+let flushedSnapshot = null;
+const wrap = {
+    get clientWidth() { if (stylesWritten) throw new Error('post-write clientWidth read'); return 800; },
+    get clientHeight() { if (stylesWritten) throw new Error('post-write clientHeight read'); return 600; },
+    get scrollLeft() { return rawLeft; },
+    set scrollLeft(v)
+    {
+        const max = Math.max(0, parseFloat(boardSpace.style.width || '2000') - 800);
+        rawLeft = Math.round(Math.max(0, Math.min(max, v)));
+    },
+    get scrollTop() { return rawTop; },
+    set scrollTop(v)
+    {
+        const max = Math.max(0, parseFloat(boardSpace.style.height || '1600') - 600);
+        rawTop = Math.round(Math.max(0, Math.min(max, v)));
+    },
+    querySelector: sel => (sel === '.geneo-board-space' ? boardSpace : null)
+};
+const boardSpace = {
+    style: {
+        _w: '2000px', _h: '1600px',
+        set width(v) { stylesWritten = true; this._w = v; },
+        get width() { return this._w; },
+        set height(v) { stylesWritten = true; this._h = v; },
+        get height() { return this._h; },
+        setProperty() {}
+    },
+    querySelector: sel => (sel === '[data-geneo-stage]' ? stage : null)
+};
+const svg = { setAttribute() {} };
+const stage = { style: {}, querySelector: () => svg };
+const main = { querySelector: sel => (sel === '[data-geneo-canvas-wrap]' ? wrap : null) };
+const scene = {
+    svg, stage, cards: new Map(), nodeById: new Map(),
+    frame: { flush(snap) { flushedSnapshot = snap; } }
+};
+const geneoCanvasRuntime = {
+    bounds: { left: 0, top: 0, right: 2000, bottom: 1600, width: 2000, height: 1600 },
+    sceneVisibility: scene
+};
+const geneoSceneCurrent = () => scene;
+
+// Fractional anchor produces fractional targetScrollLeft (e.g. 250.4), browser setter rounds to 250.
+stylesWritten = false;
+applyGeneographZoomToDom({ anchor: { x: 650.4, y: 450.7 }, anchorScreen: { x: 400, y: 300 } });
+assert.deepEqual(flushedSnapshot, { clientWidth: 800, clientHeight: 600, scrollLeft: 250, scrollTop: 151 },
+    'applyGeneographZoomToDom snapshot uses actual browser rounded scroll without post-write layout reads');
+assert.deepEqual(state.geneoBoardViewports['b-snap'].center, { x: 250 + 400, y: 151 + 300 });
+
+// Bounds change where browser clamps scroll also propagates actual clamped scroll into snapshot.
+stylesWritten = false;
+flushedSnapshot = null;
+geneoApplyCanvasBounds({
+    next: { left: 0, top: 0, right: 1200, bottom: 1000, width: 1200, height: 1000 },
+    deltaScrollX: 0, deltaScrollY: 0
+}, { targetScrollLeft: 999.6, targetScrollTop: 777.4, zoom: 1 });
+assert.deepEqual(flushedSnapshot, { clientWidth: 800, clientHeight: 600, scrollLeft: 400, scrollTop: 400 },
+    'geneoApplyCanvasBounds snapshot uses actual browser clamped/rounded scroll without post-write layout reads');
 `)(assert);
 
 console.log('Geneograph zoom publication, bounds shrink-back, Home centering, Focus & Fullscreen tests passed.');

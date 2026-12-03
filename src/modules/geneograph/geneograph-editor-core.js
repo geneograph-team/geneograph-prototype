@@ -4942,8 +4942,10 @@ function geneoApplyCanvasBounds(expansion, options = {})
         const maxTop = Math.max(0, next.height * zoom - clientHeight);
         const clampedLeft = Math.max(0, Math.min(maxLeft, targetLeft));
         const clampedTop = Math.max(0, Math.min(maxTop, targetTop));
+        const actualLeft = applyScroll && wrap && Number.isFinite(wrap.scrollLeft) ? wrap.scrollLeft : clampedLeft;
+        const actualTop = applyScroll && wrap && Number.isFinite(wrap.scrollTop) ? wrap.scrollTop : clampedTop;
         const viewportSnapshot = clientWidth > 0 && clientHeight > 0
-            ? { clientWidth, clientHeight, scrollLeft: clampedLeft, scrollTop: clampedTop }
+            ? { clientWidth, clientHeight, scrollLeft: actualLeft, scrollTop: actualTop }
             : null;
         if (captureViewport && typeof captureGeneographViewport === 'function')
         {
@@ -4951,8 +4953,8 @@ function geneoApplyCanvasBounds(expansion, options = {})
             captureGeneographViewport(boardId, viewportSnapshot
                 ? {
                     center: {
-                        x: next.left + (clampedLeft + clientWidth / 2) / zoom,
-                        y: next.top + (clampedTop + clientHeight / 2) / zoom
+                        x: next.left + (actualLeft + clientWidth / 2) / zoom,
+                        y: next.top + (actualTop + clientHeight / 2) / zoom
                     }
                 }
                 : null);
@@ -5045,20 +5047,23 @@ function applyGeneographZoomToDom(options = {})
         const maxScrollTop = Math.max(0, bounds.height * zoom - viewportHeight);
         const clampedLeft = Math.max(0, Math.min(maxScrollLeft, targetScrollLeft));
         const clampedTop = Math.max(0, Math.min(maxScrollTop, targetScrollTop));
+        const readActualScroll = Boolean(translation) || desiredLeft > maxScrollLeft || desiredTop > maxScrollTop;
+        const actualLeft = readActualScroll && Number.isFinite(wrap.scrollLeft) ? wrap.scrollLeft : clampedLeft;
+        const actualTop = readActualScroll && Number.isFinite(wrap.scrollTop) ? wrap.scrollTop : clampedTop;
         if (viewportWidth > 0 && viewportHeight > 0)
         {
             viewportSnapshot = {
                 clientWidth: viewportWidth,
                 clientHeight: viewportHeight,
-                scrollLeft: clampedLeft,
-                scrollTop: clampedTop
+                scrollLeft: actualLeft,
+                scrollTop: actualTop
             };
         }
         const boardId = typeof selectedGeneographBoard === 'function' ? selectedGeneographBoard()?.id : '';
         captureGeneographViewport(boardId, {
             center: {
-                x: bounds.left + (clampedLeft + viewportWidth / 2) / zoom,
-                y: bounds.top + (clampedTop + viewportHeight / 2) / zoom
+                x: bounds.left + (actualLeft + viewportWidth / 2) / zoom,
+                y: bounds.top + (actualTop + viewportHeight / 2) / zoom
             }
         });
     };

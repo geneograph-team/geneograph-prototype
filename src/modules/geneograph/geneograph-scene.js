@@ -1095,7 +1095,13 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
     scene.cardTier = geneoCardZoomTier(canvas.k, scene.cardTier ?? 'full');
     const pixiStatus = typeof GeneoPixiRenderer !== 'undefined' ? GeneoPixiRenderer.getStatus?.(scene) : null;
     const pixiReady = Boolean(pixiStatus?.ready && !pixiStatus?.contextLost);
-    const dirtyViews = Boolean(typeof GeneoPixiRenderer !== 'undefined' && GeneoPixiRenderer.hasDirtyViews?.(scene));
+    const activeDirtyViews = Boolean(typeof GeneoPixiRenderer !== 'undefined'
+        && (GeneoPixiRenderer.hasDirtyVisibleViews
+            ? GeneoPixiRenderer.hasDirtyVisibleViews(scene)
+            : GeneoPixiRenderer.hasDirtyViews?.(scene)));
+    const dpr = Math.min(2, typeof devicePixelRatio !== 'undefined' && Number.isFinite(devicePixelRatio)
+        ? devicePixelRatio
+        : (typeof window !== 'undefined' && Number.isFinite(window.devicePixelRatio) ? window.devicePixelRatio : 1));
     const selNodesKey = `${state.selectedGeneoNodeId || ''}:${state.selectedGeneoNodeIds?.join(',') || ''}`;
     const selEdgesKey = `${state.selectedGeneoConnectionId || ''}:${state.selectedGeneoConnectionIds?.join(',') || ''}`;
     const pinnedNodesKey = [...pinnedNodes].join(',');
@@ -1107,6 +1113,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
     const themeKey = typeof state !== 'undefined' ? (state.theme || '') : '';
     const publishSig = [
         Math.round(canvas.x * 1000) / 1000, Math.round(canvas.y * 1000) / 1000, Math.round(canvas.k * 10000) / 10000,
+        Math.round(dpr * 1000) / 1000,
         clientWidth, clientHeight,
         bounds.left, bounds.top, bounds.width, bounds.height,
         scene.cardTier,
@@ -1120,14 +1127,14 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
         pixiReady ? 1 : 0,
         scene.canvasUnavailable ? 1 : 0,
         scene.edgeCanvasUnavailable ? 1 : 0,
-        dirtyViews ? 1 : 0,
+        activeDirtyViews ? 1 : 0,
         scene.cardPaintCache?.size || 0
     ].join('|');
 
     if (publishSig === scene.lastPublishedSig
         && !scene.pendingCardHydration
         && !scene.pendingEdgeHydration
-        && !dirtyViews
+        && !activeDirtyViews
         && !draft?.previewDirty
         && !scene.selectionOnly)
     {
@@ -1146,13 +1153,11 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
     }
     if (diagTrace) appPerf.count(diagTrace, 'scenePasses', 1, true);
 
-    let visibleNodes, nearNodes, visibleEdges, nearEdges;
+    let visibleNodes, nearNodes;
     const queryScene = () =>
     {
         visibleNodes = scene.nodes.query(visible);
         nearNodes = scene.nodes.query(near);
-        visibleEdges = scene.edges.query(visible);
-        nearEdges = scene.edges.query(near);
         // Rich content and photographs retain their existing presentation until
         // the lightweight painter can reproduce their content and media crop.
         const nativeOnlyCache = scene.nativeOnlyByNode ??= new Map();
@@ -1184,28 +1189,23 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
 
     const pixiPass = typeof GeneoPixiRenderer !== 'undefined' && GeneoPixiRenderer.beginScenePass(scene);
     const visiblePanels = visibleNodes.filter(entry => entry.node?.type === 'panel' && geneoNodeEffectiveVisible(entry.node));
+    const visibleDirtyViews = Boolean(typeof GeneoPixiRenderer !== 'undefined'
+        && (GeneoPixiRenderer.hasDirtyVisibleViews
+            ? GeneoPixiRenderer.hasDirtyVisibleViews(scene, visibleNodes)
+            : GeneoPixiRenderer.hasDirtyViews?.(scene)));
     const visibleNodeKeys = visibleNodes.map(entry => entry.key).join(',');
     const nearNodeKeys = (scene.cardTier === 'overview' || zooming) ? '' : nearNodes.map(entry => entry.key).join(',');
-    const cardsPlanKey = pixiReady && !scene.canvasUnavailable && !scene.pendingCardHydration && !dirtyViews && !draft?.previewDirty
+    const cardsPlanKey = pixiReady && !scene.canvasUnavailable && !scene.pendingCardHydration && !visibleDirtyViews && !draft?.previewDirty
         ? [visibleNodeKeys, nearNodeKeys, pinnedNodesKey, [...nativeOnly].join(','),
             scene.cardTier, zooming ? 1 : 0, scene.selectionOnly ? 1 : 0,
             geomRev, boardModified, themeKey, scene.cards.size, scene.cardPaintCache?.size || 0].join('|')
         : null;
-    const nextDenseEdges = geneoUseDenseEdgeCanvas(visibleEdges.length, scene.denseEdges);
-    const nextEdgeZoomMode = geneoEdgeZoomMode(canvas.k, scene.edgeZoomMode ?? 'svg');
-    const visibleEdgeKeys = pixiReady && !scene.edgeCanvasUnavailable && !scene.pendingEdgeHydration
-        && scene.paths?.size === 0 && (nextDenseEdges || nextEdgeZoomMode === 'canvas')
-        ? visibleEdges.map(entry => entry.key).join(',')
-        : null;
-    const edgesPlanKey = visibleEdgeKeys !== null
-        ? [visibleEdgeKeys, pinnedEdgesKey, selEdgesKey, nextDenseEdges ? 1 : 0,
-            nextEdgeZoomMode, zooming ? 1 : 0, scene.selectionOnly ? 1 : 0,
-            scene.connectionEntries?.length || 0, geomRev].join('|')
-        : null;
 
+    const preConnEntries = scene.connectionEntries;
     let cardFastHit = false;
     let edgeFastHit = false;
     let pixiPresented = false;
+    let visibleEdges = [];
     try
     {
         if (cardsPlanKey && cardsPlanKey === scene.lastCardsPlanKey && scene.lastCardRuns)
@@ -1220,6 +1220,21 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
             scene.lastCardsPlanKey = cardsPlanKey;
         }
 
+        geneoSyncConnectorPresentation(scene);
+        visibleEdges = measure('sceneQuery', () => scene.edges.query(visible));
+        const postGeomRev = scene.objectGeometryRevision || 0;
+        const nextDenseEdges = geneoUseDenseEdgeCanvas(visibleEdges.length, scene.denseEdges);
+        const nextEdgeZoomMode = geneoEdgeZoomMode(canvas.k, scene.edgeZoomMode ?? 'svg');
+        const visibleEdgeKeys = pixiReady && !scene.edgeCanvasUnavailable && !scene.pendingEdgeHydration
+            && scene.paths?.size === 0 && (nextDenseEdges || nextEdgeZoomMode === 'canvas')
+            ? visibleEdges.map(entry => entry.key).join(',')
+            : null;
+        const edgesPlanKey = visibleEdgeKeys !== null
+            ? [visibleEdgeKeys, pinnedEdgesKey, selEdgesKey, nextDenseEdges ? 1 : 0,
+                nextEdgeZoomMode, zooming ? 1 : 0, scene.selectionOnly ? 1 : 0,
+                scene.connectionEntries?.length || 0, postGeomRev].join('|')
+            : null;
+
         if (edgesPlanKey && edgesPlanKey === scene.lastEdgesPlanKey && scene.lastEdgeRuns)
         {
             edgeFastHit = true;
@@ -1229,7 +1244,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
         }
         else
         {
-            geneoSyncConnectorPresentation(scene);
+            const nearEdges = measure('sceneQuery', () => scene.edges.query(near));
             measure('connectors', () => geneoPresentSceneConnectorGroups(scene, visibleEdges, nearEdges, pinnedEdges, canvas));
             scene.lastEdgesPlanKey = edgesPlanKey;
         }
@@ -1261,9 +1276,13 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
             if (mountedCard.hasAttribute?.('data-geneo-panel-underlay') !== underlay)
                 mountedCard.toggleAttribute('data-geneo-panel-underlay', underlay);
         }
-        const postPixiDirty = Boolean(typeof GeneoPixiRenderer !== 'undefined' && GeneoPixiRenderer.hasDirtyViews?.(scene));
+        const postPixiDirty = Boolean(typeof GeneoPixiRenderer !== 'undefined'
+            && (GeneoPixiRenderer.hasDirtyVisibleViews
+                ? GeneoPixiRenderer.hasDirtyVisibleViews(scene, visibleNodes)
+                : GeneoPixiRenderer.hasDirtyViews?.(scene)));
         scene.lastPublishedSig = (!scene.pendingCardHydration && !scene.pendingEdgeHydration && !postPixiDirty
-            && !draft?.previewDirty && !scene.selectionOnly && Boolean(pixiPresented || !pixiPass))
+            && !draft?.previewDirty && !scene.selectionOnly && Boolean(pixiPresented || !pixiPass)
+            && (scene.objectGeometryRevision || 0) === geomRev && scene.connectionEntries === preConnEntries)
             ? publishSig
             : null;
         scene.selectionOnly = false;
