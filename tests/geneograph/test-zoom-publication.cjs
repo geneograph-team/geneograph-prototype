@@ -3,41 +3,463 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const source = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-editor-core.js'), 'utf8');
-const start = source.indexOf('function applyGeneographZoomToDom(');
-const end = source.indexOf('function setGeneographZoom(', start);
-assert.ok(start >= 0 && end > start);
+const section = require('./source-section.cjs');
 
-new Function('assert', source.slice(start, end) + `
+const runtimeSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-runtime.js'), 'utf8');
+const editorCoreSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-editor-core.js'), 'utf8');
+const pointerSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-pointer.js'), 'utf8');
+
+// 1. Same-frame zoom publication (button + wheel), zoom-out anchor preservation, and settle ordering.
+new Function('assert', runtimeSrc + '\n'
+    + section(editorCoreSrc, 'geneoScrollCamera', 'queueGeneographWheelZoom') + `
+let nextTimerId = 1;
+const scheduledTimers = new Map();
+const setTimeout = (fn, ms) =>
+{
+    const id = nextTimerId++;
+    scheduledTimers.set(id, { fn, ms });
+    return id;
+};
+const clearTimeout = id => { scheduledTimers.delete(id); };
+let rafQueue = [];
+const requestAnimationFrame = fn => { rafQueue.push(fn); return rafQueue.length; };
+const cancelAnimationFrame = () => {};
+
+const cardEl = { style: { left: '900px', top: '900px' } };
 const stage = { style: {} };
-const boardSpace = { style: { setProperty() {} }, querySelector: () => stage };
-const wrap = { clientWidth: 200, clientHeight: 100, scrollLeft: 0, scrollTop: 0,
-    querySelector: () => boardSpace };
+const svgAttrs = new Map();
+const svg = { setAttribute(k, v) { svgAttrs.set(k, v); } };
+const props = new Map();
+const boardSpace = {
+    style: { setProperty(k, v) { props.set(k, v); } },
+    querySelector: sel => sel === '[data-geneo-stage]' ? stage : null
+};
+const wrap = {
+    clientWidth: 1440,
+    clientHeight: 900,
+    scrollLeft: 400,
+    scrollTop: 300,
+    querySelector: sel => sel === '.geneo-board-space' ? boardSpace : null,
+    getBoundingClientRect: () => ({ left: 0, top: 0 })
+};
 const value = {};
-const main = { querySelector: selector => selector === '[data-geneo-canvas-wrap]' ? wrap : value };
-const state = { geneoZoom: 50 };
-let published = 0, requested = 0;
-const geneoCanvasRuntime = { bounds: {left: -100, top: -100, width: 1000, height: 1000},
-    zooming: false,
-    sceneVisibility: { frame: {
-        request() { requested++; },
-        flush() {
-            published++;
-            assert.equal(stage.style.transform, 'scale(0.5)');
-            assert.equal(wrap.scrollLeft, 0);
-            assert.equal(wrap.scrollTop, 50);
+const main = { querySelector: sel => sel === '[data-geneo-canvas-wrap]' ? wrap : value };
+const state = {
+    geneoZoom: 50,
+    geneoBoardViewports: {},
+    activeModule: 'Geneograph',
+    geneoView: 'board'
+};
+const selectedGeneographBoard = () => ({ id: 'b-zoom' });
+let geneoCanvasRuntime = createGeneoCanvasRuntime('b-zoom');
+geneoCanvasRuntime.bounds = { left: -900, top: -900, right: 6200, bottom: 3787.5, width: 7100, height: 4687.5 };
+const sceneSnapshots = [];
+let sceneRequests = 0, sceneFlushes = 0, fullRebuilds = 0, disposed = 0, pendingExpansionRuns = 0;
+const scene = {
+    stage,
+    svg,
+    cards: new Map([['c1', cardEl]]),
+    nodeById: new Map([['c1', { id: 'c1', x: 0, y: 0 }]]),
+    frame: {
+        request() { sceneRequests++; },
+        flush()
+        {
+            sceneFlushes++;
+            sceneSnapshots.push({
+                transform: stage.style.transform,
+                boardWidth: boardSpace.style.width,
+                scrollLeft: wrap.scrollLeft,
+                scrollTop: wrap.scrollTop,
+                boundsLeft: geneoCanvasRuntime.bounds.left,
+                zooming: geneoCanvasRuntime.zooming
+            });
         }
-    } } };
-const GENEO_GRID_SIZE = 10;
-const geneoGridStep = () => 1, geneoGridOrigin = () => 0, geneoDisplayZoom = () => 50;
-const sceneAnchorTranslation = (point, screen, zoom) => ({x: screen.x - point.x * zoom, y: screen.y - point.y * zoom});
-const captureGeneographViewport = () => {}, scheduleGeneographZoomSettle = () => {};
-assert.equal(applyGeneographZoomToDom({center: {x: 100, y: 100}}), true);
-assert.equal(published, 1);
-assert.equal(requested, 0);
+    }
+};
+geneoCanvasRuntime.sceneVisibility = scene;
+const geneoSceneCurrent = () => scene;
+const geneoCurrentViewportCenter = () => ({ x: 400, y: 300 });
+const geneoDisposeSceneVisibility = () => { disposed++; };
+const cancelGeneographViewportRestore = () => {};
+const captureGeneographViewport = () => {};
+const expandGeneographCanvasNearEdge = () => { pendingExpansionRuns++; };
+const renderGeneographEditorPreserveCenter = () => { fullRebuilds++; };
+const sceneAnchorTranslation = (point, screen, zoom) => ({ x: screen.x - point.x * zoom, y: screen.y - point.y * zoom });
+const geneoGridStep = () => 1;
+const geneoGridOrigin = (v) => v;
+const geneoDisplayZoom = () => state.geneoZoom;
+const GENEO_GRID_SIZE = 20;
+
+// Button zoom publishes synchronously in the same frame and schedules idle settle timer AFTER flush.
+assert.equal(setGeneographZoom(40, { center: { x: 400, y: 300 } }), true);
+assert.equal(sceneFlushes, 1);
+assert.equal(sceneRequests, 0);
+assert.equal(sceneSnapshots.at(-1).transform, 'scale(0.4)');
+assert.equal(sceneSnapshots.at(-1).zooming, true, 'scene flush runs before idle settle clears zooming');
+assert.equal(scheduledTimers.size, 1);
+
+// Wheel zoom (even when zooming out all the way to 10% on a small board) flushes synchronously
+// AND expands bounds so the anchored cursor point does not clamp to 0!
+const anchor = { x: 400, y: 300 };
+const anchorScreen = { x: 720, y: 450 };
+assert.equal(setGeneographZoom(10, {
+    anchor,
+    anchorScreen,
+    viewportSize: { width: 1440, height: 900 },
+    fromWheel: true
+}), true);
+assert.equal(sceneFlushes, 2, 'wheel zoom flushes synchronously with DOM/scroll update');
+assert.equal(sceneRequests, 0, 'wheel zoom must not defer PixiJS to next frame');
+assert.equal(sceneSnapshots.at(-1).transform, 'scale(0.1)');
+assert.ok(geneoCanvasRuntime.bounds.width * 0.1 >= 1440, 'zoom-out expands bounds to cover viewport');
+const worldAtAnchor = (wrap.scrollLeft + anchorScreen.x) / 0.1 + geneoCanvasRuntime.bounds.left;
+assert.ok(Math.abs(worldAtAnchor - anchor.x) < 1, 'cursor anchor preserved through zoom-out bounds growth');
+assert.equal(scheduledTimers.size, 1, 'rapid consecutive zoom ticks reset a single idle settle timer');
+
+// Simulated rapid consecutive ticks keep zooming=true until the single idle timer fires.
+setGeneographZoom(15, { anchor, anchorScreen, viewportSize: { width: 1440, height: 900 }, fromWheel: true });
+setGeneographZoom(20, { anchor, anchorScreen, viewportSize: { width: 1440, height: 900 }, fromWheel: true });
+assert.equal(geneoCanvasRuntime.zooming, true);
+assert.equal(scheduledTimers.size, 1);
+
+// Stale timer suppression on board switch / cancelGeneographZoomFrame.
+const oldRuntime = geneoCanvasRuntime;
+const [staleTimerId] = [...scheduledTimers.keys()];
+const staleTimerEntry = scheduledTimers.get(staleTimerId);
+cancelGeneographZoomFrame();
+assert.equal(scheduledTimers.size, 0, 'cancelGeneographZoomFrame clears pending settle timer');
+assert.equal(disposed, 1);
+geneoCanvasRuntime = createGeneoCanvasRuntime('other-board');
+staleTimerEntry.fn();
+assert.equal(geneoCanvasRuntime.sceneVisibility, undefined);
+assert.equal(fullRebuilds, 0);
+
+// Settling on active runtime clears zooming, releases suppressEdgeExpansion, and drains pending edge expansion.
+geneoCanvasRuntime = oldRuntime;
+geneoCanvasRuntime.sceneVisibility = scene;
 geneoCanvasRuntime.zooming = true;
-assert.equal(applyGeneographZoomToDom({center: {x: 100, y: 100}, fromWheel: true}), true);
-assert.equal(published, 1, 'wheel zoom coalesces via frame.request instead of synchronous flush');
-assert.equal(requested, 1);
+geneoCanvasRuntime.suppressEdgeExpansion = true;
+geneoCanvasRuntime.pendingEdgeExpansion = true;
+scheduleGeneographZoomSettle(geneoCanvasRuntime);
+assert.equal(scheduledTimers.size, 1);
+const [[, activeSettle]] = [...scheduledTimers.entries()];
+activeSettle.fn();
+assert.equal(geneoCanvasRuntime.zooming, false);
+assert.equal(geneoCanvasRuntime.suppressEdgeExpansion, false);
+assert.equal(sceneRequests, 1, 'settle requests post-zoom hydration once');
 `)(assert);
-console.log('Geneograph zoom publishes the current camera and scene together.');
+
+// 2. Anticipatory edge expansion math, continuous mid-pan baseline compensation, non-pan deferral & world limits.
+new Function('assert', runtimeSrc + '\n'
+    + section(editorCoreSrc, 'geneoComputeEdgeExpansion', 'geneoApplyCanvasBounds') + '\n'
+    + section(editorCoreSrc, 'geneoApplyCanvasBounds', 'applyGeneographZoomToDom') + '\n'
+    + section(editorCoreSrc, 'expandGeneographCanvasNearEdge', 'geneoCanvasPointForNode') + `
+let captured = 0, flushes = 0, rebuilds = 0;
+const card = { style: { left: '0px', top: '0px' } };
+const stage = { style: { width: '', height: '' } };
+const svgAttrs = new Map();
+const svg = { setAttribute(k, v) { svgAttrs.set(k, v); } };
+const props = new Map();
+const boardSpace = { style: { width: '', height: '', setProperty(k, v) { props.set(k, v); } } };
+const wrap = {
+    clientWidth: 1440,
+    clientHeight: 900,
+    scrollLeft: 500,
+    scrollTop: 500,
+    querySelector: sel => sel === '.geneo-board-space' ? boardSpace : null
+};
+const main = { querySelector: sel => sel === '[data-geneo-canvas-wrap]' ? wrap : null };
+const state = { geneoZoom: 10 }; // 0% zoom
+let geneoPointerState = null;
+const requestAnimationFrame = fn => { fn(); return 1; };
+const cancelAnimationFrame = () => {};
+const geneoGridStep = () => 5;
+const geneoGridOrigin = v => v;
+const geneoCurrentViewportCenter = () => ({ x: 0, y: 0 });
+const captureGeneographViewport = () => { captured++; };
+const renderGeneographEditorPreserveCenter = () => { rebuilds++; };
+const scene = {
+    stage,
+    svg,
+    cards: new Map([['n1', card]]),
+    nodeById: new Map([['n1', { id: 'n1', x: 100, y: 200 }]]),
+    frame: { request() {}, flush() { flushes++; } }
+};
+const geneoSceneCurrent = () => scene;
+const geneoCanvasRuntime = createGeneoCanvasRuntime('b-pan');
+geneoCanvasRuntime.bounds = { left: -900, top: -900, right: 20100, bottom: 14100, width: 21000, height: 15000 };
+
+// Low-zoom (10%) step scales with viewport/zoom and aligns to step multiple (100) -> exact integer scroll delta!
+const expCorner = geneoComputeEdgeExpansion(
+    geneoCanvasRuntime.bounds,
+    { scrollLeft: 10, scrollTop: -120, clientWidth: 1440, clientHeight: 900 },
+    0.1,
+    { targetScrollLeft: 10, targetScrollTop: -120 }
+);
+assert.ok(expCorner, 'top-left corner triggers anticipatory two-axis growth');
+assert.equal(expCorner.deltaLeftWorld % 100, 0);
+assert.equal(expCorner.deltaTopWorld % 100, 0);
+assert.equal(Number.isInteger(expCorner.deltaScrollX), true);
+assert.equal(Number.isInteger(expCorner.deltaScrollY), true);
+assert.ok(10 + expCorner.deltaScrollX > 160, '0% zoom horizontal growth exceeds threshold in one step');
+assert.ok(-120 + expCorner.deltaScrollY > 160, '0% zoom vertical deficit covered + buffer in one step');
+
+// Fractional zoom (15%) maintains integer scroll delta because world delta is multiple of 100.
+const exp15 = geneoComputeEdgeExpansion(
+    geneoCanvasRuntime.bounds,
+    { scrollLeft: -50, scrollTop: 100, clientWidth: 1440, clientHeight: 900 },
+    0.15,
+    { targetScrollLeft: -50, targetScrollTop: 100 }
+);
+assert.equal(Number.isInteger(exp15.deltaScrollX), true, 'fractional 15% zoom produces integer scroll compensation');
+assert.equal(Number.isInteger(exp15.deltaScrollY), true);
+
+// Active pan gesture expands mid-drag without releasing, compensates pan baseline + scroll + DOM cards + SVG in one frame.
+wrap.scrollLeft = 400;
+wrap.scrollTop = 400;
+geneoPointerState = { kind: 'pan', clientX: 500, clientY: 500, left: 400, top: 400, wrap, moved: true };
+const worldBeforeX = (wrap.scrollLeft + 720) / 0.1 + geneoCanvasRuntime.bounds.left;
+const worldBeforeY = (wrap.scrollTop + 450) / 0.1 + geneoCanvasRuntime.bounds.top;
+const targetLeft = geneoPointerState.left - 350; // 50 (< threshold)
+const targetTop = geneoPointerState.top - 520;  // -120 (< 0)
+assert.equal(geneoEnsurePanEdgeExpansion(geneoPointerState, targetLeft, targetTop), true);
+assert.equal(flushes, 1, 'pan edge expansion flushes scene synchronously in same frame');
+assert.equal(rebuilds, 0, 'pan edge expansion never triggers full editor rebuild');
+const worldAfterX = (wrap.scrollLeft + 720) / 0.1 + geneoCanvasRuntime.bounds.left;
+const worldAfterY = (wrap.scrollTop + 450) / 0.1 + geneoCanvasRuntime.bounds.top;
+assert.ok(Math.abs(worldAfterX - (worldBeforeX - 350 / 0.1)) < 0.01, 'world X advances by exact pointer delta across left growth');
+assert.ok(Math.abs(worldAfterY - (worldBeforeY - 520 / 0.1)) < 0.01, 'world Y advances by exact pointer delta across top growth');
+assert.equal(card.style.left, (100 - geneoCanvasRuntime.bounds.left) + 'px', 'retained card X updated to new bounds.left');
+assert.equal(svgAttrs.get('viewBox'),
+    geneoCanvasRuntime.bounds.left + ' ' + geneoCanvasRuntime.bounds.top + ' '
+    + geneoCanvasRuntime.bounds.width + ' ' + geneoCanvasRuntime.bounds.height);
+
+// Repeated right/bottom edge growth in the same pan gesture also advances seamlessly.
+const prevRight = geneoCanvasRuntime.bounds.right;
+const maxScrollRight = geneoCanvasRuntime.bounds.width * 0.1 - wrap.clientWidth;
+geneoPointerState.left = maxScrollRight + 300;
+assert.equal(geneoEnsurePanEdgeExpansion(geneoPointerState, maxScrollRight + 300, wrap.scrollTop), true);
+assert.ok(geneoCanvasRuntime.bounds.right > prevRight, 'right edge grows anticipatorily mid-pan');
+assert.equal(wrap.scrollLeft, maxScrollRight + 300, 'rightward scroll advances past old limit without clamping');
+
+// Non-pan gestures (e.g. move-group) still defer edge expansion.
+geneoPointerState = { kind: 'move-group', pointerId: 1 };
+assert.equal(expandGeneographCanvasNearEdge({ immediate: true, targetScrollLeft: 0, targetScrollTop: 0 }), false);
+assert.equal(geneoCanvasRuntime.pendingEdgeExpansion, true);
+
+// World limits clamp cleanly on both left and right and stop expanding once reached.
+const leftBoundExp = geneoComputeEdgeExpansion(
+    { left: -GENEO_WORLD_LIMIT + 200, top: -900, right: GENEO_WORLD_LIMIT - 200, bottom: 900,
+      width: (GENEO_WORLD_LIMIT - 200) * 2, height: 1800 },
+    { scrollLeft: 10, scrollTop: 500, clientWidth: 1440, clientHeight: 900 },
+    1,
+    { targetScrollLeft: 10, targetScrollTop: 500 }
+);
+assert.equal(leftBoundExp.next.left, -GENEO_WORLD_LIMIT);
+const rightBoundExp = geneoComputeEdgeExpansion(
+    leftBoundExp.next,
+    { scrollLeft: leftBoundExp.next.width - 1450, scrollTop: 500, clientWidth: 1440, clientHeight: 900 },
+    1
+);
+assert.equal(rightBoundExp.next.right, GENEO_WORLD_LIMIT);
+assert.equal(geneoComputeEdgeExpansion(rightBoundExp.next,
+    { scrollLeft: 0, scrollTop: 500, clientWidth: 1440, clientHeight: 900 }, 1), null,
+    'stops safely once ±GENEO_WORLD_LIMIT is reached at left edge');
+assert.equal(geneoComputeEdgeExpansion(rightBoundExp.next,
+    { scrollLeft: rightBoundExp.next.width - 1440, scrollTop: 500, clientWidth: 1440, clientHeight: 900 }, 1), null,
+    'stops safely once ±GENEO_WORLD_LIMIT is reached at right edge');
+`)(assert);
+
+// 3. Idle bounds shrink-back, clamping-safe scroll compensation, Home content centering, and Focus target center.
+const editorViewSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-editor-view.js'), 'utf8');
+const controlsSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-controls.js'), 'utf8');
+
+new Function('assert', runtimeSrc + '\n'
+    + section(editorCoreSrc, 'geneoContentBounds', 'geneoCurrentViewportCenter') + '\n'
+    + section(editorCoreSrc, 'geneoComputeEdgeExpansion', 'geneoApplyCanvasBounds') + '\n'
+    + section(editorCoreSrc, 'geneoApplyCanvasBounds', 'applyGeneographZoomToDom') + '\n'
+    + section(editorCoreSrc, 'geneoContentCenter', 'geneoCanvasPointForNode') + `
+let flushes = 0, captures = 0, restores = 0;
+let state = { activeModule: 'Geneograph', geneoView: 'board', geneoZoom: 100 };
+let geneoPointerState = null;
+const GENEO_GRID_SIZE = 20;
+const setTimeout = fn => 1;
+const clearTimeout = () => {};
+const cancelGeneographViewportRestore = () => {};
+const captureGeneographViewport = () => { captures++; };
+const geneoGridStep = () => 1;
+const geneoGridOrigin = v => v;
+const renderGeneographEditorPreserveCenter = () => {};
+const geneoFamilyJunction = () => ({ x: 0, y: 0 });
+let selectedNodes = new Set();
+let selectedConns = new Set();
+const diagram = {
+    nodes: [
+        { id: 'n1', x: 0, y: 0, width: 200, height: 100, visible: true },
+        { id: 'n2', x: 600, y: 400, width: 200, height: 100, visible: true }
+    ],
+    connections: [
+        { id: 'c1', kind: 'visual', visible: true, source: { nodeId: 'n1' }, target: { nodeId: 'n2' } }
+    ],
+    families: []
+};
+const selectedGeneographBoard = () => ({ id: 'b-shrink', diagram });
+const selectedGeneographDiagram = () => diagram;
+const getGeneographNode = id => diagram.nodes.find(n => n.id === id) || null;
+const getGeneographConnection = id => diagram.connections.find(c => c.id === id) || null;
+const geneoSelectedNodeIdSet = () => new Set(selectedNodes);
+const geneoSelectedConnectionIdSet = () => new Set(selectedConns);
+const geneoNodeEffectiveVisible = node => node.visible !== false;
+const geneoConnectionEffectiveVisible = conn => conn.visible !== false;
+const geneoConnectionPoints = conn => conn.id === 'c1' ? [{ x: 200, y: 50 }, { x: 600, y: 450 }] : [];
+
+const card1 = { style: { left: '0px', top: '0px' } };
+const card2 = { style: { left: '0px', top: '0px' } };
+const stage = { style: { width: '', height: '' } };
+const svg = { setAttribute() {} };
+let boardPxWidth = 30000;
+let boardPxHeight = 20000;
+const boardSpace = {
+    style: {
+        get width() { return boardPxWidth + 'px'; },
+        set width(v) { boardPxWidth = parseFloat(v); clampScroll(); },
+        get height() { return boardPxHeight + 'px'; },
+        set height(v) { boardPxHeight = parseFloat(v); clampScroll(); },
+        setProperty() {}
+    }
+};
+let rawScrollLeft = 24000;
+let rawScrollTop = 16000;
+const wrap = {
+    clientWidth: 1440,
+    clientHeight: 900,
+    get scrollLeft() { return rawScrollLeft; },
+    set scrollLeft(v) { rawScrollLeft = Math.max(0, Math.min(Math.max(0, boardPxWidth - 1440), v)); },
+    get scrollTop() { return rawScrollTop; },
+    set scrollTop(v) { rawScrollTop = Math.max(0, Math.min(Math.max(0, boardPxHeight - 900), v)); },
+    querySelector: sel => sel === '.geneo-board-space' ? boardSpace : null
+};
+function clampScroll()
+{
+    rawScrollLeft = Math.max(0, Math.min(Math.max(0, boardPxWidth - 1440), rawScrollLeft));
+    rawScrollTop = Math.max(0, Math.min(Math.max(0, boardPxHeight - 900), rawScrollTop));
+}
+const main = { querySelector: sel => sel === '[data-geneo-canvas-wrap]' ? wrap : null };
+const scene = {
+    stage,
+    svg,
+    cards: new Map([['n1', card1], ['n2', card2]]),
+    nodeById: new Map(diagram.nodes.map(n => [n.id, n])),
+    frame: { request() {}, flush() { flushes++; } }
+};
+const geneoSceneCurrent = () => scene;
+let geneoCanvasRuntime = createGeneoCanvasRuntime('b-shrink');
+geneoCanvasRuntime.sceneVisibility = scene;
+
+const restoreGeneographViewportCenter = point =>
+{
+    restores++;
+    const zoom = state.geneoZoom / 100;
+    wrap.scrollLeft = (point.x - geneoCanvasRuntime.bounds.left) * zoom - wrap.clientWidth / 2;
+    wrap.scrollTop = (point.y - geneoCanvasRuntime.bounds.top) * zoom - wrap.clientHeight / 2;
+    return true;
+};
+
+// Huge empty bounds on all 4 sides when viewport is back near content at 100% zoom:
+geneoCanvasRuntime.bounds = { left: -12000, top: -8000, right: 18000, bottom: 12000, width: 30000, height: 20000 };
+boardPxWidth = 30000;
+boardPxHeight = 20000;
+rawScrollLeft = 12000; // viewLeft = 0
+rawScrollTop = 8000;   // viewTop = 0
+const worldCamBeforeX = geneoCanvasRuntime.bounds.left + wrap.scrollLeft;
+const worldCamBeforeY = geneoCanvasRuntime.bounds.top + wrap.scrollTop;
+
+assert.equal(shrinkGeneographCanvasBounds(), true, 'idle shrink reclaims empty expanded area');
+assert.ok(geneoCanvasRuntime.bounds.left > -12000, 'left empty expansion shrinks');
+assert.ok(geneoCanvasRuntime.bounds.right < 18000, 'right empty expansion shrinks');
+assert.ok(geneoCanvasRuntime.bounds.top > -8000, 'top empty expansion shrinks');
+assert.ok(geneoCanvasRuntime.bounds.bottom < 12000, 'bottom empty expansion shrinks');
+assert.equal(geneoCanvasRuntime.bounds.left + wrap.scrollLeft, worldCamBeforeX, 'world camera X unchanged across shrink');
+assert.equal(geneoCanvasRuntime.bounds.top + wrap.scrollTop, worldCamBeforeY, 'world camera Y unchanged across shrink');
+assert.equal(card1.style.left, (0 - geneoCanvasRuntime.bounds.left) + 'px', 'card X compensated after left shrink');
+assert.equal(geneoComputeEdgeExpansion(geneoCanvasRuntime.bounds, wrap, 1), null,
+    'shrinking preserves hysteresis buffer so edge expansion does not re-trigger');
+
+// Shrinking near the far right/bottom of a huge canvas must not shift the camera when boardSpace shrinks first!
+geneoCanvasRuntime.bounds = { left: -12000, top: -8000, right: 6000, bottom: 4000, width: 18000, height: 12000 };
+boardPxWidth = 18000;
+boardPxHeight = 12000;
+rawScrollLeft = 18000 - 1440 - 1000; // near right edge of the huge board, viewport in [3560, 5000]
+rawScrollTop = 12000 - 900 - 1000;   // viewport top = 2100
+const camRightX = geneoCanvasRuntime.bounds.left + wrap.scrollLeft;
+const camRightY = geneoCanvasRuntime.bounds.top + wrap.scrollTop;
+assert.equal(shrinkGeneographCanvasBounds(), true, 'left/top shrink succeeds near right/bottom edge');
+assert.equal(geneoCanvasRuntime.bounds.left + wrap.scrollLeft, camRightX,
+    'camera X stays exact even under browser scrollLeft clamping during width shrink');
+assert.equal(geneoCanvasRuntime.bounds.top + wrap.scrollTop, camRightY,
+    'camera Y stays exact even under browser scrollTop clamping during height shrink');
+
+// Content placed in expanded region prevents shrinking past that content + margin.
+diagram.nodes.push({ id: 'n3', x: 9000, y: 5000, width: 200, height: 100, visible: true });
+geneoCanvasRuntime.bounds = { left: -900, top: -900, right: 15000, bottom: 10000, width: 15900, height: 10900 };
+boardPxWidth = 15900;
+boardPxHeight = 10900;
+rawScrollLeft = 900;
+rawScrollTop = 900;
+const contentShrink = geneoComputeBoundsShrink(geneoCanvasRuntime.bounds, geneoContentBounds(diagram), wrap, 1);
+assert.ok(contentShrink, 'extra tail past n3 shrinks');
+assert.ok(contentShrink.next.right >= 9200 + 900, 'bounds never shrink inside newly placed node margin');
+assert.ok(contentShrink.next.bottom >= 5100 + 900);
+diagram.nodes.pop();
+
+// Never shrinks during active gesture or while zooming.
+geneoCanvasRuntime.bounds = { left: -10000, top: -10000, right: 10000, bottom: 10000, width: 20000, height: 20000 };
+geneoPointerState = { kind: 'pan' };
+assert.equal(shrinkGeneographCanvasBounds(), false, 'no shrink during active pointer gesture');
+geneoPointerState = null;
+geneoCanvasRuntime.zooming = true;
+assert.equal(shrinkGeneographCanvasBounds(), false, 'no shrink during active zoom');
+geneoCanvasRuntime.zooming = false;
+
+// Home centers viewport on geneoContentCenter() while keeping current zoom (Option A), and shrinks excess empty bounds.
+geneoCanvasRuntime.bounds = { left: -30000, top: -25000, right: 30000, bottom: 25000, width: 60000, height: 50000 };
+state.geneoZoom = 10; // 0% zoom display, stays 10%
+boardPxWidth = 60000 * 0.1;
+boardPxHeight = 50000 * 0.1;
+rawScrollLeft = 100;
+rawScrollTop = 100;
+const zoomBeforeHome = state.geneoZoom;
+const homeCenter = geneoContentCenter(); // { x: 400, y: 250 }
+assert.deepEqual(homeCenter, { x: 400, y: 250 });
+assert.equal(centerGeneographViewportOn(homeCenter), true);
+assert.equal(state.geneoZoom, zoomBeforeHome, 'Option A: Home keeps current zoom unchanged');
+const viewCenterAfterHomeX = geneoCanvasRuntime.bounds.left + (wrap.scrollLeft + wrap.clientWidth / 2) / 0.1;
+const viewCenterAfterHomeY = geneoCanvasRuntime.bounds.top + (wrap.scrollTop + wrap.clientHeight / 2) / 0.1;
+assert.ok(Math.abs(viewCenterAfterHomeX - 400) < 1, 'viewport centered horizontally on board content');
+assert.ok(Math.abs(viewCenterAfterHomeY - 250) < 1, 'viewport centered vertically on board content');
+assert.ok(geneoCanvasRuntime.bounds.width < 60000, 'Home jump reclaims huge empty expanded bounds');
+
+// Focus center helper handles empty, hidden, single node, connection, and multi-selection.
+assert.equal(geneoSelectionFocusCenter(), null, 'no selection -> Focus center is null (disabled)');
+selectedNodes = new Set(['n1']);
+assert.deepEqual(geneoSelectionFocusCenter(), { x: 100, y: 50 }, 'single node center');
+diagram.nodes[0].visible = false;
+assert.equal(geneoSelectionFocusCenter(), null, 'hidden selected node -> Focus disabled');
+diagram.nodes[0].visible = true;
+selectedNodes = new Set();
+selectedConns = new Set(['c1']);
+assert.deepEqual(geneoSelectionFocusCenter(), { x: 400, y: 250 }, 'single connection midpoint');
+selectedNodes = new Set(['n1', 'n2']);
+selectedConns = new Set();
+assert.deepEqual(geneoSelectionFocusCenter(), { x: 400, y: 250 }, 'multi-selection bounding box center');
+`)(assert);
+
+assert.match(editorViewSrc, /data-geneo-focus/, 'Focus button rendered in zoom overlay');
+assert.match(editorViewSrc, /data-geneo-fullscreen/, 'Fullscreen button rendered in zoom overlay');
+assert.match(controlsSrc, /centerGeneographViewportOn\(geneoContentCenter\(\)\)/, 'Home button centers on board center');
+assert.match(controlsSrc, /geneoSelectionFocusCenter\(\)/, 'Focus button uses selection focus center');
+assert.match(controlsSrc, /toggleGeneographFullscreen\(\)/, 'Fullscreen button toggles Geneograph fullscreen');
+
+console.log('Geneograph zoom publication, bounds shrink-back, Home centering, Focus & Fullscreen tests passed.');
+
+

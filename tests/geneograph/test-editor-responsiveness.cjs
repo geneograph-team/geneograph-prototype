@@ -248,8 +248,8 @@ applyGeneographZoomToDom({ anchor: info.anchor, anchorScreen: info.anchorScreen,
 assert.equal(rectCalls, 1, 'applyGeneographZoomToDom reuses anchorScreen without re-reading getBoundingClientRect');
 assert.equal(captureCalls, 0, 'wheel zoom saves viewport mathematically without post-write captureGeneographViewport');
 assert.ok(Number.isFinite(state.geneoBoardViewports.b1?.center?.x) && state.geneoBoardViewports.b1.zoom === 100);
-assert.equal(requestCalls, 1);
-assert.equal(flushCalls, 0);
+assert.equal(requestCalls, 0);
+assert.equal(flushCalls, 1);
 `)(assert);
 
 // Step 2: selectionOnly skips connector SVG hydration while still passing canvas runs.

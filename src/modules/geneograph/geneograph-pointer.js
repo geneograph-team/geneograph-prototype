@@ -1135,8 +1135,15 @@ function moveGeneographObjectBody(event)
         const dy = event.clientY - geneoPointerState.clientY;
         if (!geneoPointerState.moved && Math.hypot(dx, dy) < 5) return;
         geneoPointerState.moved = true;
-        geneoPointerState.wrap.scrollLeft = geneoPointerState.left - dx;
-        geneoPointerState.wrap.scrollTop = geneoPointerState.top - dy;
+        const targetLeft = geneoPointerState.left - dx;
+        const targetTop = geneoPointerState.top - dy;
+        const expanded = typeof geneoEnsurePanEdgeExpansion === 'function'
+            && geneoEnsurePanEdgeExpansion(geneoPointerState, targetLeft, targetTop);
+        if (!expanded)
+        {
+            geneoPointerState.wrap.scrollLeft = targetLeft;
+            geneoPointerState.wrap.scrollTop = targetTop;
+        }
         return;
     }
     if (
@@ -1884,6 +1891,10 @@ function endGeneographObjectDragBody(event)
         }
         captureGeneographViewport();
         expandGeneographCanvasNearEdge();
+        if (!geneoCanvasRuntime.edgeExpansionFrame && typeof shrinkGeneographCanvasBounds === 'function')
+        {
+            shrinkGeneographCanvasBounds();
+        }
         return;
     }
     if (stateBefore.kind === 'marquee')

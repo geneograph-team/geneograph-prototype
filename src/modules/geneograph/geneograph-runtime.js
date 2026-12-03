@@ -2,6 +2,9 @@ const GENEO_WORLD_LIMIT = 1000000;
 const GENEO_CANVAS_MARGIN = 900;
 const GENEO_CANVAS_EDGE_THRESHOLD = 160;
 const GENEO_CANVAS_EXPANSION = 1200;
+const GENEO_CANVAS_EXPANSION_STEP_MULTIPLE = 100;
+const GENEO_ZOOM_SETTLE_MS = 140;
+const GENEO_BOUNDS_SHRINK_IDLE_MS = 220;
 
 function createGeneoCanvasRuntime(boardId = '')
 {
@@ -16,8 +19,9 @@ function createGeneoCanvasRuntime(boardId = '')
         zoomDelta: 0,
         zoomClientX: 0,
         zoomClientY: 0,
-        zoomSettleFrame: null,
+        zoomSettleTimer: null,
         edgeExpansionFrame: null,
+        boundsShrinkTimer: null,
         viewportReleaseFrame: null,
         viewportRestoreToken: 0,
         pendingEdgeExpansion: false,
@@ -29,31 +33,71 @@ function createGeneoCanvasRuntime(boardId = '')
     };
 }
 
+function clearGeneographZoomSettle(runtime)
+{
+    if (runtime?.zoomSettleTimer != null)
+    {
+        clearTimeout(runtime.zoomSettleTimer);
+        runtime.zoomSettleTimer = null;
+    }
+}
+
+function clearGeneographBoundsShrink(runtime)
+{
+    if (runtime?.boundsShrinkTimer != null)
+    {
+        clearTimeout(runtime.boundsShrinkTimer);
+        runtime.boundsShrinkTimer = null;
+    }
+}
+
 function cancelGeneographZoomFrame()
 {
     if (typeof geneoDisposeSceneVisibility === 'function') geneoDisposeSceneVisibility();
     geneoCanvasRuntime.zoomFrame?.cancel();
     geneoCanvasRuntime.zoomDelta = 0;
-    geneoCanvasRuntime.zoomSettleFrame?.cancel();
-    if (geneoCanvasRuntime.zooming) finishGeneographZoom(geneoCanvasRuntime);
+    clearGeneographZoomSettle(geneoCanvasRuntime);
+    clearGeneographBoundsShrink(geneoCanvasRuntime);
+    if (geneoCanvasRuntime.edgeExpansionFrame)
+    {
+        cancelAnimationFrame(geneoCanvasRuntime.edgeExpansionFrame);
+        geneoCanvasRuntime.edgeExpansionFrame = null;
+    }
+    geneoCanvasRuntime.zooming = false;
+    geneoCanvasRuntime.suppressEdgeExpansion = false;
 }
 
 function finishGeneographZoom(runtime)
 {
+    if (!runtime) return;
+    clearGeneographZoomSettle(runtime);
     runtime.zooming = false;
     runtime.suppressEdgeExpansion = false;
     if (typeof captureGeneographViewport === 'function') captureGeneographViewport();
+    const idlePointer = typeof geneoPointerState === 'undefined' || !geneoPointerState;
+    if (runtime.pendingEdgeExpansion
+        && (idlePointer || geneoPointerState.kind === 'pan')
+        && typeof expandGeneographCanvasNearEdge === 'function')
+    {
+        runtime.pendingEdgeExpansion = false;
+        expandGeneographCanvasNearEdge();
+    }
+    else if (idlePointer && typeof shrinkGeneographCanvasBounds === 'function')
+    {
+        shrinkGeneographCanvasBounds();
+    }
     runtime.sceneVisibility?.frame?.request();
 }
 
 function scheduleGeneographZoomSettle(runtime)
 {
-    runtime.zoomSettleFrame ??= createSceneFrame(() =>
+    if (!runtime) return;
+    clearGeneographZoomSettle(runtime);
+    runtime.zoomSettleTimer = setTimeout(() =>
     {
+        runtime.zoomSettleTimer = null;
         if (geneoCanvasRuntime === runtime) finishGeneographZoom(runtime);
-    });
-    runtime.zoomSettleFrame.cancel();
-    runtime.zoomSettleFrame.request();
+    }, GENEO_ZOOM_SETTLE_MS);
 }
 
 function createGeneoPaintRuntime()

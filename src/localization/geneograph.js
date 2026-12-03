@@ -654,6 +654,9 @@ const RU_UI_GENEO = {
     'Fit board':
         'Вместить холст',
 
+    'Center board':
+        'В центр холста',
+
     'Double-click to edit':
         'Дважды щёлкните для редактирования',
 

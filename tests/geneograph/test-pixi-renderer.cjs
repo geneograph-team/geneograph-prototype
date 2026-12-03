@@ -453,12 +453,38 @@ setImmediate(() =>
     assert.equal(canvasEl.style.width, '1920px');
     assert.equal(canvasEl.style.transform, 'none');
 
-    // WebGL context loss falls back cleanly to DOM/SVG and recovers on webglcontextrestored.
+    // Fractional zoom (k = 0.15) mounts cleanly, and panelsLayer paints visible panel underlays below edges & cards.
+    const panelNode = { id: 'pan-1', type: 'panel', order: 1, x: -20, y: -20, width: 320, height: 220, visible: true };
+    scene.cardOrder.set('pan-1', 0);
+    scene.cardPaintCache.set('pan-1', {
+        node: panelNode,
+        fillColor: 'rgba(24, 33, 31, 0.68)',
+        strokeColor: '#3a4a45',
+        strokeEnabled: true,
+        strokeWidth: 1,
+        dash: [],
+        shadowEnabled: false,
+        radius: 8,
+        shape: 'rectangle'
+    });
+    assert.equal(ctx.GeneoPixiRenderer.beginScenePass(scene), true);
+    assert.equal(ctx.GeneoPixiRenderer.presentCards(scene, { x: 0, y: 0, k: 0.15 }, [{ z: 20, entries: [{ key: 'n1', node: n1 }] }]), true);
+    assert.equal(ctx.GeneoPixiRenderer.presentPanels(scene, { x: 0, y: 0, k: 0.15 }, [{ key: 'pan-1', node: panelNode }]), true);
+    assert.equal(ctx.GeneoPixiRenderer.endScenePass(scene, { x: 0, y: 0, k: 0.15 }), true);
+    const shared = scene._pixi.shared;
+    assert.ok(shared.panelsLayer, 'panelsLayer created on Pixi world');
+    assert.equal(shared.world.children.indexOf(shared.panelsLayer), 0, 'panelsLayer sits beneath edgesLayer and cardsLayer');
+    assert.ok(shared.world.children.indexOf(shared.panelsLayer) < shared.world.children.indexOf(shared.edgesLayer));
+    assert.ok(shared.world.children.indexOf(shared.edgesLayer) < shared.world.children.indexOf(shared.cardsLayer));
+    assert.equal(ctx.GeneoPixiRenderer.getActivePanelKeys(scene).has('pan-1'), true);
+
+    // WebGL context loss falls back cleanly to DOM/SVG and clears panel underlay keys; restores on recovery.
     canvasEl.listeners.webglcontextlost({ preventDefault() {} });
     assert.equal(ctx.GeneoPixiRenderer.ensureReady(scene), false);
     assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, [{ key: 'n1', node: n1 }], new Set(), true), false);
     assert.equal(scene.canvasUnavailable, true, 'scene.canvasUnavailable signals DOM/SVG fallback while WebGL context is lost');
     assert.equal(scene.canvasCards.size, 0, 'canvasCards cleared while WebGL context is lost');
+    assert.equal(ctx.GeneoPixiRenderer.getActivePanelKeys(scene)?.size || 0, 0, 'activePanelKeys cleared while WebGL context is lost');
     assert.equal(ctx.geneoPaintConnectorCanvas(scene, { x: 0, y: 0, k: 0.2 }, [{ entries: scene.connectionEntries }]), false);
     assert.equal(scene.edgeCanvasUnavailable, true);
     assert.equal(scene.canvasEdges.size, 0);
@@ -467,7 +493,7 @@ setImmediate(() =>
     assert.equal(ctx.GeneoPixiRenderer.ensureReady(scene), true);
     assert.equal(ctx.geneoPaintConnectorCanvas(scene, { x: 0, y: 0, k: 0.2 }, [{ entries: scene.connectionEntries }]), true);
 
-    // Disposing scene keeps PIXI.Application persistent; second board reuses app & identical edgeChunks.
+    // Disposing scene keeps PIXI.Application persistent; second board reparents canvas & resets styleCache cleanly.
     const firstChunkGraphics = scene._pixi.edgeChunks.get(0).graphics;
     ctx.geneoDisposeSceneVisibility();
     assert.equal(destroyedApps, 0);
@@ -475,7 +501,10 @@ setImmediate(() =>
 
     const scene2 = makeScene([n1, n2], [{ key: 'e1', stroke: { path: 'M 0 0 L 20 20', color: '#8899aa', width: 2 } }], 'board-1');
     runtime.sceneVisibility = scene2;
+    canvasEl.style.left = '999px';
     assert.equal(ctx.geneoPresentObjectCanvases(scene2, { x: 0, y: 0, k: 0.2 }, visibleAll, new Set(), true), true);
+    assert.equal(canvasEl.parentNode, scene2.stage.parentNode, 'canvas reparented onto new board host');
+    assert.equal(canvasEl.style.left, '0px', 'reparenting resets stale styleCache entries');
     assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 0.2 }, [{ entries: scene2.connectionEntries }]), true);
     assert.equal(destroyedApps, 0);
     assert.equal(scene2._pixi.edgeChunks.get(0).graphics, firstChunkGraphics, 'Unchanged strokes reuse edgeChunk across boardRender');

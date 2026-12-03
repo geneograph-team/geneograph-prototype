@@ -1446,8 +1446,31 @@
     height: 34px;
 }
 
-.geneo-zoom-button:hover {
+.geneo-zoom-button:hover:not(:disabled) {
     background: var(--surface-card-hover);
+}
+
+.geneo-zoom-button:disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+html.geneo-fullscreen .app {
+    grid-template-rows: minmax(0, 1fr);
+}
+
+html.geneo-fullscreen .topbar,
+html.geneo-fullscreen .sidebar {
+    display: none;
+}
+
+html.geneo-fullscreen .workspace {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+html.geneo-fullscreen .main,
+html.geneo-fullscreen .geneo-editor {
+    height: 100dvh;
 }
 
 .geneo-minimap {

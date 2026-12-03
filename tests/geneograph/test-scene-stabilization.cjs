@@ -198,10 +198,11 @@ assert.equal(renders, 4, 'out-of-bounds resize recomputes the canvas');
 // In-place canvas edge expansion updates bounds, scroll, SVG viewBox and mounted card
 // positions without triggering a full editor rebuild.
 const editorCore = read('geneograph-editor-core.js');
-new Function('assert', section(editorCore, 'expandGeneographCanvasNearEdge', 'geneoCanvasPointForNode') + `
-const GENEO_CANVAS_EDGE_THRESHOLD = 100, GENEO_CANVAS_EXPANSION = 200, GENEO_WORLD_LIMIT = 10000;
+new Function('assert', section(editorCore, 'geneoComputeEdgeExpansion', 'applyGeneographZoomToDom') + '\n'
+    + section(editorCore, 'expandGeneographCanvasNearEdge', 'geneoCanvasPointForNode') + `
+const GENEO_CANVAS_EDGE_THRESHOLD = 100, GENEO_CANVAS_EXPANSION = 200, GENEO_CANVAS_EXPANSION_STEP_MULTIPLE = 100, GENEO_WORLD_LIMIT = 10000;
 const state = { geneoZoom: 50 };
-let fullRebuilds = 0, captured = 0, sceneRequests = 0;
+let fullRebuilds = 0, captured = 0, sceneFlushes = 0;
 const props = new Map();
 const boardSpace = { style: { width: '', height: '', setProperty(k, v) { props.set(k, v); } } };
 const stage = { style: { width: '', height: '' } };
@@ -213,10 +214,11 @@ const wrap = { scrollLeft: 20, scrollTop: 20, clientWidth: 400, clientHeight: 30
 const main = { querySelector: sel => sel === '[data-geneo-canvas-wrap]' ? wrap : null };
 const scene = { stage, svg, cards: new Map([['n1', card]]),
     nodeById: new Map([['n1', { id: 'n1', x: 0, y: 0 }]]),
-    frame: { request() { sceneRequests++; } } };
+    frame: { request() {}, flush() { sceneFlushes++; } } };
 const geneoCanvasRuntime = { bounds: { left: -100, top: -50, right: 900, bottom: 950, width: 1000, height: 1000 } };
 const geneoPointerState = null;
 const requestAnimationFrame = fn => fn();
+const cancelAnimationFrame = () => {};
 const geneoCurrentViewportCenter = () => ({ x: 0, y: 0 });
 const geneoSceneCurrent = () => scene;
 const geneoGridStep = () => 1;
@@ -225,15 +227,15 @@ const captureGeneographViewport = () => { captured++; };
 const renderGeneographEditorPreserveCenter = () => { fullRebuilds++; };
 expandGeneographCanvasNearEdge();
 assert.equal(fullRebuilds, 0, 'edge expansion must not trigger a full editor rebuild');
-assert.equal(geneoCanvasRuntime.bounds.left, -300);
-assert.equal(geneoCanvasRuntime.bounds.top, -250);
-assert.equal(svgAttrs.get('viewBox'), '-300 -250 1400 1200');
-assert.equal(card.style.left, '300px');
-assert.equal(card.style.top, '250px');
-assert.equal(wrap.scrollLeft, 120);
-assert.equal(wrap.scrollTop, 120);
+assert.equal(geneoCanvasRuntime.bounds.left, -900);
+assert.equal(geneoCanvasRuntime.bounds.top, -750);
+assert.equal(svgAttrs.get('viewBox'), '-900 -750 2600 1700');
+assert.equal(card.style.left, '900px');
+assert.equal(card.style.top, '750px');
+assert.equal(wrap.scrollLeft, 420);
+assert.equal(wrap.scrollTop, 370);
 assert.equal(captured, 1);
-assert.equal(sceneRequests, 1);
+assert.equal(sceneFlushes, 1, 'edge expansion flushes scene synchronously in same frame');
 `)(assert);
 
 // Scoped localizeUI skips global applyLanguage(); full-body localizeUI retains it.
@@ -383,4 +385,62 @@ const incKeys = recordedEntries.map(e => e.key);
 renderGeneographConnectorsWithDiagnosticsBody(null, true, null);
 assert.deepEqual(incKeys, recordedEntries.map(e => e.key), 'incremental entries preserve exact full-recompute key ordering');
 `)(assert);
+
+// Zooming skips non-native DOM admission churn while PixiJS is ready, and panel underlay attribute
+// tracks active Pixi panel rendering vs WebGL context loss.
+const presentationSrc = fs.readFileSync(path.join(__dirname, '../../src/shared/scene-presentation.js'), 'utf8');
+new Function('assert', presentationSrc + '\n'
+    + section(scene, 'geneoObjectCanvasRuns', 'geneoSceneNodeEntry') + '\n'
+    + section(scene, 'geneoPresentSceneCards', 'geneoPresentSceneConnectorGroups') + `
+let patchedCount = 0;
+let pixiReadyFlag = true;
+const GENEO_CARD_OVERSCAN_LIMIT = 1000, GENEO_CARD_PATCH_LIMIT = 32, GENEO_CARD_BUDGET_MS = 5;
+const state = { language: 'en', geneoZoom: 40 };
+const geneoCanvasRuntime = { zooming: true };
+const GeneoPixiRenderer = {
+    ensureReady: () => pixiReadyFlag,
+    presentCards: (_scene, _cam, runs) => Boolean(runs?.length)
+};
+const geneoNodeEffectiveVisible = () => true;
+const geneoObjectPaintOrder = node => node.type === 'panel' ? 1 : 20;
+const geneoSelectedNodeIdSet = () => new Set();
+const renderGeneographObject = n => '<article data-geneo-node="' + n.id + '"></article>';
+const sceneObj = {
+    cardTier: 'compact',
+    cards: new Map(),
+    cardOrder: new Map([['p1', 0], ['n1', 1]]),
+    canvasCards: new Set(),
+    stage: { insertBefore() {}, querySelector: () => null },
+    frame: { request() {} }
+};
+const visible = [
+    { key: 'p1', node: { id: 'p1', type: 'person' } },
+    { key: 'n1', node: { id: 'n1', type: 'panel' } }
+];
+// Patch intercepts DOM creation via document mock
+const document = {
+    createElement: () => {
+        patchedCount++;
+        return {
+            _html: '',
+            set innerHTML(v) { this._html = v; },
+            get content() {
+                const m = this._html.match(/data-geneo-node="([^"]+)"/);
+                return { firstElementChild: { dataset: { geneoNode: m ? m[1] : '' }, toggleAttribute() {}, remove() {} } };
+            }
+        };
+    }
+};
+const bindGeneographCanvasObjects = () => {};
+const syncGeneographAutoPersonCardHeights = () => {};
+const syncGeneographPersonCardTextFit = () => {};
+const syncGeneographAutoPlaceSizes = () => {};
+geneoPresentSceneCards(sceneObj, visible, visible, new Set(), { x: 0, y: 0, k: 0.4 }, new Set(['n1']));
+assert.equal(patchedCount, 1, 'during zoom with Pixi ready, only nativeOnly panel is mounted (no person DOM churn)');
+
+pixiReadyFlag = false;
+geneoPresentSceneCards(sceneObj, visible, visible, new Set(), { x: 0, y: 0, k: 0.4 }, new Set(['n1']));
+assert.equal(patchedCount, 2, 'when Pixi becomes unavailable/context-lost, DOM fallback immediately mounts person card');
+`)(assert);
+
 console.log('Geneograph scene stabilization: context loss, route gesture history, edge expansion, scoped localization, cropped image resize and connector endpoints passed.');

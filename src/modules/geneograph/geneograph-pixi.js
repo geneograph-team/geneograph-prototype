@@ -457,6 +457,7 @@ var GeneoPixiRenderer = (function (global)
             destroyed: false,
             activeScene: null,
             world: null,
+            panelsLayer: null,
             edgesLayer: null,
             cardsLayer: null,
             selectionLayer: null,
@@ -482,6 +483,8 @@ var GeneoPixiRenderer = (function (global)
                 top: '',
                 width: '',
                 height: '',
+                transformOrigin: '',
+                transform: '',
                 zIndex: '',
                 hidden: null
             }
@@ -494,10 +497,13 @@ var GeneoPixiRenderer = (function (global)
             scene,
             shared,
             cardViews: new Map(),
+            panelViews: new Map(),
+            activePanelKeys: new Set(),
             edgeConnectionRef: null,
             selectionKey: null,
             pendingCardRuns: null,
             pendingEdgeRuns: null,
+            pendingPanelEntries: null,
             pendingCamera: null,
             inScenePass: false,
             get edgeChunks()
@@ -986,6 +992,178 @@ var GeneoPixiRenderer = (function (global)
         }
     }
 
+    function buildPanelDisplay(shared, node, descriptor, zOrder)
+    {
+        const { PIXI } = shared;
+        const fill = parseCssColor(descriptor.fillColor);
+        const stroke = parseCssColor(descriptor.strokeColor);
+        const strokeWidth = descriptor.strokeWidth || 1;
+        const hasDash = Boolean(descriptor.dash?.length);
+        let sharedCtx = null;
+        let container;
+        if (!hasDash)
+        {
+            const ctxKey = [
+                'panel',
+                node.width, node.height, descriptor.radius,
+                fill.color, fill.alpha,
+                descriptor.strokeEnabled ? stroke.color : -1,
+                stroke.alpha,
+                Math.round(strokeWidth * 10)
+            ].join('|');
+            sharedCtx = acquireCardContext(shared, ctxKey, ctx =>
+            {
+                ctx.roundRect(0, 0, node.width, node.height, descriptor.radius);
+                if (fill.alpha > 0)
+                {
+                    ctx.fill({ color: fill.color, alpha: fill.alpha });
+                }
+                if (descriptor.strokeEnabled && stroke.alpha > 0)
+                {
+                    ctx.stroke({ color: stroke.color, alpha: stroke.alpha, width: strokeWidth });
+                }
+            });
+            container = new PIXI.Graphics(sharedCtx.ctx);
+        }
+        else
+        {
+            container = new PIXI.Graphics();
+            container.roundRect(0, 0, node.width, node.height, descriptor.radius);
+            if (fill.alpha > 0)
+            {
+                container.fill({ color: fill.color, alpha: fill.alpha });
+            }
+            if (descriptor.strokeEnabled && stroke.alpha > 0)
+            {
+                strokeDashedPolyline(container, [
+                    { x: 0, y: 0 },
+                    { x: node.width, y: 0 },
+                    { x: node.width, y: node.height },
+                    { x: 0, y: node.height },
+                    { x: 0, y: 0 }
+                ], descriptor.dash);
+                container.stroke({ color: stroke.color, alpha: stroke.alpha, width: strokeWidth });
+            }
+        }
+        container.position.set(node.x, node.y);
+        container.zIndex = zOrder;
+        return {
+            key: node.id,
+            node,
+            container,
+            sharedCtx,
+            dirty: false,
+            sig: [
+                node.width, node.height, descriptor.radius,
+                descriptor.fillColor, descriptor.strokeColor,
+                descriptor.strokeEnabled ? 1 : 0, strokeWidth,
+                hasDash ? descriptor.dash.join(',') : ''
+            ].join('|')
+        };
+    }
+
+    function syncPanelsLayer(st, scene, panelEntries, highlight)
+    {
+        const { shared } = st;
+        st.activePanelKeys.clear();
+        if (!shared.panelsLayer)
+        {
+            return;
+        }
+        scene.cardPaintCache ??= new Map();
+        const descriptorFn = getCardPaintDescriptorFn();
+        const dimmedFn = getObjectDimmedFn();
+        const selected = getSelectedNodeIds();
+        const activeKeys = new Set();
+
+        for (const entry of panelEntries || [])
+        {
+            const key = entry?.key;
+            const node = entry?.node;
+            if (!key || !node || node.type !== 'panel')
+            {
+                continue;
+            }
+            activeKeys.add(key);
+            const cachedDesc = scene.cardPaintCache.get(key);
+            const desc = cachedDesc || (descriptorFn ? descriptorFn(node, null, scene.diagram) : null);
+            if (!desc)
+            {
+                continue;
+            }
+            scene.cardPaintCache.set(key, desc);
+            const zOrder = typeof geneoObjectPaintOrder === 'function'
+                ? geneoObjectPaintOrder(node)
+                : Math.max(1, Math.min(10, node.order || 1));
+            const sig = [
+                node.width, node.height, desc.radius,
+                desc.fillColor, desc.strokeColor,
+                desc.strokeEnabled ? 1 : 0, desc.strokeWidth || 1,
+                desc.dash?.length ? desc.dash.join(',') : ''
+            ].join('|');
+            let view = st.panelViews.get(key);
+            if (view && view.node === node && !view.dirty && view.sig === sig && cachedDesc)
+            {
+                if (!view.container.visible)
+                {
+                    view.container.visible = true;
+                }
+                if (view.container.zIndex !== zOrder)
+                {
+                    view.container.zIndex = zOrder;
+                }
+                if (view.container.position.x !== node.x || view.container.position.y !== node.y)
+                {
+                    view.container.position.set(node.x, node.y);
+                }
+            }
+            else
+            {
+                if (view)
+                {
+                    releaseCardView(shared, view);
+                    st.panelViews.delete(key);
+                }
+                view = buildPanelDisplay(shared, node, desc, zOrder);
+                shared.panelsLayer.addChild(view.container);
+                st.panelViews.set(key, view);
+            }
+            if (highlight === 'none')
+            {
+                if (view.container.alpha !== 1)
+                {
+                    view.container.alpha = 1;
+                }
+            }
+            else
+            {
+                const dimmed = !selected.has(key)
+                    && Boolean(dimmedFn && dimmedFn(node, null, highlight));
+                const alpha = dimmed ? 0.38 : 1;
+                if (view.container.alpha !== alpha)
+                {
+                    view.container.alpha = alpha;
+                }
+            }
+            st.activePanelKeys.add(key);
+        }
+
+        for (const [key, view] of st.panelViews)
+        {
+            if (scene.cardOrder && !scene.cardOrder.has(key))
+            {
+                releaseCardView(shared, view);
+                st.panelViews.delete(key);
+                continue;
+            }
+            const isVisible = activeKeys.has(key);
+            if (view.container.visible !== isVisible)
+            {
+                view.container.visible = isVisible;
+            }
+        }
+    }
+
     function hashStr(h, str)
     {
         for (let i = 0; i < str.length; i++)
@@ -1226,13 +1404,18 @@ var GeneoPixiRenderer = (function (global)
             ? scene.stage.parentNode
             : scene.stage;
         const unscaledHost = host !== scene.stage;
+        const cleanPx = value =>
+        {
+            const rounded = Math.abs(value) < 0.0005 ? 0 : Number(value.toFixed(4));
+            return `${rounded}px`;
+        };
 
         const nextLeft = unscaledHost
-            ? `${-camera.x - bounds.left * camera.k}px`
-            : `${-camera.x / camera.k - bounds.left}px`;
+            ? cleanPx(-camera.x - bounds.left * camera.k)
+            : cleanPx(-camera.x / camera.k - bounds.left);
         const nextTop = unscaledHost
-            ? `${-camera.y - bounds.top * camera.k}px`
-            : `${-camera.y / camera.k - bounds.top}px`;
+            ? cleanPx(-camera.y - bounds.top * camera.k)
+            : cleanPx(-camera.y / camera.k - bounds.top);
         const nextWidth = `${clientWidth}px`;
         const nextHeight = `${clientHeight}px`;
         const nextTransform = unscaledHost ? 'none' : `scale(${1 / camera.k})`;
@@ -1251,6 +1434,15 @@ var GeneoPixiRenderer = (function (global)
         }
         if (canvas.parentNode !== host)
         {
+            shared.styleCache.position = '';
+            shared.styleCache.pointerEvents = '';
+            shared.styleCache.left = '';
+            shared.styleCache.top = '';
+            shared.styleCache.width = '';
+            shared.styleCache.height = '';
+            shared.styleCache.transformOrigin = '';
+            shared.styleCache.transform = '';
+            shared.styleCache.zIndex = '';
             host.insertBefore(canvas, unscaledHost ? scene.stage : host.firstChild);
         }
         setCanvasStyle(canvas, shared.styleCache, 'position', 'absolute');
@@ -1278,6 +1470,13 @@ var GeneoPixiRenderer = (function (global)
             releaseCardView(shared, view);
         }
         st.cardViews.clear();
+        for (const view of st.panelViews.values())
+        {
+            releaseCardView(shared, view);
+        }
+        st.panelViews.clear();
+        st.activePanelKeys.clear();
+        st.pendingPanelEntries = null;
         st.edgeConnectionRef = null;
         st.selectionKey = null;
         shared.selectionLayer?.clear();
@@ -1349,10 +1548,16 @@ var GeneoPixiRenderer = (function (global)
             }
             sharedState.app = app;
             sharedState.world = new sharedState.PIXI.Container();
+            sharedState.panelsLayer = new sharedState.PIXI.Container({ sortableChildren: true });
             sharedState.edgesLayer = new sharedState.PIXI.Container({ sortableChildren: true });
             sharedState.cardsLayer = new sharedState.PIXI.Container({ sortableChildren: true });
             sharedState.selectionLayer = new sharedState.PIXI.Graphics();
-            sharedState.world.addChild(sharedState.edgesLayer, sharedState.cardsLayer, sharedState.selectionLayer);
+            sharedState.world.addChild(
+                sharedState.panelsLayer,
+                sharedState.edgesLayer,
+                sharedState.cardsLayer,
+                sharedState.selectionLayer
+            );
             app.stage.addChild(sharedState.world);
             app.canvas.className = 'geneo-pixi-canvas';
             app.canvas.setAttribute('aria-hidden', 'true');
@@ -1364,6 +1569,7 @@ var GeneoPixiRenderer = (function (global)
                     return;
                 }
                 sharedState.contextLost = true;
+                sharedState.activeScene?._pixi?.activePanelKeys?.clear();
                 getRuntime()?.sceneVisibility?.frame?.request();
             });
             app.canvas.addEventListener('webglcontextrestored', () =>
@@ -1447,6 +1653,22 @@ var GeneoPixiRenderer = (function (global)
         return true;
     }
 
+    function presentPanels(scene, camera, panelEntries)
+    {
+        if (!ensureReady(scene))
+        {
+            return false;
+        }
+        const st = scene._pixi;
+        st.pendingPanelEntries = panelEntries || [];
+        st.pendingCamera = camera || st.pendingCamera;
+        if (!st.inScenePass)
+        {
+            return renderFrame(scene, st.pendingCamera);
+        }
+        return true;
+    }
+
     function endScenePass(scene, camera)
     {
         const st = scene?._pixi;
@@ -1464,10 +1686,12 @@ var GeneoPixiRenderer = (function (global)
         const shared = st?.shared;
         if (!shared?.ready || shared.contextLost || !camera)
         {
+            if (st) st.activePanelKeys.clear();
             return false;
         }
         const cardRuns = st.pendingCardRuns || [];
         const edgeRuns = st.pendingEdgeRuns || [];
+        const panelEntries = st.pendingPanelEntries || [];
         const hasContent = cardRuns.length > 0 || edgeRuns.length > 0;
         const hidden = !hasContent;
         if (shared.styleCache.hidden !== hidden)
@@ -1477,8 +1701,10 @@ var GeneoPixiRenderer = (function (global)
         }
         if (!hasContent)
         {
+            if (shared.panelsLayer) shared.panelsLayer.visible = false;
             shared.cardsLayer.visible = false;
             shared.edgesLayer.visible = false;
+            st.activePanelKeys.clear();
             shared.selectionLayer.clear();
             st.selectionKey = null;
             return true;
@@ -1489,6 +1715,18 @@ var GeneoPixiRenderer = (function (global)
         const selectedEdges = getSelectedConnectionIds();
         const highlight = getRuntime()?.objectHighlight || 'none';
 
+        if (shared.panelsLayer)
+        {
+            shared.panelsLayer.visible = panelEntries.length > 0;
+            if (panelEntries.length)
+            {
+                syncPanelsLayer(st, scene, panelEntries, highlight);
+            }
+            else
+            {
+                st.activePanelKeys.clear();
+            }
+        }
         shared.cardsLayer.visible = cardRuns.length > 0;
         if (cardRuns.length)
         {
@@ -1538,7 +1776,23 @@ var GeneoPixiRenderer = (function (global)
             {
                 view.dirty = true;
             }
+            const panelView = st.panelViews.get(key);
+            if (panelView)
+            {
+                panelView.dirty = true;
+            }
         }
+    }
+
+    function getActivePanelKeys(scene)
+    {
+        const st = scene?._pixi;
+        const shared = st?.shared;
+        if (!st || !shared?.ready || shared.contextLost || shared.styleCache?.hidden)
+        {
+            return null;
+        }
+        return st.activePanelKeys || null;
     }
 
     function ensureHitContext(sceneOrSt)
@@ -1678,9 +1932,11 @@ var GeneoPixiRenderer = (function (global)
         beginScenePass,
         presentCards,
         presentEdges,
+        presentPanels,
         endScenePass,
         renderFrame,
         markNodesDirty,
+        getActivePanelKeys,
         ensureHitContext,
         dispose,
         destroyAll,

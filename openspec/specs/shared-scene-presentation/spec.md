@@ -49,10 +49,12 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 
 #### Scenario: A board scene changes representation while zooming or editing
 
-- **WHEN** the board changes semantic detail or hydrates retained content
-- **THEN** the adapter SHALL prioritize visible demand before overscan using bounded cooperative admission where applicable
+- **WHEN** the board zooms, pans across canvas bounds, changes semantic detail, or hydrates retained content
+- **THEN** wheel and button zoom SHALL coalesce input and flush the scene synchronously with DOM scale, scroll, grid origin, SVG `viewBox`, and PixiJS camera in one coherent frame, keeping an idle settle timer across continuous zoom bursts and suppressing unnecessary non-native DOM churn while accelerated presentation is active
+- **AND** canvas edge expansion SHALL grow transient bounds anticipatorily relative to zoom and viewport size during active pan, native scroll, and anchored zoom-out within `±GENEO_WORLD_LIMIT` without mutating board records or undo history, compensating scroll, pan baseline, grid origin, SVG `viewBox`, retained DOM card offsets, and PixiJS camera in the same frame while keeping non-pan editing gestures safely deferred
+- **AND** the adapter SHALL prioritize visible demand before overscan using bounded cooperative admission where applicable
 - **AND** it SHALL present compatible current geometry without duplicate base representations or gaps, preserving supported ordering and pinned native editing, focus and drag controls
-- **AND** rich content and media that require native presentation SHALL remain native
+- **AND** rich content and media that require native presentation SHALL remain native; when the unscaled `.geneo-board-space` PixiJS canvas is active, panel backgrounds/borders SHALL render in a PixiJS `panelsLayer` beneath `edgesLayer` and `cardsLayer` with DOM panels switched to transparent underlay fills (keeping title pills, selection shadows, handles, and CSS fallback intact)
 - **AND** PixiJS drawing SHALL be driven by the owning scene pass, not an independent continuous animation loop
 
 #### Scenario: Accelerated rendering is unavailable

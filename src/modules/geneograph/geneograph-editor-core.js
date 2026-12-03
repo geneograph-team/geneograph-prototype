@@ -4699,6 +4699,10 @@ function scheduleGeneographViewportRestoreWithDiagnosticsBody(point, afterRestor
             geneoCanvasRuntime.pendingEdgeExpansion = false;
             expandGeneographCanvasNearEdge();
         }
+        else if (!geneoPointerState && typeof shrinkGeneographCanvasBounds === 'function')
+        {
+            shrinkGeneographCanvasBounds();
+        }
     });
 }
 
@@ -4727,18 +4731,225 @@ function geneoViewportPointAtClient(clientX, clientY)
     return geneoViewportAnchorAtClient(clientX, clientY)?.anchor || null;
 }
 
+function geneoComputeEdgeExpansion(bounds, viewport, zoom, options = {})
+{
+    if (!bounds || !viewport) return null;
+    const scale = Math.max(.1, Number(zoom) || .1);
+    const clientWidth = Math.max(1, Number(viewport.clientWidth) || 0);
+    const clientHeight = Math.max(1, Number(viewport.clientHeight) || 0);
+    const scrollLeft = Number(viewport.scrollLeft) || 0;
+    const scrollTop = Number(viewport.scrollTop) || 0;
+    const targetScrollLeft = Number.isFinite(options.targetScrollLeft) ? options.targetScrollLeft : scrollLeft;
+    const targetScrollTop = Number.isFinite(options.targetScrollTop) ? options.targetScrollTop : scrollTop;
+    const worldLimit = Number.isFinite(options.worldLimit)
+        ? options.worldLimit
+        : (typeof GENEO_WORLD_LIMIT === 'number' ? GENEO_WORLD_LIMIT : 1000000);
+    const minExpansion = Number.isFinite(options.minExpansion)
+        ? options.minExpansion
+        : (typeof GENEO_CANVAS_EXPANSION === 'number' ? GENEO_CANVAS_EXPANSION : 1200);
+    const edgeThreshold = Number.isFinite(options.edgeThreshold)
+        ? options.edgeThreshold
+        : (typeof GENEO_CANVAS_EDGE_THRESHOLD === 'number' ? GENEO_CANVAS_EDGE_THRESHOLD : 160);
+    const stepMultiple = Number.isFinite(options.stepMultiple) && options.stepMultiple > 0
+        ? options.stepMultiple
+        : (typeof GENEO_CANVAS_EXPANSION_STEP_MULTIPLE === 'number' ? GENEO_CANVAS_EXPANSION_STEP_MULTIPLE : 100);
+    const ceilStep = value => Math.ceil(Math.max(0, value) / stepMultiple) * stepMultiple;
+
+    const threshold = Math.max(edgeThreshold, Math.min(320, Math.round(Math.min(clientWidth, clientHeight) * 0.25)));
+    const baseStepX = ceilStep(Math.max(minExpansion, Math.ceil((clientWidth * 0.75 + threshold) / scale)));
+    const baseStepY = ceilStep(Math.max(minExpansion, Math.ceil((clientHeight * 0.75 + threshold) / scale)));
+    const boardW = bounds.width * scale;
+    const boardH = bounds.height * scale;
+
+    const next = { left: bounds.left, top: bounds.top, right: bounds.right, bottom: bounds.bottom };
+    if (targetScrollLeft < threshold && next.left > -worldLimit)
+    {
+        const deficitWorld = targetScrollLeft < 0 ? Math.ceil((-targetScrollLeft + threshold) / scale) : 0;
+        const grow = ceilStep(Math.max(baseStepX, deficitWorld));
+        next.left = Math.max(-worldLimit, next.left - grow);
+    }
+    if (targetScrollTop < threshold && next.top > -worldLimit)
+    {
+        const deficitWorld = targetScrollTop < 0 ? Math.ceil((-targetScrollTop + threshold) / scale) : 0;
+        const grow = ceilStep(Math.max(baseStepY, deficitWorld));
+        next.top = Math.max(-worldLimit, next.top - grow);
+    }
+    if (targetScrollLeft + clientWidth > boardW - threshold && next.right < worldLimit)
+    {
+        const overflow = targetScrollLeft + clientWidth - boardW;
+        const deficitWorld = overflow > 0 ? Math.ceil((overflow + threshold) / scale) : 0;
+        const grow = ceilStep(Math.max(baseStepX, deficitWorld));
+        next.right = Math.min(worldLimit, next.right + grow);
+    }
+    if (targetScrollTop + clientHeight > boardH - threshold && next.bottom < worldLimit)
+    {
+        const overflow = targetScrollTop + clientHeight - boardH;
+        const deficitWorld = overflow > 0 ? Math.ceil((overflow + threshold) / scale) : 0;
+        const grow = ceilStep(Math.max(baseStepY, deficitWorld));
+        next.bottom = Math.min(worldLimit, next.bottom + grow);
+    }
+    if (next.left === bounds.left && next.top === bounds.top && next.right === bounds.right && next.bottom === bounds.bottom)
+        return null;
+    next.width = next.right - next.left;
+    next.height = next.bottom - next.top;
+    const deltaLeftWorld = bounds.left - next.left;
+    const deltaTopWorld = bounds.top - next.top;
+    return {
+        next,
+        deltaLeftWorld,
+        deltaTopWorld,
+        deltaScrollX: deltaLeftWorld * scale,
+        deltaScrollY: deltaTopWorld * scale
+    };
+}
+
+function geneoComputeBoundsShrink(bounds, contentBounds, viewport, zoom, options = {})
+{
+    if (!bounds || !contentBounds || !viewport) return null;
+    const scale = Math.max(.1, Number(zoom) || .1);
+    const clientWidth = Math.max(1, Number(viewport.clientWidth) || 0);
+    const clientHeight = Math.max(1, Number(viewport.clientHeight) || 0);
+    const scrollLeft = Number(viewport.scrollLeft) || 0;
+    const scrollTop = Number(viewport.scrollTop) || 0;
+    const margin = Number.isFinite(options.margin)
+        ? options.margin
+        : (typeof GENEO_CANVAS_MARGIN === 'number' ? GENEO_CANVAS_MARGIN : 900);
+    const edgeThreshold = Number.isFinite(options.edgeThreshold)
+        ? options.edgeThreshold
+        : (typeof GENEO_CANVAS_EDGE_THRESHOLD === 'number' ? GENEO_CANVAS_EDGE_THRESHOLD : 160);
+    const stepMultiple = Number.isFinite(options.stepMultiple) && options.stepMultiple > 0
+        ? options.stepMultiple
+        : (typeof GENEO_CANVAS_EXPANSION_STEP_MULTIPLE === 'number' ? GENEO_CANVAS_EXPANSION_STEP_MULTIPLE : 100);
+    const ceilStep = value => Math.ceil(Math.max(0, value) / stepMultiple) * stepMultiple;
+
+    const threshold = Math.max(edgeThreshold, Math.min(320, Math.round(Math.min(clientWidth, clientHeight) * 0.25)));
+    const keepPadX = ceilStep(Math.max(margin, (threshold * 2) / scale));
+    const keepPadY = ceilStep(Math.max(margin, (threshold * 2) / scale));
+    const minShrinkX = Math.max(stepMultiple, ceilStep(threshold / scale));
+    const minShrinkY = Math.max(stepMultiple, ceilStep(threshold / scale));
+
+    const viewLeft = bounds.left + scrollLeft / scale;
+    const viewTop = bounds.top + scrollTop / scale;
+    const viewRight = viewLeft + clientWidth / scale;
+    const viewBottom = viewTop + clientHeight / scale;
+
+    const needLeft = Math.min(contentBounds.left - margin, viewLeft - keepPadX);
+    const needTop = Math.min(contentBounds.top - margin, viewTop - keepPadY);
+    const needRight = Math.max(contentBounds.right + margin, viewRight + keepPadX);
+    const needBottom = Math.max(contentBounds.bottom + margin, viewBottom + keepPadY);
+
+    let shrinkLeft = Math.floor(Math.max(0, needLeft - bounds.left) / stepMultiple) * stepMultiple;
+    let shrinkTop = Math.floor(Math.max(0, needTop - bounds.top) / stepMultiple) * stepMultiple;
+    let shrinkRight = Math.floor(Math.max(0, bounds.right - needRight) / stepMultiple) * stepMultiple;
+    let shrinkBottom = Math.floor(Math.max(0, bounds.bottom - needBottom) / stepMultiple) * stepMultiple;
+
+    if (shrinkLeft < minShrinkX) shrinkLeft = 0;
+    if (shrinkTop < minShrinkY) shrinkTop = 0;
+    if (shrinkRight < minShrinkX) shrinkRight = 0;
+    if (shrinkBottom < minShrinkY) shrinkBottom = 0;
+
+    const next = {
+        left: bounds.left + shrinkLeft,
+        top: bounds.top + shrinkTop,
+        right: bounds.right - shrinkRight,
+        bottom: bounds.bottom - shrinkBottom
+    };
+    if (next.left === bounds.left && next.top === bounds.top && next.right === bounds.right && next.bottom === bounds.bottom)
+        return null;
+    next.width = next.right - next.left;
+    next.height = next.bottom - next.top;
+    const deltaLeftWorld = bounds.left - next.left;
+    const deltaTopWorld = bounds.top - next.top;
+    return {
+        next,
+        deltaLeftWorld,
+        deltaTopWorld,
+        deltaScrollX: deltaLeftWorld * scale,
+        deltaScrollY: deltaTopWorld * scale
+    };
+}
+
+function geneoApplyCanvasBounds(expansion, options = {})
+{
+    if (!expansion?.next) return false;
+    const runtime = geneoCanvasRuntime;
+    const prev = runtime.bounds;
+    const next = expansion.next;
+    runtime.bounds = next;
+    const wrap = options.wrap || main.querySelector('[data-geneo-canvas-wrap]');
+    const scene = options.scene !== undefined
+        ? options.scene
+        : (typeof geneoSceneCurrent === 'function' ? geneoSceneCurrent() : null);
+    const boardSpace = options.boardSpace || wrap?.querySelector('.geneo-board-space');
+    const stage = options.stage || scene?.stage || boardSpace?.querySelector('[data-geneo-stage]');
+    const svg = options.svg || scene?.svg || stage?.querySelector?.('.geneo-connections');
+    const zoom = Number.isFinite(options.zoom) ? options.zoom : (state.geneoZoom / 100);
+    const panState = options.panState || null;
+    const applyScroll = options.applyScroll !== false;
+    const flushScene = options.flushScene !== false;
+    const captureViewport = options.captureViewport !== false;
+
+    if (scene && boardSpace && stage && svg)
+    {
+        // Read pre-resize scroll offsets before writing boardSpace dimensions so
+        // shrinking the canvas does not clamp wrap.scrollLeft before compensation.
+        const prevScrollLeft = wrap ? wrap.scrollLeft : 0;
+        const prevScrollTop = wrap ? wrap.scrollTop : 0;
+        const gridStep = geneoGridStep();
+        boardSpace.style.width = `${next.width * zoom}px`;
+        boardSpace.style.height = `${next.height * zoom}px`;
+        boardSpace.style.setProperty('--geneo-grid-origin-x', `${geneoGridOrigin(next.left, zoom, gridStep)}px`);
+        boardSpace.style.setProperty('--geneo-grid-origin-y', `${geneoGridOrigin(next.top, zoom, gridStep)}px`);
+        stage.style.width = `${next.width}px`;
+        stage.style.height = `${next.height}px`;
+        svg.setAttribute('viewBox', `${next.left} ${next.top} ${next.width} ${next.height}`);
+        if (prev && (next.left !== prev.left || next.top !== prev.top))
+        {
+            for (const [key, card] of scene.cards || [])
+            {
+                const node = scene.nodeById?.get(key);
+                if (!node) continue;
+                card.style.left = `${node.x - next.left}px`;
+                card.style.top = `${node.y - next.top}px`;
+            }
+            if (panState && panState.kind === 'pan')
+            {
+                panState.left += expansion.deltaScrollX;
+                panState.top += expansion.deltaScrollY;
+            }
+            if (applyScroll && wrap)
+            {
+                wrap.scrollLeft = (Number.isFinite(options.targetScrollLeft) ? options.targetScrollLeft : prevScrollLeft) + expansion.deltaScrollX;
+                wrap.scrollTop = (Number.isFinite(options.targetScrollTop) ? options.targetScrollTop : prevScrollTop) + expansion.deltaScrollY;
+            }
+        }
+        else if (applyScroll && wrap)
+        {
+            if (Number.isFinite(options.targetScrollLeft)) wrap.scrollLeft = options.targetScrollLeft;
+            if (Number.isFinite(options.targetScrollTop)) wrap.scrollTop = options.targetScrollTop;
+        }
+        if (captureViewport && typeof captureGeneographViewport === 'function') captureGeneographViewport();
+        if (flushScene) scene.frame.flush();
+        return true;
+    }
+    if (options.center && typeof renderGeneographEditorPreserveCenter === 'function')
+    {
+        renderGeneographEditorPreserveCenter(options.center);
+        return true;
+    }
+    return false;
+}
+
 function applyGeneographZoomToDom(options = {})
 {
     const wrap = main.querySelector('[data-geneo-canvas-wrap]');
     const boardSpace = wrap?.querySelector('.geneo-board-space');
     const stage = boardSpace?.querySelector('[data-geneo-stage]');
     const runtime = geneoCanvasRuntime;
-    const bounds = runtime.bounds;
+    let bounds = runtime.bounds;
     if (!wrap || !boardSpace || !stage || !bounds) return false;
     const zoom = state.geneoZoom / 100;
     const gridStep = geneoGridStep();
-    const gridOriginX = geneoGridOrigin(bounds.left, zoom, gridStep);
-    const gridOriginY = geneoGridOrigin(bounds.top, zoom, gridStep);
     // Read viewport geometry before writing boardSpace/stage styles to avoid
     // forcing synchronous layout inside wheel-zoom callbacks.
     const viewportWidth = options.viewportSize?.width ?? wrap.clientWidth;
@@ -4748,6 +4959,41 @@ function applyGeneographZoomToDom(options = {})
             ? (options.anchorScreen || (() => { const rect = wrap.getBoundingClientRect(); return { x: options.clientX - rect.left, y: options.clientY - rect.top }; })())
             : { x: viewportWidth / 2, y: viewportHeight / 2 })
         : null;
+    const translation = anchorScreen
+        ? sceneAnchorTranslation(options.anchor || options.center, anchorScreen, zoom)
+        : null;
+    const desiredLeft = translation ? (-translation.x - bounds.left * zoom) : wrap.scrollLeft;
+    const desiredTop = translation ? (-translation.y - bounds.top * zoom) : wrap.scrollTop;
+    if (desiredLeft < 0 || desiredTop < 0
+        || desiredLeft + viewportWidth > bounds.width * zoom
+        || desiredTop + viewportHeight > bounds.height * zoom)
+    {
+        const expansion = geneoComputeEdgeExpansion(
+            bounds,
+            { scrollLeft: desiredLeft, scrollTop: desiredTop, clientWidth: viewportWidth, clientHeight: viewportHeight },
+            zoom,
+            { targetScrollLeft: desiredLeft, targetScrollTop: desiredTop, edgeThreshold: 0 }
+        );
+        if (expansion)
+        {
+            const scene = runtime.sceneVisibility || (typeof geneoSceneCurrent === 'function' ? geneoSceneCurrent() : null);
+            const svg = scene?.svg || stage.querySelector?.('.geneo-connections');
+            geneoApplyCanvasBounds(expansion, {
+                wrap,
+                boardSpace,
+                stage,
+                svg,
+                scene,
+                zoom,
+                applyScroll: false,
+                flushScene: false,
+                captureViewport: false
+            });
+            bounds = runtime.bounds;
+        }
+    }
+    const gridOriginX = geneoGridOrigin(bounds.left, zoom, gridStep);
+    const gridOriginY = geneoGridOrigin(bounds.top, zoom, gridStep);
     boardSpace.style.width = `${bounds.width * zoom}px`;
     boardSpace.style.height = `${bounds.height * zoom}px`;
     boardSpace.style.setProperty('--geneo-canvas-zoom', zoom);
@@ -4757,10 +5003,8 @@ function applyGeneographZoomToDom(options = {})
     stage.style.transform = `scale(${zoom})`;
     const value = main.querySelector('.geneo-zoom-value');
     if (value) value.textContent = `${geneoDisplayZoom()}%`;
-    let translation = null;
-    if (anchorScreen)
+    if (translation)
     {
-        translation = sceneAnchorTranslation(options.anchor || options.center, anchorScreen, zoom);
         wrap.scrollLeft = -translation.x - bounds.left * zoom;
         wrap.scrollTop = -translation.y - bounds.top * zoom;
     }
@@ -4786,14 +5030,13 @@ function applyGeneographZoomToDom(options = {})
     {
         captureGeneographViewport();
     }
-    scheduleGeneographZoomSettle(runtime);
-    // Wheel zoom already runs inside an animation frame. Publish the scene
-    // for the new camera before that frame can paint, not one frame later.
+    // Publish the scene synchronously inside this frame so DOM, SVG, scroll,
+    // and PixiJS always display the same camera together before paint.
     if (runtime.sceneVisibility)
     {
-        if (options.fromWheel && runtime.zooming) runtime.sceneVisibility.frame.request();
-        else runtime.sceneVisibility.frame.flush();
+        runtime.sceneVisibility.frame.flush();
     }
+    scheduleGeneographZoomSettle(runtime);
     return true;
 }
 
@@ -4808,6 +5051,7 @@ function setGeneographZoomWithDiagnosticsBody(nextZoom, options = {})
     const zoom = Math.max(10, Math.min(200, Math.round(nextZoom)));
     if (zoom === state.geneoZoom) return false;
     const center = options.center || (!options.anchor ? geneoCurrentViewportCenter() : null);
+    if (typeof clearGeneographBoundsShrink === 'function') clearGeneographBoundsShrink(geneoCanvasRuntime);
     cancelGeneographViewportRestore({ releaseSuppression: true });
     if (geneoCanvasRuntime.edgeExpansionFrame) cancelAnimationFrame(geneoCanvasRuntime.edgeExpansionFrame);
     geneoCanvasRuntime.edgeExpansionFrame = null;
@@ -4860,79 +5104,183 @@ function geneoContentCenter()
     return { x: (content.left + content.right) / 2, y: (content.top + content.bottom) / 2 };
 }
 
-function expandGeneographCanvasNearEdge()
+function expandGeneographCanvasNearEdge(options = {})
 {
+    if (typeof clearGeneographBoundsShrink === 'function') clearGeneographBoundsShrink(geneoCanvasRuntime);
+    const pointerBlocked = typeof geneoPointerState !== 'undefined'
+        && Boolean(geneoPointerState && geneoPointerState.kind !== 'pan');
     if (
         geneoCanvasRuntime.suppressEdgeExpansion
         || geneoCanvasRuntime.zooming
-        || geneoPointerState
+        || pointerBlocked
     )
     {
         geneoCanvasRuntime.pendingEdgeExpansion = true;
-        return;
+        return false;
     }
-    if (geneoCanvasRuntime.edgeExpansionFrame) return;
-    geneoCanvasRuntime.edgeExpansionFrame = requestAnimationFrame(() =>
+    const runExpansion = (targetOverride = null) =>
     {
-        geneoCanvasRuntime.edgeExpansionFrame = null;
         if (
             geneoCanvasRuntime.suppressEdgeExpansion
           || geneoCanvasRuntime.zooming
-          || geneoPointerState
+          || (typeof geneoPointerState !== 'undefined' && Boolean(geneoPointerState && geneoPointerState.kind !== 'pan'))
         )
         {
             geneoCanvasRuntime.pendingEdgeExpansion = true;
-            return;
+            return false;
         }
         const wrap = main.querySelector('[data-geneo-canvas-wrap]');
         const bounds = geneoCanvasRuntime.bounds;
-        if (!wrap || !bounds) return;
+        if (!wrap || !bounds) return false;
         const center = geneoCurrentViewportCenter();
         const zoom = state.geneoZoom / 100;
-        const threshold = GENEO_CANVAS_EDGE_THRESHOLD;
-        const expansion = GENEO_CANVAS_EXPANSION;
-        const next = { ...bounds };
-        if (wrap.scrollLeft < threshold && next.left > -GENEO_WORLD_LIMIT) next.left = Math.max(-GENEO_WORLD_LIMIT, next.left - expansion);
-        if (wrap.scrollTop < threshold && next.top > -GENEO_WORLD_LIMIT) next.top = Math.max(-GENEO_WORLD_LIMIT, next.top - expansion);
-        if (wrap.scrollLeft + wrap.clientWidth > bounds.width * zoom - threshold && next.right < GENEO_WORLD_LIMIT) next.right = Math.min(GENEO_WORLD_LIMIT, next.right + expansion);
-        if (wrap.scrollTop + wrap.clientHeight > bounds.height * zoom - threshold && next.bottom < GENEO_WORLD_LIMIT) next.bottom = Math.min(GENEO_WORLD_LIMIT, next.bottom + expansion);
+        const expansion = geneoComputeEdgeExpansion(bounds, wrap, zoom, targetOverride || {});
         geneoCanvasRuntime.pendingEdgeExpansion = false;
-        if (next.left === bounds.left && next.top === bounds.top && next.right === bounds.right && next.bottom === bounds.bottom) return;
-        next.width = next.right - next.left;
-        next.height = next.bottom - next.top;
-        geneoCanvasRuntime.bounds = next;
-        const scene = typeof geneoSceneCurrent === 'function' ? geneoSceneCurrent() : null;
-        const boardSpace = wrap.querySelector('.geneo-board-space');
-        const stage = scene?.stage || boardSpace?.querySelector('[data-geneo-stage]');
-        const svg = scene?.svg || stage?.querySelector('.geneo-connections');
-        if (scene && boardSpace && stage && svg)
+        if (!expansion) return false;
+        const activePan = typeof geneoPointerState !== 'undefined' && geneoPointerState?.kind === 'pan'
+            ? geneoPointerState
+            : null;
+        return geneoApplyCanvasBounds(expansion, {
+            wrap,
+            zoom,
+            center,
+            panState: activePan,
+            targetScrollLeft: targetOverride?.targetScrollLeft,
+            targetScrollTop: targetOverride?.targetScrollTop,
+            flushScene: true,
+            captureViewport: !activePan
+        });
+    };
+    if (options && options.immediate)
+    {
+        if (geneoCanvasRuntime.edgeExpansionFrame)
         {
-            const gridStep = geneoGridStep();
-            boardSpace.style.width = `${next.width * zoom}px`;
-            boardSpace.style.height = `${next.height * zoom}px`;
-            boardSpace.style.setProperty('--geneo-grid-origin-x', `${geneoGridOrigin(next.left, zoom, gridStep)}px`);
-            boardSpace.style.setProperty('--geneo-grid-origin-y', `${geneoGridOrigin(next.top, zoom, gridStep)}px`);
-            stage.style.width = `${next.width}px`;
-            stage.style.height = `${next.height}px`;
-            svg.setAttribute('viewBox', `${next.left} ${next.top} ${next.width} ${next.height}`);
-            if (next.left !== bounds.left || next.top !== bounds.top)
-            {
-                for (const [key, card] of scene.cards || [])
-                {
-                    const node = scene.nodeById?.get(key);
-                    if (!node) continue;
-                    card.style.left = `${node.x - next.left}px`;
-                    card.style.top = `${node.y - next.top}px`;
-                }
-                wrap.scrollLeft += (bounds.left - next.left) * zoom;
-                wrap.scrollTop += (bounds.top - next.top) * zoom;
-            }
-            captureGeneographViewport();
-            scene.frame.request();
-            return;
+            cancelAnimationFrame(geneoCanvasRuntime.edgeExpansionFrame);
+            geneoCanvasRuntime.edgeExpansionFrame = null;
         }
-        renderGeneographEditorPreserveCenter(center);
+        return runExpansion(options);
+    }
+    if (geneoCanvasRuntime.edgeExpansionFrame) return false;
+    geneoCanvasRuntime.edgeExpansionFrame = requestAnimationFrame(() =>
+    {
+        geneoCanvasRuntime.edgeExpansionFrame = null;
+        runExpansion(null);
     });
+    return false;
+}
+
+function geneoEnsurePanEdgeExpansion(panState, targetScrollLeft, targetScrollTop)
+{
+    if (!panState || panState.kind !== 'pan') return false;
+    return expandGeneographCanvasNearEdge({
+        immediate: true,
+        targetScrollLeft,
+        targetScrollTop
+    });
+}
+
+function shrinkGeneographCanvasBounds()
+{
+    const runtime = geneoCanvasRuntime;
+    if (!runtime || state.activeModule !== 'Geneograph' || state.geneoView !== 'board') return false;
+    if (runtime.suppressEdgeExpansion || runtime.zooming || runtime.pendingEdgeExpansion) return false;
+    if (typeof geneoPointerState !== 'undefined' && geneoPointerState) return false;
+    const wrap = main.querySelector('[data-geneo-canvas-wrap]');
+    const bounds = runtime.bounds;
+    const diagram = typeof selectedGeneographDiagram === 'function' ? selectedGeneographDiagram() : null;
+    if (!wrap || !bounds || !diagram) return false;
+    const zoom = state.geneoZoom / 100;
+    const shrink = geneoComputeBoundsShrink(bounds, geneoContentBounds(diagram), wrap, zoom);
+    if (!shrink) return false;
+    return geneoApplyCanvasBounds(shrink, {
+        wrap,
+        zoom,
+        flushScene: true,
+        captureViewport: true
+    });
+}
+
+function scheduleGeneographBoundsShrink(delayMs = typeof GENEO_BOUNDS_SHRINK_IDLE_MS === 'number' ? GENEO_BOUNDS_SHRINK_IDLE_MS : 220)
+{
+    const runtime = geneoCanvasRuntime;
+    if (!runtime || state.activeModule !== 'Geneograph' || state.geneoView !== 'board') return false;
+    if (typeof clearGeneographBoundsShrink === 'function') clearGeneographBoundsShrink(runtime);
+    if (runtime.suppressEdgeExpansion || runtime.zooming || runtime.pendingEdgeExpansion) return false;
+    if (typeof geneoPointerState !== 'undefined' && geneoPointerState) return false;
+    runtime.boundsShrinkTimer = setTimeout(() =>
+    {
+        runtime.boundsShrinkTimer = null;
+        if (geneoCanvasRuntime === runtime) shrinkGeneographCanvasBounds();
+    }, Math.max(0, Number(delayMs) || 0));
+    return true;
+}
+
+function geneoSelectionFocusCenter(diagram = selectedGeneographDiagram())
+{
+    if (!diagram) return null;
+    const extents = [];
+    for (const id of geneoSelectedNodeIdSet())
+    {
+        const node = getGeneographNode(id);
+        if (!node || !geneoNodeEffectiveVisible(node)) continue;
+        extents.push({ x: node.x, y: node.y });
+        extents.push({ x: node.x + node.width, y: node.y + node.height });
+    }
+    for (const id of geneoSelectedConnectionIdSet())
+    {
+        const connection = getGeneographConnection(id);
+        if (!connection || !geneoConnectionEffectiveVisible(connection)) continue;
+        geneoConnectionPoints(connection).forEach(point => extents.push(point));
+    }
+    if (!extents.length) return null;
+    const xs = extents.map(point => point.x);
+    const ys = extents.map(point => point.y);
+    return {
+        x: (Math.min(...xs) + Math.max(...xs)) / 2,
+        y: (Math.min(...ys) + Math.max(...ys)) / 2
+    };
+}
+
+function centerGeneographViewportOn(point)
+{
+    if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return false;
+    const wrap = main.querySelector('[data-geneo-canvas-wrap]');
+    let bounds = geneoCanvasRuntime.bounds;
+    if (!wrap || !bounds) return false;
+    if (typeof clearGeneographBoundsShrink === 'function') clearGeneographBoundsShrink(geneoCanvasRuntime);
+    cancelGeneographViewportRestore({ releaseSuppression: true });
+    const zoom = state.geneoZoom / 100;
+    const clientWidth = wrap.clientWidth;
+    const clientHeight = wrap.clientHeight;
+    const desiredLeft = (point.x - bounds.left) * zoom - clientWidth / 2;
+    const desiredTop = (point.y - bounds.top) * zoom - clientHeight / 2;
+    if (desiredLeft < 0 || desiredTop < 0
+        || desiredLeft + clientWidth > bounds.width * zoom
+        || desiredTop + clientHeight > bounds.height * zoom)
+    {
+        const expansion = geneoComputeEdgeExpansion(
+            bounds,
+            { scrollLeft: desiredLeft, scrollTop: desiredTop, clientWidth, clientHeight },
+            zoom,
+            { targetScrollLeft: desiredLeft, targetScrollTop: desiredTop, edgeThreshold: 0 }
+        );
+        if (expansion)
+        {
+            geneoApplyCanvasBounds(expansion, {
+                wrap,
+                zoom,
+                applyScroll: false,
+                flushScene: false,
+                captureViewport: false
+            });
+            bounds = geneoCanvasRuntime.bounds;
+        }
+    }
+    restoreGeneographViewportCenter(point);
+    captureGeneographViewport();
+    geneoCanvasRuntime.sceneVisibility?.frame?.flush();
+    shrinkGeneographCanvasBounds();
+    return true;
 }
 
 function geneoCanvasPointForNode(node, port = 'bottom')

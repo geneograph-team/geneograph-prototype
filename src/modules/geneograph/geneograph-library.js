@@ -8,6 +8,7 @@ function renderGeneographHome(...args)
 
 function renderGeneographHomeWithDiagnosticsBody()
 {
+    if (typeof exitGeneographFullscreen === 'function') exitGeneographFullscreen();
     cancelGeneographZoomFrame();
     cancelGeneographPencilStroke();
     const filtered =

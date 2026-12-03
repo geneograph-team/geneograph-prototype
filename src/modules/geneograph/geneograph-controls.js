@@ -2776,6 +2776,7 @@ function bindGeneographEditor(root = main)
     bindGeneographConnectionInspectorContext(root);
     wrap?.addEventListener('pointerdown', () =>
     {
+        if (typeof clearGeneographBoundsShrink === 'function') clearGeneographBoundsShrink(geneoCanvasRuntime);
         const pendingExpansion = Boolean(
             geneoCanvasRuntime.edgeExpansionFrame
           || geneoCanvasRuntime.pendingEdgeExpansion
@@ -2981,7 +2982,11 @@ function bindGeneographEditor(root = main)
         event.preventDefault();
     });
     wrap?.addEventListener('wheel', queueGeneographWheelZoom, { passive: false });
-    wrap?.addEventListener('scroll', expandGeneographCanvasNearEdge, { passive: true });
+    wrap?.addEventListener('scroll', () =>
+    {
+        expandGeneographCanvasNearEdge();
+        if (typeof scheduleGeneographBoundsShrink === 'function') scheduleGeneographBoundsShrink();
+    }, { passive: true });
     ensureGeneographPointerBinding();
     root.querySelector('[data-geneo-inline-input]')?.addEventListener('blur', () => commitGeneoInlineEdit(false));
     root.querySelector('[data-geneo-inline-input]')?.addEventListener('keydown', event =>
@@ -2997,9 +3002,23 @@ function bindGeneographEditor(root = main)
     });
     root.querySelectorAll('[data-geneo-zoom]').forEach(button => button.addEventListener('click', () =>
     {
-        const nextZoom = button.dataset.geneoZoom === 'in' ? geneoNextZoom(1) : button.dataset.geneoZoom === 'out' ? geneoNextZoom(-1) : 65;
+        if (button.dataset.geneoZoom === 'fit')
+        {
+            centerGeneographViewportOn(geneoContentCenter());
+            return;
+        }
+        const nextZoom = button.dataset.geneoZoom === 'in' ? geneoNextZoom(1) : geneoNextZoom(-1);
         setGeneographZoom(nextZoom, { center: geneoCurrentViewportCenter() });
     }));
+    root.querySelector('[data-geneo-focus]')?.addEventListener('click', () =>
+    {
+        const center = geneoSelectionFocusCenter();
+        if (center) centerGeneographViewportOn(center);
+    });
+    root.querySelector('[data-geneo-fullscreen]')?.addEventListener('click', () =>
+    {
+        toggleGeneographFullscreen();
+    });
     root.querySelector('[data-geneo-inspector-toggle]')?.addEventListener('click', () => toggleGeneographInspector());
     root
         .querySelector(

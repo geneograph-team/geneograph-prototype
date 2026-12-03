@@ -3167,6 +3167,11 @@
     pointer-events: none;
 }
 
+.geneo-node-panel[data-geneo-panel-underlay] {
+    background: transparent;
+    border-color: transparent;
+}
+
 .geneo-node[data-geneo-canvas-overlay],
 .geneo-node-person[data-geneo-canvas-overlay]:is(.selected, :focus-visible) {
     background: transparent;
