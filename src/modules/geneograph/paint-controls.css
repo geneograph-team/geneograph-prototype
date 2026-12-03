@@ -278,7 +278,7 @@
     z-index: 1007;
     max-width: calc(100vw - 16px);
     overflow: auto;
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border-default);
     border-radius: 8px;
     background: var(--surface-sidebar);
     color: var(--text-primary);
@@ -485,12 +485,35 @@
 
 .geneo-paint-suggestions {
     display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 6px;
+}
+
+.geneo-paint-suggestion-group {
+    min-width: 0;
+    display: grid;
     gap: 6px;
 }
 
-.geneo-paint-group-label {
+.geneo-paint-suggestion-group.is-wide {
     grid-column: 1 / -1;
+}
+
+.geneo-paint-suggestion-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.geneo-paint-suggestion-group.is-wide .geneo-paint-suggestion-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+
+.geneo-paint-group-label {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: 11px;
     color: var(--text-secondary);
 }
@@ -573,7 +596,7 @@
     padding: 6px 12px;
 }
 
-.geneo-paint-suggestions.is-rich-text-palette {
+.geneo-paint-suggestions.is-rich-text-palette .geneo-paint-suggestion-grid {
     grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
@@ -644,11 +667,15 @@
     }
 
     .geneo-paint-suggestions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .geneo-paint-suggestion-group.is-wide .geneo-paint-suggestion-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
     .geneo-paint-suggestions button {
-        min-height: 34px;
+        min-height: 30px;
     }
 
     .geneo-paint-sv {

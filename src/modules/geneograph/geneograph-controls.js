@@ -1835,9 +1835,10 @@ function bindGeneographIntentionalCanvasClick(
     );
 }
 
-function refreshGeneoConnectionToolUi()
+function refreshGeneoConnectionToolUi(previewPaint = null)
 {
-    const style = geneoConnectionToolStyle();
+    const currentStyle = geneoConnectionToolStyle();
+    const style = previewPaint ? { ...currentStyle, line: previewPaint } : currentStyle;
     const panel = main.querySelector('[data-geneo-connection-panel]');
     const pattern = panel?.querySelector('[data-geneo-connection-tool-pattern]');
     const arrows = panel?.querySelector('[data-geneo-connection-tool-arrows]');
@@ -1884,10 +1885,10 @@ function refreshGeneoConnectionToolUi()
     }
 }
 
-function refreshGeneoCreationToolUi(tool)
+function refreshGeneoCreationToolUi(tool, previewPaint = null)
 {
     const settings = geneoCreationToolSettings(tool);
-    const appearance = settings.appearance;
+    const appearance = previewPaint ? { ...settings.appearance, [previewPaint.property]: previewPaint.paint } : settings.appearance;
     const panel = main.querySelector(`[data-geneo-creation-panel="${tool}"]`);
     panel?.querySelectorAll('[data-geneo-creation-swatch]').forEach(swatch =>
     {

@@ -899,7 +899,7 @@ var GeneoPixiRenderer = (function (global)
                     continue;
                 }
                 const person = scene.personById?.get(entry.node.personId);
-                const desc = cachedDesc || (descriptorFn ? descriptorFn(entry.node, person, scene.diagram) : null);
+                const desc = cachedDesc || (descriptorFn ? descriptorFn(entry.node, person, scene.diagram, true) : null);
                 if (desc)
                 {
                     scene.cardPaintCache.set(entry.key, desc);
@@ -960,7 +960,7 @@ var GeneoPixiRenderer = (function (global)
                     st.cardViews.delete(key);
                 }
                 const person = scene.personById?.get(node.personId);
-                const desc = cachedDesc || (descriptorFn ? descriptorFn(node, person, scene.diagram) : null);
+                const desc = cachedDesc || (descriptorFn ? descriptorFn(node, person, scene.diagram, true) : null);
                 if (!desc)
                 {
                     continue;
@@ -1086,7 +1086,7 @@ var GeneoPixiRenderer = (function (global)
             }
             activeKeys.add(key);
             const cachedDesc = scene.cardPaintCache.get(key);
-            const desc = cachedDesc || (descriptorFn ? descriptorFn(node, null, scene.diagram) : null);
+            const desc = cachedDesc || (descriptorFn ? descriptorFn(node, null, scene.diagram, true) : null);
             if (!desc)
             {
                 continue;

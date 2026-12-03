@@ -27,7 +27,10 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
 {
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
     if (trace) appPerf.count(trace, 'connectorBuilds', 1, true);
-    const diagram = selectedGeneographDiagram();
+    const canonicalDiagram = selectedGeneographDiagram();
+    const presentation = publish && typeof geneoPaintPresentationFor === 'function'
+        ? geneoPaintPresentationFor(canonicalDiagram) : null;
+    const diagram = presentation?.diagram || canonicalDiagram;
     if (!diagram) return '';
     let connectionAffected = null;
     if (publish && affectedNodeIds?.size && geneoCanvasRuntime.sceneConnectionEntries?.length)
@@ -1033,6 +1036,11 @@ function geneoObjectPaintOrder(node)
 
 function renderGeneographObject(node, { snapshot = false } = {})
 {
+    const canonicalDiagram = selectedGeneographDiagram();
+    const presentation = !snapshot && typeof geneoPaintPresentationFor === 'function'
+        ? geneoPaintPresentationFor(canonicalDiagram) : null;
+    const diagram = presentation?.diagram || canonicalDiagram;
+    node = presentation?.nodes.get(node.id) || node;
     if (
         !geneoNodeEffectiveVisible(node)
     )
@@ -1068,7 +1076,8 @@ function renderGeneographObject(node, { snapshot = false } = {})
     const dimmed = highlight !== 'none' && !highlighted;
     const visibleAppearance =
         geneoResolveVisibleNodeAppearance(
-            node
+            node,
+            diagram
         );
 
     const genderColorClass =
@@ -1086,8 +1095,8 @@ function renderGeneographObject(node, { snapshot = false } = {})
 
     const visibleText =
         visibleAppearance.text;
-    const avatarPaint = node.type === 'person' ? geneoPersonAvatarPaint(visibleAppearance, selectedGeneographDiagram()) : null;
-    const actionInks = avatarPaint ? geneoPersonActionInks(visibleAppearance, selectedGeneographDiagram()) : null;
+    const avatarPaint = node.type === 'person' ? geneoPersonAvatarPaint(visibleAppearance, diagram) : null;
+    const actionInks = avatarPaint ? geneoPersonActionInks(visibleAppearance, diagram) : null;
 
     const strokePattern =
         (visibleAppearance.strokePattern || appearance.strokePattern)
@@ -1128,7 +1137,7 @@ function renderGeneographObject(node, { snapshot = false } = {})
         ...(avatarPaint ? [
             `--geneo-person-avatar-bg:${avatarPaint.fill}`,
             `--geneo-person-avatar-ink:${avatarPaint.ink}`,
-            `--geneo-person-secondary-ink:${geneoPersonSecondaryInk(visibleAppearance, selectedGeneographDiagram())}`,
+            `--geneo-person-secondary-ink:${geneoPersonSecondaryInk(visibleAppearance, diagram)}`,
             `--geneo-person-action-ink:${actionInks.normal}`,
             `--geneo-person-action-hover-ink:${actionInks.hover}`
         ] : []),
@@ -1156,7 +1165,7 @@ function renderGeneographObject(node, { snapshot = false } = {})
           class="
             geneo-node
             geneo-node-${node.type}
-            ${geneoEffectiveNodeShadow(node, selectedGeneographDiagram(), visibleFill) ? 'geneo-shadow-on' : 'geneo-shadow-off'}
+            ${geneoEffectiveNodeShadow(node, diagram, visibleFill) ? 'geneo-shadow-on' : 'geneo-shadow-off'}
             ${
                 geneoSelectedNodeIdSet()
                     .has(node.id)

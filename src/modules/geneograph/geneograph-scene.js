@@ -172,13 +172,18 @@ function geneoFallbackPersonDescriptor(node, person, paint, diagram)
     };
 }
 
-function geneoCardPaintDescriptor(node, person, diagram)
+function geneoCardPaintDescriptor(node, person, diagram, preview = false)
 {
+    const presentation = preview && typeof geneoPaintPresentationFor === 'function'
+        ? geneoPaintPresentationFor(diagram) : null;
+    const originalNode = node;
+    node = presentation?.nodes.get(node.id) || node;
+    diagram = presentation?.diagram || diagram;
     const paint = geneoResolveVisibleNodeAppearance(node, diagram, person ?? null);
     const { width, height } = node;
     const isDrawing = node.type === 'drawing';
     return {
-        node, person,
+        node: originalNode, person,
         fillColor: geneoPaintCssColor(paint.fill),
         strokeColor: geneoPaintCssColor(paint.stroke),
         strokeEnabled: Boolean(paint.stroke?.enabled),
@@ -1004,6 +1009,10 @@ function geneoPresentSceneVisibility(scene)
     const { stage, wrap } = scene;
     const bounds = runtime.bounds;
     if (!bounds) return;
+    const draft = typeof geneoPaintRuntime === 'undefined' ? null : geneoPaintRuntime.draft;
+    if (draft?.previewDirty && draft.diagram === scene.diagram
+        && typeof geneoRefreshDraftPaintPresentation === 'function')
+        geneoRefreshDraftPaintPresentation(draft, scene);
     geneoSyncConnectorPresentation(scene);
     if (!wrap.clientWidth || !wrap.clientHeight)
     {

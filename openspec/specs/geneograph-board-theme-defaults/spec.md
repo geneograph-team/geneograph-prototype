@@ -61,3 +61,10 @@ Application-owned color pickers SHALL stage valid paint changes and commit them 
 
     Application-owned paint pickers SHALL edit detached drafts, including Geneograph single, bulk, tool and default paints and Family Tree palette settings. Only Apply commits a valid current draft; Cancel, close, Escape, outside dismissal and target replacement discard it. Removal and reset inside a picker are staged choices. Unchanged drafts do not alter inheritance or history, and a bulk edit changes only intentionally edited fields. Board Apply creates at most one Undo operation; a Tree palette Apply changes only its parent settings draft. Inline paint controls outside popovers retain their existing behavior.
 
+
+#### Scenario: Preview a Geneograph paint before confirmation
+
+- **WHEN** a user stages a valid color, opacity, removal or reset in a Geneograph board paint picker
+- **THEN** the native and accelerated live presentation SHALL reflect the draft without changing canonical records, serialized exports, history or inheritance
+- **AND** Apply SHALL retain the result as one committed edit, while Cancel, Escape, outside dismissal or an obsolete target restores the committed presentation
+- **AND** the popover uses a subtle border, places removal or reset before the palette, shows Neutral shades and Brand and status alongside each other at ordinary widths, and retains accessible controls on narrow screens
