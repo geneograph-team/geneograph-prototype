@@ -8,7 +8,14 @@ Define person-first review, preview freshness, explicit transfers and atomic Boa
 
 ### Requirement: Review preparation and freshness
 
-Sync MAY reuse a detached preview for search, filtering, person navigation and summary display while the board and relevant project revisions remain current. Sync preparation MAY scope canonical baseline snapshots and projected event/reference rebuilds to the board's project and affected relationship closure, index plan lookups per person and relation, allocate sibling runtime transfer IDs lazily upon staging, and update unchanged review UI regions incrementally while preserving the active search input element. A staged decision SHALL be reflected in the next preview. Apply SHALL recompute and validate a fresh plan before any records are written. Automatic suggestions SHALL preserve existing eligibility, ranking and project scope. Preview and cancellation SHALL leave canonical records, board records and review history unchanged. Navigating to another reviewer-visible person SHALL preserve staged transfer ownership and placement. A failed Apply SHALL restore written records in their original collection order and preserve board metadata and review history.
+Sync SHALL preserve fresh detached review and atomic Apply semantics while allowing compatible preparation reuse.
+
+#### Scenario: Prepare and apply a Sync review
+
+- **WHEN** the user searches, stages choices, navigates or applies the review
+- **THEN** the following rules apply:
+
+    Sync MAY reuse a detached preview for search, filtering, person navigation and summary display while the board and relevant project revisions remain current. Sync preparation MAY scope canonical baseline snapshots and projected event/reference rebuilds to the board's project and affected relationship closure, index plan lookups per person and relation, allocate sibling runtime transfer IDs lazily upon staging, and update unchanged review UI regions incrementally while preserving the active search input element. A staged decision SHALL be reflected in the next preview. Apply SHALL recompute and validate a fresh plan before any records are written. Automatic suggestions SHALL preserve existing eligibility, ranking and project scope. Preview and cancellation SHALL leave canonical records, board records and review history unchanged. Navigating to another reviewer-visible person SHALL preserve staged transfer ownership and placement. A failed Apply SHALL restore written records in their original collection order and preserve board metadata and review history.
 
 #### Scenario: Search or filter during board sync
 
@@ -46,7 +53,14 @@ The sync dialogue SHALL stage only the selected fields for existing relationship
 
 ### Requirement: Relative placement for newly admitted board cards
 
-At Apply time (and never during interactive review toggles), Sync SHALL plan positions for newly admitted relative cards around their fixed existing board anchors using the shared ELK Layered service while binding the async plan to current board/project revisions, review choices, and modal cancellation state. Sync SHALL revalidate final snapped coordinates and card dimensions against `±GENEO_WORLD_LIMIT` and all visible obstacles before admitting cards, discard stale or cancelled async applies without committing partial records, and fall back safely to validated deterministic per-card anchor placement on solver failure or unavailable ELK room for a still-current draft.
+Sync SHALL plan and validate relative placement at Apply time using current review choices and board anchors.
+
+#### Scenario: Place new relative cards
+
+- **WHEN** an approved Sync review admits new cards around existing relatives
+- **THEN** the following rules apply:
+
+    At Apply time (and never during interactive review toggles), Sync SHALL plan positions for newly admitted relative cards around their fixed existing board anchors using the shared ELK Layered service while binding the async plan to current board/project revisions, review choices, and modal cancellation state. Sync SHALL revalidate final snapped coordinates and card dimensions against `±GENEO_WORLD_LIMIT` and all visible obstacles before admitting cards, discard stale or cancelled async applies without committing partial records, and fall back safely to validated deterministic per-card anchor placement on solver failure or unavailable ELK room for a still-current draft.
 
 #### Scenario: Apply approved Tree-to-board relative additions
 

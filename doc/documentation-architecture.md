@@ -67,3 +67,7 @@ If two current documents conflict, find the authoritative owner in the table, ch
 Keep canonical capabilities grouped by durable product or shared-runtime boundary, not by individual issue. A current spec records non-obvious behavioral invariants and testable scenarios; link to the data contract, source map and test protocol instead of duplicating their details. When consolidating capabilities, preserve distinct requirements, fix live links and leave historical archives intact. See [OpenSpec workflow](../openspec/README.md) for structure and validation.
 
 This policy is intentionally small: it does not require new tooling, review ceremonies, extra metadata on every file or a duplicate set of specs.
+
+## Documentation verification
+
+Run the applicable [OpenSpec strict checks](../openspec/README.md#canonical-capabilities-and-validation) from the repository root and record the CLI version and actual results. Review changed relative file links and heading anchors against the current tree. For Markdown formatting, the checked-in `.markdownlint-cli2.yaml` and `.markdownlint.yaml` describe the optional local lint configuration; with markdownlint-cli2 installed separately, run `markdownlint-cli2 "**/*.md"` from the root (or pass the changed Markdown paths). It is not currently an npm dependency, npm script or CI check. Report lint findings separately from specification validation; do not treat an unrun check as passing. Adding permanent dependencies or CI enforcement requires approval under [AGENTS.md](../AGENTS.md#4-architecture-and-coding-constraints).

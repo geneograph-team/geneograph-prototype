@@ -97,17 +97,17 @@ automatic tag/release policy is changed.
 - [Project data contract](doc/project-data-contract.md): evolving canonical record model; check active issues for unfinished validation.
 - [Internal Family Tree stress-test fixture](doc/family-tree-stress-test.md): **temporary QA only; remove before open user testing**. Not part of the public sample experience.
 - [OpenSpec](openspec/README.md): verified feature requirements, active changes and history.
-- [Git branching](doc/git-branching-model.md) and [commit style](doc/git-commit-style.md): ChatGPT GitHub PR workflow only; local Codex must not use Git.
+- [Git branching](doc/git-branching-model.md) and [commit style](doc/git-commit-style.md): connected PR conventions; agent permissions are defined in [AGENTS.md](AGENTS.md#2-agent-workflows-and-permissions).
 
 ## Places map and geocoding
 
-- The **map** uses MapLibre GL JS and OpenFreeMap vector styles on HTTP(S). Light mode uses upstream Liberty; dark mode uses a [locally hosted Liberty-derived style](doc/design-document.md#liberty-derived-dark-map-style-issue-177-supersedes-163). The dark style's colors are owned in `src/assets/map-styles/liberty-dark.json`, separate from UI colors.
+- The **map** uses MapLibre GL JS and OpenFreeMap vector styles on HTTP(S). Light mode uses upstream Liberty; dark mode uses a [locally hosted Liberty-derived style](doc/design-document.md#basemap-ownership-and-maintenance). The dark style's colors are owned in `src/assets/map-styles/liberty-dark.json`, separate from UI colors.
 - **Place-name search** uses the browser-only **Geoapify → LocationIQ** chain: Geoapify is primary; LocationIQ is tried automatically on no results or a provider error/timeout. No provider selector is shown. Deliberate search cancellation does not trigger fallback.
 - Both providers receive linked credits below place-search suggestions in Places and Geneograph and under **Settings → About → Data providers**.
 - `src/browser-config.js` contains **no keys**. The Pages workflow injects the restricted public browser tokens from GitHub Actions repository secrets `GEOAPIFY_BROWSER_KEY` and `LOCATIONIQ_BROWSER_KEY` into the **deployed** `bin/browser-config.js`. Token values are visible to browser visitors, even though not stored in Git history. Restrict and monitor them at both providers.
 - Direct `file://` use, missing credentials or provider failures must not prevent manual place creation and coordinate editing. The map and hosted geocoding need permitted network access; no backend manages quotas.
 
-**Setup and troubleshooting:** [Browser geocoder setup, security, limits and verification](doc/browser-geocoder-setup.md). **Design rationale:** [Places maps and browser geocoding](doc/design-document.md#places-maps-and-browser-geocoding-issue-158).
+**Setup and troubleshooting:** [Browser geocoder setup, security, limits and verification](doc/browser-geocoder-setup.md). **Design rationale:** [Places map and browser geocoding](doc/design-document.md#places-map-and-browser-geocoding).
 
 ## License
 

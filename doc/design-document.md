@@ -1,9 +1,7 @@
 # GeneoGraph Prototype: Current Design and Engineering Guide
 
-**Documentation review:** 2026-11-22 (source and organization audit, not new browser QA)
+**Status:** Source-based design guidance; this document is not a browser QA record.
 **Scope:** The working prototype in `src/`, not a specification of a shipped service.
-
-**Canonical checkout:** `E:\Geneograph\Concept\geneograph-prototype`.
 
 ## 1. What this document describes
 
@@ -205,7 +203,7 @@ Albums Grid and List use bounded, display-sized derivatives from the same runtim
 
 MapLibre/OpenFreeMap renders the hosted map; browser-only Geoapify autocomplete falls back to LocationIQ when primary results are unavailable or unusable. User-cancelled searches do not launch fallback requests. Maintain keyboard access, attribution, useful error and empty states, and project-place/manual entry without external providers. Autocomplete is not historical evidence; typing alone never creates a Place record.
 
-Operational request behavior, credentials, restrictions, provider limits, cancellation and hosted QA belong in [browser geocoder setup](browser-geocoder-setup.md). Settlement-only filtering is being verified under [issue #349](https://github.com/geneograph-team/geneograph-prototype/issues/349); code changes do not establish complete hosted QA.
+Operational request behavior, credentials, restrictions, provider limits, cancellation and hosted QA belong in [browser geocoder setup](browser-geocoder-setup.md). Settlement-only filtering and manual-entry safeguards are defined in the [Places specification](../openspec/specs/places/spec.md#requirement-external-results-represent-inhabited-settlements); hosted-provider verification follows the operational guide.
 
 ### Basemap ownership and maintenance
 

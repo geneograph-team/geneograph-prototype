@@ -34,9 +34,16 @@ inheritance metadata.
 
 ### Requirement: Shared graph palette
 
-Inherited Geneograph person gender/neutral appearance SHALL use the accepted Family Tree category recipes for the effective theme, with readable foregrounds and distinct initials-only tiles. Inherited shape colors use the shared heritage-green recipe. Manual color suggestions expose sixteen shared theme colors, neutral and semantic colors without automatic branch assignment or dependence on mutable project Tree palettes. Explicit paints, alpha, disabled paint, loaded portraits, selection and board editing remain independent. Inherited text adapts to insufficient contrast where possible without rewriting authored text paints. Existing preview and export paths use resolved board appearance.
+Geneograph SHALL use the approved shared palette and inherited contrast rules while preserving authored paints.
 
-Edit and add-relative actions use transparent resting surfaces, subtle theme-specific hover highlights and icon colors contrasting with the effective card fill, independently of authored text, across standard, compact, chart and portrait layouts. Preserve hit targets, positions, focus, selection and visibility behavior.
+#### Scenario: Resolve board palette and card actions
+
+- **WHEN** a board or card is presented in the effective theme
+- **THEN** the following rules apply:
+
+    Inherited Geneograph person gender/neutral appearance SHALL use the accepted Family Tree category recipes for the effective theme, with readable foregrounds and distinct initials-only tiles. Inherited shape colors use the shared heritage-green recipe. Manual color suggestions expose sixteen shared theme colors, neutral and semantic colors without automatic branch assignment or dependence on mutable project Tree palettes. Explicit paints, alpha, disabled paint, loaded portraits, selection and board editing remain independent. Inherited text adapts to insufficient contrast where possible without rewriting authored text paints. Existing preview and export paths use resolved board appearance.
+
+    Edit and add-relative actions use transparent resting surfaces, subtle theme-specific hover highlights and icon colors contrasting with the effective card fill, independently of authored text, across standard, compact, chart and portrait layouts. Preserve hit targets, positions, focus, selection and visibility behavior.
 
 #### Scenario: Change inherited card appearance
 
@@ -45,4 +52,12 @@ Edit and add-relative actions use transparent resting surfaces, subtle theme-spe
 
 ### Requirement: Explicit color-picker confirmation
 
-Application-owned paint pickers SHALL edit detached drafts, including Geneograph single, bulk, tool and default paints and Family Tree palette settings. Only Apply commits a valid current draft; Cancel, close, Escape, outside dismissal and target replacement discard it. Removal and reset inside a picker are staged choices. Unchanged drafts do not alter inheritance or history, and a bulk edit changes only intentionally edited fields. Board Apply creates at most one Undo operation; a Tree palette Apply changes only its parent settings draft. Inline paint controls outside popovers retain their existing behavior.
+Application-owned color pickers SHALL stage valid paint changes and commit them only on Apply.
+
+#### Scenario: Confirm or discard a paint draft
+
+- **WHEN** a user edits a single, bulk, tool, default or Tree palette color in a picker
+- **THEN** the following rules apply:
+
+    Application-owned paint pickers SHALL edit detached drafts, including Geneograph single, bulk, tool and default paints and Family Tree palette settings. Only Apply commits a valid current draft; Cancel, close, Escape, outside dismissal and target replacement discard it. Removal and reset inside a picker are staged choices. Unchanged drafts do not alter inheritance or history, and a bulk edit changes only intentionally edited fields. Board Apply creates at most one Undo operation; a Tree palette Apply changes only its parent settings draft. Inline paint controls outside popovers retain their existing behavior.
+

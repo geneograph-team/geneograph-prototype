@@ -67,7 +67,7 @@ keys as query parameters: **redact them before sharing screenshots,
 logs or network exports**. Verify the complete request and response
 privately, never publish bearer values.
 
-See [the design guide](design-document.md#places-maps-and-browser-geocoding-issue-158)
+See [the design guide](design-document.md#places-map-and-browser-geocoding)
 for the architecture and record-lifetime boundaries.
 
 ## 2. Restrict browser credentials

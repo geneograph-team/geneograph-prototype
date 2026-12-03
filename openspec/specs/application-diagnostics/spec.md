@@ -8,11 +8,18 @@ Define the opt-in recorder, bounded anonymous evidence, epoch ownership and meas
 
 ### Requirement: Recording lifecycle and privacy
 
-The application SHALL provide a single opt-in, in-memory performance recorder independent of project and module selection, including when no project is open. Recording scope SHALL support the entire application or selected modules. Configuration defaults to entire application and Detailed mode and is editable only while stopped. Selected scope requires at least one module before recording can start.
+The recorder SHALL remain opt-in, bounded, in memory and independent of project or module selection.
 
-The rolling buffer SHALL retain at most 4,096 operations and count evictions. Overwriting a full buffer SHALL use constant-time circular retention; exports SHALL preserve ascending sequence order. Start after Stop SHALL append retained samples under a new recording epoch. Stop SHALL retain samples and mark retained pending traces stopped. Clear SHALL stop and discard retained samples. Evicted traces SHALL NOT reenter the sample buffer. A completion observed before Stop may contribute to its epoch aggregate after eviction. Earlier-epoch completions SHALL NOT modify the recording. Navigation SHALL NOT stop or clear it.
+#### Scenario: Configure, record and export
 
-Export SHALL be an explicit local JSON download, schema version 3, containing allowlisted module and operation names, recording epoch, mode, sequence, relative timing, outcome and available diagnostic fields. No authored genealogy records, person/project IDs, search text, filenames, URLs, exception messages or automatic telemetry SHALL be included. The disabled path SHALL avoid trace allocation.
+- **WHEN** a user configures, starts, stops or exports a recording
+- **THEN** the following rules apply:
+
+    The application SHALL provide a single opt-in, in-memory performance recorder independent of project and module selection, including when no project is open. Recording scope SHALL support the entire application or selected modules. Configuration defaults to entire application and Detailed mode and is editable only while stopped. Selected scope requires at least one module before recording can start.
+
+    The rolling buffer SHALL retain at most 4,096 operations and count evictions. Overwriting a full buffer SHALL use constant-time circular retention; exports SHALL preserve ascending sequence order. Start after Stop SHALL append retained samples under a new recording epoch. Stop SHALL retain samples and mark retained pending traces stopped. Clear SHALL stop and discard retained samples. Evicted traces SHALL NOT reenter the sample buffer. A completion observed before Stop may contribute to its epoch aggregate after eviction. Earlier-epoch completions SHALL NOT modify the recording. Navigation SHALL NOT stop or clear it.
+
+    Export SHALL be an explicit local JSON download, schema version 3, containing allowlisted module and operation names, recording epoch, mode, sequence, relative timing, outcome and available diagnostic fields. No authored genealogy records, person/project IDs, search text, filenames, URLs, exception messages or automatic telemetry SHALL be included. The disabled path SHALL avoid trace allocation.
 
 #### Scenario: Stop and restart
 
@@ -21,9 +28,16 @@ Export SHALL be an explicit local JSON download, schema version 3, containing al
 
 ### Requirement: Instrumentation
 
-Basic SHALL retain durations and outcomes. Detailed adds available settings, cache indicators, stages, counters, ELK passes, milestones and instrumented non-Tree provider/query/preparation/markup/DOM/analysis evidence.
+Basic and Detailed recording SHALL retain their specified evidence at instrumented operation boundaries.
 
-Instrumented boundaries include project activation, destination-module navigation through activation, application shell render, Projects startup/open render, People, Albums, Archive, Notes, Places and Publish main render, synchronous GEDCOM parse/map/commit, Geneograph home, board opening and editor render, existing Tree operations, and hosted Places map initialization through ready, failure or disposal. Offline unsupported-map fallback and later style changes are not map initialization samples. Nested timings overlap and SHALL NOT be summed as independent elapsed time. See [source map](../../../doc/source-map.md) for current stage definitions and [test protocol](../../../tests/README.md) for recording interpretation.
+#### Scenario: Collect operation evidence
+
+- **WHEN** an instrumented operation runs in Basic or Detailed mode
+- **THEN** the following rules apply:
+
+    Basic SHALL retain durations and outcomes. Detailed adds available settings, cache indicators, stages, counters, ELK passes, milestones and instrumented non-Tree provider/query/preparation/markup/DOM/analysis evidence.
+
+    Instrumented boundaries include project activation, destination-module navigation through activation, application shell render, Projects startup/open render, People, Albums, Archive, Notes, Places and Publish main render, synchronous GEDCOM parse/map/commit, Geneograph home, board opening and editor render, existing Tree operations, and hosted Places map initialization through ready, failure or disposal. Offline unsupported-map fallback and later style changes are not map initialization samples. Nested timings overlap and SHALL NOT be summed as independent elapsed time. See [source map](../../../doc/source-map.md) for current stage definitions and [test protocol](../../../tests/README.md) for recording interpretation.
 
 #### Scenario: Record a module action
 
@@ -32,9 +46,16 @@ Instrumented boundaries include project activation, destination-module navigatio
 
 ### Requirement: Global settings and recording shortcut
 
-Global Settings SHALL present Diagnostics immediately before About, in place of the recording controls formerly in Tree Settings. Diagnostics SHALL provide scope and mode selectors with aligned shared chevron controls and narrow-screen stacking. Entire application remains the default; Selected modules initially contains no checked modules and exposes the eight available modules, excluding unreleased Publish while preserving internal instrumentation and entire-application semantics. Select all and Unselect all update the configuration once. Empty selected scope disables Start/New recording and shows only a localized explanatory hint; no selection count is displayed. Preserve explicit module selection during scope changes and modal reopening. Active recording locks configuration.
+Global Settings SHALL own recording configuration and expose the existing recording shortcut.
 
-Configuration SHALL use a compact borderless module surface, shared checkboxes, ~32px row targets, compact bulk actions, no repeated legend, readable hierarchy and a responsive grid. Show only the selected mode's localized description beside its selector. Use one divider above recording actions, semantic disabled styling and accessible focus/fieldset associations.
+#### Scenario: Configure Diagnostics
+
+- **WHEN** a user opens Global Settings or the recording shortcut
+- **THEN** the following rules apply:
+
+    Global Settings SHALL present Diagnostics immediately before About, in place of the recording controls formerly in Tree Settings. Diagnostics SHALL provide scope and mode selectors with aligned shared chevron controls and narrow-screen stacking. Entire application remains the default; Selected modules initially contains no checked modules and exposes the eight available modules, excluding unreleased Publish while preserving internal instrumentation and entire-application semantics. Select all and Unselect all update the configuration once. Empty selected scope disables Start/New recording and shows only a localized explanatory hint; no selection count is displayed. Preserve explicit module selection during scope changes and modal reopening. Active recording locks configuration.
+
+    Configuration SHALL use a compact borderless module surface, shared checkboxes, ~32px row targets, compact bulk actions, no repeated legend, readable hierarchy and a responsive grid. Show only the selected mode's localized description beside its selector. Use one divider above recording actions, semantic disabled styling and accessible focus/fieldset associations.
 
 #### Scenario: Configure a selected-module recording
 
@@ -43,9 +64,16 @@ Configuration SHALL use a compact borderless module surface, shared checkboxes, 
 
 ### Requirement: Recording controls and navigation shortcut
 
-Diagnostics SHALL show Ready (no empty counters or export/discard), Recording in progress (label above count, dropped warning, locked settings, red Stop/stop-square), and Recording ready to export (label-above-value retained/dropped metrics, green Export/download, secondary New recording, quiet Discard). Start is green/play. Download initiation marks exported, not durable disk success; retain results for re-export. New recording validates scope before replacing data, confirms unexported data and starts fresh. Discard always confirms. Cancel preserves data; generic Start retains append semantics. Update counters without replacing controls or announcing every count. Empty Stop returns to Ready with explanatory feedback.
+Recording controls SHALL reflect the actual recording lifecycle and remain available across navigation.
 
-While recording is active, an accessible recording button SHALL appear immediately left of Help. It SHALL be hidden while stopped. Activating it SHALL stop the recorder using the same stop action, retain samples, hide the button and open Diagnostics directly. It SHALL NOT clear, export or restart automatically.
+#### Scenario: Use recording controls
+
+- **WHEN** a user starts, stops, exports or discards a recording, or navigates during it
+- **THEN** the following rules apply:
+
+    Diagnostics SHALL show Ready (no empty counters or export/discard), Recording in progress (label above count, dropped warning, locked settings, red Stop/stop-square), and Recording ready to export (label-above-value retained/dropped metrics, green Export/download, secondary New recording, quiet Discard). Start is green/play. Download initiation marks exported, not durable disk success; retain results for re-export. New recording validates scope before replacing data, confirms unexported data and starts fresh. Discard always confirms. Cancel preserves data; generic Start retains append semantics. Update counters without replacing controls or announcing every count. Empty Stop returns to Ready with explanatory feedback.
+
+    While recording is active, an accessible recording button SHALL appear immediately left of Help. It SHALL be hidden while stopped. Activating it SHALL stop the recorder using the same stop action, retain samples, hide the button and open Diagnostics directly. It SHALL NOT clear, export or restart automatically.
 
 #### Scenario: Switch project or module
 
@@ -61,9 +89,16 @@ See [Family Tree](../family-tree/spec.md) for Tree-specific rendering and layout
 
 ### Requirement: Schema 3 and shared read-model evidence
 
-The export SHALL retain the schema 2 operation identity, outcomes, Tree stage/count/milestone and pass timing fields. Schema 3 adds optional synchronous/asynchronous timing classification, anonymous parent sequence, allowlisted provider and lifecycle counters, and bounded browser metric summaries. A parent sample may roll out of the buffer before its children. Unclassified Tree records keep the existing Tree timing semantics. Readers should accept schema 2 without the new fields. The export reports its actual operation capacity (4,096 in current builds; historical exports may have smaller capacity) and dropped samples. This operation capacity does not change the independent epoch or media-observer limits.
+Schema 3 SHALL preserve existing operation evidence and identify available shared read-model activity.
 
-Detailed mode can show active-project provider cache reuse, builds and anonymous domain revision categories. Basic mode retains operation summaries. A frame opportunity is an optional animation-frame callback and is never presented as paint. Where supported, Detailed recordings observe page-wide long tasks even with selected modules. Basic and inactive contexts install no long-task observer. No raw browser entries, cache keys containing user data, project identities or authored values are exported.
+#### Scenario: Export operation and read-model evidence
+
+- **WHEN** a schema 3 recording is exported
+- **THEN** the following rules apply:
+
+    The export SHALL retain the schema 2 operation identity, outcomes, Tree stage/count/milestone and pass timing fields. Schema 3 adds optional synchronous/asynchronous timing classification, anonymous parent sequence, allowlisted provider and lifecycle counters, and bounded browser metric summaries. A parent sample may roll out of the buffer before its children. Unclassified Tree records keep the existing Tree timing semantics. Readers should accept schema 2 without the new fields. The export reports its actual operation capacity (4,096 in current builds; historical exports may have smaller capacity) and dropped samples. This operation capacity does not change the independent epoch or media-observer limits.
+
+    Detailed mode can show active-project provider cache reuse, builds and anonymous domain revision categories. Basic mode retains operation summaries. A frame opportunity is an optional animation-frame callback and is never presented as paint. Where supported, Detailed recordings observe page-wide long tasks even with selected modules. Basic and inactive contexts install no long-task observer. No raw browser entries, cache keys containing user data, project identities or authored values are exported.
 
 #### Scenario: Read a schema 3 export
 
@@ -72,7 +107,14 @@ Detailed mode can show active-project provider cache reuse, builds and anonymous
 
 ### Requirement: Recording summary coverage
 
-Schema 3 optionally includes `summaryCoverage`. Its `recording` SHALL match the epoch on the samples covered by the top-level browser and read-model lifecycle summaries. Its `configuration` is the mode, scope and module selection captured at Start. The top-level `configuration` describes current settings and can be changed after Stop. Start appends operation samples and initializes summaries for a new epoch. Historical read-model lifecycle and Archive summaries are unavailable and must not be interpreted as zero. The additive `epochSummaries` field retains the latest eight recording summaries and reports omitted epochs. Each epoch includes its captured configuration and artifact build, started/finished/incomplete counts, and bounded aggregates keyed by allowlisted module, operation, timing classification and outcome. Aggregates retain count, total/min/max milliseconds and a fixed latency histogram (upper bounds 1, 4, 8, 16, 33, 50, 100, 250, 500 and 1000 ms, plus overflow), including completions observed before Stop even if the operation sample was evicted. Work not observed to finish remains incomplete; omitted epochs are not reconstructed. Basic retains operation aggregates; Detailed adds available recording context, browser and media evidence. Clear sets `summaryCoverage` to null. Older exports may omit summaryCoverage; establish the summary epoch before comparing.
+Recording summaries SHALL identify which epoch and configuration their samples cover.
+
+#### Scenario: Interpret summary provenance
+
+- **WHEN** a recording includes browser or read-model summaries across epochs
+- **THEN** the following rules apply:
+
+    Schema 3 optionally includes `summaryCoverage`. Its `recording` SHALL match the epoch on the samples covered by the top-level browser and read-model lifecycle summaries. Its `configuration` is the mode, scope and module selection captured at Start. The top-level `configuration` describes current settings and can be changed after Stop. Start appends operation samples and initializes summaries for a new epoch. Historical read-model lifecycle and Archive summaries are unavailable and must not be interpreted as zero. The additive `epochSummaries` field retains the latest eight recording summaries and reports omitted epochs. Each epoch includes its captured configuration and artifact build, started/finished/incomplete counts, and bounded aggregates keyed by allowlisted module, operation, timing classification and outcome. Aggregates retain count, total/min/max milliseconds and a fixed latency histogram (upper bounds 1, 4, 8, 16, 33, 50, 100, 250, 500 and 1000 ms, plus overflow), including completions observed before Stop even if the operation sample was evicted. Work not observed to finish remains incomplete; omitted epochs are not reconstructed. Basic retains operation aggregates; Detailed adds available recording context, browser and media evidence. Clear sets `summaryCoverage` to null. Older exports may omit summaryCoverage; establish the summary epoch before comparing.
 
 #### Scenario: Read a multi-epoch export
 
@@ -81,9 +123,16 @@ Schema 3 optionally includes `summaryCoverage`. Its `recording` SHALL match the 
 
 ### Requirement: Native observer and gesture ownership
 
-Native long-task summaries SHALL only count entries that start inside the observed epoch and are delivered or queued before Stop drains the observer. The browser may only publish an entry after a task returns. A task that starts before Start, or finishes after a synchronous Stop, may be absent even if an operation in that task has its own duration. `observed` with count zero means no qualifying entries were collected. `unsupported`, `outOfScope`, `basic` and `inactive` leave the count unmeasured. No per-operation long-task attribution is inferred.
+Native observer samples and gesture terminal outcomes SHALL belong to the correct recording epoch.
 
-Only the native input owner finishes a Tree gesture trace: normal end completes it; supersession, disposal or native touch cancellation cancels it; Stop terminates genuinely active retained traces. A delayed callback from an earlier gesture, an evicted trace, or another epoch cannot complete a newer trace.
+#### Scenario: Observe tasks and gestures
+
+- **WHEN** a recording starts or stops while observer entries or gestures are pending
+- **THEN** the following rules apply:
+
+    Native long-task summaries SHALL only count entries that start inside the observed epoch and are delivered or queued before Stop drains the observer. The browser may only publish an entry after a task returns. A task that starts before Start, or finishes after a synchronous Stop, may be absent even if an operation in that task has its own duration. `observed` with count zero means no qualifying entries were collected. `unsupported`, `outOfScope`, `basic` and `inactive` leave the count unmeasured. No per-operation long-task attribution is inferred.
+
+    Only the native input owner finishes a Tree gesture trace: normal end completes it; supersession, disposal or native touch cancellation cancels it; Stop terminates genuinely active retained traces. A delayed callback from an earlier gesture, an evicted trace, or another epoch cannot complete a newer trace.
 
 #### Scenario: Export multiple epochs
 
@@ -92,11 +141,18 @@ Only the native input owner finishes a Tree gesture trace: normal end completes 
 
 ### Requirement: Detailed workload and render attribution
 
-Detailed epochs SHALL capture available normalized hosted/direct-file mode, coarse browser engine and major version, OS family, viewport, device pixel ratio, locale, theme and coarse logical CPU/device-memory hints. Unavailable values are null; hints are not exact hardware specifications. Raw user agents, URLs, paths and device identities SHALL NOT be exported.
+Detailed recording SHALL attribute available workload and render evidence without exposing authored data.
 
-Instrumented Albums operations SHALL record aggregate canonical project counts and known photo/Archive source sizes with coverage, available matched/displayed counts and operation viewport. Context SHALL refresh at relevant project/domain revision boundaries rather than scanning all canonical records on every interaction. Unknown sizes or counts SHALL NOT be interpreted as zero.
+#### Scenario: Capture workload and render stages
 
-Detailed operations SHALL retain available allowlisted action and render-path categories, parent sequence, and instrumented synchronous phases. Synchronous coverage and remainder SHALL be based on the union of covered synchronous intervals, not the sum of overlapping inclusive stages. Asynchronous waits, layout reads/writes, frame opportunities and native image observations SHALL NOT be represented as exact paint, decode or input latency. Frame opportunities SHALL be bounded/coalesced with observed, coalesced, canceled and unsupported coverage where applicable.
+- **WHEN** a Detailed operation or nested render runs
+- **THEN** the following rules apply:
+
+    Detailed epochs SHALL capture available normalized hosted/direct-file mode, coarse browser engine and major version, OS family, viewport, device pixel ratio, locale, theme and coarse logical CPU/device-memory hints. Unavailable values are null; hints are not exact hardware specifications. Raw user agents, URLs, paths and device identities SHALL NOT be exported.
+
+    Instrumented Albums operations SHALL record aggregate canonical project counts and known photo/Archive source sizes with coverage, available matched/displayed counts and operation viewport. Context SHALL refresh at relevant project/domain revision boundaries rather than scanning all canonical records on every interaction. Unknown sizes or counts SHALL NOT be interpreted as zero.
+
+    Detailed operations SHALL retain available allowlisted action and render-path categories, parent sequence, and instrumented synchronous phases. Synchronous coverage and remainder SHALL be based on the union of covered synchronous intervals, not the sum of overlapping inclusive stages. Asynchronous waits, layout reads/writes, frame opportunities and native image observations SHALL NOT be represented as exact paint, decode or input latency. Frame opportunities SHALL be bounded/coalesced with observed, coalesced, canceled and unsupported coverage where applicable.
 
 #### Scenario: Observe a nested render
 
@@ -105,7 +161,14 @@ Detailed operations SHALL retain available allowlisted action and render-path ca
 
 ### Requirement: Albums Detailed media evidence
 
-The existing recorder SHALL observe already-mounted Albums images without initiating additional image work. Epoch summaries SHALL retain available load/error/cancel/skip outcomes, source category, observed dimensions/pixels and known source-byte coverage. Explicit decode, queue and generation timing SHALL come only from actual work; shared preview cache hits/misses/evictions, mounted previews, pending/running jobs and last/peak entry/encoded-byte gauges SHALL describe real resources when instrumented. Unavailable measurements remain null or omitted, not zero. Basic, inactive and excluded module paths SHALL NOT collect Detailed Albums image observations. Stop, Clear and epoch changes SHALL reject obsolete observations. Aggregate observed source bytes are not unique transfer size. Encoded/estimated decoded bytes are not resident memory. See [shared media presentation](../media-previews/spec.md) and the [recording protocol](../../../tests/README.md#performance-verification).
+Albums SHALL observe existing preview activity without initiating additional image work.
+
+#### Scenario: Collect preview lifecycle evidence
+
+- **WHEN** a Detailed Albums recording observes mounted media
+- **THEN** the following rules apply:
+
+    The existing recorder SHALL observe already-mounted Albums images without initiating additional image work. Epoch summaries SHALL retain available load/error/cancel/skip outcomes, source category, observed dimensions/pixels and known source-byte coverage. Explicit decode, queue and generation timing SHALL come only from actual work; shared preview cache hits/misses/evictions, mounted previews, pending/running jobs and last/peak entry/encoded-byte gauges SHALL describe real resources when instrumented. Unavailable measurements remain null or omitted, not zero. Basic, inactive and excluded module paths SHALL NOT collect Detailed Albums image observations. Stop, Clear and epoch changes SHALL reject obsolete observations. Aggregate observed source bytes are not unique transfer size. Encoded/estimated decoded bytes are not resident memory. See [shared media presentation](../media-previews/spec.md) and the [recording protocol](../../../tests/README.md#performance-verification).
 
 #### Scenario: An already mounted preview loads
 
@@ -114,28 +177,35 @@ The existing recorder SHALL observe already-mounted Albums images without initia
 
 ### Requirement: Artifact build identity
 
-The export SHALL carry an additive schema-3 `buildInfo` object when the shared
-artifact identity is available to the runtime. It describes the loaded
-artifact, not a remote branch head: version, full revision, short revision,
-tag, commit distance and channel. Unavailable values are null; an unprepared
-checkout has channel local. The immutable artifact identity applies to all
-epochs in the export. Older exports without this object remain valid.
+Diagnostics SHALL identify the loaded artifact when build identity is available.
 
-The Pages artifact build SHALL derive metadata from the actual checked-out
-commit using complete Git history. Among reachable strict numeric
-`vMAJOR.MINOR.PATCH` tags (no leading zeroes), choose the smallest
-`git rev-list --count refs/tags/<tag>..HEAD` distance, breaking ties by the
-highest numeric version. Exact tags identify releases; later commits use
-`<version>-dev.<distance>`. Without a valid reachable tag, report a
-development build with known revision and no release version. An unprepared
-checkout has unknown version and revision. Prepared static artifacts retain
-their embedded identity on HTTP(S) or direct file opening; subsequent local
-edits are not detected. Runtime display/export SHALL NOT fetch Git or remote
-state. Metadata generation SHALL modify only the copied artifact, preserve
-geocoder configuration and existing publishing triggers, and never create
-tags or releases. Tag-only pushes do not trigger deployment. See the
-[Global settings specification](../global-settings/spec.md) for About display
-and copy behavior.
+#### Scenario: Resolve and export artifact identity
+
+- **WHEN** a prepared or unprepared artifact is opened and its identity is displayed or exported
+- **THEN** the following rules apply:
+
+    The export SHALL carry an additive schema-3 `buildInfo` object when the shared
+    artifact identity is available to the runtime. It describes the loaded
+    artifact, not a remote branch head: version, full revision, short revision,
+    tag, commit distance and channel. Unavailable values are null; an unprepared
+    checkout has channel local. The immutable artifact identity applies to all
+    epochs in the export. Older exports without this object remain valid.
+
+    The Pages artifact build SHALL derive metadata from the actual checked-out
+    commit using complete Git history. Among reachable strict numeric
+    `vMAJOR.MINOR.PATCH` tags (no leading zeroes), choose the smallest
+    `git rev-list --count refs/tags/<tag>..HEAD` distance, breaking ties by the
+    highest numeric version. Exact tags identify releases; later commits use
+    `<version>-dev.<distance>`. Without a valid reachable tag, report a
+    development build with known revision and no release version. An unprepared
+    checkout has unknown version and revision. Prepared static artifacts retain
+    their embedded identity on HTTP(S) or direct file opening; subsequent local
+    edits are not detected. Runtime display/export SHALL NOT fetch Git or remote
+    state. Metadata generation SHALL modify only the copied artifact, preserve
+    geocoder configuration and existing publishing triggers, and never create
+    tags or releases. Tag-only pushes do not trigger deployment. See the
+    [Global settings specification](../global-settings/spec.md) for About display
+    and copy behavior.
 
 #### Scenario: Open a prepared artifact offline
 
@@ -143,9 +213,17 @@ and copy behavior.
 - **THEN** the displayed and exported identity describes the loaded build and does not fetch remote Git state
 
 ### Requirement: Archive Detailed evidence
-Detailed Archive operations SHALL expose available allowlisted layout, presentation, full/partial/observation path, result and mounted structure counts and separated render stages. The existing epoch-scoped recorder SHALL aggregate bounded asynchronous image observation, explicit decode and thumbnail generation outcomes, timings and available dimensions, cache counters and gauges without retaining image identity or initiating additional image work. Unsupported/unavailable measurements remain absent. Stop/clear/replacement SHALL exclude obsolete completions. Basic/inactive/excluded scopes SHALL not collect Archive details. Native load elapsed and frame opportunities SHALL NOT be represented as pure decode or paint; long tasks remain page-wide in both selected-module and Entire application Detailed recordings where supported. Schema 3 remains backward compatible.
 
-Archive evidence SHALL retain the bounded current-epoch summary and allowlisted source categories. Mounted counts do not imply viewport visibility. Unimplemented instrumentation hooks are not evidence of an implemented cache; the same missing-value and memory distinctions as Albums apply.
+Detailed Archive evidence SHALL distinguish supported presentation, workload and preview stages.
+
+#### Scenario: Record Archive workload
+
+- **WHEN** an Archive operation runs during a Detailed epoch
+- **THEN** the following rules apply:
+
+    Detailed Archive operations SHALL expose available allowlisted layout, presentation, full/partial/observation path, result and mounted structure counts and separated render stages. The existing epoch-scoped recorder SHALL aggregate bounded asynchronous image observation, explicit decode and thumbnail generation outcomes, timings and available dimensions, cache counters and gauges without retaining image identity or initiating additional image work. Unsupported/unavailable measurements remain absent. Stop/clear/replacement SHALL exclude obsolete completions. Basic/inactive/excluded scopes SHALL not collect Archive details. Native load elapsed and frame opportunities SHALL NOT be represented as pure decode or paint; long tasks remain page-wide in both selected-module and Entire application Detailed recordings where supported. Schema 3 remains backward compatible.
+
+    Archive evidence SHALL retain the bounded current-epoch summary and allowlisted source categories. Mounted counts do not imply viewport visibility. Unimplemented instrumentation hooks are not evidence of an implemented cache; the same missing-value and memory distinctions as Albums apply.
 
 #### Scenario: Observe Archive preview activity
 

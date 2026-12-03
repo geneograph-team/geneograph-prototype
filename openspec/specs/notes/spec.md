@@ -8,28 +8,35 @@ Define Note search, retained editor and history, and scoped bulk management.
 
 ### Requirement: Independent bulk selection
 
-The Notes browser SHALL keep its existing search/filter/sort controls and
-reserve a stable leading checkbox column in each note row. The favourite
-action SHALL precede the individual More action on the right. On fine-pointer
-hover devices idle checkboxes SHALL be hidden by opacity, revealed on row
-hover or focus within the row, and visible on all rows during active bulk
-selection. Touch/coarse-pointer devices, including hybrid devices, SHALL
-retain visible controls. The 16px row checkbox glyph SHALL align with the
-first title line without shifting text or action positions. Use shared
-checkbox styling and accessible labels rather than a new checkbox skin.
+Notes SHALL keep independent bulk checkbox selection and ordinary browser selection.
 
-Checking a note SHALL NOT open it or change the current editor. The opened
-note retains its active-card styling independently of the subtle bulk
-selection tint. Shift-click selects a range in current filtered/sorted
-order. A contextual action bar SHALL appear only with active selection,
-above the scrolling list, with selected count, select all matching results
-(including indeterminate state) and clear selection. Escape clears
-selection in the browser without taking editor or modal shortcuts.
+#### Scenario: Operate the Notes browser
 
-Selection SHALL be project, collection/view and linked-context local,
-retain eligible records through compatible refreshes and sorting, prune
-excluded records and clear on module exit or context change. The open
-editor and its scroll/content SHALL remain independent of checked notes.
+- **WHEN** a user checks notes or navigates ordinary note rows
+- **THEN** the following rules apply:
+
+    The Notes browser SHALL keep its existing search/filter/sort controls and
+    reserve a stable leading checkbox column in each note row. The favourite
+    action SHALL precede the individual More action on the right. On fine-pointer
+    hover devices idle checkboxes SHALL be hidden by opacity, revealed on row
+    hover or focus within the row, and visible on all rows during active bulk
+    selection. Touch/coarse-pointer devices, including hybrid devices, SHALL
+    retain visible controls. The 16px row checkbox glyph SHALL align with the
+    first title line without shifting text or action positions. Use shared
+    checkbox styling and accessible labels rather than a new checkbox skin.
+
+    Checking a note SHALL NOT open it or change the current editor. The opened
+    note retains its active-card styling independently of the subtle bulk
+    selection tint. Shift-click selects a range in current filtered/sorted
+    order. A contextual action bar SHALL appear only with active selection,
+    above the scrolling list, with selected count, select all matching results
+    (including indeterminate state) and clear selection. Escape clears
+    selection in the browser without taking editor or modal shortcuts.
+
+    Selection SHALL be project, collection/view and linked-context local,
+    retain eligible records through compatible refreshes and sorting, prune
+    excluded records and clear on module exit or context change. The open
+    editor and its scroll/content SHALL remain independent of checked notes.
 
 #### Scenario: Check a different note
 
@@ -38,24 +45,31 @@ editor and its scroll/content SHALL remain independent of checked notes.
 
 ### Requirement: Scoped bulk note management
 
-The contextual bar SHALL expose Favourite, Collection and Archive actions
-and More (Duplicate and permanent Delete). Explicit add/remove favourite
-and archive/unarchive choices SHALL affect only applicable notes and
-report actual affected counts. Collection management SHALL use the existing
-picker with checked/unchecked/indeterminate membership and selected-note
-counts, preserve untouched partial and unrelated memberships, and stage
-new bulk collections until Save. Cancel SHALL NOT commit staged bulk changes.
+Notes bulk actions SHALL affect only the intended selected notes and preserve staged cancellation.
 
-Actions SHALL capture project, context and selected IDs, revalidate visible
-targets before mutation, and reject stale targets rather than operate on
-hidden or cross-project subsets. Batch operations SHALL preserve unrelated
-records and use one scoped invalidation and render where applicable.
-Duplication uses existing single-note copy semantics without navigating
-away from the open editor. Permanent deletion SHALL confirm once with
-count and irreversibility, clean note relationships and source/legacy
-links consistently with single deletion, and safely close a deleted
-note's editor. The current board model has no note-backed node type.
-No new persistent record schema or global undo mechanism is introduced.
+#### Scenario: Manage selected notes
+
+- **WHEN** a user opens or applies a contextual bulk action
+- **THEN** the following rules apply:
+
+    The contextual bar SHALL expose Favourite, Collection and Archive actions
+    and More (Duplicate and permanent Delete). Explicit add/remove favourite
+    and archive/unarchive choices SHALL affect only applicable notes and
+    report actual affected counts. Collection management SHALL use the existing
+    picker with checked/unchecked/indeterminate membership and selected-note
+    counts, preserve untouched partial and unrelated memberships, and stage
+    new bulk collections until Save. Cancel SHALL NOT commit staged bulk changes.
+
+    Actions SHALL capture project, context and selected IDs, revalidate visible
+    targets before mutation, and reject stale targets rather than operate on
+    hidden or cross-project subsets. Batch operations SHALL preserve unrelated
+    records and use one scoped invalidation and render where applicable.
+    Duplication uses existing single-note copy semantics without navigating
+    away from the open editor. Permanent deletion SHALL confirm once with
+    count and irreversibility, clean note relationships and source/legacy
+    links consistently with single deletion, and safely close a deleted
+    note's editor. The current board model has no note-backed node type.
+    No new persistent record schema or global undo mechanism is introduced.
 
 #### Scenario: Cancel a staged collection change
 
@@ -64,16 +78,23 @@ No new persistent record schema or global undo mechanism is introduced.
 
 ### Requirement: Notes editor history
 
-Notes SHALL expose accessible Undo and Redo buttons at the start of its
-rich-text toolbar. They SHALL use the active Quill instance's History
-and existing canonical user-change save flow, keeping stored plain text
-and Delta synchronized. Controls reflect available history and preserve
-native editor shortcuts. Compatible refreshes SHALL retain the editor
-instance and history; note switches and incompatible content replacement
-SHALL isolate history per record and remove stale listeners on teardown.
-Other rich-text editors and the plain-text fallback SHALL remain unchanged.
-New controls SHALL support EN/RU, existing theme tokens and responsive
-keyboard and touch interactions.
+Notes SHALL expose accessible Undo and Redo through the active Quill history and existing save flow.
+
+#### Scenario: Use Notes history controls
+
+- **WHEN** a rich-text edit changes the active note or the user requests Undo or Redo
+- **THEN** the following rules apply:
+
+    Notes SHALL expose accessible Undo and Redo buttons at the start of its
+    rich-text toolbar. They SHALL use the active Quill instance's History
+    and existing canonical user-change save flow, keeping stored plain text
+    and Delta synchronized. Controls reflect available history and preserve
+    native editor shortcuts. Compatible refreshes SHALL retain the editor
+    instance and history; note switches and incompatible content replacement
+    SHALL isolate history per record and remove stale listeners on teardown.
+    Other rich-text editors and the plain-text fallback SHALL remain unchanged.
+    New controls SHALL support EN/RU, existing theme tokens and responsive
+    keyboard and touch interactions.
 
 #### Scenario: Undo a rich-text edit
 
@@ -91,7 +112,14 @@ Notes search SHALL preserve full-result matching across current note text, linke
 
 ### Requirement: Compatible Notes editor continuity
 
-Compatible refreshes of the same open note SHALL retain the connected editor and its editing state when project, record, content and language are compatible. Incompatible selection/content or leaving Notes SHALL release the previous editor. Body edits SHALL update the row excerpt and date, and save feedback SHALL belong to the selected canonical note without stale callbacks affecting another editor. Person-link validation SHALL use project-scoped eligible IDs while preserving canonical link semantics. See [Search and shared pickers](../person-search/spec.md) for native input continuity.
+Compatible refreshes SHALL retain the connected Notes editor and its editing state.
+
+#### Scenario: Refresh editor ownership
+
+- **WHEN** the note, project, language or browser results change
+- **THEN** the following rules apply:
+
+    Compatible refreshes of the same open note SHALL retain the connected editor and its editing state when project, record, content and language are compatible. Incompatible selection/content or leaving Notes SHALL release the previous editor. Body edits SHALL update the row excerpt and date, and save feedback SHALL belong to the selected canonical note without stale callbacks affecting another editor. Person-link validation SHALL use project-scoped eligible IDs while preserving canonical link semantics. See [Search and shared pickers](../person-search/spec.md) for native input continuity.
 
 #### Scenario: Refresh an open note
 
@@ -100,4 +128,12 @@ Compatible refreshes of the same open note SHALL retain the connected editor and
 
 ### Requirement: Confirm rich-text color formatting
 
-The shared rich-text editor SHALL preserve its existing text and highlight palettes and default/removal choices while requiring Apply to format the captured current text selection. Cancel, Escape, outside dismissal, changed content or an obsolete editor discard the color draft. Apply is one Quill user-format operation, isolated from adjacent history changes where History supports it. The shared behavior also applies to Geneograph rich-text editors.
+Shared rich-text color and highlight formatting SHALL commit only on Apply to the captured current text selection.
+
+#### Scenario: Confirm or discard text formatting
+
+- **WHEN** a Notes or Geneograph user opens a text or highlight color picker
+- **THEN** the following rules apply:
+
+    The shared rich-text editor SHALL preserve its existing text and highlight palettes and default/removal choices while requiring Apply to format the captured current text selection. Cancel, Escape, outside dismissal, changed content or an obsolete editor discard the color draft. Apply is one Quill user-format operation, isolated from adjacent history changes where History supports it. The shared behavior also applies to Geneograph rich-text editors.
+

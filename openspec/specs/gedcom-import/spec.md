@@ -39,11 +39,18 @@ The project overview dropzone SHALL remain inactive until import into an existin
 
 ### Requirement: Match optional local attachments
 
-Local and online attachment staging SHALL share a 200 MiB original-file budget and a 500-file budget, including distinct files retained across retries. The per-file limit remains 20 MiB. A rejected attachment SHALL leave the genealogy and eligible attachments importable. The importer SHALL identify the limit when known and keep the backup budget independent.
+GEDCOM import SHALL bound local and online attachment staging and resolve optional local files conservatively.
 
-The initial dialog SHALL offer GEDCOM selection as its single file action. After a valid preview, referenced local files SHALL reveal a separate optional folder picker. Selecting, changing or removing the folder SHALL preserve the selected genealogy and its project name.
+#### Scenario: Stage and match files
 
-The importer SHALL match files only from the selected folder, including subfolders. It SHALL prefer a relative-path match and accept suffix or filename matches only when unambiguous. Shared files SHALL reuse one canonical Photos or Archive record. Files without a supported representation or link SHALL be reported separately from imported files. Folder errors and missing files SHALL allow the genealogy to proceed.
+- **WHEN** a user stages or retries referenced attachments
+- **THEN** the following rules apply:
+
+    Local and online attachment staging SHALL share a 200 MiB original-file budget and a 500-file budget, including distinct files retained across retries. The per-file limit remains 20 MiB. A rejected attachment SHALL leave the genealogy and eligible attachments importable. The importer SHALL identify the limit when known and keep the backup budget independent.
+
+    The initial dialog SHALL offer GEDCOM selection as its single file action. After a valid preview, referenced local files SHALL reveal a separate optional folder picker. Selecting, changing or removing the folder SHALL preserve the selected genealogy and its project name.
+
+    The importer SHALL match files only from the selected folder, including subfolders. It SHALL prefer a relative-path match and accept suffix or filename matches only when unambiguous. Shared files SHALL reuse one canonical Photos or Archive record. Files without a supported representation or link SHALL be reported separately from imported files. Folder errors and missing files SHALL allow the genealogy to proceed.
 
 #### Scenario: Choose a folder after preview
 
@@ -52,7 +59,14 @@ The importer SHALL match files only from the selected folder, including subfolde
 
 ### Requirement: Explain import outcomes
 
-Fatal errors SHALL stay visible in the dialog and explain the reason, recovery and that no project was created. The preview and result SHALL disclose the session-only lifetime. The preview, final result and imported project's overview report SHALL derive consistent, localized human-readable outcomes from actual parser, mapping and staging results: grouping related GEDCOM tags (such as unimported attachment `OBJE`/`FILE` pairs) into distinct logical items, distinguishing unimported remote files, local attachment issues, parentage/field omissions, formatting normalization and unsafe omissions, explaining why and actionable next steps where applicable, and placing tag names, occurrence counts and bounded line examples inside expandable technical details without exposing private URLs. Deliberate bookkeeping omissions, consolidated crops and retained fallback portraits SHALL NOT appear as warnings; clean imports show a concise warning-free confirmation on completion without cluttering the preview.
+GEDCOM import SHALL present accurate localized outcomes and explain recovery without exposing private URLs.
+
+#### Scenario: Report actual import outcomes
+
+- **WHEN** a preview, fatal failure or completed import is presented
+- **THEN** the following rules apply:
+
+    Fatal errors SHALL stay visible in the dialog and explain the reason, recovery and that no project was created. The preview and result SHALL disclose the session-only lifetime. The preview, final result and imported project's overview report SHALL derive consistent, localized human-readable outcomes from actual parser, mapping and staging results: grouping related GEDCOM tags (such as unimported attachment `OBJE`/`FILE` pairs) into distinct logical items, distinguishing unimported remote files, local attachment issues, parentage/field omissions, formatting normalization and unsafe omissions, explaining why and actionable next steps where applicable, and placing tag names, occurrence counts and bounded line examples inside expandable technical details without exposing private URLs. Deliberate bookkeeping omissions, consolidated crops and retained fallback portraits SHALL NOT appear as warnings; clean imports show a concise warning-free confirmation on completion without cluttering the preview.
 
 #### Scenario: Finish or fail an import
 
@@ -61,11 +75,25 @@ Fatal errors SHALL stay visible in the dialog and explain the reason, recovery a
 
 ### Requirement: Preserve married surname extensions across exporters
 
-Across all exporters (including MyHeritage, Familio, Agelong Tree, other sources, and absent or unknown `HEAD.SOUR`), when an individual's primary `NAME` carries an unambiguous distinct `_MARNM` married surname, import the married surname as `names.last` and preserve the recorded original surname as `names.maiden` when no conflicting explicit maiden name is already recorded; preserve any explicitly recorded maiden name. When the original, explicit maiden and married surnames are distinct, retain the previous recorded full name in `profile.alternativeNames`, preserving existing aliases and avoiding equivalent duplicates. This successful normalization is not a warning. Shared person search SHALL include alternative names. Multiple distinct `_MARNM` values remain ambiguous and SHALL be reported without choosing an arbitrary married surname. Ignore empty or case/NFC-equivalent `_MARNM` values, and leave `_MARNM` tags outside individual `NAME` records unconsumed. Standard names without `_MARNM` retain standard surname mapping.
+The importer SHALL preserve unambiguous married surname extensions and original surname evidence across exporters without inventing a choice.
+
+#### Scenario: Map married surname metadata
+
+- **WHEN** an individual's GEDCOM NAME contains one or more _MARNM values, or none
+- **THEN** the following rules apply:
+
+    Across all exporters (including MyHeritage, Familio, Agelong Tree, other sources, and absent or unknown `HEAD.SOUR`), when an individual's primary `NAME` carries an unambiguous distinct `_MARNM` married surname, import the married surname as `names.last` and preserve the recorded original surname as `names.maiden` when no conflicting explicit maiden name is already recorded; preserve any explicitly recorded maiden name. When the original, explicit maiden and married surnames are distinct, retain the previous recorded full name in `profile.alternativeNames`, preserving existing aliases and avoiding equivalent duplicates. This successful normalization is not a warning. Shared person search SHALL include alternative names. Multiple distinct `_MARNM` values remain ambiguous and SHALL be reported without choosing an arbitrary married surname. Ignore empty or case/NFC-equivalent `_MARNM` values, and leave `_MARNM` tags outside individual `NAME` records unconsumed. Standard names without `_MARNM` retain standard surname mapping.
 
 ### Requirement: Preserve supported genealogy and evidence from MyHeritage exports
 
-The importer SHALL identify MyHeritage by the GEDCOM header source. Preserve supported event and education details. Use shared Source records for undetailed citations and standalone sources; create citation-specific Sources for detailed evidence, inheriting original source metadata and retaining readable locators, dates, roles, excerpts and literal citation quality in Source Notes. Assign a URL only when a safe HTTP(S) destination is unambiguous. Reuse identical evidence only within the original source; preserve supported person/event links and explicit research Notes. Do not generate citation Notes or infer facts. Omit redundant unused base records when citation-specific Sources retain the original metadata. Preserve unresolved family citations as Sources with a report warning instead of assigning them to unrelated people. Omit residence/contact details, recorded ages and export bookkeeping from the report. Report online-only MyHeritage photos once per distinct file URL.
+MyHeritage imports SHALL retain supported genealogy and citation evidence with conservative source identity.
+
+#### Scenario: Map MyHeritage evidence
+
+- **WHEN** the GEDCOM header identifies MyHeritage and contains supported events or citations
+- **THEN** the following rules apply:
+
+    The importer SHALL identify MyHeritage by the GEDCOM header source. Preserve supported event and education details. Use shared Source records for undetailed citations and standalone sources; create citation-specific Sources for detailed evidence, inheriting original source metadata and retaining readable locators, dates, roles, excerpts and literal citation quality in Source Notes. Assign a URL only when a safe HTTP(S) destination is unambiguous. Reuse identical evidence only within the original source; preserve supported person/event links and explicit research Notes. Do not generate citation Notes or infer facts. Omit redundant unused base records when citation-specific Sources retain the original metadata. Preserve unresolved family citations as Sources with a report warning instead of assigning them to unrelated people. Omit residence/contact details, recorded ages and export bookkeeping from the report. Report online-only MyHeritage photos once per distinct file URL.
 
 #### Scenario: Distinct records from one source
 
@@ -75,9 +103,16 @@ The importer SHALL identify MyHeritage by the GEDCOM header source. Preserve sup
 
 ### Requirement: Preserve additional family events and date qualifiers
 
-The importer SHALL import engagement, marriage banns, marriage contracts, marriage licenses, marriage settlements, divorce filings, and family census entries as linked Notes. Keep the event label, original date, place, and attached note text. Keep existing marriage, divorce, and annulment events as relationship events.
+GEDCOM import SHALL preserve the specified additional family events and supported date qualifiers.
 
-Map GEDCOM CAL and INT to the Calculated date type when the date can be parsed, keeping the original GEDCOM text. Education and Occupation import GEDCOM FROM and TO periods into their existing start and end fields. Custom facts (including GEDCOM EVEN) intentionally do not support structured duration periods in the current prototype. Their single genealogy date can represent supported date qualifiers and uncertainty bounds (such as BET ... AND ...), which are distinct from a start/end duration. Unsupported FROM/TO period text remains preserved as original date text, rather than inventing a structured start date or discarding an endpoint. Full localized duration formatting, duration-aware timeline year/sorting and editing for custom facts are deferred; raw period text and absence of a derived timeline year are accepted limitations of the current text fallback. Periods on other records remain preserved as text.
+#### Scenario: Map family events and dates
+
+- **WHEN** an imported record contains a supported additional event or qualified date
+- **THEN** the following rules apply:
+
+    The importer SHALL import engagement, marriage banns, marriage contracts, marriage licenses, marriage settlements, divorce filings, and family census entries as linked Notes. Keep the event label, original date, place, and attached note text. Keep existing marriage, divorce, and annulment events as relationship events.
+
+    Map GEDCOM CAL and INT to the Calculated date type when the date can be parsed, keeping the original GEDCOM text. Education and Occupation import GEDCOM FROM and TO periods into their existing start and end fields. Custom facts (including GEDCOM EVEN) intentionally do not support structured duration periods in the current prototype. Their single genealogy date can represent supported date qualifiers and uncertainty bounds (such as BET ... AND ...), which are distinct from a start/end duration. Unsupported FROM/TO period text remains preserved as original date text, rather than inventing a structured start date or discarding an endpoint. Full localized duration formatting, duration-aware timeline year/sorting and editing for custom facts are deferred; raw period text and absence of a derived timeline year are accepted limitations of the current text fallback. Periods on other records remain preserved as text.
 
 #### Scenario: Import a family census and an education period
 
@@ -95,7 +130,14 @@ For MyHeritage GEDCOM files, the importer SHALL offer an explicit download actio
 
 ### Requirement: Preserve readable imported research text
 
-After assembling GEDCOM continuations, recognize HTML-formatted supported research text without interpreting ordinary literal text as markup. Store readable plain text in evidence fields, retaining safe link destinations when different from their labels, and existing canonical Quill Delta in Notes when supported formatting is present. Preserve paragraphs, line breaks, bold, italic, underline, strike, lists and safe links; retain plain-text search content, readable note titles, shared note identity and all existing associations. Imported markup SHALL NOT be executed or load external resources. Routine presentation normalization and conversion of formatted evidence to readable plain text SHALL NOT produce warnings. Unsupported or incomplete formatting SHALL be reported separately from genuinely unsafe or active content omitted, retaining GEDCOM tag and line examples. Source evidence SHALL recognize bounded layers of escaped HTML after continuation assembly and preserve literal unknown placeholders and unrecognized plain text.
+GEDCOM import SHALL preserve readable research text while handling supported HTML safely.
+
+#### Scenario: Normalize imported research text
+
+- **WHEN** assembled GEDCOM research text contains supported formatting or ordinary literal text
+- **THEN** the following rules apply:
+
+    After assembling GEDCOM continuations, recognize HTML-formatted supported research text without interpreting ordinary literal text as markup. Store readable plain text in evidence fields, retaining safe link destinations when different from their labels, and existing canonical Quill Delta in Notes when supported formatting is present. Preserve paragraphs, line breaks, bold, italic, underline, strike, lists and safe links; retain plain-text search content, readable note titles, shared note identity and all existing associations. Imported markup SHALL NOT be executed or load external resources. Routine presentation normalization and conversion of formatted evidence to readable plain text SHALL NOT produce warnings. Unsupported or incomplete formatting SHALL be reported separately from genuinely unsafe or active content omitted, retaining GEDCOM tag and line examples. Source evidence SHALL recognize bounded layers of escaped HTML after continuation assembly and preserve literal unknown placeholders and unrecognized plain text.
 
 #### Scenario: Import formatted research text
 
@@ -104,7 +146,14 @@ After assembling GEDCOM continuations, recognize HTML-formatted supported resear
 
 ### Requirement: Preserve MyHeritage portraits without redundant cutouts
 
-For explicit, unambiguous MyHeritage cutout-to-original identity links, stage original images first and validate the owning person's original pixel rectangle against decoded image dimensions. When every cutout link has a usable rectangle on an available original, reuse that original with normalized per-person regions and supported primary-photo flags rather than load or store redundant derived images. Missing, ambiguous or invalid originals/regions SHALL retain available fallback portraits and disclose genuine unresolved attachment outcomes in expandable warnings. Successful consolidation and retained fallback portraits are not warnings or separate technical counters. Distinct unrelated images SHALL NOT be merged by title, filename or resemblance. Existing optional online download consent, allowed hosts, attachment limits, project validation, other exporters and local folder behavior remain intact.
+Explicit MyHeritage cutout links SHALL be consolidated only with validated original image identity and geometry.
+
+#### Scenario: Consolidate an explicitly linked cutout
+
+- **WHEN** an explicit unambiguous cutout-to-original link is available
+- **THEN** the following rules apply:
+
+    For explicit, unambiguous MyHeritage cutout-to-original identity links, stage original images first and validate the owning person's original pixel rectangle against decoded image dimensions. When every cutout link has a usable rectangle on an available original, reuse that original with normalized per-person regions and supported primary-photo flags rather than load or store redundant derived images. Missing, ambiguous or invalid originals/regions SHALL retain available fallback portraits and disclose genuine unresolved attachment outcomes in expandable warnings. Successful consolidation and retained fallback portraits are not warnings or separate technical counters. Distinct unrelated images SHALL NOT be merged by title, filename or resemblance. Existing optional online download consent, allowed hosts, attachment limits, project validation, other exporters and local folder behavior remain intact.
 
 #### Scenario: Import a usable original and cutout
 
@@ -113,13 +162,20 @@ For explicit, unambiguous MyHeritage cutout-to-original identity links, stage or
 
 ### Requirement: Verify MyHeritage portraits without parent identity
 
-The importer SHALL stage originals before implicit MyHeritage portrait candidates and reuse an original only when same-person metadata and a cooperatively scheduled, bounded local image comparison (bounding per-image pixel dimensions, per-portrait candidate counts, temporary decoded buffers, and UI yields with cancellation support) verify a unique match to the recorded rectangle or a recovered rectangle in a bounded neighborhood of it. If the exact rectangle fails verification, a syntactically valid rectangle MAY be searched with limited uniform rescaling and translation (scale 0.75–1.15; offset at most 12.5% of the scaled dimensions in each axis). The recovered in-bounds region SHALL pass the same pixel/edge and uniqueness thresholds; materially ambiguous matches SHALL retain the portrait. The original source rectangle and verified pixel rectangle SHALL be retained separately in the session import report, while the verified normalized region is used for the corresponding person only. The original image and other persons' independent regions SHALL remain unchanged. Retained fallback bytes SHALL count toward the staging budgets, including retries. Unstaged same-person originals SHALL not block verification against valid staged originals, while decode failures, exceeded image bounds, ambiguity, or insufficient evidence SHALL retain the staged fallback portrait. On resume, retry, or mapping, the importer SHALL avoid repeating unchanged negative comparisons, reconcile newly staged originals, and restore the retained fallback portrait if a previously verified original ceases to be usable.
+Implicit MyHeritage portrait consolidation SHALL require bounded, unique same-person image-region verification; uncertain candidates retain their fallback portrait.
 
-**Known MyHeritage metadata and matching limitations.** MyHeritage exports may contain both the full photograph and a separately generated primary portrait. Explicit `_CUTOUT` / `_PARENTRIN` links identify the source photo when present; some exports instead supply `_PRIM_CUTOUT Y` and `_PERSONALPHOTO Y` without identifying the parent. A same-person `_POSITION` rectangle identifies a marked region on an original but does not establish that the exported primary portrait came from that original. File names, neighboring photo IDs and a sole candidate are not proof. Recorded pixel coordinates may also describe a different image coordinate space from the downloaded/staged image, or differ from the actual exported crop in scale and position. Both kinds of mismatch were observed during #562; the precise exporter-side transformation is not established.
+#### Scenario: Evaluate implicit portrait identity
 
-The implicit matcher is a conservative image-region comparison, not facial recognition, general duplicate detection or a guarantee of matching every portrait. It operates on available, same-person staged images, currently with up to eight eligible staged originals per portrait, a 25-megapixel source-image cap, a minimum 32-pixel dimension, a 32 × 32 comparison sample, and an aspect-ratio gate (absolute log ratio difference at most 0.035). The current recovery search evaluates at most 549 nearby rectangles per candidate, subject to the scale/offset bounds above, with an error threshold of 12 and a competing-match margin of 5. Low-detail or transparent samples, unsupported decoding, orientation or significant color/geometry changes, missing or conflicting metadata, out-of-budget images and ambiguous matches can prevent consolidation. These checks reduce false matches but cannot prove image identity for arbitrary exports; uniqueness is evaluated against the available eligible candidates, not every possible original. An unavailable original may become usable on retry.
+- **WHEN** a primary portrait has no explicit parent identity and staged same-person originals may be compared
+- **THEN** the following rules apply:
 
-A remaining separate portrait is an intentional data-preserving fallback, not necessarily a failed import or proof that the images are unrelated. Implicit verification needs the portrait bytes before consolidation, and retained fallback bytes consume staging capacity until the import is resolved; consolidation reduces redundant canonical media, not necessarily download volume or peak memory. A recovered rectangle is a verified approximation in the staged image's coordinate space. Its normalized geometry replaces the imported region for that person only. Raw and recovered coordinates are retained in session report data, not a durable canonical field or a guarantee of lossless GEDCOM round-trip export. No private sample records or images belong in tracked fixtures.
+    The importer SHALL stage originals before implicit MyHeritage portrait candidates and reuse an original only when same-person metadata and a cooperatively scheduled, bounded local image comparison (bounding per-image pixel dimensions, per-portrait candidate counts, temporary decoded buffers, and UI yields with cancellation support) verify a unique match to the recorded rectangle or a recovered rectangle in a bounded neighborhood of it. If the exact rectangle fails verification, a syntactically valid rectangle MAY be searched with limited uniform rescaling and translation (scale 0.75–1.15; offset at most 12.5% of the scaled dimensions in each axis). The recovered in-bounds region SHALL pass the same pixel/edge and uniqueness thresholds; materially ambiguous matches SHALL retain the portrait. The original source rectangle and verified pixel rectangle SHALL be retained separately in the session import report, while the verified normalized region is used for the corresponding person only. The original image and other persons' independent regions SHALL remain unchanged. Retained fallback bytes SHALL count toward the staging budgets, including retries. Unstaged same-person originals SHALL not block verification against valid staged originals, while decode failures, exceeded image bounds, ambiguity, or insufficient evidence SHALL retain the staged fallback portrait. On resume, retry, or mapping, the importer SHALL avoid repeating unchanged negative comparisons, reconcile newly staged originals, and restore the retained fallback portrait if a previously verified original ceases to be usable.
+
+    **Known MyHeritage metadata and matching limitations.** MyHeritage exports may contain both the full photograph and a separately generated primary portrait. Explicit `_CUTOUT` / `_PARENTRIN` links identify the source photo when present; some exports instead supply `_PRIM_CUTOUT Y` and `_PERSONALPHOTO Y` without identifying the parent. A same-person `_POSITION` rectangle identifies a marked region on an original but does not establish that the exported primary portrait came from that original. File names, neighboring photo IDs and a sole candidate are not proof. Recorded pixel coordinates may also describe a different image coordinate space from the downloaded/staged image, or differ from the actual exported crop in scale and position. Both kinds of mismatch were observed during #562; the precise exporter-side transformation is not established.
+
+    The implicit matcher is a conservative image-region comparison, not facial recognition, general duplicate detection or a guarantee of matching every portrait. It operates on available, same-person staged images, currently with up to eight eligible staged originals per portrait, a 25-megapixel source-image cap, a minimum 32-pixel dimension, a 32 × 32 comparison sample, and an aspect-ratio gate (absolute log ratio difference at most 0.035). The current recovery search evaluates at most 549 nearby rectangles per candidate, subject to the scale/offset bounds above, with an error threshold of 12 and a competing-match margin of 5. Low-detail or transparent samples, unsupported decoding, orientation or significant color/geometry changes, missing or conflicting metadata, out-of-budget images and ambiguous matches can prevent consolidation. These checks reduce false matches but cannot prove image identity for arbitrary exports; uniqueness is evaluated against the available eligible candidates, not every possible original. An unavailable original may become usable on retry.
+
+    A remaining separate portrait is an intentional data-preserving fallback, not necessarily a failed import or proof that the images are unrelated. Implicit verification needs the portrait bytes before consolidation, and retained fallback bytes consume staging capacity until the import is resolved; consolidation reduces redundant canonical media, not necessarily download volume or peak memory. A recovered rectangle is a verified approximation in the staged image's coordinate space. Its normalized geometry replaces the imported region for that person only. Raw and recovered coordinates are retained in session report data, not a durable canonical field or a guarantee of lossless GEDCOM round-trip export. No private sample records or images belong in tracked fixtures.
 
 #### Scenario: An implicit portrait matches a recorded region
 
@@ -140,7 +196,14 @@ The importer SHALL preserve plain inline notes on Education, Occupation, and cus
 
 ### Requirement: Normalize URL-only notes as online Sources
 
-Across all exporters (including absent or unknown `HEAD.SOUR`), the importer SHALL automatically convert an imported GEDCOM `NOTE` containing only a single complete, unambiguous, valid HTTP(S) URL (after continuation reconstruction and whitespace trimming, without formatting, link-label differences, child records, or citation/source links) into an ordinary online Source without creating a duplicate Note or conversion warning. It SHALL preserve the exact authored URL, derive the initial Source title from its hostname without fetching remote pages, preserve all person/event/place associations (after place consolidation), reuse an identical URL-only Source without merging distinct `SOUR` records, retain mixed/rich/unsafe/source-linked/child-bearing Notes losslessly, preserve fact descriptions and Familio settlement omissions, and reflect resulting canonical records in ordinary counts and `Imported` containers with no dedicated UI controls or conversion messages.
+An unambiguous URL-only GEDCOM NOTE SHALL become an online Source under the approved mapping rules.
+
+#### Scenario: Map URL-only notes
+
+- **WHEN** an imported NOTE contains a possible standalone URL
+- **THEN** the following rules apply:
+
+    Across all exporters (including absent or unknown `HEAD.SOUR`), the importer SHALL automatically convert an imported GEDCOM `NOTE` containing only a single complete, unambiguous, valid HTTP(S) URL (after continuation reconstruction and whitespace trimming, without formatting, link-label differences, child records, or citation/source links) into an ordinary online Source without creating a duplicate Note or conversion warning. It SHALL preserve the exact authored URL, derive the initial Source title from its hostname without fetching remote pages, preserve all person/event/place associations (after place consolidation), reuse an identical URL-only Source without merging distinct `SOUR` records, retain mixed/rich/unsafe/source-linked/child-bearing Notes losslessly, preserve fact descriptions and Familio settlement omissions, and reflect resulting canonical records in ordinary counts and `Imported` containers with no dedicated UI controls or conversion messages.
 
 #### Scenario: Import a standalone or shared URL-only note
 
@@ -150,7 +213,14 @@ Across all exporters (including absent or unknown `HEAD.SOUR`), the importer SHA
 
 ### Requirement: Organize imported photos and research notes
 
-Before detached draft validation, create one ordinary project-local album named Imported and assign every final canonical photo to it, when photos exist. Create one ordinary project-local Notes collection named Imported and assign every final canonical Note to it, when notes exist. Names use the import language (EN Imported; RU Импортированные). Consolidated photos count once, and citation-only Sources do not create Notes collections. No empty container, duplicate membership or separate system collection is created. Preview and result counts reflect actual research records; ordinary automatically created collection counters are not displayed. Cancelled or failed imports SHALL leave existing projects and collections unchanged. Imported records retain ordinary editability, connected-record links and All photos/All notes access; Archive and Sources organization is unaffected.
+GEDCOM import SHALL organize final imported media and Notes in ordinary project-local collections before detached validation.
+
+#### Scenario: Create imported collections
+
+- **WHEN** a mapped draft contains canonical photos or Notes
+- **THEN** the following rules apply:
+
+    Before detached draft validation, create one ordinary project-local album named Imported and assign every final canonical photo to it, when photos exist. Create one ordinary project-local Notes collection named Imported and assign every final canonical Note to it, when notes exist. Names use the import language (EN Imported; RU Импортированные). Consolidated photos count once, and citation-only Sources do not create Notes collections. No empty container, duplicate membership or separate system collection is created. Preview and result counts reflect actual research records; ordinary automatically created collection counters are not displayed. Cancelled or failed imports SHALL leave existing projects and collections unchanged. Imported records retain ordinary editability, connected-record links and All photos/All notes access; Archive and Sources organization is unaffected.
 
 #### Scenario: Import photos and Notes
 
@@ -159,7 +229,14 @@ Before detached draft validation, create one ordinary project-local album named 
 
 ### Requirement: Prepare imported place context offline
 
-Preserve authored place names and fact text, reconstruct continuations, extract unambiguous valid embedded latitude/longitude pairs, preserve valid explicit MAP coordinates and report conflicts without choosing one. Consolidate only equivalent complete place hierarchies (case, canonical Unicode, insignificant whitespace or demonstrably incidental final full stop), even without recognized country, with compatible coordinates and no invalid/conflicting coordinate evidence. Preserve aliases, all references and valid timestamps. Do not merge by locality-only similarity or reorder stored names. This preparation precedes automatic geocoding; existing projects SHALL NOT be rewritten.
+Offline place preparation SHALL preserve authored text and coordinates while identifying compatible place context conservatively.
+
+#### Scenario: Prepare imported place references
+
+- **WHEN** GEDCOM place records include names, coordinate metadata or equivalent hierarchies
+- **THEN** the following rules apply:
+
+    Preserve authored place names and fact text, reconstruct continuations, extract unambiguous valid embedded latitude/longitude pairs, preserve valid explicit MAP coordinates and report conflicts without choosing one. Consolidate only equivalent complete place hierarchies (case, canonical Unicode, insignificant whitespace or demonstrably incidental final full stop), even without recognized country, with compatible coordinates and no invalid/conflicting coordinate evidence. Preserve aliases, all references and valid timestamps. Do not merge by locality-only similarity or reorder stored names. This preparation precedes automatic geocoding; existing projects SHALL NOT be rewritten.
 
 #### Scenario: Import equivalent complete hierarchies
 
@@ -168,11 +245,18 @@ Preserve authored place names and fact text, reconstruct continuations, extract 
 
 ### Requirement: Match missing place coordinates after confirmation
 
-Following offline preparation, the importer SHALL automatically attempt at most 150 eligible unresolved places per import, prioritized by linked records, after disclosure and confirmation. A concise disclosure beside the import action explains that place names may be sent to the existing providers. No pre-import settings block or opt-out checkbox is shown. Final detached validation and successful commit/activation SHALL precede online lookup. Canceling or failing import before commit starts no job. Network failures SHALL NOT prevent import.
+Automatic post-import coordinate matching SHALL be disclosed, confirmed, bounded and cancellable.
 
-Matching runs asynchronously in a session-local project-scoped job. Preserve authored names, existing coordinates, links and invalid/conflicting source evidence. Apply the recall-first settlement selection and single-provider policy defined in [Places geocoding](../places/spec.md#requirement-recall-first-automatic-import-matching); historical or unsupported context remains unresolved. Each later point mutation rechecks live project/job/record identity, unchanged input, missing coordinates and valid point; preserve manual edits and cancel on deletion/replacement. Limit concurrent import lookups globally to two, deduplicate in-flight queries, prioritize queued manual provider requests, and recheck cooldown at dispatch. Coalesce progressive Places list/review/count/marker/inspector updates without remounting the module or resetting viewport, search, selection or open drafts; defer conflicting edits/menus.
+#### Scenario: Run confirmed coordinate matching
 
-The result dialog SHALL present a compact themed lookup panel with running indicator, Stop lookup action, provider attribution and final status, without a separate technical statistics block. Closing the report does not stop matching; stopping retains completed matches. Places shows the same explanatory status panel only while running and removes it on termination. The result reports quota or provider interruptions; unresolved places remain in Needs review with localized reasons and eligible explicit retries. Jobs, diagnostics and provisional match notes are session-local, not canonical stored evidence or telemetry; reload ends jobs.
+- **WHEN** a user confirms automatic lookup for eligible unresolved imported places
+- **THEN** the following rules apply:
+
+    Following offline preparation, the importer SHALL automatically attempt at most 150 eligible unresolved places per import, prioritized by linked records, after disclosure and confirmation. A concise disclosure beside the import action explains that place names may be sent to the existing providers. No pre-import settings block or opt-out checkbox is shown. Final detached validation and successful commit/activation SHALL precede online lookup. Canceling or failing import before commit starts no job. Network failures SHALL NOT prevent import.
+
+    Matching runs asynchronously in a session-local project-scoped job. Preserve authored names, existing coordinates, links and invalid/conflicting source evidence. Apply the recall-first settlement selection and single-provider policy defined in [Places geocoding](../places/spec.md#requirement-recall-first-automatic-import-matching); historical or unsupported context remains unresolved. Each later point mutation rechecks live project/job/record identity, unchanged input, missing coordinates and valid point; preserve manual edits and cancel on deletion/replacement. Limit concurrent import lookups globally to two, deduplicate in-flight queries, prioritize queued manual provider requests, and recheck cooldown at dispatch. Coalesce progressive Places list/review/count/marker/inspector updates without remounting the module or resetting viewport, search, selection or open drafts; defer conflicting edits/menus.
+
+    The result dialog SHALL present a compact themed lookup panel with running indicator, Stop lookup action, provider attribution and final status, without a separate technical statistics block. Closing the report does not stop matching; stopping retains completed matches. Places shows the same explanatory status panel only while running and removes it on termination. The result reports quota or provider interruptions; unresolved places remain in Needs review with localized reasons and eligible explicit retries. Jobs, diagnostics and provisional match notes are session-local, not canonical stored evidence or telemetry; reload ends jobs.
 
 #### Scenario: Continue working during matching
 
@@ -183,7 +267,14 @@ The result dialog SHALL present a compact themed lookup panel with running indic
 
 ### Requirement: Verified post-import duplicate reconciliation
 
-Automatic reconciliation SHALL be limited to unchanged newly imported settlements with independently verified shared provider identity, compatible context, matching coordinates and no conflicting authored fields or dismissal. Provisional first-result assignments SHALL NOT authorize automatic merging. Use the canonical reference remap, preserve names as aliases, original fact text, project ownership and active selection. Prefer a more specific authored name, preserve session-only verified evidence for a later explicit retry, and invalidate evidence on edits. Defer unsafe active editing situations to review. Unverified shortened/full names SHALL remain review suggestions rather than automatic merges. Existing stale-write and asynchronous lifecycle protections remain intact.
+Automatic reconciliation SHALL require independently verified compatible identity and protect authored changes.
+
+#### Scenario: Reconcile verified imported places
+
+- **WHEN** newly imported settlements have candidate shared identity and coordinates
+- **THEN** the following rules apply:
+
+    Automatic reconciliation SHALL be limited to unchanged newly imported settlements with independently verified shared provider identity, compatible context, matching coordinates and no conflicting authored fields or dismissal. Provisional first-result assignments SHALL NOT authorize automatic merging. Use the canonical reference remap, preserve names as aliases, original fact text, project ownership and active selection. Prefer a more specific authored name, preserve session-only verified evidence for a later explicit retry, and invalidate evidence on edits. Defer unsafe active editing situations to review. Unverified shortened/full names SHALL remain review suggestions rather than automatic merges. Existing stale-write and asynchronous lifecycle protections remain intact.
 
 #### Scenario: A provisional match shares a candidate position
 

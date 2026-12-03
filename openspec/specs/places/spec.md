@@ -45,7 +45,14 @@ Place review, deletion and merge SHALL use an authoritative project-scoped canon
 
 ### Requirement: Shared Places association semantics
 
-The Places directory, selected inspector and place selector SHALL preserve project-scoped associations and canonical ordering. A combined person and event filter SHALL require a matching person connected to a matching event at the place. Review SHALL preserve distinct affected-place counts and the existing duplicate and dismissal rules. The selected-place inspector SHALL preserve chronological event order, person grouping, stable ties, and ownerless events. View all SHALL show the full connected event groups and rows, and Show less SHALL restore the existing preview limits.
+Places surfaces SHALL use consistent project-scoped association and filtering semantics.
+
+#### Scenario: Resolve Place associations
+
+- **WHEN** the directory, inspector or selector displays and filters linked records
+- **THEN** the following rules apply:
+
+    The Places directory, selected inspector and place selector SHALL preserve project-scoped associations and canonical ordering. A combined person and event filter SHALL require a matching person connected to a matching event at the place. Review SHALL preserve distinct affected-place counts and the existing duplicate and dismissal rules. The selected-place inspector SHALL preserve chronological event order, person grouping, stable ties, and ownerless events. View all SHALL show the full connected event groups and rows, and Show less SHALL restore the existing preview limits.
 
 #### Scenario: Combined filters and evidence expansion
 
@@ -54,9 +61,16 @@ The Places directory, selected inspector and place selector SHALL preserve proje
 
 ### Requirement: Recognize country context independently of display language
 
-Place display, country grouping and filtering SHALL use stable recognized modern or historical country identities rather than the last comma component. Recognize complete multilingual aliases and parenthetical context conservatively. Unknown and contradictory country context SHALL remain unknown. Preserve authored names; localized country labels SHALL NOT mutate records. Existing country filter values SHALL resolve compatibly where recognized.
+Place display and grouping SHALL recognize stable country identity independently of interface language.
 
-Possible duplicate review MAY include exact locality names with one missing hierarchy and one known coordinate; a suggested merge is not proof of identity. Automatic reconciliation of imported records follows the stricter verified identity and reference-remapping rules in [GEDCOM import](../gedcom-import/spec.md).
+#### Scenario: Resolve country context
+
+- **WHEN** a place name is interpreted or the display language changes
+- **THEN** the following rules apply:
+
+    Place display, country grouping and filtering SHALL use stable recognized modern or historical country identities rather than the last comma component. Recognize complete multilingual aliases and parenthetical context conservatively. Unknown and contradictory country context SHALL remain unknown. Preserve authored names; localized country labels SHALL NOT mutate records. Existing country filter values SHALL resolve compatibly where recognized.
+
+    Possible duplicate review MAY include exact locality names with one missing hierarchy and one known coordinate; a suggested merge is not proof of identity. Automatic reconciliation of imported records follows the stricter verified identity and reference-remapping rules in [GEDCOM import](../gedcom-import/spec.md).
 
 #### Scenario: Change the display language
 
@@ -76,14 +90,22 @@ manual coordinate entry even without an interactive map.
 - **THEN** users can still add and edit Places with or without coordinates
 
 ### Requirement: Current map styles
-Light SHALL use upstream OpenFreeMap Liberty. Dark SHALL use the
-GeneoGraph-maintained local Liberty-derived
-`src/assets/map-styles/liberty-dark.json` style. The obsolete Dark paint
-override approach is historical and is not the current runtime.
-The adapter SHALL guard the known nullable road-shield reference-length
-comparisons before MapLibre evaluates the hosted style, including on theme
-changes, without changing other upstream style content. See
-[map style maintenance](../../../doc/map-style-maintenance.md).
+
+Hosted Places SHALL use the approved upstream light and maintained local dark styles.
+
+#### Scenario: Load the effective basemap
+
+- **WHEN** the hosted map initializes or changes theme
+- **THEN** the following rules apply:
+
+    Light SHALL use upstream OpenFreeMap Liberty. Dark SHALL use the
+    GeneoGraph-maintained local Liberty-derived
+    `src/assets/map-styles/liberty-dark.json` style. The obsolete Dark paint
+    override approach is historical and is not the current runtime.
+    The adapter SHALL guard the known nullable road-shield reference-length
+    comparisons before MapLibre evaluates the hosted style, including on theme
+    changes, without changing other upstream style content. See
+    [map style maintenance](../../../doc/map-style-maintenance.md).
 
 #### Scenario: Change effective theme
 - **WHEN** a hosted Places map changes between Light and Dark
@@ -104,7 +126,14 @@ uncertainty rather than a physical or administrative boundary.
 
 ### Requirement: Compatible Places map updates
 
-A compatible update in the same project SHALL retain the map and camera while applying the latest visible places and marker content. Switching away from the map SHALL release its resources. A queued mount SHALL be discarded if its host or project is obsolete. A compatible update during Add or Move SHALL preserve pending coordinates, radius text, validation, the draft marker and usable editing controls. Cancel SHALL restore the draft snapshot. Use position SHALL stage coordinates in the editor for Save.
+Compatible updates SHALL retain the existing map and camera while rejecting obsolete work.
+
+#### Scenario: Update an existing map
+
+- **WHEN** the visible Places result changes, a position edit is staged or the map is left
+- **THEN** the following rules apply:
+
+    A compatible update in the same project SHALL retain the map and camera while applying the latest visible places and marker content. Switching away from the map SHALL release its resources. A queued mount SHALL be discarded if its host or project is obsolete. A compatible update during Add or Move SHALL preserve pending coordinates, radius text, validation, the draft marker and usable editing controls. Cancel SHALL restore the draft snapshot. Use position SHALL stage coordinates in the editor for Save.
 
 #### Scenario: Refresh during a staged position edit
 
@@ -187,11 +216,18 @@ Map suggestions and newly saved map-selected place names SHALL prefer structured
 
 ### Requirement: Recall-first automatic import matching
 
-Automatic import lookup SHALL choose one configured provider before dispatch: Geoapify if configured, otherwise LocationIQ if configured. It SHALL NOT retry through the other provider on empty, rejected, ambiguous or failed results. Quota responses stop the queue. Reuse throttling, cancellation, attribution and credential boundaries. Manual search retains its fallback. Manual and automatic query preparation and response language SHALL align for recognized settlement inputs, preserving unrestricted manual input. Meaningful bare settlement names and incomplete or reversed hierarchy are eligible without inferring country from script; normalize prefixes and administrative abbreviations for lookup/comparison only.
+Automatic import lookup SHALL use a single configured provider and preserve the distinction between provisional placement and verified identity.
 
-Select the first plausible provider-ranked name match; if none exists, accept the first provider-only name with strong settlement-level confidence (at least .85, falling back to overall confidence when settlement confidence is absent) and corroborating complete supplied geographic context. Tolerate bounded multilingual aliases, transliteration and spelling variants, missing optional scores and compatible generic city classification when finer type metadata is absent. Low overall address confidence, competing plausible settlements or a full response pool alone SHALL NOT veto placement. Exclude explicitly contradictory country or comparable administrative evidence, invalid coordinates and incompatible settlement types; historical or unsupported hierarchy remains unresolved. Do not infer sovereignty or rewrite recorded jurisdiction.
+#### Scenario: Evaluate automatic import candidates
 
-Only the separate strict identity verification path may authorize unattended reconciliation, not provisional placements. Retain local diagnostic reason, provider and available confidence scores; unresolved places offer localized reasons and eligible explicit retry, while provisional assignments are identified in the inspector. No automatic cross-provider retry, new telemetry or canonical schema change. See [GEDCOM import](../gedcom-import/spec.md) for scheduling, source-coordinate protection and reconciliation.
+- **WHEN** automatic lookup prepares a settlement query and evaluates ranked provider results
+- **THEN** the following rules apply:
+
+    Automatic import lookup SHALL choose one configured provider before dispatch: Geoapify if configured, otherwise LocationIQ if configured. It SHALL NOT retry through the other provider on empty, rejected, ambiguous or failed results. Quota responses stop the queue. Reuse throttling, cancellation, attribution and credential boundaries. Manual search retains its fallback. Manual and automatic query preparation and response language SHALL align for recognized settlement inputs, preserving unrestricted manual input. Meaningful bare settlement names and incomplete or reversed hierarchy are eligible without inferring country from script; normalize prefixes and administrative abbreviations for lookup/comparison only.
+
+    Select the first plausible provider-ranked name match; if none exists, accept the first provider-only name with strong settlement-level confidence (at least .85, falling back to overall confidence when settlement confidence is absent) and corroborating complete supplied geographic context. Tolerate bounded multilingual aliases, transliteration and spelling variants, missing optional scores and compatible generic city classification when finer type metadata is absent. Low overall address confidence, competing plausible settlements or a full response pool alone SHALL NOT veto placement. Exclude explicitly contradictory country or comparable administrative evidence, invalid coordinates and incompatible settlement types; historical or unsupported hierarchy remains unresolved. Do not infer sovereignty or rewrite recorded jurisdiction.
+
+    Only the separate strict identity verification path may authorize unattended reconciliation, not provisional placements. Retain local diagnostic reason, provider and available confidence scores; unresolved places offer localized reasons and eligible explicit retry, while provisional assignments are identified in the inspector. No automatic cross-provider retry, new telemetry or canonical schema change. See [GEDCOM import](../gedcom-import/spec.md) for scheduling, source-coordinate protection and reconciliation.
 
 #### Scenario: Several plausible settlements
 
@@ -267,7 +303,15 @@ overflow. Existing review, fix, and dismissal behavior SHALL be preserved.
   navigation control without an empty action row or duplicate counter
 
 ### Requirement: Unlinked Places review
-The prototype SHALL identify Places without live authored references in their owning project, independently of the five display counters. It SHALL present an Unlinked places group with Keep/Restore and confirmed Delete place. Review deletion SHALL refuse if a reference exists at confirmation. A Place without a map position and without live references SHALL appear in the unlinked group, not additionally as missing position. Active review totals SHALL count distinct affected Places. Keep decisions SHALL expire when the Place gains a live reference.
+
+Unlinked Places review SHALL use authored project references and provide the approved review actions.
+
+#### Scenario: Review unlinked Places
+
+- **WHEN** a Place has no live authored references or a review action changes its status
+- **THEN** the following rules apply:
+
+    The prototype SHALL identify Places without live authored references in their owning project, independently of the five display counters. It SHALL present an Unlinked places group with Keep/Restore and confirmed Delete place. Review deletion SHALL refuse if a reference exists at confirmation. A Place without a map position and without live references SHALL appear in the unlinked group, not additionally as missing position. Active review totals SHALL count distinct affected Places. Keep decisions SHALL expire when the Place gains a live reference.
 
 #### Scenario: A board-only dependency
 - **WHEN** the only reference is a project-scoped Place node or board fact
@@ -289,19 +333,27 @@ saved-pair review decisions; valid creation remains nonblocking.
 - **THEN** the user may save it without acting on the warning
 
 ### Requirement: Compact editor duplicate warning
-The advisory warning in Add/Edit Place SHALL show Dismiss with a leading
-close icon at the trailing top-right of its heading, using the same quiet
-visual treatment as the Place inspector warning. In Russian this action
-SHALL read «Отклонить», without changing the shared Dismiss translation.
-Place details SHALL be a lightweight disclosure with a chevron reflecting
-its expanded state. Merge in edit mode and Use existing place in add mode
-SHALL use the same bright warning-accent surface, contrast role, border,
-hover treatment, and compact sizing as the inspector's Add position action.
-These are entry points to further actions, not immediate merge or destructive
-operations. Dismiss SHALL remain quiet and secondary; Place details SHALL
-remain tertiary. Buttons SHALL retain accessible focus and touch states.
-None of these actions SHALL gate a valid Place save or change saved
-review decisions.
+
+The Place editor SHALL present a compact advisory duplicate warning without blocking ordinary editing.
+
+#### Scenario: Present a duplicate warning
+
+- **WHEN** an Add/Edit Place draft has a possible duplicate
+- **THEN** the following rules apply:
+
+    The advisory warning in Add/Edit Place SHALL show Dismiss with a leading
+    close icon at the trailing top-right of its heading, using the same quiet
+    visual treatment as the Place inspector warning. In Russian this action
+    SHALL read «Отклонить», without changing the shared Dismiss translation.
+    Place details SHALL be a lightweight disclosure with a chevron reflecting
+    its expanded state. Merge in edit mode and Use existing place in add mode
+    SHALL use the same bright warning-accent surface, contrast role, border,
+    hover treatment, and compact sizing as the inspector's Add position action.
+    These are entry points to further actions, not immediate merge or destructive
+    operations. Dismiss SHALL remain quiet and secondary; Place details SHALL
+    remain tertiary. Buttons SHALL retain accessible focus and touch states.
+    None of these actions SHALL gate a valid Place save or change saved
+    review decisions.
 
 #### Scenario: Edit a possible duplicate
 - **WHEN** a Place edit has a possible duplicate candidate
@@ -316,7 +368,15 @@ review decisions.
 - **AND** creation remains valid without interacting with the warning
 
 ### Requirement: Context-aware, name-based matching
-The shared matcher SHALL compare authored canonical/alternative names using comparison-only Unicode normalization and bounded reusable script transliteration, with conservative similarity, context and geographic evidence. Coordinate proximity or approximate area overlap alone SHALL NOT establish duplicates. Explicitly conflicting geographic context and implausible distances SHALL veto matches. Unknown translations SHALL NOT establish equivalence. No network request or place-name dictionary SHALL be used. Author names and the canonical Place schema SHALL remain unchanged.
+
+The shared matcher SHALL use conservative name and geographic context comparisons without rewriting records.
+
+#### Scenario: Compare candidate place names
+
+- **WHEN** canonical or alternative names are compared across scripts or contexts
+- **THEN** the following rules apply:
+
+    The shared matcher SHALL compare authored canonical/alternative names using comparison-only Unicode normalization and bounded reusable script transliteration, with conservative similarity, context and geographic evidence. Coordinate proximity or approximate area overlap alone SHALL NOT establish duplicates. Explicitly conflicting geographic context and implausible distances SHALL veto matches. Unknown translations SHALL NOT establish equivalence. No network request or place-name dictionary SHALL be used. Author names and the canonical Place schema SHALL remain unchanged.
 
 #### Scenario: Corroborated different scripts
 - **WHEN** two same-project Places have similar transliterated locality names and consistent administrative context or sufficiently close positions
@@ -340,15 +400,23 @@ material authored name, alias, coordinate, or radius change MAY reopen a pair. E
 - **THEN** A–C remains visible when independently matched
 
 ### Requirement: Survivor-directed merge review
-Merge SHALL open directly without a Compare-only dialog. The user
-SHALL select the surviving Place through its card. The left and right
-field columns SHALL correspond to the left and right Place cards in
-that order. The survivor's column SHALL be visibly highlighted.
-Field arrows SHALL point from the non-surviving Place toward the
-survivor (leftwards when keeping the left Place, rightwards when
-keeping the right Place). A field transfer SHALL immediately update
-the surviving column's staged value; Reset SHALL restore it without
-modifying saved data.
+
+Merge review SHALL let the user choose the surviving Place and resolve field choices against that survivor.
+
+#### Scenario: Choose a surviving Place
+
+- **WHEN** a user opens a duplicate merge review
+- **THEN** the following rules apply:
+
+    Merge SHALL open directly without a Compare-only dialog. The user
+    SHALL select the surviving Place through its card. The left and right
+    field columns SHALL correspond to the left and right Place cards in
+    that order. The survivor's column SHALL be visibly highlighted.
+    Field arrows SHALL point from the non-surviving Place toward the
+    survivor (leftwards when keeping the left Place, rightwards when
+    keeping the right Place). A field transfer SHALL immediately update
+    the surviving column's staged value; Reset SHALL restore it without
+    modifying saved data.
 
 #### Scenario: Keep the left Place
 - **WHEN** the user selects the left Place to keep
@@ -379,18 +447,26 @@ links and remove the other Place.
   references to the removed Place remain
 
 ### Requirement: Unified pair review and comparison inspector
-Each active or dismissed duplicate pair SHALL appear as one selectable review row
-with a Possible duplicate heading, both names, concise Place context, and one
-selected-state treatment for the full row. Selection SHALL use the stable pair key,
-independent of the selected individual Place. Merge and Keep separate SHALL be row
-actions for active pairs, and Restore SHALL use the same control appearance as
-other dismissed review items. Generic similarity explanations SHALL not clutter
-the list or Merge modal.
 
-Selecting a pair SHALL show both Places in a comparison inspector without choosing
-a survivor. Each Place SHALL offer View Place to switch intentionally to its normal
-inspector. Search, dismissal, restoration and merge SHALL clear or preserve pair
-selection only when the selected pair remains visible and valid.
+Duplicate review SHALL represent each pair as one selectable row and keep comparison context tied to that pair.
+
+#### Scenario: Present duplicate pairs
+
+- **WHEN** an active or dismissed pair is displayed or selected
+- **THEN** the following rules apply:
+
+    Each active or dismissed duplicate pair SHALL appear as one selectable review row
+    with a Possible duplicate heading, both names, concise Place context, and one
+    selected-state treatment for the full row. Selection SHALL use the stable pair key,
+    independent of the selected individual Place. Merge and Keep separate SHALL be row
+    actions for active pairs, and Restore SHALL use the same control appearance as
+    other dismissed review items. Generic similarity explanations SHALL not clutter
+    the list or Merge modal.
+
+    Selecting a pair SHALL show both Places in a comparison inspector without choosing
+    a survivor. Each Place SHALL offer View Place to switch intentionally to its normal
+    inspector. Search, dismissal, restoration and merge SHALL clear or preserve pair
+    selection only when the selected pair remains visible and valid.
 
 #### Scenario: Two pairs share a Place
 - **WHEN** A–B and A–C are visible and the user selects A–B

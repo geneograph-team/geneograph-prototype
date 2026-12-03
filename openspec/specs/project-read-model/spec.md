@@ -8,10 +8,17 @@ Define project-scoped derived read ownership, revision invalidation and atomic m
 
 ### Requirement: Active-project read retention
 
-- Live providers SHALL use explicit project ownership and read canonical objects without writing through the read model.
-- The active project SHALL retain one lazy compatible value per provider key. Exit, project replacement and rollback release its generation. Off-project reads are uncached.
-- Typed successful edits SHALL invalidate affected domains. An unclassified edit invalidates retained projections conservatively.
-- People and Profile SHALL use the shared person and family indexes. An ID query does not build relationship adjacency or the directory. People prepares detailed rows after pagination.
+The read model SHALL retain compatible active-project projections and invalidate them according to their ownership and dependencies.
+
+#### Scenario: Read and invalidate projections
+
+- **WHEN** a provider is read, canonical records change or the active project changes
+- **THEN** the following rules apply:
+
+    - Live providers SHALL use explicit project ownership and read canonical objects without writing through the read model.
+    - The active project SHALL retain one lazy compatible value per provider key. Exit, project replacement and rollback release its generation. Off-project reads are uncached.
+    - Typed successful edits SHALL invalidate affected domains. An unclassified edit invalidates retained projections conservatively.
+    - People and Profile SHALL use the shared person and family indexes. An ID query does not build relationship adjacency or the directory. People prepares detailed rows after pagination.
 
 #### Scenario: Switch projects or replace the active project
 

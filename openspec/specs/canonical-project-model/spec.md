@@ -80,7 +80,14 @@ Geneograph Sync SHALL stage only selected intended changes, validate the resulti
 
 ### Requirement: Session-only grouped recent activity
 
-Project activity SHALL record real committed mutations as session-only `sampleData.activity` entries excluded from durable backup exports (`#332`) and removed when a project is deleted. Whiskerfield sample entries SHALL carry `provenance: 'sample'` metadata without any visible UI badge, and ordinary events SHALL group per project, local calendar day, category, and action (with board updates coalesced per board per day), preserving label snapshots for deleted records so earlier and deletion rows remain visible as non-clickable unavailable entries.
+Project activity SHALL preserve committed session-only events with project-scoped grouping and deletion-safe labels.
+
+#### Scenario: Record project activity
+
+- **WHEN** a project mutation commits, sample activity is displayed or a project is deleted
+- **THEN** the following rules apply:
+
+    Project activity SHALL record real committed mutations as session-only `sampleData.activity` entries excluded from durable backup exports (`#332`) and removed when a project is deleted. Whiskerfield sample entries SHALL carry `provenance: 'sample'` metadata without any visible UI badge, and ordinary events SHALL group per project, local calendar day, category, and action (with board updates coalesced per board per day), preserving label snapshots for deleted records so earlier and deletion rows remain visible as non-clickable unavailable entries.
 
 #### Scenario: Grouped daily activity and deletion safety
 

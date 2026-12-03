@@ -8,7 +8,14 @@ Define access to localized notices, distributed licenses and provider attributio
 
 ### Requirement: Accessible prototype licensing and data-use information
 
-The GeneoGraph website SHALL provide the shared user-facing privacy and licensing notices for the website and prototype. Settings → About SHALL link to the appropriate localized website privacy and license sections without duplicating the legal document in the prototype. Original distributed license files, upstream bundled-dependency notices, and first-party GPL text SHALL remain available with the prototype, and documented advisory dispositions SHALL be recorded alongside dependency pins. Notices SHALL distinguish first-party software from third-party components and assets, retain applicable original license terms and explain browser-local research and external requests. Contextual provider and map credits SHALL remain in the prototype.
+The prototype SHALL provide accessible localized links to legal notices and retain applicable distributed license files and contextual credits.
+
+#### Scenario: Review prototype legal information
+
+- **WHEN** a user opens About or accesses distributed license notices
+- **THEN** the following rules apply:
+
+    The GeneoGraph website SHALL provide the shared user-facing privacy and licensing notices for the website and prototype. Settings → About SHALL link to the appropriate localized website privacy and license sections without duplicating the legal document in the prototype. Original distributed license files, upstream bundled-dependency notices, and first-party GPL text SHALL remain available with the prototype, and documented advisory dispositions SHALL be recorded alongside dependency pins. Notices SHALL distinguish first-party software from third-party components and assets, retain applicable original license terms and explain browser-local research and external requests. Contextual provider and map credits SHALL remain in the prototype.
 
 #### Scenario: Open notices from the prototype
 
