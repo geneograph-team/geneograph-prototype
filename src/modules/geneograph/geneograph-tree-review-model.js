@@ -830,6 +830,25 @@ function geneoReviewTreeFamilyCandidates(draft, relation)
         && geneoReviewEqual(geneoReviewFamilyParents(family).sort(), [...parents].sort()));
 }
 
+function geneoReviewPositionIsClear(diagram, x, y, width, height)
+{
+    if (!Number.isFinite(x) || !Number.isFinite(y)
+        || !Number.isFinite(width) || !Number.isFinite(height)) return false;
+    const worldLimit = typeof GENEO_WORLD_LIMIT === 'number' ? GENEO_WORLD_LIMIT : 1000000;
+    if (x < -worldLimit || y < -worldLimit || x + width > worldLimit || y + height > worldLimit)
+        return false;
+    return !(diagram?.nodes || []).some(node =>
+    {
+        if (!node || node.visible === false || node.type === 'panel') return false;
+        const rect = typeof geneoLayoutNodeBounds === 'function'
+            ? geneoLayoutNodeBounds(node)
+            : { left: node.x, top: node.y, right: node.x + node.width, bottom: node.y + node.height };
+        if (!rect) return false;
+        return x < rect.right + 20 && x + width + 20 > rect.left
+            && y < rect.bottom + 20 && y + height + 20 > rect.top;
+    });
+}
+
 function geneoReviewPlaceTreeCard(draft, diagram, person, relation, treeId, owner)
 {
     if (diagram.nodes.some(node => node.type === 'person' && node.personId === person.id)) return;
@@ -837,36 +856,7 @@ function geneoReviewPlaceTreeCard(draft, diagram, person, relation, treeId, owne
     const style = diagram.personCardDefaults.style;
     const size = GENEO_PERSON_CARD_GEOMETRY[style] || GENEO_PERSON_CARD_GEOMETRY.standard;
     const palette = diagram.cardAppearanceDefaults[diagram.canvas.colorPersonCardsByGender ? person.gender : 'neutral'] || diagram.cardAppearanceDefaults.neutral;
-    const preplanned = draft.syncRelativePositions?.get(treeId);
-    let x, y;
-    let available = false;
-    if (preplanned && Number.isFinite(preplanned.x) && Number.isFinite(preplanned.y))
-    {
-        x = preplanned.x;
-        y = preplanned.y;
-        available = true;
-    }
-    else
-    {
-        const anchor = diagram.nodes.find(node => node.type === 'person' && relation.ids.includes(node.personId) && node.personId !== person.id)
-            || diagram.nodes.find(node => node.type === 'person' && node.personId === owner);
-        const isChild = relation.type === 'child' && relation.ids.at(-1) === person.id;
-        x = anchor ? anchor.x + (relation.type === 'partner' ? anchor.width + 80 : 0) : 0;
-        y = anchor ? anchor.y + (relation.type === 'child' ? isChild ? anchor.height + 100 : -size.height - 100 : 0) : 0;
-        if (diagram.canvas.snapToGrid) { x = Math.round(x / 20) * 20; y = Math.round(y / 20) * 20; }
-        const startX = x;
-        const startY = y;
-        for (let attempt = 0; attempt < 10000; attempt++)
-        {
-            const collision = Math.abs(x) + size.width > GENEO_WORLD_LIMIT || Math.abs(y) + size.height > GENEO_WORLD_LIMIT || diagram.nodes.some(node => node.visible !== false && node.type !== 'panel'
-                && x < node.x + node.width + 20 && x + size.width + 20 > node.x && y < node.y + node.height + 20 && y + size.height + 20 > node.y);
-            if (!collision) { available = true; break; }
-            x = startX + (Math.floor(attempt / 2) % 10 + 1) * (size.width + 80) * (attempt % 2 ? -1 : 1);
-            y = startY + Math.floor(attempt / 20) * (size.height + 80) * (relation.type === 'child' && !isChild ? -1 : 1);
-        }
-    }
-    if (!available) return false;
-    const node = { id: draft.treeNodeIds.get(treeId), type: 'person', personId: person.id, x, y,
+    const node = { id: draft.treeNodeIds.get(treeId), type: 'person', personId: person.id, x: 0, y: 0,
         width: size.width, height: size.height, parentPanelId: null, order: Math.max(0, ...diagram.nodes.map(item => item.order || 0)) + 1,
         visible: true, locked: false, personCard: { heightMode: 'auto' }, appearance: { ...structuredClone(defaults.appearance),
             strokeWidth: palette.strokeWidth, strokePattern: palette.strokePattern, cornerRadius: palette.cornerRadius } };
@@ -874,6 +864,41 @@ function geneoReviewPlaceTreeCard(draft, diagram, person, relation, treeId, owne
     node.personCard = normalizeGeneographPersonCardOverrides(node.personCard, 'manual', style);
     node.appearance = geneoAppearance(node.appearance, defaults.appearance, 'person');
     ensureGeneographPersonCardSize(node, diagram);
+
+    const preplanned = draft.syncRelativePositions?.get(treeId);
+    let x, y;
+    let available = false;
+    if (preplanned && Number.isFinite(preplanned.x) && Number.isFinite(preplanned.y))
+    {
+        const px = diagram.canvas.snapToGrid ? Math.round(preplanned.x / 20) * 20 : preplanned.x;
+        const py = diagram.canvas.snapToGrid ? Math.round(preplanned.y / 20) * 20 : preplanned.y;
+        if (geneoReviewPositionIsClear(diagram, px, py, node.width, node.height))
+        {
+            x = px;
+            y = py;
+            available = true;
+        }
+    }
+    if (!available)
+    {
+        const anchor = diagram.nodes.find(item => item.type === 'person' && relation.ids.includes(item.personId) && item.personId !== person.id)
+            || diagram.nodes.find(item => item.type === 'person' && item.personId === owner);
+        const isChild = relation.type === 'child' && relation.ids.at(-1) === person.id;
+        x = anchor ? anchor.x + (relation.type === 'partner' ? anchor.width + 80 : 0) : 0;
+        y = anchor ? anchor.y + (relation.type === 'child' ? isChild ? anchor.height + 100 : -node.height - 100 : 0) : 0;
+        if (diagram.canvas.snapToGrid) { x = Math.round(x / 20) * 20; y = Math.round(y / 20) * 20; }
+        const startX = x;
+        const startY = y;
+        for (let attempt = 0; attempt < 10000; attempt++)
+        {
+            if (geneoReviewPositionIsClear(diagram, x, y, node.width, node.height)) { available = true; break; }
+            x = startX + (Math.floor(attempt / 2) % 10 + 1) * (node.width + 80) * (attempt % 2 ? -1 : 1);
+            y = startY + Math.floor(attempt / 20) * (node.height + 80) * (relation.type === 'child' && !isChild ? -1 : 1);
+        }
+    }
+    if (!available) return false;
+    node.x = x;
+    node.y = y;
     diagram.nodes.push(node);
     return true;
 }
@@ -1838,12 +1863,36 @@ function geneoReviewMutationDomains(patches)
     return changes;
 }
 
+function geneoReviewDraftSignature(draft)
+{
+    if (!draft) return '';
+    const mapEntries = map => map instanceof Map
+        ? [...map.entries()].sort((a, b) => String(a[0]).localeCompare(String(b[0])))
+            .map(([k, v]) => [k, v instanceof Map ? mapEntries(v) : v])
+        : [];
+    return JSON.stringify([
+        draft.boardId || '',
+        draft.projectId || '',
+        mapEntries(draft.choices),
+        mapEntries(draft.fields),
+        mapEntries(draft.relationChoices),
+        mapEntries(draft.relationshipFields),
+        mapEntries(draft.transferTypes),
+        mapEntries(draft.treeParentChoices),
+        mapEntries(draft.treeFamilyChoices),
+        mapEntries(draft.relativeTargets),
+        mapEntries(draft.boardLinkMoves)
+    ]);
+}
+
 async function geneoTreeImportApply()
 {
     const draft = geneoTreeImportDraft;
     if (!draft || draft.applying) return false;
     draft.applying = true;
     draft.syncRelativePositions = null;
+    const abort = typeof AbortController === 'function' ? new AbortController() : null;
+    draft.applyAbort = abort;
     try
     {
         const preview = geneoTreeImportPreview(draft);
@@ -1854,64 +1903,81 @@ async function geneoTreeImportApply()
             && typeof geneoExtractBoardFamilyGraph === 'function')
         {
             const board = getGeneographBoard(draft.boardId, { projectId: draft.projectId });
-            if (board && board.projectId === currentProjectId())
+            if (!board || board.projectId !== currentProjectId()) return false;
+            const snapshotModifiedAt = board.modifiedAt;
+            const snapshotDiagram = board.diagram;
+            const snapshotSignature = geneoReviewDraftSignature(draft);
+            const snapshotGeneration = typeof acquireProjectReadModel === 'function'
+                ? acquireProjectReadModel(draft.projectId)?.generation
+                : null;
+            const applyPatchMap = (collection, key) =>
             {
-                const snapshotModifiedAt = board.modifiedAt;
-                const snapshotDiagram = board.diagram;
-                const applyPatchMap = (collection, key) =>
+                const byId = new Map((collection || []).map(item => [item.id, item]));
+                for (const patch of preview.patches)
                 {
-                    const byId = new Map((collection || []).map(item => [item.id, item]));
-                    for (const patch of preview.patches)
-                    {
-                        if (patch.key !== key) continue;
-                        if (patch.after) byId.set(patch.id, patch.after);
-                        else byId.delete(patch.id);
-                    }
-                    return [...byId.values()];
-                };
-                const projectedNodes = applyPatchMap(board.diagram.nodes, 'board.nodes');
-                const projectedFamilies = applyPatchMap(board.diagram.families, 'board.families');
-                const projectedConnections = applyPatchMap(board.diagram.connections, 'board.connections');
-                const projectedPersonNodes = projectedNodes.filter(node => node?.type === 'person');
-                const { units } = geneoExtractBoardFamilyGraph(projectedPersonNodes, {
-                    nodes: projectedNodes,
-                    families: projectedFamilies,
-                    connections: projectedConnections
-                });
-                const newNodes = newNodePatches.map(patch => patch.after);
-                const newIdSet = new Set(newNodes.map(node => node.id));
-                const anchorNodes = (board.diagram.nodes || []).filter(node => !newIdSet.has(node.id) && node?.type === 'person');
-                const existingObstacles = (board.diagram.nodes || []).filter(node => !newIdSet.has(node.id) && node?.visible !== false);
-                const positions = await geneoPlanSyncRelativeLayout({
-                    newNodes,
-                    anchorNodes,
-                    familyUnits: units,
-                    existingObstacles,
-                    snapToGrid: Boolean(board.diagram.canvas?.snapToGrid),
-                    owner: 'geneo-sync-relatives'
-                });
-                const liveBoard = getGeneographBoard(draft.boardId, { projectId: draft.projectId });
-                if (geneoTreeImportDraft === draft && liveBoard && liveBoard.diagram === snapshotDiagram
-                    && liveBoard.modifiedAt === snapshotModifiedAt && positions?.size === newNodes.length)
+                    if (patch.key !== key) continue;
+                    if (patch.after) byId.set(patch.id, patch.after);
+                    else byId.delete(patch.id);
+                }
+                return [...byId.values()];
+            };
+            const projectedNodes = applyPatchMap(board.diagram.nodes, 'board.nodes');
+            const projectedFamilies = applyPatchMap(board.diagram.families, 'board.families');
+            const projectedConnections = applyPatchMap(board.diagram.connections, 'board.connections');
+            const projectedPersonNodes = projectedNodes.filter(node => node?.type === 'person');
+            const { units } = geneoExtractBoardFamilyGraph(projectedPersonNodes, {
+                nodes: projectedNodes,
+                families: projectedFamilies,
+                connections: projectedConnections
+            });
+            const newNodes = newNodePatches.map(patch => patch.after);
+            const newIdSet = new Set(newNodes.map(node => node.id));
+            const anchorNodes = (board.diagram.nodes || []).filter(node => !newIdSet.has(node.id) && node?.type === 'person');
+            const existingObstacles = (board.diagram.nodes || []).filter(node => !newIdSet.has(node.id) && node?.visible !== false);
+            const planOutcome = await geneoPlanSyncRelativeLayout({
+                newNodes,
+                anchorNodes,
+                familyUnits: units,
+                existingObstacles,
+                snapToGrid: Boolean(board.diagram.canvas?.snapToGrid),
+                owner: 'geneo-sync-relatives',
+                signal: abort?.signal
+            });
+
+            const liveBoard = getGeneographBoard(draft.boardId, { projectId: draft.projectId });
+            const liveGeneration = typeof acquireProjectReadModel === 'function'
+                ? acquireProjectReadModel(draft.projectId)?.generation
+                : null;
+            const current = geneoTreeImportDraft === draft
+                && !abort?.signal?.aborted
+                && currentProjectId() === draft.projectId
+                && liveBoard
+                && liveBoard.diagram === snapshotDiagram
+                && liveBoard.modifiedAt === snapshotModifiedAt
+                && geneoReviewDraftSignature(draft) === snapshotSignature
+                && (snapshotGeneration === null || liveGeneration === snapshotGeneration);
+            if (!current || planOutcome?.status === 'aborted') return false;
+
+            const positions = planOutcome?.status === 'ok' ? planOutcome.positions : (planOutcome instanceof Map ? planOutcome : null);
+            if (positions?.size === newNodes.length)
+            {
+                const treeIdByNodeId = new Map([...(draft.treeNodeIds || [])].map(([tid, nid]) => [nid, tid]));
+                const mappedPositions = new Map();
+                for (const node of newNodes)
                 {
-                    const treeIdByNodeId = new Map([...(draft.treeNodeIds || [])].map(([tid, nid]) => [nid, tid]));
-                    const mappedPositions = new Map();
-                    for (const node of newNodes)
-                    {
-                        const treeId = treeIdByNodeId.get(node.id);
-                        const pt = positions.get(node.id);
-                        if (treeId && pt && Number.isFinite(pt.x) && Number.isFinite(pt.y))
-                            mappedPositions.set(treeId, pt);
-                    }
-                    if (mappedPositions.size === newNodes.length)
-                    {
-                        draft.syncRelativePositions = mappedPositions;
-                        draft.preview = null;
-                    }
+                    const treeId = treeIdByNodeId.get(node.id);
+                    const pt = positions.get(node.id);
+                    if (treeId && pt && Number.isFinite(pt.x) && Number.isFinite(pt.y))
+                        mappedPositions.set(treeId, pt);
+                }
+                if (mappedPositions.size === newNodes.length)
+                {
+                    draft.syncRelativePositions = mappedPositions;
+                    draft.preview = null;
                 }
             }
         }
-        if (geneoTreeImportDraft !== draft) return false;
+        if (geneoTreeImportDraft !== draft || abort?.signal?.aborted) return false;
         return geneoTreeImportCommit();
     }
     finally
@@ -1919,6 +1985,7 @@ async function geneoTreeImportApply()
         if (geneoTreeImportDraft === draft)
         {
             draft.syncRelativePositions = null;
+            draft.applyAbort = null;
             draft.applying = false;
         }
     }

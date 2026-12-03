@@ -1447,6 +1447,9 @@ const RU_UI_GENEO = {
     'Create collection':
         'Создать коллекцию',
 
+    'Could not arrange selected objects within board limits.':
+        'Не удалось разместить выбранные объекты в пределах границ холста.',
+
     'No stroke':
         'Без линии'
 };

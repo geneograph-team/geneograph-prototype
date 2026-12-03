@@ -1,4 +1,5 @@
 let geneoBoardChooserDraft = null;
+const geneoTransferRuntime = { token: 0, abort: null };
 
 function geneoBoardHasTreePerson(board, personId)
 {
@@ -93,10 +94,14 @@ function openGeneographBoardChooser(personIds)
             return !person || person.deleted || person.projectId !== projectId;
         })) { showToast('The selected people are no longer available.'); return; }
         const now = new Date().toISOString();
-        const board = { id: createRuntimeId('board'), projectId, title, description: '', collectionIds: [], modifiedAt: now, createdAt: now, favorite: false, archived: false, diagram: createEmptyGeneographDiagram({ colorPersonCardsByGender: true }) };
-        sampleData.boards.unshift(board);
-        geneoAddPeopleToBoard(board.id, { created: true });
+        const pendingBoard = { id: createRuntimeId('board'), projectId, title, description: '', collectionIds: [], modifiedAt: now, createdAt: now, favorite: false, archived: false, diagram: createEmptyGeneographDiagram({ colorPersonCardsByGender: true }) };
+        geneoAddPeopleToBoard(null, { pendingBoard });
     });
+    modal.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () =>
+    {
+        geneoTransferRuntime.abort?.abort();
+    }));
+    modalBackdrop.beforeClose = () => { geneoTransferRuntime.abort?.abort(); };
     renderList();
     search.focus();
 }
@@ -188,12 +193,15 @@ function geneoTransferResolveCanonicalConnections(diagram, projectId, combinedBy
             if (!hasPartnerConn)
             {
                 const [leftNode, rightNode] = mappedPartners.map(item => item.node).sort((a, b) => a.x - b.x);
-                plannedConnections.push(geneoCreateConnection(
+                const partnerConn = geneoCreateConnection(
                     'family-partner',
                     { nodeId: leftNode.id, port: 'right' },
                     { nodeId: rightNode.id, port: 'left' },
                     boardFamily.id
-                ));
+                );
+                if (typeof geneoNormalizeAutomaticConnectionPorts === 'function')
+                    geneoNormalizeAutomaticConnectionPorts(partnerConn, diagram);
+                plannedConnections.push(partnerConn);
             }
         }
 
@@ -262,41 +270,127 @@ function geneoTransferResolveCanonicalConnections(diagram, projectId, combinedBy
                 }
             }
         }
+        else if (mappedPartners.length === 0 && mappedChildren.length >= 2)
+        {
+            // Parentless sibling family: preserve board sibling semantics without inventing parents.
+            const sortedSiblings = [...mappedChildren].sort((a, b) =>
+                a.node.x - b.node.x || a.node.y - b.node.y || String(a.node.id).localeCompare(String(b.node.id)));
+            const allFamilies = [...existingFamilies, ...plannedFamilies];
+            const sharesParentFamily = (firstPersonId, secondPersonId) => allFamilies.some(item =>
+                item.partnerIds.length >= 1
+                && item.children.some(child => child.personId === firstPersonId)
+                && item.children.some(child => child.personId === secondPersonId));
+            const famChildBpIds = new Set(sortedSiblings.map(item => item.person.id));
+            let siblingFamily = allFamilies.find(item =>
+                item.partnerIds.length === 0
+                && item.children.length > 0
+                && item.children.some(child => famChildBpIds.has(child.personId))
+                && item.children.every(child => famChildBpIds.has(child.personId))) || null;
+
+            const candidatePairs = [];
+            for (let i = 0; i < sortedSiblings.length - 1; i++)
+            {
+                const leftEntry = sortedSiblings[i];
+                const rightEntry = sortedSiblings[i + 1];
+                if (sharesParentFamily(leftEntry.person.id, rightEntry.person.id)) continue;
+                const duplicate = [...existingConnections, ...plannedConnections].some(conn =>
+                    conn.kind === 'family-sibling'
+                    && ((conn.source?.nodeId === leftEntry.node.id && conn.target?.nodeId === rightEntry.node.id)
+                        || (conn.source?.nodeId === rightEntry.node.id && conn.target?.nodeId === leftEntry.node.id)));
+                if (!duplicate) candidatePairs.push([leftEntry, rightEntry]);
+            }
+
+            if (candidatePairs.length)
+            {
+                let createdNewSiblingFamily = false;
+                if (!siblingFamily)
+                {
+                    siblingFamily = {
+                        id: createRuntimeId('geneo-family'),
+                        partnerIds: [],
+                        children: [],
+                        relationshipType: 'Sibling relationship',
+                        relationshipStatus: 'active',
+                        events: []
+                    };
+                    createdNewSiblingFamily = true;
+                }
+                const treeChildIdByPersonId = new Map();
+                for (const tid of fam.childIds || [])
+                {
+                    const entry = combinedByTreeId.get(tid);
+                    if (entry) treeChildIdByPersonId.set(entry.person.id, tid);
+                }
+                const ensureSiblingMember = entry =>
+                {
+                    if (siblingFamily.children.some(c => c.personId === entry.person.id)
+                        || familyUpdates.some(u => u.family === siblingFamily && u.childEntry.personId === entry.person.id))
+                        return;
+                    const tid = treeChildIdByPersonId.get(entry.person.id);
+                    const rawTypes = tid && rawPartners.length && typeof parentChildRelationshipType === 'function'
+                        ? rawPartners.map(pid => parentChildRelationshipType(fam, pid, tid)).filter(Boolean)
+                        : [];
+                    const parentageType = rawTypes.length && new Set(rawTypes).size === 1
+                        ? (typeof geneoBoardParentageValue === 'function' ? geneoBoardParentageValue(rawTypes[0]) : 'biological')
+                        : 'unknown';
+                    const childEntry = { personId: entry.person.id, parentageType };
+                    if (existingFamilies.includes(siblingFamily))
+                        familyUpdates.push({ family: siblingFamily, childEntry });
+                    else
+                        siblingFamily.children.push(childEntry);
+                };
+                for (const [leftEntry, rightEntry] of candidatePairs)
+                {
+                    ensureSiblingMember(leftEntry);
+                    ensureSiblingMember(rightEntry);
+                    plannedConnections.push(geneoCreateConnection(
+                        'family-sibling',
+                        { nodeId: leftEntry.node.id, port: 'top' },
+                        { nodeId: rightEntry.node.id, port: 'top' },
+                        siblingFamily.id
+                    ));
+                }
+                if (createdNewSiblingFamily) plannedFamilies.push(siblingFamily);
+            }
+        }
     }
 
     return { plannedFamilies, plannedConnections, familyUpdates };
 }
 
-async function geneoAddPeopleToBoard(boardId, { created = false } = {})
+async function geneoAddPeopleToBoard(boardId, { created = false, pendingBoard = null } = {})
 {
     const draft = geneoBoardChooserDraft;
-    const board = draft && getGeneographBoard(boardId, { projectId: draft.projectId });
-    if (!board || currentProjectId() !== draft.projectId) return;
-    const people = draft.personIds.map(id => getPerson(id));
-    if (people.some(person => !person || person.deleted || person.projectId !== board.projectId)) return;
+    const isNewBoard = Boolean(pendingBoard) || Boolean(created);
+    const board = pendingBoard || (draft && getGeneographBoard(boardId, { projectId: draft.projectId }));
+    if (!draft || !board || currentProjectId() !== draft.projectId) return false;
+    const personIds = [...draft.personIds];
+    const people = personIds.map(id => getPerson(id));
+    if (people.some(person => !person || person.deleted || person.projectId !== board.projectId)) return false;
 
-    closeModal();
-    navigateToProjectModule(board.projectId, 'Geneograph');
-    openGeneographBoard(board.id);
-    const diagram = selectedGeneographDiagram();
-    const existing = people.map(person => geneoBoardRepresentationForTreePerson(person.id));
+    const diagram = board.diagram;
+    const existing = people.map(person => geneoBoardRepresentationForTreePerson(person.id, diagram));
     const missingIndices = [];
     existing.forEach((entry, idx) =>
     {
         if (!entry.person || !entry.node) missingIndices.push(idx);
     });
 
-    if (!missingIndices.length)
+    if (!pendingBoard && !missingIndices.length)
     {
+        geneoTransferRuntime.abort = null;
+    closeModal();
+        navigateToProjectModule(board.projectId, 'Geneograph');
+        openGeneographBoard(board.id);
         const existingNodes = existing.map(entry => entry.node).filter(Boolean);
-        if (created && typeof recordProjectActivity === 'function')
+        if (isNewBoard && typeof recordProjectActivity === 'function')
         {
             recordProjectActivity({
                 projectId: board.projectId, category: 'board', action: 'created',
                 module: 'Geneograph', targetId: board.id, targetType: 'board', boardId: board.id, label: board.title
             });
         }
-        if (created) touchGeneographBoard(board, new Map(), { recordActivity: false });
+        if (isNewBoard) touchGeneographBoard(board, new Map(), { recordActivity: false });
         if (existingNodes.length)
         {
             setGeneographNodeSelection(existingNodes.map(node => node.id), existingNodes[0].id);
@@ -304,8 +398,13 @@ async function geneoAddPeopleToBoard(boardId, { created = false } = {})
         }
         geneoBoardChooserDraft = null;
         showToast(t('Board opened.'));
-        return;
+        return true;
     }
+
+    const token = ++geneoTransferRuntime.token;
+    geneoTransferRuntime.abort?.abort();
+    const abort = typeof AbortController === 'function' ? new AbortController() : null;
+    geneoTransferRuntime.abort = abort;
 
     const snapshot = {
         boardId: board.id,
@@ -327,8 +426,10 @@ async function geneoAddPeopleToBoard(boardId, { created = false } = {})
         const boardPerson = rep.person || createGeneographLinkedBoardPerson(treePerson, board.projectId);
         const node = createGeneographPersonNodeForBoardPerson(boardPerson, {
             position: { x: 0, y: 0, parentPanelId: null },
-            deferPush: true
+            deferPush: true,
+            diagram
         });
+        if (!node) return false;
         if (!rep.person) newPersonDrafts.push(boardPerson);
         newNodeDrafts.push(node);
         newTreeIdByNodeId.set(node.id, treePerson.id);
@@ -347,7 +448,8 @@ async function geneoAddPeopleToBoard(boardId, { created = false } = {})
             originX: 0,
             originY: 0,
             snapToGrid: diagram.canvas.snapToGrid,
-            owner: 'geneo-add-to-board'
+            owner: 'geneo-add-to-board',
+            signal: abort?.signal
         });
         const batchOrigin = geneoPlaceBatchOutsideBounds(
             layoutResult.width,
@@ -355,6 +457,7 @@ async function geneoAddPeopleToBoard(boardId, { created = false } = {})
             existingBounds,
             diagram.canvas.snapToGrid
         );
+        if (!batchOrigin) throw new Error('No clear board space within world bounds.');
         for (const node of newNodeDrafts)
         {
             const rel = layoutResult.positions.get(node.id);
@@ -363,24 +466,52 @@ async function geneoAddPeopleToBoard(boardId, { created = false } = {})
             node.x = geneoLayoutSnap(batchOrigin.x + rel.x, diagram.canvas.snapToGrid);
             node.y = geneoLayoutSnap(batchOrigin.y + rel.y, diagram.canvas.snapToGrid);
         }
+        if (typeof geneoValidateLayoutPlacement === 'function')
+        {
+            const rects = newNodeDrafts.map(geneoLayoutNodeBounds).filter(Boolean);
+            const validation = geneoValidateLayoutPlacement(rects, {
+                existingBounds,
+                existingClearance: existingBounds ? GENEO_LAYOUT_BATCH_MARGIN : 0
+            });
+            if (!validation.valid) throw new Error(validation.reason || 'Invalid batch placement.');
+        }
     }
     catch (error)
     {
+        if (abort?.signal?.aborted) return false;
         console.error('Geneograph Add to canvas layout failed:', error);
         geneoBoardChooserDraft = null;
         showToast(t('Could not place selected people on the board. Try again.'));
-        return;
+        return false;
     }
 
-    const liveBoard = selectedGeneographBoard();
-    if (!liveBoard || liveBoard.id !== snapshot.boardId || currentProjectId() !== snapshot.projectId
-        || liveBoard.diagram !== snapshot.diagram || liveBoard.modifiedAt !== snapshot.modifiedAt)
+    if (token !== geneoTransferRuntime.token || abort?.signal?.aborted
+        || currentProjectId() !== snapshot.projectId)
     {
-        geneoBoardChooserDraft = null;
-        return;
+        return false;
+    }
+    const freshPeople = personIds.map(id => getPerson(id));
+    if (freshPeople.some(person => !person || person.deleted || person.projectId !== snapshot.projectId))
+        return false;
+    if (!pendingBoard)
+    {
+        const liveBoard = getGeneographBoard(snapshot.boardId, { projectId: snapshot.projectId });
+        if (!liveBoard || liveBoard.diagram !== snapshot.diagram || liveBoard.modifiedAt !== snapshot.modifiedAt)
+        {
+            geneoBoardChooserDraft = null;
+            return false;
+        }
     }
 
     const relPlan = geneoTransferResolveCanonicalConnections(diagram, board.projectId, combinedByTreeId, newTreeIds);
+
+    if (pendingBoard && !sampleData.boards.includes(pendingBoard))
+        sampleData.boards.unshift(pendingBoard);
+
+    geneoTransferRuntime.abort = null;
+    closeModal();
+    navigateToProjectModule(board.projectId, 'Geneograph');
+    openGeneographBoard(board.id);
 
     geneoPushHistory();
     newPersonDrafts.forEach(bp => diagram.people.push(bp));
@@ -392,9 +523,11 @@ async function geneoAddPeopleToBoard(boardId, { created = false } = {})
             family.children.push(childEntry);
     });
     relPlan.plannedConnections.forEach(conn => diagram.connections.push(conn));
+    if (typeof geneoNormalizeAutomaticConnectionPorts === 'function')
+        relPlan.plannedConnections.forEach(conn => geneoNormalizeAutomaticConnectionPorts(conn, diagram));
 
     const addedCount = newNodeDrafts.length;
-    if (created && typeof recordProjectActivity === 'function')
+    if (isNewBoard && typeof recordProjectActivity === 'function')
     {
         recordProjectActivity({
             projectId: board.projectId,
@@ -407,10 +540,10 @@ async function geneoAddPeopleToBoard(boardId, { created = false } = {})
             label: board.title
         });
     }
-    touchGeneographBoard(board, new Map(), { recordActivity: !created && addedCount > 0 });
+    touchGeneographBoard(board, new Map(), { recordActivity: !isNewBoard && addedCount > 0 });
 
-    const allSelectedNodes = people.map(person =>
-        combinedByTreeId.get(person.id)?.node || geneoBoardRepresentationForTreePerson(person.id).node
+    const allSelectedNodes = freshPeople.map(person =>
+        combinedByTreeId.get(person.id)?.node || geneoBoardRepresentationForTreePerson(person.id, diagram).node
     ).filter(Boolean);
 
     if (allSelectedNodes.length)
@@ -429,4 +562,5 @@ async function geneoAddPeopleToBoard(boardId, { created = false } = {})
     }
     geneoBoardChooserDraft = null;
     showToast(`${addedCount} ${addedCount === 1 ? 'person' : 'people'} added to board.`);
+    return true;
 }

@@ -2,7 +2,8 @@
 
 const GENEO_LAYOUT_GAP_X = 80;
 const GENEO_LAYOUT_GAP_Y = 80;
-const GENEO_LAYOUT_LAYER_GAP = 80;
+const GENEO_LAYOUT_LAYER_GAP = 120;
+const GENEO_LAYOUT_PARTNER_GAP = 80;
 const GENEO_LAYOUT_BATCH_MARGIN = 120;
 const GENEO_LAYOUT_ELK_TIMEOUT_MS = 15000;
 
@@ -45,9 +46,8 @@ function geneoLayoutNodeBounds(node)
 
 function geneoBoardContentBounds(diagram)
 {
-    const nodes = (diagram?.nodes || []).filter(node => node && node.visible !== false);
     let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
-    for (const node of nodes)
+    for (const node of diagram?.nodes || [])
     {
         const bounds = geneoLayoutNodeBounds(node);
         if (!bounds) continue;
@@ -55,6 +55,18 @@ function geneoBoardContentBounds(diagram)
         top = Math.min(top, bounds.top);
         right = Math.max(right, bounds.right);
         bottom = Math.max(bottom, bounds.bottom);
+    }
+    for (const connection of diagram?.connections || [])
+    {
+        if (connection?.route?.mode !== 'manual') continue;
+        for (const point of connection.route.waypoints || [])
+        {
+            if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
+            left = Math.min(left, point.x);
+            top = Math.min(top, point.y);
+            right = Math.max(right, point.x);
+            bottom = Math.max(bottom, point.y);
+        }
     }
     if (!Number.isFinite(left) || !Number.isFinite(top)
         || !Number.isFinite(right) || !Number.isFinite(bottom)) return null;
@@ -64,29 +76,106 @@ function geneoBoardContentBounds(diagram)
 function geneoPlaceBatchOutsideBounds(batchWidth, batchHeight, existingBounds, snapToGrid = false)
 {
     const worldLimit = typeof GENEO_WORLD_LIMIT === 'number' ? GENEO_WORLD_LIMIT : 1000000;
-    const width = Math.max(1, batchWidth);
-    const height = Math.max(1, batchHeight);
+    const width = Math.max(1, Number(batchWidth) || 0);
+    const height = Math.max(1, Number(batchHeight) || 0);
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width > worldLimit * 2 || height > worldLimit * 2)
+        return null;
+    const grid = typeof GENEO_GRID_SIZE === 'number' && GENEO_GRID_SIZE > 0 ? GENEO_GRID_SIZE : 20;
+    const ceilSnap = value => snapToGrid ? Math.ceil(value / grid) * grid : Math.ceil(value);
+    const floorSnap = value => snapToGrid ? Math.floor(value / grid) * grid : Math.floor(value);
+    const fitsWorld = (x, y) => Number.isFinite(x) && Number.isFinite(y)
+        && x >= -worldLimit && y >= -worldLimit
+        && x + width <= worldLimit && y + height <= worldLimit;
+
     if (!existingBounds)
     {
-        return {
-            x: geneoLayoutSnap(-width / 2, snapToGrid),
-            y: geneoLayoutSnap(-height / 2, snapToGrid)
-        };
+        const x = geneoLayoutSnap(-width / 2, snapToGrid);
+        const y = geneoLayoutSnap(-height / 2, snapToGrid);
+        return fitsWorld(x, y) ? { x, y } : null;
     }
+
     const existingWidth = existingBounds.right - existingBounds.left;
     const existingHeight = existingBounds.bottom - existingBounds.top;
-    const placeRight = existingWidth <= existingHeight * 1.4
-        && existingBounds.right + GENEO_LAYOUT_BATCH_MARGIN + width <= worldLimit;
-    const rawX = placeRight
-        ? existingBounds.right + GENEO_LAYOUT_BATCH_MARGIN
-        : existingBounds.left;
-    const rawY = placeRight
-        ? existingBounds.top
-        : existingBounds.bottom + GENEO_LAYOUT_BATCH_MARGIN;
-    return {
-        x: Math.max(-worldLimit, Math.min(worldLimit - width, geneoLayoutSnap(rawX, snapToGrid))),
-        y: Math.max(-worldLimit, Math.min(worldLimit - height, geneoLayoutSnap(rawY, snapToGrid)))
-    };
+    const sides = existingWidth <= existingHeight * 1.4
+        ? ['right', 'bottom', 'left', 'top']
+        : ['bottom', 'right', 'top', 'left'];
+    const clampParallel = (value, size) =>
+        Math.max(-worldLimit, Math.min(worldLimit - size, geneoLayoutSnap(value, snapToGrid)));
+    const margin = GENEO_LAYOUT_BATCH_MARGIN;
+
+    for (const side of sides)
+    {
+        let x, y;
+        if (side === 'right')
+        {
+            x = ceilSnap(existingBounds.right + margin);
+            y = clampParallel(existingBounds.top, height);
+        }
+        else if (side === 'bottom')
+        {
+            x = clampParallel(existingBounds.left, width);
+            y = ceilSnap(existingBounds.bottom + margin);
+        }
+        else if (side === 'left')
+        {
+            x = floorSnap(existingBounds.left - margin - width);
+            y = clampParallel(existingBounds.top, height);
+        }
+        else
+        {
+            x = clampParallel(existingBounds.left, width);
+            y = floorSnap(existingBounds.top - margin - height);
+        }
+        if (!fitsWorld(x, y)) continue;
+        const disjoint = x >= existingBounds.right + margin
+            || x + width <= existingBounds.left - margin
+            || y >= existingBounds.bottom + margin
+            || y + height <= existingBounds.top - margin;
+        if (disjoint) return { x, y };
+    }
+    return null;
+}
+
+function geneoValidateLayoutPlacement(rects, {
+    existingBounds = null,
+    minClearance = 0,
+    existingClearance = 0,
+    worldLimit = typeof GENEO_WORLD_LIMIT === 'number' ? GENEO_WORLD_LIMIT : 1000000
+} = {})
+{
+    const list = (rects || []).filter(Boolean);
+    for (let i = 0; i < list.length; i++)
+    {
+        const a = list[i];
+        if (!Number.isFinite(a.left) || !Number.isFinite(a.top)
+            || !Number.isFinite(a.right) || !Number.isFinite(a.bottom)
+            || a.right <= a.left || a.bottom <= a.top)
+        {
+            return { valid: false, reason: 'Invalid non-finite or empty rectangle bounds.' };
+        }
+        if (a.left < -worldLimit || a.top < -worldLimit || a.right > worldLimit || a.bottom > worldLimit)
+        {
+            return { valid: false, reason: 'Placement exceeds world coordinate limits.' };
+        }
+        if (existingBounds
+            && a.left < existingBounds.right + existingClearance
+            && a.right + existingClearance > existingBounds.left
+            && a.top < existingBounds.bottom + existingClearance
+            && a.bottom + existingClearance > existingBounds.top)
+        {
+            return { valid: false, reason: 'Placement intersects existing board bounds.' };
+        }
+        for (let j = i + 1; j < list.length; j++)
+        {
+            const b = list[j];
+            if (a.left < b.right + minClearance && a.right + minClearance > b.left
+                && a.top < b.bottom + minClearance && a.bottom + minClearance > b.top)
+            {
+                return { valid: false, reason: 'Placed units overlap or violate clearance.' };
+            }
+        }
+    }
+    return { valid: true };
 }
 
 function geneoPackLayoutRectangles(items, {
@@ -284,6 +373,268 @@ function geneoExtractCanonicalFamilyUnits(treeIdByNodeId, projectId, families = 
     return units;
 }
 
+function geneoAssignComponentGenerations(sortedNodes, sortedUnits)
+{
+    const nodeIds = sortedNodes.map(node => node.id);
+    const nodeSet = new Set(nodeIds);
+    const childrenOf = new Map(nodeIds.map(id => [id, new Set()]));
+    const parentsOf = new Map(nodeIds.map(id => [id, new Set()]));
+    const sameRowPeers = new Map(nodeIds.map(id => [id, new Set()]));
+
+    for (const unit of sortedUnits)
+    {
+        const partners = (unit.partnerNodeIds || []).filter(id => nodeSet.has(id));
+        const unitChildren = (unit.childNodeIds || []).filter(id => nodeSet.has(id));
+        const siblings = (unit.siblingNodeIds || []).filter(id => nodeSet.has(id));
+        for (let i = 0; i < partners.length; i++)
+        {
+            for (let j = i + 1; j < partners.length; j++)
+            {
+                sameRowPeers.get(partners[i]).add(partners[j]);
+                sameRowPeers.get(partners[j]).add(partners[i]);
+            }
+        }
+        for (const p of partners)
+        {
+            for (const c of unitChildren)
+            {
+                if (p === c) continue;
+                childrenOf.get(p).add(c);
+                parentsOf.get(c).add(p);
+            }
+        }
+        for (let i = 0; i < siblings.length; i++)
+        {
+            for (let j = i + 1; j < siblings.length; j++)
+            {
+                sameRowPeers.get(siblings[i]).add(siblings[j]);
+                sameRowPeers.get(siblings[j]).add(siblings[i]);
+            }
+        }
+    }
+
+    // DAG longest-path rank guarantees parents stay strictly above children.
+    const inDegree = new Map(nodeIds.map(id => [id, parentsOf.get(id).size]));
+    const topo = [];
+    const queue = nodeIds.filter(id => inDegree.get(id) === 0);
+    const visited = new Set(queue);
+    while (queue.length)
+    {
+        const id = queue.shift();
+        topo.push(id);
+        for (const childId of childrenOf.get(id))
+        {
+            inDegree.set(childId, inDegree.get(childId) - 1);
+            if (inDegree.get(childId) === 0 && !visited.has(childId))
+            {
+                visited.add(childId);
+                queue.push(childId);
+            }
+        }
+    }
+    for (const id of nodeIds)
+        if (!visited.has(id)) topo.push(id);
+
+    const gen = new Map(nodeIds.map(id => [id, 0]));
+    const topoIndex = new Map(topo.map((id, idx) => [id, idx]));
+    for (const id of topo)
+    {
+        const g = gen.get(id);
+        for (const childId of childrenOf.get(id))
+        {
+            if (topoIndex.get(childId) <= topoIndex.get(id)) continue;
+            if (gen.get(childId) < g + 1) gen.set(childId, g + 1);
+        }
+    }
+
+    const validRange = id =>
+    {
+        let minG = -Infinity;
+        let maxG = Infinity;
+        for (const p of parentsOf.get(id))
+            if (topoIndex.get(p) < topoIndex.get(id)) minG = Math.max(minG, gen.get(p) + 1);
+        for (const c of childrenOf.get(id))
+            if (topoIndex.get(c) > topoIndex.get(id)) maxG = Math.min(maxG, gen.get(c) - 1);
+        return [minG, maxG];
+    };
+
+    // Align same-generation partners/siblings without breaking parent -> child order.
+    for (let pass = 0; pass < 8; pass++)
+    {
+        let changed = false;
+        for (const id of topo)
+        {
+            const peers = [...sameRowPeers.get(id)];
+            if (!peers.length) continue;
+            const [minG, maxG] = validRange(id);
+            const cur = gen.get(id);
+            for (const peerId of peers)
+            {
+                const peerGen = gen.get(peerId);
+                if (peerGen === cur) continue;
+                const clamped = Math.max(minG, Math.min(maxG, peerGen));
+                if (clamped !== cur && Math.abs(peerGen - clamped) < Math.abs(peerGen - cur))
+                {
+                    gen.set(id, clamped);
+                    changed = true;
+                    break;
+                }
+            }
+        }
+        if (!changed) break;
+    }
+
+    const minGen = Math.min(...gen.values());
+    if (minGen !== 0)
+        for (const [id, value] of gen) gen.set(id, value - minGen);
+    return gen;
+}
+
+function geneoBuildPartnershipGroups(sortedNodes, sortedUnits, generations)
+{
+    const nodeById = new Map(sortedNodes.map(node => [node.id, node]));
+    const partnerAdj = new Map(sortedNodes.map(node => [node.id, new Set()]));
+    for (const unit of sortedUnits)
+    {
+        const partners = (unit.partnerNodeIds || []).filter(id => nodeById.has(id));
+        if (partners.length < 2) continue;
+        for (let i = 0; i < partners.length; i++)
+        {
+            for (let j = i + 1; j < partners.length; j++)
+            {
+                const a = partners[i], b = partners[j];
+                if (generations.get(a) !== generations.get(b)) continue;
+                partnerAdj.get(a).add(b);
+                partnerAdj.get(b).add(a);
+            }
+        }
+    }
+
+    const compareMembers = (a, b) =>
+    {
+        const na = nodeById.get(a);
+        const nb = nodeById.get(b);
+        if (Number.isFinite(na?.x) && Number.isFinite(nb?.x))
+        {
+            const cxA = na.x + (Number(na.width) || 220) / 2;
+            const cxB = nb.x + (Number(nb.width) || 220) / 2;
+            if (Math.abs(cxA - cxB) > 1) return cxA - cxB;
+        }
+        return String(a).localeCompare(String(b));
+    };
+
+    const seen = new Set();
+    const groups = [];
+    const groupOf = new Map();
+
+    for (const node of sortedNodes)
+    {
+        if (seen.has(node.id)) continue;
+        const raw = [];
+        const q = [node.id];
+        seen.add(node.id);
+        while (q.length)
+        {
+            const cur = q.shift();
+            raw.push(cur);
+            for (const next of [...partnerAdj.get(cur)].sort(compareMembers))
+            {
+                if (seen.has(next)) continue;
+                seen.add(next);
+                q.push(next);
+            }
+        }
+
+        let ordered = [...raw].sort(compareMembers);
+        if (raw.length > 2)
+        {
+            // Place degree-1 endpoint first so multi-partner hubs sit centrally (P1 - Hub - P2).
+            const deg1 = ordered.filter(id => partnerAdj.get(id).size === 1);
+            const start = deg1[0] || ordered[0];
+            ordered = [];
+            const visit = new Set();
+            const stack = [start];
+            while (stack.length)
+            {
+                const cur = stack.shift();
+                if (visit.has(cur)) continue;
+                visit.add(cur);
+                ordered.push(cur);
+                const nexts = [...partnerAdj.get(cur)]
+                    .filter(id => !visit.has(id))
+                    .sort((a, b) => partnerAdj.get(b).size - partnerAdj.get(a).size || compareMembers(a, b));
+                stack.push(...nexts);
+            }
+        }
+
+        let cursorX = 0;
+        let maxHeight = 40;
+        const offsets = new Map();
+        const widths = new Map();
+        for (let i = 0; i < ordered.length; i++)
+        {
+            const m = nodeById.get(ordered[i]);
+            const w = Math.max(40, Number(m?.width) || 220);
+            const h = Math.max(40, Number(m?.height) || 100);
+            if (i > 0) cursorX += GENEO_LAYOUT_PARTNER_GAP;
+            offsets.set(ordered[i], cursorX);
+            widths.set(ordered[i], w);
+            cursorX += w;
+            maxHeight = Math.max(maxHeight, h);
+        }
+
+        const group = {
+            id: 'g:' + ordered[0],
+            members: ordered,
+            generation: generations.get(ordered[0]) || 0,
+            offsets,
+            widths,
+            width: Math.max(40, cursorX),
+            height: maxHeight
+        };
+        ordered.forEach(id => groupOf.set(id, group));
+        groups.push(group);
+    }
+
+    return { groups, groupOf };
+}
+
+function geneoNormalizeAutomaticConnectionPorts(connection, diagram)
+{
+    if (!connection || connection.route?.mode === 'manual') return;
+    const nodesById = new Map((diagram?.nodes || []).map(node => [node.id, node]));
+    if (connection.kind === 'family-partner')
+    {
+        const sourceNode = nodesById.get(connection.source?.nodeId);
+        const targetNode = nodesById.get(connection.target?.nodeId);
+        if (!sourceNode || !targetNode) return;
+        const dx = (targetNode.x + targetNode.width / 2) - (sourceNode.x + sourceNode.width / 2);
+        const dy = (targetNode.y + targetNode.height / 2) - (sourceNode.y + sourceNode.height / 2);
+        if (Math.abs(dx) >= Math.abs(dy))
+        {
+            connection.source.port = dx >= 0 ? 'right' : 'left';
+            connection.target.port = dx >= 0 ? 'left' : 'right';
+        }
+        else
+        {
+            connection.source.port = dy >= 0 ? 'bottom' : 'top';
+            connection.target.port = dy >= 0 ? 'top' : 'bottom';
+        }
+        return;
+    }
+    if (connection.kind === 'family-child')
+    {
+        if (connection.source) connection.source.port = 'bottom';
+        if (connection.target) connection.target.port = 'top';
+        return;
+    }
+    if (connection.kind === 'family-sibling')
+    {
+        if (connection.source) connection.source.port = 'top';
+        if (connection.target) connection.target.port = 'top';
+    }
+}
+
 async function geneoLayoutFamilyComponentWithElk(componentNodes, componentUnits, {
     owner = 'geneo-board-layout',
     signal = null,
@@ -305,40 +656,140 @@ async function geneoLayoutFamilyComponentWithElk(componentNodes, componentUnits,
         throw new Error('ELK layout service is unavailable.');
 
     const sortedNodes = [...componentNodes].sort((a, b) => String(a.id).localeCompare(String(b.id)));
-    const children = sortedNodes.map(node => ({
-        id: 'n:' + node.id,
-        width: Math.max(40, Number(node.width) || 220),
-        height: Math.max(40, Number(node.height) || 100)
-    }));
-    const edges = [];
     const sortedUnits = [...(componentUnits || [])].sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    const generations = geneoAssignComponentGenerations(sortedNodes, sortedUnits);
+    const { groups, groupOf } = geneoBuildPartnershipGroups(sortedNodes, sortedUnits, generations);
 
+    const children = [];
+    const edges = [];
+    const portsByGroup = new Map(groups.map(group => [group.id, new Map()]));
+    const ensurePort = (groupId, portId, x, y, side) =>
+    {
+        const map = portsByGroup.get(groupId);
+        if (!map.has(portId))
+        {
+            map.set(portId, {
+                id: portId,
+                x,
+                y,
+                width: 1,
+                height: 1,
+                layoutOptions: { 'elk.port.side': side }
+            });
+        }
+        return portId;
+    };
+
+    let edgeSeq = 0;
     for (const unit of sortedUnits)
     {
-        const partners = [...(unit.partnerNodeIds || [])].sort((a, b) => String(a).localeCompare(String(b)));
-        const unitChildren = [...(unit.childNodeIds || [])].sort((a, b) => String(a).localeCompare(String(b)));
-        const siblings = [...(unit.siblingNodeIds || [])].sort((a, b) => String(a).localeCompare(String(b)));
-        if (partners.length >= 2)
+        const partners = [...(unit.partnerNodeIds || [])]
+            .filter(id => groupOf.has(id))
+            .sort((a, b) => String(a).localeCompare(String(b)));
+        const unitChildren = [...(unit.childNodeIds || [])]
+            .filter(id => groupOf.has(id))
+            .sort((a, b) => String(a).localeCompare(String(b)));
+        const siblings = [...(unit.siblingNodeIds || [])]
+            .filter(id => groupOf.has(id))
+            .sort((a, b) => String(a).localeCompare(String(b)));
+
+        if (partners.length >= 2 && unitChildren.length >= 1)
         {
-            const junctionId = 'u:' + unit.id;
-            children.push({ id: junctionId, width: 40, height: 40 });
-            partners.forEach((pid, idx) =>
-                edges.push({ id: `e:${unit.id}:p:${idx}`, sources: ['n:' + pid], targets: [junctionId] }));
-            unitChildren.forEach((cid, idx) =>
-                edges.push({ id: `e:${unit.id}:c:${idx}`, sources: [junctionId], targets: ['n:' + cid] }));
+            const gA = groupOf.get(partners[0]);
+            const gB = groupOf.get(partners[1]);
+            if (gA === gB)
+            {
+                const xA = gA.offsets.get(partners[0]);
+                const wA = gA.widths.get(partners[0]);
+                const xB = gA.offsets.get(partners[1]);
+                const wB = gA.widths.get(partners[1]);
+                const junctionX = xA <= xB ? (xA + wA + xB) / 2 : (xB + wB + xA) / 2;
+                const sourcePort = ensurePort(gA.id, `p:out:${unit.id}`, junctionX, gA.height, 'SOUTH');
+                for (const cid of unitChildren)
+                {
+                    const cg = groupOf.get(cid);
+                    const targetX = cg.offsets.get(cid) + cg.widths.get(cid) / 2;
+                    const targetPort = ensurePort(cg.id, `p:in:${cid}`, targetX, 0, 'NORTH');
+                    edges.push({ id: `e:${edgeSeq++}`, sources: [sourcePort], targets: [targetPort] });
+                }
+            }
+            else
+            {
+                // Cross-generation partners reside in separate partitions; link from each parent.
+                for (const pid of partners)
+                {
+                    const pg = groupOf.get(pid);
+                    const sourceX = pg.offsets.get(pid) + pg.widths.get(pid) / 2;
+                    const sourcePort = ensurePort(pg.id, `p:out:${pid}`, sourceX, pg.height, 'SOUTH');
+                    for (const cid of unitChildren)
+                    {
+                        const cg = groupOf.get(cid);
+                        const targetX = cg.offsets.get(cid) + cg.widths.get(cid) / 2;
+                        const targetPort = ensurePort(cg.id, `p:in:${cid}`, targetX, 0, 'NORTH');
+                        edges.push({ id: `e:${edgeSeq++}`, sources: [sourcePort], targets: [targetPort] });
+                    }
+                }
+            }
+        }
+        else if (partners.length === 2)
+        {
+            const gA = groupOf.get(partners[0]);
+            const gB = groupOf.get(partners[1]);
+            if (gA !== gB)
+            {
+                const [upperG, lowerG, uId, lId] = gA.generation <= gB.generation
+                    ? [gA, gB, partners[0], partners[1]]
+                    : [gB, gA, partners[1], partners[0]];
+                const sp = ensurePort(upperG.id, `p:out:${uId}`, upperG.offsets.get(uId) + upperG.widths.get(uId) / 2, upperG.height, 'SOUTH');
+                const tp = ensurePort(lowerG.id, `p:in:${lId}`, lowerG.offsets.get(lId) + lowerG.widths.get(lId) / 2, 0, 'NORTH');
+                edges.push({ id: `e:${edgeSeq++}`, sources: [sp], targets: [tp] });
+            }
         }
         else if (partners.length === 1 && unitChildren.length >= 1)
         {
-            unitChildren.forEach((cid, idx) =>
-                edges.push({ id: `e:${unit.id}:sc:${idx}`, sources: ['n:' + partners[0]], targets: ['n:' + cid] }));
+            const pg = groupOf.get(partners[0]);
+            const sourceX = pg.offsets.get(partners[0]) + pg.widths.get(partners[0]) / 2;
+            const sourcePort = ensurePort(pg.id, `p:out:${partners[0]}`, sourceX, pg.height, 'SOUTH');
+            for (const cid of unitChildren)
+            {
+                const cg = groupOf.get(cid);
+                const targetX = cg.offsets.get(cid) + cg.widths.get(cid) / 2;
+                const targetPort = ensurePort(cg.id, `p:in:${cid}`, targetX, 0, 'NORTH');
+                edges.push({ id: `e:${edgeSeq++}`, sources: [sourcePort], targets: [targetPort] });
+            }
         }
         else if (siblings.length >= 2)
         {
-            const sibId = 's:' + unit.id;
-            children.push({ id: sibId, width: 40, height: 40 });
-            siblings.forEach((sid, idx) =>
-                edges.push({ id: `e:${unit.id}:sib:${idx}`, sources: [sibId], targets: ['n:' + sid] }));
+            const sibAnchorId = `s:${unit.id}`;
+            const minSibGen = Math.min(...siblings.map(id => groupOf.get(id).generation));
+            children.push({
+                id: sibAnchorId,
+                width: 10,
+                height: 10,
+                layoutOptions: { 'elk.partitioning.partition': String(minSibGen) }
+            });
+            for (const sid of siblings)
+            {
+                const sg = groupOf.get(sid);
+                const targetX = sg.offsets.get(sid) + sg.widths.get(sid) / 2;
+                const targetPort = ensurePort(sg.id, `p:in:${sid}`, targetX, 0, 'NORTH');
+                edges.push({ id: `e:${edgeSeq++}`, sources: [sibAnchorId], targets: [targetPort] });
+            }
         }
+    }
+
+    for (const group of groups)
+    {
+        children.push({
+            id: group.id,
+            width: group.width,
+            height: group.height,
+            ports: [...portsByGroup.get(group.id).values()],
+            layoutOptions: {
+                'elk.portConstraints': 'FIXED_POS',
+                'elk.partitioning.partition': String(group.generation + 1)
+            }
+        });
     }
 
     const graph = {
@@ -347,11 +798,13 @@ async function geneoLayoutFamilyComponentWithElk(componentNodes, componentUnits,
             'elk.algorithm': 'layered',
             'elk.direction': 'DOWN',
             'elk.edgeRouting': 'ORTHOGONAL',
+            'elk.partitioning.activate': 'true',
             'elk.spacing.nodeNode': String(GENEO_LAYOUT_GAP_X),
             'elk.layered.spacing.nodeNodeBetweenLayers': String(GENEO_LAYOUT_LAYER_GAP),
             'elk.layered.spacing.edgeNodeBetweenLayers': '40',
             'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
-            'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX'
+            'elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF',
+            'elk.layered.nodePlacement.bk.fixedAlignment': 'BALANCED'
         },
         children,
         edges
@@ -361,19 +814,28 @@ async function geneoLayoutFamilyComponentWithElk(componentNodes, componentUnits,
     const laidOutById = new Map((result?.children || []).map(child => [child.id, child]));
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     const rawPositions = new Map();
-    for (const node of sortedNodes)
+    const nodeById = new Map(sortedNodes.map(node => [node.id, node]));
+
+    for (const group of groups)
     {
-        const entry = laidOutById.get('n:' + node.id);
-        if (!entry || !Number.isFinite(entry.x) || !Number.isFinite(entry.y))
-            throw new Error(`Invalid ELK layout coordinates for node ${node.id}.`);
-        const w = Math.max(40, Number(node.width) || 220);
-        const h = Math.max(40, Number(node.height) || 100);
-        minX = Math.min(minX, entry.x);
-        minY = Math.min(minY, entry.y);
-        maxX = Math.max(maxX, entry.x + w);
-        maxY = Math.max(maxY, entry.y + h);
-        rawPositions.set(node.id, { x: entry.x, y: entry.y });
+        const placed = laidOutById.get(group.id);
+        if (!placed || !Number.isFinite(placed.x) || !Number.isFinite(placed.y))
+            throw new Error(`Invalid ELK layout coordinates for group ${group.id}.`);
+        for (const memberId of group.members)
+        {
+            const node = nodeById.get(memberId);
+            const x = placed.x + group.offsets.get(memberId);
+            const y = placed.y;
+            const w = Math.max(40, Number(node?.width) || 220);
+            const h = Math.max(40, Number(node?.height) || 100);
+            minX = Math.min(minX, x);
+            minY = Math.min(minY, y);
+            maxX = Math.max(maxX, x + w);
+            maxY = Math.max(maxY, y + h);
+            rawPositions.set(memberId, { x, y });
+        }
     }
+
     const positions = new Map();
     for (const [id, point] of rawPositions)
         positions.set(id, { x: point.x - minX, y: point.y - minY });
@@ -557,7 +1019,8 @@ async function geneoPlanSyncRelativeLayout({
     elkRequest = null
 } = {})
 {
-    if (!newNodes?.length) return new Map();
+    if (!newNodes?.length) return { status: 'ok', positions: new Map() };
+    if (signal?.aborted) return { status: 'aborted', positions: null };
     const newById = new Map(newNodes.map(node => [node.id, node]));
     const anchorById = new Map((anchorNodes || []).map(node => [node.id, node]));
     const internalUnits = (familyUnits || []).filter(unit =>
@@ -609,24 +1072,26 @@ async function geneoPlanSyncRelativeLayout({
     const positions = new Map();
     const overlapsObstacle = (x, y, w, h) =>
     {
-        if (Math.abs(x) + w > worldLimit || Math.abs(y) + h > worldLimit) return true;
+        if (!Number.isFinite(x) || !Number.isFinite(y)
+            || x < -worldLimit || y < -worldLimit || x + w > worldLimit || y + h > worldLimit) return true;
         return placedObstacles.some(obs =>
             x < obs.right + 20 && x + w + 20 > obs.left && y < obs.bottom + 20 && y + h + 20 > obs.top);
     };
 
     for (const comp of components)
     {
-        if (signal?.aborted) return null;
+        if (signal?.aborted) return { status: 'aborted', positions: null };
         let compLayout;
         try
         {
             compLayout = await geneoLayoutFamilyComponentWithElk(comp.memberNodes, comp.memberUnits,
                 { owner, signal, elkRequest });
         }
-        catch
+        catch (error)
         {
-            return null;
+            return { status: signal?.aborted ? 'aborted' : 'solver-error', positions: null };
         }
+        if (signal?.aborted) return { status: 'aborted', positions: null };
         // Choose primary fixed anchor attached to this new component.
         let anchor = null;
         let relationDir = 'beside';
@@ -684,7 +1149,7 @@ async function geneoPlanSyncRelativeLayout({
             }
             if (clear) { chosen = { x: tx, y: ty }; break; }
         }
-        if (!chosen) return null;
+        if (!chosen) return { status: 'no-room', positions: null };
 
         for (const member of comp.memberNodes)
         {
@@ -701,5 +1166,5 @@ async function geneoPlanSyncRelativeLayout({
         }
     }
 
-    return positions;
+    return { status: 'ok', positions };
 }

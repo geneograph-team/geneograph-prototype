@@ -2850,12 +2850,10 @@ function updateGeneographPersonModalConditionalFields({ clearDeath = false } = {
 }
 
 function geneoBoardRepresentationForTreePerson(
-    treePersonId
+    treePersonId,
+    diagram = selectedGeneographDiagram()
 )
 {
-    const diagram =
-        selectedGeneographDiagram();
-
     if (!diagram || !treePersonId)
     {
         return {
@@ -2961,14 +2959,15 @@ function createGeneographPersonNodeForBoardPerson(
     {
         relative = null,
         position = null,
-        deferPush = false
+        deferPush = false,
+        diagram = null
     } = {}
 )
 {
-    const diagram =
-        selectedGeneographDiagram();
+    const targetDiagram =
+        diagram || selectedGeneographDiagram();
 
-    if (!diagram || !boardPerson)
+    if (!targetDiagram || !boardPerson)
     {
         return null;
     }
@@ -3000,13 +2999,13 @@ function createGeneographPersonNodeForBoardPerson(
     const reference =
         geneoPersonCardReferenceSize(
             draftNode,
-            diagram
+            targetDiagram
         );
 
     const standardCard =
         geneoPersonCardEffectiveSettings(
             draftNode,
-            diagram
+            targetDiagram
         ).style === 'standard';
 
     const placement =
@@ -3050,7 +3049,7 @@ function createGeneographPersonNodeForBoardPerson(
         order:
           Math.max(
               0,
-              ...diagram.nodes.map(item =>
+              ...targetDiagram.nodes.map(item =>
                   item.order || 0
               )
           ) + 1,
@@ -3077,7 +3076,7 @@ function createGeneographPersonNodeForBoardPerson(
         }
     };
 
-    if (!deferPush) diagram.nodes.push(node);
+    if (!deferPush) targetDiagram.nodes.push(node);
     return node;
 }
 

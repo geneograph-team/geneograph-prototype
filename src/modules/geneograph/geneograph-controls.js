@@ -1256,7 +1256,33 @@ async function geneoApplyOrganizeSelection(nodes)
         if (!target || !Number.isFinite(target.x) || !Number.isFinite(target.y)) return;
     }
 
+    if (typeof geneoValidateLayoutPlacement === 'function')
+    {
+        const plannedRects = liveCards.map(node =>
+        {
+            const target = plan.positions.get(node.id);
+            return {
+                id: node.id,
+                left: target.x,
+                top: target.y,
+                right: target.x + (Number(node.width) || 220),
+                bottom: target.y + (Number(node.height) || 100)
+            };
+        });
+        if (!geneoValidateLayoutPlacement(plannedRects).valid)
+        {
+            showToast(t('Could not arrange selected objects within board limits.'));
+            return;
+        }
+    }
+
     geneoPushHistory();
+    for (const node of liveCards)
+    {
+        const target = plan.positions.get(node.id);
+        node.x = target.x;
+        node.y = target.y;
+    }
     liveDiagram.connections.forEach(connection =>
     {
         const endpoints = [
@@ -1265,13 +1291,9 @@ async function geneoApplyOrganizeSelection(nodes)
         ];
         if (!endpoints.length || !endpoints.every(ep => snapshot.nodeIds.has(ep.id))) return;
         connection.route = { mode: 'auto', waypoints: [] };
+        if (typeof geneoNormalizeAutomaticConnectionPorts === 'function')
+            geneoNormalizeAutomaticConnectionPorts(connection, liveDiagram);
     });
-    for (const node of liveCards)
-    {
-        const target = plan.positions.get(node.id);
-        node.x = target.x;
-        node.y = target.y;
-    }
     touchGeneographBoard();
     refreshGeneographNodesRetained(liveCards, { rebuildConnectors: true });
 }
@@ -1290,15 +1312,57 @@ function geneoApplyBulkArrangement(nodes, command)
     if (command === 'distributeGrid')
     {
         const gridDeltas = geneoPlanDistributeGrid(roots, diagram);
-        roots.forEach(root =>
+        const unitRects = [];
+        const nodeRects = [];
+        const worldLimit = typeof GENEO_WORLD_LIMIT === 'number' ? GENEO_WORLD_LIMIT : 1000000;
+        const rectFor = (member, dx, dy) =>
+        {
+            const base = typeof geneoLayoutNodeBounds === 'function'
+                ? geneoLayoutNodeBounds(member)
+                : { left: member.x, top: member.y, right: member.x + member.width, bottom: member.y + member.height };
+            return base ? {
+                id: member.id,
+                left: base.left + dx,
+                top: base.top + dy,
+                right: base.right + dx,
+                bottom: base.bottom + dy
+            } : null;
+        };
+        for (const root of roots)
         {
             const delta = gridDeltas.get(root.id);
-            if (!delta || (!delta.dx && !delta.dy)) return;
+            const dx = delta?.dx || 0;
+            const dy = delta?.dy || 0;
+            let uLeft = Infinity, uTop = Infinity, uRight = -Infinity, uBottom = -Infinity;
             geneoObjectGroupNodes([root.id]).forEach(node =>
             {
-                if (!geneoNodeEffectiveLocked(node)) moves.set(node.id, { dx: delta.dx, dy: delta.dy });
+                const unlocked = !geneoNodeEffectiveLocked(node);
+                const shifted = rectFor(node, unlocked ? dx : 0, unlocked ? dy : 0);
+                if (shifted)
+                {
+                    nodeRects.push(shifted);
+                    uLeft = Math.min(uLeft, shifted.left);
+                    uTop = Math.min(uTop, shifted.top);
+                    uRight = Math.max(uRight, shifted.right);
+                    uBottom = Math.max(uBottom, shifted.bottom);
+                }
+                if (unlocked && (dx || dy)) moves.set(node.id, { dx, dy });
             });
-        });
+            if (Number.isFinite(uLeft)) unitRects.push({ id: root.id, left: uLeft, top: uTop, right: uRight, bottom: uBottom });
+        }
+        const invalidNode = nodeRects.some(r =>
+            !Number.isFinite(r.left) || !Number.isFinite(r.top)
+            || !Number.isFinite(r.right) || !Number.isFinite(r.bottom)
+            || r.left < -worldLimit || r.top < -worldLimit
+            || r.right > worldLimit || r.bottom > worldLimit);
+        const unitsValid = typeof geneoValidateLayoutPlacement === 'function'
+            ? geneoValidateLayoutPlacement(unitRects, { worldLimit }).valid
+            : true;
+        if (invalidNode || !unitsValid)
+        {
+            showToast(t('Could not arrange selected objects within board limits.'));
+            return;
+        }
     }
     else
     {

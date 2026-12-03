@@ -24,10 +24,12 @@ const GENEO_LAYOUT_BATCH_MARGIN = vm.runInContext('GENEO_LAYOUT_BATCH_MARGIN', s
 const {
     geneoBoardContentBounds,
     geneoPlaceBatchOutsideBounds,
+    geneoValidateLayoutPlacement,
     geneoPackLayoutRectangles,
     geneoExtractBoardFamilyGraph,
     geneoCanOrganizeSelection,
     geneoExtractCanonicalFamilyUnits,
+    geneoNormalizeAutomaticConnectionPorts,
     geneoPlanBoardFamilyLayout,
     geneoPlanDistributeGrid,
     geneoPlanSyncRelativeLayout
@@ -109,7 +111,7 @@ async function testElkFamilyLayouts()
 
 function testGlobalBoundsAndGridAndEligibility()
 {
-    // Conservative enclosing bounds including visible drawings and ignoring hidden items.
+    // Conservative enclosing bounds including drawings, hidden items, and manual waypoints.
     const diagram = {
         nodes: [
             { id: 'v1', type: 'person', personId: 'bp1', x: 50, y: 100, width: 220, height: 100, visible: true },
@@ -120,7 +122,7 @@ function testGlobalBoundsAndGridAndEligibility()
             { id: 'fam1', partnerIds: ['bp1', 'bp2'], children: [] }
         ],
         connections: [
-            { id: 'c1', kind: 'family-partner', familyId: 'fam1', source: { nodeId: 'v1' }, target: { nodeId: 'v3' }, route: { mode: 'manual', waypoints: [{ x: 1, y: 2 }] } }
+            { id: 'c1', kind: 'family-partner', familyId: 'fam1', source: { nodeId: 'v1' }, target: { nodeId: 'v3' }, route: { mode: 'manual', waypoints: [{ x: 10, y: 20 }] } }
         ]
     };
     const origDraw = sharedCtx.geneoDrawingWorldPoints;
@@ -128,12 +130,35 @@ function testGlobalBoundsAndGridAndEligibility()
     try
     {
         const bounds = geneoBoardContentBounds(diagram);
-        assert.deepEqual(JSON.parse(JSON.stringify(bounds)), { left: 50, top: 100, right: 450, bottom: 360 });
+        assert.deepEqual(JSON.parse(JSON.stringify(bounds)), { left: 10, top: 20, right: 5200, bottom: 5200 });
         const emptyOrigin = geneoPlaceBatchOutsideBounds(500, 300, null, false);
         assert.deepEqual(JSON.parse(JSON.stringify(emptyOrigin)), { x: -250, y: -150 });
         const populatedOrigin = geneoPlaceBatchOutsideBounds(500, 300, bounds, false);
         assert.ok(populatedOrigin.x >= bounds.right + GENEO_LAYOUT_BATCH_MARGIN || populatedOrigin.y >= bounds.bottom + GENEO_LAYOUT_BATCH_MARGIN,
             'New batch placed strictly outside existing bounds with margin');
+
+        // Exact review repro: bottom-right corner near +1,000,000 must pick a clear side (left/top), never clamp into existing bounds!
+        const cornerBounds = { left: 990000, top: 999000, right: 1000000, bottom: 1000000 };
+        const cornerPos = geneoPlaceBatchOutsideBounds(500, 300, cornerBounds, true);
+        assert.ok(cornerPos, 'Finds feasible clear side near bottom-right world limit');
+        assert.equal(geneoValidateLayoutPlacement([{
+            id: 'batch',
+            left: cornerPos.x,
+            top: cornerPos.y,
+            right: cornerPos.x + 500,
+            bottom: cornerPos.y + 300
+        }], { existingBounds: cornerBounds, existingClearance: GENEO_LAYOUT_BATCH_MARGIN }).valid, true,
+        'Snapped batch near world limit stays disjoint by >= batch margin');
+
+        // Test remaining corners/limits (left-top limit & right-top limit) and totally blocked world limit.
+        const topLeftCorner = { left: -1000000, top: -1000000, right: -990000, bottom: -999000 };
+        const tlPos = geneoPlaceBatchOutsideBounds(500, 300, topLeftCorner, true);
+        assert.ok(tlPos && (tlPos.x >= topLeftCorner.right + GENEO_LAYOUT_BATCH_MARGIN || tlPos.y >= topLeftCorner.bottom + GENEO_LAYOUT_BATCH_MARGIN),
+            'Top-left corner picks right/bottom without overlap');
+
+        const fullWorld = { left: -1000000, top: -1000000, right: 1000000, bottom: 1000000 };
+        assert.equal(geneoPlaceBatchOutsideBounds(500, 300, fullWorld, true), null,
+            'Full world returns null cleanly without clamping into existing objects');
     }
     finally
     {
@@ -361,7 +386,7 @@ async function testAddToCanvasAndOrganizeAndSyncEndToEnd()
     const relSpouse = { id: 'rel-1', type: 'person', width: 220, height: 100 };
     const relChild = { id: 'rel-2', type: 'person', width: 220, height: 100 };
     const obstacle = { id: 'obs-1', type: 'note', x: 800, y: 500, width: 220, height: 100, visible: true };
-    const syncPos = await geneoPlanSyncRelativeLayout({
+    const syncOutcome = await geneoPlanSyncRelativeLayout({
         newNodes: [relSpouse, relChild],
         anchorNodes: [anchor],
         familyUnits: [{ id: 'sf1', partnerNodeIds: ['anc-1', 'rel-1'], childNodeIds: ['rel-2'] }],
@@ -369,6 +394,8 @@ async function testAddToCanvasAndOrganizeAndSyncEndToEnd()
         snapToGrid: true,
         elkRequest: realElkRequest
     });
+    assert.equal(syncOutcome.status, 'ok');
+    const syncPos = syncOutcome.positions;
     assert.equal(syncPos.size, 2);
     const syncRects = [
         anchor,
@@ -385,7 +412,8 @@ async function testAddToCanvasAndOrganizeAndSyncEndToEnd()
         existingObstacles: [anchor, obstacle],
         elkRequest: async () => { throw new Error('Simulated ELK failure'); }
     });
-    assert.equal(failedSync, null, 'Sync relative layout returns null cleanly on solver error');
+    assert.deepEqual(JSON.parse(JSON.stringify(failedSync)), { status: 'solver-error', positions: null },
+        'Sync relative layout returns structured solver-error outcome');
     console.log('Add to canvas, Bulk Arrange, and Sync relative layout end-to-end tests passed.');
 }
 
@@ -443,11 +471,303 @@ async function testUniformPartnerSpacingOnGrid()
     console.log('Uniform 80px partner/sibling grid spacing regression test passed.');
 }
 
+async function testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity()
+{
+    const coreSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-editor-core.js'), 'utf8');
+    const transferSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-tree-transfer.js'), 'utf8');
+    const controlsSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-controls.js'), 'utf8');
+    const reviewSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-tree-review-model.js'), 'utf8');
+    const section = require('./source-section.cjs');
+    const transferCore = transferSrc.slice(transferSrc.indexOf('let geneoBoardChooserDraft'), transferSrc.indexOf('async function geneoAddPeopleToBoard'));
+
+    // 1. 120-person interconnected synthetic genealogy graph + actual board routing + 3-spouse detour check.
+    const people = [];
+    const families = [];
+    let pid = 1;
+    const mkP = (gender = 'male') => { const id = `p-${pid++}`; people.push({ id, projectId: 'p1', names: { first: id, last: 'Test' }, gender }); return id; };
+    const mkF = (pA, pB, children) => families.push({ id: `fam-${families.length + 1}`, projectId: 'p1', partnerAId: pA, partnerBId: pB, childIds: children, relationshipType: 'Married', relationshipStatus: 'active', events: [] });
+
+    // Create two multi-generation trees (~50 each) + 2-spouse & 3-spouse hubs + parentless siblings + isolated nodes = 120 people.
+    for (let lineage = 0; lineage < 2; lineage++)
+    {
+        const g1a = mkP('male'), g1b = mkP('female');
+        const g2 = Array.from({ length: 4 }, (_, i) => mkP(i % 2 ? 'female' : 'male'));
+        mkF(g1a, g1b, g2);
+        for (const child of g2)
+        {
+            const sp = mkP('female');
+            const kids = Array.from({ length: 3 }, () => mkP('male'));
+            mkF(child, sp, kids);
+            for (const gc of kids)
+            {
+                const sp2 = mkP('female');
+                const gg = [mkP('male'), mkP('female')];
+                mkF(gc, sp2, gg);
+            }
+        }
+    }
+    // 3-spouse hub (forces non-adjacent 3rd spouse -> tests obstacle-aware partner detour!)
+    const hub = mkP('male'), spA = mkP('female'), spB = mkP('female'), spC = mkP('female');
+    mkF(hub, spA, [mkP('male')]);
+    mkF(hub, spB, [mkP('female')]);
+    mkF(hub, spC, [mkP('male')]);
+    // Parentless sibling family (3 siblings)
+    mkF(null, null, [mkP('male'), mkP('female'), mkP('male')]);
+    while (people.length < 120) mkP('unknown');
+
+    const diagram = { people: [], nodes: [], families: [], connections: [], canvas: { snapToGrid: true } };
+    let seq = 1;
+    const ctx = vm.createContext({
+        Math, Number, String, Boolean, Array, Object, Map, Set, Promise, Error, console, JSON, structuredClone, AbortController,
+        GENEO_WORLD_LIMIT: 1000000, GENEO_GRID_SIZE: 20, GENEO_TOP_ROUTE_CLEARANCE: 28,
+        sampleData: { people, families, boards: [] },
+        requestElkLayout: realElkRequest,
+        createRuntimeId: p => `${p}-${++seq}`,
+        snapGeneographCoordinate: v => Math.round(v / 20) * 20,
+        familyPartnerIds: f => [f.partnerAId, f.partnerBId].filter(Boolean),
+        parentChildRelationshipType: () => 'Biological',
+        geneoBoardParentageValue: v => String(v || 'unknown').toLowerCase(),
+        geneoCreateConnection: (kind, source, target, familyId) => ({ id: `c-${++seq}`, kind, source, target, familyId, visible: true, route: { mode: 'auto', waypoints: [] } }),
+        geneoEffectiveConnectionStyle: () => ({ line: { color: '#000', opacity: 100, enabled: true }, width: 2, pattern: 'solid', cornerRadius: 0 }),
+        geneoConnectionEffectiveVisible: () => true,
+        selectedGeneographDiagram: () => diagram,
+        getGeneographNode: id => diagram.nodes.find(n => n.id === id) || null,
+        getGeneographFamily: id => diagram.families.find(f => f.id === id) || null,
+        geneoConnectionReferenceNodes: ref =>
+        {
+            if (ref?.nodeId) return [diagram.nodes.find(n => n.id === ref.nodeId)].filter(Boolean);
+            if (ref?.familyId)
+            {
+                const f = diagram.families.find(item => item.id === ref.familyId);
+                return (f?.partnerIds || []).map(pid => diagram.nodes.find(n => n.personId === pid)).filter(Boolean);
+            }
+            return [];
+        }
+    });
+    vm.runInContext(layoutSrc, ctx);
+    vm.runInContext(transferCore, ctx);
+    vm.runInContext(section(coreSrc, 'geneoCanvasPointForNode', 'geneoDrawingWorldPoints'), ctx);
+
+    const combined = new Map();
+    const treeByNode = new Map();
+    const newTreeIds = new Set();
+    people.forEach((p, idx) =>
+    {
+        const bp = { id: `bp-${idx}`, treePersonId: p.id, names: { ...p.names }, gender: p.gender };
+        const node = { id: `n-${idx}`, type: 'person', personId: bp.id, x: 0, y: 0, width: 236, height: 112, visible: true, locked: false };
+        diagram.people.push(bp);
+        diagram.nodes.push(node);
+        treeByNode.set(node.id, p.id);
+        combined.set(p.id, { person: bp, node });
+        newTreeIds.add(p.id);
+    });
+    const units120 = ctx.geneoExtractCanonicalFamilyUnits(treeByNode, 'p1');
+    const t0 = performance.now();
+    const plan120 = await ctx.geneoPlanBoardFamilyLayout({ personNodes: diagram.nodes, familyUnits: units120, snapToGrid: true, elkRequest: realElkRequest });
+    const ms120 = performance.now() - t0;
+    for (const node of diagram.nodes) { const pt = plan120.positions.get(node.id); node.x = pt.x; node.y = pt.y; }
+    const rel120 = ctx.geneoTransferResolveCanonicalConnections(diagram, 'p1', combined, newTreeIds);
+    diagram.families.push(...rel120.plannedFamilies);
+    diagram.connections.push(...rel120.plannedConnections);
+
+    assertNoOverlaps(diagram.nodes, 'Synthetic 120-person graph');
+    const sibConns = diagram.connections.filter(c => c.kind === 'family-sibling');
+    assert.equal(sibConns.length, 2, 'Parentless 3-sibling group preserves 2 sibling chain edges');
+    const sibFamilies = diagram.families.filter(f => f.partnerIds.length === 0 && f.relationshipType === 'Sibling relationship');
+    assert.equal(sibFamilies.length, 1, 'Parentless sibling family record created cleanly without inventing parents');
+
+    // Verify ZERO connector-through-card intersections across all connections using actual board router!
+    const busBy = ctx.geneoFamilyChildBusGroups(diagram).byConnection;
+    for (const conn of diagram.connections)
+    {
+        const eps = new Set(ctx.geneoConnectionReferenceNodes(conn.source).concat(ctx.geneoConnectionReferenceNodes(conn.target)).map(n => n.id));
+        for (const node of diagram.nodes)
+        {
+            if (eps.has(node.id)) continue;
+            const rect = { left: node.x + 1, top: node.y + 1, right: node.x + node.width - 1, bottom: node.y + node.height - 1 };
+            assert.equal(ctx.geneoConnectionIntersectsRect(conn, rect, busBy), false,
+                `Connector ${conn.id} (${conn.kind}) must not cut through unrelated card ${node.id}`);
+        }
+    }
+    // Verify 3-spouse star actually detoured cleanly when third spouse wasn't adjacent
+    const hubNode = combined.get(hub).node;
+    const spCPartnerConn = diagram.connections.find(c => c.kind === 'family-partner'
+        && ((c.source.nodeId === hubNode.id && c.target.nodeId === combined.get(spC).node.id)
+            || (c.target.nodeId === hubNode.id && c.source.nodeId === combined.get(spC).node.id)));
+    assert.ok(spCPartnerConn, 'Third spouse partner connection exists');
+    assert.ok(ctx.geneoConnectionPoints(spCPartnerConn, busBy).length >= 2);
+    console.log(`Synthetic 120-person ELK + obstacle-aware routing passed in ${ms120.toFixed(1)} ms (0 overlaps, 0 cuts).`);
+
+    // 2. Sibling transfer: mixed parent-present & parent-absent families never conflate, repeated add idempotent.
+    const repeatRel = ctx.geneoTransferResolveCanonicalConnections(diagram, 'p1', combined, newTreeIds);
+    assert.equal(repeatRel.plannedFamilies.length, 0, 'Repeat sibling/family resolution creates no duplicate families');
+    assert.equal(repeatRel.plannedConnections.length, 0, 'Repeat sibling/family resolution creates no duplicate connections');
+
+    // 3. Port normalization & Organize / Grid world-limit rejection without history/coordinate mutation.
+    const flippedConn = { id: 'cf', kind: 'family-partner', familyId: 'fam1',
+        source: { nodeId: 'pL', port: 'left' }, target: { nodeId: 'pR', port: 'right' }, route: { mode: 'auto', waypoints: [] } };
+    geneoNormalizeAutomaticConnectionPorts(flippedConn, {
+        nodes: [
+            { id: 'pL', x: 100, y: 100, width: 220, height: 100 },
+            { id: 'pR', x: 400, y: 100, width: 220, height: 100 }
+        ]
+    });
+    assert.equal(flippedConn.source.port, 'right');
+    assert.equal(flippedConn.target.port, 'left', 'Reversed partner ports normalize to right -> left');
+
+    // Grid world-limit rejection
+    let gridHistory = 0, gridToasts = [];
+    const limitNodes = [
+        { id: 'lim1', type: 'note', x: 999900, y: 999900, width: 200, height: 200, locked: false, visible: true },
+        { id: 'lim2', type: 'note', x: 999950, y: 999950, width: 200, height: 200, locked: false, visible: true }
+    ];
+    const gridCtx = vm.createContext({
+        Math, Number, String, Boolean, Array, Object, Map, Set, JSON, console,
+        GENEO_WORLD_LIMIT: 1000000,
+        state: {}, main: { querySelectorAll: () => [], addEventListener() {} }, document: { querySelectorAll: () => [] },
+        t: v => v, showToast: msg => gridToasts.push(msg),
+        selectedGeneographDiagram: () => ({ nodes: limitNodes, connections: [], canvas: { snapToGrid: false } }),
+        geneoBulkArrangeRoots: n => n, geneoNodeEffectiveLocked: () => false,
+        geneoObjectGroupNodes: ids => limitNodes.filter(n => ids.includes(n.id)),
+        geneoPushHistory: () => { gridHistory++; },
+        touchGeneographBoard() {}, refreshGeneographNodesRetained() {}
+    });
+    vm.runInContext(layoutSrc, gridCtx);
+    vm.runInContext(controlsSrc, gridCtx);
+    gridCtx.geneoApplyBulkArrangement(limitNodes, 'distributeGrid');
+    assert.equal(gridHistory, 0, 'Out-of-world Grid refuses mutation and pushes no history');
+    assert.equal(gridToasts.length, 1);
+
+    // 4. Atomic New-Board Admission: failed/no-room/cancelled Create and add leaves zero empty boards/history/activity.
+    let atomicHistory = 0, atomicActivity = 0, modalClosed = 0;
+    const atomicCtx = vm.createContext({
+        Math, Number, String, Boolean, Array, Object, Map, Set, Promise, Error, console, JSON, structuredClone, AbortController,
+        GENEO_WORLD_LIMIT: 1000000,
+        state: { currentProjectId: 'p1', language: 'en' },
+        main: { querySelectorAll: () => [], addEventListener() {} },
+        document: { querySelectorAll: () => [] },
+        sampleData: {
+            people: [{ id: 'tp1', projectId: 'p1', names: { first: 'A', last: 'B' }, gender: 'male' },
+                     { id: 'tp2', projectId: 'p1', names: { first: 'C', last: 'B' }, gender: 'female' }],
+            families: [{ id: 'tf', projectId: 'p1', partnerAId: 'tp1', partnerBId: 'tp2', childIds: [] }],
+            boards: []
+        },
+        getPerson: id => atomicCtx.sampleData.people.find(p => p.id === id) || null,
+        getGeneographBoard: id => atomicCtx.sampleData.boards.find(b => b.id === id) || null,
+        selectedGeneographBoard: () => null,
+        selectedGeneographDiagram: () => null,
+        currentProjectId: () => 'p1',
+        createRuntimeId: p => `${p}-${++seq}`,
+        familyPartnerIds: f => [f.partnerAId, f.partnerBId].filter(Boolean),
+        requestElkLayout: async () => { throw new Error('Simulated failure'); },
+        createGeneographLinkedBoardPerson: tp => ({ id: `bp-${tp.id}`, treePersonId: tp.id, names: { ...tp.names }, gender: tp.gender }),
+        createGeneographPersonNodeForBoardPerson: (bp, { diagram: d } = {}) =>
+            d ? { id: `n-${bp.id}`, type: 'person', personId: bp.id, x: 0, y: 0, width: 220, height: 100, visible: true } : null,
+        geneoBoardRepresentationForTreePerson: (tid, d) =>
+        {
+            const bp = (d?.people || []).find(p => p.treePersonId === tid) || null;
+            const node = bp ? (d?.nodes || []).find(n => n.type === 'person' && n.personId === bp.id) || null : null;
+            return { person: bp, node };
+        },
+        geneoCreateConnection: (kind, source, target, familyId) => ({ id: `c-${++seq}`, kind, source, target, familyId, visible: true, route: { mode: 'auto', waypoints: [] } }),
+        closeModal: () => { modalClosed++; },
+        navigateToProjectModule() {}, openGeneographBoard() {},
+        geneoPushHistory: () => { atomicHistory++; },
+        recordProjectActivity: () => { atomicActivity++; },
+        touchGeneographBoard() {}, setGeneographNodeSelection() {}, renderGeneographEditorPreserveCenter() {},
+        geneoNodeCenter: n => n, showToast() {}, t: v => v, escapeHtml: String
+    });
+    vm.runInContext(layoutSrc, atomicCtx);
+    vm.runInContext(transferSrc, atomicCtx);
+    vm.runInContext('geneoBoardChooserDraft = { projectId: "p1", personIds: ["tp1", "tp2"] };', atomicCtx);
+    const pendingFail = { id: 'b-fail', projectId: 'p1', title: 'Fail', modifiedAt: 't', createdAt: 't', diagram: { canvas: { snapToGrid: true }, people: [], nodes: [], families: [], connections: [] } };
+    const failOk = await atomicCtx.geneoAddPeopleToBoard(null, { pendingBoard: pendingFail });
+    assert.equal(failOk, false);
+    assert.equal(atomicCtx.sampleData.boards.length, 0, 'Failed Create and add leaves zero empty boards');
+    assert.equal(atomicHistory, 0, 'Failed Create and add pushes zero history');
+    assert.equal(atomicActivity, 0, 'Failed Create and add records zero activity');
+
+    // Now succeed on retry with real ELK!
+    atomicCtx.requestElkLayout = realElkRequest;
+    vm.runInContext('geneoBoardChooserDraft = { projectId: "p1", personIds: ["tp1", "tp2"] };', atomicCtx);
+    const pendingPass = { id: 'b-pass', projectId: 'p1', title: 'Pass', modifiedAt: 't', createdAt: 't', diagram: { canvas: { snapToGrid: true }, people: [], nodes: [], families: [], connections: [] } };
+    const passOk = await atomicCtx.geneoAddPeopleToBoard(null, { pendingBoard: pendingPass });
+    assert.equal(passOk, true);
+    assert.equal(atomicCtx.sampleData.boards.length, 1, 'Successful Create and add inserts board atomically');
+    assert.equal(atomicCtx.sampleData.boards[0].diagram.nodes.length, 2);
+    assert.equal(atomicHistory, 1);
+    assert.equal(atomicActivity, 1);
+
+    // 5. Sync relative placement revalidation & async staleness/cancellation discard.
+    let syncCommits = 0, releasePlan = null;
+    const syncBoard = {
+        id: 'sb1', projectId: 'p1', modifiedAt: 'm1',
+        diagram: {
+            canvas: { snapToGrid: true },
+            personCardDefaults: { style: 'standard' },
+            cardAppearanceDefaults: { neutral: { strokeWidth: 2, strokePattern: 'solid', cornerRadius: 12 } },
+            nodes: [{ id: 'anc-n', type: 'person', personId: 'bp-anc', x: 500, y: 500, width: 220, height: 100, visible: true }],
+            people: [{ id: 'bp-anc', treePersonId: 't-anc' }],
+            families: [], connections: []
+        }
+    };
+    const syncCtx = vm.createContext({
+        Math, Number, String, Boolean, Array, Object, Map, Set, Promise, Error, console, JSON, structuredClone, AbortController,
+        GENEO_WORLD_LIMIT: 1000000,
+        GENEO_PERSON_CARD_GEOMETRY: { standard: { width: 220, height: 100 } },
+        state: {},
+        currentProjectId: () => 'p1',
+        acquireProjectReadModel: () => ({ generation: 7 }),
+        getGeneographBoard: () => syncBoard,
+        geneoNodeDefaults: () => ({ appearance: {} }),
+        normalizeGeneographPersonCardOverrides: v => v,
+        geneoAppearance: v => v,
+        ensureGeneographPersonCardSize() {},
+        geneoTreeImportPreview: () => ({
+            patches: [{ key: 'board.nodes', before: null, after: { id: 'new-n', type: 'person', x: 0, y: 0, width: 220, height: 100 } }]
+        }),
+        geneoPlanSyncRelativeLayout: async () => new Promise(res => { releasePlan = res; }),
+        geneoTreeImportCommit: () => { syncCommits++; return true; },
+        geneoTreeImportRender() {}, t: v => v
+    });
+    vm.runInContext(layoutSrc, syncCtx);
+    vm.runInContext(section(reviewSrc, 'geneoReviewPositionIsClear', 'geneoReviewApplyTransferType'), syncCtx);
+    vm.runInContext(section(reviewSrc, 'geneoReviewDraftSignature', 'geneoTreeImportCommit'), syncCtx);
+    syncCtx.geneoPlanSyncRelativeLayout = async () => new Promise(res => { releasePlan = res; });
+
+    // Preplanned colliding position (500, 500) must be rejected and fallback to non-overlapping placement!
+    const testDiagram = structuredClone(syncBoard.diagram);
+    const badDraft = {
+        treeNodeIds: new Map([['t-new', 'n-new']]),
+        syncRelativePositions: new Map([['t-new', { x: 500, y: 500 }]])
+    };
+    assert.equal(syncCtx.geneoReviewPlaceTreeCard(badDraft, testDiagram, { id: 'bp-new', gender: 'male' }, { type: 'partner', ids: ['bp-anc'] }, 't-new', 'bp-anc'), true);
+    const placedSync = testDiagram.nodes.find(n => n.id === 'n-new');
+    assert.ok(placedSync.x !== 500 || placedSync.y !== 500, 'Colliding preplanned position rejected in favor of clear fallback');
+
+    // Choice change mid-apply discards commit without invoking geneoTreeImportCommit!
+    syncCtx.geneoTreeImportDraft = {
+        boardId: 'sb1', projectId: 'p1',
+        choices: new Map([['bp-anc', 't-anc']]), fields: new Map(), relationChoices: new Map(),
+        relationshipFields: new Map(), transferTypes: new Map(), treeParentChoices: new Map(),
+        treeFamilyChoices: new Map(), relativeTargets: new Map(), boardLinkMoves: new Map(),
+        treeNodeIds: new Map([['t-new', 'new-n']])
+    };
+    const stalePromise = syncCtx.geneoTreeImportApply();
+    syncCtx.geneoTreeImportDraft.choices.set('bp-anc', 'skip');
+    releasePlan({ status: 'ok', positions: new Map([['new-n', { x: 800, y: 500 }]]) });
+    assert.equal(await stalePromise, false, 'Changed choice mid-apply aborts stale Sync commit');
+    assert.equal(syncCommits, 0, 'Stale Sync never calls geneoTreeImportCommit');
+
+    console.log('120-person routing, world-limit bounds, sibling transfer, atomic new-board & Sync safeguards passed.');
+}
+
 Promise.resolve()
     .then(testElkFamilyLayouts)
     .then(testGlobalBoundsAndGridAndEligibility)
     .then(testAddToCanvasAndOrganizeAndSyncEndToEnd)
     .then(testUniformPartnerSpacingOnGrid)
+    .then(testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity)
     .catch(err =>
     {
         console.error(err);

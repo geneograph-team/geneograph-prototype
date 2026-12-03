@@ -747,6 +747,7 @@ function openGeneographTreeImportBody(options)
         <div class="gr-errors"><span role="alert" data-gr-error></span><button type="button" class="gr-text" data-gr-refresh hidden>${escapeHtml(t('Refresh review'))}</button><button type="button" class="gr-text" data-gr-reset-blocked-fields hidden>${escapeHtml(t('Clear selected changes'))}</button><button type="button" class="gr-text" data-gr-locate-error hidden>${escapeHtml(t('Review person'))}</button></div>
         <footer class="modal-footer"><button type="button" class="gr-footer-summary gr-text" data-gr-summary aria-controls="grSelectedChanges" aria-expanded="false" title="${escapeHtml(t('Show selected changes'))}"></button><button type="button" class="button secondary" data-close>${escapeHtml(t('Cancel'))}</button><button class="button primary" type="button" data-gr-next>${escapeHtml(t('Apply changes'))}</button></footer></div>`);
     const modal = modalBackdrop.querySelector('.geneo-family-review');
+    modalBackdrop.beforeClose = () => { geneoTreeImportDraft?.applyAbort?.abort(); };
     modal.addEventListener('click', event =>
     {
         const draft = geneoTreeImportDraft;
@@ -754,8 +755,9 @@ function openGeneographTreeImportBody(options)
         const dismissFilter = draft.filterOpen && !event.target.closest('.gr-filter');
         if (dismissFilter) draft.filterOpen = false;
         const button = event.target.closest('button');
-        if (!button || button.disabled || button.hasAttribute('data-close'))
-        { if (dismissFilter && !button?.hasAttribute('data-close')) geneoTreeImportRender(true); return; }
+        if (button?.hasAttribute('data-close')) { draft.applyAbort?.abort(); return; }
+        if (draft.applying || !button || button.disabled)
+        { if (dismissFilter && !draft.applying) geneoTreeImportRender(true); return; }
         const person = draft.people.find(item => item.id === draft.activePersonId);
         draft.error = '';
         if (button.hasAttribute('data-gr-change-anchor') || button.hasAttribute('data-gr-link') || button.hasAttribute('data-gr-relative-search'))
@@ -861,6 +863,7 @@ function openGeneographTreeImportBody(options)
         else if (button.hasAttribute('data-gr-summary')) draft.summaryOpen = !draft.summaryOpen;
         else if (button.hasAttribute('data-gr-refresh'))
         {
+            draft.applyAbort?.abort();
             const current = getGeneographBoard(draft.boardId, { projectId: draft.projectId });
             draft.baseline = geneoReviewRecordSnapshot(current);
             draft.diagram = structuredClone(current.diagram);
@@ -904,6 +907,7 @@ function openGeneographTreeImportBody(options)
     modal.addEventListener('change', event =>
     {
         const draft = geneoTreeImportDraft;
+        if (!draft || draft.applying) return;
         if (event.target.hasAttribute('data-gr-sibling')) draft.siblingFamilies.set(event.target.dataset.grSibling, event.target.value);
         else if (event.target.hasAttribute('data-gr-parent-type')) draft.parentTypes.set(event.target.dataset.grParentType, event.target.value);
         else if (event.target.hasAttribute('data-gr-transfer-type')) draft.transferTypes.set(event.target.dataset.grTransferType, event.target.value);

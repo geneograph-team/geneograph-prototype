@@ -46,7 +46,7 @@ The sync dialogue SHALL stage only the selected fields for existing relationship
 
 ### Requirement: Relative placement for newly admitted board cards
 
-At Apply time (and never during interactive review toggles), Sync SHALL plan positions for newly admitted relative cards around their fixed existing board anchors using the shared ELK Layered service and local obstacle clearance checks without moving existing cards or applying global enclosing-rectangle relocation; on solver failure or unavailable local space, Sync SHALL fall back safely to per-card anchor placement and preserve atomic transaction/history semantics.
+At Apply time (and never during interactive review toggles), Sync SHALL plan positions for newly admitted relative cards around their fixed existing board anchors using the shared ELK Layered service while binding the async plan to current board/project revisions, review choices, and modal cancellation state. Sync SHALL revalidate final snapped coordinates and card dimensions against `±GENEO_WORLD_LIMIT` and all visible obstacles before admitting cards, discard stale or cancelled async applies without committing partial records, and fall back safely to validated deterministic per-card anchor placement on solver failure or unavailable ELK room for a still-current draft.
 
 #### Scenario: Apply approved Tree-to-board relative additions
 
