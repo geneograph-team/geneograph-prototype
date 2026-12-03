@@ -1,0 +1,113 @@
+# Code review
+
+Independent code-quality review for the GeneoGraph prototype: how reviews run, what they may claim, and the findings that fixing agents work from. This directory owns review process, ratings and findings. It does not own product requirements, implementation plans or test procedures.
+
+- **Current baseline:** [2026-12-03 standards review](reviews/2026-12-03-baseline.md) - 73/100, 5 open findings (1 major, 3 minor, 1 nit) and 6 verified.
+- **Active findings:** [findings-register.md](findings-register.md).
+- **Review roadmap:** [module review roadmap](roadmap.md) - wave order, per-module scope and improvement targets.
+
+## Owners and roles
+
+| Role | Responsibility |
+| --- | --- |
+| Reviewer | Runs independent reviews, records ratings and evidence, verifies claimed fixes. Does not implement. |
+| Fixing agent | Owns an authorized fix for a claimed finding, follows the repository workflow, supplies verification evidence. |
+| Founder | Sets priority, accepts product decisions, approves protected operations and merges. |
+
+The reviewer is independent: it judges the artifact, not the author or a previous review. It does not defend earlier findings and does not inflate scores to close a review.
+
+## Scope
+
+Reviewed: code quality and standards conformance for `src/`, `build/`, `scripts/`, `tests/`, and the documentation that governs them.
+
+- correctness and regression safety of the changed flow
+- architecture ownership, load order and global-scope discipline
+- data integrity, project scoping, IDs and references
+- performance boundaries from the read model and rendering rules
+- formatting and conventions from [AGENTS.md](../../AGENTS.md), `.editorconfig` and `.gitattributes`
+- English/Russian localization and the accessibility contract
+- test proportionality and documentation/OpenSpec synchronization
+
+Not reviewed here: product scope, roadmap priority, visual design approval, and browser acceptance. Those stay with the founder and the owning documents. A review never authorizes a fix, a scope change, a merge or a CI change.
+
+## Severity
+
+| Severity | Definition |
+| --- | --- |
+| Major | Wrong behavior in a real state, ownership or data-integrity violation, accessibility or localization break in a shared flow, or a contract requirement without a testable scenario. Fix before the next release-facing build. |
+| Minor | Duplication, unclear ownership, avoidable complexity, stale documentation, or a genuine but non-blocking standards gap. Fix in the owning change or a focused follow-up. |
+| Nit | Preference inside the accepted standards. Never blocking. |
+
+No Blocker is currently recorded. A Blocker would mean data loss, cross-project leakage, credential exposure, a broken build or `file://` artifact, a hidden regression, or an unapproved protected-operation change.
+
+## Scoring
+
+Each dimension is scored 0-4 against the anchors, then weighted. The score is derived from the anchors, not adjusted to reach a verdict.
+
+| Dimension | Weight | Anchor for 4 |
+| --- | ---: | --- |
+| Correctness and regression safety | 30 | Full state-space reasoning; adjacent flows preserved; edge cases handled without defensive noise |
+| Data integrity and project scoping | 15 | IDs, references, evidence and project boundaries provably intact |
+| Architecture, ownership and load order | 15 | Change sits in the owning module; global scope and load order respected |
+| Performance boundaries | 10 | Scoped reads, declared caches, no new collection scans; claims measured |
+| Code standards and hygiene | 10 | Conventions, formatting, reuse, minimal diff, no dead code |
+| Localization and accessibility | 10 | EN/RU and the accessibility contract complete for the new surface |
+| Test proportionality | 5 | Meaningful regression protection where risk justifies it, nothing redundant |
+| Documentation and OpenSpec sync | 5 | Owned docs and specs updated with verified truth; limits stated |
+
+Anchors: **4** exemplary, only nits; **3** solid, minor issues, no behavioral risk; **2** acceptable with notable gaps; **1** materially deficient; **0** unsafe or incorrect.
+
+Verdicts for a change: **85-100 Approve**, **70-84 Approve with comments**, **55-69 Request changes**, **0-54 Block**. Any Blocker forces Block. Unverified material behavior caps the verdict at Approve with comments.
+
+Verdicts for a repository baseline: **85-100 Healthy**, **70-84 Healthy with remediation**, **55-69 Remediation required**, **0-54 At risk**. The baseline score describes the sampled state, not every workflow.
+
+Report confidence as High, Medium or Low. Low means consumers were not traced, applicable checks could not run, or intent is undocumented.
+
+## Finding lifecycle
+
+| Status | Meaning |
+| --- | --- |
+| open | Recorded, not claimed. |
+| claimed | A fixing agent has taken it and stated the scope. |
+| fixed-pending-verification | The fixer reports completion with evidence; the reviewer has not verified it. |
+| verified | The reviewer confirmed the fix and its acceptance checks. Closed. |
+| wontfix | Founder accepted the risk or declined the change. Reason required. |
+| superseded | Replaced by another finding or removed by a later design. Link the replacement. |
+| deferred | Valid but out of current scope; state the trigger for revisiting. |
+
+IDs are permanent and never reused. A reopened finding keeps its ID and gains a new evidence line under "History".
+
+## Fixing a finding
+
+1. Read [AGENTS.md](../../AGENTS.md) sections 2, 3, 4 and 6, then the owning document for the area: [source map](../source-map.md), [design guide](../design-document.md), [project data contract](../project-data-contract.md), or the relevant OpenSpec capability.
+2. Inspect current code and the existing changes before editing. Never revert unrelated work.
+3. Claim the finding in the register: set `claimed`, add the agent name and date, keep the scope wording intact.
+4. Fix the owning implementation with the smallest complete change. Do not bundle unrelated cleanup, refactors or formatting sweeps.
+5. Run the acceptance checks listed on the finding, plus the checks the risk requires per AGENTS.md section 6.
+6. Update the finding to `fixed-pending-verification` and record: what changed, files, commands run with results, and any check not run. Do not claim browser QA that did not happen.
+7. Leave verification to the reviewer. Do not set `verified`.
+
+Constraints: no CI, Pages, deployment, secret or workflow edits without separate founder approval; no new runtime dependency or permanent tooling without demonstrated need and approval; keep `file://` compatibility; preserve the Whiskerfield sample and the temporary status of the #446 stress fixture; update documentation and OpenSpec in the same change when behavior changes.
+
+## Running a review
+
+1. Resolve the target: named diff, commit range, branch, paths, or the next module in the [roadmap](roadmap.md). Record base and head.
+2. Read the governing documents for the touched area, then trace producers, consumers and adjacent states.
+3. Collect evidence with read-only checks: `node --check`, targeted domain suites, `node scripts/check-localization-catalog.cjs`, OpenSpec CLI validation, markdown link checks. Do not run `npm run build` unless the review requires the artifact; it writes `bin/`.
+4. Record findings in the register and a dated report. Cite `path:line`, separate verified-by-reading from verified-by-running from hypothesis, and state what was not reviewed.
+5. Update the index below and the review queue in the report.
+
+Reports are immutable once dated. Corrections go in a new report that supersedes the old one; the register stays live.
+
+## Index
+
+| Date | Review | Scope | Score | Verdict |
+| --- | --- | --- | ---: | --- |
+| 2026-12-03 | [Standards baseline](reviews/2026-12-03-baseline.md) | Repository-wide static standards and documentation audit | 73/100 | Healthy with remediation |
+
+## Maintenance
+
+- Add each review to the index and to the register's `Found in` field.
+- Keep the register ordered by ID; keep findings short and link to the report for detail.
+- Re-verify a finding's locations when nearby code changes; a stale line reference is a defect in the register.
+- Update [documentation architecture](../documentation-architecture.md) when this directory's ownership changes.

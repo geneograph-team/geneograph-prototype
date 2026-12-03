@@ -26,6 +26,7 @@
 | `openspec/changes/archive/` | Historical completed change artifacts, which may be superseded | Current feature authority |
 | `openspec/README.md` and `openspec/config.yaml` | OpenSpec organization and concise integration context | Copies of AGENTS.md or the design guide |
 | `doc/browser-geocoder-setup.md` and other focused service guides | Operational setup, provider restrictions, troubleshooting and service-specific verification | General product design or duplicate provider code documentation |
+| `doc/code-review/` | Review charter, severity and scoring, the review roadmap, the live findings register and dated review reports | Product requirements, implementation plans, test procedures or issue tracking |
 | `doc/git-branching-model.md`, `doc/git-commit-style.md` | Connected GitHub PR branching, commits and review convention | Local agent Git permissions (owned by `AGENTS.md`) |
 | `.github/` templates | Intake prompts and PR review checklist | Long-lived behavior requirements |
 | `.editorconfig`, `.gitattributes`, source files | Format rules and actual executable behavior, respectively | Product decisions or vision |
@@ -54,6 +55,7 @@ If two current documents conflict, find the authoritative owner in the table, ch
 | A long-term product decision is approved | `doc/product-vision.md` if it changes durable direction; track near-term implementation separately in issues |
 | External provider setup, restrictions or release checks change | Relevant operational guide; verify volatile external claims against current provider material |
 | Files are moved or renamed | Update links and path mentions in affected maintained docs, including `README.md` and `openspec/config.yaml` |
+| A code-quality review records, fixes or verifies a finding | `doc/code-review/findings-register.md`; add the dated report for the review itself and keep earlier reports immutable |
 | Work is finished and requirements are verified | Follow `openspec/README.md` closeout; do not claim unperformed browser QA passed or archive unresolved material work |
 
 ## Maintenance checklist
