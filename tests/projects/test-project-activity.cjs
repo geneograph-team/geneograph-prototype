@@ -203,6 +203,8 @@ function createActivityTestContext(language = 'en')
     };
 
     const load = relPath => vm.runInContext(readSrc(relPath), context, { filename: path.join(__dirname, '../../src', relPath) });
+    const localizationScripts = [...readSrc('index.html').matchAll(/<script src="(localization\/[^"]+\.js)" defer><\/script>/g)];
+    for (const [, file] of localizationScripts) load(file);
     return { context, calls, load };
 }
 
@@ -427,14 +429,14 @@ function createActivityTestContext(language = 'en')
 
     const tabHtml1 = context.renderActivityRows(null, { mode: 'activity' });
     assert.equal((tabHtml1.match(/class="project-activity-group/g) || []).length, 10, 'Tab must initially show 10 groups');
-    assert.match(tabHtml1, /Showing 10 of 15/);
+    assert.match(tabHtml1, /Показано 10 из 15/);
     assert.match(tabHtml1, /data-activity-show-more/);
 
     // Simulate expanding a group and clicking Show more (+10 -> 15 shown)
     vm.runInContext('recentActivityUiState.expandedGroupIds.add("dummy-group"); recentActivityUiState.tabLimit += 10;', context);
     const tabHtml2 = context.renderActivityRows(null, { mode: 'activity' });
     assert.equal((tabHtml2.match(/class="project-activity-group/g) || []).length, 15);
-    assert.match(tabHtml2, /Showing 15 of 15/);
+    assert.match(tabHtml2, /Показано 15 из 15/);
     assert.ok(!tabHtml2.includes('data-activity-show-more'), 'Show more hides once all groups are shown');
 
     // Switch project -> resets expandedGroupIds and tabLimit back to 10
@@ -450,6 +452,90 @@ function createActivityTestContext(language = 'en')
     assert.equal(context.projectActivityCategoryLabel('person', 2), '2 человека');
     assert.equal(context.projectActivityCategoryLabel('person', 5), '5 человек');
     assert.equal(context.projectActivityCategoryLabel('photo', 2), '2 фотографии');
+}
+
+// Render-time UI translations, all catalog actions, count grammar and authored labels.
+{
+    const { context, load } = createActivityTestContext('ru');
+    load('shared/project-activity.js');
+    load('modules/projects/projects-view.js');
+
+    const catalog = vm.runInContext('PROJECT_ACTIVITY_CATALOG', context);
+    const isRussian = value => /[А-Яа-яЁё]/.test(value);
+    for (const [category, actions] of Object.entries(catalog))
+    {
+        for (const action of actions)
+        {
+            assert.ok(isRussian(context.formatActivitySingleTitle(category, action)), category + ':' + action);
+            const copy = context.formatActivityGroupCopy({
+                category, action, count: 6, items: [{ label: 'One', available: true }, { label: 'Two', available: true }]
+            });
+            assert.ok(isRussian(copy.title) && !/[a-z]/i.test(copy.title), category + ':' + action + ' grouped');
+        }
+    }
+    assert.equal(context.formatActivitySingleTitle('project', 'renamed'), 'Проект переименован');
+    assert.equal(context.formatActivitySingleTitle('project', 'created'), 'Проект создан');
+    assert.equal(context.formatActivitySingleTitle('person', 'updated'), 'Данные человека обновлены');
+    assert.equal(context.formatActivitySingleTitle('missing', 'missing'), 'Проект обновлён');
+    assert.equal(context.formatActivityGroupCopy({ category: 'person', action: 'added', count: 6, items: [] }).title,
+        'Добавлено: 6 человек');
+    for (const [specialType, variants] of [
+        ['gedcom-import', [{ peopleCount: 757 }, {}]],
+        ['tree-geneograph-sync', [{ direction: 'tree-to-board' }, { direction: 'board-to-tree' }, {}]],
+        ['ggboard-import', [{}]]
+    ])
+        for (const meta of variants)
+            for (const available of [true, false])
+            {
+                const copy = context.formatActivityGroupCopy({ isSpecial: true, category: 'board', specialType, meta, available });
+                assert.ok(isRussian(copy.title) && isRussian(copy.detail), specialType);
+                if (!available) assert.match(copy.detail, /Недоступно|Удалено/);
+                if (meta.peopleCount) assert.match(copy.detail, /Импортировано 757 человек/);
+            }
+    assert.equal(context.t('Untitled item'), 'Без названия');
+    assert.equal(context.t('Deleted'), 'Удалено');
+    assert.match(context.renderActivityRows(), /В проекте пока нет действий/);
+    assert.match(context.renderStartupRecentActivityCard(), /В проекте пока нет действий/);
+
+    const counts = [0, 1, 2, 5, 11, 12, 14, 21, 22, 25];
+    const forms = [
+        ['person', 'people', ['человек', 'человека', 'человек']],
+        ['photo', 'photos', ['фотография', 'фотографии', 'фотографий']],
+        ['file', 'files', ['файл', 'файла', 'файлов']],
+        ['note', 'notes', ['заметка', 'заметки', 'заметок']],
+        ['place', 'places', ['место', 'места', 'мест']],
+        ['source', 'sources', ['источник', 'источника', 'источников']]
+    ];
+    const ruFormIndices = [2, 0, 1, 2, 2, 2, 2, 0, 1, 2];
+    for (const [singular, plural, ru] of forms)
+        for (const [index, count] of counts.entries())
+        {
+            context.state.language = 'ru';
+            assert.equal(context.renderProjectOverviewCount(count, singular, plural), count + ' ' + ru[ruFormIndices[index]]);
+            context.state.language = 'en';
+            assert.equal(context.renderProjectOverviewCount(count, singular, plural), count + ' ' + (count === 1 ? singular : plural));
+        }
+
+    context.sampleData.projects[0].name = 'Project created';
+    context.sampleData.people[0].names = { first: 'Person updated' };
+    context.recordProjectActivity({ projectId: 'p1', category: 'person', action: 'updated', targetId: 'silver' });
+    const snapshot = JSON.stringify(context.sampleData.activity);
+    for (const [language, expectedTitle] of [['en', 'Person updated'], ['ru', 'Данные человека обновлены'], ['en', 'Person updated']])
+    {
+        context.state.language = language;
+        const group = context.groupProjectActivity()[0];
+        assert.equal(group.items[0].label, 'Person updated');
+        assert.equal(context.formatActivityGroupCopy(group).title, expectedTitle);
+        const startup = context.renderStartupRecentActivityCard();
+        assert.ok(startup.includes('data-i18n-skip aria-label="' + expectedTitle + ', Project created, Person updated"'));
+        for (const mode of ['overview', 'activity'])
+        {
+            const markup = context.renderActivityRows(4, { mode });
+            assert.ok(markup.includes('<strong data-user-content>' + expectedTitle + '</strong>'));
+            assert.ok(markup.includes('<span data-user-content>Person updated</span>'));
+        }
+        assert.equal(JSON.stringify(context.sampleData.activity), snapshot);
+    }
 }
 
 // 7. Verify deleteProject removes sampleData.activity entries & GEDCOM rollback leaves no activity

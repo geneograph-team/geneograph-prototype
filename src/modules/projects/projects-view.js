@@ -414,6 +414,11 @@ function closeProjectNameOverlay()
     document.removeEventListener('click', closeProjectNameOverlayOnOutside);
 }
 
+function renderProjectOverviewCount(count, singular, plural)
+{
+    return translateCountPhrase(count + ' ' + (count === 1 ? singular : plural));
+}
+
 function renderOpenProject(...args)
 {
     if (typeof appPerf === 'undefined' || !appPerf.enabled('Projects')) return renderOpenProjectWithDiagnosticsBody(...args);
@@ -536,37 +541,30 @@ function renderOpenProjectWithDiagnosticsBody()
                       app-chip-row
                       app-chip-row--on-accent
                     ">
-                    <button class="app-chip app-chip--people" type="button" data-open-project-module="People">
+                    <button data-i18n-skip class="app-chip app-chip--people" type="button" data-open-project-module="People">
                       ${escapeHtml(
-                            formatProjectPeopleCount(
-                                project.id
-                            )
+                            translateCountPhrase(formatProjectPeopleCount(project.id))
                         )}
                     </button>
 
-                    <button class="app-chip app-chip--photos" type="button" data-open-project-module="Albums">
-                      ${projectPhotoCount}
-                      ${projectPhotoCount === 1 ? 'photo' : 'photos'}
+                    <button data-i18n-skip class="app-chip app-chip--photos" type="button" data-open-project-module="Albums">
+                      ${escapeHtml(renderProjectOverviewCount(projectPhotoCount, 'photo', 'photos'))}
                     </button>
 
-                    <button class="app-chip app-chip--files" type="button" data-open-project-module="Archive" data-open-project-archive-view="files">
-                      ${projectFileCount}
-                      ${projectFileCount === 1 ? 'file' : 'files'}
+                    <button data-i18n-skip class="app-chip app-chip--files" type="button" data-open-project-module="Archive" data-open-project-archive-view="files">
+                      ${escapeHtml(renderProjectOverviewCount(projectFileCount, 'file', 'files'))}
                     </button>
 
-                    <button class="app-chip app-chip--notes" type="button" data-open-project-module="Notes">
-                      ${projectNoteCount}
-                      ${projectNoteCount === 1 ? 'note' : 'notes'}
+                    <button data-i18n-skip class="app-chip app-chip--notes" type="button" data-open-project-module="Notes">
+                      ${escapeHtml(renderProjectOverviewCount(projectNoteCount, 'note', 'notes'))}
                     </button>
 
-                    <button class="app-chip app-chip--places" type="button" data-open-project-module="Places">
-                      ${projectPlaceCount}
-                      ${projectPlaceCount === 1 ? 'place' : 'places'}
+                    <button data-i18n-skip class="app-chip app-chip--places" type="button" data-open-project-module="Places">
+                      ${escapeHtml(renderProjectOverviewCount(projectPlaceCount, 'place', 'places'))}
                     </button>
 
-                    <button class="app-chip app-chip--sources" type="button" data-open-project-module="Archive" data-open-project-archive-view="sources">
-                      ${projectSourceCount}
-                      ${projectSourceCount === 1 ? 'source' : 'sources'}
+                    <button data-i18n-skip class="app-chip app-chip--sources" type="button" data-open-project-module="Archive" data-open-project-archive-view="sources">
+                      ${escapeHtml(renderProjectOverviewCount(projectSourceCount, 'source', 'sources'))}
                     </button>
                   </div>
                 </div>
@@ -1169,7 +1167,7 @@ function renderStartupRecentActivityCard()
                 .map(group =>
                 {
                     const copy = formatActivityGroupCopy(group);
-                    const projectName = localizedDataFieldValue(group.projectName) || group.projectName || '';
+                    const projectName = projectActivityDisplayLabel(group.projectName || '', group.provenance);
                     const date = formatProjectDate(group.occurredAt);
                     const lookupKey = `startup:${group.id}`;
                     recentActivityRenderedGroups.set(lookupKey, group);
@@ -1227,7 +1225,7 @@ function renderStartupRecentActivityCard()
                     "
                     type="button"
                     data-startup-activity-key="${escapeHtml(lookupKey)}"
-                    aria-label="${escapeHtml(ariaLabel)}">
+                    data-i18n-skip aria-label="${escapeHtml(ariaLabel)}">
 
                     <span
                       class="

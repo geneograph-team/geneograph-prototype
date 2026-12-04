@@ -133,6 +133,16 @@ function projectActivityCategoryLabel(category, count)
     return count + ' ' + (count === 1 ? singular : plural);
 }
 
+function projectActivityDisplayLabel(label, provenance)
+{
+    // Only authored sample translations are eligible for sample activity.
+    // Session labels are user content, even when they match a UI key.
+    if (provenance === 'sample' && state.language === 'ru'
+        && Object.hasOwn(RU_DATA, label))
+        return RU_DATA[label];
+    return label;
+}
+
 function resolveActivityLiveRecord(projectId, targetType, targetId)
 {
     if (!projectId || !targetType || !targetId || typeof sampleData === 'undefined')
@@ -178,7 +188,8 @@ function resolveActivityLiveRecord(projectId, targetType, targetId)
     if (targetType === 'note')
     {
         const note = byProject(sampleData.notes);
-        return note ? { available: true, name: note.title || t('Untitled note') } : { available: false, name: '' };
+        return note ? { available: true, name: note.title || 'Untitled note',
+            labelKey: note.title ? '' : 'Untitled note' } : { available: false, name: '' };
     }
     if (targetType === 'note-collection')
     {
@@ -317,8 +328,7 @@ function groupProjectActivity(events = (typeof sampleData !== 'undefined' ? samp
                 const checkBoardId = event.boardId || event.targetId;
                 const live = resolveActivityLiveRecord(event.projectId, 'board', checkBoardId);
                 available = live.available;
-            const rawLabel = live.name || event.labelSnapshot;
-            label = typeof localizedDataFieldValue === 'function' ? localizedDataFieldValue(rawLabel) : rawLabel;
+                label = projectActivityDisplayLabel(live.name || event.labelSnapshot, event.provenance);
             }
             groups.set('special|' + event.id, {
                 id: 'special|' + event.id,
@@ -391,8 +401,9 @@ function groupProjectActivity(events = (typeof sampleData !== 'undefined' ? samp
             ? resolveActivityLiveRecord(event.projectId, targetType, event.targetId)
             : { available: false, name: '' };
         const available = !isDeletedAction && live.available;
-        const rawLabel = live.name || event.labelSnapshot || t('Untitled item');
-        const label = typeof localizedDataFieldValue === 'function' ? localizedDataFieldValue(rawLabel) : rawLabel;
+        const rawLabel = live.name || event.labelSnapshot;
+        const label = live.labelKey ? t(live.labelKey)
+            : rawLabel ? projectActivityDisplayLabel(rawLabel, event.provenance) : t('Untitled item');
         const child = {
             targetId: event.targetId || '',
             targetType,
