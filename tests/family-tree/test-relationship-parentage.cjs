@@ -388,10 +388,100 @@ assert(targetStep.parentChildTypes['b|c'] === 'Biological' && targetStep.parentC
     'new household preserves existing biological and step roles for the shared child');
 assert(targetStep.parentChildTypes['b|d'] === 'Step', 'other children follow existing inheritance behavior');
 assert(JSON.stringify(sourceBio) === sourceSnapshot, 'original biological household preserved');
-// Joining an already-recorded biological parent to another household preserves
-// the original single-parent record. Tree eligibility hides only the subset.
+// Safe partner attachment reconciles the redundant membership, not the
+// canonical people, and leaves unrelated sibling memberships intact.
+for (const reverse of [false, true])
+{
+    resetAll();
+    const sourceParent = reverse ? 'b' : 'a';
+    const targetParent = reverse ? 'a' : 'b';
+    const source = fam('solo-source', sourceParent, '', ['c', 'd'], {
+        [sourceParent + '|c']: 'Biological', [sourceParent + '|d']: 'Biological'
+    }, [reverse ? 'WIFE' : 'HUSB', '']);
+    const target = fam('solo-target', targetParent, '', ['c'], {
+        [targetParent + '|c']: 'Biological'
+    }, [reverse ? 'HUSB' : 'WIFE', '']);
+    const args = { anchorPersonId: targetParent, relativePersonId: sourceParent, relationshipType: 'partner' };
+    const snapshot = JSON.stringify(sampleData);
+    assert(validateRelationshipConnection(args).ok && JSON.stringify(sampleData) === snapshot, 'partner preview is read only');
+    const result = connectPeopleByRelationship(args);
+    assert(result.ok && result.family === target, 'attach existing biological parent');
+    assert(source.childIds.join() === 'd' && !Object.hasOwn(source.parentChildTypes, sourceParent + '|c')
+        && source.parentChildTypes[sourceParent + '|d'] === 'Biological', 'move only overlapping child');
+    assert(target.parentChildTypes[sourceParent + '|c'] === 'Biological'
+        && target.parentChildTypes[targetParent + '|c'] === 'Biological', 'keep both recorded biological links');
+    assert(parentChildFamilies(sourceParent, 'c').length === 1, 'no redundant source membership');
+}
+
+// All overlapping children move; only the now-empty source is removed.
 resetAll();
-const preservedSolo = fam('preserved-solo', 'a', '', ['c'], { 'a|c': 'Biological' });
+const emptySource = fam('empty-source', 'a', '', ['c', 'd'], { 'a|c': 'Biological', 'a|d': 'Biological' });
+const completeTarget = fam('complete-target', '', 'b', ['c', 'd'], { 'b|c': 'Biological', 'b|d': 'Biological' });
+const attachParents = { anchorPersonId: 'b', relativePersonId: 'a', relationshipType: 'partner' };
+assert(connectPeopleByRelationship(attachParents).ok && !sampleData.families.includes(emptySource)
+    && sampleData.families.length === 1 && completeTarget.childIds.join() === 'c,d'
+    && completeTarget.parentChildTypes['a|d'] === 'Biological', 'remove empty evidence-free source');
+
+// A protected child reference prevents moving that membership but does not
+// block independent safe children from the same source.
+resetAll();
+const linkedSource = fam('linked-source', 'a', '', ['c', 'd'], { 'a|c': 'Biological', 'a|d': 'Biological' });
+fam('linked-target', '', 'b', ['c', 'd'], { 'b|c': 'Biological', 'b|d': 'Biological' });
+sampleData.sourceLinks.push({ id: 'keep-c', projectId: 'p', targetType: 'event', targetId: 'event-linked-source-c-child-birth' });
+const linksBefore = JSON.stringify(sampleData.sourceLinks);
+assert(connectPeopleByRelationship(attachParents).ok && linkedSource.childIds.join() === 'c'
+    && linkedSource.parentChildTypes['a|c'] === 'Biological'
+    && !Object.hasOwn(linkedSource.parentChildTypes, 'a|d')
+    && JSON.stringify(sampleData.sourceLinks) === linksBefore, 'preserve referenced membership and reconcile other child');
+
+// Ambiguous source links remain distinct; partner-only mode does not move children.
+resetAll();
+const ambiguousSourceA = fam('ambiguous-a', 'a', '', ['c'], { 'a|c': 'Biological' });
+const ambiguousSourceB = fam('ambiguous-b', 'a', '', ['c'], { 'a|c': 'Biological' });
+fam('ambiguous-target', '', 'b', ['c'], { 'b|c': 'Biological' });
+const ambiguousBefore = JSON.stringify([ambiguousSourceA, ambiguousSourceB]);
+assert(connectPeopleByRelationship(attachParents).ok
+    && JSON.stringify([ambiguousSourceA, ambiguousSourceB]) === ambiguousBefore, 'do not choose among ambiguous source records');
+resetAll();
+const keepParentOnly = fam('keep-parent-only', 'a', '', ['c'], { 'a|c': 'Biological' });
+const keepOtherParent = fam('keep-other-parent', '', 'b', ['c'], { 'b|c': 'Biological' });
+const separateBefore = JSON.stringify([keepParentOnly, keepOtherParent]);
+assert(connectPeopleByRelationship({ ...attachParents, partnerChildrenMode: PARTNER_CHILDREN_KEEP_SINGLE }).ok
+    && JSON.stringify([keepParentOnly, keepOtherParent]) === separateBefore, 'partner-only leaves child memberships unchanged');
+
+// A later inherited biological conflict must block the whole operation.
+resetAll();
+fam('safe-first', 'a', '', ['c'], { 'a|c': 'Biological' });
+fam('conflicting-target', '', 'b', ['c', 'd'], { 'b|c': 'Biological', 'b|d': 'Biological' });
+fam('existing-father', 'e', '', ['d'], { 'e|d': 'Biological' });
+before = JSON.stringify(sampleData);
+assert(!validateRelationshipConnection(attachParents).ok && !connectPeopleByRelationship(attachParents).ok
+    && JSON.stringify(sampleData) === before, 'conflicting sibling blocks reconciliation atomically');
+
+// Failure after deleting a source rolls back source records, target partner
+// slots/roles, parentage, timestamps, and original family order.
+resetAll();
+fam('rollback-source-c', 'a', '', ['c'], { 'a|c': 'Biological' });
+fam('rollback-source-d', 'a', '', ['d'], { 'a|d': 'Biological' });
+fam('rollback-target', '', 'b', ['c', 'd'], { 'b|c': 'Biological', 'b|d': 'Biological' });
+before = JSON.stringify(sampleData);
+let removalCount = 0;
+let partnerRollbackFailed = false;
+try
+{
+    unlinkRemoveFamilyById = id => ++removalCount === 2 ? false : origRemoveFam(id);
+    connectPeopleByRelationship(attachParents);
+}
+catch { partnerRollbackFailed = true; }
+finally { unlinkRemoveFamilyById = origRemoveFam; }
+assert(partnerRollbackFailed && removalCount === 2 && JSON.stringify(sampleData) === before,
+    'partner attachment rolls back all families after a partial removal');
+
+// An evidence-bearing solo family remains editable and is suppressed only
+// in Tree eligibility, not deleted or rewritten by partner attachment.
+resetAll();
+const preservedSolo = fam('preserved-solo', 'a', '', ['c'], { 'a|c': 'Biological' }, ['HUSB', ''],
+    { notes: [{ id: 'keep-evidence' }] });
 const joined = fam('mother-home', '', 'b', ['c'], { 'b|c': 'Biological' });
 const originalSolo = JSON.stringify(preservedSolo);
 assert(connectPeopleByRelationship({ anchorPersonId: 'b', relativePersonId: 'a', relationshipType: 'partner' }).ok,

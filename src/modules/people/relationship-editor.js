@@ -1868,7 +1868,9 @@ function snapshotFamilyWriteState(family)
             ? { ...family.parentChildTypes }
             : family.parentChildTypes,
         hasUpdatedAt: Object.hasOwn(family, 'updatedAt'),
-        updatedAt: family.updatedAt
+        updatedAt: family.updatedAt,
+        partnerFields: ['partnerAId', 'partnerBId', 'partnerARoleHint', 'partnerBRoleHint'].map(key =>
+            ({ key, present: Object.hasOwn(family, key), value: family[key] }))
     };
 }
 
@@ -1898,6 +1900,15 @@ function restoreFamilyWriteState(family, snapshot)
         else delete family.updatedAt;
     }
     catch {}
+    for (const { key, present, value } of snapshot.partnerFields)
+    {
+        try
+        {
+            if (present) family[key] = value;
+            else delete family[key];
+        }
+        catch {}
+    }
 }
 
 function applyParentChildFamilyPlan(plan)
@@ -2002,15 +2013,101 @@ function inheritedParentageEdges(family, existingParentId, newParentId, selected
         null, explicitRole));
 }
 
-function partnerAttachmentParentageEdges(family, existingParentId, newParentId)
+function planPartnerAttachment(family, existingParentId, newParentId)
 {
-    return inheritedParentageEdges(family, existingParentId, newParentId).map(edge =>
+    const draft = { ...family };
+    if (!assignParentToFamily(draft, newParentId))
+        return { ok: false, title: 'Family cannot accept another parent',
+            message: 'The selected family already has two recorded parents.' };
+
+    const targetRole = familyPartnerRole(draft, newParentId, { explicitOnly: true });
+    const movesByFamily = new Map();
+    const edges = inheritedParentageEdges(family, existingParentId, newParentId).map(edge =>
     {
-        const biologicalFamily = parentChildFamilies(newParentId, edge.childId).find(other =>
+        const sources = parentChildFamilies(newParentId, edge.childId);
+        const biologicalFamily = sources.find(other =>
             parentChildRelationshipType(other, newParentId, edge.childId) === 'Biological');
         if (!biologicalFamily) return edge;
-        return { ...plannedParentageEdge(newParentId, edge.childId, 'Biological', biologicalFamily), retained: true };
+
+        // A genuine alternate household or an evidence-bearing/ambiguous
+        // source remains a separate record. Only move a redundant solo link.
+        const source = sources.length === 1 ? biologicalFamily : null;
+        const sourceRole = source && familyPartnerRole(source, newParentId, { explicitOnly: true });
+        if (source && source.projectId === family.projectId && !familyHasSecondPartner(source, newParentId)
+            && (!sourceRole || sourceRole === targetRole)
+            && !familyHasAuthoredPayload(source)
+            && !familyHasInboundReferences(source, { movedChildId: edge.childId, checkWholeFamily: false }))
+        {
+            if (!movesByFamily.has(source)) movesByFamily.set(source, []);
+            movesByFamily.get(source).push(edge.childId);
+        }
+
+        return { ...plannedParentageEdge(newParentId, edge.childId, 'Biological', draft), retained: true };
     });
+
+    const validation = validatePlannedParentage(edges);
+    if (!validation.ok) return validation;
+
+    const reconciliations = [];
+    for (const [source, childIds] of movesByFamily)
+    {
+        const removeSource = unlinkFamilyChildrenIds(source).every(id => childIds.includes(id));
+        if (removeSource && familyHasInboundReferences(source, { checkWholeFamily: true })) continue;
+        reconciliations.push({ source, childIds, removeSource });
+    }
+    return { ok: true, edges, reconciliations };
+}
+
+function applyPartnerAttachment(family, newParentId, plan)
+{
+    const families = centralFamilyRecords();
+    const familiesSnapshot = families.slice();
+    const snapshots = new Map([family, ...plan.reconciliations.map(move => move.source)]
+        .map(record => [record, snapshotFamilyWriteState(record)]));
+    const now = new Date().toISOString();
+    try
+    {
+        if (!assignParentToFamily(family, newParentId))
+            throw new Error('Could not assign partner to selected family.');
+
+        for (const edge of plan.edges)
+            setParentChildRelationshipType(family, edge.parentId, edge.childId, edge.type);
+        family.updatedAt = now;
+
+        for (const { source, childIds, removeSource } of plan.reconciliations)
+        {
+            unlinkSetFamilyChildren(source, unlinkFamilyChildrenIds(source).filter(id => !childIds.includes(id)));
+            for (const childId of childIds)
+                removeParentChildRelationshipType(source, newParentId, childId);
+            if (removeSource)
+            {
+                if (!unlinkRemoveFamilyById(source.id)) throw new Error('Could not remove empty source family.');
+            }
+            else source.updatedAt = now;
+        }
+
+        return {
+            ok: true,
+            family,
+            relationshipType: 'partner',
+            warning: null,
+            reused: true,
+            inheritedChildren: true,
+            reconciledFamilyIds: plan.reconciliations.map(move => move.source.id),
+            reconciledChildIds: plan.reconciliations.flatMap(move => move.childIds)
+        };
+    }
+    catch (error)
+    {
+        try
+        {
+            families.length = 0;
+            families.push(...familiesSnapshot);
+        }
+        catch {}
+        for (const [record, snapshot] of snapshots) restoreFamilyWriteState(record, snapshot);
+        throw error;
+    }
 }
 
 function validateRelationshipConnection({
@@ -2052,7 +2149,7 @@ function validateRelationshipConnection({
     if (!validation.ok) return validation;
     const family = normalizePartnerChildrenMode(partnerChildrenMode) === PARTNER_CHILDREN_ADD_PARENT
         ? singleParentFamilyWithChildrenForPerson(pair.personAId) : null;
-    return family ? validatePlannedParentage(partnerAttachmentParentageEdges(family, pair.personAId, pair.personBId)) : validation;
+    return family ? planPartnerAttachment(family, pair.personAId, pair.personBId) : validation;
 }
 
 function relationshipWarningForConnection({ anchorPersonId, relativePersonId, relationshipType } = {})
@@ -2446,34 +2543,8 @@ function connectPartners(personAId, personBId, options = {})
 
     if (existingChildrenFamily)
     {
-        const edges = partnerAttachmentParentageEdges(existingChildrenFamily, personAId, personBId);
-        const parentageValidation = validatePlannedParentage(edges);
-        if (!parentageValidation.ok) return parentageValidation;
-        const assigned =
-            assignParentToFamily(existingChildrenFamily, personBId);
-
-        if (!assigned)
-        {
-            return {
-                ok: false,
-                title: 'Family cannot accept another parent',
-                message: 'The selected family already has two recorded parents.'
-            };
-        }
-
-        for (const edge of edges)
-            setParentChildRelationshipType(existingChildrenFamily, edge.parentId, edge.childId, edge.type);
-        existingChildrenFamily.updatedAt = new Date().toISOString();
-
-
-        return {
-            ok: true,
-            family: existingChildrenFamily,
-            relationshipType: 'partner',
-            warning: null,
-            reused: true,
-            inheritedChildren: true
-        };
+        const plan = planPartnerAttachment(existingChildrenFamily, personAId, personBId);
+        return plan.ok ? applyPartnerAttachment(existingChildrenFamily, personBId, plan) : plan;
     }
 
     const id =
@@ -2613,8 +2684,10 @@ function connectPeopleByRelationship({
 
     }
 
-    const affectedPersonIds = [anchorId, relativeId, validation.retainedParentId, validation.newParentId].filter(Boolean);
-    const affectedFamilyIds = [result.family?.id, validation.sourceFamily?.id].filter(Boolean);
+    const affectedPersonIds = [anchorId, relativeId, validation.retainedParentId, validation.newParentId,
+        ...(result.reconciledChildIds || [])].filter(Boolean);
+    const affectedFamilyIds = [result.family?.id, validation.sourceFamily?.id,
+        ...(result.reconciledFamilyIds || [])].filter(Boolean);
     if (changes) recordProjectMutation(changes, result.family?.projectId, 'families');
     else commitFamilyMutation(result.family?.projectId, false, affectedPersonIds, affectedFamilyIds);
 

@@ -45,7 +45,12 @@ Relationship editing SHALL validate all proposed parent links before mutation an
 #### Scenario: Shared biological parent joins another household
 
 - **WHEN** a person already recorded as a child's Biological parent in another family joins the child's single-parent household using the add-partner-as-parent operation
-- **THEN** the joining person's link in the target household is Biological, the existing parent's type and original biological household remain unchanged, and the same canonical child and parent IDs are reused. Other children inherit parentage under the ordinary rule. Validate all intended links, including biological count by distinct person, role conflicts, project ownership and cycles, before mutation; reject the whole operation on conflict. Partner-only and other duplicate-link paths are unchanged.
+- **THEN** the joining person's link in the target household is Biological, the existing parent's type remains unchanged, and the same canonical child and parent IDs are reused. Preserve the original household unless the safe single-parent reconciliation below applies. Other children inherit parentage under the ordinary rule. Validate all intended links, including biological count by distinct person, role conflicts, project ownership and cycles, before mutation; reject the whole operation on conflict. Partner-only and other duplicate-link paths are unchanged.
+
+#### Scenario: Reconcile redundant single-parent membership on partner attachment
+
+- **WHEN** the joining biological parent has exactly one recorded source family for a child already in the target single-parent household, that source has no second parent, any explicit source role is compatible with the target, and the affected membership is free of authored payload and inbound references
+- **THEN** move only the overlapping child membership into the target household, retaining Biological and the other parent's existing type. Preserve unrelated siblings; remove the source only if empty and unreferenced. Keep ambiguous, role-incompatible, two-parent and protected source records intact. Validate every intended link before mutation and roll back partner slots, role hints, affected family memberships, parentage and timestamps on a write failure. No bulk cleanup or evidence migration.
 
 #### Scenario: Co-parent is already linked
 - **WHEN** an explicitly selected two-parent family has exactly one already-recorded parent for the child and that retained parent-child link belongs to one unambiguous single-parent family without payload, evidence or inbound references (covering both Parent and reciprocal Child flows)
