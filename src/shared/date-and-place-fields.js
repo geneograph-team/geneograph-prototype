@@ -34,8 +34,7 @@ function renderGenealogyDateField(
         || `${inputId}To`;
 
     const placeholder =
-        options.placeholder
-        || 'e.g. 14 Feb 1915';
+        t(options.placeholder || 'e.g. 14 Feb 1915');
 
     const fieldClass =
         options.className
@@ -76,7 +75,7 @@ function renderGenealogyDateField(
           >
 
           <label for="${escapeHtml(inputId)}">
-            ${escapeHtml(label)}
+            ${escapeHtml(t(label))}
           </label>
 
           <div class="genealogy-date-controls">
@@ -150,7 +149,7 @@ function renderGenealogyDateField(
                             endValue
                         )
                     )}"
-                  placeholder="e.g. 14 Feb 1925">
+                  placeholder="${escapeHtml(t('e.g. 14 Feb 1925'))}">
               </div>
             </div>
 
@@ -160,9 +159,8 @@ function renderGenealogyDateField(
               data-genealogy-date-details="${escapeHtml(
                     fieldId
                 )}"
-              aria-label="Edit ${escapeHtml(
-                    label
-                )} details"
+              data-i18n-skip
+              aria-label="${escapeHtml(t('Edit {field} details').replace('{field}', t(label)))}"
               aria-expanded="false">
 
               ${icon.calendar}

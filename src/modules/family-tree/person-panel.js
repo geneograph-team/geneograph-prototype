@@ -1487,6 +1487,34 @@ function timelineEvidenceCount(count, singular, plural, ruForms)
     return `${count} ${ruForms[form]}`;
 }
 
+function timelineEventTitle(event, personId)
+{
+    const title = event.title || '';
+    // Localize complete generated titles, never user-authored custom facts.
+    if (event.type === 'customFact') return title === 'Custom fact' ? t(title) : title;
+    if (state.language !== 'ru') return title;
+    const relative = /^Death of (.+)$/i.exec(title);
+    if (!relative) return translateText(title);
+
+    let role = relative[1].toLowerCase();
+    if (role === 'spouse')
+    {
+        const targetId = event.editTarget?.kind === 'death' && event.editTarget.personId !== personId
+            ? event.editTarget.personId : '';
+        const relatedIds = [...new Set((event.relatedPersonIds || []).filter(id => id && id !== personId))];
+        const participantIds = [...new Set((event.personIds || []).filter(id => id && id !== personId))];
+        const deceasedId = targetId || (relatedIds.length === 1 ? relatedIds[0] : '')
+            || (!relatedIds.length && participantIds.length === 1 ? participantIds[0] : '');
+        const gender = deceasedId ? String(getPerson(deceasedId)?.gender || '').toLowerCase() : '';
+        if (gender === 'male') role = 'husband';
+        if (gender === 'female') role = 'wife';
+    }
+
+    const key = 'Death of ' + role;
+    const localized = t(key);
+    return localized === key ? translateText(title) : localized;
+}
+
 function renderTimelineItem(
     event,
     personId
@@ -1537,7 +1565,7 @@ function renderTimelineItem(
               data-timeline-evidence-toggle="${escapeHtml(event.id)}"
               data-event-project="${escapeHtml(event.projectId)}"
               aria-expanded="${expanded}" aria-controls="${panelId}">
-              <strong>${escapeHtml(translateText(event.title))}</strong>
+              <strong data-user-content>${escapeHtml(timelineEventTitle(event, personId))}</strong>
               <span class="timeline-evidence-chevron" aria-hidden="true">${icon.chevron}</span>
             </button>
 

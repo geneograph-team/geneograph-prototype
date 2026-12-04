@@ -509,6 +509,7 @@ function addPersonFactToModal(factId, personId = '')
     bindGenealogyDateFields(insertedFact);
     bindPlaceComboboxes(insertedFact);
     bindNameAffixComboboxes(insertedFact);
+    localizeUI(insertedFact);
 
     updateAddPersonFactSummary();
     updateDeceasedOnlyFactButtons();

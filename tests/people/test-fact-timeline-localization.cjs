@@ -1,0 +1,96 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const read = file => fs.readFileSync(path.join(__dirname, '../../src', file), 'utf8');
+const context = vm.createContext({
+    assert,
+    document: { title: 'GeneoGraph', addEventListener() {} },
+    state: { language: 'ru', selectedPersonId: '' },
+    icon: {},
+    escapeHtml: value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
+    cleanEditFieldValue: value => String(value ?? '').trim(),
+    getPerson: id => ({ husband: { gender: 'male' }, wife: { gender: 'female' },
+        'burial-person': { events: [{ id: 'burial', date: {} }] } })[id],
+    normalizeLivingStatus: value => value || 'Unknown',
+    treeProjectViewState: () => ({ focusPersonId: '' })
+});
+const scripts = [...read('index.html').matchAll(/src="(localization\/[^"]+\.js)"/g)].map(match => match[1]);
+for (const file of [...scripts, 'shared/genealogy-dates.js', 'shared/person-name-helpers.js',
+    'shared/date-and-place-fields.js', 'modules/family-tree/person-panel.js',
+    'modules/family-tree/tree-view.js', 'modules/people/person-editor.js', 'modules/people/person-repeatable-facts.js'])
+    vm.runInContext(read(file), context, { filename: file });
+
+vm.runInContext(`
+const record = { type: 'death', title: 'Death of Spouse', personIds: ['viewer'], relatedPersonIds: ['husband'] };
+const before = JSON.stringify(record);
+assert.equal(timelineEventTitle(record, 'viewer'), 'Смерть супруга');
+assert.equal(timelineEventTitle({ ...record, relatedPersonIds: ['wife'] }, 'viewer'), 'Смерть супруги');
+assert.equal(timelineEventTitle({ ...record, relatedPersonIds: [], editTarget: { kind: 'death', personId: 'wife' } }, 'viewer'), 'Смерть супруги');
+assert.equal(timelineEventTitle({ ...record, relatedPersonIds: [] }, 'viewer'), 'Смерть супруга или супруги');
+assert.equal(timelineEventTitle({ ...record, relatedPersonIds: ['wife', 'husband'] }, 'viewer'), 'Смерть супруга или супруги');
+for (const [title, expected] of [['Death of Father', 'Смерть отца'], ['Death of Mother', 'Смерть матери'],
+    ['Death of Daughter', 'Смерть дочери'], ['Death of Son', 'Смерть сына'], ['Death of Brother', 'Смерть брата'],
+    ['Death of Sister', 'Смерть сестры'], ['Death of Grandmother', 'Смерть бабушки'], ['Death of Relative', 'Смерть родственника']])
+    assert.equal(timelineEventTitle({ ...record, title }, 'viewer'), expected);
+assert.equal(timelineEventTitle({ type: 'customFact', title: 'Death of Father' }, 'viewer'), 'Death of Father');
+assert.equal(timelineEventTitle({ type: 'death', title: 'Death' }, 'viewer'), 'Смерть');
+assert.equal(JSON.stringify(record), before);
+
+const date = emptyGenealogyDate('Exact date');
+const dateSnapshot = JSON.stringify(date);
+const field = renderGenealogyDateField('burial', 'Burial date', date);
+assert.match(field, /Дата погребения|Дата захоронения/);
+assert.match(field, /placeholder="Например, 14 февр. 1915"/);
+assert.match(field, /placeholder="Например, 14 февр. 1925"/);
+assert.match(field, /aria-label="Изменить сведения: /);
+assert.equal(JSON.stringify(date), dateSnapshot);
+
+const card = { id: 'silver', name: 'Silver Whiskerfield', compactName: 'Silver', first: 'Silver',
+    names: { first: 'Silver', last: 'Whiskerfield' }, layoutX: 0, layoutY: 0 };
+const cardSnapshot = JSON.stringify(card);
+const given = value => renderTreePersonCard(value).match(/class="tree-given-name" aria-hidden="true">([^<]*)/)[1];
+assert.equal(given(card), 'Сильвер');
+assert.equal(given({ ...card, first: 'Luna' }), 'Луна');
+assert.equal(given({ ...card, first: '', compactName: 'Silver' }), 'Сильвер');
+assert.equal(given({ ...card, first: 'Élodie' }), 'Élodie');
+state.language = 'en';
+assert.equal(given(card), 'Silver');
+assert.equal(timelineEventTitle(record, 'viewer'), 'Death of Spouse');
+assert.match(renderGenealogyDateField('burial', 'Burial date', date), /placeholder="e.g. 14 Feb 1925"/);
+state.language = 'ru';
+assert.equal(given(card), 'Сильвер');
+assert.equal(JSON.stringify(card), cardSnapshot);
+assert.equal(JSON.stringify(date), dateSnapshot);
+
+// Actual insertion entry point with a minimal DOM double. Timeline
+// targeted editing must localize an absent card through the same path.
+const inserted = {};
+const calls = [];
+const target = { querySelector: () => null, insertAdjacentHTML() { this.lastElementChild = inserted; } };
+const section = { querySelector: selector => selector === '[data-add-person-facts-added]' ? target : null };
+const modal = { dataset: {} };
+const modalBackdrop = { querySelector: selector => selector === '[data-add-person-facts]' ? section
+    : selector === '#addPersonLivingStatus' ? { value: 'Deceased' }
+    : selector === '.add-person-modal' ? modal : null };
+const CSS = { escape: value => value };
+function addPersonFactCardHtml() { return '<div>Burial place</div>'; }
+bindGenealogyDateFields = () => calls.push('dates');
+bindPlaceComboboxes = () => calls.push('places');
+bindNameAffixComboboxes = () => calls.push('names');
+localizeUI = node => { assert.equal(node, inserted); calls.push('localize'); };
+updateAddPersonFactSummary = () => {};
+updateDeceasedOnlyFactButtons = () => {};
+focusAddPersonFactCard = node => { assert.equal(node, inserted); calls.push('focus'); };
+applyGenealogyDateToField = () => calls.push('apply');
+addPersonFactToModal('burialPlace');
+assert.deepEqual(calls, ['dates', 'places', 'names', 'localize', 'focus']);
+calls.length = 0;
+focusPersonFactTarget({ kind: 'event', tag: 'BURI', personId: 'burial-person', recordId: 'burial' });
+assert.deepEqual(calls, ['dates', 'places', 'names', 'localize', 'focus', 'apply']);
+assert.equal(modal.dataset.targetEventId, 'burial');
+`, context);
+console.log('Fact editor, date examples, relative timeline titles and Tree name localization passed.');

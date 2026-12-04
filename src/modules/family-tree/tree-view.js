@@ -633,7 +633,7 @@ function renderTreePersonCard(person)
 
     const displayName = translateText(person.name || 'Unnamed person');
     const compactName = translateText(person.compactName || displayName);
-    const givenName = person.first || compactName;
+    const givenName = person.first ? translateText(person.first) : compactName;
     const initials = treeCardInitials(person);
     const dates = treeCardDatePresentation(person.birthFact, person.deathFact, person.status, state.language);
     const editLabel = state.language === 'ru' ? `Редактировать: ${translateText(displayName)}` : `Edit ${displayName}`;

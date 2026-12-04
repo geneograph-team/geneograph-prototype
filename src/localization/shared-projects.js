@@ -733,6 +733,8 @@ const RU_UI_SHARED = Object.freeze({
     'e.g. Dr., Sir, Lady': 'Например, д-р, сэр, леди',
     'e.g. Jr., III, PhD': 'Например, мл., III, PhD',
     'e.g. 14 Feb 1915': 'Например, 14 февр. 1915',
+    'e.g. 14 Feb 1925': 'Например, 14 февр. 1925',
+    'Edit {field} details': 'Изменить сведения: {field}',
     'e.g. Pawford, England': 'Например, Поуфорд, Англия',
     'e.g. Meowbridge, England': 'Например, Мяубридж, Англия',
     'Month': 'Месяц',
