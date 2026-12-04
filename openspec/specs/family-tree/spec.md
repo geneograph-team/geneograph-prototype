@@ -8,17 +8,17 @@ Define the canonical occurrence, layout, navigation, card, coloring, and viewpor
 
 ### Requirement: Select one parental household per occurrence
 
-The Family Tree SHALL display at most one recorded parental household per occurrence. Use a valid temporary choice first, then the child's saved preference, then Automatic. Automatic favors the descendant traversal parent, then recorded parentage and stable family order. The optional adoptive default ranks wholly adoptive families first. A sole household is always eligible. Distinct Automatic contexts may use separate occurrences when needed to preserve legitimate branches.
+The Family Tree SHALL display at most one recorded parental household per occurrence. Use a valid temporary choice first, then the child's saved preference, then Automatic. Automatic favors the descendant traversal parent, then recorded parentage and stable family order. The optional adoptive default ranks wholly adoptive families first. A sole household is always eligible. Distinct Automatic contexts may use separate occurrences when needed to preserve legitimate branches. Explicit choices suppress that fallback, subject to the visible biological household exception below.
 
 #### Scenario: Keep a visible biological parent connected
 
-- **WHEN** an already visible alternate household shares a parent with the selected household and adds an otherwise unshown biological parent
-- **THEN** show a second occurrence under the alternate household while the main occurrence keeps its outgoing relationships. Respect visibility depth and preserve recorded membership.
+- **WHEN** an already visible alternate household shares a recorded parent with the selected household and adds an otherwise unshown biological parent, including with a valid saved or temporary choice
+- **THEN** show a second occurrence connected only to the alternate household, using the existing duplicate-person indicator. The selected household retains the primary card, focus, partner and descendants. Respect visibility depth; an ineligible or hidden alternate adds no occurrence. Preserve recorded membership.
 
 #### Scenario: Temporarily switch a displayed household
 
 - **WHEN** an occurrence has a visible incoming connector and multiple parental families
-- **THEN** its ancestry-side +N control opens a keyboard accessible list of the recorded households and parentage. A choice applies to every occurrence of the child for the project session while preserving focus. Restore default clears the temporary choice. Project reopen or a global preference change clears project temporary choices. A saved child preference change clears only that child's choice.
+- **THEN** its ancestry-side +N control opens a keyboard accessible list of the recorded households and parentage. A choice sets the child's primary household for the project session while preserving focus; the eligible visible biological household exception still applies. Restore default clears the temporary choice. Project reopen or a global preference change clears project temporary choices. A saved child preference change clears only that child's choice.
 
 #### Scenario: Draw the actual child parentage
 
