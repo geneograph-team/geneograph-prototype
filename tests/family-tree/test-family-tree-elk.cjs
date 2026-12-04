@@ -887,6 +887,103 @@ function inspect(layout, peopleById, families)
         }
     console.log(JSON.stringify({ placeholderCases }));
 
+    let focusedSingleParentCases = 0, anchoredCases = 0, changedFocusCases = 0, rejectedTrials = 0;
+    for (const direction of ['DOWN', 'RIGHT'])
+        for (const missing of ['father', 'mother'])
+            for (const count of [0, 2, 4])
+                for (const grandparents of [false, true])
+                {
+                    const gender = missing === 'father' ? 'female' : 'male';
+                    const partnerGender = gender === 'male' ? 'female' : 'male';
+                    const people = [
+                        { id: 'known', gender, generation: 0 },
+                        { id: 'former', gender: partnerGender, generation: 0 },
+                        { id: 'current', gender: partnerGender, generation: 0 },
+                        { id: 'slot', placeholder: { rel: missing }, generation: 0 },
+                        { id: 'focus', generation: 1 }
+                    ];
+                    const children = Array.from({ length: count }, (_, i) => 'half' + i);
+                    for (const id of children) people.push({ id, generation: 1 });
+                    const families = [
+                        { id: 'formerFamily', parents: ['known', 'former'], children },
+                        { id: 'currentFamily', parents: ['known', 'current'], children: [] },
+                        { id: 'focusedFamily', parents: ['known', 'slot'], children: ['focus'] }
+                    ];
+                    if (grandparents)
+                    {
+                        people.push(...['father', 'mother'].map(rel => ({
+                            id: rel, placeholder: { rel }, generation: -1
+                        })));
+                        families.push({ id: 'grandparents', parents: ['father', 'mother'], children: ['known'] });
+                    }
+                    const sized = people.map(p => ({ ...p, width: 300, height: 124 }));
+                    const before = JSON.stringify([sized, families]);
+                    const solver = new ELK();
+                    const layout = await context.solveElkTree(sized, families, direction,
+                        graph => solver.layout(JSON.parse(JSON.stringify(graph))), 'focus');
+                    const label = [direction, missing, count, grandparents].join('/');
+                    const axis = direction === 'DOWN' ? 'x' : 'y';
+                    const positions = new Map(layout.boxes.map(box => [box.id, box[axis]]));
+                    const side = missing === 'mother' ? 1 : -1;
+                    assert.ok(side * (positions.get('slot') - positions.get('known')) > 0, label);
+                    for (const partner of ['former', 'current'])
+                        assert.ok(side * (positions.get('known') - positions.get(partner)) > 0, label);
+                    for (const child of children)
+                        assert.ok(side * (positions.get('focus') - positions.get(child)) > 0, label);
+                    assert.deepEqual([...layout.issues], [], label);
+                    assert.ok(!layout.underpasses.some(p => p.family === 'focusedFamily'), label);
+                    const { report } = inspect(layout, new Map(people.map(p => [p.id, p])), families);
+                    assert.equal(report.cardOverlaps + report.cardHits + report.falseJunctions, 0, label);
+                    assert.equal(report.routedEdges, report.expectedEdges, label);
+                    assert.ok(layout.passes <= 2, label);
+                    assert.equal(JSON.stringify([sized, families]), before, label);
+                    const rail = layout.paths.find(p => p.family === 'focusedFamily' && p.role === 'child');
+                    const junction = layout.ports.find(p => p.id === 'focusedFamily:inline:children');
+                    const childPort = layout.ports.find(p => p.id === 'focus:in:focusedFamily');
+                    for (const axis of ['x', 'y'])
+                    {
+                        assert.ok(Math.abs(rail.points[0][axis] - junction[axis]) < 0.02, label);
+                        assert.ok(Math.abs(rail.points.at(-1)[axis] - childPort[axis]) < 0.02, label);
+                    }
+                    if (count === 0 && !grandparents)
+                    {
+                        let native;
+                        const rejected = await context.solveElkTree(sized, families, direction,
+                            graph => solver.layout(JSON.parse(JSON.stringify(graph))), 'focus', (stage, run) =>
+                            {
+                                const result = run();
+                                if (stage === 'routing') native = result;
+                                if (stage !== 'centeringReroute') return result;
+                                rejectedTrials++;
+                                return { ...result, issues: ['Injected unusable candidate'] };
+                            });
+                        assert.deepEqual(rejected.boxes, native.boxes, label);
+                        assert.deepEqual(rejected.paths, native.paths, label);
+                    }
+                    focusedSingleParentCases++;
+
+                    if (count === 2 && !grandparents)
+                    {
+                        const solve = focus => context.solveElkTree(sized, families, direction,
+                            graph => solver.layout(JSON.parse(JSON.stringify(graph))), focus);
+                        const changed = await solve(children[0]);
+                        assert.ok(changed.primaryPairs.some(pair => pair.primary === 'formerFamily'), label);
+                        assert.equal(JSON.stringify([sized, families]), before, label);
+                        changedFocusCases++;
+
+                        sized.push({ id: 'anchoredPartner', generation: 1, width: 300, height: 124 });
+                        families.push({ id: 'anchoredFamily', parents: ['focus', 'anchoredPartner'], children: [] });
+                        const anchored = await solve('focus');
+                        const anchoredReport = inspect(anchored, new Map(sized.map(p => [p.id, p])), families).report;
+                        assert.equal(anchoredReport.cardOverlaps + anchoredReport.cardHits, 0, label);
+                        assert.equal(anchoredReport.routedEdges, anchoredReport.expectedEdges, label);
+                        assert.ok(anchored.passes <= 2, label);
+                        anchoredCases++;
+                    }
+                }
+    assert.ok(rejectedTrials > 0, "The fixture must exercise candidate rejection");
+    console.log(JSON.stringify({ focusedSingleParentCases, anchoredCases, changedFocusCases, rejectedTrials }));
+
     // Presentation resolves anonymous IDs and occurrence contexts locally.
     const diagnostic = 'Principal partner order: f0 (400, 60)';
     const explanations = context.describeElkTreeDiagnostics({

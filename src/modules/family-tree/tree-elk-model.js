@@ -1785,6 +1785,19 @@ async function solveElkTree(people, families, direction, calculate, focusId = nu
             issues: [...raw.issues, error.message]
         };
     }
+    if (layout.underpasses)
+    {
+        try
+        {
+            layout = measure('centering', () => refineElkTreeCentering(raw, final, people, families, layout,
+                (...args) => measure('centeringReroute', () => inlinePartnerships(...args)), focusId));
+        }
+        catch (error)
+        {
+            // Keep the valid inline scene if refinement itself fails.
+            layout = { ...layout, issues: [...layout.issues, 'Family centering refinement: ' + error.message] };
+        }
+    }
     const orderIssues = [];
     const orderDetails = [];
     const finalCards = new Map(layout.boxes.map(box => [box.id, box]));
@@ -1797,19 +1810,6 @@ async function solveElkTree(people, families, direction, calculate, focusId = nu
             const message = `Principal partner order: ${familyId} (${male[cross]}, ${female[cross]})`;
             orderIssues.push(message);
             orderDetails.push({ message, familyId, personIds: orderedPeople });
-        }
-    }
-    if (layout.underpasses)
-    {
-        try
-        {
-            layout = measure('centering', () => refineElkTreeCentering(raw, final, people, families, layout,
-                (...args) => measure('centeringReroute', () => inlinePartnerships(...args)), focusId));
-        }
-        catch (error)
-        {
-            // Keep the valid inline scene if refinement itself fails.
-            layout = { ...layout, issues: [...layout.issues, 'Family centering refinement: ' + error.message] };
         }
     }
     return {
@@ -2310,9 +2310,20 @@ function refineElkTreeCentering(raw, model, people, families, baseline, route, f
             ports: nextPorts
         };
         trial[sceneExtent] = Math.max(current[sceneExtent], ...[...trial.groups, ...trial.reservations].map(g => g[axis] + g[extent] + (vertical ? 48 : 64)));
+        return trySeparation(trial, protectedPairs, candidate =>
+        {
+            const prev = railBandMetrics(layout, groupFamIds);
+            const next = railBandMetrics(candidate, groupFamIds);
+            return next.overlap < prev.overlap - EPS
+                || next.lanes < prev.lanes
+                || (next.overlap <= prev.overlap + EPS && next.misalignment < prev.misalignment - 1);
+        });
+    }
+
+    function trySeparation(trial, protectedPairs, improves)
+    {
         const nextOffsets = errors(trial);
         if (protectedPairs.some(p => Math.abs(nextOffsets.get(p.f.id)) > Math.abs(offsets.get(p.f.id)) + EPS)) return false;
-
         let candidate;
         try
         {
@@ -2322,14 +2333,7 @@ function refineElkTreeCentering(raw, model, people, families, baseline, route, f
         {
             return false;
         }
-        if (candidate.issues.length || candidate.paths.some(p => p.native)) return false;
-        const prevMetrics = railBandMetrics(layout, groupFamIds);
-        const nextMetrics = railBandMetrics(candidate, groupFamIds);
-        const improved = nextMetrics.overlap < prevMetrics.overlap - EPS
-            || nextMetrics.lanes < prevMetrics.lanes
-            || (nextMetrics.overlap <= prevMetrics.overlap + EPS && nextMetrics.misalignment < prevMetrics.misalignment - 1);
-        if (!improved) return false;
-
+        if (candidate.issues.length || candidate.paths.some(p => p.native) || !improves(candidate)) return false;
         conflicts ??= elkCenteringConflicts(layout, axis);
         const candidateGeometry = elkCenteringGeometry(candidate);
         conflictGeometry ??= elkCenteringGeometry(layout);
@@ -2348,11 +2352,96 @@ function refineElkTreeCentering(raw, model, people, families, baseline, route, f
         return true;
     }
 
+    function focusedParentTopology(pair)
+    {
+        const primary = incoming.get(focusId)?.[0];
+        if (!primary || incoming.get(focusId).length !== 1 || primary.id !== pair.primary
+            || primary.children.length !== 1 || (primary.recordedChildCount ?? 1) !== 1
+            || !pair.orderedPeople) return null;
+        const slot = pair.primaryPeople.find(id => peopleById.get(id).placeholder);
+        const role = peopleById.get(slot)?.placeholder?.rel;
+        if (!['father', 'mother'].includes(role) || slot === pair.anchor) return null;
+        const household = unions.get(pair.group);
+        if (household.length !== pair.secondary.length + 1
+            || groupById.get(pair.group).members.length !== household.length + 1
+            || household.some(f => f !== primary && !realPair(f))) return null;
+        return { primary, slot, side: role === 'mother' ? 1 : -1,
+            collateral: household.filter(f => f !== primary).flatMap(f => f.children) };
+    }
+
+    // Reuse solved positions within equal footprints. A child compound with
+    // other connections or reservations stays in its native slot.
+    function focusedParentTrial(pair, topology)
+    {
+        const { slot, side, collateral } = topology;
+        const cards = new Map(current.boxes.map(b => [b.id, b]));
+        const center = id => cards.get(id)[axis] + cards.get(id)[extent] / 2;
+        const ordered = groupById.get(pair.group).members.slice().sort((a, b) => center(a) - center(b));
+        const other = ordered.filter(id => id !== pair.anchor && id !== slot);
+        const desired = side > 0 ? [...other, ...pair.orderedPeople] : [...pair.orderedPeople, ...other];
+        const shifts = new Map();
+        for (const [index, id] of desired.entries())
+        {
+            const target = cards.get(ordered[index]);
+            const card = cards.get(id);
+            if (Math.abs(card[extent] - target[extent]) > EPS) return null;
+            shifts.set(id, target[axis] - card[axis]);
+        }
+        const movedGroups = new Map();
+        if (collateral.some(id => side * (center(focusId) - center(id)) <= EPS))
+        {
+            const ids = [...new Set([focusId, ...collateral])];
+            if (ids.some(id =>
+            {
+                const group = model.owner.get(id);
+                return groupById.get(group).members.length !== 1 || unions.get(group).length
+                    || occupiedByOwner.get(group).length !== 1 || incoming.get(id).length !== 1
+                    || peopleById.get(id).generation !== peopleById.get(focusId).generation;
+            })) return null;
+            const children = ids.sort((a, b) => center(a) - center(b));
+            const reordered = children.filter(id => id !== focusId);
+            if (side > 0) reordered.push(focusId);
+            else reordered.unshift(focusId);
+            for (const [index, id] of reordered.entries())
+            {
+                const group = model.owner.get(id);
+                const target = shapes.get(model.owner.get(children[index]));
+                const shape = shapes.get(group);
+                if (Math.abs(shape[extent] - target[extent]) > EPS
+                    || Math.abs(cards.get(id)[extent] - cards.get(children[index])[extent]) > EPS) return null;
+                const shift = target[axis] - shape[axis];
+                shifts.set(id, shift);
+                movedGroups.set(group, shift);
+            }
+        }
+        const shift = (shape, delta) => delta ? { ...shape, [axis]: shape[axis] + delta } : shape;
+        if (![...shifts.values()].some(delta => Math.abs(delta) > EPS)) return null;
+        return {
+            ...current,
+            boxes: current.boxes.map(b => shift(b, shifts.get(b.id))),
+            ports: current.ports.map(p => shift(p, shifts.get(p.node))),
+            groups: current.groups.map(g => shift(g, movedGroups.get(g.id)))
+        };
+    }
+
     let separated = false;
     let remainingSeparationAttempts = 16;
     for (const pair of model.primaryPairs || [])
     {
         if (!remainingSeparationAttempts || !pair.secondary.length) continue;
+        const topology = focusedParentTopology(pair);
+        if (topology)
+        {
+            const trial = focusedParentTrial(pair, topology);
+            if (trial)
+            {
+                remainingSeparationAttempts--;
+                if (trySeparation(trial, pairs, candidate =>
+                    candidate.underpasses.length <= layout.underpasses.length
+                    && !candidate.underpasses.some(entry => entry.family === topology.primary.id))) separated = true;
+            }
+            continue;
+        }
         const groupFams = (unions.get(pair.group) || []).filter(f => f.children.length);
         if (groupFams.length < 2) continue;
         const groupFamIds = new Set(groupFams.map(f => f.id));
