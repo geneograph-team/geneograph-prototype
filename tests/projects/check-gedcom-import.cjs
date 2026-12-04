@@ -2267,25 +2267,44 @@ function verifyUmbrella575Fixes()
     // #577 follow-up: Ambiguous/invalid citation URL never substitutes valid source-definition URL
     const citationUrlFallback = map(file([
         '0 @S1@ SOUR', '1 TITL Source With Def Url', '1 WWW https://example.test/source-def',
+        '0 @S2@ SOUR', '1 TITL Mixed Def Www', '1 WWW https://example.test/def-ok', '1 WWW htp://bad.example',
         '0 @I1@ INDI', '1 NAME Cite /Fallback/',
         '1 SOUR @S1@', '2 PAGE Chapter 2',
         '1 SOUR @S1@', '2 PAGE https://example.test/cite-a', '2 DATA', '3 WWW https://example.test/cite-b',
-        '1 SOUR @S1@', '2 PAGE Item 3', '2 DATA', '3 WWW javascript:alert(1)'
+        '1 SOUR @S1@', '2 PAGE Item 3', '2 DATA', '3 WWW javascript:alert(1)',
+        '1 SOUR @S1@', '2 PAGE https://example.test/valid', '2 DATA', '3 WWW not-a-valid-url',
+        '1 SOUR @S1@', '2 DATA', '3 WWW https://example.test/valid-only', '3 WWW example.test/no-scheme',
+        '1 SOUR @S2@', '2 PAGE Def Note'
     ]));
     assert.deepEqual(Array.from(citationUrlFallback.errors), []);
     const cSources = citationUrlFallback.records.sources;
     const defFallback = cSources.find(s => s.notes.includes('Chapter 2'));
     const competingCite = cSources.find(s => s.notes.includes('https://example.test/cite-a'));
     const invalidCite = cSources.find(s => s.notes.includes('Item 3'));
-    assert.ok(defFallback && competingCite && invalidCite);
+    const mixedPageAndBadWww = cSources.find(s => s.notes.includes('https://example.test/valid\n'));
+    const mixedGoodAndBadWww = cSources.find(s => s.notes.includes('https://example.test/valid-only'));
+    const mixedDefSource = cSources.find(s => s.title === 'Mixed Def Www');
+    assert.ok(defFallback && competingCite && invalidCite && mixedPageAndBadWww && mixedGoodAndBadWww && mixedDefSource);
     assert.equal(defFallback.url, 'https://example.test/source-def');
     assert.equal(competingCite.url, '');
     assert.ok(competingCite.notes.includes('https://example.test/cite-a'));
     assert.ok(competingCite.notes.includes('https://example.test/cite-b'));
     assert.ok(competingCite.notes.includes('https://example.test/source-def'));
     assert.equal(invalidCite.url, '');
+    assert.ok(invalidCite.notes.includes('javascript:alert(1)'));
     assert.ok(invalidCite.notes.includes('https://example.test/source-def'));
-    assert.equal(citationUrlFallback.records.sourceLinks.filter(l => l.targetType === 'person').length, 3);
+    assert.equal(mixedPageAndBadWww.url, '');
+    assert.ok(mixedPageAndBadWww.notes.includes('https://example.test/valid'));
+    assert.ok(mixedPageAndBadWww.notes.includes('not-a-valid-url'));
+    assert.ok(mixedPageAndBadWww.notes.includes('https://example.test/source-def'));
+    assert.equal(mixedGoodAndBadWww.url, '');
+    assert.ok(mixedGoodAndBadWww.notes.includes('https://example.test/valid-only'));
+    assert.ok(mixedGoodAndBadWww.notes.includes('example.test/no-scheme'));
+    assert.ok(mixedGoodAndBadWww.notes.includes('https://example.test/source-def'));
+    assert.equal(mixedDefSource.url, '');
+    assert.ok(mixedDefSource.notes.includes('https://example.test/def-ok'));
+    assert.ok(mixedDefSource.notes.includes('htp://bad.example'));
+    assert.equal(citationUrlFallback.records.sourceLinks.filter(l => l.targetType === 'person').length, 6);
 
     // #583: Family Tree Builder normalized _PHOTO_RIN / _PARENTRIN and _PRIM pair resolution
     const ftbOrig = 'ftb-original.jpg';

@@ -321,7 +321,7 @@ const sampleData = {
             meta: {"updated":"24 Apr 2026","sourceStatus":"Unsourced"},
             profile: {},
             attributes: [],
-            events: [{"id":"pearl-bapm","gedcomTag":"BAPM","date":{"date":"1928","dateLabel":"1928","dateType":"Exact date","state":"known","calendar":"Gregorian","first":{"year":1928,"month":null,"day":null},"second":null,"originalText":"1928","sortDate":"19280000","date2":"","date2Label":"","sortDate2":"","placeId":null,"reason":""},"placeId":"place-old-cattery","placeText":"Old Cattery, North Yorkshire, England","notes":"","citations":[, { id: "pearl-buri", gedcomTag: "BURI", date: null, placeId: "place-old-cattery", placeText: "", address: "", citations: [], mediaIds: [] }],"mediaIds":[],"address":""}],
+            events: [{"id":"pearl-bapm","gedcomTag":"BAPM","date":{"date":"1928","dateLabel":"1928","dateType":"Exact date","state":"known","calendar":"Gregorian","first":{"year":1928,"month":null,"day":null},"second":null,"originalText":"1928","sortDate":"19280000","date2":"","date2Label":"","sortDate2":"","placeId":null,"reason":""},"placeId":"place-old-cattery","placeText":"Old Cattery, North Yorkshire, England","notes":"","citations":[],"mediaIds":[],"address":""}, { id: "pearl-buri", gedcomTag: "BURI", date: null, placeId: "place-old-cattery", placeText: "", address: "", citations: [], mediaIds: [] }],
             notes: [],
             citations: []
         },

@@ -2402,6 +2402,12 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
     }
 
     const sourceDetail = (label, value) => value ? t(label) + ': ' + value : '';
+    const isValidWholeWww = (content, plainValue) =>
+    {
+        if (!plainValue) return false;
+        const inspected = gedcomInspectCitationUrls([content]);
+        return Boolean(!inspected.ambiguous && inspected.url && inspected.url === plainValue);
+    };
     const webLinkDetails = new Map();
     for (const node of parsed.roots)
     {
@@ -2418,16 +2424,23 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
         const publication = publicationNode ? readSourceText(publicationNode).trim() : '';
         const text = node.children.filter(child => child.tag === 'TEXT').map(readSourceText);
         const definitionUrls = [];
-        for (const www of node.children.filter(child => child.tag === 'WWW'))
-            definitionUrls.push(readRichText(www, true));
+        let hasInvalidDefWww = false;
+        const collectDefWww = www =>
+        {
+            const content = readRichText(www, true);
+            definitionUrls.push(content);
+            const value = gedcomPlainEvidence(content).trim();
+            if (value && !isValidWholeWww(content, value)) hasInvalidDefWww = true;
+        };
+        for (const www of node.children.filter(child => child.tag === 'WWW')) collectDefWww(www);
         for (const data of node.children.filter(child => child.tag === 'DATA'))
         {
             const wwwNodes = data.children.filter(child => child.tag === 'WWW');
             if (!wwwNodes.length) continue;
             used.add(data);
-            for (const www of wwwNodes) definitionUrls.push(readRichText(www, true));
+            for (const www of wwwNodes) collectDefWww(www);
         }
-        const definitionUrl = gedcomCitationUrl(definitionUrls);
+        const definitionUrl = hasInvalidDefWww ? '' : gedcomCitationUrl(definitionUrls);
         const extraUrlNotes = !definitionUrl && definitionUrls.length
             ? definitionUrls.map(content => gedcomPlainEvidence(content).trim()).filter(Boolean) : [];
         const category = ['Collection', 'Discovery', 'Smart Matching'].includes(classification) || definitionUrl ? 'online'
@@ -2482,6 +2495,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
             const urlContents = [];
             const extraUrlNotes = [];
             let hasWwwEvidence = false;
+            let hasInvalidWww = false;
             const evidence = (field, label = '', locator = false) =>
             {
                 if (!field) return;
@@ -2501,6 +2515,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
                     {
                         hasWwwEvidence = true;
                         extraUrlNotes.push(value);
+                        if (!isValidWholeWww(content, value)) hasInvalidWww = true;
                     }
                 }
             };
@@ -2534,7 +2549,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
             const hasCitationUrlEvidence = citationUrlInfo.hasUrlEvidence || hasWwwEvidence;
             const definition = sourceDefinitions.get(xref);
             const allowDefinitionFallback = !hasCitationUrlEvidence;
-            const resolvedUrl = hasCitationUrlEvidence ? citationUrlInfo.url : '';
+            const resolvedUrl = hasCitationUrlEvidence && !hasInvalidWww ? citationUrlInfo.url : '';
             if (hasCitationUrlEvidence && !resolvedUrl)
             {
                 for (const item of extraUrlNotes)

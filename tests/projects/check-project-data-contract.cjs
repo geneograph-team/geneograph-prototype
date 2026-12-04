@@ -79,6 +79,15 @@ const startupEvidence = JSON.stringify([sample.sourceLinks, sample.archiveFiles,
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/seed/seed-genealogy.js'), 'utf8'), context);
 assert.equal(JSON.stringify([sample.sourceLinks, sample.archiveFiles, sample.notes]), startupEvidence);
 assert.ok(sample.events.length > 0);
+const pearlSample = sample.people.find(person => person.id === 'pearl');
+assert.ok(pearlSample);
+assert.deepEqual(Array.from(pearlSample.events.map(event => event.id)), ['pearl-bapm', 'pearl-buri']);
+assert.equal(pearlSample.events[0].citations.length, 0);
+assert.equal(pearlSample.events[1].gedcomTag, 'BURI');
+assert.equal(pearlSample.events[1].placeId, 'place-old-cattery');
+for (const person of sample.people)
+    for (const event of person.events || [])
+        assert.ok((event.citations || []).every(citation => typeof citation === 'string'), `${person.id}:${event.id}`);
 const project = sample.projects[0];
 const seededBoard = sample.boards[0];
 const seededCollections = sample.boardCollections;
