@@ -1001,7 +1001,7 @@ const RU_UI_PROJECTS = Object.freeze({
     'Imported: {items}': 'Импортировано: {items}',
     'Deleted: {items}': 'Удалено: {items}',
     'Untitled item': 'Без названия',
-    'Imported {count}': 'Импортировано: {count}',
+    'Imported {count}': 'Импортировано {count}',
     'View GEDCOM import report': 'Открыть отчёт об импорте GEDCOM',
     'GEDCOM imported': 'GEDCOM импортирован',
     'Tree synced to board': 'Древо синхронизировано с холстом',
