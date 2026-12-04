@@ -9,6 +9,10 @@ const context = vm.createContext({
     assert,
     document: { title: 'GeneoGraph', addEventListener() {} },
     state: { language: 'ru', selectedPersonId: '' },
+    sampleData: { people: [
+        { id: 'silver', projectId: 'p1', names: { first: 'Silver', last: 'Whiskerfield' } },
+        { id: 'luna', projectId: 'p1', names: { first: 'Luna', last: 'Purrington' } }
+    ] },
     icon: {},
     escapeHtml: value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
@@ -20,11 +24,26 @@ const context = vm.createContext({
 });
 const scripts = [...read('index.html').matchAll(/src="(localization\/[^"]+\.js)"/g)].map(match => match[1]);
 for (const file of [...scripts, 'shared/genealogy-dates.js', 'shared/person-name-helpers.js',
-    'shared/date-and-place-fields.js', 'modules/family-tree/person-panel.js',
+    'shared/date-and-place-fields.js', 'shared/tree-seed-model.js', 'modules/family-tree/person-panel.js',
     'modules/family-tree/tree-view.js', 'modules/people/person-editor.js', 'modules/people/person-repeatable-facts.js'])
     vm.runInContext(read(file), context, { filename: file });
 
 vm.runInContext(`
+const imported = { id: 'imported-death', tag: 'FACT', type: 'Death of Spouse' };
+importedRelativeDeathFactTypes.set(imported, imported.type);
+const originalGetPerson = getPerson;
+getPerson = id => id === 'imported-person' ? { attributes: [imported] } : originalGetPerson(id);
+const importedEvent = { type: 'customFact', title: imported.type,
+    editTarget: { kind: 'attribute', personId: 'imported-person', recordId: imported.id } };
+assert.equal(timelineEventTitle(importedEvent, 'imported-person'), 'Смерть супруга или супруги');
+state.language = 'en';
+assert.equal(timelineEventTitle(importedEvent, 'imported-person'), 'Death of Spouse');
+state.language = 'ru';
+const authored = { id: 'authored-death', tag: 'FACT', type: 'Death of Spouse' };
+getPerson = id => id === 'imported-person' ? { attributes: [imported, authored] } : originalGetPerson(id);
+assert.equal(timelineEventTitle({ ...importedEvent, editTarget: { ...importedEvent.editTarget, recordId: authored.id } }, 'imported-person'), 'Death of Spouse');
+assert.equal(imported.type, 'Death of Spouse');
+
 const record = { type: 'death', title: 'Death of Spouse', personIds: ['viewer'], relatedPersonIds: ['husband'] };
 const before = JSON.stringify(record);
 assert.equal(timelineEventTitle(record, 'viewer'), 'Смерть супруга');
@@ -37,6 +56,7 @@ for (const [title, expected] of [['Death of Father', 'Смерть отца'], [
     ['Death of Sister', 'Смерть сестры'], ['Death of Grandmother', 'Смерть бабушки'], ['Death of Relative', 'Смерть родственника']])
     assert.equal(timelineEventTitle({ ...record, title }, 'viewer'), expected);
 assert.equal(timelineEventTitle({ type: 'customFact', title: 'Death of Father' }, 'viewer'), 'Death of Father');
+assert.equal(timelineEventTitle({ type: 'customFact', title: 'Custom fact' }, 'viewer'), 'Custom fact');
 assert.equal(timelineEventTitle({ type: 'death', title: 'Death' }, 'viewer'), 'Смерть');
 assert.equal(JSON.stringify(record), before);
 
@@ -54,9 +74,13 @@ const card = { id: 'silver', name: 'Silver Whiskerfield', compactName: 'Silver',
 const cardSnapshot = JSON.stringify(card);
 const given = value => renderTreePersonCard(value).match(/class="tree-given-name" aria-hidden="true">([^<]*)/)[1];
 assert.equal(given(card), 'Сильвер');
-assert.equal(given({ ...card, first: 'Luna' }), 'Луна');
+assert.equal(given({ ...card, id: 'luna', first: 'Luna', name: 'Luna Purrington',
+    names: { first: 'Luna', last: 'Purrington' } }), 'Луна');
 assert.equal(given({ ...card, first: '', compactName: 'Silver' }), 'Сильвер');
-assert.equal(given({ ...card, first: 'Élodie' }), 'Élodie');
+assert.equal(given({ ...card, id: 'custom', first: 'Élodie', names: { first: 'Élodie' } }), 'Élodie');
+assert.equal(given({ ...card, id: 'custom' }), 'Silver');
+assert.equal(given({ ...card, first: 'Luna', names: { first: 'Luna', last: 'Whiskerfield' } }), 'Luna');
+assert.match(renderTreePersonCard({ ...card, id: 'custom' }), /aria-label="Silver Whiskerfield/);
 state.language = 'en';
 assert.equal(given(card), 'Silver');
 assert.equal(timelineEventTitle(record, 'viewer'), 'Death of Spouse');

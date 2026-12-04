@@ -179,7 +179,8 @@ function touchNote(
             module: 'Notes',
             targetId: note.id,
             targetType: 'note',
-            label: localizedDataFieldValue(note.title) || note.title || 'Untitled note'
+            label: note.title || 'Untitled note',
+            labelKey: note.title ? '' : 'Untitled note'
         });
     }
     markPrototypeSessionEdited(note.projectId, domains, { placeReferences });
@@ -1000,7 +1001,8 @@ function duplicateCentralNote(
             module: 'Notes',
             targetId: copy.id,
             targetType: 'note',
-            label: localizedDataFieldValue(copy.title) || copy.title || 'Untitled note'
+            label: copy.title || 'Untitled note',
+            labelKey: copy.title ? '' : 'Untitled note'
         });
     }
     if (batch) return copy;

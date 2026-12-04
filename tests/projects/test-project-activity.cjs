@@ -528,6 +528,34 @@ function createActivityTestContext(language = 'en')
     context.state.language = 'en';
     assert.ok(context.groupProjectActivity().some(group => group.items[0].label === 'Untitled note'));
     assert.ok(context.groupProjectActivity().some(group => group.items[0].label === 'Unknown father'));
+    // The snapshots of generated fallbacks must localize after removal,
+    // without treating identical authored names as generated labels.
+    context.sampleData.notes = context.sampleData.notes.filter(note => note.id !== 'untitled');
+    context.sampleData.people = context.sampleData.people.filter(person => person.id !== 'placeholder');
+    context.recordProjectActivity({ projectId: 'p1', category: 'note', action: 'deleted', targetId: 'untitled',
+        label: 'Untitled note', labelKey: 'Untitled note' });
+    context.recordProjectActivity({ projectId: 'p1', category: 'person', action: 'deleted', targetId: 'placeholder',
+        label: 'Unknown father', labelKey: 'Unknown father' });
+    context.recordProjectActivity({ projectId: 'p1', category: 'note', action: 'deleted', targetId: 'authored',
+        label: 'Untitled note' });
+    context.state.language = 'ru';
+    const removed = context.groupProjectActivity().flatMap(group => group.items);
+    assert.ok(removed.some(item => item.targetId === 'untitled' && item.label === 'Заметка без названия'));
+    assert.ok(removed.some(item => item.targetId === 'placeholder' && item.label === 'Неизвестный отец'));
+    assert.ok(removed.some(item => item.targetId === 'authored' && item.label === 'Untitled note'));
+    context.state.language = 'en';
+    assert.ok(context.groupProjectActivity().flatMap(group => group.items)
+        .some(item => item.targetId === 'untitled' && item.label === 'Untitled note'));
+    context.sampleData.activity.length = 0;
+
+    context.recordProjectActivity({ projectId: 'p1', category: 'person', action: 'updated', targetId: 'silver',
+        provenance: 'sample', occurredAt: '2026-05-01T12:00:00Z' });
+    context.state.language = 'ru';
+    assert.equal(context.groupProjectActivity()[0].items[0].label, 'Сильвер Вискерфильд');
+    context.sampleData.people[0].names = { first: 'Luna', last: 'Purrington' };
+    context.sampleData.projects[0].name = 'Silver Whiskerfield';
+    assert.equal(context.groupProjectActivity()[0].items[0].label, 'Luna Purrington');
+    assert.match(context.renderStartupRecentActivityCard(), /Silver Whiskerfield/);
     context.sampleData.activity.length = 0;
 
     context.sampleData.projects[0].name = 'Project created';

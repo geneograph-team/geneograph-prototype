@@ -44,9 +44,10 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
     const deletedPeople = validIds.map(personId =>
     {
         const target = getPerson(personId);
-        return target
-            ? { id: target.id, projectId: target.projectId, label: formatPersonFullName(target) || 'Unnamed person' }
-            : null;
+        if (!target) return null;
+        const label = typeof projectActivityPersonLabelInfo === 'function'
+            ? projectActivityPersonLabelInfo(target) : { name: formatPersonFullName(target) || 'Unnamed person' };
+        return { id: target.id, projectId: target.projectId, label: label.name, labelKey: label.labelKey };
     }).filter(Boolean);
 
     const deletedIds = new Set(validIds);
@@ -211,7 +212,8 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
                 module: 'People',
                 targetId: entry.id,
                 targetType: 'person',
-                label: entry.label
+                label: entry.label,
+                labelKey: entry.labelKey
             });
         });
     }

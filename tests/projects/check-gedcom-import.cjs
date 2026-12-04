@@ -92,6 +92,41 @@ assert.equal(context.parseGedcomDate('FROM 1904 TO 1915').valid, false);
 assert.match(context.genealogyDateDisplay(interpreted.records.people[0].birth), /^Calculated /);
 
 
+// MyHeritage EVEN/TYPE relative-death records are imported custom facts,
+// not inferred deaths of an identified spouse. Keep the source type and
+// localize only the recognized imported record (never an authored twin).
+{
+    const sourceTitle = 'Death of Spouse';
+    const originalT = context.t;
+    context.t = key => context.state.language === 'ru' && key === 'Death of spouse'
+        ? 'Смерть супруга или супруги' : key;
+    try
+    {
+        for (const language of ['en', 'ru'])
+        {
+            context.state.language = language;
+            const relative = map(file(['1 SOUR MYHERITAGE', '0 @I1@ INDI', '1 NAME Test /Person/',
+                '1 EVEN', '2 TYPE ' + sourceTitle, '2 DATE 1950']));
+            assert.deepEqual(Array.from(relative.errors), []);
+            const attribute = relative.records.people[0].attributes[0];
+            const event = relative.records.events.find(item => item.type === 'customFact');
+            assert.equal(attribute.type, sourceTitle);
+            assert.equal(event.title, sourceTitle);
+            assert.equal(event.editTarget.recordId, attribute.id);
+            assert.equal(context.importedRelativeDeathFactTitle(attribute),
+                language === 'ru' ? 'Смерть супруга или супруги' : sourceTitle);
+            assert.equal(context.importedRelativeDeathFactTitle({ ...attribute }), null);
+            attribute.type = 'Personal title';
+            assert.equal(context.importedRelativeDeathFactTitle(attribute), null);
+        }
+    }
+    finally
+    {
+        context.state.language = 'en';
+        context.t = originalT;
+    }
+}
+
 const richNotes = map(file([
     '1 SOUR MYHERITAGE',
     '0 @I1@ INDI', '1 NAME Ada /Example/', '1 NOTE @N1@',

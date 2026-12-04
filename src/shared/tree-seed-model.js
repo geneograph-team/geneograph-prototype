@@ -1,3 +1,20 @@
+// Session-only provenance for imported MyHeritage relative-death facts.
+// The canonical fact type remains the original source text; a WeakMap is
+// scoped to the actual imported record and is released with it.
+const importedRelativeDeathFactTypes = new WeakMap();
+
+function importedRelativeDeathFactTitle(record)
+{
+    if (!record || importedRelativeDeathFactTypes.get(record) !== record.type) return null;
+    const match = /^Death of (.+)$/i.exec(record.type || '');
+    if (!match) return null;
+    const key = 'Death of ' + match[1].toLowerCase();
+    const localized = t(key);
+    // English uses the original source capitalization; no spouse identity
+    // is encoded by MyHeritage's generic EVEN/TYPE event.
+    return state.language === 'ru' && localized !== key ? localized : record.type;
+}
+
 function cleanTreeNamePart(value)
 {
     return String(value || '')

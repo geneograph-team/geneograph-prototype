@@ -1123,7 +1123,8 @@ function setNoteEntityLinks(
                     module: 'Notes',
                     targetId: note.id,
                     targetType: 'note',
-                    label: localizedDataFieldValue(note.title) || note.title || 'Untitled note'
+                    label: note.title || 'Untitled note',
+                    labelKey: note.title ? '' : 'Untitled note'
                 });
             }
             markPrototypeSessionEdited(note.projectId, domains, { placeReferences });
@@ -1687,7 +1688,8 @@ function setNoteCollections(
                 module: 'Notes',
                 targetId: note.id,
                 targetType: 'note',
-                label: localizedDataFieldValue(note.title) || note.title || 'Untitled note'
+                label: note.title || 'Untitled note',
+                labelKey: note.title ? '' : 'Untitled note'
             });
         }
         markPrototypeSessionEdited(note.projectId, ['notes'], { placeReferences: false });

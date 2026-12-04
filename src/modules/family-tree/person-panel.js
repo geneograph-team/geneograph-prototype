@@ -1491,7 +1491,14 @@ function timelineEventTitle(event, personId)
 {
     const title = event.title || '';
     // Localize complete generated titles, never user-authored custom facts.
-    if (event.type === 'customFact') return title === 'Custom fact' ? t(title) : title;
+    if (event.type === 'customFact')
+    {
+        const target = event.editTarget;
+        const record = target?.kind === 'attribute'
+            ? getPerson(target.personId)?.attributes?.find(attribute => attribute.id === target.recordId)
+            : null;
+        return (record?.type === title ? importedRelativeDeathFactTitle(record) : null) ?? title;
+    }
     if (state.language !== 'ru') return title;
     const relative = /^Death of (.+)$/i.exec(title);
     if (!relative) return translateText(title);

@@ -604,11 +604,33 @@ function openTreeParentalFamilies(anchor, runtime)
     (picker.querySelector('[aria-current="true"]') || buttons[0])?.focus({ preventScroll: true });
 }
 
+// Only unmodified authored demo names are eligible for sample-data translation.
+const treeSampleNameFields = ['prefix', 'first', 'middle', 'last', 'maiden', 'suffix'];
+const treeSampleNames = new Map(
+    (typeof sampleData === 'undefined' ? [] : sampleData.people || [])
+        .filter(person => person.projectId === 'p1')
+        .map(person => [person.id, { ...person.names }]));
+
+function treePersonDisplayNames(person)
+{
+    const original = treeSampleNames.get(person.canonicalPersonId || person.id);
+    const names = person.names || {};
+    const isSample = original && treeSampleNameFields.every(key =>
+        (original[key] || '') === (names[key] || ''));
+    const localize = value => isSample ? translateText(value) : value;
+    const unnamed = !treeSampleNameFields.some(key => String(names[key] || '').trim());
+    const raw = person.name || 'Unnamed person';
+    const displayName = unnamed && ['Unnamed person', 'Unknown father'].includes(raw) ? t(raw) : localize(raw);
+    const compactName = person.compactName && person.compactName !== raw
+        ? localize(person.compactName) : displayName;
+    return { displayName, compactName, givenName: person.first ? localize(person.first) : compactName };
+}
+
 function renderTreeFocusControl(control)
 {
     const person = personById(control.canonicalPersonId || control.personId);
     if (!person) return '';
-    const localizedName = translateText(person.name);
+    const localizedName = treePersonDisplayNames(person).displayName;
     const accessibleLabel = state.language === 'ru'
         ? `Показать ветвь для ${localizedName}`
         : `Focus branch for ${localizedName}`;
@@ -631,14 +653,12 @@ function renderTreePersonCard(person)
           === treeProjectViewState()
               .focusPersonId;
 
-    const displayName = translateText(person.name || 'Unnamed person');
-    const compactName = translateText(person.compactName || displayName);
-    const givenName = person.first ? translateText(person.first) : compactName;
+    const { displayName, compactName, givenName } = treePersonDisplayNames(person);
     const initials = treeCardInitials(person);
     const dates = treeCardDatePresentation(person.birthFact, person.deathFact, person.status, state.language);
-    const editLabel = state.language === 'ru' ? `Редактировать: ${translateText(displayName)}` : `Edit ${displayName}`;
+    const editLabel = state.language === 'ru' ? `Редактировать: ${displayName}` : `Edit ${displayName}`;
     const label = repeated
-        ? `${translateText(displayName)} (${state.language === 'ru' ? 'карточек в дереве' : 'cards in tree'}: ${person.occurrenceCount})`
+        ? `${displayName} (${state.language === 'ru' ? 'карточек в дереве' : 'cards in tree'}: ${person.occurrenceCount})`
         : displayName;
 
     return `
@@ -659,7 +679,7 @@ function renderTreePersonCard(person)
           data-tree-primary="${primary}"
           ${repeated && person.hasParents ? `data-tree-ancestry="${collapsed ? 'collapsed' : 'expanded'}"` : ''}
           tabindex="0"
-          aria-label="${escapeHtml([translateText(label), ...dates].join(', '))}" data-i18n-skip
+          aria-label="${escapeHtml([label, ...dates].join(', '))}" data-i18n-skip
           ${
                 focused && primary
                     ? 'aria-current="true"'

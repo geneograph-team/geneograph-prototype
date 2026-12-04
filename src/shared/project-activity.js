@@ -65,6 +65,10 @@ const PROJECT_ACTIVITY_EN_UNITS = Object.freeze({
     'board-collection': ['board collection', 'board collections']
 });
 
+// Capture the authored sample project labels before session edits.
+const projectActivitySampleProjectNames = new Map(
+    (typeof sampleData === 'undefined' ? [] : sampleData.projects || [])
+        .filter(project => project.id === 'p1').map(project => [project.id, project.name]));
 let projectActivitySuppressionDepth = 0;
 let projectActivitySequence = 0;
 
@@ -106,16 +110,19 @@ function projectActivityLocalDayKey(isoString)
     return `${year}-${month}-${day}`;
 }
 
-function projectActivityPersonLabel(person)
+function projectActivityPersonLabelInfo(person)
 {
-    if (!person) return '';
-    if (typeof formatPersonFullName === 'function')
-    {
-        const label = formatPersonFullName(person);
-        if (label) return label;
-    }
     const names = person.names || {};
-    return [names.first, names.middle, names.last].filter(Boolean).join(' ').trim() || person.id || '';
+    const authored = ['prefix', 'first', 'middle', 'last', 'suffix']
+        .some(key => String(names[key] || '').trim());
+    if (!authored)
+    {
+        const labelKey = person.meta?.placeholderRole === 'father' ? 'Unknown father' : 'Unnamed person';
+        return { name: labelKey, labelKey };
+    }
+    const name = typeof formatPersonFullName === 'function'
+        ? formatPersonFullName(person) : [names.first, names.middle, names.last].filter(Boolean).join(' ').trim();
+    return { name, labelKey: '' };
 }
 
 function projectActivityCategoryLabel(category, count)
@@ -143,6 +150,12 @@ function projectActivityDisplayLabel(label, provenance)
     return label;
 }
 
+function projectActivityProjectName(projectId, name)
+{
+    return projectActivityDisplayLabel(name,
+        projectActivitySampleProjectNames.get(projectId) === name ? 'sample' : 'session');
+}
+
 function resolveActivityLiveRecord(projectId, targetType, targetId)
 {
     if (!projectId || !targetType || !targetId || typeof sampleData === 'undefined')
@@ -158,9 +171,7 @@ function resolveActivityLiveRecord(projectId, targetType, targetId)
     {
         const person = byProject(sampleData.people);
         if (!person) return { available: false, name: '' };
-        const placeholder = person.meta?.placeholderRole === 'father'
-            && !['prefix', 'first', 'middle', 'last', 'suffix'].some(key => String(person.names?.[key] || '').trim());
-        return { available: true, name: projectActivityPersonLabel(person), labelKey: placeholder ? 'Unknown father' : '' };
+        return { available: true, ...projectActivityPersonLabelInfo(person) };
     }
     if (targetType === 'photo')
     {
@@ -229,6 +240,7 @@ function recordProjectActivity(input)
         targetId = '',
         targetType = category,
         label = '',
+        labelKey = '',
         boardId = '',
         special = false,
         meta = null,
@@ -273,6 +285,9 @@ function recordProjectActivity(input)
     const categoryMeta = PROJECT_ACTIVITY_CATEGORY_META[category];
     const resolved = targetId ? resolveActivityLiveRecord(projectId, targetType || category, targetId) : { available: false, name: '' };
     const snapshot = String(label || resolved.name || '').trim();
+    const snapshotKey = labelKey || ((!label || label === resolved.name) ? resolved.labelKey : '');
+    const generatedLabel = ['Unknown father', 'Unnamed person', 'Untitled note'].includes(snapshotKey)
+        && snapshot === snapshotKey;
     const seq = ++projectActivitySequence;
     const event = {
         id: `act-${seq}-${Math.random().toString(36).slice(2, 7)}`,
@@ -285,6 +300,7 @@ function recordProjectActivity(input)
         targetId: String(targetId || ''),
         targetType: String(targetType || category),
         labelSnapshot: snapshot,
+        ...(generatedLabel ? { labelSnapshotKey: snapshotKey } : {}),
         boardId: String(boardId || (category === 'board' ? targetId || '' : '')),
         meta: meta ? structuredClone(meta) : null,
         occurredAt,
@@ -331,7 +347,9 @@ function groupProjectActivity(events = (typeof sampleData !== 'undefined' ? samp
                 const checkBoardId = event.boardId || event.targetId;
                 const live = resolveActivityLiveRecord(event.projectId, 'board', checkBoardId);
                 available = live.available;
-                label = projectActivityDisplayLabel(live.name || event.labelSnapshot, event.provenance);
+                const rawLabel = live.name || event.labelSnapshot;
+                label = projectActivityDisplayLabel(rawLabel,
+                    rawLabel === event.labelSnapshot ? event.provenance : 'session');
             }
             groups.set('special|' + event.id, {
                 id: 'special|' + event.id,
@@ -405,8 +423,10 @@ function groupProjectActivity(events = (typeof sampleData !== 'undefined' ? samp
             : { available: false, name: '' };
         const available = !isDeletedAction && live.available;
         const rawLabel = live.name || event.labelSnapshot;
-        const label = live.labelKey ? t(live.labelKey)
-            : rawLabel ? projectActivityDisplayLabel(rawLabel, event.provenance) : t('Untitled item');
+        const labelKey = live.available ? live.labelKey : event.labelSnapshotKey;
+        const label = labelKey ? t(labelKey)
+            : rawLabel ? projectActivityDisplayLabel(rawLabel,
+                rawLabel === event.labelSnapshot ? event.provenance : 'session') : t('Untitled item');
         const child = {
             targetId: event.targetId || '',
             targetType,

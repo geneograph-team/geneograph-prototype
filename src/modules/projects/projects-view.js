@@ -1165,7 +1165,7 @@ function renderStartupRecentActivityCard()
                 .map(group =>
                 {
                     const copy = formatActivityGroupCopy(group);
-                    const projectName = projectActivityDisplayLabel(group.projectName || '', group.provenance);
+                    const projectName = projectActivityProjectName(group.projectId, group.projectName || '');
                     const date = formatProjectDate(group.occurredAt);
                     const lookupKey = `startup:${group.id}`;
                     recentActivityRenderedGroups.set(lookupKey, group);

@@ -395,7 +395,8 @@ function deleteNotesRecords(noteIds, projectId = currentProjectId())
                 module: 'Notes',
                 targetId: note.id,
                 targetType: 'note',
-                label: localizedDataFieldValue(note.title) || note.title || 'Untitled note'
+                label: note.title || 'Untitled note',
+                labelKey: note.title ? '' : 'Untitled note'
             });
         });
     }
@@ -1348,7 +1349,8 @@ function createCentralNote(
             module: 'Notes',
             targetId: newNote.id,
             targetType: 'note',
-            label: localizedDataFieldValue(newNote.title) || newNote.title || 'Untitled note'
+            label: newNote.title || 'Untitled note',
+            labelKey: newNote.title ? '' : 'Untitled note'
         });
     }
     markPrototypeSessionEdited();

@@ -1723,6 +1723,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
     const notes = new Map();
     const importedAt = project.createdAt || new Date().toISOString();
     const myHeritage = parsed.exporter === 'MYHERITAGE';
+    const importedRelativeDeathIds = new Set();
     const familio = parsed.exporter === 'FAMILIO';
     const conflictingPlaces = new Set();
     const placeSourceLines = new Map();
@@ -2104,7 +2105,15 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
                 const dateFields = period || (date ? (ranged ? { fromDate: date } : { date }) : {});
                 const attribute = { id, tag, value: value.toUpperCase() === 'Y' && tag === 'FACT' ? '' : value,
                     ...place, ...dateFields, ...restrictionFields(fact) };
-                if (tag === 'FACT') attribute.type = t(type || 'Other event');
+                if (tag === 'FACT')
+                {
+                    if (myHeritage && fact.tag === 'EVEN' && /^Death of .+$/i.test(type))
+                    {
+                        attribute.type = type;
+                        importedRelativeDeathIds.add(id);
+                    }
+                    else attribute.type = t(type || 'Other event');
+                }
                 record.attributes.push(attribute);
                 if (tag !== 'RELI') eventOwners.set(fact, 'event-' + id);
                 const representedNotes = new Set();
@@ -3050,6 +3059,13 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
     }
     const draft = prepareProjectDraft({ ...project, defaultPersonId: people[0].id }, records);
     if (draft.errors.length) return { errors: draft.errors };
+    // prepareProjectDraft clones records; attach provenance only to the
+    // validated draft objects that are actually committed.
+    if (importedRelativeDeathIds.size)
+        for (const person of draft.records.people)
+            for (const attribute of person.attributes || [])
+                if (importedRelativeDeathIds.has(attribute.id))
+                    importedRelativeDeathFactTypes.set(attribute, attribute.type);
     const distinctFilesFound = new Set([...matches].filter(([, match]) => match.found)
         .map(([key, match]) => match.file || key)).size;
     let onlineFailedCount = 0;
