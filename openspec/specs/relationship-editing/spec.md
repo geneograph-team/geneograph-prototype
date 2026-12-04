@@ -8,7 +8,12 @@ Define explicit, validated family choices and conservative editable defaults whe
 
 ### Requirement: Set a child's preferred Tree parental family
 
-Manage Relationships SHALL offer Automatic and Show this family by default for a child with more than one recorded parental family. Reciprocal entries resolve to the same child and family. Saving a view preference uses the existing dirty state and save workflow, validates current project membership, and leaves relationship evidence unchanged.
+Manage Relationships SHALL offer Automatic and Show this family by default for a child with more than one eligible Tree parental family. Reciprocal entries resolve to the same child and family. Saving a view preference uses the existing dirty state and save workflow, validates current project membership, and leaves relationship evidence unchanged.
+
+#### Scenario: Edit a redundant recorded household
+
+- **WHEN** a recorded parental family is redundant under the Tree selection rule
+- **THEN** keep its relationship entries editable. Omit the Tree preference control on the redundant entry and display an existing mapped preference on its eligible containing household.
 
 #### Scenario: Save a preference from a reciprocal entry
 

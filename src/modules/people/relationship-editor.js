@@ -4748,14 +4748,21 @@ function treeParentalFamilyLabel(family, childId, parents)
     }).join(' / ');
 }
 
+function relationshipTreeParentalCandidates(projectId, childId, replacement = null)
+{
+    const families = centralFamilyRecords().filter(family => family.projectId === projectId && family.childIds.includes(childId))
+        .map(family => family.id === replacement?.id ? replacement : family);
+    return treeParentalFamilyCandidates(families, childId, family => [familyPartnerAId(family), familyPartnerBId(family)]);
+}
+
 function renderTreeParentalPreferenceFields(context)
 {
     const projectId = context.family.projectId;
-    const alternatives = centralFamilyRecords().filter(family => family.projectId === projectId
-        && family.childIds.includes(context.childId));
-    if (alternatives.length < 2) return '';
+    const candidates = relationshipTreeParentalCandidates(projectId, context.childId);
+    if (candidates.eligible.length < 2 || !candidates.eligible.some(family => family.id === context.familyId)) return '';
     const view = treeProjectViewState(projectId);
-    const saved = alternatives.find(family => family.id === view.preferredParentalFamilies[context.childId]);
+    const saved = rankTreeParentalFamily(candidates,
+        candidates.forPreference(view.preferredParentalFamilies[context.childId]), view.preferAdoptiveParents);
     const selected = saved?.id === context.familyId;
     const label = treeParentalFamilyLabel(context.family, context.childId,
         [familyPartnerAId(context.family), familyPartnerBId(context.family)]);
@@ -5045,16 +5052,24 @@ function saveRelationshipEdit(context)
         }
         const preference = modalBackdrop.querySelector('input[name="relationshipEditParentalPreference"]:checked');
         const choice = preference?.value;
-        const savedId = ['automatic', 'preferred'].includes(choice)
-            ? treeProjectViewState(family.projectId).preferredParentalFamilies[latest.childId] : null;
-        const changedPreference = choice === 'automatic' ? Boolean(savedId)
-            : choice === 'preferred' && savedId !== family.id;
+        const currentType = parentChildRelationshipType(family, latest.parentId, latest.childId);
+        const view = ['automatic', 'preferred'].includes(choice) ? treeProjectViewState(family.projectId) : null;
+        const candidates = view && relationshipTreeParentalCandidates(family.projectId, latest.childId);
+        const preferred = candidates && rankTreeParentalFamily(candidates,
+            candidates.forPreference(view.preferredParentalFamilies[latest.childId]), view.preferAdoptiveParents);
+        const changedPreference = choice === 'automatic' ? Boolean(preferred)
+            : choice === 'preferred' && preferred?.id !== family.id;
         if (changedPreference)
         {
-            const alternatives = centralFamilyRecords().filter(candidate => candidate.projectId === family.projectId
-                && candidate.childIds.includes(latest.childId));
-            if (alternatives.length < 2) return false;
-            const view = treeProjectViewState(family.projectId);
+            const replacement = currentType === type ? null : { ...family, parentChildTypes: {
+                ...family.parentChildTypes, [parentChildRelationshipKey(latest.parentId, latest.childId)]: type
+            } };
+            const next = replacement ? relationshipTreeParentalCandidates(family.projectId, latest.childId, replacement) : candidates;
+            if (choice === 'preferred' && (next.eligible.length < 2 || !next.eligible.some(candidate => candidate.id === family.id)))
+            {
+                showToast(t('Check the relationship details before saving.'));
+                return false;
+            }
             const saved = new Map(Object.entries(view.preferredParentalFamilies));
             if (preference.value === 'preferred') saved.set(latest.childId, family.id);
             else saved.delete(latest.childId);
@@ -5062,7 +5077,7 @@ function saveRelationshipEdit(context)
             view.temporaryParentalFamilies.delete(latest.childId);
             view.parentalFamilyRevision = (view.parentalFamilyRevision || 0) + 1;
             saveTreeDisplaySettings(family.projectId, view);
-            if (parentChildRelationshipType(family, latest.parentId, latest.childId) === type) return true;
+            if (currentType === type) return true;
         }
         setParentChildRelationshipType(family, latest.parentId, latest.childId, type);
     }

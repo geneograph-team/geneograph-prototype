@@ -140,6 +140,60 @@ async function run()
     });
     assert.deepEqual(selected(step, 'elena'), ['adoptive-home']);
     assert.equal(JSON.stringify([shared, records]), snapshot);
+    const fatherOnly = family('father-only', 'father', null, ['child'], ['Biological']);
+    const couple = family('couple', 'father', 'mother', ['child'], ['Biological', 'Biological']);
+    const alternate = family('alternate', 'adopter', 'mother', ['child'], ['Adoptive', 'Biological']);
+    const subsetPeople = [
+        { id: 'father', gender: 'male' }, { id: 'mother', gender: 'female' },
+        { id: 'adopter', gender: 'male' }, { id: 'child', gender: 'female' }
+    ];
+    for (const direction of ['DOWN', 'RIGHT'])
+        for (const households of [[fatherOnly, couple], [couple, fatherOnly]])
+            for (const focusPersonId of ['child', 'father'])
+                for (const options of [{}, { preferAdoptiveParents: true },
+                    { preferredParentalFamilies: { child: 'father-only' } },
+                    { preferredParentalFamilies: { child: 'stale' }, temporaryParentalFamilies: new Map([['child', 'father-only']]) }])
+                {
+                    const snapshot = JSON.stringify(households);
+                    const projection = context.buildFamilyTreeProjection(subsetPeople, households, {
+                        focusPersonId, ancestorGenerations: 2, descendantGenerations: 2, ...options
+                    });
+                    assert.deepEqual(selected(projection), ['couple']);
+                    assert.equal(projection.parentalFamiliesByChild.has('child'), false);
+                    assert.equal(projection.branchRoles.recordedParentFamilyCountByPerson.get('child'), 2);
+                    const model = context.prepareElkTreeInput(projection, new Map(), direction);
+                    const copies = model.people.filter(person => person.personId === 'child');
+                    assert.equal(copies.length, 1);
+                    const layout = await context.solveElkTree(model.people, model.families, direction,
+                        graph => solver.layout(JSON.parse(JSON.stringify(graph))), model.focusId);
+                    assert.deepEqual([...layout.issues], []);
+                    assert.equal(context.adaptElkTreeLayout(model, layout, projection).parentalControls.length, 0);
+                    assert.equal(JSON.stringify(households), snapshot);
+                }
+    const remapped = context.buildFamilyTreeProjection(subsetPeople, [fatherOnly, alternate, couple], {
+        focusPersonId: 'child', ancestorGenerations: 2,
+        preferredParentalFamilies: { child: 'alternate' }, temporaryParentalFamilies: new Map([['child', 'father-only']])
+    });
+    assert.deepEqual(selected(remapped), ['couple']);
+    assert.deepEqual(Array.from(remapped.parentalFamiliesByChild.get('child'), item => item.id), ['alternate', 'couple']);
+    const restored = context.buildFamilyTreeProjection(subsetPeople, [fatherOnly, alternate, couple], {
+        focusPersonId: 'child', ancestorGenerations: 2, preferredParentalFamilies: { child: 'alternate' }
+    });
+    assert.deepEqual(selected(restored), ['alternate', 'couple']);
+    const unknown = family('unknown', 'father', null, ['child'], ['Unknown parentage']);
+    const unknownCouple = family('unknown-couple', 'father', 'mother', ['child'], ['Unknown parentage', 'Biological']);
+    const equal = { ...fatherOnly, id: 'equal' };
+    const differing = family('differing', 'father', null, ['child'], ['Adoptive']);
+    const motherOnly = family('mother-only', null, 'mother', ['child'], [null, 'Biological']);
+    const ids = candidates => Array.from(context.treeParentalFamilyCandidates(candidates, 'child').eligible, item => item.id);
+    assert.deepEqual(ids([fatherOnly, equal, differing, motherOnly]), ['father-only', 'equal', 'differing', 'mother-only']);
+    assert.deepEqual(ids([unknown, couple]), ['unknown', 'couple']);
+    assert.deepEqual(ids([unknown, unknownCouple]), ['unknown-couple']);
+    const secondCouple = family('second-couple', 'father', 'adopter', ['child'], ['Biological', 'Biological']);
+    const mixedCouple = family('mixed-couple', 'father', 'adopter', ['child'], ['Biological', 'Adoptive']);
+    const preferredSubset = { preferredParentalFamilies: { child: 'father-only' } };
+    assert.equal(context.selectTreeParentalFamily([fatherOnly, secondCouple, couple], 'child', preferredSubset).id, 'second-couple');
+    assert.equal(context.selectTreeParentalFamily([fatherOnly, mixedCouple, couple], 'child', preferredSubset).id, 'couple');
     assert.equal(JSON.stringify([people, families]), before);
     console.log('Parental family ranking, override, occurrence fallback, connector endpoints and shared rails passed in both orientations.');
 }

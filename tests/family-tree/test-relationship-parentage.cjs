@@ -10,7 +10,9 @@ const files = [
 ];
 const source = files.map(file => fs.readFileSync(path.join(__dirname, '../..', file), 'utf8')).join('\n');
 const bootstrap = fs.readFileSync('src/core/bootstrap.js', 'utf8').split('function prototypeSessionBeforeUnload')[0];
-vm.runInNewContext(bootstrap + '\n' + source + '\n' + "const state = { language: 'en' };\nlet sampleData = { people: [], families: [] };\nfunction currentProjectId() { return 'p'; }\nfunction getPerson(id) { return sampleData.people.find(p => p.id === id); }\nfunction t(s) { return s; }\nfunction translateText(s) { return s; }\nfunction rebuildSampleEventsAndPruneSourceLinks() {}\nfunction invalidateProjectReadModel() {}\nfunction invalidateLinkedPlaceDismissals() {}\nfunction updatePrototypeSessionUnloadGuard() {}\nfunction formatPersonFullName(p) { return p?.id || ''; }\nfunction localizedDataFieldValue(s) { return s; }\nfunction showToast(s) { lastToast = s; }\nlet lastToast = '';\nlet modalBackdrop = { querySelector: () => ({ value: 'Biological' }) };\nfunction assert(condition, message) { if (!condition) throw Error(message); }\nfunction reset()\n{\n    sampleData = { people: ['a','b','c','d','e','f','g'].map(id => ({\n        id, projectId: 'p', gender: ({ a: 'male', b: 'female', e: 'male', f: 'female' })[id] || 'unknown'\n    })), families: [] };\n}\n" + `
+const treeCore = fs.readFileSync('src/core/state-tree-core.js', 'utf8');
+const treePreferences = treeCore.slice(treeCore.indexOf('function treeParentalFamilyCandidates'), treeCore.indexOf('function buildFamilyTreeProjection'));
+vm.runInNewContext(bootstrap + '\n' + source + '\n' + treePreferences + '\n' + "const state = { language: 'en' };\nlet sampleData = { people: [], families: [] };\nfunction currentProjectId() { return 'p'; }\nfunction getPerson(id) { return sampleData.people.find(p => p.id === id); }\nfunction t(s) { return s; }\nfunction translateText(s) { return s; }\nfunction rebuildSampleEventsAndPruneSourceLinks() {}\nfunction invalidateProjectReadModel() {}\nfunction invalidateLinkedPlaceDismissals() {}\nfunction updatePrototypeSessionUnloadGuard() {}\nfunction formatPersonFullName(p) { return p?.id || ''; }\nfunction localizedDataFieldValue(s) { return s; }\nfunction showToast(s) { lastToast = s; }\nlet lastToast = '';\nlet modalBackdrop = { querySelector: () => ({ value: 'Biological' }) };\nfunction assert(condition, message) { if (!condition) throw Error(message); }\nfunction reset()\n{\n    sampleData = { people: ['a','b','c','d','e','f','g'].map(id => ({\n        id, projectId: 'p', gender: ({ a: 'male', b: 'female', e: 'male', f: 'female' })[id] || 'unknown'\n    })), families: [] };\n}\n" + `
 function fam(id, a, b, children, types, roles = ['HUSB', 'WIFE'], extra = {})
 {
     const family = { id, projectId: 'p', partnerAId: a, partnerBId: b,
@@ -386,5 +388,32 @@ assert(targetStep.parentChildTypes['b|c'] === 'Biological' && targetStep.parentC
     'new household preserves existing biological and step roles for the shared child');
 assert(targetStep.parentChildTypes['b|d'] === 'Step', 'other children follow existing inheritance behavior');
 assert(JSON.stringify(sourceBio) === sourceSnapshot, 'original biological household preserved');
+// Joining an already-recorded biological parent to another household preserves
+// the original single-parent record. Tree eligibility hides only the subset.
+resetAll();
+const preservedSolo = fam('preserved-solo', 'a', '', ['c'], { 'a|c': 'Biological' });
+const joined = fam('mother-home', '', 'b', ['c'], { 'b|c': 'Biological' });
+const originalSolo = JSON.stringify(preservedSolo);
+assert(connectPeopleByRelationship({ anchorPersonId: 'b', relativePersonId: 'a', relationshipType: 'partner' }).ok,
+    'reuse recorded biological parent in another household');
+assert(JSON.stringify(preservedSolo) === originalSolo, 'source single-parent record preserved');
+assert(relationshipTreeParentalCandidates('p', 'c').eligible.map(f => f.id).join() === joined.id,
+    'resulting single-parent subset excluded from Tree preference eligibility');
+fam('other-home', 'e', 'f', ['c'], { 'e|c': 'Adoptive', 'f|c': 'Adoptive' });
+view.preferredParentalFamilies.c = preservedSolo.id;
+const soloContext = buildRelationshipEditContext({ kind: 'parent', personId: 'c', relatedPersonId: 'a', familyId: preservedSolo.id });
+const joinedContext = buildRelationshipEditContext({ kind: 'parent', personId: 'c', relatedPersonId: 'a', familyId: joined.id });
+function escapeHtml(value) { return String(value); }
+assert(soloContext.ok && renderTreeParentalPreferenceFields(soloContext) === '', 'redundant relationship editable without Tree preference');
+assert(renderTreeParentalPreferenceFields(joinedContext).includes('value="preferred" checked'), 'mapped preference shown on containing household');
+choice = 'preferred';
+modalBackdrop.querySelector = selector => ({ value: selector.includes('ParentalPreference') ? choice : 'Biological' });
+before = JSON.stringify(sampleData);
+assert(!saveRelationshipEdit(soloContext), 'reject stale preference attempt targeting redundant family');
+assert(JSON.stringify(sampleData) === before && view.preferredParentalFamilies.c === preservedSolo.id, 'stale save is atomic');
+choice = 'automatic';
+assert(saveRelationshipEdit(joinedContext), 'clear mapped choice from eligible household');
+assert(!view.preferredParentalFamilies.c && JSON.stringify(sampleData) === before, 'clear setting without changing evidence');
+
 `);
 console.log('Parentage inheritance, roles, conflicts, reciprocal links and branch attribution passed.');

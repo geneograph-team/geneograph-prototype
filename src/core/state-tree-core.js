@@ -1193,29 +1193,49 @@ function treeParentalFamilyOptions(view)
     };
 }
 
-function selectTreeParentalFamily(families, childId, options, viaParent = null)
+function treeParentalFamilyCandidates(families, childId, parentsOf = family => [family.left, family.right])
+{
+    const links = new Map(families.map(family => [family.id, new Map(parentsOf(family).filter(Boolean)
+        .map(parent => [parent, family.parentChildTypes ? parentChildRelationshipType(family, parent, childId) : 'Unknown parentage']))]));
+    const contains = (candidate, subset) => subset.size > 0 && candidate.size > subset.size
+        && [...subset].every(([parent, type]) => candidate.get(parent) === type);
+    const eligible = families.filter(family => !families.some(other => contains(links.get(other.id), links.get(family.id))));
+    return {
+        eligible,
+        links,
+        forPreference(id)
+        {
+            if (!links.has(id)) return [];
+            return eligible.filter(family => family.id === id || contains(links.get(family.id), links.get(id)));
+        }
+    };
+}
+
+function rankTreeParentalFamily(candidates, families, preferAdoptive)
+{
+    const rank = family =>
+    {
+        const types = [...candidates.links.get(family.id).values()];
+        if (preferAdoptive && types.length && types.every(type => type === 'Adoptive')) return 0;
+        if (types.length && types.every(type => type === 'Biological')) return 1;
+        return types.includes('Biological') ? 2 : 3;
+    };
+    return families.reduce((best, family) => !best || rank(family) < rank(best) ? family : best, null);
+}
+
+function selectTreeParentalFamily(families, childId, options, viaParent = null,
+    candidates = treeParentalFamilyCandidates(families, childId))
 {
     const temporary = options.temporaryParentalFamilies?.get(childId);
     const saved = Object.hasOwn(options.preferredParentalFamilies || {}, childId)
         ? options.preferredParentalFamilies[childId] : null;
     for (const id of [temporary, saved])
     {
-        const family = id && families.find(item => item.id === id);
+        const family = id && rankTreeParentalFamily(candidates, candidates.forPreference(id), options.preferAdoptiveParents);
         if (family) return family;
     }
-    if (families.length < 2) return families[0] || null;
-    const rank = family =>
-    {
-        if (!family.parentChildTypes) return 3;
-        const types = [family.left, family.right].filter(Boolean)
-            .map(parent => parentChildRelationshipType(family, parent, childId));
-        if (options.preferAdoptiveParents && types.length && types.every(type => type === 'Adoptive')) return 0;
-        if (types.length && types.every(type => type === 'Biological')) return 1;
-        return types.includes('Biological') ? 2 : 3;
-    };
-    const throughParent = viaParent && families.filter(family => family.left === viaParent || family.right === viaParent);
-    const eligible = throughParent?.length ? throughParent : families;
-    return eligible.reduce((best, family) => !best || rank(family) < rank(best) ? family : best, null);
+    const throughParent = viaParent && candidates.eligible.filter(family => candidates.links.get(family.id).has(viaParent));
+    return rankTreeParentalFamily(candidates, throughParent?.length ? throughParent : candidates.eligible, options.preferAdoptiveParents);
 }
 
 function buildFamilyTreeProjection(people, families, options = {})
@@ -1255,12 +1275,20 @@ function buildFamilyTreeProjection(people, families, options = {})
     const visiblePersonIds = new Set(focusPersonId ? [focusPersonId] : []);
     const visibleFamilyIds = new Set();
 
+    const candidatesByChild = new Map();
+    const candidatesFor = child =>
+    {
+        if (!candidatesByChild.has(child))
+            candidatesByChild.set(child, treeParentalFamilyCandidates(parentFamiliesByChild.get(child) || [], child));
+        return candidatesByChild.get(child);
+    };
     const defaults = new Map();
     const selectParentFamily = (child, viaParent) =>
     {
         const candidates = parentFamiliesByChild.get(child) || [];
-        if (viaParent) return selectTreeParentalFamily(candidates, child, options, viaParent);
-        if (!defaults.has(child)) defaults.set(child, selectTreeParentalFamily(candidates, child, options));
+        if (candidates.length < 2) return candidates[0] || null;
+        if (viaParent) return selectTreeParentalFamily(candidates, child, options, viaParent, candidatesFor(child));
+        if (!defaults.has(child)) defaults.set(child, selectTreeParentalFamily(candidates, child, options, null, candidatesFor(child)));
         return defaults.get(child);
     };
     const selectedParents = new Map();
@@ -1365,12 +1393,13 @@ function buildFamilyTreeProjection(people, families, options = {})
     // link without expanding either the ancestry or descendant depth.
     for (const [childId, selected] of selectedParents)
     {
+        if ((parentFamiliesByChild.get(childId)?.length || 0) < 2) continue;
         const primary = familyById.get(selected.values().next().value);
         const primaryParents = [primary.left, primary.right].filter(Boolean);
         const biologicalParents = family => [family.left, family.right].filter(id => id
             && family.parentChildTypes && parentChildRelationshipType(family, id, childId) === 'Biological');
         const represented = new Set([...selected].flatMap(id => biologicalParents(familyById.get(id))));
-        for (const alternative of parentFamiliesByChild.get(childId) || [])
+        for (const alternative of candidatesFor(childId).eligible)
         {
             if (selected.has(alternative.id) || !visibleFamilyIds.has(alternative.id)
                 || !primaryParents.some(id => id === alternative.left || id === alternative.right)) continue;
@@ -1410,8 +1439,9 @@ function buildFamilyTreeProjection(people, families, options = {})
         families: projectedFamilies,
         parentalFamiliesByChild: new Map([...coherentPersonIds].flatMap(id =>
         {
-            const options = parentFamiliesByChild.get(id);
-            return options?.length > 1 ? [[id, options]] : [];
+            if ((parentFamiliesByChild.get(id)?.length || 0) < 2) return [];
+            const options = candidatesFor(id).eligible;
+            return options.length > 1 ? [[id, options]] : [];
         })),
         selectedParents,
         visiblePersonIds: coherentPersonIds,

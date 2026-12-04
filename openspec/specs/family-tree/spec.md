@@ -15,10 +15,15 @@ The Family Tree SHALL display at most one recorded parental household per occurr
 - **WHEN** an already visible alternate household shares a recorded parent with the selected household and adds an otherwise unshown biological parent, including with a valid saved or temporary choice
 - **THEN** show a second occurrence connected only to the alternate household, using the existing duplicate-person indicator. The selected household retains the primary card, focus, partner and descendants. Respect visibility depth; an ineligible or hidden alternate adds no occurrence. Preserve recorded membership.
 
+#### Scenario: Suppress a redundant parental choice
+
+- **WHEN** a family's nonempty set of recorded parent IDs and parentage types for a child is a strict subset of another family's links for that child
+- **THEN** exclude the redundant family from Tree choices, traversal and duplicate occurrence rules. Resolve a saved or temporary selection of it to the highest-ranked eligible containing family using the existing stable order. Preserve both records and the stored preference. Equal sets and differing parentage stay eligible.
+
 #### Scenario: Temporarily switch a displayed household
 
 - **WHEN** an occurrence has a visible incoming connector and multiple parental families
-- **THEN** its ancestry-side +N control opens a keyboard accessible list of the recorded households and parentage. A choice sets the child's primary household for the project session while preserving focus; the eligible visible biological household exception still applies. Restore default clears the temporary choice. Project reopen or a global preference change clears project temporary choices. A saved child preference change clears only that child's choice.
+- **THEN** its ancestry-side +N control opens a keyboard accessible list of the eligible households and recorded parentage. A choice sets the child's primary household for the project session while preserving focus; the eligible visible biological household exception still applies. Restore default clears the temporary choice. Project reopen or a global preference change clears project temporary choices. A saved child preference change clears only that child's choice.
 
 #### Scenario: Draw the actual child parentage
 
