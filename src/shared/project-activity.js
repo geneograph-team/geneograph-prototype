@@ -157,7 +157,10 @@ function resolveActivityLiveRecord(projectId, targetType, targetId)
     if (targetType === 'person')
     {
         const person = byProject(sampleData.people);
-        return person ? { available: true, name: projectActivityPersonLabel(person) } : { available: false, name: '' };
+        if (!person) return { available: false, name: '' };
+        const placeholder = person.meta?.placeholderRole === 'father'
+            && !['prefix', 'first', 'middle', 'last', 'suffix'].some(key => String(person.names?.[key] || '').trim());
+        return { available: true, name: projectActivityPersonLabel(person), labelKey: placeholder ? 'Unknown father' : '' };
     }
     if (targetType === 'photo')
     {

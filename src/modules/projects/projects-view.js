@@ -542,9 +542,7 @@ function renderOpenProjectWithDiagnosticsBody()
                       app-chip-row--on-accent
                     ">
                     <button data-i18n-skip class="app-chip app-chip--people" type="button" data-open-project-module="People">
-                      ${escapeHtml(
-                            translateCountPhrase(formatProjectPeopleCount(project.id))
-                        )}
+                      ${escapeHtml(renderProjectOverviewCount(getProjectPeopleCount(project.id), 'person', 'people'))}
                     </button>
 
                     <button data-i18n-skip class="app-chip app-chip--photos" type="button" data-open-project-module="Albums">

@@ -494,6 +494,7 @@ function createActivityTestContext(language = 'en')
             }
     assert.equal(context.t('Untitled item'), 'Без названия');
     assert.equal(context.t('Deleted'), 'Удалено');
+    assert.equal(context.t('Unknown father'), 'Неизвестный отец');
     assert.match(context.renderActivityRows(), /В проекте пока нет действий/);
     assert.match(context.renderStartupRecentActivityCard(), /В проекте пока нет действий/);
 
@@ -515,6 +516,19 @@ function createActivityTestContext(language = 'en')
             context.state.language = 'en';
             assert.equal(context.renderProjectOverviewCount(count, singular, plural), count + ' ' + (count === 1 ? singular : plural));
         }
+
+    // Generated unnamed-record labels translate, while identical authored names do not.
+    context.state.language = 'ru';
+    context.sampleData.notes.push({ id: 'untitled', projectId: 'p1', title: '' });
+    context.sampleData.people.push({ id: 'placeholder', projectId: 'p1', names: {}, meta: { placeholderRole: 'father' } });
+    context.recordProjectActivity({ projectId: 'p1', category: 'note', action: 'created', targetId: 'untitled' });
+    context.recordProjectActivity({ projectId: 'p1', category: 'person', action: 'added', targetId: 'placeholder' });
+    assert.ok(context.groupProjectActivity().some(group => group.items[0].label === 'Заметка без названия'));
+    assert.ok(context.groupProjectActivity().some(group => group.items[0].label === 'Неизвестный отец'));
+    context.state.language = 'en';
+    assert.ok(context.groupProjectActivity().some(group => group.items[0].label === 'Untitled note'));
+    assert.ok(context.groupProjectActivity().some(group => group.items[0].label === 'Unknown father'));
+    context.sampleData.activity.length = 0;
 
     context.sampleData.projects[0].name = 'Project created';
     context.sampleData.people[0].names = { first: 'Person updated' };
