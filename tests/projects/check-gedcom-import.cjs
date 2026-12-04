@@ -257,7 +257,7 @@ assert.ok(!unsafeNotes.records.notes[0].bodyDelta.ops.some(op => op.attributes?.
 assert.ok(unsafeNotes.warnings.some(warning => warning.kind === 'text-unsafe'));
 const familyRich = map(file([
     '0 @I1@ INDI', '0 @I2@ INDI', '0 @F1@ FAM', '1 HUSB @I1@', '1 WIFE @I2@',
-    '1 ENGA', '2 DATE 1890', '2 NOTE <p><b>First</b></p>', '2 NOTE @N1@',
+    '1 MARB', '2 DATE 1890', '2 NOTE <p><b>First</b></p>', '2 NOTE @N1@',
     '0 @N1@ NOTE <ol><li>Second</li></ol>'
 ]));
 assert.deepEqual(Array.from(familyRich.errors), []);
@@ -267,26 +267,26 @@ assert.equal(familyRich.records.notes[0].bodyDelta.ops.at(-1).attributes.list, '
 
 const onlyReferencedFamily = map(file([
     '0 @I1@ INDI', '0 @I2@ INDI', '0 @F1@ FAM', '1 HUSB @I1@', '1 WIFE @I2@',
-    '1 ENGA', '2 NOTE @N1@', '0 @N1@ NOTE <p><b>Referenced</b></p>'
+    '1 MARB', '2 NOTE @N1@', '0 @N1@ NOTE <p><b>Referenced</b></p>'
 ]));
 assert.deepEqual(Array.from(onlyReferencedFamily.errors), []);
-assert.equal(onlyReferencedFamily.records.notes[0].body, 'Engagement\n\nReferenced');
-assert.equal(onlyReferencedFamily.records.notes[0].bodyDelta.ops.map(op => op.insert).join(''), 'Engagement\n\nReferenced\n');
+assert.equal(onlyReferencedFamily.records.notes[0].body, 'Marriage banns\n\nReferenced');
+assert.equal(onlyReferencedFamily.records.notes[0].bodyDelta.ops.map(op => op.insert).join(''), 'Marriage banns\n\nReferenced\n');
 
 const familyEventNotes = map(file([
     '0 @I1@ INDI', '0 @I2@ INDI', '0 @F1@ FAM', '1 HUSB @I1@', '1 WIFE @I2@',
-    '1 MARR', '2 DATE 1890', '1 ENGA', '2 DATE 1889', '2 PLAC Hall',
+    '1 MARR', '2 DATE 1890', '1 MARB', '2 DATE 1889', '2 PLAC Hall',
     '2 NOTE First', '3 CONC  detail', '2 RESN confidential'
 ]));
 assert.deepEqual(Array.from(familyEventNotes.errors), []);
 assert.equal(familyEventNotes.warnings.length, 0);
 assert.equal(familyEventNotes.records.families[0].events.length, 1);
-const engagementNote = familyEventNotes.records.notes[0];
-assert.equal(engagementNote.title, 'Engagement');
-assert.equal(engagementNote.body, '1889\n\nHall\n\nFirst detail');
-assert.equal(engagementNote.linkedPersonIds.length, 2);
-assert.equal(engagementNote.linkedPlaceIds.length, 1);
-assert.equal(engagementNote.importedRestriction, 'confidential');
+const marriageBannsNote = familyEventNotes.records.notes[0];
+assert.equal(marriageBannsNote.title, 'Marriage banns');
+assert.equal(marriageBannsNote.body, '1889\n\nHall\n\nFirst detail');
+assert.equal(marriageBannsNote.linkedPersonIds.length, 2);
+assert.equal(marriageBannsNote.linkedPlaceIds.length, 1);
+assert.equal(marriageBannsNote.importedRestriction, 'confidential');
 
 const splitConc = Buffer.concat([
     Buffer.from('1 NOTE A'), Buffer.from([0xd0]), Buffer.from('\r\n2 CONC '),
@@ -2141,8 +2141,260 @@ function verifyUrlOnlyNotes()
     assert.equal(mixed.records.noteCollections[0].name, 'Imported');
 }
 
+function verifyUmbrella575Fixes()
+{
+    // #576: Ancestry _FREL / _MREL parent-specific parentage qualifiers
+    const ancestryParentage = map(file([
+        '1 SOUR Ancestry.com Family Trees',
+        '0 @I1@ INDI', '1 NAME Father /Sample/', '1 SEX M',
+        '0 @I2@ INDI', '1 NAME Mother /Sample/', '1 SEX F',
+        '0 @I3@ INDI', '1 NAME ChildA /Sample/',
+        '0 @I4@ INDI', '1 NAME ChildB /Sample/',
+        '0 @I5@ INDI', '1 NAME ChildC /Sample/',
+        '0 @F1@ FAM', '1 HUSB @I1@', '1 WIFE @I2@',
+        '1 CHIL @I3@', '2 _FREL adopted', '2 _MREL adopted',
+        '1 CHIL @I4@', '2 _FREL foster',
+        '0 @F2@ FAM', '1 WIFE @I2@',
+        '1 CHIL @I5@', '2 _MREL adopted'
+    ]));
+    assert.deepEqual(Array.from(ancestryParentage.errors), []);
+    assert.equal(ancestryParentage.warnings.length, 0);
+    const [pFather, pMother, pChildA, pChildB, pChildC] = ancestryParentage.records.people;
+    const [famBoth, famSingleMother] = ancestryParentage.records.families;
+    assert.equal(famBoth.parentChildTypes[`${pFather.id}|${pChildA.id}`], 'Adoptive');
+    assert.equal(famBoth.parentChildTypes[`${pMother.id}|${pChildA.id}`], 'Adoptive');
+    assert.equal(famBoth.parentChildTypes[`${pFather.id}|${pChildB.id}`], 'Foster');
+    assert.equal(famBoth.parentChildTypes[`${pMother.id}|${pChildB.id}`], 'Biological');
+    assert.equal(famSingleMother.parentChildTypes[`${pMother.id}|${pChildC.id}`], 'Adoptive');
+
+    // _FREL/_MREL supported values (natural, birth, biological, step, guardian)
+    const allQualifiers = map(file([
+        '0 @I1@ INDI', '0 @I2@ INDI',
+        '0 @I3@ INDI', '0 @I4@ INDI', '0 @I5@ INDI',
+        '0 @F1@ FAM', '1 HUSB @I1@', '1 WIFE @I2@',
+        '1 CHIL @I3@', '2 _FREL natural', '2 _MREL step',
+        '1 CHIL @I4@', '2 _FREL birth', '2 _MREL guardian',
+        '1 CHIL @I5@', '2 _FREL biological'
+    ]));
+    assert.deepEqual(Array.from(allQualifiers.errors), []);
+    assert.equal(allQualifiers.warnings.length, 0);
+    const qPeople = allQualifiers.records.people;
+    const qFam = allQualifiers.records.families[0];
+    assert.equal(qFam.parentChildTypes[`${qPeople[0].id}|${qPeople[2].id}`], 'Biological');
+    assert.equal(qFam.parentChildTypes[`${qPeople[1].id}|${qPeople[2].id}`], 'Step');
+    assert.equal(qFam.parentChildTypes[`${qPeople[0].id}|${qPeople[3].id}`], 'Biological');
+    assert.equal(qFam.parentChildTypes[`${qPeople[1].id}|${qPeople[3].id}`], 'Guardian');
+    assert.equal(qFam.parentChildTypes[`${qPeople[0].id}|${qPeople[4].id}`], 'Biological');
+
+    // #576 conflict, unsupported, duplicate, and missing-role handling
+    const conflictingParentage = map(file([
+        '0 @I1@ INDI', '0 @I2@ INDI',
+        '0 @I3@ INDI', '1 FAMC @F1@', '2 PEDI birth',
+        '0 @I4@ INDI',
+        '0 @I5@ INDI',
+        '0 @F1@ FAM', '1 HUSB @I1@', '1 WIFE @I2@',
+        '1 CHIL @I3@', '2 _FREL adopted', '2 _MREL natural',
+        '1 CHIL @I4@', '2 _FREL custom_value', '2 _MREL adopted',
+        '1 CHIL @I5@', '2 _FREL natural', '2 _FREL adopted',
+        '0 @F2@ FAM', '1 WIFE @I2@', '1 CHIL @I4@', '2 _FREL adopted'
+    ]));
+    assert.deepEqual(Array.from(conflictingParentage.errors), []);
+    const cPeople = conflictingParentage.records.people;
+    const [cFam1, cFam2] = conflictingParentage.records.families;
+    assert.equal(cFam1.parentChildTypes[`${cPeople[0].id}|${cPeople[2].id}`], undefined);
+    assert.equal(cFam1.parentChildTypes[`${cPeople[1].id}|${cPeople[2].id}`], 'Biological');
+    assert.equal(cFam1.parentChildTypes[`${cPeople[0].id}|${cPeople[3].id}`], undefined);
+    assert.equal(cFam1.parentChildTypes[`${cPeople[1].id}|${cPeople[3].id}`], 'Adoptive');
+    assert.equal(cFam1.parentChildTypes[`${cPeople[0].id}|${cPeople[4].id}`], undefined);
+    assert.equal(cFam1.parentChildTypes[`${cPeople[1].id}|${cPeople[4].id}`], 'Biological');
+    // Missing explicit HUSB never copies _FREL to WIFE
+    assert.equal(cFam2.parentChildTypes[`${cPeople[1].id}|${cPeople[3].id}`], 'Biological');
+    assert.ok(conflictingParentage.warnings.some(item => item.tag === '_FREL' && item.count >= 4));
+    const parentageReport = context.gedcomImportReport(conflictingParentage);
+    const parentageHtml = context.gedcomImportWarnings(parentageReport, { phase: 'final' });
+    assert.ok(parentageHtml.includes('parentage details left unasserted'));
+
+    // #577: Ancestry source citations (PAGE + DATA/WWW) and independent _WLNK web links
+    const ancestrySources = map(file([
+        '1 SOUR Ancestry.com Family Trees',
+        '0 @S1@ SOUR', '1 TITL 123',
+        '0 @S2@ SOUR', '1 TITL Url Only Citation',
+        '0 @I1@ INDI', '1 NAME Ancestor /Sample/',
+        '1 NOTE 123',
+        '1 _WLNK', '2 TITL 321', '2 NOTE https://example.test/shared',
+        '1 _WLNK', '2 TITL Second Web Link', '2 WWW https://example.test/shared',
+        '1 _WLNK', '2 TITL Url Child Variant', '2 URL https://example.test/other',
+        '1 _WLNK', '2 TITL Direct Value Variant',
+        '1 _WLNK https://example.test/direct',
+        '1 _WLNK', '2 TITL Broken Web Link', '2 NOTE javascript:alert(1)',
+        '1 SOUR @S1@', '2 PAGE 123', '2 DATA', '3 WWW https://example.test/shared',
+        '1 SOUR @S1@', '2 PAGE Second detail', '2 DATA', '3 WWW https://example.test/second',
+        '1 SOUR @S2@', '2 DATA', '3 WWW https://example.test/shared'
+    ]));
+    assert.deepEqual(Array.from(ancestrySources.errors), []);
+    const aSources = ancestrySources.records.sources;
+    const sharedCitation = aSources.find(s => s.title === '123' && s.url === 'https://example.test/shared');
+    const secondCitation = aSources.find(s => s.title === '123' && s.url === 'https://example.test/second');
+    const urlOnlyCitation = aSources.find(s => s.title === 'Url Only Citation');
+    const wlnk321 = aSources.find(s => s.title === '321');
+    const wlnkSecond = aSources.find(s => s.title === 'Second Web Link');
+    const wlnkUrlChild = aSources.find(s => s.title === 'Url Child Variant');
+    const wlnkDirect = aSources.find(s => s.url === 'https://example.test/direct');
+    assert.ok(sharedCitation && secondCitation && urlOnlyCitation && wlnk321 && wlnkSecond && wlnkUrlChild && wlnkDirect);
+    assert.equal(sharedCitation.notes, 'Page or reference: 123');
+    assert.equal(sharedCitation.category, 'online');
+    assert.equal(secondCitation.notes, 'Page or reference: Second detail');
+    assert.equal(urlOnlyCitation.url, 'https://example.test/shared');
+    assert.equal(urlOnlyCitation.category, 'online');
+    assert.equal(wlnk321.url, 'https://example.test/shared');
+    assert.equal(wlnk321.notes, '');
+    assert.equal(wlnk321.category, 'online');
+    assert.equal(wlnkSecond.url, 'https://example.test/shared');
+    assert.notEqual(wlnk321.id, sharedCitation.id);
+    assert.notEqual(wlnk321.id, wlnkSecond.id);
+    assert.equal(wlnkUrlChild.url, 'https://example.test/other');
+    assert.equal(ancestrySources.records.notes.length, 1);
+    assert.equal(ancestrySources.records.notes[0].body, '123');
+    const personId = ancestrySources.records.people[0].id;
+    for (const src of [sharedCitation, secondCitation, urlOnlyCitation, wlnk321, wlnkSecond, wlnkUrlChild, wlnkDirect])
+    {
+        assert.ok(ancestrySources.records.sourceLinks.some(link =>
+            link.sourceId === src.id && link.targetType === 'person' && link.targetId === personId));
+    }
+    assert.ok(ancestrySources.warnings.some(item => item.tag === '_WLNK' && item.kind === 'skipped'));
+    assert.ok(!ancestrySources.warnings.some(item => item.tag === 'WWW' || item.tag === 'DATA'));
+
+    // #583: Family Tree Builder normalized _PHOTO_RIN / _PARENTRIN and _PRIM pair resolution
+    const ftbOrig = 'ftb-original.jpg';
+    const ftbCrop = 'ftb-crop.jpg';
+    const ftbDraft = (inputRows, widths = {}) =>
+    {
+        const input = parse(file(inputRows));
+        const refs = context.gedcomAttachmentReferences(input);
+        const matches = new Map([...refs].map(([key, ref]) =>
+        {
+            const fileObj = { name: key, size: 1, type: 'image/jpeg' };
+            return [key, {
+                ...ref, file: fileObj, found: true, status: 'Ready to import',
+                photo: {
+                    filename: key, src: 'data:image/jpeg;base64,AA==', mimeType: 'image/jpeg',
+                    width: widths[key]?.width ?? (key === ftbOrig ? 600 : 200),
+                    height: widths[key]?.height ?? (key === ftbOrig ? 600 : 200),
+                    sizeBytes: 1
+                }
+            }];
+        }));
+        return context.mapGedcomImport(input, project, matches, refs);
+    };
+    const ftbValid = ftbDraft([
+        '1 SOUR MYHERITAGE',
+        '0 @I1@ INDI', '1 NAME Ftb /Person/',
+        '1 OBJE', '2 FILE ' + ftbOrig, '2 _PHOTO_RIN MH:P1', '2 _PRIM Y', '2 _PRIM_CUTOUT Y', '2 _POSITION 60 30 360 330',
+        '1 OBJE', '2 FILE ' + ftbCrop, '2 _PHOTO_RIN MH:P2', '2 _CUTOUT Y', '2 _PARENTRIN @P1@', '2 _PRIM Y'
+    ]);
+    assert.deepEqual(Array.from(ftbValid.errors), []);
+    assert.equal(ftbValid.warnings.length, 0);
+    assert.equal(ftbValid.records.media.length, 1);
+    assert.equal(ftbValid.records.media[0].filename, ftbOrig);
+    assert.equal(ftbValid.records.people[0].primaryPhotoId, ftbValid.records.media[0].id);
+    assert.equal(ftbValid.records.people[0].primaryPhotoCrop, null);
+    assert.deepEqual(JSON.parse(JSON.stringify(ftbValid.records.media[0].personRegions[ftbValid.records.people[0].id])),
+        { x: 0.1, y: 0.05, width: 0.5, height: 0.5 });
+
+    // Unconsolidated invalid geometry fallback pair still resolves avatar to the proven cutout rather than unset
+    const ftbBadGeom = ftbDraft([
+        '1 SOUR MYHERITAGE',
+        '0 @I1@ INDI', '1 NAME Ftb /Fallback/',
+        '1 OBJE', '2 FILE ' + ftbOrig, '2 _PHOTO_RIN MH:P1', '2 _PRIM Y', '2 _PRIM_CUTOUT Y', '2 _POSITION 900 900 950 950',
+        '1 OBJE', '2 FILE ' + ftbCrop, '2 _PHOTO_RIN MH:P2', '2 _CUTOUT Y', '2 _PARENTRIN @P1@', '2 _PRIM Y'
+    ], { [ftbOrig]: { width: 100, height: 100 } });
+    assert.deepEqual(Array.from(ftbBadGeom.errors), []);
+    assert.equal(ftbBadGeom.records.media.length, 2);
+    assert.equal(ftbBadGeom.records.people[0].primaryPhotoId,
+        ftbBadGeom.records.media.find(item => item.filename === ftbCrop).id);
+
+    // Colliding normalized identities (both MH:P1 and @P1@ originals) never consolidate or auto-select primary
+    const ftbCollision = ftbDraft([
+        '1 SOUR MYHERITAGE',
+        '0 @I1@ INDI', '1 NAME Ftb /Collision/',
+        '1 OBJE', '2 FILE orig-1.jpg', '2 _PHOTO_RIN MH:P1', '2 _PRIM Y', '2 _POSITION 10 10 50 50',
+        '1 OBJE', '2 FILE orig-2.jpg', '2 _PHOTO_RIN @P1@', '2 _POSITION 10 10 50 50',
+        '1 OBJE', '2 FILE ' + ftbCrop, '2 _PHOTO_RIN MH:P2', '2 _CUTOUT Y', '2 _PARENTRIN @P1@', '2 _PRIM Y'
+    ]);
+    assert.equal(ftbCollision.records.media.length, 3);
+    assert.equal(ftbCollision.records.people[0].primaryPhotoId, undefined);
+
+    // #585: ENGA structured event and 'Engaged' relationship precedence
+    const engaOnly = map(file([
+        '0 @I1@ INDI', '1 NAME Alex /Sample/',
+        '0 @I2@ INDI', '1 NAME Blair /Sample/',
+        '0 @S1@ SOUR', '1 TITL Engagement Notice',
+        '0 @F1@ FAM', '1 HUSB @I1@', '1 WIFE @I2@',
+        '1 ENGA', '2 DATE 14 FEB 1920', '2 PLAC Town Hall', '2 NOTE Ceremony note', '2 RESN confidential',
+        '2 SOUR @S1@', '3 PAGE Notice 4'
+    ]));
+    assert.deepEqual(Array.from(engaOnly.errors), []);
+    assert.equal(engaOnly.warnings.length, 0);
+    const engaFam = engaOnly.records.families[0];
+    assert.equal(engaFam.relationshipType, 'Engaged');
+    assert.equal(engaFam.relationshipStatus, 'active');
+    assert.equal(engaFam.events.length, 1);
+    assert.equal(engaFam.events[0].gedcomTag, 'ENGA');
+    assert.equal(engaFam.events[0].eventType, 'Engagement');
+    assert.equal(engaFam.events[0].placeText, 'Town Hall');
+    assert.equal(engaFam.events[0].importedRestriction, 'confidential');
+    assert.equal(engaOnly.records.notes.length, 1);
+    assert.equal(engaOnly.records.notes[0].body, 'Ceremony note');
+    const engaTimeline = engaOnly.records.events.find(item => item.type === 'relationship' && item.title === 'Engagement');
+    assert.ok(engaTimeline);
+    assert.ok(engaOnly.records.sourceLinks.some(link =>
+        link.targetType === 'event' && link.targetId === engaTimeline.id));
+
+    const engaPrecedence = map(file([
+        '0 @I1@ INDI', '0 @I2@ INDI',
+        '0 @F1@ FAM', '1 HUSB @I1@', '1 WIFE @I2@', '1 ENGA', '2 DATE 1920', '1 MARR', '2 DATE 1921',
+        '0 @F2@ FAM', '1 HUSB @I1@', '1 WIFE @I2@', '1 ENGA', '2 DATE 1925', '1 MARR', '2 DATE 1926', '1 DIV', '2 DATE 1930',
+        '0 @F3@ FAM', '1 HUSB @I1@', '1 WIFE @I2@', '1 ENGA', '2 DATE 1932', '1 ANUL', '2 DATE 1933',
+        '0 @F4@ FAM', '1 HUSB @I1@', '1 WIFE @I2@', '1 ENGA N'
+    ]));
+    assert.equal(engaPrecedence.records.families[0].relationshipType, 'Married');
+    assert.equal(engaPrecedence.records.families[0].events.length, 2);
+    assert.equal(engaPrecedence.records.families[1].relationshipType, 'Divorced');
+    assert.equal(engaPrecedence.records.families[2].relationshipType, 'Annulled');
+    assert.equal(engaPrecedence.records.families[3].relationshipType, 'Unknown relationship');
+    assert.equal(engaPrecedence.records.families[3].events.length, 0);
+    assert.ok(engaPrecedence.warnings.some(item => item.tag === 'ENGA' && item.kind === 'skipped'));
+
+    // #587: Single canonical BURI event per person; extras saved as custom FACT ('Burial')
+    const burialMapped = map(file([
+        '0 @S1@ SOUR', '1 TITL Cemetery Register',
+        '0 @I1@ INDI', '1 NAME Single /Burial/', '1 DEAT Y',
+        '1 BURI', '2 PLAC Old Cemetery', '2 SOUR @S1@', '3 PAGE Row 5',
+        '0 @I2@ INDI', '1 NAME Double /Burial/', '1 DEAT Y',
+        '1 BURI', '2 DATE 5 MAY 1950', '2 PLAC First Ground',
+        '1 BURI', '2 DATE 12 JUN 1955', '2 PLAC Reinterment Ground', '2 NOTE Reinterment note', '2 SOUR @S1@', '3 PAGE Transfer 9'
+    ]));
+    assert.deepEqual(Array.from(burialMapped.errors), []);
+    const [singleBurialPerson, doubleBurialPerson] = burialMapped.records.people;
+    const singleBuriEvents = singleBurialPerson.events.filter(event => event.gedcomTag === 'BURI');
+    assert.equal(singleBuriEvents.length, 1);
+    assert.equal(Object.hasOwn(singleBuriEvents[0], 'notes'), false);
+    assert.equal(singleBurialPerson.death.burialPlaceText, 'Old Cemetery');
+    assert.equal(singleBurialPerson.death.burialPlaceId, singleBuriEvents[0].placeId);
+    const doubleBuriEvents = doubleBurialPerson.events.filter(event => event.gedcomTag === 'BURI');
+    assert.equal(doubleBuriEvents.length, 1);
+    assert.equal(doubleBuriEvents[0].placeText, 'First Ground');
+    assert.equal(doubleBurialPerson.death.burialPlaceText, 'First Ground');
+    const extraBurialFacts = doubleBurialPerson.attributes.filter(attr => attr.tag === 'FACT' && attr.type === 'Burial');
+    assert.equal(extraBurialFacts.length, 1);
+    assert.equal(extraBurialFacts[0].placeText, 'Reinterment Ground');
+    assert.ok(burialMapped.records.sourceLinks.some(link =>
+        link.targetType === 'event' && link.targetId === `event-${extraBurialFacts[0].id}`));
+}
+
 verifyAttachments().then(verifyOnlinePhotos).then(verifyMyHeritageCutouts).then(verifyImplicitPortrait).then(verifyUrlOnlyNotes)
-    .then(verifyCancellableOnlinePhotos).then(verifyImportReportOutcomes).then(verifyAutomaticPlaceMatching).then(verifySessionMatchingJobs).then(() =>
+    .then(verifyUmbrella575Fixes).then(verifyCancellableOnlinePhotos).then(verifyImportReportOutcomes).then(verifyAutomaticPlaceMatching)
+    .then(verifySessionMatchingJobs).then(() =>
 {
     console.log('GEDCOM decoding, canonical mapping, warnings, attachment matching, and invalid inputs passed.');
 }).catch(error =>

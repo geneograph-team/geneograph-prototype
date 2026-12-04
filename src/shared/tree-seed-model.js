@@ -740,7 +740,9 @@ function buildSampleEvents(context = null)
                 placeText: event.placeText || '',
                 address: event.address || '',
                 title: tag === 'BAPM' ? 'Baptism' : 'Burial',
-                description: event.notes || event.placeText || `${tag === 'BAPM' ? 'Baptism' : 'Burial'} of ${formatPersonFullName(person)}`
+                description: tag === 'BURI'
+                    ? (event.placeText || `Burial of ${formatPersonFullName(person)}`)
+                    : (event.notes || event.placeText || `Baptism of ${formatPersonFullName(person)}`)
             });
         });
     });

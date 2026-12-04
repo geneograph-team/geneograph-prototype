@@ -2153,8 +2153,11 @@ function peopleTableColumnValue(key, row, person, familyIndex)
             return row.living === 'Living' ? genealogyAgeRange(person?.birth) : null;
         case 'baptismDate': return formatGenealogyDateLabel(personEventByTag(person, 'BAPM')?.date);
         case 'baptismPlace': return getPlaceEventDisplay(personEventByTag(person, 'BAPM'));
-        case 'burialPlace': return editPlaceValue(person?.death?.burialPlaceId, person?.death?.burialPlaceText)
-            || getPlaceEventDisplay(personEventByTag(person, 'BURI'));
+        case 'burialPlace':
+        {
+            const burial = resolvePersonBurialRecord(person);
+            return editPlaceValue(burial.placeId, burial.placeText);
+        }
         case 'causeOfDeath': return person?.death?.cause;
         case 'relationship': return row.relation;
         case 'children': return getChildren(row.id, familyIndex).length;

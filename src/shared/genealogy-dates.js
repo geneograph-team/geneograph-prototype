@@ -50,6 +50,41 @@ function cleanDatePlaceId(value)
     return cleanGenealogyDateText(value) || null;
 }
 
+function resolvePersonBurialRecord(person, targetEventId = '')
+{
+    const events = Array.isArray(person?.events) ? person.events : [];
+    const targetEvent = targetEventId
+        ? events.find(event => event.id === targetEventId && event.gedcomTag === 'BURI') || null
+        : null;
+    const event = targetEvent || events.find(item => item.gedcomTag === 'BURI') || null;
+    const death = person?.death || {};
+    const eventPlaceId = cleanDatePlaceId(event?.placeId);
+    const eventPlaceText = String(event?.placeText || '');
+    const eventAddress = String(event?.address || '');
+    const hasEventPlace = Boolean(eventPlaceId || eventPlaceText.trim() || eventAddress.trim());
+    const placeId = hasEventPlace ? eventPlaceId : cleanDatePlaceId(death.burialPlaceId);
+    const placeText = hasEventPlace ? eventPlaceText : String(death.burialPlaceText || '');
+    const address = hasEventPlace ? eventAddress : String(death.burialAddress || '');
+    const date = event?.date || null;
+    const hasDate = Boolean(
+        date
+        && typeof genealogyDateDisplay === 'function'
+        && genealogyDateDisplay(normalizeGenealogyDateInput(date, 'Exact date'),
+            typeof document !== 'undefined' && document.documentElement?.lang === 'ru' ? 'ru' : 'en')
+    );
+    return {
+        event,
+        eventId: event?.id || '',
+        date,
+        placeId,
+        placeText,
+        address,
+        hasDate,
+        hasPlace: Boolean(placeId || placeText.trim() || address.trim()),
+        hasData: Boolean(placeId || placeText.trim() || address.trim() || hasDate)
+    };
+}
+
 function emptyGenealogyDate(dateType = 'Exact date')
 {
     return { state: 'empty', dateType: normalizeGenealogyDateType(dateType), calendar: 'Gregorian',

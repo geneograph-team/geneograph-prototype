@@ -149,6 +149,7 @@ function editPlaceValue(placeId, fallbackText = '')
 
 function editPersonFormValues(person)
 {
+    const burial = resolvePersonBurialRecord(person);
     return {
         firstName: cleanEditFieldValue(person?.names?.first),
         lastName: cleanEditFieldValue(person?.names?.last),
@@ -164,7 +165,7 @@ function editPersonFormValues(person)
         deathDate: editDateValue(person?.death),
         deathPlace: editPlaceValue(person?.death?.placeId, person?.death?.placeText),
         deathReason: cleanEditFieldValue(person?.death?.cause),
-        burialPlace: editPlaceValue(person?.death?.burialPlaceId, person?.death?.burialPlaceText)
+        burialPlace: editPlaceValue(burial.placeId, burial.placeText)
     };
 }
 
@@ -458,7 +459,7 @@ function addPersonAddedFactsFromPerson(person)
     if (cleanEditFieldValue(person.names?.prefix || details.prefix)) facts.push('prefix');
     if (cleanEditFieldValue(person.names?.suffix || details.suffix)) facts.push('suffix');
     if (cleanEditFieldValue(person.death?.cause)) facts.push('causeOfDeath');
-    if (editPlaceValue(person.death?.burialPlaceId) || cleanEditFieldValue(person.death?.burialPlaceText) || hasGenealogyDateValue(personEventByTag(person, 'BURI')?.date)) facts.push('burialPlace');
+    if (resolvePersonBurialRecord(person).hasData) facts.push('burialPlace');
     if (cleanEditFieldValue(person.profile?.alternativeNames || details.alternativeNames)) facts.push('alternativeNames');
     if (person.attributes.some(record => record.tag === 'EDUC')) facts.push('education');
     if (person.attributes.some(record => record.tag === 'OCCU')) facts.push('occupation');
@@ -508,12 +509,13 @@ function addPersonFactCardHtml(factId, person = null)
     }
     if (factId === 'burialPlace')
     {
-        return fieldWrap(renderGenealogyDateField('addPersonBurial', 'Burial date', personEventByTag(centralPerson, 'BURI')?.date, { className: 'full genealogy-date-inline-range' }) + renderPlaceCombobox({
+        const burial = resolvePersonBurialRecord(centralPerson);
+        return fieldWrap(renderGenealogyDateField('addPersonBurial', 'Burial date', burial.date, { className: 'full genealogy-date-inline-range' }) + renderPlaceCombobox({
             id: 'addPersonFactBurialPlace',
             label: 'Burial place',
-            value: editPlaceValue(death.burialPlaceId, death.burialPlaceText),
-            selectedPlaceId: death.burialPlaceId || '',
-            addressValue: death.burialAddress || '',
+            value: editPlaceValue(burial.placeId, burial.placeText),
+            selectedPlaceId: burial.placeId || '',
+            addressValue: burial.address || '',
             placeholder: 'e.g. Old Cattery, England',
             className: 'full'
         }));

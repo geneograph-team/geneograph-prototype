@@ -19,12 +19,12 @@ The prototype SHALL read UTF-8 GEDCOM 5.5.1 locally and import all supported peo
 
 ### Requirement: Preserve supported family and date semantics
 
-Distinct FAM records SHALL keep distinct identities. One-parent families and multiple memberships SHALL remain separate. Explicit marriage, divorce and supported parentage SHALL be preserved. Unspecified parentage SHALL default to Biological. Explicit unsupported or ambiguous parentage and missing events SHALL remain unasserted. Qualified and bounded dates SHALL use canonical date fields, with unsupported date text retained and disclosed.
+Distinct FAM records SHALL keep distinct identities. One-parent families and multiple memberships SHALL remain separate. Explicit marriage, divorce, engagement and supported parentage (including parent-specific `FAM/CHIL` `_FREL` and `_MREL` qualifiers anchored to explicit `HUSB` / `WIFE` roles) SHALL be preserved. Unspecified parentage SHALL default to Biological. Explicit unsupported, conflicting or role-unlinked parentage qualifiers and missing events SHALL remain unasserted and disclose accurate `{items} left unasserted` reporting without claiming unrelated co-parents. Qualified and bounded dates SHALL use canonical date fields, with unsupported date text retained and disclosed.
 
 #### Scenario: Import multiple families and qualified dates
 
-- **WHEN** a supported file contains separate FAM records and uncertain dates
-- **THEN** the importer retains family identity, parentage and supported date precision without inventing unspecified events
+- **WHEN** a supported file contains separate FAM records, uncertain dates, or parent-specific `_FREL`/`_MREL` qualifiers
+- **THEN** the importer retains family identity, parent-specific parentage and supported date precision without inventing unspecified events or overwriting conflicts
 
 ### Requirement: Fail without partial imports
 
@@ -101,16 +101,20 @@ MyHeritage imports SHALL retain supported genealogy and citation evidence with c
 - **THEN** two Sources retain the different evidence, and the first Source links to both people
 - **AND** no generated citation Note is created.
 
-### Requirement: Preserve additional family events and date qualifiers
+### Requirement: Preserve additional family events, burial facts, and date qualifiers
 
-GEDCOM import SHALL preserve the specified additional family events and supported date qualifiers.
+GEDCOM import SHALL preserve the specified additional family events, canonical single-record burial semantics, citation URLs/web links, and supported date qualifiers.
 
-#### Scenario: Map family events and dates
+#### Scenario: Map family events, burial records, citations, and dates
 
-- **WHEN** an imported record contains a supported additional event or qualified date
+- **WHEN** an imported record contains supported family events, burial records, citations, web links or qualified dates
 - **THEN** the following rules apply:
 
-    The importer SHALL import engagement, marriage banns, marriage contracts, marriage licenses, marriage settlements, divorce filings, and family census entries as linked Notes. Keep the event label, original date, place, and attached note text. Keep existing marriage, divorce, and annulment events as relationship events.
+    The importer SHALL materialize `FAM.ENGA` (unless marked non-positive) as a structured `Engagement` family event carrying its date, place, citations, restrictions and genuine linked Notes without generating a wrapper note, and SHALL derive `'Engaged'` partner relationship status only when no `ANUL`, `DIV`, or `MARR` is present. Marriage banns, marriage contracts, marriage licenses, marriage settlements, divorce filings, and family census entries SHALL continue to import as linked Notes with event label, original date, place, and attached note text. Keep marriage, divorce, and annulment events as relationship events with existing precedence (`ANUL` > `DIV` > `MARR` > `ENGA`).
+
+    At most one positive `BURI` event per person SHALL be stored as the canonical burial record (mirrored cleanly between the `BURI` event and deceased burial place fields without notes on the burial event); any additional positive `BURI` events on the same person SHALL import as `FACT` (`Burial`) custom facts preserving their date, place, and evidence links. Normal and timeline person editing SHALL read and write the canonical burial record consistently without overwriting unrelated edits.
+
+    Source citations SHALL preserve citation-level `DATA/WWW` and `WWW` safe HTTP(S) destinations on the resulting citation Source (marking distinct URL-only citations distinctly), and independent `_WLNK` web links (`TITL`, `WWW`/`URL`, or plain-URL `NOTE`) SHALL import as separate online Sources retaining title, URL and person/event associations without merging with `SOUR` citations merely because URL strings match.
 
     Map GEDCOM CAL and INT to the Calculated date type when the date can be parsed, keeping the original GEDCOM text. Education and Occupation import GEDCOM FROM and TO periods into their existing start and end fields. Custom facts (including GEDCOM EVEN) intentionally do not support structured duration periods in the current prototype. Their single genealogy date can represent supported date qualifiers and uncertainty bounds (such as BET ... AND ...), which are distinct from a start/end duration. Unsupported FROM/TO period text remains preserved as original date text, rather than inventing a structured start date or discarding an endpoint. Full localized duration formatting, duration-aware timeline year/sorting and editing for custom facts are deferred; raw period text and absence of a derived timeline year are accepted limitations of the current text fallback. Periods on other records remain preserved as text.
 
@@ -153,7 +157,7 @@ Explicit MyHeritage cutout links SHALL be consolidated only with validated origi
 - **WHEN** an explicit unambiguous cutout-to-original link is available
 - **THEN** the following rules apply:
 
-    For explicit, unambiguous MyHeritage cutout-to-original identity links, stage original images first and validate the owning person's original pixel rectangle against decoded image dimensions. When every cutout link has a usable rectangle on an available original, reuse that original with normalized per-person regions and supported primary-photo flags rather than load or store redundant derived images. Missing, ambiguous or invalid originals/regions SHALL retain available fallback portraits and disclose genuine unresolved attachment outcomes in expandable warnings. Successful consolidation and retained fallback portraits are not warnings or separate technical counters. Distinct unrelated images SHALL NOT be merged by title, filename or resemblance. Existing optional online download consent, allowed hosts, attachment limits, project validation, other exporters and local folder behavior remain intact.
+    For explicit, unambiguous MyHeritage cutout-to-original identity links (supporting exact `_PHOTO_RIN` / `_PARENTRIN` matches as well as strict non-colliding `MH:P<n>` ↔ `@P<n>@` representations), stage original images first and validate the owning person's original pixel rectangle against decoded image dimensions. When every cutout link has a usable rectangle on an available original, reuse that original with normalized per-person regions and supported primary-photo flags rather than load or store redundant derived images. When an explicitly proven unconsolidated original/cutout pair (for example due to invalid rectangle geometry) supplies `_PRIM Y` on both images for the same person without competing unrelated primary candidates, resolve the avatar cleanly to the proven cutout rather than discarding the primary assignment. Missing, ambiguous, colliding, or invalid originals/regions SHALL retain available fallback portraits and disclose genuine unresolved attachment outcomes in expandable warnings. Successful consolidation and retained fallback portraits are not warnings or separate technical counters. Distinct unrelated images SHALL NOT be merged by title, filename or resemblance. Existing optional online download consent, allowed hosts, attachment limits, project validation, other exporters and local folder behavior remain intact.
 
 #### Scenario: Import a usable original and cutout
 

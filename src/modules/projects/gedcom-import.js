@@ -306,12 +306,16 @@ function gedcomPhotoFaceRegion(position, photo)
         width: (right - left) / photo.width, height: (bottom - top) / photo.height };
 }
 
-// A single photo reference can be shared by several people. Require a single
-// unambiguous original reference and independently recorded position for
-// every cutout owner; otherwise retain the cutout as a separate portrait.
-function gedcomPhotoConsolidations(references)
+function gedcomNormalizedMyHeritagePhotoId(value)
 {
-    const identities = new Map();
+    const match = /^(?:MH:P(\d+)|@P(\d+)@)$/i.exec(String(value || '').trim());
+    return match ? 'P' + (match[1] || match[2]) : '';
+}
+
+function gedcomBuildPhotoIdentityIndex(references)
+{
+    const rawIdentities = new Map();
+    const normalizedIdentities = new Map();
     for (const [key, reference] of references)
     {
         if (!reference.myHeritage) continue;
@@ -319,28 +323,74 @@ function gedcomPhotoConsolidations(references)
         {
             const id = gedcomPhotoField(link, '_PHOTO_RIN');
             if (!id) continue;
-            if (!identities.has(id)) identities.set(id, new Set());
-            identities.get(id).add(key);
+            if (!rawIdentities.has(id)) rawIdentities.set(id, new Set());
+            rawIdentities.get(id).add(key);
+            const normalized = gedcomNormalizedMyHeritagePhotoId(id);
+            if (!normalized) continue;
+            if (!normalizedIdentities.has(normalized)) normalizedIdentities.set(normalized, new Set());
+            normalizedIdentities.get(normalized).add(key);
         }
     }
+    return { rawIdentities, normalizedIdentities };
+}
+
+function gedcomResolveMyHeritageParent(reference, key, { rawIdentities, normalizedIdentities }, references)
+{
+    if (!gedcomIsCutout(reference)) return null;
+    const parentIds = new Set(reference.links.map(link => gedcomPhotoField(link, '_PARENTRIN')));
+    const cropIds = new Set(reference.links.map(link => gedcomPhotoField(link, '_PHOTO_RIN')));
+    if (parentIds.size !== 1 || cropIds.size !== 1 || parentIds.has('') || cropIds.has('')
+        || reference.links.some(link => !gedcomDirectPhotoPerson(link)
+            || gedcomPhotoField(link, '_CUTOUT').toUpperCase() !== 'Y')) return null;
+    const parentId = parentIds.values().next().value;
+    const cropId = cropIds.values().next().value;
+    const normParent = gedcomNormalizedMyHeritagePhotoId(parentId);
+    const normCrop = gedcomNormalizedMyHeritagePhotoId(cropId);
+    const sameIdentity = parentId === cropId || Boolean(normParent && normParent === normCrop);
+    if (sameIdentity) return null;
+    const cropUnique = rawIdentities.get(cropId)?.size === 1
+        && (!normCrop || normalizedIdentities.get(normCrop)?.size === 1);
+    if (!cropUnique) return null;
+    let parentKey = '';
+    const rawCandidates = rawIdentities.get(parentId);
+    if (rawCandidates?.size === 1 && (!normParent || normalizedIdentities.get(normParent)?.size === 1))
+        parentKey = rawCandidates.values().next().value;
+    else if (!rawCandidates?.size && normParent && normalizedIdentities.get(normParent)?.size === 1)
+        parentKey = normalizedIdentities.get(normParent).values().next().value;
+    if (!parentKey || parentKey === key) return null;
+    const parent = references.get(parentKey);
+    const matchesParentRin = value => value === parentId
+        || Boolean(normParent && gedcomNormalizedMyHeritagePhotoId(value) === normParent);
+    if (!parent || gedcomIsCutout(parent) || parent.links.some(link =>
+        !gedcomDirectPhotoPerson(link) || !matchesParentRin(gedcomPhotoField(link, '_PHOTO_RIN'))
+        || (gedcomPhotoField(link, '_PARENTPHOTO') && gedcomPhotoField(link, '_PARENTPHOTO').toUpperCase() !== 'Y'))) return null;
+    return { parentKey, parent, owners: [...new Set(reference.links.map(gedcomDirectPhotoPerson))] };
+}
+
+function gedcomProvenMyHeritageCutoutParents(references)
+{
+    const index = gedcomBuildPhotoIdentityIndex(references);
+    const parents = new Map();
+    for (const [key, reference] of references)
+    {
+        const resolved = gedcomResolveMyHeritageParent(reference, key, index, references);
+        if (resolved) parents.set(key, { parentKey: resolved.parentKey, owners: resolved.owners });
+    }
+    return parents;
+}
+
+// A single photo reference can be shared by several people. Require a single
+// unambiguous original reference and independently recorded position for
+// every cutout owner; otherwise retain the cutout as a separate portrait.
+function gedcomPhotoConsolidations(references)
+{
+    const index = gedcomBuildPhotoIdentityIndex(references);
     const plans = new Map();
     for (const [key, reference] of references)
     {
-        if (!gedcomIsCutout(reference)) continue;
-        const parentIds = new Set(reference.links.map(link => gedcomPhotoField(link, '_PARENTRIN')));
-        const cropIds = new Set(reference.links.map(link => gedcomPhotoField(link, '_PHOTO_RIN')));
-        if (parentIds.size !== 1 || cropIds.size !== 1 || parentIds.has('') || cropIds.has('')
-            || reference.links.some(link => !gedcomDirectPhotoPerson(link)
-                || gedcomPhotoField(link, '_CUTOUT').toUpperCase() !== 'Y')) continue;
-        const parentId = parentIds.values().next().value;
-        const cropId = cropIds.values().next().value;
-        const candidates = identities.get(parentId);
-        if (parentId === cropId || identities.get(cropId)?.size !== 1 || candidates?.size !== 1) continue;
-        const parentKey = candidates.values().next().value;
-        const parent = references.get(parentKey);
-        if (parentKey === key || !parent || gedcomIsCutout(parent) || parent.links.some(link =>
-            !gedcomDirectPhotoPerson(link) || gedcomPhotoField(link, '_PHOTO_RIN') !== parentId
-            || (gedcomPhotoField(link, '_PARENTPHOTO') && gedcomPhotoField(link, '_PARENTPHOTO').toUpperCase() !== 'Y'))) continue;
+        const resolved = gedcomResolveMyHeritageParent(reference, key, index, references);
+        if (!resolved) continue;
+        const { parentKey, parent, owners } = resolved;
         const positions = new Map();
         for (const link of parent.links)
         {
@@ -348,7 +398,6 @@ function gedcomPhotoConsolidations(references)
             if (!positions.has(owner)) positions.set(owner, new Set());
             positions.get(owner).add(gedcomPhotoField(link, '_POSITION'));
         }
-        const owners = [...new Set(reference.links.map(gedcomDirectPhotoPerson))];
         if (owners.some(owner => positions.get(owner)?.size !== 1 || positions.get(owner).has(''))) continue;
         plans.set(key, { parentKey, positions: owners.map(owner => positions.get(owner).values().next().value) });
     }
@@ -611,18 +660,7 @@ async function gedcomRecoverPortraitRegion(entry, position, pixels, current, can
 async function gedcomVerifyImplicitPortraits(references, matches, current, { onPhase, onProgress } = {})
 {
     if (typeof createImageBitmap !== 'function') return;
-    const identities = new Map();
-    for (const [key, reference] of references)
-    {
-        if (!reference.myHeritage) continue;
-        for (const link of reference.links)
-        {
-            const rin = gedcomPhotoField(link, '_PHOTO_RIN');
-            if (!rin) continue;
-            if (!identities.has(rin)) identities.set(rin, new Set());
-            identities.get(rin).add(key);
-        }
-    }
+    const { rawIdentities: identities, normalizedIdentities } = gedcomBuildPhotoIdentityIndex(references);
     const originals = new Map();
     for (const [key, reference] of references)
     {
@@ -633,7 +671,9 @@ async function gedcomVerifyImplicitPortraits(references, matches, current, { onP
                 || (gedcomPhotoField(link, '_PARENTPHOTO') && gedcomPhotoField(link, '_PARENTPHOTO').toUpperCase() !== 'Y'))) continue;
         const ids = new Set(reference.links.map(link => gedcomPhotoField(link, '_PHOTO_RIN')));
         const [rin] = ids;
-        if (!rin || ids.size !== 1 || identities.get(rin)?.size !== 1) continue;
+        const normRin = rin ? gedcomNormalizedMyHeritagePhotoId(rin) : '';
+        if (!rin || ids.size !== 1 || identities.get(rin)?.size !== 1
+            || (normRin && normalizedIdentities.get(normRin)?.size !== 1)) continue;
         const positions = new Map();
         for (const link of reference.links)
         {
@@ -658,7 +698,9 @@ async function gedcomVerifyImplicitPortraits(references, matches, current, { onP
         if (!owner || crop?.status !== 'Ready to import' || !crop.photo || !crop.file
             || readyFiles.get(crop.file)?.size !== 1) continue;
         const cropId = gedcomPhotoField(reference.links[0], '_PHOTO_RIN');
-        if (!cropId || identities.get(cropId)?.size !== 1) continue;
+        const normCropId = cropId ? gedcomNormalizedMyHeritagePhotoId(cropId) : '';
+        if (!cropId || identities.get(cropId)?.size !== 1
+            || (normCropId && normalizedIdentities.get(normCropId)?.size !== 1)) continue;
         const allCandidates = originals.get(owner);
         if (!allCandidates?.length) continue;
         const stagedCandidates = [];
@@ -1986,13 +2028,40 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
                 eventOwners.set(death, 'event-' + record.id + '-death');
                 importNotes(death, [record.id], eventOwners.get(death));
             }
-            for (const event of node.children.filter(child => ['BAPM', 'BURI'].includes(child.tag)))
+            for (const event of node.children.filter(child => child.tag === 'BAPM'))
             {
                 if (!positiveEvent(event)) continue;
                 const { placeId, placeText, ...date } = vital(event);
                 record.events.push({ id: record.id + '-event-' + (record.events.length + 1),
                     gedcomTag: event.tag, date, placeId, placeText, ...restrictionFields(event) });
                 eventOwners.set(event, 'event-' + record.events.at(-1).id);
+                importNotes(event, [record.id], eventOwners.get(event));
+            }
+            let primaryBurialRecorded = false;
+            for (const event of node.children.filter(child => child.tag === 'BURI'))
+            {
+                if (!positiveEvent(event)) continue;
+                const { placeId, placeText, ...date } = vital(event);
+                if (!primaryBurialRecorded)
+                {
+                    primaryBurialRecorded = true;
+                    const eventId = record.id + '-event-' + (record.events.length + 1);
+                    record.events.push({ id: eventId, gedcomTag: 'BURI', date, placeId, placeText,
+                        ...restrictionFields(event) });
+                    eventOwners.set(event, 'event-' + eventId);
+                    importNotes(event, [record.id], eventOwners.get(event));
+                    if (deceased && (placeId || placeText))
+                    {
+                        record.death.burialPlaceId = placeId;
+                        record.death.burialPlaceText = placeText;
+                    }
+                    continue;
+                }
+                const attributeId = record.id + '-attribute-' + (record.attributes.length + 1);
+                const attribute = { id: attributeId, tag: 'FACT', type: t('Burial'), value: '',
+                    placeId, placeText, date, ...restrictionFields(event) };
+                record.attributes.push(attribute);
+                eventOwners.set(event, 'event-' + attributeId);
                 importNotes(event, [record.id], eventOwners.get(event));
             }
             for (const fact of node.children.filter(child => ['EDUC', 'OCCU', 'RELI', 'EVEN', 'GRAD', 'NATI', 'TITL', 'NCHI', 'CHR'].includes(child.tag)))
@@ -2049,6 +2118,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
                 relationshipType: 'Unknown relationship', relationshipStatus: 'unknown' });
         }
     }
+    const familyChildQualifiers = [];
     for (const [xref, family] of familiesByXref)
     {
         checkDeadline();
@@ -2065,16 +2135,18 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
             const id = resolve(peopleByXref, child).id;
             if (family.childIds.includes(id)) throw new GedcomImportError('A family contains a duplicate child link.', child.line);
             family.childIds.push(id);
+            for (const qualifier of child.children.filter(item => item.tag === '_FREL' || item.tag === '_MREL'))
+                familyChildQualifiers.push({ family, childId: id, qualifier });
         }
-        for (const event of node.children.filter(item => ['MARR', 'DIV', 'ANUL', 'EVEN', 'NCHI'].includes(item.tag)))
+        for (const event of node.children.filter(item => ['MARR', 'DIV', 'ANUL', 'ENGA', 'EVEN', 'NCHI'].includes(item.tag)))
         {
             const recordedCount = event.tag === 'NCHI';
             if (recordedCount && !/^\d+$/.test(event.value.trim())) continue;
             if (!recordedCount && event.tag !== 'EVEN' && !positiveEvent(event)) continue;
             const { placeId, placeText, ...date } = vital(event);
             const type = read(event, 'TYPE');
-            const eventType = ({ MARR: 'Marriage', DIV: 'Divorce', ANUL: 'Annulment', NCHI: 'Recorded child count' })[event.tag]
-                || type || 'Other event';
+            const eventType = ({ MARR: 'Marriage', DIV: 'Divorce', ANUL: 'Annulment', ENGA: 'Engagement',
+                NCHI: 'Recorded child count' })[event.tag] || type || 'Other event';
             family.events.push({ id: family.id + '-event-' + (family.events.length + 1), gedcomTag: event.tag,
                 eventType, date, placeId, placeText, typeLabel: type, ...restrictionFields(event),
                 ...(recordedCount ? { description: event.value.trim() } : {}) });
@@ -2099,15 +2171,38 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
             family.relationshipType = 'Married';
             family.relationshipStatus = 'active';
         }
+        else if (family.events.some(event => event.gedcomTag === 'ENGA'))
+        {
+            family.relationshipType = 'Engaged';
+            family.relationshipStatus = 'active';
+        }
     }
 
     const familyNoteEvents = new Map([
-        ['ENGA', 'Engagement'], ['MARB', 'Marriage banns'], ['MARC', 'Marriage contract'],
+        ['MARB', 'Marriage banns'], ['MARC', 'Marriage contract'],
         ['MARL', 'Marriage license'], ['MARS', 'Marriage settlement'], ['DIVF', 'Divorce filing'],
         ['CENS', 'Census']
     ]);
-    const parentage = [];
+    const parentageTypes = new Map([
+        ['natural', 'Biological'], ['birth', 'Biological'], ['biological', 'Biological'],
+        ['adopted', 'Adoptive'], ['adoptive', 'Adoptive'], ['foster', 'Foster'],
+        ['step', 'Step'], ['guardian', 'Guardian']
+    ]);
+    const pairEvidence = new Map();
+    const recordPairEvidence = (family, parentId, childId, type, meta) =>
+    {
+        const pairKey = family.id + '|' + parentId + '|' + childId;
+        let byType = pairEvidence.get(pairKey);
+        if (!byType)
+        {
+            byType = new Map();
+            pairEvidence.set(pairKey, byType);
+        }
+        if (!byType.has(type)) byType.set(type, meta);
+    };
     const ambiguousParentage = new Set();
+    const ambiguousParentagePairs = new Set();
+    const suppressBiologicalDefault = new Set();
     for (const [xref, person] of peopleByXref)
     {
         checkDeadline();
@@ -2143,11 +2238,19 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
                 const pedigree = take(link, 'PEDI');
                 const type = new Map([['birth', 'Biological'], ['adopted', 'Adoptive'], ['foster', 'Foster']])
                     .get(pedigree?.value.trim().toLowerCase());
-                if (type && !(type === 'Adoptive' && adoptions.has(link.value.trim()))) parentage.push({ family, person, type });
+                if (type && !(type === 'Adoptive' && adoptions.has(link.value.trim())))
+                {
+                    for (const parentId of [family.partnerAId, family.partnerBId].filter(Boolean))
+                        recordPairEvidence(family, parentId, person.id, type, { tag: 'PEDI', line: pedigree.line, value: pedigree.value });
+                }
+                else if (type === 'Adoptive' && adoptions.has(link.value.trim()))
+                {
+                    suppressBiologicalDefault.add(family.id + '|' + person.id);
+                }
                 else if (pedigree?.value.trim())
                 {
                     ambiguousParentage.add(family.id + '|' + person.id);
-                    if (!type) warn('PEDI', pedigree.line, 'skipped', pedigree.value);
+                    warn('PEDI', pedigree.line, 'skipped', pedigree.value);
                 }
             }
         }
@@ -2181,12 +2284,34 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
             used.add(role);
             if (!family.childIds.includes(person.id)) family.childIds.push(person.id);
             for (const [, id] of parents)
-                parentage.push({ family, person, type: 'Adoptive', parentId: id });
+                recordPairEvidence(family, id, person.id, 'Adoptive', { tag: 'ADOP', line: role.line, value: role.value });
         }
     }
-    for (const { family, person, type, parentId } of parentage)
-        for (const parent of parentId ? [parentId] : [family.partnerAId, family.partnerBId].filter(Boolean))
-            family.parentChildTypes[parent + '|' + person.id] = type;
+    for (const { family, childId, qualifier } of familyChildQualifiers)
+    {
+        checkDeadline();
+        used.add(qualifier);
+        const roleTag = qualifier.tag === '_FREL' ? 'HUSB' : 'WIFE';
+        const targetParentId = roleTag === 'HUSB'
+            ? (family.partnerARoleHint === 'HUSB' ? family.partnerAId : '')
+            : (family.partnerBRoleHint === 'WIFE' ? family.partnerBId : '');
+        const rawValue = qualifier.value.trim();
+        const type = parentageTypes.get(rawValue.toLowerCase());
+        if (!targetParentId || !type)
+        {
+            warn(qualifier.tag, qualifier.line, 'skipped', qualifier.value);
+            if (targetParentId) ambiguousParentagePairs.add(family.id + '|' + targetParentId + '|' + childId);
+            else if (family.partnerAId || family.partnerBId)
+            {
+                const oppositeExplicitOnly = roleTag === 'HUSB'
+                    ? (!family.partnerAId && family.partnerBRoleHint === 'WIFE')
+                    : (!family.partnerBId && family.partnerARoleHint === 'HUSB');
+                if (!oppositeExplicitOnly) ambiguousParentage.add(family.id + '|' + childId);
+            }
+            continue;
+        }
+        recordPairEvidence(family, targetParentId, childId, type, { tag: qualifier.tag, line: qualifier.line, value: qualifier.value });
+    }
 
     for (const [xref, family] of familiesByXref)
     {
@@ -2224,11 +2349,30 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
             checkDeadline();
             if (ambiguousParentage.has(family.id + '|' + childId)) continue;
             for (const parentId of parents)
-                family.parentChildTypes[parentId + '|' + childId] ??= 'Biological';
+            {
+                const pairKey = family.id + '|' + parentId + '|' + childId;
+                if (ambiguousParentagePairs.has(pairKey)) continue;
+                const evidence = pairEvidence.get(pairKey);
+                if (!evidence)
+                {
+                    if (!suppressBiologicalDefault.has(family.id + '|' + childId))
+                        family.parentChildTypes[parentId + '|' + childId] = 'Biological';
+                    continue;
+                }
+                if (evidence.size > 1)
+                {
+                    const conflicting = [...evidence.values()].find(meta => ['_FREL', '_MREL'].includes(meta.tag))
+                        || evidence.values().next().value;
+                    warn(conflicting.tag, conflicting.line, 'skipped', conflicting.value);
+                    continue;
+                }
+                family.parentChildTypes[parentId + '|' + childId] = evidence.keys().next().value;
+            }
         }
     }
 
     const sourceDetail = (label, value) => value ? t(label) + ': ' + value : '';
+    const webLinkDetails = new Map();
     for (const node of parsed.roots)
     {
         checkDeadline();
@@ -2243,15 +2387,28 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
         const publicationNode = take(node, 'PUBL');
         const publication = publicationNode ? readSourceText(publicationNode).trim() : '';
         const text = node.children.filter(child => child.tag === 'TEXT').map(readSourceText);
-        const category = ['Collection', 'Discovery', 'Smart Matching'].includes(classification) ? 'online'
+        const definitionUrls = [];
+        for (const www of node.children.filter(child => child.tag === 'WWW'))
+            definitionUrls.push(readRichText(www, true));
+        for (const data of node.children.filter(child => child.tag === 'DATA'))
+        {
+            const wwwNodes = data.children.filter(child => child.tag === 'WWW');
+            if (!wwwNodes.length) continue;
+            used.add(data);
+            for (const www of wwwNodes) definitionUrls.push(readRichText(www, true));
+        }
+        const definitionUrl = gedcomCitationUrl(definitionUrls);
+        const extraUrlNotes = !definitionUrl && definitionUrls.length
+            ? definitionUrls.map(content => gedcomPlainEvidence(content).trim()).filter(Boolean) : [];
+        const category = ['Collection', 'Discovery', 'Smart Matching'].includes(classification) || definitionUrl ? 'online'
             : publication ? 'publication' : '';
         sourceDefinitions.set(node.xref, { record: {
             projectId, title, category,
-            providedBy: author, reference: publication, url: '', placeId: null, accessedDate: '',
-            notes: [...text, sourceDetail('Source classification', classification),
+            providedBy: author, reference: publication, url: definitionUrl, placeId: null, accessedDate: '',
+            notes: [...text, ...extraUrlNotes, sourceDetail('Source classification', classification),
                 sourceDetail('Source medium', medium)].filter(Boolean).join('\n\n'),
             favorite: false, createdAt: importedAt, updatedAt: importedAt
-        }, notes: importNotes(node, []) });
+        }, urlContents: definitionUrls, notes: importNotes(node, []) });
     }
 
     const linkSource = (sourceId, targetType, targetId) =>
@@ -2266,10 +2423,13 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
         const definition = sourceDefinitions.get(xref);
         const key = JSON.stringify([xref, identity]);
         if (sources.has(key)) return sources.get(key);
+        const finalUrl = url || definition.record.url || '';
+        const category = definition.record.category || (finalUrl ? 'online' : '');
         const record = {
             ...definition.record,
             id: projectId + '-source-' + (sources.size + 1),
-            url,
+            category,
+            url: finalUrl,
             notes: [definition.record.notes, ...details].filter(value => value.trim()).join('\n\n')
         };
         sources.set(key, record);
@@ -2290,6 +2450,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
             const targets = new Set(eventIds);
             const details = [];
             const urlContents = [];
+            const extraUrlNotes = [];
             const evidence = (field, label = '', locator = false) =>
             {
                 if (!field) return;
@@ -2297,6 +2458,16 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
                 const value = gedcomPlainEvidence(content).trim();
                 if (value) details.push(label ? sourceDetail(label, value) : value);
                 if (locator) urlContents.push(content);
+            };
+            const collectWww = container =>
+            {
+                for (const www of container.children.filter(child => child.tag === 'WWW'))
+                {
+                    const content = readRichText(www, true);
+                    urlContents.push(content);
+                    const value = gedcomPlainEvidence(content).trim();
+                    if (value) extraUrlNotes.push(value);
+                }
             };
             evidence(take(citation, 'PAGE'), 'Page or reference', true);
             for (const context of citation.children.filter(child => child.tag === 'EVEN'))
@@ -2313,8 +2484,10 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
                 used.add(data);
                 evidence(take(data, 'DATE'), 'Citation date');
                 for (const text of data.children.filter(child => child.tag === 'TEXT')) evidence(text, '', true);
+                collectWww(data);
             }
             for (const text of citation.children.filter(child => child.tag === 'TEXT')) evidence(text, '', true);
+            collectWww(citation);
             // Keep the exporter's literal quality value as evidence, not a
             // conclusion about whether the fact is true.
             evidence(take(citation, 'QUAY'), 'Citation quality (GEDCOM)');
@@ -2322,9 +2495,14 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
             for (const note of researchNotes)
                 for (const id of targets)
                     if (!note.linkedEventIds.includes(id)) note.linkedEventIds.push(id);
-            const detailed = details.length || researchNotes.length;
+            const combinedUrls = urlContents.length ? urlContents : (sourceDefinitions.get(xref).urlContents || []);
+            const resolvedUrl = gedcomCitationUrl(combinedUrls);
+            if (!resolvedUrl && extraUrlNotes.length)
+                for (const item of extraUrlNotes)
+                    if (!details.includes(item)) details.push(item);
+            const detailed = details.length || researchNotes.length || urlContents.length;
             const identity = detailed ? gedcomCitationIdentity(citation, checkDeadline) : null;
-            const source = materializeSource(xref, identity, details, gedcomCitationUrl(urlContents));
+            const source = materializeSource(xref, identity, details, resolvedUrl);
             for (const id of personIds) linkSource(source.id, 'person', id);
             for (const id of targets) linkSource(source.id, 'event', id);
             for (const note of researchNotes) linkSource(source.id, 'note', note.id);
@@ -2334,13 +2512,122 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
         for (const child of node.children)
             if (eventOwners.has(child)) importCitations(child, personIds, [eventOwners.get(child)]);
     }
-    for (const [xref, person] of peopleByXref) importCitations(parsed.xrefs.get(xref), [person.id]);
+    function importWebLinks(node, personIds, eventIds = [])
+    {
+        checkDeadline();
+        for (const wlnk of node.children.filter(child => child.tag === '_WLNK'))
+        {
+            checkDeadline();
+            const titles = wlnk.children.filter(child => child.tag === 'TITL');
+            const titleValues = titles.map(item => readSourceText(item).trim()).filter(Boolean);
+            const distinctTitles = [...new Set(titleValues)];
+            const inlineNoteTexts = [];
+            const urlInfos = [];
+            let invalidUrl = false;
+            const inspectUrlCandidate = content =>
+            {
+                const trimmed = gedcomPlainEvidence(content).trim();
+                if (!trimmed) return false;
+                const info = gedcomWholeNoteUrl(trimmed);
+                if (!info) { invalidUrl = true; return false; }
+                urlInfos.push(info);
+                return true;
+            };
+            const directValue = wlnk.value.trim();
+            if (directValue && !inspectUrlCandidate(gedcomPlainContent(directValue))) invalidUrl = true;
+            for (const item of wlnk.children.filter(child => ['WWW', 'URL'].includes(child.tag)))
+                inspectUrlCandidate(readRichText(item, true));
+            const plainUrlNotes = new Set();
+            for (const noteNode of wlnk.children.filter(child => child.tag === 'NOTE'))
+            {
+                if (/^@[^@]+@$/.test(noteNode.value.trim()) || noteNode.xref) continue;
+                const hasExtraChildren = noteNode.children.some(child => !['CONT', 'CONC'].includes(child.tag));
+                if (hasExtraChildren) continue;
+                const content = readRichText(noteNode, true);
+                if (content.ops || content.simplified || content.unsafe) continue;
+                const trimmed = content.body.trim();
+                if (!trimmed) continue;
+                const info = gedcomWholeNoteUrl(trimmed);
+                if (info)
+                {
+                    urlInfos.push(info);
+                    plainUrlNotes.add(noteNode);
+                }
+                else inlineNoteTexts.push(trimmed);
+            }
+            const distinctUrls = [...new Set(urlInfos.map(info => info.url))];
+            if (distinctTitles.length > 1 || invalidUrl || distinctUrls.length !== 1)
+            {
+                used.add(wlnk);
+                for (const child of wlnk.children)
+                    if (['TITL', 'WWW', 'URL'].includes(child.tag) || plainUrlNotes.has(child)) used.add(child);
+                warn('_WLNK', wlnk.line, 'skipped', distinctTitles[0] || wlnk.value);
+                continue;
+            }
+            used.add(wlnk);
+            for (const child of wlnk.children)
+                if (['TITL', 'WWW', 'URL'].includes(child.tag) || plainUrlNotes.has(child)) used.add(child);
+            const urlInfo = urlInfos[0];
+            const title = distinctTitles[0] || urlInfo.title;
+            const inlinePlainNotes = new Set();
+            for (const noteNode of wlnk.children.filter(child => child.tag === 'NOTE' && !plainUrlNotes.has(child)))
+                if (!/^@[^@]+@$/.test(noteNode.value.trim()) && !noteNode.children.some(child => !['CONT', 'CONC'].includes(child.tag)))
+                {
+                    const content = readRichText(noteNode, true);
+                    if (!content.ops && !content.simplified && !content.unsafe) inlinePlainNotes.add(noteNode);
+                }
+            const linkedNotes = importNotes(wlnk, personIds, null, null, new Set([...plainUrlNotes, ...inlinePlainNotes]));
+            const extraNotes = inlineNoteTexts.join('\n\n');
+            const sourceKey = 'wlnk:' + JSON.stringify([title, urlInfo.url, extraNotes]);
+            let source = webLinkDetails.get(sourceKey);
+            if (!source)
+            {
+                source = {
+                    id: projectId + '-source-' + (sources.size + 1),
+                    projectId,
+                    title,
+                    category: 'online',
+                    providedBy: '',
+                    reference: '',
+                    url: urlInfo.url,
+                    placeId: null,
+                    accessedDate: '',
+                    notes: extraNotes,
+                    favorite: false,
+                    createdAt: importedAt,
+                    updatedAt: importedAt
+                };
+                webLinkDetails.set(sourceKey, source);
+                sources.set(sourceKey, source);
+            }
+            for (const id of personIds) linkSource(source.id, 'person', id);
+            for (const id of eventIds) linkSource(source.id, 'event', id);
+            for (const note of linkedNotes)
+            {
+                for (const id of eventIds)
+                    if (!note.linkedEventIds.includes(id)) note.linkedEventIds.push(id);
+                linkSource(source.id, 'note', note.id);
+            }
+            if (!personIds.length && !eventIds.length)
+                warn('_WLNK', wlnk.line, 'citation-target');
+        }
+        for (const child of node.children)
+            if (eventOwners.has(child)) importWebLinks(child, personIds, [eventOwners.get(child)]);
+    }
+    for (const [xref, person] of peopleByXref)
+    {
+        const personNode = parsed.xrefs.get(xref);
+        importCitations(personNode, [person.id]);
+        importWebLinks(personNode, [person.id]);
+    }
     for (const xref of familiesByXref.keys())
     {
         // Canonical Source links have no family target. Preserve the evidence,
         // resolve explicitly identified family events, and disclose unmatched
         // family citations rather than assigning them to every family member.
-        importCitations(parsed.xrefs.get(xref), []);
+        const familyNode = parsed.xrefs.get(xref);
+        importCitations(familyNode, []);
+        importWebLinks(familyNode, []);
     }
     for (const xref of sourceDefinitions.keys())
     {
@@ -2352,10 +2639,12 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
     const attachmentAssets = new Map();
     const primaryPhotos = new Map();
     const regionPrimaryPhotos = new Map();
+    const mediaIdByRefKey = new Map();
     const attachmentReport = [];
     const byFile = new Map();
     const readyFiles = gedcomReadyFilesMap(matches);
     const consolidations = myHeritage ? gedcomPhotoConsolidations(references) : new Map();
+    const provenCutoutParents = myHeritage ? gedcomProvenMyHeritageCutoutParents(references) : new Map();
     const consolidated = [];
     const addPrimary = (map, person, id) =>
     {
@@ -2377,7 +2666,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
         {
             if (plan.recoveredPosition)
                 entry.positionRecovery = { recorded: plan.positions[0], verified: plan.recoveredPosition };
-            consolidated.push({ reference, match: original, entry, consolidated: true, plan });
+            consolidated.push({ key, reference, match: original, entry, consolidated: true, plan });
             continue;
         }
         const effectiveMatch = match?.status === 'Ready to import' ? match
@@ -2387,7 +2676,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
         if (!effectiveMatch) continue;
         if (entry.status === 'Consolidated portrait crop') entry.status = 'Imported fallback portrait';
         const group = byFile.get(effectiveMatch.file) || [];
-        group.push({ reference, match: effectiveMatch, entry });
+        group.push({ key, reference, match: effectiveMatch, entry });
         byFile.set(effectiveMatch.file, group);
     }
     for (const item of consolidated)
@@ -2418,6 +2707,8 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
         {
             const { filename, src, mimeType, width, height, sizeBytes } = photo;
             const id = projectId + '-photo-' + (media.size + 1);
+            for (const item of group)
+                if (!item.consolidated && item.key) mediaIdByRefKey.set(item.key, id);
             media.set(file, { id, projectId, kind: 'photo', title: title || filename, filename, src, mimeType,
                 width, height, sizeBytes, personIds, albumIds: [], placeId: null, placeText: '', caption: '',
                 favorite: false, createdAt: importedAt, updatedAt: importedAt });
@@ -2503,12 +2794,42 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
 
     for (const [person, candidates] of regionPrimaryPhotos)
         if (!primaryPhotos.has(person)) primaryPhotos.set(person, candidates);
+    const provenCutoutPairsByPerson = new Map();
+    if (myHeritage)
+    {
+        for (const [cutoutKey, { parentKey, owners }] of provenCutoutParents)
+        {
+            const cutoutId = mediaIdByRefKey.get(cutoutKey);
+            const parentId = mediaIdByRefKey.get(parentKey);
+            if (!cutoutId || !parentId || cutoutId === parentId) continue;
+            for (const ownerXref of owners)
+            {
+                const ownerPerson = peopleByXref.get(ownerXref);
+                if (!ownerPerson) continue;
+                const pairs = provenCutoutPairsByPerson.get(ownerPerson) || [];
+                pairs.push({ cutoutId, parentId });
+                provenCutoutPairsByPerson.set(ownerPerson, pairs);
+            }
+        }
+    }
     for (const [person, candidates] of primaryPhotos)
+    {
         if (candidates.size === 1)
         {
             person.primaryPhotoId = candidates.values().next().value;
             if (myHeritage) person.primaryPhotoCrop = null;
         }
+        else if (myHeritage && candidates.size === 2)
+        {
+            const matching = (provenCutoutPairsByPerson.get(person) || [])
+                .filter(pair => candidates.has(pair.cutoutId) && candidates.has(pair.parentId));
+            if (matching.length === 1)
+            {
+                person.primaryPhotoId = matching[0].cutoutId;
+                person.primaryPhotoCrop = null;
+            }
+        }
+    }
 
     const localObjectNodes = new Set();
     const localFileNodes = new Set();
@@ -3917,7 +4238,7 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
     // 3. Classified GEDCOM content warnings.
     const warnings = report.warnings || [];
     const byKind = kind => warnings.filter(item => item.kind === kind);
-    const parentageTags = new Set(['PEDI', 'FAMC', 'STAT']);
+    const parentageTags = new Set(['PEDI', 'FAMC', 'STAT', '_FREL', '_MREL']);
     const fieldValueTags = new Set(['SEX', 'BIRT', 'DEAT', 'MARR', 'DIV', 'ANUL', 'CHR', 'BAPM', 'BURI']);
 
     const nameConflicts = byKind('name-conflict');
