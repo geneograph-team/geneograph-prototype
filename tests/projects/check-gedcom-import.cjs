@@ -2491,6 +2491,25 @@ function verifyUmbrella575Fixes()
     assert.equal(inferredDeceased.events.filter(event => event.gedcomTag === 'BURI').length, 1);
     assert.equal(inferredDeceased.events[0].placeText, 'St. Jude Yard');
     assert.equal(explicitLiving.livingStatus, 'Living');
+
+    // Undated, location-free BURI event linked to citation and note is preserved cleanly
+    const undatedEvidenceBurial = map(file([
+        '0 @S1@ SOUR', '1 TITL Parish Burial Roll',
+        '0 @I1@ INDI', '1 NAME Undated /Burial/',
+        '1 BURI Y', '2 SOUR @S1@', '3 PAGE Entry 44', '2 NOTE Undated burial note'
+    ]));
+    assert.deepEqual(Array.from(undatedEvidenceBurial.errors), []);
+    const [undatedPerson] = undatedEvidenceBurial.records.people;
+    assert.equal(undatedPerson.livingStatus, 'Deceased');
+    assert.equal(undatedPerson.events.length, 1);
+    const undatedBuri = undatedPerson.events[0];
+    assert.equal(undatedBuri.gedcomTag, 'BURI');
+    assert.equal(undatedBuri.placeId, null);
+    assert.equal(undatedBuri.placeText, '');
+    assert.ok(undatedEvidenceBurial.records.sourceLinks.some(link =>
+        link.targetType === 'event' && link.targetId === `event-${undatedBuri.id}`));
+    assert.ok(undatedEvidenceBurial.records.notes.some(note =>
+        note.body === 'Undated burial note' && note.linkedEventIds.includes(`event-${undatedBuri.id}`)));
 }
 
 verifyAttachments().then(verifyOnlinePhotos).then(verifyMyHeritageCutouts).then(verifyImplicitPortrait).then(verifyUrlOnlyNotes)

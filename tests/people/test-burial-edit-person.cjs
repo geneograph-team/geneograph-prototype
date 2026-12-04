@@ -255,6 +255,58 @@ saveEditPersonModalValues(multiBurial.id);
 assert.equal(multiBurial.events.filter(e => e.gedcomTag === 'BURI').length, 1);
 assert.equal(multiBurial.events[0].id, 'buri-1');
 assert.ok(sampleData.sourceLinks.some(l => l.targetId === 'event-buri-1'));
+
+// 7. Undated, location-free BURI event with evidence is recognized and preserved across unrelated saves & Profile place clearing
+const undatedEvidence = {
+    id: 'person-undated-buri',
+    projectId: 'p1',
+    names: { first: 'Evan', last: 'Evidence' },
+    gender: 'male',
+    livingStatus: 'Deceased',
+    birth: emptyGenealogyDate(),
+    death: emptyGenealogyDate(),
+    profile: {},
+    events: [
+        { id: 'buri-undated', gedcomTag: 'BURI', date: null, placeId: null, placeText: '', address: '', importedRestriction: 'locked' }
+    ],
+    attributes: []
+};
+sampleData.people.push(undatedEvidence);
+sampleData.sourceLinks.push({ id: 'sl-undated', projectId: 'p1', sourceId: 'src-1', targetType: 'event', targetId: 'event-buri-undated' });
+sampleData.notes.push({ id: 'n-undated', projectId: 'p1', title: 'Register entry', body: 'Undated burial note', linkedEventIds: ['event-buri-undated'], linkedPersonIds: [undatedEvidence.id] });
+
+assert.deepEqual(addPersonAddedFactsFromPerson(undatedEvidence), ['burialPlace']);
+
+readAddPersonModalValue = selector => ({
+    '#addPersonGender': 'Male',
+    '#addPersonLivingStatus': 'Deceased',
+    '#addPersonFirstName': 'Evan Renamed',
+    '#addPersonLastName': 'Evidence'
+})[selector] || '';
+collectAddPersonAdditionalFacts = () => ({
+    activeFactIds: ['burialPlace'],
+    targetEventId: '',
+    burialDate: emptyGenealogyDate(),
+    burialPlace: { text: '', selectedPlaceId: '', address: '' }
+});
+sampleData.events = buildSampleEvents();
+saveEditPersonModalValues(undatedEvidence.id);
+assert.equal(undatedEvidence.names.first, 'Evan Renamed');
+assert.equal(undatedEvidence.events.length, 1);
+assert.equal(undatedEvidence.events[0].id, 'buri-undated');
+assert.equal(undatedEvidence.events[0].importedRestriction, 'locked');
+assert.ok(sampleData.sourceLinks.some(l => l.targetId === 'event-buri-undated'));
+assert.ok(sampleData.notes.find(n => n.id === 'n-undated').linkedEventIds.includes('event-buri-undated'));
+
+// Profile burialPlace setter preserves undated/evidence-linked BURI event when clearing place text
+peopleProfileDetailsFor(undatedEvidence).burialPlace = { text: '', selectedPlaceId: '', address: '' };
+assert.equal(undatedEvidence.events.length, 1);
+assert.equal(undatedEvidence.events[0].id, 'buri-undated');
+
+// Intentional removal of the Burial fact card removes the event cleanly
+collectAddPersonAdditionalFacts = () => ({ activeFactIds: [], targetEventId: '' });
+saveEditPersonModalValues(undatedEvidence.id);
+assert.equal(undatedEvidence.events.filter(e => e.gedcomTag === 'BURI').length, 0);
 `, context);
 
 console.log('Edit Person, Timeline, Profile, and Directory burial consistency passed.');

@@ -939,7 +939,7 @@ function applyAddPersonAdditionalFacts(person, facts = {})
                 || hasTextValue(burialPlace.address)
                 || hasGenealogyDateValue(burialDate)
             );
-            if (hasBurialData)
+            if (hasBurialData || existingBurial.event)
             {
                 writeEvent('BURI', { date: burialDate, placeId: burialPlace.placeId, placeText: burialPlace.placeText, address: burialPlace.address });
             }
@@ -1526,7 +1526,30 @@ function peopleProfileDetailsFor(person)
                 }
                 else if (existingBurial.eventId)
                 {
-                    centralPerson.events = centralPerson.events.filter(event => event.id !== existingBurial.eventId);
+                    const target = existingBurial.event;
+                    const derivedId = `event-${existingBurial.eventId}`;
+                    const projectId = centralPerson.projectId;
+                    const hasEvidence = Boolean(
+                        target?.importedRestriction
+                        || target?.citations?.length
+                        || target?.mediaIds?.length
+                        || (sampleData.sourceLinks || []).some(link => link.projectId === projectId
+                            && link.targetType === 'event' && link.targetId === derivedId)
+                        || (sampleData.notes || []).some(note => note.projectId === projectId
+                            && Array.isArray(note.linkedEventIds) && note.linkedEventIds.includes(derivedId))
+                        || (sampleData.archiveFiles || []).some(file => file.projectId === projectId
+                            && Array.isArray(file.linkedEventIds) && file.linkedEventIds.includes(derivedId))
+                    );
+                    if (hasEvidence)
+                    {
+                        target.placeId = null;
+                        target.placeText = '';
+                        target.address = '';
+                    }
+                    else
+                    {
+                        centralPerson.events = centralPerson.events.filter(event => event.id !== existingBurial.eventId);
+                    }
                 }
                 return true;
             }

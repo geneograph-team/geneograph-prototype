@@ -80,7 +80,7 @@ function resolvePersonBurialRecord(person, targetEventId = '')
             address,
             hasDate,
             hasPlace: Boolean(placeId || placeText.trim() || address.trim()),
-            hasData: Boolean(placeId || placeText.trim() || address.trim() || hasDate),
+            hasData: true,
             ambiguous: false,
             multipleEvents: buriEvents.length > 1,
             displayPlaces: []
@@ -126,7 +126,7 @@ function resolvePersonBurialRecord(person, targetEventId = '')
         address,
         hasDate,
         hasPlace: Boolean(placeId || placeText.trim() || address.trim()),
-        hasData: Boolean(placeId || placeText.trim() || address.trim() || hasDate),
+        hasData: Boolean(singleEvent),
         ambiguous: false,
         multipleEvents: false,
         displayPlaces: []
