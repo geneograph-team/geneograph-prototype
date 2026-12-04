@@ -2050,7 +2050,8 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
                         ...restrictionFields(event) });
                     eventOwners.set(event, 'event-' + eventId);
                     importNotes(event, [record.id], eventOwners.get(event));
-                    if (deceased && (placeId || placeText))
+                    if (!death) record.livingStatus = 'Deceased';
+                    if (record.livingStatus === 'Deceased' && (placeId || placeText))
                     {
                         record.death.burialPlaceId = placeId;
                         record.death.burialPlaceText = placeText;
@@ -2203,55 +2204,64 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
     const ambiguousParentage = new Set();
     const ambiguousParentagePairs = new Set();
     const suppressBiologicalDefault = new Set();
+    const seenFamilyLinks = new Map();
     for (const [xref, person] of peopleByXref)
     {
         checkDeadline();
         const seen = new Set();
+        seenFamilyLinks.set(person.id, seen);
         const personNode = parsed.xrefs.get(xref);
-        const adoptions = new Set(personNode.children.filter(node => node.tag === 'ADOP')
-            .flatMap(node => node.children.filter(child => child.tag === 'FAMC').map(child => child.value.trim())));
-        for (const link of personNode.children.filter(item => ['FAMS', 'FAMC'].includes(item.tag)))
+        for (const link of personNode.children.filter(item => item.tag === 'FAMS'))
         {
             const family = resolve(familiesByXref, link);
             const key = link.tag + family.id;
             if (seen.has(key)) throw new GedcomImportError('A person repeats a GEDCOM family link.', link.line);
             seen.add(key);
-            if (link.tag === 'FAMS')
+            if ([family.partnerAId, family.partnerBId].includes(person.id)) continue;
+            if (!family.partnerAId) family.partnerAId = person.id;
+            else if (!family.partnerBId) family.partnerBId = person.id;
+            else throw new GedcomImportError('GEDCOM partner claims disagree about a family.', link.line);
+        }
+    }
+    for (const [xref, person] of peopleByXref)
+    {
+        checkDeadline();
+        const seen = seenFamilyLinks.get(person.id);
+        const personNode = parsed.xrefs.get(xref);
+        const adoptions = new Set(personNode.children.filter(node => node.tag === 'ADOP')
+            .flatMap(node => node.children.filter(child => child.tag === 'FAMC').map(child => child.value.trim())));
+        for (const link of personNode.children.filter(item => item.tag === 'FAMC'))
+        {
+            const family = resolve(familiesByXref, link);
+            const key = link.tag + family.id;
+            if (seen.has(key)) throw new GedcomImportError('A person repeats a GEDCOM family link.', link.line);
+            seen.add(key);
+            const status = take(link, 'STAT');
+            if (status && status.value.trim().toLowerCase() !== 'proven')
             {
-                if ([family.partnerAId, family.partnerBId].includes(person.id)) continue;
-                if (!family.partnerAId) family.partnerAId = person.id;
-                else if (!family.partnerBId) family.partnerBId = person.id;
-                else throw new GedcomImportError('GEDCOM partner claims disagree about a family.', link.line);
+                if (status.value.trim().toLowerCase() === 'disproven' && family.childIds.includes(person.id))
+                    throw new GedcomImportError('GEDCOM child claims disagree about a family.', status.line);
+                ambiguousParentage.add(family.id + '|' + person.id);
+                warn('STAT', status.line, 'skipped', status.value);
+                continue;
             }
-            else
+            if (!family.childIds.includes(person.id)) family.childIds.push(person.id);
+            const pedigree = take(link, 'PEDI');
+            const type = new Map([['birth', 'Biological'], ['adopted', 'Adoptive'], ['foster', 'Foster']])
+                .get(pedigree?.value.trim().toLowerCase());
+            if (type && !(type === 'Adoptive' && adoptions.has(link.value.trim())))
             {
-                const status = take(link, 'STAT');
-                if (status && status.value.trim().toLowerCase() !== 'proven')
-                {
-                    if (status.value.trim().toLowerCase() === 'disproven' && family.childIds.includes(person.id))
-                        throw new GedcomImportError('GEDCOM child claims disagree about a family.', status.line);
-                    ambiguousParentage.add(family.id + '|' + person.id);
-                    warn('STAT', status.line, 'skipped', status.value);
-                    continue;
-                }
-                if (!family.childIds.includes(person.id)) family.childIds.push(person.id);
-                const pedigree = take(link, 'PEDI');
-                const type = new Map([['birth', 'Biological'], ['adopted', 'Adoptive'], ['foster', 'Foster']])
-                    .get(pedigree?.value.trim().toLowerCase());
-                if (type && !(type === 'Adoptive' && adoptions.has(link.value.trim())))
-                {
-                    for (const parentId of [family.partnerAId, family.partnerBId].filter(Boolean))
-                        recordPairEvidence(family, parentId, person.id, type, { tag: 'PEDI', line: pedigree.line, value: pedigree.value });
-                }
-                else if (type === 'Adoptive' && adoptions.has(link.value.trim()))
-                {
-                    suppressBiologicalDefault.add(family.id + '|' + person.id);
-                }
-                else if (pedigree?.value.trim())
-                {
-                    ambiguousParentage.add(family.id + '|' + person.id);
-                    warn('PEDI', pedigree.line, 'skipped', pedigree.value);
-                }
+                for (const parentId of [family.partnerAId, family.partnerBId].filter(Boolean))
+                    recordPairEvidence(family, parentId, person.id, type, { tag: 'PEDI', line: pedigree.line, value: pedigree.value });
+            }
+            else if (type === 'Adoptive' && adoptions.has(link.value.trim()))
+            {
+                suppressBiologicalDefault.add(family.id + '|' + person.id);
+            }
+            else if (pedigree?.value.trim())
+            {
+                ambiguousParentage.add(family.id + '|' + person.id);
+                warn('PEDI', pedigree.line, 'skipped', pedigree.value);
             }
         }
     }

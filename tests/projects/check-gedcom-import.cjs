@@ -2390,6 +2390,35 @@ function verifyUmbrella575Fixes()
     assert.equal(extraBurialFacts[0].placeText, 'Reinterment Ground');
     assert.ok(burialMapped.records.sourceLinks.some(link =>
         link.targetType === 'event' && link.targetId === `event-${extraBurialFacts[0].id}`));
+
+    // Finding 1: Parentage mapping is independent of GEDCOM INDI/FAMS/FAMC record order
+    const fosterChildFirst = map(file([
+        '0 @I1@ INDI', '1 NAME Foster /Child/', '1 FAMC @F1@', '2 PEDI foster',
+        '0 @I2@ INDI', '1 NAME Foster /Parent/', '1 FAMS @F1@',
+        '0 @F1@ FAM', '1 CHIL @I1@'
+    ]));
+    assert.deepEqual(Array.from(fosterChildFirst.errors), []);
+    assert.equal(fosterChildFirst.warnings.length, 0);
+    assert.deepEqual(Object.values(fosterChildFirst.records.families[0].parentChildTypes), ['Foster']);
+
+    const fosterParentFirst = map(file([
+        '0 @I2@ INDI', '1 NAME Foster /Parent/', '1 FAMS @F1@',
+        '0 @I1@ INDI', '1 NAME Foster /Child/', '1 FAMC @F1@', '2 PEDI foster',
+        '0 @F1@ FAM', '1 CHIL @I1@'
+    ]));
+    assert.deepEqual(Object.values(fosterParentFirst.records.families[0].parentChildTypes), ['Foster']);
+
+    // Finding 3: BURI without DEAT defaults livingStatus to Deceased while explicit DEAT N stays Living
+    const burialWithoutDeath = map(file([
+        '0 @I1@ INDI', '1 NAME NoDeath /Burial/', '1 BURI', '2 PLAC St. Jude Yard',
+        '0 @I2@ INDI', '1 NAME LivingExplicit /Burial/', '1 DEAT N', '1 BURI', '2 PLAC Plot B'
+    ]));
+    assert.deepEqual(Array.from(burialWithoutDeath.errors), []);
+    const [inferredDeceased, explicitLiving] = burialWithoutDeath.records.people;
+    assert.equal(inferredDeceased.livingStatus, 'Deceased');
+    assert.equal(inferredDeceased.death.burialPlaceText, 'St. Jude Yard');
+    assert.equal(inferredDeceased.events.filter(event => event.gedcomTag === 'BURI').length, 1);
+    assert.equal(explicitLiving.livingStatus, 'Living');
 }
 
 verifyAttachments().then(verifyOnlinePhotos).then(verifyMyHeritageCutouts).then(verifyImplicitPortrait).then(verifyUrlOnlyNotes)

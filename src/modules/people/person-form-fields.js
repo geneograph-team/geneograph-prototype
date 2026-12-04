@@ -147,6 +147,15 @@ function editPlaceValue(placeId, fallbackText = '')
     return placeInputDisplayValue(placeId, fallbackText);
 }
 
+function formatPersonBurialPlaceValue(person)
+{
+    const burial = resolvePersonBurialRecord(person);
+    if (!burial.ambiguous) return editPlaceValue(burial.placeId, burial.placeText);
+    return [...new Set((burial.displayPlaces || [])
+        .map(item => editPlaceValue(item.placeId, item.placeText))
+        .filter(Boolean))].join('; ');
+}
+
 function editPersonFormValues(person)
 {
     const burial = resolvePersonBurialRecord(person);
@@ -165,7 +174,7 @@ function editPersonFormValues(person)
         deathDate: editDateValue(person?.death),
         deathPlace: editPlaceValue(person?.death?.placeId, person?.death?.placeText),
         deathReason: cleanEditFieldValue(person?.death?.cause),
-        burialPlace: editPlaceValue(burial.placeId, burial.placeText)
+        burialPlace: burial.ambiguous ? '' : editPlaceValue(burial.placeId, burial.placeText)
     };
 }
 
@@ -459,7 +468,8 @@ function addPersonAddedFactsFromPerson(person)
     if (cleanEditFieldValue(person.names?.prefix || details.prefix)) facts.push('prefix');
     if (cleanEditFieldValue(person.names?.suffix || details.suffix)) facts.push('suffix');
     if (cleanEditFieldValue(person.death?.cause)) facts.push('causeOfDeath');
-    if (resolvePersonBurialRecord(person).hasData) facts.push('burialPlace');
+    const existingBurial = resolvePersonBurialRecord(person);
+    if (existingBurial.hasData && !existingBurial.ambiguous) facts.push('burialPlace');
     if (cleanEditFieldValue(person.profile?.alternativeNames || details.alternativeNames)) facts.push('alternativeNames');
     if (person.attributes.some(record => record.tag === 'EDUC')) facts.push('education');
     if (person.attributes.some(record => record.tag === 'OCCU')) facts.push('occupation');

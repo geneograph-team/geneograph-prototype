@@ -915,44 +915,59 @@ function applyAddPersonAdditionalFacts(person, facts = {})
         person.death.cause = '';
     }
 
-    if (person.livingStatus === 'Deceased' && active.has('burialPlace'))
+    const existingBurial = resolvePersonBurialRecord(person, facts.targetEventId);
+    const isTargetedBurial = Boolean(targetEvent && targetEvent.gedcomTag === 'BURI');
+    if (person.livingStatus === 'Deceased' && (!existingBurial.ambiguous || isTargetedBurial))
     {
-        const existingBurial = resolvePersonBurialRecord(person, facts.targetEventId);
-        const burialPlace = resolvePlaceAssignment(facts.burialPlace, existingBurial.placeId);
-        const burialDate = genealogyDateOrNull(facts.burialDate);
-        const hasBurialData = Boolean(
-            burialPlace.placeId
-            || hasTextValue(burialPlace.placeText)
-            || hasTextValue(burialPlace.address)
-            || hasGenealogyDateValue(burialDate)
-        );
-        if (hasBurialData)
+        const clearSingleBurial = () =>
         {
-            person.death.burialPlaceText = burialPlace.placeText;
-            person.death.burialPlaceId = burialPlace.placeId;
-            person.death.burialAddress = burialPlace.address;
-            writeEvent('BURI', { date: burialDate, placeId: burialPlace.placeId, placeText: burialPlace.placeText, address: burialPlace.address });
-        }
-        else
-        {
+            if (isTargetedBurial)
+            {
+                person.events = person.events.filter(event => event.id !== targetEvent.id);
+                const remainingBuri = person.events.some(event => event.gedcomTag === 'BURI');
+                if (!remainingBuri)
+                {
+                    person.death.burialPlaceText = '';
+                    person.death.burialPlaceId = null;
+                    person.death.burialAddress = '';
+                }
+                return;
+            }
             person.death.burialPlaceText = '';
             person.death.burialPlaceId = null;
             person.death.burialAddress = '';
-            if (targetEvent && targetEvent.gedcomTag === 'BURI')
-                person.events = person.events.filter(event => event.id !== targetEvent.id);
+            if (existingBurial.eventId)
+                person.events = person.events.filter(event => event.id !== existingBurial.eventId);
+        };
+        if (active.has('burialPlace'))
+        {
+            const burialPlace = resolvePlaceAssignment(facts.burialPlace, existingBurial.placeId);
+            const burialDate = genealogyDateOrNull(facts.burialDate);
+            const hasBurialData = Boolean(
+                burialPlace.placeId
+                || hasTextValue(burialPlace.placeText)
+                || hasTextValue(burialPlace.address)
+                || hasGenealogyDateValue(burialDate)
+            );
+            if (hasBurialData)
+            {
+                if (!existingBurial.multipleEvents)
+                {
+                    person.death.burialPlaceText = burialPlace.placeText;
+                    person.death.burialPlaceId = burialPlace.placeId;
+                    person.death.burialAddress = burialPlace.address;
+                }
+                writeEvent('BURI', { date: burialDate, placeId: burialPlace.placeId, placeText: burialPlace.placeText, address: burialPlace.address });
+            }
             else
-                removePersonEvent(person, 'BURI');
+            {
+                clearSingleBurial();
+            }
         }
-    }
-    else if (person.livingStatus === 'Deceased')
-    {
-        person.death.burialPlaceText = '';
-        person.death.burialPlaceId = null;
-        person.death.burialAddress = '';
-        if (targetEvent && targetEvent.gedcomTag === 'BURI')
-            person.events = person.events.filter(event => event.id !== targetEvent.id);
         else
-            removePersonEvent(person, 'BURI');
+        {
+            clearSingleBurial();
+        }
     }
 
     person.profile.alternativeNames = active.has('alternativeNames') ? valueOrNull(facts.alternativeNames) : null;
@@ -1458,8 +1473,7 @@ function peopleProfileDetailsFor(person)
             if (prop === 'deathReason') return centralPerson.death?.cause || '';
             if (prop === 'burialPlace')
             {
-                const burial = resolvePersonBurialRecord(centralPerson);
-                return editPlaceValue(burial.placeId, burial.placeText);
+                return formatPersonBurialPlaceValue(centralPerson);
             }
             if (prop === 'educationInstitutionName') return educationInstitutionLabel(education);
             if (prop === 'educationInstitutionType') return educationInstitutionTypeLabel(education) || 'Unknown';
@@ -1512,6 +1526,7 @@ function peopleProfileDetailsFor(person)
             if (prop === 'burialPlace')
             {
                 const existingBurial = resolvePersonBurialRecord(centralPerson);
+                if (existingBurial.ambiguous) return true;
                 const resolved = resolvePlaceAssignment(value, existingBurial.placeId);
                 centralPerson.death.burialPlaceText = resolved.placeText;
                 centralPerson.death.burialPlaceId = resolved.placeId;
@@ -1531,9 +1546,9 @@ function peopleProfileDetailsFor(person)
                         address: resolved.address
                     });
                 }
-                else
+                else if (existingBurial.eventId)
                 {
-                    removePersonEvent(centralPerson, 'BURI');
+                    centralPerson.events = centralPerson.events.filter(event => event.id !== existingBurial.eventId);
                 }
                 return true;
             }

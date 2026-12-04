@@ -45,15 +45,11 @@ const context = vm.createContext({
     updatePrototypeSessionUnloadGuard: () => {},
     localizedDataFieldValue: value => value,
     cleanEditFieldValue: value => String(value ?? '').trim(),
-    renderPlaceCombobox: ({ id, label, value, selectedPlaceId, addressValue }) =>
-        `<div data-place-box="${id}" data-place-id="${selectedPlaceId}" data-address="${addressValue}">${label}:${value}</div>`,
     renderGenealogyDateField: (id, label, date) =>
         `<div data-date-box="${id}" data-date="${date?.originalText || date?.dateLabel || ''}">${label}</div>`,
     renderRepeatableFactList: () => '',
     applyRepeatableFacts: () => {},
     REPEATABLE_PERSON_FACTS: {},
-    renderNameAffixCombobox: () => '',
-    renderReligionField: () => '',
     escapeHtml: value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'),
     t: value => value,
@@ -121,9 +117,11 @@ assert.equal(editPersonFormValues(eventOnly).burialPlace, 'Old Cemetery, Northsi
 assert.equal(peopleProfileDetailsFor(eventOnly).burialPlace, 'Old Cemetery, Northside');
 assert.equal(peopleTableColumnValue('burialPlace', { id: eventOnly.id, gender: 'female', living: 'Deceased' }, eventOnly, null), 'Old Cemetery, Northside');
 const cardHtml = addPersonFactCardHtml('burialPlace', eventOnly);
-assert.ok(cardHtml.includes('Old Cemetery, Northside'));
-assert.ok(cardHtml.includes('data-place-id="place-1"'));
-assert.ok(cardHtml.includes('data-source-value="Plot 4"'));
+assert.equal(cardHtml.includes('Old Cemetery, Northside'), true);
+assert.equal(cardHtml.includes('id="addPersonFactBurialPlace"'), true);
+assert.equal(cardHtml.includes('data-place-id="place-1"'), true);
+assert.equal(cardHtml.includes('data-place-address'), true);
+assert.equal(cardHtml.includes('data-source-value="Plot 4"'), true);
 assert.equal(/burial[^"]*note/i.test(cardHtml), false);
 
 // 2. Unrelated Edit Person save (changing only first name) preserves event id, address, and evidence links without duplicating
@@ -204,6 +202,81 @@ assert.equal(deathOnly.events.filter(e => e.gedcomTag === 'BURI').length, 1);
 assert.equal(deathOnly.events[0].placeId, 'place-2');
 assert.equal(deathOnly.events[0].address, 'Gate 3');
 assert.equal(Object.hasOwn(deathOnly.events[0], 'notes'), false);
+
+// 6. Conflicting and multiple pre-existing burial records are never silently overwritten or bulk-deleted
+const multiBurial = {
+    id: 'person-multi-burial',
+    projectId: 'p1',
+    names: { first: 'Clara', last: 'Multi' },
+    gender: 'female',
+    livingStatus: 'Deceased',
+    birth: emptyGenealogyDate(),
+    death: emptyGenealogyDate(),
+    profile: {},
+    events: [
+        { id: 'buri-1', gedcomTag: 'BURI', date: null, placeId: 'place-1', placeText: 'Old Cemetery, Northside', address: '' },
+        { id: 'buri-2', gedcomTag: 'BURI', date: null, placeId: 'place-2', placeText: 'New Memorial Park', address: '' }
+    ],
+    attributes: []
+};
+sampleData.people.push(multiBurial);
+sampleData.sourceLinks.push(
+    { id: 'sl-multi-1', projectId: 'p1', sourceId: 'src-1', targetType: 'event', targetId: 'event-buri-1' },
+    { id: 'sl-multi-2', projectId: 'p1', sourceId: 'src-1', targetType: 'event', targetId: 'event-buri-2' }
+);
+assert.deepEqual(addPersonAddedFactsFromPerson(multiBurial), []);
+assert.equal(editPersonFormValues(multiBurial).burialPlace, '');
+assert.equal(peopleProfileDetailsFor(multiBurial).burialPlace, 'Old Cemetery, Northside; New Memorial Park');
+assert.equal(peopleTableColumnValue('burialPlace', { id: multiBurial.id, gender: 'female', living: 'Deceased' }, multiBurial, null),
+    'Old Cemetery, Northside; New Memorial Park');
+
+// Unrelated Edit Person save leaves BOTH BURI events and BOTH evidence links intact
+readAddPersonModalValue = selector => ({
+    '#addPersonGender': 'Female',
+    '#addPersonLivingStatus': 'Deceased',
+    '#addPersonFirstName': 'Clara Updated',
+    '#addPersonLastName': 'Multi'
+})[selector] || '';
+collectAddPersonAdditionalFacts = () => ({ activeFactIds: [], targetEventId: '' });
+sampleData.events = buildSampleEvents();
+saveEditPersonModalValues(multiBurial.id);
+assert.equal(multiBurial.names.first, 'Clara Updated');
+assert.equal(multiBurial.events.filter(e => e.gedcomTag === 'BURI').length, 2);
+assert.ok(sampleData.sourceLinks.some(l => l.targetId === 'event-buri-1'));
+assert.ok(sampleData.sourceLinks.some(l => l.targetId === 'event-buri-2'));
+
+// Targeted Timeline removal deletes ONLY the targeted BURI event and preserves the other + its evidence
+collectAddPersonAdditionalFacts = () => ({ activeFactIds: [], targetEventId: 'buri-2' });
+saveEditPersonModalValues(multiBurial.id);
+assert.equal(multiBurial.events.filter(e => e.gedcomTag === 'BURI').length, 1);
+assert.equal(multiBurial.events[0].id, 'buri-1');
+assert.ok(sampleData.sourceLinks.some(l => l.targetId === 'event-buri-1'));
+
+// Conflicting death.burialPlaceId vs single BURI.placeId is protected on normal save & Profile setter
+const conflictPerson = {
+    id: 'person-conflict',
+    projectId: 'p1',
+    names: { first: 'Dan', last: 'Conflict' },
+    gender: 'male',
+    livingStatus: 'Deceased',
+    birth: emptyGenealogyDate(),
+    death: { ...emptyGenealogyDate(), burialPlaceId: 'place-1', burialPlaceText: 'Old Cemetery, Northside', burialAddress: '' },
+    profile: {},
+    events: [
+        { id: 'buri-conflict-1', gedcomTag: 'BURI', date: null, placeId: 'place-2', placeText: 'New Memorial Park', address: '' }
+    ],
+    attributes: []
+};
+sampleData.people.push(conflictPerson);
+assert.equal(peopleProfileDetailsFor(conflictPerson).burialPlace, 'New Memorial Park; Old Cemetery, Northside');
+assert.deepEqual(addPersonAddedFactsFromPerson(conflictPerson), []);
+peopleProfileDetailsFor(conflictPerson).burialPlace = { text: 'Ignored', selectedPlaceId: 'place-1', address: '' };
+assert.equal(conflictPerson.events[0].placeId, 'place-2');
+assert.equal(conflictPerson.death.burialPlaceId, 'place-1');
+collectAddPersonAdditionalFacts = () => ({ activeFactIds: [], targetEventId: '' });
+saveEditPersonModalValues(conflictPerson.id);
+assert.equal(conflictPerson.events[0].placeId, 'place-2');
+assert.equal(conflictPerson.death.burialPlaceId, 'place-1');
 `, context);
 
 console.log('Edit Person, Timeline, Profile, and Directory burial consistency passed.');

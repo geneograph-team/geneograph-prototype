@@ -53,35 +53,125 @@ function cleanDatePlaceId(value)
 function resolvePersonBurialRecord(person, targetEventId = '')
 {
     const events = Array.isArray(person?.events) ? person.events : [];
+    const buriEvents = events.filter(item => item.gedcomTag === 'BURI');
     const targetEvent = targetEventId
-        ? events.find(event => event.id === targetEventId && event.gedcomTag === 'BURI') || null
+        ? buriEvents.find(event => event.id === targetEventId) || null
         : null;
-    const event = targetEvent || events.find(item => item.gedcomTag === 'BURI') || null;
     const death = person?.death || {};
-    const eventPlaceId = cleanDatePlaceId(event?.placeId);
-    const eventPlaceText = String(event?.placeText || '');
-    const eventAddress = String(event?.address || '');
-    const hasEventPlace = Boolean(eventPlaceId || eventPlaceText.trim() || eventAddress.trim());
-    const placeId = hasEventPlace ? eventPlaceId : cleanDatePlaceId(death.burialPlaceId);
-    const placeText = hasEventPlace ? eventPlaceText : String(death.burialPlaceText || '');
-    const address = hasEventPlace ? eventAddress : String(death.burialAddress || '');
-    const date = event?.date || null;
-    const hasDate = Boolean(
-        date
+    const normText = value => String(value || '').trim().toLowerCase();
+    const displayFor = (pId, pText) => (typeof placeInputDisplayValue === 'function'
+        ? placeInputDisplayValue(pId, pText)
+        : String(pText || '')).trim().toLowerCase();
+    const hasEventDate = ev => Boolean(
+        ev?.date
         && typeof genealogyDateDisplay === 'function'
-        && genealogyDateDisplay(normalizeGenealogyDateInput(date, 'Exact date'),
+        && genealogyDateDisplay(normalizeGenealogyDateInput(ev.date, 'Exact date'),
             typeof document !== 'undefined' && document.documentElement?.lang === 'ru' ? 'ru' : 'en')
     );
+
+    if (targetEvent)
+    {
+        const placeId = cleanDatePlaceId(targetEvent.placeId);
+        const placeText = String(targetEvent.placeText || '');
+        const address = String(targetEvent.address || '');
+        const hasDate = hasEventDate(targetEvent);
+        return {
+            event: targetEvent,
+            eventId: targetEvent.id || '',
+            events: buriEvents,
+            date: targetEvent.date || null,
+            placeId,
+            placeText,
+            address,
+            hasDate,
+            hasPlace: Boolean(placeId || placeText.trim() || address.trim()),
+            hasData: Boolean(placeId || placeText.trim() || address.trim() || hasDate),
+            ambiguous: false,
+            multipleEvents: buriEvents.length > 1,
+            hasConflict: false,
+            displayPlaces: []
+        };
+    }
+
+    const singleEvent = buriEvents.length === 1 ? buriEvents[0] : null;
+    const deathPlaceId = cleanDatePlaceId(death.burialPlaceId);
+    const deathPlaceText = String(death.burialPlaceText || '');
+    const deathAddress = String(death.burialAddress || '');
+    const hasDeathPlace = Boolean(deathPlaceId || deathPlaceText.trim());
+
+    let hasConflict = false;
+    if (singleEvent)
+    {
+        const evPlaceId = cleanDatePlaceId(singleEvent.placeId);
+        const evPlaceText = String(singleEvent.placeText || '');
+        const evAddress = String(singleEvent.address || '');
+        const hasEvPlace = Boolean(evPlaceId || evPlaceText.trim());
+        if (hasEvPlace && hasDeathPlace)
+        {
+            if (evPlaceId && deathPlaceId)
+                hasConflict = evPlaceId !== deathPlaceId;
+            else
+            {
+                const evDisp = displayFor(evPlaceId, evPlaceText);
+                const deathDisp = displayFor(deathPlaceId, deathPlaceText);
+                hasConflict = !evDisp || !deathDisp || evDisp !== deathDisp;
+            }
+        }
+        if (!hasConflict && evAddress.trim() && deathAddress.trim() && normText(evAddress) !== normText(deathAddress))
+            hasConflict = true;
+    }
+
+    const multipleEvents = buriEvents.length > 1;
+    const ambiguous = multipleEvents || hasConflict;
+    if (ambiguous)
+    {
+        const displayPlaces = [];
+        for (const ev of buriEvents)
+            if (cleanDatePlaceId(ev.placeId) || String(ev.placeText || '').trim())
+                displayPlaces.push({ placeId: cleanDatePlaceId(ev.placeId), placeText: String(ev.placeText || '') });
+        if (hasDeathPlace)
+            displayPlaces.push({ placeId: deathPlaceId, placeText: deathPlaceText });
+        return {
+            event: null,
+            eventId: '',
+            events: buriEvents,
+            date: null,
+            placeId: null,
+            placeText: '',
+            address: '',
+            hasDate: false,
+            hasPlace: false,
+            hasData: true,
+            ambiguous: true,
+            multipleEvents,
+            hasConflict,
+            displayPlaces
+        };
+    }
+
+    const evPlaceId = cleanDatePlaceId(singleEvent?.placeId);
+    const evPlaceText = String(singleEvent?.placeText || '');
+    const evAddress = String(singleEvent?.address || '');
+    const placeId = evPlaceId || deathPlaceId;
+    const placeText = (evPlaceId || evPlaceText.trim()) ? evPlaceText : deathPlaceText;
+    const address = evAddress.trim() ? evAddress : deathAddress;
+    const date = singleEvent?.date || null;
+    const hasDate = hasEventDate(singleEvent);
     return {
-        event,
-        eventId: event?.id || '',
+        event: singleEvent,
+        eventId: singleEvent?.id || '',
+        events: buriEvents,
         date,
         placeId,
         placeText,
         address,
         hasDate,
         hasPlace: Boolean(placeId || placeText.trim() || address.trim()),
-        hasData: Boolean(placeId || placeText.trim() || address.trim() || hasDate)
+        hasData: Boolean(placeId || placeText.trim() || address.trim() || hasDate),
+        ambiguous: false,
+        multipleEvents: false,
+        hasConflict: false,
+        displayPlaces: []
     };
 }
 
