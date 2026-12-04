@@ -241,8 +241,7 @@ function collectGenealogyDateField(fieldId, options = {})
     const value = {
         ...parsed.value,
         placeId: cleanDatePlaceId(model.placeId),
-        reason: model.reason || '',
-        burialPlaceId: cleanDatePlaceId(model.burialPlaceId)
+        reason: model.reason || ''
     };
     const startId = ({ addPersonDeath: 'addPersonBirth', geneoPersonDeath: 'geneoPersonBirth' })[fieldId]
         || (/To(?:Date)?$/.test(fieldId) ? fieldId.replace(/To(Date)?$/, 'From$1') : /EndDate$/.test(fieldId) ? fieldId.replace(/EndDate$/, 'StartDate') : '');

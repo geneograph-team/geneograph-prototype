@@ -701,12 +701,6 @@ function createPersonFromAddPersonModal(options = {}, additionalFacts = {}, date
             '',
 
             cause:
-            '',
-
-            burialPlaceId:
-            null,
-
-            burialPlaceText:
             ''
         },
         profile: { alternativeNames: null },

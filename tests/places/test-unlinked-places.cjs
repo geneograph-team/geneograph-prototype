@@ -25,10 +25,10 @@ const foreign = { id: 'p', projectId: 'p2', name: 'Other town', alternativeNames
 const base = { id: 'r', projectId: 'p1' };
 const fixtures = [
     ['people', { birth: { placeId: 'p' } }],
-    ['people', { death: { burialPlaceId: 'p' } }],
+    ['people', { events: [{ gedcomTag: 'BURI', placeId: 'p' }] }],
     ['people', { events: [{ date: { placeId: 'p' } }] }],
     ['people', { attributes: [{ fromDate: { placeId: 'p' } }] }],
-    ['people', { attributes: [{ toDate: { burialPlaceId: 'p' } }] }],
+    ['people', { attributes: [{ toDate: { placeId: 'p' } }] }],
     ['families', { events: [{ placeId: 'p' }] }],
     ['families', { attributes: [{ date: { placeId: 'p' } }] }],
     ['media', { placeId: 'p' }],

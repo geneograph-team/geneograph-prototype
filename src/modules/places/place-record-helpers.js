@@ -371,7 +371,7 @@ function placeLinkMatches(link, placeId)
 function recordHasPlaceReference(record, placeId)
 {
     if (!record || !placeId) return false;
-    if (record.placeId === placeId || record.birthPlaceId === placeId || record.deathPlaceId === placeId || record.burialPlaceId === placeId) return true;
+    if (record.placeId === placeId || record.birthPlaceId === placeId || record.deathPlaceId === placeId) return true;
     if (Array.isArray(record.placeIds) && record.placeIds.includes(placeId)) return true;
     return false;
 }
@@ -379,7 +379,7 @@ function recordHasPlaceReference(record, placeId)
 function clearStructuredPlaceReferences(record, placeId)
 {
     if (!record || !placeId) return;
-    ['placeId', 'birthPlaceId', 'deathPlaceId', 'burialPlaceId', 'documentPlaceId'].forEach(key =>
+    ['placeId', 'birthPlaceId', 'deathPlaceId', 'documentPlaceId'].forEach(key =>
     {
         if (record[key] === placeId) record[key] = null;
     });
@@ -392,7 +392,7 @@ function clearStructuredPlaceReferences(record, placeId)
 function retargetStructuredPlaceReferences(record, removeId, keepId)
 {
     if (!record) return;
-    for (const key of ['placeId', 'birthPlaceId', 'deathPlaceId', 'burialPlaceId', 'documentPlaceId'])
+    for (const key of ['placeId', 'birthPlaceId', 'deathPlaceId', 'documentPlaceId'])
         if (record[key] === removeId) record[key] = keepId;
     for (const key of ['placeIds', 'linkedPlaceIds'])
         if (Array.isArray(record[key])) record[key] = [...new Set(record[key].map(id => id === removeId ? keepId : id))];
@@ -441,7 +441,6 @@ function visitProjectPlaceReferences(projectId, visit, { includeDeleted = false 
     const date = (owner, record) =>
     {
         field(owner, record, 'placeId');
-        field(owner, record, 'burialPlaceId');
     };
     const fact = (owner, record) =>
     {
@@ -803,7 +802,7 @@ function placeAssociationIndex(projectId = currentProjectId())
         const collect = (record, ids) =>
         {
             if (!record) return;
-            for (const key of ['placeId', 'birthPlaceId', 'deathPlaceId', 'burialPlaceId'])
+            for (const key of ['placeId', 'birthPlaceId', 'deathPlaceId'])
                 if (placeIds.has(record[key])) ids.add(record[key]);
             if (Array.isArray(record.placeIds))
                 for (const placeId of record.placeIds) if (placeIds.has(placeId)) ids.add(placeId);

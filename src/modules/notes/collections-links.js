@@ -1004,8 +1004,7 @@ function addNotesPlaceIdsFromRecord(
     [
         record.placeId,
         record.birthPlaceId,
-        record.deathPlaceId,
-        record.burialPlaceId
+        record.deathPlaceId
     ]
         .filter(Boolean)
         .forEach(placeId =>

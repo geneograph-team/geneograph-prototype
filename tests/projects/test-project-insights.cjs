@@ -162,7 +162,7 @@ function emptyTestPersonDate(context, extra = {})
 function makePerson(id, overrides = {}, context = null)
 {
     const emptyB = context ? emptyTestPersonDate(context) : { state: 'empty', dateType: 'Exact date', calendar: 'Gregorian', first: { year: null, month: null, day: null }, second: null };
-    const emptyD = context ? emptyTestPersonDate(context, { burialPlaceId: null, burialPlaceText: '', cause: '' }) : { state: 'empty', dateType: 'Exact date', calendar: 'Gregorian', first: { year: null, month: null, day: null }, second: null };
+    const emptyD = context ? emptyTestPersonDate(context, { cause: '' }) : { state: 'empty', dateType: 'Exact date', calendar: 'Gregorian', first: { year: null, month: null, day: null }, second: null };
     const {
         projectId = 'p1',
         first = 'Test',

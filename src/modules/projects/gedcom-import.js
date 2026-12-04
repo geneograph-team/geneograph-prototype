@@ -1485,13 +1485,23 @@ function gedcomJoinContent(parts)
 // A citation URL is optional. Accept only one unambiguous, explicit HTTP(S)
 // destination. Preserve all readable locator text separately, even if it
 // contains several URLs or cannot safely be made into a link.
-function gedcomCitationUrl(contents)
+function gedcomInspectCitationUrls(contents)
 {
     const candidates = new Set();
     let ambiguous = false;
+    let hasUrlEvidence = false;
     const add = value =>
     {
-        if (!/^https?:\/\//i.test(value)) return;
+        if (!/^https?:\/\//i.test(value))
+        {
+            if (/^[a-z][a-z\d+.-]*:/i.test(String(value || '').trim()))
+            {
+                hasUrlEvidence = true;
+                ambiguous = true;
+            }
+            return;
+        }
+        hasUrlEvidence = true;
         if (!gedcomSafeHtmlLink(value)) { ambiguous = true; return; }
         try
         {
@@ -1505,8 +1515,14 @@ function gedcomCitationUrl(contents)
     {
         for (const op of content.ops || [])
             if (op.attributes?.link) add(op.attributes.link);
+        if (/(?:^|[\s("'\[<])(?:javascript|data|vbscript|ftp|file):[^\s<>"']+/i.test(content.body))
+        {
+            hasUrlEvidence = true;
+            ambiguous = true;
+        }
         for (const match of content.body.matchAll(/https?:\/\/[^\s<>"']+/gi))
         {
+            hasUrlEvidence = true;
             // Reject substrings inside another URI, token or identifier.
             // An explicit URL must start at a text boundary.
             if (match.index && !/[\s("'\[<]/.test(content.body[match.index - 1]))
@@ -1523,7 +1539,16 @@ function gedcomCitationUrl(contents)
             else add(value);
         }
     }
-    return !ambiguous && candidates.size === 1 ? candidates.values().next().value : '';
+    return {
+        url: !ambiguous && candidates.size === 1 ? candidates.values().next().value : '',
+        hasUrlEvidence,
+        ambiguous
+    };
+}
+
+function gedcomCitationUrl(contents)
+{
+    return gedcomInspectCitationUrls(contents).url;
 }
 
 function gedcomWholeNoteUrl(text)
@@ -2051,15 +2076,10 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
                     eventOwners.set(event, 'event-' + eventId);
                     importNotes(event, [record.id], eventOwners.get(event));
                     if (!death) record.livingStatus = 'Deceased';
-                    if (record.livingStatus === 'Deceased' && (placeId || placeText))
-                    {
-                        record.death.burialPlaceId = placeId;
-                        record.death.burialPlaceText = placeText;
-                    }
                     continue;
                 }
                 const attributeId = record.id + '-attribute-' + (record.attributes.length + 1);
-                const attribute = { id: attributeId, tag: 'FACT', type: t('Burial'), value: '',
+                const attribute = { id: attributeId, tag: 'FACT', type: 'Burial', value: '',
                     placeId, placeText, date, ...restrictionFields(event) };
                 record.attributes.push(attribute);
                 eventOwners.set(event, 'event-' + attributeId);
@@ -2428,12 +2448,12 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
         sourceLinks.set(key, { id: projectId + '-source-link-' + (sourceLinks.size + 1),
             projectId, sourceId, targetType, targetId });
     };
-    function materializeSource(xref, identity = null, details = [], url = '')
+    function materializeSource(xref, identity = null, details = [], url = '', allowDefinitionFallback = true)
     {
         const definition = sourceDefinitions.get(xref);
         const key = JSON.stringify([xref, identity]);
         if (sources.has(key)) return sources.get(key);
-        const finalUrl = url || definition.record.url || '';
+        const finalUrl = url || (allowDefinitionFallback ? definition.record.url : '') || '';
         const category = definition.record.category || (finalUrl ? 'online' : '');
         const record = {
             ...definition.record,
@@ -2461,6 +2481,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
             const details = [];
             const urlContents = [];
             const extraUrlNotes = [];
+            let hasWwwEvidence = false;
             const evidence = (field, label = '', locator = false) =>
             {
                 if (!field) return;
@@ -2476,7 +2497,11 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
                     const content = readRichText(www, true);
                     urlContents.push(content);
                     const value = gedcomPlainEvidence(content).trim();
-                    if (value) extraUrlNotes.push(value);
+                    if (value)
+                    {
+                        hasWwwEvidence = true;
+                        extraUrlNotes.push(value);
+                    }
                 }
             };
             evidence(take(citation, 'PAGE'), 'Page or reference', true);
@@ -2505,14 +2530,22 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
             for (const note of researchNotes)
                 for (const id of targets)
                     if (!note.linkedEventIds.includes(id)) note.linkedEventIds.push(id);
-            const combinedUrls = urlContents.length ? urlContents : (sourceDefinitions.get(xref).urlContents || []);
-            const resolvedUrl = gedcomCitationUrl(combinedUrls);
-            if (!resolvedUrl && extraUrlNotes.length)
+            const citationUrlInfo = gedcomInspectCitationUrls(urlContents);
+            const hasCitationUrlEvidence = citationUrlInfo.hasUrlEvidence || hasWwwEvidence;
+            const definition = sourceDefinitions.get(xref);
+            const allowDefinitionFallback = !hasCitationUrlEvidence;
+            const resolvedUrl = hasCitationUrlEvidence ? citationUrlInfo.url : '';
+            if (hasCitationUrlEvidence && !resolvedUrl)
+            {
                 for (const item of extraUrlNotes)
                     if (!details.includes(item)) details.push(item);
-            const detailed = details.length || researchNotes.length || urlContents.length;
+                const defUrl = definition.record.url;
+                if (defUrl && !definition.record.notes.includes(defUrl) && !details.some(item => item.includes(defUrl)))
+                    details.push(defUrl);
+            }
+            const detailed = Boolean(details.length || researchNotes.length || hasCitationUrlEvidence);
             const identity = detailed ? gedcomCitationIdentity(citation, checkDeadline) : null;
-            const source = materializeSource(xref, identity, details, resolvedUrl);
+            const source = materializeSource(xref, identity, details, resolvedUrl, allowDefinitionFallback);
             for (const id of personIds) linkSource(source.id, 'person', id);
             for (const id of targets) linkSource(source.id, 'event', id);
             for (const note of researchNotes) linkSource(source.id, 'note', note.id);

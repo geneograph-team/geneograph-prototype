@@ -92,7 +92,7 @@ vm.runInContext(read('core/bootstrap.js').split('function prototypeSessionBefore
 vm.runInContext(`
 const build = buildGenealogyDateFromParts('Exact date', { year: 1940, month: 5, day: 12 }).value;
 
-// 1. Event-only BURI (place-only without date, and with empty death.burial*)
+// 1. Canonical BURI event (place-only without date) drives Edit Person, Profile, and People directory
 const eventOnly = {
     id: 'person-event-only',
     projectId: 'p1',
@@ -124,7 +124,7 @@ assert.equal(cardHtml.includes('data-place-address'), true);
 assert.equal(cardHtml.includes('data-source-value="Plot 4"'), true);
 assert.equal(/burial[^"]*note/i.test(cardHtml), false);
 
-// 2. Unrelated Edit Person save (changing only first name) preserves event id, address, and evidence links without duplicating
+// 2. Unrelated Edit Person save (changing only first name) preserves BURI event id, address, and evidence links without writing death.burial*
 readAddPersonModalValue = selector => ({
     '#addPersonGender': 'Female',
     '#addPersonLivingStatus': 'Deceased',
@@ -147,15 +147,17 @@ saveEditPersonModalValues(eventOnly.id);
 assert.equal(eventOnly.names.first, 'Ada Revised');
 assert.equal(eventOnly.events.filter(e => e.gedcomTag === 'BURI').length, 1);
 assert.equal(eventOnly.events[0].id, 'buri-event-1');
+assert.equal(eventOnly.events[0].placeId, 'place-1');
+assert.equal(eventOnly.events[0].address, 'Plot 4');
 assert.equal(Object.hasOwn(eventOnly.events[0], 'notes'), false);
-assert.equal(eventOnly.death.burialPlaceId, 'place-1');
-assert.equal(eventOnly.death.burialPlaceText, 'Old Cemetery, Northside');
-assert.equal(eventOnly.death.burialAddress, 'Plot 4');
+assert.equal(Object.hasOwn(eventOnly.death, 'burialPlaceId'), false);
+assert.equal(Object.hasOwn(eventOnly.death, 'burialPlaceText'), false);
+assert.equal(Object.hasOwn(eventOnly.death, 'burialAddress'), false);
 assert.equal(sampleData.sourceLinks.length, 1);
 assert.equal(sampleData.sourceLinks[0].targetId, 'event-buri-event-1');
 assert.deepEqual(sampleData.notes[0].linkedEventIds, ['event-buri-event-1']);
 
-// 3. Intentional burial edit updates both death fields and existing BURI event in place
+// 3. Intentional burial edit updates existing BURI event in place without retired death fields
 collectAddPersonAdditionalFacts = () => ({
     activeFactIds: ['burialPlace'],
     targetEventId: '',
@@ -167,43 +169,42 @@ assert.equal(eventOnly.events.filter(e => e.gedcomTag === 'BURI').length, 1);
 assert.equal(eventOnly.events[0].id, 'buri-event-1');
 assert.equal(eventOnly.events[0].placeId, 'place-2');
 assert.equal(eventOnly.events[0].address, 'Section B');
-assert.equal(eventOnly.death.burialPlaceId, 'place-2');
-assert.equal(eventOnly.death.burialAddress, 'Section B');
+assert.equal(Object.hasOwn(eventOnly.death, 'burialPlaceId'), false);
 
-// 4. Intentional removal clears both death.burial* and removes BURI event
+// 4. Intentional removal removes the BURI event cleanly
 collectAddPersonAdditionalFacts = () => ({ activeFactIds: [], targetEventId: '' });
 saveEditPersonModalValues(eventOnly.id);
 assert.equal(eventOnly.events.filter(e => e.gedcomTag === 'BURI').length, 0);
-assert.equal(eventOnly.death.burialPlaceId, null);
-assert.equal(eventOnly.death.burialPlaceText, '');
-assert.equal(eventOnly.death.burialAddress, '');
 
-// 5. Legacy death-field-only burial still works and Profile setter stays synced with BURI event
-const deathOnly = {
-    id: 'person-death-only',
+// 5. Profile setter creates and updates BURI event directly without writing death.burial*
+const profileBurial = {
+    id: 'person-profile-burial',
     projectId: 'p1',
-    names: { first: 'Bob', last: 'Legacy' },
+    names: { first: 'Bob', last: 'Profile' },
     gender: 'male',
     livingStatus: 'Deceased',
     birth: emptyGenealogyDate(),
-    death: { ...emptyGenealogyDate(), burialPlaceId: 'place-1', burialPlaceText: 'Old Cemetery, Northside', burialAddress: 'Row 2' },
+    death: emptyGenealogyDate(),
     profile: {},
     events: [],
     attributes: []
 };
-sampleData.people.push(deathOnly);
-assert.deepEqual(addPersonAddedFactsFromPerson(deathOnly), ['burialPlace']);
-assert.equal(editPersonFormValues(deathOnly).burialPlace, 'Old Cemetery, Northside');
-assert.equal(peopleProfileDetailsFor(deathOnly).burialPlace, 'Old Cemetery, Northside');
-const profileProxy = peopleProfileDetailsFor(deathOnly);
+sampleData.people.push(profileBurial);
+assert.deepEqual(addPersonAddedFactsFromPerson(profileBurial), []);
+const profileProxy = peopleProfileDetailsFor(profileBurial);
+assert.equal(profileProxy.burialPlace, '');
 profileProxy.burialPlace = { text: 'New Memorial Park', selectedPlaceId: 'place-2', address: 'Gate 3' };
-assert.equal(deathOnly.death.burialPlaceId, 'place-2');
-assert.equal(deathOnly.events.filter(e => e.gedcomTag === 'BURI').length, 1);
-assert.equal(deathOnly.events[0].placeId, 'place-2');
-assert.equal(deathOnly.events[0].address, 'Gate 3');
-assert.equal(Object.hasOwn(deathOnly.events[0], 'notes'), false);
+assert.equal(Object.hasOwn(profileBurial.death, 'burialPlaceId'), false);
+assert.equal(Object.hasOwn(profileBurial.death, 'burialPlaceText'), false);
+assert.equal(Object.hasOwn(profileBurial.death, 'burialAddress'), false);
+assert.equal(profileBurial.events.filter(e => e.gedcomTag === 'BURI').length, 1);
+assert.equal(profileBurial.events[0].placeId, 'place-2');
+assert.equal(profileBurial.events[0].address, 'Gate 3');
+assert.equal(Object.hasOwn(profileBurial.events[0], 'notes'), false);
+assert.equal(peopleProfileDetailsFor(profileBurial).burialPlace, 'New Memorial Park');
+assert.deepEqual(addPersonAddedFactsFromPerson(profileBurial), ['burialPlace']);
 
-// 6. Conflicting and multiple pre-existing burial records are never silently overwritten or bulk-deleted
+// 6. Pre-existing multiple BURI events remain protected on normal save and delete individually via Timeline
 const multiBurial = {
     id: 'person-multi-burial',
     projectId: 'p1',
@@ -230,7 +231,6 @@ assert.equal(peopleProfileDetailsFor(multiBurial).burialPlace, 'Old Cemetery, No
 assert.equal(peopleTableColumnValue('burialPlace', { id: multiBurial.id, gender: 'female', living: 'Deceased' }, multiBurial, null),
     'Old Cemetery, Northside; New Memorial Park');
 
-// Unrelated Edit Person save leaves BOTH BURI events and BOTH evidence links intact
 readAddPersonModalValue = selector => ({
     '#addPersonGender': 'Female',
     '#addPersonLivingStatus': 'Deceased',
@@ -245,38 +245,16 @@ assert.equal(multiBurial.events.filter(e => e.gedcomTag === 'BURI').length, 2);
 assert.ok(sampleData.sourceLinks.some(l => l.targetId === 'event-buri-1'));
 assert.ok(sampleData.sourceLinks.some(l => l.targetId === 'event-buri-2'));
 
+// Profile setter refuses to mutate pre-existing multiple BURI events
+peopleProfileDetailsFor(multiBurial).burialPlace = { text: 'Ignored', selectedPlaceId: 'place-1', address: '' };
+assert.equal(multiBurial.events.filter(e => e.gedcomTag === 'BURI').length, 2);
+
 // Targeted Timeline removal deletes ONLY the targeted BURI event and preserves the other + its evidence
 collectAddPersonAdditionalFacts = () => ({ activeFactIds: [], targetEventId: 'buri-2' });
 saveEditPersonModalValues(multiBurial.id);
 assert.equal(multiBurial.events.filter(e => e.gedcomTag === 'BURI').length, 1);
 assert.equal(multiBurial.events[0].id, 'buri-1');
 assert.ok(sampleData.sourceLinks.some(l => l.targetId === 'event-buri-1'));
-
-// Conflicting death.burialPlaceId vs single BURI.placeId is protected on normal save & Profile setter
-const conflictPerson = {
-    id: 'person-conflict',
-    projectId: 'p1',
-    names: { first: 'Dan', last: 'Conflict' },
-    gender: 'male',
-    livingStatus: 'Deceased',
-    birth: emptyGenealogyDate(),
-    death: { ...emptyGenealogyDate(), burialPlaceId: 'place-1', burialPlaceText: 'Old Cemetery, Northside', burialAddress: '' },
-    profile: {},
-    events: [
-        { id: 'buri-conflict-1', gedcomTag: 'BURI', date: null, placeId: 'place-2', placeText: 'New Memorial Park', address: '' }
-    ],
-    attributes: []
-};
-sampleData.people.push(conflictPerson);
-assert.equal(peopleProfileDetailsFor(conflictPerson).burialPlace, 'New Memorial Park; Old Cemetery, Northside');
-assert.deepEqual(addPersonAddedFactsFromPerson(conflictPerson), []);
-peopleProfileDetailsFor(conflictPerson).burialPlace = { text: 'Ignored', selectedPlaceId: 'place-1', address: '' };
-assert.equal(conflictPerson.events[0].placeId, 'place-2');
-assert.equal(conflictPerson.death.burialPlaceId, 'place-1');
-collectAddPersonAdditionalFacts = () => ({ activeFactIds: [], targetEventId: '' });
-saveEditPersonModalValues(conflictPerson.id);
-assert.equal(conflictPerson.events[0].placeId, 'place-2');
-assert.equal(conflictPerson.death.burialPlaceId, 'place-1');
 `, context);
 
 console.log('Edit Person, Timeline, Profile, and Directory burial consistency passed.');

@@ -480,13 +480,13 @@ function validateProjectDraft(project, records, { deferEventReferences = false }
         {
             rejectUnknownFields(owner, date, ['date', 'dateLabel', 'dateType', 'state', 'calendar',
                 'first', 'second', 'originalText', 'sortDate', 'date2', 'date2Label', 'sortDate2',
-                'placeId', 'burialPlaceId', 'placeText', 'address', 'reason', 'cause',
-                'burialPlaceText', 'burialAddress', ...(isVitalDate ? ['importedRestriction'] : [])]);
+                'placeId', 'placeText', 'address', 'reason', 'cause',
+                ...(isVitalDate ? ['importedRestriction'] : [])]);
             for (const field of ['date', 'dateLabel', 'sortDate', 'date2', 'date2Label', 'sortDate2',
-                'placeText', 'address', 'reason', 'cause', 'burialPlaceText', 'burialAddress'])
+                'placeText', 'address', 'reason', 'cause'])
                 if (date[field] != null && typeof date[field] !== 'string')
                     errors.push(owner + '.' + field + ' must be text or null.');
-            for (const field of ['placeId', 'burialPlaceId'])
+            for (const field of ['placeId'])
                 if (date[field] != null && date[field] !== '') requireReference(owner, field, 'places', date[field]);
             for (const field of ['first', 'second'])
                 if (isProjectDataRecord(date[field]))
@@ -608,7 +608,7 @@ function validateProjectDraft(project, records, { deferEventReferences = false }
         else for (const field of ['date', 'fromDate', 'toDate'])
             if (fact[field] != null) validateDate(owner + '.' + field, fact[field]);
         if (!isVitalDate)
-            for (const field of ['placeId', 'burialPlaceId'])
+            for (const field of ['placeId'])
                 if (fact[field] != null && fact[field] !== '') requireReference(owner, field, 'places', fact[field]);
         if (Object.hasOwn(fact, 'mediaIds'))
         {
@@ -2899,7 +2899,7 @@ function validateSampleData()
     sampleData.people.forEach(person =>
     {
         if (!projectIds.has(person.projectId)) warn(`Person ${person.id} points to missing project ${person.projectId}`);
-        [person.birth?.placeId, person.death?.placeId, person.death?.burialPlaceId].filter(Boolean).forEach(placeId =>
+        [person.birth?.placeId, person.death?.placeId].filter(Boolean).forEach(placeId =>
         {
             if (!placeIds.has(placeId)) warn(`Missing place ID ${placeId} on person ${person.id}`);
         });

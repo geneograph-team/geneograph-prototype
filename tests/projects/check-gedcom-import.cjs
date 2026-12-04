@@ -2264,6 +2264,29 @@ function verifyUmbrella575Fixes()
     assert.ok(ancestrySources.warnings.some(item => item.tag === '_WLNK' && item.kind === 'skipped'));
     assert.ok(!ancestrySources.warnings.some(item => item.tag === 'WWW' || item.tag === 'DATA'));
 
+    // #577 follow-up: Ambiguous/invalid citation URL never substitutes valid source-definition URL
+    const citationUrlFallback = map(file([
+        '0 @S1@ SOUR', '1 TITL Source With Def Url', '1 WWW https://example.test/source-def',
+        '0 @I1@ INDI', '1 NAME Cite /Fallback/',
+        '1 SOUR @S1@', '2 PAGE Chapter 2',
+        '1 SOUR @S1@', '2 PAGE https://example.test/cite-a', '2 DATA', '3 WWW https://example.test/cite-b',
+        '1 SOUR @S1@', '2 PAGE Item 3', '2 DATA', '3 WWW javascript:alert(1)'
+    ]));
+    assert.deepEqual(Array.from(citationUrlFallback.errors), []);
+    const cSources = citationUrlFallback.records.sources;
+    const defFallback = cSources.find(s => s.notes.includes('Chapter 2'));
+    const competingCite = cSources.find(s => s.notes.includes('https://example.test/cite-a'));
+    const invalidCite = cSources.find(s => s.notes.includes('Item 3'));
+    assert.ok(defFallback && competingCite && invalidCite);
+    assert.equal(defFallback.url, 'https://example.test/source-def');
+    assert.equal(competingCite.url, '');
+    assert.ok(competingCite.notes.includes('https://example.test/cite-a'));
+    assert.ok(competingCite.notes.includes('https://example.test/cite-b'));
+    assert.ok(competingCite.notes.includes('https://example.test/source-def'));
+    assert.equal(invalidCite.url, '');
+    assert.ok(invalidCite.notes.includes('https://example.test/source-def'));
+    assert.equal(citationUrlFallback.records.sourceLinks.filter(l => l.targetType === 'person').length, 3);
+
     // #583: Family Tree Builder normalized _PHOTO_RIN / _PARENTRIN and _PRIM pair resolution
     const ftbOrig = 'ftb-original.jpg';
     const ftbCrop = 'ftb-crop.jpg';
@@ -2365,7 +2388,7 @@ function verifyUmbrella575Fixes()
     assert.equal(engaPrecedence.records.families[3].events.length, 0);
     assert.ok(engaPrecedence.warnings.some(item => item.tag === 'ENGA' && item.kind === 'skipped'));
 
-    // #587: Single canonical BURI event per person; extras saved as custom FACT ('Burial')
+    // #587: Single canonical BURI event per person; extras saved as literal custom FACT ('Burial')
     const burialMapped = map(file([
         '0 @S1@ SOUR', '1 TITL Cemetery Register',
         '0 @I1@ INDI', '1 NAME Single /Burial/', '1 DEAT Y',
@@ -2376,20 +2399,49 @@ function verifyUmbrella575Fixes()
     ]));
     assert.deepEqual(Array.from(burialMapped.errors), []);
     const [singleBurialPerson, doubleBurialPerson] = burialMapped.records.people;
+    for (const p of [singleBurialPerson, doubleBurialPerson])
+    {
+        assert.equal(Object.hasOwn(p.death, 'burialPlaceId'), false);
+        assert.equal(Object.hasOwn(p.death, 'burialPlaceText'), false);
+        assert.equal(Object.hasOwn(p.death, 'burialAddress'), false);
+    }
     const singleBuriEvents = singleBurialPerson.events.filter(event => event.gedcomTag === 'BURI');
     assert.equal(singleBuriEvents.length, 1);
     assert.equal(Object.hasOwn(singleBuriEvents[0], 'notes'), false);
-    assert.equal(singleBurialPerson.death.burialPlaceText, 'Old Cemetery');
-    assert.equal(singleBurialPerson.death.burialPlaceId, singleBuriEvents[0].placeId);
+    assert.equal(singleBuriEvents[0].placeText, 'Old Cemetery');
     const doubleBuriEvents = doubleBurialPerson.events.filter(event => event.gedcomTag === 'BURI');
     assert.equal(doubleBuriEvents.length, 1);
     assert.equal(doubleBuriEvents[0].placeText, 'First Ground');
-    assert.equal(doubleBurialPerson.death.burialPlaceText, 'First Ground');
     const extraBurialFacts = doubleBurialPerson.attributes.filter(attr => attr.tag === 'FACT' && attr.type === 'Burial');
     assert.equal(extraBurialFacts.length, 1);
     assert.equal(extraBurialFacts[0].placeText, 'Reinterment Ground');
     assert.ok(burialMapped.records.sourceLinks.some(link =>
         link.targetType === 'event' && link.targetId === `event-${extraBurialFacts[0].id}`));
+
+    // Extra BURI custom fact type stays literal 'Burial' independent of UI language (RU vs EN)
+    const prevT = context.t;
+    const prevLangForBurial = context.state.language;
+    try
+    {
+        context.state.language = 'ru';
+        context.document.documentElement.lang = 'ru';
+        context.t = label => label === 'Burial' ? 'Захоронение' : prevT(label);
+        const ruBurialMapped = map(file([
+            '0 @I1@ INDI', '1 NAME Double /Ru/', '1 DEAT Y',
+            '1 BURI', '2 PLAC Primary Site',
+            '1 BURI', '2 PLAC Secondary Site'
+        ]));
+        assert.deepEqual(Array.from(ruBurialMapped.errors), []);
+        const ruExtra = ruBurialMapped.records.people[0].attributes.filter(attr => attr.tag === 'FACT');
+        assert.equal(ruExtra.length, 1);
+        assert.equal(ruExtra[0].type, 'Burial');
+    }
+    finally
+    {
+        context.t = prevT;
+        context.state.language = prevLangForBurial;
+        context.document.documentElement.lang = prevLangForBurial;
+    }
 
     // Finding 1: Parentage mapping is independent of GEDCOM INDI/FAMS/FAMC record order
     const fosterChildFirst = map(file([
@@ -2416,8 +2468,9 @@ function verifyUmbrella575Fixes()
     assert.deepEqual(Array.from(burialWithoutDeath.errors), []);
     const [inferredDeceased, explicitLiving] = burialWithoutDeath.records.people;
     assert.equal(inferredDeceased.livingStatus, 'Deceased');
-    assert.equal(inferredDeceased.death.burialPlaceText, 'St. Jude Yard');
+    assert.equal(Object.hasOwn(inferredDeceased.death, 'burialPlaceId'), false);
     assert.equal(inferredDeceased.events.filter(event => event.gedcomTag === 'BURI').length, 1);
+    assert.equal(inferredDeceased.events[0].placeText, 'St. Jude Yard');
     assert.equal(explicitLiving.livingStatus, 'Living');
 }
 

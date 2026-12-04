@@ -270,6 +270,15 @@ const obsoleteArchivePlace = JSON.parse(before);
 obsoleteArchivePlace.archiveFiles[0].documentPlaceText = 'Legacy name';
 assert.ok(context.prepareProjectDraft(project, obsoleteArchivePlace).errors.some(error =>
     error.includes('archiveFiles/' + obsoleteArchivePlace.archiveFiles[0].id + '.documentPlaceText is unexpected.')));
+const retiredBurialFields = JSON.parse(before);
+const retiredBurialOwner = retiredBurialFields.people.find(person => person.death);
+retiredBurialOwner.death.burialPlaceId = 'place-pawford';
+retiredBurialOwner.death.burialPlaceText = 'Legacy';
+retiredBurialOwner.death.burialAddress = 'Legacy';
+const retiredBurialErrors = context.prepareProjectDraft(project, retiredBurialFields).errors;
+for (const field of ['burialPlaceId', 'burialPlaceText', 'burialAddress'])
+    assert.ok(retiredBurialErrors.some(error =>
+        error.includes('people/' + retiredBurialOwner.id + '.death.' + field + ' is unexpected.')), field);
 const malformedResearch = JSON.parse(before);
 Object.assign(malformedResearch.notes[0], { title: 1, bodyFormat: 'quill-delta-v1', bodyDelta: null });
 Object.assign(malformedResearch.archiveFiles[0], { name: ' ', sizeBytes: -1, linkedSourceIds: [] });

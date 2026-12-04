@@ -57,11 +57,6 @@ function resolvePersonBurialRecord(person, targetEventId = '')
     const targetEvent = targetEventId
         ? buriEvents.find(event => event.id === targetEventId) || null
         : null;
-    const death = person?.death || {};
-    const normText = value => String(value || '').trim().toLowerCase();
-    const displayFor = (pId, pText) => (typeof placeInputDisplayValue === 'function'
-        ? placeInputDisplayValue(pId, pText)
-        : String(pText || '')).trim().toLowerCase();
     const hasEventDate = ev => Boolean(
         ev?.date
         && typeof genealogyDateDisplay === 'function'
@@ -88,49 +83,16 @@ function resolvePersonBurialRecord(person, targetEventId = '')
             hasData: Boolean(placeId || placeText.trim() || address.trim() || hasDate),
             ambiguous: false,
             multipleEvents: buriEvents.length > 1,
-            hasConflict: false,
             displayPlaces: []
         };
     }
 
-    const singleEvent = buriEvents.length === 1 ? buriEvents[0] : null;
-    const deathPlaceId = cleanDatePlaceId(death.burialPlaceId);
-    const deathPlaceText = String(death.burialPlaceText || '');
-    const deathAddress = String(death.burialAddress || '');
-    const hasDeathPlace = Boolean(deathPlaceId || deathPlaceText.trim());
-
-    let hasConflict = false;
-    if (singleEvent)
-    {
-        const evPlaceId = cleanDatePlaceId(singleEvent.placeId);
-        const evPlaceText = String(singleEvent.placeText || '');
-        const evAddress = String(singleEvent.address || '');
-        const hasEvPlace = Boolean(evPlaceId || evPlaceText.trim());
-        if (hasEvPlace && hasDeathPlace)
-        {
-            if (evPlaceId && deathPlaceId)
-                hasConflict = evPlaceId !== deathPlaceId;
-            else
-            {
-                const evDisp = displayFor(evPlaceId, evPlaceText);
-                const deathDisp = displayFor(deathPlaceId, deathPlaceText);
-                hasConflict = !evDisp || !deathDisp || evDisp !== deathDisp;
-            }
-        }
-        if (!hasConflict && evAddress.trim() && deathAddress.trim() && normText(evAddress) !== normText(deathAddress))
-            hasConflict = true;
-    }
-
-    const multipleEvents = buriEvents.length > 1;
-    const ambiguous = multipleEvents || hasConflict;
-    if (ambiguous)
+    if (buriEvents.length > 1)
     {
         const displayPlaces = [];
         for (const ev of buriEvents)
             if (cleanDatePlaceId(ev.placeId) || String(ev.placeText || '').trim())
                 displayPlaces.push({ placeId: cleanDatePlaceId(ev.placeId), placeText: String(ev.placeText || '') });
-        if (hasDeathPlace)
-            displayPlaces.push({ placeId: deathPlaceId, placeText: deathPlaceText });
         return {
             event: null,
             eventId: '',
@@ -143,18 +105,15 @@ function resolvePersonBurialRecord(person, targetEventId = '')
             hasPlace: false,
             hasData: true,
             ambiguous: true,
-            multipleEvents,
-            hasConflict,
+            multipleEvents: true,
             displayPlaces
         };
     }
 
-    const evPlaceId = cleanDatePlaceId(singleEvent?.placeId);
-    const evPlaceText = String(singleEvent?.placeText || '');
-    const evAddress = String(singleEvent?.address || '');
-    const placeId = evPlaceId || deathPlaceId;
-    const placeText = (evPlaceId || evPlaceText.trim()) ? evPlaceText : deathPlaceText;
-    const address = evAddress.trim() ? evAddress : deathAddress;
+    const singleEvent = buriEvents[0] || null;
+    const placeId = cleanDatePlaceId(singleEvent?.placeId);
+    const placeText = String(singleEvent?.placeText || '');
+    const address = String(singleEvent?.address || '');
     const date = singleEvent?.date || null;
     const hasDate = hasEventDate(singleEvent);
     return {
@@ -170,7 +129,6 @@ function resolvePersonBurialRecord(person, targetEventId = '')
         hasData: Boolean(placeId || placeText.trim() || address.trim() || hasDate),
         ambiguous: false,
         multipleEvents: false,
-        hasConflict: false,
         displayPlaces: []
     };
 }
@@ -424,7 +382,7 @@ function normalizeGenealogyDateInput(input, fallbackType = 'Exact date')
         { calendar, date2: input.date2 || input.toDate || input.date2Label });
     const value = parsed.valid ? parsed.value : { ...emptyGenealogyDate(type), state: 'unparsed', calendar, originalText: cleanGenealogyDateText(input.originalText || input.dateLabel || input.date) };
     return { ...input, ...value, originalText: cleanGenealogyDateText(input.originalText || value.originalText),
-        placeId: cleanDatePlaceId(input.placeId), reason: input.reason || '', burialPlaceId: cleanDatePlaceId(input.burialPlaceId) };
+        placeId: cleanDatePlaceId(input.placeId), reason: input.reason || '' };
 }
 
 function formatGenealogyDateLabel(input)

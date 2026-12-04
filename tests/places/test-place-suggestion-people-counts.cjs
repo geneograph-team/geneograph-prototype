@@ -7,7 +7,7 @@ const vm = require('node:vm');
 
 const project = { id: 'qa' };
 const people = [
-    { id: 'one', projectId: 'qa', names: { last: 'Ross' }, birth: { placeId: 'a' }, death: { burialPlaceId: 'a' }, attributes: [{ placeIds: ['a', 'b'] }] },
+    { id: 'one', projectId: 'qa', names: { last: 'Ross' }, birth: { placeId: 'a' }, events: [{ gedcomTag: 'BURI', placeId: 'a' }], attributes: [{ placeIds: ['a', 'b'] }] },
     { id: 'two', projectId: 'qa', names: { last: 'Stone' }, deleted: true, events: [{ birthPlaceId: 'b' }] },
     { id: 'other', projectId: 'other', birth: { placeId: 'a' } }
 ];
