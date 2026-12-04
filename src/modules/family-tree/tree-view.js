@@ -227,6 +227,7 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
         focusPersonId,
         ancestorGenerations: treeViewState.ancestorGenerations,
         descendantGenerations: treeViewState.descendantGenerations,
+        ...treeParentalFamilyOptions(treeViewState),
         showCousins: treeViewState.showCousins
     }));
     const projection = readyProjection || treePerf.measure(trace, 'people', () => hydrateTreeProjection(topology, context));
@@ -439,6 +440,8 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
     runtime.ancestors = treeViewState.ancestorGenerations;
     runtime.descendants = treeViewState.descendantGenerations;
     runtime.cousins = treeViewState.showCousins;
+    runtime.preferAdoptiveParents = treeViewState.preferAdoptiveParents;
+    runtime.parentalFamilyRevision = treeViewState.parentalFamilyRevision;
     runtime.editRevision = projection.editRevision;
     runtime.stage.style.width = runtime.scene.width + 'px';
     runtime.stage.style.height = runtime.scene.height + 'px';
@@ -446,7 +449,17 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
     updateTreeViewportLimits(runtime);
     const centerTarget = state.treeCenterTargetId;
     state.treeCenterTargetId = '';
-    if (centerTarget) centerTreeOnOccurrence(runtime.scene.primaryByPerson.get(centerTarget), false);
+    const parentalAnchor = runtime.parentalAnchor;
+    runtime.parentalAnchor = null;
+    const anchoredCard = parentalAnchor && (runtime.scene.byOccurrence.get(parentalAnchor.occurrenceId)
+        || runtime.scene.primaryByPerson.get(parentalAnchor.personId));
+    if (anchoredCard)
+    {
+        const { x, y, k } = runtime.transform;
+        setTreeViewport(runtime, x + (parentalAnchor.left - anchoredCard.bounds.left) * k,
+            y + (parentalAnchor.top - anchoredCard.bounds.top) * k, k);
+    }
+    else if (centerTarget) centerTreeOnOccurrence(runtime.scene.primaryByPerson.get(centerTarget), false);
     else
     {
         const bookmark = [treeViewState.canvasScroll, treeViewState.orientationBookmarks.get(treeLayout.orientation)]
@@ -460,6 +473,9 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
     runtime.hasScene = true;
     runtime.performanceTrace = trace;
     flushTreeViewport(runtime);
+    if (anchoredCard && parentalAnchor.restoreFocus)
+        (runtime.controls.querySelector('[data-tree-parental-occurrence="' + CSS.escape(anchoredCard.id) + '"]')
+            || runtime.canvas).focus({ preventScroll: true });
     runtime.performanceTrace = null;
     if (treeViewState.ancestryFocusReturn)
     {
@@ -515,6 +531,79 @@ function renderTreeParentPlaceholder(placeholder, target = personById(placeholde
     return `<button class="add-parent-card" type="button" style="left:${placeholder.x}px;top:${placeholder.y}px;--tree-placeholder-width:${placeholder.width}px;--tree-placeholder-height:${placeholder.height}px" data-person-id="${placeholder.personId}" data-add-relative="${placeholder.rel}" aria-label="${escapeHtml(placeholder.label)} for ${escapeHtml(target.name)}"><span><span class="add-plus">${icon.plus}</span><span class="add-label">${escapeHtml(displayLabel).replace(' ', '<br>')}</span></span></button>`;
 }
 
+function renderTreeParentalControl(control)
+{
+    return `<button class="tree-parental-control" type="button" aria-haspopup="dialog" aria-expanded="false"
+        aria-label="${escapeHtml(t('Parental families'))}" data-tree-parental-occurrence="${escapeHtml(control.personId)}"
+        style="left:${control.x}px;top:${control.y}px;width:${control.width}px;height:${control.height}px">+${control.alternatives.length - 1}</button>`;
+}
+
+function openTreeParentalFamilies(anchor, runtime)
+{
+    const occurrenceId = anchor.dataset.treeParentalOccurrence;
+    const control = runtime.scene.controls.find(item => item.personId === occurrenceId && item.parentalFamily);
+    const card = runtime.scene.byOccurrence.get(occurrenceId);
+    if (!control || !card) return;
+    if (document.getElementById('projectMenu')?.classList.contains('tree-parental-picker'))
+    {
+        closeMenu();
+        return;
+    }
+    closeMenu();
+    const picker = document.createElement('div');
+    picker.id = 'projectMenu';
+    picker.className = 'menu-popover tree-parental-picker';
+    picker.setAttribute('role', 'dialog');
+    picker.setAttribute('aria-label', t('Parental families'));
+    const row = (id, label, active = false) => `<button class="tree-parental-choice" type="button"
+        data-parental-family="${escapeHtml(id)}"${active ? ' aria-current="true"' : ''}>
+        <span>${escapeHtml(label)}</span>${active ? icon.check : ''}</button>`;
+    picker.innerHTML = control.alternatives.map(family => row(family.id,
+        treeParentalFamilyLabel(family, control.canonicalPersonId, [family.left, family.right]),
+        family.id === control.parentalFamily)).join('') + row('', t('Restore default parental family'));
+    document.body.appendChild(picker);
+    const rect = anchor.getBoundingClientRect();
+    const width = Math.min(360, window.innerWidth - 24);
+    picker.style.width = width + 'px';
+    picker.style.left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12)) + 'px';
+    picker.style.top = Math.max(12, Math.min(rect.bottom + 6, window.innerHeight - picker.offsetHeight - 12)) + 'px';
+    const buttons = [...picker.querySelectorAll('button')];
+    picker.addEventListener('keydown', event =>
+    {
+        if (event.key === 'Escape')
+        {
+            event.preventDefault();
+            event.stopPropagation();
+            closeMenu();
+            anchor.focus({ preventScroll: true });
+        }
+        else if (event.key === 'ArrowDown' || event.key === 'ArrowUp')
+        {
+            event.preventDefault();
+            const index = buttons.indexOf(document.activeElement);
+            buttons[(index + buttons.length + (event.key === 'ArrowDown' ? 1 : -1)) % buttons.length]?.focus();
+        }
+    });
+    picker.addEventListener('click', event =>
+    {
+        const button = event.target.closest('[data-parental-family]');
+        if (!button || runtime !== treeRenderRuntime || runtime.projectId !== currentFamilyTreeProjectId()) return;
+        const id = button.dataset.parentalFamily;
+        const view = treeProjectViewState(runtime.projectId);
+        const childId = control.canonicalPersonId;
+        if (id && !centralFamilyRecords().some(family => family.id === id && family.projectId === runtime.projectId
+            && family.childIds.includes(childId))) return;
+        closeMenu();
+        if (id) view.temporaryParentalFamilies.set(childId, id);
+        else view.temporaryParentalFamilies.delete(childId);
+        view.parentalFamilyRevision = (view.parentalFamilyRevision || 0) + 1;
+        runtime.parentalAnchor = { occurrenceId, personId: childId, left: card.bounds.left, top: card.bounds.top, restoreFocus: true };
+        renderFamilyTree();
+    });
+    bindMenuLifecycle(anchor, { ignoreScrollWithin: picker });
+    (picker.querySelector('[aria-current="true"]') || buttons[0])?.focus({ preventScroll: true });
+}
+
 function renderTreeFocusControl(control)
 {
     const person = personById(control.canonicalPersonId || control.personId);
@@ -538,7 +627,7 @@ function renderTreePersonCard(person)
           === state.selectedPersonId;
 
     const focused =
-        personId
+        person.primary !== false && personId
           === treeProjectViewState()
               .focusPersonId;
 

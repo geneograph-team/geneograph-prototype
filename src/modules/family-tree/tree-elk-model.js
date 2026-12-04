@@ -1,5 +1,5 @@
 // Ported from the approved standalone ELK and automatic-occurrence experiments.
-function projectElkTreeOccurrences(canonicalPeople, canonicalFamilies, preferences = new Map(), focusId = null)
+function projectElkTreeOccurrences(canonicalPeople, canonicalFamilies, preferences = new Map(), focusId = null, selectedParents = null)
 {
     const byId = new Map(canonicalPeople.map((p, i) => [p.id,
     {
@@ -20,7 +20,8 @@ function projectElkTreeOccurrences(canonicalPeople, canonicalFamilies, preferenc
         for (const id of f.parents)
         {
             households.get(id).push(f);
-            for (const child of f.children) outgoing.get(id).add(child);
+            for (const child of f.children)
+                if ((selectedParents?.get(child)?.size || 0) <= 1) outgoing.get(id).add(child);
         }
     }
     // Intersect downstream reachability sets to find the visible roots that
@@ -127,7 +128,8 @@ function projectElkTreeOccurrences(canonicalPeople, canonicalFamilies, preferenc
             for (const id of f.children)
             {
                 c.children.add(id);
-                for (const d of reachable(id)) c.descendants.add(d);
+                if ((selectedParents?.get(id)?.size || 0) <= 1)
+                    for (const d of reachable(id)) c.descendants.add(d);
             }
         }
         const parts = [...contexts.values()].sort((a, b) => a.contextId.localeCompare(b.contextId)),
@@ -269,8 +271,36 @@ function projectElkTreeOccurrences(canonicalPeople, canonicalFamilies, preferenc
         parents: f.parents.map(id => overrides.get(f.id)?.get(id) ?? id),
         children: f.children.map(id => owners.get(id) ?? id)
     }));
+    let splitParentalContexts = false;
+    const peopleByOccurrence = new Map(ancestorPeople.map(person => [person.id, person]));
+    for (const [personId, contexts] of selectedParents || [])
+    {
+        if (contexts.size < 2) continue;
+        const incoming = ancestorFamilies.filter(family => contexts.has(family.canonicalFamilyId)
+            && family.children.some(id => peopleByOccurrence.get(id)?.personId === personId));
+        const first = incoming.find(family => family.canonicalFamilyId === contexts.values().next().value);
+        if (!first || incoming.length < 2) continue;
+        const person = peopleByOccurrence.get(first.children.find(id => peopleByOccurrence.get(id)?.personId === personId));
+        const appearances = [{ occurrenceId: person.occurrenceId, familyIds: [first.canonicalFamilyId] }];
+        for (const family of incoming)
+        {
+            if (family === first) continue;
+            const id = freshId(personId, family.familyOccurrenceId);
+            const key = JSON.stringify(['parental-family', personId, family.familyOccurrenceId]);
+            const occurrence = { ...person, id, occurrenceId: 'elk-occurrence:' + key,
+                primary: false, expanded: false, preferredContext: null, hasParents: true, contextKey: key,
+                contextFamilyIds: [family.canonicalFamilyId] };
+            ancestorPeople.push(occurrence);
+            family.children[family.children.findIndex(child => peopleByOccurrence.get(child)?.personId === personId)] = id;
+            appearances.push({ occurrenceId: occurrence.occurrenceId, familyIds: [family.canonicalFamilyId] });
+        }
+        const copies = ancestorPeople.filter(appearance => appearance.personId === personId);
+        for (const copy of copies) copy.occurrenceCount = copies.length;
+        decisions.push({ personId, reason: 'Distinct selected parental families', appearances });
+        splitParentalContexts = true;
+    }
     const result = resolveElkOccurrenceTopology(canonicalPeople, canonicalFamilies,
-        { people: ancestorPeople, families: ancestorFamilies, decisions, deferred }, focusId, preferences, freshId);
+        { people: ancestorPeople, families: ancestorFamilies, decisions, deferred }, focusId, preferences, freshId, splitParentalContexts);
     const { people, families } = result;
     const canonicalByOccurrence = new Map(people.map(person => [person.id, person.personId]));
     const canonicalByFamily = new Map(canonicalFamilies.map(family => [family.id, family]));
@@ -288,7 +318,7 @@ function projectElkTreeOccurrences(canonicalPeople, canonicalFamilies, preferenc
     return result;
 }
 
-function resolveElkOccurrenceTopology(canonicalPeople, canonicalFamilies, accepted, focusId, preferences, freshId)
+function resolveElkOccurrenceTopology(canonicalPeople, canonicalFamilies, accepted, focusId, preferences, freshId, splitParentalContexts = false)
 {
     if (!focusId || !canonicalPeople.some(person => person.id === focusId)) return accepted;
     const focus = accepted.people.find(person => person.primary && person.personId === focusId)?.id;
@@ -351,7 +381,7 @@ function resolveElkOccurrenceTopology(canonicalPeople, canonicalFamilies, accept
     {
         // Direct pedigree collapse keeps its accepted context partition. For a
         // collateral loop, compare the recorded households without that partition.
-        const proposed = keepDirectCollapse
+        const proposed = keepDirectCollapse || splitParentalContexts
             ? { people: accepted.people.map(person => ({ ...person })),
                 families: accepted.families.map(family => ({ ...family, parents: [...family.parents], children: [...family.children] })) }
             : {
@@ -420,7 +450,7 @@ function resolveElkOccurrenceTopology(canonicalPeople, canonicalFamilies, accept
                 else
                     for (const parent of parents) parent.children[parent.children.indexOf(copy.id)] = person.id;
             }
-            selected = { ...proposed, decisions: [...(keepDirectCollapse ? accepted.decisions : []),
+            selected = { ...proposed, decisions: [...(keepDirectCollapse || splitParentalContexts ? accepted.decisions : []),
                 ...splits.map(({ person, copy }) => ({ personId: person.personId,
                     reason: 'Collateral marriage reconnects visible ancestry',
                     appearances: [person, copy].map(item => ({ occurrenceId: item.occurrenceId, contextKey: item.contextKey,

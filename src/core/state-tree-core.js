@@ -572,6 +572,9 @@ function treeDisplaySettings(projectId, raw = {})
         orientation: raw.orientation === 'horizontal' ? 'horizontal' : 'vertical',
         ancestorGenerations: number(raw.ancestorGenerations, 5, TREE_ANCESTOR_GENERATION_MIN, TREE_ANCESTOR_GENERATION_MAX),
         descendantGenerations: number(raw.descendantGenerations, 3, TREE_DESCENDANT_GENERATION_MIN, TREE_DESCENDANT_GENERATION_MAX),
+        preferAdoptiveParents: raw.preferAdoptiveParents === true,
+        preferredParentalFamilies: Object.fromEntries(Object.entries(raw.preferredParentalFamilies || {})
+            .filter(([, id]) => typeof id === 'string' && id)),
         showCousins: typeof raw.showCousins === 'boolean' ? raw.showCousins : true,
         colors: {
             reference: typeof reference === 'string' && getPerson(reference)?.projectId === projectId ? reference : '',
@@ -629,6 +632,7 @@ function treeProjectViewState(projectId = currentFamilyTreeProjectId())
         state.treeProjectViews[projectId] = {
             focusPersonId: defaultPersonId,
             ...readTreeDisplaySettings(projectId),
+            temporaryParentalFamilies: new Map(),
             orientationBookmarks: new Map(),
             recentPersonIds:
             defaultPersonId
@@ -702,6 +706,7 @@ function treeNavigationFocusForPerson(
             focusPersonId: view.focusPersonId,
             ancestorGenerations: view.ancestorGenerations,
             descendantGenerations: view.descendantGenerations,
+            ...treeParentalFamilyOptions(view),
             showCousins: view.showCousins
         }
     );
@@ -912,6 +917,10 @@ function openTreeSettingsModal()
                   </div>
                 </div>
                 <label class="tree-settings-check">
+                  <input id="treePreferAdoptiveParents" type="checkbox" ${draft.preferAdoptiveParents ? 'checked' : ''}>
+                  <span><strong>${escapeHtml(t('Display adoptive parents by default'))}</strong></span>
+                </label>
+                <label class="tree-settings-check">
                   <input id="treeShowCousins" type="checkbox" ${draft.showCousins ? 'checked' : ''}>
                   <span><strong>${escapeHtml(t('Show extended family'))}</strong>
                     <small>${escapeHtml(t('Include aunts, uncles, cousins and their descendants.'))}</small></span>
@@ -1068,11 +1077,12 @@ function openTreeSettingsModal()
             defaultBinding?.focusFirst();
             return;
         }
-        const previousStructure = [view.ancestorGenerations, view.descendantGenerations, view.showCousins];
+        const previousStructure = [view.ancestorGenerations, view.descendantGenerations, view.showCousins, Boolean(view.preferAdoptiveParents)];
         const ancestorValue = form.querySelector('#treeAncestorGenerations').valueAsNumber;
         const descendantValue = form.querySelector('#treeDescendantGenerations').valueAsNumber;
         draft.ancestorGenerations = Number.isFinite(ancestorValue) ? ancestorValue : view.ancestorGenerations;
         draft.descendantGenerations = Number.isFinite(descendantValue) ? descendantValue : view.descendantGenerations;
+        draft.preferAdoptiveParents = Boolean(form.querySelector('#treePreferAdoptiveParents').checked);
         draft.showCousins = form.querySelector('#treeShowCousins').checked;
         colors.reference = reference;
         colors.preset = Number(presetInput.value);
@@ -1084,10 +1094,11 @@ function openTreeSettingsModal()
             touchProjectModified(project);
         }
         Object.assign(view, treeDisplaySettings(projectId, draft));
+        if (view.preferAdoptiveParents !== previousStructure[3]) view.temporaryParentalFamilies?.clear();
         saveTreeDisplaySettings(projectId, view);
         closeModal();
         if (view.ancestorGenerations !== previousStructure[0] || view.descendantGenerations !== previousStructure[1]
-            || view.showCousins !== previousStructure[2])
+            || view.showCousins !== previousStructure[2] || view.preferAdoptiveParents !== previousStructure[3])
         {
             state.treeCenterTargetId = view.focusPersonId;
             renderFamilyTree(null, treePerf.begin(projectId, 'depth', view));
@@ -1173,6 +1184,40 @@ function deriveTreeBranchRoles(
     };
 }
 
+function treeParentalFamilyOptions(view)
+{
+    return {
+        preferAdoptiveParents: view.preferAdoptiveParents,
+        preferredParentalFamilies: view.preferredParentalFamilies,
+        temporaryParentalFamilies: view.temporaryParentalFamilies
+    };
+}
+
+function selectTreeParentalFamily(families, childId, options, viaParent = null)
+{
+    const temporary = options.temporaryParentalFamilies?.get(childId);
+    const saved = Object.hasOwn(options.preferredParentalFamilies || {}, childId)
+        ? options.preferredParentalFamilies[childId] : null;
+    for (const id of [temporary, saved])
+    {
+        const family = id && families.find(item => item.id === id);
+        if (family) return family;
+    }
+    if (families.length < 2) return families[0] || null;
+    const rank = family =>
+    {
+        if (!family.parentChildTypes) return 3;
+        const types = [family.left, family.right].filter(Boolean)
+            .map(parent => parentChildRelationshipType(family, parent, childId));
+        if (options.preferAdoptiveParents && types.length && types.every(type => type === 'Adoptive')) return 0;
+        if (types.length && types.every(type => type === 'Biological')) return 1;
+        return types.includes('Biological') ? 2 : 3;
+    };
+    const throughParent = viaParent && families.filter(family => family.left === viaParent || family.right === viaParent);
+    const eligible = throughParent?.length ? throughParent : families;
+    return eligible.reduce((best, family) => !best || rank(family) < rank(best) ? family : best, null);
+}
+
 function buildFamilyTreeProjection(people, families, options = {})
 {
     const peopleById = new Map((people || []).map(person => [person.id, person]));
@@ -1210,17 +1255,43 @@ function buildFamilyTreeProjection(people, families, options = {})
     const visiblePersonIds = new Set(focusPersonId ? [focusPersonId] : []);
     const visibleFamilyIds = new Set();
 
-    const familyChildren = new Map();
-    const includeFamily = (family, children = family.children || []) =>
+    const defaults = new Map();
+    const selectParentFamily = (child, viaParent) =>
     {
+        const candidates = parentFamiliesByChild.get(child) || [];
+        if (viaParent) return selectTreeParentalFamily(candidates, child, options, viaParent);
+        if (!defaults.has(child)) defaults.set(child, selectTreeParentalFamily(candidates, child, options));
+        return defaults.get(child);
+    };
+    const selectedParents = new Map();
+    const familyChildren = new Map();
+    const includeFamily = (family, children = family.children || [], viaParent = null, follow = false) =>
+    {
+        const selected = children.filter(childId =>
+        {
+            if (selectParentFamily(childId, childId === focusPersonId ? null : viaParent) !== family) return false;
+            const recorded = selectedParents.get(childId);
+            if (recorded?.has(family.id)) return true;
+            if (recorded?.size && (!follow || childId === focusPersonId
+                || [...recorded].some(id =>
+                {
+                    const previous = familyById.get(id);
+                    return [previous.left, previous.right].includes(viaParent);
+                }))) return false;
+            if (!recorded) selectedParents.set(childId, new Set());
+            selectedParents.get(childId).add(family.id);
+            return true;
+        });
+        if (!selected.length && (!family.left || !family.right)) return selected;
         visibleFamilyIds.add(family.id);
         [family.left, family.right].filter(Boolean).forEach(id => visiblePersonIds.add(id));
         if (!familyChildren.has(family.id)) familyChildren.set(family.id, new Set());
-        for (const childId of children)
+        for (const childId of selected)
         {
             visiblePersonIds.add(childId);
             familyChildren.get(family.id).add(childId);
         }
+        return selected;
     };
 
     let ancestorFrontier = focusPersonId ? [focusPersonId] : [];
@@ -1229,17 +1300,16 @@ function buildFamilyTreeProjection(people, families, options = {})
         const next = [];
         ancestorFrontier.forEach(childId =>
         {
-            (parentFamiliesByChild.get(childId) || []).forEach(family =>
-            {
-                includeFamily(family, depth === 1 ? family.children : [childId]);
-                [family.left, family.right].filter(Boolean).forEach(parentId => next.push(parentId));
-            });
+            const family = selectParentFamily(childId);
+            if (!family) return;
+            includeFamily(family, depth === 1 ? family.children : [childId]);
+            [family.left, family.right].filter(Boolean).forEach(parentId => next.push(parentId));
         });
         ancestorFrontier = [...new Set(next)];
     }
 
     const roots = new Set(focusPersonId ? [focusPersonId] : []);
-    const ownFamilies = parentFamiliesByChild.get(focusPersonId) || [];
+    const ownFamilies = [selectParentFamily(focusPersonId)].filter(Boolean);
     const recordedParents = new Set(ownFamilies.flatMap(family => [family.left, family.right])
         .filter(id => peopleById.has(id)));
     const siblingRoots = new Set();
@@ -1250,8 +1320,8 @@ function buildFamilyTreeProjection(people, families, options = {})
             for (const family of childFamiliesByParent.get(parentId) || []) siblingFamilies.add(family);
         for (const family of siblingFamilies)
         {
-            includeFamily(family);
-            for (const id of family.children || [])
+            const viaParent = [family.left, family.right].find(id => recordedParents.has(id));
+            for (const id of includeFamily(family, family.children, viaParent))
                 if (id !== focusPersonId && peopleById.has(id)) siblingRoots.add(id);
         }
     }
@@ -1259,10 +1329,9 @@ function buildFamilyTreeProjection(people, families, options = {})
     if (options.showCousins && ancestorGenerations >= 2)
     {
         for (const parentId of recordedParents)
-            for (const family of parentFamiliesByChild.get(parentId) || [])
+            for (const family of [selectParentFamily(parentId)].filter(Boolean))
             {
-                includeFamily(family);
-                for (const id of family.children || [])
+                for (const id of includeFamily(family))
                     if (id !== parentId && peopleById.has(id)) roots.add(id);
             }
     }
@@ -1282,9 +1351,7 @@ function buildFamilyTreeProjection(people, families, options = {})
                 const children = (family.children || []).filter(id => peopleById.has(id));
                 if (depth === 0 && siblingOnly.has(parentId) && !children.length
                     && ![family.left, family.right].some(id => id !== parentId && peopleById.has(id))) continue;
-                includeFamily(family, depth < descendantGenerations ? children : []);
-                if (depth >= descendantGenerations) continue;
-                for (const childId of children)
+                for (const childId of includeFamily(family, depth < descendantGenerations ? children : [], parentId, true))
                 {
                     if (visited.has(childId)) continue;
                     visited.add(childId);
@@ -1292,6 +1359,27 @@ function buildFamilyTreeProjection(people, families, options = {})
                 }
             }
         frontier = next;
+    }
+
+    // An already visible household can explain an otherwise unshown biological
+    // link without expanding either the ancestry or descendant depth.
+    for (const [childId, selected] of selectedParents)
+    {
+        const primary = familyById.get(selected.values().next().value);
+        const primaryParents = [primary.left, primary.right].filter(Boolean);
+        const biologicalParents = family => [family.left, family.right].filter(id => id
+            && family.parentChildTypes && parentChildRelationshipType(family, id, childId) === 'Biological');
+        const represented = new Set([...selected].flatMap(id => biologicalParents(familyById.get(id))));
+        for (const alternative of parentFamiliesByChild.get(childId) || [])
+        {
+            if (selected.has(alternative.id) || !visibleFamilyIds.has(alternative.id)
+                || !primaryParents.some(id => id === alternative.left || id === alternative.right)) continue;
+            const addedParents = biologicalParents(alternative).filter(id => !primaryParents.includes(id) && !represented.has(id));
+            if (!addedParents.length) continue;
+            familyChildren.get(alternative.id).add(childId);
+            selected.add(alternative.id);
+            for (const id of addedParents) represented.add(id);
+        }
     }
 
     const projectedFamilies = (families || [])
@@ -1311,7 +1399,7 @@ function buildFamilyTreeProjection(people, families, options = {})
 
     const branchRoles = deriveTreeBranchRoles(
         people,
-        families,
+        families.map(family => ({ ...family, children: family.children.filter(id => selectParentFamily(id) === family) })),
         focusPersonId,
         coherentPersonIds
     );
@@ -1320,6 +1408,12 @@ function buildFamilyTreeProjection(people, families, options = {})
         focusPersonId,
         people: (people || []).filter(person => coherentPersonIds.has(person.id)),
         families: projectedFamilies,
+        parentalFamiliesByChild: new Map([...coherentPersonIds].flatMap(id =>
+        {
+            const options = parentFamiliesByChild.get(id);
+            return options?.length > 1 ? [[id, options]] : [];
+        })),
+        selectedParents,
         visiblePersonIds: coherentPersonIds,
         visibleFamilyIds,
         branchRoles: { ...branchRoles, ancestorGenerations,

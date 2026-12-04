@@ -348,5 +348,43 @@ finally
     setParentChildRelationshipType = origSetType2;
 }
 assert(JSON.stringify(sampleData) === before, 'single-parent failure removed newly created family');
+
+resetAll();
+fam('biological-default', 'a', 'b', ['c', 'd'], { 'a|c': 'Biological', 'b|c': 'Biological' });
+fam('adoptive-choice', 'e', 'f', ['c', 'd'], { 'e|c': 'Adoptive', 'f|c': 'Adoptive' });
+const view = { preferredParentalFamilies: { d: 'biological-default' },
+    temporaryParentalFamilies: new Map([['c', 'biological-default'], ['d', 'adoptive-choice']]) };
+let preferenceWrites = 0;
+function treeProjectViewState(id) { assert(id === 'p', 'correct project'); return view; }
+function saveTreeDisplaySettings(id, next) { assert(id === 'p' && next === view, 'project-scoped settings'); preferenceWrites++; }
+let choice = 'preferred';
+modalBackdrop.querySelector = selector => ({ value: selector.includes('ParentalPreference') ? choice : 'Adoptive' });
+before = JSON.stringify(sampleData);
+assert(saveRelationshipEdit({ kind: 'child', personId: 'e', relatedPersonId: 'c', familyId: 'adoptive-choice' }),
+    'save preference from reciprocal child entry');
+assert(view.preferredParentalFamilies.c === 'adoptive-choice' && view.preferredParentalFamilies.d === 'biological-default',
+    'preference saved only for the affected child');
+assert(!view.temporaryParentalFamilies.has('c') && view.temporaryParentalFamilies.get('d') === 'adoptive-choice',
+    'only affected temporary preference cleared');
+assert(JSON.stringify(sampleData) === before, 'preference-only save preserves canonical records');
+choice = 'automatic';
+assert(saveRelationshipEdit({ kind: 'parent', personId: 'c', relatedPersonId: 'f', familyId: 'adoptive-choice' }),
+    'clear preference from other parent entry');
+assert(!view.preferredParentalFamilies.c && preferenceWrites === 2, 'Automatic clears preference');
+
+resetAll();
+const sourceBio = fam('recorded-bio', 'a', 'b', ['c'], { 'a|c': 'Biological', 'b|c': 'Biological' });
+const targetStep = fam('step-household', 'e', '', ['c', 'd'], { 'e|c': 'Step', 'e|d': 'Step' });
+const sourceSnapshot = JSON.stringify(sourceBio);
+const relationship = { anchorPersonId: 'e', relativePersonId: 'b', relationshipType: 'partner' };
+before = JSON.stringify(sampleData);
+assert(validateRelationshipConnection(relationship).ok && JSON.stringify(sampleData) === before,
+    'existing biological parent passes partner preview without changing records');
+const attached = connectPeopleByRelationship(relationship);
+assert(attached.ok && attached.family === targetStep && familyPartnerBId(targetStep) === 'b', 'step household reused');
+assert(targetStep.parentChildTypes['b|c'] === 'Biological' && targetStep.parentChildTypes['e|c'] === 'Step',
+    'new household preserves existing biological and step roles for the shared child');
+assert(targetStep.parentChildTypes['b|d'] === 'Step', 'other children follow existing inheritance behavior');
+assert(JSON.stringify(sourceBio) === sourceSnapshot, 'original biological household preserved');
 `);
 console.log('Parentage inheritance, roles, conflicts, reciprocal links and branch attribution passed.');

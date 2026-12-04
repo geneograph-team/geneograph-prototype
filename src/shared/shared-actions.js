@@ -989,6 +989,7 @@ function activateProjectWithDiagnosticsBody(projectId, {
     if (!ensureFamilyTreeStressTestProjectLoaded(project.id)) return false;
 
     const projectChanged = state.currentProjectId !== project.id;
+    const projectReopened = projectChanged || !state.projectOpen;
     if (
         state.activeModule === 'Geneograph'
         && state.geneoView === 'board'
@@ -1020,6 +1021,12 @@ function activateProjectWithDiagnosticsBody(projectId, {
     setProjectReadModelActive(project.id);
     state.selectedProjectId = project.id;
 
+    if (projectReopened)
+    {
+        const view = treeProjectViewState(project.id);
+        view.temporaryParentalFamilies.clear();
+        view.parentalFamilyRevision = (view.parentalFamilyRevision || 0) + 1;
+    }
     if (reset && projectChanged)
     {
         resetProjectModuleState(project.id);

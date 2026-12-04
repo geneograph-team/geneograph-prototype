@@ -6,6 +6,15 @@ Define explicit, validated family choices and conservative editable defaults whe
 
 ## Requirements
 
+### Requirement: Set a child's preferred Tree parental family
+
+Manage Relationships SHALL offer Automatic and Show this family by default for a child with more than one recorded parental family. Reciprocal entries resolve to the same child and family. Saving a view preference uses the existing dirty state and save workflow, validates current project membership, and leaves relationship evidence unchanged.
+
+#### Scenario: Save a preference from a reciprocal entry
+
+- **WHEN** a user saves a parental family preference from either side of the relationship
+- **THEN** the other entry shows the same preference for that child, and other children's preferences remain independent.
+
 ### Requirement: Reciprocal explicit family choice
 When connecting an existing Parent to a child, the UI SHALL present that parent's eligible partner families and a separate connect-parent-only choice. A selected family SHALL plainly identify that both people will become recorded parents. Exactly one eligible partner family SHALL default to “Both parents” and remain editable; multiple eligible families SHALL require deliberate selection.
 

@@ -322,6 +322,43 @@
     outline-offset: 1px;
 }
 
+.tree-parental-control {
+    position: absolute;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--tree-connection);
+    border-radius: 6px;
+    background: var(--surface-card);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.tree-parental-picker {
+    max-height: min(60vh, 30rem);
+    overflow: auto;
+}
+
+.tree-parental-picker .tree-parental-choice {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 16px;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+.tree-parental-choice svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+}
+
 .tree-focus-control {
     position: absolute;
     z-index: 24;

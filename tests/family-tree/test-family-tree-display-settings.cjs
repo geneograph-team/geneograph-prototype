@@ -41,7 +41,7 @@ save('p1', { orientation: 'horizontal', ancestorGenerations: 4, descendantGenera
     } } });
 save('p2', { orientation: 'vertical', ancestorGenerations: 12, colorFill: false, colors: { reference: 'a' } });
 assert.deepEqual(JSON.parse(JSON.stringify(read('p1'))), { orientation: 'horizontal', ancestorGenerations: 4,
-    descendantGenerations: 0, showCousins: false,
+    descendantGenerations: 0, showCousins: false, preferAdoptiveParents: false, preferredParentalFamilies: {},
     colors: { reference: 'a', preset: 8, collateral: true, fill: 'branch', outline: 'neutral', connectors: 'branch',
         palette: { light: { ...defaults.light, '1': '#aabbcc', '16': '#123456', male: '#445566', neutral: '#778899', descendants: '#112233' },
             dark: { ...defaults.dark, '1': '#ff0000', female: '#abcdef' } } } });

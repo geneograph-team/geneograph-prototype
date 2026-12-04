@@ -35,14 +35,17 @@ function treeConnectorRouteChains(descriptors)
             routes.push({ ...descriptor, key: key + ':partner:' + ordinal });
             continue;
         }
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(descriptor);
+        if (!groups.has(family)) groups.set(family, []);
+        groups.get(family).push(descriptor);
     }
     for (const [key, group] of groups)
     {
-        const segments = group.flatMap(({ points }) => points.slice(1).map((b, i) => ({ a: points[i], b })))
+        const segments = group.flatMap(({ points, className }) => points.slice(1).map((b, i) => ({ a: points[i], b, className })))
             .filter(({ a, b }) => a.x !== b.x || a.y !== b.y);
         const nodes = new Map();
+        const edgeClasses = new Map();
+        const edgeKey = (a, b) => [a.p.x + ',' + a.p.y, b.p.x + ',' + b.p.y].sort().join('|');
+        const edgeClass = (a, b) => edgeClasses.get(edgeKey(a, b));
         const vertex = p =>
         {
             const id = p.x + ',' + p.y;
@@ -51,7 +54,7 @@ function treeConnectorRouteChains(descriptors)
         };
         // Split coincident rails at the attachment vertices first. The explicit
         // graph retains degree-three feeds and interior child stems as square Ts.
-        for (const { a, b } of segments)
+        for (const { a, b, className } of segments)
         {
             const axis = a.x === b.x ? 'y' : a.y === b.y ? 'x' : null;
             const cross = axis === 'x' ? 'y' : 'x';
@@ -70,6 +73,9 @@ function treeConnectorRouteChains(descriptors)
                 if (left === right) continue;
                 left.neighbors.add(right);
                 right.neighbors.add(left);
+                const key = edgeKey(left, right);
+                const previous = edgeClasses.get(key);
+                edgeClasses.set(key, previous && previous !== className ? 'tree-line descendant' : className);
             }
         }
         const childEndpoints = new Map();
@@ -85,6 +91,7 @@ function treeConnectorRouteChains(descriptors)
             for (const neighbor of first.neighbors)
             {
                 const points = [first.p];
+                const className = edgeClass(first, neighbor);
                 let previous = first, current = neighbor;
                 while (current)
                 {
@@ -97,10 +104,11 @@ function treeConnectorRouteChains(descriptors)
                 }
                 const childIds = [...new Set([points[0], points.at(-1)]
                     .map(p => childEndpoints.get(p.x + ',' + p.y)).filter(Boolean))];
-                routes.push({ ...group[0], key: key + ':' + ordinal++, points, childIds });
+                routes.push({ ...group[0], className, key: key + ':' + ordinal++, points, childIds });
             }
         }
-        for (const node of nodes.values()) node.junction = node.neighbors.size !== 2;
+        for (const node of nodes.values()) node.junction = node.neighbors.size !== 2
+            || new Set([...node.neighbors].map(neighbor => edgeClass(node, neighbor))).size !== 1;
         for (const node of nodes.values()) if (node.junction) walk(node);
         for (const node of nodes.values()) walk(node);
     }
@@ -191,7 +199,8 @@ function createTreeRenderScene(layout)
         bounds: sceneRect(person.layoutX, person.layoutY, person.width, person.height) }));
     const placeholders = layout.parentPlaceholders.map(parent => ({ ...parent, key: parent.id,
         bounds: sceneRect(parent.x, parent.y, parent.width, parent.height) }));
-    const controls = layout.focusControls.map(control => ({ ...control, key: control.personId,
+    const controls = [...layout.focusControls, ...(layout.parentalControls || [])].map(control => ({ ...control,
+        key: control.parentalFamily ? 'parental:' + control.personId : control.personId,
         bounds: sceneRect(control.x, control.y, control.width, control.height) }));
     const collisionBoxes = [...cards, ...placeholders, ...controls].map(node => node.bounds);
     const paths = treeSceneConnectors(layout.connectorDescriptors, collisionBoxes, layout.orientation === 'horizontal');
@@ -291,9 +300,9 @@ function renderTreeViewport(runtime)
     treePerf.measure(trace, 'portraitDemand', () => updateTreePortraits(runtime, visible, detail, .75, trace));
     if (focusedKey && document.activeElement === document.body)
         runtime.cards.querySelector('[data-tree-occurrence-id="' + CSS.escape(focusedKey) + '"]')?.focus({ preventScroll: true });
-    const controls = transform.k > .60 ? scene.visibility.controls.query(viewport) : [];
+    const controls = scene.visibility.controls.query(viewport).filter(control => transform.k > .60 || control.parentalFamily);
     const placeholders = scene.visibility.placeholders.query(viewport);
-    if (active?.matches('.tree-focus-control, .add-parent-card')
+    if (active?.matches('.tree-focus-control, .tree-parental-control, .add-parent-card')
         && stage.contains(active) && ![...controls, ...placeholders].some(entry =>
             Number.parseFloat(active.style.left) === entry.bounds.left && Number.parseFloat(active.style.top) === entry.bounds.top))
         canvas.focus({ preventScroll: true });
@@ -301,7 +310,8 @@ function renderTreeViewport(runtime)
     {
         joinTreeHtml(runtime.placeholders, placeholders, 'button', placeholder =>
             renderTreeParentPlaceholder(placeholder, scene.primaryByPerson.get(placeholder.personId)));
-        joinTreeHtml(runtime.controls, controls, 'button', renderTreeFocusControl);
+        joinTreeHtml(runtime.controls, controls, 'button', control => control.parentalFamily
+            ? renderTreeParentalControl(control) : renderTreeFocusControl(control));
         joinSceneChildren(runtime.lines, scene.visibility.paths.query(viewport), 'path')
             .filter(function (path)
             {
@@ -360,6 +370,7 @@ function bindTreeRenderer(runtime)
             openRelativePopover(button, personId, { focusTreeBranch: false });
         }
         else if (button.dataset.treeView) setTreeOrientation(button.dataset.treeView);
+        else if (button.dataset.treeParentalOccurrence) openTreeParentalFamilies(button, runtime);
         else if (button.dataset.treeCardFocus) setTreeFocusPerson(button.dataset.treeCardFocus);
         else if (button.dataset.addRelative)
         {
@@ -467,7 +478,8 @@ function treeSceneMatchesView(runtime, projectId, view)
     return Boolean(runtime?.scene && runtime.projectId === projectId && runtime.editRevision === prototypeSessionEditRevision
         && runtime.request === treeElkRequest && runtime.request.orientation === view.orientation && runtime.focusId === view.focusPersonId
         && runtime.ancestors === view.ancestorGenerations && runtime.descendants === view.descendantGenerations
-        && runtime.cousins === view.showCousins);
+        && runtime.cousins === view.showCousins && runtime.preferAdoptiveParents === view.preferAdoptiveParents
+        && runtime.parentalFamilyRevision === view.parentalFamilyRevision);
 }
 
 function selectVisibleTreePerson(personId, { center })

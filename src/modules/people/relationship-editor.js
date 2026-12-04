@@ -1655,7 +1655,7 @@ function validatePlannedParentage(edges, { excludedFamilyIds = null, allowExisti
     for (const edge of edges)
     {
         const { parentId, childId, type, role } = edge;
-        const validation = allowExistingParentIds?.has?.(parentId)
+        const validation = edge.retained || allowExistingParentIds?.has?.(parentId)
             ? validateRetainedParentEdge(parentId, childId)
             : validateParentChildConnection(parentId, childId);
         if (!validation.ok) return validation;
@@ -2002,6 +2002,17 @@ function inheritedParentageEdges(family, existingParentId, newParentId, selected
         null, explicitRole));
 }
 
+function partnerAttachmentParentageEdges(family, existingParentId, newParentId)
+{
+    return inheritedParentageEdges(family, existingParentId, newParentId).map(edge =>
+    {
+        const biologicalFamily = parentChildFamilies(newParentId, edge.childId).find(other =>
+            parentChildRelationshipType(other, newParentId, edge.childId) === 'Biological');
+        if (!biologicalFamily) return edge;
+        return { ...plannedParentageEdge(newParentId, edge.childId, 'Biological', biologicalFamily), retained: true };
+    });
+}
+
 function validateRelationshipConnection({
     anchorPersonId,
     relativePersonId,
@@ -2041,7 +2052,7 @@ function validateRelationshipConnection({
     if (!validation.ok) return validation;
     const family = normalizePartnerChildrenMode(partnerChildrenMode) === PARTNER_CHILDREN_ADD_PARENT
         ? singleParentFamilyWithChildrenForPerson(pair.personAId) : null;
-    return family ? validatePlannedParentage(inheritedParentageEdges(family, pair.personAId, pair.personBId)) : validation;
+    return family ? validatePlannedParentage(partnerAttachmentParentageEdges(family, pair.personAId, pair.personBId)) : validation;
 }
 
 function relationshipWarningForConnection({ anchorPersonId, relativePersonId, relationshipType } = {})
@@ -2435,7 +2446,7 @@ function connectPartners(personAId, personBId, options = {})
 
     if (existingChildrenFamily)
     {
-        const edges = inheritedParentageEdges(existingChildrenFamily, personAId, personBId);
+        const edges = partnerAttachmentParentageEdges(existingChildrenFamily, personAId, personBId);
         const parentageValidation = validatePlannedParentage(edges);
         if (!parentageValidation.ok) return parentageValidation;
         const assigned =
@@ -4350,7 +4361,7 @@ function openManageRelationshipsModal(personId, sidebarContext = 'tree', returnS
           <p>${escapeHtml(t('Siblings share at least one parent. Review a parent connection below to change this.'))}</p>
           <div class="manage-relationships-parent-actions">${sharedParents.map(parent => `<button class="button secondary" type="button" data-manage-parent-link="${escapeHtml(parent.id)}">${icon.people}<span>${escapeHtml(translateText(formatPersonFullName(parent) || 'Unnamed person'))}</span>${icon.chevron}</button>`).join('')}</div>
           <p class="panel-muted">${escapeHtml(t('Changing a parent connection may also affect other siblings.'))}</p>
-        </div>` : `<div class="manage-relationships-fields form-grid">${editContext?.ok ? selected.kind === 'partner' ? renderPartnerRelationshipEditFields(editContext) : renderParentChildRelationshipEditFields(editContext) : `<p class="panel-muted">${escapeHtml(t('Relationship record not found.'))}</p>`}</div>
+        </div>` : `<div class="manage-relationships-fields form-grid">${editContext?.ok ? selected.kind === 'partner' ? renderPartnerRelationshipEditFields(editContext) : renderParentChildRelationshipEditFields(editContext) + renderTreeParentalPreferenceFields(editContext) : `<p class="panel-muted">${escapeHtml(t('Relationship record not found.'))}</p>`}</div>
         `}`
         : `<p class="panel-muted">${escapeHtml(t('No immediate relationships recorded for this person.'))}</p>`;
 
@@ -4729,6 +4740,34 @@ function relationshipEditPersonName(personId)
         || 'Unknown person';
 }
 
+function treeParentalFamilyLabel(family, childId, parents)
+{
+    return parents.filter(Boolean).map(id => {
+        const name = translateText(relationshipEditPersonName(id));
+        return name + ' · ' + t(parentChildRelationshipType(family, id, childId));
+    }).join(' / ');
+}
+
+function renderTreeParentalPreferenceFields(context)
+{
+    const projectId = context.family.projectId;
+    const alternatives = centralFamilyRecords().filter(family => family.projectId === projectId
+        && family.childIds.includes(context.childId));
+    if (alternatives.length < 2) return '';
+    const view = treeProjectViewState(projectId);
+    const saved = alternatives.find(family => family.id === view.preferredParentalFamilies[context.childId]);
+    const selected = saved?.id === context.familyId;
+    const label = treeParentalFamilyLabel(context.family, context.childId,
+        [familyPartnerAId(context.family), familyPartnerBId(context.family)]);
+    return `<fieldset class="manage-parental-family">
+        <legend>${escapeHtml(t('Parental family'))}</legend>
+        <span class="field-help">${escapeHtml(label)}</span>
+        ${saved && !selected ? `<span class="field-help">${escapeHtml(t('Another parental family is preferred.'))}</span>` : ''}
+        <label><input type="radio" name="relationshipEditParentalPreference" value="automatic" ${saved ? '' : 'checked'}> ${escapeHtml(t('Automatic'))}</label>
+        <label><input type="radio" name="relationshipEditParentalPreference" value="preferred" ${selected ? 'checked' : ''}> ${escapeHtml(t('Show this family by default'))}</label>
+    </fieldset>`;
+}
+
 function renderParentChildRelationshipEditFields(
     context
 )
@@ -5003,6 +5042,27 @@ function saveRelationshipEdit(context)
         {
             showToast(biologicalParentageError().message);
             return false;
+        }
+        const preference = modalBackdrop.querySelector('input[name="relationshipEditParentalPreference"]:checked');
+        const choice = preference?.value;
+        const savedId = ['automatic', 'preferred'].includes(choice)
+            ? treeProjectViewState(family.projectId).preferredParentalFamilies[latest.childId] : null;
+        const changedPreference = choice === 'automatic' ? Boolean(savedId)
+            : choice === 'preferred' && savedId !== family.id;
+        if (changedPreference)
+        {
+            const alternatives = centralFamilyRecords().filter(candidate => candidate.projectId === family.projectId
+                && candidate.childIds.includes(latest.childId));
+            if (alternatives.length < 2) return false;
+            const view = treeProjectViewState(family.projectId);
+            const saved = new Map(Object.entries(view.preferredParentalFamilies));
+            if (preference.value === 'preferred') saved.set(latest.childId, family.id);
+            else saved.delete(latest.childId);
+            view.preferredParentalFamilies = Object.fromEntries(saved);
+            view.temporaryParentalFamilies.delete(latest.childId);
+            view.parentalFamilyRevision = (view.parentalFamilyRevision || 0) + 1;
+            saveTreeDisplaySettings(family.projectId, view);
+            if (parentChildRelationshipType(family, latest.parentId, latest.childId) === type) return true;
         }
         setParentChildRelationshipType(family, latest.parentId, latest.childId, type);
     }

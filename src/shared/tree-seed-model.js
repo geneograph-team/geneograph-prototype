@@ -316,6 +316,7 @@ function getTreeFamiliesFromSampleData(projectId, lookupPerson)
                 children,
                 missingFather: !pair.fatherId,
                 missingMother: !pair.motherId,
+                parentChildTypes: family.parentChildTypes,
                 relationshipType: family.relationshipType || 'Partner',
                 relationshipStatus: family.relationshipStatus || ''
             };

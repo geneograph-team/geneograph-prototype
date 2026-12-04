@@ -11,7 +11,8 @@
 .tree-line {
     fill: none;
     stroke: var(--tree-branch-stroke, var(--tree-branch-neutral-connector, var(--tree-connection)));
-    stroke-width: 3.2;
+    --tree-line-width: 3.2;
+    stroke-width: var(--tree-line-width);
     stroke-linecap: round;
     stroke-linejoin: round;
 }
@@ -24,7 +25,16 @@
     stroke-dasharray: var(--tree-partner-dash-length, 10) var(--tree-partner-dash-gap, 8);
 }
 
+.tree-line.is-adoptive {
+    stroke-dasharray: calc(3 * var(--tree-line-width)) calc(2 * var(--tree-line-width));
+}
+
+.tree-line.is-mixed-parentage {
+    stroke-dasharray: calc(2 * var(--tree-line-width)) calc(2 * var(--tree-line-width))
+        calc(6 * var(--tree-line-width)) calc(2 * var(--tree-line-width));
+}
+
 .tree-stage[data-detail-level="marker"] .tree-line,
 .tree-stage[data-detail-level="label"] .tree-line {
-    stroke-width: var(--tree-overview-connection-width);
+    --tree-line-width: var(--tree-overview-connection-width);
 }

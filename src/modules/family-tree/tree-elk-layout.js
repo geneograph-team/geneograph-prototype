@@ -75,7 +75,7 @@ function prepareElkTreeInput(projection, preferences, direction = 'DOWN', measur
         projection.families.map(family => ({ id: family.id,
             parents: [family.left, family.right].filter(Boolean), children: family.children,
             recordedChildCount: family.recordedChildCount ?? family.children.length })),
-        preferences, projection.focusPersonId
+        preferences, projection.focusPersonId, projection.selectedParents
     ));
     // Stable canonical context stays in the presentation. Only anonymous IDs
     // and geometry are passed into the solver frame.
@@ -258,6 +258,8 @@ function adaptElkTreeLayout(model, layout, projection, measure = (_, fn) => fn()
     const junctions = new Map(layout.junctions.map(junction => [junction.id, junction]));
     const cross = layout.direction === 'RIGHT' ? 'y' : 'x';
     const extent = layout.direction === 'RIGHT' ? 'h' : 'w';
+    const parentalControls = [];
+    const appearanceByNode = new Map(model.people.map(person => [person.id, person.occurrenceId]));
     const connectorDescriptors = layout.paths.map(path =>
     {
         const occurrence = semanticFamilies.get(path.family);
@@ -275,11 +277,23 @@ function adaptElkTreeLayout(model, layout, projection, measure = (_, fn) => fn()
                 ? junction[cross] + junction[extent] / 2
                 : (first[cross] + first[extent] + second[cross]) / 2;
         }
+        const childId = path.role === 'child' ? records.get(path.person)?.id : undefined;
+        const alternatives = projection.parentalFamiliesByChild?.get(childId);
+        if (!path.native && family && alternatives?.length > 1)
+        {
+            const end = path.points.at(-1);
+            const horizontal = layout.direction === 'RIGHT';
+            const width = 32, height = 22;
+            const personId = appearanceByNode.get(path.person);
+            parentalControls.push({ personId, parentalFamily: family.id, alternatives, canonicalPersonId: childId,
+                x: end.x - (horizontal ? width + 4 : width / 2),
+                y: end.y - (horizontal ? height / 2 : height + 4), width, height });
+        }
         return { familyId: family?.id || path.family, familyOccurrenceId: occurrence?.familyOccurrenceId || path.family, points: path.points,
             dashCenter,
             d: treeConnectorPath(path.points), role: partner ? 'partner' : 'descendant',
-            className: partner && family ? treePartnerConnectorClass(family) : partner ? 'tree-line partner' : 'tree-line descendant',
-            childId: path.role === 'child' ? records.get(path.person)?.id : undefined };
+            className: partner && family ? treePartnerConnectorClass(family) : partner ? 'tree-line partner' : family?.parentChildTypes ? treeChildConnectorClass(family, childId) : 'tree-line descendant',
+            childId };
     });
     const occurrenceIds = new Map(model.people.map(person => [person.id, person.occurrenceId || person.id]));
     const colorFamilies = model.families.map(family => ({
@@ -290,7 +304,7 @@ function adaptElkTreeLayout(model, layout, projection, measure = (_, fn) => fn()
     }));
     return { orientation: layout.direction === 'RIGHT' ? 'horizontal' : 'vertical',
         stageWidth: Math.ceil(layout.width), stageHeight: Math.ceil(layout.height), colorFamilies,
-        positionedPeople, parentPlaceholders, focusControls, connectorDescriptors,
+        positionedPeople, parentPlaceholders, focusControls, parentalControls, connectorDescriptors,
         diagnostics: measure('diagnostics', () => describeElkTreeDiagnostics(model, layout, projection)) };
 }
 
@@ -312,7 +326,8 @@ function treeElkLayoutForProjection(projectId, projection, view, trace = null)
     const orderedFamilies = treeChronologicalFamilies(projection);
     const key = JSON.stringify([projectId, orientation, TREE_GEOMETRY, projection.focusPersonId, view.ancestorGenerations,
         view.descendantGenerations, view.showCousins, projection.people.map(person => [person.id, person.gender]),
-        projection.families.map(family => family.children),
+        projection.families.map(family => family.children), [...projection.selectedParents || []].filter(([, ids]) => ids.size > 1)
+            .map(([id, contexts]) => [id, [...contexts]]),
         orderedFamilies.map(({ id, left, right, children, recordedChildCount, chronological }) =>
             [id, left, right, children, recordedChildCount, Boolean(chronological)]),
         [...projection.branchRoles.recordedParentFamilyCountByPerson || []],
