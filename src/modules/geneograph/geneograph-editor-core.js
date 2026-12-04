@@ -4710,6 +4710,10 @@ function scheduleGeneographViewportRestoreWithDiagnosticsBody(point, afterRestor
 
 function geneoScrollCamera(wrap, bounds, zoom)
 {
+    const active = geneoCanvasRuntime.activeZoomCamera;
+    if (active?.wrap === wrap)
+        return { x: active.x + active.scrollLeft - wrap.scrollLeft,
+            y: active.y + active.scrollTop - wrap.scrollTop, k: active.k };
     return { x: -wrap.scrollLeft - bounds.left * zoom, y: -wrap.scrollTop - bounds.top * zoom, k: zoom };
 }
 
@@ -5000,6 +5004,34 @@ function applyGeneographZoomToDom(options = {})
     let viewportSnapshot = null;
     const measure = (name, fn) => typeof appPerf !== 'undefined' && appPerf.geneoMeasure
         ? appPerf.geneoMeasure(name, fn) : fn();
+    if (!options.settling && (options.anchor || options.center))
+    {
+        const zoom = state.geneoZoom / 100;
+        const clientWidth = options.viewportSize?.width ?? wrap.clientWidth;
+        const clientHeight = options.viewportSize?.height ?? wrap.clientHeight;
+        const scrollLeft = wrap.scrollLeft, scrollTop = wrap.scrollTop;
+        const rect = options.anchor && !options.anchorScreen ? wrap.getBoundingClientRect() : null;
+        const screen = options.anchor
+            ? options.anchorScreen || { x: options.clientX - rect.left, y: options.clientY - rect.top }
+            : { x: clientWidth / 2, y: clientHeight / 2 };
+        const camera = { ...sceneAnchorTranslation(options.anchor || options.center, screen, zoom), k: zoom };
+        const dx = camera.x + scrollLeft + bounds.left * zoom;
+        const dy = camera.y + scrollTop + bounds.top * zoom;
+        runtime.activeZoomCamera = { ...camera, wrap, scrollLeft, scrollTop };
+        measure('zoomLayout', () => measure('zoomGeometry', () =>
+        {
+            const gridStep = geneoGridStep();
+            const spacing = GENEO_GRID_SIZE * zoom * gridStep;
+            boardSpace.style.backgroundSize = `${spacing}px ${spacing}px`;
+            boardSpace.style.backgroundPosition = `${geneoGridOrigin(bounds.left, zoom, gridStep) + dx}px ${geneoGridOrigin(bounds.top, zoom, gridStep) + dy}px`;
+            stage.style.transform = `translate(${dx}px, ${dy}px) scale(${zoom})`;
+            const value = runtime.zoomValueEl?.isConnected ? runtime.zoomValueEl : (runtime.zoomValueEl = main.querySelector('.geneo-zoom-value'));
+            if (value) value.textContent = `${geneoDisplayZoom()}%`;
+        }));
+        runtime.sceneVisibility?.frame.flush({ clientWidth, clientHeight, scrollLeft, scrollTop, camera });
+        scheduleGeneographZoomSettle(runtime);
+        return true;
+    }
     const applyLayout = () =>
     {
         const zoom = state.geneoZoom / 100;
@@ -5112,8 +5144,23 @@ function applyGeneographZoomToDom(options = {})
     {
         runtime.sceneVisibility.frame.flush(viewportSnapshot);
     }
-    scheduleGeneographZoomSettle(runtime);
+    if (!options.settling) scheduleGeneographZoomSettle(runtime);
     return true;
+}
+
+function settleGeneographZoomCamera(runtime)
+{
+    const pending = runtime.activeZoomCamera;
+    if (!pending) return;
+    const { wrap } = pending;
+    const camera = geneoScrollCamera(wrap, runtime.bounds, pending.k);
+    runtime.activeZoomCamera = null;
+    if (main.querySelector('[data-geneo-canvas-wrap]') !== wrap) return;
+    return applyGeneographZoomToDom({
+        anchor: sceneWorldPoint(camera, { x: 0, y: 0 }),
+        anchorScreen: { x: 0, y: 0 },
+        settling: true
+    });
 }
 
 function setGeneographZoom(nextZoom, options = {})
@@ -5320,6 +5367,7 @@ function geneoSelectionFocusCenter(diagram = selectedGeneographDiagram())
 function centerGeneographViewportOn(point)
 {
     if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return false;
+    if (geneoCanvasRuntime.activeZoomCamera) finishGeneographZoom(geneoCanvasRuntime);
     const wrap = main.querySelector('[data-geneo-canvas-wrap]');
     let bounds = geneoCanvasRuntime.bounds;
     if (!wrap || !bounds) return false;

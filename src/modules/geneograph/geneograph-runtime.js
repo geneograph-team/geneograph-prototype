@@ -20,6 +20,7 @@ function createGeneoCanvasRuntime(boardId = '')
         zoomClientX: 0,
         zoomClientY: 0,
         zoomSettleTimer: null,
+        activeZoomCamera: null,
         edgeExpansionFrame: null,
         boundsShrinkTimer: null,
         viewportReleaseFrame: null,
@@ -56,6 +57,7 @@ function cancelGeneographZoomFrame()
     if (typeof geneoDisposeSceneVisibility === 'function') geneoDisposeSceneVisibility();
     geneoCanvasRuntime.zoomFrame?.cancel();
     geneoCanvasRuntime.zoomDelta = 0;
+    geneoCanvasRuntime.activeZoomCamera = null;
     clearGeneographZoomSettle(geneoCanvasRuntime);
     clearGeneographBoundsShrink(geneoCanvasRuntime);
     if (geneoCanvasRuntime.edgeExpansionFrame)
@@ -71,9 +73,10 @@ function finishGeneographZoom(runtime)
 {
     if (!runtime) return;
     clearGeneographZoomSettle(runtime);
+    const publishedViewport = typeof settleGeneographZoomCamera === 'function' && settleGeneographZoomCamera(runtime);
     runtime.zooming = false;
     runtime.suppressEdgeExpansion = false;
-    if (typeof captureGeneographViewport === 'function') captureGeneographViewport();
+    if (!publishedViewport && typeof captureGeneographViewport === 'function') captureGeneographViewport();
     const idlePointer = typeof geneoPointerState === 'undefined' || !geneoPointerState;
     if (runtime.pendingEdgeExpansion
         && (idlePointer || geneoPointerState.kind === 'pan')

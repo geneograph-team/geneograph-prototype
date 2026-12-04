@@ -62,7 +62,7 @@ const scene = {
     nodeById: new Map([['c1', { id: 'c1', x: 0, y: 0 }]]),
     frame: {
         request() { sceneRequests++; },
-        flush()
+        flush(snapshot)
         {
             sceneFlushes++;
             sceneSnapshots.push({
@@ -70,6 +70,7 @@ const scene = {
                 boardWidth: boardSpace.style.width,
                 scrollLeft: wrap.scrollLeft,
                 scrollTop: wrap.scrollTop,
+                camera: snapshot?.camera,
                 boundsLeft: geneoCanvasRuntime.bounds.left,
                 zooming: geneoCanvasRuntime.zooming
             });
@@ -85,6 +86,7 @@ const captureGeneographViewport = () => {};
 const expandGeneographCanvasNearEdge = () => { pendingExpansionRuns++; };
 const renderGeneographEditorPreserveCenter = () => { fullRebuilds++; };
 const sceneAnchorTranslation = (point, screen, zoom) => ({ x: screen.x - point.x * zoom, y: screen.y - point.y * zoom });
+const sceneWorldPoint = (camera, point) => ({ x: (point.x - camera.x) / camera.k, y: (point.y - camera.y) / camera.k });
 const geneoGridStep = () => 1;
 const geneoGridOrigin = (v) => v;
 const geneoDisplayZoom = () => state.geneoZoom;
@@ -94,7 +96,7 @@ const GENEO_GRID_SIZE = 20;
 assert.equal(setGeneographZoom(40, { center: { x: 400, y: 300 } }), true);
 assert.equal(sceneFlushes, 1);
 assert.equal(sceneRequests, 0);
-assert.equal(sceneSnapshots.at(-1).transform, 'scale(0.4)');
+assert.equal(sceneSnapshots.at(-1).transform, 'translate(600px, 270px) scale(0.4)');
 assert.equal(sceneSnapshots.at(-1).zooming, true, 'scene flush runs before idle settle clears zooming');
 assert.equal(scheduledTimers.size, 1);
 
@@ -108,12 +110,12 @@ assert.equal(setGeneographZoom(10, {
     viewportSize: { width: 1440, height: 900 },
     fromWheel: true
 }), true);
-assert.equal(sceneFlushes, 2, 'wheel zoom flushes synchronously with DOM/scroll update');
+assert.equal(sceneFlushes, 2, 'wheel zoom publishes the active transform synchronously');
 assert.equal(sceneRequests, 0, 'wheel zoom must not defer PixiJS to next frame');
-assert.equal(sceneSnapshots.at(-1).transform, 'scale(0.1)');
-assert.ok(geneoCanvasRuntime.bounds.width * 0.1 >= 1440, 'zoom-out expands bounds to cover viewport');
-const worldAtAnchor = (wrap.scrollLeft + anchorScreen.x) / 0.1 + geneoCanvasRuntime.bounds.left;
-assert.ok(Math.abs(worldAtAnchor - anchor.x) < 1, 'cursor anchor preserved through zoom-out bounds growth');
+assert.equal(wrap.scrollLeft, 400, 'native scroll remains fixed through wheel updates');
+assert.equal(wrap.scrollTop, 300);
+assert.equal(boardSpace.style.width, undefined, 'scrollable width is not written during zoom');
+assert.deepEqual(sceneWorldPoint(sceneSnapshots.at(-1).camera, anchorScreen), anchor);
 assert.equal(scheduledTimers.size, 1, 'rapid consecutive zoom ticks reset a single idle settle timer');
 
 // Simulated rapid consecutive ticks keep zooming=true until the single idle timer fires.
@@ -121,6 +123,15 @@ setGeneographZoom(15, { anchor, anchorScreen, viewportSize: { width: 1440, heigh
 setGeneographZoom(20, { anchor, anchorScreen, viewportSize: { width: 1440, height: 900 }, fromWheel: true });
 assert.equal(geneoCanvasRuntime.zooming, true);
 assert.equal(scheduledTimers.size, 1);
+const [[settleId, settleWithCamera]] = [...scheduledTimers.entries()];
+scheduledTimers.delete(settleId);
+settleWithCamera.fn();
+assert.equal(geneoCanvasRuntime.activeZoomCamera, null);
+assert.equal(stage.style.transform, 'scale(0.2)');
+assert.ok(geneoCanvasRuntime.bounds.width * 0.2 >= 1440);
+assert.deepEqual(sceneWorldPoint(geneoScrollCamera(wrap, geneoCanvasRuntime.bounds, 0.2), anchorScreen), anchor);
+sceneRequests = 0;
+setGeneographZoom(15, { anchor, anchorScreen, viewportSize: { width: 1440, height: 900 }, fromWheel: true });
 
 // Stale timer suppression on board switch / cancelGeneographZoomFrame.
 const oldRuntime = geneoCanvasRuntime;
@@ -537,7 +548,7 @@ assert.equal(nodeQueries, 2, 'initial pass queries visible + near nodes');
 assert.equal(cardPasses, 1);
 assert.equal(connPasses, 1);
 assert.equal(endPasses, 1);
-assert.deepEqual(lastEndViewport, { clientWidth: 1200, clientHeight: 800 });
+assert.deepEqual(lastEndViewport, { clientWidth: 1200, clientHeight: 800, scrollLeft: 100, scrollTop: 50 });
 
 // Exact duplicate state (e.g., async scroll echo) is deduplicated with zero work.
 geneoPresentSceneVisibility(scene);
@@ -704,7 +715,7 @@ const geneoSceneCurrent = () => scene;
 
 // Fractional anchor produces fractional targetScrollLeft (e.g. 250.4), browser setter rounds to 250.
 stylesWritten = false;
-applyGeneographZoomToDom({ anchor: { x: 650.4, y: 450.7 }, anchorScreen: { x: 400, y: 300 } });
+applyGeneographZoomToDom({ anchor: { x: 650.4, y: 450.7 }, anchorScreen: { x: 400, y: 300 }, settling: true });
 assert.deepEqual(flushedSnapshot, { clientWidth: 800, clientHeight: 600, scrollLeft: 250, scrollTop: 151 },
     'applyGeneographZoomToDom snapshot uses actual browser rounded scroll without post-write layout reads');
 assert.deepEqual(state.geneoBoardViewports['b-snap'].center, { x: 250 + 400, y: 151 + 300 });
@@ -720,7 +731,7 @@ assert.deepEqual(measured, ['zoomLayout', 'zoomGeometry', 'zoomScrollWrite', 'zo
 stylesWritten = false;
 scrollWrites = leftReads = topReads = widthWrites = heightWrites = 0;
 state.geneoZoom = 10;
-applyGeneographZoomToDom({ anchor: { x: 650.4, y: 450.7 }, anchorScreen: { x: 400, y: 300 } });
+applyGeneographZoomToDom({ anchor: { x: 650.4, y: 450.7 }, anchorScreen: { x: 400, y: 300 }, settling: true });
 assert.equal(scrollWrites, 1);
 assert.equal(widthWrites, 1);
 assert.equal(heightWrites, 1);

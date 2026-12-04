@@ -1059,10 +1059,11 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
     }
     const diagTrace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
     const zoom = state.geneoZoom / 100;
-    const canvas = snap && Number.isFinite(snap.scrollLeft) && Number.isFinite(snap.scrollTop)
+    const canvas = snap?.camera || (snap && Number.isFinite(snap.scrollLeft) && Number.isFinite(snap.scrollTop)
         ? { x: -snap.scrollLeft - bounds.left * zoom, y: -snap.scrollTop - bounds.top * zoom, k: zoom }
-        : geneoScrollCamera(wrap, bounds, zoom);
-    const viewport = { clientWidth, clientHeight };
+        : geneoScrollCamera(wrap, bounds, zoom));
+    const viewport = { clientWidth, clientHeight,
+        scrollLeft: snap?.scrollLeft ?? wrap.scrollLeft, scrollTop: snap?.scrollTop ?? wrap.scrollTop };
     const near = sceneViewport(canvas, clientWidth, clientHeight, GENEO_SCENE_OVERSCAN);
     const visible = sceneViewport(canvas, clientWidth, clientHeight);
     const pinnedNodes = new Set();

@@ -1493,10 +1493,10 @@ var GeneoPixiRenderer = (function (global)
         };
 
         const nextLeft = unscaledHost
-            ? cleanPx(-camera.x - bounds.left * camera.k)
+            ? cleanPx(viewport?.scrollLeft ?? scene.wrap.scrollLeft)
             : cleanPx(-camera.x / camera.k - bounds.left);
         const nextTop = unscaledHost
-            ? cleanPx(-camera.y - bounds.top * camera.k)
+            ? cleanPx(viewport?.scrollTop ?? scene.wrap.scrollTop)
             : cleanPx(-camera.y / camera.k - bounds.top);
         const nextWidth = `${clientWidth}px`;
         const nextHeight = `${clientHeight}px`;

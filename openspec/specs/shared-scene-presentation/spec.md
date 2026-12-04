@@ -50,8 +50,8 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 #### Scenario: A board scene changes representation while zooming or editing
 
 - **WHEN** the board zooms, pans across canvas bounds, changes semantic detail, or hydrates retained content
-- **THEN** wheel and button zoom SHALL coalesce input and flush the scene synchronously with DOM scale, scroll, grid origin, SVG `viewBox`, and PixiJS camera in one coherent frame, keeping an idle settle timer across continuous zoom bursts and suppressing unnecessary non-native DOM churn while accelerated presentation is active
-- **AND** canvas edge expansion SHALL grow transient bounds anticipatorily relative to zoom and viewport size during active pan, native scroll, and anchored zoom-out within `±GENEO_WORLD_LIMIT` without mutating board records or undo history, compensating scroll, pan baseline, grid origin, SVG `viewBox`, retained DOM card offsets, and PixiJS camera in the same frame while keeping non-pan editing gestures safely deferred
+- **THEN** wheel and button zoom SHALL publish the active camera to DOM/SVG, grid, visibility, and PixiJS in the same frame while retaining the last settled native scroll extent
+- **AND** canvas edge expansion SHALL grow transient bounds during native pan or scroll and when anchored zoom settles, within `±GENEO_WORLD_LIMIT`, without mutating board records or undo history
 - **AND** the adapter SHALL prioritize visible demand before overscan using bounded cooperative admission where applicable
 - **AND** it SHALL present compatible current geometry without duplicate base representations or gaps, preserving supported ordering and pinned native editing, focus and drag controls
 - **AND** rich content and media that require native presentation SHALL remain native; when the unscaled `.geneo-board-space` PixiJS canvas is active, panel backgrounds/borders SHALL render in a PixiJS `panelsLayer` beneath `edgesLayer` and `cardsLayer` with DOM panels switched to transparent underlay fills (keeping title pills, selection shadows, handles, and CSS fallback intact)
@@ -59,7 +59,7 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 
 #### Scenario: Publish an anchored zoom with native scrolling
 
-- **WHEN** button or wheel zoom changes board geometry, including growth at an edge
+- **WHEN** button or wheel zoom settles, including growth at an edge
 - **THEN** final board-space dimensions, background pattern and stage scale SHALL be published together before assigning both scroll axes; grid paint changes SHALL NOT require inherited camera custom properties
 - **AND** actual browser scroll positions after assignment SHALL determine the same-frame viewport publication and saved center, preserving native rounding and clamping
 
