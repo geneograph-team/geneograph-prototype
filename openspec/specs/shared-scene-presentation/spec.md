@@ -62,6 +62,8 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 - **WHEN** button or wheel zoom settles, including growth at an edge
 - **THEN** final board-space dimensions, background pattern and stage scale SHALL be published together before assigning both scroll axes; grid paint changes SHALL NOT require inherited camera custom properties
 - **AND** actual browser scroll positions after assignment SHALL determine the same-frame viewport publication and saved center, preserving native rounding and clamping
+- **AND** an active pan SHALL rebase to the actual scroll position and latest pan pointer coordinates before the next pointer movement
+- **AND** Detailed diagnostics SHALL record bounded numeric camera samples and attribute synchronous settlement separately from gesture frame gaps
 
 #### Scenario: A user extends a board selection
 

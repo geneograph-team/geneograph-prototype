@@ -484,5 +484,33 @@ assert.equal(appPerf.snapshot().samples[0].seq, 1);
 assert.equal(appPerf.status().dropped, 0);
 appPerf.stop();
 console.log('Application diagnostics: 4096 capacity, multiple wraps and chronological export passed.');
+
+appPerf.clear();
+appPerf.configure({ scope: 'selected', modules: ['Geneograph'], mode: 'detailed' });
+appPerf.start();
+appPerf.geneoAction('zoomSettle', () => appPerf.geneoMeasure('zoomSettle', () =>
+{
+    advance(4);
+    for (let i = 0; i < 20; i++) appPerf.geneoCameraSample('settle', {
+        after: { x: i, y: 0, k: 1 }, expected: { x: 0, y: 0, k: 1 }
+    });
+    appPerf.geneoCameraSample('pan', { scroll: [Infinity, 0] });
+}));
+appPerf.stop();
+{
+    const sample = appPerf.snapshot().samples.at(-1);
+    assert.equal(sample.action, 'zoomSettle');
+    assert.equal(sample.totalMs, 4);
+    assert.equal(sample.camera.length, 16);
+    assert.equal(sample.camera.at(-2).anomaly, 'displacement');
+    assert.equal(sample.camera.at(-1).anomaly, 'nonFinite');
+    assert.equal(sample.camera.at(-1).scroll[0], null);
+}
+appPerf.clear();
+appPerf.configure({ scope: 'selected', modules: ['Geneograph'], mode: 'basic' });
+appPerf.start();
+appPerf.geneoAction('pan', () => appPerf.geneoCameraSample('pan', { scroll: [10, 0] }));
+appPerf.stop();
+assert.equal(appPerf.snapshot().samples.at(-1).camera, undefined);
 }
 `, providerContext);

@@ -1064,6 +1064,26 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
         : geneoScrollCamera(wrap, bounds, zoom));
     const viewport = { clientWidth, clientHeight,
         scrollLeft: snap?.scrollLeft ?? wrap.scrollLeft, scrollTop: snap?.scrollTop ?? wrap.scrollTop };
+    const panDiagnostic = geneoCanvasRuntime.pendingPanDiagnostic;
+    if (panDiagnostic?.wrap === wrap)
+    {
+        geneoCanvasRuntime.pendingPanDiagnostic = null;
+        if (!snap?.camera && typeof appPerf !== 'undefined')
+        {
+            const maxLeft = Math.max(0, bounds.width * zoom - clientWidth);
+            const maxTop = Math.max(0, bounds.height * zoom - clientHeight);
+            const active = geneoCanvasRuntime.activeZoomCamera;
+            appPerf.geneoCameraSample?.('pan', { after: canvas,
+                before: scene.lastDiagnosticCamera,
+                expected: { x: canvas.x + viewport.scrollLeft - panDiagnostic.left,
+                    y: canvas.y + viewport.scrollTop - panDiagnostic.top, k: canvas.k },
+                viewport: [clientWidth, clientHeight], scroll: [viewport.scrollLeft, viewport.scrollTop],
+                pan: panDiagnostic.pan, bounds: [bounds.left, bounds.top, bounds.width, bounds.height],
+                clamped: panDiagnostic.left < 0 || panDiagnostic.top < 0
+                    || (!active && (panDiagnostic.left > maxLeft || panDiagnostic.top > maxTop)) });
+        }
+    }
+    if (diagTrace) scene.lastDiagnosticCamera = canvas;
     const near = sceneViewport(canvas, clientWidth, clientHeight, GENEO_SCENE_OVERSCAN);
     const visible = sceneViewport(canvas, clientWidth, clientHeight);
     const pinnedNodes = new Set();
@@ -1116,6 +1136,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
         Math.round(canvas.x * 1000) / 1000, Math.round(canvas.y * 1000) / 1000, Math.round(canvas.k * 10000) / 10000,
         Math.round(dpr * 1000) / 1000,
         clientWidth, clientHeight,
+        viewport.scrollLeft, viewport.scrollTop,
         bounds.left, bounds.top, bounds.width, bounds.height,
         scene.cardTier,
         selNodesKey, selEdgesKey,

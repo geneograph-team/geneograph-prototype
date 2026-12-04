@@ -57,7 +57,11 @@ function cancelGeneographZoomFrame()
     if (typeof geneoDisposeSceneVisibility === 'function') geneoDisposeSceneVisibility();
     geneoCanvasRuntime.zoomFrame?.cancel();
     geneoCanvasRuntime.zoomDelta = 0;
+    const active = geneoCanvasRuntime.activeZoomCamera;
+    if (active && typeof appPerf !== 'undefined' && appPerf.geneoGestureEnabled?.())
+        appPerf.geneoCameraSample?.('cancel', { before: active, zoomSeq: active.zoomSeq });
     geneoCanvasRuntime.activeZoomCamera = null;
+    geneoCanvasRuntime.pendingPanDiagnostic = null;
     clearGeneographZoomSettle(geneoCanvasRuntime);
     clearGeneographBoundsShrink(geneoCanvasRuntime);
     if (geneoCanvasRuntime.edgeExpansionFrame)

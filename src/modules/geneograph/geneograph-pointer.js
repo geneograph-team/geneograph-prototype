@@ -852,6 +852,7 @@ function startGeneographPanGesture(event, fromConnect = false)
     geneoPointerState = {
         kind: 'pan', pointerId: event.pointerId, fromConnect, wrap,
         clientX: event.clientX, clientY: event.clientY,
+        lastClientX: event.clientX, lastClientY: event.clientY,
         left: wrap.scrollLeft, top: wrap.scrollTop, moved: false,
         suppressItemClick: !fromConnect
     };
@@ -1131,6 +1132,8 @@ function moveGeneographObjectBody(event)
     }
     if (geneoPointerState.kind === 'pan')
     {
+        geneoPointerState.lastClientX = event.clientX;
+        geneoPointerState.lastClientY = event.clientY;
         const dx = event.clientX - geneoPointerState.clientX;
         const dy = event.clientY - geneoPointerState.clientY;
         if (!geneoPointerState.moved && Math.hypot(dx, dy) < 5) return;
@@ -1141,6 +1144,11 @@ function moveGeneographObjectBody(event)
             && geneoEnsurePanEdgeExpansion(geneoPointerState, targetLeft, targetTop);
         if (!expanded)
         {
+            if (typeof appPerf !== 'undefined' && appPerf.geneoGestureEnabled?.())
+                geneoCanvasRuntime.pendingPanDiagnostic = {
+                    wrap: geneoPointerState.wrap, left: targetLeft, top: targetTop,
+                    pan: [geneoPointerState.left, geneoPointerState.top, dx, dy]
+                };
             geneoPointerState.wrap.scrollLeft = targetLeft;
             geneoPointerState.wrap.scrollTop = targetTop;
         }

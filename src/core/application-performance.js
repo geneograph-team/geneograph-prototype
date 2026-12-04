@@ -26,7 +26,7 @@ const appPerf = (() =>
         'layerSearch', 'layerFilter', 'layerOrder', 'layerVisibility', 'layerLock', 'panelCollapse', 'inspectorToggle', 'toolSwitch',
         'edit', 'addObject', 'delete', 'historySnapshot', 'undo', 'redo', 'canvasSetting', 'connection', 'boardMutation',
         'syncOpen', 'syncSearch', 'syncPresentation', 'syncStage', 'syncRefresh', 'syncApply', 'syncPicker', 'scenePass',
-        'zoom', 'move-group', 'resize', 'pan', 'marquee', 'pencil', 'draw-panel', 'draw-shape', 'waypoint', 'segment', 'family-bus-rail', 'crop', 'layerDrag', 'connectionPreview']);
+        'zoom', 'zoomSettle', 'move-group', 'resize', 'pan', 'marquee', 'pencil', 'draw-panel', 'draw-shape', 'waypoint', 'segment', 'family-bus-rail', 'crop', 'layerDrag', 'connectionPreview']);
     const geneoGestures = new Set(['zoom', 'move-group', 'resize', 'pan', 'marquee', 'pencil', 'draw-panel', 'draw-shape', 'waypoint', 'segment', 'family-bus-rail', 'crop', 'layerDrag', 'connectionPreview']);
     let geneoGesture = null;
     const frameKinds = new Set(['selection', 'review', 'editor', 'profile', 'picker', 'preview', 'layoutSwitch', 'folderNavigation', 'scroll', 'resize', 'multiSelection']);
@@ -38,7 +38,7 @@ const appPerf = (() =>
         'graph', 'flatten', 'spacing', 'routing', 'centering', 'centeringReroute', 'adapter',
         'diagnostics', 'inspector', 'scene', 'sceneQuery', 'colors', 'viewport', 'cards', 'connectors',
         'pixiPosition', 'pixiCards', 'pixiPanels', 'pixiEdges', 'pixiSelection', 'pixiRender', 'zoomLayout', 'zoomGeometry', 'zoomScrollWrite', 'zoomScrollRead',
-        'portraitDemand', 'portraitWait', 'portraitDecode', 'renderSync',
+        'portraitDemand', 'portraitWait', 'portraitDecode', 'renderSync', 'zoomSettle',
         'lookup', 'index', 'query', 'filter', 'sort', 'detail', 'markup', 'dom', 'analysis',
         'evidence', 'editor', 'imageMarkup', 'mapSetup', 'markupBuild', 'domReplace',
         'binding', 'localization', 'mount', 'previewResize', 'previewEncode', 'retainedNodes', 'observers', 'layoutReadsWrites', 'normalization', 'history', 'autoSize', 'routing', 'alignment',
@@ -472,7 +472,7 @@ const appPerf = (() =>
     }
 
 
-    // Scoped action attribution. No authored values, coordinates or identifiers are exported.
+    // Scoped action attribution. Camera diagnostics use numeric viewport geometry only.
     function geneoAction(action, fn)
     {
         if (!enabled('Geneograph')) return fn();
@@ -490,6 +490,32 @@ const appPerf = (() =>
     function geneoGestureEnabled()
     {
         return enabled('Geneograph') && config.mode === 'detailed';
+    }
+
+    function geneoCameraSample(transition, sample)
+    {
+        if (!geneoGestureEnabled()) return;
+        const trace = currentDetailed('Geneograph') || (geneoGesture?.trace.action === 'pan' ? geneoGesture.trace : null);
+        if (!trace || !valid(trace) || !['zoom', 'settle', 'pan', 'cancel'].includes(transition)) return;
+        const camera = value => value ? [value.x, value.y, value.k] : null;
+        const before = camera(sample.before);
+        const after = camera(sample.after);
+        const expected = camera(sample.expected);
+        const fields = [before, after, expected, sample.viewport, sample.scroll, sample.pan, sample.bounds, sample.anchor];
+        const nonFinite = fields.some(field => field?.some(value => !Number.isFinite(value)));
+        const drift = !nonFinite && after && expected
+            ? Math.hypot(after[0] - expected[0], after[1] - expected[1]) : null;
+        const anomaly = nonFinite ? 'nonFinite' : drift > 1.5 && !sample.clamped ? 'displacement' : null;
+        const samples = trace.camera ??= [];
+        if (samples.length >= 16) samples.shift();
+        const safe = field => field?.map(value => Number.isFinite(value) ? round(value) : null) ?? null;
+        samples.push({ transition, before: safe(before), after: safe(after), expected: safe(expected),
+            viewport: safe(sample.viewport), scroll: safe(sample.scroll), pan: safe(sample.pan),
+            bounds: safe(sample.bounds), anchor: safe(sample.anchor), clamped: Boolean(sample.clamped),
+            driftPx: drift === null ? null : round(drift), anomaly,
+            zoomSeq: Number.isSafeInteger(sample.zoomSeq) ? sample.zoomSeq : undefined,
+            reason: transition === 'cancel' ? 'runtimeDisposed' : undefined });
+        return trace.seq;
     }
     function geneoGestureEnd(status = 'completed', expected = geneoGesture)
     {
@@ -843,6 +869,7 @@ const appPerf = (() =>
                 timing: trace.timing, parentSeq: trace.parentSeq,
                 ...(trace.mode === 'detailed' ? {
                     action: trace.action, renderPath: trace.renderPath, gesture: trace.module === 'Geneograph' ? geneoGestureSnapshot(trace) : undefined,
+                    camera: trace.camera,
                     workload: trace.workload && JSON.parse(JSON.stringify(trace.workload)),
                     synchronousCoverage: trace.coveredMs === undefined || trace.totalMs === undefined ? undefined : {
                         coveredMs: round(Math.min(trace.totalMs, trace.coveredMs)),
@@ -895,7 +922,7 @@ const appPerf = (() =>
     }
     return { modules, selectableModules, enabled, configure, settings, start, stop, clear, begin, run,
         measure, phase, albumsContext, observeAlbumImage, cancelAlbumImage, pruneAlbumImageObservations, albumsMediaEpoch, albumsMediaMetric, span, count, mark, pass, finish, snapshot, download, valid, now,
-        currentDetailed, recordProvider, recordLifecycle, recordDomain, geneoAction, geneoMeasure, geneoGestureEnabled, geneoGestureRun, geneoGestureEnd, geneoGestureCancelOwner,
+        currentDetailed, recordProvider, recordLifecycle, recordDomain, geneoAction, geneoMeasure, geneoCameraSample, geneoGestureEnabled, geneoGestureRun, geneoGestureEnd, geneoGestureCancelOwner,
         archiveDetailed, archiveContext, archiveMetric, archiveTaskBegin, archiveTaskValid, archiveTaskFinish, archiveOnStop,
         kind(trace, kind) { if (valid(trace) && trace.module === 'Family Tree' && treeKinds.has(kind)) trace.kind = kind; },
         cache(trace, value) { if (detailed(trace) && ['hit', 'miss', 'pending'].includes(value)) trace.cache = value; },

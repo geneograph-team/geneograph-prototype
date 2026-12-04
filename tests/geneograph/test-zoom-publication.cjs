@@ -52,6 +52,8 @@ const state = {
 };
 const selectedGeneographBoard = () => ({ id: 'b-zoom' });
 let geneoCanvasRuntime = createGeneoCanvasRuntime('b-zoom');
+let geneoPointerState = { kind: 'pan', wrap, left: 430, top: 320,
+    clientX: 500, clientY: 400, lastClientX: 530, lastClientY: 420, moved: true };
 geneoCanvasRuntime.bounds = { left: -900, top: -900, right: 6200, bottom: 3787.5, width: 7100, height: 4687.5 };
 const sceneSnapshots = [];
 let sceneRequests = 0, sceneFlushes = 0, fullRebuilds = 0, disposed = 0, pendingExpansionRuns = 0;
@@ -114,6 +116,7 @@ assert.equal(sceneFlushes, 2, 'wheel zoom publishes the active transform synchro
 assert.equal(sceneRequests, 0, 'wheel zoom must not defer PixiJS to next frame');
 assert.equal(wrap.scrollLeft, 400, 'native scroll remains fixed through wheel updates');
 assert.equal(wrap.scrollTop, 300);
+assert.equal(geneoPointerState.left, 430, 'zoom during a held pan keeps its native baseline until settlement');
 assert.equal(boardSpace.style.width, undefined, 'scrollable width is not written during zoom');
 assert.deepEqual(sceneWorldPoint(sceneSnapshots.at(-1).camera, anchorScreen), anchor);
 assert.equal(scheduledTimers.size, 1, 'rapid consecutive zoom ticks reset a single idle settle timer');
@@ -130,8 +133,22 @@ assert.equal(geneoCanvasRuntime.activeZoomCamera, null);
 assert.equal(stage.style.transform, 'scale(0.2)');
 assert.ok(geneoCanvasRuntime.bounds.width * 0.2 >= 1440);
 assert.deepEqual(sceneWorldPoint(geneoScrollCamera(wrap, geneoCanvasRuntime.bounds, 0.2), anchorScreen), anchor);
+assert.deepEqual([geneoPointerState.left, geneoPointerState.top, geneoPointerState.clientX, geneoPointerState.clientY],
+    [wrap.scrollLeft, wrap.scrollTop, 530, 420], 'settlement rebases the held pan to the last pointer and actual scroll');
 sceneRequests = 0;
+geneoPointerState = null;
 setGeneographZoom(15, { anchor, anchorScreen, viewportSize: { width: 1440, height: 900 }, fromWheel: true });
+geneoPointerState = { kind: 'pan', wrap, left: wrap.scrollLeft, top: wrap.scrollTop,
+    clientX: 510, clientY: 475, lastClientX: 510, lastClientY: 475 };
+const [[panSettleId, panSettle]] = [...scheduledTimers.entries()];
+scheduledTimers.delete(panSettleId);
+panSettle.fn();
+assert.deepEqual([geneoPointerState.left, geneoPointerState.top], [wrap.scrollLeft, wrap.scrollTop],
+    'pan started during pending zoom uses the settled native scroll offsets');
+assert.equal(geneoPointerState.clientX, 510);
+geneoPointerState = null;
+sceneRequests = 0;
+setGeneographZoom(20, { anchor, anchorScreen, viewportSize: { width: 1440, height: 900 }, fromWheel: true });
 
 // Stale timer suppression on board switch / cancelGeneographZoomFrame.
 const oldRuntime = geneoCanvasRuntime;
@@ -641,6 +658,7 @@ geneoPresentSceneConnectorGroups = origPresentConnectors;
 new Function('assert', runtimeSrc + '\n'
     + section(editorCoreSrc, 'geneoContentBounds', 'geneoCurrentViewportCenter') + '\n'
     + section(editorCoreSrc, 'geneoComputeEdgeExpansion', 'applyGeneographZoomToDom') + '\n'
+    + section(editorCoreSrc, 'geneoRebasePanAfterZoom', 'geneoViewportAnchorAtClient') + '\n'
     + section(editorCoreSrc, 'applyGeneographZoomToDom', 'setGeneographZoom') + `
 let state = { activeModule: 'Geneograph', geneoView: 'board', geneoZoom: 100, geneoBoardViewports: {} };
 const GENEO_GRID_SIZE = 20;
