@@ -742,11 +742,13 @@ function connectPersonSelectedValidation()
     });
 }
 
-function biologicalParentConflict(parentId, childId, additionalParentIds = [], genderOverride = '', explicitRole = '', proposedEdges = [])
+function biologicalParentConflict(parentId, childId, additionalParentIds = [], genderOverride = '', explicitRole = '', proposedEdges = [], excludedFamilyIds = null)
 {
     const roleFromGender = gender => ({ male: 'father', female: 'mother' })[String(gender || '').toLowerCase()] || '';
     const parents = new Map();
     for (const family of parentFamiliesForPerson(childId))
+    {
+        if (excludedFamilyIds?.has?.(family.id)) continue;
         for (const id of [familyPartnerAId(family), familyPartnerBId(family)])
         {
             if (!id || id === parentId || parentChildRelationshipType(family, id, childId) !== 'Biological') continue;
@@ -754,6 +756,7 @@ function biologicalParentConflict(parentId, childId, additionalParentIds = [], g
             const role = familyPartnerRole(family, id);
             if (role) parents.get(id).add(role);
         }
+    }
     for (const id of additionalParentIds)
     {
         if (!id || id === parentId) continue;
@@ -947,7 +950,8 @@ function renderConnectPersonModalHtml()
                 controlId:
                 'connectPersonParentFamily',
                 showSelectionLabel:
-                false
+                false,
+                reconcilesExistingParent: Boolean(selectedValidation?.ok && selectedValidation?.mode === 'reconcile-single-parent')
             }) : ''}
 
             ${connectPersonWarningHtml()}
@@ -1052,6 +1056,10 @@ function bindConnectPersonModalControls()
     {
         connectPersonModalState.query = event.currentTarget.value;
         connectPersonModalState.selectedPersonId = '';
+        if (connectPersonModalState.relationshipType === 'parent')
+        {
+            connectPersonModalState.parentFamilySelection = '';
+        }
         refreshConnectPersonModal();
     });
 

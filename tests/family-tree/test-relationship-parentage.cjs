@@ -10,5 +10,252 @@ const files = [
 ];
 const source = files.map(file => fs.readFileSync(path.join(__dirname, '../..', file), 'utf8')).join('\n');
 const bootstrap = fs.readFileSync('src/core/bootstrap.js', 'utf8').split('function prototypeSessionBeforeUnload')[0];
-vm.runInNewContext(bootstrap + '\n' + source + '\n' + "const state = { language: 'en' };\nlet sampleData = { people: [], families: [] };\nfunction currentProjectId() { return 'p'; }\nfunction getPerson(id) { return sampleData.people.find(p => p.id === id); }\nfunction t(s) { return s; }\nfunction translateText(s) { return s; }\nfunction rebuildSampleEventsAndPruneSourceLinks() {}\nfunction invalidateProjectReadModel() {}\nfunction invalidateLinkedPlaceDismissals() {}\nfunction updatePrototypeSessionUnloadGuard() {}\nfunction formatPersonFullName(p) { return p?.id || ''; }\nfunction localizedDataFieldValue(s) { return s; }\nfunction showToast(s) { lastToast = s; }\nlet lastToast = '';\nlet modalBackdrop = { querySelector: () => ({ value: 'Biological' }) };\nfunction assert(condition, message) { if (!condition) throw Error(message); }\nfunction reset()\n{\n    sampleData = { people: ['a','b','c','d','e','f','g'].map(id => ({\n        id, projectId: 'p', gender: ({ a: 'male', b: 'female', e: 'male', f: 'female' })[id] || 'unknown'\n    })), families: [] };\n}\nfunction fam(id, a, b, children, types, roles = ['HUSB', 'WIFE'])\n{\n    const family = { id, projectId: 'p', partnerAId: a, partnerBId: b,\n        partnerARoleHint: roles[0], partnerBRoleHint: b ? roles[1] : '', childIds: children, parentChildTypes: types };\n    sampleData.families.push(family);\n    return family;\n}\nfunction connect(a, b, type, extra = {})\n{\n    return connectPeopleByRelationship({ anchorPersonId: a, relativePersonId: b, relationshipType: type, ...extra });\n}\nreset();\nlet x = fam('one', 'a', '', ['c','d','g'], { 'a|c': 'Biological', 'a|d': 'Adoptive' });\nassert(connect('a','b','partner').ok, 'partner attach');\nassert(x.parentChildTypes['b|c'] === 'Biological' && x.parentChildTypes['b|d'] === 'Adoptive'\n    && x.parentChildTypes['b|g'] === 'Unknown parentage', 'mixed inheritance');\nfor (const preset of [2,4,8,16])\n    assert(resolveTreeBranches(treeBranchGraph(sampleData.people, sampleData.families), 'c', preset, false)\n        .ancestor.get('b').has(2), 'branch ' + preset);\nreset();\nx = fam('one','a','',['c'],{'a|c':'Biological'});\nassert(connect('a','b','partner',{partnerChildrenMode:PARTNER_CHILDREN_KEEP_SINGLE}).ok && !x.partnerBId,'keep single');\nreset();\nx = fam('one','a','',['c','d'],{'a|c':'Biological','a|d':'Biological'});\nfam('other','e','f',['d'],{'f|d':'Biological','e|d':'Adoptive'});\nlet before = JSON.stringify(sampleData);\nassert(!connect('a','b','partner').ok && JSON.stringify(sampleData) === before,'inherited conflict atomic');\nreset();\nx = fam('one','a','',['c'],{'a|c':'Biological'});\nfam('desc','c','',['b'],{'c|b':'Biological'});\nbefore = JSON.stringify(sampleData);\nassert(!connect('a','b','partner').ok && JSON.stringify(sampleData) === before,'inherited cycle atomic');\nreset();\nx = fam('two','a','b',[],{});\nassert(connect('a','c','child',{parentFamilySelection:'two'}).ok\n    && x.parentChildTypes['a|c']==='Biological' && x.parentChildTypes['b|c']==='Biological','both parents');\nreset();\nx = fam('two','a','b',[],{});\nassert(connect('c','a','parent',{parentFamilySelection:'two',detailType:'Foster'}).ok\n    && x.parentChildTypes['b|c']==='Foster','reciprocal both');\nreset();\nx = fam('one','a','',['c','d'],{'a|c':'Biological','a|d':'Guardian'});\nassert(connect('c','b','parent',{detailType:'Biological'}).ok && x.parentChildTypes['b|d']==='Guardian','whole family parentage');\nreset();\nx = fam('two','a','b',['c'],{'a|c':'Adoptive','b|c':'Biological'},['WIFE','HUSB']);\nassert(connect('c','d','sibling',{parentFamilySelection:'two::a',detailType:'Guardian'}).ok,'sibling');\nconst isolated = sampleData.families[1];\nassert(familyPartnerRole(isolated,'a',{explicitOnly:true})==='mother'\n    && isolated.parentChildTypes['a|c']==='Adoptive' && isolated.parentChildTypes['a|d']==='Guardian','role/type');\nreset();\nx = fam('one','a','',['c'],{'a|c':'Biological'});\nbefore = JSON.stringify(sampleData);\nassert(!connect('c','e','parent',{explicitParentRole:'father'}).ok && JSON.stringify(sampleData)===before,'role conflict');\nreset();\nx = fam('one','a','',['c'],{'a|c':'Biological'});\nassert(connect('c','d','parent',{explicitParentRole:'mother'}).ok\n    && familyPartnerRole(x,'d',{explicitOnly:true})==='mother','explicit unknown-gender role');\nreset();\nx = fam('one','a','',['c'],{'a|c':'Biological'});\nconst second = fam('other','e','',['c'],{'e|c':'Adoptive'});\nbefore = JSON.stringify(sampleData);\nassert(!saveRelationshipEdit({kind:'parent',personId:'c',relatedPersonId:'e',familyId:second.id})\n    && JSON.stringify(sampleData)===before && lastToast,'edit conflict atomic');\nreset();\nx = fam('one','a','',['c'],{'a|c':'Adoptive'});\nassert(saveRelationshipEdit({kind:'parent',personId:'c',relatedPersonId:'a',familyId:x.id})\n    && x.parentChildTypes['a|c']==='Biological','edit accepted');\nreset();\ngetPerson('b').projectId = 'other';\nx = fam('one','a','',['c'],{'a|c':'Biological'});\nbefore = JSON.stringify(sampleData);\nassert(!connect('a','b','partner').ok && JSON.stringify(sampleData)===before,'cross project atomic');\n");
+vm.runInNewContext(bootstrap + '\n' + source + '\n' + "const state = { language: 'en' };\nlet sampleData = { people: [], families: [] };\nfunction currentProjectId() { return 'p'; }\nfunction getPerson(id) { return sampleData.people.find(p => p.id === id); }\nfunction t(s) { return s; }\nfunction translateText(s) { return s; }\nfunction rebuildSampleEventsAndPruneSourceLinks() {}\nfunction invalidateProjectReadModel() {}\nfunction invalidateLinkedPlaceDismissals() {}\nfunction updatePrototypeSessionUnloadGuard() {}\nfunction formatPersonFullName(p) { return p?.id || ''; }\nfunction localizedDataFieldValue(s) { return s; }\nfunction showToast(s) { lastToast = s; }\nlet lastToast = '';\nlet modalBackdrop = { querySelector: () => ({ value: 'Biological' }) };\nfunction assert(condition, message) { if (!condition) throw Error(message); }\nfunction reset()\n{\n    sampleData = { people: ['a','b','c','d','e','f','g'].map(id => ({\n        id, projectId: 'p', gender: ({ a: 'male', b: 'female', e: 'male', f: 'female' })[id] || 'unknown'\n    })), families: [] };\n}\n" + `
+function fam(id, a, b, children, types, roles = ['HUSB', 'WIFE'], extra = {})
+{
+    const family = { id, projectId: 'p', partnerAId: a, partnerBId: b,
+        partnerARoleHint: roles[0], partnerBRoleHint: b ? roles[1] : '', childIds: children, parentChildTypes: types, ...extra };
+    sampleData.families.push(family);
+    return family;
+}
+function resetAll()
+{
+    reset();
+    sampleData.events = [];
+    sampleData.sourceLinks = [];
+    sampleData.archiveFiles = [];
+    sampleData.notes = [];
+    sampleData.links = [];
+    sampleData.reviewDismissals = [];
+}
+` + "function connect(a, b, type, extra = {})\n{\n    return connectPeopleByRelationship({ anchorPersonId: a, relativePersonId: b, relationshipType: type, ...extra });\n}\nreset();\nlet x = fam('one', 'a', '', ['c','d','g'], { 'a|c': 'Biological', 'a|d': 'Adoptive' });\nassert(connect('a','b','partner').ok, 'partner attach');\nassert(x.parentChildTypes['b|c'] === 'Biological' && x.parentChildTypes['b|d'] === 'Adoptive'\n    && x.parentChildTypes['b|g'] === 'Unknown parentage', 'mixed inheritance');\nfor (const preset of [2,4,8,16])\n    assert(resolveTreeBranches(treeBranchGraph(sampleData.people, sampleData.families), 'c', preset, false)\n        .ancestor.get('b').has(2), 'branch ' + preset);\nreset();\nx = fam('one','a','',['c'],{'a|c':'Biological'});\nassert(connect('a','b','partner',{partnerChildrenMode:PARTNER_CHILDREN_KEEP_SINGLE}).ok && !x.partnerBId,'keep single');\nreset();\nx = fam('one','a','',['c','d'],{'a|c':'Biological','a|d':'Biological'});\nfam('other','e','f',['d'],{'f|d':'Biological','e|d':'Adoptive'});\nlet before = JSON.stringify(sampleData);\nassert(!connect('a','b','partner').ok && JSON.stringify(sampleData) === before,'inherited conflict atomic');\nreset();\nx = fam('one','a','',['c'],{'a|c':'Biological'});\nfam('desc','c','',['b'],{'c|b':'Biological'});\nbefore = JSON.stringify(sampleData);\nassert(!connect('a','b','partner').ok && JSON.stringify(sampleData) === before,'inherited cycle atomic');\nreset();\nx = fam('two','a','b',[],{});\nassert(connect('a','c','child',{parentFamilySelection:'two'}).ok\n    && x.parentChildTypes['a|c']==='Biological' && x.parentChildTypes['b|c']==='Biological','both parents');\nreset();\nx = fam('two','a','b',[],{});\nassert(connect('c','a','parent',{parentFamilySelection:'two',detailType:'Foster'}).ok\n    && x.parentChildTypes['b|c']==='Foster','reciprocal both');\nreset();\nx = fam('one','a','',['c','d'],{'a|c':'Biological','a|d':'Guardian'});\nassert(connect('c','b','parent',{detailType:'Biological'}).ok && x.parentChildTypes['b|d']==='Guardian','whole family parentage');\nreset();\nx = fam('two','a','b',['c'],{'a|c':'Adoptive','b|c':'Biological'},['WIFE','HUSB']);\nassert(connect('c','d','sibling',{parentFamilySelection:'two::a',detailType:'Guardian'}).ok,'sibling');\nconst isolated = sampleData.families[1];\nassert(familyPartnerRole(isolated,'a',{explicitOnly:true})==='mother'\n    && isolated.parentChildTypes['a|c']==='Adoptive' && isolated.parentChildTypes['a|d']==='Guardian','role/type');\nreset();\nx = fam('one','a','',['c'],{'a|c':'Biological'});\nbefore = JSON.stringify(sampleData);\nassert(!connect('c','e','parent',{explicitParentRole:'father'}).ok && JSON.stringify(sampleData)===before,'role conflict');\nreset();\nx = fam('one','a','',['c'],{'a|c':'Biological'});\nassert(connect('c','d','parent',{explicitParentRole:'mother'}).ok\n    && familyPartnerRole(x,'d',{explicitOnly:true})==='mother','explicit unknown-gender role');\nreset();\nx = fam('one','a','',['c'],{'a|c':'Biological'});\nconst second = fam('other','e','',['c'],{'e|c':'Adoptive'});\nbefore = JSON.stringify(sampleData);\nassert(!saveRelationshipEdit({kind:'parent',personId:'c',relatedPersonId:'e',familyId:second.id})\n    && JSON.stringify(sampleData)===before && lastToast,'edit conflict atomic');\nreset();\nx = fam('one','a','',['c'],{'a|c':'Adoptive'});\nassert(saveRelationshipEdit({kind:'parent',personId:'c',relatedPersonId:'a',familyId:x.id})\n    && x.parentChildTypes['a|c']==='Biological','edit accepted');\nreset();\ngetPerson('b').projectId = 'other';\nx = fam('one','a','',['c'],{'a|c':'Biological'});\nbefore = JSON.stringify(sampleData);\nassert(!connect('a','b','partner').ok && JSON.stringify(sampleData)===before,'cross project atomic');" + `
+
+// 1. Single-parent + separate union (Ivan, Maria, Pavel): Parent path -> Both parents
+resetAll();
+fam('solo-ivan', 'a', '', ['c'], { 'a|c': 'Biological' }, ['HUSB', '']);
+const coupleIvanMaria = fam('couple-im', 'a', 'b', [], {}, ['HUSB', 'WIFE']);
+connectPersonModalState = {
+    anchorPersonId: 'c',
+    relationshipType: 'parent',
+    selectedPersonId: 'b',
+    parentFamilySelection: 'couple-im',
+    detailType: 'Adoptive',
+    partnerChildrenMode: PARTNER_CHILDREN_ADD_PARENT
+};
+const previewRes1 = connectPersonSelectedValidation();
+assert(previewRes1.ok && previewRes1.mode === 'reconcile-single-parent', 'preview reconciliation ok');
+const res1 = connect('c', 'b', 'parent', { parentFamilySelection: 'couple-im', detailType: 'Adoptive' });
+assert(res1.ok && res1.family === coupleIvanMaria, 'reconcile Parent -> Both parents ok');
+assert(!sampleData.families.some(f => f.id === 'solo-ivan'), 'empty unreferenced solo family removed');
+assert(coupleIvanMaria.childIds.length === 1 && coupleIvanMaria.childIds[0] === 'c', 'child added without duplicate');
+assert(coupleIvanMaria.parentChildTypes['a|c'] === 'Biological', 'retained parent type preserved');
+assert(coupleIvanMaria.parentChildTypes['b|c'] === 'Adoptive', 'new parent gets selected type');
+
+// 2. QA 07.4 unlink & relink in both directions (biological couple + adoptive couple)
+resetAll();
+// a(M), b(F) = bio couple; e(M), f(F) = adoptive couple; c = child
+const bioFam = fam('bio', 'a', 'b', ['c'], { 'a|c': 'Biological', 'b|c': 'Biological' });
+const adoptFam = fam('adopt', 'e', 'f', ['c'], { 'e|c': 'Adoptive', 'f|c': 'Adoptive' });
+assert(unlinkParentChildRelationship({ parentId: 'e', childId: 'c', familyId: 'adopt' }).ok, 'unlink adoptive father');
+assert(!adoptFam.childIds.includes('c'), 'child moved out of adoptive couple on unlink');
+const tempMotherSolo = sampleData.families.find(f => f.id !== 'bio' && f.id !== 'adopt');
+assert(tempMotherSolo && tempMotherSolo.partnerBId === 'f' && tempMotherSolo.childIds.includes('c'), 'temp mother solo family created');
+assert(tempMotherSolo.parentChildTypes['f|c'] === 'Adoptive', 'mother adoptive type retained after unlink');
+const beforeParentRelink = JSON.stringify(sampleData);
+// 2a. Relink from child -> existing Parent -> adoptive father -> Adoptive -> Both parents
+const relinkParent = connect('c', 'e', 'parent', { parentFamilySelection: 'adopt', detailType: 'Adoptive' });
+assert(relinkParent.ok && relinkParent.family === adoptFam, 'QA 07.4 Parent path relink restores adoptFam');
+assert(!sampleData.families.includes(tempMotherSolo), 'temp mother solo family removed after Parent relink');
+assert(adoptFam.childIds.length === 1 && adoptFam.childIds[0] === 'c', 'no duplicate child membership in adoptFam');
+assert(adoptFam.parentChildTypes['e|c'] === 'Adoptive' && adoptFam.parentChildTypes['f|c'] === 'Adoptive', 'both adoptive links preserved');
+assert(bioFam.childIds.length === 1 && bioFam.parentChildTypes['a|c'] === 'Biological' && bioFam.parentChildTypes['b|c'] === 'Biological', 'bio family untouched');
+// 2b. Reset to post-unlink snapshot and test reciprocal Child path from adoptive father
+sampleData = JSON.parse(beforeParentRelink);
+const adoptFamAfterReset = sampleData.families.find(f => f.id === 'adopt');
+const bioFamAfterReset = sampleData.families.find(f => f.id === 'bio');
+connectPersonModalState = {
+    anchorPersonId: 'e',
+    relationshipType: 'child',
+    selectedPersonId: 'c',
+    parentFamilySelection: 'adopt',
+    detailType: 'Adoptive',
+    partnerChildrenMode: PARTNER_CHILDREN_ADD_PARENT
+};
+assert(connectPersonSelectedValidation().ok, 'QA 07.4 modal validation Child path ok');
+const relinkChild = connect('e', 'c', 'child', { parentFamilySelection: 'adopt', detailType: 'Adoptive' });
+assert(relinkChild.ok && relinkChild.family === adoptFamAfterReset, 'QA 07.4 reciprocal Child path restores adoptFam');
+assert(sampleData.families.length === 2, 'temp mother solo removed after reciprocal relink');
+assert(adoptFamAfterReset.parentChildTypes['e|c'] === 'Adoptive' && adoptFamAfterReset.parentChildTypes['f|c'] === 'Adoptive', 'adoptive links intact on reciprocal');
+assert(bioFamAfterReset.parentChildTypes['a|c'] === 'Biological' && bioFamAfterReset.parentChildTypes['b|c'] === 'Biological', 'bio family intact on reciprocal');
+
+// 3. Symmetric Child path from retained parent (Ivan already parent of Pavel -> existing Child Pavel -> Ivan & Maria)
+resetAll();
+fam('solo-ivan', 'a', '', ['c'], { 'a|c': 'Guardian' }, ['HUSB', '']);
+const coupleIM = fam('couple-im', 'a', 'b', [], {}, ['HUSB', 'WIFE']);
+const resChildFromRetained = connect('a', 'c', 'child', { parentFamilySelection: 'couple-im', detailType: 'Foster' });
+assert(resChildFromRetained.ok && resChildFromRetained.family === coupleIM, 'symmetric Child path from retained parent');
+assert(!sampleData.families.some(f => f.id === 'solo-ivan'), 'solo-ivan removed');
+assert(coupleIM.parentChildTypes['a|c'] === 'Guardian' && coupleIM.parentChildTypes['b|c'] === 'Foster', 'retained Guardian + new Foster');
+
+// 4. Exact Unknown parentage preservation (both missing key and explicit Unknown parentage)
+resetAll();
+fam('solo-missing-key', 'a', '', ['c'], {}, ['HUSB', '']);
+const coupleUnk = fam('couple-im', 'a', 'b', [], {}, ['HUSB', 'WIFE']);
+assert(connect('c', 'b', 'parent', { parentFamilySelection: 'couple-im', detailType: 'Biological' }).ok, 'missing key reconciliation');
+assert(coupleUnk.parentChildTypes['a|c'] === 'Unknown parentage' && coupleUnk.parentChildTypes['b|c'] === 'Biological', 'missing key preserved as Unknown parentage');
+resetAll();
+fam('solo-explicit-unk', 'a', '', ['c'], { 'a|c': 'Unknown parentage' }, ['HUSB', '']);
+const coupleUnk2 = fam('couple-im', 'a', 'b', [], {}, ['HUSB', 'WIFE']);
+assert(connect('c', 'b', 'parent', { parentFamilySelection: 'couple-im', detailType: 'Adoptive' }).ok, 'explicit Unknown parentage reconciliation');
+assert(coupleUnk2.parentChildTypes['a|c'] === 'Unknown parentage' && coupleUnk2.parentChildTypes['b|c'] === 'Adoptive', 'explicit Unknown parentage preserved');
+
+// 5. Sibling retention & solo family identity preservation
+resetAll();
+const sibSolo = fam('solo-sib', 'a', '', ['c', 'd'], { 'a|c': 'Biological', 'a|d': 'Guardian' }, ['HUSB', '']);
+const sibCouple = fam('couple-im', 'a', 'b', [], {}, ['HUSB', 'WIFE']);
+assert(connect('c', 'b', 'parent', { parentFamilySelection: 'couple-im', detailType: 'Adoptive' }).ok, 'reconcile one child leaving sibling');
+assert(sampleData.families.includes(sibSolo) && sibSolo.id === 'solo-sib', 'sibling solo family kept with identity');
+assert(sibSolo.childIds.length === 1 && sibSolo.childIds[0] === 'd', 'only sibling d remains in solo-sib');
+assert(sibSolo.parentChildTypes['a|d'] === 'Guardian', 'sibling Guardian type unchanged');
+assert(!Object.hasOwn(sibSolo.parentChildTypes, 'a|c'), 'moved child type key removed from solo-sib');
+assert(sibCouple.parentChildTypes['a|c'] === 'Biological' && sibCouple.parentChildTypes['b|c'] === 'Adoptive', 'moved child types set in target');
+
+// 6. Parent-only choice unchanged
+resetAll();
+const keepSolo = fam('solo-ivan', 'a', '', ['c'], { 'a|c': 'Biological' }, ['HUSB', '']);
+fam('couple-im', 'a', 'b', [], {}, ['HUSB', 'WIFE']);
+const onlyMaria = connect('c', 'b', 'parent', { parentFamilySelection: SINGLE_PARENT_FAMILY_CHOICE, detailType: 'Adoptive' });
+assert(onlyMaria.ok && onlyMaria.family.id !== 'couple-im' && onlyMaria.family !== keepSolo, 'parent-only creates single parent family');
+assert(keepSolo.childIds.includes('c') && onlyMaria.family.parentChildTypes['b|c'] === 'Adoptive', 'existing solo untouched and Maria only added');
+before = JSON.stringify(sampleData);
+assert(!connect('c', 'b', 'parent', { parentFamilySelection: SINGLE_PARENT_FAMILY_CHOICE, detailType: 'Adoptive' }).ok && JSON.stringify(sampleData) === before, 'parent-only rejects already connected parent');
+
+// 7. Both parents already connected (same family & separate families)
+resetAll();
+fam('couple-ab', 'a', 'b', ['c'], { 'a|c': 'Biological', 'b|c': 'Biological' });
+before = JSON.stringify(sampleData);
+assert(!connect('c', 'b', 'parent', { parentFamilySelection: 'couple-ab', detailType: 'Adoptive' }).ok && JSON.stringify(sampleData) === before, 'both connected in same family blocked');
+assert(!connect('a', 'c', 'child', { parentFamilySelection: 'couple-ab', detailType: 'Adoptive' }).ok && JSON.stringify(sampleData) === before, 'both connected Child path blocked');
+resetAll();
+fam('solo-a', 'a', '', ['c'], { 'a|c': 'Biological' });
+fam('solo-b', 'b', '', ['c'], { 'b|c': 'Adoptive' });
+fam('couple-ab', 'a', 'b', [], {});
+before = JSON.stringify(sampleData);
+assert(!connect('c', 'b', 'parent', { parentFamilySelection: 'couple-ab', detailType: 'Adoptive' }).ok && JSON.stringify(sampleData) === before, 'both connected across separate families blocked');
+
+// 8. Blocked ambiguous membership: two-parent source family OR multiple source families
+resetAll();
+fam('other-couple', 'a', 'e', ['c'], { 'a|c': 'Biological', 'e|c': 'Adoptive' });
+fam('couple-ab', 'a', 'b', [], {});
+before = JSON.stringify(sampleData);
+assert(!connect('c', 'b', 'parent', { parentFamilySelection: 'couple-ab', detailType: 'Adoptive' }).ok && JSON.stringify(sampleData) === before, 'retained in two-parent family blocked');
+resetAll();
+fam('solo-a1', 'a', '', ['c'], { 'a|c': 'Biological' });
+fam('solo-a2', 'a', '', ['c'], { 'a|c': 'Adoptive' });
+fam('couple-ab', 'a', 'b', [], {});
+before = JSON.stringify(sampleData);
+assert(!connect('c', 'b', 'parent', { parentFamilySelection: 'couple-ab', detailType: 'Adoptive' }).ok && JSON.stringify(sampleData) === before, 'retained in multiple families blocked');
+
+// 9. Blocked payload / evidence / inbound references
+const payloadFields = [
+    ['events', [{ id: 'ev1' }]],
+    ['attributes', [{ id: 'attr1' }]],
+    ['notes', ['note-1']],
+    ['citations', ['cit-1']],
+    ['mediaIds', ['med-1']],
+    ['importedRestriction', 'locked']
+];
+for (const [field, val] of payloadFields)
+{
+    resetAll();
+    fam('solo-payload', 'a', '', ['c'], { 'a|c': 'Biological' }, ['HUSB', ''], { [field]: val });
+    fam('couple-ab', 'a', 'b', [], {});
+    before = JSON.stringify(sampleData);
+    assert(!connect('c', 'b', 'parent', { parentFamilySelection: 'couple-ab', detailType: 'Adoptive' }).ok && JSON.stringify(sampleData) === before, 'blocked by source family ' + field);
+}
+// Inbound sourceLinks on child-birth event
+resetAll();
+fam('solo-src', 'a', '', ['c'], { 'a|c': 'Biological' }, ['HUSB', '']);
+fam('couple-ab', 'a', 'b', [], {});
+sampleData.sourceLinks.push({ id: 'sl1', projectId: 'p', targetType: 'event', targetId: 'event-solo-src-c-child-birth' });
+before = JSON.stringify(sampleData);
+assert(!connect('c', 'b', 'parent', { parentFamilySelection: 'couple-ab', detailType: 'Adoptive' }).ok && JSON.stringify(sampleData) === before, 'blocked by sourceLink child-birth');
+// Inbound archiveFiles.linkedEventIds
+resetAll();
+fam('solo-arc', 'a', '', ['c'], { 'a|c': 'Biological' }, ['HUSB', '']);
+fam('couple-ab', 'a', 'b', [], {});
+sampleData.archiveFiles.push({ id: 'af1', projectId: 'p', linkedEventIds: ['event-solo-arc-c-child-birth'] });
+before = JSON.stringify(sampleData);
+assert(!connect('c', 'b', 'parent', { parentFamilySelection: 'couple-ab', detailType: 'Adoptive' }).ok && JSON.stringify(sampleData) === before, 'blocked by archiveFile linkedEventIds');
+// Inbound notes.linkedEventIds
+resetAll();
+fam('solo-note', 'a', '', ['c'], { 'a|c': 'Biological' }, ['HUSB', '']);
+fam('couple-ab', 'a', 'b', [], {});
+sampleData.notes.push({ id: 'n1', projectId: 'p', linkedEventIds: ['event-solo-note-c-child-birth'] });
+before = JSON.stringify(sampleData);
+assert(!connect('c', 'b', 'parent', { parentFamilySelection: 'couple-ab', detailType: 'Adoptive' }).ok && JSON.stringify(sampleData) === before, 'blocked by note linkedEventIds');
+// Inbound links on family & event
+resetAll();
+fam('solo-lnk', 'a', '', ['c'], { 'a|c': 'Biological' }, ['HUSB', '']);
+fam('couple-ab', 'a', 'b', [], {});
+sampleData.links.push({ id: 'l1', projectId: 'p', fromType: 'family', fromId: 'solo-lnk', toType: 'person', toId: 'c' });
+before = JSON.stringify(sampleData);
+assert(!connect('c', 'b', 'parent', { parentFamilySelection: 'couple-ab', detailType: 'Adoptive' }).ok && JSON.stringify(sampleData) === before, 'blocked by typed family link');
+resetAll();
+fam('solo-lnk-ev', 'a', '', ['c'], { 'a|c': 'Biological' }, ['HUSB', '']);
+fam('couple-ab', 'a', 'b', [], {});
+sampleData.links.push({ id: 'l2', projectId: 'p', fromType: 'event', fromId: 'event-solo-lnk-ev-c-child-birth', toType: 'person', toId: 'c' });
+before = JSON.stringify(sampleData);
+assert(!connect('c', 'b', 'parent', { parentFamilySelection: 'couple-ab', detailType: 'Adoptive' }).ok && JSON.stringify(sampleData) === before, 'blocked by typed event link');
+// Inbound reviewDismissals on family (both empty-family removal and sibling-preserving when child matches or personIds empty)
+resetAll();
+fam('solo-rev', 'a', '', ['c'], { 'a|c': 'Biological' }, ['HUSB', '']);
+fam('couple-ab', 'a', 'b', [], {});
+sampleData.reviewDismissals.push({ id: 'rd1', projectId: 'p', targetRefs: { personIds: ['a', 'c'], familyIds: ['solo-rev'], eventIds: [] } });
+before = JSON.stringify(sampleData);
+assert(!connect('c', 'b', 'parent', { parentFamilySelection: 'couple-ab', detailType: 'Adoptive' }).ok && JSON.stringify(sampleData) === before, 'blocked by reviewDismissals family');
+// Positive case: sibling-only child-birth citation & sibling-only reviewDismissal when source family stays alive
+resetAll();
+const sibKeepFam = fam('solo-sib-keep', 'a', '', ['c', 'd'], { 'a|c': 'Biological', 'a|d': 'Guardian' }, ['HUSB', '']);
+const sibTarget = fam('couple-ab', 'a', 'b', [], {});
+sampleData.sourceLinks.push({ id: 'sl-sib', projectId: 'p', targetType: 'event', targetId: 'event-solo-sib-keep-d-child-birth' });
+sampleData.reviewDismissals.push({ id: 'rd-sib', projectId: 'p', targetRefs: { personIds: ['a', 'd'], familyIds: ['solo-sib-keep'], eventIds: [] } });
+assert(connect('c', 'b', 'parent', { parentFamilySelection: 'couple-ab', detailType: 'Adoptive' }).ok, 'sibling-only citation/dismissal allows moving c');
+assert(sampleData.families.includes(sibKeepFam) && sibTarget.childIds.includes('c'), 'sibKeepFam retained for sibling d');
+
+// 10. Resulting-graph biological count/role conflict, non-bio allowance, cycles, stale selection, cross-project
+resetAll();
+fam('solo-bio-a', 'a', '', ['c'], { 'a|c': 'Biological' }, ['HUSB', '']);
+fam('bio-f', 'f', '', ['c'], { 'f|c': 'Biological' }, ['WIFE', '']);
+fam('couple-ae', 'a', 'e', [], {}, ['HUSB', 'HUSB']); // e is male -> same gender/role as bio father a (and total bio >= 2)
+before = JSON.stringify(sampleData);
+assert(!connect('c', 'e', 'parent', { parentFamilySelection: 'couple-ae', detailType: 'Biological' }).ok && JSON.stringify(sampleData) === before, '3rd/same-gender bio parent blocked atomically');
+assert(connect('c', 'e', 'parent', { parentFamilySelection: 'couple-ae', detailType: 'Adoptive' }).ok, 'non-biological allowed alongside 2 biological parents');
+// Target family explicit role hint conflict for unknown-gender retained parent vs existing biological mother f
+resetAll();
+fam('solo-g', 'g', '', ['c'], { 'g|c': 'Biological' }, ['', '']); // g is unknown gender
+fam('bio-f', 'f', '', ['c'], { 'f|c': 'Biological' }, ['WIFE', '']);
+fam('couple-eg', 'e', 'g', [], {}, ['HUSB', 'WIFE']); // assigns WIFE (mother) role to retained g -> conflicts with biological mother f
+before = JSON.stringify(sampleData);
+assert(!connect('c', 'e', 'parent', { parentFamilySelection: 'couple-eg', detailType: 'Adoptive' }).ok && JSON.stringify(sampleData) === before, 'target family role hint bio conflict blocked atomically');
+// Ancestry cycle blocked atomically
+resetAll();
+fam('solo-a', 'a', '', ['c'], { 'a|c': 'Biological' });
+fam('desc-c', 'c', '', ['b'], { 'c|b': 'Biological' });
+fam('couple-ab', 'a', 'b', [], {});
+before = JSON.stringify(sampleData);
+assert(!connect('c', 'b', 'parent', { parentFamilySelection: 'couple-ab', detailType: 'Adoptive' }).ok && JSON.stringify(sampleData) === before, 'reconcile cycle blocked atomically');
+// Stale parentFamilySelection blocked atomically
+resetAll();
+fam('solo-a', 'a', '', ['c'], { 'a|c': 'Biological' });
+before = JSON.stringify(sampleData);
+assert(!connect('c', 'b', 'parent', { parentFamilySelection: 'missing-fam', detailType: 'Adoptive' }).ok && JSON.stringify(sampleData) === before, 'stale selection blocked atomically');
+// Cross-project target family blocked atomically
+resetAll();
+fam('solo-a', 'a', '', ['c'], { 'a|c': 'Biological' });
+const foreignCouple = fam('couple-ab', 'a', 'b', [], {});
+foreignCouple.projectId = 'other';
+before = JSON.stringify(sampleData);
+assert(!connect('c', 'b', 'parent', { parentFamilySelection: 'couple-ab', detailType: 'Adoptive' }).ok && JSON.stringify(sampleData) === before, 'cross-project target family blocked atomically');
+`);
 console.log('Parentage inheritance, roles, conflicts, reciprocal links and branch attribution passed.');

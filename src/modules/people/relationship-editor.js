@@ -850,7 +850,7 @@ function validateParentChildConnection(parentId, childId)
 
     const parent = getPerson(parentId);
     const child = getPerson(childId);
-    if (!parent || !child || parent.projectId !== child.projectId || parent.projectId !== currentProjectId())
+    if (!parent || !child || parent.deleted || child.deleted || parent.projectId !== child.projectId || parent.projectId !== currentProjectId())
     {
         return {
             ok: false,
@@ -1202,7 +1202,8 @@ function renderParentFamilySelector({
     selectedValue = '',
     controlId = 'addPersonParentFamily',
     showSelectionLabel = true,
-    showHeading = true
+    showHeading = true,
+    reconcilesExistingParent = false
 } = {})
 {
     const type =
@@ -1322,7 +1323,9 @@ function renderParentFamilySelector({
                         : 'Choose who will be recorded as this child’s parents.'
                     : selected === SINGLE_PARENT_FAMILY_CHOICE
                         ? 'Only the selected person will be recorded as a parent.'
-                        : 'Both people in the selected family will be recorded as parents of this child.'))}
+                        : reconcilesExistingParent
+                            ? 'Both people in the selected family will be recorded as parents of this child. The existing parent’s relationship type will be kept.'
+                            : 'Both people in the selected family will be recorded as parents of this child.'))}
             </span>
           </div>
         </section>
@@ -1502,19 +1505,410 @@ function biologicalParentageError()
         message: t('This person already has two biological parents or a biological parent of the same gender. Choose another relationship type.') };
 }
 
-function validatePlannedParentage(edges)
+function parentChildFamilies(parentId, childId)
+{
+    return parentFamiliesForPerson(childId)
+        .filter(family => familyIncludesPerson(family, parentId));
+}
+
+function familyHasAuthoredPayload(family)
+{
+    return Boolean(
+        unlinkFamilyHasPayload(family)
+          || String(family?.importedRestriction || '').trim()
+    );
+}
+
+function familyHasInboundReferences(family, { movedChildId = '', checkWholeFamily = true } = {})
+{
+    if (!family?.id) return false;
+    const matchesProject = record => !family.projectId || !record?.projectId || record.projectId === family.projectId;
+    const affectedEventIds = new Set();
+
+    if (movedChildId)
+    {
+        affectedEventIds.add(`event-${family.id}-${movedChildId}-child-birth`);
+    }
+    if (checkWholeFamily)
+    {
+        for (const childId of unlinkFamilyChildrenIds(family))
+        {
+            affectedEventIds.add(`event-${family.id}-${childId}-child-birth`);
+        }
+    }
+    for (const event of family.events || [])
+    {
+        if (event?.id) affectedEventIds.add(`event-${family.id}-${event.id}`);
+    }
+    for (const event of sampleData.events || [])
+    {
+        if (event?.id && event.familyId === family.id && matchesProject(event))
+        {
+            affectedEventIds.add(event.id);
+        }
+    }
+
+    for (const link of sampleData.sourceLinks || [])
+    {
+        if (!matchesProject(link)) continue;
+        if ((link.targetType === 'event' && affectedEventIds.has(link.targetId))
+            || (link.targetType === 'family' && link.targetId === family.id))
+        {
+            return true;
+        }
+    }
+
+    for (const file of sampleData.archiveFiles || [])
+    {
+        if (!matchesProject(file)) continue;
+        if ((file.linkedEventIds || []).some(id => affectedEventIds.has(id))) return true;
+    }
+
+    for (const note of sampleData.notes || [])
+    {
+        if (!matchesProject(note)) continue;
+        if ((note.linkedEventIds || []).some(id => affectedEventIds.has(id))) return true;
+    }
+
+    for (const link of sampleData.links || [])
+    {
+        if (!matchesProject(link)) continue;
+        const fromFamily = link.fromType === 'family' && link.fromId === family.id;
+        const toFamily = link.toType === 'family' && link.toId === family.id;
+        const fromEvent = link.fromType === 'event' && affectedEventIds.has(link.fromId);
+        const toEvent = link.toType === 'event' && affectedEventIds.has(link.toId);
+        if (fromFamily || toFamily || fromEvent || toEvent) return true;
+    }
+
+    for (const dismissal of sampleData.reviewDismissals || [])
+    {
+        if (!matchesProject(dismissal)) continue;
+        const refs = dismissal?.targetRefs;
+        if ((refs?.eventIds || []).some(id => affectedEventIds.has(id))) return true;
+        if ((refs?.familyIds || []).includes(family.id))
+        {
+            const personIds = refs?.personIds || [];
+            if (checkWholeFamily || !movedChildId || !personIds.length || personIds.includes(movedChildId))
+            {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+function validateRetainedParentEdge(parentId, childId)
+{
+    if (!parentId || !childId)
+    {
+        return {
+            ok: false,
+            title: 'Missing person',
+            message: 'Select a person to connect.'
+        };
+    }
+
+    const parent = getPerson(parentId);
+    const child = getPerson(childId);
+    if (!parent || !child || parent.deleted || child.deleted || parent.projectId !== child.projectId || parent.projectId !== currentProjectId())
+    {
+        return {
+            ok: false,
+            title: 'Person not found',
+            message: 'Person record not found.'
+        };
+    }
+
+    if (parentId === childId)
+    {
+        return {
+            ok: false,
+            title: 'Invalid relationship',
+            message: 'A person cannot be connected to themselves.'
+        };
+    }
+
+    if (collectDescendantIds(childId).has(parentId))
+    {
+        return {
+            ok: false,
+            title: 'Relationship loop',
+            message: connectRelativeText('{parent} is already a descendant of {child}. Connecting them as a parent would create a cycle.', { parent: personDisplayName(parentId), child: personDisplayName(childId) })
+        };
+    }
+
+    if (collectAncestorIds(parentId).has(childId))
+    {
+        return {
+            ok: false,
+            title: 'Relationship loop',
+            message: connectRelativeText('{child} is already an ancestor of {parent}. Connecting them as a child would create a cycle.', { parent: personDisplayName(parentId), child: personDisplayName(childId) })
+        };
+    }
+
+    return { ok: true };
+}
+
+function validatePlannedParentage(edges, { excludedFamilyIds = null, allowExistingParentIds = null } = {})
 {
     for (const edge of edges)
     {
         const { parentId, childId, type, role } = edge;
-        const validation = validateParentChildConnection(parentId, childId);
+        const validation = allowExistingParentIds?.has?.(parentId)
+            ? validateRetainedParentEdge(parentId, childId)
+            : validateParentChildConnection(parentId, childId);
         if (!validation.ok) return validation;
         if (type === 'Biological' && biologicalParentConflict(parentId, childId,
             edges.filter(other => other !== edge && other.childId === childId && other.type === 'Biological')
-                .map(other => other.parentId), '', role, edges))
+                .map(other => other.parentId), '', role, edges, excludedFamilyIds))
             return biologicalParentageError();
     }
     return { ok: true };
+}
+
+function planParentChildFamilyConnection({
+    parentId,
+    childId,
+    relationshipType,
+    parentFamilySelection = '',
+    detailType = 'Biological'
+} = {})
+{
+    const familySelection = String(parentFamilySelection || '');
+    const selectionValidation = validateParentFamilySelection({
+        anchorPersonId: relationshipType === 'parent' ? childId : parentId,
+        relationshipType,
+        selection: familySelection,
+        otherPersonId: relationshipType === 'parent' ? parentId : ''
+    });
+    if (!selectionValidation.ok) return selectionValidation;
+
+    const normalizedType = PARENT_CHILD_RELATIONSHIP_TYPES.includes(detailType) ? detailType : 'Biological';
+
+    if (familySelection === SINGLE_PARENT_FAMILY_CHOICE)
+    {
+        const edges = [plannedParentageEdge(parentId, childId, normalizedType, null)];
+        const check = validatePlannedParentage(edges);
+        if (!check.ok) return check;
+        return {
+            ok: true,
+            mode: 'single-parent',
+            parentId,
+            childId,
+            detailType: normalizedType,
+            targetFamily: null,
+            sourceFamily: null,
+            removeSourceFamily: false,
+            retainedParentId: '',
+            newParentId: parentId,
+            edges
+        };
+    }
+
+    const targetFamily = partnerFamiliesForPerson(parentId).find(item => item.id === familySelection);
+    const otherParentId = targetFamily ? familyPartnerId(targetFamily, parentId) : '';
+    const parent = getPerson(parentId);
+    const child = getPerson(childId);
+    const otherParent = getPerson(otherParentId);
+    const activeProjectId = currentProjectId();
+
+    if (!targetFamily || !otherParentId || otherParentId === parentId)
+    {
+        return {
+            ok: false,
+            title: 'Parent family unavailable',
+            message: 'The selected parent family is no longer available.'
+        };
+    }
+
+    if (!parent || !child || !otherParent
+        || parent.deleted || child.deleted || otherParent.deleted
+        || parent.projectId !== activeProjectId
+        || child.projectId !== activeProjectId
+        || otherParent.projectId !== activeProjectId)
+    {
+        return {
+            ok: false,
+            title: 'Person not found',
+            message: 'Person record not found.'
+        };
+    }
+
+    if (parentId === childId || otherParentId === childId)
+    {
+        return {
+            ok: false,
+            title: 'Invalid relationship',
+            message: 'A person cannot be connected to themselves.'
+        };
+    }
+
+    const parentFamilies = parentChildFamilies(parentId, childId);
+    const otherFamilies = parentChildFamilies(otherParentId, childId);
+    const parentConnected = parentFamilies.length > 0;
+    const otherConnected = otherFamilies.length > 0;
+
+    if (parentConnected && otherConnected)
+    {
+        return {
+            ok: false,
+            title: 'Already connected',
+            message: connectRelativeText('{first} and {second} are already connected as parents of {child}.', {
+                first: personDisplayName(parentId),
+                second: personDisplayName(otherParentId),
+                child: personDisplayName(childId)
+            })
+        };
+    }
+
+    if (!parentConnected && !otherConnected)
+    {
+        const edges = [
+            plannedParentageEdge(parentId, childId, normalizedType, targetFamily),
+            plannedParentageEdge(otherParentId, childId, normalizedType, targetFamily)
+        ];
+        const check = validatePlannedParentage(edges);
+        if (!check.ok) return check;
+        return {
+            ok: true,
+            mode: 'add-two-parent',
+            parentId,
+            childId,
+            detailType: normalizedType,
+            targetFamily,
+            sourceFamily: null,
+            removeSourceFamily: false,
+            retainedParentId: '',
+            newParentId: parentId,
+            edges
+        };
+    }
+
+    const retainedParentId = parentConnected ? parentId : otherParentId;
+    const newParentId = parentConnected ? otherParentId : parentId;
+    const retainedFamilies = parentConnected ? parentFamilies : otherFamilies;
+
+    if (retainedFamilies.length !== 1)
+    {
+        return {
+            ok: false,
+            title: 'Cannot combine parent families',
+            message: connectRelativeText('{parent} is already connected to {child} in multiple families. Review existing parent links before using this family.', {
+                parent: personDisplayName(retainedParentId),
+                child: personDisplayName(childId)
+            })
+        };
+    }
+
+    const sourceFamily = retainedFamilies[0];
+    if (sourceFamily.id === targetFamily.id || familyHasSecondPartner(sourceFamily, retainedParentId))
+    {
+        return {
+            ok: false,
+            title: 'Cannot combine parent families',
+            message: connectRelativeText('{parent} is already connected to {child} with another parent in a separate family. Review existing parent links or connect only the new parent.', {
+                parent: personDisplayName(retainedParentId),
+                child: personDisplayName(childId)
+            })
+        };
+    }
+
+    const remainingChildren = unlinkFamilyChildrenIds(sourceFamily).filter(id => id !== childId);
+    const removeSourceFamily = remainingChildren.length === 0;
+    if (familyHasAuthoredPayload(sourceFamily)
+        || familyHasInboundReferences(sourceFamily, {
+            movedChildId: childId,
+            checkWholeFamily: removeSourceFamily
+        }))
+    {
+        return {
+            ok: false,
+            title: 'Cannot move child from existing family',
+            message: connectRelativeText('{parent}’s existing family for {child} has recorded events, notes, or linked evidence that cannot be moved automatically. Review it or connect only the new parent.', {
+                parent: personDisplayName(retainedParentId),
+                child: personDisplayName(childId)
+            })
+        };
+    }
+
+    const retainedType = parentChildRelationshipType(sourceFamily, retainedParentId, childId);
+    const retainedEdge = plannedParentageEdge(retainedParentId, childId, retainedType, targetFamily);
+    const newEdge = plannedParentageEdge(newParentId, childId, normalizedType, targetFamily);
+    const check = validatePlannedParentage([retainedEdge, newEdge], {
+        excludedFamilyIds: new Set([sourceFamily.id]),
+        allowExistingParentIds: new Set([retainedParentId])
+    });
+    if (!check.ok) return check;
+
+    return {
+        ok: true,
+        mode: 'reconcile-single-parent',
+        parentId,
+        childId,
+        detailType: normalizedType,
+        targetFamily,
+        sourceFamily,
+        removeSourceFamily,
+        retainedParentId,
+        newParentId,
+        retainedType,
+        edges: [retainedEdge, newEdge]
+    };
+}
+
+function applyParentChildFamilyPlan(plan)
+{
+    if (!plan?.ok) return plan;
+
+    const warning = parentWarningForConnection(plan.newParentId || plan.parentId, plan.childId);
+    const now = new Date().toISOString();
+
+    if (plan.mode === 'single-parent')
+    {
+        const family = findOrCreateSingleParentFamily(plan.parentId);
+        unlinkSetFamilyChildren(family, [...unlinkFamilyChildrenIds(family), plan.childId]);
+        setParentChildRelationshipType(family, plan.parentId, plan.childId, plan.detailType);
+        family.updatedAt = now;
+        return {
+            ok: true,
+            family,
+            relationshipType: 'parentChild',
+            warning
+        };
+    }
+
+    if (plan.mode === 'reconcile-single-parent')
+    {
+        const remaining = unlinkFamilyChildrenIds(plan.sourceFamily).filter(id => id !== plan.childId);
+        unlinkSetFamilyChildren(plan.sourceFamily, remaining);
+        removeParentChildRelationshipType(plan.sourceFamily, plan.retainedParentId, plan.childId);
+        if (plan.removeSourceFamily)
+        {
+            unlinkRemoveFamilyById(plan.sourceFamily.id);
+        }
+        else
+        {
+            plan.sourceFamily.updatedAt = now;
+        }
+    }
+
+    const family = plan.targetFamily;
+    unlinkSetFamilyChildren(family, [...unlinkFamilyChildrenIds(family), plan.childId]);
+    for (const edge of plan.edges)
+    {
+        setParentChildRelationshipType(family, edge.parentId, edge.childId, edge.type);
+    }
+    family.updatedAt = now;
+
+    return {
+        ok: true,
+        family,
+        sourceFamily: plan.sourceFamily || null,
+        removedSourceFamily: Boolean(plan.removeSourceFamily),
+        relationshipType: 'parentChild',
+        warning
+    };
 }
 
 // Retain the existing unique-family Add parent behavior. Multiple eligible
@@ -1555,20 +1949,13 @@ function validateRelationshipConnection({
                 ? inheritedParentageEdges(family, existingParent, parentId, childId, detailType, explicitParentRole)
                 : [plannedParentageEdge(parentId, childId, detailType, null, explicitParentRole)]);
         }
-        const selectionValidation = validateParentFamilySelection({
-            anchorPersonId: pair.type === 'parent' ? childId : parentId,
+        return planParentChildFamilyConnection({
+            parentId,
+            childId,
             relationshipType: pair.type,
-            selection: parentFamilySelection,
-            otherPersonId: pair.type === 'parent' ? parentId : ''
+            parentFamilySelection,
+            detailType
         });
-        if (!selectionValidation.ok) return selectionValidation;
-        const family = parentFamilySelection === SINGLE_PARENT_FAMILY_CHOICE
-            ? null : partnerFamiliesForPerson(parentId).find(item => item.id === parentFamilySelection);
-        const otherParentId = family ? familyPartnerId(family, parentId) : '';
-        return validatePlannedParentage([
-            plannedParentageEdge(parentId, childId, detailType, family),
-            ...(otherParentId ? [plannedParentageEdge(otherParentId, childId, detailType, family)] : [])
-        ]);
     }
 
     if (pair.type === 'sibling')
@@ -1757,23 +2144,18 @@ function addChildToFamily(family, parentId, childId)
     };
 }
 
-function connectChildToParentFamily(parentId, childId, selection, relationshipType = 'child')
+function connectChildToParentFamily(parentId, childId, selection, relationshipType = 'child', detailType = 'Biological')
 {
-    const familySelection = String(selection || '');
-    const selectionValidation = validateParentFamilySelection({
-        anchorPersonId: relationshipType === 'parent' ? childId : parentId,
+    const plan = planParentChildFamilyConnection({
+        parentId,
+        childId,
         relationshipType,
-        selection: familySelection,
-        otherPersonId: relationshipType === 'parent' ? parentId : ''
+        parentFamilySelection: selection,
+        detailType
     });
+    if (!plan.ok) return plan;
 
-    if (!selectionValidation.ok) return selectionValidation;
-
-    const family = familySelection === SINGLE_PARENT_FAMILY_CHOICE
-        ? findOrCreateSingleParentFamily(parentId)
-        : centralFamilyRecords().find(candidate => candidate.id === familySelection);
-
-    return addChildToFamily(family, parentId, childId);
+    return applyParentChildFamilyPlan(plan);
 }
 
 function validateSiblingConnection(anchorPersonId, siblingPersonId, familyId, detailType = 'Biological')
@@ -2091,16 +2473,12 @@ function connectPeopleByRelationship({
     if (type === 'parent')
     {
         result = parentFamilySelection
-            ? connectChildToParentFamily(relativeId, anchorId, parentFamilySelection, 'parent')
+            ? applyParentChildFamilyPlan(validation)
             : connectParentToChild(relativeId, anchorId, explicitParentRole, effectiveDetailType);
     }
     else if (type === 'child')
     {
-        result = connectChildToParentFamily(
-            anchorId,
-            relativeId,
-            parentFamilySelection
-        );
+        result = applyParentChildFamilyPlan(validation);
     }
     else if (type === 'sibling')
     {
@@ -2131,20 +2509,15 @@ function connectPeopleByRelationship({
 
     if (!result.ok) return result;
 
-    if (type === 'parent' || type === 'child')
+    if (type === 'parent' && !parentFamilySelection)
     {
-        const parentId = type === 'parent' ? relativeId : anchorId;
-        const childId = type === 'parent' ? anchorId : relativeId;
-        [parentId, ...(parentFamilySelection ? [familyPartnerId(result.family, parentId)] : [])]
-            .filter(Boolean).forEach(id =>
-            {
-                const key = parentChildRelationshipKey(id, childId);
-                if (!Object.hasOwn(result.family.parentChildTypes || {}, key))
-                {
-                    setParentChildRelationshipType(result.family, id, childId,
-                        effectiveDetailType);
-                }
-            });
+        const parentId = relativeId;
+        const childId = anchorId;
+        const key = parentChildRelationshipKey(parentId, childId);
+        if (!Object.hasOwn(result.family.parentChildTypes || {}, key))
+        {
+            setParentChildRelationshipType(result.family, parentId, childId, effectiveDetailType);
+        }
     }
     if (type === 'partner')
     {
@@ -2153,8 +2526,10 @@ function connectPeopleByRelationship({
 
     }
 
+    const affectedPersonIds = [anchorId, relativeId, validation.retainedParentId, validation.newParentId].filter(Boolean);
+    const affectedFamilyIds = [result.family?.id, validation.sourceFamily?.id].filter(Boolean);
     if (changes) recordProjectMutation(changes, result.family?.projectId, 'families');
-    else commitFamilyMutation(result.family?.projectId, false, [anchorId, relativeId]);
+    else commitFamilyMutation(result.family?.projectId, false, affectedPersonIds, affectedFamilyIds);
 
     return {
         ...result,
@@ -3466,7 +3841,8 @@ function unlinkRemoveFamilyIfEmptyAndOrphaned(family)
     if (!family?.id) return false;
     if (unlinkFamilyChildrenIds(family).length) return false;
     if (unlinkFamilyHasPartnerPair(family)) return false;
-    if (unlinkFamilyHasPayload(family)) return false;
+    if (familyHasAuthoredPayload(family)) return false;
+    if (familyHasInboundReferences(family, { checkWholeFamily: true })) return false;
 
     return unlinkRemoveFamilyById(family.id);
 }
@@ -3608,7 +3984,7 @@ function unlinkPartnerRelationship({ personAId, personBId, familyId = '', keepCh
     };
 }
 
-function commitFamilyMutation(projectId, placeCreated = false, affectedPersonIds = [])
+function commitFamilyMutation(projectId, placeCreated = false, affectedPersonIds = [], affectedFamilyIds = [])
 {
     const changes = new Map();
     recordProjectMutation(changes, projectId, 'families');
@@ -3636,7 +4012,8 @@ function commitFamilyMutation(projectId, placeCreated = false, affectedPersonIds
     if (typeof notifyProjectInsightsDirty === 'function')
     {
         notifyProjectInsightsDirty(projectId, {
-            personIds: Array.isArray(affectedPersonIds) ? affectedPersonIds.filter(Boolean) : []
+            personIds: Array.isArray(affectedPersonIds) ? affectedPersonIds.filter(Boolean) : [],
+            familyIds: Array.isArray(affectedFamilyIds) ? affectedFamilyIds.filter(Boolean) : []
         });
     }
     markPrototypeProjectsEdited(changes);

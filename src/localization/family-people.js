@@ -307,6 +307,8 @@ const RU_UI_PEOPLE = {
         'Родителем ребёнка будет указан только выбранный человек.',
     'Both people in the selected family will be recorded as parents of this child.':
         'Оба человека из выбранной семьи будут указаны как родители этого ребёнка.',
+    'Both people in the selected family will be recorded as parents of this child. The existing parent’s relationship type will be kept.':
+        'Оба человека из выбранной семьи будут указаны как родители этого ребёнка. Тип родства уже указанного родителя сохранится.',
     'Create unknown father': 'Создать неизвестного отца',
     'Create unknown mother': 'Создать неизвестную мать',
     'Create unknown parents': 'Создать неизвестных родителей',
