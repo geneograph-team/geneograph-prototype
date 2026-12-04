@@ -1857,58 +1857,134 @@ function planParentChildFamilyConnection({
     };
 }
 
+function snapshotFamilyWriteState(family)
+{
+    if (!family) return null;
+    return {
+        hasChildIds: Object.hasOwn(family, 'childIds'),
+        childIds: Array.isArray(family.childIds) ? family.childIds.slice() : family.childIds,
+        hasParentChildTypes: Object.hasOwn(family, 'parentChildTypes'),
+        parentChildTypes: family.parentChildTypes && typeof family.parentChildTypes === 'object'
+            ? { ...family.parentChildTypes }
+            : family.parentChildTypes,
+        hasUpdatedAt: Object.hasOwn(family, 'updatedAt'),
+        updatedAt: family.updatedAt
+    };
+}
+
+function restoreFamilyWriteState(family, snapshot)
+{
+    if (!family || !snapshot) return;
+    try
+    {
+        if (snapshot.hasChildIds) family.childIds = Array.isArray(snapshot.childIds) ? snapshot.childIds.slice() : snapshot.childIds;
+        else delete family.childIds;
+    }
+    catch {}
+    try
+    {
+        if (snapshot.hasParentChildTypes)
+        {
+            family.parentChildTypes = snapshot.parentChildTypes && typeof snapshot.parentChildTypes === 'object'
+                ? { ...snapshot.parentChildTypes }
+                : snapshot.parentChildTypes;
+        }
+        else delete family.parentChildTypes;
+    }
+    catch {}
+    try
+    {
+        if (snapshot.hasUpdatedAt) family.updatedAt = snapshot.updatedAt;
+        else delete family.updatedAt;
+    }
+    catch {}
+}
+
 function applyParentChildFamilyPlan(plan)
 {
     if (!plan?.ok) return plan;
 
     const warning = parentWarningForConnection(plan.newParentId || plan.parentId, plan.childId);
     const now = new Date().toISOString();
+    const families = centralFamilyRecords();
+    const familiesSnapshot = families.slice();
+    const targetSnapshot = snapshotFamilyWriteState(plan.targetFamily);
+    const sourceSnapshot = snapshotFamilyWriteState(plan.sourceFamily);
+    const singleCandidates = plan.mode === 'single-parent'
+        ? partnerFamiliesForPerson(plan.parentId).filter(family => !familyHasSecondPartner(family, plan.parentId))
+        : [];
+    const existingSingleFamily = singleCandidates.length === 1 ? singleCandidates[0] : null;
+    const existingSingleSnapshot = snapshotFamilyWriteState(existingSingleFamily);
 
-    if (plan.mode === 'single-parent')
+    const rollback = () =>
     {
-        const family = findOrCreateSingleParentFamily(plan.parentId);
+        try
+        {
+            families.length = 0;
+            families.push(...familiesSnapshot);
+        }
+        catch {}
+        restoreFamilyWriteState(existingSingleFamily, existingSingleSnapshot);
+        restoreFamilyWriteState(plan.targetFamily, targetSnapshot);
+        restoreFamilyWriteState(plan.sourceFamily, sourceSnapshot);
+    };
+
+    try
+    {
+        if (plan.mode === 'single-parent')
+        {
+            const family = findOrCreateSingleParentFamily(plan.parentId);
+            unlinkSetFamilyChildren(family, [...unlinkFamilyChildrenIds(family), plan.childId]);
+            setParentChildRelationshipType(family, plan.parentId, plan.childId, plan.detailType);
+            family.updatedAt = now;
+            return {
+                ok: true,
+                family,
+                relationshipType: 'parentChild',
+                warning
+            };
+        }
+
+        const family = plan.targetFamily;
         unlinkSetFamilyChildren(family, [...unlinkFamilyChildrenIds(family), plan.childId]);
-        setParentChildRelationshipType(family, plan.parentId, plan.childId, plan.detailType);
+        for (const edge of plan.edges)
+        {
+            setParentChildRelationshipType(family, edge.parentId, edge.childId, edge.type);
+        }
         family.updatedAt = now;
+
+        if (plan.mode === 'reconcile-single-parent')
+        {
+            const remaining = unlinkFamilyChildrenIds(plan.sourceFamily).filter(id => id !== plan.childId);
+            unlinkSetFamilyChildren(plan.sourceFamily, remaining);
+            removeParentChildRelationshipType(plan.sourceFamily, plan.retainedParentId, plan.childId);
+            if (plan.removeSourceFamily)
+            {
+                if (!unlinkRemoveFamilyById(plan.sourceFamily.id))
+                {
+                    throw new Error('Could not remove empty source family.');
+                }
+            }
+            else
+            {
+                plan.sourceFamily.updatedAt = now;
+            }
+        }
+
         return {
             ok: true,
             family,
+            sourceFamily: plan.sourceFamily || null,
+            removedSourceFamily: Boolean(plan.removeSourceFamily),
             relationshipType: 'parentChild',
             warning
         };
     }
-
-    if (plan.mode === 'reconcile-single-parent')
+    catch (error)
     {
-        const remaining = unlinkFamilyChildrenIds(plan.sourceFamily).filter(id => id !== plan.childId);
-        unlinkSetFamilyChildren(plan.sourceFamily, remaining);
-        removeParentChildRelationshipType(plan.sourceFamily, plan.retainedParentId, plan.childId);
-        if (plan.removeSourceFamily)
-        {
-            unlinkRemoveFamilyById(plan.sourceFamily.id);
-        }
-        else
-        {
-            plan.sourceFamily.updatedAt = now;
-        }
+        rollback();
+        throw error;
     }
-
-    const family = plan.targetFamily;
-    unlinkSetFamilyChildren(family, [...unlinkFamilyChildrenIds(family), plan.childId]);
-    for (const edge of plan.edges)
-    {
-        setParentChildRelationshipType(family, edge.parentId, edge.childId, edge.type);
-    }
-    family.updatedAt = now;
-
-    return {
-        ok: true,
-        family,
-        sourceFamily: plan.sourceFamily || null,
-        removedSourceFamily: Boolean(plan.removeSourceFamily),
-        relationshipType: 'parentChild',
-        warning
-    };
 }
 
 // Retain the existing unique-family Add parent behavior. Multiple eligible

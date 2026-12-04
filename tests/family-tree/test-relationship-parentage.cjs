@@ -257,5 +257,96 @@ const foreignCouple = fam('couple-ab', 'a', 'b', [], {});
 foreignCouple.projectId = 'other';
 before = JSON.stringify(sampleData);
 assert(!connect('c', 'b', 'parent', { parentFamilySelection: 'couple-ab', detailType: 'Adoptive' }).ok && JSON.stringify(sampleData) === before, 'cross-project target family blocked atomically');
+
+// 11. Transactional rollback on injected write failures
+function expectThrows(fn, message)
+{
+    let threw = false;
+    try
+    {
+        fn();
+    }
+    catch
+    {
+        threw = true;
+    }
+    assert(threw, message);
+}
+
+// 11a. Destination write failure mid-reconciliation (2nd edge write throws)
+resetAll();
+const rbSoloA = fam('solo-a', 'a', '', ['c'], { 'a|c': 'Biological' }, ['HUSB', '']);
+const rbCoupleA = fam('couple-ab', 'a', 'b', [], {}, ['HUSB', 'WIFE']);
+before = JSON.stringify(sampleData);
+const origSetType1 = setParentChildRelationshipType;
+try
+{
+    let edgeCalls = 0;
+    setParentChildRelationshipType = (...args) =>
+    {
+        edgeCalls += 1;
+        if (edgeCalls === 2) throw new Error('Simulated destination write failure');
+        return origSetType1(...args);
+    };
+    expectThrows(() => connect('c', 'b', 'parent', { parentFamilySelection: 'couple-ab', detailType: 'Adoptive' }), 'dest write failure throws');
+}
+finally
+{
+    setParentChildRelationshipType = origSetType1;
+}
+assert(JSON.stringify(sampleData) === before, 'dest write failure rolled back byte-for-byte');
+assert(sampleData.families[0] === rbSoloA && sampleData.families[1] === rbCoupleA, 'dest write failure preserves family slots');
+
+// 11b. Source removal failure after destination update completes
+resetAll();
+const rbSoloB = fam('solo-a', 'a', '', ['c'], { 'a|c': 'Biological' }, ['HUSB', '']);
+const rbCoupleB = fam('couple-ab', 'a', 'b', [], {}, ['HUSB', 'WIFE']);
+before = JSON.stringify(sampleData);
+const origRemoveFam = unlinkRemoveFamilyById;
+try
+{
+    unlinkRemoveFamilyById = () => false;
+    expectThrows(() => connect('c', 'b', 'parent', { parentFamilySelection: 'couple-ab', detailType: 'Adoptive' }), 'source removal failure throws');
+}
+finally
+{
+    unlinkRemoveFamilyById = origRemoveFam;
+}
+assert(JSON.stringify(sampleData) === before, 'source removal failure rolled back destination and source byte-for-byte');
+assert(sampleData.families[0] === rbSoloB && sampleData.families[1] === rbCoupleB, 'source removal failure keeps original family ordering');
+
+// 11c. Source update failure in sibling-retention reconciliation
+resetAll();
+fam('solo-sib', 'a', '', ['c', 'd'], { 'a|c': 'Biological', 'a|d': 'Guardian' }, ['HUSB', '']);
+fam('couple-ab', 'a', 'b', [], {}, ['HUSB', 'WIFE']);
+before = JSON.stringify(sampleData);
+const origRemoveType = removeParentChildRelationshipType;
+try
+{
+    removeParentChildRelationshipType = () => { throw new Error('Simulated source type removal failure'); };
+    expectThrows(() => connect('c', 'b', 'parent', { parentFamilySelection: 'couple-ab', detailType: 'Adoptive' }), 'sibling-retention source failure throws');
+}
+finally
+{
+    removeParentChildRelationshipType = origRemoveType;
+}
+assert(JSON.stringify(sampleData) === before, 'sibling-retention failure rolled back both families byte-for-byte');
+
+// 11d. Single-parent write failure discards newly created single-parent family
+resetAll();
+fam('solo-a', 'a', '', ['c'], { 'a|c': 'Biological' }, ['HUSB', '']);
+fam('couple-ab', 'a', 'b', [], {}, ['HUSB', 'WIFE']);
+before = JSON.stringify(sampleData);
+const origSetType2 = setParentChildRelationshipType;
+try
+{
+    setParentChildRelationshipType = () => { throw new Error('Simulated single-parent type write failure'); };
+    expectThrows(() => connect('c', 'b', 'parent', { parentFamilySelection: SINGLE_PARENT_FAMILY_CHOICE, detailType: 'Adoptive' }), 'single-parent write failure throws');
+}
+finally
+{
+    setParentChildRelationshipType = origSetType2;
+}
+assert(JSON.stringify(sampleData) === before, 'single-parent failure removed newly created family');
 `);
 console.log('Parentage inheritance, roles, conflicts, reciprocal links and branch attribution passed.');
