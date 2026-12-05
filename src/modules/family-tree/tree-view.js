@@ -672,7 +672,7 @@ function renderTreePersonCard(person)
         ? `<button type="button" class="tree-occurrence-badge" data-tree-expand-ancestry aria-label="${escapeHtml(t('Show ancestry here'))}" title="${escapeHtml(t('Show ancestry here'))}">${number}</button>`
         : repeated ? `<span class="tree-occurrence-badge" ${person.hasParents && person.expanded ? `title="${escapeHtml(t('Ancestry shown here'))}"` : 'aria-hidden="true"'}>${number}</span>` : '';
     const focusBadge = focused && primary
-        ? `<span class="tree-focus-badge" title="${escapeHtml(t('Focus person'))}" aria-hidden="true">${icon.focus}</span>` : '';
+        ? `<span class="tree-focus-badge" title="${escapeHtml(t('Focus person'))}" aria-hidden="true">${icon.treeFocusBadge}</span>` : '';
 
     return `
         <article

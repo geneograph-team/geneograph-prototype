@@ -17,13 +17,13 @@ const context = vm.createContext({
     sampleData: { people: [sample] },
     state: { language: 'en', selectedPersonId: '' },
     treeProjectViewState: () => ({ focusPersonId: 'other' }),
-    icon: { edit: '<svg/>', plus: '<svg/>', focus: '<svg/>' },
     normalizeLivingStatus: value => value || 'Unknown',
     t: value => value,
     translateText: value => value.replace(/Edith|Whiskerfield|Purrington/g, match => translations[match]),
     escapeHtml: value => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 });
 vm.runInContext([
+    read('src/core/icons.js'),
     read('src/modules/family-tree/tree-geometry.js'),
     read('src/shared/scene-presentation.js'),
     read('src/modules/family-tree/tree-viewport.js'),
@@ -98,7 +98,15 @@ vm.runInContext(`
     const focusedRecord = { ...record, id: 'other', occurrenceCount: 3, hasParents: true, preferredContext: true };
     const focusedHtml = renderTreePersonCard(focusedRecord);
     assert.ok(focusedHtml.includes('aria-current="true"'));
-    assert.ok(focusedHtml.includes('class="tree-card-badges"><span class="tree-focus-badge" title="Focus person" aria-hidden="true"><svg/></span><button'));
+    assert.ok(focusedHtml.includes('class="tree-card-badges"><span class="tree-focus-badge" title="Focus person" aria-hidden="true">' + icon.treeFocusBadge + '</span><button'));
+    assert.equal((icon.treeFocusBadge.match(/<svg\\b/g) || []).length, 1);
+    assert.ok(icon.treeFocusBadge.includes('viewBox="0 0 28 28"'));
+    assert.ok(icon.treeFocusBadge.includes('<rect class="tree-focus-badge-fill" width="28" height="28" rx="4"/>'));
+    assert.ok(icon.treeFocusBadge.includes('<g transform="translate(3 3) scale(0.04296875)">'));
+    assert.equal(512 * .04296875, 22);
+    assert.equal((28 - 22) / 2, 3);
+    assert.ok(icon.treeFocusBadge.includes(focusIconPaths));
+    assert.ok(icon.focus.includes(focusIconPaths));
     assert.ok(focusedHtml.includes('data-tree-expand-ancestry aria-label="Show ancestry here"'));
     assert.ok(focusedHtml.includes('>×3</button>'));
     assert.ok(!focusedHtml.includes('tree-occurrence-number'));
@@ -161,19 +169,16 @@ vm.runInContext(`
     assert.ok(countWidth(2) > 30 && countWidth(3) > countWidth(2));
     assert.ok(rule('.tree-card-badges').includes('inset-inline-end: var(--tree-badge-inset);'));
     assert.ok(rule('.tree-focus-badge').includes('width: var(--tree-focus-size);'));
-    assert.ok(rule('.tree-focus-badge').includes('border: 0;'));
-    assert.ok(rule('.tree-focus-badge').includes('place-items: center;'));
-    assert.ok(rule('.tree-focus-badge').includes('grid-template: minmax(0, 1fr) / minmax(0, 1fr);'));
-    assert.ok(rule('.tree-focus-badge svg').includes('display: block;'));
-    assert.ok(rule('.tree-focus-badge svg').includes('margin: 0;'));
+    assert.ok(rule('.tree-focus-badge').includes('height: var(--tree-focus-size);'));
+    assert.ok(!rule('.tree-focus-badge').includes('background:'));
+    assert.ok(rule('.tree-focus-badge').includes('color: var(--tree-avatar-placeholder-ink);'));
+    assert.ok(rule('.tree-focus-badge > svg').includes('display: block;'));
+    assert.ok(rule('.tree-focus-badge > svg').includes('width: 100%;'));
+    assert.ok(rule('.tree-focus-badge > svg').includes('height: 100%;'));
+    assert.ok(rule('.tree-focus-badge > svg').includes('margin: 0;'));
+    assert.ok(rule('.tree-focus-badge-fill').includes('fill: var(--tree-avatar-placeholder-fill);'));
     assert.ok(styles.includes('--tree-focus-size: 28px;'));
     assert.ok(styles.includes('--tree-occurrence-size: 30px;'));
-    assert.ok(rule('.tree-focus-badge').includes('border-radius: 4px;'));
-    assert.ok(rule('.tree-focus-badge').includes('background: var(--tree-avatar-placeholder-fill);'));
-    assert.ok(rule('.tree-focus-badge').includes('color: var(--tree-avatar-placeholder-ink);'));
-    assert.ok(rule('.tree-focus-badge svg').includes('width: calc(var(--tree-focus-size) * 22 / 28);'));
-    assert.ok(rule('.tree-focus-badge svg').includes('height: calc(var(--tree-focus-size) * 22 / 28);'));
-    assert.ok(rule('.tree-focus-badge svg').includes('place-self: center;'));
     assert.ok(rule('.tree-workspace.has-color-fill .tree-person-card.selected').includes('--tree-avatar-placeholder-fill: #80c5a0;'));
     assert.ok(rule(':root[data-theme="dark"] .tree-workspace.has-color-fill .tree-person-card.selected').includes('--tree-avatar-placeholder-fill: var(--gg-selected-border);'));
     assert.ok(rule('.tree-stage[data-detail-level="marker"] .tree-focus-badge').includes('display: none;'));
