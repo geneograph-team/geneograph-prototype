@@ -492,6 +492,7 @@ assert.match(controlsSrc, /toggleGeneographFullscreen\(\)/, 'Fullscreen button t
 const presentationSrc = fs.readFileSync(path.join(__dirname, '../../src/shared/scene-presentation.js'), 'utf8');
 const sceneSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-scene.js'), 'utf8');
 new Function('assert', presentationSrc + '\n'
+    + sceneSrc.slice(sceneSrc.indexOf('const GENEO_PERSON_DETAIL_STAGES'), sceneSrc.indexOf('function geneoDrawFallbackPerson'))
     + sceneSrc.slice(sceneSrc.indexOf('function geneoPresentSceneVisibility(')) + '\n' + `
 const wrap = { clientWidth: 1200, clientHeight: 800, scrollLeft: 100, scrollTop: 50 };
 const stage = {

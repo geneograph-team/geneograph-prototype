@@ -465,7 +465,7 @@ function renderGeneographAvatarAction(node, person, location = 'card')
 }
 
 function renderGeneographPersonNode(
-    node
+    node, snapshot = false
 )
 {
     const model =
@@ -488,12 +488,18 @@ function renderGeneographPersonNode(
     const avatarModel = geneoPersonAvatarModel(person);
     const avatar = model.showPhoto
         ? renderPersonAvatar(avatarModel, 'geneo-person-avatar', {
+            deferThumbnail: !snapshot,
             preferCrop: avatarModel.hasBoardPhoto,
             faceRegionOverride: avatarModel.photoRegion,
             overlayHtml: renderGeneographAvatarAction(node, person)
         })
         : '';
 
+    const names = normalizeGeneographPersonNames(person);
+    const given = names.first || model.displayName;
+    const compactName = names.first && names.last ? names.first + ' ' + Array.from(names.last)[0] + '.' : given;
+    const years = model.settings.fields.dates ? [geneoPersonCardVitalDateLabel(person.birth, 'years'),
+        person.livingStatus === 'Deceased' ? geneoPersonCardVitalDateLabel(person.death, 'years') : ''].filter(Boolean).join(' – ') : '';
     const compactStyle = model.settings.style !== 'standard';
 
     const compactLife =
@@ -598,6 +604,8 @@ function renderGeneographPersonNode(
                     model.displayName
                 )}
               </strong>
+              <strong class="geneo-semantic-name geneo-semantic-short-name">${escapeHtml(compactName)}</strong>
+              <strong class="geneo-semantic-name geneo-semantic-given-name">${escapeHtml(given)}</strong>
 
               ${
                     model.maidenName
@@ -615,6 +623,7 @@ function renderGeneographPersonNode(
                         : ''
                 }
             </span>
+            ${years ? `<span class="geneo-semantic-years">${escapeHtml(years)}</span>` : ''}
           </div>
 
           ${
@@ -747,7 +756,7 @@ function renderGeneographNodeContent(
     {
         return (
             renderGeneographPersonNode(
-                node
+                node, snapshot
             )
         );
     }

@@ -1818,6 +1818,7 @@ function createEmptyGeneographDiagram({ colorPersonCardsByGender = false } = {})
             backgroundPaint: { color: geneoDefaultCanvasColor(), opacity: 100, enabled: true },
             backgroundOverride: false,
             backgroundPattern: 'dots',
+            semanticZoom: true,
             snapToGrid: true,
             alwaysShowSockets: false,
             shadowEnabled: true,

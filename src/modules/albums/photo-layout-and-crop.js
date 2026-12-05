@@ -177,7 +177,7 @@ function renderPhotoThumbnail(photo, options = {})
     const src = typeof photo.src === 'string' ? photo.src.trim() : '';
     return `<span class="${escapeHtml(className)}${src ? ' has-image' : ''}" data-photo-thumbnail data-photo-state="${src ? 'loading' : 'missing'}" role="img" aria-label="${escapeHtml(label)}">
         <span class="photo-thumbnail-fallback" ${src ? 'hidden' : ''}>${icon.image}<span>${escapeHtml(t('Image unavailable'))}</span></span>
-        ${src ? `<img class="thumb-img" src="${escapeHtml(src)}" alt="" loading="lazy" decoding="async" draggable="false"
+        ${src ? `<img class="thumb-img" ${options.deferSource ? 'data-geneo-portrait-image' : `src="${escapeHtml(src)}"`} alt="" loading="lazy" decoding="async" draggable="false"
           onload="this.closest('[data-photo-thumbnail]').dataset.photoState='loaded'"
           onerror="const root=this.closest('[data-photo-thumbnail]');root.classList.remove('has-image');root.dataset.photoState='missing';root.querySelector('.photo-thumbnail-fallback').hidden=false;this.remove();">` : ''}
     </span>`;

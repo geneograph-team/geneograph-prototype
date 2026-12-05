@@ -85,6 +85,30 @@ function geneoCardZoomTier(zoom, previous)
     return zoom >= (previous === 'full' ? .54 : .64) ? 'full' : 'compact';
 }
 
+const GENEO_PERSON_DETAIL_STAGES = ['marker', 'label', 'thumbnail', 'identity', 'compact', 'short', 'full'];
+const GENEO_PERSON_DETAIL_MIN = [0, 24, 42, 64, 86, 122, 176];
+
+function geneoObjectDetailStage(node, scale, previous, enabled = true)
+{
+    if (!enabled || node.type === 'drawing') return 'full';
+    const size = Math.min(node.width, node.height * 2) * scale;
+    if (node.type !== 'person')
+    {
+        if (!['text', 'sticky', 'shape', 'panel', 'image'].includes(node.type)) return 'full';
+        if (size < (previous === 'marker' ? 22 : 18)) return 'marker';
+        return node.type === 'image' || size >= (previous === 'full' ? 55 : 65) ? 'full' : 'short';
+    }
+    const before = GENEO_PERSON_DETAIL_STAGES.indexOf(previous);
+    let next = 0;
+    for (let i = 1; i < GENEO_PERSON_DETAIL_MIN.length; i++)
+    {
+        const threshold = GENEO_PERSON_DETAIL_MIN[i] * (before < 0 ? 1 : before >= i ? .9 : 1.1);
+        if (size < threshold) break;
+        next = i;
+    }
+    return GENEO_PERSON_DETAIL_STAGES[next];
+}
+
 function geneoDrawFallbackPerson(context, node, person, paint, diagram, descriptor = null, paintState = null)
 {
     if (!person && !descriptor?.person) return false;
@@ -548,6 +572,8 @@ function geneoDisposeSceneVisibility()
     if (!scene) return;
     if (typeof cancelGeneographMarquee === 'function') cancelGeneographMarquee();
     if (typeof GeneoPixiRenderer !== 'undefined') GeneoPixiRenderer.dispose(scene);
+    scene.portraitLeases?.clear();
+    scene.portraitCache?.dispose();
     scene.lastPublishedSig = null;
     scene.lastCardsPlanKey = null;
     scene.lastEdgesPlanKey = null;
@@ -617,7 +643,7 @@ function geneoUpdateSceneGeometry(nodes = [])
     {
         scene.nodes.set(geneoSceneNodeEntry(node));
         scene.cardPaintCache?.delete(node.id);
-        scene.nativeOnlyByNode?.delete(node.id);
+        scene.detailByNode?.delete(node.id);
     }
     if (typeof GeneoPixiRenderer !== 'undefined') GeneoPixiRenderer.markNodesDirty(scene, nodes);
     scene.frame.request();
@@ -775,6 +801,91 @@ function geneoHandleCanvasCardInput(scene, event)
     if (event.type !== 'pointerdown') event.stopImmediatePropagation();
 }
 
+function geneoUpdateScenePortraits(scene, demand, scale)
+{
+    const leases = scene.portraitLeases ??= new Map();
+    const requested = new Set();
+    for (const { key, node } of demand)
+    {
+        if (node.type !== 'person' || ['marker', 'label'].includes(scene.detailByNode?.get(key))) continue;
+        const card = scene.cards.get(key);
+        const image = card?.querySelector?.('[data-geneo-portrait-image]');
+        if (!image) continue;
+        requested.add(image);
+        const model = scene.personById.get(node.personId);
+        if (!model) continue;
+        let lease = leases.get(image);
+        if (!lease)
+        {
+            const avatar = geneoPersonAvatarModel(model);
+            const photo = avatar.embeddedPhoto || getPhoto(avatar.primaryPhotoId, { projectId: avatar.projectId });
+            if (!photo?.src) continue;
+            const source = portraitThumbnailSource(photo);
+            const region = avatar.photoRegion || (!avatar.hasBoardPhoto ? photoPersonRegion(photo, model.treePersonId) : null);
+            const crop = region ? null : normalizePersonPhotoCrop(avatar.primaryPhotoCrop);
+            const sourceTokens = scene.portraitSources ??= new Map();
+            if (!sourceTokens.has(source)) sourceTokens.set(source, sourceTokens.size + 1);
+            lease = { source, original: photo.src, region, crop,
+                sourcePixels: Number(photo.width) * Number(photo.height) || 0,
+                targetSize: geneoPersonCardPhotoBaseSize(geneoPersonCardEffectiveSettings(node, scene.diagram, model)),
+                base: JSON.stringify([sourceTokens.get(source), region, crop]) };
+            leases.set(image, lease);
+        }
+        const size = Math.min(node.width, node.height, lease.targetSize) * scale;
+        const tier = portraitThumbnailTier(size);
+        if (lease.tier === tier) continue;
+        lease.tier = tier;
+        lease.pending?.();
+        lease.pending = null;
+        const token = lease.token = {};
+        if (lease.currentTier === tier) continue;
+        const publishOriginal = () =>
+        {
+            if (lease.current || leases.get(image) !== lease || lease.token !== token) return;
+            image.src = lease.original;
+        };
+        if (!lease.source)
+        {
+            publishOriginal();
+            continue;
+        }
+        const cache = scene.portraitCache ??= createPortraitThumbnailCache();
+        const keyForTier = lease.base + ':' + tier;
+        lease.pending = cache.subscribe(keyForTier,
+            { source: lease.source, crop: lease.crop, region: lease.region, aspect: 1, tier, sourcePixels: lease.sourcePixels },
+            url =>
+            {
+                if (!url)
+                {
+                    publishOriginal();
+                    return;
+                }
+                const ready = new Image();
+                ready.src = url;
+                ready.decode().then(() =>
+                {
+                    if (leases.get(image) !== lease || lease.token !== token || !image.isConnected) return;
+                    image.src = url;
+                    image.closest('.person-avatar-media')?.setAttribute('data-geneo-portrait-ready', '');
+                    lease.current?.();
+                    lease.currentTier = tier;
+                    lease.current = lease.pending;
+                    lease.pending = null;
+                }).catch(publishOriginal);
+            });
+        if (!lease.pending) publishOriginal();
+    }
+    for (const [image, lease] of leases)
+    {
+        if (requested.has(image)) continue;
+        leases.delete(image);
+        image.removeAttribute('src');
+        image.closest('.person-avatar-media')?.removeAttribute('data-geneo-portrait-ready');
+        lease.current?.();
+        lease.pending?.();
+    }
+}
+
 function geneoPresentSceneCards(scene, visible, near, pinned, camera, nativeOnly = new Set())
 {
     const required = new Map();
@@ -785,8 +896,7 @@ function geneoPresentSceneCards(scene, visible, near, pinned, camera, nativeOnly
         const node = scene.nodeById.get(key);
         if (node && geneoNodeEffectiveVisible(node)) required.set(key, { key, node });
     }
-    scene.cardDensityOverview = required.size > (scene.cardDensityOverview ? 800 : GENEO_CARD_OVERSCAN_LIMIT);
-    const overview = scene.cardTier === 'overview' || scene.cardDensityOverview;
+    const overview = scene.cardTier === 'overview' || [...required.keys()].some(key => scene.detailByNode?.get(key) === 'marker');
     const overscan = near.filter(entry => (!overview || nativeOnly.has(entry.key))
         && !required.has(entry.key) && geneoNodeEffectiveVisible(entry.node))
         .sort((first, second) => Number(nativeOnly.has(second.key)) - Number(nativeOnly.has(first.key))
@@ -887,6 +997,8 @@ function geneoPresentSceneCards(scene, visible, near, pinned, camera, nativeOnly
         && visibleDemand.some(entry => !scene.canvasCards.has(entry.key) && !scene.cards.has(entry.key));
     for (const [key, card] of scene.cards)
     {
+        const detail = scene.detailByNode?.get(key);
+        if (detail && card.dataset.geneoDetail !== detail) card.dataset.geneoDetail = detail;
         const pinnedCard = pinned.has(key);
         if (card.hasAttribute?.('data-geneo-pinned-card') !== pinnedCard) card.toggleAttribute('data-geneo-pinned-card', pinnedCard);
     }
@@ -894,6 +1006,11 @@ function geneoPresentSceneCards(scene, visible, near, pinned, camera, nativeOnly
     {
         const svg = scene.stage.querySelector('.geneo-connections');
         if (svg) renderGeneographConnectors(svg);
+    }
+    if (scene.personById && typeof createPortraitThumbnailCache === 'function')
+    {
+        scene.portraitDemand = [...required.values()];
+        measure('portraitDemand', () => geneoUpdateScenePortraits(scene, scene.portraitDemand, camera.k));
     }
     scene.pendingCardHydration = Boolean(admission.pending || uncoveredPending || selectionPending);
     if (scene.pendingCardHydration) scene.frame.request();
@@ -1173,6 +1290,12 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
         stage.setAttribute('data-geneo-card-tier', scene.cardTier);
         scene._lastCardTierAttr = scene.cardTier;
     }
+    const hideLabels = scene.diagram?.canvas?.semanticZoom !== false && canvas.k * 24 < 11;
+    if (scene.hideLabels !== hideLabels)
+    {
+        stage.toggleAttribute?.('data-geneo-hide-connection-labels', hideLabels);
+        scene.hideLabels = hideLabels;
+    }
     if (diagTrace) appPerf.count(diagTrace, 'scenePasses', 1, true);
 
     let visibleNodes, nearNodes;
@@ -1182,28 +1305,20 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
         nearNodes = scene.nodes.query(near);
         // Rich content and photographs retain their existing presentation until
         // the lightweight painter can reproduce their content and media crop.
-        const nativeOnlyCache = scene.nativeOnlyByNode ??= new Map();
+        const details = scene.detailByNode ??= new Map();
+        const enabled = scene.diagram?.canvas?.semanticZoom !== false;
         for (const entry of nearNodes)
         {
-            let forceNative = nativeOnlyCache.get(entry.key);
-            if (forceNative === undefined)
+            const previous = details.get(entry.key);
+            const editing = state.geneoInlineEditNodeId === entry.key || draft?.nodeId === entry.key;
+            const detail = geneoObjectDetailStage(entry.node, canvas.k, previous, enabled && !editing);
+            if (previous !== detail)
             {
-                const node = entry.node;
-                forceNative = false;
-                if (['image', 'text', 'sticky', 'panel', 'place'].includes(node.type)) forceNative = true;
-                else if (node.type === 'person')
-                {
-                    const person = scene.personById.get(node.personId);
-                    if (person && geneoPersonCardEffectiveSettings(node, scene.diagram, person).fields.photo)
-                    {
-                        const avatar = geneoPersonAvatarModel(person);
-                        if (avatar.embeddedPhoto || (avatar.primaryPhotoId
-                            && getPhoto(avatar.primaryPhotoId, { projectId: avatar.projectId }))) forceNative = true;
-                    }
-                }
-                nativeOnlyCache.set(entry.key, forceNative);
+                details.set(entry.key, detail);
+                scene.cardPaintCache?.delete(entry.key);
             }
-            if (forceNative) nativeOnly.add(entry.key);
+            if (entry.node.type === 'person' ? detail !== 'marker'
+                : ['image', 'text', 'sticky', 'panel', 'place'].includes(entry.node.type)) nativeOnly.add(entry.key);
         }
     };
     const measure = (stageName, fn) => typeof appPerf === 'undefined' ? fn() : appPerf.geneoMeasure(stageName, fn);
@@ -1219,7 +1334,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
     const nearNodeKeys = (scene.cardTier === 'overview' || zooming) ? '' : nearNodes.map(entry => entry.key).join(',');
     const cardsPlanKey = pixiReady && !scene.canvasUnavailable && !scene.pendingCardHydration && !visibleDirtyViews && !draft?.previewDirty
         ? [visibleNodeKeys, nearNodeKeys, pinnedNodesKey, [...nativeOnly].join(','),
-            scene.cardTier, zooming ? 1 : 0, scene.selectionOnly ? 1 : 0,
+            scene.cardTier, visibleNodes.map(entry => scene.detailByNode.get(entry.key)).join(','), zooming ? 1 : 0, scene.selectionOnly ? 1 : 0,
             geomRev, boardModified, themeKey, scene.cards.size, scene.cardPaintCache?.size || 0].join('|')
         : null;
 
@@ -1235,11 +1350,20 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
             cardFastHit = true;
             scene._pixiCameraOnlyFast = true;
             measure('scene', () => GeneoPixiRenderer.presentCards(scene, canvas, scene.lastCardRuns));
+            if (scene.portraitDemand) measure('portraitDemand', () => geneoUpdateScenePortraits(scene, scene.portraitDemand, canvas.k));
         }
         else
         {
             measure('cards', () => geneoPresentSceneCards(scene, visibleNodes, nearNodes, pinnedNodes, canvas, nativeOnly));
             scene.lastCardsPlanKey = cardsPlanKey;
+        }
+
+        for (const id of pinnedNodes)
+        {
+            const card = scene.cards.get(id);
+            if (!card || card.geneoControlScale === canvas.k) continue;
+            card.geneoControlScale = canvas.k;
+            card.style?.setProperty?.('--geneo-control-scale', String(Math.max(1, 1 / canvas.k)));
         }
 
         geneoSyncConnectorPresentation(scene);

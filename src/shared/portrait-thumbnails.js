@@ -126,6 +126,7 @@ function createPortraitThumbnailCache(generate = generatePortraitThumbnail)
                 }
                 if (!makeRoom(0, result.blob.size, result.bytes, entry))
                 {
+                    entry.listeners.forEach(listener => listener(null));
                     remove(entry);
                     return;
                 }
@@ -136,6 +137,8 @@ function createPortraitThumbnailCache(generate = generatePortraitThumbnail)
             }).catch(() =>
             {
                 stats.failures++;
+                entry.failed = true;
+                entry.listeners.forEach(listener => listener(null));
                 if (disposed) remove(entry);
             }).finally(() =>
             {
@@ -170,7 +173,7 @@ function createPortraitThumbnailCache(generate = generatePortraitThumbnail)
                 entries.set(key, entry);
             }
             entry.listeners.add(listener);
-            if (entry.url) listener(entry.url);
+            if (entry.url || entry.failed) listener(entry.url || null);
             pump();
             return () =>
             {

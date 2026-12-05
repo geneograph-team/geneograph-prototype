@@ -810,6 +810,8 @@ const RU_UI_GENEO = {
     'Board appearance and behavior':
         'Оформление и поведение холста',
 
+    'Semantic zoom': 'Семантическое масштабирование',
+    'Adapt object detail to the zoom level. Disable to preserve full detail at every scale. Disabling may reduce performance, especially on large boards.': 'Меняет детализацию объектов в зависимости от масштаба. Отключите, чтобы сохранить полную детализацию при любом масштабе. Это может снизить производительность, особенно на больших досках.',
     'Canvas appearance': 'Оформление холста',
     'Default card appearance': 'Оформление карточек по умолчанию',
     'Default card layout': 'Макет карточек по умолчанию',

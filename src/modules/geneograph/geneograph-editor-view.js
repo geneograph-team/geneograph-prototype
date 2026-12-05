@@ -1042,7 +1042,7 @@ function refreshGeneographCanvasSettingRetained({ action = null, refreshInspecto
         scene.stage?.classList.toggle('show-sockets', Boolean(diagram.canvas.alwaysShowSockets));
         scene.cardPaintCache?.clear?.();
         if (typeof GeneoPixiRenderer !== 'undefined') GeneoPixiRenderer.markAllDirty(scene);
-        scene.nativeOnlyByNode?.clear?.();
+        scene.detailByNode?.clear();
         scene.objectGeometryRevision = (scene.objectGeometryRevision || 0) + 1;
         scene.lastPublishedSig = null;
         scene.lastCardsPlanKey = null;

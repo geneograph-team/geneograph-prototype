@@ -3483,6 +3483,7 @@ function normalizeGeneographBoardRecord(board)
                 ),
                 backgroundOverride: canvas.backgroundOverride === true,
                 backgroundPattern,
+                semanticZoom: canvas.semanticZoom !== false,
                 snapToGrid: Boolean(canvas.snapToGrid),
                 alwaysShowSockets: Boolean(canvas.alwaysShowSockets),
                 shadowEnabled: canvas.shadowEnabled !== false,

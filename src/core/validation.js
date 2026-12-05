@@ -1171,10 +1171,12 @@ function validateProjectBoard(board, indexes, errors, validateDate, rejectUnknow
     if (isProjectDataRecord(canvas))
     {
         const flags = ['snapToGrid', 'alwaysShowSockets', 'shadowEnabled', 'colorPersonCardsByGender'];
-        rejectUnknownFields(canvasPath, canvas, ['backgroundPattern', 'backgroundPaint', 'backgroundOverride', ...flags,
+        rejectUnknownFields(canvasPath, canvas, ['backgroundPattern', 'backgroundPaint', 'backgroundOverride', ...flags, 'semanticZoom',
             'gridVisible', 'backgroundColor']);
         for (const field of flags)
             if (typeof canvas[field] !== 'boolean') errors.push(canvasPath + '.' + field + ' must be boolean.');
+        if (Object.hasOwn(canvas, 'semanticZoom') && typeof canvas.semanticZoom !== 'boolean')
+            errors.push(canvasPath + '.semanticZoom must be boolean.');
         for (const field of ['gridVisible', 'backgroundColor'])
             if (Object.hasOwn(canvas, field))
                 errors.push(canvasPath + ' contains retired field ' + field + '.');

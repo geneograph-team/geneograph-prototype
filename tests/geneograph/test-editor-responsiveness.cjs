@@ -156,8 +156,10 @@ endGeneographObjectDragBody({ pointerId: 1, type: 'pointerup' });
 assert.equal(fullRenders, 1, 'out-of-bounds waypoint falls back to full boardRender');
 `)(assert);
 
-// B4: scene.nativeOnlyByNode caches per-node nativeOnly checks and invalidates on geneoUpdateSceneGeometry.
+// B4: Semantic ownership does not query photo records on camera frames.
 new Function('assert', section(sceneSrc, 'geneoUpdateSceneGeometry', 'geneoPickCanvasCard')
+    + sceneSrc.slice(0, sceneSrc.indexOf('function geneoCompareConnectorEntries'))
+    + sceneSrc.slice(sceneSrc.indexOf('const GENEO_PERSON_DETAIL_STAGES'), sceneSrc.indexOf('function geneoDrawFallbackPerson'))
     + sceneSrc.slice(sceneSrc.indexOf('function geneoPresentSceneVisibility(')) + `
 let photoLookups = 0;
 let settingsLookups = 0;
@@ -176,7 +178,6 @@ const scene = {
     cardPaintCache: new Map(),
     frame: { request() {} }
 };
-const GENEO_SCENE_OVERSCAN = 180;
 const state = { geneoZoom: 100 };
 const geneoCanvasRuntime = { bounds: { left: 0, top: 0, width: 800, height: 600 }, sceneVisibility: scene };
 const geneoPointerState = null;
@@ -195,19 +196,20 @@ const geneoPresentSceneCards = (_s, _v, _n, _p, _c, nativeOnly) => { nativeSeen 
 const geneoPresentSceneConnectorGroups = () => {};
 
 geneoPresentSceneVisibility(scene);
-assert.equal(photoLookups, 1);
-assert.equal(settingsLookups, 1);
-assert.equal(nativeSeen.has('p1'), true);
+assert.equal(nativeSeen.has('p1'), false);
+assert.equal(scene.detailByNode.get('p1'), 'marker');
+assert.equal(photoLookups, 0);
+assert.equal(settingsLookups, 0);
 
 geneoPresentSceneVisibility(scene);
-geneoPresentSceneVisibility(scene);
-assert.equal(photoLookups, 1, 'repeated frames reuse scene.nativeOnlyByNode cache');
-assert.equal(settingsLookups, 1);
-
+assert.equal(photoLookups, 0, 'camera frames do not resolve photo records');
+pNode.width = 400;
+pNode.height = 200;
 geneoUpdateSceneGeometry([pNode]);
 geneoPresentSceneVisibility(scene);
-assert.equal(photoLookups, 2, 'geneoUpdateSceneGeometry invalidates cached nativeOnly status for edited node');
-assert.equal(settingsLookups, 2);
+assert.equal(nativeSeen.has('p1'), true);
+assert.equal(scene.detailByNode.get('p1'), 'identity');
+assert.equal(settingsLookups, 0);
 `)(assert);
 
 // Step 1: Wheel zoom reads wrap layout once before DOM writes and avoids post-write captureGeneographViewport.
@@ -251,10 +253,13 @@ assert.equal(rectCalls, 1);
 state.geneoZoom = 100;
 applyGeneographZoomToDom({ anchor: info.anchor, anchorScreen: info.anchorScreen, viewportSize: info.viewportSize, clientX: 220, clientY: 230, fromWheel: true });
 assert.equal(rectCalls, 1, 'applyGeneographZoomToDom reuses anchorScreen without re-reading getBoundingClientRect');
-assert.equal(captureCalls, 1, 'wheel zoom saves viewport through explicit actual-scroll center snapshot');
-assert.ok(Number.isFinite(state.geneoBoardViewports.b1?.center?.x) && state.geneoBoardViewports.b1.zoom === 100);
+assert.equal(captureCalls, 0, 'active wheel zoom defers the viewport save until settlement');
 assert.equal(requestCalls, 0);
 assert.equal(flushCalls, 1);
+settleGeneographZoomCamera(geneoCanvasRuntime);
+assert.equal(captureCalls, 1, 'settlement saves the final native-scroll camera');
+assert.ok(Number.isFinite(state.geneoBoardViewports.b1?.center?.x) && state.geneoBoardViewports.b1.zoom === 100);
+assert.equal(flushCalls, 2);
 `)(assert);
 
 // Step 2: selectionOnly skips connector SVG hydration while still passing canvas runs.

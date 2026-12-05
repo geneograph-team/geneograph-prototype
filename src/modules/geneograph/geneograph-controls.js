@@ -3710,6 +3710,7 @@ function bindGeneographEditor(root = main)
             refreshGeneographConnectionsRetained([connection]);
         });
     root.querySelectorAll('[data-geneo-background-pattern]').forEach(button => button.addEventListener('click', () => updateGeneoCanvasSetting('backgroundPattern', button.dataset.geneoBackgroundPattern)));
+    root.querySelector('[data-geneo-semantic-zoom]')?.addEventListener('change', event => updateGeneoCanvasSetting('semanticZoom', event.target.checked));
     root.querySelector('[data-geneo-sockets]')?.addEventListener('change', event => updateGeneoCanvasSetting('alwaysShowSockets', event.target.checked));
     root.querySelector('[data-geneo-snap]')?.addEventListener('change', event => updateGeneoCanvasSetting('snapToGrid', event.target.checked));
     root.querySelector('[data-geneo-object-highlight]')?.addEventListener('change', event => {
@@ -3826,6 +3827,11 @@ function updateGeneoCanvasSettingWithDiagnosticsBody(field, value)
     canvas[field] = value;
     touchGeneographBoard();
 
+    if (field === 'semanticZoom')
+    {
+        geneoRequestSceneVisibility();
+        return;
+    }
     refreshGeneographCanvasSettingRetained();
 }
 

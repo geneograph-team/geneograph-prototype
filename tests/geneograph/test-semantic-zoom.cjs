@@ -1,0 +1,75 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const source = fs.readFileSync('src/modules/geneograph/geneograph-scene.js', 'utf8');
+const read = (a, b) => source.slice(source.indexOf(a), source.indexOf(b));
+const jobs = [];
+let decoded = [];
+const context = vm.createContext({
+    assert,
+    Image: class { decode() { return new Promise(resolve => decoded.push(resolve)); } },
+    createPortraitThumbnailCache: () => ({ subscribe(key, request, ready)
+    {
+        const job = { key, request, ready, released: false };
+        jobs.push(job);
+        return () => { job.released = true; };
+    } }),
+    portraitThumbnailTier: size => size > 100 ? 256 : 128,
+    portraitThumbnailSource: photo => photo.src,
+    geneoPersonAvatarModel: person => ({ embeddedPhoto: person, hasBoardPhoto: true, photoRegion: { x: .1 } }),
+    normalizePersonPhotoCrop: () => null,
+    geneoPersonCardEffectiveSettings: () => ({}), geneoPersonCardPhotoBaseSize: () => 128
+});
+vm.runInContext(read('const GENEO_PERSON_DETAIL_STAGES', 'function geneoDrawFallbackPerson')
+    + read('function geneoUpdateScenePortraits', 'function geneoPresentSceneCards'), context);
+
+const card = { type: 'person', width: 200, height: 100, personId: 'p' };
+const stage = context.geneoObjectDetailStage;
+assert.deepEqual([.08, .16, .25, .35, .50, .70, 1].map(scale => stage(card, scale)),
+    ['marker', 'label', 'thumbnail', 'identity', 'compact', 'short', 'full']);
+assert.equal(stage(card, .60, 'short'), 'short');
+assert.equal(stage(card, .60, 'compact'), 'compact');
+assert.equal(stage(card, .12, 'label'), 'label');
+assert.equal(stage(card, .1, 'marker', false), 'full');
+assert.equal(stage({ ...card, width: 400, height: 70 }, .7), 'compact');
+assert.equal(stage({ ...card, type: 'drawing' }, .1), 'full');
+
+async function run()
+{
+    const media = { setAttribute() {}, removeAttribute() {} };
+    const image = { isConnected: true, closest: () => media, removeAttribute() { delete this.src; } };
+    const people = new Map([['p', { src: 'data:image/test', width: 800, height: 800 }]]);
+    const scene = { cards: new Map([['card', { querySelector: () => image }]]), personById: people };
+    const demand = [{ key: 'card', node: card }];
+    const update = scale => context.geneoUpdateScenePortraits(scene, demand, scale);
+    const resolve = async (job, url) =>
+    {
+        job.ready(url);
+        decoded.shift()();
+        await Promise.resolve();
+    };
+    update(.6);
+    assert.equal(jobs.length, 1);
+    assert.equal(jobs[0].request.region.x, .1);
+    await resolve(jobs[0], 'blob:small');
+    assert.equal(image.src, 'blob:small');
+    update(1.5);
+    assert.equal(image.src, 'blob:small');
+    update(.6);
+    assert.equal(jobs.length, 2, 'reversal keeps the current compatible derivative');
+    assert.ok(jobs[1].released);
+    await resolve(jobs[1], 'blob:stale');
+    assert.equal(image.src, 'blob:small');
+    update(1.5);
+    await resolve(jobs[2], 'blob:large');
+    assert.ok(jobs[0].released);
+    scene.detailByNode = new Map([['card', 'label']]);
+    update(.2);
+    assert.equal(scene.portraitLeases.size, 0);
+    assert.ok(jobs[2].released);
+    assert.equal(image.src, undefined);
+    console.log('Geneograph projected detail, hysteresis, portrait reversals and lease cleanup passed.');
+}
+run().catch(error => { console.error(error); process.exitCode = 1; });

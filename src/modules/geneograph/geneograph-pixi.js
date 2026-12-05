@@ -973,7 +973,9 @@ var GeneoPixiRenderer = (function (global)
                     continue;
                 }
                 const person = scene.personById?.get(entry.node.personId);
-                const desc = cachedDesc || (descriptorFn ? descriptorFn(entry.node, person, scene.diagram, true) : null);
+                let desc = cachedDesc || (descriptorFn ? descriptorFn(entry.node, person, scene.diagram, true) : null);
+                if (!cachedDesc && desc && scene.detailByNode?.get(entry.key) === 'marker' && entry.node.type === 'person')
+                    desc = { ...desc, personInfo: null };
                 const sig = desc ? (cachedSig || cardViewSignature(entry.node, desc)) : '';
                 entries.push({ entry, z: run.z, desc, sig });
                 if (desc)

@@ -104,6 +104,7 @@ function subscribeTreePortrait(runtime, avatar, lease, key, request, fallback = 
     else lease.pending = subscription;
     subscription.release = runtime.portraitCache.subscribe(key, request, url =>
     {
+        if (!url) return;
         const decodeStarted = trace && treePerf.now();
         if (trace) treePerf.span(trace, 'portraitWait', decodeStarted - subscribed);
         const image = document.createElement('img');

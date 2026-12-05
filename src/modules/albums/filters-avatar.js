@@ -529,7 +529,8 @@ function renderPersonAvatar(
         attrs = '',
         overlayHtml = '',
         preferCrop = false,
-        faceRegionOverride = null
+        faceRegionOverride = null,
+        deferThumbnail = false
     } = {}
 )
 {
@@ -583,7 +584,8 @@ function renderPersonAvatar(
                     {
                         className:
                     'person-avatar-photo',
-                        label
+                        label,
+                        deferSource: deferThumbnail
                     }
                 )}
             </span>

@@ -960,6 +960,12 @@ function renderGeneographInspector()
             <small class="geneo-check-help">Align objects to the canvas grid when moving them.</small>
           </span>
         </label>
+        <label class="geneo-check">
+          <input type="checkbox" data-geneo-semantic-zoom ${canvas.semanticZoom !== false ? 'checked' : ''}>
+          <span>${escapeHtml(t('Semantic zoom'))}
+            <small class="geneo-check-help">${escapeHtml(t('Adapt object detail to the zoom level. Disable to preserve full detail at every scale. Disabling may reduce performance, especially on large boards.'))}</small>
+          </span>
+        </label>
         ${renderGeneoShadowControl('canvas', canvas.shadowEnabled)}
         <label class="geneo-check">
           <input
