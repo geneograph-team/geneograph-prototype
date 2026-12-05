@@ -905,12 +905,6 @@
     text-overflow: ellipsis;
 }
 
-/* At Thumbnail detail the identity fits below the top badge row. */
-.tree-stage[data-detail-level="thumbnail"] .tree-person-card.has-tree-occurrences .tree-card-content {
-    align-self: end;
-    padding-inline-end: 0;
-}
-
 .tree-stage[data-detail-level="label"] .tree-person-card {
     --tree-card-fill: var(--tree-card-category);
     --tree-card-outline: var(--tree-outline-category, var(--tree-gender-tone-outline));

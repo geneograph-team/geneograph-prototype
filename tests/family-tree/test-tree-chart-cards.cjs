@@ -185,7 +185,25 @@ vm.runInContext(`
     assert.ok(rule('.tree-stage[data-hide-focus-badge="true"] .tree-person-card:not(.has-tree-occurrences) .tree-card-badges').includes('display: none;'));
     assert.ok(rule('.tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.is-focus-person .tree-card-content').includes('padding-inline-end:'));
     assert.ok(rule('.tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.has-tree-occurrences.is-focus-person .tree-card-content').includes('var(--tree-focus-size)'));
-    assert.ok(rule('.tree-stage[data-detail-level="thumbnail"] .tree-person-card.has-tree-occurrences .tree-card-content').includes('align-self: end;'));
+    // Thumbnail occurrences use the same centered identity row as ordinary
+    // cards, with horizontal clearance supplied by the common badge rule.
+    assert.ok(!styles.includes('.tree-stage[data-detail-level="thumbnail"] .tree-person-card.has-tree-occurrences .tree-card-content'));
+    assert.ok(rule('.tree-card-content').includes('justify-content: safe center;'));
+    assert.ok(rule('.tree-person-card.has-tree-occurrences .tree-card-content').includes('max(var(--tree-action-reserve), calc(var(--tree-occurrence-width) + 8px))'));
+    const thumbnailName = rule('.tree-stage[data-detail-level="thumbnail"] .tree-given-name');
+    assert.ok(thumbnailName.includes('white-space: nowrap;'));
+    assert.ok(thumbnailName.includes('text-overflow: ellipsis;'));
+    // Keep a positive name lane even for multi-digit occurrence badges.
+    const thumbnailIdentityWidth = TREE_CARD_W - 4 - 2 * TREE_GEOMETRY.cardPadding - 110 - TREE_GEOMETRY.cardContentGap;
+    assert.equal(thumbnailIdentityWidth, 246);
+    for (const digits of [1, 2, 3])
+    {
+        const badgeWidth = Math.max(56, 56 * .44 * (digits + 1) * .66 + 56 * .3);
+        assert.ok(thumbnailIdentityWidth - badgeWidth - 8 > 0);
+        const nameRight = TREE_CARD_W - 2 - TREE_GEOMETRY.cardPadding - badgeWidth - 8;
+        const badgeLeft = TREE_CARD_W - 2 - 8 - badgeWidth;
+        assert.ok(nameRight < badgeLeft);
+    }
     assert.ok(!styles.includes('.tree-person-card:is(.has-tree-occurrences, .is-focus-person)'));
     assert.ok(rule('.tree-stage[data-detail-level="label"] .tree-person-card.has-tree-occurrences .tree-card-content').includes('padding-inline: 0;'));
     // Execute the renderer's shared predicate and both actual assignments.
