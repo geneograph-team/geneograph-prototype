@@ -34,3 +34,21 @@ Project Tree display settings SHALL keep the approved independent coloring chann
 #### Scenario: Edit and reset colors
 - **WHEN** the user changes or resets colors in the staged settings draft
 - **THEN** only Apply commits them to project display preferences, and color-only application repaints without a geometry solve or viewport/selection reset.
+
+### Requirement: Staged Tree settings sidebar
+
+Tree Settings SHALL stage Visibility, Coloring and Palette choices until Apply or Cancel.
+
+#### Scenario: Edit a staged Tree configuration
+
+- **WHEN** a user opens Tree Settings and edits or switches sections
+- **THEN** the following rules apply:
+
+    Tree Settings SHALL offer Visibility, Coloring and Palette sections in the existing settings-sidebar pattern, with persistent Apply and Cancel actions. The Visibility section SHALL use Show extended family for the existing collateral visibility rule. The Palette section SHALL show all sixteen slots, their reference-relative paths and origins, separate enabled/inactive indicators and missing origins, and a single list of category and branch rows with aligned Light and Dark swatch/reset columns, simultaneously editable without a theme selector. The Palette heading and explicit Reset light, Reset dark and Reset all actions SHALL scroll with the Palette content. The theme column headings SHALL remain visible while scrolling the palette, while the modal header, navigation and footer remain outside the scrolling panel. Individual resets affect only the targeted theme and category; theme resets affect only the targeted theme; Reset all affects both. There SHALL be no standalone canvas legend. Switching sections SHALL preserve unsaved edits; dismissal SHALL discard them.
+
+    The Visibility section SHALL allow changing the actual project default person through the same person selector as Coloring. The selection SHALL be staged until Apply, validated against the current project, and SHALL NOT implicitly change current focus or branch reference. The branch reference field SHALL explain that colors follow that person's ancestors.
+
+#### Scenario: Switch settings sections
+
+- **WHEN** the user stages a visibility, default-person or palette change and switches sections
+- **THEN** the draft remains intact, Cancel discards it and Apply validates and commits the staged preferences without implicitly changing focus or branch reference

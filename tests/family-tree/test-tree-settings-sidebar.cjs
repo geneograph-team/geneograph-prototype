@@ -37,7 +37,6 @@ const setup = () =>
     for (const key of ['fill', 'outline', 'connectors']) get('#tree-color-' + key).value = view.colors[key];
 };
 const submit = () => form.events.submit({ preventDefault() {} });
-const change = (element, value) => element.events.change({ target: { value } });
 const dependencies = {
     currentFamilyTreeProjectId: () => currentProject, treeProjectViewState: () => view,
     getPerson: id => id === 'a' ? { id: 'a', projectId: 'p1', name: 'Person A' } : id === 'b' ? { id: 'b', projectId: 'p1', name: 'Focus B' } : id === 'c' ? { id: 'c', projectId: 'p1', name: 'Person C' } : null,
@@ -88,17 +87,30 @@ assert.equal(html.includes('Focus B'), false);
 assert.equal(html.includes('data-tree-palette-reference'), false);
 assert.ok(html.includes('Branch colors follow the ancestors of this person.'));
 assert.ok(typeof pickerChanges['tree-default-person'] === 'function');
-const pickColor = color => {
-    const button = { dataset: { treePaletteColor: '16', treePaletteLabel: 'Branch 16' } };
+const pickColor = (theme, color) => {
+    const button = { dataset: { treePaletteColor: '16', treePaletteTheme: theme, treePaletteLabel: 'Branch 16 · ' + theme } };
     get('[data-tree-palette-rows]').events.click({ target: { closest: selector => selector === '[data-tree-palette-color]' ? button : null } });
+    assert.equal(picked.id, theme + '-16');
     picked.onChange(color);
 };
 buttons[2].events.click();
 assert.equal(panels[2].hidden, false);
 assert.equal(panels[0].hidden, true);
-pickColor('#112233');
-change(get('#treePaletteTheme'), 'dark');
-pickColor('#445566');
+assert.equal(html.includes('treePaletteTheme'), false);
+assert.ok(html.includes('data-tree-palette-reset-theme="light"'));
+assert.ok(html.includes('data-tree-palette-reset-theme="dark"'));
+assert.ok(html.includes('data-tree-palette-reset-all'));
+pickColor('light', '#112233');
+pickColor('dark', '#445566');
+const resetColor = theme => {
+    const button = { dataset: { treePaletteReset: '16', treePaletteTheme: theme } };
+    get('[data-tree-palette-rows]').events.click({ target: { closest: selector => selector === '[data-tree-palette-reset]' ? button : null } });
+};
+const resetTheme = theme => get('[data-tree-palette-reset-theme="' + theme + '"]').events.click();
+resetColor('light');
+pickColor('light', '#112233');
+resetTheme('dark');
+pickColor('dark', '#445566');
 buttons[1].events.click();
 get('#treeBranchPreset').value = '2';
 get('#tree-color-fill').value = 'branch';
@@ -122,7 +134,8 @@ const committed = JSON.stringify(view);
 run.openTreeSettingsModal();
 get('#treeAncestorGenerations').valueAsNumber = 7;
 buttons[2].events.click();
-pickColor('#abcdef');
+pickColor('light', '#abcdef');
+get('[data-tree-palette-reset-all]').events.click();
 // No submit: shared close discards the form/draft. Reopening reads the committed view.
 dependencies.closeModal();
 assert.equal(JSON.stringify(view), committed);

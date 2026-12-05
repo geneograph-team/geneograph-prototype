@@ -819,7 +819,7 @@ function treeSettingsPersonPreview(person, fallback = '')
     return `<span class="tree-settings-person-preview">${renderPersonAvatar(person, 'tree-settings-person-avatar', { element: 'span' })}<strong data-i18n-skip>${escapeHtml(localizedDataFieldValue(formatPersonFullName(person)) || t('Unnamed person'))}</strong></span>`;
 }
 
-function treePaletteRowsMarkup(palette, theme, preset, origins, originIds, peopleById)
+function treePaletteRowsMarkup(palette, preset, origins, originIds, peopleById)
 {
     const row = (key, label, path = '', originId = '') =>
     {
@@ -830,22 +830,32 @@ function treePaletteRowsMarkup(palette, theme, preset, origins, originIds, peopl
         const roles = Array.from(path, role => t(role === 'F' ? 'Father' : 'Mother')).join(' › ');
         const originName = origin ? localizedDataFieldValue(formatPersonFullName(origin)) || t('Unnamed person') : t('Vacant branch origin');
         const status = enabled ? t('Included in branch count') : t('Not included in branch count');
-        const colorLabel = escapeHtml(label + ' · ' + t(theme === 'light' ? 'Light' : 'Dark'));
+        const cells = ['light', 'dark'].map(theme =>
+        {
+            const colorLabel = escapeHtml(label + ' · ' + t(theme === 'light' ? 'Light' : 'Dark'));
+            const resetLabel = escapeHtml(t('Reset color') + ' · ' + label + ' · ' + t(theme === 'light' ? 'Light' : 'Dark'));
+            return `<div class="tree-palette-theme-cell">
+                <button class="geneo-paint-swatch tree-palette-color" id="tree-palette-${theme}-${key}" type="button" data-tree-palette-color="${key}" data-tree-palette-theme="${theme}" data-tree-palette-label="${colorLabel}" data-color-value="${palette[theme][key]}" style="--geneo-paint-rendered:${palette[theme][key]}" aria-label="${colorLabel}" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true"></span></button>
+                <button class="tree-palette-reset" type="button" data-tree-palette-reset="${key}" data-tree-palette-theme="${theme}" title="${resetLabel}" aria-label="${resetLabel}">${icon.undo}</button>
+            </div>`;
+        }).join('');
         return `<div class="tree-palette-row ${isBranch ? 'tree-palette-branch-row' : 'tree-palette-category-row'}">
-            ${isBranch ? `<span class="tree-palette-slot-status ${enabled ? '' : 'inactive'}" role="img" aria-label="${escapeHtml(status)}" title="${escapeHtml(status)}">${enabled ? icon.eye : icon.eyeOff}</span>` : ''}
-            <label class="tree-palette-label" for="tree-palette-${key}">
-                <strong>${escapeHtml(label)}</strong>
-                ${isBranch ? `<small>${escapeHtml(roles)} · <span data-i18n-skip>${escapeHtml(originName)}</span></small>` : ''}
-            </label>
-            <button class="geneo-paint-swatch tree-palette-color" id="tree-palette-${key}" type="button" data-tree-palette-color="${key}" data-tree-palette-label="${colorLabel}" data-color-value="${palette[theme][key]}" style="--geneo-paint-rendered:${palette[theme][key]}" aria-label="${colorLabel}" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true"></span></button>
-            <button class="tree-palette-reset" type="button" data-tree-palette-reset="${key}" title="${escapeHtml(t('Reset color') + ' · ' + label)}" aria-label="${escapeHtml(t('Reset color') + ' · ' + label)}">${icon.undo}</button>
+            <div class="tree-palette-identity">
+                ${isBranch ? `<span class="tree-palette-slot-status ${enabled ? '' : 'inactive'}" role="img" aria-label="${escapeHtml(status)}" title="${escapeHtml(status)}">${enabled ? icon.eye : icon.eyeOff}</span>` : ''}
+                <div class="tree-palette-label">
+                    <strong>${escapeHtml(label)}</strong>
+                    ${isBranch ? `<small>${escapeHtml(roles)} · <span data-i18n-skip>${escapeHtml(originName)}</span></small>` : ''}
+                </div>
+            </div>
+            ${cells}
         </div>`;
     };
     const hint = t('The eye indicates inclusion in the selected branch count, not visibility on the tree. All slots remain editable.');
-    return `<h4>${escapeHtml(t('Category colors'))}</h4><div class="tree-palette-category-grid">`
+    return `<div class="tree-palette-column-headings"><span></span><span>${escapeHtml(t('Light'))}</span><span>${escapeHtml(t('Dark'))}</span></div>
+        <h4>${escapeHtml(t('Category colors'))}</h4>`
         + [['male', 'Male'], ['female', 'Female'], ['unknown', 'Unknown gender'], ['neutral', 'Neutral'], ['descendants', 'Reference & descendants']]
             .map(([key, label]) => row(key, t(label))).join('')
-        + `</div><h4 class="tree-palette-branch-heading">${escapeHtml(t('Branch colors'))}<span class="tree-palette-info-wrap"><span class="tree-palette-info" tabindex="0" aria-describedby="treePaletteEyeHint" aria-label="${escapeHtml(t('Branch colors'))}">${icon.info}</span><span class="tree-palette-tooltip" id="treePaletteEyeHint" role="tooltip">${escapeHtml(hint)}</span></span></h4>`
+        + `<h4 class="tree-palette-branch-heading">${escapeHtml(t('Branch colors'))}<span class="tree-palette-info-wrap"><span class="tree-palette-info" tabindex="0" aria-describedby="treePaletteEyeHint" aria-label="${escapeHtml(t('Branch colors'))}">${icon.info}</span><span class="tree-palette-tooltip" id="treePaletteEyeHint" role="tooltip">${escapeHtml(hint)}</span></span></h4>`
         + origins.map((path, index) => row(String(index + 1), t('Branch') + ' ' + (index + 1), path, originIds[index])).join('');
 }
 
@@ -859,7 +869,6 @@ function openTreeSettingsModal()
     const draft = treeDisplaySettings(projectId, view);
     const colors = draft.colors;
     let reference = colors.reference;
-    let paletteTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
     let paletteGraph = null, palettePeople = null, referenceOptions = null;
     const personOptions = () => referenceOptions ||= getPeople(projectId).filter(person => !person.deleted).map(person => ({
         value: person.id, label: formatPersonFullName(person) || t('Unnamed person'), person
@@ -946,14 +955,13 @@ function openTreeSettingsModal()
                 </fieldset>
               </section>
               <section id="tree-settings-palette" data-tree-settings-panel="palette" aria-labelledby="tree-settings-palette-title" hidden>
-                <h3 id="tree-settings-palette-title">${escapeHtml(t('Palette'))}</h3>
                 <div class="tree-palette-toolbar">
-                  <div class="field">
-                    <label for="treePaletteTheme">${escapeHtml(t('Palette theme'))}</label>
-                    ${select('treePaletteTheme', option('light', paletteTheme, 'Light') + option('dark', paletteTheme, 'Dark'))}
+                  <h3 id="tree-settings-palette-title">${escapeHtml(t('Palette'))}</h3>
+                  <div class="tree-palette-toolbar-actions">
+                    <button class="tree-palette-toolbar-action" type="button" data-tree-palette-reset-theme="light">${escapeHtml(t('Reset light'))}</button>
+                    <button class="tree-palette-toolbar-action" type="button" data-tree-palette-reset-theme="dark">${escapeHtml(t('Reset dark'))}</button>
+                    <button class="tree-palette-toolbar-action" type="button" data-tree-palette-reset-all title="${escapeHtml(t('Reset entire palette'))}" aria-label="${escapeHtml(t('Reset entire palette'))}">${escapeHtml(t('Reset all'))}</button>
                   </div>
-                  <button class="tree-palette-toolbar-action" type="button" data-tree-palette-reset-theme title="${escapeHtml(t('Reset theme palette'))}" aria-label="${escapeHtml(t('Reset theme palette'))}">${escapeHtml(t('Reset theme'))}</button>
-                  <button class="tree-palette-toolbar-action" type="button" data-tree-palette-reset-all title="${escapeHtml(t('Reset entire palette'))}" aria-label="${escapeHtml(t('Reset entire palette'))}">${escapeHtml(t('Reset all'))}</button>
                 </div>
                 <div data-tree-palette-rows></div>
               </section>
@@ -981,7 +989,7 @@ function openTreeSettingsModal()
         }
         const { origins } = treeBranchPaths(16);
         const originIds = treeBranchOriginIds(paletteGraph, reference, origins);
-        rows.innerHTML = treePaletteRowsMarkup(colors.palette, paletteTheme, Number(presetInput.value), origins, originIds, palettePeople);
+        rows.innerHTML = treePaletteRowsMarkup(colors.palette, Number(presetInput.value), origins, originIds, palettePeople);
     };
     const defaultBinding = bindSharedFilterFields(form, { ...defaultPicker, onChange: next => { defaultPersonId = next.defaultPerson; } });
     bindSharedFilterFields(form, { ...referencePicker, onChange: next => { reference = next.reference; } });
@@ -1012,17 +1020,11 @@ function openTreeSettingsModal()
         const section = event.target.closest('[data-tree-settings-panel]');
         if (section?.hidden) selectSection(section.dataset.treeSettingsPanel);
     }, true);
-    form.querySelector('#treePaletteTheme').addEventListener('change', event =>
-    {
-        closeGeneoDraftColorPicker({ restoreFocus: false });
-        paletteTheme = event.target.value === 'dark' ? 'dark' : 'light';
-        renderPalette();
-    });
     const updateColorInputs = () =>
     {
         rows.querySelectorAll('[data-tree-palette-color]').forEach(button =>
         {
-            const color = colors.palette[paletteTheme][button.dataset.treePaletteColor];
+            const color = colors.palette[button.dataset.treePaletteTheme][button.dataset.treePaletteColor];
             button.dataset.colorValue = color;
             button.style.setProperty('--geneo-paint-rendered', color);
         });
@@ -1033,14 +1035,14 @@ function openTreeSettingsModal()
         if (reset)
         {
             closeGeneoDraftColorPicker({ restoreFocus: false });
-            resetTreePaletteColor(colors.palette, paletteTheme, reset.dataset.treePaletteReset);
+            resetTreePaletteColor(colors.palette, reset.dataset.treePaletteTheme, reset.dataset.treePaletteReset);
             updateColorInputs();
             return;
         }
         const button = event.target.closest('[data-tree-palette-color]');
         if (!button) return;
         const key = button.dataset.treePaletteColor;
-        const theme = paletteTheme;
+        const theme = button.dataset.treePaletteTheme;
         openGeneoDraftColorPicker({
             id: theme + '-' + key, label: button.dataset.treePaletteLabel,
             color: colors.palette[theme][key], defaultColor: TREE_PALETTE_DEFAULTS[theme][key],
@@ -1051,12 +1053,15 @@ function openTreeSettingsModal()
             }
         }, button);
     });
-    form.querySelector('[data-tree-palette-reset-theme]').addEventListener('click', () =>
+    for (const theme of ['light', 'dark'])
     {
-        closeGeneoDraftColorPicker({ restoreFocus: false });
-        resetTreePaletteTheme(colors.palette, paletteTheme);
-        updateColorInputs();
-    });
+        form.querySelector('[data-tree-palette-reset-theme="' + theme + '"]').addEventListener('click', () =>
+        {
+            closeGeneoDraftColorPicker({ restoreFocus: false });
+            resetTreePaletteTheme(colors.palette, theme);
+            updateColorInputs();
+        });
+    }
     form.querySelector('[data-tree-palette-reset-all]').addEventListener('click', () =>
     {
         closeGeneoDraftColorPicker({ restoreFocus: false });

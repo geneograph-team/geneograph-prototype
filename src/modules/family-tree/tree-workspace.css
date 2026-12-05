@@ -705,18 +705,17 @@
 
 .tree-palette-toolbar {
     display: flex;
-    align-items: end;
+    align-items: center;
+    justify-content: space-between;
     flex-wrap: wrap;
     gap: var(--space-2);
-    padding: var(--space-2) 0;
-    background: var(--surface-card);
-    border-bottom: 1px solid var(--surface-row-divider);
 }
 
-.tree-palette-toolbar .field {
-    flex: 0 1 160px;
-    min-width: 120px;
-    margin-right: auto;
+.tree-palette-toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-inline-start: auto;
 }
 
 .tree-palette-toolbar-action,
@@ -752,23 +751,47 @@
     outline-offset: 2px;
 }
 
-.tree-palette-category-grid {
+.tree-palette-row,
+.tree-palette-column-headings {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--space-5);
-}
-
-.tree-palette-row {
-    display: grid;
-    grid-template-columns: 20px minmax(0, 1fr) 32px 32px;
+    grid-template-columns: minmax(0, 1fr) repeat(2, 76px);
     gap: var(--space-2);
     align-items: center;
     padding: 5px 0;
     border-bottom: 1px solid var(--surface-row-divider);
 }
 
-.tree-palette-category-row {
-    grid-template-columns: minmax(0, 1fr) 32px 32px;
+.tree-palette-column-headings {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface-card);
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    padding: var(--space-2) 0;
+}
+
+.tree-palette-identity,
+.tree-palette-theme-cell {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.tree-palette-theme-cell {
+    justify-content: center;
+    gap: 4px;
+}
+
+.tree-palette-identity .tree-palette-slot-status {
+    flex: 0 0 20px;
+}
+
+.tree-palette-row button:focus-visible {
+    scroll-margin-top: 40px;
 }
 
 .tree-palette-label strong {
@@ -1088,8 +1111,14 @@
         padding: var(--space-3);
     }
 
-    .tree-palette-category-grid {
-        grid-template-columns: minmax(0, 1fr);
+    .tree-palette-row,
+    .tree-palette-column-headings {
+        grid-template-columns: minmax(0, 1fr) repeat(2, 68px);
+        gap: 4px;
+    }
+
+    .tree-palette-identity {
+        gap: 4px;
     }
 
     .tree-branch-reference .shared-filter-combobox {

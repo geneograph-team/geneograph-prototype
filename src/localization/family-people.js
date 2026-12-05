@@ -78,6 +78,8 @@ const RU_UI_FAMILY_TREE = {
     'Show extended family': 'Показывать дальних родственников',
     'Include aunts, uncles, cousins and their descendants.': 'Включает тёть, дядей, двоюродных братьев и сестёр и их потомков.',
     'Palette theme': 'Тема палитры',
+    'Reset light': 'Сбросить светлую',
+    'Reset dark': 'Сбросить тёмную',
     'Reset theme': 'Сбросить тему',
     'Reset all': 'Сбросить всё',
     'Reset theme palette': 'Сбросить палитру темы',

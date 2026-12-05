@@ -24,16 +24,16 @@ assert.deepEqual(origins.slice(8), pairedPaths);
 const people = new Map([['f', { name: 'Father <name>' }], ['m', { name: 'Mother' }]]);
 for (const preset of [2, 4, 8, 16])
 {
-    const html = treePaletteRowsMarkup(palette, 'light', preset, origins, ids, people);
-    assert.equal((html.match(/data-tree-palette-color=/g) || []).length, 21);
-    assert.equal((html.match(/data-tree-palette-reset=/g) || []).length, 21);
+    const html = treePaletteRowsMarkup(palette, preset, origins, ids, people);
+    assert.equal((html.match(/data-tree-palette-color=/g) || []).length, 42);
+    assert.equal((html.match(/data-tree-palette-reset=/g) || []).length, 42);
     assert.equal((html.match(/aria-label="Included in branch count"/g) || []).length, preset);
     assert.equal((html.match(/aria-label="Not included in branch count"/g) || []).length, 16 - preset);
     assert.ok(html.includes('Vacant branch origin'));
     assert.ok(html.includes('Father &lt;name>'));
 }
 palette.dark['16'] = '#112233';
-const html = treePaletteRowsMarkup(palette, 'dark', 2, origins, ids, people);
+const html = treePaletteRowsMarkup(palette, 2, origins, ids, people);
 assert.ok(html.includes('data-color-value="#112233"'));
 for (let index = 0; index < pairedPaths.length; index++)
 {
@@ -50,11 +50,24 @@ assert.ok(html.indexOf('Category colors') < html.indexOf('Branch colors'));
 assert.ok(html.includes('role="tooltip"'));
 assert.ok(html.includes('Reference &amp; descendants'));
 assert.ok(html.includes('data-tree-palette-color="descendants"'));
-assert.equal((html.match(/geneo-paint-swatch/g) || []).length, 21);
+assert.equal((html.match(/geneo-paint-swatch/g) || []).length, 42);
 assert.equal(html.includes('type="color"'), false);
 assert.equal((html.match(/tree-palette-category-row/g) || []).length, 5);
 assert.equal((html.match(/tree-palette-branch-row/g) || []).length, 16);
-assert.ok(html.includes('class="tree-palette-category-grid"'));
+assert.ok(html.includes('class="tree-palette-column-headings"'));
+assert.ok(html.includes('<span>Light</span><span>Dark</span>'));
+assert.equal(html.includes('tree-palette-category-grid'), false);
+assert.equal(new Set([...html.matchAll(/id="tree-palette-(?:light|dark)-[^"]+"/g)].map(match => match[0])).size, 42);
+for (const theme of ['light', 'dark'])
+{
+    for (const key of Object.keys(palette[theme]))
+    {
+        assert.ok(html.includes('id="tree-palette-' + theme + '-' + key + '"'));
+        assert.ok(html.includes('data-tree-palette-color="' + key + '" data-tree-palette-theme="' + theme + '"'));
+        assert.ok(html.includes('data-tree-palette-reset="' + key + '" data-tree-palette-theme="' + theme + '"'));
+        assert.ok(html.includes('data-color-value="' + palette[theme][key] + '"'));
+    }
+}
 assert.equal(html.includes('button secondary tree-palette-reset'), false);
 `, context);
 console.log('Tree palette editor rows, preset indicators, origin paths and inactive theme values passed.');
