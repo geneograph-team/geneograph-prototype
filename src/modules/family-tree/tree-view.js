@@ -623,7 +623,12 @@ function treePersonDisplayNames(person)
     const displayName = unnamed && ['Unnamed person', 'Unknown father'].includes(raw) ? t(raw) : localize(raw);
     const compactName = person.compactName && person.compactName !== raw
         ? localize(person.compactName) : displayName;
-    return { displayName, compactName, givenName: person.first ? localize(person.first) : compactName,
+    const given = localize(normalizeNameSegment(person.first || names.first));
+    const family = localize(normalizeNameSegment(names.last || names.maiden));
+    const familyInitial = treeNameInitial(family);
+    const identityName = given ? [given, familyInitial && familyInitial + '.'].filter(Boolean).join(' ') : compactName;
+    return { displayName, compactName, givenName: given || compactName, identityName,
+        initials: treeCardInitials(person, localize),
         chartName: person.chartName ? localize(person.chartName) : displayName,
         chartMaiden: person.chartMaiden ? localize(person.chartMaiden) : '' };
 }
@@ -655,8 +660,7 @@ function renderTreePersonCard(person)
           === treeProjectViewState()
               .focusPersonId;
 
-    const { displayName, compactName, givenName, chartName, chartMaiden } = treePersonDisplayNames(person);
-    const initials = treeCardInitials(person);
+    const { displayName, compactName, givenName, identityName, initials, chartName, chartMaiden } = treePersonDisplayNames(person);
     const dates = treeCardDatePresentation(person.birthFact, person.deathFact, person.status, state.language);
     const editLabel = state.language === 'ru' ? `Редактировать: ${displayName}` : `Edit ${displayName}`;
     const label = repeated
@@ -711,6 +715,8 @@ function renderTreePersonCard(person)
 
           <div class="tree-card-content">
             <span class="tree-given-name" aria-hidden="true">${escapeHtml(givenName)}</span>
+            <span class="tree-label-initials" aria-hidden="true">${escapeHtml(initials.pair)}</span>
+            <h3 class="tree-name tree-name-identity" title="${escapeHtml(displayName)}">${escapeHtml(identityName)}</h3>
             <h3
               class="tree-name tree-name-full"
               title="${escapeHtml(displayName)}">
@@ -760,16 +766,17 @@ function treePersonGenderClass(person)
 
 const treeInitialSegmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null;
 
-function treeCardInitials(person)
+function treeNameInitial(value)
+{
+    const text = normalizeNameSegment(value).toLocaleUpperCase();
+    return treeInitialSegmenter?.segment(text)[Symbol.iterator]().next().value?.segment || Array.from(text)[0] || '';
+}
+
+function treeCardInitials(person, localize = value => value)
 {
     const names = person.names || {};
-    const segmenter = treeInitialSegmenter;
-    const initial = value =>
-    {
-        const text = normalizeNameSegment(value).toLocaleUpperCase();
-        return (segmenter?.segment(text)[Symbol.iterator]().next().value?.segment || Array.from(text)[0] || '');
-    };
-    const given = initial(names.first);
+    const initial = value => treeNameInitial(localize(normalizeNameSegment(value)));
+    const given = initial(names.first || person.first);
     const family = initial(names.last || names.maiden);
     const single = given || family || initial(names.middle || names.prefix || names.suffix) || '?';
     return { single, pair: given && family ? given + family : single };

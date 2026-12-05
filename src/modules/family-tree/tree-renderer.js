@@ -263,7 +263,7 @@ function renderTreeViewport(runtime)
     const viewport = sceneViewport(transform, canvas.clientWidth, canvas.clientHeight, 96);
     const detail = treeDetailLevel(transform.k);
     stage.style.transform = 'translate(' + transform.x + 'px, ' + transform.y + 'px) scale(' + transform.k + ')';
-    if (detail === 'label' || detail === 'marker')
+    if (detail !== 'full' && detail !== 'short')
     {
         const activeAction = document.activeElement?.closest('.card-actions');
         if (activeAction && stage.contains(activeAction))
@@ -273,7 +273,9 @@ function renderTreeViewport(runtime)
     {
         runtime.lastViewportZoom = transform.k;
         stage.dataset.detailLevel = detail;
-        stage.dataset.singleInitial = String(TREE_GEOMETRY.avatarSize * transform.k < 44);
+        // At the smallest portrait sizes a single glyph remains recognizable.
+        stage.dataset.singleInitial = String(detail === 'thumbnail' && transform.k < .24);
+        stage.dataset.labelInitials = String(detail === 'label' && transform.k < .16);
         stage.dataset.compactParent = String(transform.k < .76);
         stage.dataset.hideFocus = String(transform.k <= .60);
         stage.style.setProperty('--tree-overview-connection-width', 1.5 / transform.k + 'px');

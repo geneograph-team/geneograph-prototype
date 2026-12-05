@@ -13,7 +13,7 @@ const renderer = read('src/modules/family-tree/tree-renderer.js');
 const sample = { id: 'sample', projectId: 'p1', gender: 'female', names: { first: 'Edith', last: 'Whiskerfield', maiden: 'Purrington' } };
 const translations = { Edith: 'Эдит', Whiskerfield: 'Вискерфильд', Purrington: 'Пуррингтон' };
 const context = vm.createContext({
-    assert, styles, renderer, performance, sample,
+    assert, styles, renderer, performance, sample, window: { devicePixelRatio: 1 },
     sampleData: { people: [sample] },
     state: { language: 'en', selectedPersonId: '' },
     treeProjectViewState: () => ({ focusPersonId: 'other' }),
@@ -27,6 +27,8 @@ vm.runInContext([
     read('src/modules/family-tree/tree-geometry.js'),
     read('src/shared/scene-presentation.js'),
     read('src/modules/family-tree/tree-viewport.js'),
+    read('src/shared/portrait-thumbnails.js'),
+    read('src/modules/family-tree/tree-portraits.js'),
     read('src/shared/genealogy-dates.js'),
     nameHelpers.slice(0, nameHelpers.indexOf('// Shared interactive person search')),
     seed.slice(seed.indexOf('function cleanTreeNamePart'), seed.indexOf('function toTreePerson')),
@@ -61,7 +63,8 @@ vm.runInContext(`
         }
     }
     for (const [scale, tier] of [[1, 'full'], [.7, 'full'], [.699, 'short'], [.575, 'short'], [.574, 'compact'],
-        [.4375, 'compact'], [.4374, 'actions'], [.2875, 'actions'], [.2874, 'label'], [.12, 'label'], [.119, 'marker']])
+        [.4375, 'compact'], [.4374, 'identity'], [.2875, 'identity'], [.2874, 'thumbnail'],
+        [.2, 'thumbnail'], [.1999, 'label'], [.16, 'label'], [.12, 'label'], [.119, 'marker']])
         assert.equal(treeDetailLevel(scale), tier);
     const person = { id: 'custom', gender: 'female', names: {
         first: 'Anna', middle: 'Alexandra', last: 'Example-Surname', maiden: 'Long-Maiden-Surname' },
@@ -92,12 +95,23 @@ vm.runInContext(`
     assert.ok(partial.includes('? – 1968'));
     assert.ok(html.includes('data-card-edit="custom"'));
     assert.ok(html.includes('data-card-add="relative"'));
+    assert.equal(treePersonDisplayNames(record).identityName, 'Anna E.');
+    assert.equal(treePersonDisplayNames(record).initials.pair, 'AE');
+    assert.ok(html.includes('>Anna E.</h3>'));
+    assert.ok(html.includes('class="tree-label-initials" aria-hidden="true">AE</span>'));
+    assert.equal(treePersonDisplayNames({ id: 'surname', names: { last: 'Smith' }, name: 'Smith' }).identityName, 'Smith');
+    assert.equal(treePersonDisplayNames({ id: 'given', names: { first: 'Anna' }, name: 'Anna' }).identityName, 'Anna');
+    assert.equal(treePersonDisplayNames({ id: 'maiden', names: { first: 'Anna', maiden: 'Smith' }, name: 'Anna (Smith)' }).identityName, 'Anna S.');
+    assert.equal(treeCardInitials({ names: { first: 'Élodie', last: 'Öberg' } }).pair, 'ÉÖ');
+    assert.equal(treeCardInitials({ names: {} }).pair, '?');
     assert.equal(JSON.stringify(person), original);
     assert.equal(treePersonCardNames({ ...person, names: { ...person.names, maiden: person.names.last } }).chartMaiden, undefined);
     const localized = treePersonDisplayNames({ ...sample, ...treePersonCardNames(sample), first: 'Edith' });
     assert.equal(localized.chartName, 'Эдит Вискерфильд');
     assert.equal(localized.chartMaiden, 'Пуррингтон');
     assert.equal(localized.displayName, 'Эдит Вискерфильд (Пуррингтон)');
+    assert.equal(localized.identityName, 'Эдит В.');
+    assert.equal(localized.initials.pair, 'ЭВ');
     assert.equal(treePersonDisplayNames({ id: 'custom', name: 'Only Name' }).chartName, 'Only Name');
     assert.ok(styles.includes('grid-template-columns: var(--tree-avatar-size, 96px) minmax(0, 1fr)'));
     assert.ok(styles.includes('--person-avatar-height: var(--person-avatar-width)'));
@@ -132,5 +146,54 @@ vm.runInContext(`
     assert.ok(styles.includes('.tree-person-card:is(:hover, :focus-visible, :has(:focus-visible)) .card-actions'));
     assert.ok(styles.includes('@media (any-pointer: coarse)'));
     assert.ok(renderer.includes('updateTreePortraits(runtime, visible, detail, 1, trace)'));
+    assert.ok(renderer.includes("if (detail !== 'full' && detail !== 'short')"));
+    assert.ok(renderer.includes("detail === 'label' && transform.k < .16"));
+    assert.ok(rule('.tree-stage:not([data-detail-level="full"]):not([data-detail-level="short"]) .tree-person-card .card-actions').includes('display: none;'));
+    assert.ok(rule('.tree-stage[data-detail-level="thumbnail"] .tree-person-card').includes('--tree-avatar-size: 110px;'));
+    assert.ok(!styles.includes('[data-detail-level="actions"]'));
+    // At the minimum compact scale, a two-line name and one date line fit
+    // above/below the fixed avatar without the former action band.
+    assert.ok(2 * 27 * 1.3 + 6 + 23 * 1.3 <= TREE_CARD_H - 2 * TREE_GEOMETRY.cardPadding - 4);
+    assert.ok(110 * .2 >= 22);
+    assert.ok(50 * .2 >= 10);
+    // Exercise actual lease demand across semantic stages with one visible
+    // cropped portrait and a second offscreen card. No browser decode mock
+    // is required to verify subscription, retention and release.
+    let subscriptions = 0, releases = 0, descriptorLookups = 0;
+    const visible = { left: 0, top: 0, right: 400, bottom: 200 };
+    const avatar = {
+        getBoundingClientRect: () => ({ left: 10, top: 10, right: 40, bottom: 40, width: 30, height: 30 }),
+        querySelector: () => null, classList: { remove() {} }
+    };
+    const descriptor = { key: 'photo', request: { source: 'test' } };
+    const descriptors = new Map([['custom', descriptor]]);
+    const runtime = {
+        contentRevision: 1, portraitRevision: 1, portraitDescriptors: descriptors,
+        canvas: { getBoundingClientRect: () => visible },
+        cards: { children: [
+            { __data__: { bounds: visible }, dataset: { personId: 'custom' }, querySelector: () => avatar },
+            { __data__: { bounds: { left: 500, top: 0, right: 700, bottom: 200 } }, dataset: { personId: 'offscreen' },
+                querySelector: () => { descriptorLookups++; return avatar; } }
+        ] },
+        portraitCache: { hasReady: () => false, subscribe: () => { subscriptions++; return () => { releases++; }; } }
+    };
+    for (const tier of ['full', 'short', 'compact', 'identity', 'thumbnail'])
+    {
+        updateTreePortraits(runtime, visible, tier, 1);
+        assert.equal(runtime.portraitLeases.size, 1);
+    }
+    assert.equal(subscriptions, 1, 'same crop and derivative tier keep one lease');
+    assert.equal(descriptorLookups, 0);
+    updateTreePortraits(runtime, visible, 'label', 1);
+    assert.equal(runtime.portraitLeases.size, 0);
+    assert.equal(releases, 1);
+    updateTreePortraits(runtime, visible, 'marker', 1);
+    assert.equal(subscriptions, 1);
+    updateTreePortraits(runtime, visible, 'thumbnail', 1);
+    assert.equal(subscriptions, 2);
+    updateTreePortraits(runtime, visible, 'thumbnail', 1);
+    assert.equal(subscriptions, 2);
+    clearTreePortraits(runtime);
+    assert.equal(releases, 2);
 `, context);
 console.log('Chart card geometry, projected semantic tiers, identity, dates, square portrait demand and action visibility contract passed.');

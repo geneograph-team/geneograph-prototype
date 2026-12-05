@@ -4,7 +4,8 @@ const treeDetailMinimums = [
     { name: 'full', width: 278, height: 112 },
     { name: 'short', width: 228, height: 92 },
     { name: 'compact', width: 174, height: 70 },
-    { name: 'actions', width: 110, height: 46 },
+    { name: 'identity', width: 110, height: 46 },
+    { name: 'thumbnail', width: 80, height: 32 },
     { name: 'label', width: 48, height: 19 }
 ];
 

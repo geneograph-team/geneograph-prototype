@@ -172,7 +172,8 @@
     overflow: hidden;
 }
 
-.tree-given-name {
+.tree-given-name,
+.tree-label-initials {
     display: none;
 }
 
@@ -568,8 +569,20 @@
     font-size: var(--tree-overview-name-size);
 }
 
+.tree-stage[data-detail-level="label"] .has-tree-occurrences {
+    gap: 10px;
+}
+
 .tree-stage[data-detail-level="label"] .has-tree-occurrences .tree-card-content {
-    padding-inline: 58px;
+    flex: 1;
+    padding-inline: 0;
+}
+
+.tree-stage[data-detail-level="label"] .tree-occurrence-badge {
+    position: static;
+    order: 2;
+    flex-shrink: 0;
+    font-size: calc(var(--tree-overview-name-size) * .8);
 }
 
 .tree-stage[data-detail-level="marker"] .tree-occurrence-badge {
@@ -621,7 +634,8 @@
     align-items: center;
 }
 
-.tree-stage[data-detail-level="label"] .tree-given-name {
+.tree-stage[data-detail-level="label"]:not([data-label-initials="true"]) .tree-given-name,
+.tree-stage[data-detail-level="label"][data-label-initials="true"] .tree-label-initials {
     display: block;
     max-width: 100%;
     overflow: hidden;
@@ -679,7 +693,7 @@
     inset-block-end: 8px;
 }
 
-.tree-stage:is([data-detail-level="actions"], [data-detail-level="label"], [data-detail-level="marker"]) .tree-focus-badge {
+.tree-stage:is([data-detail-level="identity"], [data-detail-level="thumbnail"], [data-detail-level="label"], [data-detail-level="marker"]) .tree-focus-badge {
     display: none;
 }
 
@@ -718,6 +732,7 @@
 .tree-avatar > .tree-initial-single,
 .tree-stage[data-single-initial="true"] .tree-initial-pair,
 .tree-name-compact,
+.tree-name-identity,
 .tree-dates-compact {
     display: none;
 }
@@ -731,7 +746,8 @@
     display: none;
 }
 
-.tree-stage:is([data-detail-level="short"], [data-detail-level="compact"], [data-detail-level="actions"]) .tree-name-compact {
+.tree-stage:is([data-detail-level="short"], [data-detail-level="compact"]) .tree-name-compact,
+.tree-stage[data-detail-level="identity"] .tree-name-identity {
     display: -webkit-box;
 }
 
@@ -788,54 +804,68 @@
     --tree-action-size: 42px;
 }
 
-.tree-stage:is([data-detail-level="compact"], [data-detail-level="actions"]) .tree-person-card {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-}
-
-.tree-stage:is([data-detail-level="compact"], [data-detail-level="actions"]) .tree-card-avatar-stack,
-.tree-stage:is([data-detail-level="label"], [data-detail-level="marker"]) :is(.tree-card-avatar-stack, .card-actions) {
+/* Overview is for recognition rather than editing. Keep the two-column
+   geometry for all portrait-bearing stages and spend the freed action
+   space on readable identity. */
+.tree-stage:not([data-detail-level="full"]):not([data-detail-level="short"]) .tree-person-card .card-actions {
     display: none;
 }
 
-.tree-stage:is([data-detail-level="compact"], [data-detail-level="actions"]) .tree-card-content {
-    grid-column: 1;
-}
-
 .tree-stage[data-detail-level="compact"] .tree-person-card {
-    --tree-action-size: 56px;
     --tree-card-fill: var(--tree-card-category-compact);
-    padding-bottom: 64px;
 }
 
 .tree-stage[data-detail-level="compact"] .tree-name {
     font-size: 27px;
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
 }
 
 .tree-stage[data-detail-level="compact"] .tree-dates {
     font-size: 23px;
 }
 
-.tree-stage[data-detail-level="actions"] .tree-person-card {
-    --tree-action-size: 86px;
+.tree-stage:is([data-detail-level="identity"], [data-detail-level="thumbnail"]) .tree-person-card {
     --tree-card-fill: var(--tree-card-category-actions);
-    padding-inline-end: 204px;
 }
 
-.tree-stage[data-detail-level="actions"] .tree-name {
+.tree-stage[data-detail-level="identity"] .tree-name {
     font-size: 40px;
 }
 
-.tree-stage[data-detail-level="actions"] .card-action svg {
-    width: 42px;
-    height: 42px;
+.tree-stage[data-detail-level="identity"] .tree-occurrence-badge {
+    font-size: 28px;
 }
 
-.tree-stage[data-detail-level="compact"] .card-action svg {
-    width: 30px;
-    height: 30px;
+.tree-stage[data-detail-level="identity"] .has-tree-occurrences .tree-card-content {
+    padding-inline-end: 62px;
+}
+
+.tree-stage[data-detail-level="thumbnail"] .tree-person-card {
+    --tree-avatar-size: 110px;
+}
+
+.tree-stage[data-detail-level="thumbnail"] .tree-avatar {
+    font-size: 48px;
+}
+
+.tree-stage[data-detail-level="thumbnail"] .tree-given-name {
+    display: block;
+    font-size: 50px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tree-stage[data-detail-level="thumbnail"] .tree-occurrence-badge {
+    font-size: 40px;
+}
+
+/* On repeated thumbnails, place the text under the occurrence badge,
+   rather than consuming the narrow name column with a permanent inset. */
+.tree-stage[data-detail-level="thumbnail"] .has-tree-occurrences .tree-card-content {
+    align-self: end;
+    padding-inline-end: 0;
 }
 
 .tree-stage[data-detail-level="label"] .tree-person-card {

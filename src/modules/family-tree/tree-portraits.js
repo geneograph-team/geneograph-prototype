@@ -43,7 +43,8 @@ function updateTreePortraits(runtime, visible, detail, aspect, trace = null)
     const leases = runtime.portraitLeases ||= new Map();
     const demand = new Map();
     let canvas;
-    const cards = detail === 'full' || detail === 'short' ? runtime.cards.children : [];
+    const cards = ['full', 'short', 'compact', 'identity', 'thumbnail'].includes(detail)
+        ? runtime.cards.children : [];
     for (const card of cards)
     {
         if (!sceneIntersects(visible, card.__data__.bounds)) continue;
