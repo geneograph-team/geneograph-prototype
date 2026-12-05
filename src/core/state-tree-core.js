@@ -516,10 +516,10 @@ const TREE_DISPLAY_STORAGE_KEY = 'geneograph-tree-display-v1';
 // Tree-only palette defaults, independent of the application brand palette.
 const TREE_PALETTE_DEFAULTS = Object.freeze({
     light: Object.freeze({
-        '1': '#75a6e0', '2': '#de8394', '3': '#6cba90', '4': '#d5ae4e',
-        '5': '#b294d5', '6': '#e79373', '7': '#63b9c6', '8': '#b3a1a7',
-        '9': '#a7c8f3', '10': '#f1b3b8', '11': '#a3d9b3', '12': '#ecd08b',
-        '13': '#d4c0ed', '14': '#f4b99a', '15': '#9ad8df', '16': '#d8c6cc',
+        '1': '#98bdeb', '2': '#e8a1b1', '3': '#97d0ad', '4': '#e5c47b',
+        '5': '#c6aee2', '6': '#efb099', '7': '#91ccd6', '8': '#c6b4bf',
+        '9': '#c0d8f5', '10': '#f4c8d1', '11': '#c0e3c5', '12': '#f1ddaa',
+        '13': '#dfd0f0', '14': '#f8d0ba', '15': '#b9e2e9', '16': '#e0d4dc',
         'neutral': '#dfe3e8', 'descendants': '#f6e7cd', 'male': '#c1ddf8', 'female': '#ffdccb', 'unknown': '#dfe3e8'
     }),
     dark: Object.freeze({
