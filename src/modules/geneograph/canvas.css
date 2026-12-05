@@ -3250,7 +3250,7 @@
     line-height: 1.1;
 }
 
-[data-geneo-stage] .geneo-node-person[data-geneo-detail="label"] .geneo-semantic-name { font-size: min(26cqw, 40cqh); }
+[data-geneo-stage] .geneo-node-person[data-geneo-detail="label"] .geneo-semantic-name { font-size: min(26cqw, 32cqh); }
 
 [data-geneo-stage] .geneo-node-person[data-geneo-detail="label"] .geneo-person-node-content {
     display: grid;
@@ -3259,7 +3259,14 @@
     text-align: center;
 }
 
-[data-geneo-stage] .geneo-node-person[data-geneo-detail="label"] .geneo-person-name-wrap { justify-items: center; }
+[data-geneo-stage] .geneo-node-person[data-geneo-detail="label"] :is(.geneo-person-identity-block, .geneo-person-name-wrap) {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    justify-items: center;
+}
+
+[data-geneo-stage] .geneo-node-person[data-geneo-detail="label"] .geneo-semantic-name { max-width: 100%; }
 
 [data-geneo-stage] :is(.geneo-node-text, .geneo-node-sticky, .geneo-node-shape)[data-geneo-detail="short"]
     .geneo-node-content { overflow: hidden; }

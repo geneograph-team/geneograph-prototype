@@ -195,7 +195,7 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
     {
         state.geneoView = 'home'; renderGeneographHome(); return;
     }
-    const zoom = Math.max(.1, Math.min(2, state.geneoZoom / 100));
+    const zoom = Math.max(.03, Math.min(1.8, state.geneoZoom / 100));
     measure('sidebar', () => renderGeneographEditorSidebar(board));
     const diagram = board.diagram;
     const bounds = measure('viewport', () => geneoDerivedCanvasBounds(diagram));
@@ -1033,7 +1033,7 @@ function refreshGeneographCanvasSettingRetained({ action = null, refreshInspecto
         if (boardSpace)
         {
             boardSpace.className = `geneo-board-space pattern-${diagram.canvas.backgroundPattern}`;
-            const zoom = Math.max(.1, Math.min(2, state.geneoZoom / 100));
+            const zoom = Math.max(.03, Math.min(1.8, state.geneoZoom / 100));
             const gridStep = geneoGridStep();
             boardSpace.style.setProperty('--geneo-grid-spacing', `${GENEO_GRID_SIZE * zoom * gridStep}px`);
             boardSpace.style.setProperty('--geneo-grid-origin-x', `${geneoGridOrigin(bounds.left, zoom, gridStep)}px`);
@@ -2446,7 +2446,7 @@ function createGeneographDrawingFromPoints(sourcePoints, beforeSnapshot = null)
 {
     const diagram = selectedGeneographDiagram();
     const defaults = geneoNodeDefaults('drawing');
-    const zoom = Math.max(.1, state.geneoZoom / 100);
+    const zoom = Math.max(.03, state.geneoZoom / 100);
     const points = simplifyGeneographDrawingPoints(sourcePoints, 1.5 / zoom);
     if (!diagram || points.length < 2) return null;
     const length = points.slice(1).reduce((total, point, index) => total + Math.hypot(point.x - points[index].x, point.y - points[index].y), 0);

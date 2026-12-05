@@ -729,6 +729,25 @@ var GeneoPixiRenderer = (function (global)
         ].join('|');
     }
 
+    function buildCardName(node, pInfo, textColor)
+    {
+        const sizeMatch = String(pInfo.nameFont || '').match(/(\d+(?:\.\d+)?)px/i);
+        const fontSize = Math.max(8, sizeMatch ? Number(sizeMatch[1]) : (parseFloat(pInfo.nameFont) || 14));
+        const nameTxt = new PIXI.BitmapText({
+            text: pInfo.nameText,
+            style: { fontFamily: FONT_NAME, fontSize, fill: textColor.color }
+        });
+        nameTxt.alpha = textColor.alpha;
+        const ax = pInfo.align === 'center' ? 0.5 : pInfo.align === 'right' ? 1 : 0;
+        nameTxt.anchor.set(ax, 0.5);
+        nameTxt.position.set(pInfo.nameX - node.x, pInfo.nameY - node.y);
+        if (nameTxt.width > pInfo.available)
+        {
+            nameTxt.scale.set(Math.max(0.05, pInfo.available / nameTxt.width));
+        }
+        return nameTxt;
+    }
+
     function buildCardDisplay(shared, node, descriptor, zOrder, sig = cardViewSignature(node, descriptor))
     {
         const { PIXI } = shared;
@@ -903,24 +922,7 @@ var GeneoPixiRenderer = (function (global)
                 }
                 container.addChild(initTxt);
             }
-            if (pInfo.nameText)
-            {
-                const sizeMatch = String(pInfo.nameFont || '').match(/(\d+(?:\.\d+)?)px/i);
-                const fontSize = Math.max(8, sizeMatch ? Number(sizeMatch[1]) : (parseFloat(pInfo.nameFont) || 14));
-                const nameTxt = new PIXI.BitmapText({
-                    text: pInfo.nameText,
-                    style: { fontFamily: FONT_NAME, fontSize, fill: textColor.color }
-                });
-                nameTxt.alpha = textColor.alpha;
-                const ax = pInfo.align === 'center' ? 0.5 : pInfo.align === 'right' ? 1 : 0;
-                nameTxt.anchor.set(ax, 0.5);
-                nameTxt.position.set(pInfo.nameX - node.x, pInfo.nameY - node.y);
-                if (nameTxt.width > pInfo.available)
-                {
-                    nameTxt.scale.set(Math.max(0.05, pInfo.available / nameTxt.width));
-                }
-                container.addChild(nameTxt);
-            }
+            if (pInfo.nameText && !descriptor.overviewDetail) container.addChild(buildCardName(node, pInfo, textColor));
         }
         else if (node.type !== 'shape' && node.type !== 'drawing' && descriptor.titleLine)
         {
@@ -940,6 +942,18 @@ var GeneoPixiRenderer = (function (global)
         }
 
         return { container, sharedCtx, node, zOrder, sig, dirty: false };
+    }
+
+    function syncOverviewCardLabel(view, descriptor)
+    {
+        if (!descriptor.overviewDetail) return;
+        const info = descriptor.personInfo;
+        if (info?.nameText && !view.overviewLabel)
+        {
+            view.overviewLabel = buildCardName(view.node, info, parseCssColor(info.textColor));
+            view.container.addChild(view.overviewLabel);
+        }
+        if (view.overviewLabel) view.overviewLabel.visible = Boolean(info?.nameText);
     }
 
     function activePerfTrace()
@@ -974,8 +988,20 @@ var GeneoPixiRenderer = (function (global)
                 }
                 const person = scene.personById?.get(entry.node.personId);
                 let desc = cachedDesc || (descriptorFn ? descriptorFn(entry.node, person, scene.diagram, true) : null);
-                if (!cachedDesc && desc && scene.detailByNode?.get(entry.key) === 'marker' && entry.node.type === 'person')
-                    desc = { ...desc, personInfo: null };
+                if (!cachedDesc && desc && entry.node.type === 'person')
+                {
+                    const detail = scene.detailByNode?.get(entry.key);
+                    if (detail === 'marker') desc = { ...desc, overviewDetail: true, personInfo: null };
+                    if (detail === 'label' && desc.personInfo)
+                    {
+                        const { x, y, width, height } = entry.node;
+                        desc = { ...desc, overviewDetail: true, personInfo: { ...desc.personInfo, showPhoto: false, initials: '',
+                            nameText: person?.names?.first?.trim() || desc.personInfo.nameText,
+                            nameFont: Math.min(width * .26, height * .32) + 'px',
+                            nameX: x + width / 2, nameY: y + height / 2,
+                            align: 'center', available: width * .88 } };
+                    }
+                }
                 const sig = desc ? (cachedSig || cardViewSignature(entry.node, desc)) : '';
                 entries.push({ entry, z: run.z, desc, sig });
                 if (desc)
@@ -1014,6 +1040,13 @@ var GeneoPixiRenderer = (function (global)
             const node = entry.node;
             const zOrder = z * orderScale + (scene.cardOrder?.get(key) || 0);
             let view = st.cardViews.get(key);
+            if (view && view.node === node && !view.dirty && preparedDesc?.overviewDetail
+                && view.overviewBase === cardViewSignature(node, { ...preparedDesc, personInfo: null })
+                && view.sig !== preparedSig)
+            {
+                syncOverviewCardLabel(view, preparedDesc);
+                view.sig = preparedSig;
+            }
             if (view && view.node === node && !view.dirty && preparedDesc && view.sig === preparedSig)
             {
                 if (!view.container.visible)
@@ -1045,6 +1078,11 @@ var GeneoPixiRenderer = (function (global)
                 const sig = preparedSig || cardViewSignature(node, desc);
                 scene.cardPaintCache.set(key, desc);
                 view = buildCardDisplay(shared, node, desc, zOrder, sig);
+                if (desc.overviewDetail)
+                {
+                    view.overviewBase = cardViewSignature(node, { ...desc, personInfo: null });
+                    syncOverviewCardLabel(view, desc);
+                }
                 shared.cardsLayer.addChild(view.container);
                 st.cardViews.set(key, view);
                 if (trace)
@@ -1361,7 +1399,7 @@ var GeneoPixiRenderer = (function (global)
         {
             return;
         }
-        const invScale = 1 / Math.max(0.1, camera.k);
+        const invScale = 1 / Math.max(0.03, camera.k);
 
         if (selectedEdges.size && edgeRuns.length)
         {

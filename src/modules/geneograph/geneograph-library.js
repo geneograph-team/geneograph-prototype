@@ -2512,7 +2512,7 @@ function openGeneographBoardWithDiagnosticsBody(id)
     state.selectedGeneoWaypointIndex = null;
     cancelGeneographConnectionDraft();
     state.geneoTool = 'pan';
-    state.geneoZoom = savedViewport?.zoom ?? 40;
+    state.geneoZoom = Math.max(3, Math.min(180, savedViewport?.zoom ?? 40));
     state.geneoInlineEditNodeId = null;
     state.geneoLayerRename = null;
     cancelGeneographZoomFrame();

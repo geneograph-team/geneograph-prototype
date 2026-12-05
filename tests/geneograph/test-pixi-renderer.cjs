@@ -899,6 +899,27 @@ function runRealAppearancePixiRegressionTests()
         assert.equal(realCtx.GeneoPixiRenderer.hasDirtyViews(realScene), false, 'all dirty views cleared once offscreen card returns onscreen');
         assert.equal(fillOpOf(realScene._pixi.cardViews.get('nm1')).color, 0xff8800, 'returning card renders new custom color');
 
+        let overviewView, overviewLabel;
+        for (const [detail, k] of [['marker', .06], ['label', .09], ['marker', .06], ['label', .09]])
+        {
+            realScene.detailByNode = new Map([['nm1', detail]]);
+            realScene.cardPaintCache.delete('nm1');
+            const camera = { x: 0, y: 0, k };
+            assert.equal(realCtx.GeneoPixiRenderer.beginScenePass(realScene), true);
+            assert.equal(realCtx.GeneoPixiRenderer.presentCards(realScene, camera, pixiRuns), true);
+            assert.equal(realCtx.GeneoPixiRenderer.endScenePass(realScene, camera, { clientWidth: 800, clientHeight: 600 }), true);
+            const view = realScene._pixi.cardViews.get('nm1');
+            overviewView ||= view;
+            assert.equal(view, overviewView, 'overview changes retain the card display');
+            if (detail === 'label')
+            {
+                assert.ok(view.overviewLabel.visible);
+                overviewLabel ||= view.overviewLabel;
+                assert.equal(view.overviewLabel, overviewLabel, 'a reversal reuses the same label');
+            }
+            else if (overviewLabel) assert.equal(overviewLabel.visible, false);
+        }
+
         realCtx.GeneoPixiRenderer.destroyAll();
     });
 }

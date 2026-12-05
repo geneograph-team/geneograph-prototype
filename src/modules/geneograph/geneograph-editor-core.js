@@ -2815,7 +2815,7 @@ function geneoPositionImageCropToolbar()
     const view = viewport.getBoundingClientRect();
     const photo = bounds.getBoundingClientRect();
     const frame = node.getBoundingClientRect();
-    const zoom = Math.max(.1, state.geneoZoom / 100);
+    const zoom = Math.max(.03, state.geneoZoom / 100);
     const width = toolbar.offsetWidth * zoom;
     const height = toolbar.offsetHeight * zoom;
     const centerX = Math.max(view.left + 8 + width / 2,
@@ -4521,7 +4521,7 @@ function geneoDerivedCanvasBounds(diagram = selectedGeneographDiagram())
         cancelGeneographZoomFrame();
         geneoCanvasRuntime = createGeneoCanvasRuntime(boardId);
     }
-    const zoom = Math.max(.1, Math.min(2, state.geneoZoom / 100));
+    const zoom = Math.max(.03, Math.min(1.8, state.geneoZoom / 100));
     const wrap = main.querySelector('[data-geneo-canvas-wrap]');
     const viewportWidth = Math.max(900, (wrap?.clientWidth || main.clientWidth || 1200) / zoom);
     const viewportHeight = Math.max(640, (wrap?.clientHeight || main.clientHeight || 760) / zoom);
@@ -4570,9 +4570,7 @@ function geneoCurrentViewportCenter()
 
 function geneoDisplayZoom()
 {
-    if (state.geneoZoom === 10) return 0;
-    if (state.geneoZoom === 15) return 10;
-    return state.geneoZoom;
+    return Math.round(state.geneoZoom);
 }
 
 function geneoGridStep()
@@ -4589,11 +4587,8 @@ function geneoGridOrigin(bound, zoom, step)
 function geneoNextZoom(direction)
 {
     const zoom = state.geneoZoom;
-    if (direction < 0 && zoom <= 30)
-        return zoom > 20 ? 20 : zoom > 15 ? 15 : 10;
-    if (direction > 0 && zoom < 20)
-        return zoom < 15 ? 15 : 20;
-    return zoom + direction * 10;
+    const next = Math.round(zoom * (direction > 0 ? 1.15 : 1 / 1.15));
+    return next === zoom ? zoom + direction : next;
 }
 
 function geneoSavedViewport(boardId = selectedGeneographBoard()?.id)
@@ -4612,7 +4607,7 @@ function captureGeneographViewport(boardId = selectedGeneographBoard()?.id, snap
     if (!center || !Number.isFinite(center.x) || !Number.isFinite(center.y)) return null;
     const saved = {
         center: { x: center.x, y: center.y },
-        zoom: Math.max(10, Math.min(200, Math.round(state.geneoZoom)))
+        zoom: Math.max(3, Math.min(180, Math.round(state.geneoZoom)))
     };
     state.geneoBoardViewports[boardId] = saved;
     return saved;
@@ -4754,7 +4749,7 @@ function geneoViewportPointAtClient(clientX, clientY)
 function geneoComputeEdgeExpansion(bounds, viewport, zoom, options = {})
 {
     if (!bounds || !viewport) return null;
-    const scale = Math.max(.1, Number(zoom) || .1);
+    const scale = Math.max(.03, Number(zoom) || .03);
     const clientWidth = Math.max(1, Number(viewport.clientWidth) || 0);
     const clientHeight = Math.max(1, Number(viewport.clientHeight) || 0);
     const scrollLeft = Number(viewport.scrollLeft) || 0;
@@ -4826,7 +4821,7 @@ function geneoComputeEdgeExpansion(bounds, viewport, zoom, options = {})
 function geneoComputeBoundsShrink(bounds, contentBounds, viewport, zoom, options = {})
 {
     if (!bounds || !contentBounds || !viewport) return null;
-    const scale = Math.max(.1, Number(zoom) || .1);
+    const scale = Math.max(.03, Number(zoom) || .03);
     const clientWidth = Math.max(1, Number(viewport.clientWidth) || 0);
     const clientHeight = Math.max(1, Number(viewport.clientHeight) || 0);
     const scrollLeft = Number(viewport.scrollLeft) || 0;
@@ -5222,7 +5217,7 @@ function setGeneographZoom(nextZoom, options = {})
 
 function setGeneographZoomWithDiagnosticsBody(nextZoom, options = {})
 {
-    const zoom = Math.max(10, Math.min(200, Math.round(nextZoom)));
+    const zoom = Math.max(3, Math.min(180, Math.round(nextZoom)));
     if (zoom === state.geneoZoom) return false;
     const center = options.center || (!options.anchor ? geneoCurrentViewportCenter() : null);
     if (typeof clearGeneographBoundsShrink === 'function') clearGeneographBoundsShrink(geneoCanvasRuntime);

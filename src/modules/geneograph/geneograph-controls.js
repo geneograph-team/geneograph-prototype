@@ -2386,7 +2386,7 @@ function bindGeneographCanvasObjects(root)
                                 clientX: event.clientX, clientY: event.clientY,
                                 x: metrics.x, y: metrics.y, zoom: metrics.zoom,
                                 baseWidth: metrics.width, baseHeight: metrics.height,
-                                boardZoom: Math.max(.1, state.geneoZoom / 100)
+                                boardZoom: Math.max(.03, state.geneoZoom / 100)
                             };
                             handle.setPointerCapture(event.pointerId);
                             event.preventDefault();

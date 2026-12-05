@@ -651,7 +651,7 @@ function geneoUpdateSceneGeometry(nodes = [])
 
 function geneoPickCanvasCard(scene, point, above, order = -Infinity)
 {
-    const gap = 6 / Math.max(.1, state.geneoZoom / 100);
+    const gap = 6 / Math.max(.03, state.geneoZoom / 100);
     const rect = sceneRect(point.x - gap, point.y - gap, gap * 2, gap * 2);
     let hit = null;
     let z = above;
@@ -675,7 +675,7 @@ function geneoPickCanvasEdge(scene, point, zoom, above)
 {
     const context = scene.edgeHitContext;
     if (!context?.isPointInStroke || typeof Path2D !== 'function') return null;
-    const radius = 7 / Math.max(.1, zoom);
+    const radius = 7 / Math.max(.03, zoom);
     const rect = sceneRect(point.x - radius, point.y - radius, radius * 2, radius * 2);
     const selected = geneoSelectedConnectionIdSet();
     const candidates = scene.edges.query(rect)
@@ -896,7 +896,8 @@ function geneoPresentSceneCards(scene, visible, near, pinned, camera, nativeOnly
         const node = scene.nodeById.get(key);
         if (node && geneoNodeEffectiveVisible(node)) required.set(key, { key, node });
     }
-    const overview = scene.cardTier === 'overview' || [...required.keys()].some(key => scene.detailByNode?.get(key) === 'marker');
+    const overview = scene.cardTier === 'overview' || [...required.values()].some(entry =>
+        entry.node.type === 'person' && ['marker', 'label'].includes(scene.detailByNode?.get(entry.key)));
     const overscan = near.filter(entry => (!overview || nativeOnly.has(entry.key))
         && !required.has(entry.key) && geneoNodeEffectiveVisible(entry.node))
         .sort((first, second) => Number(nativeOnly.has(second.key)) - Number(nativeOnly.has(first.key))
@@ -1317,7 +1318,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
                 details.set(entry.key, detail);
                 scene.cardPaintCache?.delete(entry.key);
             }
-            if (entry.node.type === 'person' ? detail !== 'marker'
+            if (entry.node.type === 'person' ? detail !== 'marker' && detail !== 'label'
                 : ['image', 'text', 'sticky', 'panel', 'place'].includes(entry.node.type)) nativeOnly.add(entry.key);
         }
     };
