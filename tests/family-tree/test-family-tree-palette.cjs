@@ -33,6 +33,13 @@ vm.runInContext(`
     assert.equal(neutral.overview, '#656d76');
     assert.equal(neutral.ink, '#ffffff');
     assert.deepEqual(treePaletteTones(defaults.dark.unknown, 'dark'), neutral);
+    const lightReference = treePaletteTones(defaults.light.descendants, 'light');
+    const lightNeutral = treePaletteTones(defaults.light.neutral, 'light');
+    assert.equal(lightReference.overview, '#f6e7cd');
+    assert.equal(lightReference.ink, '#000000');
+    assert.equal(lightNeutral.overview, '#dfe3e8');
+    assert.equal(lightNeutral.ink, '#000000');
+    assert.deepEqual(treePaletteTones(defaults.light.unknown, 'light'), lightNeutral);
     for (const [theme, male, female] of [['light', '#c1ddf8', '#ffdccb'], ['dark', '#8bbceb', '#f0af9d']])
     {
         for (const [category, expected] of [['male', male], ['female', female]])

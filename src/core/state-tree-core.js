@@ -520,7 +520,7 @@ const TREE_PALETTE_DEFAULTS = Object.freeze({
         '5': '#b294d5', '6': '#e79373', '7': '#63b9c6', '8': '#b3a1a7',
         '9': '#a7c8f3', '10': '#f1b3b8', '11': '#a3d9b3', '12': '#ecd08b',
         '13': '#d4c0ed', '14': '#f4b99a', '15': '#9ad8df', '16': '#d8c6cc',
-        'neutral': '#fafbfc', 'descendants': '#a5dfc1', 'male': '#c1ddf8', 'female': '#ffdccb', 'unknown': '#ded2c5'
+        'neutral': '#dfe3e8', 'descendants': '#f6e7cd', 'male': '#c1ddf8', 'female': '#ffdccb', 'unknown': '#dfe3e8'
     }),
     dark: Object.freeze({
         '1': '#334e76', '2': '#703545', '3': '#205e4f', '4': '#78591e',
