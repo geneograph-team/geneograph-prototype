@@ -27,7 +27,7 @@ Family Tree and Geneograph SHALL share presentation primitives while retaining i
 
 ### Requirement: Family Tree retained presentation and compatible layout reuse
 
-Family Tree SHALL retain its D3 camera, keyed DOM/SVG/CSS presentation, six semantic detail stages and existing occurrence, focus, routing and portrait behavior. Camera movement SHALL NOT invoke an ELK solve. Completed compatible ELK geometry SHALL be reusable across same-project module navigation without retaining the mounted Tree.
+Family Tree SHALL retain its D3 camera, keyed DOM/SVG/CSS presentation, the seven semantic detail stages defined in the [Family Tree specification](../family-tree/spec.md#requirement-progressive-detail) and existing occurrence, focus, routing and portrait behavior. Camera movement SHALL NOT invoke an ELK solve. Completed compatible ELK geometry SHALL be reusable across same-project module navigation without retaining the mounted Tree.
 
 #### Scenario: Return to a compatible Tree view
 
