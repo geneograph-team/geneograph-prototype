@@ -202,19 +202,21 @@ function treePersonCardNames(person, context)
           )
         );
 
-    const format = middle =>
+    const format = (middle, includeMaiden = true) =>
     {
         const core = [firstName, middle, effectiveSurname].filter(Boolean).join(' ');
         if (!core)
             return formatPersonFullName({ ...person, names: { ...names, middle } }) || 'Unnamed person';
         return [
             cleanTreeNamePart(names.prefix),
-            shouldShowMaiden ? `${core} (${maidenSurname})` : core,
+            includeMaiden && shouldShowMaiden ? `${core} (${maidenSurname})` : core,
             cleanTreeNamePart(names.suffix)
         ].filter(Boolean).join(' ');
     };
     const name = format(middleName);
-    return { name, compactName: middleName ? format('') : name };
+    const separateMaiden = shouldShowMaiden && Boolean(firstName || middleName || effectiveSurname);
+    return { name, compactName: middleName ? format('') : name,
+        ...(separateMaiden ? { chartName: format(middleName, false), chartMaiden: maidenSurname } : {}) };
 }
 
 function toTreePerson(person, context)

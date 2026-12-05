@@ -273,13 +273,13 @@ function renderTreeViewport(runtime)
     {
         runtime.lastViewportZoom = transform.k;
         stage.dataset.detailLevel = detail;
-        stage.dataset.singleInitial = String(54 * transform.k < 44);
+        stage.dataset.singleInitial = String(TREE_GEOMETRY.avatarSize * transform.k < 44);
         stage.dataset.compactParent = String(transform.k < .76);
         stage.dataset.hideFocus = String(transform.k <= .60);
         stage.style.setProperty('--tree-overview-connection-width', 1.5 / transform.k + 'px');
         stage.style.setProperty('--tree-overview-parent-border-width', 1 / transform.k + 'px');
-        stage.style.setProperty('--tree-overview-plus-size', Math.min(70, 15 / transform.k) + 'px');
-        stage.style.setProperty('--tree-overview-name-size', Math.min(78, Math.max(25, 11 / transform.k)) + 'px');
+        stage.style.setProperty('--tree-overview-plus-size', Math.min(94, 15 / transform.k) + 'px');
+        stage.style.setProperty('--tree-overview-name-size', Math.min(104, Math.max(33, 11 / transform.k)) + 'px');
         (runtime.zoomValueEl ??= runtime.shell.querySelector('.zoom-value')).textContent = Math.round(transform.k * 100) + '%';
     }
 
@@ -297,7 +297,7 @@ function renderTreeViewport(runtime)
         }
         return entry.markup;
     }));
-    treePerf.measure(trace, 'portraitDemand', () => updateTreePortraits(runtime, visible, detail, .75, trace));
+    treePerf.measure(trace, 'portraitDemand', () => updateTreePortraits(runtime, visible, detail, 1, trace));
     if (focusedKey && document.activeElement === document.body)
         runtime.cards.querySelector('[data-tree-occurrence-id="' + CSS.escape(focusedKey) + '"]')?.focus({ preventScroll: true });
     const controls = scene.visibility.controls.query(viewport).filter(control => transform.k > .60 || control.parentalFamily);

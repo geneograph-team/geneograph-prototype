@@ -24,31 +24,31 @@
     box-sizing: border-box;
     width:
         var(--tree-card-width,
-            300px);
+            400px);
     min-width:
         var(--tree-card-width,
-            300px);
+            400px);
     max-width:
         var(--tree-card-width,
-            300px);
+            400px);
     height:
         var(--tree-card-height,
-            124px);
+            160px);
     min-height:
         var(--tree-card-height,
-            124px);
+            160px);
     max-height:
         var(--tree-card-height,
-            124px);
+            160px);
     padding:
         var(--tree-card-padding,
-            10px);
+            14px);
     display: grid;
-    grid-template-columns: 54px minmax(0, 1fr);
-    grid-template-rows: 72px minmax(0, 1fr);
+    grid-template-columns: var(--tree-avatar-size, 96px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 26px;
     column-gap:
         var(--tree-card-content-gap,
-            10px);
+            12px);
     row-gap: 2px;
     overflow: hidden;
     --tree-gender-tone: var(--tree-gender-male, var(--gg-accent-creative-blue-outline));
@@ -70,7 +70,7 @@
     --tree-card-fill: var(--tree-card-category-detail);
     --tree-card-primary: var(--text-primary);
     --tree-card-secondary: var(--text-secondary);
-    --tree-action-size: 28px;
+    --tree-action-size: 36px;
 }
 
 .tree-workspace.has-color-fill .tree-person-card:not(.selected) {
@@ -89,13 +89,10 @@
     min-height: 0;
     grid-column:
         1;
-    grid-row: 1;
+    grid-row: 1 / -1;
     display:
         grid;
-    grid-template-rows: 72px;
-    row-gap:
-        var(--tree-card-content-gap,
-            10px);
+    grid-template-rows: minmax(0, 1fr);
     justify-items:
         center;
     align-items:
@@ -192,7 +189,7 @@
     height:
         auto;
     max-height:
-        2.36em;
+        2.3em;
     margin:
         0;
     overflow:
@@ -211,12 +208,10 @@
         anywhere;
     word-break:
         normal;
-    font-size:
-        13px;
-    line-height:
-        1.18;
-    letter-spacing:
-        .01em;
+    font-size: 18px;
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: normal;
 }
 
 .tree-dates>span {
@@ -233,14 +228,38 @@
         grid;
     gap:
         1px;
-    margin:
-        4px 0 0;
-    color:
-        var(--tree-card-secondary);
-    font-size:
-        12px;
-    overflow:
-        hidden;
+    margin: 2px 0 0;
+    color: var(--tree-card-secondary);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.15;
+    overflow: hidden;
+}
+
+.tree-maiden {
+    display: none;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--tree-card-secondary);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.15;
+}
+
+.tree-stage[data-detail-level="full"] .tree-maiden {
+    display: block;
+}
+
+.tree-dates-full {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px 5px;
+}
+
+.tree-dates-full > span {
+    max-width: 100%;
 }
 
 .status-dot {
@@ -419,13 +438,13 @@
     max-width: var(--tree-placeholder-width);
     height:
         var(--tree-placeholder-height,
-            110px);
+            160px);
     min-height:
         var(--tree-placeholder-height,
-            110px);
+            160px);
     max-height:
         var(--tree-placeholder-height,
-            110px);
+            160px);
     display: grid;
     align-items: center;
     justify-content: center;
@@ -650,12 +669,12 @@
 }
 
 .tree-card-avatar-stack > .tree-avatar {
-    --person-avatar-width: 54px;
-    --person-avatar-height: 72px;
-    aspect-ratio: 3 / 4;
+    --person-avatar-width: var(--tree-avatar-size, 96px);
+    --person-avatar-height: var(--person-avatar-width);
+    aspect-ratio: 1;
     border: 0;
     color: var(--text-primary);
-    font-size: 23px;
+    font-size: 36px;
     background: var(--surface-card);
 }
 
@@ -714,13 +733,40 @@
     inset-block-end: 6px;
 }
 
+/* Reserve action space at rest; do not make keyboard or touch access
+   depend on a mouse hover. */
+@media (hover: hover) and (pointer: fine) {
+    .tree-person-card .card-actions {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .tree-person-card:is(:hover, :focus-visible, :has(:focus-visible)) .card-actions {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
+@media (any-pointer: coarse) {
+    .tree-person-card .card-actions {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
 .tree-person-card .card-action {
     width: var(--tree-action-size);
     height: var(--tree-action-size);
 }
 
+.tree-person-card .card-action svg {
+    width: 22px;
+    height: 22px;
+}
+
 .tree-stage[data-detail-level="short"] .tree-person-card {
-    --tree-action-size: 32px;
+    --tree-action-size: 42px;
+    grid-template-rows: minmax(0, 1fr) 32px;
 }
 
 .tree-stage:is([data-detail-level="compact"], [data-detail-level="actions"]) .tree-person-card {
@@ -738,39 +784,39 @@
 }
 
 .tree-stage[data-detail-level="compact"] .tree-person-card {
-    --tree-action-size: 42px;
+    --tree-action-size: 56px;
     --tree-card-fill: var(--tree-card-category-compact);
-    padding-bottom: 45px;
+    padding-bottom: 64px;
 }
 
 .tree-stage[data-detail-level="compact"] .tree-name {
-    font-size: 20px;
+    font-size: 27px;
     -webkit-line-clamp: 1;
     line-clamp: 1;
 }
 
 .tree-stage[data-detail-level="compact"] .tree-dates {
-    font-size: 17px;
+    font-size: 23px;
 }
 
 .tree-stage[data-detail-level="actions"] .tree-person-card {
-    --tree-action-size: 66px;
+    --tree-action-size: 86px;
     --tree-card-fill: var(--tree-card-category-actions);
-    padding-inline-end: 156px;
+    padding-inline-end: 204px;
 }
 
 .tree-stage[data-detail-level="actions"] .tree-name {
-    font-size: 30px;
+    font-size: 40px;
 }
 
 .tree-stage[data-detail-level="actions"] .card-action svg {
-    width: 32px;
-    height: 32px;
+    width: 42px;
+    height: 42px;
 }
 
 .tree-stage[data-detail-level="compact"] .card-action svg {
-    width: 23px;
-    height: 23px;
+    width: 30px;
+    height: 30px;
 }
 
 .tree-stage[data-detail-level="label"] .tree-person-card {

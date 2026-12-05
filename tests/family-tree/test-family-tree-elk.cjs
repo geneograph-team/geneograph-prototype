@@ -267,7 +267,8 @@ function inspect(layout, peopleById, families)
         for (const [direction, width, height] of [
                 ['DOWN', 154, 58],
                 ['RIGHT', 154, 58],
-                ['DOWN', 300, 124]
+                ['DOWN', 400, 160],
+                ['RIGHT', 400, 160]
             ])
         {
             const calculate = graph => solver.layout(JSON.parse(JSON.stringify(graph)));
@@ -278,7 +279,7 @@ function inspect(layout, peopleById, families)
                 height
             }));
             const layout = await context.solveElkTree(cards, model.families, direction, calculate);
-            if (direction === 'DOWN' && width === 300)
+            if (width === 400)
             {
                 const repeat = await context.solveElkTree(cards, model.families, direction, calculate);
                 assert.deepEqual(repeat.boxes, layout.boxes);
@@ -443,7 +444,7 @@ function inspect(layout, peopleById, families)
             assert.ok(same((father[axis] + mother[axis] + mother[extent]) / 2, child[axis] + child[extent] / 2));
             if (missing === 'both' && direction === 'DOWN')
             {
-                assert.ok(same(father.w, 130) && same(mother.w, 130));
+                assert.ok(same(father.w, 180) && same(mother.w, 180));
                 assert.ok(same(father.h, child.h) && same(mother.h, child.h));
                 assert.ok(same(mother.x + mother.w - father.x, child.w));
             }

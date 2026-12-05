@@ -623,7 +623,9 @@ function treePersonDisplayNames(person)
     const displayName = unnamed && ['Unnamed person', 'Unknown father'].includes(raw) ? t(raw) : localize(raw);
     const compactName = person.compactName && person.compactName !== raw
         ? localize(person.compactName) : displayName;
-    return { displayName, compactName, givenName: person.first ? localize(person.first) : compactName };
+    return { displayName, compactName, givenName: person.first ? localize(person.first) : compactName,
+        chartName: person.chartName ? localize(person.chartName) : displayName,
+        chartMaiden: person.chartMaiden ? localize(person.chartMaiden) : '' };
 }
 
 function renderTreeFocusControl(control)
@@ -653,7 +655,7 @@ function renderTreePersonCard(person)
           === treeProjectViewState()
               .focusPersonId;
 
-    const { displayName, compactName, givenName } = treePersonDisplayNames(person);
+    const { displayName, compactName, givenName, chartName, chartMaiden } = treePersonDisplayNames(person);
     const initials = treeCardInitials(person);
     const dates = treeCardDatePresentation(person.birthFact, person.deathFact, person.status, state.language);
     const editLabel = state.language === 'ru' ? `Редактировать: ${displayName}` : `Edit ${displayName}`;
@@ -713,8 +715,9 @@ function renderTreePersonCard(person)
               class="tree-name tree-name-full"
               title="${escapeHtml(displayName)}">
 
-              ${escapeHtml(displayName)}
+              ${escapeHtml(chartName)}
             </h3>
+            ${chartMaiden ? `<span class="tree-maiden" title="${escapeHtml(chartMaiden)}">(${escapeHtml(chartMaiden)})</span>` : ''}
 
             <h3 class="tree-name tree-name-compact" title="${escapeHtml(displayName)}">${escapeHtml(compactName)}</h3>
             ${renderTreeCardDateLines(

@@ -1,0 +1,82 @@
+# MODIFIED Requirements
+
+### Requirement: Placement and routing
+
+ELK SHALL own initial placement and generation geometry; subsequent routing SHALL preserve the accepted family structure.
+
+#### Scenario: Place and route occurrences
+
+- **WHEN** the layout contains recorded relationships, missing parents or multiple partnerships
+- **THEN** the following rules apply:
+
+    ELK SHALL own initial placement, compound geometry and generation alignment. Real cards align to their assigned generation axis. Birth chronology is a visual input preference after occurrence resolution, with undated/yearless cases last and recorded-order ties. It yields to ancestral placement and ambiguous household constraints. Changing chronology alone SHALL preserve occurrence identities, ancestry ownership and semantic family endpoints. The layout cache key uses both recorded topology and effective visual order.
+
+    Principal partnerships are selected relative to focus, prioritizing direct ancestry, proximity and visible children with stable input ties. The native order prefers male left in Vertical and above in Horizontal in applicable principal pairs, and father left/above for missing-parent slots. Secondary partners retain placement flexibility. Unmet ordering preferences generate nonfatal diagnostics. Ordinary partner gaps use a nominal minimum of 40 layout units. Secondary partners retain midpoint-based clearance and clamping. Use at most two ELK solves per uncached request.
+
+    Missing-parent placeholders retain shared dimensions. Vertical paired missing slots span the 400-unit ordinary card width (180 units each) including the 40-unit gap in the unconstrained fixture. Horizontal slots are full-size. Invisible missing-ancestral reservations are bounded by visible depth, move with their owner, and create no canonical records, visible occurrences or routes. Vertical placeholder compounds use zero extra side padding, slot-width reservations and retained depth padding. Horizontal keeps its existing compound rules. Native chains may bend.
+
+#### Scenario: Place missing parents and multiple partnerships
+
+- **WHEN** a new layout contains missing-parent slots or competing partnerships
+- **THEN** canonical membership, generation alignment, principal ordering preferences, placeholder reservations and nominal gap rules remain intact with at most two solves
+
+### Requirement: Identity, dates and controls
+
+Tree cards SHALL expose accessible canonical identity, supported dates and applicable controls at their current detail.
+
+#### Scenario: Render a person card
+
+- **WHEN** a visible occurrence is presented at a supported detail level
+- **THEN** the following rules apply:
+
+    Cards SHALL expose accessible canonical identity and actions for all occurrences. Full and Short use a centered 96 × 96 square avatar with crop and initials fallback; Full uses an 18 px name, a separate 16 px maiden-name line where applicable and 16 px detailed dates. Full name, maiden name and supported dates remain accessible; wrap and truncate only to fit the fixed footprint. Detailed dates SHALL use structured facts, retain known precision and qualifiers, and use localized compact years at lower detail without inventing dates or status. Display an unknown side when only a death date is recorded, and when only birth is recorded for a person whose living status is unknown or deceased. No dates with confirmed living status leaves the date area empty. When neither date is recorded, Unknown and Deceased remain distinct.
+
+    Card selection, hover and keyboard focus SHALL remain distinguishable from category coloring. Edit and Add relative identify the clicked record. At action-bearing detail levels, reveal icon-only actions on hover or keyboard focus; keep actions visible on touch-capable devices. Preserve their reserved space, readable ink and hit targets. Standalone Focus controls and ancestry badges keep separate actions. See the Progressive detail requirement below.
+
+#### Scenario: Show a partially known lifespan
+
+- **WHEN** only one qualified date or a living-status value is recorded
+- **THEN** cards show the supported precision and unknown side where required, without inventing evidence; clicked actions resolve the canonical person
+
+### Requirement: Actual scale and viewport continuity
+
+Tree SHALL display actual scale and maintain the approved zoom and viewport behavior.
+
+#### Scenario: Navigate the Tree viewport
+
+- **WHEN** a user zooms, fits or changes compatible Tree geometry
+- **THEN** the following rules apply:
+
+    The displayed percentage SHALL use actual scale. At 100%, the ordinary card footprint is 400 × 160 CSS pixels. Supported positive scales extend from the normal overview minimum through 180%; Fit may go lower to include all scene bounds, including controls and connectors. Zoom preserves the interaction anchor where applicable. Explicit focus centers the appropriate occurrence. The viewport supports pointer pan, wheel, pinch, keyboard and resize. Fit, camera movement and scale changes reuse the mounted scene without a solver request or canonical edit.
+
+#### Scenario: Zoom and Fit
+
+- **WHEN** a user pans, zooms or fits the current tree
+- **THEN** actual scale and anchor behavior are preserved without a new layout solve or canonical edit
+
+### Requirement: Progressive detail
+
+Tree SHALL select semantic detail from screen-space size without changing layout or canonical identity.
+
+#### Scenario: Change semantic detail
+
+- **WHEN** the viewport scale crosses a presentation threshold
+- **THEN** the following rules apply:
+
+    Detail SHALL be chosen from the screen-space size of the fixed card footprint. At marker and label detail, canonical selection and the inspector remain usable. Semantic detail changes do not change layout geometry.
+
+    | Stage | Minimum CSS px | Visible detail |
+    | --- | --- | --- |
+    | Full | 278 × 112 | Portrait, full name, detailed dates, actions |
+    | Short | 228 × 92 | Portrait, shorter name, compact dates, actions |
+    | Compact | 174 × 70 | Shorter name, compact dates, actions |
+    | Actions | 110 × 46 | Name and actions |
+    | Label | 48 × 19 | Short name without card actions |
+    | Marker | Below Label | Color marker with accessible identity |
+
+    Retain the six screen-space thresholds and content hierarchy; adjust world-space typography and action target sizes to retain comparable projected readability and hit targets on the larger card. Edit and Add relative remain icon-only and right aligned where shown, revealed on hover or keyboard focus with touch access. Standalone Focus controls are anchored above the right side of eligible cards and hidden at overview scales. A focused action that disappears during zoom transfers keyboard focus to the card.
+
+#### Scenario: Zoom below a control threshold
+
+- **WHEN** a focused card action disappears as the card enters a lower detail stage
+- **THEN** focus transfers to the card and canonical selection remains available without changing geometry

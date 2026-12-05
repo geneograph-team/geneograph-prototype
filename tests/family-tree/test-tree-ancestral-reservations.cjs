@@ -15,8 +15,8 @@ function fixture(direction, pattern, depth = 4)
     const people = [], families = [];
     const add = (id, generation, gender, role = null, paired = false) =>
     {
-        people.push({ id, generation, gender, width: role && paired && direction === 'DOWN' ? 130 : 300,
-            height: 124, ...(role ? { placeholder: { rel: role } } : {}) });
+        people.push({ id, generation, gender, width: role && paired && direction === 'DOWN' ? 180 : 400,
+            height: 160, ...(role ? { placeholder: { rel: role } } : {}) });
         return id;
     };
     add('R', depth, 'male');
@@ -146,7 +146,7 @@ function fixture(direction, pattern, depth = 4)
                 for (const family of families.filter(f => f.parents.every(id => byId.get(id).placeholder)))
                 {
                     const [father, mother] = family.parents.map(id => cards.get(id)).sort((a, b) => a.x - b.x);
-                    assert.ok(Math.abs(mother.x + mother.w - father.x - 300) <= EPS);
+                    assert.ok(Math.abs(mother.x + mother.w - father.x - 400) <= EPS);
                     assert.ok(Math.abs((midpoint(family.parents[0]) + midpoint(family.parents[1])) / 2
                         - midpoint(family.children[0])) <= EPS, 'Unnecessary placeholder offset');
                 }
