@@ -588,7 +588,7 @@ function splitElkRowContexts(people, families, focusId, freshId)
 
 async function solveElkTree(people, families, direction, calculate, focusId = null, measure = (_, fn) => fn())
 {
-    const nominalPartnerGap = TREE_GEOMETRY.partnerGap;
+    const nominalPartnerGap = treePartnerGap(direction);
     const secondarySpacing = 80;
     const JUNCTION = 12;
     const EPS = .02;
@@ -1876,6 +1876,7 @@ function refineElkTreeCentering(raw, model, people, families, baseline, route, f
     const axis = vertical ? 'x' : 'y';
     const extent = vertical ? 'w' : 'h';
     const sceneExtent = vertical ? 'width' : 'height';
+    const nominalPartnerGap = treePartnerGap(model.direction);
     const peopleById = new Map(people.map(p => [p.id, p]));
     const incoming = new Map(people.map(p => [p.id, []]));
     const unions = new Map(model.groups.map(g => [g.id, []]));
@@ -1887,7 +1888,7 @@ function refineElkTreeCentering(raw, model, people, families, baseline, route, f
     const ordinary = new Set(model.groups.filter(g => g.members.every(id => !peopleById.get(id).placeholder)
         && g.members.length <= 2 && unions.get(g.id).length <= 1).map(g => g.id));
     const clearanceByGroup = new Map(model.groups.map(g => [g.id,
-        Math.max(TREE_GEOMETRY.partnerGap, ...(vertical ? [] : g.members.map(id => peopleById.get(id).focusClearance || 0)))]));
+        Math.max(nominalPartnerGap, ...(vertical ? [] : g.members.map(id => peopleById.get(id).focusClearance || 0)))]));
     const realPair = f => f?.parents.length === 2 && f.parents.every(id => !peopleById.get(id).placeholder);
     const ancestorPairs = families.filter(realPair).map(f =>
     {
@@ -2062,7 +2063,7 @@ function refineElkTreeCentering(raw, model, people, families, baseline, route, f
                 {
                     const a = shapes.get(outer), b = shapes.get(inner);
                     const gap = direction > 0 ? b[axis] - a[axis] - a[extent] : a[axis] - b[axis] - b[extent];
-                    return gap - TREE_GEOMETRY.partnerGap;
+                    return gap - nominalPartnerGap;
                 }));
             if (limit <= EPS) continue;
             for (const fraction of [1, .75, .5, .25, .125])
@@ -2188,12 +2189,12 @@ function refineElkTreeCentering(raw, model, people, families, baseline, route, f
                 {
                     if (dir > 0 && mate[axis] >= box[axis] + box[extent] - EPS)
                     {
-                        const avail = Math.max(0, mate[axis] - box[axis] - box[extent] - TREE_GEOMETRY.partnerGap);
+                        const avail = Math.max(0, mate[axis] - box[axis] - box[extent] - nominalPartnerGap);
                         if (movedMagnitude > avail + EPS) { clampAll(movedMagnitude - avail); clamped = true; }
                     }
                     else if (dir < 0 && mate[axis] + mate[extent] <= box[axis] + EPS)
                     {
-                        const avail = Math.max(0, box[axis] - mate[axis] - mate[extent] - TREE_GEOMETRY.partnerGap);
+                        const avail = Math.max(0, box[axis] - mate[axis] - mate[extent] - nominalPartnerGap);
                         if (movedMagnitude > avail + EPS) { clampAll(movedMagnitude - avail); clamped = true; }
                     }
                 }

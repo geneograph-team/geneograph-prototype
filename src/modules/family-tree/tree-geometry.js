@@ -5,6 +5,7 @@ const TREE_GEOMETRY = Object.freeze({
     cardContentGap: 12,
     avatarSize: 96,
     partnerGap: 40,
+    horizontalPartnerGap: 56,
     partnerDashLength: 10,
     partnerDashGap: 8,
     connectorLaneGap: 16,
@@ -20,6 +21,12 @@ const {
     focusControlHeight: TREE_FOCUS_CONTROL_H,
     focusControlGap: TREE_FOCUS_CONTROL_GAP
 } = TREE_GEOMETRY;
+
+// Match the native solver's depth direction, not the reflected presentation.
+function treePartnerGap(direction)
+{
+    return direction === 'RIGHT' ? TREE_GEOMETRY.horizontalPartnerGap : TREE_GEOMETRY.partnerGap;
+}
 
 function treeParentPlaceholderWidth(roleCount, direction = 'DOWN')
 {

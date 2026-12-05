@@ -45,6 +45,10 @@ vm.runInContext(`
     assert.equal(TREE_GEOMETRY.avatarSize, 96);
     assert.equal(TREE_GEOMETRY.cardPadding, 14);
     assert.equal(TREE_GEOMETRY.cardContentGap, 12);
+    assert.equal(treePartnerGap('DOWN'), 40);
+    assert.equal(treePartnerGap('RIGHT'), 56);
+    assert.equal(treePartnerGap('RIGHT') - TREE_FOCUS_CONTROL_H - TREE_FOCUS_CONTROL_GAP, 16);
+    assert.ok(treePartnerGap('RIGHT') > TREE_FOCUS_CONTROL_H + TREE_FOCUS_CONTROL_GAP);
     assert.equal(treeParentPlaceholderWidth(2), 180);
     assert.equal(treeParentPlaceholderWidth(1), 400);
     assert.equal(treeParentPlaceholderWidth(2, 'RIGHT'), 400);

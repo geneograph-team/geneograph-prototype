@@ -390,10 +390,11 @@ function inspect(layout, peopleById, families)
                         const byId = new Map(layout.boxes.map(box => [box.id, box]));
                         const [male, female] = layout.primaryPairs[0].orderedPeople.map(id => byId.get(id));
                         const gap = direction === 'DOWN' ? female.x - male.x - male.w : female.y - male.y - male.h;
-                        assert.ok(gap >= 40 - .02, 'Ordered principal partner gap');
-                        if (count === 1) assert.ok(Math.abs(gap - 40) < .02, 'Uniform ordinary gap');
+                        const nominalGap = direction === 'RIGHT' ? 56 : 40;
+                        assert.ok(gap >= nominalGap - .02, 'Ordered principal partner gap');
+                        if (count === 1) assert.ok(Math.abs(gap - nominalGap) < .02, 'Uniform ordinary gap');
                         assert.ok(layout.passes <= 2);
-                        assert.ok(layout.spacing.every(entry => entry.firstInwardGap >= 40 - .02));
+                        assert.ok(layout.spacing.every(entry => entry.firstInwardGap >= nominalGap - .02));
                         orderedCases++;
                     }
     for (const direction of ['DOWN', 'RIGHT'])
@@ -414,7 +415,7 @@ function inspect(layout, peopleById, families)
         assert.equal(layout.primaryPairs[0].anchor, 'b');
         assert.ok(layout.passes <= 2);
     }
-    console.log(JSON.stringify({ orderedCases, bilateralCases: 2, nominalGap: 40 }));
+    console.log(JSON.stringify({ orderedCases, bilateralCases: 2, nominalGaps: { DOWN: 40, RIGHT: 56 } }));
 
     // Measure actual native spacing, not just requested node dimensions.
     for (const direction of ['DOWN', 'RIGHT'])
@@ -440,7 +441,15 @@ function inspect(layout, peopleById, families)
             const extent = direction === 'DOWN' ? 'w' : 'h';
             const [father, mother] = input.families[0].parents.map(id => boxes.get(id));
             const child = boxes.get(input.focusId);
-            assert.ok(same(mother[axis] - father[axis] - father[extent], 40));
+            const nominalGap = direction === 'RIGHT' ? 56 : 40;
+            assert.ok(same(mother[axis] - father[axis] - father[extent], nominalGap));
+            if (direction === 'RIGHT' && hasMother)
+            {
+                const focusClearance = input.people.find(person => person.personId === 'mother').focusClearance;
+                assert.equal(focusClearance, 40);
+                assert.ok(mother.y - father.y - father.h - focusClearance >= 16 - EPS,
+                    'Room above the lower parent Focus control');
+            }
             assert.ok(same((father[axis] + mother[axis] + mother[extent]) / 2, child[axis] + child[extent] / 2));
             if (missing === 'both' && direction === 'DOWN')
             {
@@ -544,7 +553,7 @@ function inspect(layout, peopleById, families)
             const boxes = new Map(layout.boxes.map(box => [box.id, box]));
             const axis = direction === 'DOWN' ? 'x' : 'y';
             const extent = direction === 'DOWN' ? 'w' : 'h';
-            assert.ok(boxes.get('a')[axis] + boxes.get('a')[extent] + 40 - EPS <= boxes.get('b')[axis]);
+            assert.ok(boxes.get('a')[axis] + boxes.get('a')[extent] + (direction === 'RIGHT' ? 56 : 40) - EPS <= boxes.get('b')[axis]);
             assert.ok(layout.passes <= 2);
             const { report } = inspect(layout, new Map(people.map(person => [person.id, person])), chainFamilies);
             assert.equal(report.cardOverlaps, 0);
@@ -1017,7 +1026,7 @@ function inspect(layout, peopleById, families)
         const axis = direction === 'DOWN' ? 'x' : 'y';
         const size = direction === 'DOWN' ? 'w' : 'h';
         assert.ok(byId.get('p10')[axis] < byId.get('p11')[axis]);
-        assert.ok(byId.get('p11')[axis] - byId.get('p10')[axis] - byId.get('p10')[size] >= 40 - EPS);
+        assert.ok(byId.get('p11')[axis] - byId.get('p10')[axis] - byId.get('p10')[size] >= (direction === 'RIGHT' ? 56 : 40) - EPS);
         const { report } = inspect(layout, new Map(reversal.people.map(p => [p.id, p])), reversal.families);
         assert.equal(report.cardHits, 0);
         assert.equal(report.cardOverlaps, 0);
