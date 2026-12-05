@@ -81,3 +81,41 @@ Tree SHALL select semantic detail from screen-space size without changing layout
 
 - **WHEN** a focused card action disappears as actual scale drops below 30%
 - **THEN** focus transfers to the card and canonical selection remains available without changing geometry
+
+### Requirement: Project display channels
+
+Project Tree display settings SHALL keep the approved independent coloring channels and palette choices.
+
+#### Scenario: Configure project colors
+
+- **WHEN** a user edits or resets Tree coloring or palette settings
+- **THEN** the following rules apply:
+
+    Fill and outline independently support Gender, Branch and Neutral. Connectors support Branch and Neutral; normal and partner connectors use the chosen neutral color for unresolved or neutral paths. Preserve existing branch classification and selection/focus cues. Each project's editable light and dark palettes SHALL contain the same sixteen branch slots plus male, female, unknown, neutral and Reference & descendants colors (twenty-one independently editable category bases per theme). All slots remain stored and editable independent of the selected count. Invalid or absent values use the theme defaults. The sixteen default branch slots SHALL use the following paired dark/light bases in branch order; valid stored project colors remain attached to their original slots, and resets use the reordered defaults.
+
+    | Branch | Dark default | Light default |
+    | --- | --- | --- |
+    | 1 | #334e76 | #98bdeb |
+    | 2 | #703545 | #e8a1b1 |
+    | 3 | #205e4f | #97d0ad |
+    | 4 | #78591e | #e5c47b |
+    | 5 | #1d5968 | #91ccd6 |
+    | 6 | #59464a | #c6b4bf |
+    | 7 | #a5442e | #efb099 |
+    | 8 | #65427b | #c6aee2 |
+    | 9 | #536d94 | #c0d8f5 |
+    | 10 | #965367 | #f4c8d1 |
+    | 11 | #49795f | #c0e3c5 |
+    | 12 | #88713d | #f1ddaa |
+    | 13 | #467b85 | #b9e2e9 |
+    | 14 | #80666c | #e0d4dc |
+    | 15 | #a2644b | #f8d0ba |
+    | 16 | #84628b | #dfd0f0 |
+
+     Theme switching resolves the appropriate palette without changing layout or records. Gender mode distinguishes male, female and unknown in both themes. In Branch mode, all partner and descendant routes of a visual family share one connector slot. Use Reference & descendants for the household occurrence containing the reference as a child. Ordinary households retain canonical child evidence even when depth or focus hides those children. Split occurrences use their own child context. Otherwise inherit the uniquely evidenced biological father's occurrence slot. Without a unique colored paternal slot, use the sole non-neutral participating slot if present. Unresolved conflicts and invalid provenance use neutral.
+
+    Presets 2/4/8/16 divide the reference ancestry through generations 1/2/3/4 in father-first order, with vacant slots for missing ancestry. The reference and its evidenced biological direct descendants share the independent Reference & descendants category, unaffected by preset or collateral toggle. Unrelated spouses and unresolved branches stay neutral unless otherwise attributable. Optional collateral coloring follows uniquely attributable child paths without traversing the reference or direct ancestors. Appearance attribution uses actual visual context. Changing focus, orientation or depth does not renumber slots or write canonical color attributes. The Palette section lists reference-relative origins and relationship paths, distinguishes preset inclusion from missing origins, and replaces the standalone canvas legend. Individual color, theme palette and both-theme resets affect only the draft until Apply.
+
+#### Scenario: Edit and reset colors
+- **WHEN** the user changes or resets colors in the staged settings draft
+- **THEN** only Apply commits them to project display preferences, and color-only application repaints without a geometry solve or viewport/selection reset.

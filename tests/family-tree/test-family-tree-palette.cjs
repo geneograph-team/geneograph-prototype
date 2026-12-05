@@ -18,6 +18,21 @@ vm.runInContext(`
     assert.equal(new Set(pigments).size, 16);
     const watercolorMinerals = Array.from({ length: 16 }, (_, i) => defaults.light[i + 1]);
     assert.equal(new Set(watercolorMinerals).size, 16);
+    // Exact founder-approved slot order; light variants move with dark pigments.
+    assert.deepEqual(pigments, ["#334e76","#703545","#205e4f","#78591e","#1d5968","#59464a","#a5442e","#65427b","#536d94","#965367","#49795f","#88713d","#467b85","#80666c","#a2644b","#84628b"]);
+    assert.deepEqual(watercolorMinerals, ["#98bdeb","#e8a1b1","#97d0ad","#e5c47b","#91ccd6","#c6b4bf","#efb099","#c6aee2","#c0d8f5","#f4c8d1","#c0e3c5","#f1ddaa","#b9e2e9","#e0d4dc","#f8d0ba","#dfd0f0"]);
+    // Stored values remain attached to their slots. Missing values and resets
+    // use the new defaults, without migrating valid project-specific palettes.
+    const saved = normalizeTreePalette({ dark: { '5': '#65427b', '6': '#112233' }, light: { '5': '#c6aee2' } });
+    assert.equal(saved.dark['5'], '#65427b');
+    assert.equal(saved.dark['6'], '#112233');
+    assert.equal(saved.light['5'], '#c6aee2');
+    assert.equal(saved.dark['7'], '#a5442e');
+    resetTreePaletteColor(saved, 'dark', '5');
+    assert.equal(saved.dark['5'], '#1d5968');
+    assert.equal(saved.dark['6'], '#112233');
+    resetTreePaletteTheme(saved, 'light');
+    assert.deepEqual(saved.light, defaults.light);
     for (const color of watercolorMinerals)
     {
         const tones = treePaletteTones(color, 'light');

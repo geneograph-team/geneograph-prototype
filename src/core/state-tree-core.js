@@ -517,16 +517,16 @@ const TREE_DISPLAY_STORAGE_KEY = 'geneograph-tree-display-v1';
 const TREE_PALETTE_DEFAULTS = Object.freeze({
     light: Object.freeze({
         '1': '#98bdeb', '2': '#e8a1b1', '3': '#97d0ad', '4': '#e5c47b',
-        '5': '#c6aee2', '6': '#efb099', '7': '#91ccd6', '8': '#c6b4bf',
+        '5': '#91ccd6', '6': '#c6b4bf', '7': '#efb099', '8': '#c6aee2',
         '9': '#c0d8f5', '10': '#f4c8d1', '11': '#c0e3c5', '12': '#f1ddaa',
-        '13': '#dfd0f0', '14': '#f8d0ba', '15': '#b9e2e9', '16': '#e0d4dc',
+        '13': '#b9e2e9', '14': '#e0d4dc', '15': '#f8d0ba', '16': '#dfd0f0',
         'neutral': '#dfe3e8', 'descendants': '#f6e7cd', 'male': '#c1ddf8', 'female': '#ffdccb', 'unknown': '#dfe3e8'
     }),
     dark: Object.freeze({
         '1': '#334e76', '2': '#703545', '3': '#205e4f', '4': '#78591e',
-        '5': '#65427b', '6': '#a5442e', '7': '#1d5968', '8': '#59464a',
+        '5': '#1d5968', '6': '#59464a', '7': '#a5442e', '8': '#65427b',
         '9': '#536d94', '10': '#965367', '11': '#49795f', '12': '#88713d',
-        '13': '#84628b', '14': '#a2644b', '15': '#467b85', '16': '#80666c',
+        '13': '#467b85', '14': '#80666c', '15': '#a2644b', '16': '#84628b',
         'neutral': '#656d76', 'descendants': '#c9beaa', 'male': '#8bbceb', 'female': '#f0af9d', 'unknown': '#656d76'
     })
 });
