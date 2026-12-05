@@ -45,11 +45,10 @@
             14px);
     display: grid;
     grid-template-columns: var(--tree-avatar-size, 96px) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) 26px;
+    grid-template-rows: minmax(0, 1fr);
     column-gap:
         var(--tree-card-content-gap,
             12px);
-    row-gap: 2px;
     overflow: hidden;
     --tree-gender-tone: var(--tree-gender-male, var(--gg-accent-creative-blue-outline));
     --tree-gender-tone-detail: var(--tree-gender-male-detail, var(--surface-card));
@@ -59,6 +58,7 @@
     --tree-gender-tone-outline: var(--tree-gender-male-outline, var(--gg-accent-creative-blue-outline));
     --tree-gender-tone-detail-outline: var(--tree-gender-male-detail-outline, var(--gg-accent-creative-blue-outline));
     --tree-gender-tone-ink: var(--tree-gender-male-ink, var(--text-primary));
+    --tree-gender-tone-secondary-ink: var(--tree-gender-male-secondary-ink, var(--tree-gender-tone-ink));
     --tree-card-outline: var(--tree-outline-detail-category, var(--tree-gender-tone-detail-outline));
     border: 2px solid var(--tree-card-outline);
     --tree-card-category: var(--tree-gender-tone);
@@ -67,6 +67,7 @@
     --tree-card-category-actions: var(--tree-gender-tone-actions);
     --tree-card-category-avatar: var(--tree-gender-tone-avatar);
     --tree-card-category-ink: var(--tree-gender-tone-ink);
+    --tree-card-category-secondary-ink: var(--tree-gender-tone-secondary-ink);
     --tree-card-fill: var(--tree-card-category-detail);
     --tree-card-primary: var(--text-primary);
     --tree-card-secondary: var(--text-secondary);
@@ -75,7 +76,7 @@
 
 .tree-workspace.has-color-fill .tree-person-card:not(.selected) {
     --tree-card-primary: var(--tree-card-category-ink);
-    --tree-card-secondary: var(--tree-card-category-ink);
+    --tree-card-secondary: var(--tree-card-category-secondary-ink, var(--tree-card-category-ink));
 }
 
 /* Keep the focus badge on its own selected surface in either theme. */
@@ -89,7 +90,7 @@
     min-height: 0;
     grid-column:
         1;
-    grid-row: 1 / -1;
+    grid-row: 1;
     display:
         grid;
     grid-template-rows: minmax(0, 1fr);
@@ -165,14 +166,10 @@
     flex-direction:
         column;
 
-    justify-content:
-        center;
-
-    padding:
-        0;
-
-    overflow:
-        hidden;
+    justify-content: center;
+    justify-content: safe center;
+    padding: 0;
+    overflow: hidden;
 }
 
 .tree-given-name {
@@ -188,8 +185,8 @@
         0;
     height:
         auto;
-    max-height:
-        2.3em;
+    max-height: 2.6em;
+    flex-shrink: 0;
     margin:
         0;
     overflow:
@@ -209,8 +206,8 @@
     word-break:
         normal;
     font-size: 18px;
-    font-weight: 650;
-    line-height: 1.15;
+    font-weight: 600;
+    line-height: 1.3;
     letter-spacing: normal;
 }
 
@@ -228,11 +225,12 @@
         grid;
     gap:
         1px;
-    margin: 2px 0 0;
+    margin: 6px 0 0;
     color: var(--tree-card-secondary);
     font-size: 16px;
-    font-weight: 500;
-    line-height: 1.15;
+    font-weight: 400;
+    line-height: 1.3;
+    flex-shrink: 0;
     overflow: hidden;
 }
 
@@ -245,7 +243,8 @@
     color: var(--tree-card-secondary);
     font-size: 16px;
     font-weight: 500;
-    line-height: 1.15;
+    line-height: 1.3;
+    flex-shrink: 0;
 }
 
 .tree-stage[data-detail-level="full"] .tree-maiden {
@@ -256,6 +255,13 @@
     display: flex;
     flex-wrap: wrap;
     gap: 1px 5px;
+}
+
+/* The identity uses the same vertical center as the avatar. Reserve only
+   the trailing part of the date row for the absolute hover actions.
+   This lets long names use the full text column without hover reflow. */
+.tree-stage:is([data-detail-level="full"], [data-detail-level="short"]) .tree-dates {
+    padding-inline-end: calc(2 * var(--tree-action-size) + 4px);
 }
 
 .tree-dates-full > span {
@@ -315,7 +321,7 @@
     border: 0;
     border-radius: 6px;
     background: transparent;
-    color: var(--tree-card-secondary, var(--text-secondary));
+    color: var(--tree-card-primary, var(--text-primary));
     display: grid;
     place-items: center;
 }
@@ -484,6 +490,7 @@
     --tree-gender-tone-outline: var(--tree-gender-female-outline, var(--gg-accent-investigation-purple-outline));
     --tree-gender-tone-detail-outline: var(--tree-gender-female-detail-outline, var(--gg-accent-investigation-purple-outline));
     --tree-gender-tone-ink: var(--tree-gender-female-ink, var(--text-primary));
+    --tree-gender-tone-secondary-ink: var(--tree-gender-female-secondary-ink, var(--tree-gender-tone-ink));
 }
 
 .tree-person-card.unknown-gender {
@@ -495,6 +502,7 @@
     --tree-gender-tone-outline: var(--tree-gender-unknown-outline, var(--gg-status-offline-outline));
     --tree-gender-tone-detail-outline: var(--tree-gender-unknown-detail-outline, var(--gg-status-offline-outline));
     --tree-gender-tone-ink: var(--tree-gender-unknown-ink, var(--text-primary));
+    --tree-gender-tone-secondary-ink: var(--tree-gender-unknown-secondary-ink, var(--tree-gender-tone-ink));
 }
 
 .tree-person-card.selected {
@@ -675,6 +683,7 @@
     border: 0;
     color: var(--text-primary);
     font-size: 36px;
+    font-weight: 700;
     background: var(--surface-card);
 }
 
@@ -766,7 +775,6 @@
 
 .tree-stage[data-detail-level="short"] .tree-person-card {
     --tree-action-size: 42px;
-    grid-template-rows: minmax(0, 1fr) 32px;
 }
 
 .tree-stage:is([data-detail-level="compact"], [data-detail-level="actions"]) .tree-person-card {

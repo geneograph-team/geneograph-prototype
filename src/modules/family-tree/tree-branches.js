@@ -429,6 +429,25 @@ function treePaletteTones(color, theme)
         avatar, outline, 'detail-outline': outline, connector: outline, ink };
 }
 
+// Tree-only secondary text: use 80% of the contrasting ink when safe.
+// Near the contrast boundary, increase the ink contribution instead of
+// weakening accessibility. Keep the shared Geneograph paint roles unchanged.
+function treeCardSecondaryInk(color, ink = treePaletteLabelInk(color))
+{
+    for (let percent = 80; percent < 100; percent++)
+    {
+        const mixed = '#' + [1, 3, 5].map(offset =>
+        {
+            const base = parseInt(color.slice(offset, offset + 2), 16);
+            const foreground = parseInt(ink.slice(offset, offset + 2), 16);
+            return Math.round((base * (100 - percent) + foreground * percent) / 100)
+                .toString(16).padStart(2, '0');
+        }).join('');
+        if (treePaletteContrast(color, mixed) >= 4.5) return mixed;
+    }
+    return ink;
+}
+
 function applyTreePalette(runtime, palette)
 {
     // Both themes live on the shell; CSS switches aliases without repainting
@@ -439,8 +458,10 @@ function applyTreePalette(runtime, palette)
         for (const [key, color] of Object.entries(palette[theme]))
         {
             const prefix = '--tree-palette-' + theme + '-' + key;
-            for (const [role, value] of Object.entries(treePaletteTones(color, theme)))
+            const tones = treePaletteTones(color, theme);
+            for (const [role, value] of Object.entries(tones))
                 runtime.shell.style.setProperty(prefix + (role === 'overview' ? '' : '-' + role), value);
+            runtime.shell.style.setProperty(prefix + '-secondary-ink', treeCardSecondaryInk(color, tones.ink));
         }
 }
 
@@ -500,7 +521,7 @@ function paintTreeColors(runtime)
         card.treeColorStamp = stamp;
         const category = (mode, role = '') => mode === 'gender' ? 'var(--tree-gender-tone' + role + ')'
             : treeBranchColor(mode === 'branch' ? slot : 0, role);
-        for (const role of ['', '-detail', '-compact', '-actions', '-avatar', '-ink'])
+        for (const role of ['', '-detail', '-compact', '-actions', '-avatar', '-ink', '-secondary-ink'])
             card.style.setProperty('--tree-card-category' + role, category(settings.fill, role));
         card.style.setProperty('--tree-outline-category', category(settings.outline, '-outline'));
         card.style.setProperty('--tree-outline-detail-category', category(settings.outline, '-detail-outline'));

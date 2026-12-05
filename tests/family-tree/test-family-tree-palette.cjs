@@ -67,6 +67,10 @@ vm.runInContext(`
                 assert.equal(tones[role], color, theme + ' exact ' + role);
                 assert.ok(treePaletteContrast(tones[role], tones.ink) >= 4.5, color + ' card ink');
             }
+            const secondary = treeCardSecondaryInk(color, tones.ink);
+            assert.match(secondary, /^#[0-9a-f]{6}$/i);
+            assert.ok(treePaletteContrast(color, secondary) >= 4.5, color + ' secondary ink');
+            assert.ok(treePaletteContrast(color, secondary) <= treePaletteContrast(color, tones.ink) + 1e-10);
             assert.ok(treePaletteContrast(tones.avatar, tones.ink) >= 4.5, color + ' initials');
             assert.ok(treePaletteContrast(tones.avatar, color) >= 1.5, color + ' initials tile separation');
             assert.ok(treePaletteContrast(tones.connector, canvas) >= 3, color + ' connector');
@@ -76,13 +80,18 @@ vm.runInContext(`
         }
         assert.equal(treePaletteTones('#334e76', theme).overview, '#334e76');
     }
+    assert.equal(treeCardSecondaryInk('#f0af9d'), '#30231f');
+    assert.equal(treeCardSecondaryInk('#8bbceb'), '#1c262f');
+    for (const color of ['#757575', '#767676', '#777777', '#787878'])
+        assert.ok(treePaletteContrast(color, treeCardSecondaryInk(color)) >= 4.5);
     const props = new Map();
     let writes = 0;
     const runtime = { shell: { style: { setProperty(key, value) { writes++; props.set(key, value); } } } };
     applyTreePalette(runtime, defaults);
-    assert.equal(writes, 42 * 9);
+    assert.equal(writes, 42 * 10);
+    assert.equal(props.get('--tree-palette-dark-female-secondary-ink'), '#30231f');
     applyTreePalette(runtime, defaults);
-    assert.equal(writes, 42 * 9);
+    assert.equal(writes, 42 * 10);
     const next = normalizeTreePalette({ light: { male: '#ff0000' } });
     applyTreePalette(runtime, next);
     assert.equal(props.get('--tree-palette-light-male-detail'), '#ff0000');

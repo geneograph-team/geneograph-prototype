@@ -801,8 +801,8 @@ function treeCardDatePresentation(birth, death, status, language, compact = fals
     const living = normalizeLivingStatus(status);
     if (start.text && end.text)
         return start.detailed || end.detailed ? [start.text, '– ' + end.text] : [start.text + '–' + end.text];
-    if (end.text) return ['?–' + end.text];
-    if (start.text) return [start.text + (living === 'Living' ? '' : '–?')];
+    if (end.text) return ['? – ' + end.text];
+    if (start.text) return [start.text + (living === 'Living' ? '' : ' – ?')];
     if (living === 'Living') return [];
     return [language === 'ru'
         ? (living === 'Deceased' ? 'Умер(ла)' : 'Неизвестно')

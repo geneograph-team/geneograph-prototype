@@ -77,6 +77,19 @@ vm.runInContext(`
     assert.ok(html.includes('aria-label="Anna Alexandra Example-Surname (Long-Maiden-Surname)'));
     assert.ok(html.includes('21 Sep 1918'));
     assert.ok(html.includes('3 Mar 1991'));
+    const dateCases = [
+        [null, { first: { year: 1968 } }, 'Deceased', 'en', false, '? – 1968'],
+        [{ first: { year: 1922, month: 11, day: 11 } }, null, 'Unknown', 'en', false, '11 Nov 1922 – ?'],
+        [{ first: { year: 1922 } }, null, 'Deceased', 'en', true, '1922 – ?'],
+        [null, { first: { year: 1968 } }, 'Deceased', 'ru', true, '? – 1968'],
+        [{ first: { year: 1922 } }, null, 'Living', 'en', false, '1922'],
+        [{ first: { year: 1922 } }, { first: { year: 1968 } }, 'Deceased', 'en', true, '1922–1968']
+    ];
+    for (const [birth, death, status, language, compact, expected] of dateCases)
+        assert.equal(treeCardDatePresentation(birth, death, status, language, compact).join(' '), expected);
+    assert.equal(treeCardDatePresentation(null, null, 'Living', 'en').length, 0);
+    const partial = renderTreePersonCard({ ...record, birthFact: null, deathFact: { first: { year: 1968 } } });
+    assert.ok(partial.includes('? – 1968'));
     assert.ok(html.includes('data-card-edit="custom"'));
     assert.ok(html.includes('data-card-add="relative"'));
     assert.equal(JSON.stringify(person), original);
@@ -90,6 +103,20 @@ vm.runInContext(`
     assert.ok(styles.includes('--person-avatar-height: var(--person-avatar-width)'));
     assert.ok(styles.includes('font-size: 18px;'));
     assert.ok(styles.includes('font-size: 16px;'));
+    const rule = selector => styles.slice(styles.indexOf(selector + ' {'), styles.indexOf('}', styles.indexOf(selector + ' {')));
+    assert.ok(rule('.tree-name').includes('font-weight: 600;'));
+    assert.ok(rule('.tree-name').includes('line-height: 1.3;'));
+    assert.ok(rule('.tree-name').includes('max-height: 2.6em;'));
+    assert.ok(rule('.tree-name').includes('flex-shrink: 0;'));
+    assert.ok(rule('.tree-maiden').includes('font-weight: 500;'));
+    assert.ok(rule('.tree-dates').includes('font-weight: 400;'));
+    assert.ok(rule('.tree-dates').includes('margin: 6px 0 0;'));
+    assert.ok(rule('.tree-card-avatar-stack > .tree-avatar').includes('font-weight: 700;'));
+    assert.ok(rule('.tree-card-content').includes('justify-content: safe center;'));
+    assert.ok(!styles.includes('grid-template-rows: minmax(0, 1fr) 26px;'));
+    assert.ok(styles.includes('padding-inline-end: calc(2 * var(--tree-action-size) + 4px);'));
+    // Full detail's worst normal five-line block must fit its inner height.
+    assert.ok(2 * 18 * 1.3 + 16 * 1.3 + 6 + 2 * 16 * 1.3 + 1 <= TREE_CARD_H - 2 * (TREE_GEOMETRY.cardPadding + 2));
     assert.ok(styles.includes('.tree-person-card:is(:hover, :focus-visible, :has(:focus-visible)) .card-actions'));
     assert.ok(styles.includes('@media (any-pointer: coarse)'));
     assert.ok(renderer.includes('updateTreePortraits(runtime, visible, detail, 1, trace)'));

@@ -20,6 +20,7 @@
     --tree-branch-1-detail-outline: var(--tree-palette-light-1-detail-outline);
     --tree-branch-1-connector: var(--tree-palette-light-1-connector);
     --tree-branch-1-ink: var(--tree-palette-light-1-ink);
+    --tree-branch-1-secondary-ink: var(--tree-palette-light-1-secondary-ink);
     --tree-branch-2: var(--tree-palette-light-2);
     --tree-branch-2-detail: var(--tree-palette-light-2-detail);
     --tree-branch-2-compact: var(--tree-palette-light-2-compact);
@@ -29,6 +30,7 @@
     --tree-branch-2-detail-outline: var(--tree-palette-light-2-detail-outline);
     --tree-branch-2-connector: var(--tree-palette-light-2-connector);
     --tree-branch-2-ink: var(--tree-palette-light-2-ink);
+    --tree-branch-2-secondary-ink: var(--tree-palette-light-2-secondary-ink);
     --tree-branch-3: var(--tree-palette-light-3);
     --tree-branch-3-detail: var(--tree-palette-light-3-detail);
     --tree-branch-3-compact: var(--tree-palette-light-3-compact);
@@ -38,6 +40,7 @@
     --tree-branch-3-detail-outline: var(--tree-palette-light-3-detail-outline);
     --tree-branch-3-connector: var(--tree-palette-light-3-connector);
     --tree-branch-3-ink: var(--tree-palette-light-3-ink);
+    --tree-branch-3-secondary-ink: var(--tree-palette-light-3-secondary-ink);
     --tree-branch-4: var(--tree-palette-light-4);
     --tree-branch-4-detail: var(--tree-palette-light-4-detail);
     --tree-branch-4-compact: var(--tree-palette-light-4-compact);
@@ -47,6 +50,7 @@
     --tree-branch-4-detail-outline: var(--tree-palette-light-4-detail-outline);
     --tree-branch-4-connector: var(--tree-palette-light-4-connector);
     --tree-branch-4-ink: var(--tree-palette-light-4-ink);
+    --tree-branch-4-secondary-ink: var(--tree-palette-light-4-secondary-ink);
     --tree-branch-5: var(--tree-palette-light-5);
     --tree-branch-5-detail: var(--tree-palette-light-5-detail);
     --tree-branch-5-compact: var(--tree-palette-light-5-compact);
@@ -56,6 +60,7 @@
     --tree-branch-5-detail-outline: var(--tree-palette-light-5-detail-outline);
     --tree-branch-5-connector: var(--tree-palette-light-5-connector);
     --tree-branch-5-ink: var(--tree-palette-light-5-ink);
+    --tree-branch-5-secondary-ink: var(--tree-palette-light-5-secondary-ink);
     --tree-branch-6: var(--tree-palette-light-6);
     --tree-branch-6-detail: var(--tree-palette-light-6-detail);
     --tree-branch-6-compact: var(--tree-palette-light-6-compact);
@@ -65,6 +70,7 @@
     --tree-branch-6-detail-outline: var(--tree-palette-light-6-detail-outline);
     --tree-branch-6-connector: var(--tree-palette-light-6-connector);
     --tree-branch-6-ink: var(--tree-palette-light-6-ink);
+    --tree-branch-6-secondary-ink: var(--tree-palette-light-6-secondary-ink);
     --tree-branch-7: var(--tree-palette-light-7);
     --tree-branch-7-detail: var(--tree-palette-light-7-detail);
     --tree-branch-7-compact: var(--tree-palette-light-7-compact);
@@ -74,6 +80,7 @@
     --tree-branch-7-detail-outline: var(--tree-palette-light-7-detail-outline);
     --tree-branch-7-connector: var(--tree-palette-light-7-connector);
     --tree-branch-7-ink: var(--tree-palette-light-7-ink);
+    --tree-branch-7-secondary-ink: var(--tree-palette-light-7-secondary-ink);
     --tree-branch-8: var(--tree-palette-light-8);
     --tree-branch-8-detail: var(--tree-palette-light-8-detail);
     --tree-branch-8-compact: var(--tree-palette-light-8-compact);
@@ -83,6 +90,7 @@
     --tree-branch-8-detail-outline: var(--tree-palette-light-8-detail-outline);
     --tree-branch-8-connector: var(--tree-palette-light-8-connector);
     --tree-branch-8-ink: var(--tree-palette-light-8-ink);
+    --tree-branch-8-secondary-ink: var(--tree-palette-light-8-secondary-ink);
     --tree-branch-9: var(--tree-palette-light-9);
     --tree-branch-9-detail: var(--tree-palette-light-9-detail);
     --tree-branch-9-compact: var(--tree-palette-light-9-compact);
@@ -92,6 +100,7 @@
     --tree-branch-9-detail-outline: var(--tree-palette-light-9-detail-outline);
     --tree-branch-9-connector: var(--tree-palette-light-9-connector);
     --tree-branch-9-ink: var(--tree-palette-light-9-ink);
+    --tree-branch-9-secondary-ink: var(--tree-palette-light-9-secondary-ink);
     --tree-branch-10: var(--tree-palette-light-10);
     --tree-branch-10-detail: var(--tree-palette-light-10-detail);
     --tree-branch-10-compact: var(--tree-palette-light-10-compact);
@@ -101,6 +110,7 @@
     --tree-branch-10-detail-outline: var(--tree-palette-light-10-detail-outline);
     --tree-branch-10-connector: var(--tree-palette-light-10-connector);
     --tree-branch-10-ink: var(--tree-palette-light-10-ink);
+    --tree-branch-10-secondary-ink: var(--tree-palette-light-10-secondary-ink);
     --tree-branch-11: var(--tree-palette-light-11);
     --tree-branch-11-detail: var(--tree-palette-light-11-detail);
     --tree-branch-11-compact: var(--tree-palette-light-11-compact);
@@ -110,6 +120,7 @@
     --tree-branch-11-detail-outline: var(--tree-palette-light-11-detail-outline);
     --tree-branch-11-connector: var(--tree-palette-light-11-connector);
     --tree-branch-11-ink: var(--tree-palette-light-11-ink);
+    --tree-branch-11-secondary-ink: var(--tree-palette-light-11-secondary-ink);
     --tree-branch-12: var(--tree-palette-light-12);
     --tree-branch-12-detail: var(--tree-palette-light-12-detail);
     --tree-branch-12-compact: var(--tree-palette-light-12-compact);
@@ -119,6 +130,7 @@
     --tree-branch-12-detail-outline: var(--tree-palette-light-12-detail-outline);
     --tree-branch-12-connector: var(--tree-palette-light-12-connector);
     --tree-branch-12-ink: var(--tree-palette-light-12-ink);
+    --tree-branch-12-secondary-ink: var(--tree-palette-light-12-secondary-ink);
     --tree-branch-13: var(--tree-palette-light-13);
     --tree-branch-13-detail: var(--tree-palette-light-13-detail);
     --tree-branch-13-compact: var(--tree-palette-light-13-compact);
@@ -128,6 +140,7 @@
     --tree-branch-13-detail-outline: var(--tree-palette-light-13-detail-outline);
     --tree-branch-13-connector: var(--tree-palette-light-13-connector);
     --tree-branch-13-ink: var(--tree-palette-light-13-ink);
+    --tree-branch-13-secondary-ink: var(--tree-palette-light-13-secondary-ink);
     --tree-branch-14: var(--tree-palette-light-14);
     --tree-branch-14-detail: var(--tree-palette-light-14-detail);
     --tree-branch-14-compact: var(--tree-palette-light-14-compact);
@@ -137,6 +150,7 @@
     --tree-branch-14-detail-outline: var(--tree-palette-light-14-detail-outline);
     --tree-branch-14-connector: var(--tree-palette-light-14-connector);
     --tree-branch-14-ink: var(--tree-palette-light-14-ink);
+    --tree-branch-14-secondary-ink: var(--tree-palette-light-14-secondary-ink);
     --tree-branch-15: var(--tree-palette-light-15);
     --tree-branch-15-detail: var(--tree-palette-light-15-detail);
     --tree-branch-15-compact: var(--tree-palette-light-15-compact);
@@ -146,6 +160,7 @@
     --tree-branch-15-detail-outline: var(--tree-palette-light-15-detail-outline);
     --tree-branch-15-connector: var(--tree-palette-light-15-connector);
     --tree-branch-15-ink: var(--tree-palette-light-15-ink);
+    --tree-branch-15-secondary-ink: var(--tree-palette-light-15-secondary-ink);
     --tree-branch-16: var(--tree-palette-light-16);
     --tree-branch-16-detail: var(--tree-palette-light-16-detail);
     --tree-branch-16-compact: var(--tree-palette-light-16-compact);
@@ -155,6 +170,7 @@
     --tree-branch-16-detail-outline: var(--tree-palette-light-16-detail-outline);
     --tree-branch-16-connector: var(--tree-palette-light-16-connector);
     --tree-branch-16-ink: var(--tree-palette-light-16-ink);
+    --tree-branch-16-secondary-ink: var(--tree-palette-light-16-secondary-ink);
     --tree-branch-neutral: var(--tree-palette-light-neutral);
     --tree-branch-neutral-detail: var(--tree-palette-light-neutral-detail);
     --tree-branch-neutral-compact: var(--tree-palette-light-neutral-compact);
@@ -164,6 +180,7 @@
     --tree-branch-neutral-detail-outline: var(--tree-palette-light-neutral-detail-outline);
     --tree-branch-neutral-connector: var(--tree-palette-light-neutral-connector);
     --tree-branch-neutral-ink: var(--tree-palette-light-neutral-ink);
+    --tree-branch-neutral-secondary-ink: var(--tree-palette-light-neutral-secondary-ink);
     --tree-branch-descendants: var(--tree-palette-light-descendants);
     --tree-branch-descendants-detail: var(--tree-palette-light-descendants-detail);
     --tree-branch-descendants-compact: var(--tree-palette-light-descendants-compact);
@@ -173,6 +190,7 @@
     --tree-branch-descendants-detail-outline: var(--tree-palette-light-descendants-detail-outline);
     --tree-branch-descendants-connector: var(--tree-palette-light-descendants-connector);
     --tree-branch-descendants-ink: var(--tree-palette-light-descendants-ink);
+    --tree-branch-descendants-secondary-ink: var(--tree-palette-light-descendants-secondary-ink);
     --tree-gender-male: var(--tree-palette-light-male);
     --tree-gender-male-detail: var(--tree-palette-light-male-detail);
     --tree-gender-male-compact: var(--tree-palette-light-male-compact);
@@ -181,6 +199,7 @@
     --tree-gender-male-outline: var(--tree-palette-light-male-outline);
     --tree-gender-male-detail-outline: var(--tree-palette-light-male-detail-outline);
     --tree-gender-male-ink: var(--tree-palette-light-male-ink);
+    --tree-gender-male-secondary-ink: var(--tree-palette-light-male-secondary-ink);
     --tree-gender-female: var(--tree-palette-light-female);
     --tree-gender-female-detail: var(--tree-palette-light-female-detail);
     --tree-gender-female-compact: var(--tree-palette-light-female-compact);
@@ -189,6 +208,7 @@
     --tree-gender-female-outline: var(--tree-palette-light-female-outline);
     --tree-gender-female-detail-outline: var(--tree-palette-light-female-detail-outline);
     --tree-gender-female-ink: var(--tree-palette-light-female-ink);
+    --tree-gender-female-secondary-ink: var(--tree-palette-light-female-secondary-ink);
     --tree-gender-unknown: var(--tree-palette-light-unknown);
     --tree-gender-unknown-detail: var(--tree-palette-light-unknown-detail);
     --tree-gender-unknown-compact: var(--tree-palette-light-unknown-compact);
@@ -197,6 +217,7 @@
     --tree-gender-unknown-outline: var(--tree-palette-light-unknown-outline);
     --tree-gender-unknown-detail-outline: var(--tree-palette-light-unknown-detail-outline);
     --tree-gender-unknown-ink: var(--tree-palette-light-unknown-ink);
+    --tree-gender-unknown-secondary-ink: var(--tree-palette-light-unknown-secondary-ink);
 }
 
 .tree-empty-state {
@@ -1743,6 +1764,7 @@ html.tree-fullscreen .tree-shell {
     --tree-branch-1-detail-outline: var(--tree-palette-dark-1-detail-outline);
     --tree-branch-1-connector: var(--tree-palette-dark-1-connector);
     --tree-branch-1-ink: var(--tree-palette-dark-1-ink);
+    --tree-branch-1-secondary-ink: var(--tree-palette-dark-1-secondary-ink);
     --tree-branch-2: var(--tree-palette-dark-2);
     --tree-branch-2-detail: var(--tree-palette-dark-2-detail);
     --tree-branch-2-compact: var(--tree-palette-dark-2-compact);
@@ -1752,6 +1774,7 @@ html.tree-fullscreen .tree-shell {
     --tree-branch-2-detail-outline: var(--tree-palette-dark-2-detail-outline);
     --tree-branch-2-connector: var(--tree-palette-dark-2-connector);
     --tree-branch-2-ink: var(--tree-palette-dark-2-ink);
+    --tree-branch-2-secondary-ink: var(--tree-palette-dark-2-secondary-ink);
     --tree-branch-3: var(--tree-palette-dark-3);
     --tree-branch-3-detail: var(--tree-palette-dark-3-detail);
     --tree-branch-3-compact: var(--tree-palette-dark-3-compact);
@@ -1761,6 +1784,7 @@ html.tree-fullscreen .tree-shell {
     --tree-branch-3-detail-outline: var(--tree-palette-dark-3-detail-outline);
     --tree-branch-3-connector: var(--tree-palette-dark-3-connector);
     --tree-branch-3-ink: var(--tree-palette-dark-3-ink);
+    --tree-branch-3-secondary-ink: var(--tree-palette-dark-3-secondary-ink);
     --tree-branch-4: var(--tree-palette-dark-4);
     --tree-branch-4-detail: var(--tree-palette-dark-4-detail);
     --tree-branch-4-compact: var(--tree-palette-dark-4-compact);
@@ -1770,6 +1794,7 @@ html.tree-fullscreen .tree-shell {
     --tree-branch-4-detail-outline: var(--tree-palette-dark-4-detail-outline);
     --tree-branch-4-connector: var(--tree-palette-dark-4-connector);
     --tree-branch-4-ink: var(--tree-palette-dark-4-ink);
+    --tree-branch-4-secondary-ink: var(--tree-palette-dark-4-secondary-ink);
     --tree-branch-5: var(--tree-palette-dark-5);
     --tree-branch-5-detail: var(--tree-palette-dark-5-detail);
     --tree-branch-5-compact: var(--tree-palette-dark-5-compact);
@@ -1779,6 +1804,7 @@ html.tree-fullscreen .tree-shell {
     --tree-branch-5-detail-outline: var(--tree-palette-dark-5-detail-outline);
     --tree-branch-5-connector: var(--tree-palette-dark-5-connector);
     --tree-branch-5-ink: var(--tree-palette-dark-5-ink);
+    --tree-branch-5-secondary-ink: var(--tree-palette-dark-5-secondary-ink);
     --tree-branch-6: var(--tree-palette-dark-6);
     --tree-branch-6-detail: var(--tree-palette-dark-6-detail);
     --tree-branch-6-compact: var(--tree-palette-dark-6-compact);
@@ -1788,6 +1814,7 @@ html.tree-fullscreen .tree-shell {
     --tree-branch-6-detail-outline: var(--tree-palette-dark-6-detail-outline);
     --tree-branch-6-connector: var(--tree-palette-dark-6-connector);
     --tree-branch-6-ink: var(--tree-palette-dark-6-ink);
+    --tree-branch-6-secondary-ink: var(--tree-palette-dark-6-secondary-ink);
     --tree-branch-7: var(--tree-palette-dark-7);
     --tree-branch-7-detail: var(--tree-palette-dark-7-detail);
     --tree-branch-7-compact: var(--tree-palette-dark-7-compact);
@@ -1797,6 +1824,7 @@ html.tree-fullscreen .tree-shell {
     --tree-branch-7-detail-outline: var(--tree-palette-dark-7-detail-outline);
     --tree-branch-7-connector: var(--tree-palette-dark-7-connector);
     --tree-branch-7-ink: var(--tree-palette-dark-7-ink);
+    --tree-branch-7-secondary-ink: var(--tree-palette-dark-7-secondary-ink);
     --tree-branch-8: var(--tree-palette-dark-8);
     --tree-branch-8-detail: var(--tree-palette-dark-8-detail);
     --tree-branch-8-compact: var(--tree-palette-dark-8-compact);
@@ -1806,6 +1834,7 @@ html.tree-fullscreen .tree-shell {
     --tree-branch-8-detail-outline: var(--tree-palette-dark-8-detail-outline);
     --tree-branch-8-connector: var(--tree-palette-dark-8-connector);
     --tree-branch-8-ink: var(--tree-palette-dark-8-ink);
+    --tree-branch-8-secondary-ink: var(--tree-palette-dark-8-secondary-ink);
     --tree-branch-9: var(--tree-palette-dark-9);
     --tree-branch-9-detail: var(--tree-palette-dark-9-detail);
     --tree-branch-9-compact: var(--tree-palette-dark-9-compact);
@@ -1815,6 +1844,7 @@ html.tree-fullscreen .tree-shell {
     --tree-branch-9-detail-outline: var(--tree-palette-dark-9-detail-outline);
     --tree-branch-9-connector: var(--tree-palette-dark-9-connector);
     --tree-branch-9-ink: var(--tree-palette-dark-9-ink);
+    --tree-branch-9-secondary-ink: var(--tree-palette-dark-9-secondary-ink);
     --tree-branch-10: var(--tree-palette-dark-10);
     --tree-branch-10-detail: var(--tree-palette-dark-10-detail);
     --tree-branch-10-compact: var(--tree-palette-dark-10-compact);
@@ -1824,6 +1854,7 @@ html.tree-fullscreen .tree-shell {
     --tree-branch-10-detail-outline: var(--tree-palette-dark-10-detail-outline);
     --tree-branch-10-connector: var(--tree-palette-dark-10-connector);
     --tree-branch-10-ink: var(--tree-palette-dark-10-ink);
+    --tree-branch-10-secondary-ink: var(--tree-palette-dark-10-secondary-ink);
     --tree-branch-11: var(--tree-palette-dark-11);
     --tree-branch-11-detail: var(--tree-palette-dark-11-detail);
     --tree-branch-11-compact: var(--tree-palette-dark-11-compact);
@@ -1833,6 +1864,7 @@ html.tree-fullscreen .tree-shell {
     --tree-branch-11-detail-outline: var(--tree-palette-dark-11-detail-outline);
     --tree-branch-11-connector: var(--tree-palette-dark-11-connector);
     --tree-branch-11-ink: var(--tree-palette-dark-11-ink);
+    --tree-branch-11-secondary-ink: var(--tree-palette-dark-11-secondary-ink);
     --tree-branch-12: var(--tree-palette-dark-12);
     --tree-branch-12-detail: var(--tree-palette-dark-12-detail);
     --tree-branch-12-compact: var(--tree-palette-dark-12-compact);
@@ -1842,6 +1874,7 @@ html.tree-fullscreen .tree-shell {
     --tree-branch-12-detail-outline: var(--tree-palette-dark-12-detail-outline);
     --tree-branch-12-connector: var(--tree-palette-dark-12-connector);
     --tree-branch-12-ink: var(--tree-palette-dark-12-ink);
+    --tree-branch-12-secondary-ink: var(--tree-palette-dark-12-secondary-ink);
     --tree-branch-13: var(--tree-palette-dark-13);
     --tree-branch-13-detail: var(--tree-palette-dark-13-detail);
     --tree-branch-13-compact: var(--tree-palette-dark-13-compact);
@@ -1851,6 +1884,7 @@ html.tree-fullscreen .tree-shell {
     --tree-branch-13-detail-outline: var(--tree-palette-dark-13-detail-outline);
     --tree-branch-13-connector: var(--tree-palette-dark-13-connector);
     --tree-branch-13-ink: var(--tree-palette-dark-13-ink);
+    --tree-branch-13-secondary-ink: var(--tree-palette-dark-13-secondary-ink);
     --tree-branch-14: var(--tree-palette-dark-14);
     --tree-branch-14-detail: var(--tree-palette-dark-14-detail);
     --tree-branch-14-compact: var(--tree-palette-dark-14-compact);
@@ -1860,6 +1894,7 @@ html.tree-fullscreen .tree-shell {
     --tree-branch-14-detail-outline: var(--tree-palette-dark-14-detail-outline);
     --tree-branch-14-connector: var(--tree-palette-dark-14-connector);
     --tree-branch-14-ink: var(--tree-palette-dark-14-ink);
+    --tree-branch-14-secondary-ink: var(--tree-palette-dark-14-secondary-ink);
     --tree-branch-15: var(--tree-palette-dark-15);
     --tree-branch-15-detail: var(--tree-palette-dark-15-detail);
     --tree-branch-15-compact: var(--tree-palette-dark-15-compact);
@@ -1869,6 +1904,7 @@ html.tree-fullscreen .tree-shell {
     --tree-branch-15-detail-outline: var(--tree-palette-dark-15-detail-outline);
     --tree-branch-15-connector: var(--tree-palette-dark-15-connector);
     --tree-branch-15-ink: var(--tree-palette-dark-15-ink);
+    --tree-branch-15-secondary-ink: var(--tree-palette-dark-15-secondary-ink);
     --tree-branch-16: var(--tree-palette-dark-16);
     --tree-branch-16-detail: var(--tree-palette-dark-16-detail);
     --tree-branch-16-compact: var(--tree-palette-dark-16-compact);
@@ -1878,6 +1914,7 @@ html.tree-fullscreen .tree-shell {
     --tree-branch-16-detail-outline: var(--tree-palette-dark-16-detail-outline);
     --tree-branch-16-connector: var(--tree-palette-dark-16-connector);
     --tree-branch-16-ink: var(--tree-palette-dark-16-ink);
+    --tree-branch-16-secondary-ink: var(--tree-palette-dark-16-secondary-ink);
     --tree-branch-neutral: var(--tree-palette-dark-neutral);
     --tree-branch-neutral-detail: var(--tree-palette-dark-neutral-detail);
     --tree-branch-neutral-compact: var(--tree-palette-dark-neutral-compact);
@@ -1887,6 +1924,7 @@ html.tree-fullscreen .tree-shell {
     --tree-branch-neutral-detail-outline: var(--tree-palette-dark-neutral-detail-outline);
     --tree-branch-neutral-connector: var(--tree-palette-dark-neutral-connector);
     --tree-branch-neutral-ink: var(--tree-palette-dark-neutral-ink);
+    --tree-branch-neutral-secondary-ink: var(--tree-palette-dark-neutral-secondary-ink);
     --tree-branch-descendants: var(--tree-palette-dark-descendants);
     --tree-branch-descendants-detail: var(--tree-palette-dark-descendants-detail);
     --tree-branch-descendants-compact: var(--tree-palette-dark-descendants-compact);
@@ -1896,6 +1934,7 @@ html.tree-fullscreen .tree-shell {
     --tree-branch-descendants-detail-outline: var(--tree-palette-dark-descendants-detail-outline);
     --tree-branch-descendants-connector: var(--tree-palette-dark-descendants-connector);
     --tree-branch-descendants-ink: var(--tree-palette-dark-descendants-ink);
+    --tree-branch-descendants-secondary-ink: var(--tree-palette-dark-descendants-secondary-ink);
     --tree-gender-male: var(--tree-palette-dark-male);
     --tree-gender-male-detail: var(--tree-palette-dark-male-detail);
     --tree-gender-male-compact: var(--tree-palette-dark-male-compact);
@@ -1904,6 +1943,7 @@ html.tree-fullscreen .tree-shell {
     --tree-gender-male-outline: var(--tree-palette-dark-male-outline);
     --tree-gender-male-detail-outline: var(--tree-palette-dark-male-detail-outline);
     --tree-gender-male-ink: var(--tree-palette-dark-male-ink);
+    --tree-gender-male-secondary-ink: var(--tree-palette-dark-male-secondary-ink);
     --tree-gender-female: var(--tree-palette-dark-female);
     --tree-gender-female-detail: var(--tree-palette-dark-female-detail);
     --tree-gender-female-compact: var(--tree-palette-dark-female-compact);
@@ -1912,6 +1952,7 @@ html.tree-fullscreen .tree-shell {
     --tree-gender-female-outline: var(--tree-palette-dark-female-outline);
     --tree-gender-female-detail-outline: var(--tree-palette-dark-female-detail-outline);
     --tree-gender-female-ink: var(--tree-palette-dark-female-ink);
+    --tree-gender-female-secondary-ink: var(--tree-palette-dark-female-secondary-ink);
     --tree-gender-unknown: var(--tree-palette-dark-unknown);
     --tree-gender-unknown-detail: var(--tree-palette-dark-unknown-detail);
     --tree-gender-unknown-compact: var(--tree-palette-dark-unknown-compact);
@@ -1920,6 +1961,7 @@ html.tree-fullscreen .tree-shell {
     --tree-gender-unknown-outline: var(--tree-palette-dark-unknown-outline);
     --tree-gender-unknown-detail-outline: var(--tree-palette-dark-unknown-detail-outline);
     --tree-gender-unknown-ink: var(--tree-palette-dark-unknown-ink);
+    --tree-gender-unknown-secondary-ink: var(--tree-palette-dark-unknown-secondary-ink);
 }
 
 .tree-branch-settings {
