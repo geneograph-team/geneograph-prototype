@@ -1,6 +1,6 @@
 # Verification
 
-- [x] Isolate Tree-only exact fill mapping and contrast-aware ink; preserve shared board helper and branch attribution.
+- [x] Change shared exact-fill mapping and contrast-aware ink; update Tree and Geneograph consumers without modifying authored paints or stored palette values.
 - [x] Extend deterministic palette regression coverage for literal fills, text, avatars, outlines and connectors.
 - [ ] Native Node suites and build; OpenSpec CLI validation.
-- [ ] Founder browser QA: both themes, all tiers, selected/hover/focus, portraits and actions, independent outlines, arbitrary custom colors and unchanged Geneograph defaults. Compare distinguishability and accept or revise the experiment before merging.
+- [ ] Founder browser QA: both themes, all Tree tiers, selected/hover/focus, portraits/actions, independent outlines, arbitrary custom colors; Geneograph inherited defaults, manual overrides, theme switching and export. Compare distinguishability and accept or revise the experiment before merging.

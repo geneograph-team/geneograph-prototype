@@ -3924,7 +3924,7 @@ function geneoNodeDefaults(type)
                 ...common.appearance,
                 fill: { color: tones.detail.toUpperCase(), opacity: 100, enabled: true },
                 stroke: { color: tones['detail-outline'].toUpperCase(), opacity: 100, enabled: true },
-                text: { color: geneoThemeColor('#14221C', '#202729'), opacity: 100, enabled: true },
+                text: { color: tones.ink.toUpperCase(), opacity: 100, enabled: true },
                 strokeWidth: 2,
                 strokePattern: 'solid',
                 cornerRadius: 8

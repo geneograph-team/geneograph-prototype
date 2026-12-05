@@ -374,68 +374,9 @@ function treePaletteTone(lab, lightness, chromaScale, chromaLimit)
     }).join('');
 }
 
-// Derive bounded presentation tones only when the palette changes. The
-// editable hex remains the base, not a separately stored surface or outline.
+// Shared exact-fill recipe; adapt ink and supporting tones, not the base RGB.
 function treePaletteTones(color, theme)
 {
-    const lab = treePaletteLab(color), dark = theme === 'dark';
-    const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
-    const canvas = dark ? '#0b0f0e' : '#f1f2f3';
-    const secondary = dark ? '#26352d' : '#515e63';
-    const surface = (lightness, scale, cap) =>
-    {
-        let tone = treePaletteTone(lab, lightness, scale, cap);
-        // Reserve contrast for the subtle hover lift toward primary text.
-        for (let i = 0; i < 20 && treePaletteContrast(tone, secondary) < 5; i++)
-        {
-            lightness = Math.min(0.995, lightness + 0.01);
-            tone = treePaletteTone(lab, lightness, scale, cap);
-        }
-        return tone;
-    };
-    const overviewL = clamp(lab[0], dark ? 0.58 : 0.70, dark ? 0.92 : 0.995);
-    const overview = overviewL === lab[0] ? color : treePaletteTone(lab, overviewL, 1, 0.32);
-    const lightSurface = Math.max(0, lab[0] - 0.945);
-    // Dark canvas, luminous cards: retain the relative hue and lightness
-    // differences of the approved base palette instead of forcing a dark tint.
-    const luminousL = clamp(lab[0], 0.74, 0.91);
-    const detail = surface(dark ? Math.min(0.94, luminousL + 0.035) : 0.945 + lightSurface,
-        dark ? 0.78 : 0.46, dark ? 0.18 : 0.065);
-    const compact = surface(dark ? Math.min(0.93, luminousL + 0.02) : 0.915 + lightSurface,
-        dark ? 0.88 : 0.60, dark ? 0.20 : 0.085);
-    const actions = surface(dark ? Math.min(0.92, luminousL + 0.005) : 0.885 + lightSurface,
-        dark ? 0.96 : 0.75, dark ? 0.22 : 0.10);
-    const outline = treePaletteTone(lab, dark ? clamp(lab[0], 0.82, 0.90) : 0.51, 1, 0.18);
-    // Preserve the approved overview outline; a deeper same-hue outline
-    // stays readable against a luminous detailed card.
-    const detailOutline = dark ? treePaletteTone(lab, 0.39, 1, 0.13) : outline;
-    let connectorL = dark ? clamp(lab[0], 0.56, 0.70) : 0.55;
-    let connector = treePaletteTone(lab, connectorL, 0.85, 0.15);
-    for (let i = 0; i < 20 && treePaletteContrast(connector, canvas) < 3; i++)
-    {
-        connectorL += dark ? 0.01 : -0.01;
-        connector = treePaletteTone(lab, connectorL, 0.85, 0.15);
-    }
-    // Portrait initials are visible at full/short detail. Derive a stronger
-    // same-hue tint from the actual detail surface, not the actions fill.
-    // Keep dark initials readable even for arbitrary custom RGB bases.
-    const avatarInk = dark ? '#14221c' : '#202729';
-    let avatarL = treePaletteLab(detail)[0] - 0.15;
-    let avatar = treePaletteTone(lab, avatarL, 1, 0.16);
-    for (let i = 0; i < 20 && treePaletteContrast(avatar, avatarInk) < 4.5; i++)
-    {
-        avatarL += 0.01;
-        avatar = treePaletteTone(lab, avatarL, 1, 0.16);
-    }
-    return { overview, detail, compact, actions, avatar, outline, 'detail-outline': detailOutline,
-        connector, ink: treePaletteLabelInk(overview) };
-}
-
-// Experimental Tree-only exact fills (#557). Keep the shared luminous
-// helper above unchanged for Geneograph's board defaults.
-function treePigmentTones(color, theme)
-{
-    const tones = treePaletteTones(color, theme);
     const ink = treePaletteLabelInk(color);
     const lab = treePaletteLab(color);
     // Keep one ink for the card and initials. Move the avatar away from
@@ -458,8 +399,16 @@ function treePigmentTones(color, theme)
         }
         if (avatar !== color) break;
     }
-    return { ...tones, overview: color, detail: color, compact: color, actions: color,
-        avatar, outline: tones.outline, 'detail-outline': tones.outline, ink };
+    const dark = theme === 'dark';
+    const canvas = dark ? '#0b0f0e' : '#f1f2f3';
+    let lightness = lab[0], outline = color;
+    for (let step = 0; step < 100 && treePaletteContrast(outline, canvas) < 3.5; step++)
+    {
+        lightness = Math.max(0, Math.min(1, lightness + (dark ? 0.01 : -0.01)));
+        outline = treePaletteTone(lab, lightness, 1, 0.32);
+    }
+    return { overview: color, detail: color, compact: color, actions: color,
+        avatar, outline, 'detail-outline': outline, connector: outline, ink };
 }
 
 function applyTreePalette(runtime, palette)
@@ -472,7 +421,7 @@ function applyTreePalette(runtime, palette)
         for (const [key, color] of Object.entries(palette[theme]))
         {
             const prefix = '--tree-palette-' + theme + '-' + key;
-            for (const [role, value] of Object.entries(treePigmentTones(color, theme)))
+            for (const [role, value] of Object.entries(treePaletteTones(color, theme)))
                 runtime.shell.style.setProperty(prefix + (role === 'overview' ? '' : '-' + role), value);
         }
 }

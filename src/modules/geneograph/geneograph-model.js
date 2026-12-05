@@ -364,7 +364,7 @@ function geneoDefaultCardAppearances()
         return [category, {
             fill: paint(tones.detail),
             stroke: paint(tones['detail-outline']),
-            text: paint(theme === 'dark' ? '#14221C' : '#202729'),
+            text: paint(tones.ink),
             paintOverrides: { fill: false, stroke: false, text: false },
             strokeWidth: 2,
             strokePattern: 'solid',

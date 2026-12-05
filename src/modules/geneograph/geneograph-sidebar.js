@@ -993,23 +993,14 @@ function geneoReadableInheritedText(text, fill, diagram)
 
 function geneoPersonSecondaryInk(appearance, diagram)
 {
-    const text = appearance.text;
-    const actual = geneoPaintCssColor(text);
-    if (!appearance.inheritedText || text?.opacity !== 100) return actual;
-    const preferred = geneoThemeColor('#26352D', '#515E63');
-    return treePaletteContrast(preferred, geneoPersonEffectiveBackground(appearance.fill, diagram)) >= 4.5
-        ? preferred : actual;
+    return geneoPaintCssColor(appearance.text);
 }
 
 function geneoPersonActionInks(appearance, diagram)
 {
     const background = geneoPersonEffectiveBackground(appearance.fill, diagram);
-    const fallback = treePaletteLabelInk(background);
-    const readable = ink => treePaletteContrast(ink, background) >= 4.5 ? ink : fallback;
-    return {
-        normal: readable(geneoThemeColor('#26352D', '#515E63')),
-        hover: readable(geneoThemeColor('#14221C', '#202729'))
-    };
+    const ink = treePaletteLabelInk(background);
+    return { normal: ink, hover: ink };
 }
 
 function geneoPersonAvatarPaint(appearance, diagram)
@@ -1018,7 +1009,7 @@ function geneoPersonAvatarPaint(appearance, diagram)
     const category = appearance.gender || 'neutral';
     const tones = geneoSharedPaletteTones(category);
     if (background.toLowerCase() === tones.detail.toLowerCase())
-        return { fill: tones.avatar, ink: geneoThemeColor('#14221C', '#202729') };
+        return { fill: tones.avatar, ink: tones.ink };
 
     // Custom, disabled or translucent paints are not rewritten. Derive a
     // decorative tile from the actually visible background instead.
