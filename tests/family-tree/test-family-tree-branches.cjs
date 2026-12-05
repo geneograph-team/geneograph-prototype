@@ -49,6 +49,58 @@ vm.runInContext('(' + function ()
         assert.equal(result.ancestor.get('R'), undefined);
         assert.equal(result.ancestor.get('RMF').has(2), true);
     }
+    {
+        const graph = treeBranchGraph(people, families);
+        const cards = people.map(({ id }) => ({ id, canonicalPersonId: id }));
+        const byOccurrence = new Map(cards.map(card => [card.id, card]));
+        const colorFamilies = families.map(item => ({ id: item.id, canonicalId: item.id,
+            parents: [item.partnerAId, item.partnerBId], children: item.childIds }));
+        const scene = { cards, byOccurrence, colorFamilies, colorFamilyById: new Map(colorFamilies.map(item => [item.id, item])) };
+        const makeNode = (id, role, familyId = id) => ({ __data__: { key: id + role, familyOccurrenceId: id, familyId, role },
+            style: { setProperty(key, value) { this[key] = value; } } });
+        for (const preset of [2, 4, 8, 16])
+        {
+            const result = resolveTreeBranches(graph, 'R', preset, false);
+            const slots = treeBranchSceneSlots(scene, result);
+            // A neutral sibling participating in the paternal family must not erase its color.
+            const sibling = { id: 'neutral-sibling' };
+            byOccurrence.set(sibling.id, sibling);
+            scene.colorFamilyById.set('RF', { ...scene.colorFamilyById.get('RF'), children: ['RF', sibling.id] });
+            const routes = ['R', 'RF', 'RM'].flatMap(id => ['partner', 'descendant'].map(role => makeNode(id, role)));
+            const invalid = makeNode('RF', 'partner', 'wrong-family');
+            const missing = makeNode('unknown', 'descendant');
+            const runtime = { scene, branchSlots: slots, branchParents: graph.parents, branchResult: result,
+                branchFamilySlots: new Map(), cards: { children: [] }, lines: { children: [...routes, invalid, missing] },
+                branchSettings: { connectors: 'branch' } };
+            paintTreeColors(runtime);
+            assert.deepEqual(routes.map(route => route.treeBranchSlot), ['descendants', 'descendants', 1, 1, 2, 2]);
+            assert.equal(invalid.treeBranchSlot, 0);
+            assert.equal(missing.treeBranchSlot, 0);
+            assert.equal(runtime.branchFamilySlots.size, 3);
+            assert.equal(routes[2].style['--tree-branch-stroke'], treeBranchColor(1, '-connector'));
+            runtime.branchSettings.connectors = 'neutral';
+            paintTreeColors(runtime);
+            assert.ok(routes.every(route => route.treeBranchSlot === 0));
+            runtime.branchSettings.connectors = 'branch';
+            const remounted = makeNode('RM', 'descendant');
+            runtime.lines.children.push(remounted);
+            paintTreeColors(runtime);
+            assert.equal(remounted.treeBranchSlot, 2);
+            const unresolved = { id: 'unresolved', canonicalId: 'unresolved',
+                parents: ['RF', 'RM'], children: [sibling.id] };
+            scene.colorFamilyById.set(unresolved.id, unresolved);
+            const conflict = makeNode(unresolved.id, 'descendant');
+            runtime.lines.children.push(conflict);
+            paintTreeColors(runtime);
+            assert.equal(conflict.treeBranchSlot, 0);
+            const matching = { id: 'matching', canonicalId: 'matching', parents: ['RF'], children: [sibling.id] };
+            scene.colorFamilyById.set(matching.id, matching);
+            const fallback = makeNode(matching.id, 'descendant');
+            runtime.lines.children.push(fallback);
+            paintTreeColors(runtime);
+            assert.equal(fallback.treeBranchSlot, 1);
+        }
+    }
     const missing = resolveTreeBranches(treeBranchGraph(people, families.filter(item => item.id !== 'RF')), 'R', 4, false);
     assert.equal(missing.originIds[2], '');
     assert.equal(missing.originIds[3], 'RMM');
@@ -83,12 +135,12 @@ vm.runInContext('(' + function ()
     assert.equal(slots.get('Y'), 'descendants');
     assert.equal(slots.has('X'), false);
     assert.equal(treeBranchConnectionSlot(['R', 'Y'], slots), 'descendants');
-    assert.equal(treeBranchConnectionSlot(['R', 'X', 'Y'], slots), 0);
+    assert.equal(treeBranchConnectionSlot(['R', 'X', 'Y'], slots), 'descendants');
     assert.equal(slots.get('A-one'), 1);
     assert.equal(slots.get('B-two'), 2);
     assert.equal(treeBranchConnectionSlot(['A-one', 'B-one', 'C'], slots), 1);
     assert.equal(treeBranchConnectionSlot(['A-one', 'B-two'], slots), 0);
-    assert.equal(treeBranchConnectionSlot(['A-one', 'missing', 'C'], slots), 0);
+    assert.equal(treeBranchConnectionSlot(['A-one', 'missing', 'C'], slots), 1);
     const ambiguous = { ...scene, colorFamilies: [{ canonicalId: 'same', parents: ['A-one'], children: ['C', 'D'] }] };
     assert.equal(treeBranchSceneSlots(ambiguous, result).has('A-one'), false);
     assert.equal(resolveTreeBranches(graph, 'missing', 16, true).visits, 0);
@@ -276,6 +328,21 @@ vm.runInContext('(' + function ()
             assert.equal(slotsTransferred.get(transA1.id), expandedSlot);
             assert.equal(slotsTransferred.get(transA2.id), otherSlot);
             const transMap = firstOnPaternal ? expectedPreset[preset].expA2 : expectedPreset[preset].expA1;
+            for (const [projection, slots, expectedSlot] of [[baseProj, slotsBase, expMap.P],
+                [transferred, slotsTransferred, transMap.P]])
+            {
+                const scene = projection.scene;
+                const household = scene.colorFamilies.find(item => item.canonicalId === 'fam-p-q');
+                const nodes = ['partner', 'descendant'].map(role => ({
+                    __data__: { role, familyId: household.canonicalId, familyOccurrenceId: household.id },
+                    style: { setProperty() {} }
+                }));
+                paintTreeColors({ scene: { ...scene, colorFamilyById: new Map([[household.id, household]]) },
+                    branchSlots: slots, branchParents: deepGraph.parents, branchResult: resolution, branchFamilySlots: new Map(),
+                    cards: { children: [] }, lines: { children: nodes }, branchSettings: { connectors: 'branch' } });
+                assert.deepEqual(nodes.map(node => node.treeBranchSlot), [expectedSlot, expectedSlot]);
+            }
+
             for (const [ancId, expectedSlot] of Object.entries(transMap))
             {
                 const card = transferred.scene.cards.find(item => item.canonicalPersonId === ancId);
@@ -373,7 +440,7 @@ vm.runInContext('(' + function ()
     assert.equal(neutralSlots.get('A-2'), 4);
     assert.equal(neutralSlots.has('P'), false, 'shared visual parent connecting distinct branches stays neutral');
     assert.equal(neutralSlots.has('GP'), false, 'ancestor above shared neutral parent stays neutral');
-    assert.equal(treeBranchConnectionSlot(['A-1', 'P'], neutralSlots), 0);
+    assert.equal(treeBranchConnectionSlot(['A-1', 'P'], neutralSlots), 1);
 
     // Focusing directly on ambiguous A with zero visible children keeps A, P, GP neutral
     const directAmbigRes = resolveTreeBranches(deepGraph, 'R', 4, false);

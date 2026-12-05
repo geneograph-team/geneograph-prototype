@@ -299,7 +299,7 @@ function adaptElkTreeLayout(model, layout, projection, measure = (_, fn) => fn()
     const colorFamilies = model.families.map(family => ({
         id: family.familyOccurrenceId || family.id,
         canonicalId: family.canonicalFamilyId,
-        parents: family.parents.map(id => occurrenceIds.get(id)),
+        parents: family.parents.filter(id => records.has(id)).map(id => occurrenceIds.get(id)),
         children: family.children.map(id => occurrenceIds.get(id))
     }));
     return { orientation: layout.direction === 'RIGHT' ? 'horizontal' : 'vertical',

@@ -248,9 +248,27 @@ function treeBranchSceneSlots(scene, resolution)
 
 function treeBranchConnectionSlot(endpoints, slots)
 {
-    if (!endpoints || endpoints.length < 2) return 0;
-    const slot = slots.get(endpoints[0]);
-    return slot && endpoints.every(id => slots.get(id) === slot) ? slot : 0;
+    const participating = new Set(endpoints.map(id => slots.get(id)).filter(Boolean));
+    return participating.size === 1 ? participating.values().next().value : 0;
+}
+
+function treeBranchFamilySlot(family, scene, slots, reference, parents)
+{
+    if (!family?.canonicalId || !family.parents.length) return 0;
+    const endpoints = [...family.parents, ...family.children];
+    if (endpoints.some(id => !scene.byOccurrence.has(id))) return 0;
+    const canonical = id => scene.byOccurrence.get(id).canonicalPersonId || id;
+    if (family.children.some(id => canonical(id) === reference)) return 'descendants';
+    const fathers = new Set();
+    for (const child of family.children)
+    {
+        const father = parents?.get(canonical(child))?.[0];
+        if (!father?.families.has(family.canonicalId)) continue;
+        for (const id of family.parents)
+            if (canonical(id) === father.parent) fathers.add(id);
+    }
+    const paternalSlot = fathers.size === 1 && slots.get(fathers.values().next().value);
+    return paternalSlot || treeBranchConnectionSlot(endpoints, slots);
 }
 
 const treeBranchCache = new WeakMap();
@@ -457,7 +475,8 @@ function refreshTreeColors(runtime)
         runtime.branchScene = runtime.scene;
         runtime.branchResult = result;
         runtime.branchSlots = result ? treeBranchSceneSlots(runtime.scene, result) : new Map();
-        runtime.branchRouteSlots = new Map();
+        runtime.branchFamilySlots = new Map();
+        runtime.branchParents = result ? cache.graph.parents : null;
     }
     runtime.branchSettings = settings;
     paintTreeColors(runtime);
@@ -488,14 +507,19 @@ function paintTreeColors(runtime)
     for (const node of runtime.lines.children)
     {
         const route = node.__data__;
-        const routeSlots = runtime.branchRouteSlots;
-        if (settings.connectors === 'branch' && !routeSlots.has(route.key))
+        let slot = 0;
+        if (settings.connectors === 'branch')
         {
-            const family = runtime.scene.colorFamilyById.get(route.familyOccurrenceId);
-            const endpoints = family && (route.role === 'partner' ? family.parents : [...family.parents, ...family.children]);
-            routeSlots.set(route.key, treeBranchConnectionSlot(endpoints, runtime.branchSlots));
+            const id = route.familyOccurrenceId;
+            const family = runtime.scene.colorFamilyById.get(id);
+            if (family && family.canonicalId === route.familyId)
+            {
+                const slots = runtime.branchFamilySlots;
+                if (!slots.has(id)) slots.set(id, treeBranchFamilySlot(family, runtime.scene, runtime.branchSlots,
+                    runtime.branchResult?.reference, runtime.branchParents));
+                slot = slots.get(id);
+            }
         }
-        const slot = settings.connectors === 'branch' ? routeSlots.get(route.key) : 0;
         if (node.treeBranchSlot === slot) continue;
         node.treeBranchSlot = slot;
         node.style.setProperty('--tree-branch-stroke', treeBranchColor(slot, '-connector'));
