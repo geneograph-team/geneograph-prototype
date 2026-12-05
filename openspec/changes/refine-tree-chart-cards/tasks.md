@@ -20,5 +20,6 @@
 - [x] Increase horizontal partner spacing to 56 units, preserve vertical 40 units, and update native layout fixtures and Focus clearance checks.
 - [x] Add passive Focused status and interactive hero Focus button, localized labels, hover/pressed/focus styles and touch target; cover markup and action delegation.
 - [x] Make the Focused hero status a center-on-person action with shared interactive styles; verify separate focus and viewport-only centering delegation.
+- [x] Enlarge parental-family counter and align its vertical center with Focus; preserve horizontal connector centering, visibility and action semantics; add style and geometry assertions.
 - [ ] Native Node tests (including ELK and portrait/renderer regressions), build and strict OpenSpec validation.
 - [ ] Founder QA: both orientations, partner/parent placeholder routing, EN/RU long names and qualified dates, square photos and initials, focus and occurrence badges, all detail tiers, keyboard/touch/hover and both themes; verify density and performance before acceptance.

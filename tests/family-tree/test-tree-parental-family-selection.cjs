@@ -86,6 +86,37 @@ async function run()
             const controls = scene.parentalControls.filter(control => control.canonicalPersonId === 'child');
             assert.equal(controls.length, copies.length);
             assert.ok(controls.every(control => control.alternatives.length === 3));
+            for (const control of controls)
+            {
+                const card = scene.positionedPeople.find(person => person.id === control.personId);
+                assert.ok(card);
+                assert.equal(control.width, 40);
+                assert.equal(control.height, 28);
+                const route = scene.connectorDescriptors.find(descriptor => descriptor.childId === control.canonicalPersonId
+                    && descriptor.familyId === control.parentalFamily
+                    && (direction === 'RIGHT'
+                        ? Math.abs(descriptor.points.at(-1).x - (card.layoutX + card.width)) < .02
+                        : Math.abs(descriptor.points.at(-1).y - card.layoutY) < .02
+                            && Math.abs(descriptor.points.at(-1).x - (card.layoutX + card.width / 2)) < .02));
+                assert.ok(route);
+                const endpoint = route.points.at(-1);
+                if (direction === 'RIGHT')
+                {
+                    assert.ok(Math.abs(control.x - endpoint.x - 4) < .02);
+                    assert.ok(Math.abs(control.y + control.height / 2 - endpoint.y) < .02);
+                }
+                else
+                {
+                    assert.ok(Math.abs(control.x + control.width / 2 - endpoint.x) < .02);
+                    assert.ok(Math.abs(card.layoutY - control.y - control.height - 10) < .02);
+                    const focus = scene.focusControls.find(item => item.personId === control.personId);
+                    if (focus)
+                        assert.ok(Math.abs(control.y + control.height / 2 - focus.y - focus.height / 2) < .02);
+                }
+                const markup = context.renderTreeParentalControl(control);
+                assert.ok(markup.includes('width:40px;height:28px'));
+                assert.ok(markup.includes('>+2</button>'));
+            }
             assert.ok(scene.connectorDescriptors.some(descriptor => descriptor.childId === 'child'
                 && descriptor.className.endsWith('is-adoptive')) === !options.temporaryParentalFamilies);
         }

@@ -290,11 +290,14 @@ function adaptElkTreeLayout(model, layout, projection, measure = (_, fn) => fn()
         if (!path.native && family && alternatives?.length > 1)
         {
             const end = points.at(-1);
-            const width = 32, height = 22;
+            const width = 40, height = 28;
             const personId = appearanceByNode.get(path.person);
+            // Vertical counters share the Focus control's center line;
+            // horizontal counters stay centered on the incoming connector.
+            const centerOffset = horizontal ? 0 : TREE_FOCUS_CONTROL_GAP + TREE_FOCUS_CONTROL_H / 2;
             parentalControls.push({ personId, parentalFamily: family.id, alternatives, canonicalPersonId: childId,
                 x: horizontal ? end.x + 4 : end.x - width / 2,
-                y: end.y - (horizontal ? height / 2 : height + 4), width, height });
+                y: end.y - centerOffset - height / 2, width, height });
         }
         return { familyId: family?.id || path.family, familyOccurrenceId: occurrence?.familyOccurrenceId || path.family, points,
             dashCenter,

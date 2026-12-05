@@ -142,7 +142,10 @@ vm.runInContext(`
     assert.equal(horizontalLayout.focusControls[0].y, child.layoutY - TREE_FOCUS_CONTROL_H - TREE_FOCUS_CONTROL_GAP);
     assert.equal(horizontalLayout.parentalControls.length, 1, 'native paths do not add controls');
     assert.equal(horizontalLayout.parentalControls[0].x, child.layoutX + child.width + 4);
-    assert.equal(horizontalLayout.parentalControls[0].y, 189);
+    assert.equal(horizontalLayout.parentalControls[0].y, 186);
+    assert.equal(horizontalLayout.parentalControls[0].width, 40);
+    assert.equal(horizontalLayout.parentalControls[0].height, 28);
+    assert.equal(horizontalLayout.parentalControls[0].y + 14, horizontalLayout.connectorDescriptors[2].points.at(-1).y);
     assert.equal(horizontalLayout.parentalControls[0].canonicalPersonId, 'child');
     assert.equal(horizontalLayout.parentalControls[0].parentalFamily, 'family');
     for (let index = 0; index < mirrorGeometry.paths.length; index++)
@@ -182,8 +185,23 @@ vm.runInContext(`
     assert.equal(verticalLayout.positionedPeople[0].layoutX, mirrorGeometry.boxes[0].x);
     assert.equal(verticalLayout.parentPlaceholders[0].x, mirrorGeometry.boxes[3].x);
     assert.equal(verticalLayout.focusControls[0].x, 600.5 + 400 - TREE_FOCUS_CONTROL_W);
-    assert.equal(verticalLayout.parentalControls[0].x, 600.5 - 16);
-    assert.equal(verticalLayout.parentalControls[0].y, 200 - 22 - 4);
+    assert.equal(verticalLayout.parentalControls[0].x, 600.5 - 20);
+    assert.equal(verticalLayout.parentalControls[0].y, 200 - 38);
+    assert.equal(verticalLayout.parentalControls[0].width, 40);
+    assert.equal(verticalLayout.parentalControls[0].height, 28);
+    assert.equal(verticalLayout.parentalControls[0].x + 20, 600.5);
+    assert.equal(200 - (verticalLayout.parentalControls[0].y + 28), 10);
+    // Compare the two centers relative to their respective card-edge anchors.
+    assert.equal(200 - (verticalLayout.parentalControls[0].y + 14),
+        verticalLayout.positionedPeople[2].layoutY - (verticalLayout.focusControls[0].y + TREE_FOCUS_CONTROL_H / 2));
+    const parentalStyle = styles.slice(styles.indexOf('.tree-parental-control {'), styles.indexOf('.tree-parental-picker {'));
+    assert.ok(parentalStyle.includes('font-size: 15px;'));
+    assert.ok(parentalStyle.includes('border-radius: 8px;'));
+    assert.ok(parentalStyle.includes('box-sizing: border-box;'));
+    assert.ok(parentalStyle.includes('padding: 0;'));
+    assert.ok(parentalStyle.includes('place-items: center;'));
+    assert.ok(styles.includes('.tree-parental-control:hover,'));
+    assert.ok(styles.includes('.tree-parental-control:focus-visible,'));
     assert.equal(verticalLayout.connectorDescriptors[2].points, mirrorGeometry.paths[2].points);
     assert.equal(JSON.stringify(mirrorGeometry), nativeSnapshot);
     for (const [scale, tier] of [[1, 'full'], [.7, 'full'], [.699, 'short'], [.575, 'short'], [.574, 'compact'],
