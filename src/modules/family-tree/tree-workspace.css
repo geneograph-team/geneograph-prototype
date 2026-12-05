@@ -1421,7 +1421,6 @@ html.tree-fullscreen .tree-shell {
 }
 
 .tree-toolbar .view-mode[data-tree-view="horizontal"] svg {
-    transform: scaleX(-1);
     width: 22px;
     height: 22px;
 }

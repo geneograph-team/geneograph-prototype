@@ -6,6 +6,14 @@ const path = require('node:path');
 const vm = require('node:vm');
 const read = file => fs.readFileSync(path.join(__dirname, '../..', file), 'utf8');
 const seed = read('src/shared/tree-seed-model.js');
+// Horizontal toolbar icon depicts ancestors on the right, matching presentation.
+const toolbarStyles = read('src/modules/family-tree/tree-workspace.css');
+const horizontalIconRule = toolbarStyles.split('.tree-toolbar .view-mode[data-tree-view="horizontal"] svg {')[1].split('}')[0];
+assert.ok(!horizontalIconRule.includes('transform:'));
+assert.ok(horizontalIconRule.includes('width: 22px;') && horizontalIconRule.includes('height: 22px;'));
+const toolbarIcons = read('src/core/icons.js');
+assert.ok(toolbarIcons.includes('pedigreeView: \'<svg'));
+assert.ok(toolbarIcons.includes('M3 9h5v6H3zM16 2h5v6h-5zM16 16h5v6h-5z'));
 const view = read('src/modules/family-tree/tree-view.js');
 const nameHelpers = read('src/shared/person-name-helpers.js');
 const styles = read('src/modules/family-tree/tree-cards.css');
