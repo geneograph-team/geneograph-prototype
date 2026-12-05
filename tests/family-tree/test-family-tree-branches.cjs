@@ -147,7 +147,9 @@ vm.runInContext('(' + function ()
     const slots = treeBranchSceneSlots(scene, result);
     assert.equal(slots.get('R'), 'descendants');
     assert.equal(slots.get('Y'), 'descendants');
-    assert.equal(slots.has('X'), false);
+    assert.equal(slots.get('X'), 'descendants');
+    assert.equal(result.referencePartners.has('X'), true);
+    assert.equal(result.referencePartners.has('W'), false);
     assert.equal(treeBranchConnectionSlot(['R', 'Y'], slots), 'descendants');
     assert.equal(treeBranchConnectionSlot(['R', 'X', 'Y'], slots), 'descendants');
     assert.equal(slots.get('A-one'), 1);
@@ -166,6 +168,31 @@ vm.runInContext('(' + function ()
             assert.equal(next.descendants.has('Y'), true);
             assert.equal(next.descendants.has('X'), false);
             assert.equal(next.descendants.has('E'), false);
+        }
+    // Direct partners share the reference category even without shared
+    // children or a visible reference card; partner-only relatives do not.
+    const partnerPeople = ['R', 'P', 'Q', 'S', 'T', 'Y', 'U', 'V'].map(person);
+    const partnerFamilies = [family('first', 'P', 'R', []), family('second', 'R', 'Q', ['Y']),
+        family('other', 'Q', 'S', ['T']), family('descendant', 'Y', 'U', ['V'])];
+    const partnerGraph = treeBranchGraph(partnerPeople, partnerFamilies);
+    assert.notEqual(partnerGraph.key, treeBranchGraph(partnerPeople, partnerFamilies.slice(1)).key);
+    const partnerCards = partnerPeople.map(({ id }) => ({ id, canonicalPersonId: id }));
+    const partnerScene = { cards: partnerCards, byOccurrence: new Map(partnerCards.map(card => [card.id, card])) };
+    for (const preset of [2, 4, 8, 16])
+        for (const collateral of [false, true])
+        {
+            const next = resolveTreeBranches(partnerGraph, 'R', preset, collateral);
+            const nextSlots = treeBranchSceneSlots(partnerScene, next);
+            assert.deepEqual([...next.referencePartners].sort(), ['P', 'Q']);
+            for (const id of ['R', 'P', 'Q', 'Y', 'V']) assert.equal(nextSlots.get(id), 'descendants');
+            for (const id of ['P', 'Q', 'S', 'T', 'U']) assert.equal(next.descendants.has(id), false);
+            for (const id of ['S', 'T', 'U']) assert.equal(nextSlots.has(id), false);
+            const hiddenReference = { ...partnerScene, cards: partnerCards.filter(card => card.id !== 'R') };
+            assert.equal(treeBranchSceneSlots(hiddenReference, next).get('P'), 'descendants');
+            const removed = resolveTreeBranches(treeBranchGraph(partnerPeople, partnerFamilies.slice(1)), 'R', preset, collateral);
+            assert.equal(treeBranchSceneSlots(partnerScene, removed).has('P'), false);
+            assert.equal(treeBranchFamilySlot({ id: 'first', canonicalId: 'first', parents: ['P', 'R'], children: [] },
+                partnerScene, nextSlots, 'R', partnerGraph), 'descendants');
         }
     const extendedPeople = [...people2, person('Z'), person('Q')];
     const extendedFamilies = [...families2, family('grandchild', 'Y', null, ['Z']),

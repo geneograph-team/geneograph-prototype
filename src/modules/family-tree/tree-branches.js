@@ -25,11 +25,19 @@ function treeBranchPaths(preset)
 function treeBranchGraph(people, families)
 {
     const ids = new Set(people.map(person => person.id));
-    const candidates = new Map(), children = new Map(), childrenByFamily = new Map();
+    const candidates = new Map(), children = new Map(), childrenByFamily = new Map(), partners = new Map();
     let unsupported = 0, conflicts = 0;
     for (const family of families)
     {
         const parents = [familyPartnerAId(family), familyPartnerBId(family)].filter(id => ids.has(id));
+        if (parents.length === 2 && parents[0] !== parents[1])
+        {
+            for (const [person, partner] of [[parents[0], parents[1]], [parents[1], parents[0]]])
+            {
+                if (!partners.has(person)) partners.set(person, new Set());
+                partners.get(person).add(partner);
+            }
+        }
         for (const child of family.childIds || [])
         {
             if (!ids.has(child)) continue;
@@ -69,8 +77,8 @@ function treeBranchGraph(people, families)
     }
     const key = JSON.stringify([[...ids], [...parents].map(([child, sides]) => [child, sides.map(edge =>
         edge && [edge.parent, [...edge.families]])]), [...childrenByFamily].map(([id, members]) => [id, [...members]]),
-        unsupported, conflicts]);
-    return { ids, parents, children, childrenByFamily, key, unsupported, conflicts };
+        [...partners].map(([person, members]) => [person, [...members]]), unsupported, conflicts]);
+    return { ids, parents, children, childrenByFamily, partners, key, unsupported, conflicts };
 }
 
 function treeBranchOriginIds(graph, reference, origins)
@@ -155,7 +163,8 @@ function resolveTreeBranches(graph, reference, preset, includeCollateral)
             }
         }
     }
-    return { reference, origins, originIds, ancestor, descendants, collateral, states, transitions, links,
+    const referencePartners = graph.partners?.get(reference) || new Set();
+    return { reference, referencePartners, origins, originIds, ancestor, descendants, collateral, states, transitions, links,
         visits: seen.size + descendantWork.length + collateralVisits };
 }
 
@@ -250,6 +259,11 @@ function treeBranchSceneSlots(scene, resolution)
             result.set(id, slot === 0 ? 'descendants' : slot);
         }
     }
+    // A reference partner shares the reference's display category, without
+    // seeding descendant or ancestry traversal through the partner.
+    for (const card of scene.cards)
+        if (resolution.referencePartners?.has(card.canonicalPersonId || card.id))
+            result.set(card.id, 'descendants');
     return result;
 }
 

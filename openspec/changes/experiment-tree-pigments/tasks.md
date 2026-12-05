@@ -9,5 +9,6 @@
 - [x] Apply approved Clear Minerals light branch defaults and localized swatches; verify black ink, outline contrast and saved-value preservation.
 - [x] Apply approved Silver & Champagne light reference and neutral defaults; verify black ink, independent saved colors and shared board swatch.
 - [x] Present both palettes side by side, with sticky column headings and independent individual/theme/all staged resets.
+- [x] Include direct reference partners in the Reference & descendants display category without extending ancestry or descendant traversal; cover childless partnerships and cache invalidation.
 - [ ] Native Node suites and build; OpenSpec CLI validation.
 - [ ] Founder browser QA: both themes, all Tree tiers, selected/hover/focus, portraits/actions, independent outlines, arbitrary custom colors; Geneograph inherited defaults, manual overrides, theme switching and export. Compare distinguishability and accept or revise the experiment before merging.
