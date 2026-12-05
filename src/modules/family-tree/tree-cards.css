@@ -74,8 +74,13 @@
     --tree-action-size: 36px;
     --tree-avatar-placeholder-fill: var(--surface-card);
     --tree-avatar-placeholder-ink: var(--text-primary);
-    --tree-badge-number-fill: var(--surface-card);
-    --tree-badge-size: 24px;
+    --tree-focus-size: 28px;
+    --tree-occurrence-size: 30px;
+    --tree-occurrence-font-size: calc(var(--tree-occurrence-size) * .44);
+    /* One-digit counts stay circular; longer counts widen without shrinking text. */
+    --tree-occurrence-width: max(var(--tree-occurrence-size),
+        calc(var(--tree-occurrence-font-size) * (var(--tree-occurrence-digits, 1) + 1) * .66
+            + var(--tree-occurrence-size) * .3));
     --tree-badge-gap: 4px;
     --tree-badge-inset: 8px;
 }
@@ -83,7 +88,6 @@
 .tree-workspace.has-color-fill .tree-person-card:not(.selected) {
     --tree-card-primary: var(--tree-card-category-ink);
     --tree-card-secondary: var(--tree-card-category-secondary-ink, var(--tree-card-category-ink));
-    --tree-badge-number-fill: var(--tree-card-fill);
 }
 
 /* Resolve the placeholder once at card scope, whether or not its avatar
@@ -91,10 +95,6 @@
 .tree-workspace.has-color-fill .tree-person-card {
     --tree-avatar-placeholder-fill: var(--tree-card-category-avatar);
     --tree-avatar-placeholder-ink: var(--tree-card-primary);
-}
-
-.tree-person-card.selected {
-    --tree-badge-number-fill: var(--tree-selected-card);
 }
 
 .tree-workspace.has-color-fill .tree-person-card.selected {
@@ -153,19 +153,22 @@
     box-sizing: border-box;
     display: grid;
     place-items: center;
-    width: var(--tree-badge-size);
-    height: var(--tree-badge-size);
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    width: var(--tree-focus-size);
+    height: var(--tree-focus-size);
     flex-shrink: 0;
-    border: 1px solid var(--gg-selected-border);
-    border-radius: 6px;
+    border: 0;
+    border-radius: 8px;
     background: var(--tree-selected-card);
     color: var(--text-on-selected);
     pointer-events: auto;
 }
 
 .tree-focus-badge svg {
-    width: 66.667%;
-    height: 66.667%;
+    display: block;
+    width: calc(var(--tree-focus-size) * .857142857);
+    height: calc(var(--tree-focus-size) * .857142857);
+    margin: 0;
 }
 
 .tree-card-content {
@@ -564,46 +567,29 @@
     box-sizing: border-box;
     display: grid;
     place-items: center;
-    width: var(--tree-badge-size);
-    height: var(--tree-badge-size);
+    width: var(--tree-occurrence-width);
+    height: var(--tree-occurrence-size);
     flex-shrink: 0;
     padding: 0;
-    border: 1px solid var(--tree-avatar-placeholder-fill);
-    border-radius: 50%;
+    border: 0;
+    border-radius: 999px;
     background: var(--tree-avatar-placeholder-fill);
-    color: var(--tree-card-primary);
-    font-size: calc(var(--tree-badge-size) * .5);
+    color: var(--tree-avatar-placeholder-ink);
+    font-size: var(--tree-occurrence-font-size);
     font-weight: 800;
     line-height: 1;
+    white-space: nowrap;
     font-variant-numeric: tabular-nums;
     pointer-events: none;
-}
-
-/* The outer circle matches the hypothetical initials avatar. Its inset
-   number uses the actual card surface and its existing contrasting ink. */
-.tree-occurrence-number {
-    box-sizing: border-box;
-    width: 76%;
-    height: 76%;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: var(--tree-badge-number-fill);
-}
-
-.tree-occurrence-badge[data-count-digits="3"] {
-    font-size: calc(var(--tree-badge-size) * .36);
-}
-
-.tree-occurrence-badge[data-count-digits="4"] {
-    font-size: calc(var(--tree-badge-size) * .27);
 }
 
 [data-tree-expand-ancestry].tree-occurrence-badge {
     pointer-events: auto;
     cursor: pointer;
-    border-color: var(--tree-avatar-placeholder-ink);
-    border-style: dashed;
+}
+
+[data-tree-expand-ancestry].tree-occurrence-badge:hover {
+    opacity: .85;
 }
 
 [data-tree-expand-ancestry].tree-occurrence-badge:focus-visible {
@@ -611,16 +597,22 @@
     outline-offset: 2px;
 }
 
-.tree-person-card:is(.has-tree-occurrences, .is-focus-person) .tree-card-content {
-    padding-inline-end: calc(var(--tree-badge-size) + 8px);
+.tree-person-card.is-focus-person .tree-card-content {
+    padding-inline-end: calc(var(--tree-focus-size) + 8px);
+}
+
+.tree-person-card.has-tree-occurrences .tree-card-content {
+    padding-inline-end: calc(var(--tree-occurrence-width) + 8px);
 }
 
 .tree-person-card.has-tree-occurrences.is-focus-person .tree-card-content {
-    padding-inline-end: calc(2 * var(--tree-badge-size) + var(--tree-badge-gap) + 8px);
+    padding-inline-end: calc(var(--tree-focus-size) + var(--tree-occurrence-width) + var(--tree-badge-gap) + 8px);
 }
 
 .tree-stage:is([data-detail-level="label"], [data-detail-level="marker"]) .tree-person-card {
-    --tree-badge-size: var(--tree-overview-name-size);
+    --tree-focus-size: var(--tree-overview-name-size);
+    --tree-occurrence-size: calc(var(--tree-overview-name-size) * 1.15);
+    --tree-occurrence-font-size: calc(var(--tree-occurrence-size) * .6);
     --tree-badge-gap: 6px;
 }
 
@@ -638,19 +630,6 @@
 .tree-stage[data-detail-level="label"] .tree-person-card:is(.has-tree-occurrences, .is-focus-person) .tree-card-content {
     flex: 1;
     padding-inline: 0;
-}
-
-/* Keep the count readable at overview sizes while keeping the circle. */
-.tree-stage:is([data-detail-level="label"], [data-detail-level="marker"]) .tree-occurrence-badge {
-    font-size: calc(var(--tree-badge-size) * .64);
-}
-
-.tree-stage:is([data-detail-level="label"], [data-detail-level="marker"]) .tree-occurrence-badge[data-count-digits="3"] {
-    font-size: calc(var(--tree-badge-size) * .36);
-}
-
-.tree-stage:is([data-detail-level="label"], [data-detail-level="marker"]) .tree-occurrence-badge[data-count-digits="4"] {
-    font-size: calc(var(--tree-badge-size) * .27);
 }
 
 .tree-stage[data-hide-focus="true"] .tree-focus-control {
@@ -853,7 +832,8 @@
 }
 
 .tree-stage[data-detail-level="compact"] .tree-person-card {
-    --tree-badge-size: 30px;
+    --tree-focus-size: 34px;
+    --tree-occurrence-size: 36px;
     --tree-card-fill: var(--tree-card-category-compact);
 }
 
@@ -874,11 +854,13 @@
 }
 
 .tree-stage[data-detail-level="identity"] .tree-person-card {
-    --tree-badge-size: 42px;
+    --tree-focus-size: 42px;
+    --tree-occurrence-size: 44px;
 }
 
 .tree-stage[data-detail-level="thumbnail"] .tree-person-card {
-    --tree-badge-size: 54px;
+    --tree-focus-size: 54px;
+    --tree-occurrence-size: 56px;
     --tree-avatar-size: 110px;
 }
 

@@ -667,11 +667,10 @@ function renderTreePersonCard(person)
         ? `${displayName} (${state.language === 'ru' ? 'карточек в дереве' : 'cards in tree'}: ${person.occurrenceCount})`
         : displayName;
     const count = String(person.occurrenceCount);
-    const countDigits = Math.min(4, count.length);
-    const number = `<span class="tree-occurrence-number">${escapeHtml(count)}</span>`;
+    const number = `×${escapeHtml(count)}`;
     const occurrenceBadge = collapsed && person.preferredContext
-        ? `<button type="button" class="tree-occurrence-badge" data-count-digits="${countDigits}" data-tree-expand-ancestry aria-label="${escapeHtml(t('Show ancestry here'))}" title="${escapeHtml(t('Show ancestry here'))}">${number}</button>`
-        : repeated ? `<span class="tree-occurrence-badge" data-count-digits="${countDigits}" ${person.hasParents && person.expanded ? `title="${escapeHtml(t('Ancestry shown here'))}"` : 'aria-hidden="true"'}>${number}</span>` : '';
+        ? `<button type="button" class="tree-occurrence-badge" data-tree-expand-ancestry aria-label="${escapeHtml(t('Show ancestry here'))}" title="${escapeHtml(t('Show ancestry here'))}">${number}</button>`
+        : repeated ? `<span class="tree-occurrence-badge" ${person.hasParents && person.expanded ? `title="${escapeHtml(t('Ancestry shown here'))}"` : 'aria-hidden="true"'}>${number}</span>` : '';
     const focusBadge = focused && primary
         ? `<span class="tree-focus-badge" title="${escapeHtml(t('Focus person'))}" aria-hidden="true">${icon.focus}</span>` : '';
 
@@ -687,6 +686,7 @@ function renderTreePersonCard(person)
           style="
             left:${person.layoutX}px;
             top:${person.layoutY}px;
+            ${repeated ? `--tree-occurrence-digits: ${count.length};` : ''}
           "
           data-person-id="${escapeHtml(personId)}"
           data-tree-occurrence-id="${escapeHtml(person.id)}"
