@@ -10,10 +10,19 @@ const view = read('src/modules/family-tree/tree-view.js');
 const nameHelpers = read('src/shared/person-name-helpers.js');
 const styles = read('src/modules/family-tree/tree-cards.css');
 const renderer = read('src/modules/family-tree/tree-renderer.js');
+const panel = read('src/modules/family-tree/person-panel.js');
+const sidebar = read('src/modules/people/sidebar.js');
+const panelStyles = read('src/modules/family-tree/person-panel.css');
+const focusLocalization = read('src/localization/family-people.js');
 const sample = { id: 'sample', projectId: 'p1', gender: 'female', names: { first: 'Edith', last: 'Whiskerfield', maiden: 'Purrington' } };
 const translations = { Edith: 'Эдит', Whiskerfield: 'Вискерфильд', Purrington: 'Пуррингтон' };
 const context = vm.createContext({
-    assert, styles, renderer, performance, sample, window: { devicePixelRatio: 1 },
+    assert, styles, renderer, performance, sample, panelStyles, focusLocalization, sidebar,
+    renderEditablePersonAvatar: () => '<span>Avatar</span>',
+    renderFamilyTreeHeroLifeDetails: () => '<span>Life details</span>',
+    renderLivingStatusChip: () => '<span>Living</span>',
+    focusCalls: [],
+    window: { devicePixelRatio: 1 },
     sampleData: { people: [sample] },
     state: { language: 'en', selectedPersonId: '' },
     treeProjectViewState: () => ({ focusPersonId: 'other' }),
@@ -36,7 +45,9 @@ vm.runInContext([
     view.slice(view.indexOf('const treeSampleNameFields')),
     renderer.slice(0, renderer.indexOf('function joinTreeHtml(')),
     read('src/modules/family-tree/tree-elk-model.js'),
-    read('src/modules/family-tree/tree-elk-layout.js')
+    read('src/modules/family-tree/tree-elk-layout.js'),
+    panel.slice(panel.indexOf('function renderFamilyTreePersonHero('), panel.indexOf('function personSidebarTreePerson(')),
+    sidebar.slice(sidebar.indexOf('function bindTreePersonHeroFocus('), sidebar.indexOf('function bindPersonSidebar('))
 ].join('\n'), context);
 vm.runInContext(`
     assert.equal(TREE_CARD_W, 400);
@@ -453,5 +464,43 @@ vm.runInContext(`
     assert.equal(subscriptions, 2);
     clearTreePortraits(runtime);
     assert.equal(releases, 2);
+
+    // Inspector hero distinguishes canonical focus from selection, and
+    // delegates to the same action as the standalone canvas Focus control.
+    const heroCounts = { photoCount: 0, fileCount: 0, noteCount: 0 };
+    const focusedHero = renderFamilyTreePersonHero({ id: 'other', name: 'Focused person' }, heroCounts);
+    const unfocusedHero = renderFamilyTreePersonHero({ id: 'custom', name: 'Selected person' }, heroCounts);
+    assert.ok(focusedHero.includes('class="tree-focus-status"'));
+    assert.ok(focusedHero.includes('<span>Focused</span>'));
+    assert.ok(!focusedHero.includes('data-tree-hero-focus='));
+    assert.ok(!focusedHero.includes('role="img"'));
+    assert.ok(unfocusedHero.includes('class="tree-focus-button" type="button" data-tree-hero-focus="custom"'));
+    assert.ok(unfocusedHero.includes('aria-label="Focus on this person"'));
+    assert.ok(unfocusedHero.includes('title="Focus on this person"'));
+    assert.ok(!unfocusedHero.includes('class="tree-focus-status"'));
+    assert.ok(focusedHero.includes(icon.focus) && unfocusedHero.includes(icon.focus));
+    assert.ok(focusedHero.includes('aria-hidden="true"') && unfocusedHero.includes('aria-hidden="true"'));
+    assert.ok(sidebar.includes("if (context === 'tree') bindTreePersonHeroFocus(root);"));
+    let focusClick;
+    const setFocus = new Function('setTreeFocusPerson', bindTreePersonHeroFocus.toString() + '; return bindTreePersonHeroFocus;')(id => focusCalls.push(id));
+    setFocus({ querySelector: selector => {
+        assert.equal(selector, '[data-tree-hero-focus]');
+        return { addEventListener(type, handler) { assert.equal(type, 'click'); focusClick = handler; } };
+    } });
+    focusClick({ currentTarget: { dataset: { treeHeroFocus: 'custom' } } });
+    focusClick({ currentTarget: { dataset: {} } });
+    setFocus({ querySelector: () => null });
+    assert.equal(focusCalls.length, 1);
+    assert.equal(focusCalls[0], 'custom');
+    assert.ok(panelStyles.includes('.tree-focus-button:hover {'));
+    assert.ok(panelStyles.includes('.tree-focus-button:focus-visible {'));
+    assert.ok(panelStyles.includes('.tree-focus-button:active {'));
+    assert.ok(panelStyles.includes('outline: var(--control-focus-width) solid var(--control-focus-color);'));
+    assert.ok(panelStyles.includes('--tree-hero-focus-size: 30px;'));
+    assert.ok(panelStyles.includes('--tree-hero-focus-size: 44px;'));
+    assert.ok(panelStyles.includes('@media (any-pointer: coarse)'));
+    assert.ok(focusLocalization.includes("'Focused':"));
+    assert.ok(focusLocalization.includes("'В фокусе'"));
+    assert.ok(focusLocalization.includes("'Focus on this person':"));
 `, context);
 console.log('Chart card geometry, projected semantic tiers, identity, dates, square portrait demand and action visibility contract passed.');

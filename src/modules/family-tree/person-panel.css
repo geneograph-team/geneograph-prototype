@@ -91,22 +91,73 @@
     gap: 6px;
 }
 
-.tree-focus-status {
+.tree-focus-status,
+.tree-focus-button {
+    --tree-hero-focus-size: 30px;
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 30px;
-    height: 30px;
-    flex: 0 0 30px;
+    height: var(--tree-hero-focus-size);
+    flex: 0 0 auto;
     border: 1px solid color-mix(in srgb, var(--gg-primary) 28%, transparent);
     border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--gg-primary) 10%, transparent);
     color: var(--text-on-selected);
 }
 
-.tree-focus-status svg {
+.tree-focus-status {
+    padding: 0 8px;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.tree-focus-button {
+    width: var(--tree-hero-focus-size);
+    padding: 0;
+    cursor: pointer;
+    transition: background var(--ease), border-color var(--ease);
+}
+
+.tree-hero-focus-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 16px;
+}
+
+.tree-hero-focus-icon svg {
+    display: block;
     width: 16px;
     height: 16px;
+}
+
+@media (hover: hover) {
+    .tree-focus-button:hover {
+        background: color-mix(in srgb, var(--gg-primary) 22%, transparent);
+        border-color: color-mix(in srgb, var(--gg-primary) 65%, transparent);
+    }
+}
+
+.tree-focus-button:focus-visible {
+    outline: var(--control-focus-width) solid var(--control-focus-color);
+    outline-offset: 2px;
+    background: color-mix(in srgb, var(--gg-primary) 22%, transparent);
+    border-color: color-mix(in srgb, var(--gg-primary) 65%, transparent);
+}
+
+.tree-focus-button:active {
+    background: color-mix(in srgb, var(--gg-primary) 32%, transparent);
+    border-color: var(--gg-primary);
+}
+
+@media (any-pointer: coarse) {
+    .tree-focus-status,
+    .tree-focus-button {
+        --tree-hero-focus-size: 44px;
+    }
 }
 
 .tree-person-hero-profile {

@@ -438,8 +438,18 @@ function bindRelationshipList(
         });
 }
 
+function bindTreePersonHeroFocus(root)
+{
+    root.querySelector('[data-tree-hero-focus]')?.addEventListener('click', event =>
+    {
+        const personId = event.currentTarget.dataset.treeHeroFocus;
+        if (personId) setTreeFocusPerson(personId);
+    });
+}
+
 function bindPersonSidebar(root, context = 'tree')
 {
+    if (context === 'tree') bindTreePersonHeroFocus(root);
     const selectedId = personSidebarSelectedId(context);
     const selected = personSidebarTreePerson(selectedId);
     root

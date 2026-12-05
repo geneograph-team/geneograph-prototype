@@ -130,6 +130,12 @@ const RU_UI_FAMILY_TREE = {
     'Focus person':
         'Основной человек',
 
+    'Focused':
+        'В фокусе',
+
+    'Focus on this person':
+        'Сделать основным человеком',
+
     'Focus branch':
         'Показать ветвь',
 
