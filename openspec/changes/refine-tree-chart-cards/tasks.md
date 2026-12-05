@@ -11,5 +11,6 @@
 - [x] Refine focus badge icon to 22 px, radius to 4 px, and use the shared avatar placeholder fill/ink; verify focused contracts.
 - [x] Paint focus badge background and icon in a single SVG viewport with symmetric padding; check shared artwork and unchanged badge contracts.
 - [x] Hide passive focus badge below 30% actual zoom and reclaim its layout space without hiding occurrence counts; cover threshold and CSS contracts.
+- [x] Extend Edit/Add relative through 30% with scaled targets and icons, centered identity and reserved horizontal lanes; cover exact threshold, focus transfer and layout budgets.
 - [ ] Native Node tests (including ELK and portrait/renderer regressions), build and strict OpenSpec validation.
 - [ ] Founder QA: both orientations, partner/parent placeholder routing, EN/RU long names and qualified dates, square photos and initials, focus and occurrence badges, all detail tiers, keyboard/touch/hover and both themes; verify density and performance before acceptance.

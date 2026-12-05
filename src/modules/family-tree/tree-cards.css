@@ -72,6 +72,8 @@
     --tree-card-primary: var(--text-primary);
     --tree-card-secondary: var(--text-secondary);
     --tree-action-size: 36px;
+    --tree-action-icon-size: 22px;
+    --tree-action-reserve: 0px;
     --tree-avatar-placeholder-fill: var(--surface-card);
     --tree-avatar-placeholder-ink: var(--text-primary);
     --tree-focus-size: 28px;
@@ -193,6 +195,7 @@
     justify-content: center;
     justify-content: safe center;
     padding: 0;
+    padding-inline-end: var(--tree-action-reserve);
     overflow: hidden;
 }
 
@@ -598,15 +601,15 @@
 }
 
 .tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.is-focus-person .tree-card-content {
-    padding-inline-end: calc(var(--tree-focus-size) + 8px);
+    padding-inline-end: max(var(--tree-action-reserve), calc(var(--tree-focus-size) + 8px));
 }
 
 .tree-person-card.has-tree-occurrences .tree-card-content {
-    padding-inline-end: calc(var(--tree-occurrence-width) + 8px);
+    padding-inline-end: max(var(--tree-action-reserve), calc(var(--tree-occurrence-width) + 8px));
 }
 
 .tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.has-tree-occurrences.is-focus-person .tree-card-content {
-    padding-inline-end: calc(var(--tree-focus-size) + var(--tree-occurrence-width) + var(--tree-badge-gap) + 8px);
+    padding-inline-end: max(var(--tree-action-reserve), calc(var(--tree-focus-size) + var(--tree-occurrence-width) + var(--tree-badge-gap) + 8px));
 }
 
 .tree-stage:is([data-detail-level="label"], [data-detail-level="marker"]) .tree-person-card {
@@ -819,22 +822,36 @@
 }
 
 .tree-person-card .card-action svg {
-    width: 22px;
-    height: 22px;
+    width: var(--tree-action-icon-size);
+    height: var(--tree-action-icon-size);
 }
 
 .tree-stage[data-detail-level="short"] .tree-person-card {
     --tree-action-size: 42px;
 }
 
-/* Overview is for recognition rather than editing. Keep the two-column
-   geometry for all portrait-bearing stages and spend the freed action
-   space on readable identity. */
-.tree-stage:not([data-detail-level="full"]):not([data-detail-level="short"]) .tree-person-card .card-actions {
+/* Actions and the passive focus badge share the 30% visibility boundary.
+   At Compact/Identity, preserve the centered identity row and reserve a
+   horizontal lane even at rest. The badge and action reservations overlap
+   horizontally, so the content uses their maximum, not their sum. */
+.tree-stage[data-hide-card-actions="true"] .tree-person-card .card-actions {
     display: none;
 }
 
+.tree-stage:not([data-hide-card-actions="true"]):is([data-detail-level="compact"], [data-detail-level="identity"]) .tree-person-card {
+    --tree-action-reserve: calc(2 * var(--tree-action-size) + 4px + 8px);
+}
+
+.tree-stage:not([data-hide-card-actions="true"])[data-detail-level="compact"] .tree-name-compact,
+.tree-stage:not([data-hide-card-actions="true"])[data-detail-level="identity"] .tree-name-identity {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
 .tree-stage[data-detail-level="compact"] .tree-person-card {
+    --tree-action-size: 56px;
+    --tree-action-icon-size: 32px;
     --tree-focus-size: 34px;
     --tree-occurrence-size: 36px;
     --tree-card-fill: var(--tree-card-category-compact);
@@ -857,6 +874,8 @@
 }
 
 .tree-stage[data-detail-level="identity"] .tree-person-card {
+    --tree-action-size: 80px;
+    --tree-action-icon-size: 44px;
     --tree-focus-size: 42px;
     --tree-occurrence-size: 44px;
 }

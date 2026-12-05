@@ -216,6 +216,40 @@ panRuntime.transform = { x: -120, y: 40, k: 0.5 };
 context.renderTreeViewport(panRuntime);
 assert.ok(zoomWrites > initialZoomWrites && attrWrites > initialAttrWrites, 'zoom change updates zoom attributes and styles');
 
+// Preserve keyboard focus on an action through Compact and Identity;
+// transfer only when crossing the exact shared 30% visibility boundary.
+let transfers = 0;
+const focusedCard = {
+    dataset: { treeOccurrenceId: 'c0' },
+    matches: () => false,
+    closest: selector => selector === '[data-tree-occurrence-id]' ? focusedCard : null,
+    focus(options)
+    {
+        assert.equal(options.preventScroll, true);
+        transfers++;
+        context.document.activeElement = focusedCard;
+    }
+};
+const activeAction = {
+    matches: () => false,
+    closest: selector => selector === '.card-actions' || selector === '.tree-person-card'
+        || selector === '[data-tree-occurrence-id]' ? focusedCard : null
+};
+stageMock.contains = element => element === activeAction || element === focusedCard;
+context.document.activeElement = activeAction;
+for (const k of [.4375, .30, .2999, .23, .30])
+{
+    panRuntime.transform = { x: 0, y: 0, k };
+    context.renderTreeViewport(panRuntime);
+    assert.equal(stageMock.dataset.hideCardActions, String(k < .30));
+    assert.equal(stageMock.dataset.hideFocusBadge, String(k < .30));
+    if (k >= .30 && transfers === 0)
+        assert.equal(context.document.activeElement, activeAction);
+    if (k < .30)
+        assert.equal(context.document.activeElement, focusedCard);
+}
+assert.equal(transfers, 1, 'focus transfers once when card actions disappear');
+
 // Equivalence & scale check: createSceneVisibility vs brute-force scan with negative bounds & offscreen-endpoint crossing routes.
 const largeItems = [];
 for (let i = 0; i < 600; i++)

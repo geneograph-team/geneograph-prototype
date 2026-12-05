@@ -262,8 +262,9 @@ function renderTreeViewport(runtime)
     const visible = sceneViewport(transform, canvas.clientWidth, canvas.clientHeight);
     const viewport = sceneViewport(transform, canvas.clientWidth, canvas.clientHeight, 96);
     const detail = treeDetailLevel(transform.k);
+    const hideCardActions = transform.k < .30;
     stage.style.transform = 'translate(' + transform.x + 'px, ' + transform.y + 'px) scale(' + transform.k + ')';
-    if (detail !== 'full' && detail !== 'short')
+    if (hideCardActions)
     {
         const activeAction = document.activeElement?.closest('.card-actions');
         if (activeAction && stage.contains(activeAction))
@@ -278,7 +279,8 @@ function renderTreeViewport(runtime)
         stage.dataset.labelInitials = String(detail === 'label' && transform.k < .16);
         stage.dataset.compactParent = String(transform.k < .76);
         stage.dataset.hideFocus = String(transform.k <= .60);
-        stage.dataset.hideFocusBadge = String(transform.k < .30);
+        stage.dataset.hideFocusBadge = String(hideCardActions);
+        stage.dataset.hideCardActions = String(hideCardActions);
         stage.style.setProperty('--tree-overview-connection-width', 1.5 / transform.k + 'px');
         stage.style.setProperty('--tree-overview-parent-border-width', 1 / transform.k + 'px');
         stage.style.setProperty('--tree-overview-plus-size', Math.min(94, 15 / transform.k) + 'px');

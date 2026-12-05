@@ -188,14 +188,16 @@ vm.runInContext(`
     assert.ok(rule('.tree-stage[data-detail-level="thumbnail"] .tree-person-card.has-tree-occurrences .tree-card-content').includes('align-self: end;'));
     assert.ok(!styles.includes('.tree-person-card:is(.has-tree-occurrences, .is-focus-person)'));
     assert.ok(rule('.tree-stage[data-detail-level="label"] .tree-person-card.has-tree-occurrences .tree-card-content').includes('padding-inline: 0;'));
-    assert.ok(renderer.includes('stage.dataset.hideFocusBadge = String(transform.k < .30);'));
-    // Execute the renderer's actual visibility assignment at the boundary.
-    const hideFocusAssignment = renderer.split('\\n').find(line => line.includes('stage.dataset.hideFocusBadge ='));
+    // Execute the renderer's shared predicate and both actual assignments.
+    const visibilityLines = renderer.split('\\n').filter(line => line.includes('const hideCardActions =')
+        || line.includes('stage.dataset.hideFocusBadge =') || line.includes('stage.dataset.hideCardActions ='));
+    assert.equal(visibilityLines.length, 3);
     const stage = { dataset: {} };
-    for (const [k, hidden] of [[.12, true], [.23, true], [.2875, true], [.2999, true], [.30, false], [.301, false], [1, false]])
+    for (const [k, hidden] of [[.12, true], [.23, true], [.2875, true], [.2999, true], [.30, false], [.301, false], [.4375, false], [1, false]])
     {
-        new Function('stage', 'transform', hideFocusAssignment)(stage, { k });
+        new Function('stage', 'transform', visibilityLines.join('\\n'))(stage, { k });
         assert.equal(stage.dataset.hideFocusBadge, String(hidden));
+        assert.equal(stage.dataset.hideCardActions, String(hidden));
     }
     assert.ok(!styles.includes('.tree-avatar:not(.has-photo)'));
     assert.ok(rule('.tree-card-content').includes('justify-content: safe center;'));
@@ -218,14 +220,47 @@ vm.runInContext(`
     assert.ok(styles.includes('.tree-person-card:is(:hover, :focus-visible, :has(:focus-visible)) .card-actions'));
     assert.ok(styles.includes('@media (any-pointer: coarse)'));
     assert.ok(renderer.includes('updateTreePortraits(runtime, visible, detail, 1, trace)'));
-    assert.ok(renderer.includes("if (detail !== 'full' && detail !== 'short')"));
+    assert.ok(renderer.includes('if (hideCardActions)'));
     assert.ok(renderer.includes("detail === 'label' && transform.k < .16"));
-    assert.ok(rule('.tree-stage:not([data-detail-level="full"]):not([data-detail-level="short"]) .tree-person-card .card-actions').includes('display: none;'));
+    assert.ok(rule('.tree-stage[data-hide-card-actions="true"] .tree-person-card .card-actions').includes('display: none;'));
+    assert.ok(rule('.tree-person-card').includes('--tree-action-reserve: 0px;'));
+    const actionLane = rule('.tree-stage:not([data-hide-card-actions="true"]):is([data-detail-level="compact"], [data-detail-level="identity"]) .tree-person-card');
+    assert.ok(actionLane.includes('--tree-action-reserve: calc(2 * var(--tree-action-size) + 4px + 8px);'));
+    assert.ok(rule('.tree-card-content').includes('padding-inline-end: var(--tree-action-reserve);'));
+    for (const selector of [
+        '.tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.is-focus-person .tree-card-content',
+        '.tree-person-card.has-tree-occurrences .tree-card-content',
+        '.tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.has-tree-occurrences.is-focus-person .tree-card-content'])
+        assert.ok(rule(selector).includes('max(var(--tree-action-reserve),'));
+    const compactCard = rule('.tree-stage[data-detail-level="compact"] .tree-person-card');
+    const identityCard = rule('.tree-stage[data-detail-level="identity"] .tree-person-card');
+    assert.ok(compactCard.includes('--tree-action-size: 56px;'));
+    assert.ok(compactCard.includes('--tree-action-icon-size: 32px;'));
+    assert.ok(identityCard.includes('--tree-action-size: 80px;'));
+    assert.ok(identityCard.includes('--tree-action-icon-size: 44px;'));
+    assert.ok(rule('.tree-person-card .card-action svg').includes('width: var(--tree-action-icon-size);'));
+    const trimName = rule('.tree-stage:not([data-hide-card-actions="true"])[data-detail-level="identity"] .tree-name-identity');
+    assert.ok(trimName.includes('white-space: nowrap;'));
+    assert.ok(trimName.includes('text-overflow: ellipsis;'));
+    assert.ok(styles.includes('.tree-stage:not([data-hide-card-actions="true"])[data-detail-level="compact"] .tree-name-compact,'));
+    assert.ok(!actionLane.includes('grid-template-rows:') && !actionLane.includes('align-self:'));
+    // The full identity column is 260 layout units. Actions occupy their
+    // own horizontal lane, without additive reservations for ordinary badges.
+    const identityWidth = TREE_CARD_W - 4 - 2 * TREE_GEOMETRY.cardPadding - TREE_GEOMETRY.avatarSize - TREE_GEOMETRY.cardContentGap;
+    assert.equal(identityWidth, 260);
+    for (const [scale, size, focus, occurrence] of [[.4375, 56, 34, 36], [.30, 80, 42, 44]])
+    {
+        const actionReserve = 2 * size + 4 + 8;
+        const badgeReserve = focus + occurrence + 4 + 8;
+        assert.ok(size * scale >= 24);
+        assert.equal(Math.max(actionReserve, badgeReserve), actionReserve);
+        assert.ok((identityWidth - actionReserve) * scale >= 26);
+        assert.ok(10 + Math.max(focus, occurrence) <= TREE_CARD_H - 8 - size, 'top badges and bottom actions do not intersect');
+    }
     assert.ok(rule('.tree-stage[data-detail-level="thumbnail"] .tree-person-card').includes('--tree-avatar-size: 110px;'));
     assert.ok(!styles.includes('[data-detail-level="actions"]'));
-    // At the minimum compact scale, a two-line name and one date line fit
-    // above/below the fixed avatar without the former action band.
-    assert.ok(2 * 27 * 1.3 + 6 + 23 * 1.3 <= TREE_CARD_H - 2 * TREE_GEOMETRY.cardPadding - 4);
+    // Compact's single name line and compact dates fit the centered row.
+    assert.ok(27 * 1.3 + 6 + 23 * 1.3 <= TREE_CARD_H - 2 * TREE_GEOMETRY.cardPadding - 4);
     assert.ok(110 * .2 >= 22);
     assert.ok(50 * .2 >= 10);
     // Exercise actual lease demand across semantic stages with one visible
