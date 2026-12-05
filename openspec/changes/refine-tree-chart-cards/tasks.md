@@ -19,5 +19,6 @@
 - [x] Permanently reverse horizontal presentation at the adapter boundary; cover reflected boxes, connectors, controls, scene lookups, unchanged native geometry and vertical behavior.
 - [x] Increase horizontal partner spacing to 56 units, preserve vertical 40 units, and update native layout fixtures and Focus clearance checks.
 - [x] Add passive Focused status and interactive hero Focus button, localized labels, hover/pressed/focus styles and touch target; cover markup and action delegation.
+- [x] Make the Focused hero status a center-on-person action with shared interactive styles; verify separate focus and viewport-only centering delegation.
 - [ ] Native Node tests (including ELK and portrait/renderer regressions), build and strict OpenSpec validation.
 - [ ] Founder QA: both orientations, partner/parent placeholder routing, EN/RU long names and qualified dates, square photos and initials, focus and occurrence badges, all detail tiers, keyboard/touch/hover and both themes; verify density and performance before acceptance.

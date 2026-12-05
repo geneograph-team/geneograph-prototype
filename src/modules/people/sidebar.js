@@ -445,6 +445,11 @@ function bindTreePersonHeroFocus(root)
         const personId = event.currentTarget.dataset.treeHeroFocus;
         if (personId) setTreeFocusPerson(personId);
     });
+    root.querySelector('[data-tree-hero-center]')?.addEventListener('click', event =>
+    {
+        const personId = event.currentTarget.dataset.treeHeroCenter;
+        if (personId) centerTreeOnPerson(personId);
+    });
 }
 
 function bindPersonSidebar(root, context = 'tree')

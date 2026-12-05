@@ -104,6 +104,8 @@
     border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--gg-primary) 10%, transparent);
     color: var(--text-on-selected);
+    cursor: pointer;
+    transition: background var(--ease), border-color var(--ease);
 }
 
 .tree-focus-status {
@@ -118,8 +120,6 @@
 .tree-focus-button {
     width: var(--tree-hero-focus-size);
     padding: 0;
-    cursor: pointer;
-    transition: background var(--ease), border-color var(--ease);
 }
 
 .tree-hero-focus-icon {
@@ -135,12 +135,14 @@
 }
 
 @media (hover: hover) {
+    .tree-focus-status:hover,
     .tree-focus-button:hover {
         background: color-mix(in srgb, var(--gg-primary) 22%, transparent);
         border-color: color-mix(in srgb, var(--gg-primary) 65%, transparent);
     }
 }
 
+.tree-focus-status:focus-visible,
 .tree-focus-button:focus-visible {
     outline: var(--control-focus-width) solid var(--control-focus-color);
     outline-offset: 2px;
@@ -148,6 +150,7 @@
     border-color: color-mix(in srgb, var(--gg-primary) 65%, transparent);
 }
 
+.tree-focus-status:active,
 .tree-focus-button:active {
     background: color-mix(in srgb, var(--gg-primary) 32%, transparent);
     border-color: var(--gg-primary);

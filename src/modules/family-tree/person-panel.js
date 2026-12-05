@@ -674,7 +674,7 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
               </button>
 
               ${isFocusPerson
-                    ? `<span class="tree-focus-status" title="${escapeHtml(t('Current focus person'))}"><span class="tree-hero-focus-icon" aria-hidden="true">${icon.focus}</span><span>${escapeHtml(t('Focused'))}</span></span>`
+                    ? `<button class="tree-focus-status" type="button" data-tree-hero-center="${escapeHtml(person.id)}" aria-label="${escapeHtml(t('Focused — center on screen'))}" title="${escapeHtml(t('Focused — center on screen'))}"><span class="tree-hero-focus-icon" aria-hidden="true">${icon.focus}</span><span>${escapeHtml(t('Focused'))}</span></button>`
                     : `<button class="tree-focus-button" type="button" data-tree-hero-focus="${escapeHtml(person.id)}" aria-label="${escapeHtml(t('Focus on this person'))}" title="${escapeHtml(t('Focus on this person'))}"><span class="tree-hero-focus-icon" aria-hidden="true">${icon.focus}</span></button>`}
             </div>
 

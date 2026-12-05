@@ -133,6 +133,9 @@ const RU_UI_FAMILY_TREE = {
     'Focused':
         'В фокусе',
 
+    'Focused — center on screen':
+        'В фокусе — центрировать на экране',
+
     'Focus on this person':
         'Сделать основным человеком',
 

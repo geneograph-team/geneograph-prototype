@@ -21,7 +21,7 @@ const context = vm.createContext({
     renderEditablePersonAvatar: () => '<span>Avatar</span>',
     renderFamilyTreeHeroLifeDetails: () => '<span>Life details</span>',
     renderLivingStatusChip: () => '<span>Living</span>',
-    focusCalls: [],
+    focusCalls: [], centerCalls: [],
     window: { devicePixelRatio: 1 },
     sampleData: { people: [sample] },
     state: { language: 'en', selectedPersonId: '' },
@@ -470,7 +470,9 @@ vm.runInContext(`
     const heroCounts = { photoCount: 0, fileCount: 0, noteCount: 0 };
     const focusedHero = renderFamilyTreePersonHero({ id: 'other', name: 'Focused person' }, heroCounts);
     const unfocusedHero = renderFamilyTreePersonHero({ id: 'custom', name: 'Selected person' }, heroCounts);
-    assert.ok(focusedHero.includes('class="tree-focus-status"'));
+    assert.ok(focusedHero.includes('class="tree-focus-status" type="button" data-tree-hero-center="other"'));
+    assert.ok(focusedHero.includes('aria-label="Focused — center on screen"'));
+    assert.ok(focusedHero.includes('title="Focused — center on screen"'));
     assert.ok(focusedHero.includes('<span>Focused</span>'));
     assert.ok(!focusedHero.includes('data-tree-hero-focus='));
     assert.ok(!focusedHero.includes('role="img"'));
@@ -478,20 +480,54 @@ vm.runInContext(`
     assert.ok(unfocusedHero.includes('aria-label="Focus on this person"'));
     assert.ok(unfocusedHero.includes('title="Focus on this person"'));
     assert.ok(!unfocusedHero.includes('class="tree-focus-status"'));
+    assert.ok(!unfocusedHero.includes('data-tree-hero-center='));
     assert.ok(focusedHero.includes(icon.focus) && unfocusedHero.includes(icon.focus));
     assert.ok(focusedHero.includes('aria-hidden="true"') && unfocusedHero.includes('aria-hidden="true"'));
     assert.ok(sidebar.includes("if (context === 'tree') bindTreePersonHeroFocus(root);"));
-    let focusClick;
-    const setFocus = new Function('setTreeFocusPerson', bindTreePersonHeroFocus.toString() + '; return bindTreePersonHeroFocus;')(id => focusCalls.push(id));
-    setFocus({ querySelector: selector => {
-        assert.equal(selector, '[data-tree-hero-focus]');
-        return { addEventListener(type, handler) { assert.equal(type, 'click'); focusClick = handler; } };
+    let focusClick, centerClick;
+    const bindHero = new Function('setTreeFocusPerson', 'centerTreeOnPerson',
+        bindTreePersonHeroFocus.toString() + '; return bindTreePersonHeroFocus;')(
+            id => focusCalls.push(id), id => centerCalls.push(id));
+    bindHero({ querySelector: selector => {
+        assert.ok(['[data-tree-hero-focus]', '[data-tree-hero-center]'].includes(selector));
+        return { addEventListener(type, handler) {
+            assert.equal(type, 'click');
+            if (selector === '[data-tree-hero-focus]') focusClick = handler;
+            else centerClick = handler;
+        } };
     } });
     focusClick({ currentTarget: { dataset: { treeHeroFocus: 'custom' } } });
     focusClick({ currentTarget: { dataset: {} } });
-    setFocus({ querySelector: () => null });
+    assert.equal(centerCalls.length, 0);
+    centerClick({ currentTarget: { dataset: { treeHeroCenter: 'other' } } });
+    centerClick({ currentTarget: { dataset: {} } });
+    bindHero({ querySelector: () => null });
     assert.equal(focusCalls.length, 1);
     assert.equal(focusCalls[0], 'custom');
+    assert.equal(centerCalls.length, 1);
+    assert.equal(centerCalls[0], 'other');
+    // Exercise the existing viewport helper with a primary occurrence:
+    // recenter at the same scale without changing the focus or solving.
+    const viewportCalls = [];
+    const viewport = { scene: { primaryByPerson: new Map([['other', { bounds: {
+        left: 100, right: 500, top: 200, bottom: 360
+    } }]]) }, transform: { k: .5 }, canvas: { clientWidth: 800, clientHeight: 600 } };
+    const center = new Function('treeRenderRuntime', 'setTreeViewport', 'flushTreeViewport',
+        centerTreeOnOccurrence.toString() + ';' + centerTreeOnPerson.toString() + '; return centerTreeOnPerson;')(
+            viewport, (runtime, x, y, k) => viewportCalls.push([runtime, x, y, k]),
+            runtime => viewportCalls.push(runtime));
+    center('other');
+    assert.equal(viewportCalls.length, 2);
+    assert.equal(viewportCalls[0][0], viewport);
+    assert.equal(viewportCalls[0][1], 250);
+    assert.equal(viewportCalls[0][2], 160);
+    assert.equal(viewportCalls[0][3], .5);
+    assert.equal(viewportCalls[1], viewport);
+    center('missing');
+    assert.equal(viewportCalls.length, 2);
+    assert.ok(panelStyles.includes('.tree-focus-status:hover,'));
+    assert.ok(panelStyles.includes('.tree-focus-status:focus-visible,'));
+    assert.ok(panelStyles.includes('.tree-focus-status:active,'));
     assert.ok(panelStyles.includes('.tree-focus-button:hover {'));
     assert.ok(panelStyles.includes('.tree-focus-button:focus-visible {'));
     assert.ok(panelStyles.includes('.tree-focus-button:active {'));
@@ -502,5 +538,6 @@ vm.runInContext(`
     assert.ok(focusLocalization.includes("'Focused':"));
     assert.ok(focusLocalization.includes("'В фокусе'"));
     assert.ok(focusLocalization.includes("'Focus on this person':"));
+    assert.ok(focusLocalization.includes("'Focused — center on screen':"));
 `, context);
 console.log('Chart card geometry, projected semantic tiers, identity, dates, square portrait demand and action visibility contract passed.');
