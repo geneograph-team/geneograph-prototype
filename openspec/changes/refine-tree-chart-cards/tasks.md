@@ -4,5 +4,6 @@
 - [x] Reveal actions on hover and keyboard focus; keep touch access and reserved layout space; retain semantic detail thresholds and adjust projected hit targets.
 - [x] Update native ELK fixture expectations and add deterministic card/geometry/zoom regression coverage.
 - [x] Apply founder QA typography, center alignment, date separator and adaptive secondary ink refinements; extend regression coverage.
+- [x] Remove artificial date-width restriction, reserve a dedicated bottom action band and set date weight to 450; cover the normal worst-case text height and lifespan formatting.
 - [ ] Native Node tests (including ELK and portrait/renderer regressions), build and strict OpenSpec validation.
 - [ ] Founder QA: both orientations, partner/parent placeholder routing, EN/RU long names and qualified dates, square photos and initials, focus and occurrence badges, all detail tiers, keyboard/touch/hover and both themes; verify density and performance before acceptance.

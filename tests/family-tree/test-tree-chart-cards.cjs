@@ -109,14 +109,26 @@ vm.runInContext(`
     assert.ok(rule('.tree-name').includes('max-height: 2.6em;'));
     assert.ok(rule('.tree-name').includes('flex-shrink: 0;'));
     assert.ok(rule('.tree-maiden').includes('font-weight: 500;'));
-    assert.ok(rule('.tree-dates').includes('font-weight: 400;'));
+    assert.ok(rule('.tree-dates').includes('font-weight: 450;'));
     assert.ok(rule('.tree-dates').includes('margin: 6px 0 0;'));
     assert.ok(rule('.tree-card-avatar-stack > .tree-avatar').includes('font-weight: 700;'));
     assert.ok(rule('.tree-card-content').includes('justify-content: safe center;'));
     assert.ok(!styles.includes('grid-template-rows: minmax(0, 1fr) 26px;'));
-    assert.ok(styles.includes('padding-inline-end: calc(2 * var(--tree-action-size) + 4px);'));
-    // Full detail's worst normal five-line block must fit its inner height.
-    assert.ok(2 * 18 * 1.3 + 16 * 1.3 + 6 + 2 * 16 * 1.3 + 1 <= TREE_CARD_H - 2 * (TREE_GEOMETRY.cardPadding + 2));
+    assert.ok(!styles.includes('padding-inline-end: calc(2 * var(--tree-action-size) + 4px);'));
+    const fullCard = rule('.tree-stage:is([data-detail-level="full"], [data-detail-level="short"]) .tree-person-card');
+    assert.ok(fullCard.includes('padding-block: 0;'));
+    assert.ok(fullCard.includes('grid-template-rows: minmax(0, 1fr) max-content minmax(calc(var(--tree-action-size) + 4px), 1fr);'));
+    assert.ok(rule('.tree-stage:is([data-detail-level="full"], [data-detail-level="short"]) :is(.tree-card-avatar-stack, .tree-card-content)').includes('grid-row: 2;'));
+    assert.ok(rule('.tree-stage:is([data-detail-level="full"], [data-detail-level="short"]) .tree-person-card .card-actions').includes('inset-block-end: 3px;'));
+    assert.ok(rule('.tree-dates-full').includes('gap: 0 5px;'));
+    // Full detail's two name lines, maiden line and two date lines fit
+    // above the 36px actions plus the four-pixel footer clearance.
+    assert.ok(2 * 18 * 1.3 + 16 * 1.3 + 6 + 2 * 16 * 1.3 <= TREE_CARD_H - 4 - 36 - 4);
+    // Short detail can accommodate its square avatar and 42px actions.
+    assert.ok(TREE_GEOMETRY.avatarSize + 42 + 4 <= TREE_CARD_H - 4);
+    assert.equal(treeCardDatePresentation({ first: { year: 1946, month: 2, day: 14 } },
+        { first: { year: 2018, month: 11, day: 22 } }, 'Deceased', 'en').join(' '),
+        '14 Feb 1946 – 22 Nov 2018');
     assert.ok(styles.includes('.tree-person-card:is(:hover, :focus-visible, :has(:focus-visible)) .card-actions'));
     assert.ok(styles.includes('@media (any-pointer: coarse)'));
     assert.ok(renderer.includes('updateTreePortraits(runtime, visible, detail, 1, trace)'));
