@@ -74,6 +74,8 @@
     --tree-action-size: 36px;
     --tree-action-icon-size: 22px;
     --tree-action-reserve: 0px;
+    --tree-actions-visible: 1;
+    --tree-action-pointer-events: auto;
     --tree-avatar-placeholder-fill: var(--surface-card);
     --tree-avatar-placeholder-ink: var(--text-primary);
     --tree-focus-size: 28px;
@@ -789,30 +791,33 @@
     position: absolute;
     inset-inline-end: 8px;
     inset-block-end: 6px;
+    opacity: var(--tree-actions-visible);
+    pointer-events: var(--tree-action-pointer-events);
 }
 
 .tree-stage:is([data-detail-level="full"], [data-detail-level="short"]) .tree-person-card .card-actions {
     inset-block-end: 3px;
 }
 
-/* Reserve action space at rest; do not make keyboard or touch access
-   depend on a mouse hover. */
+/* Share visibility between the controls and their horizontal reservation.
+   Keyboard focus reveals controls; any coarse pointer keeps them visible
+   (including hybrid devices). Full/Short keep their separate footer. */
 @media (hover: hover) and (pointer: fine) {
-    .tree-person-card .card-actions {
-        opacity: 0;
-        pointer-events: none;
+    .tree-person-card {
+        --tree-actions-visible: 0;
+        --tree-action-pointer-events: none;
     }
 
-    .tree-person-card:is(:hover, :focus-visible, :has(:focus-visible)) .card-actions {
-        opacity: 1;
-        pointer-events: auto;
+    .tree-person-card:is(:hover, :focus-visible, :has(:focus-visible)) {
+        --tree-actions-visible: 1;
+        --tree-action-pointer-events: auto;
     }
 }
 
 @media (any-pointer: coarse) {
-    .tree-person-card .card-actions {
-        opacity: 1;
-        pointer-events: auto;
+    .tree-person-card {
+        --tree-actions-visible: 1;
+        --tree-action-pointer-events: auto;
     }
 }
 
@@ -832,14 +837,14 @@
 
 /* Actions and the passive focus badge share the 30% visibility boundary.
    At Compact/Identity, preserve the centered identity row and reserve a
-   horizontal lane even at rest. The badge and action reservations overlap
-   horizontally, so the content uses their maximum, not their sum. */
+   horizontal lane only while the controls are visible. The badge and
+   action reservations overlap horizontally, so use their maximum. */
 .tree-stage[data-hide-card-actions="true"] .tree-person-card .card-actions {
     display: none;
 }
 
 .tree-stage:not([data-hide-card-actions="true"]):is([data-detail-level="compact"], [data-detail-level="identity"]) .tree-person-card {
-    --tree-action-reserve: calc(2 * var(--tree-action-size) + 4px + 8px);
+    --tree-action-reserve: calc(var(--tree-actions-visible) * (2 * var(--tree-action-size) + 4px + 8px));
 }
 
 .tree-stage:not([data-hide-card-actions="true"])[data-detail-level="compact"] .tree-name-compact,

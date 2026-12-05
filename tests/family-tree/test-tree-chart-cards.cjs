@@ -217,15 +217,28 @@ vm.runInContext(`
     assert.equal(treeCardDatePresentation({ first: { year: 1946, month: 2, day: 14 } },
         { first: { year: 2018, month: 11, day: 22 } }, 'Deceased', 'en').join(' '),
         '14 Feb 1946 – 22 Nov 2018');
-    assert.ok(styles.includes('.tree-person-card:is(:hover, :focus-visible, :has(:focus-visible)) .card-actions'));
-    assert.ok(styles.includes('@media (any-pointer: coarse)'));
+    const hoverMedia = styles.slice(styles.indexOf('@media (hover: hover) and (pointer: fine)'), styles.indexOf('@media (any-pointer: coarse)'));
+    const touchMedia = styles.slice(styles.indexOf('@media (any-pointer: coarse)'), styles.indexOf('.tree-person-card .card-action {', styles.indexOf('@media (any-pointer: coarse)')));
+    assert.ok(rule('.tree-person-card').includes('--tree-actions-visible: 1;'));
+    assert.ok(rule('.tree-person-card').includes('--tree-action-pointer-events: auto;'));
+    assert.ok(hoverMedia.includes('.tree-person-card {'));
+    assert.ok(hoverMedia.includes('--tree-actions-visible: 0;'));
+    assert.ok(hoverMedia.includes('--tree-action-pointer-events: none;'));
+    assert.ok(hoverMedia.includes('.tree-person-card:is(:hover, :focus-visible, :has(:focus-visible)) {'));
+    assert.ok(hoverMedia.includes('--tree-actions-visible: 1;'));
+    assert.ok(hoverMedia.includes('--tree-action-pointer-events: auto;'));
+    assert.ok(touchMedia.includes('--tree-actions-visible: 1;'));
+    assert.ok(touchMedia.includes('--tree-action-pointer-events: auto;'));
+    // Opacity and the reserved lane must use the same visibility token.
+    assert.ok(rule('\\n.tree-person-card .card-actions').includes('opacity: var(--tree-actions-visible);'));
+    assert.ok(rule('\\n.tree-person-card .card-actions').includes('pointer-events: var(--tree-action-pointer-events);'));
     assert.ok(renderer.includes('updateTreePortraits(runtime, visible, detail, 1, trace)'));
     assert.ok(renderer.includes('if (hideCardActions)'));
     assert.ok(renderer.includes("detail === 'label' && transform.k < .16"));
     assert.ok(rule('.tree-stage[data-hide-card-actions="true"] .tree-person-card .card-actions').includes('display: none;'));
     assert.ok(rule('.tree-person-card').includes('--tree-action-reserve: 0px;'));
     const actionLane = rule('.tree-stage:not([data-hide-card-actions="true"]):is([data-detail-level="compact"], [data-detail-level="identity"]) .tree-person-card');
-    assert.ok(actionLane.includes('--tree-action-reserve: calc(2 * var(--tree-action-size) + 4px + 8px);'));
+    assert.ok(actionLane.includes('--tree-action-reserve: calc(var(--tree-actions-visible) * (2 * var(--tree-action-size) + 4px + 8px));'));
     assert.ok(rule('.tree-card-content').includes('padding-inline-end: var(--tree-action-reserve);'));
     for (const selector of [
         '.tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.is-focus-person .tree-card-content',
@@ -255,6 +268,13 @@ vm.runInContext(`
         assert.ok(size * scale >= 24);
         assert.equal(Math.max(actionReserve, badgeReserve), actionReserve);
         assert.ok((identityWidth - actionReserve) * scale >= 26);
+        // Desktop at rest reclaims the entire action lane but keeps visible
+        // badge clearance; hover, keyboard focus and touch reserve it.
+        for (const badge of [0, focus + 8, occurrence + 8, badgeReserve])
+        {
+            assert.equal(identityWidth - Math.max(0 * actionReserve, badge), identityWidth - badge);
+            assert.ok(identityWidth - Math.max(actionReserve, badge) < identityWidth - badge);
+        }
         assert.ok(10 + Math.max(focus, occurrence) <= TREE_CARD_H - 8 - size, 'top badges and bottom actions do not intersect');
     }
     assert.ok(rule('.tree-stage[data-detail-level="thumbnail"] .tree-person-card').includes('--tree-avatar-size: 110px;'));
