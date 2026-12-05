@@ -21,7 +21,11 @@ const save = context.saveTreeDisplaySettings;
 const defaults = context.normalizeTreePalette();
 assert.equal(Object.keys(defaults.light).length, 21);
 assert.equal(Object.keys(defaults.dark).length, 21);
-assert.equal(defaults.light['1'], '#91c9f4');
+assert.deepEqual(Array.from({ length: 16 }, (_, i) => defaults.light[i + 1]),
+    ['#75a6e0', '#de8394', '#6cba90', '#d5ae4e', '#b294d5', '#e79373', '#63b9c6', '#b3a1a7',
+        '#a7c8f3', '#f1b3b8', '#a3d9b3', '#ecd08b', '#d4c0ed', '#f4b99a', '#9ad8df', '#d8c6cc']);
+assert.equal(context.normalizeTreePalette({ light: { '1': '#91c9f4', '16': '#f9c4c3' } }).light['1'], '#91c9f4');
+assert.equal(context.normalizeTreePalette({ light: { '1': '#91c9f4', '16': '#f9c4c3' } }).light['16'], '#f9c4c3');
 assert.deepEqual(Array.from({ length: 16 }, (_, i) => defaults.dark[i + 1]),
     ['#334e76', '#703545', '#205e4f', '#78591e', '#65427b', '#a5442e', '#1d5968', '#59464a',
         '#536d94', '#965367', '#49795f', '#88713d', '#84628b', '#a2644b', '#467b85', '#80666c']);
