@@ -87,10 +87,20 @@ assert.equal(html.includes('Focus B'), false);
 assert.equal(html.includes('data-tree-palette-reference'), false);
 assert.ok(html.includes('Branch colors follow the ancestors of this person.'));
 assert.ok(typeof pickerChanges['tree-default-person'] === 'function');
-const pickColor = (theme, color) => {
-    const button = { dataset: { treePaletteColor: '16', treePaletteTheme: theme, treePaletteLabel: 'Branch 16 · ' + theme } };
+const swatches = ['light', 'dark'].flatMap(theme => ['16', 'male'].map(key => ({
+    dataset: { treePaletteColor: key, treePaletteTheme: theme, treePaletteLabel: key + ' · ' + theme },
+    style: { setProperty(name, value) { this[name] = value; } }
+})));
+get('[data-tree-palette-rows]').querySelectorAll = selector => selector === '[data-tree-palette-color]' ? swatches : [];
+const swatch = (theme, key = '16') => swatches.find(button => button.dataset.treePaletteTheme === theme && button.dataset.treePaletteColor === key);
+const expectSwatch = (theme, color, key = '16') => {
+    assert.equal(swatch(theme, key).dataset.colorValue, color);
+    assert.equal(swatch(theme, key).style['--geneo-paint-rendered'], color);
+};
+const pickColor = (theme, color, key = '16') => {
+    const button = swatch(theme, key);
     get('[data-tree-palette-rows]').events.click({ target: { closest: selector => selector === '[data-tree-palette-color]' ? button : null } });
-    assert.equal(picked.id, theme + '-16');
+    assert.equal(picked.id, theme + '-' + key);
     picked.onChange(color);
 };
 buttons[2].events.click();
@@ -107,9 +117,25 @@ const resetColor = theme => {
     get('[data-tree-palette-rows]').events.click({ target: { closest: selector => selector === '[data-tree-palette-reset]' ? button : null } });
 };
 const resetTheme = theme => get('[data-tree-palette-reset-theme="' + theme + '"]').events.click();
+pickColor('light', '#123456', 'male');
+pickColor('dark', '#654321', 'male');
+expectSwatch('light', '#112233');
+expectSwatch('dark', '#445566');
 resetColor('light');
+expectSwatch('light', '#d8c6cc');
+expectSwatch('dark', '#445566');
+expectSwatch('light', '#123456', 'male');
 pickColor('light', '#112233');
 resetTheme('dark');
+expectSwatch('dark', '#80666c');
+expectSwatch('dark', '#8bbceb', 'male');
+expectSwatch('light', '#112233');
+expectSwatch('light', '#123456', 'male');
+resetTheme('light');
+expectSwatch('light', '#d8c6cc');
+expectSwatch('light', '#c1ddf8', 'male');
+expectSwatch('dark', '#80666c');
+pickColor('light', '#112233');
 pickColor('dark', '#445566');
 buttons[1].events.click();
 get('#treeBranchPreset').value = '2';
@@ -136,6 +162,10 @@ get('#treeAncestorGenerations').valueAsNumber = 7;
 buttons[2].events.click();
 pickColor('light', '#abcdef');
 get('[data-tree-palette-reset-all]').events.click();
+expectSwatch('light', '#d8c6cc');
+expectSwatch('dark', '#80666c');
+expectSwatch('light', '#c1ddf8', 'male');
+expectSwatch('dark', '#8bbceb', 'male');
 // No submit: shared close discards the form/draft. Reopening reads the committed view.
 dependencies.closeModal();
 assert.equal(JSON.stringify(view), committed);
