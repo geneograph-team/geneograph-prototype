@@ -25,8 +25,10 @@ assert.equal(defaults.light['1'], '#91c9f4');
 assert.deepEqual(Array.from({ length: 16 }, (_, i) => defaults.dark[i + 1]),
     ['#334e76', '#703545', '#205e4f', '#78591e', '#65427b', '#a5442e', '#1d5968', '#59464a',
         '#536d94', '#965367', '#49795f', '#88713d', '#84628b', '#a2644b', '#467b85', '#80666c']);
-assert.equal(defaults.light.female, '#f2b9d2');
-assert.equal(defaults.dark.female, '#e28fc6');
+assert.equal(defaults.light.male, '#c1ddf8');
+assert.equal(defaults.light.female, '#ffdccb');
+assert.equal(defaults.dark.male, '#8bbceb');
+assert.equal(defaults.dark.female, '#f0af9d');
 assert.equal(defaults.light.neutral, '#fafbfc');
 assert.equal(defaults.dark.neutral, '#656d76');
 assert.equal(defaults.dark.unknown, defaults.dark.neutral);
