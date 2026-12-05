@@ -72,17 +72,39 @@
     --tree-card-primary: var(--text-primary);
     --tree-card-secondary: var(--text-secondary);
     --tree-action-size: 36px;
+    --tree-avatar-placeholder-fill: var(--surface-card);
+    --tree-avatar-placeholder-ink: var(--text-primary);
+    --tree-badge-number-fill: var(--surface-card);
+    --tree-badge-size: 24px;
+    --tree-badge-gap: 4px;
+    --tree-badge-inset: 8px;
 }
 
 .tree-workspace.has-color-fill .tree-person-card:not(.selected) {
     --tree-card-primary: var(--tree-card-category-ink);
     --tree-card-secondary: var(--tree-card-category-secondary-ink, var(--tree-card-category-ink));
+    --tree-badge-number-fill: var(--tree-card-fill);
 }
 
-/* Keep the focus badge on its own selected surface in either theme. */
-.tree-workspace.has-color-fill .tree-person-card:not(.selected) .tree-focus-badge {
-    background: var(--tree-selected-card);
-    border-color: var(--gg-selected-border);
+/* Resolve the placeholder once at card scope, whether or not its avatar
+   currently displays a photo. The occurrence badge shares these colors. */
+.tree-workspace.has-color-fill .tree-person-card {
+    --tree-avatar-placeholder-fill: var(--tree-card-category-avatar);
+    --tree-avatar-placeholder-ink: var(--tree-card-primary);
+}
+
+.tree-person-card.selected {
+    --tree-badge-number-fill: var(--tree-selected-card);
+}
+
+.tree-workspace.has-color-fill .tree-person-card.selected {
+    --tree-avatar-placeholder-fill: #80c5a0;
+    --tree-avatar-placeholder-ink: #153d29;
+}
+
+:root[data-theme="dark"] .tree-workspace.has-color-fill .tree-person-card.selected {
+    --tree-avatar-placeholder-fill: var(--gg-selected-border);
+    --tree-avatar-placeholder-ink: #14221c;
 }
 
 .tree-card-avatar-stack {
@@ -117,34 +139,33 @@
     visibility: hidden;
 }
 
-.tree-card-avatar-stack>.tree-focus-badge {
-    grid-row:
-        2;
-
-    align-self:
-        center;
-}
-
-.tree-focus-badge {
-    min-height: 17px;
-    max-width: 100%;
-    display: inline-flex;
+.tree-card-badges {
+    position: absolute;
+    inset-block-start: var(--tree-badge-inset);
+    inset-inline-end: var(--tree-badge-inset);
+    display: flex;
     align-items: center;
-    gap: 5px;
-    border: 1px solid color-mix(in srgb, var(--gg-primary) 42%, transparent);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--gg-primary) 10%, transparent);
-    color: var(--text-on-selected);
-    padding: 1px 6px;
-    font-size: 10px;
-    font-weight: 800;
-    line-height: 1;
+    gap: var(--tree-badge-gap);
     pointer-events: none;
 }
 
+.tree-focus-badge {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    width: var(--tree-badge-size);
+    height: var(--tree-badge-size);
+    flex-shrink: 0;
+    border: 1px solid var(--gg-selected-border);
+    border-radius: 6px;
+    background: var(--tree-selected-card);
+    color: var(--text-on-selected);
+    pointer-events: auto;
+}
+
 .tree-focus-badge svg {
-    width: 11px;
-    height: 11px;
+    width: 66.667%;
+    height: 66.667%;
 }
 
 .tree-card-content {
@@ -540,53 +561,96 @@
 }
 
 .tree-occurrence-badge {
-    position: absolute;
-    inset-block-start: 5px;
-    inset-inline-end: 5px;
-    padding: 1px 5px;
-    border: 1px solid var(--border-default);
-    border-radius: 5px;
-    background: var(--surface-card);
-    color: var(--text-primary);
-    font-size: 13px;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    width: var(--tree-badge-size);
+    height: var(--tree-badge-size);
+    flex-shrink: 0;
+    padding: 0;
+    border: 1px solid var(--tree-avatar-placeholder-fill);
+    border-radius: 50%;
+    background: var(--tree-avatar-placeholder-fill);
+    color: var(--tree-card-primary);
+    font-size: calc(var(--tree-badge-size) * .5);
     font-weight: 800;
-    line-height: 1.2;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
     pointer-events: none;
+}
+
+/* The outer circle matches the hypothetical initials avatar. Its inset
+   number uses the actual card surface and its existing contrasting ink. */
+.tree-occurrence-number {
+    box-sizing: border-box;
+    width: 76%;
+    height: 76%;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--tree-badge-number-fill);
+}
+
+.tree-occurrence-badge[data-count-digits="3"] {
+    font-size: calc(var(--tree-badge-size) * .36);
+}
+
+.tree-occurrence-badge[data-count-digits="4"] {
+    font-size: calc(var(--tree-badge-size) * .27);
 }
 
 [data-tree-expand-ancestry].tree-occurrence-badge {
     pointer-events: auto;
     cursor: pointer;
+    border-color: var(--tree-avatar-placeholder-ink);
     border-style: dashed;
 }
 
-.has-tree-occurrences .tree-card-content {
-    padding-inline-end: 32px;
+[data-tree-expand-ancestry].tree-occurrence-badge:focus-visible {
+    outline: 2px solid var(--gg-primary);
+    outline-offset: 2px;
 }
 
-.tree-stage[data-detail-level="label"] .tree-occurrence-badge,
-.tree-stage[data-detail-level="marker"] .tree-occurrence-badge {
-    font-size: var(--tree-overview-name-size);
+.tree-person-card:is(.has-tree-occurrences, .is-focus-person) .tree-card-content {
+    padding-inline-end: calc(var(--tree-badge-size) + 8px);
 }
 
-.tree-stage[data-detail-level="label"] .has-tree-occurrences {
-    gap: 10px;
+.tree-person-card.has-tree-occurrences.is-focus-person .tree-card-content {
+    padding-inline-end: calc(2 * var(--tree-badge-size) + var(--tree-badge-gap) + 8px);
 }
 
-.tree-stage[data-detail-level="label"] .has-tree-occurrences .tree-card-content {
+.tree-stage:is([data-detail-level="label"], [data-detail-level="marker"]) .tree-person-card {
+    --tree-badge-size: var(--tree-overview-name-size);
+    --tree-badge-gap: 6px;
+}
+
+.tree-stage:is([data-detail-level="label"], [data-detail-level="marker"]) .tree-card-badges {
+    position: static;
+    order: 2;
+    flex-shrink: 0;
+}
+
+.tree-stage[data-detail-level="label"] .tree-person-card:is(.has-tree-occurrences, .is-focus-person) {
+    gap: 6px;
+    padding-inline: 8px;
+}
+
+.tree-stage[data-detail-level="label"] .tree-person-card:is(.has-tree-occurrences, .is-focus-person) .tree-card-content {
     flex: 1;
     padding-inline: 0;
 }
 
-.tree-stage[data-detail-level="label"] .tree-occurrence-badge {
-    position: static;
-    order: 2;
-    flex-shrink: 0;
-    font-size: calc(var(--tree-overview-name-size) * .8);
+/* Keep the count readable at overview sizes while keeping the circle. */
+.tree-stage:is([data-detail-level="label"], [data-detail-level="marker"]) .tree-occurrence-badge {
+    font-size: calc(var(--tree-badge-size) * .64);
 }
 
-.tree-stage[data-detail-level="marker"] .tree-occurrence-badge {
-    position: static;
+.tree-stage:is([data-detail-level="label"], [data-detail-level="marker"]) .tree-occurrence-badge[data-count-digits="3"] {
+    font-size: calc(var(--tree-badge-size) * .36);
+}
+
+.tree-stage:is([data-detail-level="label"], [data-detail-level="marker"]) .tree-occurrence-badge[data-count-digits="4"] {
+    font-size: calc(var(--tree-badge-size) * .27);
 }
 
 .tree-stage[data-hide-focus="true"] .tree-focus-control {
@@ -687,13 +751,7 @@
     background: var(--tree-card-fill);
 }
 
-.tree-person-card > .tree-focus-badge {
-    position: absolute;
-    inset-inline-start: 10px;
-    inset-block-end: 8px;
-}
-
-.tree-stage:is([data-detail-level="identity"], [data-detail-level="thumbnail"], [data-detail-level="label"], [data-detail-level="marker"]) .tree-focus-badge {
+.tree-stage[data-detail-level="marker"] .tree-focus-badge {
     display: none;
 }
 
@@ -702,27 +760,10 @@
     --person-avatar-height: var(--person-avatar-width);
     aspect-ratio: 1;
     border: 0;
-    color: var(--text-primary);
+    color: var(--tree-avatar-placeholder-ink);
     font-size: 36px;
     font-weight: 700;
-    background: var(--surface-card);
-}
-
-.tree-workspace.has-color-fill .tree-card-avatar-stack > .tree-avatar:not(.has-photo) {
-    background: var(--tree-card-category-avatar);
-    color: var(--tree-card-primary);
-}
-
-/* Selection is its own semantic state: the placeholder uses a deliberate
-   heritage-green tint rather than the underlying branch or a gray panel. */
-.tree-workspace.has-color-fill .tree-person-card.selected .tree-card-avatar-stack > .tree-avatar:not(.has-photo) {
-    background: #80c5a0;
-    color: #153d29;
-}
-
-:root[data-theme="dark"] .tree-workspace.has-color-fill .tree-person-card.selected .tree-card-avatar-stack > .tree-avatar:not(.has-photo) {
-    background: var(--gg-selected-border);
-    color: #14221c;
+    background: var(--tree-avatar-placeholder-fill);
 }
 
 .tree-card-avatar-stack > .tree-avatar.has-photo {
@@ -812,6 +853,7 @@
 }
 
 .tree-stage[data-detail-level="compact"] .tree-person-card {
+    --tree-badge-size: 30px;
     --tree-card-fill: var(--tree-card-category-compact);
 }
 
@@ -831,15 +873,12 @@
     font-size: 40px;
 }
 
-.tree-stage[data-detail-level="identity"] .tree-occurrence-badge {
-    font-size: 28px;
-}
-
-.tree-stage[data-detail-level="identity"] .has-tree-occurrences .tree-card-content {
-    padding-inline-end: 62px;
+.tree-stage[data-detail-level="identity"] .tree-person-card {
+    --tree-badge-size: 42px;
 }
 
 .tree-stage[data-detail-level="thumbnail"] .tree-person-card {
+    --tree-badge-size: 54px;
     --tree-avatar-size: 110px;
 }
 
@@ -857,13 +896,8 @@
     text-overflow: ellipsis;
 }
 
-.tree-stage[data-detail-level="thumbnail"] .tree-occurrence-badge {
-    font-size: 40px;
-}
-
-/* On repeated thumbnails, place the text under the occurrence badge,
-   rather than consuming the narrow name column with a permanent inset. */
-.tree-stage[data-detail-level="thumbnail"] .has-tree-occurrences .tree-card-content {
+/* At Thumbnail detail the identity fits below the top badge row. */
+.tree-stage[data-detail-level="thumbnail"] .tree-person-card:is(.has-tree-occurrences, .is-focus-person) .tree-card-content {
     align-self: end;
     padding-inline-end: 0;
 }

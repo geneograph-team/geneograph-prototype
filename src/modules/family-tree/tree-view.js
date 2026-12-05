@@ -666,6 +666,14 @@ function renderTreePersonCard(person)
     const label = repeated
         ? `${displayName} (${state.language === 'ru' ? 'карточек в дереве' : 'cards in tree'}: ${person.occurrenceCount})`
         : displayName;
+    const count = String(person.occurrenceCount);
+    const countDigits = Math.min(4, count.length);
+    const number = `<span class="tree-occurrence-number">${escapeHtml(count)}</span>`;
+    const occurrenceBadge = collapsed && person.preferredContext
+        ? `<button type="button" class="tree-occurrence-badge" data-count-digits="${countDigits}" data-tree-expand-ancestry aria-label="${escapeHtml(t('Show ancestry here'))}" title="${escapeHtml(t('Show ancestry here'))}">${number}</button>`
+        : repeated ? `<span class="tree-occurrence-badge" data-count-digits="${countDigits}" ${person.hasParents && person.expanded ? `title="${escapeHtml(t('Ancestry shown here'))}"` : 'aria-hidden="true"'}>${number}</span>` : '';
+    const focusBadge = focused && primary
+        ? `<span class="tree-focus-badge" title="${escapeHtml(t('Focus person'))}" aria-hidden="true">${icon.focus}</span>` : '';
 
     return `
         <article
@@ -692,26 +700,13 @@ function renderTreePersonCard(person)
                     : ''
             }>
 
-          ${collapsed && person.preferredContext
-              ? `<button type="button" class="tree-occurrence-badge" data-tree-expand-ancestry aria-label="${escapeHtml(t('Show ancestry here'))}" title="${escapeHtml(t('Show ancestry here'))}">×${person.occurrenceCount}</button>`
-              : repeated ? `<span class="tree-occurrence-badge" ${person.hasParents && person.expanded ? `title="${escapeHtml(t('Ancestry shown here'))}"` : 'aria-hidden="true"'}>×${person.occurrenceCount}</span>` : ''}
+          ${focusBadge || occurrenceBadge ? `<div class="tree-card-badges">${focusBadge}${occurrenceBadge}</div>` : ''}
           <div class="tree-card-avatar-stack">
             <div class="person-avatar tree-avatar" aria-hidden="true">
               <span class="person-avatar-initials tree-initial-pair">${escapeHtml(initials.pair)}</span>
               <span class="person-avatar-initials tree-initial-single">${escapeHtml(initials.single)}</span>
             </div>
           </div>
-
-          ${
-                focused && primary
-                    ? `
-                  <span class="tree-focus-badge">
-                    ${icon.focus}
-                    <span>${escapeHtml(t('Focus'))}</span>
-                  </span>
-                `
-                    : ''
-            }
 
           <div class="tree-card-content">
             <span class="tree-given-name" aria-hidden="true">${escapeHtml(givenName)}</span>
