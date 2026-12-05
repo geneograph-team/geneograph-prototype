@@ -226,6 +226,10 @@ function describeElkTreeDiagnostics(model, layout, projection)
 
 function adaptElkTreeLayout(model, layout, projection, measure = (_, fn) => fn())
 {
+    // Keep RIGHT as the native solver direction. Reflect only the horizontal
+    // presentation, leaving cached geometry, cross-axis ordering and IDs intact.
+    const horizontal = layout.direction === 'RIGHT';
+    const stageWidth = Math.ceil(layout.width);
     const boxes = new Map(layout.boxes.map(box => [box.id, box]));
     const canonical = new Map(projection.people.map(person => [person.id, person]));
     const records = new Map(model.people.filter(person => !person.placeholder)
@@ -235,7 +239,8 @@ function adaptElkTreeLayout(model, layout, projection, measure = (_, fn) => fn()
     const focusControls = [];
     for (const person of model.people)
     {
-        const { x, y, w: width, h: height } = boxes.get(person.id);
+        const { x: nativeX, y, w: width, h: height } = boxes.get(person.id);
+        const x = horizontal ? stageWidth - (nativeX + width) : nativeX;
         if (person.placeholder)
         {
             parentPlaceholders.push({ ...person.placeholder, id: person.id, x, y, width, height });
@@ -256,8 +261,8 @@ function adaptElkTreeLayout(model, layout, projection, measure = (_, fn) => fn()
     const semanticFamilies = new Map(model.families.map(family => [family.id, family]));
     const canonicalFamilies = new Map(projection.families.map(family => [family.id, family]));
     const junctions = new Map(layout.junctions.map(junction => [junction.id, junction]));
-    const cross = layout.direction === 'RIGHT' ? 'y' : 'x';
-    const extent = layout.direction === 'RIGHT' ? 'h' : 'w';
+    const cross = horizontal ? 'y' : 'x';
+    const extent = horizontal ? 'h' : 'w';
     const parentalControls = [];
     const appearanceByNode = new Map(model.people.map(person => [person.id, person.occurrenceId]));
     const connectorDescriptors = layout.paths.map(path =>
@@ -277,21 +282,23 @@ function adaptElkTreeLayout(model, layout, projection, measure = (_, fn) => fn()
                 ? junction[cross] + junction[extent] / 2
                 : (first[cross] + first[extent] + second[cross]) / 2;
         }
+        // Reflect points in the existing descriptor pass, before path
+        // serialization and the renderer's normal rounding/visibility work.
+        const points = horizontal ? path.points.map(point => ({ ...point, x: stageWidth - point.x })) : path.points;
         const childId = path.role === 'child' ? records.get(path.person)?.id : undefined;
         const alternatives = projection.parentalFamiliesByChild?.get(childId);
         if (!path.native && family && alternatives?.length > 1)
         {
-            const end = path.points.at(-1);
-            const horizontal = layout.direction === 'RIGHT';
+            const end = points.at(-1);
             const width = 32, height = 22;
             const personId = appearanceByNode.get(path.person);
             parentalControls.push({ personId, parentalFamily: family.id, alternatives, canonicalPersonId: childId,
-                x: end.x - (horizontal ? width + 4 : width / 2),
+                x: horizontal ? end.x + 4 : end.x - width / 2,
                 y: end.y - (horizontal ? height / 2 : height + 4), width, height });
         }
-        return { familyId: family?.id || path.family, familyOccurrenceId: occurrence?.familyOccurrenceId || path.family, points: path.points,
+        return { familyId: family?.id || path.family, familyOccurrenceId: occurrence?.familyOccurrenceId || path.family, points,
             dashCenter,
-            d: treeConnectorPath(path.points), role: partner ? 'partner' : 'descendant',
+            d: treeConnectorPath(points), role: partner ? 'partner' : 'descendant',
             className: partner && family ? treePartnerConnectorClass(family) : partner ? 'tree-line partner' : family?.parentChildTypes ? treeChildConnectorClass(family, childId) : 'tree-line descendant',
             childId };
     });
@@ -302,8 +309,8 @@ function adaptElkTreeLayout(model, layout, projection, measure = (_, fn) => fn()
         parents: family.parents.filter(id => records.has(id)).map(id => occurrenceIds.get(id)),
         children: family.children.map(id => occurrenceIds.get(id))
     }));
-    return { orientation: layout.direction === 'RIGHT' ? 'horizontal' : 'vertical',
-        stageWidth: Math.ceil(layout.width), stageHeight: Math.ceil(layout.height), colorFamilies,
+    return { orientation: horizontal ? 'horizontal' : 'vertical',
+        stageWidth, stageHeight: Math.ceil(layout.height), colorFamilies,
         positionedPeople, parentPlaceholders, focusControls, parentalControls, connectorDescriptors,
         diagnostics: measure('diagnostics', () => describeElkTreeDiagnostics(model, layout, projection)) };
 }

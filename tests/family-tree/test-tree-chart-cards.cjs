@@ -32,7 +32,9 @@ vm.runInContext([
     read('src/shared/genealogy-dates.js'),
     nameHelpers.slice(0, nameHelpers.indexOf('// Shared interactive person search')),
     seed.slice(seed.indexOf('function cleanTreeNamePart'), seed.indexOf('function toTreePerson')),
+    view.slice(view.indexOf('function treeConnectorPath('), view.indexOf('function renderTreeParentPlaceholder(')),
     view.slice(view.indexOf('const treeSampleNameFields')),
+    renderer.slice(0, renderer.indexOf('function joinTreeHtml(')),
     read('src/modules/family-tree/tree-elk-model.js'),
     read('src/modules/family-tree/tree-elk-layout.js')
 ].join('\n'), context);
@@ -62,6 +64,113 @@ vm.runInContext(`
             assert.equal(person.height, 160);
         }
     }
+    // Reflect the adapter output, not the native solve or its cache.
+    // Fractional coordinates and stage width exercise the exact mirror axis.
+    const mirrorModel = {
+        people: [
+            { id: 'p0', personId: 'father', occurrenceId: 'father', primary: true, generation: 0 },
+            { id: 'p1', personId: 'mother', occurrenceId: 'mother-repeat', primary: false, generation: 0, occurrenceCount: 2 },
+            { id: 'p2', personId: 'child', occurrenceId: 'child', primary: true, generation: 1 },
+            { id: 'missing', placeholder: { personId: 'child', label: 'Add parent' }, generation: 0 }
+        ],
+        families: [{ id: 'f0', canonicalFamilyId: 'family', familyOccurrenceId: 'family-repeat',
+            parents: ['p0', 'p1'], children: ['p2'] }],
+        deferred: []
+    };
+    const mirrorProjection = {
+        people: [{ id: 'father' }, { id: 'mother' }, { id: 'child' }],
+        families: [{ id: 'family', relationshipStatus: 'divorced' }],
+        branchRoles: { focusActionPersonIds: new Set(['child']) },
+        parentalFamiliesByChild: new Map([['child', ['family', 'alternate']]])
+    };
+    const mirrorGeometry = {
+        direction: 'RIGHT', width: 1100.25, height: 600.5, issues: [], underpasses: [],
+        boxes: [
+            { id: 'p0', x: 20.25, y: 20, w: 400, h: 160 },
+            { id: 'p1', x: 20.25, y: 220, w: 400, h: 160 },
+            { id: 'p2', x: 600.5, y: 120, w: 400, h: 160 },
+            { id: 'missing', x: 20.25, y: 420, w: 400, h: 160 }
+        ],
+        junctions: [{ id: 'f0', x: 500.5, y: 190, w: 0, h: 20 }],
+        paths: [
+            { family: 'f0', person: 'p0', role: 'parent', points: [{ x: 220.25, y: 180 }, { x: 220.25, y: 200 }, { x: 500.5, y: 200 }] },
+            { family: 'f0', person: 'p1', role: 'parent', extended: true, points: [{ x: 220.25, y: 220 }, { x: 220.25, y: 200 }, { x: 500.5, y: 200 }] },
+            { family: 'f0', person: 'p2', role: 'child', points: [{ x: 500.5, y: 200 }, { x: 600.5, y: 200 }] },
+            { family: 'f0', person: 'p2', role: 'child', native: true, points: [{ x: 500.5, y: 200 }, { x: 550.5, y: 200 }, { x: 550.5, y: 240 }, { x: 600.5, y: 240 }] }
+        ]
+    };
+    const nativeSnapshot = JSON.stringify(mirrorGeometry);
+    const horizontalLayout = adaptElkTreeLayout(mirrorModel, mirrorGeometry, mirrorProjection);
+    const W = Math.ceil(mirrorGeometry.width);
+    assert.equal(horizontalLayout.orientation, 'horizontal');
+    assert.equal(horizontalLayout.stageWidth, W);
+    assert.equal(horizontalLayout.stageHeight, 601);
+    assert.equal(horizontalLayout.positionedPeople.length, 3);
+    for (let index = 0; index < 3; index++)
+    {
+        const card = horizontalLayout.positionedPeople[index], box = mirrorGeometry.boxes[index];
+        assert.equal(card.layoutX, W - box.x - box.w);
+        assert.equal(card.layoutY, box.y);
+        assert.equal(card.width, box.w);
+        assert.equal(card.height, box.h);
+        assert.equal(card.id, mirrorModel.people[index].occurrenceId);
+        assert.equal(card.generation, mirrorModel.people[index].generation);
+    }
+    const [father, mother, child] = horizontalLayout.positionedPeople;
+    assert.ok(father.layoutX > child.layoutX && mother.layoutX > child.layoutX);
+    assert.ok(father.layoutY < mother.layoutY);
+    assert.equal(mother.occurrenceCount, 2);
+    assert.equal(horizontalLayout.parentPlaceholders[0].x, W - 420.25);
+    assert.equal(horizontalLayout.parentPlaceholders[0].y, 420);
+    assert.equal(horizontalLayout.parentPlaceholders[0].width, 400);
+    assert.equal(horizontalLayout.focusControls[0].x, child.layoutX + child.width - TREE_FOCUS_CONTROL_W);
+    assert.equal(horizontalLayout.focusControls[0].y, child.layoutY - TREE_FOCUS_CONTROL_H - TREE_FOCUS_CONTROL_GAP);
+    assert.equal(horizontalLayout.parentalControls.length, 1, 'native paths do not add controls');
+    assert.equal(horizontalLayout.parentalControls[0].x, child.layoutX + child.width + 4);
+    assert.equal(horizontalLayout.parentalControls[0].y, 189);
+    assert.equal(horizontalLayout.parentalControls[0].canonicalPersonId, 'child');
+    assert.equal(horizontalLayout.parentalControls[0].parentalFamily, 'family');
+    for (let index = 0; index < mirrorGeometry.paths.length; index++)
+    {
+        const route = horizontalLayout.connectorDescriptors[index], native = mirrorGeometry.paths[index];
+        assert.equal(route.points.length, native.points.length);
+        for (let p = 0; p < route.points.length; p++)
+        {
+            assert.equal(route.points[p].x, W - native.points[p].x);
+            assert.equal(route.points[p].y, native.points[p].y);
+        }
+        assert.equal(route.d, treeConnectorPath(route.points));
+        assert.equal(route.familyOccurrenceId, 'family-repeat');
+        assert.equal(route.familyId, 'family');
+    }
+    assert.equal(horizontalLayout.connectorDescriptors[0].role, 'partner');
+    assert.equal(horizontalLayout.connectorDescriptors[0].dashCenter, 200);
+    assert.equal(horizontalLayout.connectorDescriptors[1].dashCenter, 200);
+    assert.ok(horizontalLayout.connectorDescriptors[0].className.includes('is-separated-or-divorced'));
+    assert.equal(horizontalLayout.connectorDescriptors[2].points.at(-1).x, child.layoutX + child.width);
+    assert.equal(horizontalLayout.connectorDescriptors[2].childId, 'child');
+    assert.equal(JSON.stringify(horizontalLayout.colorFamilies[0].parents), JSON.stringify(['father', 'mother-repeat']));
+    // Existing renderer builds its bounds, path data, spatial indexes and
+    // occurrence lookup directly from the reflected presentation.
+    const mirroredScene = createTreeRenderScene(horizontalLayout);
+    assert.equal(mirroredScene.primaryByPerson.get('child').bounds.left, child.layoutX);
+    assert.equal(mirroredScene.byOccurrence.get('mother-repeat').bounds.left, mother.layoutX);
+    assert.ok(mirroredScene.visibility.cards.query(sceneRect(child.layoutX, child.layoutY, child.width, child.height)).some(card => card.id === 'child'));
+    assert.ok(mirroredScene.paths.some(path => path.role === 'partner' && Number.isFinite(path.dashOffset)));
+    assert.ok(mirroredScene.paths.some(path => path.childIds?.includes('child')));
+    // Repeated adaptation of cached raw geometry must not double-reflect.
+    assert.equal(JSON.stringify(adaptElkTreeLayout(mirrorModel, mirrorGeometry, mirrorProjection)), JSON.stringify(horizontalLayout));
+    assert.equal(JSON.stringify(mirrorGeometry), nativeSnapshot);
+    const verticalGeometry = { ...mirrorGeometry, direction: 'DOWN' };
+    const verticalLayout = adaptElkTreeLayout(mirrorModel, verticalGeometry, mirrorProjection);
+    assert.equal(verticalLayout.orientation, 'vertical');
+    assert.equal(verticalLayout.positionedPeople[0].layoutX, mirrorGeometry.boxes[0].x);
+    assert.equal(verticalLayout.parentPlaceholders[0].x, mirrorGeometry.boxes[3].x);
+    assert.equal(verticalLayout.focusControls[0].x, 600.5 + 400 - TREE_FOCUS_CONTROL_W);
+    assert.equal(verticalLayout.parentalControls[0].x, 600.5 - 16);
+    assert.equal(verticalLayout.parentalControls[0].y, 200 - 22 - 4);
+    assert.equal(verticalLayout.connectorDescriptors[2].points, mirrorGeometry.paths[2].points);
+    assert.equal(JSON.stringify(mirrorGeometry), nativeSnapshot);
     for (const [scale, tier] of [[1, 'full'], [.7, 'full'], [.699, 'short'], [.575, 'short'], [.574, 'compact'],
         [.4375, 'compact'], [.4374, 'identity'], [.2875, 'identity'], [.2874, 'thumbnail'],
         [.2, 'thumbnail'], [.1999, 'label'], [.16, 'label'], [.12, 'label'], [.119, 'marker']])

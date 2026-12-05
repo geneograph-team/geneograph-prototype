@@ -16,5 +16,6 @@
 - [x] Apply approved light-theme avatar darkening and 150% OKLab chroma; verify exact preview values, contrast, neutral/dark preservation and CSS palette outputs.
 - [x] Reclaim Compact/Identity action space while buttons are hidden; share visibility with hover, keyboard focus and touch and verify badge clearance.
 - [x] Keep Thumbnail identity centered when occurrence badges are present; reserve horizontal badge clearance and verify ellipsis and multi-digit width budgets.
+- [x] Permanently reverse horizontal presentation at the adapter boundary; cover reflected boxes, connectors, controls, scene lookups, unchanged native geometry and vertical behavior.
 - [ ] Native Node tests (including ELK and portrait/renderer regressions), build and strict OpenSpec validation.
 - [ ] Founder QA: both orientations, partner/parent placeholder routing, EN/RU long names and qualified dates, square photos and initials, focus and occurrence badges, all detail tiers, keyboard/touch/hover and both themes; verify density and performance before acceptance.
