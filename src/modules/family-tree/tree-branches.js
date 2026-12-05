@@ -431,6 +431,37 @@ function treePaletteTones(color, theme)
         connector, ink: treePaletteLabelInk(overview) };
 }
 
+// Experimental Tree-only exact fills (#557). Keep the shared luminous
+// helper above unchanged for Geneograph's board defaults.
+function treePigmentTones(color, theme)
+{
+    const tones = treePaletteTones(color, theme);
+    const ink = treePaletteLabelInk(color);
+    const lab = treePaletteLab(color);
+    // Keep one ink for the card and initials. Move the avatar away from
+    // the ink first; at an extreme base, try the other direction.
+    const direction = ink === '#ffffff' ? -1 : 1;
+    let avatar = color;
+    for (const sign of [direction, -direction])
+    {
+        for (let step = 1; step <= 100; step++)
+        {
+            const lightness = lab[0] + sign * step * 0.01;
+            if (lightness < 0 || lightness > 1) break;
+            const candidate = treePaletteTone(lab, lightness, 1, 0.32);
+            if (treePaletteContrast(candidate, ink) < 4.5) break;
+            if (treePaletteContrast(candidate, color) >= 1.5)
+            {
+                avatar = candidate;
+                break;
+            }
+        }
+        if (avatar !== color) break;
+    }
+    return { ...tones, overview: color, detail: color, compact: color, actions: color,
+        avatar, outline: tones.outline, 'detail-outline': tones.outline, ink };
+}
+
 function applyTreePalette(runtime, palette)
 {
     // Both themes live on the shell; CSS switches aliases without repainting
@@ -441,7 +472,7 @@ function applyTreePalette(runtime, palette)
         for (const [key, color] of Object.entries(palette[theme]))
         {
             const prefix = '--tree-palette-' + theme + '-' + key;
-            for (const [role, value] of Object.entries(treePaletteTones(color, theme)))
+            for (const [role, value] of Object.entries(treePigmentTones(color, theme)))
                 runtime.shell.style.setProperty(prefix + (role === 'overview' ? '' : '-' + role), value);
         }
 }

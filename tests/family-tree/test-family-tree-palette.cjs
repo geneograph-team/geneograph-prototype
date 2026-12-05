@@ -64,6 +64,34 @@ vm.runInContext(`
     assert.ok(treePaletteContrast('#80c5a0', '#ddeee3') >= 1.5, 'light selected avatar separation');
     assert.ok(treePaletteContrast('#89d7ab', '#14221c') >= 4.5, 'dark selected avatar initials');
     assert.ok(treePaletteContrast('#89d7ab', '#123c2b') >= 3, 'dark selected avatar separation');
+    const pigments = ['#334e76', '#703545', '#246b59', '#8c6b24', '#65427b', '#b94d32', '#216c80', '#626e30',
+        '#536b91', '#a52a45', '#164837', '#654c24', '#984c87', '#893d26', '#124652', '#414d20'];
+    for (const theme of ['light', 'dark'])
+    {
+        const canvas = theme === 'dark' ? '#0b0f0e' : '#f1f2f3';
+        const colors = [...Object.values(defaults[theme]), ...pigments, '#000000', '#ffffff', '#808080'];
+        for (const r of ['00', '55', 'aa', 'ff'])
+            for (const g of ['00', '55', 'aa', 'ff'])
+                for (const b of ['00', '55', 'aa', 'ff'])
+                    colors.push('#' + r + g + b);
+        for (const color of colors)
+        {
+            const tones = treePigmentTones(color, theme);
+            for (const role of ['overview', 'detail', 'compact', 'actions'])
+            {
+                assert.equal(tones[role], color, theme + ' exact ' + role);
+                assert.ok(treePaletteContrast(tones[role], tones.ink) >= 4.5, color + ' card ink');
+            }
+            assert.ok(treePaletteContrast(tones.avatar, tones.ink) >= 4.5, color + ' initials');
+            assert.ok(treePaletteContrast(tones.avatar, color) >= 1.5, color + ' initials tile separation');
+            assert.ok(treePaletteContrast(tones.connector, canvas) >= 3, color + ' connector');
+            assert.ok(treePaletteContrast(tones.outline, canvas) >= 3, color + ' outline');
+            assert.equal(tones['detail-outline'], tones.outline);
+            if (pigments.includes(color)) assert.equal(tones.ink, '#ffffff');
+        }
+        assert.equal(treePigmentTones('#334e76', theme).overview, '#334e76');
+        assert.equal(treePaletteTones('#334e76', theme).overview, theme === 'dark' ? '#5f7ca7' : '#82a0cd');
+    }
     const props = new Map();
     let writes = 0;
     const runtime = { shell: { style: { setProperty(key, value) { writes++; props.set(key, value); } } } };
@@ -73,7 +101,7 @@ vm.runInContext(`
     assert.equal(writes, 42 * 9);
     const next = normalizeTreePalette({ light: { male: '#ff0000' } });
     applyTreePalette(runtime, next);
-    assert.equal(props.get('--tree-palette-light-male-detail'), treePaletteTones('#ff0000', 'light').detail);
-    assert.equal(props.get('--tree-palette-light-1-detail'), treePaletteTones(defaults.light['1'], 'light').detail);
+    assert.equal(props.get('--tree-palette-light-male-detail'), '#ff0000');
+    assert.equal(props.get('--tree-palette-light-1-detail'), defaults.light['1']);
 `, context);
-console.log('Tree palette defaults, bounded custom tones, contrast, hover and palette reuse passed.');
+console.log('Shared luminous tones, exact Tree pigments, contrast and palette reuse passed.');

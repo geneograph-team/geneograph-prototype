@@ -68,20 +68,18 @@
     --tree-card-category-avatar: var(--tree-gender-tone-avatar);
     --tree-card-category-ink: var(--tree-gender-tone-ink);
     --tree-card-fill: var(--tree-card-category-detail);
-    --tree-card-hover-lift: 3%;
     --tree-card-primary: var(--text-primary);
     --tree-card-secondary: var(--text-secondary);
     --tree-action-size: 28px;
 }
 
-:root[data-theme="dark"] .tree-workspace.has-color-fill .tree-person-card:not(.selected) {
-    --tree-card-primary: #14221c;
-    --tree-card-secondary: #26352d;
+.tree-workspace.has-color-fill .tree-person-card:not(.selected) {
+    --tree-card-primary: var(--tree-card-category-ink);
+    --tree-card-secondary: var(--tree-card-category-ink);
 }
 
-/* Keep the focus badge readable on luminous cards without changing the
-   existing selected-card or standalone focus-control treatment. */
-:root[data-theme="dark"] .tree-workspace.has-color-fill .tree-person-card:not(.selected) .tree-focus-badge {
+/* Keep the focus badge on its own selected surface in either theme. */
+.tree-workspace.has-color-fill .tree-person-card:not(.selected) .tree-focus-badge {
     background: var(--tree-selected-card);
     border-color: var(--gg-selected-border);
 }
@@ -313,8 +311,9 @@
     color: var(--tree-card-primary, var(--text-primary));
 }
 
-:root[data-theme="dark"] .tree-workspace.has-color-fill .tree-person-card:not(.selected) .card-action:hover {
-    background: color-mix(in srgb, var(--tree-card-primary) 8%, transparent);
+.tree-workspace.has-color-fill .tree-person-card:not(.selected) .card-action:hover {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px currentColor;
 }
 
 .card-action:focus-visible {
@@ -607,7 +606,6 @@
     border-radius: 20px;
     --tree-card-fill: var(--tree-card-category);
     --tree-card-outline: var(--tree-outline-category, var(--tree-gender-tone-outline));
-    --tree-card-hover-lift: 0%;
 }
 
 .tree-stage[data-detail-level="marker"] .tree-person-card.is-focus-person:not(.selected) {
@@ -638,7 +636,7 @@
 }
 
 .tree-workspace.has-color-fill .tree-person-card:not(.selected):hover {
-    background: color-mix(in oklab, var(--tree-card-fill), var(--tree-card-primary) var(--tree-card-hover-lift));
+    background: var(--tree-card-fill);
 }
 
 .tree-person-card > .tree-focus-badge {
@@ -778,11 +776,6 @@
 .tree-stage[data-detail-level="label"] .tree-person-card {
     --tree-card-fill: var(--tree-card-category);
     --tree-card-outline: var(--tree-outline-category, var(--tree-gender-tone-outline));
-    --tree-card-hover-lift: 0%;
-}
-
-.tree-workspace.has-color-fill .tree-stage[data-detail-level="label"] .tree-person-card:not(.selected) {
-    color: var(--tree-card-category-ink, var(--surface-card));
 }
 
 .add-parent-card:hover {
