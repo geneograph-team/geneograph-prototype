@@ -16,6 +16,13 @@ vm.runInContext(`
     assert.ok(treePaletteContrast('#89d7ab', '#123c2b') >= 3, 'dark selected avatar separation');
     const pigments = Array.from({ length: 16 }, (_, i) => defaults.dark[i + 1]);
     assert.equal(new Set(pigments).size, 16);
+    const reference = treePaletteTones(defaults.dark.descendants, 'dark');
+    const neutral = treePaletteTones(defaults.dark.neutral, 'dark');
+    assert.equal(reference.overview, '#c9beaa');
+    assert.equal(reference.ink, '#000000');
+    assert.equal(neutral.overview, '#656d76');
+    assert.equal(neutral.ink, '#ffffff');
+    assert.deepEqual(treePaletteTones(defaults.dark.unknown, 'dark'), neutral);
     for (const theme of ['light', 'dark'])
     {
         const canvas = theme === 'dark' ? '#0b0f0e' : '#f1f2f3';

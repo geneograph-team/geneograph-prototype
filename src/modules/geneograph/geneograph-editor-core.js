@@ -2897,7 +2897,7 @@ function geneoBoardColorGroups()
             item('Paper', '#FAFBFC')
         ] },
         { name: 'Brand and status', items: [
-            item('Geneograph green', palette.descendants),
+            item(theme === 'dark' ? 'Reference & descendants' : 'Geneograph green', palette.descendants),
             item('Success', geneoSemanticColor('--gg-status-success-accent')),
             item('Warning', geneoSemanticColor('--gg-status-warning-accent')),
             item('Conflict red', geneoSemanticColor('--gg-status-error-accent'))

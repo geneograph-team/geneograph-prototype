@@ -527,7 +527,7 @@ const TREE_PALETTE_DEFAULTS = Object.freeze({
         '5': '#65427b', '6': '#a5442e', '7': '#1d5968', '8': '#59464a',
         '9': '#536d94', '10': '#965367', '11': '#49795f', '12': '#88713d',
         '13': '#84628b', '14': '#a2644b', '15': '#467b85', '16': '#80666c',
-        'neutral': '#b5bec5', 'descendants': '#2fae74', 'male': '#59b4f2', 'female': '#e28fc6', 'unknown': '#d1c2b7'
+        'neutral': '#656d76', 'descendants': '#c9beaa', 'male': '#59b4f2', 'female': '#e28fc6', 'unknown': '#656d76'
     })
 });
 

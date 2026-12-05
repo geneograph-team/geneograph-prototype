@@ -28,9 +28,15 @@ assert.deepEqual(Array.from({ length: 16 }, (_, i) => defaults.dark[i + 1]),
 assert.equal(defaults.light.female, '#f2b9d2');
 assert.equal(defaults.dark.female, '#e28fc6');
 assert.equal(defaults.light.neutral, '#fafbfc');
-assert.equal(defaults.dark.neutral, '#b5bec5');
+assert.equal(defaults.dark.neutral, '#656d76');
+assert.equal(defaults.dark.unknown, defaults.dark.neutral);
 assert.equal(defaults.light.descendants, '#a5dfc1');
-assert.equal(defaults.dark.descendants, '#2fae74');
+assert.equal(defaults.dark.descendants, '#c9beaa');
+assert.equal(defaults.light.unknown, '#ded2c5');
+const customCategories = context.normalizeTreePalette({ dark: { neutral: '#123456', unknown: '#654321', descendants: '#abcdef' } });
+assert.equal(customCategories.dark.neutral, '#123456');
+assert.equal(customCategories.dark.unknown, '#654321');
+assert.equal(customCategories.dark.descendants, '#abcdef');
 assert.equal(context.normalizeTreePalette({ light: { neutral: '#d2dad6' } }).light.neutral, '#d2dad6');
 assert.equal(context.normalizeTreePalette({ light: { neutral: '#d2dad6' } }).light.descendants, '#a5dfc1');
 assert.equal(new Set(Array.from({ length: 16 }, (_, i) => defaults.light[i + 1])).size, 16);
