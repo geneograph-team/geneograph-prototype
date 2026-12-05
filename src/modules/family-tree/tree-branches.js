@@ -393,21 +393,21 @@ function treePaletteTone(lab, lightness, chromaScale, chromaLimit)
 }
 
 // Shared exact-fill recipe; adapt ink and supporting tones, not the base RGB.
-function treePaletteTones(color, theme)
+function treePaletteTones(color, theme, category = '')
 {
     const ink = treePaletteLabelInk(color);
     const lab = treePaletteLab(color);
-    // Keep one ink for the card and initials. Move the avatar away from
-    // the ink first; at an extreme base, try the other direction.
-    const direction = ink === '#ffffff' ? -1 : 1;
     let avatar = color;
-    for (const sign of [direction, -direction])
+    // In the light theme, prefer a darker, more chromatic placeholder.
+    // Keep neutral/unknown on the original recipe and let gamut mapping
+    // limit chroma without rotating hue. Custom colors may need a fallback.
+    if (theme === 'light' && category !== 'neutral' && category !== 'unknown')
     {
-        for (let step = 1; step <= 100; step++)
+        for (let step = 0; step <= 100; step++)
         {
-            const lightness = lab[0] + sign * step * 0.01;
-            if (lightness < 0 || lightness > 1) break;
-            const candidate = treePaletteTone(lab, lightness, 1, 0.32);
+            const lightness = lab[0] - step * 0.01;
+            if (lightness < 0) break;
+            const candidate = treePaletteTone(lab, lightness, 1.5, 0.32);
             if (treePaletteContrast(candidate, ink) < 4.5) break;
             if (treePaletteContrast(candidate, color) >= 1.5)
             {
@@ -415,7 +415,28 @@ function treePaletteTones(color, theme)
                 break;
             }
         }
-        if (avatar !== color) break;
+    }
+    // Preserve the original contrast-safe recipe for dark theme, neutral
+    // categories and custom bases that cannot support the preferred tone.
+    if (avatar === color)
+    {
+        const direction = ink === '#ffffff' ? -1 : 1;
+        for (const sign of [direction, -direction])
+        {
+            for (let step = 1; step <= 100; step++)
+            {
+                const lightness = lab[0] + sign * step * 0.01;
+                if (lightness < 0 || lightness > 1) break;
+                const candidate = treePaletteTone(lab, lightness, 1, 0.32);
+                if (treePaletteContrast(candidate, ink) < 4.5) break;
+                if (treePaletteContrast(candidate, color) >= 1.5)
+                {
+                    avatar = candidate;
+                    break;
+                }
+            }
+            if (avatar !== color) break;
+        }
     }
     const dark = theme === 'dark';
     const canvas = dark ? '#0b0f0e' : '#f1f2f3';
@@ -458,7 +479,7 @@ function applyTreePalette(runtime, palette)
         for (const [key, color] of Object.entries(palette[theme]))
         {
             const prefix = '--tree-palette-' + theme + '-' + key;
-            const tones = treePaletteTones(color, theme);
+            const tones = treePaletteTones(color, theme, key);
             for (const [role, value] of Object.entries(tones))
                 runtime.shell.style.setProperty(prefix + (role === 'overview' ? '' : '-' + role), value);
             runtime.shell.style.setProperty(prefix + '-secondary-ink', treeCardSecondaryInk(color, tones.ink));

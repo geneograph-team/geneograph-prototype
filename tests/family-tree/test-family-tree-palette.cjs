@@ -33,6 +33,29 @@ vm.runInContext(`
     assert.equal(saved.dark['6'], '#112233');
     resetTreePaletteTheme(saved, 'light');
     assert.deepEqual(saved.light, defaults.light);
+    // Exact approved light-theme preview, including category exceptions.
+    const approvedAvatars = ["#649add","#d7718c","#56b07e","#cb9a00","#49abba","#a98f9f","#de8362","#a985d0","#8fb2dc","#da9ba9","#8abe92","#cfb263","#7dbcc6","#baa9b4","#dea484","#bca6d4"];
+    for (let index = 0; index < approvedAvatars.length; index++)
+    {
+        const key = String(index + 1);
+        const base = defaults.light[key];
+        const tones = treePaletteTones(base, 'light', key);
+        assert.equal(tones.avatar, approvedAvatars[index], 'approved light avatar ' + key);
+        assert.ok(treePaletteLab(tones.avatar)[0] < treePaletteLab(base)[0]);
+        assert.ok(treePaletteContrast(tones.avatar, base) >= 1.5);
+        assert.ok(treePaletteContrast(tones.avatar, tones.ink) >= 4.5);
+    }
+    const categoryAvatars = {"neutral":"#b5b9be","descendants":"#d2bc95","male":"#8bb4db","female":"#e0ae95","unknown":"#b5b9be"};
+    for (const [key, avatar] of Object.entries(categoryAvatars))
+        assert.equal(treePaletteTones(defaults.light[key], 'light', key).avatar, avatar);
+    // Custom palettes that cannot darken with black ink retain a safe
+    // lighter alternative; neutral and unknown preserve their old behavior.
+    assert.equal(treePaletteTones('#808080', 'light', '1').avatar,
+        treePaletteTones('#808080', 'dark', '1').avatar);
+    for (const color of ['#808080', '#98bdeb', '#112233', '#ffffff', '#000000'])
+        for (const key of ['neutral', 'unknown'])
+            assert.equal(treePaletteTones(color, 'light', key).avatar,
+                treePaletteTones(color, 'dark', key).avatar);
     for (const color of watercolorMinerals)
     {
         const tones = treePaletteTones(color, 'light');
@@ -49,12 +72,12 @@ vm.runInContext(`
     assert.equal(neutral.ink, '#ffffff');
     assert.deepEqual(treePaletteTones(defaults.dark.unknown, 'dark'), neutral);
     const lightReference = treePaletteTones(defaults.light.descendants, 'light');
-    const lightNeutral = treePaletteTones(defaults.light.neutral, 'light');
+    const lightNeutral = treePaletteTones(defaults.light.neutral, 'light', 'neutral');
     assert.equal(lightReference.overview, '#f6e7cd');
     assert.equal(lightReference.ink, '#000000');
     assert.equal(lightNeutral.overview, '#dfe3e8');
     assert.equal(lightNeutral.ink, '#000000');
-    assert.deepEqual(treePaletteTones(defaults.light.unknown, 'light'), lightNeutral);
+    assert.deepEqual(treePaletteTones(defaults.light.unknown, 'light', 'unknown'), lightNeutral);
     for (const [theme, male, female] of [['light', '#c1ddf8', '#ffdccb'], ['dark', '#8bbceb', '#f0af9d']])
     {
         for (const [category, expected] of [['male', male], ['female', female]])
@@ -105,6 +128,10 @@ vm.runInContext(`
     applyTreePalette(runtime, defaults);
     assert.equal(writes, 42 * 10);
     assert.equal(props.get('--tree-palette-dark-female-secondary-ink'), '#30231f');
+    for (let index = 0; index < approvedAvatars.length; index++)
+        assert.equal(props.get('--tree-palette-light-' + (index + 1) + '-avatar'), approvedAvatars[index]);
+    for (const [key, avatar] of Object.entries(categoryAvatars))
+        assert.equal(props.get('--tree-palette-light-' + key + '-avatar'), avatar);
     applyTreePalette(runtime, defaults);
     assert.equal(writes, 42 * 10);
     const next = normalizeTreePalette({ light: { male: '#ff0000' } });
