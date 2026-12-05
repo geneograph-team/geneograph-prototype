@@ -36,7 +36,7 @@ vm.runInContext('(' + function ()
     assert.equal(people.length, 63);
     const toJson = slots => JSON.stringify(slots);
     const expected = [[1, 2], [1, 3, 2, 4], [1, 5, 3, 6, 2, 7, 4, 8],
-        [1, 9, 5, 10, 3, 11, 6, 12, 2, 13, 7, 14, 4, 15, 8, 16]];
+        [1, 9, 5, 13, 3, 11, 6, 14, 2, 10, 7, 15, 4, 12, 8, 16]];
     for (const preset of [2, 4, 8, 16])
     {
         const result = resolveTreeBranches(treeBranchGraph(people, families), 'R', preset, false);
@@ -180,6 +180,11 @@ vm.runInContext('(' + function ()
     assert.ok(visits < people2.length * 32);
     const origins16 = treeBranchPaths(16).origins;
     assert.equal(origins16.length, 16);
+    const eight = treeBranchPaths(8);
+    assert.deepEqual(origins16.slice(0, 8), eight.origins);
+    assert.deepEqual(origins16.slice(8), ['FFFM', 'MFFM', 'FMFM', 'MMFM', 'FFMM', 'FMMM', 'MFMM', 'MMMM']);
+    const paired = treeBranchPaths(16);
+    assert.deepEqual(paired.levels[3], eight.levels[2].flatMap(slot => [slot, slot + 8]));
     assert.equal(JSON.stringify(treeBranchOriginIds(graph, 'R', origins16).slice(0, 2)), JSON.stringify(['E', 'G']));
     assert.equal(JSON.stringify(treeBranchOriginIds(graph, 'missing', origins16)), JSON.stringify(Array(16).fill('')));
     assert.equal(treePaletteLabelInk('#ffffff'), '#000000');
@@ -325,7 +330,7 @@ vm.runInContext('(' + function ()
         2: { A1: 1, A2: 2, expA1: { P: 1, Q: 1, GP: 1, GM: 1 }, expA2: { P: 2, Q: 2, GP: 2, GM: 2 } },
         4: { A1: 1, A2: 4, expA1: { P: 1, Q: 1, GP: 1, GM: 1 }, expA2: { P: 4, Q: 4, GP: 4, GM: 4 } },
         8: { A1: 1, A2: 4, expA1: { P: 1, Q: 1, GP: 1, GM: 1 }, expA2: { P: 4, Q: 4, GP: 4, GM: 4 } },
-        16: { A1: 1, A2: 4, expA1: { P: 1, Q: 9, GP: 1, GM: 1 }, expA2: { P: 4, Q: 15, GP: 4, GM: 4 } }
+        16: { A1: 1, A2: 4, expA1: { P: 1, Q: 9, GP: 1, GM: 1 }, expA2: { P: 4, Q: 12, GP: 4, GM: 4 } }
     };
 
     for (const preset of [2, 4, 8, 16])

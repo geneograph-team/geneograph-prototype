@@ -18,6 +18,9 @@ const palette = normalizeTreePalette();
 const origins = treeBranchPaths(16).origins;
 const graph = { parents: new Map([['r', [{ parent: 'f' }, { parent: 'm' }]]]) };
 const ids = treeBranchOriginIds(graph, 'r', origins);
+// The settings row number and path must refer to the same companion slot.
+const pairedPaths = ['FFFM', 'MFFM', 'FMFM', 'MMFM', 'FFMM', 'FMMM', 'MFMM', 'MMMM'];
+assert.deepEqual(origins.slice(8), pairedPaths);
 const people = new Map([['f', { name: 'Father <name>' }], ['m', { name: 'Mother' }]]);
 for (const preset of [2, 4, 8, 16])
 {
@@ -32,6 +35,17 @@ for (const preset of [2, 4, 8, 16])
 palette.dark['16'] = '#112233';
 const html = treePaletteRowsMarkup(palette, 'dark', 2, origins, ids, people);
 assert.ok(html.includes('data-color-value="#112233"'));
+for (let index = 0; index < pairedPaths.length; index++)
+{
+    const slot = index + 9;
+    const label = '<strong>Branch ' + slot + '</strong>';
+    const start = html.indexOf(label);
+    const end = html.indexOf('data-tree-palette-reset="' + slot + '"', start);
+    const row = html.slice(start, end);
+    const roles = Array.from(pairedPaths[index], role => role === 'F' ? 'Father' : 'Mother').join(' › ');
+    assert.ok(start >= 0 && end > start && row.includes(roles) &&
+        row.includes('data-tree-palette-color="' + slot + '"'), 'matching label, path and swatch ' + slot);
+}
 assert.ok(html.indexOf('Category colors') < html.indexOf('Branch colors'));
 assert.ok(html.includes('role="tooltip"'));
 assert.ok(html.includes('Reference &amp; descendants'));

@@ -10,8 +10,12 @@ function treeBranchPaths(preset)
     {
         levels.push(paths.flatMap((path, index) =>
         {
-            origins.push(path + 'M');
-            return [levels[level - 1][index], origins.length];
+            const main = levels[level - 1][index];
+            // Keep the accepted 2/4/8 numbering. At 16, pair each new
+            // maternal origin with its existing main slot (1 -> 9, etc.).
+            const companion = level === 3 ? main + 8 : origins.length + 1;
+            origins[companion - 1] = path + 'M';
+            return [main, companion];
         }));
         paths = paths.flatMap(path => [path + 'F', path + 'M']);
     }

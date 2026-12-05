@@ -17,3 +17,20 @@ Tree SHALL display the effective theme's editable base colors exactly on unselec
 
 - **WHEN** a card is recolored for the effective theme or tier
 - **THEN** category provenance, valid stored bases, selection and geometry are preserved, with readable ink and independent display channels
+
+### Requirement: Project display channels
+
+Project Tree display settings SHALL keep the approved independent coloring channels and palette choices.
+
+#### Scenario: Configure project colors
+
+- **WHEN** a user edits or resets Tree coloring or palette settings
+- **THEN** the following rules apply:
+
+    Fill and outline independently support Gender, Branch and Neutral. Connectors support Branch and Neutral; normal and partner connectors use the chosen neutral color for unresolved or neutral paths. Preserve existing branch classification and selection/focus cues. Each project's editable light and dark palettes SHALL contain the same sixteen branch slots plus male, female, unknown, neutral and Reference & descendants colors (twenty-one independently editable category bases per theme). All slots remain stored and editable independent of the selected count. Invalid or absent values use the theme defaults. Theme switching resolves the appropriate palette without changing layout or records. Gender mode distinguishes male, female and unknown in both themes. In Branch mode, all partner and descendant routes of a visual family share one connector slot. Use Reference & descendants for the household occurrence containing the reference as a child. Ordinary households retain canonical child evidence even when depth or focus hides those children. Split occurrences use their own child context. Otherwise inherit the uniquely evidenced biological father's occurrence slot. Without a unique colored paternal slot, use the sole non-neutral participating slot if present. Unresolved conflicts and invalid provenance use neutral.
+
+    Presets 2/4/8/16 divide the reference ancestry through generations 1/2/3/4 in father-first order, with vacant slots for missing ancestry. Preserve the existing 2/4/8 numbering. At 16 branches, the paternal continuation retains its 1–8 slot and the corresponding maternal origin uses that slot plus 8. Palette paths and origin names follow the same slot mapping. Stored hex values remain unchanged. The reference and its evidenced biological direct descendants share the independent Reference & descendants category, unaffected by preset or collateral toggle. Unrelated spouses and unresolved branches stay neutral unless otherwise attributable. Optional collateral coloring follows uniquely attributable child paths without traversing the reference or direct ancestors. Appearance attribution uses actual visual context. Changing focus, orientation or depth does not renumber slots or write canonical color attributes. The Palette section lists reference-relative origins and relationship paths, distinguishes preset inclusion from missing origins, and replaces the standalone canvas legend. Individual color, theme palette and both-theme resets affect only the draft until Apply.
+
+#### Scenario: Edit and reset colors
+- **WHEN** the user changes or resets colors in the staged settings draft
+- **THEN** only Apply commits them to project display preferences, and color-only application repaints without a geometry solve or viewport/selection reset.
