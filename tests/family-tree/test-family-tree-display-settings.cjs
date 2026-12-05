@@ -22,7 +22,9 @@ const defaults = context.normalizeTreePalette();
 assert.equal(Object.keys(defaults.light).length, 21);
 assert.equal(Object.keys(defaults.dark).length, 21);
 assert.equal(defaults.light['1'], '#91c9f4');
-assert.equal(defaults.dark['1'], '#59b4f2');
+assert.deepEqual(Array.from({ length: 16 }, (_, i) => defaults.dark[i + 1]),
+    ['#334e76', '#703545', '#205e4f', '#78591e', '#65427b', '#a5442e', '#1d5968', '#59464a',
+        '#536d94', '#965367', '#49795f', '#88713d', '#84628b', '#a2644b', '#467b85', '#80666c']);
 assert.equal(defaults.light.female, '#f2b9d2');
 assert.equal(defaults.dark.female, '#e28fc6');
 assert.equal(defaults.light.neutral, '#fafbfc');
@@ -34,6 +36,8 @@ assert.equal(context.normalizeTreePalette({ light: { neutral: '#d2dad6' } }).lig
 assert.equal(new Set(Array.from({ length: 16 }, (_, i) => defaults.light[i + 1])).size, 16);
 assert.equal(new Set(Array.from({ length: 16 }, (_, i) => defaults.dark[i + 1])).size, 16);
 assert.equal(context.normalizeTreePalette({ light: { '1': '#3976ad' }, dark: { '1': '#71b2eb' } }).light['1'], '#3976ad');
+assert.equal(context.normalizeTreePalette({ dark: { '1': '#59b4f2', '16': '#f7adb0' } }).dark['1'], '#59b4f2');
+assert.equal(context.normalizeTreePalette({ dark: { '1': '#59b4f2', '16': '#f7adb0' } }).dark['16'], '#f7adb0');
 save('p1', { orientation: 'horizontal', ancestorGenerations: 4, descendantGenerations: 0, showCousins: false,
     colors: { reference: 'a', preset: 8, collateral: true, fill: 'branch', outline: 'neutral', connectors: 'branch', palette: {
         light: { '1': '#AaBbCc', '16': '#123456', male: '#445566', neutral: '#778899', descendants: '#112233' },
@@ -59,6 +63,7 @@ assert.equal(draft.colors.palette.light['1'], defaults.light['1']);
 assert.equal(draft.colors.palette.dark['1'], '#ff0000');
 assert.equal(read('p1').colors.palette.light['1'], '#aabbcc');
 context.resetTreePaletteTheme(draft.colors.palette, 'dark');
+assert.deepEqual(JSON.parse(JSON.stringify(draft.colors.palette.dark)), JSON.parse(JSON.stringify(defaults.dark)));
 assert.equal(draft.colors.palette.dark['1'], defaults.dark['1']);
 assert.equal(draft.colors.palette.light['16'], '#123456');
 assert.equal(read('p1').colors.palette.dark['1'], '#ff0000');

@@ -14,8 +14,8 @@ vm.runInContext(`
     assert.ok(treePaletteContrast('#80c5a0', '#ddeee3') >= 1.5, 'light selected avatar separation');
     assert.ok(treePaletteContrast('#89d7ab', '#14221c') >= 4.5, 'dark selected avatar initials');
     assert.ok(treePaletteContrast('#89d7ab', '#123c2b') >= 3, 'dark selected avatar separation');
-    const pigments = ['#334e76', '#703545', '#246b59', '#8c6b24', '#65427b', '#b94d32', '#216c80', '#626e30',
-        '#536b91', '#a52a45', '#164837', '#654c24', '#984c87', '#893d26', '#124652', '#414d20'];
+    const pigments = Array.from({ length: 16 }, (_, i) => defaults.dark[i + 1]);
+    assert.equal(new Set(pigments).size, 16);
     for (const theme of ['light', 'dark'])
     {
         const canvas = theme === 'dark' ? '#0b0f0e' : '#f1f2f3';

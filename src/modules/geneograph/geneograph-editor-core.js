@@ -2882,9 +2882,13 @@ function snapGeneographPoint(point)
 
 function geneoBoardColorGroups()
 {
-    const palette = TREE_PALETTE_DEFAULTS[geneoSharedPaletteTheme()];
-    const names = ['Blue', 'Magenta', 'Green', 'Gold', 'Violet', 'Crimson', 'Cyan', 'Copper',
-        'Burnt orange', 'Lime', 'Indigo', 'Mint', 'Bronze', 'Plum', 'Ice blue', 'Coral rose'];
+    const theme = geneoSharedPaletteTheme();
+    const palette = TREE_PALETTE_DEFAULTS[theme];
+    const names = theme === 'dark'
+        ? ['Editorial Blue', 'Burgundy', 'Viridian', 'Antique Ochre', 'Amethyst', 'Terracotta', 'Petrol', 'Smoky Quartz',
+            'Slate Blue', 'Redwood', 'Eucalyptus', 'Aged Brass', 'Heather', 'Copper', 'Steel Teal', 'Mauve']
+        : ['Blue', 'Magenta', 'Green', 'Gold', 'Violet', 'Crimson', 'Cyan', 'Copper',
+            'Burnt orange', 'Lime', 'Indigo', 'Mint', 'Bronze', 'Plum', 'Ice blue', 'Coral rose'];
     const item = (name, color) => ({ name, color: color.toUpperCase() });
     return [
         { name: 'Shared colors', items: names.map((name, i) => item(name, palette[i + 1])) },
