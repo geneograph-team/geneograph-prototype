@@ -69,7 +69,7 @@ vm.runInContext('(' + function ()
             const routes = ['R', 'RF', 'RM'].flatMap(id => ['partner', 'descendant'].map(role => makeNode(id, role)));
             const invalid = makeNode('RF', 'partner', 'wrong-family');
             const missing = makeNode('unknown', 'descendant');
-            const runtime = { scene, branchSlots: slots, branchParents: graph.parents, branchResult: result,
+            const runtime = { scene, branchSlots: slots, branchGraph: graph, branchResult: result,
                 branchFamilySlots: new Map(), cards: { children: [] }, lines: { children: [...routes, invalid, missing] },
                 branchSettings: { connectors: 'branch' } };
             paintTreeColors(runtime);
@@ -99,6 +99,20 @@ vm.runInContext('(' + function ()
             runtime.lines.children.push(fallback);
             paintTreeColors(runtime);
             assert.equal(fallback.treeBranchSlot, 1);
+            // Focus/depth can remove the child route while retaining the
+            // partner cards. Paint the remounted lines with only parents shown.
+            for (const [familyId, expected] of [['RF', 1], ['RM', 2], ['R', 'descendants']])
+            {
+                const shown = { ...scene.colorFamilyById.get(familyId), children: [] };
+                const hiddenScene = {
+                    byOccurrence: new Map(shown.parents.map(id => [id, byOccurrence.get(id)])),
+                    colorFamilyById: new Map([[shown.id, shown]])
+                };
+                const line = makeNode(familyId, 'partner');
+                paintTreeColors({ ...runtime, scene: hiddenScene, branchFamilySlots: new Map(), lines: { children: [line] } });
+                assert.equal(line.style['--tree-branch-stroke'], treeBranchColor(expected, '-connector'),
+                    familyId + ' keeps its connector color when the child is hidden');
+            }
         }
     }
     const missing = resolveTreeBranches(treeBranchGraph(people, families.filter(item => item.id !== 'RF')), 'R', 4, false);
@@ -231,6 +245,34 @@ vm.runInContext('(' + function ()
         ].filter(Boolean)))
     });
 
+    const depthPeople = ['R', 'F', 'M', 'FF', 'FM'].map(makePerson);
+    const depthFamilies = [makeFamily('reference-household', 'F', 'M', ['R']),
+        makeFamily('paternal-household', 'FF', 'FM', ['F'])];
+    const depthGraph = treeBranchGraph(depthPeople, depthFamilies);
+    const depthResolution = resolveTreeBranches(depthGraph, 'R', 4, false);
+    for (const [focusPersonId, descendantGenerations, id, expected] of [
+        ['R', 1, 'paternal-household', 1],
+        ['FF', 0, 'paternal-household', 1],
+        ['F', 0, 'reference-household', 'descendants']
+    ])
+    {
+        const projection = buildFamilyTreeProjection(depthPeople, depthFamilies.map(family => ({
+            ...family, left: family.partnerAId, right: family.partnerBId, children: family.childIds
+        })), { focusPersonId, ancestorGenerations: 2, descendantGenerations });
+        const cards = projection.people;
+        const colorFamilies = projection.families.map(family => ({
+            id: family.id, canonicalId: family.id, parents: [family.left, family.right], children: family.children
+        }));
+        const scene = { cards, colorFamilies, byOccurrence: new Map(cards.map(card => [card.id, card])),
+            colorFamilyById: new Map(colorFamilies.map(family => [family.id, family])) };
+        assert.equal(scene.colorFamilyById.get(id).children.length, focusPersonId === 'R' ? 1 : 0);
+        const line = { __data__: { familyOccurrenceId: id, familyId: id, role: 'partner' }, style: { setProperty() {} } };
+        paintTreeColors({ scene, branchSlots: treeBranchSceneSlots(scene, depthResolution), branchGraph: depthGraph,
+            branchResult: depthResolution, branchFamilySlots: new Map(), cards: { children: [] },
+            lines: { children: [line] }, branchSettings: { connectors: 'branch' } });
+        assert.equal(line.treeBranchSlot, expected, focusPersonId + ' at descendant depth ' + descendantGenerations);
+    }
+
     function projectSlots(peopleList, familyList, referenceId, preset, expansionEntries = [], direction = 'DOWN', includeCollateral = true)
     {
         const projection = {
@@ -338,7 +380,7 @@ vm.runInContext('(' + function ()
                     style: { setProperty() {} }
                 }));
                 paintTreeColors({ scene: { ...scene, colorFamilyById: new Map([[household.id, household]]) },
-                    branchSlots: slots, branchParents: deepGraph.parents, branchResult: resolution, branchFamilySlots: new Map(),
+                    branchSlots: slots, branchGraph: deepGraph, branchResult: resolution, branchFamilySlots: new Map(),
                     cards: { children: [] }, lines: { children: nodes }, branchSettings: { connectors: 'branch' } });
                 assert.deepEqual(nodes.map(node => node.treeBranchSlot), [expectedSlot, expectedSlot]);
             }

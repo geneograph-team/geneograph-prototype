@@ -21,7 +21,7 @@ function treeBranchPaths(preset)
 function treeBranchGraph(people, families)
 {
     const ids = new Set(people.map(person => person.id));
-    const candidates = new Map(), children = new Map();
+    const candidates = new Map(), children = new Map(), childrenByFamily = new Map();
     let unsupported = 0, conflicts = 0;
     for (const family of families)
     {
@@ -29,6 +29,8 @@ function treeBranchGraph(people, families)
         for (const child of family.childIds || [])
         {
             if (!ids.has(child)) continue;
+            if (!childrenByFamily.has(family.id)) childrenByFamily.set(family.id, new Set());
+            childrenByFamily.get(family.id).add(child);
             for (const parent of parents)
             {
                 const role = familyPartnerRole(family, parent, { explicitOnly: true });
@@ -62,8 +64,9 @@ function treeBranchGraph(people, families)
         }));
     }
     const key = JSON.stringify([[...ids], [...parents].map(([child, sides]) => [child, sides.map(edge =>
-        edge && [edge.parent, [...edge.families]])]), unsupported, conflicts]);
-    return { ids, parents, children, key, unsupported, conflicts };
+        edge && [edge.parent, [...edge.families]])]), [...childrenByFamily].map(([id, members]) => [id, [...members]]),
+        unsupported, conflicts]);
+    return { ids, parents, children, childrenByFamily, key, unsupported, conflicts };
 }
 
 function treeBranchOriginIds(graph, reference, origins)
@@ -252,17 +255,22 @@ function treeBranchConnectionSlot(endpoints, slots)
     return participating.size === 1 ? participating.values().next().value : 0;
 }
 
-function treeBranchFamilySlot(family, scene, slots, reference, parents)
+function treeBranchFamilySlot(family, scene, slots, reference, graph)
 {
     if (!family?.canonicalId || !family.parents.length) return 0;
     const endpoints = [...family.parents, ...family.children];
     if (endpoints.some(id => !scene.byOccurrence.has(id))) return 0;
     const canonical = id => scene.byOccurrence.get(id).canonicalPersonId || id;
-    if (family.children.some(id => canonical(id) === reference)) return 'descendants';
+    // Split households represent a specific child group. Ordinary households
+    // retain their recorded child evidence even when projection hides the cards.
+    const children = family.id === family.canonicalId
+        ? graph?.childrenByFamily.get(family.canonicalId) || family.children.map(canonical)
+        : family.children.map(canonical);
     const fathers = new Set();
-    for (const child of family.children)
+    for (const child of children)
     {
-        const father = parents?.get(canonical(child))?.[0];
+        if (child === reference) return 'descendants';
+        const father = graph?.parents.get(child)?.[0];
         if (!father?.families.has(family.canonicalId)) continue;
         for (const id of family.parents)
             if (canonical(id) === father.parent) fathers.add(id);
@@ -476,7 +484,7 @@ function refreshTreeColors(runtime)
         runtime.branchResult = result;
         runtime.branchSlots = result ? treeBranchSceneSlots(runtime.scene, result) : new Map();
         runtime.branchFamilySlots = new Map();
-        runtime.branchParents = result ? cache.graph.parents : null;
+        runtime.branchGraph = result ? cache.graph : null;
     }
     runtime.branchSettings = settings;
     paintTreeColors(runtime);
@@ -516,7 +524,7 @@ function paintTreeColors(runtime)
             {
                 const slots = runtime.branchFamilySlots;
                 if (!slots.has(id)) slots.set(id, treeBranchFamilySlot(family, runtime.scene, runtime.branchSlots,
-                    runtime.branchResult?.reference, runtime.branchParents));
+                    runtime.branchResult?.reference, runtime.branchGraph));
                 slot = slots.get(id);
             }
         }
