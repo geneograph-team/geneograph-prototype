@@ -597,7 +597,7 @@
     outline-offset: 2px;
 }
 
-.tree-person-card.is-focus-person .tree-card-content {
+.tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.is-focus-person .tree-card-content {
     padding-inline-end: calc(var(--tree-focus-size) + 8px);
 }
 
@@ -605,7 +605,7 @@
     padding-inline-end: calc(var(--tree-occurrence-width) + 8px);
 }
 
-.tree-person-card.has-tree-occurrences.is-focus-person .tree-card-content {
+.tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.has-tree-occurrences.is-focus-person .tree-card-content {
     padding-inline-end: calc(var(--tree-focus-size) + var(--tree-occurrence-width) + var(--tree-badge-gap) + 8px);
 }
 
@@ -622,12 +622,12 @@
     flex-shrink: 0;
 }
 
-.tree-stage[data-detail-level="label"] .tree-person-card:is(.has-tree-occurrences, .is-focus-person) {
+.tree-stage[data-detail-level="label"] .tree-person-card.has-tree-occurrences {
     gap: 6px;
     padding-inline: 8px;
 }
 
-.tree-stage[data-detail-level="label"] .tree-person-card:is(.has-tree-occurrences, .is-focus-person) .tree-card-content {
+.tree-stage[data-detail-level="label"] .tree-person-card.has-tree-occurrences .tree-card-content {
     flex: 1;
     padding-inline: 0;
 }
@@ -730,7 +730,10 @@
     background: var(--tree-card-fill);
 }
 
-.tree-stage[data-detail-level="marker"] .tree-focus-badge {
+/* Hide the passive focus indicator, not the focused-person state or the
+   independent occurrence badge. An empty badge group must not affect layout. */
+.tree-stage[data-hide-focus-badge="true"] .tree-focus-badge,
+.tree-stage[data-hide-focus-badge="true"] .tree-person-card:not(.has-tree-occurrences) .tree-card-badges {
     display: none;
 }
 
@@ -879,7 +882,7 @@
 }
 
 /* At Thumbnail detail the identity fits below the top badge row. */
-.tree-stage[data-detail-level="thumbnail"] .tree-person-card:is(.has-tree-occurrences, .is-focus-person) .tree-card-content {
+.tree-stage[data-detail-level="thumbnail"] .tree-person-card.has-tree-occurrences .tree-card-content {
     align-self: end;
     padding-inline-end: 0;
 }

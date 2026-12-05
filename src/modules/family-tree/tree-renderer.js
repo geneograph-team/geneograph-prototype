@@ -278,6 +278,7 @@ function renderTreeViewport(runtime)
         stage.dataset.labelInitials = String(detail === 'label' && transform.k < .16);
         stage.dataset.compactParent = String(transform.k < .76);
         stage.dataset.hideFocus = String(transform.k <= .60);
+        stage.dataset.hideFocusBadge = String(transform.k < .30);
         stage.style.setProperty('--tree-overview-connection-width', 1.5 / transform.k + 'px');
         stage.style.setProperty('--tree-overview-parent-border-width', 1 / transform.k + 'px');
         stage.style.setProperty('--tree-overview-plus-size', Math.min(94, 15 / transform.k) + 'px');

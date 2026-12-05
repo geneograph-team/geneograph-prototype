@@ -181,7 +181,22 @@ vm.runInContext(`
     assert.ok(styles.includes('--tree-occurrence-size: 30px;'));
     assert.ok(rule('.tree-workspace.has-color-fill .tree-person-card.selected').includes('--tree-avatar-placeholder-fill: #80c5a0;'));
     assert.ok(rule(':root[data-theme="dark"] .tree-workspace.has-color-fill .tree-person-card.selected').includes('--tree-avatar-placeholder-fill: var(--gg-selected-border);'));
-    assert.ok(rule('.tree-stage[data-detail-level="marker"] .tree-focus-badge').includes('display: none;'));
+    assert.ok(styles.includes('.tree-stage[data-hide-focus-badge="true"] .tree-focus-badge,'));
+    assert.ok(rule('.tree-stage[data-hide-focus-badge="true"] .tree-person-card:not(.has-tree-occurrences) .tree-card-badges').includes('display: none;'));
+    assert.ok(rule('.tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.is-focus-person .tree-card-content').includes('padding-inline-end:'));
+    assert.ok(rule('.tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.has-tree-occurrences.is-focus-person .tree-card-content').includes('var(--tree-focus-size)'));
+    assert.ok(rule('.tree-stage[data-detail-level="thumbnail"] .tree-person-card.has-tree-occurrences .tree-card-content').includes('align-self: end;'));
+    assert.ok(!styles.includes('.tree-person-card:is(.has-tree-occurrences, .is-focus-person)'));
+    assert.ok(rule('.tree-stage[data-detail-level="label"] .tree-person-card.has-tree-occurrences .tree-card-content').includes('padding-inline: 0;'));
+    assert.ok(renderer.includes('stage.dataset.hideFocusBadge = String(transform.k < .30);'));
+    // Execute the renderer's actual visibility assignment at the boundary.
+    const hideFocusAssignment = renderer.split('\\n').find(line => line.includes('stage.dataset.hideFocusBadge ='));
+    const stage = { dataset: {} };
+    for (const [k, hidden] of [[.12, true], [.23, true], [.2875, true], [.2999, true], [.30, false], [.301, false], [1, false]])
+    {
+        new Function('stage', 'transform', hideFocusAssignment)(stage, { k });
+        assert.equal(stage.dataset.hideFocusBadge, String(hidden));
+    }
     assert.ok(!styles.includes('.tree-avatar:not(.has-photo)'));
     assert.ok(rule('.tree-card-content').includes('justify-content: safe center;'));
     assert.ok(!styles.includes('grid-template-rows: minmax(0, 1fr) 26px;'));
