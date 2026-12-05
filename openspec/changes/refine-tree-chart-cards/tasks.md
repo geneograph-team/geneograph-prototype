@@ -8,5 +8,6 @@
 - [x] Implement the founder-approved seven-stage identity-first progression, including visible portrait demand, localized abbreviated identity, low-zoom initials and focus transfer; extend deterministic regression coverage.
 - [x] Apply approved focus and occurrence badge redesign, shared avatar placeholder color, preserved ancestry action and overview placement; extend focused regression coverage.
 - [x] Apply founder QA corrections: borderless centered focus icon, filled × count badge with adaptive width and shared placeholder ink; preserve keyboard focus and extend focused checks.
+- [x] Refine focus badge icon to 22 px, radius to 4 px, and use the shared avatar placeholder fill/ink; verify focused contracts.
 - [ ] Native Node tests (including ELK and portrait/renderer regressions), build and strict OpenSpec validation.
 - [ ] Founder QA: both orientations, partner/parent placeholder routing, EN/RU long names and qualified dates, square photos and initials, focus and occurrence badges, all detail tiers, keyboard/touch/hover and both themes; verify density and performance before acceptance.

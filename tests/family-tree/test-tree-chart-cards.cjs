@@ -168,7 +168,12 @@ vm.runInContext(`
     assert.ok(rule('.tree-focus-badge svg').includes('margin: 0;'));
     assert.ok(styles.includes('--tree-focus-size: 28px;'));
     assert.ok(styles.includes('--tree-occurrence-size: 30px;'));
-    assert.ok(Math.abs(28 * .857142857 - 24) < .001);
+    assert.ok(rule('.tree-focus-badge').includes('border-radius: 4px;'));
+    assert.ok(rule('.tree-focus-badge').includes('background: var(--tree-avatar-placeholder-fill);'));
+    assert.ok(rule('.tree-focus-badge').includes('color: var(--tree-avatar-placeholder-ink);'));
+    assert.ok(rule('.tree-focus-badge svg').includes('width: calc(var(--tree-focus-size) * 22 / 28);'));
+    assert.ok(rule('.tree-focus-badge svg').includes('height: calc(var(--tree-focus-size) * 22 / 28);'));
+    assert.ok(rule('.tree-focus-badge svg').includes('place-self: center;'));
     assert.ok(rule('.tree-workspace.has-color-fill .tree-person-card.selected').includes('--tree-avatar-placeholder-fill: #80c5a0;'));
     assert.ok(rule(':root[data-theme="dark"] .tree-workspace.has-color-fill .tree-person-card.selected').includes('--tree-avatar-placeholder-fill: var(--gg-selected-border);'));
     assert.ok(rule('.tree-stage[data-detail-level="marker"] .tree-focus-badge').includes('display: none;'));

@@ -91,7 +91,7 @@
 }
 
 /* Resolve the placeholder once at card scope, whether or not its avatar
-   currently displays a photo. The occurrence badge shares these colors. */
+   currently displays a photo. Both card badges share these colors. */
 .tree-workspace.has-color-fill .tree-person-card {
     --tree-avatar-placeholder-fill: var(--tree-card-category-avatar);
     --tree-avatar-placeholder-ink: var(--tree-card-primary);
@@ -158,16 +158,17 @@
     height: var(--tree-focus-size);
     flex-shrink: 0;
     border: 0;
-    border-radius: 8px;
-    background: var(--tree-selected-card);
-    color: var(--text-on-selected);
+    border-radius: 4px;
+    background: var(--tree-avatar-placeholder-fill);
+    color: var(--tree-avatar-placeholder-ink);
     pointer-events: auto;
 }
 
 .tree-focus-badge svg {
     display: block;
-    width: calc(var(--tree-focus-size) * .857142857);
-    height: calc(var(--tree-focus-size) * .857142857);
+    width: calc(var(--tree-focus-size) * 22 / 28);
+    height: calc(var(--tree-focus-size) * 22 / 28);
+    place-self: center;
     margin: 0;
 }
 
