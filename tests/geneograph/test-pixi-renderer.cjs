@@ -1248,7 +1248,39 @@ async function runImageLifecyclePixiRegressionTests()
             }),
             body: { appendChild() {} }
         },
-        getComputedStyle: () => ({ getPropertyValue: () => '#2b7a58' }),
+        getComputedStyle: () => ({
+            getPropertyValue: name =>
+            {
+                const light = {
+                    '--gg-surface-dim': '#e6e9ec',
+                    '--gg-surface-bright': '#ffffff',
+                    '--gg-surface-container': '#ffffff',
+                    '--gg-surface-container-low': '#f2f3f4',
+                    '--gg-surface-container-high': '#dde1e5',
+                    '--gg-outline': '#718087',
+                    '--border-strong': '#718087',
+                    '--gg-text-secondary': '#515e63',
+                    '--gg-text-primary': '#1e2528',
+                    '--gg-border': '#cfd6db',
+                    '--gg-primary': '#2b7a58'
+                };
+                const dark = {
+                    '--gg-surface-dim': '#0d1112',
+                    '--gg-surface-bright': '#30393d',
+                    '--gg-surface-container': '#191f22',
+                    '--gg-surface-container-low': '#14191c',
+                    '--gg-surface-container-high': '#242c30',
+                    '--gg-outline': '#77848a',
+                    '--border-strong': '#77848a',
+                    '--gg-text-secondary': '#b7c1c5',
+                    '--gg-text-primary': '#edf1f3',
+                    '--gg-border': '#2e383d',
+                    '--gg-primary': '#4aa87f'
+                };
+                const map = theme === 'dark' ? dark : light;
+                return map[name] || '#2b7a58';
+            }
+        }),
         state: {
             get theme() { return theme; },
             get geneoZoom() { return zoom; },
@@ -1609,10 +1641,38 @@ async function runImageLifecyclePixiRegressionTests()
     assert.ok(smallImgView, 'small image view created at marker zoom (<15%)');
     assert.equal(scene.detailByNode.get('img-small-qa'), 'marker');
     assert.equal(smallImgView.portrait.layer.visible, false, 'portrait sprite hidden at marker detail');
-    assert.ok(smallImgView.imageBackground.ops.some(op => op[0] === 'fill' && op[1]?.alpha > 0),
-        'marker image paints visible neutral placeholder fill');
-    assert.ok(smallImgView.imageBackground.ops.some(op => op[0] === 'stroke' && op[1]?.alpha > 0),
-        'marker image paints visible placeholder outline/glyph');
+    const lightMarkerOps = smallImgView.imageBackground.ops.slice(
+        smallImgView.imageBackground.ops.map(op => op[0]).lastIndexOf('clear') + 1
+    );
+    const lightFill = lightMarkerOps.find(op => op[0] === 'fill');
+    const lightStrokes = lightMarkerOps.filter(op => op[0] === 'stroke');
+    assert.equal(lightFill?.[1]?.color, 0xe6e9ec, 'light marker placeholder uses surface-dim fill');
+    assert.ok(lightFill?.[1]?.alpha >= 0.45, 'light marker placeholder fill has visible alpha');
+    assert.ok(lightStrokes.length >= 2, 'light marker placeholder paints outline and mountain glyph');
+    assert.equal(lightStrokes[0]?.[1]?.color, 0x718087, 'light marker outline uses high-contrast --gg-outline');
+    assert.ok(lightStrokes[0]?.[1]?.width >= 2 && lightStrokes[0]?.[1]?.alpha >= 0.85,
+        'light marker outline uses strong width and alpha');
+    assert.equal(lightStrokes[1]?.[1]?.color, 0x515e63, 'light marker glyph uses --gg-text-secondary');
+    assert.ok(lightStrokes[1]?.[1]?.width >= 2.5 && lightStrokes[1]?.[1]?.alpha >= 0.8,
+        'light marker glyph uses strong width and alpha');
+
+    // Switch to Dark theme at marker zoom: placeholder switches to high-contrast dark surface/outline/glyph tokens
+    theme = 'dark';
+    lcCtx.geneoPresentSceneVisibilityBody(scene, {
+        clientWidth: 1200, clientHeight: 900, scrollLeft: 0, scrollTop: 0,
+        camera: { x: 0, y: 0, k: 0.09 }
+    });
+    const darkMarkerOps = smallImgView.imageBackground.ops.slice(
+        smallImgView.imageBackground.ops.map(op => op[0]).lastIndexOf('clear') + 1
+    );
+    const darkFill = darkMarkerOps.find(op => op[0] === 'fill');
+    const darkStrokes = darkMarkerOps.filter(op => op[0] === 'stroke');
+    assert.equal(darkFill?.[1]?.color, 0x30393d, 'dark marker placeholder uses surface-bright fill');
+    assert.equal(darkStrokes[0]?.[1]?.color, 0x77848a, 'dark marker outline uses --gg-outline');
+    assert.equal(darkStrokes[1]?.[1]?.color, 0xb7c1c5, 'dark marker glyph uses --gg-text-secondary');
+    assert.notEqual(darkFill?.[1]?.color, lightFill?.[1]?.color, 'marker placeholder fill adapts between Light and Dark themes');
+    assert.notEqual(darkStrokes[1]?.[1]?.color, lightStrokes[1]?.[1]?.color, 'marker placeholder glyph adapts between Light and Dark themes');
+    theme = 'light';
 
     const smallJob = jobQueue.at(-1);
     assert.equal(smallJob?.request?.source, 'data:image/good-2');
@@ -2066,7 +2126,7 @@ async function runUndoRedoRetentionRegressionTests()
     class RetImg
     {
         constructor() { this.naturalWidth = 640; this.naturalHeight = 480; }
-        decode() { return new Promise(resolve => decodeQueue.push(resolve)); }
+        decode() { return new Promise((resolve, reject) => decodeQueue.push({ resolve, reject })); }
     }
     const retCtx = vm.createContext({
         assert,
@@ -2209,9 +2269,9 @@ async function runUndoRedoRetentionRegressionTests()
         const job = jobQueue.shift();
         job.ready('blob:' + job.req.source);
     }
-    while (decodeQueue.length) decodeQueue.shift()();
+    while (decodeQueue.length) decodeQueue.shift().resolve();
     await new Promise(resolve => setImmediate(resolve));
-    while (decodeQueue.length) decodeQueue.shift()();
+    while (decodeQueue.length) decodeQueue.shift().resolve();
     await new Promise(resolve => setImmediate(resolve));
     retCtx.geneoPresentSceneVisibility(scene1);
 
@@ -2247,6 +2307,76 @@ async function runUndoRedoRetentionRegressionTests()
     assert.equal(scene2._pixi.cardViews.get('person-keep').portrait.textureKey(), personKeepTexBefore);
     assert.equal(scene2._pixi.richTextViews.get('rich-keep').texture, richTexBefore, 'rich-keep preserves exact GPU texture');
     assert.ok(texturesDestroyed > destroyedBeforeUndo, 'unclaimed deleted img-drop releases its unused GPU texture cleanly');
+
+    // Repeated Redo back to same unchanged media still performs 0 extra subscribes and 0 rich snapshots
+    const mount2b = makeStage();
+    activeDiagram = makeDiagram(false, 50);
+    activeBoard.diagram = activeDiagram;
+    retCtx.geneoMountSceneVisibility(mount2b.stage, activeDiagram);
+    const scene2b = runtime.sceneVisibility;
+    retCtx.geneoPresentSceneVisibility(scene2b);
+    assert.equal(cacheSubscribes, subscribesBeforeUndo, 'repeated Redo with unchanged media still performs 0 extra subscribes');
+    assert.equal(richSnapshots, snapshotsBeforeUndo, 'repeated Redo with unchanged rich text still performs 0 extra snapshots');
+    assert.equal(scene2b._pixi.cardViews.get('img-keep').portrait.textureKey(), imgKeepTexBefore);
+
+    // Same-ID image source replacement across Undo/Redo resubscribes cleanly; if a remount occurs
+    // while the replacement decode is still pending, completion updates the live successor scene, not the disposed scene.
+    sourceById.set('img-a', { available: true, width: 800, height: 600, photo: { src: 'data:image/keep-a-v2', width: 800, height: 600, updatedAt: 'v2' } });
+    scene2b.lastPublishedSig = null;
+    retCtx.geneoPresentSceneVisibility(scene2b);
+    assert.equal(cacheSubscribes, subscribesBeforeUndo + 1, 'same-ID source replacement triggers new subscription');
+    assert.equal(jobQueue.length, 1);
+    jobQueue.shift().ready('blob:data:image/keep-a-v2');
+    assert.equal(decodeQueue.length, 1, 'replacement decode is pending');
+    const pendingDecodeSuccess = decodeQueue.shift();
+
+    // Remount same board BEFORE pending replacement decode settles
+    const mount2c = makeStage();
+    activeDiagram = makeDiagram(false, 75);
+    activeBoard.diagram = activeDiagram;
+    retCtx.geneoMountSceneVisibility(mount2c.stage, activeDiagram);
+    const scene2c = runtime.sceneVisibility;
+    let scene2bFrameReqs = 0;
+    let scene2cFrameReqs = 0;
+    scene2b.frame = { request() { scene2bFrameReqs++; }, flush() {}, cancel() {} };
+    scene2c.frame = { request() { scene2cFrameReqs++; }, flush() {}, cancel() {} };
+    retCtx.geneoPresentSceneVisibility(scene2c);
+    const mediaState2bBefore = scene2b.imageMediaState?.get('img-keep');
+
+    pendingDecodeSuccess.resolve();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(scene2c._pixi.cardViews.get('img-keep').portrait.textureKey(), 'blob:data:image/keep-a-v2',
+        'pending replacement decode after same-board remount publishes to live successor');
+    assert.equal(scene2c.imageMediaState.get('img-keep')?.status, 'ready',
+        'live successor scene receives ready media state');
+    assert.ok(scene2cFrameReqs >= 1, 'live successor scene requests a frame on decode completion');
+    assert.equal(scene2bFrameReqs, 0, 'disposed scene receives zero frame requests');
+    assert.equal(scene2b.imageMediaState?.get('img-keep'), mediaState2bBefore,
+        'disposed scene media state is untouched');
+
+    // Pending replacement decode FAILURE after same-board remount marks failed on live successor, not disposed scene
+    sourceById.set('img-a', { available: true, width: 800, height: 600, photo: { src: 'data:image/keep-a-v3-bad', width: 800, height: 600, updatedAt: 'v3' } });
+    scene2c.lastPublishedSig = null;
+    retCtx.geneoPresentSceneVisibility(scene2c);
+    assert.equal(jobQueue.length, 1);
+    jobQueue.shift().ready('blob:data:image/keep-a-v3-bad');
+    const pendingDecodeFail = decodeQueue.shift();
+    const mount2d = makeStage();
+    activeDiagram = makeDiagram(false, 90);
+    activeBoard.diagram = activeDiagram;
+    retCtx.geneoMountSceneVisibility(mount2d.stage, activeDiagram);
+    const scene2d = runtime.sceneVisibility;
+    let scene2cFailReqs = 0;
+    let scene2dFailReqs = 0;
+    scene2c.frame = { request() { scene2cFailReqs++; }, flush() {}, cancel() {} };
+    scene2d.frame = { request() { scene2dFailReqs++; }, flush() {}, cancel() {} };
+    retCtx.geneoPresentSceneVisibility(scene2d);
+    pendingDecodeFail.reject(new Error('decode failed'));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(scene2d.imageMediaState.get('img-keep')?.status, 'failed',
+        'decode failure after same-board remount marks failed on live successor');
+    assert.ok(scene2dFailReqs >= 1, 'live successor requests frame on decode failure');
+    assert.equal(scene2cFailReqs, 0, 'disposed scene receives zero frame requests on decode failure');
 
     // Switching to a DIFFERENT board disposes cache and releases all remaining GPU textures
     const mount3 = makeStage();

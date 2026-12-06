@@ -651,6 +651,14 @@ function geneoMountSceneVisibility(stage, diagram)
             portraitSources: previous.portraitSources,
             portraitLeases: previous.portraitLeases
         } : {}) };
+    if (sameBoard && previous.portraitLeases)
+    {
+        for (const lease of previous.portraitLeases.values())
+        {
+            lease.ownerScene = scene;
+            if (lease.ownerKey) lease.ownerNode = scene.nodeById.get(lease.ownerKey) || lease.ownerNode;
+        }
+    }
     runtime.sceneVisibility = scene;
     geneoInstallSceneKeyboardProxy(scene);
     scene.frame = createSceneFrame(arg =>
@@ -682,11 +690,18 @@ function geneoDisposeSceneVisibility(options = null)
     const scene = geneoCanvasRuntime.sceneVisibility;
     if (!scene) return;
     const preserveBoardResources = Boolean(options?.preserveBoardResources);
+    scene.disposed = true;
     if (typeof cancelGeneographMarquee === 'function') cancelGeneographMarquee();
     if (typeof GeneoPixiRenderer !== 'undefined')
         GeneoPixiRenderer.dispose(scene, preserveBoardResources ? { preserveMedia: true } : null);
     if (!preserveBoardResources)
     {
+        for (const lease of scene.portraitLeases?.values() || [])
+        {
+            lease.token = null;
+            lease.pending?.();
+            lease.current?.();
+        }
         scene.portraitLeases?.clear();
         scene.portraitCache?.dispose();
     }
@@ -938,7 +953,12 @@ function geneoNormalizeSceneImageCrop(node, source)
 
 function geneoImageSourceKey(node, request = null)
 {
-    return [node?.imageRef?.scope || '', node?.imageRef?.id || '', request?.photo?.src || ''].join('|');
+    return [
+        node?.imageRef?.scope || '',
+        node?.imageRef?.id || '',
+        request?.photo?.src || '',
+        request?.photo?.updatedAt || ''
+    ].join('|');
 }
 
 function geneoImageCropKey(node)
@@ -1022,31 +1042,45 @@ function geneoUpdateScenePortraits(scene, demand, scale)
         const model = scene.personById?.get(node.personId);
         if (!isImage && !model) continue;
         let lease = leases.get(image);
+        if (lease)
+        {
+            lease.ownerScene = scene;
+            lease.ownerNode = node;
+            lease.ownerKey = key;
+        }
         const resizing = isImage && typeof geneoPointerState !== 'undefined'
             && geneoPointerState?.kind === 'resize' && geneoPointerState.nodeId === key;
         if (resizing && lease) continue;
-        const imageKey = isImage ? [node.imageRef?.scope, node.imageRef?.id, node.width / node.height,
-            node.imageCrop?.zoom, node.imageCrop?.x, node.imageCrop?.y].join('|') : null;
+        const imageRequest = isImage ? geneoBoardImagePreviewRequest(scene, node) : null;
+        const sourceKey = isImage ? geneoImageSourceKey(node, imageRequest) : '';
+        const cropKey = isImage ? geneoImageCropKey(node) : '';
         const avatar = isImage ? null : geneoPersonAvatarModel(model);
-        const personPhotoKey = isImage ? null : [
-            avatar?.primaryPhotoId || '',
-            avatar?.embeddedPhoto?.src || '',
-            avatar?.photoRegion?.id || '',
-            avatar?.primaryPhotoCrop?.zoom ?? '',
-            avatar?.primaryPhotoCrop?.x ?? '',
-            avatar?.primaryPhotoCrop?.y ?? ''
-        ].join('|');
-        if (!lease || (isImage ? lease.imageKey !== imageKey : lease.personPhotoKey !== personPhotoKey))
+        const photo = isImage ? imageRequest?.photo
+            : avatar?.embeddedPhoto || getPhoto(avatar?.primaryPhotoId, { projectId: avatar?.projectId });
+        const source = photo?.src ? portraitThumbnailSource(photo) : '';
+        const region = isImage || !photo?.src ? null
+            : avatar.photoRegion || (!avatar.hasBoardPhoto ? photoPersonRegion(photo, model.treePersonId) : null);
+        const crop = !photo?.src ? null
+            : isImage ? imageRequest.crop : region ? null : normalizePersonPhotoCrop(avatar.primaryPhotoCrop);
+        const aspect = isImage ? (imageRequest?.aspect || 1) : 1;
+        const mediaKey = isImage
+            ? JSON.stringify([
+                'image', sourceKey, source, photo?.src || '',
+                Number(photo?.width) || 0, Number(photo?.height) || 0,
+                photo?.updatedAt || '', crop, aspect
+            ])
+            : JSON.stringify([
+                'person', avatar?.primaryPhotoId || '', source, photo?.src || '',
+                Number(photo?.width) || 0, Number(photo?.height) || 0,
+                photo?.updatedAt || '', region, crop
+            ]);
+        if (!lease || lease.mediaKey !== mediaKey)
         {
-            const imageRequest = isImage ? geneoBoardImagePreviewRequest(scene, node) : null;
-            const sourceKey = isImage ? geneoImageSourceKey(node, imageRequest) : '';
-            const cropKey = isImage ? geneoImageCropKey(node) : '';
-            const photo = isImage ? imageRequest?.photo
-                : avatar.embeddedPhoto || getPhoto(avatar.primaryPhotoId, { projectId: avatar.projectId });
             if (!photo?.src)
             {
                 if (lease)
                 {
+                    lease.token = null;
                     lease.current?.();
                     lease.pending?.();
                     image.clear?.();
@@ -1063,15 +1097,15 @@ function geneoUpdateScenePortraits(scene, demand, scale)
                 }
                 continue;
             }
-            const source = portraitThumbnailSource(photo);
-            const region = isImage ? null
-                : avatar.photoRegion || (!avatar.hasBoardPhoto ? photoPersonRegion(photo, model.treePersonId) : null);
-            const crop = isImage ? imageRequest.crop : region ? null : normalizePersonPhotoCrop(avatar.primaryPhotoCrop);
-            const aspect = imageRequest?.aspect || 1;
             const sourceTokens = scene.portraitSources ??= new Map();
             if (!sourceTokens.has(source)) sourceTokens.set(source, sourceTokens.size + 1);
-            lease?.pending?.();
-            lease = { imageKey, personPhotoKey, sourceKey, cropKey, currentSourceKey: lease?.currentSourceKey || '',
+            if (lease)
+            {
+                lease.token = null;
+                lease.pending?.();
+            }
+            lease = { mediaKey, sourceKey, cropKey, ownerScene: scene, ownerNode: node, ownerKey: key,
+                currentSourceKey: lease?.currentSourceKey || '',
                 current: lease?.current, currentKey: lease?.currentKey, source, original: photo.src, region, crop,
                 sourcePixels: Number(photo.width) * Number(photo.height) || 0,
                 targetSize: imageRequest?.targetSize
@@ -1088,9 +1122,18 @@ function geneoUpdateScenePortraits(scene, demand, scale)
         lease.pending = null;
         const token = lease.token = {};
         if (lease.currentKey === keyForTier) continue;
+        const isCurrentAsyncOwner = () =>
+        {
+            const liveScene = lease.ownerScene;
+            if (!liveScene || liveScene.disposed || liveScene.portraitLeases !== leases) return null;
+            if (leases.get(image) !== lease || lease.token !== token || (!portrait && !image.isConnected)) return null;
+            if (portrait && liveScene._pixi?.cardViews && liveScene._pixi.cardViews.get(key)?.portrait !== portrait) return null;
+            return liveScene;
+        };
         const publishOriginal = (reason = 'decode-failed') =>
         {
-            if (leases.get(image) !== lease || lease.token !== token) return;
+            const liveScene = isCurrentAsyncOwner();
+            if (!liveScene) return;
             if (lease.current && (!isImage || lease.currentSourceKey === lease.sourceKey)) return;
             if (lease.current)
             {
@@ -1101,7 +1144,7 @@ function geneoUpdateScenePortraits(scene, demand, scale)
                 lease.currentSourceKey = '';
             }
             if (!portrait) image.src = lease.original;
-            else if (isImage) geneoMarkImageMediaFailed(scene, node, reason, lease.sourceKey, lease.cropKey, key);
+            else if (isImage) geneoMarkImageMediaFailed(liveScene, lease.ownerNode || node, reason, lease.sourceKey, lease.cropKey, key);
         };
         if (!lease.source)
         {
@@ -1132,23 +1175,24 @@ function geneoUpdateScenePortraits(scene, demand, scale)
                 ready.src = url;
                 ready.decode().then(() =>
                 {
-                    if (leases.get(image) !== lease || lease.token !== token || (!portrait && !image.isConnected)) return;
+                    const liveScene = isCurrentAsyncOwner();
+                    if (!liveScene) return;
                     if (portrait)
                     {
                         portrait.publish(ready);
                         if (isImage)
                         {
-                            geneoSetImageMediaState(scene, key, {
+                            geneoSetImageMediaState(liveScene, key, {
                                 status: 'ready',
                                 reason: 'ready',
                                 sourceKey: lease.sourceKey,
                                 cropKey: lease.cropKey,
                                 readyTextureKey: ready.src
                             });
-                            scene.lastCardsPlanKey = null;
+                            liveScene.lastCardsPlanKey = null;
                         }
-                        scene.lastPublishedSig = null;
-                        scene.frame.request();
+                        liveScene.lastPublishedSig = null;
+                        liveScene.frame?.request?.();
                     }
                     else
                     {
@@ -1167,6 +1211,7 @@ function geneoUpdateScenePortraits(scene, demand, scale)
     for (const [image, lease] of leases)
     {
         if (requested.has(image)) continue;
+        lease.token = null;
         leases.delete(image);
         if (image.clear) image.clear();
         else

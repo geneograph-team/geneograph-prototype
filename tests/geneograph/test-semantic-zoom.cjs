@@ -128,8 +128,131 @@ async function run()
     imageCard.imageRef = { scope: 'board', id: 'asset-good' };
     context.geneoUpdateScenePortraits(scene, boardImageDemand, 1);
     assert.equal(scene.imageMediaState.get('image-card')?.status, 'pending', 'changed image source clears failed state and resumes preparation');
+    const recoveredJob = jobs.at(-1);
+    await resolve(recoveredJob, 'blob:recovered-v1');
+    assert.equal(published, 'blob:recovered-v1');
 
-    context.geneoUpdateScenePortraits(scene, [], 1);
+    // 1. Same-ID image source replacement resubscribes and publishes replacement; missing source clears texture
+    const jobsBeforeSameId = jobs.length;
+    currentSource = 'data:image/recovered-v2';
+    context.geneoUpdateScenePortraits(scene, boardImageDemand, 1);
+    assert.equal(jobs.length, jobsBeforeSameId + 1, 'same-ID image source replacement triggers new subscription');
+    const sameIdJob = jobs.at(-1);
+    await resolve(sameIdJob, 'blob:recovered-v2');
+    assert.equal(published, 'blob:recovered-v2', 'same-ID replacement publishes updated texture');
+
+    // Unchanged same-ID source preserves lease with 0 new subscriptions
+    const jobsBeforeNoop = jobs.length;
+    context.geneoUpdateScenePortraits(scene, boardImageDemand, 1);
+    assert.equal(jobs.length, jobsBeforeNoop, 'unchanged same-ID source preserves existing lease');
+
+    // Removing the resolved source clears the old texture and marks missing-source
+    context.resolveGeneographImageSource = () => ({ available: false, width: 0, height: 0, photo: null });
+    context.geneoUpdateScenePortraits(scene, boardImageDemand, 1);
+    assert.equal(published, null, 'removed image source clears stale texture');
+    assert.equal(scene.imageMediaState.get('image-card')?.status, 'failed');
+    assert.equal(scene.imageMediaState.get('image-card')?.reason, 'missing-source');
+
+    // 2. Person portrait crop (rotation / centerX / centerY) and resolved project region identity
+    let personCrop = { zoom: 1.5, centerX: 0.5, centerY: 0.5, rotation: 0 };
+    let personRegion = null;
+    let personPublished = null;
+    const personTarget = { publish(value) { personPublished = value.src; }, clear() { personPublished = null; } };
+    const personNode = { id: 'p-crop-card', type: 'person', personId: 'person-crop', width: 220, height: 120 };
+    scene.personById.set('person-crop', { id: 'person-crop', treePersonId: 'tp-crop' });
+    scene.canvasCards.add('p-crop-card');
+    scene._pixi.cardViews.set('p-crop-card', { portrait: personTarget });
+    scene.detailByNode.set('p-crop-card', 'full');
+    context.geneoPersonAvatarModel = () => ({
+        projectId: 'p1', primaryPhotoId: 'ph-crop', primaryPhotoCrop: personCrop,
+        embeddedPhoto: null, photoRegion: null, hasBoardPhoto: false
+    });
+    context.getPhoto = id => id === 'ph-crop' ? { id, src: 'data:image/person-crop', width: 600, height: 600 } : null;
+    context.photoPersonRegion = () => personRegion;
+    context.normalizePersonPhotoCrop = crop => crop ? { ...crop } : null;
+    const personDemand = [{ key: 'p-crop-card', node: personNode }];
+    context.geneoUpdateScenePortraits(scene, personDemand, 1);
+    await resolve(jobs.at(-1), 'blob:person-crop-initial');
+    assert.equal(personPublished, 'blob:person-crop-initial');
+
+    // Rotation change with unchanged zoom must resubscribe
+    const jobsBeforeRotate = jobs.length;
+    personCrop = { zoom: 1.5, centerX: 0.5, centerY: 0.5, rotation: 90 };
+    context.geneoUpdateScenePortraits(scene, personDemand, 1);
+    assert.equal(jobs.length, jobsBeforeRotate + 1, 'person crop rotation change triggers resubscription');
+    await resolve(jobs.at(-1), 'blob:person-crop-rot90');
+    assert.equal(personPublished, 'blob:person-crop-rot90');
+
+    // centerX/centerY change with unchanged zoom must resubscribe
+    const jobsBeforePan = jobs.length;
+    personCrop = { zoom: 1.5, centerX: 0.65, centerY: 0.4, rotation: 90 };
+    context.geneoUpdateScenePortraits(scene, personDemand, 1);
+    assert.equal(jobs.length, jobsBeforePan + 1, 'person crop centerX/centerY change triggers resubscription');
+    await resolve(jobs.at(-1), 'blob:person-crop-panned');
+    assert.equal(personPublished, 'blob:person-crop-panned');
+
+    // Resolved project photoPersonRegion geometry change must resubscribe
+    const jobsBeforeRegion = jobs.length;
+    personRegion = { id: 'reg-1', x: 0.1, y: 0.1, width: 0.4, height: 0.4 };
+    context.geneoUpdateScenePortraits(scene, personDemand, 1);
+    assert.equal(jobs.length, jobsBeforeRegion + 1, 'resolved project photo region change triggers resubscription');
+    await resolve(jobs.at(-1), 'blob:person-region-1');
+    assert.equal(personPublished, 'blob:person-region-1');
+
+    const jobsBeforeRegionMove = jobs.length;
+    personRegion = { id: 'reg-1', x: 0.25, y: 0.2, width: 0.35, height: 0.35 };
+    context.geneoUpdateScenePortraits(scene, personDemand, 1);
+    assert.equal(jobs.length, jobsBeforeRegionMove + 1, 'same-ID region geometry change triggers resubscription');
+    await resolve(jobs.at(-1), 'blob:person-region-2');
+    assert.equal(personPublished, 'blob:person-region-2');
+
+    // 3. Asynchronous ownership across same-board remount: pending decode writes to successor scene, never disposed scene
+    currentSource = 'data:image/remount-v1';
+    context.resolveGeneographImageSource = () => ({
+        available: true, width: 800, height: 600,
+        photo: { src: currentSource, width: 800, height: 600 }
+    });
+    scene.imageMediaState.clear();
+    context.geneoUpdateScenePortraits(scene, boardImageDemand, 1);
+    await resolve(jobs.at(-1), 'blob:remount-v1');
+    assert.equal(published, 'blob:remount-v1');
+
+    // Start replacement decode on scene1, then simulate same-board remount to successor scene2 before decode resolves
+    currentSource = 'data:image/remount-v2';
+    context.geneoUpdateScenePortraits(scene, boardImageDemand, 1);
+    const pendingReplacementJob = jobs.at(-1);
+    const scene1RequestsBefore = requests;
+    scene.disposed = true;
+    let scene2Requests = 0;
+    const scene2 = {
+        ...scene,
+        disposed: false,
+        imageMediaState: new Map(),
+        lastCardsPlanKey: 'keep',
+        lastPublishedSig: 'keep',
+        frame: { request() { scene2Requests++; } }
+    };
+    for (const lease of scene2.portraitLeases.values()) lease.ownerScene = scene2;
+    await resolve(pendingReplacementJob, 'blob:remount-v2');
+    assert.equal(published, 'blob:remount-v2', 'pending replacement publishes to retained target');
+    assert.equal(requests, scene1RequestsBefore, 'disposed scene receives zero frame requests');
+    assert.equal(scene2Requests, 1, 'live successor scene receives frame request');
+    assert.equal(scene2.imageMediaState.get('image-card')?.status, 'ready', 'live successor scene receives readiness state');
+    assert.equal(scene2.lastCardsPlanKey, null);
+    assert.equal(scene2.lastPublishedSig, null);
+
+    // Pending decode completing after full disposal does NOT publish stale content
+    currentSource = 'data:image/remount-v3';
+    context.geneoUpdateScenePortraits(scene2, boardImageDemand, 1);
+    const disposedJob = jobs.at(-1);
+    scene2.disposed = true;
+    const scene2RequestsBeforeDispose = scene2Requests;
+    await resolve(disposedJob, 'blob:remount-v3-stale');
+    assert.equal(published, 'blob:remount-v2', 'disposed scene blocks stale decode publication');
+    assert.equal(scene2Requests, scene2RequestsBeforeDispose, 'disposed scene receives no stale frame request');
+
+    scene2.disposed = false;
+    context.geneoUpdateScenePortraits(scene2, [], 1);
     assert.equal(upgrade.released, true);
     assert.equal(published, null);
     assert.equal(imageJob.released, true);

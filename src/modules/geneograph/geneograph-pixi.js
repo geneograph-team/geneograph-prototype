@@ -1197,34 +1197,39 @@ var GeneoPixiRenderer = (function (global)
 
     function getImagePlaceholderPalette(shared)
     {
-        const theme = shared?.selectionThemeKey || '';
+        const theme = getThemeKey();
         if (shared?.imagePlaceholderPalette?.theme === theme)
         {
             return shared.imagePlaceholderPalette;
         }
-        const dark = theme === 'dark';
+        const dark = theme.split('|').includes('dark');
         const style = shared?.activeScene?.stage && typeof getComputedStyle === 'function'
             ? getComputedStyle(shared.activeScene.stage)
             : null;
-        const fill = parseCssColor(style?.getPropertyValue('--surface-input')?.trim() || (dark ? '#262b31' : '#e6e8ec'));
-        const stroke = parseCssColor(style?.getPropertyValue('--border-default')?.trim()
+        const fill = parseCssColor(style?.getPropertyValue(dark ? '--gg-surface-bright' : '--gg-surface-dim')?.trim()
+            || (dark ? '#30393D' : '#E6E9EC'));
+        const stroke = parseCssColor(style?.getPropertyValue('--gg-outline')?.trim()
+            || style?.getPropertyValue('--border-strong')?.trim()
+            || (dark ? '#77848A' : '#718087'));
+        const glyph = parseCssColor(style?.getPropertyValue('--gg-text-secondary')?.trim()
             || style?.getPropertyValue('--text-secondary')?.trim()
-            || (dark ? '#5c6672' : '#9aa3ad'));
+            || (dark ? '#B7C1C5' : '#515E63'));
         const palette = {
             theme,
-            fill: fill.alpha > 0 ? fill : { color: dark ? 0x262b31 : 0xe6e8ec, alpha: 1 },
-            stroke: stroke.alpha > 0 ? stroke : { color: dark ? 0x5c6672 : 0x9aa3ad, alpha: 1 }
+            fill: fill.alpha > 0 ? fill : { color: dark ? 0x30393d : 0xe6e9ec, alpha: 1 },
+            stroke: stroke.alpha > 0 ? stroke : { color: dark ? 0x77848a : 0x718087, alpha: 1 },
+            glyph: glyph.alpha > 0 ? glyph : { color: dark ? 0xb7c1c5 : 0x515e63, alpha: 1 }
         };
         if (shared) shared.imagePlaceholderPalette = palette;
         return palette;
     }
 
-    function imageBackgroundKey(node, descriptor, shared = sharedState)
+    function imageBackgroundKey(node, descriptor)
     {
         return [node.width, node.height, descriptor.radius, descriptor.fillColor, descriptor.strokeColor,
             descriptor.strokeEnabled, descriptor.strokeWidth, descriptor.dash?.join(','), descriptor.shadowEnabled,
             descriptor.imageDetail === 'marker' ? 1 : 0, descriptor.imageFailed ? 1 : 0,
-            descriptor.imageOpacity ?? 1, shared?.selectionThemeKey || ''].join('|');
+            descriptor.imageOpacity ?? 1, getThemeKey()].join('|');
     }
 
     function paintImageBackground(graphic, node, descriptor, shared = sharedState)
@@ -1249,7 +1254,7 @@ var GeneoPixiRenderer = (function (global)
         }
         else if (needsPlaceholderSurface)
         {
-            const opacityScale = Math.max(0.25, descriptor.imageOpacity ?? 1);
+            const opacityScale = Math.max(isMarker ? 0.45 : 0.25, descriptor.imageOpacity ?? 1);
             graphic.fill({ color: placeholder.fill.color, alpha: placeholder.fill.alpha * opacityScale });
         }
         if (descriptor.strokeEnabled && stroke.alpha > 0)
@@ -1262,8 +1267,8 @@ var GeneoPixiRenderer = (function (global)
         {
             graphic.stroke({
                 color: placeholder.stroke.color,
-                alpha: placeholder.stroke.alpha * (isMarker ? 0.65 : 0.45),
-                width: isMarker ? Math.max(1.5, Math.min(width, height) * 0.03) : 1
+                alpha: placeholder.stroke.alpha * (isMarker ? 0.9 : 0.65),
+                width: isMarker ? Math.max(2, Math.min(width, height) * 0.06) : 1
             });
         }
         if (isMarker && needsPlaceholderSurface && width >= 24 && height >= 20)
@@ -1278,9 +1283,9 @@ var GeneoPixiRenderer = (function (global)
                 .lineTo(cx + span * 0.56, cy - span * 0.16)
                 .lineTo(cx + span, cy + span * 0.45)
                 .stroke({
-                    color: placeholder.stroke.color,
-                    alpha: placeholder.stroke.alpha * 0.6,
-                    width: Math.max(2, Math.min(width, height) * 0.045),
+                    color: placeholder.glyph.color,
+                    alpha: placeholder.glyph.alpha * 0.85,
+                    width: Math.max(2.5, Math.min(width, height) * 0.075),
                     cap: 'round',
                     join: 'round'
                 });
@@ -2229,8 +2234,14 @@ var GeneoPixiRenderer = (function (global)
         const themeKey = getThemeKey();
         if (shared.selectionThemeKey !== themeKey || !shared.selectionColor)
         {
+            const changed = shared.selectionThemeKey !== null && shared.selectionThemeKey !== themeKey;
             shared.selectionColor = getComputedStyle(scene.stage).getPropertyValue('--gg-primary').trim() || '#2b7a58';
             shared.selectionThemeKey = themeKey;
+            if (changed)
+            {
+                shared.imagePlaceholderPalette = null;
+                markAllDirty(scene);
+            }
         }
         return shared.selectionColor;
     }
