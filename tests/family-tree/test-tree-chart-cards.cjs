@@ -333,13 +333,13 @@ vm.runInContext(`
     assert.ok(rule(':root[data-theme="dark"] .tree-workspace.has-color-fill .tree-person-card.selected').includes('--tree-avatar-placeholder-fill: var(--gg-selected-border);'));
     assert.ok(styles.includes('.tree-stage[data-hide-focus-badge="true"] .tree-focus-badge,'));
     assert.ok(rule('.tree-stage[data-hide-focus-badge="true"] .tree-person-card:not(.has-tree-occurrences) .tree-card-badges').includes('display: none;'));
-    assert.ok(rule('.tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.is-focus-person .tree-card-content').includes('padding-inline-end:'));
+    assert.ok(rule('.tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.is-focus-person .tree-card-content').includes('--tree-badge-reserve: calc(var(--tree-focus-size) + 8px);'));
     assert.ok(rule('.tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.has-tree-occurrences.is-focus-person .tree-card-content').includes('var(--tree-focus-size)'));
     // Thumbnail occurrences use the same centered identity row as ordinary
     // cards, with horizontal clearance supplied by the common badge rule.
     assert.ok(!styles.includes('.tree-stage[data-detail-level="thumbnail"] .tree-person-card.has-tree-occurrences .tree-card-content'));
     assert.ok(rule('.tree-card-content').includes('justify-content: safe center;'));
-    assert.ok(rule('.tree-person-card.has-tree-occurrences .tree-card-content').includes('max(var(--tree-action-reserve), calc(var(--tree-occurrence-width) + 8px))'));
+    assert.ok(rule('.tree-person-card.has-tree-occurrences .tree-card-content').includes('--tree-badge-reserve: calc(var(--tree-occurrence-width) + 8px);'));
     const thumbnailName = rule('.tree-stage[data-detail-level="thumbnail"] .tree-given-name');
     assert.ok(thumbnailName.includes('white-space: nowrap;'));
     assert.ok(thumbnailName.includes('text-overflow: ellipsis;'));
@@ -407,12 +407,18 @@ vm.runInContext(`
     assert.ok(rule('.tree-person-card').includes('--tree-action-reserve: 0px;'));
     const actionLane = rule('.tree-stage:not([data-hide-card-actions="true"]):is([data-detail-level="compact"], [data-detail-level="identity"]) .tree-person-card');
     assert.ok(actionLane.includes('--tree-action-reserve: calc(var(--tree-actions-visible) * (2 * var(--tree-action-size) + 4px + 8px));'));
-    assert.ok(rule('.tree-card-content').includes('padding-inline-end: var(--tree-action-reserve);'));
-    for (const selector of [
-        '.tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.is-focus-person .tree-card-content',
-        '.tree-person-card.has-tree-occurrences .tree-card-content',
-        '.tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.has-tree-occurrences.is-focus-person .tree-card-content'])
-        assert.ok(rule(selector).includes('max(var(--tree-action-reserve),'));
+    const content = rule('.tree-card-content');
+    assert.ok(content.includes('--tree-badge-reserve: 0px;'));
+    assert.ok(content.includes('padding-inline-end: var(--tree-badge-reserve);'));
+    assert.ok(!content.includes('--tree-action-reserve'));
+    const lineClearance = '.tree-stage[data-detail-level="compact"] .tree-dates-compact,'
+        + '\\n.tree-stage[data-detail-level="compact"] .tree-card-content:has(.tree-dates-compact:empty) .tree-name-compact,'
+        + '\\n.tree-stage[data-detail-level="identity"] .tree-name-identity';
+    assert.ok(rule(lineClearance).includes('margin-inline-end: max(0px, calc(var(--tree-action-reserve) - var(--tree-badge-reserve)));'));
+    assert.ok(rule('.tree-stage:is([data-detail-level="short"], [data-detail-level="compact"]) .tree-dates-compact:not(:empty)').includes('display: grid;'));
+    assert.ok(rule('.tree-dates:empty').includes('display: none;'));
+    assert.ok(rule('.tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.has-tree-occurrences.is-focus-person .tree-card-content')
+        .includes('--tree-badge-reserve: calc(var(--tree-focus-size) + var(--tree-occurrence-width) + var(--tree-badge-gap) + 8px);'));
     const compactCard = rule('.tree-stage[data-detail-level="compact"] .tree-person-card');
     const identityCard = rule('.tree-stage[data-detail-level="identity"] .tree-person-card');
     assert.ok(compactCard.includes('--tree-action-size: 56px;'));
@@ -425,23 +431,45 @@ vm.runInContext(`
     assert.ok(trimName.includes('text-overflow: ellipsis;'));
     assert.ok(styles.includes('.tree-stage:not([data-hide-card-actions="true"])[data-detail-level="compact"] .tree-name-compact,'));
     assert.ok(!actionLane.includes('grid-template-rows:') && !actionLane.includes('align-self:'));
-    // The full identity column is 260 layout units. Actions occupy their
-    // own horizontal lane, without additive reservations for ordinary badges.
+    // The fixed footprint centers Compact and Identity line boxes. Compact
+    // names with dates clear the action band; the date line, a lone Compact
+    // name and the Identity name reach it. Keep this true at all scales.
     const identityWidth = TREE_CARD_W - 4 - 2 * TREE_GEOMETRY.cardPadding - TREE_GEOMETRY.avatarSize - TREE_GEOMETRY.cardContentGap;
     assert.equal(identityWidth, 260);
+    const compactNameHeight = 27 * 1.3, dateHeight = 23 * 1.3, dateGap = 6;
+    const compactNameTop = (TREE_CARD_H - compactNameHeight - dateGap - dateHeight) / 2;
+    const compactNameBottom = compactNameTop + compactNameHeight;
+    const compactDateBottom = compactNameBottom + dateGap + dateHeight;
+    const compactSoloBottom = (TREE_CARD_H + compactNameHeight) / 2;
+    const identityNameBottom = (TREE_CARD_H + 40 * 1.3) / 2;
+    assert.ok(compactNameBottom < TREE_CARD_H - 8 - 56);
+    assert.ok(compactDateBottom > TREE_CARD_H - 8 - 56);
+    assert.ok(compactSoloBottom > TREE_CARD_H - 8 - 56);
+    assert.ok(identityNameBottom > TREE_CARD_H - 8 - 80);
     for (const [scale, size, focus, occurrence] of [[.4375, 56, 34, 36], [.30, 80, 42, 44]])
     {
         const actionReserve = 2 * size + 4 + 8;
-        const badgeReserve = focus + occurrence + 4 + 8;
         assert.ok(size * scale >= 24);
-        assert.equal(Math.max(actionReserve, badgeReserve), actionReserve);
         assert.ok((identityWidth - actionReserve) * scale >= 26);
-        // Desktop at rest reclaims the entire action lane but keeps visible
-        // badge clearance; hover, keyboard focus and touch reserve it.
-        for (const badge of [0, focus + 8, occurrence + 8, badgeReserve])
+        for (const digits of [1, 2, 3])
         {
-            assert.equal(identityWidth - Math.max(0 * actionReserve, badge), identityWidth - badge);
-            assert.ok(identityWidth - Math.max(actionReserve, badge) < identityWidth - badge);
+            const count = Math.max(occurrence, occurrence * .44 * (digits + 1) * .66 + occurrence * .3);
+            for (const badge of [0, focus + 8, count + 8, focus + count + 4 + 8])
+            {
+                for (const visible of [0, 1])
+                {
+                    const action = visible * actionReserve;
+                    const clearNameWidth = identityWidth - badge;
+                    const intersectingWidth = clearNameWidth - Math.max(0, action - badge);
+                    assert.ok(Math.abs(intersectingWidth - (identityWidth - Math.max(badge, action))) < 1e-9);
+                    assert.ok(intersectingWidth > 0);
+                    if (!visible) assert.equal(intersectingWidth, clearNameWidth);
+                    // The Compact name with dates keeps its badge-only width
+                    // even when hover, focus or touch reveals both buttons.
+                    if (size === 56 && visible && badge < action)
+                        assert.ok(clearNameWidth > intersectingWidth);
+                }
+            }
         }
         assert.ok(10 + Math.max(focus, occurrence) <= TREE_CARD_H - 8 - size, 'top badges and bottom actions do not intersect');
     }

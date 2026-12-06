@@ -197,7 +197,8 @@
     justify-content: center;
     justify-content: safe center;
     padding: 0;
-    padding-inline-end: var(--tree-action-reserve);
+    --tree-badge-reserve: 0px;
+    padding-inline-end: var(--tree-badge-reserve);
     overflow: hidden;
 }
 
@@ -609,15 +610,15 @@
 }
 
 .tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.is-focus-person .tree-card-content {
-    padding-inline-end: max(var(--tree-action-reserve), calc(var(--tree-focus-size) + 8px));
+    --tree-badge-reserve: calc(var(--tree-focus-size) + 8px);
 }
 
 .tree-person-card.has-tree-occurrences .tree-card-content {
-    padding-inline-end: max(var(--tree-action-reserve), calc(var(--tree-occurrence-width) + 8px));
+    --tree-badge-reserve: calc(var(--tree-occurrence-width) + 8px);
 }
 
 .tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.has-tree-occurrences.is-focus-person .tree-card-content {
-    padding-inline-end: max(var(--tree-action-reserve), calc(var(--tree-focus-size) + var(--tree-occurrence-width) + var(--tree-badge-gap) + 8px));
+    --tree-badge-reserve: calc(var(--tree-focus-size) + var(--tree-occurrence-width) + var(--tree-badge-gap) + 8px);
 }
 
 .tree-stage:is([data-detail-level="label"], [data-detail-level="marker"]) .tree-person-card {
@@ -785,7 +786,7 @@
     display: -webkit-box;
 }
 
-.tree-stage:is([data-detail-level="short"], [data-detail-level="compact"]) .tree-dates-compact {
+.tree-stage:is([data-detail-level="short"], [data-detail-level="compact"]) .tree-dates-compact:not(:empty) {
     display: grid;
 }
 
@@ -842,9 +843,8 @@
 }
 
 /* Actions and the passive focus badge share the 30% visibility boundary.
-   At Compact/Identity, preserve the centered identity row and reserve a
-   horizontal lane only while the controls are visible. The badge and
-   action reservations overlap horizontally, so use their maximum. */
+   At Compact/Identity, keep the centered identity row and reserve action
+   clearance only on text lines that reach the bottom-right buttons. */
 .tree-stage[data-hide-card-actions="true"] .tree-person-card .card-actions {
     display: none;
 }
@@ -858,6 +858,16 @@
     display: block;
     white-space: nowrap;
     text-overflow: ellipsis;
+}
+
+/* With dates, the Compact name is above the action band; only dates
+   intersect it. Without dates the centered name reaches that band, as
+   does the Identity name. Subtract the already reserved badge clearance
+   so the two horizontal lanes never add together. */
+.tree-stage[data-detail-level="compact"] .tree-dates-compact,
+.tree-stage[data-detail-level="compact"] .tree-card-content:has(.tree-dates-compact:empty) .tree-name-compact,
+.tree-stage[data-detail-level="identity"] .tree-name-identity {
+    margin-inline-end: max(0px, calc(var(--tree-action-reserve) - var(--tree-badge-reserve)));
 }
 
 .tree-stage[data-detail-level="compact"] .tree-person-card {
