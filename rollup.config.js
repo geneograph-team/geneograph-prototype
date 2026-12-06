@@ -251,6 +251,16 @@ function formatLicenseBlock(packageName, licenseFile, extraNoticeText = '')
     return lines.join('\n');
 }
 
+function buildGeneographBoardFont()
+{
+    const directory = join(sourceRoot, 'assets', 'geneograph-board-font');
+    const assets = ['medium', 'semibold'].map(name => ({
+        data: JSON.parse(fs.readFileSync(join(directory, name + '.json'), 'utf8')),
+        image: 'data:image/png;base64,' + fs.readFileSync(join(directory, name + '.png')).toString('base64')
+    }));
+    return 'globalThis.geneoBoardFontAssets = ' + JSON.stringify(assets) + ';\n';
+}
+
 function buildSupplementalNotices()
 {
     const maplibreBundled = fs.readFileSync(join(supplementalNoticesRoot, 'maplibre-gl-BUNDLED-NOTICES.txt'), 'utf8');
@@ -263,6 +273,8 @@ function buildSupplementalNotices()
         formatLicenseBlock('maplibre-gl', 'LICENSE.txt', maplibreBundled),
         formatLicenseBlock('pdfjs-dist', 'LICENSE'),
         formatLicenseBlock('elkjs', 'LICENSE.md'),
+        'Geneograph Board MSDF atlases derived from Inter 4.1 (https://github.com/rsms/inter).\n\n'
+            + fs.readFileSync(join(sourceRoot, 'assets', 'geneograph-board-font', 'OFL.txt'), 'utf8').trim(),
         [
             'Name: quill-upstream-header',
             'Version: 2.0.3',
@@ -427,7 +439,7 @@ function geneographAppPlugin()
             copyTree(
                 sourceRoot,
                 outputRoot,
-                name => name === 'index.html' || (name.endsWith('.js') && !STANDALONE_SCRIPTS.has(name) && bundled.has(name)),
+                name => name === 'index.html' || name.startsWith('assets/geneograph-board-font/') || (name.endsWith('.js') && !STANDALONE_SCRIPTS.has(name) && bundled.has(name)),
                 writtenPaths
             );
 
@@ -439,6 +451,7 @@ function geneographAppPlugin()
                 writtenPaths.add(name);
             };
             writeOutputFile('app.js', buildAppBundle(plan.scripts));
+            writeOutputFile('assets/geneograph-board-font.js', buildGeneographBoardFont());
             writeOutputFile('vendor.css', buildVendorCss());
             writeOutputFile('index.html', plan.html);
 

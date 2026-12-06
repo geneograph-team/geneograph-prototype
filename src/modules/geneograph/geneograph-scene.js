@@ -959,7 +959,7 @@ function geneoUpdateScenePortraits(scene, demand, scale)
         if (!isImage && node.type !== 'person') continue;
         const card = scene.cards.get(key);
         const portrait = scene.canvasCards?.has(key) ? scene._pixi?.cardViews.get(key)?.portrait : null;
-        if (!isImage && ['marker', 'label'].includes(scene.detailByNode?.get(key)))
+        if (scene.detailByNode?.get(key) === 'marker' || (!isImage && scene.detailByNode?.get(key) === 'label'))
         {
             if (portrait && leases.has(portrait)) requested.add(portrait);
             continue;
@@ -970,7 +970,12 @@ function geneoUpdateScenePortraits(scene, demand, scale)
         const model = scene.personById.get(node.personId);
         if (!isImage && !model) continue;
         let lease = leases.get(image);
-        if (!lease)
+        const resizing = isImage && typeof geneoPointerState !== 'undefined'
+            && geneoPointerState?.kind === 'resize' && geneoPointerState.nodeId === key;
+        if (resizing && lease) continue;
+        const imageKey = isImage ? [node.imageRef?.scope, node.imageRef?.id, node.width / node.height,
+            node.imageCrop?.zoom, node.imageCrop?.x, node.imageCrop?.y].join('|') : null;
+        if (!lease || (isImage && lease.imageKey !== imageKey))
         {
             const avatar = isImage ? null : geneoPersonAvatarModel(model);
             const imageRequest = isImage ? geneoBoardImagePreviewRequest(scene, node) : null;
@@ -978,7 +983,17 @@ function geneoUpdateScenePortraits(scene, demand, scale)
                 : avatar.embeddedPhoto || getPhoto(avatar.primaryPhotoId, { projectId: avatar.projectId });
             if (!photo?.src)
             {
-                if (isImage) geneoUseNativeMediaFallback(scene, node);
+                if (isImage)
+                {
+                    if (lease)
+                    {
+                        lease.current?.();
+                        lease.pending?.();
+                        image.clear();
+                        leases.delete(image);
+                    }
+                    geneoUseNativeMediaFallback(scene, node);
+                }
                 continue;
             }
             const source = portraitThumbnailSource(photo);
@@ -988,21 +1003,23 @@ function geneoUpdateScenePortraits(scene, demand, scale)
             const aspect = imageRequest?.aspect || 1;
             const sourceTokens = scene.portraitSources ??= new Map();
             if (!sourceTokens.has(source)) sourceTokens.set(source, sourceTokens.size + 1);
-            lease = { source, original: photo.src, region, crop,
+            lease?.pending?.();
+            lease = { imageKey, current: lease?.current, currentKey: lease?.currentKey, source, original: photo.src, region, crop,
                 sourcePixels: Number(photo.width) * Number(photo.height) || 0,
                 targetSize: imageRequest?.targetSize
                     || geneoPersonCardPhotoBaseSize(geneoPersonCardEffectiveSettings(node, scene.diagram, model)),
                 aspect, base: JSON.stringify([sourceTokens.get(source), region, crop, aspect]) };
             leases.set(image, lease);
         }
-        const size = (isImage ? lease.targetSize : Math.min(node.width, node.height, lease.targetSize)) * scale;
+        const size = (isImage ? Math.max(node.width, node.height) : Math.min(node.width, node.height, lease.targetSize)) * scale;
         const tier = isImage && size > 512 ? (size > 1024 ? 2048 : 1024) : portraitThumbnailTier(size);
-        if (lease.tier === tier) continue;
-        lease.tier = tier;
+        const keyForTier = lease.base + ':' + tier;
+        if (lease.requestKey === keyForTier) continue;
+        lease.requestKey = keyForTier;
         lease.pending?.();
         lease.pending = null;
         const token = lease.token = {};
-        if (lease.currentTier === tier) continue;
+        if (lease.currentKey === keyForTier) continue;
         const publishOriginal = () =>
         {
             if (lease.current || leases.get(image) !== lease || lease.token !== token) return;
@@ -1015,7 +1032,6 @@ function geneoUpdateScenePortraits(scene, demand, scale)
             continue;
         }
         const cache = scene.portraitCache ??= createPortraitThumbnailCache();
-        const keyForTier = lease.base + ':' + tier;
         lease.pending = cache.subscribe(keyForTier,
             { source: lease.source, crop: lease.crop, region: lease.region, aspect: lease.aspect, tier, sourcePixels: lease.sourcePixels },
             url =>
@@ -1042,7 +1058,7 @@ function geneoUpdateScenePortraits(scene, demand, scale)
                         image.closest('.person-avatar-media')?.setAttribute('data-geneo-portrait-ready', '');
                     }
                     lease.current?.();
-                    lease.currentTier = tier;
+                    lease.currentKey = keyForTier;
                     lease.current = lease.pending;
                     lease.pending = null;
                 }).catch(publishOriginal);
@@ -1446,7 +1462,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
         bounds.left, bounds.top, bounds.width, bounds.height,
         scene.cardTier,
         selNodesKey, selEdgesKey,
-        pinnedNodesKey, pinnedEdgesKey,
+        pinnedNodesKey, pinnedEdgesKey, geneoPointerState?.kind === 'resize' ? 1 : 0,
         [...nativeOnly].join(','),
         highlight, zooming ? 1 : 0, geomRev,
         scene.connectionEntries?.length || 0,
@@ -1593,7 +1609,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
 
         // Newly admitted rich content already has the styles the texture must preserve.
         if (richCandidates && !zooming)
-            GeneoPixiRenderer.prepareRichText(scene, richCandidates, scene.detailByNode, new Set(), themeKey);
+            GeneoPixiRenderer.prepareRichText(scene, richCandidates, scene.detailByNode, new Set(), themeKey, true, canvas.k);
         if (pixiPass && typeof GeneoPixiRenderer.presentPanels === 'function')
             GeneoPixiRenderer.presentPanels(scene, canvas, visiblePanels.filter(entry => !scene.canvasCards.has(entry.key)));
         const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');

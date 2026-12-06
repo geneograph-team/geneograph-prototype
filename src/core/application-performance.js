@@ -57,7 +57,7 @@ const appPerf = (() =>
         'sceneAdmittedCards', 'sceneCanvasCards', 'sceneAdmittedConnectorGroups', 'sceneVisibleConnectorGroups', 'sceneCanvasConnectorStrokes',
         'sceneCanvasConnectorStrokeWrites', 'scenePasses', 'sceneDuplicatePasses', 'sceneCameraFastPasses', 'pixiCardRebuilds', 'pixiCardViewsCreated', 'pixiPersonDetailPatches',
         'sceneHtmlCardsMounted', 'sceneHtmlOverlayMounts', 'sceneHtmlFallbackMounts', 'sceneHtmlPassiveMounts',
-        'pixiCardViewsDestroyed', 'pixiOwnedMediaBytes',
+        'pixiCardViewsDestroyed', 'pixiOwnedMediaBytes', 'pixiImageGeometryPatches', 'pixiEdgeChunksRebuilt', 'pixiWorldRenderGroup', 'pixiMsdfReady', 'pixiRichTextSnapshots', 'pixiRichTextRasters',
         'cardFitCandidates', 'cardFitPasses', 'cardFitMeasurements', 'connectorBuilds', 'snapshotRecords',
         'syncPlanHits', 'syncPlanMisses']);
     const statuses = new Set(['completed', 'canceled', 'failed', 'stopped', 'unchanged', 'empty']);

@@ -154,7 +154,17 @@ class FakeBitmapText extends FakeContainer
 let destroyedPortraitTextures = 0;
 class FakeSprite extends FakeContainer
 {
-    setSize() {}
+    constructor(texture)
+    {
+        super();
+        this.texture = texture;
+    }
+
+    setSize(width, height)
+    {
+        this.width = width;
+        this.height = height;
+    }
 }
 
 const canvasEl = {
@@ -317,6 +327,7 @@ const ctx = vm.createContext({
             getContext: () => ({
                 fillStyle: '#000',
                 isPointInStroke: () => true,
+                drawImage() {},
                 isContextLost: () => false,
                 resetTransform() {},
                 clearRect() {},
@@ -534,6 +545,20 @@ setImmediate(async () =>
     assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 0.2 }, [{ entries: scene2.connectionEntries }]), true);
     assert.notEqual(scene2._pixi.edgeChunks.get(0).graphics, firstChunkGraphics);
 
+    const routes = Array.from({ length: 129 }, (_, index) => ({
+        key: 'route-' + index, stroke: { path: 'M 0 0 L 10 10', color: '#666666', width: 2 }
+    }));
+    scene2.connectionEntries = routes;
+    assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 1 }, [{ entries: routes }]), true);
+    const firstBatch = scene2._pixi.edgeChunks.get(0).graphics;
+    const secondBatch = scene2._pixi.edgeChunks.get(128).graphics;
+    const moved = routes.slice();
+    moved[0] = { ...moved[0], stroke: { ...moved[0].stroke, path: 'M 0 0 L 20 20' } };
+    scene2.connectionEntries = moved;
+    assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 1 }, [{ entries: moved }]), true);
+    assert.notEqual(scene2._pixi.edgeChunks.get(0).graphics, firstBatch);
+    assert.equal(scene2._pixi.edgeChunks.get(128).graphics, secondBatch, 'a local move retains the unrelated connector batch');
+
     // Person nameFont ('650 15px system-ui') parses the px size (15), never the weight (650).
     const pNode = { id: 'p-node', type: 'person', x: 0, y: 0, width: 220, height: 90 };
     scene2.cardOrder.set('p-node', 99);
@@ -588,6 +613,35 @@ setImmediate(async () =>
     assert.equal(compact.portrait.layer.children[0], sprite, 'the loaded portrait stays mounted');
     assert.equal(destroyedPortraitTextures, 0);
 
+    const imageNode = { id: 'moved-image', type: 'image', x: 0, y: 0, width: 200, height: 100 };
+    scene2.cardOrder.set(imageNode.id, 100);
+    const imageEntry = { key: imageNode.id, node: imageNode };
+    const drawImageCard = () =>
+    {
+        scene2.cardPaintCache.set(imageNode.id, { ...cardDescriptor, personInfo: null, imageOpacity: .8 });
+        ctx.GeneoPixiRenderer.markNodesDirty(scene2, [imageNode]);
+        assert.equal(ctx.geneoPresentObjectCanvases(scene2, { x: 0, y: 0, k: 1 }, [imageEntry], new Set(), true), true);
+        return scene2._pixi.cardViews.get(imageNode.id);
+    };
+    const imageView = drawImageCard();
+    imageView.portrait.publish({ src: 'blob:image-original' });
+    const [imageSprite, imageMask] = imageView.portrait.layer.children;
+    const imageTexture = imageSprite.texture;
+    imageNode.x = 37;
+    assert.equal(drawImageCard(), imageView);
+    assert.equal(imageView.container.position.x, 37);
+    imageNode.width = 300;
+    assert.equal(drawImageCard(), imageView);
+    assert.equal(imageView.portrait.layer.children[0], imageSprite);
+    assert.equal(imageView.portrait.layer.children[1], imageMask);
+    assert.equal(imageSprite.width, 300);
+    assert.equal(imageSprite.texture, imageTexture);
+    imageView.portrait.publish({ src: 'blob:image-sharper' });
+    assert.equal(imageView.portrait.layer.children[0], imageSprite);
+    assert.notEqual(imageSprite.texture, imageTexture);
+    imageView.portrait.clear();
+    const releasedImages = destroyedPortraitTextures;
+
     const relationship = { key: 'rel', stroke: { path: 'M 0 0 L 50 0', color: '#123456', width: 2 },
         dateLabel: { text: '1931', midpoint: { x: 25, y: 0 } } };
     scene2.connectionEntries = [relationship];
@@ -605,24 +659,38 @@ setImmediate(async () =>
     const noteDetails = new Map([[note.id, 'full']]);
     let finishSnapshot;
     scene2.cards.set(note.id, { querySelector: () => ({ offsetLeft: 8, offsetTop: 7, offsetWidth: 204, offsetHeight: 76 }) });
-    ctx.htmlToImage = { toCanvas: () => new Promise(resolve => { finishSnapshot = resolve; }) };
+    let snapshotCount = 0;
+    ctx.Image = class { async decode() {} };
+    ctx.htmlToImage = { toSvg: () =>
+    {
+        snapshotCount++;
+        return new Promise(resolve => { finishSnapshot = resolve; });
+    } };
     ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light');
     assert.equal(nativeNote.has(note.id), true, 'rich content stays native while its texture is pending');
-    finishSnapshot({ width: 408, height: 152 });
+    finishSnapshot('data:image/svg+xml,fixture');
     await new Promise(resolve => setImmediate(resolve));
     ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light');
     assert.equal(nativeNote.has(note.id), false, 'a completed rich texture takes ownership atomically');
     const originalTexture = scene2._pixi.richTextViews.get(note.id).texture;
+    scene2.board = { ...scene2.board, modifiedAt: 'unrelated-move' };
+    ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light');
+    assert.equal(scene2._pixi.richTextViews.get(note.id).texture, originalTexture, 'an unrelated edit keeps the snapshot');
     noteDetails.set(note.id, 'short');
     ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light');
-    assert.equal(scene2._pixi.richTextViews.get(note.id).texture, originalTexture, 'zoom reuses the rich texture');
+    assert.equal(scene2._pixi.richTextViews.get(note.id).texture, originalTexture, 'zoom within the same tier reuses the rich texture');
+    ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light', true, 2);
+    assert.equal(scene2._pixi.richTextViews.get(note.id).texture, originalTexture, 'a sharper texture stays behind the ready one');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.notEqual(scene2._pixi.richTextViews.get(note.id).texture, originalTexture);
+    assert.equal(snapshotCount, 1, 'a sharper raster reuses the original styled SVG');
     ctx.GeneoPixiRenderer.prepareRichText(scene2, [], noteDetails, nativeNote, 'light');
     assert.equal(scene2._pixi.richTextViews.has(note.id), false, 'leaving the viewport releases the rich texture');
-    assert.equal(destroyedPortraitTextures, 1);
+    assert.equal(destroyedPortraitTextures, releasedImages + 2);
 
     ctx.GeneoPixiRenderer.destroyAll();
     assert.equal(destroyedApps, 1);
-    assert.equal(destroyedPortraitTextures, 2, 'disposing the scene releases the portrait texture');
+    assert.equal(destroyedPortraitTextures, releasedImages + 3, 'disposing the scene releases the portrait texture');
 
     runRealAppearancePixiRegressionTests();
     console.log('Geneograph PixiJS renderer tests passed.');

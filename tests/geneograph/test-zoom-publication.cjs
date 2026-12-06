@@ -688,7 +688,10 @@ const wrap = {
     scrollTo({ left, top, behavior })
     {
         assert.equal(behavior, 'instant');
-        assert.equal(stylesWritten, true, 'publish geometry before scrolling');
+        assert.equal(parseFloat(boardSpace.style.width), geneoCanvasRuntime.bounds.width * state.geneoZoom / 100,
+            'board width is current before scrolling');
+        assert.equal(parseFloat(boardSpace.style.height), geneoCanvasRuntime.bounds.height * state.geneoZoom / 100,
+            'board height is current before scrolling');
         scrollWrites++;
         this.scrollLeft = left;
         this.scrollTop = top;
@@ -740,6 +743,7 @@ assert.deepEqual(flushedSnapshot, { clientWidth: 800, clientHeight: 600, scrollL
     'applyGeneographZoomToDom snapshot uses actual browser rounded scroll without post-write layout reads');
 assert.deepEqual(state.geneoBoardViewports['b-snap'].center, { x: 250 + 400, y: 151 + 300 });
 assert.equal(scrollWrites, 1, 'anchored zoom sets both axes together');
+assert.equal(widthWrites + heightWrites, 0, 'already current board dimensions are not written again');
 assert.equal(leftReads, 1);
 assert.equal(topReads, 1);
 assert.equal(boardSpace.style.backgroundSize, '20px 20px');

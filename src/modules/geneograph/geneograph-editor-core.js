@@ -5108,14 +5108,18 @@ function applyGeneographZoomToDom(options = {})
             }
             const gridOriginX = geneoGridOrigin(bounds.left, zoom, gridStep);
             const gridOriginY = geneoGridOrigin(bounds.top, zoom, gridStep);
-            boardSpace.style.width = `${bounds.width * zoom}px`;
-            boardSpace.style.height = `${bounds.height * zoom}px`;
-            // These are background-only properties. Do not invalidate inherited
-            // custom-property values for every mounted descendant on each tick.
+            const width = `${bounds.width * zoom}px`;
+            const height = `${bounds.height * zoom}px`;
+            if (boardSpace.style.width !== width) boardSpace.style.width = width;
+            if (boardSpace.style.height !== height) boardSpace.style.height = height;
+            // Do not repeat background assignments already applied by the zoom preview.
             const spacing = GENEO_GRID_SIZE * zoom * gridStep;
-            boardSpace.style.backgroundSize = `${spacing}px ${spacing}px`;
-            boardSpace.style.backgroundPosition = `${gridOriginX}px ${gridOriginY}px`;
-            stage.style.transform = `scale(${zoom})`;
+            const size = `${spacing}px ${spacing}px`;
+            const position = `${gridOriginX}px ${gridOriginY}px`;
+            if (boardSpace.style.backgroundSize !== size) boardSpace.style.backgroundSize = size;
+            if (boardSpace.style.backgroundPosition !== position) boardSpace.style.backgroundPosition = position;
+            const transform = `scale(${zoom})`;
+            if (stage.style.transform !== transform) stage.style.transform = transform;
         });
         const targetScrollLeft = translation ? (-translation.x - bounds.left * zoom) : desiredLeft;
         const targetScrollTop = translation ? (-translation.y - bounds.top * zoom) : desiredTop;

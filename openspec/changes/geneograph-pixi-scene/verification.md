@@ -18,3 +18,13 @@ Person cards now patch existing name and detail text nodes and retain the backgr
 The Detailed recorder now separates actual HTML mounts by cause, new Pixi views, destruction, child rebuilds, and in-place detail updates. It records the running PixiJS version and estimates owned photo and rich-text texture bytes. That estimate excludes the renderer, font textures, and driver allocations.
 
 Repeat the dense-board zoom and reversal workload at the same viewport and device pixel ratio. Compare actual mounts and child rebuilds with the retained detail patches. Inter MSDF assets, visual typography parity, native scroll settlement measurements, and browser acceptance remain open.
+
+## Image and typography follow-up
+
+Moves and resizes now retain the image view, Sprite, mask, and ready texture. Resize waits until pointer settlement to request a new derivative. A decoded replacement is assigned to the existing Sprite before the old lease is released. Connector moves rebuild only batches whose strokes changed.
+
+Medium and SemiBold board atlases were generated from Inter 4.1 with msdf-bmfont-xml 2.8.0. Their packaged script is loaded locally on board entry and includes both PNGs as data URLs for direct-file use. PixiJS 8.23.0 loaded both manifests in a deterministic check, including a mixed Latin, Polish, Russian, and Ukrainian label. Browser quality and fallback typography remain subject to founder QA.
+
+Rich text invalidates on content, geometry, effective font and color, theme, or language changes. Higher settled zoom tiers reuse the original styled SVG and publish the replacement atomically. The old ready texture survives preparation.
+
+For a matched A/B recording, open the rebuilt app normally, then repeat the same workload with the query parameter geneoWorldRenderGroup=1. The latter enables one render group for the Pixi world. Compare the same board, viewport, DPI, zoom path, and drag length. Record image geometry patches, connector batches rebuilt, text fidelity, and worst scene passes. Zoom settlement skips redundant CSS assignments while native scroll remains authoritative. Its measured write cost still needs browser comparison.
