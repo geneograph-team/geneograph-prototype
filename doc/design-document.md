@@ -175,7 +175,7 @@ The [Family Tree card palette](../openspec/specs/family-tree/spec.md#requirement
 
 The GEDCOM importer builds a detached canonical project before opening Family Tree. Accepted import refinements preserve readable research text, detailed source evidence and original portraits, organize imported photos and notes, normalize place context and enrich missing coordinates asynchronously after commit. See [GEDCOM import](../openspec/specs/gedcom-import/spec.md) and [Places geocoding](../openspec/specs/places/spec.md#requirement-silent-fallback-and-normalized-results). GEDCOM export and round-trip interchange remain outside the import scope.
 
-The Tree and Geneograph share scene-presentation primitives while retaining separate runtime, camera and domain ownership. Tree retains D3/DOM/SVG/CSS and compatible completed layout geometry across same-project module navigation. Geneograph uses DOM/SVG for native editing and fallback, and PixiJS WebGL for dense presentation; the temporary Canvas2D viewport painter is retired. See the [shared scene specification](../openspec/specs/shared-scene-presentation/spec.md).
+The Tree and Geneograph share scene-presentation primitives while retaining separate runtime, camera and domain ownership. Tree retains D3/DOM/SVG/CSS and compatible completed layout geometry across same-project module navigation. Geneograph uses PixiJS WebGL2 as its unified interactive viewport renderer with transient native DOM/SVG overlays for pinned selection/editing/crop/accessibility controls and availability status banners; the legacy interactive HTML/SVG viewport fallback and temporary Canvas2D viewport painter are retired. See the [shared scene specification](../openspec/specs/shared-scene-presentation/spec.md).
 
 ## 7. Geneograph
 

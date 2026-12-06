@@ -626,19 +626,31 @@ function geneoUpdateSceneGraphicsStatus(scene, status)
 
 function geneoMountSceneVisibility(stage, diagram)
 {
-    geneoDisposeSceneVisibility();
     const runtime = geneoCanvasRuntime;
+    const previous = runtime.sceneVisibility;
+    const board = selectedGeneographBoard();
     const wrap = stage.closest('[data-geneo-canvas-wrap]');
-    if (!wrap) return;
+    if (!wrap)
+    {
+        geneoDisposeSceneVisibility();
+        return;
+    }
+    const sameBoard = Boolean(previous && board?.id && previous.board?.id === board.id);
+    geneoDisposeSceneVisibility({ preserveBoardResources: sameBoard });
     const ordered = geneoOrderedBoardNodes(diagram.nodes);
-    const scene = { stage, diagram, board: selectedGeneographBoard(), wrap, svg: null,
+    const scene = { stage, diagram, board, wrap, svg: null,
         nodes: createSceneVisibility(diagram.nodes.map(geneoSceneNodeEntry)),
         nodeById: new Map(diagram.nodes.map(node => [node.id, node])),
         personById: new Map(diagram.people.map(person => [person.id, person])),
         cardOrder: new Map(ordered.map((node, index) => [node.id, index])),
         connectionOrder: new Map((diagram.connections || []).map((connection, index) => [connection.id, index])),
         edges: createSceneVisibility(), edgeBounds: new Map(),
-        cards: new Map() };
+        cards: new Map(),
+        ...(sameBoard ? {
+            portraitCache: previous.portraitCache,
+            portraitSources: previous.portraitSources,
+            portraitLeases: previous.portraitLeases
+        } : {}) };
     runtime.sceneVisibility = scene;
     geneoInstallSceneKeyboardProxy(scene);
     scene.frame = createSceneFrame(arg =>
@@ -665,14 +677,19 @@ function geneoMountSceneVisibility(stage, diagram)
     scene.frame.flush();
 }
 
-function geneoDisposeSceneVisibility()
+function geneoDisposeSceneVisibility(options = null)
 {
     const scene = geneoCanvasRuntime.sceneVisibility;
     if (!scene) return;
+    const preserveBoardResources = Boolean(options?.preserveBoardResources);
     if (typeof cancelGeneographMarquee === 'function') cancelGeneographMarquee();
-    if (typeof GeneoPixiRenderer !== 'undefined') GeneoPixiRenderer.dispose(scene);
-    scene.portraitLeases?.clear();
-    scene.portraitCache?.dispose();
+    if (typeof GeneoPixiRenderer !== 'undefined')
+        GeneoPixiRenderer.dispose(scene, preserveBoardResources ? { preserveMedia: true } : null);
+    if (!preserveBoardResources)
+    {
+        scene.portraitLeases?.clear();
+        scene.portraitCache?.dispose();
+    }
     scene.lastPublishedSig = null;
     scene.lastCardsPlanKey = null;
     scene.lastEdgesPlanKey = null;
@@ -1010,9 +1027,17 @@ function geneoUpdateScenePortraits(scene, demand, scale)
         if (resizing && lease) continue;
         const imageKey = isImage ? [node.imageRef?.scope, node.imageRef?.id, node.width / node.height,
             node.imageCrop?.zoom, node.imageCrop?.x, node.imageCrop?.y].join('|') : null;
-        if (!lease || (isImage && lease.imageKey !== imageKey))
+        const avatar = isImage ? null : geneoPersonAvatarModel(model);
+        const personPhotoKey = isImage ? null : [
+            avatar?.primaryPhotoId || '',
+            avatar?.embeddedPhoto?.src || '',
+            avatar?.photoRegion?.id || '',
+            avatar?.primaryPhotoCrop?.zoom ?? '',
+            avatar?.primaryPhotoCrop?.x ?? '',
+            avatar?.primaryPhotoCrop?.y ?? ''
+        ].join('|');
+        if (!lease || (isImage ? lease.imageKey !== imageKey : lease.personPhotoKey !== personPhotoKey))
         {
-            const avatar = isImage ? null : geneoPersonAvatarModel(model);
             const imageRequest = isImage ? geneoBoardImagePreviewRequest(scene, node) : null;
             const sourceKey = isImage ? geneoImageSourceKey(node, imageRequest) : '';
             const cropKey = isImage ? geneoImageCropKey(node) : '';
@@ -1020,15 +1045,20 @@ function geneoUpdateScenePortraits(scene, demand, scale)
                 : avatar.embeddedPhoto || getPhoto(avatar.primaryPhotoId, { projectId: avatar.projectId });
             if (!photo?.src)
             {
+                if (lease)
+                {
+                    lease.current?.();
+                    lease.pending?.();
+                    image.clear?.();
+                    if (!portrait)
+                    {
+                        image.removeAttribute?.('src');
+                        image.closest?.('.person-avatar-media')?.removeAttribute('data-geneo-portrait-ready');
+                    }
+                    leases.delete(image);
+                }
                 if (isImage)
                 {
-                    if (lease)
-                    {
-                        lease.current?.();
-                        lease.pending?.();
-                        image.clear();
-                        leases.delete(image);
-                    }
                     geneoMarkImageMediaFailed(scene, node, 'missing-source', sourceKey, cropKey, key);
                 }
                 continue;
@@ -1041,7 +1071,7 @@ function geneoUpdateScenePortraits(scene, demand, scale)
             const sourceTokens = scene.portraitSources ??= new Map();
             if (!sourceTokens.has(source)) sourceTokens.set(source, sourceTokens.size + 1);
             lease?.pending?.();
-            lease = { imageKey, sourceKey, cropKey, currentSourceKey: lease?.currentSourceKey || '',
+            lease = { imageKey, personPhotoKey, sourceKey, cropKey, currentSourceKey: lease?.currentSourceKey || '',
                 current: lease?.current, currentKey: lease?.currentKey, source, original: photo.src, region, crop,
                 sourcePixels: Number(photo.width) * Number(photo.height) || 0,
                 targetSize: imageRequest?.targetSize
@@ -1514,6 +1544,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
         boardModified, themeKey,
         scene.selectionOnly ? 1 : 0,
         pixiReady ? 1 : 0,
+        pixiStatus?.failed ? 1 : 0,
         scene.canvasUnavailable ? 1 : 0,
         scene.edgeCanvasUnavailable ? 1 : 0,
         activeDirtyViews ? 1 : 0,

@@ -45,7 +45,7 @@ Family Tree SHALL retain its D3 camera, keyed DOM/SVG/CSS presentation, the seve
 
 ### Requirement: Geneograph presentation with native editing and accelerated drawing
 
-Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometry and interactions, using the locally pinned PixiJS WebGL2 renderer as the unified interactive viewport scene pipeline with transient native DOM/SVG overlays for active/pinned controls, keyboard access, inline editing, crop, and status banners. The retired legacy interactive HTML/SVG viewport renderer and temporary Canvas2D viewport painter SHALL NOT run as interactive viewport pipelines. Canvas used for hit testing, media or PNG export is outside that retirement.
+Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometry and interactions, enforcing the locally pinned PixiJS WebGL2 backend as the unified interactive viewport scene pipeline (without silent WebGPU or Canvas2D fallback) with transient native DOM/SVG overlays for active/pinned controls, keyboard access, inline editing, crop, and status banners. Compatible retained GPU media textures, portrait leases/thumbnail caches, and ready rich-text textures SHALL survive same-board scene remounts (such as Undo/Redo) while releasing cleanly on board switch or disposal. The retired legacy interactive HTML/SVG viewport renderer and temporary Canvas2D viewport painter SHALL NOT run as interactive viewport pipelines. Canvas used for hit testing, media or PNG export is outside that retirement.
 
 #### Scenario: A board scene changes representation while zooming or editing
 
@@ -74,8 +74,8 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 
 #### Scenario: Accelerated rendering is unavailable
 
-- **WHEN** PixiJS is unavailable, disabled, failed to initialize, or its WebGL context is lost
-- **THEN** the board SHALL display localized graphics availability status feedback without mounting legacy passive full-viewport HTML/SVG fallback cards or connectors
+- **WHEN** PixiJS WebGL2 is unavailable, blocked, fails initialization, resolves a non-WebGL2 backend, throws during frame rendering, or loses its WebGL context
+- **THEN** the board SHALL enforce WebGL2-only initialization and display localized graphics availability status feedback without silently switching to WebGPU/Canvas2D or mounting legacy passive full-viewport HTML/SVG fallback cards or connectors
 - **AND** the backend SHALL support context recovery and request presentation through the live scene owner
 - **AND** the board SHALL preserve pinned active controls, editing actions, project data, and whole-board visual export independently of the accelerated viewport
 

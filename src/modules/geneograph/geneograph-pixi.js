@@ -473,6 +473,7 @@ var GeneoPixiRenderer = (function (global)
             lastWidth: 0,
             lastHeight: 0,
             lastDpr: 0,
+            preservedBoardMedia: null,
             hitCanvas: null,
             hitContext: null,
             renders: 0,
@@ -499,6 +500,7 @@ var GeneoPixiRenderer = (function (global)
             scene,
             shared,
             cardViews: new Map(),
+            preservedPortraits: null,
             richTextViews: new Map(),
             richTextBytes: 0,
             edgeLabelViews: new Map(),
@@ -1721,10 +1723,14 @@ var GeneoPixiRenderer = (function (global)
                     continue;
                 }
                 const oldPortrait = view?.portrait;
+                const stashed = !oldPortrait && st.preservedPortraits?.get(key);
+                const compatibleStash = stashed && stashed.type === node.type
+                    && (node.type === 'image' || stashed.layoutKey === portraitLayoutKey(node, desc.personInfo));
+                if (compatibleStash) st.preservedPortraits.delete(key);
                 const retainedPortrait = oldPortrait && (
                     (node.type === 'image' && oldPortrait.hasReadyTexture?.())
                     || (!view.dirty && view.node === node && oldPortrait.layoutKey === portraitLayoutKey(node, desc.personInfo))
-                ) ? oldPortrait : null;
+                ) ? oldPortrait : (compatibleStash ? stashed.portrait : null);
                 if (view) releaseCardView(shared, view, st, true, Boolean(retainedPortrait));
                 const sig = preparedSig || cardViewSignature(node, desc);
                 scene.cardPaintCache.set(key, desc);
@@ -1757,6 +1763,15 @@ var GeneoPixiRenderer = (function (global)
                     view.container.alpha = alpha;
                 }
             }
+        }
+        if (st.preservedPortraits)
+        {
+            for (const entry of st.preservedPortraits.values())
+            {
+                entry.portrait.clear();
+                entry.portrait.layer.destroy({ children: true });
+            }
+            st.preservedPortraits = null;
         }
     }
 
@@ -2300,6 +2315,25 @@ var GeneoPixiRenderer = (function (global)
         return selectionColor;
     }
 
+    function clearPreservedBoardMedia(shared)
+    {
+        const preserved = shared?.preservedBoardMedia;
+        if (!preserved)
+        {
+            return;
+        }
+        shared.preservedBoardMedia = null;
+        for (const entry of preserved.portraits?.values() || [])
+        {
+            entry.portrait.clear();
+            entry.portrait.layer.destroy({ children: true });
+        }
+        for (const view of preserved.richTextViews?.values() || [])
+        {
+            view?.texture?.destroy(true);
+        }
+    }
+
     function clearSceneResources(st)
     {
         if (!st)
@@ -2307,6 +2341,15 @@ var GeneoPixiRenderer = (function (global)
             return;
         }
         const { shared } = st;
+        if (st.preservedPortraits)
+        {
+            for (const entry of st.preservedPortraits.values())
+            {
+                entry.portrait.clear();
+                entry.portrait.layer.destroy({ children: true });
+            }
+            st.preservedPortraits = null;
+        }
         for (const view of st.cardViews.values())
         {
             releaseCardView(shared, view);
@@ -2356,6 +2399,21 @@ var GeneoPixiRenderer = (function (global)
         if (!scene._pixi)
         {
             scene._pixi = createSceneState(scene, sharedState);
+            const boardId = scene.board?.id ?? scene.diagram?.id ?? null;
+            if (sharedState.preservedBoardMedia)
+            {
+                if (boardId !== null && sharedState.preservedBoardMedia.boardId === boardId)
+                {
+                    scene._pixi.preservedPortraits = sharedState.preservedBoardMedia.portraits;
+                    scene._pixi.richTextViews = sharedState.preservedBoardMedia.richTextViews;
+                    scene._pixi.richTextBytes = sharedState.preservedBoardMedia.richTextBytes;
+                    sharedState.preservedBoardMedia = null;
+                }
+                else
+                {
+                    clearPreservedBoardMedia(sharedState);
+                }
+            }
         }
         if (sharedState.failed)
         {
@@ -2394,7 +2452,7 @@ var GeneoPixiRenderer = (function (global)
                 autoDensity: false,
                 antialias: true,
                 backgroundAlpha: 0,
-                preference: 'webgl',
+                preference: ['webgl'],
                 preferWebGLVersion: 2,
                 autoStart: false,
                 sharedTicker: false,
@@ -2412,6 +2470,42 @@ var GeneoPixiRenderer = (function (global)
                 catch (_error)
                 {
                     // Ignore teardown errors during shutdown.
+                }
+                return;
+            }
+            const renderer = app.renderer;
+            const nonWebGL = Boolean((renderer?.name && renderer.name !== 'webgl')
+                || (typeof renderer?.type === 'number' && renderer.type !== 1));
+            const nonWebGL2 = Boolean(renderer?.context
+                && typeof renderer.context.webGLVersion === 'number'
+                && renderer.context.webGLVersion !== 2);
+            if (nonWebGL || nonWebGL2)
+            {
+                try
+                {
+                    app.destroy(true, { children: true, texture: true, context: true });
+                }
+                catch (_error)
+                {
+                    // Ignore teardown errors during rejected backend cleanup.
+                }
+                owner.failed = true;
+                owner.error = nonWebGL ? 'WebGL2 renderer required' : 'WebGL2 context required';
+                owner.initializing = false;
+                const liveScene = getRuntime()?.sceneVisibility;
+                if (liveScene)
+                {
+                    liveScene.lastPublishedSig = null;
+                    liveScene.lastCardsPlanKey = null;
+                    liveScene.lastEdgesPlanKey = null;
+                    liveScene.frame?.request?.();
+                }
+                if (scene !== liveScene)
+                {
+                    scene.lastPublishedSig = null;
+                    scene.lastCardsPlanKey = null;
+                    scene.lastEdgesPlanKey = null;
+                    scene.frame?.request?.();
                 }
                 return;
             }
@@ -2439,6 +2533,7 @@ var GeneoPixiRenderer = (function (global)
                     return;
                 }
                 owner.contextLost = true;
+                clearPreservedBoardMedia(owner);
                 const current = owner.activeScene?._pixi;
                 if (current) clearRichTextViews(current);
                 if (owner.activeScene)
@@ -2484,6 +2579,17 @@ var GeneoPixiRenderer = (function (global)
             }
         }).catch(err =>
         {
+            if (app.renderer)
+            {
+                try
+                {
+                    app.destroy(true, { children: true, texture: true, context: true });
+                }
+                catch (_error)
+                {
+                    // Ignore teardown errors on failed initialization.
+                }
+            }
             if (sharedState !== owner || owner.destroyed)
             {
                 return;
@@ -2495,7 +2601,16 @@ var GeneoPixiRenderer = (function (global)
             if (liveScene)
             {
                 liveScene.lastPublishedSig = null;
-                liveScene.frame.request();
+                liveScene.lastCardsPlanKey = null;
+                liveScene.lastEdgesPlanKey = null;
+                liveScene.frame?.request?.();
+            }
+            if (scene !== liveScene)
+            {
+                scene.lastPublishedSig = null;
+                scene.lastCardsPlanKey = null;
+                scene.lastEdgesPlanKey = null;
+                scene.frame?.request?.();
             }
         });
         return false;
@@ -2671,7 +2786,27 @@ var GeneoPixiRenderer = (function (global)
 
         shared.world.position.set(camera.x, camera.y);
         shared.world.scale.set(camera.k);
-        measureStage('pixiRender', () => shared.app.render());
+        try
+        {
+            measureStage('pixiRender', () => shared.app.render());
+        }
+        catch (err)
+        {
+            shared.failed = true;
+            shared.ready = false;
+            shared.error = String(err?.message || err);
+            clearPreservedBoardMedia(shared);
+            if (shared.app?.canvas && shared.styleCache.hidden !== true)
+            {
+                shared.app.canvas.hidden = true;
+                shared.styleCache.hidden = true;
+            }
+            scene.lastPublishedSig = null;
+            scene.lastCardsPlanKey = null;
+            scene.lastEdgesPlanKey = null;
+            scene.frame?.request?.();
+            return false;
+        }
         shared.renders++;
         return true;
     }
@@ -2899,7 +3034,7 @@ var GeneoPixiRenderer = (function (global)
         return shared.hitContext;
     }
 
-    function dispose(scene)
+    function dispose(scene, options = null)
     {
         const st = scene?._pixi;
         if (!st)
@@ -2907,8 +3042,59 @@ var GeneoPixiRenderer = (function (global)
             return;
         }
         const { shared } = st;
+        const preserveMedia = Boolean(options?.preserveMedia && !shared.contextLost && !shared.failed && !shared.destroyed);
         scene._pixi = null;
-        clearSceneResources(st);
+        if (preserveMedia)
+        {
+            clearPreservedBoardMedia(shared);
+            const portraits = new Map();
+            for (const [key, view] of st.cardViews)
+            {
+                if (view.portrait?.hasReadyTexture?.())
+                {
+                    view.container.removeChild?.(view.portrait.layer);
+                    portraits.set(key, {
+                        type: view.node?.type,
+                        portrait: view.portrait,
+                        layoutKey: view.portrait.layoutKey
+                    });
+                    releaseCardView(shared, view, st, false, true);
+                }
+                else
+                {
+                    releaseCardView(shared, view, st);
+                }
+            }
+            st.cardViews.clear();
+            const preservedRichTextViews = new Map();
+            let preservedRichTextBytes = 0;
+            for (const [key, view] of st.richTextViews)
+            {
+                if (view?.texture && !view.failed && !view.pending)
+                {
+                    preservedRichTextViews.set(key, view);
+                    preservedRichTextBytes += view.bytes || 0;
+                }
+                else
+                {
+                    view?.texture?.destroy(true);
+                }
+            }
+            st.richTextViews.clear();
+            st.richTextBytes = 0;
+            shared.preservedBoardMedia = {
+                boardId: scene.board?.id ?? scene.diagram?.id ?? null,
+                portraits,
+                richTextViews: preservedRichTextViews,
+                richTextBytes: preservedRichTextBytes
+            };
+            clearSceneResources(st);
+        }
+        else
+        {
+            clearPreservedBoardMedia(shared);
+            clearSceneResources(st);
+        }
         if (shared.activeScene === scene)
         {
             shared.activeScene = null;
@@ -2917,7 +3103,7 @@ var GeneoPixiRenderer = (function (global)
         {
             shared.fontWarmedBoardId = null;
         }
-        if (shared.app?.canvas && shared.styleCache.hidden !== true)
+        if (!preserveMedia && shared.app?.canvas && shared.styleCache.hidden !== true)
         {
             shared.app.canvas.hidden = true;
             shared.styleCache.hidden = true;
@@ -2932,6 +3118,7 @@ var GeneoPixiRenderer = (function (global)
         }
         const shared = sharedState;
         shared.destroyed = true;
+        clearPreservedBoardMedia(shared);
         if (shared.activeScene)
         {
             dispose(shared.activeScene);
@@ -3086,19 +3273,23 @@ var GeneoPixiRenderer = (function (global)
             const signature = [node.width, node.height, paint?.fontSize, paint?.textColor,
                 themeKey, typeof state === 'undefined' ? '' : state.language].join('|');
             let view = st.richTextViews.get(key);
+            const deltaKey = view && view.delta === node.textDelta
+                ? (view.deltaKey || '')
+                : (node.textDelta ? JSON.stringify(node.textDelta) : '');
             if (view && (view.signature !== signature || view.text !== node.text
-                || view.format !== node.textFormat || view.delta !== node.textDelta))
+                || view.format !== node.textFormat || (view.deltaKey || '') !== deltaKey))
             {
                 releaseRichTextView(st, key);
                 view = null;
             }
+            if (view && view.delta !== node.textDelta) view.delta = node.textDelta;
             if (view?.texture || view?.failed) nativeOnly.delete(key);
             if (!admit || view?.pending || view?.failed || (st.shared.richTextJobs || 0) >= 2) continue;
             const copy = view?.svg ? null : scene.cards.get(key)?.querySelector('.geneo-rich-text-copy');
             const markFailed = () =>
             {
                 view ??= {
-                    signature, text: node.text, format: node.textFormat, delta: node.textDelta,
+                    signature, text: node.text, format: node.textFormat, delta: node.textDelta, deltaKey,
                     bytes: 0, lastUsed: st.richTextTick
                 };
                 view.failed = true;
@@ -3129,7 +3320,7 @@ var GeneoPixiRenderer = (function (global)
                 continue;
             }
             view ??= {
-                signature, text: node.text, format: node.textFormat, delta: node.textDelta,
+                signature, text: node.text, format: node.textFormat, delta: node.textDelta, deltaKey,
                 x: copy.offsetLeft, y: copy.offsetTop, width, height, bytes: 0, lastUsed: st.richTextTick
             };
             view.lastUsed = st.richTextTick;

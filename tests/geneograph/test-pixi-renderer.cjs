@@ -454,6 +454,8 @@ setImmediate(async () =>
     assert.equal(ctx.GeneoPixiRenderer.getStatus(scene).ready, true, 'Pixi renderer initializes asynchronously');
     assert.equal(ctx.GeneoPixiRenderer.getStatus(scene).worldRenderGroup, false, 'World render groups remain disabled');
     assert.equal(lastInitOpts.autoDensity, false, 'autoDensity disabled so world CSS resize stays intact');
+    assert.deepEqual([...lastInitOpts.preference], ['webgl'], 'WebGL-only preference array prevents silent WebGPU/Canvas2D fallback');
+    assert.equal(lastInitOpts.preferWebGLVersion, 2, 'WebGL2 version requested');
 
     // Batched scene pass triggers only 1 app.render() for both cards + edges.
     const visibleAll = [{ key: 'n1', node: n1 }, { key: 'n2', node: n2 }, { key: 'n3', node: n3 }];
@@ -776,6 +778,8 @@ setImmediate(async () =>
     runRealAppearancePixiRegressionTests();
     await runImageLifecyclePixiRegressionTests();
     await runMsdfTypographyRegressionTests();
+    await runWebgl2GracefulFailureTests();
+    await runUndoRedoRetentionRegressionTests();
     console.log('Geneograph PixiJS renderer tests passed.');
 });
 
@@ -1892,4 +1896,364 @@ async function runMsdfTypographyRegressionTests()
     assert.ok(cjkPanelTitle.resolution >= 3, 'PIXI.Text fallback uses high resolution (>= 3)');
 
     msdfCtx.GeneoPixiRenderer.destroyAll();
+}
+
+async function runWebgl2GracefulFailureTests()
+{
+    const makeCtx = initImpl =>
+    {
+        let destroyed = 0;
+        let requested = 0;
+        let statusText = '';
+        let statusRemoved = false;
+        class TestApp
+        {
+            constructor()
+            {
+                this.stage = new FakeContainer();
+                this.canvas = { style: {}, hidden: false, className: '', setAttribute() {}, addEventListener() {}, remove() {} };
+                this.renderer = { resolution: 1, resize() {} };
+            }
+            async init(opts) { return initImpl(this, opts); }
+            render() {}
+            destroy() { destroyed++; }
+        }
+        const runtime = { bounds: { left: 0, top: 0 }, sceneVisibility: null };
+        const ctx = vm.createContext({
+            assert,
+            URLSearchParams,
+            performance: { now: () => 0 },
+            location: { search: '' },
+            document: {
+                head: { appendChild() {} },
+                body: { appendChild() {} },
+                documentElement: { getAttribute: () => 'light' },
+                createElement: () => ({
+                    className: '',
+                    setAttribute() {},
+                    remove() { statusRemoved = true; },
+                    get textContent() { return statusText; },
+                    set textContent(v) { statusText = v; }
+                })
+            },
+            getComputedStyle: () => ({ getPropertyValue: () => '#2b7a58' }),
+            state: { theme: 'light', geneoZoom: 100, selectedGeneoNodeIds: [], selectedGeneoConnectionIds: [] },
+            PIXI: {
+                Application: TestApp,
+                Container: FakeContainer,
+                Graphics: FakeGraphics,
+                GraphicsContext: FakeGraphicsContext,
+                BitmapText: FakeBitmapText,
+                Text: FakeBitmapText,
+                Sprite: FakeSprite,
+                Texture: { from: img => ({ width: img?.naturalWidth || 100, height: img?.naturalHeight || 100, destroy() {} }) }
+            },
+            t: s => s,
+            geneoCanvasRuntime: runtime,
+            geneoSelectedNodeIdSet: () => new Set(),
+            geneoSelectedConnectionIdSet: () => new Set(),
+            geneoNodeEffectiveVisible: () => true,
+            geneoOrderedBoardNodes: nodes => nodes,
+            geneoObjectPaintOrder: () => 20,
+            geneoDrawingWorldPoints: () => [],
+            geneoNodeCornerRadius: () => 6,
+            normalizeGeneographShapeKind: kind => kind || 'rectangle',
+            geneoNodeTitle: n => n.id,
+            geneoNumber: v => Number(v) || 0,
+            geneoResolveVisibleNodeAppearance: () => ({ fill: { color: '#ffffff', enabled: true }, stroke: { color: '#cccccc', enabled: true }, text: { color: '#111111', enabled: true }, strokeWidth: 1, strokePattern: 'solid' }),
+            geneoPaintCssColor: p => p?.color || '#ffffff',
+            geneoEffectiveNodeShadow: () => false,
+            requestAnimationFrame: () => 1,
+            cancelAnimationFrame: () => {}
+        });
+        vm.runInContext(presentationSrc + '\n' + pixiSrc + '\n' + sceneSrc, ctx);
+        const scene = makeScene([], [], 'webgl-fail-board');
+        scene.wrap.prepend = () => {};
+        scene.frame = { request() { requested++; }, cancel() {}, flush() {} };
+        runtime.sceneVisibility = scene;
+        return { ctx, scene, stats: () => ({ destroyed, requested, statusText, statusRemoved }) };
+    };
+
+    // 1. Blocked WebGL init rejection marks failed=true cleanly and surfaces unavailable banner with no retries
+    const blocked = makeCtx(async (_app, opts) =>
+    {
+        assert.deepEqual([...opts.preference], ['webgl']);
+        assert.equal(opts.preferWebGLVersion, 2);
+        throw new Error('No available renderer for the current environment');
+    });
+    assert.equal(blocked.ctx.GeneoPixiRenderer.ensureReady(blocked.scene), false);
+    await new Promise(resolve => setImmediate(resolve));
+    const blockedStatus = blocked.ctx.GeneoPixiRenderer.getStatus(blocked.scene);
+    assert.equal(blockedStatus.failed, true);
+    assert.equal(blockedStatus.ready, false);
+    assert.equal(blockedStatus.initializing, false);
+    assert.equal(blocked.ctx.GeneoPixiRenderer.ensureReady(blocked.scene), false);
+    blocked.ctx.geneoUpdateSceneGraphicsStatus(blocked.scene, blockedStatus);
+    assert.equal(blocked.stats().statusText, 'Graphics acceleration is unavailable. Check your browser graphics settings.');
+    blocked.ctx.GeneoPixiRenderer.destroyAll();
+
+    // 2. Non-WebGL backend (e.g. accidental WebGPU) is rejected & destroyed cleanly
+    const nonWebgl = makeCtx(async app => { app.renderer = { name: 'webgpu', type: 2, resize() {} }; });
+    nonWebgl.ctx.GeneoPixiRenderer.ensureReady(nonWebgl.scene);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(nonWebgl.ctx.GeneoPixiRenderer.getStatus(nonWebgl.scene).failed, true);
+    assert.equal(nonWebgl.ctx.GeneoPixiRenderer.getStatus(nonWebgl.scene).ready, false);
+    assert.equal(nonWebgl.stats().destroyed, 1, 'non-WebGL renderer destroyed on rejection');
+    nonWebgl.ctx.GeneoPixiRenderer.destroyAll();
+
+    // 3. WebGL1 context is rejected in favor of WebGL2-only enforcement
+    const webgl1 = makeCtx(async app => { app.renderer = { name: 'webgl', type: 1, context: { webGLVersion: 1 }, resize() {} }; });
+    webgl1.ctx.GeneoPixiRenderer.ensureReady(webgl1.scene);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(webgl1.ctx.GeneoPixiRenderer.getStatus(webgl1.scene).failed, true);
+    assert.equal(webgl1.ctx.GeneoPixiRenderer.getStatus(webgl1.scene).ready, false);
+    assert.equal(webgl1.stats().destroyed, 1, 'WebGL1 renderer destroyed on WebGL2 enforcement');
+    webgl1.ctx.GeneoPixiRenderer.destroyAll();
+
+    // 4. Runtime app.render() failure (e.g. UBO/driver failure) marks failed=true instead of throwing uncaught
+    let throwOnRender = true;
+    const renderCrash = makeCtx(async app =>
+    {
+        app.renderer = { name: 'webgl', type: 1, context: { webGLVersion: 2 }, resize() {} };
+        app.render = () => { if (throwOnRender) throw new Error('UniformBufferBatch: ubo batch got too big'); };
+    });
+    renderCrash.ctx.GeneoPixiRenderer.ensureReady(renderCrash.scene);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(renderCrash.ctx.GeneoPixiRenderer.getStatus(renderCrash.scene).ready, true);
+    renderCrash.ctx.geneoUpdateSceneGraphicsStatus(renderCrash.scene, renderCrash.ctx.GeneoPixiRenderer.getStatus(renderCrash.scene));
+    assert.equal(renderCrash.ctx.GeneoPixiRenderer.presentCards(renderCrash.scene, { x: 0, y: 0, k: 1 },
+        [{ bottom: true, entries: [{ key: 'c1', node: { id: 'c1', type: 'shape', x: 0, y: 0, width: 40, height: 40 } }] }]), false);
+    const crashedStatus = renderCrash.ctx.GeneoPixiRenderer.getStatus(renderCrash.scene);
+    assert.equal(crashedStatus.failed, true);
+    assert.equal(crashedStatus.ready, false);
+    renderCrash.ctx.geneoUpdateSceneGraphicsStatus(renderCrash.scene, crashedStatus);
+    assert.equal(renderCrash.stats().statusText, 'Graphics acceleration is unavailable. Check your browser graphics settings.');
+    renderCrash.ctx.GeneoPixiRenderer.destroyAll();
+}
+
+async function runUndoRedoRetentionRegressionTests()
+{
+    let texturesCreated = 0;
+    let texturesDestroyed = 0;
+    let cacheDisposes = 0;
+    let cacheSubscribes = 0;
+    let richSnapshots = 0;
+    const jobQueue = [];
+    const decodeQueue = [];
+    const canvas = {
+        style: {}, hidden: false, parentNode: null, className: '',
+        setAttribute() {}, addEventListener() {}, remove() { this.parentNode = null; }
+    };
+    class RetApp
+    {
+        constructor()
+        {
+            this.stage = new FakeContainer();
+            this.canvas = canvas;
+            this.renderer = { name: 'webgl', type: 1, context: { webGLVersion: 2 }, resolution: 1, resize() {} };
+        }
+        async init() {}
+        render() {}
+        destroy() {}
+    }
+    let activeBoard = { id: 'board-undo-redo', diagram: null };
+    let activeDiagram = null;
+    const runtime = { bounds: { left: 0, top: 0, width: 1200, height: 900 }, sceneVisibility: null };
+    const sourceById = new Map([
+        ['img-a', { available: true, width: 640, height: 480, photo: { src: 'data:image/keep-a', width: 640, height: 480 } }],
+        ['img-del', { available: true, width: 640, height: 480, photo: { src: 'data:image/del', width: 640, height: 480 } }]
+    ]);
+    class RetImg
+    {
+        constructor() { this.naturalWidth = 640; this.naturalHeight = 480; }
+        decode() { return new Promise(resolve => decodeQueue.push(resolve)); }
+    }
+    const retCtx = vm.createContext({
+        assert,
+        URLSearchParams,
+        Image: RetImg,
+        geneoBoardFontAssets: [],
+        performance: { now: () => 0 },
+        location: { search: '' },
+        document: {
+            activeElement: null,
+            head: { appendChild() {} },
+            body: { appendChild() {} },
+            documentElement: { getAttribute: () => 'light' },
+            createElement: tag => tag === 'template'
+                ? { _h: '', set innerHTML(v) { this._h = v; }, get content() {
+                    const m = this._h.match(/data-geneo-node="([^"]+)"/);
+                    return { firstElementChild: { dataset: { geneoNode: m?.[1] || '' }, style: { setProperty() {} }, attrs: new Set(),
+                        hasAttribute(n) { return this.attrs.has(n); }, toggleAttribute(n, f) { if (f) this.attrs.add(n); else this.attrs.delete(n); },
+                        remove() {}, querySelector: () => tag === 'template' ? { offsetLeft: 8, offsetTop: 8, offsetWidth: 160, offsetHeight: 60 } : null,
+                        querySelectorAll: () => [] } };
+                } }
+                : { width: 1, height: 1, style: {}, hidden: false, setAttribute() {}, addEventListener() {}, remove() {},
+                    getContext: () => ({ fillStyle: '#000', drawImage() {}, isPointInStroke: () => false, isContextLost: () => false }) }
+        },
+        getComputedStyle: () => ({ getPropertyValue: () => '#2b7a58' }),
+        state: { theme: 'light', geneoZoom: 100, selectedGeneoNodeIds: [], selectedGeneoConnectionIds: [] },
+        geneoCanvasRuntime: runtime,
+        geneoPointerState: null,
+        geneoImageCropRuntime: null,
+        htmlToImage: { toSvg: () => { richSnapshots++; return Promise.resolve('data:image/svg+xml,ret'); } },
+        PIXI: {
+            Application: RetApp,
+            Container: FakeContainer,
+            Graphics: FakeGraphics,
+            GraphicsContext: FakeGraphicsContext,
+            BitmapText: FakeBitmapText,
+            Text: FakeBitmapText,
+            Sprite: FakeSprite,
+            ImageSource: class { constructor(opts) { this.opts = opts; } },
+            Texture: class
+            {
+                constructor(opts = {}) { texturesCreated++; this.source = opts.source; this.uid = texturesCreated; this.width = 640; this.height = 480; }
+                destroy() { texturesDestroyed++; }
+                static from(res) { return new this({ source: res }); }
+            }
+        },
+        renderGeneographObject: n => `<article data-geneo-node="${n.id}"><div class="geneo-rich-text-copy"></div></article>`,
+        bindGeneographCanvasObjects() {},
+        syncGeneographAutoPersonCardHeights() {},
+        syncGeneographPersonCardTextFit() {},
+        syncGeneographAutoPlaceSizes() {},
+        geneoSelectedNodeIdSet: () => new Set(),
+        geneoSelectedConnectionIdSet: () => new Set(),
+        geneoNodeEffectiveVisible: () => true,
+        geneoOrderedBoardNodes: nodes => nodes,
+        geneoObjectPaintOrder: () => 20,
+        geneoDrawingWorldPoints: () => [],
+        geneoNodeCornerRadius: n => n?.radius ?? 0,
+        normalizeGeneographShapeKind: k => k || 'rectangle',
+        geneoNodeTitle: n => n.title || n.id,
+        geneoNumber: (v, f) => Number.isFinite(v) ? v : f,
+        geneoResolveVisibleNodeAppearance: () => ({ fill: { color: '#ffffff', enabled: true }, stroke: { color: '#ccc', enabled: true }, text: { color: '#111', enabled: true }, strokeWidth: 1, strokePattern: 'solid' }),
+        geneoPaintCssColor: p => p?.color || '#ffffff',
+        geneoEffectiveNodeShadow: () => false,
+        resolveGeneographImageSource: n => sourceById.get(n.imageRef?.id) || { available: false, photo: null, width: 0, height: 0 },
+        geneoImageCropMetrics: () => null,
+        portraitThumbnailSource: p => p.src,
+        portraitThumbnailTier: () => 512,
+        createPortraitThumbnailCache: () => ({
+            subscribe(key, req, ready)
+            {
+                cacheSubscribes++;
+                const job = { key, req, ready, released: false };
+                jobQueue.push(job);
+                return () => { job.released = true; };
+            },
+            dispose() { cacheDisposes++; }
+        }),
+        getPhoto: id => id === 'ph-person' ? { id, src: 'data:image/person-ph', width: 400, height: 400 } : null,
+        geneoPersonAvatarModel: () => ({ projectId: 'pr', primaryPhotoId: 'ph-person', primaryPhotoCrop: null, embeddedPhoto: null, photoRegion: null, hasBoardPhoto: false }),
+        normalizePersonPhotoCrop: () => null,
+        photoPersonRegion: () => null,
+        geneoPersonCardEffectiveSettings: () => ({ style: 'standard', fields: { photo: true }, nameFontSize: 16, detailsFontSize: 13 }),
+        geneoPersonAvatarPaint: () => ({ fill: '#e0e0e0', ink: '#111111' }),
+        geneoPersonCardPhotoBaseSize: () => 64,
+        geneoPersonInitials: () => 'AW',
+        geneoPersonCardDisplayName: () => 'Augustus',
+        geneoPersonDetailLines: () => [],
+        geneoPersonCardVitalDateLabel: () => '',
+        selectedGeneographBoard: () => activeBoard,
+        selectedGeneographDiagram: () => activeDiagram,
+        geneoScrollCamera: () => ({ x: 0, y: 0, k: 1 }),
+        renderGeneographConnectors() {},
+        requestAnimationFrame: cb => cb,
+        cancelAnimationFrame: () => {}
+    });
+    vm.runInContext(presentationSrc + '\n' + pixiSrc + '\n' + sceneSrc, retCtx);
+    retCtx.geneoPersonDetailLines = () => [];
+
+    const makeStage = () =>
+    {
+        const wrap = {
+            clientWidth: 1200, clientHeight: 900, scrollLeft: 0, scrollTop: 0,
+            addEventListener() {}, removeEventListener() {}
+        };
+        const boardSpace = { firstChild: null, insertBefore() {} };
+        const stage = {
+            isConnected: true, parentNode: boardSpace,
+            closest: () => wrap,
+            querySelector: sel => sel === '.geneo-connections' ? { querySelectorAll: () => [] } : null,
+            insertBefore() {}, addEventListener() {}, removeEventListener() {},
+            focus() {}, toggleAttribute() {}
+        };
+        return { wrap, stage };
+    };
+    const makeDiagram = (includeDeleted, xShift = 0) => ({
+        id: 'd-undo',
+        people: [{ id: 'p-1', projectId: 'pr', firstName: 'Augustus', lastName: 'W', primaryPhotoId: 'ph-person', treePersonId: 'p-1' }],
+        connections: [],
+        nodes: [
+            { id: 'img-keep', type: 'image', title: 'Keep', x: 20 + xShift, y: 20, width: 240, height: 180, visible: true, radius: 0, imageRef: { scope: 'board', id: 'img-a' } },
+            { id: 'person-keep', type: 'person', personId: 'p-1', x: 300, y: 20, width: 220, height: 120, visible: true, radius: 8 },
+            { id: 'rich-keep', type: 'sticky', x: 560, y: 20, width: 180, height: 90, visible: true, text: 'Rich', textFormat: 'quill-delta', textDelta: { ops: [{ insert: 'Rich', attributes: { bold: true } }] } },
+            ...(includeDeleted ? [{ id: 'img-drop', type: 'image', title: 'Drop', x: 800, y: 20, width: 160, height: 120, visible: true, radius: 0, imageRef: { scope: 'board', id: 'img-del' } }] : [])
+        ]
+    });
+
+    const mount1 = makeStage();
+    activeDiagram = makeDiagram(true, 0);
+    activeBoard.diagram = activeDiagram;
+    retCtx.geneoMountSceneVisibility(mount1.stage, activeDiagram);
+    await new Promise(resolve => setImmediate(resolve)); // app.init settles
+    const scene1 = runtime.sceneVisibility;
+    retCtx.geneoPresentSceneVisibility(scene1); // schedules portrait/image/rich jobs
+
+    // Resolve all initial media jobs + rich snapshot
+    await Promise.resolve();
+    while (jobQueue.length)
+    {
+        const job = jobQueue.shift();
+        job.ready('blob:' + job.req.source);
+    }
+    while (decodeQueue.length) decodeQueue.shift()();
+    await new Promise(resolve => setImmediate(resolve));
+    while (decodeQueue.length) decodeQueue.shift()();
+    await new Promise(resolve => setImmediate(resolve));
+    retCtx.geneoPresentSceneVisibility(scene1);
+
+    assert.equal(scene1._pixi.cardViews.get('img-keep').portrait.hasReadyTexture(), true, 'img-keep GPU texture ready');
+    assert.equal(scene1._pixi.cardViews.get('person-keep').portrait.hasReadyTexture(), true, 'person-keep GPU texture ready');
+    assert.equal(scene1._pixi.cardViews.get('img-drop').portrait.hasReadyTexture(), true, 'img-drop GPU texture ready');
+    assert.ok(scene1._pixi.richTextViews.get('rich-keep')?.texture, 'rich-keep texture ready');
+
+    const subscribesBeforeUndo = cacheSubscribes;
+    const destroyedBeforeUndo = texturesDestroyed;
+    const snapshotsBeforeUndo = richSnapshots;
+    const imgKeepTexBefore = scene1._pixi.cardViews.get('img-keep').portrait.textureKey();
+    const personKeepTexBefore = scene1._pixi.cardViews.get('person-keep').portrait.textureKey();
+    const richTexBefore = scene1._pixi.richTextViews.get('rich-keep').texture;
+
+    // Simulate Undo/Redo full DOM re-render on the SAME board with cloned node objects & removed img-drop:
+    // call geneoMountSceneVisibility synchronously -> run immediate frame flush!
+    const mount2 = makeStage();
+    activeDiagram = makeDiagram(false, 25);
+    activeBoard.diagram = activeDiagram;
+    retCtx.geneoMountSceneVisibility(mount2.stage, activeDiagram);
+    const scene2 = runtime.sceneVisibility;
+    const flushFn = scene2.frame.flush;
+    retCtx.geneoPresentSceneVisibility(scene2);
+    void flushFn;
+
+    assert.equal(cacheDisposes, 0, 'same-board Undo/Redo remount does NOT dispose portraitCache');
+    assert.equal(cacheSubscribes, subscribesBeforeUndo, 'unchanged media does NOT re-subscribe or reload across Undo/Redo');
+    assert.equal(richSnapshots, snapshotsBeforeUndo, 'ready rich-text texture reuses existing snapshot across Undo/Redo');
+    assert.equal(scene2._pixi.cardViews.get('img-keep').portrait.hasReadyTexture(), true, 'img-keep texture stays ready immediately on Undo/Redo');
+    assert.equal(scene2._pixi.cardViews.get('img-keep').portrait.textureKey(), imgKeepTexBefore);
+    assert.equal(scene2._pixi.cardViews.get('person-keep').portrait.hasReadyTexture(), true, 'person-keep portrait stays ready immediately on Undo/Redo');
+    assert.equal(scene2._pixi.cardViews.get('person-keep').portrait.textureKey(), personKeepTexBefore);
+    assert.equal(scene2._pixi.richTextViews.get('rich-keep').texture, richTexBefore, 'rich-keep preserves exact GPU texture');
+    assert.ok(texturesDestroyed > destroyedBeforeUndo, 'unclaimed deleted img-drop releases its unused GPU texture cleanly');
+
+    // Switching to a DIFFERENT board disposes cache and releases all remaining GPU textures
+    const mount3 = makeStage();
+    activeBoard = { id: 'board-other', diagram: makeDiagram(false, 0) };
+    activeDiagram = activeBoard.diagram;
+    retCtx.geneoMountSceneVisibility(mount3.stage, activeDiagram);
+    assert.equal(cacheDisposes, 1, 'switching boards disposes portraitCache');
+    retCtx.GeneoPixiRenderer.destroyAll();
+    assert.equal(texturesDestroyed, texturesCreated, 'every created texture destroyed cleanly on teardown');
 }
