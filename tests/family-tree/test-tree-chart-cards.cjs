@@ -288,6 +288,16 @@ vm.runInContext(`
     assert.equal(localized.identityName, 'Эдит В.');
     assert.equal(localized.initials.pair, 'ЭВ');
     assert.equal(treePersonDisplayNames({ id: 'custom', name: 'Only Name' }).chartName, 'Only Name');
+    // A multiword authored First field is not reinterpreted as Middle.
+    const longFirst = { id: 'custom-long-first', gender: 'female', names: {
+        first: 'Екатерина Анатольевна', middle: '', last: 'Примерова', maiden: 'Образцова' } };
+    const longFirstNames = treePersonDisplayNames({ ...longFirst, ...treePersonCardNames(longFirst) });
+    assert.equal(longFirstNames.chartName, 'Екатерина Анатольевна Примерова');
+    assert.equal(longFirstNames.chartMaiden, 'Образцова');
+    assert.equal(longFirstNames.compactName, 'Екатерина Анатольевна Примерова (Образцова)');
+    assert.equal(longFirstNames.identityName, 'Екатерина Анатольевна П.');
+    assert.equal(longFirstNames.givenName, 'Екатерина Анатольевна');
+    assert.equal(longFirstNames.initials.pair, 'ЕП');
     assert.ok(styles.includes('grid-template-columns: var(--tree-avatar-size, 96px) minmax(0, 1fr)'));
     assert.ok(styles.includes('--person-avatar-height: var(--person-avatar-width)'));
     assert.ok(styles.includes('font-size: 18px;'));
@@ -296,6 +306,13 @@ vm.runInContext(`
     assert.ok(rule('.tree-name').includes('font-weight: 600;'));
     assert.ok(rule('.tree-name').includes('line-height: 1.3;'));
     assert.ok(rule('.tree-name').includes('max-height: 2.6em;'));
+    const nameRule = rule('.tree-name').split(String.fromCharCode(10)).map(line => line.trim()).join(' ');
+    assert.ok(nameRule.includes('-webkit-line-clamp: 2;'));
+    assert.ok(nameRule.includes('line-clamp: 2;'));
+    const shortName = rule('.tree-stage[data-detail-level="short"] .tree-name-compact');
+    assert.ok(shortName.includes('max-height: 3.9em;'));
+    assert.ok(shortName.includes('-webkit-line-clamp: 3;'));
+    assert.ok(shortName.includes('line-clamp: 3;'));
     assert.ok(rule('.tree-name').includes('flex-shrink: 0;'));
     assert.ok(rule('.tree-maiden').includes('font-weight: 500;'));
     assert.ok(rule('.tree-dates').includes('font-weight: 450;'));
@@ -380,8 +397,9 @@ vm.runInContext(`
     // Full detail's two name lines, maiden line and two date lines fit
     // above the 36px actions plus the four-pixel footer clearance.
     assert.ok(2 * 18 * 1.3 + 16 * 1.3 + 6 + 2 * 16 * 1.3 <= TREE_CARD_H - 4 - 36 - 4);
-    // Short detail can accommodate its square avatar and 42px actions.
-    assert.ok(TREE_GEOMETRY.avatarSize + 42 + 4 <= TREE_CARD_H - 4);
+    // Short detail fits three name lines plus one compact date line above
+    // its footer; the renderer's compact date formatting emits one line.
+    assert.ok(Math.max(TREE_GEOMETRY.avatarSize, 3 * 18 * 1.3 + 6 + 16 * 1.3) + 42 + 4 <= TREE_CARD_H - 4);
     assert.equal(treeCardDatePresentation({ first: { year: 1946, month: 2, day: 14 } },
         { first: { year: 2018, month: 11, day: 22 } }, 'Deceased', 'en').join(' '),
         '14 Feb 1946 – 22 Nov 2018');
@@ -426,26 +444,34 @@ vm.runInContext(`
     assert.ok(identityCard.includes('--tree-action-size: 80px;'));
     assert.ok(identityCard.includes('--tree-action-icon-size: 44px;'));
     assert.ok(rule('.tree-person-card .card-action svg').includes('width: var(--tree-action-icon-size);'));
-    const trimName = rule('.tree-stage:not([data-hide-card-actions="true"])[data-detail-level="identity"] .tree-name-identity');
-    assert.ok(trimName.includes('white-space: nowrap;'));
-    assert.ok(trimName.includes('text-overflow: ellipsis;'));
-    assert.ok(styles.includes('.tree-stage:not([data-hide-card-actions="true"])[data-detail-level="compact"] .tree-name-compact,'));
+    assert.ok(!styles.includes('.tree-stage:not([data-hide-card-actions="true"])[data-detail-level="identity"] .tree-name-identity'));
+    assert.ok(!styles.includes('.tree-stage:not([data-hide-card-actions="true"])[data-detail-level="compact"] .tree-name-compact'));
+    assert.ok(rule('.tree-stage[data-detail-level="compact"] .tree-name').includes('font-size: 25px;'));
+    assert.ok(rule('.tree-stage[data-detail-level="identity"] .tree-name').includes('font-size: 34px;'));
+    assert.ok(rule('.tree-stage[data-detail-level="compact"] .tree-card-content:has(.tree-dates-compact:not(:empty))')
+        .includes('padding-block-end: 4px;'));
     assert.ok(!actionLane.includes('grid-template-rows:') && !actionLane.includes('align-self:'));
-    // The fixed footprint centers Compact and Identity line boxes. Compact
-    // names with dates clear the action band; the date line, a lone Compact
-    // name and the Identity name reach it. Keep this true at all scales.
+    // Both Compact name lines fit above the bottom-right action band,
+    // including the three-unit keyboard-focus outline. Dates and lone
+    // Compact/Identity names still use the conditional horizontal lane.
     const identityWidth = TREE_CARD_W - 4 - 2 * TREE_GEOMETRY.cardPadding - TREE_GEOMETRY.avatarSize - TREE_GEOMETRY.cardContentGap;
     assert.equal(identityWidth, 260);
-    const compactNameHeight = 27 * 1.3, dateHeight = 23 * 1.3, dateGap = 6;
-    const compactNameTop = (TREE_CARD_H - compactNameHeight - dateGap - dateHeight) / 2;
-    const compactNameBottom = compactNameTop + compactNameHeight;
-    const compactDateBottom = compactNameBottom + dateGap + dateHeight;
-    const compactSoloBottom = (TREE_CARD_H + compactNameHeight) / 2;
-    const identityNameBottom = (TREE_CARD_H + 40 * 1.3) / 2;
-    assert.ok(compactNameBottom < TREE_CARD_H - 8 - 56);
-    assert.ok(compactDateBottom > TREE_CARD_H - 8 - 56);
-    assert.ok(compactSoloBottom > TREE_CARD_H - 8 - 56);
-    assert.ok(identityNameBottom > TREE_CARD_H - 8 - 80);
+    const compactNameHeight = 25 * 1.3, dateHeight = 23 * 1.3, dateGap = 6;
+    const availableHeight = TREE_CARD_H - 2 * TREE_GEOMETRY.cardPadding - 4;
+    for (const nameLines of [1, 2])
+    {
+        const nameHeight = nameLines * compactNameHeight;
+        const textHeight = nameHeight + dateGap + dateHeight;
+        const compactNameTop = (TREE_CARD_H - textHeight - 4) / 2;
+        const compactNameBottom = compactNameTop + nameHeight;
+        const compactDateBottom = compactNameBottom + dateGap + dateHeight;
+        assert.ok(textHeight + 4 <= availableHeight);
+        assert.ok(compactNameBottom <= TREE_CARD_H - 8 - 56 - 3);
+        assert.ok(compactDateBottom > TREE_CARD_H - 8 - 56);
+        assert.ok((TREE_CARD_H + nameHeight) / 2 > TREE_CARD_H - 8 - 56);
+    }
+    assert.ok(2 * 34 * 1.3 <= availableHeight);
+    assert.ok((TREE_CARD_H + 34 * 1.3) / 2 > TREE_CARD_H - 8 - 80);
     for (const [scale, size, focus, occurrence] of [[.4375, 56, 34, 36], [.30, 80, 42, 44]])
     {
         const actionReserve = 2 * size + 4 + 8;
@@ -475,8 +501,6 @@ vm.runInContext(`
     }
     assert.ok(rule('.tree-stage[data-detail-level="thumbnail"] .tree-person-card').includes('--tree-avatar-size: 110px;'));
     assert.ok(!styles.includes('[data-detail-level="actions"]'));
-    // Compact's single name line and compact dates fit the centered row.
-    assert.ok(27 * 1.3 + 6 + 23 * 1.3 <= TREE_CARD_H - 2 * TREE_GEOMETRY.cardPadding - 4);
     assert.ok(110 * .2 >= 22);
     assert.ok(50 * .2 >= 10);
     // Exercise actual lease demand across semantic stages with one visible

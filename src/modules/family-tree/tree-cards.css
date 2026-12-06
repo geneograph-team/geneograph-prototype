@@ -208,10 +208,7 @@
 }
 
 .tree-name {
-    /*
-    * Use one line when the name fits and add a
-    * second line only when wrapping is required.
-    */
+    /* Wrap only when needed. Short permits a third line below. */
     min-height:
         0;
     height:
@@ -842,9 +839,15 @@
     --tree-action-size: 42px;
 }
 
+.tree-stage[data-detail-level="short"] .tree-name-compact {
+    max-height: 3.9em;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+}
+
 /* Actions and the passive focus badge share the 30% visibility boundary.
-   At Compact/Identity, keep the centered identity row and reserve action
-   clearance only on text lines that reach the bottom-right buttons. */
+   Preserve the full idle identity width apart from visible badges.
+   Reserve action clearance on intersecting text when controls appear. */
 .tree-stage[data-hide-card-actions="true"] .tree-person-card .card-actions {
     display: none;
 }
@@ -853,17 +856,10 @@
     --tree-action-reserve: calc(var(--tree-actions-visible) * (2 * var(--tree-action-size) + 4px + 8px));
 }
 
-.tree-stage:not([data-hide-card-actions="true"])[data-detail-level="compact"] .tree-name-compact,
-.tree-stage:not([data-hide-card-actions="true"])[data-detail-level="identity"] .tree-name-identity {
-    display: block;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-/* With dates, the Compact name is above the action band; only dates
-   intersect it. Without dates the centered name reaches that band, as
-   does the Identity name. Subtract the already reserved badge clearance
-   so the two horizontal lanes never add together. */
+/* A dated Compact name can use both lines above the action band.
+   Reserve the lane for dates, a lone Compact name, and the Identity
+   name when controls are visible. Subtract the existing badge clearance
+   so the horizontal reservations never add together. */
 .tree-stage[data-detail-level="compact"] .tree-dates-compact,
 .tree-stage[data-detail-level="compact"] .tree-card-content:has(.tree-dates-compact:empty) .tree-name-compact,
 .tree-stage[data-detail-level="identity"] .tree-name-identity {
@@ -879,7 +875,13 @@
 }
 
 .tree-stage[data-detail-level="compact"] .tree-name {
-    font-size: 27px;
+    font-size: 25px;
+}
+
+/* Bias the dated text block upward by two layout units to keep both
+   name lines above the action band, including its focus outline. */
+.tree-stage[data-detail-level="compact"] .tree-card-content:has(.tree-dates-compact:not(:empty)) {
+    padding-block-end: 4px;
 }
 
 .tree-stage[data-detail-level="compact"] .tree-dates {
@@ -891,7 +893,7 @@
 }
 
 .tree-stage[data-detail-level="identity"] .tree-name {
-    font-size: 40px;
+    font-size: 34px;
 }
 
 .tree-stage[data-detail-level="identity"] .tree-person-card {
