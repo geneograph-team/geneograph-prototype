@@ -112,6 +112,12 @@ class FakeGraphics extends FakeContainer
         return this;
     }
 
+    rect(x, y, w, h)
+    {
+        this.ops.push(['rect', x, y, w, h]);
+        return this;
+    }
+
     ellipse(cx, cy, rx, ry)
     {
         this.ops.push(['ellipse', cx, cy, rx, ry]);
@@ -693,6 +699,7 @@ setImmediate(async () =>
     assert.equal(destroyedPortraitTextures, releasedImages + 3, 'disposing the scene releases the portrait texture');
 
     runRealAppearancePixiRegressionTests();
+    await runImageLifecyclePixiRegressionTests();
     console.log('Geneograph PixiJS renderer tests passed.');
 });
 
@@ -1066,4 +1073,324 @@ function runRealAppearancePixiRegressionTests()
 
         realCtx.GeneoPixiRenderer.destroyAll();
     });
+}
+
+async function runImageLifecyclePixiRegressionTests()
+{
+    let theme = 'light';
+    let zoom = 100;
+    let diagram = null;
+    let selectedId = null;
+    let pointerState = null;
+    let subscribeCalls = 0;
+    const decodeQueue = [];
+    const jobQueue = [];
+    const sourceMap = new Map();
+    const thumbSupport = new Map();
+    const runtime = {
+        bounds: { left: 0, top: 0, width: 2000, height: 1500 },
+        objectHighlight: 'none',
+        sceneVisibility: null
+    };
+
+    const makeCardEl = node =>
+    {
+        const attrs = new Set();
+        return {
+            dataset: { geneoNode: node.id },
+            style: { setProperty() {} },
+            attrs,
+            prematureCanvasOverlayTransitions: 0,
+            prematureCanvasCardTransitions: 0,
+            hasAttribute: name => attrs.has(name),
+            toggleAttribute(name, force)
+            {
+                const next = force === undefined ? !attrs.has(name) : Boolean(force);
+                if (next)
+                {
+                    if (name === 'data-geneo-canvas-overlay') this.prematureCanvasOverlayTransitions++;
+                    if (name === 'data-geneo-canvas-card') this.prematureCanvasCardTransitions++;
+                    attrs.add(name);
+                }
+                else attrs.delete(name);
+                return next;
+            },
+            remove() {},
+            querySelector: () => null,
+            querySelectorAll: () => []
+        };
+    };
+
+    class LifecycleImage
+    {
+        constructor()
+        {
+            this.naturalWidth = 640;
+            this.naturalHeight = 480;
+        }
+        decode()
+        {
+            return new Promise((resolve, reject) => decodeQueue.push({ img: this, resolve, reject }));
+        }
+    }
+
+    const lcCtx = vm.createContext({
+        assert,
+        URLSearchParams,
+        Path2D: undefined,
+        performance: { now: () => 0 },
+        location: { search: '' },
+        Image: LifecycleImage,
+        CSS: { escape: value => String(value) },
+        document: {
+            activeElement: null,
+            documentElement: { getAttribute: attr => (attr === 'data-theme' ? theme : null) },
+            createElement: () => ({
+                width: 1, height: 1, style: {}, hidden: false,
+                setAttribute() {}, addEventListener() {}, remove() {},
+                getContext: () => ({
+                    fillStyle: '#000', isPointInStroke: () => true, isContextLost: () => false,
+                    resetTransform() {}, clearRect() {}, setTransform() {}, roundRect() {},
+                    save() {}, restore() {}, beginPath() {}, setLineDash() {}, fill() {}, stroke() {}
+                })
+            }),
+            body: { appendChild() {} }
+        },
+        getComputedStyle: () => ({ getPropertyValue: () => '#2b7a58' }),
+        state: {
+            get theme() { return theme; },
+            get geneoZoom() { return zoom; },
+            get selectedGeneoNodeId() { return selectedId; },
+            set selectedGeneoNodeId(v) { selectedId = v; },
+            selectedGeneoNodeIds: [],
+            selectedGeneoConnectionIds: []
+        },
+        get geneoPointerState() { return pointerState; },
+        geneoImageCropRuntime: null,
+        PIXI: {
+            Application: FakeApplication,
+            Container: FakeContainer,
+            Graphics: FakeGraphics,
+            GraphicsContext: FakeGraphicsContext,
+            BitmapText: FakeBitmapText,
+            Text: FakeBitmapText,
+            Sprite: FakeSprite,
+            Texture: { from: img => ({ width: img.naturalWidth || 640, height: img.naturalHeight || 480, destroy() {} }) }
+        },
+        renderGeneographObject: node => `<article data-geneo-node="${node.id}"></article>`,
+        bindGeneographCanvasObjects() {},
+        geneoCanvasRuntime: runtime,
+        geneoSelectedNodeIdSet: () => new Set(selectedId ? [selectedId] : []),
+        geneoSelectedConnectionIdSet: () => new Set(),
+        geneoNodeEffectiveVisible: node => node?.visible !== false,
+        geneoOrderedBoardNodes: nodes => nodes,
+        geneoObjectPaintOrder: () => 20,
+        geneoDrawingWorldPoints: () => [],
+        geneoNodeCornerRadius: node => node?.radius ?? 0,
+        normalizeGeneographShapeKind: kind => kind || 'rectangle',
+        geneoNodeTitle: node => node.title || node.id,
+        geneoNumber: (v, fallback, min = -Infinity, max = Infinity) =>
+            Math.min(max, Math.max(min, Number.isFinite(Number(v)) ? Number(v) : fallback)),
+        geneoResolveVisibleNodeAppearance: () => ({
+            fill: { color: '#ffffff', enabled: true },
+            stroke: { color: '#cccccc', enabled: true },
+            text: { color: '#111111', enabled: true },
+            strokeWidth: 1,
+            strokePattern: 'solid'
+        }),
+        geneoPaintCssColor: paint => paint?.color || '#ffffff',
+        geneoEffectiveNodeShadow: () => false,
+        resolveGeneographImageSource: node =>
+            sourceMap.get(node.imageRef?.id) || { available: false, photo: null, width: 0, height: 0 },
+        geneoImageCropMetrics: (_node, _source, crop) => crop || null,
+        portraitThumbnailSource: photo => (thumbSupport.has(photo.src) ? thumbSupport.get(photo.src) : photo.src),
+        portraitThumbnailTier: size => (size > 512 ? 1024 : 512),
+        createPortraitThumbnailCache: () => ({
+            subscribe(key, request, ready)
+            {
+                subscribeCalls++;
+                const job = { key, request, ready, released: false };
+                jobQueue.push(job);
+                return () => { job.released = true; };
+            }
+        }),
+        selectedGeneographDiagram: () => diagram,
+        selectedGeneographBoard: () => runtime.sceneVisibility?.board,
+        renderGeneographConnectors() {},
+        requestAnimationFrame: () => 1,
+        cancelAnimationFrame: () => {}
+    });
+
+    vm.runInContext(presentationSrc + '\n' + pixiSrc + '\n' + sceneSrc, lcCtx);
+
+    const imgUnsupported = {
+        id: 'img-unsupported', type: 'image', title: 'Unsupported',
+        x: 20, y: 20, width: 240, height: 180, visible: true, radius: 0,
+        imageRef: { scope: 'board', id: 'asset-unsupported' }, imageCrop: null, appearance: { imageOpacity: 100 }
+    };
+    const imgCacheFail = {
+        id: 'img-cache-fail', type: 'image', title: 'Cache fail',
+        x: 300, y: 20, width: 240, height: 180, visible: true, radius: 8,
+        imageRef: { scope: 'board', id: 'asset-cache-fail' }, imageCrop: null, appearance: { imageOpacity: 100 }
+    };
+    const imgReady = {
+        id: 'img-ready', type: 'image', title: 'GPU ready',
+        x: 580, y: 20, width: 240, height: 180, visible: true, radius: 0,
+        imageRef: { scope: 'board', id: 'asset-ready' }, imageCrop: null, appearance: { imageOpacity: 100 }
+    };
+    sourceMap.set('asset-unsupported', { available: true, width: 640, height: 480, photo: { src: 'http://remote/unsupported.png', width: 640, height: 480 } });
+    thumbSupport.set('http://remote/unsupported.png', '');
+    sourceMap.set('asset-cache-fail', { available: true, width: 640, height: 480, photo: { src: 'data:image/fail', width: 640, height: 480 } });
+    sourceMap.set('asset-ready', { available: true, width: 640, height: 480, photo: { src: 'data:image/good', width: 640, height: 480 } });
+    sourceMap.set('asset-good-2', { available: true, width: 800, height: 600, photo: { src: 'data:image/good-2', width: 800, height: 600 } });
+
+    diagram = { id: 'img-lc-board', nodes: [imgUnsupported, imgCacheFail, imgReady], people: [], connections: [] };
+    const scene = makeScene(diagram.nodes, [], 'img-lc-board');
+    scene.diagram = diagram;
+    scene.personById = new Map();
+    scene.stage.toggleAttribute = () => {};
+    scene.nodeById = new Map(diagram.nodes.map(n => [n.id, n]));
+    scene.nodes = lcCtx.createSceneVisibility(diagram.nodes.map(n => lcCtx.geneoSceneNodeEntry(n)));
+    scene.edgeBounds = new Map();
+    scene.edges = lcCtx.createSceneVisibility([]);
+    scene.connectionEntries = [];
+    scene.svg = { querySelector: () => null, querySelectorAll: () => [] };
+    for (const n of diagram.nodes) scene.cards.set(n.id, makeCardEl(n));
+    runtime.sceneVisibility = scene;
+
+    // Async init
+    lcCtx.GeneoPixiRenderer.ensureReady(scene);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(lcCtx.GeneoPixiRenderer.getStatus(scene).ready, true, 'Lifecycle Pixi ready');
+
+    const camera = { x: 0, y: 0, k: 1 };
+    const snapshot = { clientWidth: 1200, clientHeight: 900, scrollLeft: 0, scrollTop: 0, camera };
+    const runPass = () => lcCtx.geneoPresentSceneVisibilityBody(scene, snapshot);
+
+    // 1. Pass 1: imgReady starts preparing (HTML stays visible while pending!), imgUnsupported falls back immediately,
+    // imgCacheFail schedules 1 derivative job.
+    selectedId = 'img-unsupported';
+    runPass();
+    assert.equal(scene.cards.get('img-ready').hasAttribute('data-geneo-canvas-card'), false, 'pending GPU image does NOT hide HTML card');
+    assert.equal(scene.cards.get('img-ready').hasAttribute('data-geneo-canvas-overlay'), false, 'pending GPU image does NOT hide HTML overlay');
+    assert.equal(scene.mediaNativeFallback.has(imgUnsupported), true, 'unsupported source marked fallback');
+    assert.equal(scene.imageMediaState.get('img-unsupported')?.reason, 'unsupported-source');
+    assert.equal(scene.cards.get('img-unsupported').hasAttribute('data-geneo-canvas-overlay'), false, 'unsupported fallback HTML kept visible');
+
+    // Fail the cache job for imgCacheFail cleanly -> enters fallback with reason decode-failed
+    const failJob = jobQueue.find(j => j.request.source === 'data:image/fail');
+    assert.ok(failJob, 'cache job created for imgCacheFail');
+    failJob.ready(null);
+    assert.equal(scene.mediaNativeFallback.has(imgCacheFail), true, 'failed cache enters native fallback');
+    assert.equal(scene.imageMediaState.get('img-cache-fail')?.reason, 'decode-failed');
+
+    // Reset transition counters and run 5 move + 5 resize passes on BOTH fallback nodes:
+    // ZERO premature HTML hiding transitions and ZERO derivative retries!
+    for (const node of [imgUnsupported, imgCacheFail])
+    {
+        const card = scene.cards.get(node.id);
+        card.prematureCanvasOverlayTransitions = 0;
+        card.prematureCanvasCardTransitions = 0;
+        selectedId = node.id;
+        const subscribesBefore = subscribeCalls;
+        for (let i = 0; i < 5; i++)
+        {
+            node.x += 10;
+            node.y += 5;
+            lcCtx.geneoUpdateSceneGeometry([node]);
+            runPass();
+        }
+        pointerState = { kind: 'resize', nodeId: node.id };
+        for (let i = 0; i < 5; i++)
+        {
+            node.width += 12;
+            node.height += 8;
+            lcCtx.geneoUpdateSceneGeometry([node]);
+            runPass();
+        }
+        pointerState = null;
+        assert.equal(scene.mediaNativeFallback.has(node), true, `${node.id} keeps mediaNativeFallback during move/resize`);
+        assert.equal(card.prematureCanvasOverlayTransitions, 0, `${node.id} had 0 premature overlay hides during move/resize`);
+        assert.equal(card.prematureCanvasCardTransitions, 0, `${node.id} had 0 premature card hides during move/resize`);
+        assert.equal(subscribeCalls, subscribesBefore, `${node.id} did not retry derivative generation on pointer move/resize`);
+    }
+
+    // 2. Decode succeeds for imgReady -> atomic ownership flip on next pass + retention across move, resize (radius=0 & >0), Undo/Redo
+    const readyJob = jobQueue.find(j => j.request.source === 'data:image/good');
+    assert.ok(readyJob, 'cache job queued for imgReady');
+    readyJob.ready('blob:ready-good');
+    const decEntry = decodeQueue.shift();
+    decEntry.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    const readyPortrait = scene._pixi.cardViews.get('img-ready').portrait;
+    assert.equal(readyPortrait.hasReadyTexture(), true, 'imgReady has decoded Pixi texture');
+    assert.equal(scene.imageMediaState.get('img-ready')?.status, 'ready');
+    selectedId = 'img-ready';
+    runPass();
+    assert.equal(scene.cards.get('img-ready').hasAttribute('data-geneo-canvas-overlay'), true, 'ready GPU image flips cleanly to Pixi overlay');
+
+    // Move & resize with radius === 0 keeps ready portrait and uses rect mask
+    for (let i = 0; i < 3; i++)
+    {
+        imgReady.x += 15;
+        lcCtx.geneoUpdateSceneGeometry([imgReady]);
+        runPass();
+    }
+    pointerState = { kind: 'resize', nodeId: 'img-ready' };
+    for (let i = 0; i < 3; i++)
+    {
+        imgReady.width += 10;
+        lcCtx.geneoUpdateSceneGeometry([imgReady]);
+        runPass();
+    }
+    pointerState = null;
+    assert.equal(scene._pixi.cardViews.get('img-ready').portrait, readyPortrait, 'move/resize retains image portrait target');
+    assert.equal(readyPortrait.hasReadyTexture(), true, 'move/resize preserves ready texture');
+    const maskGraphic = readyPortrait.layer.children.find(child => child instanceof FakeGraphics);
+    assert.ok(maskGraphic.ops.some(op => op[0] === 'rect'), 'radius=0 image draws rectangular stencil mask');
+
+    // Radius > 0 draws roundRect mask; Undo/Redo replacing node object retains ready portrait!
+    imgReady.radius = 12;
+    lcCtx.geneoUpdateSceneGeometry([imgReady]);
+    runPass();
+    assert.ok(maskGraphic.ops.some(op => op[0] === 'roundRect'), 'radius>0 image draws rounded stencil mask');
+    const undoImgReady = { ...imgReady, x: 580, width: 240 };
+    diagram.nodes[2] = undoImgReady;
+    scene.nodeById.set('img-ready', undoImgReady);
+    lcCtx.geneoUpdateSceneGeometry([undoImgReady]);
+    runPass();
+    assert.equal(scene._pixi.cardViews.get('img-ready').portrait, readyPortrait, 'Undo/Redo replacement retains ready image portrait');
+    assert.equal(readyPortrait.hasReadyTexture(), true);
+
+    // 3. Replacing a ready image with a failing source clears obsolete texture and falls back (does NOT keep old image!)
+    undoImgReady.imageRef = { scope: 'board', id: 'asset-unsupported' };
+    lcCtx.GeneoPixiRenderer.markNodesDirty(scene, [undoImgReady], { invalidateMedia: true });
+    runPass();
+    assert.equal(readyPortrait.hasReadyTexture(), false, 'replacing ready image with unsupported source clears stale texture');
+    assert.equal(scene.mediaNativeFallback.has(undoImgReady), true, 'replaced unsupported image enters fallback');
+    assert.equal(scene.cards.get('img-ready').hasAttribute('data-geneo-canvas-overlay'), false, 'fallback reveals native HTML');
+
+    // 4. Replacing fallback image with valid source recovers to Pixi cleanly
+    undoImgReady.imageRef = { scope: 'board', id: 'asset-good-2' };
+    lcCtx.GeneoPixiRenderer.markNodesDirty(scene, [undoImgReady], { invalidateMedia: true });
+    runPass();
+    assert.equal(scene.mediaNativeFallback.has(undoImgReady), false, 'valid replacement clears fallback');
+    const recoverJob = jobQueue.at(-1);
+    assert.equal(recoverJob.request.source, 'data:image/good-2');
+    recoverJob.ready('blob:ready-good-2');
+    decodeQueue.shift().resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    runPass();
+    assert.equal(scene._pixi.cardViews.get('img-ready').portrait.hasReadyTexture(), true, 'recovered replacement publishes Pixi texture');
+    assert.equal(scene.cards.get('img-ready').hasAttribute('data-geneo-canvas-overlay'), true);
+
+    // 5. WebGL context loss & restore legitimately clears fallback for retry
+    canvasEl.listeners.webglcontextlost?.({ preventDefault() {} });
+    canvasEl.listeners.webglcontextrestored?.();
+    assert.equal(scene.mediaNativeFallback.has(imgCacheFail), false, 'webglcontextrestored clears fallback for retry');
+
+    lcCtx.GeneoPixiRenderer.destroyAll();
 }

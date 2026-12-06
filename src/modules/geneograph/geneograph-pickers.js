@@ -5363,6 +5363,9 @@ function applyGeneographImagePickerSelection()
         existingNode.imageCrop = null;
         delete existingNode.photoId;
         delete existingNode.title;
+        const scene = typeof geneoSceneCurrent === 'function' ? geneoSceneCurrent() : null;
+        if (scene && typeof GeneoPixiRenderer !== 'undefined')
+            GeneoPixiRenderer.markNodesDirty(scene, [existingNode], { invalidateMedia: true });
     }
     else
     {

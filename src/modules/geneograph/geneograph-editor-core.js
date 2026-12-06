@@ -2781,6 +2781,9 @@ function geneoFinishImageCrop(apply, { render = true, restoreFocus = true } = {}
         {
             geneoPushHistory();
             node.imageCrop = crop;
+            const scene = typeof geneoSceneCurrent === 'function' ? geneoSceneCurrent() : null;
+            if (scene && typeof GeneoPixiRenderer !== 'undefined')
+                GeneoPixiRenderer.markNodesDirty(scene, [node], { invalidateMedia: true });
             touchGeneographBoard();
         }
     }

@@ -1219,6 +1219,13 @@ var GeneoPixiRenderer = (function (global)
             sprite.setSize(w, h);
             sprite.alpha = opacity;
         };
+        const drawMask = targetMask =>
+        {
+            targetMask.clear();
+            if (geometry.radius > 0) targetMask.roundRect(geometry.x, geometry.y, geometry.width, geometry.height, geometry.radius);
+            else targetMask.rect(geometry.x, geometry.y, geometry.width, geometry.height);
+            targetMask.fill(0xffffff);
+        };
         const resize = (next, layout) =>
         {
             const nextGeometry = { x: layout.avatarX - next.x, y: layout.avatarY - next.y,
@@ -1229,23 +1236,27 @@ var GeneoPixiRenderer = (function (global)
             if (sprite)
             {
                 positionSprite();
-                mask.clear().roundRect(geometry.x, geometry.y, geometry.width, geometry.height, geometry.radius).fill(0xffffff);
+                drawMask(mask);
             }
         };
         resize(node, info);
         const clear = () =>
         {
             if (!sprite) return;
+            sprite.mask = null;
             sprite.destroy();
             mask.destroy();
             releaseTexture(key);
             sprite = null;
+            mask = null;
             key = null;
             if (initials) initials.visible = true;
         };
         return {
             layer,
             layoutKey: portraitLayoutKey(node, info),
+            hasReadyTexture() { return Boolean(sprite && key && !layer.destroyed); },
+            textureKey() { return key || null; },
             clear,
             resize,
             setInitials(label)
@@ -1273,7 +1284,8 @@ var GeneoPixiRenderer = (function (global)
                 else
                 {
                     sprite = new PIXI.Sprite(cached.texture);
-                    mask = new PIXI.Graphics().roundRect(geometry.x, geometry.y, geometry.width, geometry.height, geometry.radius).fill(0xffffff);
+                    mask = new PIXI.Graphics();
+                    drawMask(mask);
                     layer.addChild(sprite, mask);
                     sprite.mask = mask;
                 }
@@ -1434,8 +1446,10 @@ var GeneoPixiRenderer = (function (global)
                     continue;
                 }
                 const oldPortrait = view?.portrait;
-                const retainedPortrait = oldPortrait && !view.dirty && view.node === node
-                    && oldPortrait.layoutKey === portraitLayoutKey(node, desc.personInfo) ? oldPortrait : null;
+                const retainedPortrait = oldPortrait && (
+                    (node.type === 'image' && oldPortrait.hasReadyTexture?.())
+                    || (!view.dirty && view.node === node && oldPortrait.layoutKey === portraitLayoutKey(node, desc.personInfo))
+                ) ? oldPortrait : null;
                 if (view) releaseCardView(shared, view, st, true, Boolean(retainedPortrait));
                 const sig = preparedSig || cardViewSignature(node, desc);
                 scene.cardPaintCache.set(key, desc);
@@ -2141,6 +2155,9 @@ var GeneoPixiRenderer = (function (global)
                 if (owner.activeScene)
                 {
                     owner.activeScene.lastPublishedSig = null;
+                    owner.activeScene.lastCardsPlanKey = null;
+                    if (typeof WeakSet === 'function') owner.activeScene.mediaNativeFallback = new WeakSet();
+                    owner.activeScene.imageMediaState?.clear();
                 }
                 const activeSt = owner.activeScene?._pixi;
                 if (activeSt)
@@ -2355,14 +2372,19 @@ var GeneoPixiRenderer = (function (global)
         return true;
     }
 
-    function markNodesDirty(sceneOrIds, maybeNodes)
+    function markNodesDirty(sceneOrIds, maybeNodes, options = null)
     {
         let st;
         let items;
+        let opts = options;
         if (Array.isArray(sceneOrIds) || sceneOrIds instanceof Set)
         {
             st = sharedState?.activeScene?._pixi;
             items = sceneOrIds;
+            if (!opts && maybeNodes && typeof maybeNodes === 'object' && !Array.isArray(maybeNodes))
+            {
+                opts = maybeNodes;
+            }
         }
         else
         {
@@ -2373,6 +2395,7 @@ var GeneoPixiRenderer = (function (global)
         {
             return;
         }
+        const invalidateMedia = Boolean(opts?.invalidateMedia);
         let invalidatesVisible = false;
         for (const item of items)
         {
@@ -2381,8 +2404,14 @@ var GeneoPixiRenderer = (function (global)
             {
                 continue;
             }
-            const node = st.scene.nodeById?.get(key);
-            if (node) st.scene.mediaNativeFallback?.delete(node);
+            if (invalidateMedia)
+            {
+                const node = typeof item === 'object' && item ? item : st.scene.nodeById?.get(key);
+                if (node) st.scene.mediaNativeFallback?.delete(node);
+                const indexed = st.scene.nodeById?.get(key);
+                if (indexed && indexed !== node) st.scene.mediaNativeFallback?.delete(indexed);
+                st.scene.imageMediaState?.delete(key);
+            }
             const view = st.cardViews.get(key);
             if (view)
             {

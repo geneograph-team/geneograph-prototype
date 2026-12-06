@@ -105,6 +105,30 @@ async function run()
     await resolve(upgrade, 'blob:resized-board-image');
     assert.equal(imageJob.released, true);
     assert.equal(published, 'blob:resized-board-image');
+
+    // Replacing a ready image with a failing source clears stale texture and marks native fallback;
+    // changing the source again clears fallback and allows recovery.
+    let currentSource = 'data:image/bad-replacement';
+    context.resolveGeneographImageSource = () => ({
+        available: true, width: 800, height: 600,
+        photo: { src: currentSource, width: 800, height: 600 }
+    });
+    imageCard.imageRef = { scope: 'board', id: 'asset-bad' };
+    context.geneoUpdateScenePortraits(scene, boardImageDemand, 1);
+    const badJob = jobs.at(-1);
+    badJob.ready(null);
+    assert.equal(published, null, 'failed source replacement clears stale texture');
+    assert.equal(scene.mediaNativeFallback.has(imageCard), true, 'failed replacement sets native fallback');
+    assert.equal(scene.imageMediaState.get('image-card')?.reason, 'decode-failed');
+
+    // Same unchanged bad source does not clear fallback; updated source clears fallback for retry
+    context.geneoUpdateScenePortraits(scene, boardImageDemand, 1);
+    assert.equal(scene.mediaNativeFallback.has(imageCard), true, 'unchanged bad source stays in fallback');
+    currentSource = 'data:image/recovered';
+    imageCard.imageRef = { scope: 'board', id: 'asset-good' };
+    context.geneoUpdateScenePortraits(scene, boardImageDemand, 1);
+    assert.equal(scene.mediaNativeFallback.has(imageCard), false, 'changed image source clears native fallback for retry');
+
     context.geneoUpdateScenePortraits(scene, [], 1);
     assert.equal(upgrade.released, true);
     assert.equal(published, null);
