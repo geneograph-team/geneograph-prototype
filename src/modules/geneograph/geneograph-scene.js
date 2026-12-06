@@ -956,9 +956,14 @@ function geneoUpdateScenePortraits(scene, demand, scale)
     for (const { key, node } of demand)
     {
         const isImage = node.type === 'image';
-        if (!isImage && (node.type !== 'person' || ['marker', 'label'].includes(scene.detailByNode?.get(key)))) continue;
+        if (!isImage && node.type !== 'person') continue;
         const card = scene.cards.get(key);
         const portrait = scene.canvasCards?.has(key) ? scene._pixi?.cardViews.get(key)?.portrait : null;
+        if (!isImage && ['marker', 'label'].includes(scene.detailByNode?.get(key)))
+        {
+            if (portrait && leases.has(portrait)) requested.add(portrait);
+            continue;
+        }
         const image = portrait || (!isImage && card?.querySelector?.('[data-geneo-portrait-image]'));
         if (!image) continue;
         requested.add(image);
@@ -1093,6 +1098,7 @@ function geneoPresentSceneCards(scene, visible, near, pinned, camera, nativeOnly
     const measure = (stageName, fn) => typeof appPerf === 'undefined' ? fn() : appPerf.geneoMeasure(stageName, fn);
     const patchedNodes = [];
     const patchedCards = [];
+    const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed?.('Geneograph');
     const patch = ({ key, node }) =>
     {
         const template = document.createElement('template');
@@ -1111,6 +1117,12 @@ function geneoPresentSceneCards(scene, visible, near, pinned, camera, nativeOnly
         }
         scene.stage.insertBefore(card, next);
         scene.cards.set(key, card);
+        if (trace)
+        {
+            appPerf.count(trace, 'sceneHtmlCardsMounted', 1, true);
+            appPerf.count(trace, pinned.has(key) ? 'sceneHtmlOverlayMounts'
+                : nativeOnly.has(key) || !pixiReady ? 'sceneHtmlFallbackMounts' : 'sceneHtmlPassiveMounts', 1, true);
+        }
         if (state.language === 'ru')
             measure('localization', () => localizeUI(card, { suppressObserverReplay: true }));
         measure('binding', () => bindGeneographCanvasObjects(card));

@@ -10,3 +10,11 @@ The PixiJS 8.23.0 prerequisite passed the founder's build and browser QA. The mi
 4. Switch boards while images are loading. Test interrupted graphics acceleration and verify that project data and controls recover.
 
 Manual browser fidelity, matched performance, and graphics recovery are pending. Native editing overlays, resource fallback, and the legacy renderer remain available for this acceptance pass.
+
+## Review follow-up
+
+Person cards now patch existing name and detail text nodes and retain the background. The active portrait lease survives temporary Marker and Label stages while the card remains visible. The runtime uses fixed-density Pixi Text with the app's Inter-first font stack for simple text and skips board-wide bitmap prewarming on that path.
+
+The Detailed recorder now separates actual HTML mounts by cause, new Pixi views, destruction, child rebuilds, and in-place detail updates. It records the running PixiJS version and estimates owned photo and rich-text texture bytes. That estimate excludes the renderer, font textures, and driver allocations.
+
+Repeat the dense-board zoom and reversal workload at the same viewport and device pixel ratio. Compare actual mounts and child rebuilds with the retained detail patches. Inter MSDF assets, visual typography parity, native scroll settlement measurements, and browser acceptance remain open.

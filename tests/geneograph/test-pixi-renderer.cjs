@@ -421,8 +421,7 @@ setImmediate(async () =>
     assert.equal(renderedFrames, rendersBefore, 'Scene pass defers app.render() until endScenePass');
     assert.equal(ctx.GeneoPixiRenderer.endScenePass(scene, { x: 0, y: 0, k: 0.2 }), true);
     assert.equal(renderedFrames, rendersBefore + 1, 'endScenePass renders once per scene pass');
-    assert.equal(fontInstallCount, 1, 'BitmapFont installed once for pre-warmed board');
-    assert.ok(installedFont && installedFont.chars.includes('ü'), 'Board-wide font pre-warm includes off-screen/special glyphs');
+    assert.equal(fontInstallCount, 0, 'native Text does not build a board-wide glyph atlas');
     assert.ok(scene.edgeHitContext && typeof scene.edgeHitContext.isPointInStroke === 'function', 'Hit context prepared for edge picking');
 
     // Retained cards, dashed border (n2), shadow (n1, n2), and drawing (n3) built without errors.
@@ -439,7 +438,7 @@ setImmediate(async () =>
     assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, visibleAll, new Set(), true), true);
     assert.equal(scene._pixi.cardViews.get('n2').container, n2Container);
     assert.equal(n2Container.visible, true);
-    assert.equal(fontInstallCount, 1);
+    assert.equal(fontInstallCount, 0);
 
     const n1Container = scene._pixi.cardViews.get('n1').container;
     // Geometry edit invalidates only edited node via geneoUpdateSceneGeometry.
@@ -579,7 +578,11 @@ setImmediate(async () =>
     const thumbnail = presentPortrait({ ...personInfo, nameText: 'Augustus' });
     thumbnail.portrait.publish({ src: 'blob:portrait' });
     const sprite = thumbnail.portrait.layer.children[0];
+    const background = thumbnail.container.children[0];
     const compact = presentPortrait({ ...personInfo, nameText: 'Augustus W.', semanticYears: '1900 – 1970', showYears: true });
+    assert.equal(compact, thumbnail, 'the semantic transition patches the existing card view');
+    assert.equal(compact.container.children[0], background, 'the card background is retained');
+    assert.equal(compact.nameLabel, personText, 'the name uses the original text node');
     assert.equal(compact.container, personContainer, 'the semantic transition preserves the card container');
     assert.equal(compact.portrait, thumbnail.portrait, 'the semantic transition preserves the portrait target');
     assert.equal(compact.portrait.layer.children[0], sprite, 'the loaded portrait stays mounted');

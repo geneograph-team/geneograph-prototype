@@ -55,7 +55,9 @@ const appPerf = (() =>
         'archiveMountedSources', 'archiveHydratedPreviews', 'archiveImageBytesKnown', 'archiveImageSourceBytes',
         'boardObjects', 'boardPeople', 'boardFamilies', 'boardConnections', 'objectsRecreated', 'objectsUpdated',
         'sceneAdmittedCards', 'sceneCanvasCards', 'sceneAdmittedConnectorGroups', 'sceneVisibleConnectorGroups', 'sceneCanvasConnectorStrokes',
-        'sceneCanvasConnectorStrokeWrites', 'scenePasses', 'sceneDuplicatePasses', 'sceneCameraFastPasses', 'pixiCardRebuilds',
+        'sceneCanvasConnectorStrokeWrites', 'scenePasses', 'sceneDuplicatePasses', 'sceneCameraFastPasses', 'pixiCardRebuilds', 'pixiCardViewsCreated', 'pixiPersonDetailPatches',
+        'sceneHtmlCardsMounted', 'sceneHtmlOverlayMounts', 'sceneHtmlFallbackMounts', 'sceneHtmlPassiveMounts',
+        'pixiCardViewsDestroyed', 'pixiOwnedMediaBytes',
         'cardFitCandidates', 'cardFitPasses', 'cardFitMeasurements', 'connectorBuilds', 'snapshotRecords',
         'syncPlanHits', 'syncPlanMisses']);
     const statuses = new Set(['completed', 'canceled', 'failed', 'stopped', 'unchanged', 'empty']);
@@ -848,6 +850,7 @@ const appPerf = (() =>
     function snapshot()
     {
         return { schemaVersion: 3, recorder: 'geneograph-application-performance', elkVersion: '0.12.1',
+            pixiVersion: typeof PIXI !== 'undefined' && typeof PIXI.VERSION === 'string' ? PIXI.VERSION : null,
             buildInfo: typeof geneographBuildInfo === 'undefined' ? null : geneographBuildInfo,
             active, configuration: settings(), capacity: limit, dropped, totalOperations: next,
             epochSummaries: { capacity: summaryLimit, omittedRecordings, histogramUpperBoundsMs: [...latencyBoundsMs],

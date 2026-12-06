@@ -677,6 +677,12 @@ var GeneoPixiRenderer = (function (global)
         else
         {
             view.container.destroy({ ...options, children: true });
+            if (view.personBase || st?.cardViews.get(view.node?.id) === view)
+            {
+                const trace = activePerfTrace();
+                if (trace) (typeof appPerf !== 'undefined' ? appPerf : global.appPerf)
+                    .count(trace, 'pixiCardViewsDestroyed', 1, true);
+            }
         }
         if (view.sharedCtx)
         {
@@ -748,12 +754,13 @@ var GeneoPixiRenderer = (function (global)
     {
         const sizeMatch = String(pInfo.nameFont || '').match(/(\d+(?:\.\d+)?)px/i);
         const fontSize = Math.max(8, sizeMatch ? Number(sizeMatch[1]) : (parseFloat(pInfo.nameFont) || 14));
-        const bitmap = usesBoardAtlas(pInfo.nameText) || typeof PIXI.Text !== 'function';
+        const bitmap = typeof PIXI.Text !== 'function';
         const TextType = bitmap ? PIXI.BitmapText : PIXI.Text;
         const nameTxt = new TextType({
             text: pInfo.nameText,
-            style: { fontFamily: bitmap ? FONT_NAME : 'system-ui, Arial, sans-serif',
-                fontSize, fill: textColor.color }
+            style: { fontFamily: bitmap ? FONT_NAME : 'Inter, system-ui, Arial, sans-serif',
+                fontSize, fontWeight: String(pInfo.weight || 650), fill: textColor.color },
+            ...(bitmap ? {} : { resolution: Math.min(4, Math.max(2, (global.devicePixelRatio || 1) * 2)) })
         });
         nameTxt.alpha = textColor.alpha;
         const ax = pInfo.align === 'center' ? 0.5 : pInfo.align === 'right' ? 1 : 0;
@@ -781,8 +788,6 @@ var GeneoPixiRenderer = (function (global)
         const isStaticRect = node.type !== 'drawing'
             && descriptor.shape === 'rectangle'
             && !hasDash;
-        const pInfo = descriptor.personInfo;
-        const avatarFill = pInfo?.showPhoto ? parseCssColor(pInfo.avatarFill) : null;
         let sharedCtx = null;
         let graphic;
 
@@ -795,16 +800,6 @@ var GeneoPixiRenderer = (function (global)
                 stroke.alpha,
                 Math.round(strokeWidth * 10),
                 hasShadow ? 1 : 0,
-                pInfo?.showPhoto
-                    ? [
-                        pInfo.avatarX - node.x,
-                        pInfo.avatarY - node.y,
-                        pInfo.avatarSize,
-                        pInfo.avatarRadius,
-                        avatarFill.color,
-                        avatarFill.alpha
-                    ].join(',')
-                    : ''
             ].join('|');
             sharedCtx = acquireCardContext(shared, ctxKey, ctx =>
             {
@@ -821,16 +816,6 @@ var GeneoPixiRenderer = (function (global)
                 if (descriptor.strokeEnabled && stroke.alpha > 0)
                 {
                     ctx.stroke({ color: stroke.color, alpha: stroke.alpha, width: strokeWidth });
-                }
-                if (pInfo?.showPhoto && pInfo.avatarSize > 0 && avatarFill.alpha > 0)
-                {
-                    ctx.roundRect(
-                        pInfo.avatarX - node.x,
-                        pInfo.avatarY - node.y,
-                        pInfo.avatarSize,
-                        pInfo.avatarSize,
-                        pInfo.avatarRadius
-                    ).fill({ color: avatarFill.color, alpha: avatarFill.alpha });
                 }
             });
             graphic = new PIXI.Graphics(sharedCtx.ctx);
@@ -914,73 +899,15 @@ var GeneoPixiRenderer = (function (global)
             }
         }
         container.addChild(graphic);
-        let initials = null;
-        let nameLabel = null;
-
-        if (pInfo)
+        const view = { container, sharedCtx, node, zOrder, sig, dirty: false };
+        if (node.type === 'person')
         {
-            const textColor = parseCssColor(pInfo.textColor);
-            if (pInfo.showPhoto && pInfo.initials && pInfo.avatarSize > 0)
-            {
-                const ink = parseCssColor(pInfo.avatarInk);
-                const initTxt = new PIXI.BitmapText({
-                    text: pInfo.initials,
-                    style: {
-                        fontFamily: FONT_NAME,
-                        fontSize: Math.max(8, pInfo.avatarSize * 0.36),
-                        fill: ink.color
-                    }
-                });
-                initTxt.alpha = ink.alpha;
-                initTxt.anchor.set(0.5, 0.5);
-                initTxt.position.set(
-                    pInfo.avatarX - node.x + pInfo.avatarSize / 2,
-                    pInfo.avatarY - node.y + pInfo.avatarSize / 2
-                );
-                if (initTxt.width > pInfo.avatarSize)
-                {
-                    initTxt.scale.set(Math.max(0.1, pInfo.avatarSize / initTxt.width));
-                }
-                initials = initTxt;
-                container.addChild(initTxt);
-            }
-            if (pInfo.nameText && !descriptor.overviewDetail)
-            {
-                nameLabel = buildCardName(node, pInfo, textColor);
-                container.addChild(nameLabel);
-                if (pInfo.showYears && pInfo.semanticYears)
-                {
-                    const fontSize = Math.max(9, Math.min(20, node.height * .12));
-                    const years = buildCardName(node, { ...pInfo, nameText: pInfo.semanticYears,
-                        nameFont: fontSize + 'px', nameY: Math.min(node.y + node.height - fontSize / 2,
-                            pInfo.nameY + nameLabel.height / 2 + fontSize) }, textColor);
-                    container.addChild(years);
-                }
-                else if (pInfo.detailLines?.length)
-                {
-                    const fontSize = pInfo.detailsFontSize || 13;
-                    const step = fontSize * 1.35;
-                    const rowHeight = nameLabel.height + step * pInfo.detailLines.length;
-                    const minTop = pInfo.showPhoto && pInfo.avatarY + pInfo.avatarSize <= pInfo.nameY
-                        ? pInfo.avatarY + pInfo.avatarSize + 3 : node.y + 8;
-                    const maxHeight = Math.max(1, node.y + node.height - minTop - 8);
-                    const scale = Math.min(1, maxHeight / Math.max(1, rowHeight));
-                    const height = rowHeight * scale;
-                    const top = Math.max(minTop, Math.min(pInfo.nameY - nameLabel.height / 2,
-                        node.y + node.height - height - 8));
-                    const nameHeight = nameLabel.height * scale;
-                    nameLabel.scale.set(nameLabel.scale.x * scale);
-                    nameLabel.position.set(pInfo.nameX - node.x, top - node.y + nameHeight / 2);
-                    pInfo.detailLines.forEach((text, index) =>
-                    {
-                        const line = buildCardName(node, { ...pInfo, nameText: text,
-                            nameFont: (fontSize * scale) + 'px', nameY: top + nameHeight + step * scale * (index + .5) }, textColor);
-                        container.addChild(line);
-                    });
-                }
-            }
+            view.personBase = cardViewSignature(node, { ...descriptor, personInfo: null });
+            view.portrait = retainedPortrait;
+            syncPersonCard(shared, view, descriptor);
+            return view;
         }
-        else if (node.type === 'place' && descriptor.placeName)
+        if (node.type === 'place' && descriptor.placeName)
         {
             const color = parseCssColor(descriptor.textColor);
             const fontSize = descriptor.fontSize || 13;
@@ -1006,10 +933,9 @@ var GeneoPixiRenderer = (function (global)
             && descriptor.imageDetail !== 'marker' && !descriptor.hideContent)
         {
             const textColor = parseCssColor(descriptor.textColor);
-            const titleTxt = new PIXI.BitmapText({
-                text: descriptor.titleLine,
-                style: { fontFamily: FONT_NAME, fontSize: 14, fill: textColor.color }
-            });
+            const titleTxt = buildCardName(node, { nameText: descriptor.titleLine, nameFont: '14px',
+                nameX: node.x + 8, nameY: node.y + 6, align: 'left', weight: 800, available: node.width - 16 }, textColor);
+            titleTxt.anchor.set(0, 0);
             titleTxt.alpha = textColor.alpha;
             if (node.type === 'panel') titleTxt.position.set(14, 12);
             else titleTxt.position.set(8, 6);
@@ -1025,21 +951,107 @@ var GeneoPixiRenderer = (function (global)
             ? { showPhoto: true, avatarX: node.x, avatarY: node.y, avatarSize: node.width,
                 height: node.height, avatarRadius: descriptor.radius, opacity: descriptor.imageOpacity }
             : null;
-        const portrait = pInfo?.showPhoto && pInfo.avatarSize > 0
-            ? retainedPortrait || createPortraitTarget(shared, node, pInfo)
-            : imageInfo ? createPortraitTarget(shared, node, imageInfo) : null;
-        if (portrait)
+        if (imageInfo)
         {
-            portrait.setInitials(initials);
-            container.addChild(portrait.layer);
+            view.portrait = createPortraitTarget(shared, node, imageInfo);
+            container.addChild(view.portrait.layer);
         }
-        const nameBase = nameLabel ? cardNameBaseSignature(node, descriptor) : null;
-        return { container, sharedCtx, node, zOrder, sig, portrait, nameLabel, nameBase, dirty: false };
+        return view;
     }
 
-    function cardNameBaseSignature(node, descriptor)
+    function syncPersonCard(shared, view, descriptor)
     {
-        return cardViewSignature(node, { ...descriptor, personInfo: { ...descriptor.personInfo, nameText: '' } });
+        const { PIXI } = shared;
+        const { node, container } = view;
+        const info = descriptor.personInfo;
+        const layoutKey = portraitLayoutKey(node, info);
+        if (layoutKey && (view.portrait?.layoutKey !== layoutKey || !view.avatarBackground))
+        {
+            if (view.portrait && view.portrait.layoutKey !== layoutKey)
+            {
+                view.portrait.clear();
+                view.portrait.layer.destroy({ children: true });
+                view.portrait = null;
+            }
+            view.avatarBackground?.destroy();
+            view.initials?.destroy();
+            const x = info.avatarX - node.x, y = info.avatarY - node.y, size = info.avatarSize;
+            const fill = parseCssColor(info.avatarFill);
+            view.avatarBackground = new PIXI.Graphics()
+                .roundRect(x, y, size, size, info.avatarRadius).fill(fill);
+            container.addChild(view.avatarBackground);
+            view.initials = info.initials ? buildCardName(node, {
+                nameText: info.initials, nameX: info.avatarX + size / 2, nameY: info.avatarY + size / 2,
+                nameFont: (size * .36) + 'px', align: 'center', available: size
+            }, parseCssColor(info.avatarInk)) : null;
+            if (view.initials) container.addChild(view.initials);
+            view.portrait ??= createPortraitTarget(shared, node, info);
+            view.portrait.setInitials(view.initials);
+            container.addChild(view.portrait.layer);
+        }
+        if (view.avatarBackground) view.avatarBackground.visible = Boolean(layoutKey);
+        if (view.portrait) view.portrait.layer.visible = Boolean(layoutKey);
+        if (!layoutKey && view.initials) view.initials.visible = false;
+        if (layoutKey) view.portrait.setInitials(view.initials);
+
+        if (!info?.nameText)
+        {
+            if (view.nameLabel) view.nameLabel.visible = false;
+            for (const line of view.detailLabels || []) line.visible = false;
+            return;
+        }
+
+        const ink = parseCssColor(info.textColor);
+        if (!view.nameLabel)
+        {
+            view.nameLabel = buildCardName(node, info, ink);
+            container.addChild(view.nameLabel);
+        }
+        const label = view.nameLabel;
+        updatePersonLabel(label, node, info, ink, info.nameText, info.nameY);
+        if (descriptor.overviewDetail) view.overviewLabel = label;
+        const lines = info.showYears && info.semanticYears ? [info.semanticYears] : (info.detailLines || []);
+        const detailLabels = view.detailLabels ??= [];
+        const fontSize = info.showYears ? Math.max(9, Math.min(20, node.height * .12)) : info.detailsFontSize || 13;
+        const step = fontSize * 1.35;
+        const minTop = info.showPhoto && info.avatarY + info.avatarSize <= info.nameY
+            ? info.avatarY + info.avatarSize + 3 : node.y + 8;
+        const rowHeight = label.height + step * lines.length;
+        const scale = lines.length ? Math.min(1, Math.max(1, node.y + node.height - minTop - 8) / Math.max(1, rowHeight)) : 1;
+        const top = Math.max(minTop, Math.min(info.nameY - label.height / 2, node.y + node.height - rowHeight * scale - 8));
+        const nameHeight = label.height * scale;
+        if (lines.length)
+        {
+            label.scale.set((label.scale.x ?? 1) * scale);
+            label.position.set(info.nameX - node.x, top - node.y + nameHeight / 2);
+        }
+        for (const [index, text] of lines.entries())
+        {
+            const row = { ...info, nameText: text, nameFont: (fontSize * scale) + 'px', weight: 500,
+                nameY: top + nameHeight + step * scale * (index + .5) };
+            if (!detailLabels[index])
+            {
+                detailLabels[index] = buildCardName(node, row, ink);
+                container.addChild(detailLabels[index]);
+            }
+            const detailLabel = detailLabels[index];
+            updatePersonLabel(detailLabel, node, row, ink, text, row.nameY);
+        }
+        for (let i = lines.length; i < detailLabels.length; i++) detailLabels[i].visible = false;
+    }
+
+    function updatePersonLabel(label, node, info, ink, text, y)
+    {
+        label.visible = true;
+        label.text = text;
+        label.style.fontSize = Math.max(8, parseFloat(String(info.nameFont).match(/([\d.]+)px/)?.[1]) || 14);
+        label.style.fontWeight = String(info.weight || 650);
+        label.style.fill = ink.color;
+        label.alpha = ink.alpha;
+        label.anchor.set(info.align === 'center' ? .5 : info.align === 'right' ? 1 : 0, .5);
+        label.position.set(info.nameX - node.x, y - node.y);
+        label.scale.set(1);
+        if (label.width > info.available) label.scale.set(Math.max(.05, info.available / label.width));
     }
 
     function portraitLayoutKey(node, info)
@@ -1090,7 +1102,7 @@ var GeneoPixiRenderer = (function (global)
                 let cached = textures.get(key);
                 if (!cached)
                 {
-                    cached = { texture: PIXI.Texture.from(image, true), refs: 0 };
+                    cached = { texture: PIXI.Texture.from(image, true), refs: 0, bytes: image.naturalWidth * image.naturalHeight * 4 || 0 };
                     textures.set(key, cached);
                 }
                 cached.refs++;
@@ -1106,18 +1118,6 @@ var GeneoPixiRenderer = (function (global)
         };
     }
 
-    function syncOverviewCardLabel(view, descriptor)
-    {
-        if (!descriptor.overviewDetail) return;
-        const info = descriptor.personInfo;
-        if (info?.nameText && !view.overviewLabel)
-        {
-            view.overviewLabel = buildCardName(view.node, info, parseCssColor(info.textColor));
-            view.container.addChild(view.overviewLabel);
-        }
-        if (view.overviewLabel) view.overviewLabel.visible = Boolean(info?.nameText);
-    }
-
     function activePerfTrace()
     {
         const perf = typeof appPerf !== 'undefined' ? appPerf : global.appPerf;
@@ -1127,7 +1127,8 @@ var GeneoPixiRenderer = (function (global)
     function syncCardsLayer(st, scene, runs, selected, highlight, trace = null)
     {
         const { shared } = st;
-        warmBoardFont(shared, scene);
+        const needsAtlas = typeof shared.PIXI.Text !== 'function';
+        if (needsAtlas) warmBoardFont(shared, scene);
         scene.cardPaintCache ??= new Map();
         const descriptorFn = getCardPaintDescriptorFn();
         const dimmedFn = getObjectDimmedFn();
@@ -1185,7 +1186,7 @@ var GeneoPixiRenderer = (function (global)
                 if (desc)
                 {
                     scene.cardPaintCache.set(entry.key, desc);
-                    if (desc.personInfo?.initials) charsNeeded.push(desc.personInfo.initials);
+                    if (needsAtlas && desc.personInfo?.initials) charsNeeded.push(desc.personInfo.initials);
                     if (desc.personInfo?.nameText) charsNeeded.push(desc.personInfo.nameText);
                     if (desc.personInfo?.showYears && desc.personInfo.semanticYears)
                         charsNeeded.push(desc.personInfo.semanticYears);
@@ -1195,7 +1196,7 @@ var GeneoPixiRenderer = (function (global)
                 }
             }
         }
-        if (charsNeeded.length || !shared.fontKey)
+        if (needsAtlas && (charsNeeded.length || !shared.fontKey))
         {
             ensureBitmapFont(shared, charsNeeded.join(''));
         }
@@ -1222,24 +1223,14 @@ var GeneoPixiRenderer = (function (global)
             const node = entry.node;
             const zOrder = z * orderScale + (scene.cardOrder?.get(key) || 0);
             let view = st.cardViews.get(key);
-            if (view && view.node === node && !view.dirty && preparedDesc?.overviewDetail
-                && view.overviewBase === cardViewSignature(node, { ...preparedDesc, personInfo: null })
-                && view.sig !== preparedSig)
+            if (view?.personBase && view.node === node && !view.dirty && preparedDesc
+                && view.sig !== preparedSig
+                && view.personBase === cardViewSignature(node, { ...preparedDesc, personInfo: null }))
             {
-                syncOverviewCardLabel(view, preparedDesc);
+                syncPersonCard(shared, view, preparedDesc);
                 view.sig = preparedSig;
-            }
-            if (view?.nameLabel && view.node === node && !view.dirty && preparedDesc?.personInfo?.nameText
-                && !preparedDesc.overviewDetail && view.sig !== preparedSig
-                && usesBoardAtlas(view.nameLabel.text) === usesBoardAtlas(preparedDesc.personInfo.nameText)
-                && view.nameBase === cardNameBaseSignature(node, preparedDesc))
-            {
-                view.nameLabel.text = preparedDesc.personInfo.nameText;
-                view.nameLabel.scale.set(1);
-                const width = view.nameLabel.width;
-                if (width > preparedDesc.personInfo.available)
-                    view.nameLabel.scale.set(Math.max(.05, preparedDesc.personInfo.available / width));
-                view.sig = preparedSig;
+                if (trace) (typeof appPerf !== 'undefined' ? appPerf : global.appPerf)
+                    .count(trace, 'pixiPersonDetailPatches', 1, true);
             }
             if (view && view.node === node && !view.dirty && preparedDesc && view.sig === preparedSig)
             {
@@ -1274,17 +1265,13 @@ var GeneoPixiRenderer = (function (global)
                 const sig = preparedSig || cardViewSignature(node, desc);
                 scene.cardPaintCache.set(key, desc);
                 view = buildCardDisplay(shared, node, desc, zOrder, sig, retainedContainer, retainedPortrait);
-                if (desc.overviewDetail)
-                {
-                    view.overviewBase = cardViewSignature(node, { ...desc, personInfo: null });
-                    syncOverviewCardLabel(view, desc);
-                }
                 const layer = node.type === 'panel' ? shared.panelsLayer : shared.cardsLayer;
                 if (view.container.parent !== layer) layer.addChild(view.container);
                 st.cardViews.set(key, view);
                 if (trace)
                 {
-                    (typeof appPerf !== 'undefined' ? appPerf : global.appPerf).count(trace, 'pixiCardRebuilds', 1, true);
+                    const perf = typeof appPerf !== 'undefined' ? appPerf : global.appPerf;
+                    perf.count(trace, retainedContainer ? 'pixiCardRebuilds' : 'pixiCardViewsCreated', 1, true);
                 }
             }
 
@@ -2167,6 +2154,12 @@ var GeneoPixiRenderer = (function (global)
         }
         shared.edgesLayer.visible = edgeRuns.length > 0;
         syncEdgeLabels(st, edgeRuns, Boolean(scene.hideLabels));
+        if (trace)
+        {
+            let bytes = st.richTextBytes;
+            for (const texture of shared.portraitTextures?.values() || []) bytes += texture.bytes;
+            perf.count(trace, 'pixiOwnedMediaBytes', bytes);
+        }
         if (edgeRuns.length)
         {
             measureStage('pixiEdges', () => syncEdgesLayer(st, scene, edgeRuns, selectedEdges, selectionColor));
