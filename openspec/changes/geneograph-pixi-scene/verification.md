@@ -47,3 +47,29 @@ Replaced/failing image sources now clear obsolete Pixi textures and record categ
 **Verification:**
 - `tests/geneograph/test-pixi-renderer.cjs` (including unmasked `radius === 0`, overflow mask attach/detach, `pixiImageMarker` vs `pixiImageReady`, `pixiImageGeometryPatches > 0`, person portrait failure retention, eager MSDF preload, EN/RU Whiskerfield glyph coverage, and `roundPixels`), `tests/geneograph/test-semantic-zoom.cjs` (`mediaPreviewLocalSource`), all 20 `tests/geneograph/test-*.cjs`, `tests/diagnostics/test-application-performance.cjs`, `tests/archive/test-archive-thumbnails.cjs`, `tests/albums/test-upload-staging.cjs`, `node scripts/check-localization-catalog.cjs`, and `npm run build` passed.
 - Localhost headless Chrome verification against `http://127.0.0.1:8000/` (`pixiVersion: 8.23.0`) exported a Detailed `Geneograph` Diagnostics recording (`257` samples, `0` dropped, `0` console/HTTP errors across 19 `./assets/photos/*.jpg` fetches): `pixiMsdfReady: 2`, `pixiImageReady` reached `2` on Whiskerfield (with `"Archibald at the workshop"` added) and `2` on `QA 0500 — Dense`, `pixiImageFallback: 0`, `pixiImageMarker: 0`, and `totalImageGeomPatches: 16` across Mackerelton resize gestures; zoom sweep (53%, 107%, 180% max) showed crisp portraits and typography. Stage 3 (P2: `geneoWorldRenderGroup` A/B evaluation, cold render & native scroll optimization) and Founder browser QA remain open.
+
+## Stage 3: Typography sampling, cold readiness, passive mounts, scroll settle & A/B render-group benchmark
+
+**Implemented changes (`feature/migrate-renderer` over `9bbbf41`):**
+- **Typography sampling & MSDF quad fidelity (`src/modules/geneograph/geneograph-pixi.js`):** Disabled per-glyph vertex rounding (`roundPixels: false`) on MSDF `BitmapText` to prevent glyph spacing/stroke distortion at non-integer scales while retaining `roundPixels: true` + `autoGenerateMipmaps: true` on `PIXI.Text` (weight-800 titles, non-MSDF scripts, connection edge labels) and `PIXI.ImageSource({ autoGenerateMipmaps: true, scaleMode: 'linear' })` on rich-text snapshots.
+- **Cold MSDF readiness & pre-init deferral (`src/modules/geneograph/geneograph-pixi.js`, `src/modules/geneograph/geneograph-scene.js`):** `ensureReady()` races `preloadBoardFontAssets()` against a 250 ms cap alongside `app.init()` so `owner.boardFonts` attaches before frame 1 (`pixiMsdfReady: 2` immediately, eliminating cold MSDF rebuilds). `geneoPresentSceneCards()` defers passive HTML admission during WebGL `initializing` (retaining immediate fallback on failure/context loss) and skips mounting new passive HTML `<img>` cards for pending non-fallback board images while preserving `geneoImageHasPixiCoverage` protection for already-mounted fallback/pinned HTML cards.
+- **Bounded LRU offscreen rich text (`src/modules/geneograph/geneograph-pixi.js`):** Retains up to 16 offscreen `richTextViews` within the 48 MB `richTextBytes` budget, reusing textures on pan/zoom reversal and releasing all on context loss, board switch, or `dispose`.
+- **Native scroll settlement (`src/modules/geneograph/geneograph-runtime.js`, `src/modules/geneograph/geneograph-editor-core.js`):** `finishGeneographZoom()` clears `zooming` before calling `settleGeneographZoomCamera()` and skips the duplicate post-flush `frame.request()` when the settle pass already published synchronously; `applyGeneographZoomToDom()` skips redundant `captureGeneographViewport()` writes when unchanged.
+
+**Automated verification (all passed after Stage 3 code edits):**
+- All 20 `tests/geneograph/test-*.cjs` (including extended regressions in `tests/geneograph/test-pixi-renderer.cjs` and `tests/geneograph/test-semantic-zoom.cjs`), `tests/diagnostics/test-application-performance.cjs`, `tests/archive/test-archive-thumbnails.cjs`, `tests/albums/test-upload-staging.cjs`, `node scripts/check-localization-catalog.cjs`, `npm run build`, and `node scripts/generate-build-info.cjs bin/build-info.js` (`1.6.1-dev.160`, revision `9bbbf41`).
+
+**Matched A/B world render group benchmark (`Whiskerfield` + `QA 1000 — Dense`, headless Chrome, PixiJS `8.23.0`):**
+
+| Metric | Run A (`?geneoWorldRenderGroup=0`, `1.6.1-dev.160-9bbbf41`) | Run B (`?geneoWorldRenderGroup=1`, same `bin/app.js` build after local restart reset `bin/build-info.js`) |
+| --- | --- | --- |
+| Samples / dropped | 376 / 0 | 310 / 0 |
+| `pixiMsdfReady` (min / max) | 2 / 2 | 2 / 2 |
+| `sceneHtmlPassiveMounts` / `pixiCardRebuilds` | 0 / 5 | 0 / 0 |
+| `pixiImageReady` max / `Fallback` / `Marker` / `Patches` | 20 / 0 / 0 / 32 | 20 / 0 / 0 / 24 |
+| `scenePass` p50 / p95 / max | 1.2 ms / 7.5 ms / 202.0 ms (`n=258`) | 1.3 ms / 9.6 ms / 210.3 ms (`n=185`) |
+| `QA 1000 — Dense` (`>=30` cards) `scenePass` p50 / p95 / max | 5.2 ms / 8.5 ms / 8.7 ms (`n=59`) | 5.4 ms / 11.2 ms / 13.0 ms (`n=57`) |
+| `QA 1000 — Dense` `pixiRender` p50 / p95 / max | 1.8 ms / 3.7 ms / 4.4 ms (`n=59`) | 1.8 ms / 4.2 ms / 5.3 ms (`n=57`) |
+| `zoomSettle` p50 / p95 / max | 2.0 ms / 4.9 ms / 5.5 ms (`n=29`) | 1.6 ms / 6.3 ms / 8.7 ms (`n=46`) |
+
+**Decision:** Keep `worldRenderGroup = false` as the default (with `?geneoWorldRenderGroup=1` retained for diagnostics/experimentation), because dynamic card/edge streaming on `QA 1000 — Dense` triggers render-group instruction-list rebuild overhead (`scenePass` p95 `11.2 ms` vs `8.5 ms` and `zoomSettle` p95 `6.3 ms` vs `4.9 ms`). Side-by-side Founder visual inspection of MSDF vs HTML typography, EN/RU & Light/Dark checks, remaining interaction/backend screening, and legacy interactive renderer cutover remain open under `#608`.

@@ -77,9 +77,9 @@ function finishGeneographZoom(runtime)
 {
     if (!runtime) return;
     clearGeneographZoomSettle(runtime);
-    const publishedViewport = typeof settleGeneographZoomCamera === 'function' && settleGeneographZoomCamera(runtime);
     runtime.zooming = false;
     runtime.suppressEdgeExpansion = false;
+    const publishedViewport = typeof settleGeneographZoomCamera === 'function' && settleGeneographZoomCamera(runtime);
     if (!publishedViewport && typeof captureGeneographViewport === 'function') captureGeneographViewport();
     const idlePointer = typeof geneoPointerState === 'undefined' || !geneoPointerState;
     if (runtime.pendingEdgeExpansion
@@ -93,7 +93,7 @@ function finishGeneographZoom(runtime)
     {
         shrinkGeneographCanvasBounds();
     }
-    runtime.sceneVisibility?.frame?.request();
+    if (!publishedViewport) runtime.sceneVisibility?.frame?.request();
 }
 
 function scheduleGeneographZoomSettle(runtime)

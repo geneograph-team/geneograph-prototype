@@ -5,6 +5,7 @@ var GeneoPixiRenderer = (function (global)
 
     const FONT_NAME = 'GeneoPixiBoard';
     const EDGE_CHUNK_SIZE = 128;
+    const MAX_OFFSCREEN_RICH_TEXT = 16;
 
     let colorParserCtx = null;
     let sharedState = null;
@@ -858,8 +859,11 @@ var GeneoPixiRenderer = (function (global)
             text: pInfo.nameText,
             style: { fontFamily: bitmap ? family || FONT_NAME : 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
                 fontSize, fontWeight: String(pInfo.weight || 650), fill: textColor.color },
-            roundPixels: true,
-            ...(bitmap ? {} : { resolution: Math.min(4, Math.max(2, (global.devicePixelRatio || 1) * 2)) })
+            roundPixels: !bitmap,
+            ...(bitmap ? {} : {
+                autoGenerateMipmaps: true,
+                resolution: Math.min(4, Math.max(2, (global.devicePixelRatio || 1) * 2))
+            })
         });
         nameTxt.geneoBoardFont = family;
         nameTxt.alpha = textColor.alpha;
@@ -1876,6 +1880,7 @@ var GeneoPixiRenderer = (function (global)
             const text = new PIXI.Text({ text: label.text, style: { fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
                 fontSize: 12, fontWeight: '800', fill: ink.color },
                 roundPixels: true,
+                autoGenerateMipmaps: true,
                 resolution: Math.min(4, Math.max(2, (global.devicePixelRatio || 1) * 2)) });
             text.anchor.set(.5);
             container.position.set(label.midpoint.x, label.midpoint.y - 18);
@@ -2164,21 +2169,35 @@ var GeneoPixiRenderer = (function (global)
         const owner = sharedState;
         owner.initializing = true;
         owner.destroyed = false;
-        preloadBoardFontAssets()?.catch(() => {});
+        const fontPromise = preloadBoardFontAssets();
+        const fontGate = !fontPromise ? Promise.resolve(null)
+            : typeof setTimeout === 'function'
+                ? new Promise(resolve =>
+                {
+                    let done = false;
+                    const finish = () => { if (!done) { done = true; resolve(null); } };
+                    const timer = setTimeout(finish, 250);
+                    fontPromise.then(() => { if (typeof clearTimeout === 'function') clearTimeout(timer); finish(); },
+                        () => { if (typeof clearTimeout === 'function') clearTimeout(timer); finish(); });
+                })
+                : fontPromise.catch(() => null);
         const app = new owner.PIXI.Application();
-        app.init({
-            width: Math.max(320, scene.wrap?.clientWidth || 800),
-            height: Math.max(200, scene.wrap?.clientHeight || 600),
-            resolution: Math.min(2, global.devicePixelRatio || 1),
-            autoDensity: false,
-            antialias: true,
-            backgroundAlpha: 0,
-            preference: 'webgl',
-            preferWebGLVersion: 2,
-            autoStart: false,
-            sharedTicker: false,
-            preserveDrawingBuffer: false
-        }).then(() =>
+        Promise.all([
+            app.init({
+                width: Math.max(320, scene.wrap?.clientWidth || 800),
+                height: Math.max(200, scene.wrap?.clientHeight || 600),
+                resolution: Math.min(2, global.devicePixelRatio || 1),
+                autoDensity: false,
+                antialias: true,
+                backgroundAlpha: 0,
+                preference: 'webgl',
+                preferWebGLVersion: 2,
+                autoStart: false,
+                sharedTicker: false,
+                preserveDrawingBuffer: false
+            }),
+            fontGate
+        ]).then(() =>
         {
             if (sharedState !== owner || owner.destroyed)
             {
@@ -2251,9 +2270,9 @@ var GeneoPixiRenderer = (function (global)
                 }
                 getRuntime()?.sceneVisibility?.frame?.request();
             });
+            loadBoardFonts(owner);
             owner.ready = true;
             owner.initializing = false;
-            loadBoardFonts(owner);
             const liveScene = getRuntime()?.sceneVisibility;
             liveScene?.frame?.request();
             if (scene !== liveScene)
@@ -2814,11 +2833,42 @@ var GeneoPixiRenderer = (function (global)
         if (!st || typeof htmlToImage === 'undefined' || typeof htmlToImage.toSvg !== 'function') return;
         const projectedResolution = Math.max(1, Math.min(4, Math.ceil(scale * (global.devicePixelRatio || 1) * 2) / 2));
         const wanted = new Set(candidates.map(entry => entry.key));
+        st.richTextTick = (st.richTextTick || 0) + 1;
+        const offscreenReady = [];
         for (const [key, view] of st.richTextViews)
         {
-            if (wanted.has(key)) continue;
-            releaseRichTextView(st, key);
+            if (wanted.has(key))
+            {
+                view.lastUsed = st.richTextTick;
+                continue;
+            }
+            if (view.pending) continue;
+            if (!view.texture)
+            {
+                releaseRichTextView(st, key);
+                continue;
+            }
+            offscreenReady.push([key, view.lastUsed || 0]);
         }
+        if (offscreenReady.length > MAX_OFFSCREEN_RICH_TEXT)
+        {
+            offscreenReady.sort((a, b) => a[1] - b[1]);
+            for (let i = 0; i < offscreenReady.length - MAX_OFFSCREEN_RICH_TEXT; i++)
+                releaseRichTextView(st, offscreenReady[i][0]);
+        }
+        const evictOffscreenForBytes = neededBytes =>
+        {
+            if (st.richTextBytes + neededBytes <= 48 * 1024 * 1024) return true;
+            const candidatesToEvict = [...st.richTextViews.entries()]
+                .filter(([key, view]) => !wanted.has(key) && !view.pending)
+                .sort((a, b) => (a[1].lastUsed || 0) - (b[1].lastUsed || 0));
+            for (const [key] of candidatesToEvict)
+            {
+                releaseRichTextView(st, key);
+                if (st.richTextBytes + neededBytes <= 48 * 1024 * 1024) return true;
+            }
+            return false;
+        };
         for (const { key, node } of candidates)
         {
             const detail = details.get(key);
@@ -2848,11 +2898,12 @@ var GeneoPixiRenderer = (function (global)
             if (view?.resolution >= resolution || view?.failedResolution === resolution) continue;
             const pixelWidth = Math.ceil(width * resolution), pixelHeight = Math.ceil(height * resolution);
             const bytes = pixelWidth * pixelHeight * 4;
-            if (st.richTextBytes + bytes > 48 * 1024 * 1024) continue;
+            if (!evictOffscreenForBytes(bytes)) continue;
             view ??= {
                 signature, text: node.text, format: node.textFormat, delta: node.textDelta,
-                x: copy.offsetLeft, y: copy.offsetTop, width, height, bytes: 0
+                x: copy.offsetLeft, y: copy.offsetTop, width, height, bytes: 0, lastUsed: st.richTextTick
             };
+            view.lastUsed = st.richTextTick;
             view.pending = true;
             view.pendingBytes = bytes;
             st.richTextBytes += bytes;
@@ -2882,7 +2933,11 @@ var GeneoPixiRenderer = (function (global)
                     canvas.width = canvas.height = 0;
                     return;
                 }
-                const texture = st.PIXI.Texture.from(canvas, true);
+                const texture = typeof st.PIXI.ImageSource === 'function'
+                    ? new st.PIXI.Texture({
+                        source: new st.PIXI.ImageSource({ resource: canvas, autoGenerateMipmaps: true, scaleMode: 'linear' })
+                    })
+                    : st.PIXI.Texture.from(canvas, true);
                 view.texture?.destroy(true);
                 st.richTextBytes -= view.bytes;
                 view.bytes = bytes;

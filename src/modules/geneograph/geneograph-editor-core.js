@@ -5178,12 +5178,18 @@ function applyGeneographZoomToDom(options = {})
             };
         }
         const boardId = typeof selectedGeneographBoard === 'function' ? selectedGeneographBoard()?.id : '';
-        captureGeneographViewport(boardId, {
-            center: {
-                x: bounds.left + (actualLeft + viewportWidth / 2) / zoom,
-                y: bounds.top + (actualTop + viewportHeight / 2) / zoom
-            }
-        });
+        const nextCenter = {
+            x: bounds.left + (actualLeft + viewportWidth / 2) / zoom,
+            y: bounds.top + (actualTop + viewportHeight / 2) / zoom
+        };
+        const prevSaved = boardId ? state.geneoBoardViewports?.[boardId] : null;
+        const roundedZoom = Math.max(3, Math.min(180, Math.round(state.geneoZoom)));
+        if (!prevSaved || prevSaved.zoom !== roundedZoom
+            || Math.abs(prevSaved.center.x - nextCenter.x) > 0.001
+            || Math.abs(prevSaved.center.y - nextCenter.y) > 0.001)
+        {
+            captureGeneographViewport(boardId, { center: nextCenter });
+        }
     };
     measure('zoomLayout', applyLayout);
     // Publish the scene synchronously inside this frame so DOM, SVG, scroll,

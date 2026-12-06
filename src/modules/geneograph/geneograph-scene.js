@@ -1263,15 +1263,17 @@ function geneoPresentSceneCards(scene, visible, near, pinned, camera, nativeOnly
         if (pinned.has(entry.key) && !scene.cards.has(entry.key)) patch(entry);
     const visibleDemand = [...required.values()].filter(entry => !pinned.has(entry.key));
     const zooming = typeof geneoCanvasRuntime !== 'undefined' && Boolean(geneoCanvasRuntime.zooming);
+    const pixiInitializing = !pixiReady
+        && Boolean(typeof GeneoPixiRenderer !== 'undefined' && GeneoPixiRenderer.getStatus?.(scene)?.initializing);
     const selectionOnly = Boolean(scene.selectionOnly);
-    const overviewDemand = selectionOnly ? [] : (overview || zooming)
+    const overviewDemand = (selectionOnly || pixiInitializing) ? [] : (overview || zooming)
         ? visibleDemand.filter(entry => nativeOnly.has(entry.key)
-            || !geneoImageHasPixiCoverage(scene, entry.key, entry.node)
+            || (!geneoImageHasPixiCoverage(scene, entry.key, entry.node) && scene.cards.has(entry.key))
             || (!pixiReady && (!scene.canvasCards || !scene.canvasCards.has(entry.key))))
         : visibleDemand;
     const now = () => performance.now();
     const deadline = now() + GENEO_CARD_BUDGET_MS;
-    const admission = hydrateSceneLayer({ visible: overviewDemand, overscan: (zooming || selectionOnly) ? [] : overscan,
+    const admission = hydrateSceneLayer({ visible: overviewDemand, overscan: (zooming || selectionOnly || pixiInitializing) ? [] : overscan,
         ready: entry => scene.cards.has(entry.key), patch,
         limit: GENEO_CARD_PATCH_LIMIT, deadline, now });
     runAutoSizeBatch();
@@ -1279,7 +1281,7 @@ function geneoPresentSceneCards(scene, visible, near, pinned, camera, nativeOnly
         && visibleDemand.some(entry => !scene.cards.has(entry.key));
     const usesCanvas = measure('scene', () => geneoPresentObjectCanvases(scene, camera,
         visible.filter(entry => required.has(entry.key)), pinned,
-        overview || zooming || admission.visiblePending > 0 || selectionPending, nativeOnly));
+        overview || zooming || pixiInitializing || admission.visiblePending > 0 || selectionPending, nativeOnly));
     if (overview && usesCanvas)
     {
         for (const [key, card] of scene.cards)
@@ -1313,7 +1315,7 @@ function geneoPresentSceneCards(scene, visible, near, pinned, camera, nativeOnly
     }
     if (scene.personById && typeof createPortraitThumbnailCache === 'function')
         scene.portraitDemand = [...required.values()];
-    scene.pendingCardHydration = Boolean(admission.pending || uncoveredPending || selectionPending);
+    scene.pendingCardHydration = Boolean(admission.pending || uncoveredPending || selectionPending || pixiInitializing);
     if (scene.pendingCardHydration) scene.frame.request();
 }
 

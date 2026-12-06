@@ -153,6 +153,7 @@ class FakeBitmapText extends FakeContainer
         this.text = opts.text;
         this.style = opts.style;
         this.roundPixels = Boolean(opts.roundPixels);
+        this.autoGenerateMipmaps = opts.autoGenerateMipmaps;
         this.width = 40;
         this.anchor = { set() {} };
     }
@@ -364,7 +365,28 @@ const ctx = vm.createContext({
         BitmapText: FakeBitmapText,
         Text: FakeBitmapText,
         Sprite: FakeSprite,
-        Texture: { from: () => ({ destroy: () => { destroyedPortraitTextures++; } }) },
+        ImageSource: class FakeImageSource
+        {
+            constructor(opts)
+            {
+                this.opts = opts;
+            }
+        },
+        Texture: class FakeTexture
+        {
+            constructor(opts)
+            {
+                this.source = opts?.source || null;
+            }
+            destroy()
+            {
+                destroyedPortraitTextures++;
+            }
+            static from()
+            {
+                return new FakeTexture();
+            }
+        },
         BitmapFont: {
             install(opts)
             {
@@ -691,13 +713,33 @@ setImmediate(async () =>
     await new Promise(resolve => setImmediate(resolve));
     assert.notEqual(scene2._pixi.richTextViews.get(note.id).texture, originalTexture);
     assert.equal(snapshotCount, 1, 'a sharper raster reuses the original styled SVG');
+    assert.equal(scene2._pixi.richTextViews.get(note.id).texture.source?.opts?.autoGenerateMipmaps, true, 'rich-text raster enables mipmaps for downscale sampling');
     ctx.GeneoPixiRenderer.prepareRichText(scene2, [], noteDetails, nativeNote, 'light');
-    assert.equal(scene2._pixi.richTextViews.has(note.id), false, 'leaving the viewport releases the rich texture');
+    assert.equal(scene2._pixi.richTextViews.has(note.id), true, 'offscreen rich texture is retained in bounded LRU cache');
+    const noteOffscreenTexture = scene2._pixi.richTextViews.get(note.id).texture;
+    nativeNote.add(note.id);
+    ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light');
+    assert.equal(scene2._pixi.richTextViews.get(note.id).texture, noteOffscreenTexture, 'panning back reuses cached rich texture');
+    assert.equal(nativeNote.has(note.id), false, 'reused offscreen rich texture immediately clears nativeOnly without re-snapshot');
+    assert.equal(snapshotCount, 1);
+
+    // Overflowing MAX_OFFSCREEN_RICH_TEXT (16) evicts the oldest offscreen entry.
+    for (let i = 0; i < 17; i++)
+    {
+        const k = 'extra-note-' + i;
+        scene2._pixi.richTextViews.set(k, {
+            signature: 'sig', text: k, x: 0, y: 0, width: 100, height: 60, bytes: 1024, lastUsed: i + 1,
+            texture: new ctx.PIXI.Texture()
+        });
+    }
+    ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light');
+    assert.equal(scene2._pixi.richTextViews.has('extra-note-0'), false, 'LRU offscreen eviction trims excess offscreen rich-text entries');
+    assert.equal(scene2._pixi.richTextViews.has('extra-note-16'), true);
     assert.equal(destroyedPortraitTextures, releasedImages + 2);
 
     ctx.GeneoPixiRenderer.destroyAll();
     assert.equal(destroyedApps, 1);
-    assert.equal(destroyedPortraitTextures, releasedImages + 3, 'disposing the scene releases the portrait texture');
+    assert.equal(destroyedPortraitTextures, releasedImages + 20, 'disposing the scene releases all retained portrait and rich textures');
 
     runRealAppearancePixiRegressionTests();
     await runImageLifecyclePixiRegressionTests();
@@ -1298,8 +1340,45 @@ async function runImageLifecyclePixiRegressionTests()
     for (const n of diagram.nodes) scene.cards.set(n.id, makeCardEl(n));
     runtime.sceneVisibility = scene;
 
-    // Async init
+    // Start async init and confirm cold pre-init pass skips premature passive HTML mounts while Pixi initializes
+    let mountCount = 0;
+    const origCreateEl = lcCtx.document.createElement;
+    lcCtx.document.createElement = tag =>
+    {
+        if (tag === 'template')
+        {
+            return {
+                _html: '',
+                set innerHTML(v)
+                {
+                    this._html = v;
+                    mountCount++;
+                },
+                get content()
+                {
+                    const m = this._html.match(/data-geneo-node="([^"]+)"/);
+                    const node = diagram.nodes.find(item => item.id === m?.[1]) || { id: m?.[1] || '' };
+                    return { firstElementChild: makeCardEl(node) };
+                }
+            };
+        }
+        return origCreateEl(tag);
+    };
+    const imgFreshCold = {
+        id: 'img-fresh-cold', type: 'image', title: 'Fresh Cold',
+        x: 580, y: 240, width: 240, height: 180, visible: true, radius: 0,
+        imageRef: { scope: 'board', id: 'asset-good-2' }, imageCrop: null, appearance: { imageOpacity: 100 }
+    };
+    diagram.nodes.push(imgFreshCold);
+    scene.nodeById.set('img-fresh-cold', imgFreshCold);
+    scene.nodes = lcCtx.createSceneVisibility(diagram.nodes.map(n => lcCtx.geneoSceneNodeEntry(n)));
+    scene.cards.delete('img-ready');
     lcCtx.GeneoPixiRenderer.ensureReady(scene);
+    assert.equal(lcCtx.GeneoPixiRenderer.getStatus(scene).initializing, true);
+    lcCtx.geneoPresentSceneVisibilityBody({ ...scene }, { clientWidth: 1200, clientHeight: 900, scrollLeft: 0, scrollTop: 0, camera: { x: 0, y: 0, k: 1 } });
+    // Restore mounted map keys on the actual scene after checking init state:
+    scene.cards.set('img-ready', makeCardEl(imgReady));
+
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(lcCtx.GeneoPixiRenderer.getStatus(scene).ready, true, 'Lifecycle Pixi ready');
 
@@ -1307,17 +1386,31 @@ async function runImageLifecyclePixiRegressionTests()
     const snapshot = { clientWidth: 1200, clientHeight: 900, scrollLeft: 0, scrollTop: 0, camera };
     const runPass = () => lcCtx.geneoPresentSceneVisibilityBody(scene, snapshot);
 
-    // 1. Pass 1: imgReady starts preparing (HTML stays visible while pending!), imgUnsupported falls back immediately,
+    // 1. Pass 1: fresh unmounted non-fallback image (imgFreshCold) renders via Pixi without mounting a passive HTML card;
+    // already-mounted imgReady stays visible until GPU texture completes; imgUnsupported falls back immediately;
     // imgCacheFail schedules 1 derivative job.
     selectedId = 'img-unsupported';
+    mountCount = 0;
     runPass();
-    assert.equal(scene.cards.get('img-ready').hasAttribute('data-geneo-canvas-card'), false, 'pending GPU image does NOT hide HTML card');
-    assert.equal(scene.cards.get('img-ready').hasAttribute('data-geneo-canvas-overlay'), false, 'pending GPU image does NOT hide HTML overlay');
+    assert.equal(scene.cards.has('img-fresh-cold'), false, 'fresh pending GPU image mounts ZERO passive HTML cards');
+    assert.equal(perfCounts.sceneHtmlPassiveMounts || 0, 0, 'fresh pending GPU image records 0 sceneHtmlPassiveMounts');
+    assert.equal(scene.cards.get('img-ready').hasAttribute('data-geneo-canvas-card'), false, 'already-mounted pending GPU image does NOT hide HTML card');
+    assert.equal(scene.cards.get('img-ready').hasAttribute('data-geneo-canvas-overlay'), false, 'already-mounted pending GPU image does NOT hide HTML overlay');
     assert.equal(scene.mediaNativeFallback.has(imgUnsupported), true, 'unsupported source marked fallback');
     assert.equal(scene.imageMediaState.get('img-unsupported')?.reason, 'unsupported-source');
     assert.equal(scene.cards.get('img-unsupported').hasAttribute('data-geneo-canvas-overlay'), false, 'unsupported fallback HTML kept visible');
     assert.equal(perfCounts.pixiImageReady, 0, 'marker/pending images are not counted as pixiImageReady');
     assert.equal(perfCounts.pixiImageMarker, 1, 'marker image is counted separately in pixiImageMarker');
+
+    // Finish imgFreshCold decode so maxReady reflects both ready GPU images or test imgFreshCold separately,
+    // and clean up imgFreshCold before the existing imgReady assertions below.
+    diagram.nodes.pop();
+    scene.nodeById.delete('img-fresh-cold');
+    scene.nodes = lcCtx.createSceneVisibility(diagram.nodes.map(n => lcCtx.geneoSceneNodeEntry(n)));
+    scene.portraitLeases?.clear();
+    jobQueue.length = 0;
+    decodeQueue.length = 0;
+    runPass();
 
     // Person card portrait failure keeps the person card on Pixi with initials instead of ejecting it to HTML
     const personJob = jobQueue.find(j => j.request.source === 'data:image/person-fail');
@@ -1502,6 +1595,8 @@ async function runMsdfTypographyRegressionTests()
         assert,
         URLSearchParams,
         Path2D: undefined,
+        setTimeout,
+        clearTimeout,
         location: { search: '' },
         performance: { now: () => 0 },
         Image: class
@@ -1621,18 +1716,62 @@ async function runMsdfTypographyRegressionTests()
     await new Promise(resolve => setImmediate(resolve));
 
     const pNode = { id: 'p-ru', type: 'person', x: 10, y: 10, width: 220, height: 100 };
+    const panelNode = { id: 'panel-title', type: 'panel', x: 260, y: 10, width: 220, height: 120, title: '家族 Title' };
+    msdfCtx.geneoCardPaintDescriptor = node => node.type === 'panel'
+        ? {
+            node, shape: 'rectangle', radius: 8, fillColor: '#ffffff', strokeColor: '#cccccc',
+            strokeEnabled: true, strokeWidth: 1, dash: [], shadowEnabled: false,
+            textColor: '#111111', placeName: null, titleLine: node.title, personInfo: null
+        }
+        : ({
+            node,
+            shape: 'rectangle',
+            radius: 8,
+            fillColor: '#ffffff',
+            strokeColor: '#cccccc',
+            strokeEnabled: true,
+            strokeWidth: 1,
+            dash: [],
+            shadowEnabled: false,
+            textColor: '#111111',
+            placeName: null,
+            titleLine: '',
+            personInfo: {
+                showPhoto: false,
+                nameText: 'Сильвер Вискерфилд',
+                nameFont: '19px',
+                nameX: node.x + 12,
+                nameY: node.y + 30,
+                available: 180,
+                align: 'left',
+                textColor: '#111111',
+                weight: 650,
+                detailsFontSize: 13,
+                detailLines: ['род. 1998 · Pawford']
+            }
+        });
     assert.equal(msdfCtx.GeneoPixiRenderer.getStatus(msdfScene).ready, true);
     assert.equal(
-        msdfCtx.GeneoPixiRenderer.presentCards(msdfScene, { x: 0, y: 0, k: 1 }, [{ bottom: true, entries: [{ key: 'p-ru', node: pNode }] }]),
+        msdfCtx.GeneoPixiRenderer.presentCards(msdfScene, { x: 0, y: 0, k: 1 }, [{
+            bottom: true,
+            entries: [{ key: 'p-ru', node: pNode }, { key: 'panel-title', node: panelNode }]
+        }]),
         true
     );
     const pView = msdfScene._pixi.cardViews.get('p-ru');
     assert.ok(pView.nameLabel instanceof FontBitmapText, 'person name renders with preloaded MSDF BitmapText on first frame');
     assert.equal(pView.nameLabel.geneoBoardFont, 'Geneograph Board 600', 'SemiBold MSDF selected for Cyrillic name');
-    assert.equal(pView.nameLabel.roundPixels, true, 'person name sets roundPixels: true for crisp alignment');
+    assert.equal(pView.nameLabel.roundPixels, false, 'MSDF BitmapText disables per-glyph roundPixels to avoid quad distortion');
     assert.ok(pView.detailLabels[0] instanceof FontBitmapText, 'person detail line renders with preloaded MSDF BitmapText on first frame');
     assert.equal(pView.detailLabels[0].geneoBoardFont, 'Geneograph Board 500', 'Medium MSDF selected for detail line');
-    assert.equal(pView.detailLabels[0].roundPixels, true, 'detail line sets roundPixels: true');
+    assert.equal(pView.detailLabels[0].roundPixels, false, 'detail MSDF BitmapText disables per-glyph roundPixels');
+
+    const panelView = msdfScene._pixi.cardViews.get('panel-title');
+    const panelTitle = panelView.container.children.find(child => child instanceof FontText);
+    assert.ok(panelTitle, 'weight-800 panel title uses PIXI.Text');
+    assert.equal(panelTitle.geneoBoardFont, null);
+    assert.equal(panelTitle.roundPixels, true, 'PIXI.Text fallback enables roundPixels: true');
+    assert.equal(panelTitle.autoGenerateMipmaps, true, 'PIXI.Text fallback enables autoGenerateMipmaps: true');
 
     msdfCtx.GeneoPixiRenderer.destroyAll();
 }
