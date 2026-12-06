@@ -105,5 +105,6 @@ main.addEventListener('click', e =>
 
 });
 
+clearLegacyTreeDisplaySettings();
 render();
 maybeOfferGeneoProductTour();

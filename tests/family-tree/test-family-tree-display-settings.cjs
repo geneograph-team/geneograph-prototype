@@ -4,33 +4,60 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../../src/core/state-tree-core.js'), 'utf8');
-const store = new Map();
-const localStorage = { getItem: key => store.get(key), setItem: (key, value) => store.set(key, value), removeItem: key => store.delete(key) };
+const store = new Map([
+    ['geneograph.language', 'ru'],
+    ['geneograph-tree-display-v1:p1', JSON.stringify({ projectId: 'p1', settings: { orientation: 'horizontal', ancestorGenerations: 8 } })],
+    ['geneograph-theme', 'dark'],
+    ['geneograph-tree-display-v1:deleted', '{ malformed'],
+    ['geneograph-tree-display-v10:p1', 'unrelated']
+]);
+let storageReads = 0, storageWrites = 0, storageRemovals = 0;
+const localStorage = {
+    get length() { return store.size; },
+    key: index => [...store.keys()][index],
+    getItem(key) { storageReads++; return store.get(key); },
+    setItem(key, value) { storageWrites++; store.set(key, value); },
+    removeItem(key) { storageRemovals++; store.delete(key); }
+};
+let currentProject = 'p1', renders = 0, captures = 0;
+const state = { treeProjectViews: {}, treeCenterTargetId: 'a' };
 const people = [{ id: 'a', projectId: 'p1' }, { id: 'b', projectId: 'p2' }];
-const context = vm.createContext({ assert, localStorage,
+const context = vm.createContext({ assert, localStorage, state,
+    currentFamilyTreeProjectId: () => currentProject,
+    getPeople: id => people.filter(person => person.projectId === id),
+    captureTreeCanvasScroll: id => { assert.equal(id, currentProject); captures++; },
+    treePerf: { begin: (id, kind, view) => { assert.equal(id, currentProject); assert.equal(kind, 'orientation'); assert.equal(view, state.treeProjectViews[id]); } },
+    renderFamilyTree: () => { renders++; },
     getPerson: id => people.find(person => person.id === id),
     clampNumber: (n, min, max) => Math.min(max, Math.max(min, n)),
     sampleData: { projects: [{ id: 'p1', defaultPersonId: 'a' }, { id: 'p2', defaultPersonId: 'b' }] }
 });
 vm.runInContext(source.slice(source.indexOf('const TREE_ANCESTOR_GENERATION_MIN'), source.indexOf('function rememberTreeSelectedPerson')), context);
-const read = context.readTreeDisplaySettings;
-assert.equal(read('p1').ancestorGenerations, 5);
-assert.equal(read('p1').orientation, 'vertical');
-assert.equal(read('p1').colors.reference, 'a');
-const save = context.saveTreeDisplaySettings;
+const getView = context.treeProjectViewState;
+const read = id => context.treeDisplaySettings(id, getView(id));
+const save = (id, raw) => Object.assign(getView(id), context.treeDisplaySettings(id, raw));
+assert.equal(getView('p1').ancestorGenerations, 5, 'legacy stored depth ignored');
+assert.equal(getView('p1').orientation, 'vertical', 'legacy stored orientation ignored');
+assert.equal(getView('p1').colors.reference, 'a');
+assert.equal(storageReads, 0);
+context.clearLegacyTreeDisplaySettings();
+assert.deepEqual([...store.keys()], ['geneograph.language', 'geneograph-theme', 'geneograph-tree-display-v10:p1']);
+assert.equal(storageRemovals, 2, 'delete all retired keys, including deleted projects and malformed data');
+context.clearLegacyTreeDisplaySettings();
+assert.equal(storageRemovals, 2, 'cleanup is idempotent');
 const defaults = context.normalizeTreePalette();
 assert.equal(Object.keys(defaults.light).length, 21);
 assert.equal(Object.keys(defaults.dark).length, 21);
 assert.deepEqual(Array.from({ length: 16 }, (_, i) => defaults.light[i + 1]),
-    ['#98bdeb', '#e8a1b1', '#97d0ad', '#e5c47b', '#c6aee2', '#efb099', '#91ccd6', '#c6b4bf',
-        '#c0d8f5', '#f4c8d1', '#c0e3c5', '#f1ddaa', '#dfd0f0', '#f8d0ba', '#b9e2e9', '#e0d4dc']);
+    ['#98bdeb', '#e8a1b1', '#97d0ad', '#e5c47b', '#91ccd6', '#c6b4bf', '#efb099', '#c6aee2',
+        '#c0d8f5', '#f4c8d1', '#c0e3c5', '#f1ddaa', '#b9e2e9', '#e0d4dc', '#f8d0ba', '#dfd0f0']);
 assert.equal(context.normalizeTreePalette({ light: { '1': '#91c9f4', '16': '#f9c4c3' } }).light['1'], '#91c9f4');
 assert.equal(context.normalizeTreePalette({ light: { '1': '#91c9f4', '16': '#f9c4c3' } }).light['16'], '#f9c4c3');
 assert.equal(context.normalizeTreePalette({ light: { '1': '#75a6e0', '16': '#d8c6cc' } }).light['1'], '#75a6e0');
 assert.equal(context.normalizeTreePalette({ light: { '1': '#75a6e0', '16': '#d8c6cc' } }).light['16'], '#d8c6cc');
 assert.deepEqual(Array.from({ length: 16 }, (_, i) => defaults.dark[i + 1]),
-    ['#334e76', '#703545', '#205e4f', '#78591e', '#65427b', '#a5442e', '#1d5968', '#59464a',
-        '#536d94', '#965367', '#49795f', '#88713d', '#84628b', '#a2644b', '#467b85', '#80666c']);
+    ['#334e76', '#703545', '#205e4f', '#78591e', '#1d5968', '#59464a', '#a5442e', '#65427b',
+        '#536d94', '#965367', '#49795f', '#88713d', '#467b85', '#80666c', '#a2644b', '#84628b']);
 assert.equal(defaults.light.male, '#c1ddf8');
 assert.equal(defaults.light.female, '#ffdccb');
 assert.equal(defaults.dark.male, '#8bbceb');
@@ -93,15 +120,57 @@ for (const depth of [0, 5, 6, 7, 8])
     save('p2', { ancestorGenerations: depth });
     assert.equal(read('p2').ancestorGenerations, depth);
 }
-people.shift();
-assert.equal(read('p1').colors.reference, '');
-save('p1', null);
-assert.equal(read('p1').orientation, 'vertical');
+const p1 = getView('p1');
+assert.equal(p1.orientation, 'horizontal');
+assert.equal(p1.colors.palette.light['16'], '#123456');
+context.setTreeOrientation('vertical');
+assert.equal(p1.orientation, 'vertical');
+assert.equal(p1.canvasScroll, null);
+assert.equal(state.treeCenterTargetId, '');
+assert.equal(renders, 1);
+assert.equal(captures, 1);
+context.setTreeOrientation('vertical');
+context.setTreeOrientation('invalid');
+assert.equal(renders, 1);
+context.setTreeOrientation('horizontal');
+assert.equal(renders, 2);
+currentProject = 'p2';
+assert.equal(getView().orientation, 'vertical');
+currentProject = 'p1';
+assert.equal(getView(), p1, 'return to project retains the same in-memory settings');
+assert.equal(p1.orientation, 'horizontal');
+save('p1', { ...p1, preferAdoptiveParents: true, preferredParentalFamilies: { child: 'family' } });
+assert.equal(getView('p1').preferAdoptiveParents, true);
+assert.equal(getView('p1').preferredParentalFamilies.child, 'family');
+assert.equal(getView('p2').preferAdoptiveParents, false);
+assert.deepEqual(JSON.parse(JSON.stringify(getView('p2').preferredParentalFamilies)), {});
+assert.equal(storageWrites, 0);
+assert.equal(storageReads, 0);
+assert.equal(store.get('geneograph.language'), 'ru');
+assert.equal(store.get('geneograph-theme'), 'dark');
+// A fresh application state does not restore settings even if an old key exists.
+state.treeProjectViews = {};
+store.set('geneograph-tree-display-v1:p1', '{ malformed');
+assert.equal(getView('p1').orientation, 'vertical');
+assert.equal(getView('p1').ancestorGenerations, 5);
+assert.equal(getView('p1').descendantGenerations, 3);
+assert.equal(getView('p1').showCousins, true);
+assert.equal(getView('p1').preferAdoptiveParents, false);
+assert.deepEqual(JSON.parse(JSON.stringify(getView('p1').preferredParentalFamilies)), {});
+assert.equal(getView('p1').colors.palette.light['16'], defaults.light['16']);
+assert.equal(getView('p1').colors.preset, 4);
 save('p2', { orientation: 'Classic', ancestorGenerations: 'oops' });
 assert.equal(read('p2').orientation, 'vertical');
 assert.equal(read('p2').ancestorGenerations, 5);
-store.set([...store.keys()][0], '{ malformed');
-assert.equal(read('p2').ancestorGenerations, 5);
-localStorage.getItem = () => { throw Error('Storage blocked'); };
-assert.equal(read('p2').orientation, 'vertical');
-console.log('Tree defaults, legacy and malformed settings, per-project restore, depth bounds and deleted reference passed.');
+people.shift();
+assert.equal(context.treeDisplaySettings('p1', { colors: { reference: 'a' } }).colors.reference, '');
+assert.equal(storageReads, 0);
+assert.equal(storageWrites, 0);
+// Blocked storage must not prevent initialization or in-memory edits.
+Object.defineProperty(localStorage, 'length', { get() { throw Error('Storage blocked'); } });
+context.clearLegacyTreeDisplaySettings();
+state.treeProjectViews = {};
+assert.equal(getView('p2').orientation, 'vertical');
+save('p2', { ancestorGenerations: 7 });
+assert.equal(getView('p2').ancestorGenerations, 7);
+console.log('Tree defaults, legacy cleanup, session isolation, orientation, palette, depth and blocked storage passed.');

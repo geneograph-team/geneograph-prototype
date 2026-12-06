@@ -356,9 +356,7 @@ fam('biological-default', 'a', 'b', ['c', 'd'], { 'a|c': 'Biological', 'b|c': 'B
 fam('adoptive-choice', 'e', 'f', ['c', 'd'], { 'e|c': 'Adoptive', 'f|c': 'Adoptive' });
 const view = { preferredParentalFamilies: { d: 'biological-default' },
     temporaryParentalFamilies: new Map([['c', 'biological-default'], ['d', 'adoptive-choice']]) };
-let preferenceWrites = 0;
 function treeProjectViewState(id) { assert(id === 'p', 'correct project'); return view; }
-function saveTreeDisplaySettings(id, next) { assert(id === 'p' && next === view, 'project-scoped settings'); preferenceWrites++; }
 let choice = 'preferred';
 modalBackdrop.querySelector = selector => ({ value: selector.includes('ParentalPreference') ? choice : 'Adoptive' });
 before = JSON.stringify(sampleData);
@@ -372,7 +370,8 @@ assert(JSON.stringify(sampleData) === before, 'preference-only save preserves ca
 choice = 'automatic';
 assert(saveRelationshipEdit({ kind: 'parent', personId: 'c', relatedPersonId: 'f', familyId: 'adoptive-choice' }),
     'clear preference from other parent entry');
-assert(!view.preferredParentalFamilies.c && preferenceWrites === 2, 'Automatic clears preference');
+assert(!view.preferredParentalFamilies.c && view.parentalFamilyRevision === 2 && JSON.stringify(sampleData) === before,
+    'Automatic clears only the in-memory preference without changing canonical records');
 
 resetAll();
 const sourceBio = fam('recorded-bio', 'a', 'b', ['c'], { 'a|c': 'Biological', 'b|c': 'Biological' });

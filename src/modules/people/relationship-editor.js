@@ -5149,7 +5149,6 @@ function saveRelationshipEdit(context)
             view.preferredParentalFamilies = Object.fromEntries(saved);
             view.temporaryParentalFamilies.delete(latest.childId);
             view.parentalFamilyRevision = (view.parentalFamilyRevision || 0) + 1;
-            saveTreeDisplaySettings(family.projectId, view);
             if (currentType === type) return true;
         }
         setParentChildRelationshipType(family, latest.parentId, latest.childId, type);

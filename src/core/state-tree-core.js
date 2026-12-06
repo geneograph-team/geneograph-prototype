@@ -511,8 +511,6 @@ function treeDefaultPersonId(projectId = currentFamilyTreeProjectId())
 }
 
 
-const TREE_DISPLAY_STORAGE_KEY = 'geneograph-tree-display-v1';
-
 // Tree-only palette defaults, independent of the application brand palette.
 const TREE_PALETTE_DEFAULTS = Object.freeze({
     light: Object.freeze({
@@ -588,22 +586,18 @@ function treeDisplaySettings(projectId, raw = {})
     };
 }
 
-function readTreeDisplaySettings(projectId)
-{
-    let saved;
-    try { saved = JSON.parse(localStorage.getItem(TREE_DISPLAY_STORAGE_KEY + ':' + projectId)); }
-    catch (_error) {}
-    return treeDisplaySettings(projectId, saved?.projectId === projectId ? saved.settings : undefined);
-}
-
-function saveTreeDisplaySettings(projectId, view)
+// Remove retired Tree preferences once at application startup. Never restore
+// them or touch unrelated application storage.
+function clearLegacyTreeDisplaySettings()
 {
     try
     {
-        if (view)
-            localStorage.setItem(TREE_DISPLAY_STORAGE_KEY + ':' + projectId,
-                JSON.stringify({ projectId, settings: treeDisplaySettings(projectId, view) }));
-        else localStorage.removeItem(TREE_DISPLAY_STORAGE_KEY + ':' + projectId);
+        const prefix = 'geneograph-tree-display-v1:';
+        for (let index = localStorage.length - 1; index >= 0; index--)
+        {
+            const key = localStorage.key(index);
+            if (key?.startsWith(prefix)) localStorage.removeItem(key);
+        }
     }
     catch (_error) {}
 }
@@ -619,7 +613,6 @@ function setTreeOrientation(orientation)
     view.canvasScroll = null;
     state.treeCenterTargetId = '';
     const trace = treePerf.begin(projectId, 'orientation', view);
-    saveTreeDisplaySettings(projectId, view);
     renderFamilyTree(null, trace);
 }
 
@@ -631,7 +624,7 @@ function treeProjectViewState(projectId = currentFamilyTreeProjectId())
 
         state.treeProjectViews[projectId] = {
             focusPersonId: defaultPersonId,
-            ...readTreeDisplaySettings(projectId),
+            ...treeDisplaySettings(projectId),
             temporaryParentalFamilies: new Map(),
             orientationBookmarks: new Map(),
             recentPersonIds:
@@ -1100,7 +1093,6 @@ function openTreeSettingsModal()
         }
         Object.assign(view, treeDisplaySettings(projectId, draft));
         if (view.preferAdoptiveParents !== previousStructure[3]) view.temporaryParentalFamilies?.clear();
-        saveTreeDisplaySettings(projectId, view);
         closeModal();
         if (view.ancestorGenerations !== previousStructure[0] || view.descendantGenerations !== previousStructure[1]
             || view.showCousins !== previousStructure[2] || view.preferAdoptiveParents !== previousStructure[3])
