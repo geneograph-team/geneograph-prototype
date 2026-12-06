@@ -55,7 +55,14 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 - **AND** the adapter SHALL admit visible demand without mounting passive offscreen DOM/SVG card or connector overscan
 - **AND** it SHALL present compatible current geometry without duplicate base representations or gaps, preserving supported ordering and pinned native editing, focus and drag controls
 - **AND** active inline editors, formatted rich content awaiting initial raster readiness, crop controls, pinned selection/drag handles, and `.geneo-scene-keyboard-proxy` SHALL remain native overlays while plain text blocks, failed rich-text fallbacks, and unavailable-image placeholders render inside Pixi without permanent passive HTML fallback; when the unscaled `.geneo-board-space` PixiJS canvas is active, panel backgrounds/borders SHALL render in a PixiJS `panelsLayer` beneath `edgesLayer` and `cardsLayer` with DOM panels switched to transparent underlay fills (keeping title pills, selection shadows, handles, and CSS fallback intact)
-- **AND** PixiJS drawing SHALL be driven by the owning scene pass, not an independent continuous animation loop
+- **AND** PixiJS drawing SHALL be driven by the owning scene pass, not an independent continuous animation loop; resident objects SHALL retain compatible Pixi views through semantic detail changes without passive HTML card mounts
+
+#### Scenario: Media changes or a same-board scene is remounted
+
+- **WHEN** a portrait, board image or rich-text resource changes or Undo/Redo remounts the same board
+- **THEN** compatible ready textures, derivative leases and rich-text snapshots SHALL remain available without unnecessary re-preparation
+- **AND** image and portrait compatibility SHALL include resolved source identity, source revision, intrinsic dimensions, complete normalized crop or resolved region geometry, and relevant aspect/tier; removed sources SHALL clear obsolete textures and failed images SHALL present an in-canvas unavailable state
+- **AND** pending work SHALL publish readiness and request frames only through its compatible live scene owner; replacement, deletion, board switch and disposal SHALL invalidate obsolete work and release unclaimed resources
 
 #### Scenario: Publish an anchored zoom with native scrolling
 
@@ -76,6 +83,7 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 
 - **WHEN** PixiJS WebGL2 is unavailable, blocked, fails initialization, resolves a non-WebGL2 backend, throws during frame rendering, or loses its WebGL context
 - **THEN** the board SHALL enforce WebGL2-only initialization and display localized graphics availability status feedback without silently switching to WebGPU/Canvas2D or mounting legacy passive full-viewport HTML/SVG fallback cards or connectors
+- **AND** localized unavailable/interrupted graphics status SHALL be visible in the non-scrolling viewport, announced politely and removed on recovery; the project shell and other modules SHALL remain usable
 - **AND** the backend SHALL support context recovery and request presentation through the live scene owner
 - **AND** the board SHALL preserve pinned active controls, editing actions, project data, and whole-board visual export independently of the accelerated viewport
 
@@ -93,6 +101,32 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 - **THEN** the scene adapter SHALL cancel obsolete visibility and zoom work, detach listeners and release active card views
 - **AND** the persistent accelerated backend SHALL hide its canvas and reuse only compatible presentation resources, with explicit teardown available
 - **AND** the retained backend SHALL NOT become an independent canonical model or solver
+
+### Requirement: Geneograph semantic zoom follows projected object size
+
+Geneograph SHALL adapt interactive detail to each object's projected dimensions with stable hysteresis, independently of camera gestures and renderer ownership. Semantic zoom SHALL be a persisted per-board appearance preference, enabled by default for existing and new boards. Disabling it SHALL retain full authored detail at every scale. Export and print SHALL always use full authored detail.
+
+#### Scenario: Zoom or settle across person-card detail levels
+
+- **WHEN** a board zooms with Semantic zoom enabled
+- **THEN** person cards SHALL progress through Full, Short, Compact, Identity, Thumbnail, Label and Marker based on projected size, preserving authored card layout through Thumbnail and unifying overview presentation at Label/Marker
+- **AND** the current thresholds for projected size `min(width, height × 2) × scale` are 24, 42, 64, 86, 122 and 176 CSS pixels for entering Label through Full from an unclassified state; subsequent upward/downward transitions use 110%/90% hysteresis
+- **AND** enabled available portraits SHALL remain visible through Thumbnail; same-stage camera movement or settlement SHALL preserve semantic content and compatible ready resources without renderer handoff, flashes or passive HTML admission
+- **AND** semantic detail SHALL NOT change stored genealogy, authored appearance, card geometry or essential selected-object interaction controls
+
+#### Scenario: Simplify other board objects
+
+- **WHEN** projected non-person objects become too small for readable detail
+- **THEN** apply object-specific detail to text, sticky notes, shapes, panels, images and connector labels while preserving geometry and supported editing; drawings SHALL retain full detail
+- **AND** fill-less image markers SHALL show a theme-aware neutral fill, distinct outline and mountain mark where geometry allows, with readable contrast in both themes; switching theme SHALL refresh these placeholders, and readable detail SHALL restore authored image appearance
+- **AND** avoid density-driven content loss in disabled mode; resource/admission optimizations SHALL NOT substitute a legacy interactive renderer
+
+#### Scenario: Change the Semantic zoom preference
+
+- **WHEN** the user changes Semantic zoom in Canvas appearance
+- **THEN** persist the preference with the board and preserve camera, selection and authored content; disabling SHALL show full authored detail regardless of density
+- **AND** provide the localized performance warning that disabling may reduce performance, especially on large boards
+- **AND** print and export SHALL remain full-detail independent of the preference or interactive scale
 
 ### Requirement: Relationship-aware placement and bulk arrangement
 
