@@ -156,7 +156,7 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
         ? geneoPersonSecondaryInk(paint, diagram, true) : info.textColor;
     const dateLines = dated && settings.fields.dates
         ? scenePersonCardDates(person.birth, person.death, person.livingStatus, state.language, !full || settings.dateFormat === 'years') : [];
-    const actionBand = metrics.identityActionBand || (metrics.reserve ? metrics.actions + 8 : 0);
+    const { actionBand } = metrics;
     const dateWidth = textWidth;
     const measure = (size, weight) => value => geneoChartMeasureText(value, size, weight);
     const rows = [];
@@ -191,10 +191,11 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     }
     const blockHeight = rows.reduce((sum, row) => sum + row.height + row.gap, 0);
     const center = y + height / 2;
-    const centeredTop = center - blockHeight / 2 - (detail === 'compact' && dates.length ? 2 : 0);
+    const centeredTop = center - blockHeight / 2;
     // Keep the wrapped text above the buttons regardless of photo alignment.
     const actionTop = y + height - metrics.actions - 6;
     let top = Math.max(y + 2, actionBand ? Math.min(centeredTop, actionTop - blockHeight - 2) : centeredTop);
+    const avatarCenter = actionBand && blockHeight ? Math.max(y + photoSize / 2, top + blockHeight / 2) : center;
     const chartRows = rows.map(row =>
     {
         top += row.gap;
@@ -205,7 +206,7 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     });
     const avatarX = right ? x + width - 16 - photoSize : x + 16;
     return { ...info, chart: true, chartStage: detail, chartKey: metrics.key, chartRows,
-        showPhoto: photoSize > 0, avatarX, avatarY: center - photoSize / 2, avatarSize: photoSize,
+        showPhoto: photoSize > 0, avatarX, avatarY: avatarCenter - photoSize / 2, avatarSize: photoSize,
         avatarRadius: Math.min(7, photoSize / 2), initials: metrics.singleInitial ? Array.from(pair)[0] : pair,
         initialsFont: '700 ' + Math.min(metrics.initials, photoSize * .65) + 'px Inter, system-ui, sans-serif',
         initialsSize: Math.min(metrics.initials, photoSize * .65), initialsWeight: 700,
@@ -796,6 +797,9 @@ function geneoMountSceneVisibility(stage, diagram)
     };
     for (const type of ['pointerdown', 'click', 'dblclick', 'contextmenu'])
         wrap.addEventListener(type, scene.canvasInput, true);
+    scene.cardHover = event => geneoUpdateCanvasCardHover(scene, event);
+    wrap.addEventListener('pointermove', scene.cardHover, { passive: true });
+    wrap.addEventListener('pointerleave', scene.cardHover);
     stage.addEventListener('focusin', scene.request);
     stage.addEventListener('focusout', scene.request);
     if (typeof ResizeObserver === 'function')
@@ -837,6 +841,8 @@ function geneoDisposeSceneVisibility(options = null)
     scene.wrap.removeEventListener('scroll', scene.request);
     for (const type of ['pointerdown', 'click', 'dblclick', 'contextmenu'])
         scene.wrap.removeEventListener(type, scene.canvasInput, true);
+    scene.wrap.removeEventListener('pointermove', scene.cardHover);
+    scene.wrap.removeEventListener('pointerleave', scene.cardHover);
     scene.stage.removeEventListener('focusin', scene.request);
     scene.stage.removeEventListener('focusout', scene.request);
 }
@@ -1021,6 +1027,23 @@ function geneoHandleCanvasEdgeInput(scene, event)
     else handleGeneographConnectionClick(event, path);
     event.stopImmediatePropagation();
     return true;
+}
+
+function geneoUpdateCanvasCardHover(scene, event)
+{
+    if (event.pointerType === 'touch' || (event.type === 'pointermove' && event.buttons)) return;
+    let key = null;
+    if (event.type === 'pointermove' && scene.stage.contains(event.target) && geneoEffectiveCanvasTool() === 'select')
+    {
+        const card = event.target.closest('article[data-geneo-node]');
+        const node = scene.nodeById.get(card?.dataset.geneoNode);
+        const above = node ? geneoObjectPaintOrder(node) : event.target.closest('.geneo-connections') ? 15 : -Infinity;
+        const hit = scene.canvasCards?.size && geneoPickCanvasCard(scene, geneoPointerToCanvas(event), above, scene.cardOrder.get(node?.id));
+        if ((hit?.node || node)?.type === 'person') key = hit?.key ?? node.id;
+    }
+    if (scene.hoveredPersonCard === key) return;
+    scene.hoveredPersonCard = key;
+    scene.frame.request();
 }
 
 function geneoHandleCanvasCardInput(scene, event)
@@ -1457,6 +1480,8 @@ function geneoPresentSceneCards(scene, visible, pinned, camera, nativeOnly = new
     {
         const detail = scene.detailByNode?.get(key);
         if (detail && card.dataset.geneoDetail !== detail) card.dataset.geneoDetail = detail;
+        const hovered = scene.hoveredPersonCard === key;
+        if (card.hasAttribute?.('data-geneo-hovered-card') !== hovered) card.toggleAttribute?.('data-geneo-hovered-card', hovered);
         const pinnedCard = pinned.has(key);
         if (card.hasAttribute?.('data-geneo-pinned-card') !== pinnedCard) card.toggleAttribute?.('data-geneo-pinned-card', pinnedCard);
     }
@@ -1665,7 +1690,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
     if (card && focused?.closest('.geneo-node-content')) nativeOnly.add(card.dataset.geneoNode);
     if (path && stage.contains(path))
         pinnedEdges.add(geneoConnectorGroupKey(path));
-    for (const id of [scene.pointerCard, state.selectedGeneoNodeId, state.geneoInlineEditNodeId, geneoImageCropRuntime?.nodeId,
+    for (const id of [scene.pointerCard, scene.hoveredPersonCard, state.selectedGeneoNodeId, state.geneoInlineEditNodeId, geneoImageCropRuntime?.nodeId,
         state.geneoConnectionDraft?.nodeId, geneoPointerState?.nodeId])
         if (id) pinnedNodes.add(id);
     if (state.geneoInlineEditNodeId) nativeOnly.add(state.geneoInlineEditNodeId);
@@ -1768,9 +1793,8 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
             const detail = geneoObjectDetailStage(node, canvas.k, previous, enabled && !editing, style === 'chart');
             const chart = node.type === 'person' && style === 'chart';
             const chartMetrics = scene.chartCardMetrics ??= new Map();
-            const actionsVisible = chart && (scene.pointerCard === key
-                || card?.dataset.geneoNode === key && focused?.matches?.(':focus-visible'));
-            const metrics = chart ? sceneChartCardMetrics(node.width, node.height, detail, canvas.k, actionsVisible) : null;
+
+            const metrics = chart ? sceneChartCardMetrics(node.width, node.height, detail, canvas.k) : null;
             const metricsChanged = chartMetrics.get(key)?.key !== metrics?.key;
             if (metrics) chartMetrics.set(key, metrics);
             else chartMetrics.delete(key);

@@ -51,15 +51,15 @@ for (const [scale, detail, action, icon] of [[1, 'full', 36, 22], [.6, 'short', 
     [.45, 'compact', 40, 24], [.35, 'identity', 40, 24], [.29, 'identity', 40, 24],
     [.22, 'thumbnail', 0, 0], [.14, 'label', 0, 0], [.10, 'marker', 0, 0]])
 {
-    const result = metrics(400, 160, detail, scale, true);
+    const result = metrics(400, 160, detail, scale);
     assert.equal(result.actions, action);
     assert.equal(result.icon, icon);
     assert.equal(result.hideActions, scale < .30);
 }
-assert.equal(metrics(400, 160, 'compact', .45, true).reserve, 92);
-assert.equal(metrics(400, 160, 'compact', .45, false).reserve, 0);
-assert.equal(metrics(400, 160, 'identity', .35, true).identityActionBand, 48);
-assert.equal(metrics(400, 160, 'identity', .29, true).identityActionBand, 0);
+assert.equal(metrics(400, 160, 'compact', .45).actionBand, 48);
+
+assert.equal(metrics(400, 160, 'identity', .35).actionBand, 48);
+assert.equal(metrics(400, 160, 'identity', .29).actionBand, 0);
 assert.equal(metrics(400, 160, 'full', 1).name, 18);
 assert.equal(metrics(400, 160, 'thumbnail', .22).singleInitial, true);
 assert.equal(metrics(400, 160, 'label', .14).labelInitials, true);
@@ -88,7 +88,7 @@ const chartInfo = { showPhoto: true, nameText: 'Person 5939', align: 'left', tex
 for (const [detail, scale] of [['full', 1], ['short', .6], ['compact', .45], ['identity', .35], ['thumbnail', .22], ['label', .14], ['marker', .1]])
 {
     const result = context.geneoChartCardDescriptor(chartNode, chartPerson, {}, {}, chartSettings, chartInfo,
-        metrics(400, 160, detail, scale, true));
+        metrics(400, 160, detail, scale));
     assert.ok(result.chartRows.every(row => row.y - row.height / 2 >= 49 && row.y + row.height / 2 <= 211));
     assert.equal(result.chartRows.some(row => row.role === 'name'), detail !== 'marker');
     assert.ok(result.chartRows.filter(row => row.role === 'name').every(row => row.weight === (detail === 'label' ? 800 : 600)));
@@ -109,11 +109,27 @@ const narrowSelectedChart = { ...chartNode, width: 320 };
 for (const zoom of [.38, .41, .44])
 {
     const result = context.geneoChartCardDescriptor(narrowSelectedChart, chartPerson, {}, {}, chartSettings, chartInfo,
-        metrics(320, 160, 'identity', zoom, true));
+        metrics(320, 160, 'identity', zoom));
     const name = result.chartRows.find(row => row.role === 'name');
     assert.ok(name?.text.startsWith('Person'), 'selected Identity cards keep a readable name');
     assert.ok(name.y + name.height / 2 <= chartNode.y + chartNode.height - 40 - 6,
         'the name stays above the bottom action buttons');
+}
+for (const zoom of [.38, .44, .59])
+{
+    const detail = context.scenePersonCardDetail(chartNode.width * zoom, chartNode.height * zoom);
+    const layout = metrics(400, 160, detail, zoom);
+    const person = { ...chartPerson, names: { first: 'Archibald', last: 'Whiskers' } };
+    for (const photoAlignment of ['left', 'right'])
+    {
+        const result = context.geneoChartCardDescriptor(chartNode, person, {}, {},
+            { ...chartSettings, photoAlignment }, chartInfo, layout);
+        const names = result.chartRows.filter(row => row.role === 'name');
+        assert.equal(names.map(row => row.text).join(' '), 'Archibald Whiskers');
+        if (zoom === .38) assert.equal(names.length, 2);
+        assert.ok(result.chartRows.every(row => row.x === names[0].x
+            && row.y + row.height / 2 <= chartNode.y + chartNode.height - layout.actions - 6));
+    }
 }
 context.geneoPersonCardPhotoBaseSize = () => 128;
 

@@ -95,24 +95,24 @@ function scenePersonCardDates(birth, death, status, language, compact = false)
 }
 
 // Chart uses Tree's type hierarchy, with bounded, quantized screen-size compensation.
-function sceneChartCardMetrics(width, height, detail, scale = 1, actionsVisible = false)
+function sceneChartCardMetrics(width, height, detail, scale = 1)
 {
     const projectedWidth = width * scale, projectedHeight = height * scale;
     const actions = { full: 36, short: 42, compact: 40, identity: 40 }[detail] || 0;
     const icon = { full: 22, short: 22, compact: 24, identity: 24 }[detail] || 0;
     const hideActions = !actions || projectedWidth < 120 || projectedHeight < 48;
-    const reserve = !hideActions && actionsVisible && detail === 'compact' ? 2 * actions + 12 : 0;
+    const actionBand = !hideActions && ['compact', 'identity'].includes(detail) ? actions + 8 : 0;
     const adaptive = base => Math.min(base * 1.25, Math.max(base, Math.ceil(11 / Math.max(.03, scale) / 2) * 2));
     const name = detail === 'label'
         ? Math.min(104, Math.max(33, Math.round(11 / Math.max(.03, scale) / 2) * 2))
-        : detail === 'full' ? 18 : detail === 'compact' && reserve ? 25
+        : detail === 'full' ? 18 : detail === 'compact' && actionBand ? 25
             : adaptive({ short: 18, compact: 25, identity: 34, thumbnail: 50 }[detail] || 18);
     const metrics = {
         detail, name, dates: detail === 'compact' ? 23 : 16, initials: detail === 'thumbnail' ? 48 : 36,
         weight: detail === 'label' ? 800 : 600,
-        actions, icon, hideActions, reserve,
+        actions, icon, hideActions, actionBand,
         footer: ['full', 'short'].includes(detail) ? actions + 4 : 0,
-        identityActionBand: detail === 'identity' && actionsVisible && !hideActions ? actions + 8 : 0,
+
         singleInitial: detail === 'thumbnail' && projectedWidth < 96,
         labelInitials: scenePersonCardUsesInitials(detail, projectedWidth)
     };

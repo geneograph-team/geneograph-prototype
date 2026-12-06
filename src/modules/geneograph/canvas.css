@@ -1152,7 +1152,7 @@
     display: block;
 }
 
-.geneo-node-person:is(:hover, :focus-visible, :has(:focus-visible))
+.geneo-node-person:is(:hover, [data-geneo-hovered-card], :focus-visible, :has(:focus-visible))
     :is(.geneo-person-add-relative, .geneo-person-edit-action) {
     opacity: 1;
     visibility: visible;
