@@ -93,7 +93,6 @@ for (const [detail, scale] of [['full', 1], ['short', .6], ['compact', .45], ['i
     if (detail === 'full')
     {
         assert.equal(result.avatarSize, 112);
-        assert.equal(result.actionsOutside, false);
         assert.equal(result.chartRows.find(row => row.role === 'date').text, '24 Jul 1868 – ?');
     }
     const center = chartNode.y + chartNode.height / 2;
@@ -109,7 +108,7 @@ for (const zoom of [.38, .41, .44])
         metrics(320, 160, 'identity', zoom));
     const name = result.chartRows.find(row => row.role === 'name');
     assert.ok(name?.text.startsWith('Person'), 'selected Identity cards keep a readable name');
-    assert.equal(result.actionsOutside, true, 'selected controls cannot cover the centered identity');
+    assert.ok(name.available > 0);
 }
 for (const zoom of [.35, .38, .43, .44, .45, .57, .58, .59, .61])
 {
@@ -128,9 +127,41 @@ for (const zoom of [.35, .38, .43, .44, .45, .57, .58, .59, .61])
         const center = chartNode.y + chartNode.height / 2;
         assert.ok(Math.abs((first.y - first.height / 2 + last.y + last.height / 2) / 2 - center) < .01);
         assert.ok(Math.abs(result.avatarY + result.avatarSize / 2 - center) < .01);
-        assert.equal(result.actionsOutside, true);
+        assert.equal(layout.actionsVisible, false);
     }
 }
+// Actions are an inside-card overlay, and only collisions trigger a reflow.
+for (const zoom of [.35, .38, .43, .44, .45, .57, .58, .59, .61, 1])
+{
+    const detail = context.scenePersonCardDetail(chartNode.width * zoom, chartNode.height * zoom);
+    const idle = metrics(400, 160, detail, zoom, false);
+    const active = metrics(400, 160, detail, zoom, true);
+    assert.equal(active.actionsVisible, true);
+    assert.notEqual(active.key, idle.key);
+    for (const photoAlignment of ['left', 'right'])
+    {
+        const settings = { ...chartSettings, photoAlignment };
+        const shortPerson = { ...chartPerson, names: { first: 'Luna' }, livingStatus: 'Living', birth: null };
+        const shortInfo = { ...chartInfo, nameText: 'Luna' };
+        const layout = (person, info, m) => context.geneoChartCardDescriptor(chartNode, person, {}, {}, settings, info, m);
+        assert.deepEqual(layout(shortPerson, shortInfo, active).chartRows, layout(shortPerson, shortInfo, idle).chartRows);
+        const longPerson = { ...chartPerson, names: { first: 'Augustus', last: 'Whiskerfield' } };
+        const longInfo = { ...chartInfo, nameText: 'Augustus Whiskerfield' };
+        const a = layout(longPerson, longInfo, active), b = layout(longPerson, longInfo, idle);
+        assert.equal(a.avatarY, b.avatarY);
+        assert.equal(a.avatarSize, b.avatarSize);
+        const first = a.chartRows[0], last = a.chartRows.at(-1);
+        assert.ok(Math.abs((first.y - first.height / 2 + last.y + last.height / 2) / 2 - (chartNode.y + chartNode.height / 2)) < .01);
+        const actionTop = chartNode.y + chartNode.height - active.actions - (['compact', 'identity'].includes(detail) ? 6 : 3) - 2;
+        const edge = photoAlignment === 'right' ? chartNode.x + 2 * active.actions + 14 : chartNode.x + chartNode.width - 2 * active.actions - 14;
+        for (const row of a.chartRows.filter(row => row.y + row.height / 2 > actionTop))
+        {
+            const inkWidth = Math.min(row.available, Array.from(row.text).length * row.size * .6);
+            assert.ok(photoAlignment === 'right' ? row.x >= edge - .01 : row.x + inkWidth <= edge + .01);
+        }
+    }
+}
+assert.equal(metrics(400, 160, 'identity', .29, true).actionsVisible, false);
 context.geneoPersonCardPhotoBaseSize = () => 128;
 
 async function run()

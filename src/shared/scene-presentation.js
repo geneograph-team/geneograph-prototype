@@ -95,7 +95,7 @@ function scenePersonCardDates(birth, death, status, language, compact = false)
 }
 
 // Chart uses Tree's type hierarchy, with bounded, quantized screen-size compensation.
-function sceneChartCardMetrics(width, height, detail, scale = 1)
+function sceneChartCardMetrics(width, height, detail, scale = 1, actionsVisible = false)
 {
     const projectedWidth = width * scale, projectedHeight = height * scale;
     const actions = { full: 36, short: 42, compact: 40, identity: 40 }[detail] || 0;
@@ -109,7 +109,7 @@ function sceneChartCardMetrics(width, height, detail, scale = 1)
     const metrics = {
         detail, name, dates: detail === 'compact' ? 23 : 16, initials: detail === 'thumbnail' ? 48 : 36,
         weight: detail === 'label' ? 800 : 600,
-        actions, icon, hideActions,
+        actions, icon, hideActions, actionsVisible: !hideActions && actionsVisible,
         singleInitial: detail === 'thumbnail' && projectedWidth < 96,
         labelInitials: scenePersonCardUsesInitials(detail, projectedWidth)
     };

@@ -156,56 +156,76 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
         ? geneoPersonSecondaryInk(paint, diagram, true) : info.textColor;
     const dateLines = dated && settings.fields.dates
         ? scenePersonCardDates(person.birth, person.death, person.livingStatus, state.language, !full || settings.dateFormat === 'years') : [];
-    const dateWidth = textWidth;
     const measure = (size, weight) => value => geneoChartMeasureText(value, size, weight);
-    const rows = [];
     const lineHeight = detail === 'label' ? 1.45 : 1.3;
-    const add = (text, size, weight, lane, color, role, gap = 0) =>
-    {
-        if (text) rows.push({ text, size, weight, lane, color, role, gap, height: size * lineHeight });
-    };
-    const dateMeasure = measure(dateSize, 450);
-    let dates = dateLines.length === 2 && dateMeasure(dateLines.join(' ')) <= dateWidth
-        ? [dateLines.join(' ')] : dateLines;
-    const dateHeight = () => dates.length ? dates.length * dateSize * 1.3 + dates.length - 1 + 6 : 0;
-    const measureName = measure(nameSize, metrics.weight);
-    const nameWidth = textWidth;
-    let nameLimit = detail === 'short' ? 3 : detail === 'label' ? 1 : 2;
-    let maidenRows = full && maiden ? scenePersonCardNameLines(maiden, textWidth, 1, measure(dateSize, 500)) : [];
-    const budget = Math.max(0, height - 4);
-    // Keep at least one identity line on manually shortened cards.
-    if (nameSize * lineHeight + dateHeight() + maidenRows.length * dateSize * 1.3 > budget) maidenRows = [];
-    if (dates.length === 2 && nameSize * lineHeight + dateHeight() > budget) dates = [dates.join(' ')];
-    if (nameSize * lineHeight + dateHeight() > budget) dates = [];
-    const textBudget = Math.max(0, budget - dateHeight() - maidenRows.length * dateSize * 1.3);
-    nameLimit = Math.min(nameLimit, Math.max(1, Math.floor(textBudget / (nameSize * lineHeight))));
-    if (detail !== 'marker')
-    {
-        for (const text of scenePersonCardNameLines(nameText, nameWidth, nameLimit, measureName,
-            detail === 'identity' ? family : ''))
-            add(text, nameSize, metrics.weight, nameWidth, info.textColor, 'name');
-        for (const text of maidenRows) add(text, dateSize, 500, textWidth, secondary, 'maiden');
-        for (const [index, date] of dates.entries())
-            add(scenePersonCardEllipsize(date, dateWidth, dateMeasure), dateSize, 450, dateWidth, secondary, 'date', index ? 1 : 6);
-    }
-    const blockHeight = rows.reduce((sum, row) => sum + row.height + row.gap, 0);
     const center = y + height / 2;
-    // The identity and portrait share the card center at every semantic stage.
-    // Selected-card controls must not reserve content space or change the fit.
-    let top = Math.max(y + 2, center - blockHeight / 2);
-    const actionsOutside = !metrics.hideActions && (detail !== 'full'
-        || blockHeight > height - 2 * (metrics.actions + 5));
-    const chartRows = rows.map(row =>
+    const layoutRows = (laneLeft, laneWidth) =>
     {
-        top += row.gap;
-        const rowY = top + row.height / 2;
-        top += row.height;
-        return { ...row, x: textLeft + (align === 'center' ? row.lane / 2 : align === 'right' ? row.lane : 0),
-            y: rowY, align, available: row.lane };
-    });
+        const rows = [];
+        const add = (text, size, weight, color, role, gap = 0) =>
+        {
+            if (text) rows.push({ text, size, weight, lane: laneWidth, color, role, gap, height: size * lineHeight });
+        };
+        const dateMeasure = measure(dateSize, 450);
+        let dates = dateLines.length === 2 && dateMeasure(dateLines.join(' ')) <= laneWidth
+            ? [dateLines.join(' ')] : dateLines;
+        const dateHeight = () => dates.length ? dates.length * dateSize * 1.3 + dates.length - 1 + 6 : 0;
+        let nameLimit = detail === 'short' ? 3 : detail === 'label' ? 1 : 2;
+        let maidenRows = full && maiden ? scenePersonCardNameLines(maiden, laneWidth, 1, measure(dateSize, 500)) : [];
+        const budget = Math.max(0, height - 4);
+        if (nameSize * lineHeight + dateHeight() + maidenRows.length * dateSize * 1.3 > budget) maidenRows = [];
+        if (dates.length === 2 && nameSize * lineHeight + dateHeight() > budget) dates = [dates.join(' ')];
+        if (nameSize * lineHeight + dateHeight() > budget) dates = [];
+        const textBudget = Math.max(0, budget - dateHeight() - maidenRows.length * dateSize * 1.3);
+        nameLimit = Math.min(nameLimit, Math.max(1, Math.floor(textBudget / (nameSize * lineHeight))));
+        if (detail !== 'marker')
+        {
+            for (const text of scenePersonCardNameLines(nameText, laneWidth, nameLimit, measure(nameSize, metrics.weight),
+                detail === 'identity' ? family : ''))
+                add(text, nameSize, metrics.weight, info.textColor, 'name');
+            for (const text of maidenRows) add(text, dateSize, 500, secondary, 'maiden');
+            for (const [index, date] of dates.entries())
+                add(scenePersonCardEllipsize(date, laneWidth, dateMeasure), dateSize, 450, secondary, 'date', index ? 1 : 6);
+        }
+        const blockHeight = rows.reduce((sum, row) => sum + row.height + row.gap, 0);
+        let top = Math.max(y + 2, center - blockHeight / 2);
+        return rows.map(row =>
+        {
+            top += row.gap;
+            const rowY = top + row.height / 2;
+            top += row.height;
+            return { ...row, x: laneLeft + (align === 'center' ? laneWidth / 2 : align === 'right' ? laneWidth : 0),
+                y: rowY, align, available: laneWidth };
+        });
+    };
+    // Lay out the complete identity at full width first. The in-card action
+    // pair is an overlay, not a footer. Only intersecting text needs reflow.
+    let nameWidth = textWidth;
+    let chartRows = layoutRows(textLeft, textWidth);
+    if (metrics.actionsVisible)
+    {
+        const actionsOnLeft = right && photoSize > 0;
+        const actionSpan = 2 * metrics.actions + 12;
+        const actionTop = y + height - metrics.actions - (['compact', 'identity'].includes(detail) ? 6 : 3) - 2;
+        const actionEdge = actionsOnLeft ? x + actionSpan + 2 : x + width - actionSpan - 2;
+        const collides = chartRows.some(row =>
+        {
+            if (row.y + row.height / 2 <= actionTop) return false;
+            const inkWidth = Math.min(row.available, geneoChartMeasureText(row.text, row.size, row.weight));
+            const inkLeft = row.x - (row.align === 'center' ? inkWidth / 2 : row.align === 'right' ? inkWidth : 0);
+            return actionsOnLeft ? inkLeft < actionEdge : inkLeft + inkWidth > actionEdge;
+        });
+        if (collides)
+        {
+            const laneLeft = actionsOnLeft ? Math.max(textLeft, actionEdge) : textLeft;
+            const laneRight = actionsOnLeft ? textLeft + textWidth : Math.min(textLeft + textWidth, actionEdge);
+            nameWidth = Math.max(1, laneRight - laneLeft);
+            chartRows = layoutRows(laneLeft, nameWidth);
+        }
+    }
     const avatarX = right ? x + width - 16 - photoSize : x + 16;
     return { ...info, chart: true, chartStage: detail, chartKey: metrics.key, chartRows,
-        actionsOutside, showPhoto: photoSize > 0, avatarX, avatarY: center - photoSize / 2, avatarSize: photoSize,
+        showPhoto: photoSize > 0, avatarX, avatarY: center - photoSize / 2, avatarSize: photoSize,
         avatarRadius: Math.min(7, photoSize / 2), initials: metrics.singleInitial ? Array.from(pair)[0] : pair,
         initialsFont: '700 ' + Math.min(metrics.initials, photoSize * .65) + 'px Inter, system-ui, sans-serif',
         initialsSize: Math.min(metrics.initials, photoSize * .65), initialsWeight: 700,
@@ -792,13 +812,24 @@ function geneoMountSceneVisibility(stage, diagram)
     wrap.addEventListener('scroll', scene.request, { passive: true });
     scene.canvasInput = event =>
     {
-        // Selected native controls can extend beyond their card. Do not send
-        // their events to an underlying Pixi card or connector.
+        // Keep native action events out of the Pixi object hit-testing path.
         if (event.target.closest?.('[data-geneo-edit-person-node], [data-geneo-add-relative], [data-geneo-avatar-person]')) return;
         if (!geneoHandleCanvasEdgeInput(scene, event)) geneoHandleCanvasCardInput(scene, event);
     };
     for (const type of ['pointerdown', 'click', 'dblclick', 'contextmenu'])
         wrap.addEventListener(type, scene.canvasInput, true);
+    // Only already-mounted selected cards need hover-driven text reflow.
+    // Passive Pixi cards never acquire an overlay just for pointer hover.
+    scene.cardActionPointer = event =>
+    {
+        const card = event.target.closest?.('article[data-geneo-node]');
+        if (!card || card.dataset.geneoPersonCardStyle !== 'chart'
+            || !geneoSelectedNodeIdSet().has(card.dataset.geneoNode)
+            || event.relatedTarget?.closest?.('article[data-geneo-node]') === card) return;
+        scene.frame.request();
+    };
+    stage.addEventListener('pointerover', scene.cardActionPointer);
+    stage.addEventListener('pointerout', scene.cardActionPointer);
     stage.addEventListener('focusin', scene.request);
     stage.addEventListener('focusout', scene.request);
     if (typeof ResizeObserver === 'function')
@@ -840,6 +871,8 @@ function geneoDisposeSceneVisibility(options = null)
     scene.wrap.removeEventListener('scroll', scene.request);
     for (const type of ['pointerdown', 'click', 'dblclick', 'contextmenu'])
         scene.wrap.removeEventListener(type, scene.canvasInput, true);
+    scene.stage.removeEventListener('pointerover', scene.cardActionPointer);
+    scene.stage.removeEventListener('pointerout', scene.cardActionPointer);
     scene.stage.removeEventListener('focusin', scene.request);
     scene.stage.removeEventListener('focusout', scene.request);
 }
@@ -1609,6 +1642,20 @@ function geneoPresentSceneVisibility(scene, snapshot = null)
     return geneoPresentSceneVisibilityBody(scene, snapshot);
 }
 
+function geneoChartActionsDemand(scene)
+{
+    const selected = geneoSelectedNodeIdSet();
+    const touch = typeof matchMedia === 'function' && matchMedia('(hover: none)').matches;
+    const demand = new Set();
+    for (const [key, card] of scene.cards || [])
+    {
+        if (card.dataset?.geneoPersonCardStyle !== 'chart') continue;
+        if ((selected.has(key) && (touch || card.matches?.(':hover')))
+            || card.matches?.(':focus-visible, :has(:focus-visible)')) demand.add(key);
+    }
+    return demand;
+}
+
 function geneoPresentSceneVisibilityBody(scene, snapshot = null)
 {
     const runtime = geneoCanvasRuntime;
@@ -1697,6 +1744,8 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
         : (typeof window !== 'undefined' && Number.isFinite(window.devicePixelRatio) ? window.devicePixelRatio : 1));
     const selNodesKey = `${state.selectedGeneoNodeId || ''}:${state.selectedGeneoNodeIds?.join(',') || ''}`;
     const selEdgesKey = `${state.selectedGeneoConnectionId || ''}:${state.selectedGeneoConnectionIds?.join(',') || ''}`;
+    const actionDemand = geneoChartActionsDemand(scene);
+    const actionDemandKey = [...actionDemand].join(',');
     const pinnedNodesKey = [...pinnedNodes].join(',');
     const pinnedEdgesKey = [...pinnedEdges].join(',');
     const highlight = geneoCanvasRuntime.objectHighlight || 'none';
@@ -1711,7 +1760,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
         viewport.scrollLeft, viewport.scrollTop,
         bounds.left, bounds.top, bounds.width, bounds.height,
         selNodesKey, selEdgesKey,
-        pinnedNodesKey, pinnedEdgesKey, geneoPointerState?.kind === 'resize' ? 1 : 0,
+        pinnedNodesKey, pinnedEdgesKey, actionDemandKey, geneoPointerState?.kind === 'resize' ? 1 : 0,
         [...nativeOnly].join(','),
         highlight, zooming ? 1 : 0, geomRev,
         scene.connectionEntries?.length || 0,
@@ -1772,7 +1821,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
             const chart = node.type === 'person' && style === 'chart';
             const chartMetrics = scene.chartCardMetrics ??= new Map();
 
-            const metrics = chart ? sceneChartCardMetrics(node.width, node.height, detail, canvas.k) : null;
+            const metrics = chart ? sceneChartCardMetrics(node.width, node.height, detail, canvas.k, actionDemand.has(key)) : null;
             const metricsChanged = chartMetrics.get(key)?.key !== metrics?.key;
             if (metrics) chartMetrics.set(key, metrics);
             else chartMetrics.delete(key);
@@ -1937,6 +1986,8 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
             ? publishSig
             : null;
         scene.selectionOnly = false;
+        // A newly mounted selected overlay may already be under the pointer.
+        if ([...geneoChartActionsDemand(scene)].join(',') !== actionDemandKey) scene.frame?.request?.();
         scene.refreshKeyboardProxy?.();
     }
 }

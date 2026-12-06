@@ -1098,7 +1098,7 @@
 
 /*
     * Person actions belong to selected cards (or keyboard focus).
-    * Chart can place them below the card to keep its identity centered.
+    * Chart keeps actions inside and shares visibility with its text layout.
     */
 .geneo-person-add-relative,
 .geneo-person-edit-action {
@@ -1159,7 +1159,9 @@
     display: block;
 }
 
-.geneo-node-person:is(.selected:hover, :focus-visible, :has(:focus-visible))
+.geneo-node-person:not([data-geneo-person-card-style="chart"]):is(.selected:hover, :focus-visible, :has(:focus-visible))
+    :is(.geneo-person-add-relative, .geneo-person-edit-action),
+.geneo-node-person[data-geneo-person-card-style="chart"][data-geneo-chart-actions-visible]
     :is(.geneo-person-add-relative, .geneo-person-edit-action) {
     opacity: 1;
     visibility: visible;
@@ -1167,7 +1169,7 @@
 }
 
 @media (hover: none) {
-    .geneo-node-person.selected :is(.geneo-person-add-relative, .geneo-person-edit-action) {
+    .geneo-node-person:not([data-geneo-person-card-style="chart"]).selected :is(.geneo-person-add-relative, .geneo-person-edit-action) {
         opacity: 1;
         visibility: visible;
         pointer-events: auto;
@@ -1239,16 +1241,6 @@
 
 .geneo-node-person[data-geneo-person-card-style="chart"]:is([data-geneo-detail="compact"], [data-geneo-detail="identity"]) {
     --geneo-chart-action-bottom: 6px;
-}
-
-.geneo-node-person[data-geneo-person-card-style="chart"][data-geneo-chart-actions-outside]
-    :is(.geneo-person-edit-action, .geneo-person-add-relative) {
-    top: 100%;
-    bottom: auto;
-    background: var(--surface-card);
-    border: 1px solid var(--border-default);
-    color: var(--text-primary);
-    --geneo-person-action-hover-ink: var(--text-primary);
 }
 
 .geneo-node-person[data-geneo-person-card-style="chart"][data-geneo-chart-hide-actions] :is(.geneo-person-edit-action, .geneo-person-add-relative, .geneo-avatar-action) {
