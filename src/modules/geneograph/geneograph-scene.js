@@ -47,7 +47,7 @@ const GENEO_PERSON_DETAIL_STAGES = ['marker', 'label', 'thumbnail', 'identity', 
 const GENEO_PERSON_DETAIL_MIN = [0, 24, 42, 64, 86, 122, 176];
 
 
-function geneoObjectDetailStage(node, scale, previous, enabled = true)
+function geneoObjectDetailStage(node, scale, previous, enabled = true, chart = false)
 {
     if (!enabled || node.type === 'drawing') return 'full';
     const size = Math.min(node.width, node.height * 2) * scale;
@@ -57,6 +57,7 @@ function geneoObjectDetailStage(node, scale, previous, enabled = true)
         if (size < (previous === 'marker' ? 22 : 18)) return 'marker';
         return node.type === 'image' || size >= (previous === 'full' ? 55 : 65) ? 'full' : 'short';
     }
+    if (chart) return scenePersonCardDetail(node.width * scale, node.height * scale);
     const before = GENEO_PERSON_DETAIL_STAGES.indexOf(previous);
     let next = 0;
     for (let i = 1; i < GENEO_PERSON_DETAIL_MIN.length; i++)
@@ -148,6 +149,7 @@ function geneoFallbackPersonDescriptor(node, person, paint, diagram)
     if (align === 'center') nameX = left + available / 2;
     else if (align === 'right') nameX = left + available;
     return {
+        chart: settings.style === 'chart',
         showPhoto, avatarX, avatarY, avatarSize, avatarRadius, avatarFill, avatarInk, initials, initialsFont,
         align, nameX, nameY, available,
         textColor: geneoPaintCssColor(paint.text),
@@ -192,6 +194,7 @@ function geneoCardPaintDescriptor(node, person, diagram, preview = false, detail
     const { width, height } = node;
     const isDrawing = node.type === 'drawing';
     const personInfo = node.type === 'person' && person ? geneoFallbackPersonDescriptor(node, person, paint, diagram) : null;
+    if (personInfo?.chart && detail === 'label') personInfo.labelInitials = geneoPersonInitials(person);
     if (personInfo && (detail === 'short' || detail === 'full'))
         personInfo.detailLines = geneoPersonDetailLines(node, diagram, person, detail);
     return {
@@ -1645,8 +1648,14 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
             inspected.add(key);
             const previous = details.get(key);
             const editing = state.geneoInlineEditNodeId === key || draft?.nodeId === key;
-            const detail = geneoObjectDetailStage(node, canvas.k, previous, enabled && !editing);
-            if (previous !== detail)
+            const style = node.personCard?.custom && node.personCard.style || scene.diagram?.personCardDefaults?.style;
+            const detail = geneoObjectDetailStage(node, canvas.k, previous, enabled && !editing, style === 'chart');
+            const initials = style === 'chart' && scenePersonCardUsesInitials(detail, node.width * canvas.k);
+            const labelInitials = scene.chartLabelInitials ??= new Set();
+            const initialsChanged = labelInitials.has(key) !== initials;
+            if (initials) labelInitials.add(key);
+            else labelInitials.delete(key);
+            if (previous !== detail || initialsChanged)
             {
                 details.set(key, detail);
                 scene.cardPaintCache?.delete(key);
@@ -1677,7 +1686,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
     const visibleNodeKeys = visibleNodes.map(entry => entry.key).join(',');
     const cardsPlanKey = pixiReady && !scene.canvasUnavailable && !scene.pendingCardHydration && !visibleDirtyViews && !draft?.previewDirty
         ? [visibleNodeKeys, pinnedNodesKey, [...nativeOnly].join(','),
-            visibleNodes.map(entry => scene.detailByNode.get(entry.key)).join(','), zooming ? 1 : 0, scene.selectionOnly ? 1 : 0,
+            visibleNodes.map(entry => scene.detailByNode.get(entry.key) + (scene.chartLabelInitials?.has(entry.key) ? ':initials' : '')).join(','), zooming ? 1 : 0, scene.selectionOnly ? 1 : 0,
             geomRev, boardModified, themeKey, scene.cards.size, scene.cardPaintCache?.size || 0].join('|')
         : null;
 

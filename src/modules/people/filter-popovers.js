@@ -43,7 +43,7 @@ function openPeopleColumnsModal()
     inputs.forEach(input => input.addEventListener('change', () =>
     {
         const key = input.dataset.peopleColumn;
-        if (!['birthPlace', 'deathPlace'].includes(key) && input.checked === defaultPeopleColumns[key])
+        if (!peopleResponsiveColumns.includes(key) && input.checked === defaultPeopleColumns[key])
             delete draft[key];
         else draft[key] = input.checked;
         update();

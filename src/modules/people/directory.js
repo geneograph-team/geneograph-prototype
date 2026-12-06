@@ -479,6 +479,7 @@ const peopleColumnGroups = [
 ];
 const peopleColumns = peopleColumnGroups.flatMap(([, columns]) => columns);
 const defaultPeopleColumns = Object.fromEntries(peopleColumns.map(([key, , , enabled]) => [key, Boolean(enabled)]));
+const peopleResponsiveColumns = ['deathPlace', 'birthPlace'];
 const peopleFixedColumnWidth = 48 + 220 + 52;
 let peopleColumnsResizeObserver;
 
@@ -900,11 +901,11 @@ function peopleTableMinimumWidth(columns)
 
 function peopleColumnsWithDefaults(overrides = state.peopleVisibleColumns, width = Infinity)
 {
-    const columns = { ...defaultPeopleColumns, ...overrides };
-    if (Object.keys(overrides || {}).length) return columns;
-
-    for (const key of ['deathPlace', 'birthPlace'])
+    const normalized = overrides && typeof overrides === 'object' ? overrides : {};
+    const columns = { ...defaultPeopleColumns, ...normalized };
+    for (const key of peopleResponsiveColumns)
     {
+        if (Object.prototype.hasOwnProperty.call(normalized, key)) continue;
         if (peopleTableMinimumWidth(columns) > width)
             columns[key] = false;
     }

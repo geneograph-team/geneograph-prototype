@@ -718,6 +718,7 @@ var GeneoPixiRenderer = (function (global)
                 pInfo.avatarRadius || 0,
                 pInfo.initials || '',
                 pInfo.nameText || '',
+                pInfo.chart ? 1 : 0,
                 pInfo.showYears ? pInfo.semanticYears : '',
                 pInfo.detailsFontSize || '',
                 ...(pInfo.detailLines || []),
@@ -1423,6 +1424,15 @@ var GeneoPixiRenderer = (function (global)
         label.anchor.set(info.align === 'center' ? .5 : info.align === 'right' ? 1 : 0, .5);
         label.position.set(info.nameX - node.x, y - node.y);
         label.scale.set(1);
+        if (info.chart && info.fitWholeWords && label.width > info.available)
+        {
+            const words = text.split(/\s+/);
+            while (words.length > 1 && label.width > info.available)
+            {
+                words.pop();
+                label.text = words.join(' ') + '…';
+            }
+        }
         if (label.width > info.available) label.scale.set(Math.max(.05, info.available / label.width));
     }
 
@@ -1604,21 +1614,23 @@ var GeneoPixiRenderer = (function (global)
                 {
                     const detail = scene.detailByNode?.get(entry.key);
                     if (detail === 'marker') desc = { ...desc, overviewDetail: true, personInfo: null };
-                    if (['thumbnail', 'identity', 'compact'].includes(detail) && desc.personInfo)
+                    if ((['thumbnail', 'identity', 'compact'].includes(detail) || (detail === 'short' && desc.personInfo?.chart)) && desc.personInfo)
                     {
                         const name = person?.names || {};
                         const first = name.first?.trim();
-                        const last = name.last?.trim();
+                        const last = (name.last || name.maiden)?.trim();
                         const nameText = detail !== 'thumbnail' && first && last
-                            ? first + ' ' + Array.from(last)[0] + '.'
+                            ? first + ' ' + (desc.personInfo.chart ? last : Array.from(last)[0] + '.')
                             : first || desc.personInfo.nameText;
-                        desc = { ...desc, personInfo: { ...desc.personInfo, nameText, showYears: detail === 'compact' } };
+                        desc = { ...desc, personInfo: { ...desc.personInfo, nameText, fitWholeWords: true, showYears: detail === 'compact' || (detail === 'short' && desc.personInfo.chart) } };
                     }
                     if (detail === 'label' && desc.personInfo)
                     {
                         const { x, y, width, height } = entry.node;
                         desc = { ...desc, overviewDetail: true, personInfo: { ...desc.personInfo, showPhoto: false, initials: '',
-                            nameText: person?.names?.first?.trim() || desc.personInfo.nameText,
+                            nameText: desc.personInfo.chart && (scene.chartLabelInitials?.has(entry.key))
+                                ? desc.personInfo.labelInitials || desc.personInfo.nameText
+                                : person?.names?.first?.trim() || desc.personInfo.nameText,
                             nameFont: Math.min(width * .26, height * .32) + 'px',
                             nameX: x + width / 2, nameY: y + height / 2,
                             align: 'center', available: width * .88 } };

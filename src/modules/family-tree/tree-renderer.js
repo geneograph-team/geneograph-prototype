@@ -276,7 +276,7 @@ function renderTreeViewport(runtime)
         stage.dataset.detailLevel = detail;
         // At the smallest portrait sizes a single glyph remains recognizable.
         stage.dataset.singleInitial = String(detail === 'thumbnail' && transform.k < .24);
-        stage.dataset.labelInitials = String(detail === 'label' && transform.k < .16);
+        stage.dataset.labelInitials = String(scenePersonCardUsesInitials(detail, TREE_CARD_W * transform.k));
         stage.dataset.compactParent = String(transform.k < .76);
         stage.dataset.hideFocus = String(transform.k <= .60);
         stage.dataset.hideFocusBadge = String(hideCardActions);

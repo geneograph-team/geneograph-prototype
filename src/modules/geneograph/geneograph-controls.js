@@ -3747,7 +3747,7 @@ function bindGeneographEditor(root = main)
         const diagram = selectedGeneographDiagram();
         if (!diagram) return;
         geneoPushHistory();
-        const defaults = createEmptyGeneographDiagram();
+        const defaults = createEmptyGeneographDiagram({ personCardStyle: 'chart' });
         diagram.canvas = defaults.canvas;
         diagram.cardAppearanceDefaults = defaults.cardAppearanceDefaults;
         diagram.personCardDefaults = defaults.personCardDefaults;

@@ -1,17 +1,8 @@
 let treeRenderRuntime = null;
 
-const treeDetailMinimums = [
-    { name: 'full', width: 278, height: 112 },
-    { name: 'short', width: 228, height: 92 },
-    { name: 'compact', width: 174, height: 70 },
-    { name: 'identity', width: 110, height: 46 },
-    { name: 'thumbnail', width: 80, height: 32 },
-    { name: 'label', width: 48, height: 19 }
-];
-
 function treeDetailLevel(scale = treeRenderRuntime?.transform.k ?? state.treeZoom / 100)
 {
-    return sceneTier(TREE_CARD_W * scale, TREE_CARD_H * scale, treeDetailMinimums, 'marker');
+    return scenePersonCardDetail(TREE_CARD_W * scale, TREE_CARD_H * scale);
 }
 
 function requestTreeViewport(runtime)

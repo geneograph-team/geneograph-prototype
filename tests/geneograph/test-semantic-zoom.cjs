@@ -25,13 +25,17 @@ const context = vm.createContext({
     normalizePersonPhotoCrop: () => null,
     geneoPersonCardEffectiveSettings: () => ({}), geneoPersonCardPhotoBaseSize: () => 128
 });
-vm.runInContext(read('const GENEO_PERSON_DETAIL_STAGES', 'function geneoDrawFallbackPerson')
+vm.runInContext(fs.readFileSync('src/shared/scene-presentation.js', 'utf8') + '\n' + read('const GENEO_PERSON_DETAIL_STAGES', 'function geneoDrawFallbackPerson')
     + read('function geneoBoardImagePreviewRequest', 'function geneoPresentSceneCards'), context);
 
 const card = { type: 'person', width: 200, height: 100, personId: 'p' };
 const stage = context.geneoObjectDetailStage;
 assert.deepEqual([.08, .16, .25, .35, .50, .70, 1].map(scale => stage(card, scale)),
     ['marker', 'label', 'thumbnail', 'identity', 'compact', 'short', 'full']);
+const chart = { type: 'person', width: 400, height: 160 };
+assert.deepEqual([.08, .13, .22, .30, .45, .59, .75].map(scale => stage(chart, scale, null, true, true)),
+    ['marker', 'label', 'thumbnail', 'identity', 'compact', 'short', 'full']);
+assert.equal(stage(chart, .45, 'full', true, true), stage(chart, .45, 'marker', true, true));
 assert.equal(stage(card, .60, 'short'), 'short');
 assert.equal(stage(card, .60, 'compact'), 'compact');
 assert.equal(stage(card, .12, 'label'), 'label');

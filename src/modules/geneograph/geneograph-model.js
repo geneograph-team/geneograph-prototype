@@ -137,7 +137,7 @@ const GENEO_PERSON_CARD_GEOMETRY =
         },
 
         chart: {
-            width: 440,
+            width: 400,
             height: 160,
             minWidth: 260,
             minHeight: 120,
@@ -1804,7 +1804,7 @@ function geneoDefaultCanvasColor()
     return geneoSemanticColor('--tree-canvas-surface');
 }
 
-function createEmptyGeneographDiagram({ colorPersonCardsByGender = false } = {})
+function createEmptyGeneographDiagram({ colorPersonCardsByGender = false, personCardStyle = 'standard' } = {})
 {
     return {
         themeProvenanceVersion: 1,
@@ -1819,7 +1819,7 @@ function createEmptyGeneographDiagram({ colorPersonCardsByGender = false } = {})
             colorPersonCardsByGender
         },
         personCardDefaults:
-          normalizeGeneographPersonCardSettings(),
+          normalizeGeneographPersonCardSettings({ style: personCardStyle }),
         cardAppearanceDefaults: geneoDefaultCardAppearances(),
         connectionDefaults: geneoDefaultConnectionStyle(),
         assets: [],

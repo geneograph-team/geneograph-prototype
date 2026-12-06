@@ -2284,7 +2284,7 @@ function openGeneographBoardDetailsModal({
                     thumb:
                 'theory',
                     diagram:
-                createEmptyGeneographDiagram({ colorPersonCardsByGender: true })
+                createEmptyGeneographDiagram({ colorPersonCardsByGender: true, personCardStyle: 'chart' })
                 };
 
                 sampleData.boards.unshift(

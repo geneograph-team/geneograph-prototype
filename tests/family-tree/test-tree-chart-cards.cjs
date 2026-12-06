@@ -472,7 +472,7 @@ vm.runInContext(`
     assert.ok(rule('\\n.tree-person-card .card-actions').includes('pointer-events: var(--tree-action-pointer-events);'));
     assert.ok(renderer.includes('updateTreePortraits(runtime, visible, detail, 1, trace)'));
     assert.ok(renderer.includes('if (hideCardActions)'));
-    assert.ok(renderer.includes("detail === 'label' && transform.k < .16"));
+    assert.ok(renderer.includes("scenePersonCardUsesInitials(detail, TREE_CARD_W * transform.k)"));
     assert.ok(rule('.tree-stage[data-hide-card-actions="true"] .tree-person-card .card-actions').includes('display: none;'));
     assert.ok(rule('.tree-person-card').includes('--tree-action-reserve: 0px;'));
     const actionLane = rule('.tree-stage:not([data-hide-card-actions="true"]):is([data-detail-level="compact"], [data-detail-level="identity"]) .tree-person-card');
