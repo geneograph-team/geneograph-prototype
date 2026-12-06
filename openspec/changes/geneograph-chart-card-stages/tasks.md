@@ -6,4 +6,5 @@
 - [x] Share Tree date formatting; align the complete Chart identity block, apply stage typography and action sizing.
 - [x] Update current Chart defaults, seeded board presentation and targeted regressions.
 - [x] Remove unselected-hover overlay admission and all action footers; center the Chart identity and portrait, keep actions inside, and reflow only the individual text rows intersecting visible actions.
-- [ ] Founder QA: compare all seven stages (especially 35–61%), long names, exact/partial/unknown dates, selected hover/keyboard/touch actions, photos, resize and export. Check inside-card action placement and collision-triggered name/date wrapping with both photo alignments.
+- [x] Restore the optional Family Tree link-status indicator in the retained Pixi card renderer and cover status transitions.
+- [ ] Founder QA: compare all seven stages (especially 35–61%), long names, exact/partial/unknown dates, selected hover/keyboard/touch actions, photos, resize and export. Check inside-card action placement and collision-triggered name/date wrapping with both photo alignments, and link indicator visibility/status in both themes.

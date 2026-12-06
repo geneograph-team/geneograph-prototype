@@ -1985,6 +1985,30 @@ async function runMsdfTypographyRegressionTests()
         }
     }
 
+    // Restore the existing link indicator in Pixi, not just the native overlay.
+    const linkDescriptor = { ...chartDescriptor, personInfo: { ...chartDescriptor.personInfo,
+        chart: true, chartStage: 'full', chartRows: [] } };
+    let indicatorView;
+    for (const status of ['linked', 'attention', 'board', null])
+    {
+        msdfScene.cardPaintCache.set('p-ru', { ...linkDescriptor, personLinkStatus: status });
+        assert.equal(msdfCtx.GeneoPixiRenderer.presentCards(msdfScene, { x: 0, y: 0, k: 1 }, cardRuns), true);
+        const view = msdfScene._pixi.cardViews.get('p-ru');
+        indicatorView ??= view;
+        assert.equal(view, indicatorView, 'status changes patch the retained card');
+        if (status)
+        {
+            assert.ok(view.linkIndicator instanceof FakeGraphics);
+            assert.equal(view.container.children.at(-1), view.linkIndicator);
+            assert.ok(view.linkIndicator.ops.some(op => op[0] === 'ellipse' && op[3] === 4));
+            assert.ok(view.linkIndicatorKey.includes(status));
+        }
+        else assert.equal(view.linkIndicator, null, 'disabled field removes the status dot');
+    }
+    msdfScene.cardPaintCache.set('p-ru', { ...linkDescriptor, personInfo: null, personLinkStatus: 'linked' });
+    assert.equal(msdfCtx.GeneoPixiRenderer.presentCards(msdfScene, { x: 0, y: 0, k: .1 }, cardRuns), true);
+    assert.ok(msdfScene._pixi.cardViews.get('p-ru').linkIndicator, 'semantic reduction does not discard the enabled indicator');
+
     msdfCtx.GeneoPixiRenderer.destroyAll();
 }
 

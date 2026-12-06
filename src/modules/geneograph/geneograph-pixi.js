@@ -754,6 +754,8 @@ var GeneoPixiRenderer = (function (global)
             descriptor.strokeColor || '',
             descriptor.strokeWidth || 1,
             Array.isArray(descriptor.dash) && descriptor.dash.length ? descriptor.dash.join(',') : '',
+            descriptor.personLinkStatus || '',
+            descriptor.personLinkStatus ? getThemeKey() : '',
             tail
         ].join('|');
     }
@@ -1027,9 +1029,10 @@ var GeneoPixiRenderer = (function (global)
         }
         if (node.type === 'person')
         {
-            view.personBase = cardViewSignature(node, { ...descriptor, personInfo: null });
+            view.personBase = cardViewSignature(node, { ...descriptor, personInfo: null, personLinkStatus: null });
             view.portrait = retainedPortrait;
             syncPersonCard(shared, view, descriptor);
+            syncPersonLinkIndicator(shared, view, descriptor);
             return view;
         }
         if (node.type === 'place' && descriptor.placeName)
@@ -1326,6 +1329,58 @@ var GeneoPixiRenderer = (function (global)
                 if (view.imageTitle.width > node.width - 16)
                     view.imageTitle.scale.set(Math.max(.05, (node.width - 16) / view.imageTitle.width));
             }
+        }
+    }
+
+    // The native ::after marker is hidden for Pixi-owned card overlays.
+    // Paint the same status dot here so passive and selected cards agree.
+    function getPersonLinkPalette(shared)
+    {
+        const theme = getThemeKey();
+        if (shared.personLinkPalette?.theme === theme) return shared.personLinkPalette;
+        const style = shared.activeScene?.stage && typeof getComputedStyle === 'function'
+            ? getComputedStyle(shared.activeScene.stage) : null;
+        const color = (token, fallback) => parseCssColor(style?.getPropertyValue(token)?.trim() || fallback);
+        const palette = {
+            theme,
+            linked: color('--brand-green-500', '#2b7a58'),
+            attention: color('--red', '#b94a48'),
+            board: color('--text-tertiary', '#888888'),
+            border: color('--surface-card', theme.split('|').includes('dark') ? '#30393d' : '#ffffff')
+        };
+        shared.personLinkPalette = palette;
+        return palette;
+    }
+
+    function syncPersonLinkIndicator(shared, view, descriptor)
+    {
+        const status = descriptor.personLinkStatus;
+        if (!status)
+        {
+            view.linkIndicator?.destroy();
+            view.linkIndicator = null;
+            view.linkIndicatorKey = null;
+            return;
+        }
+        const { node, container } = view;
+        const palette = getPersonLinkPalette(shared);
+        // Match the native 7px content dot, 1px ring and 7px corner inset.
+        const inset = (descriptor.strokeEnabled ? descriptor.strokeWidth || 1 : 0) + 11.5;
+        const key = [palette.theme, status, node.width, inset].join('|');
+        if (view.linkIndicatorKey !== key || !view.linkIndicator)
+        {
+            view.linkIndicator ??= new shared.PIXI.Graphics();
+            view.linkIndicator.clear()
+                .ellipse(node.width - inset, inset, 4, 4)
+                .fill(palette[status])
+                .stroke({ ...palette.border, width: 1 });
+            view.linkIndicatorKey = key;
+        }
+        // Keep the dot above portrait/text children added by retained updates.
+        if (container.children.at(-1) !== view.linkIndicator)
+        {
+            if (view.linkIndicator.parent === container) container.removeChild(view.linkIndicator);
+            container.addChild(view.linkIndicator);
         }
     }
 
@@ -1764,9 +1819,10 @@ var GeneoPixiRenderer = (function (global)
             }
             if (view?.personBase && view.node === node && !view.dirty && preparedDesc
                 && view.sig !== preparedSig
-                && view.personBase === cardViewSignature(node, { ...preparedDesc, personInfo: null }))
+                && view.personBase === cardViewSignature(node, { ...preparedDesc, personInfo: null, personLinkStatus: null }))
             {
                 syncPersonCard(shared, view, preparedDesc);
+                syncPersonLinkIndicator(shared, view, preparedDesc);
                 view.sig = preparedSig;
                 if (trace) (typeof appPerf !== 'undefined' ? appPerf : global.appPerf)
                     .count(trace, 'pixiPersonDetailPatches', 1, true);

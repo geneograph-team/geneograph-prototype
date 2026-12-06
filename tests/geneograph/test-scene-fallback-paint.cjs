@@ -23,7 +23,13 @@ const geneoNodeCornerRadius = () => 0;
 const normalizeGeneographShapeKind = kind => kind;
 const geneoNodeTitle = () => 'Label';
 const geneoDrawingWorldPoints = () => [{x: 0, y: 0}, {x: 20, y: 20}];
-const geneoPersonCardEffectiveSettings = () => ({style:'standard', fields:{photo:true},
+const linkedPerson = { id:'linked', projectId:'current' };
+const getPerson = id => id === 'linked' ? linkedPerson
+    : id === 'deleted' ? { deleted:true, projectId:'current' }
+    : id === 'other' ? { projectId:'other' } : null;
+const currentProjectId = () => 'current';
+let showLinkIndicator = false;
+const geneoPersonCardEffectiveSettings = () => ({style:'standard', fields:{photo:true, linkIndicator:showLinkIndicator},
     photoAlignment:'left', nameAlignment:'left', nameFontSize:16, nameFormat:'full'});
 const geneoPersonCardPhotoBaseSize = () => 64;
 const geneoPersonAvatarPaint = () => ({fill:'avatar', ink:'avatar-ink'});
@@ -46,6 +52,13 @@ calls.length = 0;
 geneoDrawFallbackCard(context, {...shape, type: 'person', width: 240, height: 120}, .1, 'overview', false, 'selection', {}, {});
 assert.ok(calls.some(call => call[0] === 'fillText' && call[1] === 'AB'), 'overview keeps the avatar');
 assert.ok(calls.some(call => call[0] === 'fillText' && call[1] === 'Ada Brown'), 'overview keeps the person name');
+const personNode = {...shape, type:'person', width:240, height:120};
+const status = person => geneoCardPaintDescriptor(personNode, person, {}).personLinkStatus;
+assert.equal(status({ treePersonId:'linked' }), null, 'disabled field has no indicator');
+showLinkIndicator = true;
+assert.equal(status({}), 'board');
+assert.equal(status({ treePersonId:'linked' }), 'linked');
+for (const id of ['missing','deleted','other']) assert.equal(status({ treePersonId:id }), 'attention');
 `)(assert);
 
 console.log('Geneograph fallback painter selection and shape regression passed.');

@@ -271,6 +271,15 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     };
 }
 
+// Match the native card's existing link-status semantics.
+function geneoPersonCardLinkStatus(person, enabled)
+{
+    if (!enabled || !person) return null;
+    if (!person.treePersonId) return 'board';
+    const linked = getPerson(person.treePersonId);
+    return linked && !linked.deleted && linked.projectId === currentProjectId() ? 'linked' : 'attention';
+}
+
 function geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetrics = null, detail = 'full')
 {
     const settings = geneoPersonCardEffectiveSettings(node, diagram, person);
@@ -319,6 +328,7 @@ function geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetric
     else if (align === 'right') nameX = left + available;
     const info = {
         chart: settings.style === 'chart',
+        linkStatus: geneoPersonCardLinkStatus(person, settings.fields.linkIndicator),
         showPhoto, avatarX, avatarY, avatarSize, avatarRadius, avatarFill, avatarInk, initials, initialsFont,
         align, nameX, nameY, available,
         textColor: geneoPaintCssColor(paint.text),
@@ -396,6 +406,8 @@ function geneoCardPaintDescriptor(node, person, diagram, preview = false, detail
         imageUnavailableLabel: node.type === 'image'
             ? (typeof t === 'function' ? t('Image unavailable') : 'Image unavailable')
             : '',
+        // Keep the indicator independent of semantic text/portrait content.
+        personLinkStatus: personInfo?.linkStatus || null,
         personInfo
     };
 }
