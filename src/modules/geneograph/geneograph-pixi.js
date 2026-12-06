@@ -734,7 +734,7 @@ var GeneoPixiRenderer = (function (global)
         }
         else
         {
-            tail = `${descriptor.textColor || ''}|${descriptor.titleLine || ''}|${descriptor.placeName || ''}|${descriptor.fontSize || ''}|${descriptor.imageDetail || ''}|${descriptor.imageOpacity ?? ''}|${descriptor.richText?.texture?.uid ?? ''}|${descriptor.hideContent ? 1 : 0}`;
+            tail = `${descriptor.textColor || ''}|${descriptor.titleLine || ''}|${descriptor.textContent || ''}|${descriptor.textDetail || ''}|${descriptor.placeName || ''}|${descriptor.fontSize || ''}|${descriptor.imageDetail || ''}|${descriptor.imageOpacity ?? ''}|${descriptor.imageFailed ? 1 : 0}|${descriptor.richText?.texture?.uid ?? ''}|${descriptor.hideContent ? 1 : 0}`;
         }
         return [
             node.type || '',
@@ -754,9 +754,9 @@ var GeneoPixiRenderer = (function (global)
 
     function boardFontFamily(text, weight)
     {
-        if (weight < 500 || weight > 700) return null;
+        if (weight < 500) return null;
         const font = sharedState?.boardFonts?.get(weight >= 600 ? 600 : 500);
-        return font && Array.from(text).every(char => Object.hasOwn(font.chars, char)) ? font.fontFamily : null;
+        return font && Array.from(text).every(char => char === '\n' || char === '\r' || Object.hasOwn(font.chars, char)) ? font.fontFamily : null;
     }
 
     function preloadBoardFontAssets()
@@ -824,7 +824,8 @@ var GeneoPixiRenderer = (function (global)
         if (scene?._pixi)
         {
             for (const view of scene._pixi.cardViews.values())
-                if (view.personBase || view.node.type === 'place') view.sig = null;
+                if (view.personBase || ['place', 'panel', 'text', 'sticky', 'image'].includes(view.node.type)) view.sig = null;
+            scene._pixi.edgeLabelRuns = null;
             scene.lastPublishedSig = null;
             scene.lastCardsPlanKey = null;
             scene.frame?.request?.();
@@ -862,7 +863,7 @@ var GeneoPixiRenderer = (function (global)
             roundPixels: !bitmap,
             ...(bitmap ? {} : {
                 autoGenerateMipmaps: true,
-                resolution: Math.min(4, Math.max(2, (global.devicePixelRatio || 1) * 2))
+                resolution: Math.min(4, Math.max(3, Math.ceil((global.devicePixelRatio || 1) * 3)))
             })
         });
         nameTxt.geneoBoardFont = family;
@@ -929,7 +930,7 @@ var GeneoPixiRenderer = (function (global)
             graphic = new PIXI.Graphics();
             if (node.type === 'image')
             {
-                paintImageBackground(graphic, node, descriptor);
+                paintImageBackground(graphic, node, descriptor, shared);
             }
             else if (node.type === 'drawing')
             {
@@ -1011,7 +1012,7 @@ var GeneoPixiRenderer = (function (global)
         if (node.type === 'image')
         {
             view.imageBackground = graphic;
-            view.imagePaint = imageBackgroundKey(node, descriptor);
+            view.imagePaint = imageBackgroundKey(node, descriptor, shared);
         }
         if (node.type === 'person')
         {
@@ -1042,6 +1043,10 @@ var GeneoPixiRenderer = (function (global)
             sprite.setSize(rich.width, rich.height);
             container.addChild(sprite);
         }
+        else if ((node.type === 'text' || node.type === 'sticky') && !descriptor.hideContent)
+        {
+            container.addChild(buildRichTextFallback(shared, node, descriptor));
+        }
         else if (node.type !== 'shape' && node.type !== 'drawing' && descriptor.titleLine
             && !descriptor.hideContent)
         {
@@ -1065,9 +1070,121 @@ var GeneoPixiRenderer = (function (global)
         {
             view.portrait = retainedPortrait || createPortraitTarget(shared, node, boardImageInfo(node, descriptor));
             container.addChild(view.portrait.layer);
-            syncBoardImage(view, node, descriptor);
+            syncBoardImage(view, node, descriptor, shared);
         }
         return view;
+    }
+
+    function clampShortText(text)
+    {
+        const lines = String(text || '').split(/\r?\n/);
+        if (lines.length <= 2) return text;
+        return lines.slice(0, 2).join('\n') + '…';
+    }
+
+    function buildRichTextFallback(shared, node, descriptor)
+    {
+        const { PIXI } = shared;
+        const isText = node.type === 'text';
+        const pad = isText ? 8 : 20;
+        const wrapWidth = Math.max(1, (node.width || 0) - pad * 2);
+        const innerHeight = Math.max(1, (node.height || 0) - pad * 2);
+        const raw = String(descriptor.textContent || '').trim();
+        const empty = !raw;
+        let display = empty ? (descriptor.emptyTextPlaceholder || 'Double-click to edit')
+            : String(descriptor.textContent || '').replace(/\r?\n$/, '');
+        if (!empty && descriptor.textDetail === 'short') display = clampShortText(display);
+        const fontSize = Math.max(8, descriptor.fontSize || (isText ? 18 : 15));
+        const weight = isText ? 500 : 600;
+        const lineHeight = Math.round(fontSize * (isText ? 1.35 : 1.45));
+        const ink = parseCssColor(descriptor.textColor);
+        const family = boardFontFamily(display, weight);
+        const bitmap = Boolean(family || typeof PIXI.Text !== 'function');
+        const TextType = bitmap ? PIXI.BitmapText : PIXI.Text;
+        const txt = new TextType({
+            text: display,
+            style: {
+                fontFamily: bitmap ? (family || FONT_NAME) : 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                fontSize,
+                fontWeight: String(weight),
+                fill: ink.color,
+                wordWrap: true,
+                wordWrapWidth: wrapWidth,
+                lineHeight,
+                align: 'left'
+            },
+            roundPixels: !bitmap,
+            ...(bitmap ? {} : {
+                autoGenerateMipmaps: true,
+                resolution: Math.min(4, Math.max(3, Math.ceil((global.devicePixelRatio || 1) * 3)))
+            })
+        });
+        txt.geneoBoardFont = family;
+        txt.alpha = empty ? ink.alpha * 0.55 : ink.alpha;
+        txt.anchor?.set?.(0, 0);
+        const textHeight = Number.isFinite(txt.height) ? txt.height : lineHeight;
+        const textWidth = Number.isFinite(txt.width) ? txt.width : 0;
+        const posY = isText && textHeight < innerHeight ? pad + (innerHeight - textHeight) / 2 : pad;
+        txt.position.set(pad, posY);
+        if (textHeight > innerHeight + 1 || textWidth > wrapWidth + 1)
+        {
+            const holder = new PIXI.Container();
+            const mask = new PIXI.Graphics().rect(pad, pad, wrapWidth, innerHeight).fill({ color: 0xffffff, alpha: 1 });
+            holder.addChild(txt, mask);
+            txt.mask = mask;
+            return holder;
+        }
+        return txt;
+    }
+
+    function syncImageFallback(shared, view, node, descriptor)
+    {
+        const show = Boolean(descriptor.imageFailed && descriptor.imageDetail !== 'marker');
+        if (!show)
+        {
+            if (view.imageFallbackGroup) view.imageFallbackGroup.visible = false;
+            return;
+        }
+        const { PIXI } = shared;
+        const width = Math.max(1, node.width || 0);
+        const height = Math.max(1, node.height || 0);
+        const key = [width, height, descriptor.textColor || '', descriptor.imageUnavailableLabel || ''].join('|');
+        if (view.imageFallbackGroup && view.imageFallbackKey === key)
+        {
+            view.imageFallbackGroup.visible = true;
+            return;
+        }
+        view.imageFallbackGroup?.destroy({ children: true });
+        const group = new PIXI.Container();
+        const ink = parseCssColor(descriptor.textColor);
+        const showLabel = width >= 60 && height >= 52;
+        const iconCy = showLabel ? height / 2 - 10 : height / 2;
+        const cx = width / 2;
+        const g = new PIXI.Graphics()
+            .roundRect(cx - 13, iconCy - 10, 26, 20, 3)
+            .moveTo(cx - 10, iconCy + 6)
+            .lineTo(cx - 3, iconCy - 1)
+            .lineTo(cx + 2, iconCy + 3)
+            .lineTo(cx + 6, iconCy)
+            .lineTo(cx + 10, iconCy + 6)
+            .stroke({ color: ink.color, alpha: ink.alpha * 0.5, width: 1.5, cap: 'round', join: 'round' });
+        group.addChild(g);
+        if (showLabel)
+        {
+            const label = buildCardName(node, {
+                nameText: descriptor.imageUnavailableLabel || 'Image unavailable',
+                nameFont: '12px',
+                weight: 500,
+                nameX: node.x + cx,
+                nameY: node.y + iconCy + 20,
+                align: 'center',
+                available: Math.max(1, width - 20)
+            }, { color: ink.color, alpha: ink.alpha * 0.68 });
+            group.addChild(label);
+        }
+        view.container.addChild(group);
+        view.imageFallbackGroup = group;
+        view.imageFallbackKey = key;
     }
 
     function boardImageInfo(node, descriptor)
@@ -1076,18 +1193,47 @@ var GeneoPixiRenderer = (function (global)
             height: node.height, avatarRadius: descriptor.radius, opacity: descriptor.imageOpacity, cover: true };
     }
 
-    function imageBackgroundKey(node, descriptor)
+    function getImagePlaceholderPalette(shared)
     {
-        return [node.width, node.height, descriptor.radius, descriptor.fillColor, descriptor.strokeColor,
-            descriptor.strokeEnabled, descriptor.strokeWidth, descriptor.dash?.join(','), descriptor.shadowEnabled].join('|');
+        const theme = shared?.selectionThemeKey || '';
+        if (shared?.imagePlaceholderPalette?.theme === theme)
+        {
+            return shared.imagePlaceholderPalette;
+        }
+        const dark = theme === 'dark';
+        const style = shared?.activeScene?.stage && typeof getComputedStyle === 'function'
+            ? getComputedStyle(shared.activeScene.stage)
+            : null;
+        const fill = parseCssColor(style?.getPropertyValue('--surface-input')?.trim() || (dark ? '#262b31' : '#e6e8ec'));
+        const stroke = parseCssColor(style?.getPropertyValue('--border-default')?.trim()
+            || style?.getPropertyValue('--text-secondary')?.trim()
+            || (dark ? '#5c6672' : '#9aa3ad'));
+        const palette = {
+            theme,
+            fill: fill.alpha > 0 ? fill : { color: dark ? 0x262b31 : 0xe6e8ec, alpha: 1 },
+            stroke: stroke.alpha > 0 ? stroke : { color: dark ? 0x5c6672 : 0x9aa3ad, alpha: 1 }
+        };
+        if (shared) shared.imagePlaceholderPalette = palette;
+        return palette;
     }
 
-    function paintImageBackground(graphic, node, descriptor)
+    function imageBackgroundKey(node, descriptor, shared = sharedState)
+    {
+        return [node.width, node.height, descriptor.radius, descriptor.fillColor, descriptor.strokeColor,
+            descriptor.strokeEnabled, descriptor.strokeWidth, descriptor.dash?.join(','), descriptor.shadowEnabled,
+            descriptor.imageDetail === 'marker' ? 1 : 0, descriptor.imageFailed ? 1 : 0,
+            descriptor.imageOpacity ?? 1, shared?.selectionThemeKey || ''].join('|');
+    }
+
+    function paintImageBackground(graphic, node, descriptor, shared = sharedState)
     {
         const { width, height } = node;
         const { radius, dash } = descriptor;
         const fill = parseCssColor(descriptor.fillColor);
         const stroke = parseCssColor(descriptor.strokeColor);
+        const isMarker = descriptor.imageDetail === 'marker';
+        const needsPlaceholderSurface = fill.alpha <= 0 && (isMarker || Boolean(descriptor.imageFailed));
+        const placeholder = needsPlaceholderSurface ? getImagePlaceholderPalette(shared) : null;
         graphic.clear();
         if (descriptor.shadowEnabled && fill.alpha > 0)
         {
@@ -1095,29 +1241,65 @@ var GeneoPixiRenderer = (function (global)
             drawShadowOnGraphics(graphic, 'rectangle', width, height, radius, 0, 2, 1, .08);
         }
         graphic.roundRect(0, 0, width, height, radius);
-        if (fill.alpha > 0) graphic.fill(fill);
+        if (fill.alpha > 0)
+        {
+            graphic.fill(fill);
+        }
+        else if (needsPlaceholderSurface)
+        {
+            const opacityScale = Math.max(0.25, descriptor.imageOpacity ?? 1);
+            graphic.fill({ color: placeholder.fill.color, alpha: placeholder.fill.alpha * opacityScale });
+        }
         if (descriptor.strokeEnabled && stroke.alpha > 0)
         {
             if (dash?.length)
                 strokeDashedPolyline(graphic, buildShapeBorderPoints('rectangle', width, height, radius), dash);
             graphic.stroke({ ...stroke, width: descriptor.strokeWidth || 1, cap: 'round', join: 'round' });
         }
+        else if (needsPlaceholderSurface)
+        {
+            graphic.stroke({
+                color: placeholder.stroke.color,
+                alpha: placeholder.stroke.alpha * (isMarker ? 0.65 : 0.45),
+                width: isMarker ? Math.max(1.5, Math.min(width, height) * 0.03) : 1
+            });
+        }
+        if (isMarker && needsPlaceholderSurface && width >= 24 && height >= 20)
+        {
+            const cx = width / 2;
+            const cy = height / 2;
+            const span = Math.min(width, height) * 0.28;
+            graphic
+                .moveTo(cx - span, cy + span * 0.45)
+                .lineTo(cx - span * 0.28, cy - span * 0.35)
+                .lineTo(cx + span * 0.22, cy + span * 0.12)
+                .lineTo(cx + span * 0.56, cy - span * 0.16)
+                .lineTo(cx + span, cy + span * 0.45)
+                .stroke({
+                    color: placeholder.stroke.color,
+                    alpha: placeholder.stroke.alpha * 0.6,
+                    width: Math.max(2, Math.min(width, height) * 0.045),
+                    cap: 'round',
+                    join: 'round'
+                });
+        }
     }
 
-    function syncBoardImage(view, node, descriptor)
+    function syncBoardImage(view, node, descriptor, shared = sharedState)
     {
-        const paint = imageBackgroundKey(node, descriptor);
+        const paint = imageBackgroundKey(node, descriptor, shared);
         if (paint !== view.imagePaint)
         {
-            paintImageBackground(view.imageBackground, node, descriptor);
+            paintImageBackground(view.imageBackground, node, descriptor, shared);
             view.imagePaint = paint;
         }
         const visible = descriptor.imageDetail !== 'marker';
-        view.portrait.layer.visible = visible;
+        view.portrait.layer.visible = visible && !descriptor.imageFailed;
         view.portrait.resize(node, boardImageInfo(node, descriptor));
+        syncImageFallback(shared, view, node, descriptor);
         if (view.imageTitle)
         {
-            view.imageTitle.visible = visible;
+            view.imageTitle.visible = visible && !descriptor.imageFailed;
             const key = [descriptor.titleLine, descriptor.textColor, node.width].join('|');
             if (key !== view.imageTitleKey)
             {
@@ -1437,9 +1619,19 @@ var GeneoPixiRenderer = (function (global)
                 }
                 if (!cachedDesc && desc && (entry.node.type === 'text' || entry.node.type === 'sticky'))
                 {
-                    if (scene.detailByNode?.get(entry.key) !== 'marker')
+                    if (scene.detailByNode?.get(entry.key) === 'marker')
+                    {
+                        desc.hideContent = true;
+                    }
+                    else
+                    {
                         desc.richText = st.richTextViews.get(entry.key);
-                    desc.hideContent = true;
+                        desc.hideContent = false;
+                    }
+                }
+                if (!cachedDesc && desc && entry.node.type === 'image')
+                {
+                    desc.imageFailed = scene.imageMediaState?.get(entry.key)?.status === 'failed';
                 }
                 const sig = desc ? (cachedSig || cardViewSignature(entry.node, desc)) : '';
                 entries.push({ entry, z: run.z, desc, sig });
@@ -1485,7 +1677,7 @@ var GeneoPixiRenderer = (function (global)
             let view = st.cardViews.get(key);
             if (view?.imageBackground && node.type === 'image' && preparedDesc && (view.dirty || view.sig !== preparedSig))
             {
-                syncBoardImage(view, node, preparedDesc);
+                syncBoardImage(view, node, preparedDesc, shared);
                 if (view.dirty) st.dirtyViewCount = Math.max(0, st.dirtyViewCount - 1);
                 view.dirty = false;
                 view.node = node;
@@ -1877,11 +2069,23 @@ var GeneoPixiRenderer = (function (global)
             const width = Math.max(72, Math.min(260, label.text.length * 7 + 20));
             const plate = new PIXI.Graphics().roundRect(-width / 2, -13, width, 24, 4)
                 .fill({ color: fill.color, alpha: .94 }).stroke({ color: border.color, alpha: .35, width: 1 });
-            const text = new PIXI.Text({ text: label.text, style: { fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-                fontSize: 12, fontWeight: '800', fill: ink.color },
-                roundPixels: true,
-                autoGenerateMipmaps: true,
-                resolution: Math.min(4, Math.max(2, (global.devicePixelRatio || 1) * 2)) });
+            const labelFamily = boardFontFamily(label.text, 600);
+            const labelBitmap = Boolean(labelFamily || typeof PIXI.Text !== 'function');
+            const LabelTextType = labelBitmap ? PIXI.BitmapText : PIXI.Text;
+            const text = new LabelTextType({
+                text: label.text,
+                style: {
+                    fontFamily: labelBitmap ? (labelFamily || FONT_NAME) : 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                    fontSize: 12,
+                    fontWeight: '800',
+                    fill: ink.color
+                },
+                roundPixels: !labelBitmap,
+                ...(labelBitmap ? {} : {
+                    autoGenerateMipmaps: true,
+                    resolution: Math.min(4, Math.max(3, Math.ceil((global.devicePixelRatio || 1) * 3)))
+                })
+            });
             text.anchor.set(.5);
             container.position.set(label.midpoint.x, label.midpoint.y - 18);
             container.zIndex = Number.MAX_SAFE_INTEGER;
@@ -2256,8 +2460,8 @@ var GeneoPixiRenderer = (function (global)
                 {
                     owner.activeScene.lastPublishedSig = null;
                     owner.activeScene.lastCardsPlanKey = null;
-                    if (typeof WeakSet === 'function') owner.activeScene.mediaNativeFallback = new WeakSet();
                     owner.activeScene.imageMediaState?.clear();
+                    owner.activeScene.cardPaintCache?.clear();
                 }
                 const activeSt = owner.activeScene?._pixi;
                 if (activeSt)
@@ -2506,11 +2710,8 @@ var GeneoPixiRenderer = (function (global)
             }
             if (invalidateMedia)
             {
-                const node = typeof item === 'object' && item ? item : st.scene.nodeById?.get(key);
-                if (node) st.scene.mediaNativeFallback?.delete(node);
-                const indexed = st.scene.nodeById?.get(key);
-                if (indexed && indexed !== node) st.scene.mediaNativeFallback?.delete(indexed);
                 st.scene.imageMediaState?.delete(key);
+                st.scene.cardPaintCache?.delete(key);
             }
             const view = st.cardViews.get(key);
             if (view)
@@ -2829,8 +3030,13 @@ var GeneoPixiRenderer = (function (global)
     function prepareRichText(scene, candidates, details, nativeOnly, themeKey, admit = true, scale = 1)
     {
         const st = scene._pixi;
-        if (!st || typeof htmlToImage === 'undefined' || typeof htmlToImage.toSvg !== 'function') return;
-        const projectedResolution = Math.max(1, Math.min(4, Math.ceil(scale * (global.devicePixelRatio || 1) * 2) / 2));
+        if (!st) return;
+        if (typeof htmlToImage === 'undefined' || typeof htmlToImage.toSvg !== 'function')
+        {
+            for (const entry of candidates) nativeOnly.delete(entry.key);
+            return;
+        }
+        const projectedResolution = Math.max(2, Math.min(4, Math.ceil(scale * (global.devicePixelRatio || 1) * 4) / 2));
         const wanted = new Set(candidates.map(entry => entry.key));
         st.richTextTick = (st.richTextTick || 0) + 1;
         const offscreenReady = [];
@@ -2886,18 +3092,42 @@ var GeneoPixiRenderer = (function (global)
                 releaseRichTextView(st, key);
                 view = null;
             }
-            if (view?.texture) nativeOnly.delete(key);
-            if (!admit || view?.pending || (st.shared.richTextJobs || 0) >= 2) continue;
+            if (view?.texture || view?.failed) nativeOnly.delete(key);
+            if (!admit || view?.pending || view?.failed || (st.shared.richTextJobs || 0) >= 2) continue;
             const copy = view?.svg ? null : scene.cards.get(key)?.querySelector('.geneo-rich-text-copy');
-            if (!view?.svg && !copy) continue;
+            const markFailed = () =>
+            {
+                view ??= {
+                    signature, text: node.text, format: node.textFormat, delta: node.textDelta,
+                    bytes: 0, lastUsed: st.richTextTick
+                };
+                view.failed = true;
+                view.pending = false;
+                st.richTextViews.set(key, view);
+                nativeOnly.delete(key);
+                scene.cardPaintCache?.delete(key);
+            };
+            if (!view?.svg && !copy)
+            {
+                if (scene.cards.has(key)) markFailed();
+                continue;
+            }
             const width = view?.width || copy.offsetWidth;
             const height = view?.height || copy.offsetHeight;
-            if (!width || !height) continue;
-            const resolution = Math.min(projectedResolution, 2048 / Math.max(width, height));
+            if (!width || !height)
+            {
+                markFailed();
+                continue;
+            }
+            const resolution = Math.min(projectedResolution, 4096 / Math.max(width, height));
             if (view?.resolution >= resolution || view?.failedResolution === resolution) continue;
             const pixelWidth = Math.ceil(width * resolution), pixelHeight = Math.ceil(height * resolution);
             const bytes = pixelWidth * pixelHeight * 4;
-            if (!evictOffscreenForBytes(bytes)) continue;
+            if (!evictOffscreenForBytes(bytes))
+            {
+                if (!view?.texture) markFailed();
+                continue;
+            }
             view ??= {
                 signature, text: node.text, format: node.textFormat, delta: node.textDelta,
                 x: copy.offsetLeft, y: copy.offsetTop, width, height, bytes: 0, lastUsed: st.richTextTick
@@ -2951,6 +3181,11 @@ var GeneoPixiRenderer = (function (global)
                     st.richTextBytes -= view.pendingBytes;
                     view.pendingBytes = 0;
                     view.failedResolution = resolution;
+                    if (!view.texture)
+                    {
+                        view.failed = true;
+                        scene.cardPaintCache?.delete(key);
+                    }
                 }
             }).finally(() =>
             {

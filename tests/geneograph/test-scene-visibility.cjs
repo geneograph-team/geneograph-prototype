@@ -55,8 +55,10 @@ const stage = {
     addEventListener() {}, removeEventListener() {}, setAttribute() {}
 };
 const diagram = { people: [], nodes: [
-    { id: 'first', type: 'text', x: -20, y: 0, width: 20, height: 20 },
-    { id: 'last', type: 'text', x: 530, y: 0, width: 20, height: 20 }
+    { id: 'first', type: 'text', x: -20, y: 0, width: 20, height: 20,
+        textFormat: 'quill-delta', textDelta: { ops: [{ insert: 'Formatted', attributes: { bold: true } }] } },
+    { id: 'last', type: 'text', x: 530, y: 0, width: 20, height: 20,
+        textFormat: 'quill-delta', textDelta: { ops: [{ insert: 'Offscreen', attributes: { bold: true } }] } }
 ] };
 const frames = new Map();
 let frameId = 0;
@@ -183,15 +185,22 @@ assert.equal(frames.size, 0);
 obsolete();
 assert.equal(runtime.sceneVisibility, null);
 
-// Passive non-native nodes stay unmounted in DOM while visible native-only cards hydrate cooperatively.
+// Passive non-native nodes (including plain text) stay unmounted in DOM while visible formatted rich-text cards hydrate cooperatively.
 const originalNodes = diagram.nodes;
 cards.length = 0;
 wrap.scrollLeft = 1000;
-diagram.nodes = [{ id: 'passive-person', type: 'person', x: 10, y: 20, width: 20, height: 20 },
-    ...Array.from({ length: 40 }, (_, i) => ({ id: `native-${i}`, type: 'text', x: 20, y: 20, width: 20, height: 20 }))];
+diagram.nodes = [
+    { id: 'passive-person', type: 'person', x: 10, y: 20, width: 20, height: 20 },
+    { id: 'plain-text', type: 'text', x: 10, y: 20, width: 20, height: 20, text: 'Plain' },
+    ...Array.from({ length: 40 }, (_, i) => ({
+        id: `native-${i}`, type: 'text', x: 20, y: 20, width: 20, height: 20,
+        textFormat: 'quill-delta', textDelta: { ops: [{ insert: 'Rich', attributes: { bold: true } }] }
+    }))
+];
 run('geneoMountSceneVisibility(stage, diagram)');
 assert.equal(cards.length, 32);
 assert.equal(ids().includes('passive-person'), false);
+assert.equal(ids().includes('plain-text'), false);
 frame();
 assert.equal(cards.length, 40);
 run('geneoDisposeSceneVisibility()');
@@ -251,7 +260,10 @@ assert.equal(cards[0].attributes.has('data-geneo-canvas-overlay'), false);
 run('state.selectedGeneoNodeId = null; state.geneoInlineEditNodeId = null; geneoDisposeSceneVisibility()');
 
 cards.length = 0;
-diagram.nodes = Array.from({ length: 40 }, (_, i) => ({ id: `native-${i}`, type: 'text', x: 10, y: 20, width: 20, height: 20 }));
+diagram.nodes = Array.from({ length: 40 }, (_, i) => ({
+    id: `native-${i}`, type: 'text', x: 10, y: 20, width: 20, height: 20,
+    textFormat: 'quill-delta', textDelta: { ops: [{ insert: 'Rich', attributes: { bold: true } }] }
+}));
 run('geneoMountSceneVisibility(stage, diagram)');
 assert.equal(cards.length, 32, 'native-only visible cards hydrate within the per-frame patch limit');
 assert.equal(frames.size, 1);
@@ -375,9 +387,24 @@ run(`
     };
     paint(new Set(['crossing']));
 `);
-assert.deepEqual(painted, ['bus:distant,other', 'distant'], 'compatible runs transfer on either side of a pinned route');
+assert.deepEqual(painted, ['bus:distant,other', 'distant'], 'compatible connectors transfer uniformly into Pixi around pinned routes');
 assert.deepEqual(Array.from(run('paintScene.canvasEdges')), ['bus:distant,other', 'distant']);
-assert.equal(run("geneoConnectorStrokeRuns([paintScene.edgeEntries.get('distant')], new Set(), new Set(['distant'])).length"), 1,
+assert.equal(run("geneoConnectorCanvasPlan(paintScene, camera, Array.from({length: 13}, (_, i) => ({key: String(i)})), new Set(['1', '3', '5', '7', '9', '11']), new Set()).runs.length"), 0);
+run(`
+    const manyEntries = Array.from({length: 13}, (_, i) => ({
+        key: 'e-' + i,
+        stroke: { path: 'e-' + i, color: 'red', width: 2 }
+    }));
+    const manyScene = {
+        ...paintScene,
+        edgeEntries: new Map(manyEntries.map(e => [e.key, e])),
+        edgeOrder: new Map(manyEntries.map((e, i) => [e.key, i]))
+    };
+    const manyPlan = geneoConnectorCanvasPlan(manyScene, camera, manyEntries, new Set(['e-1', 'e-3', 'e-5', 'e-7', 'e-9', 'e-11']), new Set());
+    if (manyPlan.runs.length !== 1 || manyPlan.runs[0].entries.length !== 7)
+        throw new Error('Expected single un-capped connector run across pinned splits');
+`);
+assert.equal(run("geneoConnectorCanvasPlan(paintScene, camera, [far], new Set(), new Set(['distant'])).runs.length"), 1,
     'selected routes remain transferable unless interaction-pinned');
 ctx.geneoSelectedConnectionIdSet = () => new Set();
 assert.equal(run('geneoPickCanvasEdge(paintScene, {x:10,y:0}, .5, cross).entry.key'), 'distant');

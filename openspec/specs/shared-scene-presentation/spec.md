@@ -45,7 +45,7 @@ Family Tree SHALL retain its D3 camera, keyed DOM/SVG/CSS presentation, the seve
 
 ### Requirement: Geneograph presentation with native editing and accelerated drawing
 
-Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometry and interactions, using the locally pinned PixiJS WebGL2 renderer as the unified interactive viewport scene pipeline with transient native DOM/SVG overlays for active/pinned controls, keyboard access, inline editing, crop, status banners, and per-item failed media fallback. The retired legacy interactive HTML/SVG viewport renderer and temporary Canvas2D viewport painter SHALL NOT run as interactive viewport pipelines. Canvas used for hit testing, media or PNG export is outside that retirement.
+Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometry and interactions, using the locally pinned PixiJS WebGL2 renderer as the unified interactive viewport scene pipeline with transient native DOM/SVG overlays for active/pinned controls, keyboard access, inline editing, crop, and status banners. The retired legacy interactive HTML/SVG viewport renderer and temporary Canvas2D viewport painter SHALL NOT run as interactive viewport pipelines. Canvas used for hit testing, media or PNG export is outside that retirement.
 
 #### Scenario: A board scene changes representation while zooming or editing
 
@@ -54,7 +54,7 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 - **AND** canvas edge expansion SHALL grow transient bounds during native pan or scroll and when anchored zoom settles, within `±GENEO_WORLD_LIMIT`, without mutating board records or undo history
 - **AND** the adapter SHALL admit visible demand without mounting passive offscreen DOM/SVG card or connector overscan
 - **AND** it SHALL present compatible current geometry without duplicate base representations or gaps, preserving supported ordering and pinned native editing, focus and drag controls
-- **AND** active inline editors, rich content awaiting raster readiness, crop controls, pinned selection/drag handles, `.geneo-scene-keyboard-proxy`, and individual `mediaNativeFallback` images SHALL remain native overlays; when the unscaled `.geneo-board-space` PixiJS canvas is active, panel backgrounds/borders SHALL render in a PixiJS `panelsLayer` beneath `edgesLayer` and `cardsLayer` with DOM panels switched to transparent underlay fills (keeping title pills, selection shadows, handles, and CSS fallback intact)
+- **AND** active inline editors, formatted rich content awaiting initial raster readiness, crop controls, pinned selection/drag handles, and `.geneo-scene-keyboard-proxy` SHALL remain native overlays while plain text blocks, failed rich-text fallbacks, and unavailable-image placeholders render inside Pixi without permanent passive HTML fallback; when the unscaled `.geneo-board-space` PixiJS canvas is active, panel backgrounds/borders SHALL render in a PixiJS `panelsLayer` beneath `edgesLayer` and `cardsLayer` with DOM panels switched to transparent underlay fills (keeping title pills, selection shadows, handles, and CSS fallback intact)
 - **AND** PixiJS drawing SHALL be driven by the owning scene pass, not an independent continuous animation loop
 
 #### Scenario: Publish an anchored zoom with native scrolling

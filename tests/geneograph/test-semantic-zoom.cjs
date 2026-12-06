@@ -106,8 +106,8 @@ async function run()
     assert.equal(imageJob.released, true);
     assert.equal(published, 'blob:resized-board-image');
 
-    // Replacing a ready image with a failing source clears stale texture and marks native fallback;
-    // changing the source again clears fallback and allows recovery.
+    // Replacing a ready image with a failing source clears stale texture and marks failed Pixi state;
+    // changing the source again clears failed state and allows recovery.
     let currentSource = 'data:image/bad-replacement';
     context.resolveGeneographImageSource = () => ({
         available: true, width: 800, height: 600,
@@ -118,16 +118,16 @@ async function run()
     const badJob = jobs.at(-1);
     badJob.ready(null);
     assert.equal(published, null, 'failed source replacement clears stale texture');
-    assert.equal(scene.mediaNativeFallback.has(imageCard), true, 'failed replacement sets native fallback');
+    assert.equal(scene.imageMediaState.get('image-card')?.status, 'failed', 'failed replacement sets failed media state');
     assert.equal(scene.imageMediaState.get('image-card')?.reason, 'decode-failed');
 
-    // Same unchanged bad source does not clear fallback; updated source clears fallback for retry
+    // Same unchanged bad source stays failed; updated source clears failed state for retry
     context.geneoUpdateScenePortraits(scene, boardImageDemand, 1);
-    assert.equal(scene.mediaNativeFallback.has(imageCard), true, 'unchanged bad source stays in fallback');
+    assert.equal(scene.imageMediaState.get('image-card')?.status, 'failed', 'unchanged bad source stays failed');
     currentSource = 'data:image/recovered';
     imageCard.imageRef = { scope: 'board', id: 'asset-good' };
     context.geneoUpdateScenePortraits(scene, boardImageDemand, 1);
-    assert.equal(scene.mediaNativeFallback.has(imageCard), false, 'changed image source clears native fallback for retry');
+    assert.equal(scene.imageMediaState.get('image-card')?.status, 'pending', 'changed image source clears failed state and resumes preparation');
 
     context.geneoUpdateScenePortraits(scene, [], 1);
     assert.equal(upgrade.released, true);

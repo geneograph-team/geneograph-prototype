@@ -154,7 +154,9 @@ class FakeBitmapText extends FakeContainer
         this.style = opts.style;
         this.roundPixels = Boolean(opts.roundPixels);
         this.autoGenerateMipmaps = opts.autoGenerateMipmaps;
+        this.resolution = opts.resolution;
         this.width = 40;
+        this.height = 18;
         this.anchor = { set() {} };
     }
 }
@@ -683,7 +685,8 @@ setImmediate(async () =>
     assert.equal(scene2._pixi.edgeLabelViews.has('rel'), false, 'semantic zoom hides retained relationship dates');
     scene2.hideLabels = false;
 
-    const note = { id: 'note', type: 'sticky', x: 0, y: 0, width: 220, height: 90 };
+    const note = { id: 'note', type: 'sticky', x: 0, y: 0, width: 220, height: 90,
+        text: 'Styled note', textFormat: 'quill-delta', textDelta: { ops: [{ insert: 'Styled note', attributes: { bold: true } }] } };
     const noteEntry = { key: note.id, node: note };
     const nativeNote = new Set([note.id]);
     const noteDetails = new Map([[note.id, 'full']]);
@@ -723,6 +726,34 @@ setImmediate(async () =>
     assert.equal(scene2._pixi.richTextViews.get(note.id).texture, noteOffscreenTexture, 'panning back reuses cached rich texture');
     assert.equal(nativeNote.has(note.id), false, 'reused offscreen rich texture immediately clears nativeOnly without re-snapshot');
     assert.equal(snapshotCount, 1);
+
+    // Rich-text raster failure releases passive HTML ownership and falls back to Pixi plain text instead of permanent HTML.
+    const badNote = { id: 'bad-note', type: 'sticky', x: 10, y: 120, width: 200, height: 90,
+        text: 'Fallback body', textFormat: 'quill-delta', textDelta: { ops: [{ insert: 'Fallback body', attributes: { bold: true } }] } };
+    scene2.cards.set(badNote.id, { querySelector: () => ({ offsetLeft: 8, offsetTop: 7, offsetWidth: 184, offsetHeight: 76 }) });
+    const prevHtmlToImage = ctx.htmlToImage;
+    ctx.htmlToImage = { toSvg: () => Promise.reject(new Error('svg failed')) };
+    const nativeBad = new Set([badNote.id]);
+    ctx.GeneoPixiRenderer.prepareRichText(scene2, [{ key: badNote.id, node: badNote }], new Map([[badNote.id, 'full']]), nativeBad, 'light');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(scene2._pixi.richTextViews.get(badNote.id)?.failed, true, 'failed rich raster records failed state');
+    ctx.GeneoPixiRenderer.prepareRichText(scene2, [{ key: badNote.id, node: badNote }], new Map([[badNote.id, 'full']]), nativeBad, 'light');
+    assert.equal(nativeBad.has(badNote.id), false, 'failed rich raster clears nativeOnly so passive HTML does not stay mounted');
+    scene2.cardOrder.set(badNote.id, 102);
+    scene2.cardPaintCache.set(badNote.id, {
+        ...cardDescriptor, personInfo: null, textContent: badNote.text, textDetail: 'full',
+        emptyTextPlaceholder: 'Double-click to edit'
+    });
+    assert.equal(ctx.geneoPresentObjectCanvases(scene2, { x: 0, y: 0, k: 1 }, [{ key: badNote.id, node: badNote }], new Set()), true);
+    const badNoteView = scene2._pixi.cardViews.get(badNote.id);
+    assert.ok(badNoteView.container.children.some(child => child instanceof FakeBitmapText && child.text === 'Fallback body'),
+        'failed rich text renders plain text fallback inside Pixi');
+    // Unavailable htmlToImage clears nativeOnly cleanly without waiting.
+    ctx.htmlToImage = undefined;
+    const nativeUnavailable = new Set([badNote.id]);
+    ctx.GeneoPixiRenderer.prepareRichText(scene2, [{ key: badNote.id, node: badNote }], new Map([[badNote.id, 'full']]), nativeUnavailable, 'light');
+    assert.equal(nativeUnavailable.has(badNote.id), false, 'missing htmlToImage releases rich-text nativeOnly immediately');
+    ctx.htmlToImage = prevHtmlToImage;
 
     // Overflowing MAX_OFFSCREEN_RICH_TEXT (16) evicts the oldest offscreen entry.
     for (let i = 0; i < 17; i++)
@@ -1236,6 +1267,9 @@ async function runImageLifecyclePixiRegressionTests()
         },
         renderGeneographObject: node => `<article data-geneo-node="${node.id}"></article>`,
         bindGeneographCanvasObjects() {},
+        syncGeneographAutoPersonCardHeights() {},
+        syncGeneographPersonCardTextFit() {},
+        syncGeneographAutoPlaceSizes() {},
         geneoCanvasRuntime: runtime,
         geneoSelectedNodeIdSet: () => new Set(selectedId ? [selectedId] : []),
         geneoSelectedConnectionIdSet: () => new Set(),
@@ -1248,14 +1282,18 @@ async function runImageLifecyclePixiRegressionTests()
         geneoNodeTitle: node => node.title || node.id,
         geneoNumber: (v, fallback, min = -Infinity, max = Infinity) =>
             Math.min(max, Math.max(min, Number.isFinite(Number(v)) ? Number(v) : fallback)),
-        geneoResolveVisibleNodeAppearance: () => ({
-            fill: { color: '#ffffff', enabled: true },
-            stroke: { color: '#cccccc', enabled: true },
+        geneoResolveVisibleNodeAppearance: node => ({
+            fill: node?.id === 'img-small-qa' || node?.id === 'img-cache-fail'
+                ? { color: 'transparent', enabled: false }
+                : { color: '#ffffff', enabled: true },
+            stroke: node?.id === 'img-small-qa' || node?.id === 'img-cache-fail'
+                ? { color: 'transparent', enabled: false }
+                : { color: '#cccccc', enabled: true },
             text: { color: '#111111', enabled: true },
             strokeWidth: 1,
             strokePattern: 'solid'
         }),
-        geneoPaintCssColor: paint => paint?.color || '#ffffff',
+        geneoPaintCssColor: paint => (paint?.enabled === false ? 'transparent' : paint?.color || '#ffffff'),
         geneoEffectiveNodeShadow: () => false,
         resolveGeneographImageSource: node =>
             sourceMap.get(node.imageRef?.id) || { available: false, photo: null, width: 0, height: 0 },
@@ -1388,7 +1426,7 @@ async function runImageLifecyclePixiRegressionTests()
     const runPass = () => lcCtx.geneoPresentSceneVisibilityBody(scene, snapshot);
 
     // 1. Pass 1: fresh unmounted non-fallback image (imgFreshCold) renders via Pixi without mounting a passive HTML card;
-    // already-mounted imgReady stays visible until GPU texture completes; imgUnsupported falls back immediately;
+    // already-mounted imgReady stays visible until GPU texture completes; imgUnsupported fails inside Pixi (overlay active for selected node, no fallback HTML);
     // imgCacheFail schedules 1 derivative job.
     selectedId = 'img-unsupported';
     mountCount = 0;
@@ -1397,14 +1435,14 @@ async function runImageLifecyclePixiRegressionTests()
     assert.equal(perfCounts.sceneHtmlPassiveMounts || 0, 0, 'fresh pending GPU image records 0 sceneHtmlPassiveMounts');
     assert.equal(scene.cards.get('img-ready').hasAttribute('data-geneo-canvas-card'), false, 'already-mounted pending GPU image does NOT hide HTML card');
     assert.equal(scene.cards.get('img-ready').hasAttribute('data-geneo-canvas-overlay'), false, 'already-mounted pending GPU image does NOT hide HTML overlay');
-    assert.equal(scene.mediaNativeFallback.has(imgUnsupported), true, 'unsupported source marked fallback');
+    assert.equal(scene.imageMediaState.get('img-unsupported')?.status, 'failed', 'unsupported source marked failed in imageMediaState');
     assert.equal(scene.imageMediaState.get('img-unsupported')?.reason, 'unsupported-source');
-    assert.equal(scene.cards.get('img-unsupported').hasAttribute('data-geneo-canvas-overlay'), false, 'unsupported fallback HTML kept visible');
+    assert.equal(scene.cards.get('img-unsupported').hasAttribute('data-geneo-canvas-overlay'), true, 'pinned unsupported image uses Pixi fallback placeholder overlay instead of passive HTML');
     assert.equal(perfCounts.pixiImageReady, 0, 'marker/pending images are not counted as pixiImageReady');
     assert.equal(perfCounts.pixiImageMarker, 1, 'marker image is counted separately in pixiImageMarker');
 
-    // Finish imgFreshCold decode so maxReady reflects both ready GPU images or test imgFreshCold separately,
-    // and clean up imgFreshCold before the existing imgReady assertions below.
+    // Finish imgFreshCold cleanup and pump the requested follow-up pass:
+    // Pixi paints the unavailable-image placeholder for imgUnsupported cleanly.
     diagram.nodes.pop();
     scene.nodeById.delete('img-fresh-cold');
     scene.nodes = lcCtx.createSceneVisibility(diagram.nodes.map(n => lcCtx.geneoSceneNodeEntry(n)));
@@ -1412,29 +1450,37 @@ async function runImageLifecyclePixiRegressionTests()
     jobQueue.length = 0;
     decodeQueue.length = 0;
     runPass();
+    assert.equal(scene._pixi.cardViews.get('img-unsupported')?.imageFallbackGroup?.visible, true, 'Pixi unavailable-image placeholder shown for unsupported image');
 
     // Person card portrait failure keeps the person card on Pixi with initials instead of ejecting it to HTML
     const personJob = jobQueue.find(j => j.request.source === 'data:image/person-fail');
     assert.ok(personJob, 'cache job created for person portrait');
     personJob.ready(null);
-    assert.equal(scene.mediaNativeFallback.has(personBadAvatar), false, 'person portrait failure does NOT set mediaNativeFallback');
+    assert.equal(scene.cards.has('person-bad-avatar'), false, 'person card stays Pixi-owned with zero passive HTML mount');
     assert.ok(scene._pixi.cardViews.get('person-bad-avatar')?.initials?.visible, 'person initials remain visible on Pixi after avatar failure');
 
-    // Fail the cache job for imgCacheFail cleanly -> enters fallback with reason decode-failed
+    // Fail the cache job for imgCacheFail cleanly -> enters Pixi failed state with reason decode-failed and unmounts passive HTML on next pass
     const failJob = jobQueue.find(j => j.request.source === 'data:image/fail');
     assert.ok(failJob, 'cache job created for imgCacheFail');
     failJob.ready(null);
-    assert.equal(scene.mediaNativeFallback.has(imgCacheFail), true, 'failed cache enters native fallback');
+    assert.equal(scene.imageMediaState.get('img-cache-fail')?.status, 'failed', 'failed cache records failed status');
     assert.equal(scene.imageMediaState.get('img-cache-fail')?.reason, 'decode-failed');
+    runPass();
+    assert.equal(scene.cards.has('img-cache-fail'), false, 'unpinned failed image unmounts passive HTML and renders inside Pixi');
+    assert.equal(scene._pixi.cardViews.get('img-cache-fail')?.imageFallbackGroup?.visible, true, 'Pixi unavailable-image placeholder visible for decode-failed image');
 
-    // Reset transition counters and run 5 move + 5 resize passes on BOTH fallback nodes:
-    // ZERO premature HTML hiding transitions and ZERO derivative retries!
+    // Reset transition counters and run 5 move + 5 resize passes on BOTH failed nodes:
+    // ZERO premature HTML reveals/mounts and ZERO derivative retries!
     for (const node of [imgUnsupported, imgCacheFail])
     {
         const card = scene.cards.get(node.id);
-        card.prematureCanvasOverlayTransitions = 0;
-        card.prematureCanvasCardTransitions = 0;
+        if (card)
+        {
+            card.prematureCanvasOverlayTransitions = 0;
+            card.prematureCanvasCardTransitions = 0;
+        }
         selectedId = node.id;
+        runPass();
         const subscribesBefore = subscribeCalls;
         for (let i = 0; i < 5; i++)
         {
@@ -1452,9 +1498,8 @@ async function runImageLifecyclePixiRegressionTests()
             runPass();
         }
         pointerState = null;
-        assert.equal(scene.mediaNativeFallback.has(node), true, `${node.id} keeps mediaNativeFallback during move/resize`);
-        assert.equal(card.prematureCanvasOverlayTransitions, 0, `${node.id} had 0 premature overlay hides during move/resize`);
-        assert.equal(card.prematureCanvasCardTransitions, 0, `${node.id} had 0 premature card hides during move/resize`);
+        assert.equal(scene.imageMediaState.get(node.id)?.status, 'failed', `${node.id} keeps failed media state during move/resize`);
+        assert.equal(scene._pixi.cardViews.get(node.id)?.imageFallbackGroup?.visible, true, `${node.id} keeps Pixi unavailable placeholder visible during move/resize`);
         assert.equal(subscribeCalls, subscribesBefore, `${node.id} did not retry derivative generation on pointer move/resize`);
     }
 
@@ -1516,19 +1561,20 @@ async function runImageLifecyclePixiRegressionTests()
     assert.equal(readyPortrait.hasReadyTexture(), true);
     assert.equal(readyPortrait.layer.children.some(child => child instanceof FakeGraphics), false, 'reverting to aspect-matched radius=0 detaches stencil mask');
 
-    // 3. Replacing a ready image with a failing source clears obsolete texture and falls back (does NOT keep old image!)
+    // 3. Replacing a ready image with a failing source clears obsolete texture and displays Pixi unavailable placeholder
     undoImgReady.imageRef = { scope: 'board', id: 'asset-unsupported' };
     lcCtx.GeneoPixiRenderer.markNodesDirty(scene, [undoImgReady], { invalidateMedia: true });
     runPass();
     assert.equal(readyPortrait.hasReadyTexture(), false, 'replacing ready image with unsupported source clears stale texture');
-    assert.equal(scene.mediaNativeFallback.has(undoImgReady), true, 'replaced unsupported image enters fallback');
-    assert.equal(scene.cards.get('img-ready').hasAttribute('data-geneo-canvas-overlay'), false, 'fallback reveals native HTML');
+    assert.equal(scene.imageMediaState.get('img-ready')?.status, 'failed', 'replaced unsupported image enters Pixi failed state');
+    runPass();
+    assert.equal(scene._pixi.cardViews.get('img-ready')?.imageFallbackGroup?.visible, true, 'Pixi placeholder replaces failed texture');
 
-    // 4. Replacing fallback image with valid source recovers to Pixi cleanly
+    // 4. Replacing failed image with valid source recovers to Pixi cleanly
     undoImgReady.imageRef = { scope: 'board', id: 'asset-good-2' };
     lcCtx.GeneoPixiRenderer.markNodesDirty(scene, [undoImgReady], { invalidateMedia: true });
     runPass();
-    assert.equal(scene.mediaNativeFallback.has(undoImgReady), false, 'valid replacement clears fallback');
+    assert.notEqual(scene.imageMediaState.get('img-ready')?.status, 'failed', 'valid replacement clears failed state');
     const recoverJob = jobQueue.at(-1);
     assert.equal(recoverJob.request.source, 'data:image/good-2');
     recoverJob.ready('blob:ready-good-2');
@@ -1537,12 +1583,56 @@ async function runImageLifecyclePixiRegressionTests()
     await Promise.resolve();
     runPass();
     assert.equal(scene._pixi.cardViews.get('img-ready').portrait.hasReadyTexture(), true, 'recovered replacement publishes Pixi texture');
+    assert.equal(scene._pixi.cardViews.get('img-ready').imageFallbackGroup?.visible, false, 'recovered image hides Pixi placeholder');
     assert.equal(scene.cards.get('img-ready').hasAttribute('data-geneo-canvas-overlay'), true);
 
-    // 5. WebGL context loss & restore legitimately clears fallback for retry
+    // 5. Small image zoomed below 15% (detail === 'marker') paints a neutral marker placeholder on imageBackground,
+    // and clears it when returning to full detail with a ready portrait texture.
+    const smallImg = {
+        id: 'img-small-qa', type: 'image', title: 'Small QA',
+        x: 620, y: 20, width: 180, height: 120, visible: true, radius: 8,
+        imageRef: { scope: 'board', id: 'asset-good-2' }, imageCrop: null, appearance: { imageOpacity: 100 }
+    };
+    diagram.nodes.push(smallImg);
+    scene.nodeById.set(smallImg.id, smallImg);
+    scene.cardOrder.set(smallImg.id, 999);
+    scene.nodes = lcCtx.createSceneVisibility(diagram.nodes.map(n => lcCtx.geneoSceneNodeEntry(n)));
+    lcCtx.geneoPresentSceneVisibilityBody(scene, {
+        clientWidth: 1200, clientHeight: 900, scrollLeft: 0, scrollTop: 0,
+        camera: { x: 0, y: 0, k: 0.09 }
+    });
+    const smallImgView = scene._pixi.cardViews.get('img-small-qa');
+    assert.ok(smallImgView, 'small image view created at marker zoom (<15%)');
+    assert.equal(scene.detailByNode.get('img-small-qa'), 'marker');
+    assert.equal(smallImgView.portrait.layer.visible, false, 'portrait sprite hidden at marker detail');
+    assert.ok(smallImgView.imageBackground.ops.some(op => op[0] === 'fill' && op[1]?.alpha > 0),
+        'marker image paints visible neutral placeholder fill');
+    assert.ok(smallImgView.imageBackground.ops.some(op => op[0] === 'stroke' && op[1]?.alpha > 0),
+        'marker image paints visible placeholder outline/glyph');
+
+    const smallJob = jobQueue.at(-1);
+    assert.equal(smallJob?.request?.source, 'data:image/good-2');
+    smallJob.ready('blob:small-qa-ready');
+    decodeQueue.shift().resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    runPass();
+    assert.equal(scene.detailByNode.get('img-small-qa'), 'full');
+    assert.equal(smallImgView.portrait.layer.visible, true, 'portrait sprite restores at full detail');
+    const lastClearIdx = smallImgView.imageBackground.ops.map(op => op[0]).lastIndexOf('clear');
+    assert.equal(smallImgView.imageBackground.ops.slice(lastClearIdx + 1).some(op => op[0] === 'fill'), false,
+        'transparent default image clears placeholder fill when returning to full detail');
+
+    // Failed image with transparent fill paints neutral placeholder fill behind imageFallbackGroup
+    const failedImgBgOps = scene._pixi.cardViews.get('img-cache-fail')?.imageBackground?.ops || [];
+    const failedLastClear = failedImgBgOps.map(op => op[0]).lastIndexOf('clear');
+    assert.ok(failedImgBgOps.slice(failedLastClear + 1).some(op => op[0] === 'fill' && op[1]?.alpha > 0),
+        'failed transparent image paints neutral placeholder fill behind fallback badge');
+
+    // 6. WebGL context loss & restore legitimately clears failed media state for retry
     canvasEl.listeners.webglcontextlost?.({ preventDefault() {} });
     canvasEl.listeners.webglcontextrestored?.();
-    assert.equal(scene.mediaNativeFallback.has(imgCacheFail), false, 'webglcontextrestored clears fallback for retry');
+    assert.equal(scene.imageMediaState.has('img-cache-fail'), false, 'webglcontextrestored clears failed state for retry');
 
     lcCtx.GeneoPixiRenderer.destroyAll();
 }
@@ -1717,12 +1807,21 @@ async function runMsdfTypographyRegressionTests()
     await new Promise(resolve => setImmediate(resolve));
 
     const pNode = { id: 'p-ru', type: 'person', x: 10, y: 10, width: 220, height: 100 };
-    const panelNode = { id: 'panel-title', type: 'panel', x: 260, y: 10, width: 220, height: 120, title: '家族 Title' };
+    const panelNode = { id: 'panel-title', type: 'panel', x: 260, y: 10, width: 220, height: 120, title: 'Family rail QA' };
+    const cjkPanelNode = { id: 'panel-cjk', type: 'panel', x: 260, y: 150, width: 220, height: 120, title: '家族 Title' };
+    const textBlockNode = { id: 'text-plain', type: 'text', x: 10, y: 150, width: 420, height: 80, text: '1000 person cards · internal canvas QA' };
     msdfCtx.geneoCardPaintDescriptor = node => node.type === 'panel'
         ? {
             node, shape: 'rectangle', radius: 8, fillColor: '#ffffff', strokeColor: '#cccccc',
             strokeEnabled: true, strokeWidth: 1, dash: [], shadowEnabled: false,
             textColor: '#111111', placeName: null, titleLine: node.title, personInfo: null
+        }
+        : node.type === 'text'
+        ? {
+            node, shape: 'rectangle', radius: 0, fillColor: 'none', strokeColor: 'none',
+            strokeEnabled: false, strokeWidth: 0, dash: [], shadowEnabled: false,
+            textColor: '#ffffff', placeName: null, titleLine: '', textContent: node.text,
+            textDetail: 'full', fontSize: 18, personInfo: null
         }
         : ({
             node,
@@ -1755,7 +1854,12 @@ async function runMsdfTypographyRegressionTests()
     assert.equal(
         msdfCtx.GeneoPixiRenderer.presentCards(msdfScene, { x: 0, y: 0, k: 1 }, [{
             bottom: true,
-            entries: [{ key: 'p-ru', node: pNode }, { key: 'panel-title', node: panelNode }]
+            entries: [
+                { key: 'p-ru', node: pNode },
+                { key: 'panel-title', node: panelNode },
+                { key: 'panel-cjk', node: cjkPanelNode },
+                { key: 'text-plain', node: textBlockNode }
+            ]
         }]),
         true
     );
@@ -1768,11 +1872,24 @@ async function runMsdfTypographyRegressionTests()
     assert.equal(pView.detailLabels[0].roundPixels, false, 'detail MSDF BitmapText disables per-glyph roundPixels');
 
     const panelView = msdfScene._pixi.cardViews.get('panel-title');
-    const panelTitle = panelView.container.children.find(child => child instanceof FontText);
-    assert.ok(panelTitle, 'weight-800 panel title uses PIXI.Text');
-    assert.equal(panelTitle.geneoBoardFont, null);
-    assert.equal(panelTitle.roundPixels, true, 'PIXI.Text fallback enables roundPixels: true');
-    assert.equal(panelTitle.autoGenerateMipmaps, true, 'PIXI.Text fallback enables autoGenerateMipmaps: true');
+    const panelTitle = panelView.container.children.find(child => child instanceof FontBitmapText);
+    assert.ok(panelTitle, 'panel title with supported glyphs uses SemiBold MSDF BitmapText');
+    assert.equal(panelTitle.geneoBoardFont, 'Geneograph Board 600');
+    assert.equal(panelTitle.roundPixels, false, 'panel title MSDF BitmapText disables per-glyph roundPixels');
+
+    const textBlockView = msdfScene._pixi.cardViews.get('text-plain');
+    const textBlockLabel = textBlockView.container.children.find(child => child instanceof FontBitmapText);
+    assert.ok(textBlockLabel, 'plain text block renders directly with Medium MSDF BitmapText');
+    assert.equal(textBlockLabel.geneoBoardFont, 'Geneograph Board 500');
+    assert.equal(textBlockLabel.roundPixels, false, 'text block MSDF BitmapText disables per-glyph roundPixels');
+
+    const cjkPanelView = msdfScene._pixi.cardViews.get('panel-cjk');
+    const cjkPanelTitle = cjkPanelView.container.children.find(child => child instanceof FontText);
+    assert.ok(cjkPanelTitle, 'non-MSDF panel title falls back to high-res PIXI.Text');
+    assert.equal(cjkPanelTitle.geneoBoardFont, null);
+    assert.equal(cjkPanelTitle.roundPixels, true, 'PIXI.Text fallback enables roundPixels: true');
+    assert.equal(cjkPanelTitle.autoGenerateMipmaps, true, 'PIXI.Text fallback enables autoGenerateMipmaps: true');
+    assert.ok(cjkPanelTitle.resolution >= 3, 'PIXI.Text fallback uses high resolution (>= 3)');
 
     msdfCtx.GeneoPixiRenderer.destroyAll();
 }
