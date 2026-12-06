@@ -645,6 +645,12 @@ function renderTreeFocusControl(control)
     return `<button class="tree-focus-control" type="button" style="left:${control.x}px;top:${control.y}px" data-tree-card-focus="${escapeHtml(person.id)}" data-i18n-skip aria-label="${escapeHtml(accessibleLabel)}">${icon.focus}<span>${visibleLabel}</span></button>`;
 }
 
+function renderTreeNameWords(name)
+{
+    return String(name ?? '').trim().split(/\s+/u).filter(Boolean)
+        .map(word => `<span class="tree-name-word">${escapeHtml(word)}</span>`).join(' ');
+}
+
 function renderTreePersonCard(person)
 {
     const personId = person.canonicalPersonId || person.id;
@@ -709,18 +715,18 @@ function renderTreePersonCard(person)
           </div>
 
           <div class="tree-card-content">
-            <span class="tree-given-name" aria-hidden="true">${escapeHtml(givenName)}</span>
+            <span class="tree-given-name tree-name-words" aria-hidden="true">${renderTreeNameWords(givenName)}</span>
             <span class="tree-label-initials" aria-hidden="true">${escapeHtml(initials.pair)}</span>
-            <h3 class="tree-name tree-name-identity" title="${escapeHtml(displayName)}">${escapeHtml(identityName)}</h3>
+            <h3 class="tree-name tree-name-identity tree-name-words" title="${escapeHtml(displayName)}">${renderTreeNameWords(identityName)}</h3>
             <h3
-              class="tree-name tree-name-full"
+              class="tree-name tree-name-full tree-name-words"
               title="${escapeHtml(displayName)}">
 
-              ${escapeHtml(chartName)}
+              ${renderTreeNameWords(chartName)}
             </h3>
-            ${chartMaiden ? `<span class="tree-maiden" title="${escapeHtml(chartMaiden)}">(${escapeHtml(chartMaiden)})</span>` : ''}
+            ${chartMaiden ? `<span class="tree-maiden tree-name-words" title="${escapeHtml(chartMaiden)}">${renderTreeNameWords('(' + chartMaiden + ')')}</span>` : ''}
 
-            <h3 class="tree-name tree-name-compact" title="${escapeHtml(displayName)}">${escapeHtml(compactName)}</h3>
+            <h3 class="tree-name tree-name-compact tree-name-words" title="${escapeHtml(displayName)}">${renderTreeNameWords(compactName)}</h3>
             ${renderTreeCardDateLines(
                 person
             )}

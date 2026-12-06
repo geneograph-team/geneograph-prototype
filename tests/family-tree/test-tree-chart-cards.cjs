@@ -226,7 +226,7 @@ vm.runInContext(`
     assert.equal(record.chartMaiden, 'Long-Maiden-Surname');
     assert.equal(record.name, 'Anna Alexandra Example-Surname (Long-Maiden-Surname)');
     const html = renderTreePersonCard(record);
-    assert.ok(html.includes('class="tree-maiden" title="Long-Maiden-Surname">(Long-Maiden-Surname)</span>'));
+    assert.ok(html.includes('class="tree-maiden tree-name-words" title="Long-Maiden-Surname"><span class="tree-name-word">(Long-Maiden-Surname)</span></span>'));
     assert.ok(html.includes('aria-label="Anna Alexandra Example-Surname (Long-Maiden-Surname)'));
     assert.ok(html.includes('21 Sep 1918'));
     assert.ok(html.includes('3 Mar 1991'));
@@ -272,7 +272,15 @@ vm.runInContext(`
     assert.ok(!renderTreePersonCard(record).includes('class="tree-card-badges"'));
     assert.equal(treePersonDisplayNames(record).identityName, 'Anna E.');
     assert.equal(treePersonDisplayNames(record).initials.pair, 'AE');
-    assert.ok(html.includes('>Anna E.</h3>'));
+    assert.ok(html.includes('><span class="tree-name-word">Anna</span> <span class="tree-name-word">E.</span></h3>'));
+    // Keep authored word boundaries, Unicode, punctuation and safe HTML.
+    assert.equal(renderTreeNameWords('  Анна   Мария Б.  '),
+        '<span class="tree-name-word">Анна</span> <span class="tree-name-word">Мария</span> <span class="tree-name-word">Б.</span>');
+    assert.equal(renderTreeNameWords(''), '');
+    assert.equal(renderTreeNameWords('Élodie <script>&'),
+        '<span class="tree-name-word">Élodie</span> <span class="tree-name-word">&lt;script&gt;&amp;</span>');
+    assert.equal(renderTreeNameWords('Анна-Мария'),
+        '<span class="tree-name-word">Анна-Мария</span>');
     assert.ok(html.includes('class="tree-label-initials" aria-hidden="true">AE</span>'));
     assert.equal(treePersonDisplayNames({ id: 'surname', names: { last: 'Smith' }, name: 'Smith' }).identityName, 'Smith');
     assert.equal(treePersonDisplayNames({ id: 'given', names: { first: 'Anna' }, name: 'Anna' }).identityName, 'Anna');
@@ -304,16 +312,24 @@ vm.runInContext(`
     assert.ok(styles.includes('font-size: 16px;'));
     const rule = selector => styles.slice(styles.indexOf(selector + ' {'), styles.indexOf('}', styles.indexOf(selector + ' {')));
     assert.ok(rule('.tree-name').includes('font-weight: 600;'));
-    assert.ok(rule('.tree-name').includes('line-height: 1.3;'));
-    assert.ok(rule('.tree-name').includes('max-height: 2.6em;'));
-    const nameRule = rule('.tree-name').split(String.fromCharCode(10)).map(line => line.trim()).join(' ');
-    assert.ok(nameRule.includes('-webkit-line-clamp: 2;'));
-    assert.ok(nameRule.includes('line-clamp: 2;'));
+    assert.ok(rule('.tree-name').includes('--tree-name-lines: 2;'));
+    const words = rule('.tree-name-words');
+    assert.ok(words.includes('line-height: 1.3;'));
+    assert.ok(words.includes('max-height: calc(var(--tree-name-lines, 1) * 1.3em);'));
+    assert.ok(words.includes('flex-wrap: wrap;'));
+    assert.ok(words.includes('align-content: flex-start;'));
+    assert.ok(words.includes('overflow: hidden;'));
+    assert.ok(words.includes('flex-shrink: 0;'));
+    assert.ok(!words.includes('text-overflow: ellipsis'));
+    const word = rule('.tree-name-word');
+    assert.ok(word.includes('flex: 0 0 auto;'));
+    assert.ok(word.includes('max-width: 100%;'));
+    assert.ok(word.includes('white-space: nowrap;'));
+    assert.ok(word.includes('overflow: hidden;'));
+    assert.ok(word.includes('text-overflow: ellipsis;'));
+    assert.ok(!styles.includes('line-clamp:'));
     const shortName = rule('.tree-stage[data-detail-level="short"] .tree-name-compact');
-    assert.ok(shortName.includes('max-height: 3.9em;'));
-    assert.ok(shortName.includes('-webkit-line-clamp: 3;'));
-    assert.ok(shortName.includes('line-clamp: 3;'));
-    assert.ok(rule('.tree-name').includes('flex-shrink: 0;'));
+    assert.ok(shortName.includes('--tree-name-lines: 3;'));
     assert.ok(rule('.tree-maiden').includes('font-weight: 500;'));
     assert.ok(rule('.tree-dates').includes('font-weight: 450;'));
     assert.ok(rule('.tree-dates').includes('margin: 6px 0 0;'));
@@ -358,8 +374,9 @@ vm.runInContext(`
     assert.ok(rule('.tree-card-content').includes('justify-content: safe center;'));
     assert.ok(rule('.tree-person-card.has-tree-occurrences .tree-card-content').includes('--tree-badge-reserve: calc(var(--tree-occurrence-width) + 8px);'));
     const thumbnailName = rule('.tree-stage[data-detail-level="thumbnail"] .tree-given-name');
-    assert.ok(thumbnailName.includes('white-space: nowrap;'));
-    assert.ok(thumbnailName.includes('text-overflow: ellipsis;'));
+    assert.ok(thumbnailName.includes('display: flex;'));
+    assert.ok(!thumbnailName.includes('--tree-name-lines:'));
+    assert.ok(rule('.tree-stage[data-detail-level="label"]:not([data-label-initials="true"]) .tree-given-name').includes('justify-content: center;'));
     // Keep a positive name lane even for multi-digit occurrence badges.
     const thumbnailIdentityWidth = TREE_CARD_W - 4 - 2 * TREE_GEOMETRY.cardPadding - 110 - TREE_GEOMETRY.cardContentGap;
     assert.equal(thumbnailIdentityWidth, 246);
@@ -444,7 +461,9 @@ vm.runInContext(`
     assert.ok(identityCard.includes('--tree-action-size: 80px;'));
     assert.ok(identityCard.includes('--tree-action-icon-size: 44px;'));
     assert.ok(rule('.tree-person-card .card-action svg').includes('width: var(--tree-action-icon-size);'));
-    assert.ok(!styles.includes('.tree-stage:not([data-hide-card-actions="true"])[data-detail-level="identity"] .tree-name-identity'));
+    const identityLines = rule('.tree-stage:not([data-hide-card-actions="true"])[data-detail-level="identity"] .tree-name-identity');
+    assert.ok(identityLines.includes('--tree-name-lines: calc(2 - var(--tree-actions-visible));'));
+    assert.ok(rule('.tree-name').includes('--tree-name-lines: 2;'));
     assert.ok(!styles.includes('.tree-stage:not([data-hide-card-actions="true"])[data-detail-level="compact"] .tree-name-compact'));
     assert.ok(rule('.tree-stage[data-detail-level="compact"] .tree-name').includes('font-size: 25px;'));
     assert.ok(rule('.tree-stage[data-detail-level="identity"] .tree-name').includes('font-size: 34px;'));
