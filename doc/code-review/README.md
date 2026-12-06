@@ -24,11 +24,28 @@ Reviewed: code quality and standards conformance for `src/`, `build/`, `scripts/
 - architecture ownership, load order and global-scope discipline
 - data integrity, project scoping, IDs and references
 - performance boundaries from the read model and rendering rules
-- formatting and conventions from [AGENTS.md](../../AGENTS.md), `.editorconfig` and `.gitattributes`
+- formatting and conventions from [code style](../code-style.md), [AGENTS.md](../../AGENTS.md), `.editorconfig` and `.gitattributes`
 - English/Russian localization and the accessibility contract
 - test proportionality and documentation/OpenSpec synchronization
 
 Not reviewed here: product scope, roadmap priority, visual design approval, and browser acceptance. Those stay with the founder and the owning documents. A review never authorizes a fix, a scope change, a merge or a CI change.
+
+## Standards and enforcement
+
+Review both actual conformance and how violations can be detected. The following are existing mechanisms, not proposed infrastructure:
+
+| Standard | Current enforcement and limit |
+| --- | --- |
+| Dependency versions, artifact references and licenses | Lockfile and Rollup build checks; deployment runs install/build |
+| Catalog startup and duplicate translations | Localization script runs at deployment; not proof of complete localized UI |
+| Detached data integrity | Runtime validation and maintained domain regressions; not proof that every edit is atomic |
+| Global identifiers and load order | Shell order, build checks for duplicate script references and selected domain checks; no dedicated general global-contract gate |
+| JavaScript formatting and CSS ownership | EditorConfig and review; no general JS/CSS lint gate |
+| Safe HTML rendering | Shared escaping/sanitization and relevant regressions; convention-based for ordinary template sinks |
+| Regression suite | Individual Node scripts; no aggregate runner or full deployment gate; default npm test placeholder is not a suite |
+| OpenSpec and Markdown | Local CLI/optional lint and link review; not a deployment gate |
+
+Check the current source, not historical counts alone. A violation of a required rule is different from a recommended pattern or tolerated legacy formatting. An `!important` declaration, large file or `innerHTML` sink is an investigation lead, not a defect without context. Review real ownership, rendered focus treatment (including wrapper selectors), escaping context and consumer behavior before claiming a violation. Record candidate checks as follow-up proposals, not implemented enforcement. CR-008 through CR-011 track existing standards gaps; do not close them merely because documentation improves.
 
 ## Severity
 
@@ -38,7 +55,7 @@ Not reviewed here: product scope, roadmap priority, visual design approval, and 
 | Minor | Duplication, unclear ownership, avoidable complexity, stale documentation, or a genuine but non-blocking standards gap. Fix in the owning change or a focused follow-up. |
 | Nit | Preference inside the accepted standards. Never blocking. |
 
-No Blocker is currently recorded. A Blocker would mean data loss, cross-project leakage, credential exposure, a broken build or `file://` artifact, a hidden regression, or an unapproved protected-operation change.
+No Blocker is currently recorded. A Blocker would mean data loss, cross-project leakage, credential exposure, a broken build or supported HTTP(S) artifact, a hidden regression, or an unapproved protected-operation change.
 
 ## Scoring
 
@@ -87,7 +104,7 @@ IDs are permanent and never reused. A reopened finding keeps its ID and gains a 
 6. Update the finding to `fixed-pending-verification` and record: what changed, files, commands run with results, and any check not run. Do not claim browser QA that did not happen.
 7. Leave verification to the reviewer. Do not set `verified`.
 
-Constraints: no CI, Pages, deployment, secret or workflow edits without separate founder approval; no new runtime dependency or permanent tooling without demonstrated need and approval; keep `file://` compatibility; preserve the Whiskerfield sample and the temporary status of the #446 stress fixture; update documentation and OpenSpec in the same change when behavior changes.
+Constraints: no CI, Pages, deployment, secret or workflow edits without separate founder approval; no new runtime dependency or permanent tooling without demonstrated need and approval; preserve supported HTTP(S) operation; preserve the Whiskerfield sample and the temporary status of the #446 stress fixture; update documentation and OpenSpec in the same change when behavior changes.
 
 ## Running a review
 

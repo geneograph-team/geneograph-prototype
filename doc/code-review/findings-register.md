@@ -35,12 +35,14 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 **Evidence.** [resource-picker.css](../../src/shared/resource-picker.css#L136-L140) removes both the outline and box-shadow on `.rp-search input:focus` and `:focus-visible` with `!important`. The input is borderless and transparent at [resource-picker.css:597-606](../../src/shared/resource-picker.css#L597-L606). The global visible-focus rule at [foundation.css:197](../../src/core/foundation.css#L197) is therefore overridden, and no `.rp-search:focus-within` rule exists in any of the 36 stylesheets (verified by repository-wide search).
 
-**Impact.** Keyboard users get no visible indication while tabbing into the search field of the shared resource picker, used by Notes, Albums, Archive, Places and Geneograph flows. This violates the visible-focus requirement in [AGENTS.md](../../AGENTS.md) section 5 and WCAG 2.4.7. The field is the primary control of those dialogs, so the defect affects the main keyboard path, not a corner case.
+**Follow-up evidence (2026-12-06, source at `eba89c1`).** The actual [picker markup](../../src/shared/resource-picker.js#L424) uses a label with both `.app-search-field` and `.rp-search`. The existing [shared control rule](../../src/shared/controls.css#L146-L150) sets the wrapper border color on `:focus-within`. The absence of a picker-specific rule does not establish that focus is invisible. This is a plausible false positive; verify the rendered wrapper indicator and contrast in both themes before proposing any CSS change. The original evidence is retained above and the finding stays open pending browser verification.
 
-**Fix guidance.** Give the field an observable focus treatment. The smallest consistent options are a container ring such as `.rp-search:focus-within { outline: 2px solid var(--brand-green-300); outline-offset: -2px; }`, or removing the `outline: none` override and letting the global ring apply. Reuse the established focus token and placement from `controls.css` rather than inventing a new color.
+**Potential impact.** If the wrapper's treatment is absent or not sufficiently visible, keyboard users may lose their position in shared picker dialogs. This would violate the visible-focus requirement in [AGENTS.md](../../AGENTS.md) section 5 and WCAG 2.4.7. No browser result is claimed here.
+
+**Fix guidance.** First verify the existing wrapper treatment; if it is sufficient, record evidence and let the independent reviewer resolve the finding without a CSS change. Otherwise give the field an observable focus treatment. The smallest consistent options are a container ring such as `.rp-search:focus-within { outline: 2px solid var(--brand-green-300); outline-offset: -2px; }`, or removing the `outline: none` override and letting the global ring apply. Reuse the established focus token and placement from `controls.css` rather than inventing a new color.
 
 **Acceptance checks.**
-- Static: a search over `src/**/*.css` shows a focus or focus-within rule for the picker search that produces a visible outline or equivalent ring.
+- Static: trace the picker markup and matching focus/focus-within rules, including shared wrapper styles, specificity and focus tokens.
 - Keyboard: tab into the picker search in Notes, Albums, Archive and Places; focus is visible in light and dark themes.
 - Localization: the ring and layout hold in English and Russian.
 - Founder browser QA handles the visual confirmation; do not claim it performed without a result.

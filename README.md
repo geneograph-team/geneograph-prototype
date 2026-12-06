@@ -42,12 +42,13 @@ The Pages workflow runs `npm ci` and `npm run build`, writes the Git-derived bui
 
 ## Source layout
 
-- `src/index.html` is the application shell and authoritative load order for stylesheets and classic deferred scripts. Files share load-order-dependent globals; keep the board asset before its seed adapter and bootstrap last.
-- `src/core/` owns configuration, state, shell, validation, icons, bootstrap, the approved UI palette (`core/palette/`), and shared aliases and resets (`core/foundation.css`).
-- `src/modules/` groups Projects, Family Tree, People, Geneograph, Albums, Archive, Notes, Places, and disabled Publish behavior and styles by feature. `src/shared/` owns cross-view helpers and controls. `shared/controls.css` owns recurring control appearance and focus states; module CSS owns layout and unique variants. `shared/resource-picker.css` owns picker-specific layout.
-- `src/seed/` holds sample records and load-time seed adapters. `src/localization/` holds ordered English/Russian dictionaries and the language runtime.
-- `src/assets/photos/`, `documents/`, `covers/`, and `ui/` hold static media. `src/assets/boards/whiskerfield-tree-research.js` registers the seeded board before `src/seed/seed-boards.js` loads.
-- `build/` holds the bundle entry (`vendor-globals.js`); `rollup.config.js` owns the `bin/` pipeline. `node_modules/` (not tracked) supplies every third-party browser library, imported by `build/vendor-globals.js` and resolved by Rollup; nothing is copied or vendored into `src/`. Quill and MapLibre GL JS come from the bundle, and the Places renderer lazily imports the copied MapLibre module over HTTP(S).
+- `src/index.html`: authoritative stylesheet and classic-script order.
+- `src/core/`: shell, state, configuration, validation, palette.
+- `src/modules/`: feature behavior and styles; `src/shared/`: reusable mechanisms and controls.
+- `src/seed/`, `src/localization/`, `src/assets/`: sample records, EN/RU and media.
+- `build/` and `rollup.config.js`: build inputs; `bin/` is generated output.
+
+For precise ownership, global dependencies, seed adapters and vendor/runtime boundaries, see the [source map](doc/source-map.md) and [code style](doc/code-style.md).
 
 ## Prototype build identity
 
@@ -90,7 +91,8 @@ automatic tag/release policy is changed.
 
 [Documentation architecture](doc/documentation-architecture.md) defines which documents are authoritative and when to update them.
 
-- [AGENTS.md](AGENTS.md): agent permissions, coding and verification workflow.
+- [AGENTS.md](AGENTS.md): agent permissions, task-specific reading map and verification gates.
+- [Code style](doc/code-style.md): formatting, ownership, safe implementation patterns and legacy conventions.
 - [Product vision](doc/product-vision.md): product purpose and long-term direction, not the prototype's implemented feature list.
 - [Design guide](doc/design-document.md): prototype interaction and UX principles; [source map](doc/source-map.md): code ownership and load-order dependencies.
 - [Project data contract](doc/project-data-contract.md): evolving canonical record model; check active issues for unfinished validation.

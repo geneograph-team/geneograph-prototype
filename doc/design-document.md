@@ -49,6 +49,38 @@ Interactive person search uses shared order-independent partial tokens against o
 - `src/shared/` contains cross-view media, relationships, date/place fields, and actions. Geneograph board files, PNG export, and Tree transfer/import have focused files under `src/modules/geneograph/`.
 - DOM rendering and event binding are largely imperative. This is an extracted multi-file application, but not yet a modular ES-module architecture or a persistent domain layer.
 
+### Architectural views
+
+This responsibility map describes the existing classic-script application, not ES-module imports or a proposal to reorganize it. Arrows indicate typical use/coordination, not an exhaustive dependency graph. Cross-module dependencies remain possible because scripts share globals. See the [source map](source-map.md) for actual owners and load-order edges and [code style](code-style.md) for implementation conventions.
+
+```mermaid
+flowchart TD
+    Shell["Core shell and UI state"] --> Features["Feature views and commands"]
+    Features --> Shared["Shared controls and services"]
+    Features --> Read["Project read model and providers"]
+    Read --> Records["In-memory canonical project records"]
+    Features --> Records
+    Features --> Graphs["Tree and Geneograph adapters"]
+    Graphs --> Scene["Shared scene presentation"]
+```
+
+Feature commands retain responsibility for authored mutations; the read model is a disposable projection, not a second store. Shared scene primitives are consumed by the two graph adapters without owning genealogy records. See [project read model](../src/core/project-read-model.js), [read providers](../src/shared/project-read-providers.js), [scene presentation](../src/shared/scene-presentation.js) and [bootstrap mutation tracking](../src/core/bootstrap.js).
+
+```mermaid
+flowchart LR
+    Edit["Feature command"] --> Records["Canonical records"]
+    Edit --> Boundary["Mutation tracking"]
+    Boundary --> Invalid["Invalidate affected domains"]
+    Invalid --> Read["Rebuild projections as needed"]
+    Records --> Read
+    Read --> Views["Updated feature views"]
+    Switch["Project switch or replacement"] --> Dispose["Dispose retained project model"]
+```
+
+Mutation helpers track edits and invalidate derived projections; the owning operation still handles validation, atomicity or rollback where required. Detached import validation precedes publication of new project data. UI-only selection and navigation are not authored edits. Cache keys, domain revisions, project identity and variants determine retention; replacement/disposal prevents reuse across project generations. Read-only projections borrow records rather than cloning or transferring ownership.
+
+Shared globals, imperative rendering and browser-memory storage are current prototype constraints, not requirements for a future desktop architecture. Existing large files and compatibility paths need cohesion review, not automatic splitting. See [review findings](code-review/findings-register.md) for known gaps.
+
 ### Source of truth and lifetime
 
 The prototype's project, person, relationship, note, media metadata, place, and board changes primarily mutate browser memory. Reloading restores the seeded experience rather than a saved account. Some interface preferences use browser storage; that is not project persistence. A downloaded `.ggboard` file is an explicit portable board snapshot, not autosave. Browser-local uploads and archive document imports have limited session lifetime unless exported through an applicable flow.
@@ -257,6 +289,8 @@ Use the verification map to choose risk-justified browser checks. Local Codex ma
 
 ## 12. Engineering guidance
 
+Follow [code style](code-style.md) for coding conventions and [AGENTS.md](../AGENTS.md) for workflow, permissions and verification gates.
+
 ### OpenSpec adoption
 
 OpenSpec is initialized here with Codex integration. Keep its config short and write focused change artifacts rather than copying this guide into every proposal. Current code and validated behavior remain the source of truth when older prose disagrees. Archive a change only after its implementation and checks are complete; the resulting specs should describe shipped prototype behavior, not aspirations. See `AGENTS.md` for the handoff convention.
@@ -272,13 +306,13 @@ OpenSpec is initialized here with Codex integration. Keep its config short and w
 
 The prototype should not accumulate permanent scripts, test harnesses, or tooling for one-off investigations. Keep temporary checks in ignored `tests/temp/` and outside the final PR unless they provide clear lasting regression protection; preserve existing valuable coverage for data integrity and recurring failures. Scope verification to the actual risk, report untested behavior, and keep unrelated cleanup separate.
 
-For Family Tree changes, retain the repeatable Node regressions in `tests/family-tree/` and use a disposable browser session for integration checks that require live rendering. In particular, verify focus preparation and fresh resource counts after edits, off-tree focus and project isolation; portrait crop/rotation, visibility/tier changes, bounded cache and disposal, original-photo editing, and the known Edge direct-file fallback; and semantic zoom stage boundaries, localized dates and names, keyboard focus when controls disappear, and portrait continuity without a layout solve. The retired implementation browser harnesses remain available in the repository history if a focused check needs to be reconstructed. Do not run such instrumented checks against a working research session.
+For Family Tree changes, retain the repeatable Node regressions in `tests/family-tree/` and use a disposable browser session for integration checks that require live rendering. In particular, verify focus preparation and fresh resource counts after edits, off-tree focus and project isolation; portrait crop/rotation, visibility/tier changes, bounded cache and disposal, original-photo editing, and local HTTP(S) rendering; and semantic zoom stage boundaries, localized dates and names, keyboard focus when controls disappear, and portrait continuity without a layout solve. The retired implementation browser harnesses remain available in the repository history if a focused check needs to be reconstructed. Do not run such instrumented checks against a working research session.
 
 Deployment and CI infrastructure are protected: **every change requires explicit founder approval**, including changes made only to run tests. Current Pages publishing, secret injection, and workflow triggers must not be altered as a side effect of product work. The detailed agent rules and PR cleanup gate are in `AGENTS.md`.
 
 ### CSS ownership
 
-The CSS consolidation is complete. Edit styles in the owning `src/modules/<feature>/` or `src/shared/` stylesheet; shared tokens live in `src/core/foundation.css`, and shared picker controls in `src/shared/resource-picker.css`. Reconcile existing declarations directly instead of adding a trailing override or unnecessary `!important`. Check the load order in `src/index.html` when changing the cascade.
+CSS ownership is established, but legacy overrides remain (see [review findings](code-review/findings-register.md)). Edit styles in the owning `src/modules/<feature>/` or `src/shared/` stylesheet; shared tokens live in `src/core/foundation.css`, and shared picker controls in `src/shared/resource-picker.css`. Reconcile existing declarations directly instead of adding a trailing override or unnecessary `!important`. Check the load order in `src/index.html` when changing the cascade.
 
 For shared or responsive changes, check the affected modules in English and Russian at desktop and phone widths, including focus and modal states. Review formatting directly in local Codex or using the branch diff in GitHub chat. Automated checks should target meaningful regressions.
 

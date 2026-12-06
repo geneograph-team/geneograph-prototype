@@ -50,6 +50,22 @@ When rationalizing checks, explain what changed, why, and how the protected beha
 
 Run targeted suites for focused changes and the full maintained suite for broad cross-module changes, test-suite maintenance and integrated closeout. Report the exact commands, tested revision and working changes, Node version/environment, pass/fail counts, timeouts and unperformed checks. When comparing suite duration, use the same process execution method and environment; do not infer performance gains from ordinary timing variation. No coverage target, permanent test per issue, new runner or additional framework is required.
 
+## Agent verification protocol
+
+The [agent instructions](../AGENTS.md#6-verification-and-completion) define permissions and acceptance gates. Follow the risk-based test selection above; keep exploratory work disposable, add/extend deterministic regression coverage for significant uncovered risk, and do not invent frameworks or duplicate checks. Run intermediate checks only when needed for baseline, reproduction, prerequisites, safety or explicit requirements; fix relevant failures and rerun affected checks without expanding scope into unrelated failures. Batching never waives acceptance criteria.
+
+Relevant interactive checks include EN/RU, light/dark, desktop/mobile, keyboard/focus, selection/modal states, feedback and the browser console. Data changes must preserve identity, relationships, source links and project scope. Syntax checks or isolated mocks alone do not prove that the user workflow works.
+
+**Founder-led browser QA is the default to conserve agent tokens.** After implementation and agent-side verification, provide a compact browser checklist for the founder: exact build/environment, setup or sample workload, essential steps, expected outcomes and requested Diagnostics or screenshots if needed. Delegate visual parity, layout/interaction, ordinary navigation, language/theme/responsive/keyboard and hosted/local-server checks where practical. Reuse founder recordings and accepted evidence for unchanged behavior; avoid repeated full browser matrices or indiscriminate screenshots.
+
+Agents may run a minimal targeted browser test without separate approval when technical evidence cannot reasonably be obtained from deterministic tests or founder QA (for example, debugging a reproduced defect, actual worker execution, native input/paint profiling, outgoing analytics payloads, or a critical failure/rollback path). Explain the reason and limit the run to the necessary scenario; seek founder direction before broad browser campaigns or repeated profiling. An explicit founder request for browser QA takes precedence within the assigned scope. Do not launch a browser for documentation-only changes. Do not skip security, data-integrity, compatibility or performance evidence merely to save tokens.
+
+For necessary local browser work, build first and reuse `http://127.0.0.1:8000/`; otherwise use a temporary local static server without dependencies or tracked files. Do not weaken browser security. Hosted maps/geocoding may require permitted referrer/network testing.
+
+Keep implementation status, agent-executed checks, founder-reported results and pending/unperformed checks distinct. Pending founder QA is a verification or closeout dependency, not a reason to interrupt independent implementation. Never mark delegated QA as passed before receiving the result, and do not close/archive a change with unresolved material acceptance criteria unless the founder explicitly accepts the deferral under the applicable completion rules. No repeated browser run solely to produce more evidence of unchanged behavior.
+
+Before handoff, review edited files for unrelated changes, temporary artifacts and whitespace; local agents use permitted Git inspection and preserve existing staged and unstaged user changes, while connected GitHub PR agents review their branch diff. Report the exact tests performed, their results, unresolved acceptance criteria, untested browser behavior and risks. If automated QA is unavailable, explain why and give specific manual steps; **never claim unperformed QA passed**. Do not conflate implementation checks with user experience verification.
+
 ## Global settings verification
 
 Run `node tests/diagnostics/test-global-settings.cjs` for focused markup,
@@ -69,7 +85,7 @@ Git repository outside the canonical checkout, checks tag selection,
 generation, runtime normalization, About markup/copy text and Diagnostics
 agreement. Git and Node are required for this developer test, not the
 static runtime. Separately check the actual Pages artifact, existing
-geocoder config, direct-file fallback and EN/RU About copy/focus behavior.
+geocoder config, local HTTP(S) serving and EN/RU About copy/focus behavior.
 
 ## Performance verification
 
@@ -79,11 +95,11 @@ Use the existing Diagnostics recorder where available and disposable instrumenta
 
 ### Shared Albums and Archive preview regressions
 
-Run `node tests/archive/test-archive-thumbnails.cjs` and `node tests/archive/test-archive-presentation.cjs`. The production-path test doubles cover warm offscreen retention and LRU pressure, immediate cache reuse during encode, visible-first scheduling, folder/layout lifecycle, derivative ownership and cache/element/byte caps, authored thumbnail budgets, async cancellation and project/source invalidation, compatible first/repeated desktop selection, select-all state, bulk fallback and active-only responsive markup with edit-safe breakpoint handling. The same preview suite exercises the Albums adapter through 267 targets, including lease protection, stale source replacement and the shared generation slot across a module switch. These tests do not establish real browser image decode, scrolling, focus, drag/drop or paint behavior. Repeat matched image-heavy scenarios and mixed documents/linked evidence in the browser; verify EN/RU, light/dark and native direct-file separately.
+Run `node tests/archive/test-archive-thumbnails.cjs` and `node tests/archive/test-archive-presentation.cjs`. The production-path test doubles cover warm offscreen retention and LRU pressure, immediate cache reuse during encode, visible-first scheduling, folder/layout lifecycle, derivative ownership and cache/element/byte caps, authored thumbnail budgets, async cancellation and project/source invalidation, compatible first/repeated desktop selection, select-all state, bulk fallback and active-only responsive markup with edit-safe breakpoint handling. The same preview suite exercises the Albums adapter through 267 targets, including lease protection, stale source replacement and the shared generation slot across a module switch. These tests do not establish real browser image decode, scrolling, focus, drag/drop or paint behavior. Repeat matched image-heavy scenarios and mixed documents/linked evidence in the browser; verify EN/RU, light/dark and hosted/local-server behavior separately.
 
 ### Archive keyboard and upload staging regressions
 
-Run `node tests/archive/test-archive-keyboard.cjs` and `node tests/albums/test-upload-staging.cjs`. They exercise production keyboard routing/geometry, initial workspace ownership, edit guards, Enter preview and navigation boundaries; staged progress state, bounded preview hydration, URL ownership and stale encode cleanup; and Archive mixed import outcomes with test doubles. The existing Archive presentation test covers retained selection. Run real browser checks of immediate navigation in each layout after entry, layout switch, folder open, refresh and preview dismissal; confirm input/menu/modal independence and narrow presentation. Test Albums/Archive and shared picker uploads with mixed-validity batches and 158 representative high-resolution images, including actual preparation/commit feedback before work, paint responsiveness, finalization, add/remove/cancel, partial failure, destination ownership and linked evidence. Verify EN/RU, both themes, hosted/direct-file; no mock establishes native paint or memory behavior.
+Run `node tests/archive/test-archive-keyboard.cjs` and `node tests/albums/test-upload-staging.cjs`. They exercise production keyboard routing/geometry, initial workspace ownership, edit guards, Enter preview and navigation boundaries; staged progress state, bounded preview hydration, URL ownership and stale encode cleanup; and Archive mixed import outcomes with test doubles. The existing Archive presentation test covers retained selection. Run real browser checks of immediate navigation in each layout after entry, layout switch, folder open, refresh and preview dismissal; confirm input/menu/modal independence and narrow presentation. Test Albums/Archive and shared picker uploads with mixed-validity batches and 158 representative high-resolution images, including actual preparation/commit feedback before work, paint responsiveness, finalization, add/remove/cancel, partial failure, destination ownership and linked evidence. Verify EN/RU, both themes, hosted/local-server; no mock establishes native paint or memory behavior.
 
 ### Performance Diagnostics recording checklist
 

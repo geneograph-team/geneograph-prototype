@@ -15,7 +15,8 @@
 | Document | Owns | Does not own |
 | --- | --- | --- |
 | `README.md` | Repository introduction, basic run instructions and navigation to documentation | Detailed requirements or implementation history |
-| `AGENTS.md` | Agent permissions, investigation, implementation, verification and protected operations | Product roadmap, exhaustive feature descriptions or duplicated specifications |
+| `AGENTS.md` | Agent permissions, investigation, mandatory workflow, task reading map, verification gates and protected operations | Detailed test procedures, code-style examples, product roadmap or duplicated specifications |
+| `doc/code-style.md` | Coding conventions, safe implementation patterns and tolerated legacy conventions | Agent permissions, canonical record schema, file ownership or feature requirements |
 | `tests/README.md` | Test organization, reusable local checks, execution and disposable-test conventions | Feature requirements or historical test results |
 | `doc/product-vision.md` | Product purpose, audience, principles and long-term possibilities | Claims that the prototype already ships every described capability |
 | `doc/design-document.md` | Current prototype overview, shared UX conventions, interaction principles and high-level capability boundaries | Authoritative field-level data schema, repeated agent policies or issue-by-issue implementation history |
@@ -32,6 +33,12 @@
 | `.editorconfig`, `.gitattributes`, source files | Format rules and actual executable behavior, respectively | Product decisions or vision |
 
 Component-local documentation, such as `src/core/palette/README.md`, may explain its own implementation details; link to it from a higher-level guide when useful, rather than copying it.
+
+## Agent context loading
+
+Use the task reading map in [AGENTS.md](../AGENTS.md) rather than loading the entire documentation tree. Keep root instructions universally applicable and concise; specialized conventions, examples and procedures belong in their owning documents. Search headings and symbols, retrieve relevant sections, then expand for dependencies, uncertainty or risk. Context economy never excuses incomplete investigation or verification. Do not impose a hard token/byte cap that removes approved safeguards.
+
+Distinguish required rules, recommended patterns and tolerated legacy code. State the actual enforcement mechanism and limitations; do not claim a rule is automated merely because it is documented. See the [review charter](code-review/README.md#standards-and-enforcement).
 
 ## Status and source-of-truth rules
 
@@ -52,6 +59,8 @@ If two current documents conflict, find the authoritative owner in the table, ch
 | Canonical record fields, IDs, relationships, import/export boundaries change | `doc/project-data-contract.md` and affected specs; mark any incomplete validation |
 | Source locations, module owners or essential load order change | `doc/source-map.md`; `README.md` only when its orientation becomes incorrect |
 | Agent permissions, QA policy or protected workflow changes | `AGENTS.md`; repair directly conflicting references elsewhere |
+| Coding conventions or implementation patterns change | `doc/code-style.md`; update review guidance and affected references |
+| Test execution or detailed browser verification procedure changes | `tests/README.md`; preserve AGENTS.md acceptance gates |
 | A long-term product decision is approved | `doc/product-vision.md` if it changes durable direction; track near-term implementation separately in issues |
 | External provider setup, restrictions or release checks change | Relevant operational guide; verify volatile external claims against current provider material |
 | Files are moved or renamed | Update links and path mentions in affected maintained docs, including `README.md` and `openspec/config.yaml` |
