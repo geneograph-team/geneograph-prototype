@@ -159,69 +159,105 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     const measure = (size, weight) => value => geneoChartMeasureText(value, size, weight);
     const lineHeight = detail === 'label' ? 1.45 : 1.3;
     const center = y + height / 2;
-    const layoutRows = (laneLeft, laneWidth) =>
+    const rows = [];
+    const add = (text, size, weight, color, role, gap = 0) =>
     {
-        const rows = [];
-        const add = (text, size, weight, color, role, gap = 0) =>
-        {
-            if (text) rows.push({ text, size, weight, lane: laneWidth, color, role, gap, height: size * lineHeight });
-        };
-        const dateMeasure = measure(dateSize, 450);
-        let dates = dateLines.length === 2 && dateMeasure(dateLines.join(' ')) <= laneWidth
-            ? [dateLines.join(' ')] : dateLines;
-        const dateHeight = () => dates.length ? dates.length * dateSize * 1.3 + dates.length - 1 + 6 : 0;
-        let nameLimit = detail === 'short' ? 3 : detail === 'label' ? 1 : 2;
-        let maidenRows = full && maiden ? scenePersonCardNameLines(maiden, laneWidth, 1, measure(dateSize, 500)) : [];
-        const budget = Math.max(0, height - 4);
-        if (nameSize * lineHeight + dateHeight() + maidenRows.length * dateSize * 1.3 > budget) maidenRows = [];
-        if (dates.length === 2 && nameSize * lineHeight + dateHeight() > budget) dates = [dates.join(' ')];
-        if (nameSize * lineHeight + dateHeight() > budget) dates = [];
-        const textBudget = Math.max(0, budget - dateHeight() - maidenRows.length * dateSize * 1.3);
-        nameLimit = Math.min(nameLimit, Math.max(1, Math.floor(textBudget / (nameSize * lineHeight))));
-        if (detail !== 'marker')
-        {
-            for (const text of scenePersonCardNameLines(nameText, laneWidth, nameLimit, measure(nameSize, metrics.weight),
-                detail === 'identity' ? family : ''))
-                add(text, nameSize, metrics.weight, info.textColor, 'name');
-            for (const text of maidenRows) add(text, dateSize, 500, secondary, 'maiden');
-            for (const [index, date] of dates.entries())
-                add(scenePersonCardEllipsize(date, laneWidth, dateMeasure), dateSize, 450, secondary, 'date', index ? 1 : 6);
-        }
-        const blockHeight = rows.reduce((sum, row) => sum + row.height + row.gap, 0);
+        if (text) rows.push({ text, size, weight, color, role, gap, height: size * lineHeight });
+    };
+    const dateMeasure = measure(dateSize, 450);
+    const nameMeasure = measure(nameSize, metrics.weight);
+    const surname = detail === 'identity' ? family : '';
+    let dates = dateLines.length === 2 && dateMeasure(dateLines.join(' ')) <= textWidth
+        ? [dateLines.join(' ')] : dateLines;
+    const dateHeight = () => dates.length ? dates.length * dateSize * 1.3 + dates.length - 1 + 6 : 0;
+    let nameLimit = detail === 'short' ? 3 : detail === 'label' ? 1 : 2;
+    let maidenRows = full && maiden ? scenePersonCardNameLines(maiden, textWidth, 1, measure(dateSize, 500)) : [];
+    const budget = Math.max(0, height - 4);
+    if (nameSize * lineHeight + dateHeight() + maidenRows.length * dateSize * 1.3 > budget) maidenRows = [];
+    if (dates.length === 2 && nameSize * lineHeight + dateHeight() > budget) dates = [dates.join(' ')];
+    if (nameSize * lineHeight + dateHeight() > budget) dates = [];
+    const textBudget = Math.max(0, budget - dateHeight() - maidenRows.length * dateSize * 1.3);
+    nameLimit = Math.min(nameLimit, Math.max(1, Math.floor(textBudget / (nameSize * lineHeight))));
+    if (detail !== 'marker')
+    {
+        for (const text of scenePersonCardNameLines(nameText, textWidth, nameLimit, nameMeasure, surname))
+            add(text, nameSize, metrics.weight, info.textColor, 'name');
+        for (const text of maidenRows) add(text, dateSize, 500, secondary, 'maiden');
+        for (const [index, date] of dates.entries())
+            add(scenePersonCardEllipsize(date, textWidth, dateMeasure), dateSize, 450, secondary, 'date', index ? 1 : 6);
+    }
+    const anchorX = (laneLeft, laneWidth) =>
+        laneLeft + (align === 'center' ? laneWidth / 2 : align === 'right' ? laneWidth : 0);
+    const positionRows = items =>
+    {
+        const blockHeight = items.reduce((sum, row) => sum + row.height + row.gap, 0);
         let top = Math.max(y + 2, center - blockHeight / 2);
-        return rows.map(row =>
+        return items.map(row =>
         {
             top += row.gap;
             const rowY = top + row.height / 2;
             top += row.height;
-            return { ...row, x: laneLeft + (align === 'center' ? laneWidth / 2 : align === 'right' ? laneWidth : 0),
-                y: rowY, align, available: laneWidth };
+            return { ...row, lane: textWidth, x: anchorX(textLeft, textWidth), y: rowY, align, available: textWidth };
         });
     };
-    // Lay out the complete identity at full width first. The in-card action
-    // pair is an overlay, not a footer. Only intersecting text needs reflow.
-    let nameWidth = textWidth;
-    let chartRows = layoutRows(textLeft, textWidth);
-    if (metrics.actionsVisible)
+    let chartRows = positionRows(rows);
+    if (metrics.actionsVisible && chartRows.length)
     {
+        // Only rows that intersect the vertical action area lose horizontal
+        // space. The lines above it retain their original width and alignment.
         const actionsOnLeft = right && photoSize > 0;
         const actionSpan = 2 * metrics.actions + 12;
         const actionTop = y + height - metrics.actions - (['compact', 'identity'].includes(detail) ? 6 : 3) - 2;
         const actionEdge = actionsOnLeft ? x + actionSpan + 2 : x + width - actionSpan - 2;
-        const collides = chartRows.some(row =>
+        const laneFor = row =>
         {
-            if (row.y + row.height / 2 <= actionTop) return false;
-            const inkWidth = Math.min(row.available, geneoChartMeasureText(row.text, row.size, row.weight));
-            const inkLeft = row.x - (row.align === 'center' ? inkWidth / 2 : row.align === 'right' ? inkWidth : 0);
-            return actionsOnLeft ? inkLeft < actionEdge : inkLeft + inkWidth > actionEdge;
-        });
-        if (collides)
-        {
+            if (row.y + row.height / 2 <= actionTop) return { left: textLeft, width: textWidth };
             const laneLeft = actionsOnLeft ? Math.max(textLeft, actionEdge) : textLeft;
             const laneRight = actionsOnLeft ? textLeft + textWidth : Math.min(textLeft + textWidth, actionEdge);
-            nameWidth = Math.max(1, laneRight - laneLeft);
-            chartRows = layoutRows(laneLeft, nameWidth);
+            return { left: laneLeft, width: Math.max(1, laneRight - laneLeft) };
+        };
+        // Preserve the original anchor even within the action area if the ink
+        // already fits there. The available width also bounds Pixi's atlas fit.
+        const fitRow = row =>
+        {
+            const lane = laneFor(row);
+            if (lane.left === textLeft && lane.width === textWidth) return row;
+            const end = lane.left + lane.width;
+            const anchoredWidth = row.x < lane.left || row.x > end ? 0
+                : align === 'center' ? 2 * Math.min(row.x - lane.left, end - row.x)
+                    : align === 'right' ? row.x - lane.left : end - row.x;
+            const rowMeasure = measure(row.size, row.weight);
+            if (rowMeasure(row.text) <= anchoredWidth)
+                return { ...row, available: anchoredWidth, lane: anchoredWidth };
+            return { ...row, x: anchorX(lane.left, lane.width), available: lane.width, lane: lane.width,
+                text: scenePersonCardEllipsize(row.text, lane.width, rowMeasure) };
+        };
+        // Wrapping may add a name line, which changes the centered rows' y
+        // coordinates. Try the bounded stage line counts against their actual
+        // row lanes, preferring the candidate that preserves the most text.
+        const nameRows = rows.filter(row => row.role === 'name');
+        const otherRows = rows.filter(row => row.role !== 'name');
+        const fitted = chartRows.map(fitRow);
+        const changed = fitted.some((row, index) => row.text !== chartRows[index].text || row.x !== chartRows[index].x);
+        if (changed && nameRows.length)
+        {
+            let best = fitted;
+            const score = items => items.filter(row => row.role === 'name')
+                .reduce((sum, row) => sum + Array.from(row.text.replace(/…/gu, '')).length, 0);
+            for (let count = nameRows.length; count <= nameLimit; count++)
+            {
+                const template = Array.from({ length: count }, () => ({ ...nameRows[0] }));
+                const slots = positionRows([...template, ...otherRows]);
+                const lines = scenePersonCardNameLines(nameText, index => laneFor(slots[index]).width,
+                    count, nameMeasure, surname);
+                if (lines.length !== count) continue;
+                const candidate = positionRows([...lines.map((text, index) => ({ ...template[index], text })), ...otherRows])
+                    .map(fitRow);
+                if (score(candidate) > score(best)) best = candidate;
+            }
+            chartRows = best;
         }
+        else chartRows = fitted;
     }
     const avatarX = right ? x + width - 16 - photoSize : x + 16;
     return { ...info, chart: true, chartStage: detail, chartKey: metrics.key, chartRows,
@@ -231,7 +267,7 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
         initialsSize: Math.min(metrics.initials, photoSize * .65), initialsWeight: 700,
         nameText, nameFont: metrics.weight + ' ' + nameSize + 'px Inter, system-ui, sans-serif',
         nameX: chartRows[0]?.x ?? x + width / 2, nameY: chartRows[0]?.y ?? center,
-        available: nameWidth, align, weight: metrics.weight, detailsFontSize: dateSize
+        available: chartRows[0]?.available ?? textWidth, align, weight: metrics.weight, detailsFontSize: dateSize
     };
 }
 

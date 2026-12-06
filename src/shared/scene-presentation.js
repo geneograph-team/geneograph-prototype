@@ -132,12 +132,13 @@ function scenePersonCardNameLines(text, width, limit, measure, surname = '')
     const words = String(text || '').trim().split(/\s+/u).filter(Boolean);
     const surnameWords = surname.trim().split(/\s+/u).filter(Boolean);
     const rows = [];
+    const widthAt = index => typeof width === 'function' ? width(index) : width;
     let line = '';
     for (let index = 0; index < words.length && rows.length < limit; index++)
     {
         const word = words[index];
         const candidate = line ? line + ' ' + word : word;
-        if (measure(candidate) <= width)
+        if (measure(candidate) <= widthAt(rows.length))
         {
             line = candidate;
             continue;
@@ -145,15 +146,15 @@ function scenePersonCardNameLines(text, width, limit, measure, surname = '')
         if (line)
         {
             if (rows.length === limit - 1 && surnameWords.length && index >= words.length - surnameWords.length)
-                line = scenePersonCardEllipsize(word, width, measure, line + ' ');
+                line = scenePersonCardEllipsize(word, widthAt(rows.length), measure, line + ' ');
             rows.push(line);
             line = '';
             if (rows.length === limit) break;
         }
-        if (measure(word) <= width) line = word;
+        if (measure(word) <= widthAt(rows.length)) line = word;
         else
         {
-            const fitted = scenePersonCardEllipsize(word, width, measure);
+            const fitted = scenePersonCardEllipsize(word, widthAt(rows.length), measure);
             if (fitted) rows.push(fitted);
         }
     }

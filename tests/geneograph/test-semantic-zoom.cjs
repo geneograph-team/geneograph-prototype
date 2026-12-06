@@ -66,6 +66,8 @@ assert.deepEqual(fit('Anna Miller', 8, 1, 'Miller'), ['Anna Mi…']);
 assert.deepEqual(fit('Alexandra', 6, 1), ['Alexa…']);
 assert.deepEqual(fit('Anna Miller', 15, 1), ['Anna Miller']);
 assert.deepEqual(fit('Анна Миллер', 6, 2), ['Анна', 'Миллер']);
+assert.deepEqual(fit('Augustus Whiskerfield', index => index === 0 ? 13 : 7, 2), ['Augustus', 'Whiske…']);
+assert.deepEqual(fit('Augustus Whiskerfield', index => index === 0 ? 13 : 13, 2), ['Augustus', 'Whiskerfield']);
 const cardDates = (...args) => Array.from(context.scenePersonCardDates(...args));
 assert.deepEqual(cardDates(null, null, 'Deceased', 'en'), ['Deceased']);
 assert.deepEqual(cardDates({ first: { year: 1868, month: 7, day: 24 } }, null, 'Deceased', 'en'), ['24 Jul 1868 – ?']);
@@ -154,11 +156,33 @@ for (const zoom of [.35, .38, .43, .44, .45, .57, .58, .59, .61, 1])
         assert.ok(Math.abs((first.y - first.height / 2 + last.y + last.height / 2) / 2 - (chartNode.y + chartNode.height / 2)) < .01);
         const actionTop = chartNode.y + chartNode.height - active.actions - (['compact', 'identity'].includes(detail) ? 6 : 3) - 2;
         const edge = photoAlignment === 'right' ? chartNode.x + 2 * active.actions + 14 : chartNode.x + chartNode.width - 2 * active.actions - 14;
+        for (const row of a.chartRows.filter(row => row.y + row.height / 2 <= actionTop))
+        {
+            const idleRow = b.chartRows.find(candidate => candidate.y === row.y && candidate.role === row.role);
+            if (idleRow) assert.deepEqual(row, idleRow, 'a row above the actions keeps its full width and anchor');
+        }
         for (const row of a.chartRows.filter(row => row.y + row.height / 2 > actionTop))
         {
             const inkWidth = Math.min(row.available, Array.from(row.text).length * row.size * .6);
             assert.ok(photoAlignment === 'right' ? row.x >= edge - .01 : row.x + inkWidth <= edge + .01);
         }
+    }
+}
+// Founder screenshots: the first name must not be ellipsized or pushed
+// sideways just because the surname/date intersects bottom-corner controls.
+for (const photoAlignment of ['left', 'right'])
+{
+    const node = { ...chartNode, width: 360 };
+    const person = { ...chartPerson, names: { first: 'Augustus', last: 'Whiskerfield' } };
+    const info = { ...chartInfo, nameText: 'Augustus Whiskerfield' };
+    for (const [detail, zoom] of [['identity', .4], ['compact', .5]])
+    {
+        const layout = visible => context.geneoChartCardDescriptor(node, person, {}, {},
+            { ...chartSettings, photoAlignment }, info, metrics(node.width, node.height, detail, zoom, visible));
+        const idle = layout(false), hovered = layout(true);
+        assert.equal(hovered.chartRows[0].text, 'Augustus');
+        assert.equal(hovered.chartRows[0].x, idle.chartRows[0].x);
+        assert.equal(hovered.chartRows[0].available, idle.chartRows[0].available);
     }
 }
 assert.equal(metrics(400, 160, 'identity', .29, true).actionsVisible, false);
