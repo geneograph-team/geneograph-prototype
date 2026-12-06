@@ -10,7 +10,7 @@ npm run build                   # produce the self-contained bin/
 npm run serve:bin               # serve bin/ via the pinned local server on port 8000
 ```
 
-Then open `http://127.0.0.1:8000/`, or open `bin/index.html` directly from `file://`. `src/` is the source tree: its shell references `vendor.bundle.js` and `vendor.css`, which only exist after a build, so `src/index.html` is not a runnable page on its own.
+Then open `http://127.0.0.1:8000/`. Direct `file://` opening of `bin/index.html` is not supported (opaque `file://` origins taint Canvas/WebGL textures and restrict browser APIs); always serve `bin/` over HTTP(S). `src/` is the source tree: its shell references `vendor.bundle.js` and `vendor.css`, which only exist after a build, so `src/index.html` is not a runnable page on its own.
 
 ## Build
 
@@ -19,7 +19,7 @@ npm run build        # writes bin/
 npm run build:watch  # rebuild on source changes
 ```
 
-`rollup.config.js` produces a self-contained, `file://`-capable artifact:
+`rollup.config.js` produces a self-contained static HTTP(S) artifact:
 
 | Output | Contents |
 | --- | --- |
@@ -47,7 +47,7 @@ The Pages workflow runs `npm ci` and `npm run build`, writes the Git-derived bui
 - `src/modules/` groups Projects, Family Tree, People, Geneograph, Albums, Archive, Notes, Places, and disabled Publish behavior and styles by feature. `src/shared/` owns cross-view helpers and controls. `shared/controls.css` owns recurring control appearance and focus states; module CSS owns layout and unique variants. `shared/resource-picker.css` owns picker-specific layout.
 - `src/seed/` holds sample records and load-time seed adapters. `src/localization/` holds ordered English/Russian dictionaries and the language runtime.
 - `src/assets/photos/`, `documents/`, `covers/`, and `ui/` hold static media. `src/assets/boards/whiskerfield-tree-research.js` registers the seeded board before `src/seed/seed-boards.js` loads.
-- `build/` holds the bundle entry (`vendor-globals.js`); `rollup.config.js` owns the `bin/` pipeline. `node_modules/` (not tracked) supplies every third-party browser library, imported by `build/vendor-globals.js` and resolved by Rollup; nothing is copied or vendored into `src/`. Quill and MapLibre GL JS come from the bundle, and the Places renderer imports the copied MapLibre module only on hosted HTTP(S) pages. Opening via file:// retains the Places list and manual coordinates without an interactive map.
+- `build/` holds the bundle entry (`vendor-globals.js`); `rollup.config.js` owns the `bin/` pipeline. `node_modules/` (not tracked) supplies every third-party browser library, imported by `build/vendor-globals.js` and resolved by Rollup; nothing is copied or vendored into `src/`. Quill and MapLibre GL JS come from the bundle, and the Places renderer lazily imports the copied MapLibre module over HTTP(S).
 
 ## Prototype build identity
 
@@ -65,8 +65,7 @@ revision but no release version. These labels identify builds, not release
 ordering guarantees.
 
 Unprepared source checkouts show Local development build and unknown revision.
-A prepared static artifact retains its embedded identity on HTTP(S) or
-`file://`; subsequent local edits are not detected. About and Diagnostics
+A prepared static artifact retains its embedded identity on HTTP(S); subsequent local edits are not detected. About and Diagnostics
 use the same immutable metadata without fetching GitHub. For a deliberately
 prepared local artifact, a maintainer may run `npm run build` and then
 `node scripts/generate-build-info.cjs bin/build-info.js` from a complete Git
@@ -106,7 +105,7 @@ automatic tag/release policy is changed.
 - **Place-name search** uses the browser-only **Geoapify → LocationIQ** chain: Geoapify is primary; LocationIQ is tried automatically on no results or a provider error/timeout. No provider selector is shown. Deliberate search cancellation does not trigger fallback.
 - Both providers receive linked credits below place-search suggestions in Places and Geneograph and under **Settings → About → Data providers**.
 - `src/browser-config.js` contains **no keys**. The Pages workflow injects the restricted public browser tokens from GitHub Actions repository secrets `GEOAPIFY_BROWSER_KEY` and `LOCATIONIQ_BROWSER_KEY` into the **deployed** `bin/browser-config.js`. Token values are visible to browser visitors, even though not stored in Git history. Restrict and monitor them at both providers.
-- Direct `file://` use, missing credentials or provider failures must not prevent manual place creation and coordinate editing. The map and hosted geocoding need permitted network access; no backend manages quotas.
+- Missing credentials or provider failures must not prevent manual place creation and coordinate editing. The map and hosted geocoding need permitted network access; no backend manages quotas.
 
 **Setup and troubleshooting:** [Browser geocoder setup, security, limits and verification](doc/browser-geocoder-setup.md). **Design rationale:** [Places map and browser geocoding](doc/design-document.md#places-map-and-browser-geocoding).
 

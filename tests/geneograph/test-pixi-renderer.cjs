@@ -152,6 +152,7 @@ class FakeBitmapText extends FakeContainer
         super();
         this.text = opts.text;
         this.style = opts.style;
+        this.roundPixels = Boolean(opts.roundPixels);
         this.width = 40;
         this.anchor = { set() {} };
     }
@@ -700,6 +701,7 @@ setImmediate(async () =>
 
     runRealAppearancePixiRegressionTests();
     await runImageLifecyclePixiRegressionTests();
+    await runMsdfTypographyRegressionTests();
     console.log('Geneograph PixiJS renderer tests passed.');
 });
 
@@ -1134,6 +1136,8 @@ async function runImageLifecyclePixiRegressionTests()
         }
     }
 
+    const perfCounts = {};
+    const perfTotals = {};
     const lcCtx = vm.createContext({
         assert,
         URLSearchParams,
@@ -1142,6 +1146,16 @@ async function runImageLifecyclePixiRegressionTests()
         location: { search: '' },
         Image: LifecycleImage,
         CSS: { escape: value => String(value) },
+        appPerf: {
+            currentDetailed: () => ({ id: 'lc-trace' }),
+            geneoAction: (_name, fn) => fn(),
+            geneoMeasure: (_name, fn) => fn(),
+            count(_trace, metric, value, additive)
+            {
+                if (additive) perfTotals[metric] = (perfTotals[metric] || 0) + value;
+                perfCounts[metric] = value;
+            }
+        },
         document: {
             activeElement: null,
             documentElement: { getAttribute: attr => (attr === 'data-theme' ? theme : null) },
@@ -1238,16 +1252,42 @@ async function runImageLifecyclePixiRegressionTests()
         x: 580, y: 20, width: 240, height: 180, visible: true, radius: 0,
         imageRef: { scope: 'board', id: 'asset-ready' }, imageCrop: null, appearance: { imageOpacity: 100 }
     };
+    const imgMarker = {
+        id: 'img-marker', type: 'image', title: 'Marker image',
+        x: 860, y: 20, width: 16, height: 12, visible: true, radius: 0,
+        imageRef: { scope: 'board', id: 'asset-good-2' }, imageCrop: null, appearance: { imageOpacity: 100 }
+    };
+    const personBadAvatar = {
+        id: 'person-bad-avatar', type: 'person', personId: 'p-bad',
+        x: 900, y: 20, width: 220, height: 120, visible: true, radius: 8
+    };
     sourceMap.set('asset-unsupported', { available: true, width: 640, height: 480, photo: { src: 'http://remote/unsupported.png', width: 640, height: 480 } });
     thumbSupport.set('http://remote/unsupported.png', '');
     sourceMap.set('asset-cache-fail', { available: true, width: 640, height: 480, photo: { src: 'data:image/fail', width: 640, height: 480 } });
     sourceMap.set('asset-ready', { available: true, width: 640, height: 480, photo: { src: 'data:image/good', width: 640, height: 480 } });
     sourceMap.set('asset-good-2', { available: true, width: 800, height: 600, photo: { src: 'data:image/good-2', width: 800, height: 600 } });
 
-    diagram = { id: 'img-lc-board', nodes: [imgUnsupported, imgCacheFail, imgReady], people: [], connections: [] };
+    diagram = { id: 'img-lc-board', nodes: [imgUnsupported, imgCacheFail, imgReady, imgMarker, personBadAvatar], people: [], connections: [] };
     const scene = makeScene(diagram.nodes, [], 'img-lc-board');
     scene.diagram = diagram;
-    scene.personById = new Map();
+    scene.personById = new Map([['p-bad', {
+        id: 'p-bad', projectId: 'p1', firstName: 'Ada', lastName: 'Lovelace',
+        primaryPhotoId: 'ph-bad', treePersonId: 'p-bad'
+    }]]);
+    lcCtx.getPhoto = id => (id === 'ph-bad' ? { id: 'ph-bad', src: 'data:image/person-fail', width: 400, height: 400 } : null);
+    lcCtx.geneoPersonAvatarModel = () => ({
+        projectId: 'p1', primaryPhotoId: 'ph-bad', primaryPhotoCrop: null,
+        embeddedPhoto: null, photoRegion: null, hasBoardPhoto: false
+    });
+    lcCtx.normalizePersonPhotoCrop = () => null;
+    lcCtx.photoPersonRegion = () => null;
+    lcCtx.geneoPersonCardEffectiveSettings = () => ({ style: 'standard', fields: { photo: true }, nameFontSize: 16, detailsFontSize: 13 });
+    lcCtx.geneoPersonAvatarPaint = () => ({ fill: '#e0e0e0', ink: '#111111' });
+    lcCtx.geneoPersonCardPhotoBaseSize = () => 64;
+    lcCtx.geneoPersonInitials = () => 'AL';
+    lcCtx.geneoPersonCardDisplayName = p => `${p.firstName} ${p.lastName}`;
+    lcCtx.geneoPersonDetailLines = () => [];
+    lcCtx.geneoPersonCardVitalDateLabel = () => '';
     scene.stage.toggleAttribute = () => {};
     scene.nodeById = new Map(diagram.nodes.map(n => [n.id, n]));
     scene.nodes = lcCtx.createSceneVisibility(diagram.nodes.map(n => lcCtx.geneoSceneNodeEntry(n)));
@@ -1276,6 +1316,15 @@ async function runImageLifecyclePixiRegressionTests()
     assert.equal(scene.mediaNativeFallback.has(imgUnsupported), true, 'unsupported source marked fallback');
     assert.equal(scene.imageMediaState.get('img-unsupported')?.reason, 'unsupported-source');
     assert.equal(scene.cards.get('img-unsupported').hasAttribute('data-geneo-canvas-overlay'), false, 'unsupported fallback HTML kept visible');
+    assert.equal(perfCounts.pixiImageReady, 0, 'marker/pending images are not counted as pixiImageReady');
+    assert.equal(perfCounts.pixiImageMarker, 1, 'marker image is counted separately in pixiImageMarker');
+
+    // Person card portrait failure keeps the person card on Pixi with initials instead of ejecting it to HTML
+    const personJob = jobQueue.find(j => j.request.source === 'data:image/person-fail');
+    assert.ok(personJob, 'cache job created for person portrait');
+    personJob.ready(null);
+    assert.equal(scene.mediaNativeFallback.has(personBadAvatar), false, 'person portrait failure does NOT set mediaNativeFallback');
+    assert.ok(scene._pixi.cardViews.get('person-bad-avatar')?.initials?.visible, 'person initials remain visible on Pixi after avatar failure');
 
     // Fail the cache job for imgCacheFail cleanly -> enters fallback with reason decode-failed
     const failJob = jobQueue.find(j => j.request.source === 'data:image/fail');
@@ -1327,11 +1376,18 @@ async function runImageLifecyclePixiRegressionTests()
     const readyPortrait = scene._pixi.cardViews.get('img-ready').portrait;
     assert.equal(readyPortrait.hasReadyTexture(), true, 'imgReady has decoded Pixi texture');
     assert.equal(scene.imageMediaState.get('img-ready')?.status, 'ready');
+    // Unmasked rectangular optimization: matching 4:3 aspect at radius === 0 skips stencil mask for batching
+    assert.equal(readyPortrait.layer.children.some(child => child instanceof FakeGraphics), false, 'aspect-matched radius=0 image omits stencil mask');
     selectedId = 'img-ready';
     runPass();
     assert.equal(scene.cards.get('img-ready').hasAttribute('data-geneo-canvas-overlay'), true, 'ready GPU image flips cleanly to Pixi overlay');
+    assert.equal(perfCounts.pixiImageReady, 1, 'Diagnostics reports 1 GPU-ready image separately from marker');
+    assert.equal(perfCounts.pixiImageMarker, 1, 'Diagnostics keeps marker image separate from pixiImageReady');
+    assert.equal(perfCounts.pixiImageFallback, 2, 'Diagnostics reports 2 fallback images');
+    assert.equal(perfCounts.pixiImagePending, 0);
 
-    // Move & resize with radius === 0 keeps ready portrait and uses rect mask
+    // Move & resize with radius === 0 retains ready portrait, patches geometry, and attaches rect mask only when cover overflows
+    const patchesBefore = perfTotals.pixiImageGeometryPatches || 0;
     for (let i = 0; i < 3; i++)
     {
         imgReady.x += 15;
@@ -1346,23 +1402,25 @@ async function runImageLifecyclePixiRegressionTests()
         runPass();
     }
     pointerState = null;
+    assert.ok((perfTotals.pixiImageGeometryPatches || 0) > patchesBefore, 'resizing Pixi image increments pixiImageGeometryPatches');
     assert.equal(scene._pixi.cardViews.get('img-ready').portrait, readyPortrait, 'move/resize retains image portrait target');
     assert.equal(readyPortrait.hasReadyTexture(), true, 'move/resize preserves ready texture');
     const maskGraphic = readyPortrait.layer.children.find(child => child instanceof FakeGraphics);
-    assert.ok(maskGraphic.ops.some(op => op[0] === 'rect'), 'radius=0 image draws rectangular stencil mask');
+    assert.ok(maskGraphic && maskGraphic.ops.some(op => op[0] === 'rect'), 'aspect-mismatched radius=0 resize attaches rectangular stencil mask');
 
-    // Radius > 0 draws roundRect mask; Undo/Redo replacing node object retains ready portrait!
+    // Radius > 0 draws roundRect mask; restoring aspect-matched radius=0 detaches mask; Undo/Redo retains ready portrait!
     imgReady.radius = 12;
     lcCtx.geneoUpdateSceneGeometry([imgReady]);
     runPass();
     assert.ok(maskGraphic.ops.some(op => op[0] === 'roundRect'), 'radius>0 image draws rounded stencil mask');
-    const undoImgReady = { ...imgReady, x: 580, width: 240 };
+    const undoImgReady = { ...imgReady, x: 580, width: 240, radius: 0 };
     diagram.nodes[2] = undoImgReady;
     scene.nodeById.set('img-ready', undoImgReady);
     lcCtx.geneoUpdateSceneGeometry([undoImgReady]);
     runPass();
     assert.equal(scene._pixi.cardViews.get('img-ready').portrait, readyPortrait, 'Undo/Redo replacement retains ready image portrait');
     assert.equal(readyPortrait.hasReadyTexture(), true);
+    assert.equal(readyPortrait.layer.children.some(child => child instanceof FakeGraphics), false, 'reverting to aspect-matched radius=0 detaches stencil mask');
 
     // 3. Replacing a ready image with a failing source clears obsolete texture and falls back (does NOT keep old image!)
     undoImgReady.imageRef = { scope: 'board', id: 'asset-unsupported' };
@@ -1393,4 +1451,188 @@ async function runImageLifecyclePixiRegressionTests()
     assert.equal(scene.mediaNativeFallback.has(imgCacheFail), false, 'webglcontextrestored clears fallback for retry');
 
     lcCtx.GeneoPixiRenderer.destroyAll();
+}
+
+async function runMsdfTypographyRegressionTests()
+{
+    const read = rel => fs.readFileSync(path.join(__dirname, '../../', rel), 'utf8');
+    const medium = JSON.parse(read('src/assets/geneograph-board-font/medium.json'));
+    const semibold = JSON.parse(read('src/assets/geneograph-board-font/semibold.json'));
+
+    const sampleLabels = [
+        'Silver Whiskerfield',
+        'Luna Purrington',
+        'Dr. Archibald Whiskerfield — II',
+        'Сильвер Вискерфилд · 1998 – 2026',
+        'Луна Пуррингтон · родился: Pawford…'
+    ];
+    for (const sample of sampleLabels)
+    {
+        for (const ch of sample)
+        {
+            assert.ok(Object.hasOwn(medium.chars, ch), `Medium MSDF covers "${ch}" in "${sample}"`);
+            assert.ok(Object.hasOwn(semibold.chars, ch), `SemiBold MSDF covers "${ch}" in "${sample}"`);
+        }
+    }
+
+    let scriptStartedBeforeInitResolved = false;
+    let initResolve;
+    const initGate = new Promise(resolve => { initResolve = resolve; });
+    const appInstances = [];
+
+    class DeferredInitApp extends FakeApplication
+    {
+        constructor()
+        {
+            super();
+            appInstances.push(this);
+        }
+        async init(opts)
+        {
+            lastInitOpts = opts;
+            await initGate;
+        }
+    }
+
+    class FontBitmapText extends FakeBitmapText {}
+    class FontText extends FakeBitmapText {}
+
+    const fontCache = new Map();
+    const msdfCtx = vm.createContext({
+        assert,
+        URLSearchParams,
+        Path2D: undefined,
+        location: { search: '' },
+        performance: { now: () => 0 },
+        Image: class
+        {
+            decode() { return Promise.resolve(); }
+        },
+        document: {
+            head: {
+                appendChild(script)
+                {
+                    scriptStartedBeforeInitResolved = appInstances.length === 0;
+                    msdfCtx.geneoBoardFontAssets = [
+                        { data: medium, image: 'data:image/png;base64,medium' },
+                        { data: semibold, image: 'data:image/png;base64,semibold' }
+                    ];
+                    script.onload?.();
+                }
+            },
+            documentElement: { getAttribute: () => 'light' },
+            createElement: () => ({
+                width: 1, height: 1, style: {}, hidden: false,
+                setAttribute() {}, remove() {},
+                getContext: () => ({
+                    fillStyle: '#000', isPointInStroke: () => true, isContextLost: () => false,
+                    resetTransform() {}, clearRect() {}, setTransform() {}, roundRect() {},
+                    save() {}, restore() {}, beginPath() {}, setLineDash() {}, fill() {}, stroke() {}
+                })
+            })
+        },
+        getComputedStyle: () => ({ getPropertyValue: () => '#2b7a58' }),
+        state: { theme: 'light', geneoZoom: 100 },
+        PIXI: {
+            Application: DeferredInitApp,
+            Container: FakeContainer,
+            Graphics: FakeGraphics,
+            GraphicsContext: FakeGraphicsContext,
+            BitmapText: FontBitmapText,
+            Text: FontText,
+            Cache: {
+                get: k => fontCache.get(k),
+                set: (k, v) => fontCache.set(k, v),
+                remove: k => fontCache.delete(k)
+            },
+            BitmapFont: class
+            {
+                constructor({ data })
+                {
+                    this.fontFamily = data.fontFamily;
+                    this.chars = data.chars;
+                }
+                static install() {}
+                static uninstall() {}
+                destroy() {}
+            },
+            Texture: { from: () => ({ width: 512, height: 512, destroy() {} }) }
+        },
+        geneoCanvasRuntime: { bounds: { left: 0, top: 0, width: 1200, height: 800 }, objectHighlight: 'none', sceneVisibility: null },
+        geneoSelectedNodeIdSet: () => new Set(),
+        geneoSelectedConnectionIdSet: () => new Set(),
+        geneoNodeEffectiveVisible: () => true,
+        geneoOrderedBoardNodes: nodes => nodes,
+        geneoObjectPaintOrder: () => 20,
+        geneoDrawingWorldPoints: () => [],
+        geneoNodeCornerRadius: () => 8,
+        normalizeGeneographShapeKind: () => 'rectangle',
+        geneoNodeTitle: node => node.title || node.id,
+        geneoNumber: (v, fallback) => (Number.isFinite(Number(v)) ? Number(v) : fallback),
+        geneoResolveVisibleNodeAppearance: () => ({
+            fill: { color: '#ffffff', enabled: true },
+            stroke: { color: '#cccccc', enabled: true },
+            text: { color: '#111111', enabled: true },
+            strokeWidth: 1, strokePattern: 'solid'
+        }),
+        geneoPaintCssColor: paint => paint?.color || '#ffffff',
+        geneoEffectiveNodeShadow: () => false,
+        geneoCardPaintDescriptor: node => ({
+            node,
+            shape: 'rectangle',
+            radius: 8,
+            fillColor: '#ffffff',
+            strokeColor: '#cccccc',
+            strokeEnabled: true,
+            strokeWidth: 1,
+            dash: [],
+            shadowEnabled: false,
+            textColor: '#111111',
+            placeName: null,
+            titleLine: '',
+            personInfo: {
+                showPhoto: false,
+                nameText: 'Сильвер Вискерфилд',
+                nameFont: '19px',
+                nameX: node.x + 12,
+                nameY: node.y + 30,
+                available: 180,
+                align: 'left',
+                textColor: '#111111',
+                weight: 650,
+                detailsFontSize: 13,
+                detailLines: ['род. 1998 · Pawford']
+            }
+        }),
+        requestAnimationFrame: () => 1,
+        cancelAnimationFrame: () => {}
+    });
+
+    vm.runInContext(pixiSrc, msdfCtx);
+
+    const msdfScene = makeScene([], [], 'msdf-board');
+    msdfCtx.geneoCanvasRuntime.sceneVisibility = msdfScene;
+    msdfCtx.GeneoPixiRenderer.ensureReady(msdfScene);
+    assert.equal(scriptStartedBeforeInitResolved, true, 'MSDF preload begins immediately in parallel with app.init()');
+
+    // Let preload script + image decode settle before app.init() resolves
+    await new Promise(resolve => setImmediate(resolve));
+    initResolve();
+    await new Promise(resolve => setImmediate(resolve));
+
+    const pNode = { id: 'p-ru', type: 'person', x: 10, y: 10, width: 220, height: 100 };
+    assert.equal(msdfCtx.GeneoPixiRenderer.getStatus(msdfScene).ready, true);
+    assert.equal(
+        msdfCtx.GeneoPixiRenderer.presentCards(msdfScene, { x: 0, y: 0, k: 1 }, [{ bottom: true, entries: [{ key: 'p-ru', node: pNode }] }]),
+        true
+    );
+    const pView = msdfScene._pixi.cardViews.get('p-ru');
+    assert.ok(pView.nameLabel instanceof FontBitmapText, 'person name renders with preloaded MSDF BitmapText on first frame');
+    assert.equal(pView.nameLabel.geneoBoardFont, 'Geneograph Board 600', 'SemiBold MSDF selected for Cyrillic name');
+    assert.equal(pView.nameLabel.roundPixels, true, 'person name sets roundPixels: true for crisp alignment');
+    assert.ok(pView.detailLabels[0] instanceof FontBitmapText, 'person detail line renders with preloaded MSDF BitmapText on first frame');
+    assert.equal(pView.detailLabels[0].geneoBoardFont, 'Geneograph Board 500', 'Medium MSDF selected for detail line');
+    assert.equal(pView.detailLabels[0].roundPixels, true, 'detail line sets roundPixels: true');
+
+    msdfCtx.GeneoPixiRenderer.destroyAll();
 }

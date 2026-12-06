@@ -9,9 +9,7 @@ function mediaPreviewLocalSource(source)
         if (!source) return '';
         if (/^(blob:|data:image\/)/i.test(source)) return source;
         const url = new URL(source, document.baseURI);
-        return (url.protocol === 'file:' && location.protocol === 'file:'
-            && url.href.startsWith(new URL('.', document.baseURI).href))
-            || (/^https?:$/.test(url.protocol) && url.origin === location.origin) ? url.href : '';
+        return /^https?:$/.test(url.protocol) && url.origin === location.origin ? url.href : '';
     }
     catch (_) { return ''; }
 }

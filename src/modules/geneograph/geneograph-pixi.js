@@ -8,6 +8,8 @@ var GeneoPixiRenderer = (function (global)
 
     let colorParserCtx = null;
     let sharedState = null;
+    let boardFontAssetsPromise = null;
+    let decodedBoardFontAssets = null;
 
     function getRuntime()
     {
@@ -756,10 +758,20 @@ var GeneoPixiRenderer = (function (global)
         return font && Array.from(text).every(char => Object.hasOwn(font.chars, char)) ? font.fontFamily : null;
     }
 
-    function loadBoardFonts(owner)
+    function preloadBoardFontAssets()
     {
-        const { PIXI } = owner;
-        if (!PIXI.BitmapFont || !PIXI.Cache || typeof Image !== 'function' || !document.head) return;
+        if (decodedBoardFontAssets)
+        {
+            return Promise.resolve(decodedBoardFontAssets);
+        }
+        if (boardFontAssetsPromise)
+        {
+            return boardFontAssetsPromise;
+        }
+        if (typeof Image !== 'function' || !document?.head)
+        {
+            return null;
+        }
         const asset = global.geneoBoardFontAssets ? Promise.resolve(global.geneoBoardFontAssets)
             : new Promise((resolve, reject) =>
             {
@@ -769,32 +781,67 @@ var GeneoPixiRenderer = (function (global)
                 script.onerror = () => { script.remove(); reject(new Error('Board font unavailable')); };
                 document.head.appendChild(script);
             });
-        asset.then(assets => Promise.all(assets.map(async item =>
+        boardFontAssetsPromise = asset.then(assets =>
         {
-            const image = new Image();
-            image.src = item.image;
-            await image.decode();
-            return { data: item.data, image };
-        }))).then(decoded =>
+            if (!Array.isArray(assets))
+            {
+                throw new Error('Board font unavailable');
+            }
+            return Promise.all(assets.map(async item =>
+            {
+                const image = new Image();
+                image.src = item.image;
+                await image.decode();
+                return { data: item.data, image };
+            }));
+        }).then(decoded =>
         {
-            if (owner !== sharedState || owner.destroyed) return;
-            owner.boardFonts = new Map();
-            for (const { data, image } of decoded)
-            {
-                const font = new PIXI.BitmapFont({ data, textures: [PIXI.Texture.from(image, true)] });
-                PIXI.Cache.set(font.fontFamily + '-bitmap', font);
-                owner.boardFonts.set(Number(font.fontFamily.split(' ').at(-1)), font);
-            }
-            const scene = owner.activeScene;
-            if (scene?._pixi)
-            {
-                for (const view of scene._pixi.cardViews.values())
-                    if (view.personBase || view.node.type === 'place') view.sig = null;
-                scene.lastPublishedSig = null;
-                scene.lastCardsPlanKey = null;
-                scene.frame.request();
-            }
-        }).catch(() =>
+            decodedBoardFontAssets = decoded;
+            return decoded;
+        }).catch(err =>
+        {
+            boardFontAssetsPromise = null;
+            throw err;
+        });
+        return boardFontAssetsPromise;
+    }
+
+    function applyDecodedBoardFonts(owner, decoded, invalidateScene = true)
+    {
+        if (owner !== sharedState || owner.destroyed || !Array.isArray(decoded)) return;
+        const { PIXI } = owner;
+        if (!PIXI.BitmapFont || !PIXI.Cache || owner.boardFonts?.size) return;
+        owner.boardFonts = new Map();
+        for (const { data, image } of decoded)
+        {
+            const font = new PIXI.BitmapFont({ data, textures: [PIXI.Texture.from(image, true)] });
+            PIXI.Cache.set(font.fontFamily + '-bitmap', font);
+            owner.boardFonts.set(Number(font.fontFamily.split(' ').at(-1)), font);
+        }
+        if (!invalidateScene) return;
+        const scene = owner.activeScene;
+        if (scene?._pixi)
+        {
+            for (const view of scene._pixi.cardViews.values())
+                if (view.personBase || view.node.type === 'place') view.sig = null;
+            scene.lastPublishedSig = null;
+            scene.lastCardsPlanKey = null;
+            scene.frame?.request?.();
+        }
+    }
+
+    function loadBoardFonts(owner)
+    {
+        const { PIXI } = owner;
+        if (!PIXI.BitmapFont || !PIXI.Cache) return;
+        if (decodedBoardFontAssets)
+        {
+            applyDecodedBoardFonts(owner, decodedBoardFontAssets, false);
+            return;
+        }
+        const pending = preloadBoardFontAssets();
+        if (!pending) return;
+        pending.then(decoded => applyDecodedBoardFonts(owner, decoded, true)).catch(() =>
         {
             // Native Pixi Text remains available if the local atlas cannot load.
         });
@@ -809,8 +856,9 @@ var GeneoPixiRenderer = (function (global)
         const TextType = bitmap ? PIXI.BitmapText : PIXI.Text;
         const nameTxt = new TextType({
             text: pInfo.nameText,
-            style: { fontFamily: bitmap ? family || FONT_NAME : 'Inter, system-ui, Arial, sans-serif',
+            style: { fontFamily: bitmap ? family || FONT_NAME : 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
                 fontSize, fontWeight: String(pInfo.weight || 650), fill: textColor.color },
+            roundPixels: true,
             ...(bitmap ? {} : { resolution: Math.min(4, Math.max(2, (global.devicePixelRatio || 1) * 2)) })
         });
         nameTxt.geneoBoardFont = family;
@@ -1197,7 +1245,7 @@ var GeneoPixiRenderer = (function (global)
         const { PIXI } = shared;
         const textures = shared.portraitTextures ??= new Map();
         const layer = new PIXI.Container();
-        let sprite, mask, key, initials, geometry;
+        let sprite, mask, key, initials, geometry, spriteMetrics;
         const releaseTexture = value =>
         {
             const cached = textures.get(value);
@@ -1218,6 +1266,7 @@ var GeneoPixiRenderer = (function (global)
             sprite.position.set(x + (width - w) / 2, y + (height - h) / 2);
             sprite.setSize(w, h);
             sprite.alpha = opacity;
+            spriteMetrics = { width: w, height: h };
         };
         const drawMask = targetMask =>
         {
@@ -1225,6 +1274,34 @@ var GeneoPixiRenderer = (function (global)
             if (geometry.radius > 0) targetMask.roundRect(geometry.x, geometry.y, geometry.width, geometry.height, geometry.radius);
             else targetMask.rect(geometry.x, geometry.y, geometry.width, geometry.height);
             targetMask.fill(0xffffff);
+        };
+        const needsMask = () =>
+        {
+            if (!geometry || !spriteMetrics) return false;
+            return geometry.radius > 0
+                || spriteMetrics.width > geometry.width + 0.5
+                || spriteMetrics.height > geometry.height + 0.5;
+        };
+        const syncMask = () =>
+        {
+            if (!sprite) return;
+            if (!needsMask())
+            {
+                if (mask)
+                {
+                    sprite.mask = null;
+                    mask.destroy();
+                    mask = null;
+                }
+                return;
+            }
+            if (!mask)
+            {
+                mask = new PIXI.Graphics();
+                layer.addChild(mask);
+                sprite.mask = mask;
+            }
+            drawMask(mask);
         };
         const resize = (next, layout) =>
         {
@@ -1236,7 +1313,7 @@ var GeneoPixiRenderer = (function (global)
             if (sprite)
             {
                 positionSprite();
-                drawMask(mask);
+                syncMask();
             }
         };
         resize(node, info);
@@ -1245,10 +1322,14 @@ var GeneoPixiRenderer = (function (global)
             if (!sprite) return;
             sprite.mask = null;
             sprite.destroy();
-            mask.destroy();
+            if (mask)
+            {
+                mask.destroy();
+                mask = null;
+            }
             releaseTexture(key);
             sprite = null;
-            mask = null;
+            spriteMetrics = null;
             key = null;
             if (initials) initials.visible = true;
         };
@@ -1284,12 +1365,10 @@ var GeneoPixiRenderer = (function (global)
                 else
                 {
                     sprite = new PIXI.Sprite(cached.texture);
-                    mask = new PIXI.Graphics();
-                    drawMask(mask);
-                    layer.addChild(sprite, mask);
-                    sprite.mask = mask;
+                    layer.addChild(sprite);
                 }
                 positionSprite();
+                syncMask();
                 if (initials) initials.visible = false;
             }
         };
@@ -1794,8 +1873,10 @@ var GeneoPixiRenderer = (function (global)
             const width = Math.max(72, Math.min(260, label.text.length * 7 + 20));
             const plate = new PIXI.Graphics().roundRect(-width / 2, -13, width, 24, 4)
                 .fill({ color: fill.color, alpha: .94 }).stroke({ color: border.color, alpha: .35, width: 1 });
-            const text = new PIXI.Text({ text: label.text, style: { fontFamily: 'system-ui, Arial, sans-serif',
-                fontSize: 12, fontWeight: '800', fill: ink.color } });
+            const text = new PIXI.Text({ text: label.text, style: { fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                fontSize: 12, fontWeight: '800', fill: ink.color },
+                roundPixels: true,
+                resolution: Math.min(4, Math.max(2, (global.devicePixelRatio || 1) * 2)) });
             text.anchor.set(.5);
             container.position.set(label.midpoint.x, label.midpoint.y - 18);
             container.zIndex = Number.MAX_SAFE_INTEGER;
@@ -2083,6 +2164,7 @@ var GeneoPixiRenderer = (function (global)
         const owner = sharedState;
         owner.initializing = true;
         owner.destroyed = false;
+        preloadBoardFontAssets()?.catch(() => {});
         const app = new owner.PIXI.Application();
         app.init({
             width: Math.max(320, scene.wrap?.clientWidth || 800),

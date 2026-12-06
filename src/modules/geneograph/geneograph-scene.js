@@ -1103,7 +1103,7 @@ function geneoUpdateScenePortraits(scene, demand, scale)
                 lease.currentSourceKey = '';
             }
             if (!portrait) image.src = lease.original;
-            else geneoUseNativeMediaFallback(scene, node, reason, lease.sourceKey, lease.cropKey, key);
+            else if (isImage) geneoUseNativeMediaFallback(scene, node, reason, lease.sourceKey, lease.cropKey, key);
         };
         if (!lease.source)
         {
@@ -1745,15 +1745,17 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
         const diagPostTrace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
         if (diagPostTrace)
         {
-            let readyImages = 0, fallbackImages = 0, pendingImages = 0;
+            let readyImages = 0, markerImages = 0, fallbackImages = 0, pendingImages = 0;
             for (const entry of visibleNodes)
             {
                 if (entry.node?.type !== 'image' || !geneoNodeEffectiveVisible(entry.node)) continue;
                 if (scene.mediaNativeFallback?.has(entry.node)) fallbackImages++;
-                else if (geneoImageHasPixiCoverage(scene, entry.key, entry.node)) readyImages++;
+                else if (scene.canvasCards?.has(entry.key) && scene.detailByNode?.get(entry.key) === 'marker') markerImages++;
+                else if (scene.canvasCards?.has(entry.key) && scene._pixi?.cardViews?.get(entry.key)?.portrait?.hasReadyTexture?.()) readyImages++;
                 else pendingImages++;
             }
             appPerf.count(diagPostTrace, 'pixiImageReady', readyImages);
+            appPerf.count(diagPostTrace, 'pixiImageMarker', markerImages);
             appPerf.count(diagPostTrace, 'pixiImageFallback', fallbackImages);
             appPerf.count(diagPostTrace, 'pixiImagePending', pendingImages);
             if (scene.prematureImageHideBlocked)

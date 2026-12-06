@@ -133,6 +133,28 @@ async function run()
     assert.equal(upgrade.released, true);
     assert.equal(published, null);
     assert.equal(imageJob.released, true);
+
+    // Verify mediaPreviewLocalSource rejects opaque file:// sources and preserves blob/data/same-origin http(s)
+    const mediaPreviewSrc = fs.readFileSync('src/shared/media-previews.js', 'utf8');
+    const mpEnd = mediaPreviewSrc.indexOf('function mediaPreviewInlineWithinBudget');
+    const mpCtx = vm.createContext({
+        URL,
+        document: { baseURI: 'http://127.0.0.1:8000/index.html' },
+        location: { protocol: 'http:', origin: 'http://127.0.0.1:8000' }
+    });
+    vm.runInContext(mediaPreviewSrc.slice(0, mpEnd), mpCtx);
+    assert.equal(mpCtx.mediaPreviewLocalSource('blob:http://127.0.0.1:8000/abc'), 'blob:http://127.0.0.1:8000/abc');
+    assert.equal(mpCtx.mediaPreviewLocalSource('data:image/png;base64,AA=='), 'data:image/png;base64,AA==');
+    assert.equal(mpCtx.mediaPreviewLocalSource('./assets/photos/silver-portrait.jpg'), 'http://127.0.0.1:8000/assets/photos/silver-portrait.jpg');
+    assert.equal(mpCtx.mediaPreviewLocalSource('https://example.org/other.jpg'), '');
+    const fileMpCtx = vm.createContext({
+        URL,
+        document: { baseURI: 'file:///E:/Geneograph/bin/index.html' },
+        location: { protocol: 'file:', origin: 'null' }
+    });
+    vm.runInContext(mediaPreviewSrc.slice(0, mpEnd), fileMpCtx);
+    assert.equal(fileMpCtx.mediaPreviewLocalSource('./assets/photos/silver-portrait.jpg'), '');
+
     console.log('Geneograph semantic detail, portrait reversals, image crop derivatives, and lease cleanup passed.');
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });
