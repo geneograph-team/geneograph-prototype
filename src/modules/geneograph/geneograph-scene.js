@@ -156,7 +156,8 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
         ? geneoPersonSecondaryInk(paint, diagram, true) : info.textColor;
     const dateLines = dated && settings.fields.dates
         ? scenePersonCardDates(person.birth, person.death, person.livingStatus, state.language, !full || settings.dateFormat === 'years') : [];
-    const dateWidth = Math.max(1, textWidth - (detail === 'compact' ? metrics.reserve : 0));
+    const actionBand = metrics.identityActionBand || (metrics.reserve ? metrics.actions + 8 : 0);
+    const dateWidth = textWidth;
     const measure = (size, weight) => value => geneoChartMeasureText(value, size, weight);
     const rows = [];
     const lineHeight = detail === 'label' ? 1.45 : 1.3;
@@ -168,21 +169,16 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     let dates = dateLines.length === 2 && dateMeasure(dateLines.join(' ')) <= dateWidth
         ? [dateLines.join(' ')] : dateLines;
     const dateHeight = () => dates.length ? dates.length * dateSize * 1.3 + dates.length - 1 + 6 : 0;
-    const nameReserve = detail === 'compact' && !dates.length ? metrics.reserve : 0;
     const measureName = measure(nameSize, metrics.weight);
-    const firstWord = nameText.trim().split(/\s+/u)[0];
-    const aboveActions = nameReserve > 0 && textWidth - nameReserve < measureName(firstWord);
-    const nameWidth = Math.max(1, textWidth - (aboveActions ? 0 : nameReserve));
+    const nameWidth = textWidth;
     let nameLimit = detail === 'short' ? 3 : detail === 'label' ? 1 : 2;
     let maidenRows = full && maiden ? scenePersonCardNameLines(maiden, textWidth, 1, measure(dateSize, 500)) : [];
-    const budget = Math.max(0, height - 4 - Math.max(metrics.footer, metrics.identityActionBand));
+    const budget = Math.max(0, height - 4 - Math.max(metrics.footer, actionBand));
     // Keep at least one identity line on manually shortened cards.
     if (nameSize * lineHeight + dateHeight() + maidenRows.length * dateSize * 1.3 > budget) maidenRows = [];
     if (dates.length === 2 && nameSize * lineHeight + dateHeight() > budget) dates = [dates.join(' ')];
     if (nameSize * lineHeight + dateHeight() > budget) dates = [];
-    let textBudget = Math.max(0, budget - dateHeight() - maidenRows.length * dateSize * 1.3);
-    if (detail === 'compact' && metrics.reserve && dates.length)
-        textBudget = Math.min(textBudget, Math.max(0, height - 18 - 2 * metrics.actions + dateHeight()));
+    const textBudget = Math.max(0, budget - dateHeight() - maidenRows.length * dateSize * 1.3);
     nameLimit = Math.min(nameLimit, Math.max(1, Math.floor(textBudget / (nameSize * lineHeight))));
     if (detail !== 'marker')
     {
@@ -196,9 +192,9 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     const blockHeight = rows.reduce((sum, row) => sum + row.height + row.gap, 0);
     const center = y + height / 2;
     const centeredTop = center - blockHeight / 2 - (detail === 'compact' && dates.length ? 2 : 0);
-    // Keep a full-width name above the action buttons when their side lane is too narrow.
+    // Keep the wrapped text above the buttons regardless of photo alignment.
     const actionTop = y + height - metrics.actions - 6;
-    let top = Math.max(y + 2, aboveActions || metrics.identityActionBand ? Math.min(centeredTop, actionTop - blockHeight - 2) : centeredTop);
+    let top = Math.max(y + 2, actionBand ? Math.min(centeredTop, actionTop - blockHeight - 2) : centeredTop);
     const chartRows = rows.map(row =>
     {
         top += row.gap;
@@ -1772,7 +1768,9 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
             const detail = geneoObjectDetailStage(node, canvas.k, previous, enabled && !editing, style === 'chart');
             const chart = node.type === 'person' && style === 'chart';
             const chartMetrics = scene.chartCardMetrics ??= new Map();
-            const metrics = chart ? sceneChartCardMetrics(node.width, node.height, detail, canvas.k, pinnedNodes.has(key)) : null;
+            const actionsVisible = chart && (scene.pointerCard === key
+                || card?.dataset.geneoNode === key && focused?.matches?.(':focus-visible'));
+            const metrics = chart ? sceneChartCardMetrics(node.width, node.height, detail, canvas.k, actionsVisible) : null;
             const metricsChanged = chartMetrics.get(key)?.key !== metrics?.key;
             if (metrics) chartMetrics.set(key, metrics);
             else chartMetrics.delete(key);
