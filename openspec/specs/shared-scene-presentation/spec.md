@@ -45,16 +45,16 @@ Family Tree SHALL retain its D3 camera, keyed DOM/SVG/CSS presentation, the seve
 
 ### Requirement: Geneograph presentation with native editing and accelerated drawing
 
-Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometry and interactions, using DOM/SVG and the locally pinned PixiJS WebGL backend for dense presentation. The retired temporary Canvas2D viewport painter SHALL NOT be a third production pipeline. Canvas used for hit testing, media or PNG export is outside that retirement.
+Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometry and interactions, using the locally pinned PixiJS WebGL2 renderer as the unified interactive viewport scene pipeline with transient native DOM/SVG overlays for active/pinned controls, keyboard access, inline editing, crop, status banners, and per-item failed media fallback. The retired legacy interactive HTML/SVG viewport renderer and temporary Canvas2D viewport painter SHALL NOT run as interactive viewport pipelines. Canvas used for hit testing, media or PNG export is outside that retirement.
 
 #### Scenario: A board scene changes representation while zooming or editing
 
 - **WHEN** the board zooms, pans across canvas bounds, changes semantic detail, or hydrates retained content
 - **THEN** wheel and button zoom SHALL publish the active camera to DOM/SVG, grid, visibility, and PixiJS in the same frame while retaining the last settled native scroll extent
 - **AND** canvas edge expansion SHALL grow transient bounds during native pan or scroll and when anchored zoom settles, within `±GENEO_WORLD_LIMIT`, without mutating board records or undo history
-- **AND** the adapter SHALL prioritize visible demand before overscan using bounded cooperative admission where applicable
+- **AND** the adapter SHALL admit visible demand without mounting passive offscreen DOM/SVG card or connector overscan
 - **AND** it SHALL present compatible current geometry without duplicate base representations or gaps, preserving supported ordering and pinned native editing, focus and drag controls
-- **AND** rich content and media that require native presentation SHALL remain native; when the unscaled `.geneo-board-space` PixiJS canvas is active, panel backgrounds/borders SHALL render in a PixiJS `panelsLayer` beneath `edgesLayer` and `cardsLayer` with DOM panels switched to transparent underlay fills (keeping title pills, selection shadows, handles, and CSS fallback intact)
+- **AND** active inline editors, rich content awaiting raster readiness, crop controls, pinned selection/drag handles, `.geneo-scene-keyboard-proxy`, and individual `mediaNativeFallback` images SHALL remain native overlays; when the unscaled `.geneo-board-space` PixiJS canvas is active, panel backgrounds/borders SHALL render in a PixiJS `panelsLayer` beneath `edgesLayer` and `cardsLayer` with DOM panels switched to transparent underlay fills (keeping title pills, selection shadows, handles, and CSS fallback intact)
 - **AND** PixiJS drawing SHALL be driven by the owning scene pass, not an independent continuous animation loop
 
 #### Scenario: Publish an anchored zoom with native scrolling
@@ -74,10 +74,10 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 
 #### Scenario: Accelerated rendering is unavailable
 
-- **WHEN** PixiJS is initializing, unavailable or its WebGL context is lost
-- **THEN** the board SHALL retain or restore visible DOM/SVG content rather than depend on the retired viewport painter
+- **WHEN** PixiJS is unavailable, disabled, failed to initialize, or its WebGL context is lost
+- **THEN** the board SHALL display localized graphics availability status feedback without mounting legacy passive full-viewport HTML/SVG fallback cards or connectors
 - **AND** the backend SHALL support context recovery and request presentation through the live scene owner
-- **AND** the board SHALL preserve editing and whole-board visual export independently of the accelerated viewport
+- **AND** the board SHALL preserve pinned active controls, editing actions, project data, and whole-board visual export independently of the accelerated viewport
 
 #### Scenario: A user exports a board image
 

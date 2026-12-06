@@ -3163,10 +3163,6 @@
     opacity: 0;
 }
 
-.geneo-connection[data-geneo-edge-hydrating] {
-    display: none;
-}
-
 .geneo-scene-graphics-status {
     position: absolute;
     z-index: 999;
@@ -3191,11 +3187,6 @@
     position: absolute;
     z-index: 1001;
     margin: 8px;
-}
-
-.geneo-node[data-geneo-canvas-card]:not(:focus-within) {
-    opacity: 0;
-    pointer-events: none;
 }
 
 .geneo-node-panel[data-geneo-panel-underlay] {

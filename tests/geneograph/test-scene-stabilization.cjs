@@ -26,25 +26,22 @@ const GeneoPixiRenderer = {
     ensureReady: () => !lost,
     presentCards: (_scene, _camera, runs) => { if (runs.length) draws++; return true; }
 };
-const present = (pinned = new Set()) => geneoPresentObjectCanvases(scene, camera, [entry], pinned, true);
+const present = (pinned = new Set()) => geneoPresentObjectCanvases(scene, camera, [entry], pinned);
 assert.equal(present(), true);
 assert.equal(scene.canvasUnavailable, false);
-assert.equal(card.attributes.get('data-geneo-canvas-card'), true);
 assert.equal(card.attributes.get('data-geneo-canvas-overlay'), false);
 assert.equal(present(new Set(['a'])), true);
-assert.equal(card.attributes.get('data-geneo-canvas-card'), false);
 assert.equal(card.attributes.get('data-geneo-canvas-overlay'), true);
 assert.equal(draws, 2);
 lost = true;
 assert.equal(present(), false);
 assert.equal(scene.canvasUnavailable, true);
-assert.equal(card.attributes.get('data-geneo-canvas-card'), false);
 assert.equal(card.attributes.get('data-geneo-canvas-overlay'), false);
 assert.equal(scene.canvasCards.size, 0);
 lost = false;
 assert.equal(present(), true);
 assert.equal(scene.canvasUnavailable, false);
-assert.equal(card.attributes.get('data-geneo-canvas-card'), true);
+assert.equal(card.attributes.get('data-geneo-canvas-overlay'), false);
 `)(assert);
 
 const editorView = read('geneograph-editor-view.js');
@@ -394,7 +391,7 @@ new Function('assert', presentationSrc + '\n'
     + section(scene, 'geneoPresentSceneCards', 'geneoPresentSceneConnectorGroups') + `
 let patchedCount = 0;
 let pixiReadyFlag = true;
-const GENEO_CARD_OVERSCAN_LIMIT = 1000, GENEO_CARD_PATCH_LIMIT = 32, GENEO_CARD_BUDGET_MS = 5;
+const GENEO_CARD_PATCH_LIMIT = 32, GENEO_CARD_BUDGET_MS = 5;
 const state = { language: 'en', geneoZoom: 40 };
 const geneoCanvasRuntime = { zooming: true };
 const GeneoPixiRenderer = {
@@ -406,9 +403,9 @@ const geneoObjectPaintOrder = node => node.type === 'panel' ? 1 : 20;
 const geneoSelectedNodeIdSet = () => new Set();
 const renderGeneographObject = n => '<article data-geneo-node="' + n.id + '"></article>';
 const sceneObj = {
-    cardTier: 'compact',
     cards: new Map(),
     cardOrder: new Map([['p1', 0], ['n1', 1]]),
+    nodeById: new Map([['p1', { id: 'p1', type: 'person' }], ['n1', { id: 'n1', type: 'panel' }]]),
     canvasCards: new Set(),
     stage: { insertBefore() {}, querySelector: () => null },
     frame: { request() {} }
@@ -435,12 +432,14 @@ const bindGeneographCanvasObjects = () => {};
 const syncGeneographAutoPersonCardHeights = () => {};
 const syncGeneographPersonCardTextFit = () => {};
 const syncGeneographAutoPlaceSizes = () => {};
-geneoPresentSceneCards(sceneObj, visible, visible, new Set(), { x: 0, y: 0, k: 0.4 }, new Set(['n1']));
-assert.equal(patchedCount, 1, 'during zoom with Pixi ready, only nativeOnly panel is mounted (no person DOM churn)');
+geneoPresentSceneCards(sceneObj, visible, new Set(), { x: 0, y: 0, k: 0.4 }, new Set(['n1']));
+assert.equal(patchedCount, 1, 'with Pixi ready, only nativeOnly panel is mounted (no person DOM churn)');
 
 pixiReadyFlag = false;
-geneoPresentSceneCards(sceneObj, visible, visible, new Set(), { x: 0, y: 0, k: 0.4 }, new Set(['n1']));
-assert.equal(patchedCount, 2, 'when Pixi becomes unavailable/context-lost, DOM fallback immediately mounts person card');
+geneoPresentSceneCards(sceneObj, visible, new Set(), { x: 0, y: 0, k: 0.4 }, new Set(['n1']));
+assert.equal(patchedCount, 1, 'retired legacy HTML viewport fallback no longer mounts passive person cards when Pixi is unavailable');
+geneoPresentSceneCards(sceneObj, visible, new Set(['p1']), { x: 0, y: 0, k: 0.4 }, new Set(['n1']));
+assert.equal(patchedCount, 2, 'pinned active selection still mounts native controls even when Pixi is unavailable');
 `)(assert);
 
 console.log('Geneograph scene stabilization: context loss, route gesture history, edge expansion, scoped localization, cropped image resize and connector endpoints passed.');

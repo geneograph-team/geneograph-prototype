@@ -438,11 +438,11 @@ ctx.PIXI = savedPixi;
 const scene = makeScene([n1, n2, n3], conns, 'board-1');
 runtime.sceneVisibility = scene;
 
-// Before async WebGL init resolves, scene functions return false so DOM/SVG handles the frame.
+// Before async WebGL init resolves, scene functions return false while awaiting WebGL initialization.
 assert.equal(
-    ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, [{ key: 'n1', node: n1 }], new Set(), true),
+    ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, [{ key: 'n1', node: n1 }], new Set()),
     false,
-    'DOM/SVG handles initial frame while PIXI initializes asynchronously'
+    'geneoPresentObjectCanvases returns false while PIXI initializes asynchronously'
 );
 assert.equal(scene.canvasUnavailable, true);
 assert.equal(scene.canvasCards.size, 0);
@@ -450,13 +450,14 @@ assert.equal(scene.canvasCards.size, 0);
 setImmediate(async () =>
 {
     assert.equal(ctx.GeneoPixiRenderer.getStatus(scene).ready, true, 'Pixi renderer initializes asynchronously');
+    assert.equal(ctx.GeneoPixiRenderer.getStatus(scene).worldRenderGroup, false, 'World render groups remain disabled');
     assert.equal(lastInitOpts.autoDensity, false, 'autoDensity disabled so world CSS resize stays intact');
 
     // Batched scene pass triggers only 1 app.render() for both cards + edges.
     const visibleAll = [{ key: 'n1', node: n1 }, { key: 'n2', node: n2 }, { key: 'n3', node: n3 }];
     const rendersBefore = renderedFrames;
     assert.equal(ctx.GeneoPixiRenderer.beginScenePass(scene), true);
-    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, visibleAll, new Set(), true), true);
+    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, visibleAll, new Set()), true);
     assert.equal(ctx.geneoPaintConnectorCanvas(scene, { x: 0, y: 0, k: 0.2 }, [{ entries: scene.connectionEntries }]), true);
     assert.equal(renderedFrames, rendersBefore, 'Scene pass defers app.render() until endScenePass');
     assert.equal(ctx.GeneoPixiRenderer.endScenePass(scene, { x: 0, y: 0, k: 0.2 }), true);
@@ -470,12 +471,12 @@ setImmediate(async () =>
     assert.equal(n2Container.visible, true);
 
     // Off-screen card hidden via visible=false and retained in cardViews.
-    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 20, y: 0, k: 0.2 }, [{ key: 'n1', node: n1 }], new Set(), true), true);
+    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 20, y: 0, k: 0.2 }, [{ key: 'n1', node: n1 }], new Set()), true);
     assert.equal(scene._pixi.cardViews.size, 3);
     assert.equal(n2Container.visible, false);
 
     // Re-entering viewport reuses retained Container without BitmapFont reinstall.
-    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, visibleAll, new Set(), true), true);
+    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, visibleAll, new Set()), true);
     assert.equal(scene._pixi.cardViews.get('n2').container, n2Container);
     assert.equal(n2Container.visible, true);
     assert.equal(fontInstallCount, 0);
@@ -488,19 +489,19 @@ setImmediate(async () =>
 
     // Clearing cardPaintCache triggers rebuild of cached cards when board settings change.
     scene.cardPaintCache.clear();
-    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, [{ key: 'n1', node: n1 }], new Set(), true), true);
+    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, [{ key: 'n1', node: n1 }], new Set()), true);
     assert.equal(scene._pixi.cardViews.get('n1').dirty, false);
     assert.equal(scene._pixi.cardViews.get('n1').container, n1Container, 'dirty updates retain the keyed view');
 
     // Theme change updates selection color once.
     const callsBeforeTheme = computedStyleCalls;
     themeAttr = 'dark';
-    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, [{ key: 'n1', node: n1 }], new Set(), true), true);
+    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, [{ key: 'n1', node: n1 }], new Set()), true);
     assert.equal(computedStyleCalls, callsBeforeTheme + 1);
 
     // Sidebar resize mutating clientWidth mounts canvas on unscaled boardSpace host at viewport size.
     scene.wrap.clientWidth = 520;
-    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, [{ key: 'n1', node: n1 }], new Set(), true), true);
+    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, [{ key: 'n1', node: n1 }], new Set()), true);
     assert.equal(canvasEl.parentNode, scene.stage.parentNode);
     assert.equal(canvasEl.style.width, '520px');
     assert.equal(canvasEl.style.height, '600px');
@@ -509,7 +510,7 @@ setImmediate(async () =>
 
     // At 0% zoom (k = 0.1) with collapsed sidebar, CSS width stays viewport-sized without CSS transform scaling.
     scene.wrap.clientWidth = 1920;
-    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.1 }, [{ key: 'n1', node: n1 }], new Set(), true), true);
+    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.1 }, [{ key: 'n1', node: n1 }], new Set()), true);
     assert.equal(canvasEl.style.width, '1920px');
     assert.equal(canvasEl.style.transform, 'none');
 
@@ -538,11 +539,11 @@ setImmediate(async () =>
     assert.ok(shared.world.children.indexOf(shared.edgesLayer) < shared.world.children.indexOf(shared.cardsLayer));
     assert.equal(ctx.GeneoPixiRenderer.getActivePanelKeys(scene).has('pan-1'), true);
 
-    // WebGL context loss falls back cleanly to DOM/SVG and clears panel underlay keys; restores on recovery.
+    // WebGL context loss clears canvas sets and panel underlay keys; restores on recovery.
     canvasEl.listeners.webglcontextlost({ preventDefault() {} });
     assert.equal(ctx.GeneoPixiRenderer.ensureReady(scene), false);
-    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, [{ key: 'n1', node: n1 }], new Set(), true), false);
-    assert.equal(scene.canvasUnavailable, true, 'scene.canvasUnavailable signals DOM/SVG fallback while WebGL context is lost');
+    assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, [{ key: 'n1', node: n1 }], new Set()), false);
+    assert.equal(scene.canvasUnavailable, true, 'scene.canvasUnavailable signals unavailable state while WebGL context is lost');
     assert.equal(scene.canvasCards.size, 0, 'canvasCards cleared while WebGL context is lost');
     assert.equal(ctx.GeneoPixiRenderer.getActivePanelKeys(scene)?.size || 0, 0, 'activePanelKeys cleared while WebGL context is lost');
     assert.equal(ctx.geneoPaintConnectorCanvas(scene, { x: 0, y: 0, k: 0.2 }, [{ entries: scene.connectionEntries }]), false);
@@ -562,7 +563,7 @@ setImmediate(async () =>
     const scene2 = makeScene([n1, n2], [{ key: 'e1', stroke: { path: 'M 0 0 L 20 20', color: '#8899aa', width: 2 } }], 'board-1');
     runtime.sceneVisibility = scene2;
     canvasEl.style.left = '999px';
-    assert.equal(ctx.geneoPresentObjectCanvases(scene2, { x: 0, y: 0, k: 0.2 }, visibleAll, new Set(), true), true);
+    assert.equal(ctx.geneoPresentObjectCanvases(scene2, { x: 0, y: 0, k: 0.2 }, visibleAll, new Set()), true);
     assert.equal(canvasEl.parentNode, scene2.stage.parentNode, 'canvas reparented onto new board host');
     assert.equal(canvasEl.style.left, '0px', 'reparenting resets stale styleCache entries');
     assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 0.2 }, [{ entries: scene2.connectionEntries }]), true);
@@ -613,7 +614,7 @@ setImmediate(async () =>
             nameText: 'Augustus Whiskerfield'
         }
     });
-    assert.equal(ctx.geneoPresentObjectCanvases(scene2, { x: 0, y: 0, k: 0.2 }, [{ key: 'p-node', node: pNode }], new Set(), true), true);
+    assert.equal(ctx.geneoPresentObjectCanvases(scene2, { x: 0, y: 0, k: 0.2 }, [{ key: 'p-node', node: pNode }], new Set()), true);
     const personContainer = scene2._pixi.cardViews.get('p-node').container;
     const personText = personContainer.children.find(child => child instanceof FakeBitmapText && child.text === 'Augustus Whiskerfield');
     assert.ok(personText, 'Person card BitmapText rendered');
@@ -626,7 +627,7 @@ setImmediate(async () =>
     {
         scene2.cardPaintCache.set('p-node', { ...cardDescriptor, personInfo: info });
         assert.equal(ctx.geneoPresentObjectCanvases(scene2, { x: 0, y: 0, k: .2 },
-            [{ key: 'p-node', node: pNode }], new Set(), true), true);
+            [{ key: 'p-node', node: pNode }], new Set()), true);
         return scene2._pixi.cardViews.get('p-node');
     };
     const thumbnail = presentPortrait({ ...personInfo, nameText: 'Augustus' });
@@ -649,7 +650,7 @@ setImmediate(async () =>
     {
         scene2.cardPaintCache.set(imageNode.id, { ...cardDescriptor, personInfo: null, imageOpacity: .8 });
         ctx.GeneoPixiRenderer.markNodesDirty(scene2, [imageNode]);
-        assert.equal(ctx.geneoPresentObjectCanvases(scene2, { x: 0, y: 0, k: 1 }, [imageEntry], new Set(), true), true);
+        assert.equal(ctx.geneoPresentObjectCanvases(scene2, { x: 0, y: 0, k: 1 }, [imageEntry], new Set()), true);
         return scene2._pixi.cardViews.get(imageNode.id);
     };
     const imageView = drawImageCard();
@@ -904,7 +905,7 @@ function runRealAppearancePixiRegressionTests()
     realRuntime.sceneVisibility = realScene;
 
     const visibleRuns = realDiagram.nodes.map(node => ({ key: node.id, node }));
-    assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), false);
+    assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set()), false);
 
     setImmediate(() =>
     {
@@ -918,7 +919,7 @@ function runRealAppearancePixiRegressionTests()
         const nameTextOf = view => view.container.children.find(child => child instanceof FakeBitmapText && child.text.includes('Pendleton'));
 
         // Warm retained views with gender-default male/female fills.
-        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set()), true);
         const warmMaleView = realScene._pixi.cardViews.get('nm1');
         const warmFemaleView = realScene._pixi.cardViews.get('nf1');
         const warmNeighborView = realScene._pixi.cardViews.get('nm2');
@@ -929,7 +930,7 @@ function runRealAppearancePixiRegressionTests()
         assert.equal(warmNeighborView.sharedCtx, warmMaleView.sharedCtx, 'Matching default cards share GraphicsContext');
 
         // Steady-state frame with unchanged appearance reuses exact view instances and GraphicsContext.
-        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set()), true);
         assert.equal(realScene._pixi.cardViews.get('nm1'), warmMaleView, 'Unchanged card reuses retained view');
         assert.equal(realScene._pixi.cardViews.get('nf1'), warmFemaleView, 'Unchanged card reuses retained view');
         assert.equal(realScene._pixi.cardViews.get('nm2'), warmNeighborView, 'Unchanged card reuses retained view');
@@ -942,7 +943,7 @@ function runRealAppearancePixiRegressionTests()
             edited.appearance.paintOverrides = { ...(edited.appearance.paintOverrides || {}), fill: true };
             realScene.cardPaintCache.delete(edited.id);
         }
-        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set()), true);
         const whiteMaleView = realScene._pixi.cardViews.get('nm1');
         const whiteFemaleView = realScene._pixi.cardViews.get('nf1');
         assert.notEqual(whiteMaleView, warmMaleView, 'Edited male view rebuilt despite dirty=false');
@@ -954,7 +955,7 @@ function runRealAppearancePixiRegressionTests()
 
         // Subsequent frame reuses rebuilt white views and GraphicsContext; identical custom paints share GraphicsContext.
         const whiteMaleCtx = whiteMaleView.sharedCtx;
-        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set()), true);
         assert.equal(realScene._pixi.cardViews.get('nm1'), whiteMaleView, 'Rebuilt custom white view is retained');
         assert.equal(realScene._pixi.cardViews.get('nf1'), whiteFemaleView, 'Rebuilt custom white view is retained');
         assert.equal(whiteMaleView.sharedCtx, whiteMaleCtx, 'Unchanged rebuilt view reuses GraphicsContext');
@@ -968,19 +969,19 @@ function runRealAppearancePixiRegressionTests()
         nodeFemale.appearance.paintOverrides.stroke = true;
         realScene.cardPaintCache.delete('nm1');
         realScene.cardPaintCache.delete('nf1');
-        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set()), true);
         assert.equal(realScene._pixi.cardViews.get('nm1').sharedCtx, realScene._pixi.cardViews.get('nf1').sharedCtx, 'Cards with matching custom fill and stroke share GraphicsContext');
         nodeMale.appearance.paintOverrides.stroke = false;
         nodeFemale.appearance.paintOverrides.stroke = false;
         realScene.cardPaintCache.delete('nm1');
         realScene.cardPaintCache.delete('nf1');
-        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set()), true);
         const retainedWhiteMaleView = realScene._pixi.cardViews.get('nm1');
 
         // Offscreen pan (card hidden while another stays visible) and return preserves custom white fills without reverting to gender defaults.
-        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, [{ key: 'nm2', node: nodeNeighbor }], new Set(), true), true);
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, [{ key: 'nm2', node: nodeNeighbor }], new Set()), true);
         assert.equal(retainedWhiteMaleView.container.visible, false);
-        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set()), true);
         assert.equal(realScene._pixi.cardViews.get('nm1'), retainedWhiteMaleView);
         assert.equal(fillOpOf(realScene._pixi.cardViews.get('nm1')).color, 0xffffff);
 
@@ -993,7 +994,7 @@ function runRealAppearancePixiRegressionTests()
         nodeMale.appearance.paintOverrides.text = true;
         realScene.cardPaintCache.delete('nm1');
         realCtx.GeneoPixiRenderer.markNodesDirty(realScene, [nodeMale]);
-        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set()), true);
         const styledMaleView = realScene._pixi.cardViews.get('nm1');
         assert.equal(strokeOpOf(styledMaleView).color, 0xff3300);
         assert.ok(Math.abs(strokeOpOf(styledMaleView).alpha - 0.8) < 0.02);
@@ -1005,14 +1006,14 @@ function runRealAppearancePixiRegressionTests()
         // Disabled text sets alpha === 0 rather than opaque white fallback.
         nodeMale.appearance.text.enabled = false;
         realScene.cardPaintCache.delete('nm1');
-        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set()), true);
         assert.equal(nameTextOf(realScene._pixi.cardViews.get('nm1')).alpha, 0);
 
         // Toggle gender coloring off + markAllDirty updates un-overridden neighbor to neutral while preserving explicit white override on female card.
         realDiagram.canvas.colorPersonCardsByGender = false;
         realScene.cardPaintCache.clear();
         realCtx.GeneoPixiRenderer.markAllDirty(realScene);
-        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set()), true);
         const neutralDefaultHex = parseInt(realDiagram.cardAppearanceDefaults.neutral.fill.color.slice(1), 16);
         assert.equal(fillOpOf(realScene._pixi.cardViews.get('nm2')).color, neutralDefaultHex, 'Neighbor updates to neutral when gender coloring disabled');
         assert.equal(fillOpOf(realScene._pixi.cardViews.get('nf1')).color, 0xffffff, 'Custom white fill override survives gender coloring toggle');
@@ -1024,7 +1025,7 @@ function runRealAppearancePixiRegressionTests()
         realCtx.geneoApplyThemeDefaultsToDiagram(realDiagram);
         realScene.cardPaintCache.clear();
         realCtx.GeneoPixiRenderer.markAllDirty(realScene);
-        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set(), true), true);
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set()), true);
         const darkFemaleHex = parseInt(realDiagram.cardAppearanceDefaults.female.fill.color.slice(1), 16);
         assert.equal(fillOpOf(realScene._pixi.cardViews.get('nf1')).color, darkFemaleHex, 'Reset female card restores dark-theme female default');
         assert.equal(fillOpOf(realScene._pixi.cardViews.get('nm1')).color, 0xffffff, 'Explicit white override on male card survives dark theme switch');

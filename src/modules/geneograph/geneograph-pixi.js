@@ -2212,9 +2212,8 @@ var GeneoPixiRenderer = (function (global)
                 return;
             }
             owner.app = app;
-            const renderGroup = new URLSearchParams(global.location?.search || '').get('geneoWorldRenderGroup') === '1';
-            owner.world = new owner.PIXI.Container({ isRenderGroup: renderGroup });
-            owner.worldRenderGroup = renderGroup;
+            owner.world = new owner.PIXI.Container({ isRenderGroup: false });
+            owner.worldRenderGroup = false;
             owner.panelsLayer = new owner.PIXI.Container({ sortableChildren: true });
             owner.edgesLayer = new owner.PIXI.Container({ sortableChildren: true });
             owner.cardsLayer = new owner.PIXI.Container({ sortableChildren: true });
@@ -2979,7 +2978,8 @@ var GeneoPixiRenderer = (function (global)
             renders: sharedState?.renders || 0,
             cardViews: st?.cardViews?.size || 0,
             edgeChunks: sharedState?.edgeChunks?.size || 0,
-            inScenePass: Boolean(st?.inScenePass)
+            inScenePass: Boolean(st?.inScenePass),
+            worldRenderGroup: Boolean(sharedState?.worldRenderGroup)
         };
     }
 

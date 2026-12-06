@@ -55,8 +55,8 @@ const stage = {
     addEventListener() {}, removeEventListener() {}, setAttribute() {}
 };
 const diagram = { people: [], nodes: [
-    { id: 'first', x: -20, y: 0, width: 20, height: 20 },
-    { id: 'last', x: 530, y: 0, width: 20, height: 20 }
+    { id: 'first', type: 'text', x: -20, y: 0, width: 20, height: 20 },
+    { id: 'last', type: 'text', x: 530, y: 0, width: 20, height: 20 }
 ] };
 const frames = new Map();
 let frameId = 0;
@@ -156,7 +156,7 @@ assert.deepEqual(svgGroups, [bus, crossing, distant]);
 wrap.scrollLeft += 530;
 listeners.get('scroll')();
 frame();
-assert.equal(cards[0], first, 'inline editing pins a node past the overscan');
+assert.equal(cards[0], first, 'inline editing pins a node outside the viewport');
 assert.equal(cards[1], last, 'retained cards keep their DOM identity');
 assert.deepEqual(fitted, ['first', 'last'], 'unchanged cards are not fitted again during pan');
 ctx.document.activeElement = null;
@@ -183,17 +183,17 @@ assert.equal(frames.size, 0);
 obsolete();
 assert.equal(runtime.sceneVisibility, null);
 
-// Visible content and a separate overscan budget share the production frame.
+// Passive non-native nodes stay unmounted in DOM while visible native-only cards hydrate cooperatively.
 const originalNodes = diagram.nodes;
 cards.length = 0;
 wrap.scrollLeft = 1000;
-diagram.nodes = [{ id: 'visible', x: 10, y: 20, width: 20, height: 20 },
-    ...Array.from({ length: 40 }, (_, i) => ({ id: `near-${i}`, x: 200, y: 20, width: 20, height: 20 }))];
+diagram.nodes = [{ id: 'passive-person', type: 'person', x: 10, y: 20, width: 20, height: 20 },
+    ...Array.from({ length: 40 }, (_, i) => ({ id: `native-${i}`, type: 'text', x: 20, y: 20, width: 20, height: 20 }))];
 run('geneoMountSceneVisibility(stage, diagram)');
 assert.equal(cards.length, 32);
-assert.equal(ids()[0], 'visible');
+assert.equal(ids().includes('passive-person'), false);
 frame();
-assert.equal(cards.length, 41);
+assert.equal(cards.length, 40);
 run('geneoDisposeSceneVisibility()');
 diagram.nodes = originalNodes;
 
@@ -237,16 +237,7 @@ assert.equal(paintedCards.length, 40, 'compatible selected pin retains its Canva
 assert.equal(run("geneoObjectCanvasRuns(runtime.sceneVisibility, diagram.nodes.map(n => ({key: n.id, node: n})), new Set(['visible-10']), new Set()).length"), 1,
     'compatible middle pin does not split the Canvas run');
 assert.equal(cardsHidden, false);
-assert.equal(cards[0].attributes.has('data-geneo-canvas-card'), false);
-assert.equal(cards[0].attributes.has('data-geneo-canvas-overlay'), true);
-assert.equal(frames.size, 0, 'retained passive objects do not queue native admission');
-assert.equal(cardsHidden, false);
-assert.equal(cards.some(card => card.attributes.has('data-geneo-canvas-card')), false);
 assert.equal(cards.some(card => card.attributes.has('data-geneo-canvas-overlay')), true);
-assert.equal(run("geneoCardZoomTier(.22, 'overview')"), 'overview');
-assert.equal(run("geneoCardZoomTier(.22, 'compact')"), 'compact');
-assert.equal(run("geneoCardZoomTier(.60, 'full')"), 'full');
-assert.equal(run("geneoCardZoomTier(.60, 'compact')"), 'compact');
 run('state.selectedGeneoNodeId = null; geneoDisposeSceneVisibility()');
 
 // Native-only pins stay off Canvas, and newly visible native-only cards hydrate cooperatively.
@@ -350,15 +341,6 @@ assert.equal(run(`geneoPatchConnectorGeometry(oldGroup, nextGroup, '<path d="M 0
 assert.equal(retainedPath.d, 'M 8 8');
 assert.equal(run(`geneoPatchConnectorGeometry(oldGroup, nextGroup, '<path d="M 0 0">', '<path d="M 8 8" stroke="red">')`), false);
 
-assert.equal(run('geneoUseDenseEdgeCanvas(1700, false)'), false);
-assert.equal(run('geneoUseDenseEdgeCanvas(1801, false)'), true);
-assert.equal(run('geneoUseDenseEdgeCanvas(1700, true)'), true);
-assert.equal(run('geneoUseDenseEdgeCanvas(1400, true)'), false);
-assert.equal(run("geneoEdgeZoomMode(.52, 'svg')"), 'canvas');
-assert.equal(run("geneoEdgeZoomMode(.60, 'canvas')"), 'canvas');
-assert.equal(run("geneoEdgeZoomMode(.65, 'canvas')"), 'svg');
-assert.equal(run("geneoEdgeZoomMode(.60, 'svg')"), 'svg');
-
 const paintGroups = [bus, updated, distant];
 for (const group of paintGroups) group.classList = { contains: () => false };
 ctx.paintGroups = paintGroups;
@@ -402,7 +384,7 @@ assert.equal(run('geneoPickCanvasEdge(paintScene, {x:10,y:0}, .5, cross).entry.k
 assert.equal(run('geneoPickCanvasEdge(paintScene, {x:10,y:0}, .5, far)'), null);
 assert.equal(run('geneoPickCanvasEdge(paintScene, {x:11,y:0}, .5)'), null);
 assert.equal(edgesHidden, false);
-run('paintScene.paths = new Map(); geneoPresentSceneConnectorGroups(paintScene, [rail], [], new Set(), camera)');
+run('paintScene.paths = new Map(); geneoPresentSceneConnectorGroups(paintScene, [rail], new Set(), camera)');
 assert.equal(run('paintScene.paths.size'), 0, 'Canvas coverage omits the SVG group');
 const busPath = { dataset: { geneoFamilyBus: 'distant,other' } };
 const edgeClicks = [];
@@ -423,9 +405,11 @@ assert.deepEqual(edgeClicks, [busPath], 'a Canvas route invokes the native path 
 assert.equal(run('paintScene.pointerEdge'), 'bus:distant,other');
 run('runtime.sceneVisibility = null');
 pixiUnavailable = true;
-run('paint(new Set())');
+svgGroups = [];
+run('paintScene.paths = new Map(); geneoPresentSceneConnectorGroups(paintScene, [rail], new Set(), camera)');
 assert.equal(run('paintScene.edgeCanvasUnavailable'), true);
-assert.equal(run('paintScene.canvasEdges.size'), 0, 'SVG demand is restored when WebGL is unavailable');
+assert.equal(run('paintScene.canvasEdges.size'), 0, 'canvasEdges clears when WebGL is unavailable');
+assert.equal(svgGroups.length, 0, 'retired legacy SVG fallback does not mount passive strokes on unavailable WebGL');
 
 // Compatible connector strokes remain in PixiJS across zoom changes.
 pixiUnavailable = false;
@@ -447,7 +431,7 @@ run(`
     };
     const showReturnEdges = k => {
         returnScene.queued = false;
-        geneoPresentSceneConnectorGroups(returnScene, returnEdges, [], new Set(), {...camera, k});
+        geneoPresentSceneConnectorGroups(returnScene, returnEdges, new Set(), {...camera, k});
     };
     showReturnEdges(.5);
 `);
@@ -485,11 +469,11 @@ run(`
         edgeEntries: new Map(nonTransferEdges.map(item => [item.key, item])),
         edgeOrder: new Map(nonTransferEdges.map((item, index) => [item.key, index])),
         connectionOrder: new Map(), frame: {requests: 0, request() { this.requests++; }}};
-    geneoPresentSceneConnectorGroups(ntScene, nonTransferEdges, [], new Set(), {...camera, k: .9});
+    geneoPresentSceneConnectorGroups(ntScene, nonTransferEdges, new Set(), {...camera, k: .9});
 `);
 assert.equal(svgGroups.length, 128, 'non-transferable connectors respect the per-frame patch limit');
 assert.equal(run('ntScene.frame.requests'), 1, 'remaining non-transferable connectors schedule a follow-up frame');
-run('geneoPresentSceneConnectorGroups(ntScene, nonTransferEdges, [], new Set(), {...camera, k: .9})');
+run('geneoPresentSceneConnectorGroups(ntScene, nonTransferEdges, new Set(), {...camera, k: .9})');
 assert.equal(svgGroups.length, 160, 'follow-up frame completes the remaining non-transferable connectors');
 
 // Export renders all model cards and connector markup into an independent

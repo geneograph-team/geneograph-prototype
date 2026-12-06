@@ -542,11 +542,8 @@ const scene = {
     edges: { query: () => { edgeQueries++; return sampleEdges; } },
     frame: { request() {}, flush() {} }
 };
-const geneoCardZoomTier = k => (k < 0.25 ? 'overview' : 'full');
 const geneoScrollCamera = (w, b, k) => ({ x: -w.scrollLeft - b.left * k, y: -w.scrollTop - b.top * k, k });
 const geneoNodeEffectiveVisible = () => true;
-const geneoUseDenseEdgeCanvas = () => false;
-const geneoEdgeZoomMode = k => (k < 0.54 ? 'canvas' : 'svg');
 const geneoSyncConnectorPresentation = () => {};
 let geneoPresentSceneCards = s => { cardPasses++; s.lastCardRuns = [{ entries: sampleNodes }]; s.pendingCardHydration = false; };
 let geneoPresentSceneConnectorGroups = s => { connPasses++; s.lastEdgeRuns = [{ entries: sampleEdges }]; s.pendingEdgeHydration = false; };
@@ -563,7 +560,7 @@ const GeneoPixiRenderer = {
 
 // Initial pass runs full scene queries and presentation.
 geneoPresentSceneVisibility(scene);
-assert.equal(nodeQueries, 2, 'initial pass queries visible + near nodes');
+assert.equal(nodeQueries, 1, 'initial pass queries visible nodes once (no overscan DOM query)');
 assert.equal(cardPasses, 1);
 assert.equal(connPasses, 1);
 assert.equal(endPasses, 1);
@@ -571,7 +568,7 @@ assert.deepEqual(lastEndViewport, { clientWidth: 1200, clientHeight: 800, scroll
 
 // Exact duplicate state (e.g., async scroll echo) is deduplicated with zero work.
 geneoPresentSceneVisibility(scene);
-assert.equal(nodeQueries, 2, 'duplicate pass skips spatial queries');
+assert.equal(nodeQueries, 1, 'duplicate pass skips spatial queries');
 assert.equal(cardPasses, 1, 'duplicate pass skips cards');
 assert.equal(connPasses, 1, 'duplicate pass skips connectors');
 assert.equal(endPasses, 1, 'duplicate pass skips Pixi endScenePass');
@@ -579,7 +576,7 @@ assert.equal(endPasses, 1, 'duplicate pass skips Pixi endScenePass');
 // Camera move with unchanged visible membership triggers camera-only fast path.
 wrap.scrollLeft = 120;
 geneoPresentSceneVisibility(scene);
-assert.equal(nodeQueries, 4, 'camera change re-queries visibility');
+assert.equal(nodeQueries, 2, 'camera change re-queries visibility');
 assert.equal(cardPasses, 1, 'camera-only pan reuses cached card plan');
 assert.equal(connPasses, 1, 'camera-only pan reuses cached edge plan');
 assert.equal(fastCardCalls, 1);

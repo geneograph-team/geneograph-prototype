@@ -959,7 +959,6 @@ function refreshGeneographNodesRetained(nodes, { action = 'editorEdit', rebuildC
             template.innerHTML = renderGeneographObject(node).trim();
             const replacement = template.content.firstElementChild;
             if (!replacement) continue;
-            if (card.hasAttribute('data-geneo-canvas-card')) replacement.setAttribute('data-geneo-canvas-card', '');
             if (card.hasAttribute('data-geneo-canvas-overlay')) replacement.setAttribute('data-geneo-canvas-overlay', '');
             if (card.hasAttribute('data-geneo-pinned-card')) replacement.setAttribute('data-geneo-pinned-card', '');
             card.replaceWith(replacement);
@@ -972,7 +971,7 @@ function refreshGeneographNodesRetained(nodes, { action = 'editorEdit', rebuildC
                 bindGeneographCanvasObjects(replacement);
             patchedCards.push(replacement);
         }
-        if (patchedCards.length && scene.cardTier === 'full' && typeof syncGeneographPersonCardTextFit === 'function')
+        if (patchedCards.length && typeof syncGeneographPersonCardTextFit === 'function')
             syncGeneographPersonCardTextFit(scene.stage, state.geneoZoom / 100, patchedCards);
         if (typeof geneoUpdateSceneGeometry === 'function') geneoUpdateSceneGeometry(nodeList);
         if (rebuildConnectors && typeof renderGeneographConnectors === 'function')
@@ -1058,7 +1057,6 @@ function refreshGeneographCanvasSettingRetained({ action = null, refreshInspecto
             template.innerHTML = renderGeneographObject(node).trim();
             const replacement = template.content.firstElementChild;
             if (!replacement) continue;
-            if (card.hasAttribute('data-geneo-canvas-card')) replacement.setAttribute('data-geneo-canvas-card', '');
             if (card.hasAttribute('data-geneo-canvas-overlay')) replacement.setAttribute('data-geneo-canvas-overlay', '');
             if (card.hasAttribute('data-geneo-pinned-card')) replacement.setAttribute('data-geneo-pinned-card', '');
             card.replaceWith(replacement);

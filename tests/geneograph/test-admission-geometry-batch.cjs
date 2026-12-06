@@ -28,10 +28,10 @@ const renderGeneographConnectors = target => { assert.equal(target, svg); connec
 const hydrateSceneLayer = ({visible, patch}) => { visible.forEach(patch); return {visiblePending:0, pending:0}; };
 const geneoPresentObjectCanvases = scene => { scene.canvasCards = new Set(); return false; };
 const entries = ['a','b','c'].map(key => ({key,node:{id:key}}));
-const scene = {cardTier:'full', nodeById:new Map(entries.map(e => [e.key,e.node])),
+const scene = {nodeById:new Map(entries.map(e => [e.key,e.node])),
     cardOrder:new Map(entries.map((e,i) => [e.key,i])), cards:new Map(),
     stage:{insertBefore(){}, querySelector:()=>svg}, frame:{request(){}}};
-geneoPresentSceneCards(scene, entries, [], new Set(), {k:1});
+geneoPresentSceneCards(scene, entries, new Set(), {k:1}, new Set(['a','b','c']));
 assert.equal(indexes, 3, 'every changed card is indexed');
 assert.equal(connectors, 1, 'one connector publication covers the admission batch');
 assert.equal(phases.filter(stage => stage === 'autoSize').length, 1, 'autoSize runs as one batched pass per admission');
