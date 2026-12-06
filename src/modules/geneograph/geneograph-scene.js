@@ -153,7 +153,7 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     const textWidth = overview ? Math.max(1, width - 28) : available;
     const align = overview ? 'center' : settings.alignment || info.align;
     const secondary = typeof geneoPersonSecondaryInk === 'function'
-        ? geneoPersonSecondaryInk(paint, diagram) : info.textColor;
+        ? geneoPersonSecondaryInk(paint, diagram, true) : info.textColor;
     const dateLines = dated && settings.fields.dates
         ? scenePersonCardDates(person.birth, person.death, person.livingStatus, state.language, !full || settings.dateFormat === 'years') : [];
     const dateWidth = Math.max(1, textWidth - (detail === 'compact' ? metrics.reserve : 0));
@@ -164,7 +164,7 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     {
         if (text) rows.push({ text, size, weight, lane, color, role, gap, height: size * lineHeight });
     };
-    const dateMeasure = measure(dateSize, 500);
+    const dateMeasure = measure(dateSize, 450);
     let dates = dateLines.length === 2 && dateMeasure(dateLines.join(' ')) <= dateWidth
         ? [dateLines.join(' ')] : dateLines;
     const dateHeight = () => dates.length ? dates.length * dateSize * 1.3 + dates.length - 1 + 6 : 0;
@@ -191,7 +191,7 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
             add(text, nameSize, metrics.weight, nameWidth, info.textColor, 'name');
         for (const text of maidenRows) add(text, dateSize, 500, textWidth, secondary, 'maiden');
         for (const [index, date] of dates.entries())
-            add(scenePersonCardEllipsize(date, dateWidth, dateMeasure), dateSize, 500, dateWidth, secondary, 'date', index ? 1 : 6);
+            add(scenePersonCardEllipsize(date, dateWidth, dateMeasure), dateSize, 450, dateWidth, secondary, 'date', index ? 1 : 6);
     }
     const blockHeight = rows.reduce((sum, row) => sum + row.height + row.gap, 0);
     const center = y + height / 2;
@@ -211,8 +211,8 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     return { ...info, chart: true, chartStage: detail, chartKey: metrics.key, chartRows,
         showPhoto: photoSize > 0, avatarX, avatarY: center - photoSize / 2, avatarSize: photoSize,
         avatarRadius: Math.min(7, photoSize / 2), initials: metrics.singleInitial ? Array.from(pair)[0] : pair,
-        initialsFont: '600 ' + Math.min(metrics.initials, photoSize * .65) + 'px Inter, system-ui, sans-serif',
-        initialsSize: Math.min(metrics.initials, photoSize * .65), initialsWeight: 600,
+        initialsFont: '700 ' + Math.min(metrics.initials, photoSize * .65) + 'px Inter, system-ui, sans-serif',
+        initialsSize: Math.min(metrics.initials, photoSize * .65), initialsWeight: 700,
         nameText, nameFont: metrics.weight + ' ' + nameSize + 'px Inter, system-ui, sans-serif',
         nameX: chartRows[0]?.x ?? x + width / 2, nameY: chartRows[0]?.y ?? center,
         available: nameWidth, align, weight: metrics.weight, detailsFontSize: dateSize
@@ -1842,9 +1842,6 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
             const metrics = scene.chartCardMetrics?.get(id);
             if (metrics && typeof geneoSyncChartNativeCard === 'function')
                 geneoSyncChartNativeCard(card, scene.nodeById.get(id), scene, metrics);
-            if (card.geneoControlScale === canvas.k) continue;
-            card.geneoControlScale = canvas.k;
-            card.style?.setProperty?.('--geneo-control-scale', String(Math.max(1, 1 / canvas.k)));
         }
 
         geneoSyncConnectorPresentation(scene);

@@ -2913,8 +2913,7 @@
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    scale: .82;
-    transition: opacity var(--ease), visibility var(--ease), scale var(--ease), background-color var(--ease);
+    transition: opacity var(--ease), visibility var(--ease), background-color var(--ease);
 }
 
 .geneo-node:hover .geneo-port,
@@ -2926,7 +2925,6 @@
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    scale: 1;
 }
 
 .geneo-port:hover,
@@ -2945,26 +2943,26 @@
 
 .geneo-port[data-geneo-port="top"] {
     left: 50%;
-    top: -8px;
-    transform: translateX(-50%);
+    top: 0;
+    transform: translate(-50%, -50%);
 }
 
 .geneo-port[data-geneo-port="bottom"] {
     left: 50%;
-    bottom: -8px;
-    transform: translateX(-50%);
+    bottom: 0;
+    transform: translate(-50%, 50%);
 }
 
 .geneo-port[data-geneo-port="left"] {
-    left: -8px;
     top: 50%;
-    transform: translateY(-50%);
+    left: 0;
+    transform: translate(-50%, -50%);
 }
 
 .geneo-port[data-geneo-port="right"] {
-    right: -8px;
     top: 50%;
-    transform: translateY(-50%);
+    right: 0;
+    transform: translate(50%, -50%);
 }
 
 .geneo-resize-handle {
@@ -2980,26 +2978,30 @@
 }
 
 .geneo-resize-handle.nw {
-    left: -7px;
-    top: -7px;
+    left: 0;
+    top: 0;
+    transform: translate(-50%, -50%);
     cursor: nwse-resize;
 }
 
 .geneo-resize-handle.ne {
-    right: -7px;
-    top: -7px;
+    right: 0;
+    top: 0;
+    transform: translate(50%, -50%);
     cursor: nesw-resize;
 }
 
 .geneo-resize-handle.se {
-    right: -7px;
-    bottom: -7px;
+    right: 0;
+    bottom: 0;
+    transform: translate(50%, 50%);
     cursor: nwse-resize;
 }
 
 .geneo-resize-handle.sw {
-    left: -7px;
-    bottom: -7px;
+    left: 0;
+    bottom: 0;
+    transform: translate(-50%, 50%);
     cursor: nesw-resize;
 }
 
@@ -3177,9 +3179,8 @@
     transform: none !important;
 }
 
-[data-geneo-stage] .geneo-node.selected :is(.geneo-port, .geneo-resize-handle) {
-    scale: var(--geneo-control-scale, 1);
-    transition-property: opacity, visibility, background-color;
+[data-geneo-stage] .geneo-node-person:is([data-geneo-detail="thumbnail"], [data-geneo-detail="label"], [data-geneo-detail="marker"]) .geneo-port {
+    display: none;
 }
 
 [data-geneo-stage] .geneo-node-person:is([data-geneo-detail="label"], [data-geneo-detail="marker"]):not(.selected):not(:focus-within)

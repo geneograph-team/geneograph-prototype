@@ -758,10 +758,10 @@ var GeneoPixiRenderer = (function (global)
         ].join('|');
     }
 
-    function boardFontFamily(text, weight)
+    function boardFontFamily(text, weight, exact = false)
     {
-        if (weight < 500) return null;
-        const font = sharedState?.boardFonts?.get(weight >= 600 ? 600 : 500);
+        if (!exact && weight < 500) return null;
+        const font = sharedState?.boardFonts?.get(exact ? weight : weight >= 600 ? 600 : 500);
         return font && Array.from(text).every(char => char === '\n' || char === '\r' || Object.hasOwn(font.chars, char)) ? font.fontFamily : null;
     }
 
@@ -857,7 +857,7 @@ var GeneoPixiRenderer = (function (global)
 
     function cardLabelFontFamily(info)
     {
-        return boardFontFamily(info.nameText, info.weight || 650);
+        return boardFontFamily(info.nameText, info.weight || 650, info.chart);
     }
 
     function buildCardName(node, pInfo, textColor)
@@ -1404,7 +1404,7 @@ var GeneoPixiRenderer = (function (global)
         }
 
         const ink = parseCssColor(info.textColor);
-        if (!view.nameLabel || view.nameLabel.geneoBoardFont !== boardFontFamily(info.nameText, info.weight || 650))
+        if (!view.nameLabel || view.nameLabel.geneoBoardFont !== cardLabelFontFamily(info))
         {
             view.nameLabel?.destroy();
             view.nameLabel = buildCardName(node, info, ink);
@@ -1432,7 +1432,7 @@ var GeneoPixiRenderer = (function (global)
         {
             const row = { ...info, nameText: text, nameFont: (fontSize * scale) + 'px', weight: 500,
                 nameY: top + nameHeight + step * scale * (index + .5) };
-            if (!detailLabels[index] || detailLabels[index].geneoBoardFont !== boardFontFamily(text, row.weight))
+            if (!detailLabels[index] || detailLabels[index].geneoBoardFont !== cardLabelFontFamily(row))
             {
                 detailLabels[index]?.destroy();
                 detailLabels[index] = buildCardName(node, row, ink);

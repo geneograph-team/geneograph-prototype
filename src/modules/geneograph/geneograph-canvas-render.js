@@ -1214,7 +1214,7 @@ function renderGeneographObject(node, { snapshot = false } = {})
         ...(avatarPaint ? [
             `--geneo-person-avatar-bg:${avatarPaint.fill}`,
             `--geneo-person-avatar-ink:${avatarPaint.ink}`,
-            `--geneo-person-secondary-ink:${geneoPersonSecondaryInk(visibleAppearance, diagram)}`,
+            `--geneo-person-secondary-ink:${geneoPersonSecondaryInk(visibleAppearance, diagram, personSettings?.style === 'chart')}`,
             `--geneo-person-action-ink:${actionInks.normal}`,
             `--geneo-person-action-hover-ink:${actionInks.hover}`
         ] : []),

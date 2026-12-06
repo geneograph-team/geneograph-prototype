@@ -109,7 +109,7 @@ function sceneChartCardMetrics(width, height, detail, scale = 1, actionsVisible 
             : adaptive({ short: 18, compact: 25, identity: 34, thumbnail: 50 }[detail] || 18);
     const metrics = {
         detail, name, dates: detail === 'compact' ? 23 : 16, initials: detail === 'thumbnail' ? 48 : 36,
-        weight: 600,
+        weight: detail === 'label' ? 800 : 600,
         actions, icon, hideActions, reserve,
         footer: ['full', 'short'].includes(detail) ? actions + 4 : 0,
         singleInitial: detail === 'thumbnail' && projectedWidth < 96,

@@ -1706,6 +1706,10 @@ async function runMsdfTypographyRegressionTests()
     const read = rel => fs.readFileSync(path.join(__dirname, '../../', rel), 'utf8');
     const medium = JSON.parse(read('src/assets/geneograph-board-font/medium.json'));
     const semibold = JSON.parse(read('src/assets/geneograph-board-font/semibold.json'));
+    const extraWeights = ['date', 'bold', 'extrabold'].map(name => ({
+        data: JSON.parse(read('src/assets/geneograph-board-font/' + name + '.json')),
+        image: 'data:image/png;base64,' + name
+    }));
 
     const sampleLabels = [
         'Silver Whiskerfield',
@@ -1765,7 +1769,7 @@ async function runMsdfTypographyRegressionTests()
                     scriptStartedBeforeInitResolved = appInstances.length === 0;
                     msdfCtx.geneoBoardFontAssets = [
                         { data: medium, image: 'data:image/png;base64,medium' },
-                        { data: semibold, image: 'data:image/png;base64,semibold' }
+                        { data: semibold, image: 'data:image/png;base64,semibold' }, ...extraWeights
                     ];
                     script.onload?.();
                 }
@@ -1964,7 +1968,7 @@ async function runMsdfTypographyRegressionTests()
     ])
     {
         const chartRows = detail === 'marker' ? [] : [
-            { text: 'Анна', weight: 600, size, x: pNode.x + 12, y: pNode.y + 30,
+            { text: 'Анна', weight: detail === 'label' ? 800 : 600, size, x: pNode.x + 12, y: pNode.y + 30,
                 align: 'left', available: 180, color: '#111111' }
         ];
         msdfScene.cardPaintCache.set('p-ru', { ...chartDescriptor,
@@ -1976,7 +1980,7 @@ async function runMsdfTypographyRegressionTests()
         for (const label of visibleLabels)
         {
             assert.ok(label instanceof FontBitmapText);
-            assert.equal(label.geneoBoardFont, 'Geneograph Board 600');
+            assert.equal(label.geneoBoardFont, detail === 'label' ? 'Geneograph Board 800' : 'Geneograph Board 600');
             assert.equal(label.style.fontSize, size, 'preserve the stage font size');
         }
     }

@@ -254,7 +254,7 @@ function formatLicenseBlock(packageName, licenseFile, extraNoticeText = '')
 function buildGeneographBoardFont()
 {
     const directory = join(sourceRoot, 'assets', 'geneograph-board-font');
-    const assets = ['medium', 'semibold'].map(name => ({
+    const assets = ['medium', 'semibold', 'date', 'bold', 'extrabold'].map(name => ({
         data: JSON.parse(fs.readFileSync(join(directory, name + '.json'), 'utf8')),
         image: 'data:image/png;base64,' + fs.readFileSync(join(directory, name + '.png')).toString('base64')
     }));

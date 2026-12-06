@@ -991,9 +991,15 @@ function geneoReadableInheritedText(text, fill, diagram)
     return { ...text, color: treePaletteLabelInk(background).toUpperCase() };
 }
 
-function geneoPersonSecondaryInk(appearance, diagram)
+function geneoPersonSecondaryInk(appearance, diagram, chart = false)
 {
-    return geneoPaintCssColor(appearance.text);
+    const text = appearance.text;
+    if (chart && appearance.inheritedText && text?.enabled && text.opacity === 100)
+    {
+        const background = geneoPersonEffectiveBackground(appearance.fill, diagram);
+        return treeCardSecondaryInk(background, text.color);
+    }
+    return geneoPaintCssColor(text);
 }
 
 function geneoPersonActionInks(appearance, diagram)
@@ -1201,7 +1207,7 @@ function geneoUpdatePersonPaintVariables(element, visible, diagram)
     const avatar = geneoPersonAvatarPaint(visible, diagram);
     element.style.setProperty('--geneo-person-avatar-bg', avatar.fill);
     element.style.setProperty('--geneo-person-avatar-ink', avatar.ink);
-    element.style.setProperty('--geneo-person-secondary-ink', geneoPersonSecondaryInk(visible, diagram));
+    element.style.setProperty('--geneo-person-secondary-ink', geneoPersonSecondaryInk(visible, diagram, element.dataset.geneoPersonCardStyle === 'chart'));
     const actionInks = geneoPersonActionInks(visible, diagram);
     element.style.setProperty('--geneo-person-action-ink', actionInks.normal);
     element.style.setProperty('--geneo-person-action-hover-ink', actionInks.hover);

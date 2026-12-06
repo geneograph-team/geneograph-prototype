@@ -91,8 +91,9 @@ for (const [detail, scale] of [['full', 1], ['short', .6], ['compact', .45], ['i
         metrics(400, 160, detail, scale, true));
     assert.ok(result.chartRows.every(row => row.y - row.height / 2 >= 49 && row.y + row.height / 2 <= 211));
     assert.equal(result.chartRows.some(row => row.role === 'name'), detail !== 'marker');
-    assert.ok(result.chartRows.filter(row => row.role === 'name').every(row => row.weight === 600));
-    assert.equal(result.initialsWeight, 600);
+    assert.ok(result.chartRows.filter(row => row.role === 'name').every(row => row.weight === (detail === 'label' ? 800 : 600)));
+    assert.equal(result.initialsWeight, 700);
+    assert.ok(result.chartRows.filter(row => row.role === 'date').every(row => row.weight === 450));
     if (detail === 'full')
     {
         assert.equal(result.avatarSize, 112);
