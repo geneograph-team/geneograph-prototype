@@ -602,7 +602,8 @@ function geneoInstallSceneKeyboardProxy(scene)
 
 function geneoUpdateSceneGraphicsStatus(scene, status)
 {
-    if (!scene.wrap.prepend) return;
+    const host = scene.wrap?.closest?.('[data-geneo-canvas-viewport]') || scene.wrap;
+    if (!host || (!host.appendChild && !host.prepend)) return;
     const failed = Boolean(status && (!status.enabled || status.failed));
     const lost = Boolean(!failed && status?.contextLost);
     if (!failed && !lost)
@@ -616,7 +617,9 @@ function geneoUpdateSceneGraphicsStatus(scene, status)
         scene.graphicsStatus = document.createElement('p');
         scene.graphicsStatus.className = 'geneo-scene-graphics-status';
         scene.graphicsStatus.setAttribute('role', 'status');
-        scene.wrap.prepend(scene.graphicsStatus);
+        scene.graphicsStatus.setAttribute('aria-live', 'polite');
+        if (host.appendChild) host.appendChild(scene.graphicsStatus);
+        else host.prepend(scene.graphicsStatus);
     }
     const message = t(failed
         ? 'Graphics acceleration is unavailable. Check your browser graphics settings.'

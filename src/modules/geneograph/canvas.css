@@ -3165,13 +3165,21 @@
 
 .geneo-scene-graphics-status {
     position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
     z-index: 999;
-    margin: 8px;
-    max-width: 22rem;
-    padding: 8px 12px;
+    margin: 0;
+    max-width: min(28rem, calc(100% - 32px));
+    padding: 10px 14px;
     color: var(--gg-text);
     background: var(--gg-panel);
-    border-radius: 6px;
+    border: 1px solid var(--gg-outline, var(--border-strong));
+    border-radius: 8px;
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--gg-scrim, #000) 18%, transparent);
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: center;
 }
 
 .geneo-scene-keyboard-proxy:not(:focus-visible):not([hidden]) {

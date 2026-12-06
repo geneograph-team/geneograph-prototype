@@ -2028,13 +2028,17 @@ async function runWebgl2GracefulFailureTests()
         });
         vm.runInContext(presentationSrc + '\n' + pixiSrc + '\n' + sceneSrc, ctx);
         const scene = makeScene([], [], 'webgl-fail-board');
-        scene.wrap.prepend = () => {};
+        const viewportChildren = [];
+        const viewportHost = { appendChild(el) { viewportChildren.push(el); } };
+        let wrapPrepends = 0;
+        scene.wrap.closest = sel => (sel === '[data-geneo-canvas-viewport]' ? viewportHost : null);
+        scene.wrap.prepend = () => { wrapPrepends++; };
         scene.frame = { request() { requested++; }, cancel() {}, flush() {} };
         runtime.sceneVisibility = scene;
-        return { ctx, scene, stats: () => ({ destroyed, requested, statusText, statusRemoved }) };
+        return { ctx, scene, stats: () => ({ destroyed, requested, statusText, statusRemoved, viewportChildren, wrapPrepends }) };
     };
 
-    // 1. Blocked WebGL init rejection marks failed=true cleanly and surfaces unavailable banner with no retries
+    // 1. Blocked WebGL init rejection marks failed=true cleanly and surfaces unavailable banner in non-scrolling viewport
     const blocked = makeCtx(async (_app, opts) =>
     {
         assert.deepEqual([...opts.preference], ['webgl']);
@@ -2050,6 +2054,8 @@ async function runWebgl2GracefulFailureTests()
     assert.equal(blocked.ctx.GeneoPixiRenderer.ensureReady(blocked.scene), false);
     blocked.ctx.geneoUpdateSceneGraphicsStatus(blocked.scene, blockedStatus);
     assert.equal(blocked.stats().statusText, 'Graphics acceleration is unavailable. Check your browser graphics settings.');
+    assert.equal(blocked.stats().viewportChildren.length, 1, 'status banner mounts inside non-scrolling viewport host');
+    assert.equal(blocked.stats().wrapPrepends, 0, 'status banner does NOT mount inside scrolled canvas wrap');
     blocked.ctx.GeneoPixiRenderer.destroyAll();
 
     // 2. Non-WebGL backend (e.g. accidental WebGPU) is rejected & destroyed cleanly
