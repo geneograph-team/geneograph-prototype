@@ -56,10 +56,6 @@ for (const [scale, detail, action, icon] of [[1, 'full', 36, 22], [.6, 'short', 
     assert.equal(result.icon, icon);
     assert.equal(result.hideActions, scale < .30);
 }
-assert.equal(metrics(400, 160, 'compact', .45).actionBand, 48);
-
-assert.equal(metrics(400, 160, 'identity', .35).actionBand, 48);
-assert.equal(metrics(400, 160, 'identity', .29).actionBand, 0);
 assert.equal(metrics(400, 160, 'full', 1).name, 18);
 assert.equal(metrics(400, 160, 'thumbnail', .22).singleInitial, true);
 assert.equal(metrics(400, 160, 'label', .14).labelInitials, true);
@@ -97,13 +93,14 @@ for (const [detail, scale] of [['full', 1], ['short', .6], ['compact', .45], ['i
     if (detail === 'full')
     {
         assert.equal(result.avatarSize, 112);
-        assert.equal(result.avatarY + result.avatarSize / 2, chartNode.y + chartNode.height / 2,
-            'the Full-stage action footer does not shift the portrait above the card center');
+        assert.equal(result.actionsOutside, false);
         assert.equal(result.chartRows.find(row => row.role === 'date').text, '24 Jul 1868 – ?');
-        const rows = result.chartRows;
-        const center = (rows[0].y - rows[0].height / 2 + rows.at(-1).y + rows.at(-1).height / 2) / 2;
-        assert.ok(Math.abs(center - result.avatarY - result.avatarSize / 2) < .01);
     }
+    const center = chartNode.y + chartNode.height / 2;
+    if (result.showPhoto) assert.ok(Math.abs(result.avatarY + result.avatarSize / 2 - center) < .01);
+    const rows = result.chartRows;
+    if (rows.length)
+        assert.ok(Math.abs((rows[0].y - rows[0].height / 2 + rows.at(-1).y + rows.at(-1).height / 2) / 2 - center) < .01);
 }
 const narrowSelectedChart = { ...chartNode, width: 320 };
 for (const zoom of [.38, .41, .44])
@@ -112,10 +109,9 @@ for (const zoom of [.38, .41, .44])
         metrics(320, 160, 'identity', zoom));
     const name = result.chartRows.find(row => row.role === 'name');
     assert.ok(name?.text.startsWith('Person'), 'selected Identity cards keep a readable name');
-    assert.ok(name.y + name.height / 2 <= chartNode.y + chartNode.height - 40 - 6,
-        'the name stays above the bottom action buttons');
+    assert.equal(result.actionsOutside, true, 'selected controls cannot cover the centered identity');
 }
-for (const zoom of [.38, .44, .59])
+for (const zoom of [.35, .38, .43, .44, .45, .57, .58, .59, .61])
 {
     const detail = context.scenePersonCardDetail(chartNode.width * zoom, chartNode.height * zoom);
     const layout = metrics(400, 160, detail, zoom);
@@ -127,8 +123,12 @@ for (const zoom of [.38, .44, .59])
         const names = result.chartRows.filter(row => row.role === 'name');
         assert.equal(names.map(row => row.text).join(' '), 'Archibald Whiskers');
         if (zoom === .38) assert.equal(names.length, 2);
-        assert.ok(result.chartRows.every(row => row.x === names[0].x
-            && row.y + row.height / 2 <= chartNode.y + chartNode.height - layout.actions - 6));
+        assert.ok(result.chartRows.every(row => row.x === names[0].x));
+        const first = result.chartRows[0], last = result.chartRows.at(-1);
+        const center = chartNode.y + chartNode.height / 2;
+        assert.ok(Math.abs((first.y - first.height / 2 + last.y + last.height / 2) / 2 - center) < .01);
+        assert.ok(Math.abs(result.avatarY + result.avatarSize / 2 - center) < .01);
+        assert.equal(result.actionsOutside, true);
     }
 }
 context.geneoPersonCardPhotoBaseSize = () => 128;

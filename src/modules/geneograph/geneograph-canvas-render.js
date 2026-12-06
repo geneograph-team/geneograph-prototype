@@ -504,6 +504,7 @@ function geneoSyncChartNativeCard(card, node, scene, metrics)
     if (metrics.hideActions && document.activeElement?.closest?.('.geneo-person-edit-action, .geneo-person-add-relative, .geneo-avatar-action')
         && card.contains(document.activeElement)) card.focus({ preventScroll: true });
     card.toggleAttribute('data-geneo-chart-hide-actions', metrics.hideActions);
+    card.toggleAttribute('data-geneo-chart-actions-outside', info.actionsOutside);
     for (const [name, value] of Object.entries({ action: metrics.actions, icon: metrics.icon, ...geneoChartNativeAvatarStyle(info, node) }))
         card.style.setProperty('--geneo-chart-' + name + (name === 'action' || name === 'icon' ? '-size' : ''), value + 'px');
     // Initial markup uses local properties for snapshots; remove them so that

@@ -5,4 +5,5 @@
 - [ ] Verify Chart visual parity and saved-board behavior in the browser.
 - [x] Share Tree date formatting; align the complete Chart identity block, apply stage typography and action sizing.
 - [x] Update current Chart defaults, seeded board presentation and targeted regressions.
-- [ ] Founder QA: compare all seven stages, long names, exact/partial/unknown dates, action hover/selection, photos, resize and export.
+- [x] Remove unselected-hover overlay admission and permanent action-space reservation; center Chart identity and portrait and separate intermediate-stage controls from the content.
+- [ ] Founder QA: compare all seven stages (especially 35–61%), long names, exact/partial/unknown dates, selected hover/keyboard/touch actions, photos, resize and export. Check controls do not interfere with neighboring cards or connectors.
