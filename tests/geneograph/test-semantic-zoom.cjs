@@ -94,6 +94,8 @@ for (const [detail, scale] of [['full', 1], ['short', .6], ['compact', .45], ['i
     if (detail === 'full')
     {
         assert.equal(result.avatarSize, 112);
+        assert.equal(result.avatarY + result.avatarSize / 2, chartNode.y + chartNode.height / 2,
+            'the Full-stage action footer does not shift the portrait above the card center');
         assert.equal(result.chartRows.find(row => row.role === 'date').text, '24 Jul 1868 – ?');
         const rows = result.chartRows;
         const center = (rows[0].y - rows[0].height / 2 + rows.at(-1).y + rows.at(-1).height / 2) / 2;

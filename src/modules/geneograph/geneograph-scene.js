@@ -190,11 +190,7 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
             add(scenePersonCardEllipsize(date, dateWidth, dateMeasure), dateSize, 450, dateWidth, secondary, 'date', index ? 1 : 6);
     }
     const blockHeight = rows.reduce((sum, row) => sum + row.height + row.gap, 0);
-    const innerHeight = Math.max(0, height - 4);
-    const contentHeight = Math.max(photoSize, blockHeight);
-    const contentTop = y + 2 + Math.max(0, Math.min((innerHeight - contentHeight) / 2,
-        innerHeight - metrics.footer - contentHeight));
-    const center = contentTop + contentHeight / 2;
+    const center = y + height / 2;
     let top = Math.max(y + 2, center - blockHeight / 2 - (detail === 'compact' && dates.length ? 2 : 0));
     const chartRows = rows.map(row =>
     {
