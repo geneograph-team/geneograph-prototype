@@ -270,9 +270,11 @@ vm.runInContext(`
     assert.ok(largeCountHtml.includes('>×123</button>'));
     assert.ok(secondaryHtml.includes('>×3</span>'));
     assert.ok(!renderTreePersonCard(record).includes('class="tree-card-badges"'));
-    assert.equal(treePersonDisplayNames(record).identityName, 'Anna E.');
+    assert.equal(treePersonDisplayNames(record).identityName, 'Anna Example-Surname');
     assert.equal(treePersonDisplayNames(record).initials.pair, 'AE');
-    assert.ok(html.includes('><span class="tree-name-word">Anna</span> <span class="tree-name-word">E.</span></h3>'));
+    assert.ok(html.includes('><span class="tree-name-word">Anna</span> <span class="tree-name-word tree-name-surname">Example-Surname</span></h3>'));
+    assert.equal(renderTreeNameWords('van der Meer', true),
+        '<span class="tree-name-word tree-name-surname">van</span> <span class="tree-name-word tree-name-surname">der</span> <span class="tree-name-word tree-name-surname">Meer</span>');
     // Keep authored word boundaries, Unicode, punctuation and safe HTML.
     assert.equal(renderTreeNameWords('  Анна   Мария Б.  '),
         '<span class="tree-name-word">Анна</span> <span class="tree-name-word">Мария</span> <span class="tree-name-word">Б.</span>');
@@ -284,7 +286,7 @@ vm.runInContext(`
     assert.ok(html.includes('class="tree-label-initials" aria-hidden="true">AE</span>'));
     assert.equal(treePersonDisplayNames({ id: 'surname', names: { last: 'Smith' }, name: 'Smith' }).identityName, 'Smith');
     assert.equal(treePersonDisplayNames({ id: 'given', names: { first: 'Anna' }, name: 'Anna' }).identityName, 'Anna');
-    assert.equal(treePersonDisplayNames({ id: 'maiden', names: { first: 'Anna', maiden: 'Smith' }, name: 'Anna (Smith)' }).identityName, 'Anna S.');
+    assert.equal(treePersonDisplayNames({ id: 'maiden', names: { first: 'Anna', maiden: 'Smith' }, name: 'Anna (Smith)' }).identityName, 'Anna Smith');
     assert.equal(treeCardInitials({ names: { first: 'Élodie', last: 'Öberg' } }).pair, 'ÉÖ');
     assert.equal(treeCardInitials({ names: {} }).pair, '?');
     assert.equal(JSON.stringify(person), original);
@@ -293,7 +295,7 @@ vm.runInContext(`
     assert.equal(localized.chartName, 'Эдит Вискерфильд');
     assert.equal(localized.chartMaiden, 'Пуррингтон');
     assert.equal(localized.displayName, 'Эдит Вискерфильд (Пуррингтон)');
-    assert.equal(localized.identityName, 'Эдит В.');
+    assert.equal(localized.identityName, 'Эдит Вискерфильд');
     assert.equal(localized.initials.pair, 'ЭВ');
     assert.equal(treePersonDisplayNames({ id: 'custom', name: 'Only Name' }).chartName, 'Only Name');
     // A multiword authored First field is not reinterpreted as Middle.
@@ -303,7 +305,40 @@ vm.runInContext(`
     assert.equal(longFirstNames.chartName, 'Екатерина Анатольевна Примерова');
     assert.equal(longFirstNames.chartMaiden, 'Образцова');
     assert.equal(longFirstNames.compactName, 'Екатерина Анатольевна Примерова (Образцова)');
-    assert.equal(longFirstNames.identityName, 'Екатерина Анатольевна П.');
+    assert.equal(longFirstNames.identityName, 'Екатерина Анатольевна Примерова');
+    assert.equal(longFirstNames.identitySurname, 'Примерова');
+    // Simulate the CSS word layout in unscaled coordinates. A complete
+    // surname on a visible row wins; only a hidden surname can be fitted.
+    const fitStyle = { lineHeight: '44.2px', maxHeight: '88.4px', columnGap: '8.5px', fontSize: '34px' };
+    const fitWord = (textContent, offsetTop, offsetLeft, offsetWidth, surname = false) =>
+        ({ textContent, offsetTop, offsetLeft, offsetWidth, firstChild: {},
+            classList: { contains: value => surname && value === 'tree-name-surname' } });
+    const firstWord = fitWord('Анна', 0, 124, 90);
+    const secondWord = fitWord('Мария', 44, 124, 140);
+    const lastWord = fitWord('Примерова', 88, 124, 200, true);
+    const nameBox = { children: [firstWord, secondWord, lastWord], offsetLeft: 124,
+        ownerDocument: { createRange: () => ({ setStart() {}, setEnd() {},
+            getBoundingClientRect: () => ({ width: 7 }) }) },
+        getBoundingClientRect: () => ({ width: 91 }) };
+    const partialSurname = treeIdentitySurnameFit(nameBox, 260, fitStyle);
+    assert.equal(partialSurname.word, lastWord);
+    assert.equal(partialSurname.width, 110.5);
+    lastWord.offsetTop = 44;
+    assert.equal(treeIdentitySurnameFit(nameBox, 260, fitStyle), null);
+    lastWord.offsetTop = 88;
+    secondWord.offsetWidth = 230;
+    assert.equal(treeIdentitySurnameFit(nameBox, 260, fitStyle), null);
+    secondWord.offsetWidth = 140;
+    secondWord.offsetTop = 88;
+    assert.equal(treeIdentitySurnameFit(nameBox, 260, fitStyle), null);
+    // Hover may shorten a surname but cannot skip an omitted given word.
+    const hoverStyle = { ...fitStyle, maxHeight: '44.2px' };
+    nameBox.children = [firstWord, lastWord];
+    firstWord.offsetWidth = 120;
+    lastWord.offsetTop = 44;
+    assert.equal(treeIdentitySurnameFit(nameBox, 260, hoverStyle).width, 130.5);
+    assert.equal(treeIdentitySurnameFit(nameBox, 140, hoverStyle), null);
+    assert.equal(treeIdentitySurnameFit(nameBox, 0, fitStyle), null);
     assert.equal(longFirstNames.givenName, 'Екатерина Анатольевна');
     assert.equal(longFirstNames.initials.pair, 'ЕП');
     assert.ok(styles.includes('grid-template-columns: var(--tree-avatar-size, 96px) minmax(0, 1fr)'));

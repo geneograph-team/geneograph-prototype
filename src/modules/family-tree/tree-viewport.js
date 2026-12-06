@@ -144,6 +144,7 @@ function disposeTreeRenderer()
     cancelTreePerformanceGesture(runtime);
     clearTreePortraits(runtime);
     runtime.portraitCache?.dispose();
+    runtime.identityNameFitter?.dispose();
     runtime.resize.disconnect();
     runtime.viewportFrame.cancel();
     runtime.controller.abort();

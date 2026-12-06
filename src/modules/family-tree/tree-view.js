@@ -341,6 +341,7 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
             placeholders: canvas.querySelector('[data-tree-placeholders]'), controls: canvas.querySelector('[data-tree-focus-controls]'),
             lines: canvas.querySelector('.tree-lines'), controller: new AbortController(), contentRevision: 0 };
         treeRenderRuntime = runtime;
+        runtime.identityNameFitter = createTreeIdentityNameFitter(runtime.cards);
         bindTreeViewport(runtime);
         bindTreeRenderer(runtime);
     }
@@ -625,9 +626,9 @@ function treePersonDisplayNames(person)
         ? localize(person.compactName) : displayName;
     const given = localize(normalizeNameSegment(person.first || names.first));
     const family = localize(normalizeNameSegment(names.last || names.maiden));
-    const familyInitial = treeNameInitial(family);
-    const identityName = given ? [given, familyInitial && familyInitial + '.'].filter(Boolean).join(' ') : compactName;
+    const identityName = given ? [given, family].filter(Boolean).join(' ') : compactName;
     return { displayName, compactName, givenName: given || compactName, identityName,
+        identitySurname: given ? family : '',
         initials: treeCardInitials(person, localize),
         chartName: person.chartName ? localize(person.chartName) : displayName,
         chartMaiden: person.chartMaiden ? localize(person.chartMaiden) : '' };
@@ -645,10 +646,94 @@ function renderTreeFocusControl(control)
     return `<button class="tree-focus-control" type="button" style="left:${control.x}px;top:${control.y}px" data-tree-card-focus="${escapeHtml(person.id)}" data-i18n-skip aria-label="${escapeHtml(accessibleLabel)}">${icon.focus}<span>${visibleLabel}</span></button>`;
 }
 
-function renderTreeNameWords(name)
+function renderTreeNameWords(name, surname = false)
 {
     return String(name ?? '').trim().split(/\s+/u).filter(Boolean)
-        .map(word => `<span class="tree-name-word">${escapeHtml(word)}</span>`).join(' ');
+        .map(word => `<span class="tree-name-word${surname ? ' tree-name-surname' : ''}">${escapeHtml(word)}</span>`).join(' ');
+}
+
+// The normal CSS word layout tries all complete words first. Only fit an
+// omitted surname word into the last visible row if its prefix can fit.
+function treeIdentitySurnameFit(name, width, style)
+{
+    const words = [...name.children];
+    const lineHeight = parseFloat(style.lineHeight);
+    const lines = Math.round(parseFloat(style.maxHeight) / lineHeight);
+    if (!words.length || !width || !lineHeight || lines < 1) return null;
+    const top = words[0].offsetTop;
+    const omitted = words.findIndex(word => Math.round((word.offsetTop - top) / lineHeight) >= lines);
+    if (omitted <= 0 || !words[omitted].classList.contains('tree-name-surname')) return null;
+    const previous = words[omitted - 1];
+    const word = words[omitted];
+    const remaining = width - (previous.offsetLeft - name.offsetLeft + previous.offsetWidth)
+        - parseFloat(style.columnGap) - 1;
+    if (remaining <= 0) return null;
+    // Leave room for at least the first complete grapheme and the ellipsis.
+    const first = treeInitialSegmenter?.segment(word.textContent)[Symbol.iterator]().next().value?.segment
+        || Array.from(word.textContent)[0] || '';
+    if (!first) return null;
+    const range = name.ownerDocument.createRange();
+    range.setStart(word.firstChild, 0);
+    range.setEnd(word.firstChild, first.length);
+    const scale = name.getBoundingClientRect().width / width;
+    const firstWidth = range.getBoundingClientRect().width / scale;
+    if (remaining < firstWidth + parseFloat(style.fontSize)) return null;
+    return { word, width: remaining };
+}
+
+function createTreeIdentityNameFitter(layer)
+{
+    if (typeof ResizeObserver !== 'function' || typeof MutationObserver !== 'function') return null;
+    const fitted = new WeakMap();
+    const selector = '.tree-name-identity';
+    const resize = new ResizeObserver(entries =>
+    {
+        const changed = [];
+        // Clear previous constraints as a batch before reading natural layout.
+        for (const { target, contentRect } of entries)
+        {
+            if (!layer.contains(target)) continue;
+            const style = getComputedStyle(target);
+            const width = contentRect.width;
+            const key = width + '|' + style.maxHeight + '|' + style.font;
+            const previous = fitted.get(target);
+            if (previous?.key === key) continue;
+            previous?.word?.style.removeProperty('max-width');
+            fitted.set(target, { key });
+            if (width > 0) changed.push({ target, width, style });
+        }
+        // Batch reads before writes; transforms alone do not resize a name.
+        const results = changed.map(({ target, width, style }) =>
+            ({ target, fit: treeIdentitySurnameFit(target, width, style) }));
+        for (const { target, fit } of results)
+        {
+            if (!fit) continue;
+            fit.word.style.maxWidth = fit.width + 'px';
+            fitted.get(target).word = fit.word;
+        }
+    });
+    function visit(node, callback)
+    {
+        if (node.nodeType !== 1) return;
+        if (node.matches(selector)) callback(node);
+        node.querySelectorAll(selector).forEach(callback);
+    }
+    const mutations = new MutationObserver(records =>
+    {
+        for (const record of records)
+        {
+            record.removedNodes.forEach(node => visit(node, target =>
+            {
+                resize.unobserve(target);
+                fitted.get(target)?.word?.style.removeProperty('max-width');
+                fitted.delete(target);
+            }));
+            record.addedNodes.forEach(node => visit(node, target => resize.observe(target)));
+        }
+    });
+    mutations.observe(layer, { childList: true, subtree: true });
+    layer.querySelectorAll(selector).forEach(target => resize.observe(target));
+    return { dispose() { mutations.disconnect(); resize.disconnect(); } };
 }
 
 function renderTreePersonCard(person)
@@ -666,7 +751,10 @@ function renderTreePersonCard(person)
           === treeProjectViewState()
               .focusPersonId;
 
-    const { displayName, compactName, givenName, identityName, initials, chartName, chartMaiden } = treePersonDisplayNames(person);
+    const { displayName, compactName, givenName, identityName, identitySurname, initials, chartName, chartMaiden } = treePersonDisplayNames(person);
+    const identityWords = identitySurname
+        ? renderTreeNameWords(givenName) + ' ' + renderTreeNameWords(identitySurname, true)
+        : renderTreeNameWords(identityName);
     const dates = treeCardDatePresentation(person.birthFact, person.deathFact, person.status, state.language);
     const editLabel = state.language === 'ru' ? `Редактировать: ${displayName}` : `Edit ${displayName}`;
     const label = repeated
@@ -717,7 +805,7 @@ function renderTreePersonCard(person)
           <div class="tree-card-content">
             <span class="tree-given-name tree-name-words" aria-hidden="true">${renderTreeNameWords(givenName)}</span>
             <span class="tree-label-initials" aria-hidden="true">${escapeHtml(initials.pair)}</span>
-            <h3 class="tree-name tree-name-identity tree-name-words" title="${escapeHtml(displayName)}">${renderTreeNameWords(identityName)}</h3>
+            <h3 class="tree-name tree-name-identity tree-name-words" title="${escapeHtml(displayName)}">${identityWords}</h3>
             <h3
               class="tree-name tree-name-full tree-name-words"
               title="${escapeHtml(displayName)}">
