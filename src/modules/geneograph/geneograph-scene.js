@@ -957,7 +957,9 @@ function geneoImageSourceKey(node, request = null)
         node?.imageRef?.scope || '',
         node?.imageRef?.id || '',
         request?.photo?.src || '',
-        request?.photo?.updatedAt || ''
+        request?.photo?.updatedAt || '',
+        Number(request?.photo?.width) || 0,
+        Number(request?.photo?.height) || 0
     ].join('|');
 }
 
@@ -1063,16 +1065,17 @@ function geneoUpdateScenePortraits(scene, demand, scale)
         const crop = !photo?.src ? null
             : isImage ? imageRequest.crop : region ? null : normalizePersonPhotoCrop(avatar.primaryPhotoCrop);
         const aspect = isImage ? (imageRequest?.aspect || 1) : 1;
+        const sourceWidth = Number(photo?.width) || 0;
+        const sourceHeight = Number(photo?.height) || 0;
+        const sourceRevision = photo?.updatedAt || '';
         const mediaKey = isImage
             ? JSON.stringify([
                 'image', sourceKey, source, photo?.src || '',
-                Number(photo?.width) || 0, Number(photo?.height) || 0,
-                photo?.updatedAt || '', crop, aspect
+                sourceWidth, sourceHeight, sourceRevision, crop, aspect
             ])
             : JSON.stringify([
                 'person', avatar?.primaryPhotoId || '', source, photo?.src || '',
-                Number(photo?.width) || 0, Number(photo?.height) || 0,
-                photo?.updatedAt || '', region, crop
+                sourceWidth, sourceHeight, sourceRevision, region, crop
             ]);
         if (!lease || lease.mediaKey !== mediaKey)
         {
@@ -1107,10 +1110,11 @@ function geneoUpdateScenePortraits(scene, demand, scale)
             lease = { mediaKey, sourceKey, cropKey, ownerScene: scene, ownerNode: node, ownerKey: key,
                 currentSourceKey: lease?.currentSourceKey || '',
                 current: lease?.current, currentKey: lease?.currentKey, source, original: photo.src, region, crop,
-                sourcePixels: Number(photo.width) * Number(photo.height) || 0,
+                sourcePixels: sourceWidth * sourceHeight || 0,
                 targetSize: imageRequest?.targetSize
                     || geneoPersonCardPhotoBaseSize(geneoPersonCardEffectiveSettings(node, scene.diagram, model)),
-                aspect, base: JSON.stringify([sourceTokens.get(source), region, crop, aspect]) };
+                aspect,
+                base: JSON.stringify([sourceTokens.get(source), sourceRevision, sourceWidth, sourceHeight, region, crop, aspect]) };
             leases.set(image, lease);
         }
         const size = (isImage ? Math.max(node.width, node.height) : Math.min(node.width, node.height, lease.targetSize)) * scale;

@@ -146,6 +146,33 @@ async function run()
     context.geneoUpdateScenePortraits(scene, boardImageDemand, 1);
     assert.equal(jobs.length, jobsBeforeNoop, 'unchanged same-ID source preserves existing lease');
 
+    // Changing updatedAt while retaining the same source URL produces a distinct derivative-cache key and resubscribes
+    let currentUpdatedAt = '2026-12-06T18:30:00Z';
+    let currentWidth = 800;
+    let currentHeight = 600;
+    context.resolveGeneographImageSource = () => ({
+        available: true, width: currentWidth, height: currentHeight,
+        photo: { src: currentSource, width: currentWidth, height: currentHeight, updatedAt: currentUpdatedAt }
+    });
+    const jobsBeforeUpdatedAt = jobs.length;
+    context.geneoUpdateScenePortraits(scene, boardImageDemand, 1);
+    assert.equal(jobs.length, jobsBeforeUpdatedAt + 1, 'changing updatedAt with same source URL requests a new derivative');
+    const updatedAtJob = jobs.at(-1);
+    assert.notEqual(updatedAtJob.key, sameIdJob.key, 'derivative-cache key includes source updatedAt revision');
+    await resolve(updatedAtJob, 'blob:recovered-v2-rev2');
+    assert.equal(published, 'blob:recovered-v2-rev2', 'updatedAt change publishes replacement texture');
+
+    // Changing intrinsic image dimensions while retaining the same source URL & updatedAt requests a new derivative
+    currentWidth = 1024;
+    currentHeight = 768;
+    const jobsBeforeDims = jobs.length;
+    context.geneoUpdateScenePortraits(scene, boardImageDemand, 1);
+    assert.equal(jobs.length, jobsBeforeDims + 1, 'changing intrinsic dimensions with same source URL requests a new derivative');
+    const dimsJob = jobs.at(-1);
+    assert.notEqual(dimsJob.key, updatedAtJob.key, 'derivative-cache key includes intrinsic image dimensions');
+    await resolve(dimsJob, 'blob:recovered-v2-dims');
+    assert.equal(published, 'blob:recovered-v2-dims', 'dimension change publishes replacement texture');
+
     // Removing the resolved source clears the old texture and marks missing-source
     context.resolveGeneographImageSource = () => ({ available: false, width: 0, height: 0, photo: null });
     context.geneoUpdateScenePortraits(scene, boardImageDemand, 1);
