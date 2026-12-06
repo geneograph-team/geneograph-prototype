@@ -168,14 +168,14 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     let dates = dateLines.length === 2 && dateMeasure(dateLines.join(' ')) <= dateWidth
         ? [dateLines.join(' ')] : dateLines;
     const dateHeight = () => dates.length ? dates.length * dateSize * 1.3 + dates.length - 1 + 6 : 0;
-    const nameReserve = detail === 'identity' || (detail === 'compact' && !dates.length) ? metrics.reserve : 0;
+    const nameReserve = detail === 'compact' && !dates.length ? metrics.reserve : 0;
     const measureName = measure(nameSize, metrics.weight);
     const firstWord = nameText.trim().split(/\s+/u)[0];
     const aboveActions = nameReserve > 0 && textWidth - nameReserve < measureName(firstWord);
     const nameWidth = Math.max(1, textWidth - (aboveActions ? 0 : nameReserve));
-    let nameLimit = detail === 'short' ? 3 : detail === 'label' || detail === 'identity' && metrics.reserve ? 1 : 2;
+    let nameLimit = detail === 'short' ? 3 : detail === 'label' ? 1 : 2;
     let maidenRows = full && maiden ? scenePersonCardNameLines(maiden, textWidth, 1, measure(dateSize, 500)) : [];
-    const budget = Math.max(0, height - 4 - metrics.footer);
+    const budget = Math.max(0, height - 4 - Math.max(metrics.footer, metrics.identityActionBand));
     // Keep at least one identity line on manually shortened cards.
     if (nameSize * lineHeight + dateHeight() + maidenRows.length * dateSize * 1.3 > budget) maidenRows = [];
     if (dates.length === 2 && nameSize * lineHeight + dateHeight() > budget) dates = [dates.join(' ')];
@@ -198,7 +198,7 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     const centeredTop = center - blockHeight / 2 - (detail === 'compact' && dates.length ? 2 : 0);
     // Keep a full-width name above the action buttons when their side lane is too narrow.
     const actionTop = y + height - metrics.actions - 6;
-    let top = Math.max(y + 2, aboveActions ? Math.min(centeredTop, actionTop - blockHeight - 2) : centeredTop);
+    let top = Math.max(y + 2, aboveActions || metrics.identityActionBand ? Math.min(centeredTop, actionTop - blockHeight - 2) : centeredTop);
     const chartRows = rows.map(row =>
     {
         top += row.gap;

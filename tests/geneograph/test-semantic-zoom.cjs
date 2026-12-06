@@ -48,7 +48,7 @@ vm.runInContext(fs.readFileSync('src/shared/genealogy-dates.js', 'utf8'), contex
 context.normalizeLivingStatus = value => value || 'Unknown';
 const metrics = context.sceneChartCardMetrics;
 for (const [scale, detail, action, icon] of [[1, 'full', 36, 22], [.6, 'short', 42, 22],
-    [.45, 'compact', 56, 32], [.35, 'identity', 80, 44], [.29, 'identity', 80, 44],
+    [.45, 'compact', 40, 24], [.35, 'identity', 40, 24], [.29, 'identity', 40, 24],
     [.22, 'thumbnail', 0, 0], [.14, 'label', 0, 0], [.10, 'marker', 0, 0]])
 {
     const result = metrics(400, 160, detail, scale, true);
@@ -56,10 +56,10 @@ for (const [scale, detail, action, icon] of [[1, 'full', 36, 22], [.6, 'short', 
     assert.equal(result.icon, icon);
     assert.equal(result.hideActions, scale < .30);
 }
-assert.equal(metrics(400, 160, 'compact', .45, true).reserve, 124);
+assert.equal(metrics(400, 160, 'compact', .45, true).reserve, 92);
 assert.equal(metrics(400, 160, 'compact', .45, false).reserve, 0);
-assert.equal(metrics(400, 160, 'identity', .35, true).reserve, 172);
-assert.equal(metrics(400, 160, 'identity', .29, true).reserve, 0);
+assert.equal(metrics(400, 160, 'identity', .35, true).identityActionBand, 48);
+assert.equal(metrics(400, 160, 'identity', .29, true).identityActionBand, 0);
 assert.equal(metrics(400, 160, 'full', 1).name, 18);
 assert.equal(metrics(400, 160, 'thumbnail', .22).singleInitial, true);
 assert.equal(metrics(400, 160, 'label', .14).labelInitials, true);
@@ -112,7 +112,7 @@ for (const zoom of [.38, .41, .44])
         metrics(320, 160, 'identity', zoom, true));
     const name = result.chartRows.find(row => row.role === 'name');
     assert.ok(name?.text.startsWith('Person'), 'selected Identity cards keep a readable name');
-    assert.ok(name.y + name.height / 2 <= chartNode.y + chartNode.height - 80 - 6,
+    assert.ok(name.y + name.height / 2 <= chartNode.y + chartNode.height - 40 - 6,
         'the name stays above the bottom action buttons');
 }
 context.geneoPersonCardPhotoBaseSize = () => 128;

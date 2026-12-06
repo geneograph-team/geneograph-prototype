@@ -2335,7 +2335,7 @@ var GeneoPixiRenderer = (function (global)
         const clientWidth = viewport?.clientWidth ?? scene.wrap.clientWidth;
         const clientHeight = viewport?.clientHeight ?? scene.wrap.clientHeight;
         const bounds = getRuntime()?.bounds || { left: 0, top: 0 };
-        const dpr = Math.min(2, global.devicePixelRatio || 1);
+        const dpr = Math.min(2, Math.max(1.5, global.devicePixelRatio || 1));
         const selectionColor = resolveSelectionColor(shared, scene);
 
         const host = scene.stage?.parentNode && scene.stage.parentNode !== scene.wrap
@@ -2529,7 +2529,7 @@ var GeneoPixiRenderer = (function (global)
             app.init({
                 width: Math.max(320, scene.wrap?.clientWidth || 800),
                 height: Math.max(200, scene.wrap?.clientHeight || 600),
-                resolution: Math.min(2, global.devicePixelRatio || 1),
+                resolution: Math.min(2, Math.max(1.5, global.devicePixelRatio || 1)),
                 autoDensity: false,
                 antialias: true,
                 backgroundAlpha: 0,

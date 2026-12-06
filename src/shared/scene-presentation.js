@@ -98,10 +98,10 @@ function scenePersonCardDates(birth, death, status, language, compact = false)
 function sceneChartCardMetrics(width, height, detail, scale = 1, actionsVisible = false)
 {
     const projectedWidth = width * scale, projectedHeight = height * scale;
-    const actions = { full: 36, short: 42, compact: 56, identity: 80 }[detail] || 0;
-    const icon = { full: 22, short: 22, compact: 32, identity: 44 }[detail] || 0;
+    const actions = { full: 36, short: 42, compact: 40, identity: 40 }[detail] || 0;
+    const icon = { full: 22, short: 22, compact: 24, identity: 24 }[detail] || 0;
     const hideActions = !actions || projectedWidth < 120 || projectedHeight < 48;
-    const reserve = !hideActions && actionsVisible && ['compact', 'identity'].includes(detail) ? 2 * actions + 12 : 0;
+    const reserve = !hideActions && actionsVisible && detail === 'compact' ? 2 * actions + 12 : 0;
     const adaptive = base => Math.min(base * 1.25, Math.max(base, Math.ceil(11 / Math.max(.03, scale) / 2) * 2));
     const name = detail === 'label'
         ? Math.min(104, Math.max(33, Math.round(11 / Math.max(.03, scale) / 2) * 2))
@@ -112,6 +112,7 @@ function sceneChartCardMetrics(width, height, detail, scale = 1, actionsVisible 
         weight: detail === 'label' ? 800 : 600,
         actions, icon, hideActions, reserve,
         footer: ['full', 'short'].includes(detail) ? actions + 4 : 0,
+        identityActionBand: detail === 'identity' && actionsVisible && !hideActions ? actions + 8 : 0,
         singleInitial: detail === 'thumbnail' && projectedWidth < 96,
         labelInitials: scenePersonCardUsesInitials(detail, projectedWidth)
     };
