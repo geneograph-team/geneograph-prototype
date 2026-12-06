@@ -2,52 +2,52 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Open findings:** 5 - 1 major, 3 minor, 1 nit. **Verified findings:** 6, closed by the documentation and OpenSpec reconciliation in `776c0f8`.
+**Open findings:** 9 - 1 major, 7 minor, 1 nit. **Verified findings:** 6. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
 ## Status legend
 
-`open` - recorded, unclaimed. `claimed` - a fixing agent took it. `fixed-pending-verification` - fix reported, awaiting reviewer confirmation. `verified` - closed by the reviewer. `wontfix` - founder accepted the risk. `deferred` - valid, out of current scope. `superseded` - replaced.
+`open` - recorded, unclaimed. `claimed` - a fixing agent took it. `fixed-pending-verification` - fix reported, awaiting reviewer confirmation. `verified` - closed by the reviewer. `withdrawn` - the finding is not supported once the full rendered path is inspected; keep the evidence for traceability. `wontfix` - founder accepted the risk. `deferred` - valid, out of current scope. `superseded` - replaced.
 
 ## Findings index
 
 | ID | Severity | Area | Status | Location | Summary |
 | --- | --- | --- | --- | --- | --- |
-| CR-001 | Major | Accessibility | open | `src/shared/resource-picker.css:136-140` | Shared picker search input has no visible focus indicator |
+| CR-001 | - | Accessibility | withdrawn | `src/shared/controls.css:147` | Withdrawn: the `app-search-field` wrapper supplies the focus-within border |
 | CR-002 | Minor | Documentation | verified | `README.md:101` | README repeated a superseded "local agents must not use Git" rule |
 | CR-003 | Minor | Documentation | verified | `openspec/config.yaml:4` | OpenSpec context claimed the project has no build step |
 | CR-004 | Minor | Documentation | verified | `README.md:105`, `README.md:111`, `doc/browser-geocoder-setup.md:70` | Three links targeted renamed design-guide anchors |
 | CR-005 | Minor | Documentation | verified | `doc/design-document.md:3` | Design guide described settlement filtering as "being verified" after #349 closed |
 | CR-006 | Major | OpenSpec contract | verified | `openspec/specs/gedcom-import/spec.md:76` | Requirement had no scenario and failed strict validation |
 | CR-007 | Minor | OpenSpec hygiene | verified | `openspec/specs/*/spec.md` | 16 specs failed `--strict` on long-requirement warnings; policy was undecided |
-| CR-008 | Minor | CSS cascade | open | `src/core/foundation.css:3713` | 95 `!important` declarations invert normal cascade ownership |
+| CR-008 | Minor | CSS cascade | open | `src/core/foundation.css:3713` | 99 `!important` declarations invert normal cascade ownership |
 | CR-009 | Minor | Standards enforcement | open | `package.json:9-14` | No check protects the shared-global load contract or formatting |
-| CR-010 | Minor | Security/maintainability | open | `src/shared/shared-actions.js:2991` | 222 raw `innerHTML` sinks rely on convention-only escaping |
+| CR-010 | Minor | Security/maintainability | open | `src/shared/shared-actions.js:2998` | 223 raw `innerHTML` sinks rely on convention-only escaping |
 | CR-011 | Nit | Diagnostics | open | `src/modules/geneograph/geneograph-pickers.js:3169` | Bare `console.error(error)` without module context |
+| CR-012 | Minor | Documentation links | open | `doc/project-data-contract.md:18` | Link targets a requirement anchor renamed to include burial facts |
+| CR-013 | Major | Architecture | open | `src/modules/projects/gedcom-import.js:1706` | Import mapper is a 1,393-line monolith |
+| CR-014 | Minor | Diagnostics | open | `src/modules/projects/gedcom-import.js:1711` | Mapping deadline reuses the parse budget and message |
+| CR-015 | Minor | Maintainability | open | `src/modules/projects/gedcom-import.js:4558` | Import dialog binder is 441 lines |
+| CR-016 | Minor | Test integrity | open | `tests/projects/test-gedcom-matching-status.cjs:8` | Matching-status check fails to load after helper extraction |
 
 ---
 
 ## CR-001 - Shared picker search has no visible focus indicator
 
-- **Severity:** Major
+- **Severity:** Major (withdrawn)
 - **Area:** Accessibility, shared controls
-- **Status:** open
+- **Status:** withdrawn
+- **Resolved:** 2026-12-06, reviewed source at `08e35ad`
 - **Found in:** [2026-12-03 baseline](reviews/2026-12-03-baseline.md)
 
 **Evidence.** [resource-picker.css](../../src/shared/resource-picker.css#L136-L140) removes both the outline and box-shadow on `.rp-search input:focus` and `:focus-visible` with `!important`. The input is borderless and transparent at [resource-picker.css:597-606](../../src/shared/resource-picker.css#L597-L606). The global visible-focus rule at [foundation.css:197](../../src/core/foundation.css#L197) is therefore overridden, and no `.rp-search:focus-within` rule exists in any of the 36 stylesheets (verified by repository-wide search).
 
-**Follow-up evidence (2026-12-06, source at `eba89c1`).** The actual [picker markup](../../src/shared/resource-picker.js#L424) uses a label with both `.app-search-field` and `.rp-search`. The existing [shared control rule](../../src/shared/controls.css#L146-L150) sets the wrapper border color on `:focus-within`. The absence of a picker-specific rule does not establish that focus is invisible. This is a plausible false positive; verify the rendered wrapper indicator and contrast in both themes before proposing any CSS change. The original evidence is retained above and the finding stays open pending browser verification.
+**Follow-up evidence (2026-12-06, source at `eba89c1`).** The actual [picker markup](../../src/shared/resource-picker.js#L424) uses a label with both `.app-search-field` and `.rp-search`. The existing [shared control rule](../../src/shared/controls.css#L146-L150) sets the wrapper border color on `:focus-within`. The absence of a picker-specific rule does not establish that focus is invisible. This is a plausible false positive; verify the rendered wrapper indicator and contrast in both themes before proposing any CSS change. The original evidence is retained above; the finding is resolved below as withdrawn.
 
-**Potential impact.** If the wrapper's treatment is absent or not sufficiently visible, keyboard users may lose their position in shared picker dialogs. This would violate the visible-focus requirement in [AGENTS.md](../../AGENTS.md) section 5 and WCAG 2.4.7. No browser result is claimed here.
+**Why withdrawn.** The wrapper is the rendered focus target: the picker markup at [resource-picker.js:424](../../src/shared/resource-picker.js#L424) puts `.app-search-field` and `.rp-search` on one label, [controls.css:146-150](../../src/shared/controls.css#L146-L150) changes that wrapper's border on `:focus-within`, and the token resolves through [foundation.css:66](../../src/core/foundation.css#L66) to the primary brand color. The original claim that no focus indicator exists is therefore not supported. Whether a one-pixel border change is sufficiently visible in both themes is a browser and design question, not a proven defect.
 
-**Fix guidance.** First verify the existing wrapper treatment; if it is sufficient, record evidence and let the independent reviewer resolve the finding without a CSS change. Otherwise give the field an observable focus treatment. The smallest consistent options are a container ring such as `.rp-search:focus-within { outline: 2px solid var(--brand-green-300); outline-offset: -2px; }`, or removing the `outline: none` override and letting the global ring apply. Reuse the established focus token and placement from `controls.css` rather than inventing a new color.
+**Reopen condition.** Only with browser evidence that the focused picker search has no discernible change in either theme, or a measured contrast failure against the approved token. Record that as a new finding with the screenshots or measurement; do not reopen this entry without it.
 
-**Acceptance checks.**
-- Static: trace the picker markup and matching focus/focus-within rules, including shared wrapper styles, specificity and focus tokens.
-- Keyboard: tab into the picker search in Notes, Albums, Archive and Places; focus is visible in light and dark themes.
-- Localization: the ring and layout hold in English and Russian.
-- Founder browser QA handles the visual confirmation; do not claim it performed without a result.
-
-**Do not.** Remove the global `:focus-visible` rule, rely on a border color alone without checking contrast, or suppress the focus ring elsewhere to match.
+**Verification performed.** Traced the markup, wrapper rule, specificity and token. The input-level rule suppresses only the input outline; the label keeps its own border, so the original evidence covered the wrong element. No browser run was performed and none is claimed.
 
 ---
 
@@ -182,7 +182,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 - **Status:** open
 - **Found in:** [2026-12-03 baseline](reviews/2026-12-03-baseline.md)
 
-**Evidence.** There are 95 `!important` declarations across 16 stylesheets. 41 sit in [foundation.css](../../src/core/foundation.css#L3713), largely responsive overrides of module layout (`body.mobile-details-open ... { display:none!important }` at [:3713](../../src/core/foundation.css#L3713), the mobile choice sheet at [:3725-3738](../../src/core/foundation.css#L3725-L3738), and sidebar visibility at [:3812](../../src/core/foundation.css#L3812) and [:3837](../../src/core/foundation.css#L3837)). 13 more are in [resource-picker.css](../../src/shared/resource-picker.css#L34), and the rest are spread across module stylesheets.
+**Evidence.** There are 99 `!important` declarations across 16 stylesheets (95 when this finding was recorded). 41 sit in [foundation.css](../../src/core/foundation.css#L3713), largely responsive overrides of module layout (`body.mobile-details-open ... { display:none!important }` at [:3713](../../src/core/foundation.css#L3713), the mobile choice sheet at [:3725-3738](../../src/core/foundation.css#L3725-L3738), and sidebar visibility at [:3812](../../src/core/foundation.css#L3812) and [:3837](../../src/core/foundation.css#L3837)). 13 more are in [resource-picker.css](../../src/shared/resource-picker.css#L34), and the rest are spread across module stylesheets.
 
 **Impact.** `foundation.css` loads before feature styles, so it must use `!important` to win. That makes later feature rules unpredictable and pushes future authors toward more overrides, contrary to the ownership rule in [AGENTS.md](../../AGENTS.md) section 5. The mobile states are legitimate; the mechanism is the problem.
 
@@ -216,7 +216,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 - **Status:** open
 - **Found in:** [2026-12-03 baseline](reviews/2026-12-03-baseline.md)
 
-**Evidence.** Source contains 222 `.innerHTML` assignments, one shared `escapeHtml` helper at [shared-actions.js:2991](../../src/shared/shared-actions.js#L2991), and exactly one sanitizer, `sanitizeImportedDocumentHtml` at [archive-documents.js:34-40](../../src/modules/archive/archive-documents.js#L34-L40), which wraps `DOMPurify.sanitize` for imported DOCX. Sampled sinks escape record fields correctly, and the GEDCOM and DOCX import paths pass text through the shared helper or the sanitizer. There is no static check or lint rule against adding an unescaped interpolation of imported or user-edited text.
+**Evidence.** Source contains 223 `.innerHTML` assignments (222 when recorded), one shared `escapeHtml` helper at [shared-actions.js:2998](../../src/shared/shared-actions.js#L2998), and exactly one sanitizer, `sanitizeImportedDocumentHtml` at [archive-documents.js:34-40](../../src/modules/archive/archive-documents.js#L34-L40), which wraps `DOMPurify.sanitize` for imported DOCX. Sampled sinks escape record fields correctly, and the GEDCOM and DOCX import paths pass text through the shared helper or the sanitizer. There is no static check or lint rule against adding an unescaped interpolation of imported or user-edited text.
 
 **Impact.** Imported names, notes and descriptions are untrusted input. One missed escape in a future template becomes stored script execution in a prototype that handles real research files, and reviewers have no cheap way to notice. The single sanitizer is correct but is a narrow boundary for a large HTML surface.
 
@@ -240,6 +240,99 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Fix guidance.** Add a short prefixed message, matching the surrounding convention.
 
 **Acceptance checks.** The call includes a module-context string; no new bare console calls appear in the change.
+
+---
+
+## CR-012 - Link targets renamed GEDCOM requirement
+
+- **Severity:** Minor
+- **Area:** Documentation links
+- **Status:** open
+- **Found in:** 2026-12-06 verification pass
+
+**Evidence.** [project-data-contract.md:18](../project-data-contract.md#L18) links to `#requirement-preserve-additional-family-events-and-date-qualifiers`. The requirement heading at [gedcom-import spec:104](../../openspec/specs/gedcom-import/spec.md#L104) now reads "Preserve additional family events, burial facts, and date qualifiers", so the fragment no longer resolves. A repository scan finds this single reference.
+
+**Impact.** The citation silently lands at the top of the specification instead of the supporting requirement, in the document that owns event and date semantics.
+
+**Fix guidance.** Retarget the fragment to `#requirement-preserve-additional-family-events-burial-facts-and-date-qualifiers`. When a requirement heading changes, update inbound fragments in the same change. Consider a stable requirement identifier if renames become frequent.
+
+**Acceptance checks.** The maintained-document link scan reports zero unresolved fragments; no reference to the old fragment remains.
+
+**Do not.** Rename the requirement heading back solely to preserve the old anchor.
+
+---
+
+## CR-013 - Import mapper is a 1,393-line monolith
+
+- **Severity:** Major
+- **Area:** Architecture, maintainability
+- **Status:** open
+- **Found in:** [2026-12-06 GEDCOM import review](reviews/2026-12-06-gedcom-import.md)
+
+**Evidence.** `mapGedcomImportWithDiagnosticsBody` spans [lines 1,706-3,098](../../src/modules/projects/gedcom-import.js#L1706) of a 5,014-line file: 1,393 lines, about twenty pieces of mutable state at lines 1,716-1,738, and nested closures for rich text, notes, citations, web links, photos and places. It maps people, names, families, events, citations, sources, notes, media, places, containers and the final report in one pass.
+
+**Impact.** Every stage change re-enters the whole function, merge conflicts concentrate in one place, and stage-level unit tests are impossible without the full fixture. The maintained check is a 157 KB end-to-end script, which protects behavior but cannot isolate a failing stage. Reviewing a change here means reading a 1,393-line body, which is how defects survive review.
+
+**Fix guidance.** Extract stages behind one explicit context object: person/name mapping; family and event mapping; evidence, citations and sources; notes and rich text; media and photos; places and coordinates; containers, provenance and the final report. Keep the mapper as an orchestrator that owns the context and the report. Preserve the cooperative `checkDeadline` calls and the `used`-node accounting. Extract in-file first so no global or load-order change is needed; split into new script files only with `src/index.html` ordering proof and the full module check.
+
+**Acceptance checks.** Orchestrator under 250 lines and each extracted stage under 400; `node --check`; `check-gedcom-import.cjs`, `test-gedcom-multilingual-matching.cjs` and (after CR-016) `test-gedcom-matching-status.cjs` pass; fixture output is unchanged for records, warnings, IDs and report fields; no new top-level bindings.
+
+**Do not.** Change mapping semantics, warning text, emitted IDs, import limits or attachment behavior as part of the extraction. Do not split by arbitrary line count or introduce a framework.
+
+---
+
+## CR-014 - Mapping deadline reuses the parse budget and message
+
+- **Severity:** Minor
+- **Area:** Diagnostics, correctness of feedback
+- **Status:** open
+- **Found in:** [2026-12-06 GEDCOM import review](reviews/2026-12-06-gedcom-import.md)
+
+**Evidence.** The mapping deadline at [lines 1,711-1,715](../../src/modules/projects/gedcom-import.js#L1711) compares elapsed time with `GEDCOM_IMPORT_LIMITS.parseMilliseconds` (5,000 ms, line 7) and throws "The GEDCOM file took too long to parse." The same message is used by the parser at line 84. Mapping is a separate phase with its own start time.
+
+**Impact.** A slow mapping phase is reported as a parse failure, which misdirects diagnosis and makes the two budgets impossible to tune separately. Large imports on slow devices can abort with a message that names the wrong phase.
+
+**Fix guidance.** Give mapping its own budget (or a phase-aware message) and include the phase in diagnostics. Keep the parse limit and message unchanged. Do not simply raise the limit.
+
+**Acceptance checks.** A synthetic test with a very low mapping budget reports a mapping phase timeout, not a parse timeout; the existing parse-timeout check still passes.
+
+---
+
+## CR-015 - Import dialog binder is 441 lines
+
+- **Severity:** Minor
+- **Area:** Maintainability, UI
+- **Status:** open
+- **Found in:** [2026-12-06 GEDCOM import review](reviews/2026-12-06-gedcom-import.md)
+
+**Evidence.** `openImportModal` at [line 4,558](../../src/modules/projects/gedcom-import.js#L4558) is 441 lines and mixes file selection, staging, progress, report rendering, matching-status binding and the download action, with nested `readFile` and `syncDownloadButton` helpers.
+
+**Impact.** The dialog is the main import surface and changes often; one 441-line binder makes each UI change a whole-function review and encourages duplicated progress wiring.
+
+**Fix guidance.** Split into file selection/staging, progress, report rendering, matching-status binding and download action. Reuse the shared upload-staging and status helpers where ownership matches.
+
+**Acceptance checks.** Each unit is under 120 lines; dialog flow, strings and matching-status behavior are unchanged; EN/RU strings stay identical.
+
+**Do not.** Change the import flow or copy as part of the split.
+
+---
+
+## CR-016 - Matching-status check fails to load after helper extraction
+
+- **Severity:** Minor
+- **Area:** Test integrity
+- **Status:** open
+- **Found in:** [2026-12-06 GEDCOM import review](reviews/2026-12-06-gedcom-import.md)
+
+**Evidence.** [test-gedcom-matching-status.cjs:8](../../tests/projects/test-gedcom-matching-status.cjs#L8) slices source from `function showGedcomImportResult(`, which begins at source line 4,998, and runs it in a bare VM context. That function calls `gedcomImportCleanNotice`, defined earlier at line 4,503, so the check exits 1 with `ReferenceError: gedcomImportCleanNotice is not defined`. The command failed during this review.
+
+**Impact.** A maintained check for matching-status reporting silently stopped exercising its behavior, and nothing runs the suite automatically. The module's coverage claim is weaker than the file count suggests.
+
+**Fix guidance.** Load the helper into the VM context, or evaluate the whole module with the existing stubs. Prefer a harness that does not depend on a source slice boundary, since that boundary moves whenever a function is extracted.
+
+**Acceptance checks.** The check exits 0; a deliberate regression in the status/notice selection makes it fail; no assertion is deleted or weakened.
+
+**Do not.** Fix the failure by removing the failing call or the assertion.
 
 ---
 

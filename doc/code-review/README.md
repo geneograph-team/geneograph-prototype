@@ -2,7 +2,7 @@
 
 Independent code-quality review for the GeneoGraph prototype: how reviews run, what they may claim, and the findings that fixing agents work from. This directory owns review process, ratings and findings. It does not own product requirements, implementation plans or test procedures.
 
-- **Current baseline:** [2026-12-03 standards review](reviews/2026-12-03-baseline.md) - 73/100, 5 open findings (1 major, 3 minor, 1 nit) and 6 verified.
+- **Current baseline:** [2026-12-03 standards review](reviews/2026-12-03-baseline.md), [corrected 2026-12-06](reviews/2026-12-06-correction.md) - 76/100, 9 open findings (1 major, 7 minor, 1 nit), 6 verified, 1 withdrawn.
 - **Active findings:** [findings-register.md](findings-register.md).
 - **Review roadmap:** [module review roadmap](roadmap.md) - wave order, per-module scope and improvement targets.
 
@@ -121,6 +121,7 @@ Reports are immutable once dated. Corrections go in a new report that supersedes
 | Date | Review | Scope | Score | Verdict |
 | --- | --- | --- | ---: | --- |
 | 2026-12-03 | [Standards baseline](reviews/2026-12-03-baseline.md) | Repository-wide static standards and documentation audit | 73/100 | Healthy with remediation |
+| 2026-12-06 | [Baseline correction](reviews/2026-12-06-correction.md) | Re-verification after the renderer cutover and code-style guide; CR-001 withdrawn | 76/100 | Correction |
 
 ## Maintenance
 

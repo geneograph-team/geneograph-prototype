@@ -8,7 +8,7 @@ Planned sequence for reviewing the prototype module by module, with the improvem
 | Owner | Reviewer (independent review role) |
 | Measurement head | `4466536` on `default` |
 | Baseline report | [2026-12-03 standards review](reviews/2026-12-03-baseline.md) |
-| Status | Queued: Wave 0 not started; five open findings from the baseline |
+| Status | Active: Batch 1 of the approved largest-file track (gedcom-import reviewed; validation next); Wave 0 not started |
 
 This roadmap is a review queue. It does not authorize refactors, file moves, dependency changes or CI changes. A review records findings; the founder prioritizes, and a fixing agent implements.
 
@@ -37,9 +37,28 @@ Modules are ordered by dependency first, then by risk. The model uses three sign
 | 3 - Content modules | Archive, Albums, Notes | Substantial size, lower coupling than wave 2 |
 | 4 - Dormant and data | Projects (GEDCOM import), Product tour, Publish, Seed | Narrow reach, disabled, or data-only |
 
+## Approved largest-file track (2026-12-06)
+
+The founder chose risk-adjusted largest-first over strict size order. Size selects the queue; ownership, churn and stability decide the batch. Data-only assets, localization dictionaries, generated `bin/` and the CSS cascade work (CR-008) are not in this track.
+
+| Batch | File | Lines | Status |
+| --- | --- | ---: | --- |
+| 1 | [gedcom-import.js](reviews/2026-12-06-gedcom-import.md) | 5,014 | reviewed 2026-12-06, 78/100, CR-013 to CR-016 |
+| 1 | `validation.js` | 2,894 | next |
+| 1 | `shared-actions.js` | 3,663 | queued |
+| 1 | `archive-library.js` + `archive-link-dialogs.js` | 6,368 | queued |
+| 2 | `relationship-editor.js` | 4,554 | queued, needs parentage invariants first |
+| 2 | `product-tour.js` | 2,640 | queued |
+| 2 | `places/directory.js` | 2,631 | queued |
+| 2 | `project-insights.js` | 2,342 | queued |
+| 3 | Geneograph cluster (`editor-core`, `pickers`, `controls`, `tree-review-model`, `pixi`, `sidebar`, `inspector`) | 24,000+ | gated on renderer migration stabilization |
+| 3 | `tree-elk-model.js` | 2,701 | gated with the tree layout work |
+
+Batch rules: one file or file pair per review; a report, register entries and a decomposition brief; extraction only in a separately authorized change; behavior-preserving verification with the module's checks. A file whose seams are not real is documented as cohesive rather than split. Strict size order remains the fallback if the founder changes the decision.
+
 ## Baseline metrics
 
-Measured on `4466536`: JavaScript and CSS under the directory, excluding the generated board and stress-test data where noted. Churn counts commits touching the directory since 2026-10-19 (45 days). Function lengths are heuristic (brace-balanced blocks), suitable for ranking only.
+Measured on `4466536`, before the 2026-12-06 PixiJS-first renderer cutover, so the Geneograph and Family Tree figures are historical and need re-measuring before those reviews. Otherwise: JavaScript and CSS under each directory, excluding generated board and stress-test data; churn counts commits since 2026-10-19 (45 days); function lengths are heuristic brace-balanced blocks, suitable for ranking only.
 
 | Module | Files | Lines | KB | Tests | Commits | Largest file | Longest function |
 | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
@@ -284,7 +303,7 @@ Session output: report, register entries, metrics row, and a one-paragraph verdi
 | Product tour | 4 | queued | - | - |
 | Publish and Seed | 4 | queued | - | - |
 
-Planning estimate: roughly 20-25 review sessions. That is review time only; fixes are separate authorized work.
+Planning estimate: roughly 20-25 review sessions. That is review time only; fixes are separate authorized work. The approved largest-file track above sets the order for the next sessions; the module rows remain for the later waves.
 
 ## Risks and maintenance
 
@@ -298,6 +317,7 @@ Planning estimate: roughly 20-25 review sessions. That is review time only; fixe
 
 ## Next actions
 
-1. Review the CR-001 fix when the founder accepts a fixer's change for it.
-2. Approve or decline the CR-009 guard; it gates reliable module work.
-3. Start Wave 1 with Core: state/shell, because every later finding depends on understanding that boundary.
+1. Fix CR-016 so the matching-status check runs before any mapper extraction.
+2. Review `validation.js`, the next Batch 1 file.
+3. Approve or decline the CR-009 guard; it gates reliable module work.
+4. Prepare the CR-013 extraction brief for an authorized fixing agent once CR-016 is green.
