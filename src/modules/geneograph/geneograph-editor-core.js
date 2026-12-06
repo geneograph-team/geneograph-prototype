@@ -3797,7 +3797,7 @@ function geneoNodeDefaults(type)
     {
         const geometry =
             GENEO_PERSON_CARD_GEOMETRY
-                .standard;
+                .chart;
 
         return {
             ...common,

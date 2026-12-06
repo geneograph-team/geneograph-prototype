@@ -719,6 +719,9 @@ var GeneoPixiRenderer = (function (global)
                 pInfo.initials || '',
                 pInfo.nameText || '',
                 pInfo.chart ? 1 : 0,
+                pInfo.chartKey || '',
+                pInfo.initialsFont || '',
+                ...(pInfo.chartRows || []).map(row => JSON.stringify([row.text, row.size, row.weight, row.x - node.x, row.y - node.y, row.available, row.color, row.align])),
                 pInfo.showYears ? pInfo.semanticYears : '',
                 pInfo.detailsFontSize || '',
                 ...(pInfo.detailLines || []),
@@ -852,11 +855,18 @@ var GeneoPixiRenderer = (function (global)
         });
     }
 
+    function cardLabelFontFamily(info)
+    {
+        const weight = info.weight || 650;
+        return info.chart && ![500, 600].includes(weight) && typeof PIXI.Text === 'function'
+            ? null : boardFontFamily(info.nameText, weight);
+    }
+
     function buildCardName(node, pInfo, textColor)
     {
         const sizeMatch = String(pInfo.nameFont || '').match(/(\d+(?:\.\d+)?)px/i);
         const fontSize = Math.max(8, sizeMatch ? Number(sizeMatch[1]) : (parseFloat(pInfo.nameFont) || 14));
-        const family = boardFontFamily(pInfo.nameText, pInfo.weight || 650);
+        const family = cardLabelFontFamily(pInfo);
         const bitmap = family || typeof PIXI.Text !== 'function';
         const TextType = bitmap ? PIXI.BitmapText : PIXI.Text;
         const nameTxt = new TextType({
@@ -874,7 +884,7 @@ var GeneoPixiRenderer = (function (global)
         const ax = pInfo.align === 'center' ? 0.5 : pInfo.align === 'right' ? 1 : 0;
         nameTxt.anchor.set(ax, 0.5);
         nameTxt.position.set(pInfo.nameX - node.x, pInfo.nameY - node.y);
-        if (nameTxt.width > pInfo.available)
+        if (!pInfo.chart && nameTxt.width > pInfo.available)
         {
             nameTxt.scale.set(Math.max(0.05, pInfo.available / nameTxt.width));
         }
@@ -1331,9 +1341,17 @@ var GeneoPixiRenderer = (function (global)
         {
             if (view.portrait && view.portrait.layoutKey !== layoutKey)
             {
-                view.portrait.clear();
-                view.portrait.layer.destroy({ children: true });
-                view.portrait = null;
+                if (info.chart && view.portrait.resize)
+                {
+                    view.portrait.resize(node, info);
+                    view.portrait.layoutKey = layoutKey;
+                }
+                else
+                {
+                    view.portrait.clear();
+                    view.portrait.layer.destroy({ children: true });
+                    view.portrait = null;
+                }
             }
             view.avatarBackground?.destroy();
             view.initials?.destroy();
@@ -1344,27 +1362,42 @@ var GeneoPixiRenderer = (function (global)
             container.addChild(view.avatarBackground);
             view.initials = info.initials ? buildCardName(node, {
                 nameText: info.initials, nameX: info.avatarX + size / 2, nameY: info.avatarY + size / 2,
-                nameFont: (size * .36) + 'px', align: 'center', available: size
+                nameFont: (info.initialsSize || size * .36) + 'px', weight: info.initialsWeight || 650,
+                chart: info.chart, align: 'center', available: size
             }, parseCssColor(info.avatarInk)) : null;
             if (view.initials) container.addChild(view.initials);
             view.portrait ??= createPortraitTarget(shared, node, info);
             view.portrait.setInitials(view.initials);
             container.addChild(view.portrait.layer);
         }
-        if (layoutKey && view.initials && view.initials.geneoBoardFont !== boardFontFamily(info.initials || '', 650))
+        const initialInfo = layoutKey ? { nameText: info.initials || '', weight: info.initialsWeight || 650, chart: info.chart } : null;
+        if (layoutKey && view.initials && view.initials.geneoBoardFont !== cardLabelFontFamily(initialInfo))
         {
             view.initials.destroy();
             const size = info.avatarSize;
             view.initials = buildCardName(node, { nameText: info.initials, nameX: info.avatarX + size / 2,
-                nameY: info.avatarY + size / 2, nameFont: (size * .36) + 'px', align: 'center', available: size },
+                nameY: info.avatarY + size / 2, nameFont: (info.initialsSize || size * .36) + 'px',
+                weight: info.initialsWeight || 650, chart: info.chart, align: 'center', available: size },
                 parseCssColor(info.avatarInk));
             container.addChild(view.initials);
         }
         if (view.avatarBackground) view.avatarBackground.visible = Boolean(layoutKey);
         if (view.portrait) view.portrait.layer.visible = Boolean(layoutKey);
         if (!layoutKey && view.initials) view.initials.visible = false;
+        if (layoutKey && info.chart && view.initials)
+        {
+            updatePersonLabel(view.initials, node, { ...initialInfo, nameFont: info.initialsFont,
+                nameX: info.avatarX + info.avatarSize / 2, align: 'center', available: info.avatarSize },
+                parseCssColor(info.avatarInk), info.initials, info.avatarY + info.avatarSize / 2);
+        }
         if (layoutKey) view.portrait.setInitials(view.initials);
 
+        if (info?.chartRows)
+        {
+            syncChartCardRows(view, node, info, descriptor.overviewDetail);
+            return;
+        }
+        for (const label of view.chartLabels || []) label.visible = false;
         if (!info?.nameText)
         {
             if (view.nameLabel) view.nameLabel.visible = false;
@@ -1413,6 +1446,32 @@ var GeneoPixiRenderer = (function (global)
         for (let i = lines.length; i < detailLabels.length; i++) detailLabels[i].visible = false;
     }
 
+    function syncChartCardRows(view, node, info, overview)
+    {
+        if (view.nameLabel) view.nameLabel.visible = false;
+        for (const label of view.detailLabels || []) label.visible = false;
+        const labels = view.chartLabels ??= [];
+        for (const [index, row] of info.chartRows.entries())
+        {
+            const layout = { chart: true, nameText: row.text, weight: row.weight,
+                nameFont: row.size + 'px', nameX: row.x, nameY: row.y, align: row.align, available: row.available };
+            const ink = parseCssColor(row.color);
+            if (!labels[index] || labels[index].geneoBoardFont !== cardLabelFontFamily(layout))
+            {
+                labels[index]?.destroy();
+                labels[index] = buildCardName(node, layout, ink);
+                view.container.addChild(labels[index]);
+            }
+            const label = labels[index];
+            updatePersonLabel(label, node, layout, ink, row.text, row.y);
+            // The atlas and native font can have slightly different metrics.
+            if (label.width > row.available)
+                label.text = scenePersonCardEllipsize(row.text, row.available, text => { label.text = text; return label.width; });
+            if (overview && index === 0) view.overviewLabel = label;
+        }
+        for (let index = info.chartRows.length; index < labels.length; index++) labels[index].visible = false;
+    }
+
     function updatePersonLabel(label, node, info, ink, text, y)
     {
         label.visible = true;
@@ -1433,7 +1492,7 @@ var GeneoPixiRenderer = (function (global)
                 label.text = words.join(' ') + '…';
             }
         }
-        if (label.width > info.available) label.scale.set(Math.max(.05, info.available / label.width));
+        if (!info.chart && label.width > info.available) label.scale.set(Math.max(.05, info.available / label.width));
     }
 
     function portraitLayoutKey(node, info)
@@ -1609,12 +1668,12 @@ var GeneoPixiRenderer = (function (global)
                     continue;
                 }
                 const person = scene.personById?.get(entry.node.personId);
-                let desc = cachedDesc || (descriptorFn ? descriptorFn(entry.node, person, scene.diagram, true, scene.detailByNode?.get(entry.key)) : null);
+                let desc = cachedDesc || (descriptorFn ? descriptorFn(entry.node, person, scene.diagram, true, scene.detailByNode?.get(entry.key), scene.chartCardMetrics?.get(entry.key)) : null);
                 if (!cachedDesc && desc && entry.node.type === 'person')
                 {
                     const detail = scene.detailByNode?.get(entry.key);
                     if (detail === 'marker') desc = { ...desc, overviewDetail: true, personInfo: null };
-                    if ((['thumbnail', 'identity', 'compact'].includes(detail) || (detail === 'short' && desc.personInfo?.chart)) && desc.personInfo)
+                    if (['thumbnail', 'identity', 'compact'].includes(detail) && desc.personInfo && !desc.personInfo.chartRows)
                     {
                         const name = person?.names || {};
                         const first = name.first?.trim();
@@ -1624,7 +1683,8 @@ var GeneoPixiRenderer = (function (global)
                             : first || desc.personInfo.nameText;
                         desc = { ...desc, personInfo: { ...desc.personInfo, nameText, fitWholeWords: true, showYears: detail === 'compact' || (detail === 'short' && desc.personInfo.chart) } };
                     }
-                    if (detail === 'label' && desc.personInfo)
+                    if (detail === 'label' && desc.personInfo?.chartRows) desc.overviewDetail = true;
+                    else if (detail === 'label' && desc.personInfo)
                     {
                         const { x, y, width, height } = entry.node;
                         desc = { ...desc, overviewDetail: true, personInfo: { ...desc.personInfo, showPhoto: false, initials: '',

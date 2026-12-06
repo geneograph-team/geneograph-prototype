@@ -43,6 +43,65 @@ assert.equal(stage(card, .1, 'marker', false), 'full');
 assert.equal(stage({ ...card, width: 400, height: 70 }, .7), 'compact');
 assert.equal(stage({ ...card, type: 'drawing' }, .1), 'full');
 
+// Chart uses Tree's shared date model and action scale.
+vm.runInContext(fs.readFileSync('src/shared/genealogy-dates.js', 'utf8'), context);
+context.normalizeLivingStatus = value => value || 'Unknown';
+const metrics = context.sceneChartCardMetrics;
+for (const [scale, detail, action, icon] of [[1, 'full', 36, 22], [.6, 'short', 42, 22],
+    [.45, 'compact', 56, 32], [.35, 'identity', 80, 44], [.29, 'identity', 80, 44],
+    [.22, 'thumbnail', 0, 0], [.14, 'label', 0, 0], [.10, 'marker', 0, 0]])
+{
+    const result = metrics(400, 160, detail, scale, true);
+    assert.equal(result.actions, action);
+    assert.equal(result.icon, icon);
+    assert.equal(result.hideActions, scale < .30);
+}
+assert.equal(metrics(400, 160, 'compact', .45, true).reserve, 124);
+assert.equal(metrics(400, 160, 'compact', .45, false).reserve, 0);
+assert.equal(metrics(400, 160, 'identity', .35, true).reserve, 172);
+assert.equal(metrics(400, 160, 'identity', .29, true).reserve, 0);
+assert.equal(metrics(400, 160, 'full', 1).name, 18);
+assert.equal(metrics(400, 160, 'thumbnail', .22).singleInitial, true);
+assert.equal(metrics(400, 160, 'label', .14).labelInitials, true);
+const fit = (text, width, lines, surname) => Array.from(context.scenePersonCardNameLines(text, width, lines, value => Array.from(value).length, surname));
+assert.deepEqual(fit('Anna Miller', 6, 2), ['Anna', 'Miller']);
+assert.deepEqual(fit('Anna Miller', 6, 1), ['Anna']);
+assert.deepEqual(fit('Anna Miller', 8, 1, 'Miller'), ['Anna Mi…']);
+assert.deepEqual(fit('Alexandra', 6, 1), ['Alexa…']);
+assert.deepEqual(fit('Anna Miller', 15, 1), ['Anna Miller']);
+assert.deepEqual(fit('Анна Миллер', 6, 2), ['Анна', 'Миллер']);
+const cardDates = (...args) => Array.from(context.scenePersonCardDates(...args));
+assert.deepEqual(cardDates(null, null, 'Deceased', 'en'), ['Deceased']);
+assert.deepEqual(cardDates({ first: { year: 1868, month: 7, day: 24 } }, null, 'Deceased', 'en'), ['24 Jul 1868 – ?']);
+assert.deepEqual(cardDates({ first: { year: 1879 } }, { first: { year: 1952 } }, 'Deceased', 'en'), ['1879–1952']);
+assert.deepEqual(cardDates({ first: { year: 1868, month: 7, day: 24 } }, null, 'Living', 'en', true), ['1868']);
+
+vm.runInContext(read('let geneoChartMeasureContext;', 'function geneoFallbackPersonDescriptor'), context);
+context.state = { language: 'en' };
+context.normalizeGeneographPersonNames = person => ({ first: '', middle: '', last: '', maiden: '', ...person.names });
+context.geneoPersonCardPhotoBaseSize = () => 112;
+const chartNode = { x: 100, y: 50, width: 400, height: 160 };
+const chartSettings = { nameFontSize: 18, detailsFontSize: 16, photoAlignment: 'left',
+    fields: { dates: true, maidenName: true }, dateFormat: 'full' };
+const chartPerson = { names: { first: 'Person 5939' }, livingStatus: 'Deceased', birth: { first: { year: 1868, month: 7, day: 24 } } };
+const chartInfo = { showPhoto: true, nameText: 'Person 5939', align: 'left', textColor: '#000000' };
+for (const [detail, scale] of [['full', 1], ['short', .6], ['compact', .45], ['identity', .35], ['thumbnail', .22], ['label', .14], ['marker', .1]])
+{
+    const result = context.geneoChartCardDescriptor(chartNode, chartPerson, {}, {}, chartSettings, chartInfo,
+        metrics(400, 160, detail, scale, true));
+    assert.ok(result.chartRows.every(row => row.y - row.height / 2 >= 49 && row.y + row.height / 2 <= 211));
+    assert.equal(result.chartRows.some(row => row.role === 'name'), detail !== 'marker');
+    if (detail === 'full')
+    {
+        assert.equal(result.avatarSize, 112);
+        assert.equal(result.chartRows.find(row => row.role === 'date').text, '24 Jul 1868 – ?');
+        const rows = result.chartRows;
+        const center = (rows[0].y - rows[0].height / 2 + rows.at(-1).y + rows.at(-1).height / 2) / 2;
+        assert.ok(Math.abs(center - result.avatarY - result.avatarSize / 2) < .01);
+    }
+}
+context.geneoPersonCardPhotoBaseSize = () => 128;
+
 async function run()
 {
     const media = { setAttribute() {}, removeAttribute() {} };

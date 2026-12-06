@@ -1,7 +1,7 @@
 function syncGeneographPersonCardTextFit(root = main, zoom = state.geneoZoom / 100, articles = null)
 {
     const gap = Math.max(.5, zoom);
-    const selector = '.geneo-node-person .geneo-person-node-content';
+    const selector = '.geneo-node-person .geneo-person-node-content:not(.geneo-chart-card-content)';
     const cards = articles ? articles.flatMap(article => [...article.querySelectorAll(selector)]) : [...root.querySelectorAll(selector)];
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
     if (trace) appPerf.count(trace, 'cardFitCandidates', cards.length, true);

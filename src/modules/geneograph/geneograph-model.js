@@ -51,7 +51,7 @@ const GENEO_PERSON_CARD_FORMAT_KEYS = [
 const GENEO_PERSON_CARD_FONT_DEFAULTS = Object.freeze({
     standard: { nameFontSize: 19, detailsFontSize: 13 },
     compact: { nameFontSize: 18, detailsFontSize: 14 },
-    chart: { nameFontSize: 20, detailsFontSize: 16 },
+    chart: { nameFontSize: 18, detailsFontSize: 16 },
     portrait: { nameFontSize: 20, detailsFontSize: 14 }
 });
 
@@ -302,7 +302,7 @@ function geneoPersonCardDefaultPhotoPreferences()
 }
 
 function geneoDefaultPersonCardSettings(
-    style = 'standard'
+    style = 'chart'
 )
 {
     const normalizedStyle =
@@ -313,7 +313,7 @@ function geneoDefaultPersonCardSettings(
             'portrait'
         ].includes(style)
             ? style
-            : 'standard';
+            : 'chart';
 
     return {
         style: normalizedStyle,
@@ -1293,7 +1293,7 @@ function geneoPersonCardPhotoBaseSize(
 
     const baseSize = {
         standard: 64,
-        chart: 130,
+        chart: 112,
         portrait: 130
     }[style] || 64;
 
@@ -1804,7 +1804,7 @@ function geneoDefaultCanvasColor()
     return geneoSemanticColor('--tree-canvas-surface');
 }
 
-function createEmptyGeneographDiagram({ colorPersonCardsByGender = false, personCardStyle = 'standard' } = {})
+function createEmptyGeneographDiagram({ colorPersonCardsByGender = false, personCardStyle = 'chart' } = {})
 {
     return {
         themeProvenanceVersion: 1,

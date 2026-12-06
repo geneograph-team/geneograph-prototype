@@ -94,6 +94,18 @@ function geneoDrawFallbackPerson(context, node, person, paint, diagram, descript
         context.textBaseline = 'middle';
         context.fillText(info.initials, info.avatarX + info.avatarSize / 2, info.avatarY + info.avatarSize / 2, info.avatarSize);
     }
+    if (info.chartRows)
+    {
+        for (const row of info.chartRows)
+        {
+            context.textAlign = row.align;
+            context.textBaseline = 'middle';
+            context.fillStyle = row.color;
+            setFont(row.weight + ' ' + row.size + 'px Inter, system-ui, sans-serif');
+            context.fillText(row.text, row.x, row.y, row.available);
+        }
+        return true;
+    }
     context.textAlign = info.align;
     context.textBaseline = 'middle';
     context.fillStyle = info.textColor;
@@ -102,7 +114,109 @@ function geneoDrawFallbackPerson(context, node, person, paint, diagram, descript
     return true;
 }
 
-function geneoFallbackPersonDescriptor(node, person, paint, diagram)
+let geneoChartMeasureContext;
+function geneoChartMeasureText(text, size, weight)
+{
+    geneoChartMeasureContext ??= typeof document !== 'undefined' ? document.createElement('canvas').getContext?.('2d') : null;
+    if (!geneoChartMeasureContext?.measureText) return Array.from(text).length * size * .6;
+    geneoChartMeasureContext.font = weight + ' ' + size + 'px Inter, system-ui, sans-serif';
+    return geneoChartMeasureContext.measureText(text).width;
+}
+
+function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, metrics)
+{
+    const { x, y, width, height } = node;
+    metrics ||= sceneChartCardMetrics(width, height, 'full');
+    const { detail } = metrics;
+    const full = detail === 'full', dated = ['full', 'short', 'compact'].includes(detail);
+    const overview = ['label', 'marker'].includes(detail);
+    const names = normalizeGeneographPersonNames(person);
+    const given = names.first || info.nameText;
+    const family = names.last || names.maiden;
+    const maiden = settings.fields.maidenName && person.gender === 'female' && names.maiden
+        && names.maiden.localeCompare(names.last, undefined, { sensitivity: 'accent' }) !== 0 ? '(' + names.maiden + ')' : '';
+    const identity = names.first ? [given, family].filter(Boolean).join(' ') : info.nameText;
+    const pair = [names.first, family].filter(Boolean).map(value => Array.from(value.toLocaleUpperCase())[0]).join('') || '?';
+    const compactName = [names.first ? [given, names.last].filter(Boolean).join(' ') : info.nameText, maiden].filter(Boolean).join(' ');
+    const nameText = full ? info.nameText : ['short', 'compact'].includes(detail)
+        ? compactName : detail === 'identity' ? identity
+            : detail === 'label' && metrics.labelInitials ? pair : given;
+    const nameSize = full ? settings.nameFontSize : metrics.name;
+    const dateSize = full ? settings.detailsFontSize : metrics.dates;
+    const photo = info.showPhoto && !overview;
+    const photoSize = photo ? Math.max(0, Math.min(geneoPersonCardPhotoBaseSize(settings) + (detail === 'thumbnail' ? 14 : 0),
+        height - 28, Math.max(0, width - 145), height - metrics.footer - 4)) : 0;
+    const right = settings.photoAlignment === 'right';
+    const left = x + 16 + (photo && !right ? photoSize + 12 : 0);
+    const available = Math.max(1, width - 32 - (photo ? photoSize + 12 : 0));
+    const textLeft = overview ? x + 14 : left;
+    const textWidth = overview ? Math.max(1, width - 28) : available;
+    const align = overview ? 'center' : settings.alignment || info.align;
+    const secondary = typeof geneoPersonSecondaryInk === 'function'
+        ? geneoPersonSecondaryInk(paint, diagram) : info.textColor;
+    const dateLines = dated && settings.fields.dates
+        ? scenePersonCardDates(person.birth, person.death, person.livingStatus, state.language, !full || settings.dateFormat === 'years') : [];
+    const dateWidth = Math.max(1, textWidth - (detail === 'compact' ? metrics.reserve : 0));
+    const measure = (size, weight) => value => geneoChartMeasureText(value, size, weight);
+    const rows = [];
+    const lineHeight = detail === 'label' ? 1.45 : 1.3;
+    const add = (text, size, weight, lane, color, role, gap = 0) =>
+    {
+        if (text) rows.push({ text, size, weight, lane, color, role, gap, height: size * lineHeight });
+    };
+    const dateMeasure = measure(dateSize, 450);
+    let dates = dateLines.length === 2 && dateMeasure(dateLines.join(' ')) <= dateWidth
+        ? [dateLines.join(' ')] : dateLines;
+    const dateHeight = () => dates.length ? dates.length * dateSize * 1.3 + dates.length - 1 + 6 : 0;
+    const nameWidth = Math.max(1, textWidth - (detail === 'identity' || (detail === 'compact' && !dates.length) ? metrics.reserve : 0));
+    let nameLimit = detail === 'short' ? 3 : detail === 'label' || detail === 'identity' && metrics.reserve ? 1 : 2;
+    let maidenRows = full && maiden ? scenePersonCardNameLines(maiden, textWidth, 1, measure(dateSize, 500)) : [];
+    const budget = Math.max(0, height - 4 - metrics.footer);
+    // Keep at least one identity line on manually shortened cards.
+    if (nameSize * lineHeight + dateHeight() + maidenRows.length * dateSize * 1.3 > budget) maidenRows = [];
+    if (dates.length === 2 && nameSize * lineHeight + dateHeight() > budget) dates = [dates.join(' ')];
+    if (nameSize * lineHeight + dateHeight() > budget) dates = [];
+    let textBudget = Math.max(0, budget - dateHeight() - maidenRows.length * dateSize * 1.3);
+    if (detail === 'compact' && metrics.reserve && dates.length)
+        textBudget = Math.min(textBudget, Math.max(0, height - 18 - 2 * metrics.actions + dateHeight()));
+    nameLimit = Math.min(nameLimit, Math.max(1, Math.floor(textBudget / (nameSize * lineHeight))));
+    if (detail !== 'marker')
+    {
+        for (const text of scenePersonCardNameLines(nameText, nameWidth, nameLimit, measure(nameSize, metrics.weight),
+            detail === 'identity' ? family : ''))
+            add(text, nameSize, metrics.weight, nameWidth, info.textColor, 'name');
+        for (const text of maidenRows) add(text, dateSize, 500, textWidth, secondary, 'maiden');
+        for (const [index, date] of dates.entries())
+            add(scenePersonCardEllipsize(date, dateWidth, dateMeasure), dateSize, 450, dateWidth, secondary, 'date', index ? 1 : 6);
+    }
+    const blockHeight = rows.reduce((sum, row) => sum + row.height + row.gap, 0);
+    const innerHeight = Math.max(0, height - 4);
+    const contentHeight = Math.max(photoSize, blockHeight);
+    const contentTop = y + 2 + Math.max(0, Math.min((innerHeight - contentHeight) / 2,
+        innerHeight - metrics.footer - contentHeight));
+    const center = contentTop + contentHeight / 2;
+    let top = Math.max(y + 2, center - blockHeight / 2 - (detail === 'compact' && dates.length ? 2 : 0));
+    const chartRows = rows.map(row =>
+    {
+        top += row.gap;
+        const rowY = top + row.height / 2;
+        top += row.height;
+        return { ...row, x: textLeft + (align === 'center' ? row.lane / 2 : align === 'right' ? row.lane : 0),
+            y: rowY, align, available: row.lane };
+    });
+    const avatarX = right ? x + width - 16 - photoSize : x + 16;
+    return { ...info, chart: true, chartStage: detail, chartKey: metrics.key, chartRows,
+        showPhoto: photoSize > 0, avatarX, avatarY: center - photoSize / 2, avatarSize: photoSize,
+        avatarRadius: Math.min(7, photoSize / 2), initials: metrics.singleInitial ? Array.from(pair)[0] : pair,
+        initialsFont: '700 ' + Math.min(metrics.initials, photoSize * .65) + 'px Inter, system-ui, sans-serif',
+        initialsSize: Math.min(metrics.initials, photoSize * .65), initialsWeight: 700,
+        nameText, nameFont: metrics.weight + ' ' + nameSize + 'px Inter, system-ui, sans-serif',
+        nameX: chartRows[0]?.x ?? x + width / 2, nameY: chartRows[0]?.y ?? center,
+        available: nameWidth, align, weight: metrics.weight, detailsFontSize: dateSize
+    };
+}
+
+function geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetrics = null, detail = 'full')
 {
     const settings = geneoPersonCardEffectiveSettings(node, diagram, person);
     const { x, y, width, height } = node;
@@ -148,7 +262,7 @@ function geneoFallbackPersonDescriptor(node, person, paint, diagram)
     }
     if (align === 'center') nameX = left + available / 2;
     else if (align === 'right') nameX = left + available;
-    return {
+    const info = {
         chart: settings.style === 'chart',
         showPhoto, avatarX, avatarY, avatarSize, avatarRadius, avatarFill, avatarInk, initials, initialsFont,
         align, nameX, nameY, available,
@@ -161,6 +275,8 @@ function geneoFallbackPersonDescriptor(node, person, paint, diagram)
             person.livingStatus === 'Deceased' ? geneoPersonCardVitalDateLabel(person.death, 'years') : ''
         ].filter(Boolean).join(' – ') : ''
     };
+    return info.chart ? geneoChartCardDescriptor(node, person, paint, diagram, settings, info,
+        chartMetrics || sceneChartCardMetrics(width, height, detail || 'full')) : info;
 }
 
 function geneoPersonDetailLines(node, diagram, person, detail)
@@ -183,7 +299,7 @@ function geneoPersonDetailLines(node, diagram, person, detail)
     return lines.filter(Boolean);
 }
 
-function geneoCardPaintDescriptor(node, person, diagram, preview = false, detail = null)
+function geneoCardPaintDescriptor(node, person, diagram, preview = false, detail = null, chartMetrics = null)
 {
     const presentation = preview && typeof geneoPaintPresentationFor === 'function'
         ? geneoPaintPresentationFor(diagram) : null;
@@ -193,9 +309,8 @@ function geneoCardPaintDescriptor(node, person, diagram, preview = false, detail
     const paint = geneoResolveVisibleNodeAppearance(node, diagram, person ?? null);
     const { width, height } = node;
     const isDrawing = node.type === 'drawing';
-    const personInfo = node.type === 'person' && person ? geneoFallbackPersonDescriptor(node, person, paint, diagram) : null;
-    if (personInfo?.chart && detail === 'label') personInfo.labelInitials = geneoPersonInitials(person);
-    if (personInfo && (detail === 'short' || detail === 'full'))
+    const personInfo = node.type === 'person' && person ? geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetrics, detail) : null;
+    if (personInfo && !personInfo.chart && (detail === 'short' || detail === 'full'))
         personInfo.detailLines = geneoPersonDetailLines(node, diagram, person, detail);
     return {
         node: originalNode, person,
@@ -783,6 +898,7 @@ function geneoUpdateSceneGeometry(nodes = [])
         scene.nodes.set(geneoSceneNodeEntry(node));
         scene.cardPaintCache?.delete(node.id);
         scene.detailByNode?.delete(node.id);
+        scene.chartCardMetrics?.delete(node.id);
     }
     if (typeof GeneoPixiRenderer !== 'undefined') GeneoPixiRenderer.markNodesDirty(scene, nodes);
     scene.frame.request();
@@ -1650,12 +1766,18 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
             const editing = state.geneoInlineEditNodeId === key || draft?.nodeId === key;
             const style = node.personCard?.custom && node.personCard.style || scene.diagram?.personCardDefaults?.style;
             const detail = geneoObjectDetailStage(node, canvas.k, previous, enabled && !editing, style === 'chart');
-            const initials = style === 'chart' && scenePersonCardUsesInitials(detail, node.width * canvas.k);
+            const chart = node.type === 'person' && style === 'chart';
+            const chartMetrics = scene.chartCardMetrics ??= new Map();
+            const metrics = chart ? sceneChartCardMetrics(node.width, node.height, detail, canvas.k, pinnedNodes.has(key)) : null;
+            const metricsChanged = chartMetrics.get(key)?.key !== metrics?.key;
+            if (metrics) chartMetrics.set(key, metrics);
+            else chartMetrics.delete(key);
+            const initials = chart && scenePersonCardUsesInitials(detail, node.width * canvas.k);
             const labelInitials = scene.chartLabelInitials ??= new Set();
             const initialsChanged = labelInitials.has(key) !== initials;
             if (initials) labelInitials.add(key);
             else labelInitials.delete(key);
-            if (previous !== detail || initialsChanged)
+            if (previous !== detail || initialsChanged || metricsChanged)
             {
                 details.set(key, detail);
                 scene.cardPaintCache?.delete(key);
@@ -1686,7 +1808,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
     const visibleNodeKeys = visibleNodes.map(entry => entry.key).join(',');
     const cardsPlanKey = pixiReady && !scene.canvasUnavailable && !scene.pendingCardHydration && !visibleDirtyViews && !draft?.previewDirty
         ? [visibleNodeKeys, pinnedNodesKey, [...nativeOnly].join(','),
-            visibleNodes.map(entry => scene.detailByNode.get(entry.key) + (scene.chartLabelInitials?.has(entry.key) ? ':initials' : '')).join(','), zooming ? 1 : 0, scene.selectionOnly ? 1 : 0,
+            visibleNodes.map(entry => scene.chartCardMetrics?.get(entry.key)?.key || scene.detailByNode.get(entry.key)).join(','), zooming ? 1 : 0, scene.selectionOnly ? 1 : 0,
             geomRev, boardModified, themeKey, scene.cards.size, scene.cardPaintCache?.size || 0].join('|')
         : null;
 
@@ -1712,7 +1834,11 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
         for (const id of pinnedNodes)
         {
             const card = scene.cards.get(id);
-            if (!card || card.geneoControlScale === canvas.k) continue;
+            if (!card) continue;
+            const metrics = scene.chartCardMetrics?.get(id);
+            if (metrics && typeof geneoSyncChartNativeCard === 'function')
+                geneoSyncChartNativeCard(card, scene.nodeById.get(id), scene, metrics);
+            if (card.geneoControlScale === canvas.k) continue;
             card.geneoControlScale = canvas.k;
             card.style?.setProperty?.('--geneo-control-scale', String(Math.max(1, 1 / canvas.k)));
         }

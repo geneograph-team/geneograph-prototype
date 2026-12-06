@@ -464,6 +464,63 @@ function renderGeneographAvatarAction(node, person, location = 'card')
     return `<button class="geneo-avatar-action ${location === 'inspector' ? 'in-inspector' : ''}" type="button" data-geneo-avatar-person="${escapeHtml(person.id)}" data-geneo-avatar-node="${escapeHtml(node.id)}" data-geneo-avatar-location="${location}" aria-label="${escapeHtml(`${label}: ${geneoPersonDisplayName(person)}`)}" title="${escapeHtml(label)}">${icon.camera}</button>`;
 }
 
+// Native pinned cards and snapshots consume the same measured Chart rows as Pixi.
+function geneoChartNativeRows(info, node)
+{
+    return info.chartRows.map(row =>
+    {
+        const left = row.x - node.x - (row.align === 'center' ? row.available / 2 : row.align === 'right' ? row.available : 0);
+        const style = [
+            'left:calc(' + left + 'px - var(--geneo-chart-border-offset))',
+            'top:calc(' + (row.y - node.y - row.height / 2) + 'px - var(--geneo-chart-border-offset))',
+            'width:' + row.available + 'px', 'height:' + row.height + 'px',
+            'font-size:' + row.size + 'px', 'font-weight:' + row.weight,
+            'line-height:' + row.height + 'px', 'text-align:' + row.align, 'color:' + row.color
+        ].join(';');
+        return '<span class="geneo-chart-text-row" style="' + escapeHtml(style) + '">' + escapeHtml(row.text) + '</span>';
+    }).join('');
+}
+
+function geneoChartNativeAvatarStyle(info, node)
+{
+    return {
+        'photo-x': info.avatarX - node.x, 'photo-y': info.avatarY - node.y,
+        'photo-size': info.avatarSize, 'initials-size': info.initialsSize
+    };
+}
+
+function geneoSyncChartNativeCard(card, node, scene, metrics)
+{
+    const content = card.querySelector('.geneo-chart-card-content');
+    if (!node || !content) return;
+    const cached = scene.cardPaintCache?.get(node.id);
+    const key = [metrics.key, node.x, node.y, node.width, node.height].join('|');
+    if (card.geneoChartNativeKey === key && card.geneoChartNativeDescriptor === cached) return;
+    const info = cached?.personInfo?.chartRows ? cached.personInfo
+        : geneoCardPaintDescriptor(node, scene.personById?.get(node.personId), scene.diagram, true, metrics.detail, metrics).personInfo;
+    if (!info?.chartRows) return;
+    card.geneoChartNativeKey = key;
+    card.geneoChartNativeDescriptor = cached;
+    if (metrics.hideActions && document.activeElement?.closest?.('.geneo-person-edit-action, .geneo-person-add-relative, .geneo-avatar-action')
+        && card.contains(document.activeElement)) card.focus({ preventScroll: true });
+    card.toggleAttribute('data-geneo-chart-hide-actions', metrics.hideActions);
+    for (const [name, value] of Object.entries({ action: metrics.actions, icon: metrics.icon, ...geneoChartNativeAvatarStyle(info, node) }))
+        card.style.setProperty('--geneo-chart-' + name + (name === 'action' || name === 'icon' ? '-size' : ''), value + 'px');
+    // Initial markup uses local properties for snapshots; remove them so that
+    // the mounted card inherits the updated descriptor.
+    for (const name of Object.keys(geneoChartNativeAvatarStyle(info, node)))
+        content.style.removeProperty('--geneo-chart-' + name);
+    const avatar = content.querySelector('.geneo-person-avatar');
+    if (avatar)
+    {
+        avatar.hidden = !info.showPhoto;
+        const initials = avatar.querySelector('.person-avatar-initials');
+        if (initials) initials.textContent = info.initials;
+    }
+    const rows = content.querySelector('.geneo-chart-rows');
+    if (rows) rows.innerHTML = geneoChartNativeRows(info, node);
+}
+
 function renderGeneographPersonNode(
     node, snapshot = false
 )
@@ -485,7 +542,10 @@ function renderGeneographPersonNode(
             } (${model.maidenName})`
             : model.displayName;
 
+    const chartInfo = model.settings.style === 'chart'
+        ? geneoCardPaintDescriptor(node, person, selectedGeneographDiagram(), false, 'full').personInfo : null;
     const avatarModel = geneoPersonAvatarModel(person);
+    if (chartInfo) avatarModel.names.initials = chartInfo.initials;
     const avatar = model.showPhoto
         ? renderPersonAvatar(avatarModel, 'geneo-person-avatar', {
             deferThumbnail: !snapshot,
@@ -494,6 +554,14 @@ function renderGeneographPersonNode(
             overlayHtml: renderGeneographAvatarAction(node, person)
         })
         : '';
+
+    if (chartInfo?.chartRows)
+    {
+        const style = Object.entries(geneoChartNativeAvatarStyle(chartInfo, node))
+            .map(([key, value]) => '--geneo-chart-' + key + ':' + value + 'px').join(';');
+        return '<div class="geneo-person-node-content geneo-chart-card-content" style="' + escapeHtml(style) + '">'
+            + avatar + '<div class="geneo-chart-rows" aria-hidden="true">' + geneoChartNativeRows(chartInfo, node) + '</div></div>';
+    }
 
     const names = normalizeGeneographPersonNames(person);
     const given = names.first || model.displayName;
@@ -1274,7 +1342,7 @@ function renderGeneographObject(node, { snapshot = false } = {})
                       <button type="button" data-geneo-image-crop-apply>${escapeHtml(t('Apply'))}</button>
                     </div>`; })() : ''}
 
-          ${node.type === 'person' && ['compact', 'chart', 'portrait'].includes(personSettings?.style) ? '<span class="geneo-person-action-gap" aria-hidden="true"></span>' : ''}
+          ${node.type === 'person' && ['compact', 'portrait'].includes(personSettings?.style) ? '<span class="geneo-person-action-gap" aria-hidden="true"></span>' : ''}
 
           ${
                 node.type === 'person'

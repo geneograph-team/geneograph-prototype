@@ -873,36 +873,7 @@ function treeCardInitials(person, localize = value => value)
 
 function treeCardDatePresentation(birth, death, status, language, compact = false)
 {
-    const format = input =>
-    {
-        const date = normalizeGenealogyDateInput(input);
-        if (date.state !== 'known')
-            return { text: date.state === 'unparsed' ? date.originalText : '', detailed: false };
-        if (compact)
-        {
-            const compactPart = part => part.year
-                || dateLabelFromParts(null, part.month, part.day, language, { padDay: false });
-            const year = compactPart(date.first);
-            const qualifier = (language === 'ru'
-                ? { 'About / Circa': 'ок.', Calculated: 'выч.', Before: 'до', After: 'после' }
-                : { 'About / Circa': 'c.', Calculated: 'calc.', Before: 'bef.', After: 'aft.' })[date.dateType];
-            if (date.dateType === 'Between')
-                return { text: (language === 'ru' ? 'между ' : 'bet. ') + year + '–' + compactPart(date.second), detailed: false };
-            return { text: qualifier ? qualifier + ' ' + year : String(year), detailed: false };
-        }
-        return { text: genealogyDateDisplay(date, language, { padDay: false }),
-            detailed: Boolean(date.first.month || date.second?.month || date.dateType === 'Between') };
-    };
-    const start = format(birth), end = format(death);
-    const living = normalizeLivingStatus(status);
-    if (start.text && end.text)
-        return start.detailed || end.detailed ? [start.text, '– ' + end.text] : [start.text + '–' + end.text];
-    if (end.text) return ['? – ' + end.text];
-    if (start.text) return [start.text + (living === 'Living' ? '' : ' – ?')];
-    if (living === 'Living') return [];
-    return [language === 'ru'
-        ? (living === 'Deceased' ? 'Умер(ла)' : 'Неизвестно')
-        : (living === 'Deceased' ? 'Deceased' : 'Unknown')];
+    return scenePersonCardDates(birth, death, status, language, compact);
 }
 
 function renderTreeCardDateLines(person)

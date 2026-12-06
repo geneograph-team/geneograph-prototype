@@ -87,7 +87,7 @@ function buildFamilyTreeStressTestBoards(draft)
             const rest = index - members.length;
             const x = index < 2 ? index * 440 : index < members.length ? (index - 2) * 440 : rest % columns * 440;
             const y = index < 2 ? 0 : index < members.length ? 280 : 600 + Math.floor(rest / columns) * 280;
-            cards.push(addNode('person', 'card-' + index, x, y, 360, 160,
+            cards.push(addNode('person', 'card-' + index, x, y, 400, 160,
                 { personId: id, personCard: { heightMode: 'manual' }, parentPanelId: index < members.length ? panel.id : null }));
         });
         // Identical object geometry for the 200-person sparse/dense pair.

@@ -1288,11 +1288,22 @@ async function geneoSvgRenderDirectBoard({
                         fill: pi.avatarInk,
                         'font-family': 'Inter, system-ui, sans-serif',
                         'font-size': initSize,
-                        'font-weight': 650,
+                        'font-weight': pi.initialsWeight || 650,
                         'text-anchor': 'middle',
                         'dominant-baseline': 'central'
                     }, pi.initials));
                 }
+            }
+            if (pi.chartRows)
+            {
+                for (const row of pi.chartRows)
+                    svg.append(geneoSvgElement('text', {
+                        x: row.x, y: row.y, fill: row.color, 'font-family': 'Inter, system-ui, sans-serif',
+                        'font-size': row.size, 'font-weight': row.weight,
+                        'text-anchor': row.align === 'center' ? 'middle' : row.align === 'right' ? 'end' : 'start',
+                        'dominant-baseline': 'central'
+                    }, row.text));
+                return;
             }
             const nameSize = /(\d+(?:\.\d+)?)px/.exec(pi.nameFont)?.[1] || 14;
             const anchor = pi.align === 'center' ? 'middle' : pi.align === 'right' ? 'end' : 'start';
