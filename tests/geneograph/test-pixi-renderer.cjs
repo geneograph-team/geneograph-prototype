@@ -60,7 +60,17 @@ class FakeContainer
         item.parent = null;
     }
 
-    destroy() {}
+    removeChildren()
+    {
+        const children = [...this.children];
+        children.forEach(child => this.removeChild(child));
+        return children;
+    }
+
+    destroy()
+    {
+        this.parent?.removeChild(this);
+    }
 }
 
 class FakeGraphics extends FakeContainer
@@ -139,6 +149,12 @@ class FakeBitmapText extends FakeContainer
         this.width = 40;
         this.anchor = { set() {} };
     }
+}
+
+let destroyedPortraitTextures = 0;
+class FakeSprite extends FakeContainer
+{
+    setSize() {}
 }
 
 const canvasEl = {
@@ -328,6 +344,9 @@ const ctx = vm.createContext({
         Graphics: FakeGraphics,
         GraphicsContext: FakeGraphicsContext,
         BitmapText: FakeBitmapText,
+        Text: FakeBitmapText,
+        Sprite: FakeSprite,
+        Texture: { from: () => ({ destroy: () => { destroyedPortraitTextures++; } }) },
         BitmapFont: {
             install(opts)
             {
@@ -388,7 +407,7 @@ assert.equal(
 assert.equal(scene.canvasUnavailable, true);
 assert.equal(scene.canvasCards.size, 0);
 
-setImmediate(() =>
+setImmediate(async () =>
 {
     assert.equal(ctx.GeneoPixiRenderer.getStatus(scene).ready, true, 'Pixi renderer initializes asynchronously');
     assert.equal(lastInitOpts.autoDensity, false, 'autoDensity disabled so world CSS resize stays intact');
@@ -422,6 +441,7 @@ setImmediate(() =>
     assert.equal(n2Container.visible, true);
     assert.equal(fontInstallCount, 1);
 
+    const n1Container = scene._pixi.cardViews.get('n1').container;
     // Geometry edit invalidates only edited node via geneoUpdateSceneGeometry.
     ctx.geneoUpdateSceneGeometry([n1]);
     assert.equal(scene._pixi.cardViews.get('n1').dirty, true);
@@ -431,6 +451,7 @@ setImmediate(() =>
     scene.cardPaintCache.clear();
     assert.equal(ctx.geneoPresentObjectCanvases(scene, { x: 0, y: 0, k: 0.2 }, [{ key: 'n1', node: n1 }], new Set(), true), true);
     assert.equal(scene._pixi.cardViews.get('n1').dirty, false);
+    assert.equal(scene._pixi.cardViews.get('n1').container, n1Container, 'dirty updates retain the keyed view');
 
     // Theme change updates selection color once.
     const callsBeforeTheme = computedStyleCalls;
@@ -545,8 +566,60 @@ setImmediate(() =>
     assert.ok(personText, 'Person card BitmapText rendered');
     assert.equal(personText.style.fontSize, 15, 'Person card nameFont parses 15px instead of font weight 650');
 
+    const cardDescriptor = scene2.cardPaintCache.get('p-node');
+    const personInfo = { ...cardDescriptor.personInfo, showPhoto: true, avatarSize: 64, avatarRadius: 6,
+        avatarX: 10, avatarY: 10, avatarFill: '#cccccc', avatarInk: '#000000', initials: 'AW' };
+    const presentPortrait = info =>
+    {
+        scene2.cardPaintCache.set('p-node', { ...cardDescriptor, personInfo: info });
+        assert.equal(ctx.geneoPresentObjectCanvases(scene2, { x: 0, y: 0, k: .2 },
+            [{ key: 'p-node', node: pNode }], new Set(), true), true);
+        return scene2._pixi.cardViews.get('p-node');
+    };
+    const thumbnail = presentPortrait({ ...personInfo, nameText: 'Augustus' });
+    thumbnail.portrait.publish({ src: 'blob:portrait' });
+    const sprite = thumbnail.portrait.layer.children[0];
+    const compact = presentPortrait({ ...personInfo, nameText: 'Augustus W.', semanticYears: '1900 – 1970', showYears: true });
+    assert.equal(compact.container, personContainer, 'the semantic transition preserves the card container');
+    assert.equal(compact.portrait, thumbnail.portrait, 'the semantic transition preserves the portrait target');
+    assert.equal(compact.portrait.layer.children[0], sprite, 'the loaded portrait stays mounted');
+    assert.equal(destroyedPortraitTextures, 0);
+
+    const relationship = { key: 'rel', stroke: { path: 'M 0 0 L 50 0', color: '#123456', width: 2 },
+        dateLabel: { text: '1931', midpoint: { x: 25, y: 0 } } };
+    scene2.connectionEntries = [relationship];
+    const relationshipRuns = [{ entries: [relationship] }];
+    assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: 1 }, relationshipRuns), true);
+    assert.equal(scene2._pixi.edgeLabelViews.get('rel').container.children[1].text, '1931');
+    scene2.hideLabels = true;
+    assert.equal(ctx.geneoPaintConnectorCanvas(scene2, { x: 0, y: 0, k: .2 }, relationshipRuns), true);
+    assert.equal(scene2._pixi.edgeLabelViews.has('rel'), false, 'semantic zoom hides retained relationship dates');
+    scene2.hideLabels = false;
+
+    const note = { id: 'note', type: 'sticky', x: 0, y: 0, width: 220, height: 90 };
+    const noteEntry = { key: note.id, node: note };
+    const nativeNote = new Set([note.id]);
+    const noteDetails = new Map([[note.id, 'full']]);
+    let finishSnapshot;
+    scene2.cards.set(note.id, { querySelector: () => ({ offsetLeft: 8, offsetTop: 7, offsetWidth: 204, offsetHeight: 76 }) });
+    ctx.htmlToImage = { toCanvas: () => new Promise(resolve => { finishSnapshot = resolve; }) };
+    ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light');
+    assert.equal(nativeNote.has(note.id), true, 'rich content stays native while its texture is pending');
+    finishSnapshot({ width: 408, height: 152 });
+    await new Promise(resolve => setImmediate(resolve));
+    ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light');
+    assert.equal(nativeNote.has(note.id), false, 'a completed rich texture takes ownership atomically');
+    const originalTexture = scene2._pixi.richTextViews.get(note.id).texture;
+    noteDetails.set(note.id, 'short');
+    ctx.GeneoPixiRenderer.prepareRichText(scene2, [noteEntry], noteDetails, nativeNote, 'light');
+    assert.equal(scene2._pixi.richTextViews.get(note.id).texture, originalTexture, 'zoom reuses the rich texture');
+    ctx.GeneoPixiRenderer.prepareRichText(scene2, [], noteDetails, nativeNote, 'light');
+    assert.equal(scene2._pixi.richTextViews.has(note.id), false, 'leaving the viewport releases the rich texture');
+    assert.equal(destroyedPortraitTextures, 1);
+
     ctx.GeneoPixiRenderer.destroyAll();
     assert.equal(destroyedApps, 1);
+    assert.equal(destroyedPortraitTextures, 2, 'disposing the scene releases the portrait texture');
 
     runRealAppearancePixiRegressionTests();
     console.log('Geneograph PixiJS renderer tests passed.');

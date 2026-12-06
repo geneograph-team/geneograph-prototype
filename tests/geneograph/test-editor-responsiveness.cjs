@@ -160,6 +160,7 @@ assert.equal(fullRenders, 1, 'out-of-bounds waypoint falls back to full boardRen
 new Function('assert', section(sceneSrc, 'geneoUpdateSceneGeometry', 'geneoPickCanvasCard')
     + sceneSrc.slice(0, sceneSrc.indexOf('function geneoCompareConnectorEntries'))
     + sceneSrc.slice(sceneSrc.indexOf('const GENEO_PERSON_DETAIL_STAGES'), sceneSrc.indexOf('function geneoDrawFallbackPerson'))
+    + sceneSrc.slice(sceneSrc.indexOf('function geneoUpdateSceneGraphicsStatus('), sceneSrc.indexOf('function geneoMountSceneVisibility('))
     + sceneSrc.slice(sceneSrc.indexOf('function geneoPresentSceneVisibility(')) + `
 let photoLookups = 0;
 let settingsLookups = 0;
@@ -207,7 +208,7 @@ pNode.width = 400;
 pNode.height = 200;
 geneoUpdateSceneGeometry([pNode]);
 geneoPresentSceneVisibility(scene);
-assert.equal(nativeSeen.has('p1'), true);
+assert.equal(nativeSeen.has('p1'), false, 'identity detail remains eligible for Pixi');
 assert.equal(scene.detailByNode.get('p1'), 'identity');
 assert.equal(settingsLookups, 0);
 `)(assert);

@@ -18,12 +18,15 @@ const context = vm.createContext({
     } }),
     portraitThumbnailTier: size => size > 100 ? 256 : 128,
     portraitThumbnailSource: photo => photo.src,
+    resolveGeneographImageSource: () => ({ available: true, width: 800, height: 600,
+        photo: { src: 'data:image/test', width: 800, height: 600 } }),
+    geneoImageCropMetrics: (_node, _source, crop) => crop,
     geneoPersonAvatarModel: person => ({ embeddedPhoto: person, hasBoardPhoto: true, photoRegion: { x: .1 } }),
     normalizePersonPhotoCrop: () => null,
     geneoPersonCardEffectiveSettings: () => ({}), geneoPersonCardPhotoBaseSize: () => 128
 });
 vm.runInContext(read('const GENEO_PERSON_DETAIL_STAGES', 'function geneoDrawFallbackPerson')
-    + read('function geneoUpdateScenePortraits', 'function geneoPresentSceneCards'), context);
+    + read('function geneoBoardImagePreviewRequest', 'function geneoPresentSceneCards'), context);
 
 const card = { type: 'person', width: 200, height: 100, personId: 'p' };
 const stage = context.geneoObjectDetailStage;
@@ -70,6 +73,26 @@ async function run()
     assert.equal(scene.portraitLeases.size, 0);
     assert.ok(jobs[2].released);
     assert.equal(image.src, undefined);
-    console.log('Geneograph projected detail, hysteresis, portrait reversals and lease cleanup passed.');
+    const imageCard = { type: 'image', width: 700, height: 350, imageCrop: { zoom: 2, x: .1, y: -.2 } };
+    let published, requests = 0;
+    const target = { publish(value) { published = value.src; }, clear() { published = null; } };
+    scene.canvasCards = new Set(['image-card']);
+    scene._pixi = { cardViews: new Map([['image-card', { portrait: target }]]) };
+    scene.frame = { request() { requests++; } };
+    const boardImageDemand = [{ key: 'image-card', node: imageCard }];
+    context.geneoUpdateScenePortraits(scene, boardImageDemand, 1);
+    const imageJob = jobs.at(-1);
+    assert.equal(imageJob.request.aspect, 2);
+    assert.equal(imageJob.request.tier, 1024);
+    assert.equal(imageJob.request.crop.zoom, 2);
+    assert.equal(imageJob.request.crop.centerX, .6);
+    assert.equal(imageJob.request.crop.centerY, .3);
+    await resolve(imageJob, 'blob:board-image');
+    assert.equal(published, 'blob:board-image');
+    assert.equal(requests, 1, 'a decoded derivative requests publication after the initial scene pass');
+    context.geneoUpdateScenePortraits(scene, [], 1);
+    assert.equal(published, null);
+    assert.equal(imageJob.released, true);
+    console.log('Geneograph semantic detail, portrait reversals, image crop derivatives, and lease cleanup passed.');
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

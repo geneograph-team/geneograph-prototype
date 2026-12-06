@@ -1410,6 +1410,10 @@ const RU_UI_GENEO = {
     'Left': 'По левому краю',
     'Center': 'По центру',
     'Board connections': 'Связи на холсте',
+    'Graphics acceleration is unavailable. Check your browser graphics settings.':
+        'Аппаратное ускорение недоступно. Проверьте настройки графики браузера.',
+    'Graphics acceleration was interrupted. The board will recover when it returns.':
+        'Аппаратное ускорение прервано. Холст восстановится, когда ускорение снова станет доступно.',
     'Select family connections': 'Выбрать связи семьи',
     'Move family rail': 'Переместить семейную линию',
     'Connect child to this family': 'Связать ребёнка с этой семьёй',

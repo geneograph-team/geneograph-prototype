@@ -21,7 +21,7 @@
     "maplibre-gl": "6.16.0",
     "papaparse": "5.5.3",
     "pdfjs-dist": "6.5.438",
-    "pixi.js": "8.14.2",
+    "pixi.js": "8.23.0",
     "quill": "2.0.3"
   },
   "devDependencies": {

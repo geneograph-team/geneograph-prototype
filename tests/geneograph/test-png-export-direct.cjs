@@ -369,7 +369,7 @@ async function runTest()
     ctx.icon.check = '<svg aria-hidden="true"></svg>';
     ctx.state.language = 'en';
     ctx.openGeneographVisualExport();
-    await Promise.resolve();
+    await new Promise(resolve => setImmediate(resolve));
     assert.ok(dialogMarkup.includes('geneo-export-format-check'));
     assert.ok(dialogMarkup.includes('>Format</legend>'));
     assert.equal(submit.textContent, 'Export PNG');
@@ -383,7 +383,7 @@ async function runTest()
     radios[1].change();
     assert.equal(submit.textContent, 'Export SVG');
     assert.equal(submit.disabled, true);
-    await Promise.resolve();
+    await new Promise(resolve => setImmediate(resolve));
     assert.equal(submit.disabled, false);
     assert.match(status.textContent, /Photos and complex rich text/);
     const originalSvg = ctx.runGeneographSvgExport;
@@ -402,7 +402,7 @@ async function runTest()
     radios[0].checked = true;
     ctx.state.language = 'ru';
     radios[0].change();
-    await Promise.resolve();
+    await new Promise(resolve => setImmediate(resolve));
     assert.equal(submit.textContent, 'Export PNG');
     assert.equal(errorEl.hidden, true);
     assert.equal(status.children[0].children[1].textContent, englishSize.replace(/,/g, '\u00a0'));

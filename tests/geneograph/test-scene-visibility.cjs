@@ -232,20 +232,17 @@ ctx.GeneoPixiRenderer = {
 cards.length = 0;
 diagram.nodes = Array.from({ length: 40 }, (_, i) => ({ id: `visible-${i}`, x: 10, y: 20, width: 20, height: 20 }));
 run("state.selectedGeneoNodeId = 'visible-0'; geneoMountSceneVisibility(stage, diagram)");
-assert.equal(cards.length, 33, 'the active card gets a synchronous pin plus the visible budget');
+assert.equal(cards.length, 1, 'only the active card needs a synchronous native overlay');
 assert.equal(paintedCards.length, 40, 'compatible selected pin retains its Canvas base underneath native controls');
 assert.equal(run("geneoObjectCanvasRuns(runtime.sceneVisibility, diagram.nodes.map(n => ({key: n.id, node: n})), new Set(['visible-10']), new Set()).length"), 1,
     'compatible middle pin does not split the Canvas run');
 assert.equal(cardsHidden, false);
 assert.equal(cards[0].attributes.has('data-geneo-canvas-card'), false);
 assert.equal(cards[0].attributes.has('data-geneo-canvas-overlay'), true);
-assert.equal(cards[1].attributes.has('data-geneo-canvas-card'), true);
-assert.equal(cards[1].attributes.has('data-geneo-canvas-overlay'), false);
-frame();
-assert.equal(cards.length, 40);
-assert.equal(cardsHidden, true);
+assert.equal(frames.size, 0, 'retained passive objects do not queue native admission');
+assert.equal(cardsHidden, false);
 assert.equal(cards.some(card => card.attributes.has('data-geneo-canvas-card')), false);
-assert.equal(cards.some(card => card.attributes.has('data-geneo-canvas-overlay')), false);
+assert.equal(cards.some(card => card.attributes.has('data-geneo-canvas-overlay')), true);
 assert.equal(run("geneoCardZoomTier(.22, 'overview')"), 'overview');
 assert.equal(run("geneoCardZoomTier(.22, 'compact')"), 'compact');
 assert.equal(run("geneoCardZoomTier(.60, 'full')"), 'full');
@@ -257,13 +254,13 @@ paintedCards.length = 0;
 cards.length = 0;
 diagram.nodes = [{ id: 'visible-0', type: 'image', x: 10, y: 20, width: 20, height: 20 },
     ...Array.from({ length: 39 }, (_, i) => ({ id: `visible-${i + 1}`, x: 10, y: 20, width: 20, height: 20 }))];
-run("state.selectedGeneoNodeId = 'visible-0'; geneoMountSceneVisibility(stage, diagram)");
+run("state.selectedGeneoNodeId = 'visible-0'; state.geneoInlineEditNodeId = 'visible-0'; geneoMountSceneVisibility(stage, diagram)");
 assert.equal(paintedCards.length, 39, 'native-only pin must not be painted to Canvas');
 assert.equal(cards[0].attributes.has('data-geneo-canvas-overlay'), false);
-run('state.selectedGeneoNodeId = null; geneoDisposeSceneVisibility()');
+run('state.selectedGeneoNodeId = null; state.geneoInlineEditNodeId = null; geneoDisposeSceneVisibility()');
 
 cards.length = 0;
-diagram.nodes = Array.from({ length: 40 }, (_, i) => ({ id: `native-${i}`, type: 'image', x: 10, y: 20, width: 20, height: 20 }));
+diagram.nodes = Array.from({ length: 40 }, (_, i) => ({ id: `native-${i}`, type: 'text', x: 10, y: 20, width: 20, height: 20 }));
 run('geneoMountSceneVisibility(stage, diagram)');
 assert.equal(cards.length, 32, 'native-only visible cards hydrate within the per-frame patch limit');
 assert.equal(frames.size, 1);
@@ -430,8 +427,7 @@ run('paint(new Set())');
 assert.equal(run('paintScene.edgeCanvasUnavailable'), true);
 assert.equal(run('paintScene.canvasEdges.size'), 0, 'SVG demand is restored when WebGL is unavailable');
 
-// A large compatible run stays on PixiJS until the visible SVG quota catches
-// up. Reversing the camera discards the partial SVG rather than showing both.
+// Compatible connector strokes remain in PixiJS across zoom changes.
 pixiUnavailable = false;
 svgGroups = [];
 ctx.returnSvg = makeSvg();
@@ -457,19 +453,10 @@ run(`
 `);
 assert.equal(svgGroups.length, 0);
 assert.equal(run('returnScene.canvasEdges.size'), 140);
-run('showReturnEdges(.9)');
-assert.equal(svgGroups.length, 128);
-assert.equal(svgGroups.every(group => group.attributes.has('data-geneo-edge-hydrating')), true);
+run('showReturnEdges(.9); showReturnEdges(.5); showReturnEdges(.9)');
+assert.equal(svgGroups.length, 0, 'zooming in and reversing do not mount compatible SVG strokes');
 assert.equal(run('returnScene.canvasEdges.size'), 140);
-assert.equal(run('returnScene.queued'), true);
-run('showReturnEdges(.5)');
-assert.equal(svgGroups.length, 0);
 assert.equal(run('returnScene.queued'), false);
-run('showReturnEdges(.9); showReturnEdges(.9)');
-assert.equal(svgGroups.length, 140);
-assert.equal(svgGroups.some(group => group.attributes.has('data-geneo-edge-hydrating')), false);
-assert.equal(run('returnScene.canvasEdges.size'), 0);
-assert.equal(edgesHidden, true);
 run(`
     const publishStroke = (path, color) => {
         geneoRecordSceneConnections([{...edge('crossing', [{x: -1, y: 0}, {x: 1, y: 0}]),

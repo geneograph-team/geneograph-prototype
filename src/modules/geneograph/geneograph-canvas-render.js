@@ -186,7 +186,7 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
                     if (previous) pushArrow(last, previous);
                 }
             }
-            if (linePaint.enabled && !dateMarkup && connection.kind !== 'family-partner')
+            if (linePaint.enabled)
                 entry.stroke = { path, color: geneoPaintCssColor(linePaint), width: style.width, dash,
                     arrows: arrows.length ? arrows : null, arrowStyle: marker ? style.arrows : 'none' };
             if (Array.isArray(collectEntries))
@@ -202,13 +202,13 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
                         arrowStyle: marker ? style.arrows : 'none'
                     };
                 }
-                if (dateMarkup)
-                {
-                    entry.dateLabel = {
-                        text: geneoPartnerRelationshipDateLabel(connection),
-                        midpoint: geneoPolylineMidpoint(points)
-                    };
-                }
+            }
+            if (dateMarkup)
+            {
+                entry.dateLabel = {
+                    text: geneoPartnerRelationshipDateLabel(connection),
+                    midpoint: geneoPolylineMidpoint(points)
+                };
             }
             const familyJunction = connection.kind === 'family-partner' && connection.familyId
                 ? geneoFamilyJunction(connection.familyId)

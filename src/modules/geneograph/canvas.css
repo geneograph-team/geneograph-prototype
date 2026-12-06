@@ -3159,8 +3159,38 @@
     pointer-events: none;
 }
 
+.geneo-connection[data-geneo-edge-base-in-pixi] .geneo-connection-line {
+    opacity: 0;
+}
+
 .geneo-connection[data-geneo-edge-hydrating] {
     display: none;
+}
+
+.geneo-scene-graphics-status {
+    position: absolute;
+    z-index: 999;
+    margin: 8px;
+    max-width: 22rem;
+    padding: 8px 12px;
+    color: var(--gg-text);
+    background: var(--gg-panel);
+    border-radius: 6px;
+}
+
+.geneo-scene-keyboard-proxy:not(:focus-visible):not([hidden]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.geneo-scene-keyboard-proxy:focus-visible {
+    position: absolute;
+    z-index: 1001;
+    margin: 8px;
 }
 
 .geneo-node[data-geneo-canvas-card]:not(:focus-within) {
@@ -3181,7 +3211,17 @@
 }
 
 .geneo-node[data-geneo-canvas-overlay] > .geneo-node-content {
-    opacity: 0;
+    visibility: hidden;
+}
+
+.geneo-node[data-geneo-canvas-overlay] .geneo-avatar-action {
+    visibility: visible;
+}
+
+.geneo-node[data-geneo-canvas-overlay] .geneo-avatar-action:focus-visible,
+.geneo-node[data-geneo-canvas-overlay]:hover .geneo-avatar-action {
+    opacity: 1;
+    pointer-events: auto;
 }
 
 .geneo-node-person[data-geneo-canvas-overlay]::after {

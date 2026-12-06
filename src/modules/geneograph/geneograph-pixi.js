@@ -497,6 +497,9 @@ var GeneoPixiRenderer = (function (global)
             scene,
             shared,
             cardViews: new Map(),
+            richTextViews: new Map(),
+            richTextBytes: 0,
+            edgeLabelViews: new Map(),
             panelViews: new Map(),
             activePanelKeys: new Set(),
             dirtyViewCount: 0,
@@ -551,13 +554,18 @@ var GeneoPixiRenderer = (function (global)
         };
     }
 
+    function usesBoardAtlas(value)
+    {
+        return /^[\p{Script=Latin}\p{Script=Cyrillic}\x20-\x7e\n—–·…×’‘“”№]*$/u.test(value);
+    }
+
     function ensureBitmapFont(shared, chars)
     {
         const { PIXI } = shared;
         let dirty = !shared.fontKey;
         for (const ch of chars)
         {
-            if (!shared.fontChars.has(ch))
+            if (usesBoardAtlas(ch) && !shared.fontChars.has(ch))
             {
                 shared.fontChars.add(ch);
                 dirty = true;
@@ -648,7 +656,7 @@ var GeneoPixiRenderer = (function (global)
         return entry;
     }
 
-    function releaseCardView(shared, view, st = null)
+    function releaseCardView(shared, view, st = null, keepContainer = false, keepPortrait = false)
     {
         if (!view)
         {
@@ -659,7 +667,17 @@ var GeneoPixiRenderer = (function (global)
             st.dirtyViewCount = Math.max(0, (st.dirtyViewCount || 0) - 1);
             view.dirty = false;
         }
-        view.container.parent?.removeChild(view.container);
+        if (!keepPortrait) view.portrait?.clear();
+        const options = { context: !view.sharedCtx, texture: false, textureSource: false };
+        if (keepContainer)
+        {
+            for (const child of view.container.removeChildren())
+                if (!keepPortrait || child !== view.portrait.layer) child.destroy(options);
+        }
+        else
+        {
+            view.container.destroy({ ...options, children: true });
+        }
         if (view.sharedCtx)
         {
             view.sharedCtx.refs--;
@@ -668,12 +686,6 @@ var GeneoPixiRenderer = (function (global)
                 view.sharedCtx.ctx.destroy();
             }
         }
-        view.container.destroy({
-            children: true,
-            context: !view.sharedCtx,
-            texture: false,
-            textureSource: false
-        });
     }
 
     function cardViewSignature(node, descriptor)
@@ -696,6 +708,9 @@ var GeneoPixiRenderer = (function (global)
                 pInfo.avatarRadius || 0,
                 pInfo.initials || '',
                 pInfo.nameText || '',
+                pInfo.showYears ? pInfo.semanticYears : '',
+                pInfo.detailsFontSize || '',
+                ...(pInfo.detailLines || []),
                 pInfo.nameFont || '',
                 pInfo.nameX - node.x,
                 pInfo.nameY - node.y,
@@ -711,7 +726,7 @@ var GeneoPixiRenderer = (function (global)
         }
         else
         {
-            tail = `${descriptor.textColor || ''}|${descriptor.titleLine || ''}`;
+            tail = `${descriptor.textColor || ''}|${descriptor.titleLine || ''}|${descriptor.placeName || ''}|${descriptor.fontSize || ''}|${descriptor.imageDetail || ''}|${descriptor.imageOpacity ?? ''}|${descriptor.richText?.texture?.uid ?? ''}|${descriptor.hideContent ? 1 : 0}`;
         }
         return [
             node.type || '',
@@ -733,9 +748,12 @@ var GeneoPixiRenderer = (function (global)
     {
         const sizeMatch = String(pInfo.nameFont || '').match(/(\d+(?:\.\d+)?)px/i);
         const fontSize = Math.max(8, sizeMatch ? Number(sizeMatch[1]) : (parseFloat(pInfo.nameFont) || 14));
-        const nameTxt = new PIXI.BitmapText({
+        const bitmap = usesBoardAtlas(pInfo.nameText) || typeof PIXI.Text !== 'function';
+        const TextType = bitmap ? PIXI.BitmapText : PIXI.Text;
+        const nameTxt = new TextType({
             text: pInfo.nameText,
-            style: { fontFamily: FONT_NAME, fontSize, fill: textColor.color }
+            style: { fontFamily: bitmap ? FONT_NAME : 'system-ui, Arial, sans-serif',
+                fontSize, fill: textColor.color }
         });
         nameTxt.alpha = textColor.alpha;
         const ax = pInfo.align === 'center' ? 0.5 : pInfo.align === 'right' ? 1 : 0;
@@ -748,10 +766,11 @@ var GeneoPixiRenderer = (function (global)
         return nameTxt;
     }
 
-    function buildCardDisplay(shared, node, descriptor, zOrder, sig = cardViewSignature(node, descriptor))
+    function buildCardDisplay(shared, node, descriptor, zOrder, sig, retainedContainer, retainedPortrait)
     {
         const { PIXI } = shared;
-        const container = new PIXI.Container();
+        const container = retainedContainer || new PIXI.Container();
+        container.visible = true;
         container.position.set(node.x, node.y);
         container.zIndex = zOrder;
         const fill = parseCssColor(descriptor.fillColor);
@@ -895,6 +914,8 @@ var GeneoPixiRenderer = (function (global)
             }
         }
         container.addChild(graphic);
+        let initials = null;
+        let nameLabel = null;
 
         if (pInfo)
         {
@@ -920,11 +941,69 @@ var GeneoPixiRenderer = (function (global)
                 {
                     initTxt.scale.set(Math.max(0.1, pInfo.avatarSize / initTxt.width));
                 }
+                initials = initTxt;
                 container.addChild(initTxt);
             }
-            if (pInfo.nameText && !descriptor.overviewDetail) container.addChild(buildCardName(node, pInfo, textColor));
+            if (pInfo.nameText && !descriptor.overviewDetail)
+            {
+                nameLabel = buildCardName(node, pInfo, textColor);
+                container.addChild(nameLabel);
+                if (pInfo.showYears && pInfo.semanticYears)
+                {
+                    const fontSize = Math.max(9, Math.min(20, node.height * .12));
+                    const years = buildCardName(node, { ...pInfo, nameText: pInfo.semanticYears,
+                        nameFont: fontSize + 'px', nameY: Math.min(node.y + node.height - fontSize / 2,
+                            pInfo.nameY + nameLabel.height / 2 + fontSize) }, textColor);
+                    container.addChild(years);
+                }
+                else if (pInfo.detailLines?.length)
+                {
+                    const fontSize = pInfo.detailsFontSize || 13;
+                    const step = fontSize * 1.35;
+                    const rowHeight = nameLabel.height + step * pInfo.detailLines.length;
+                    const minTop = pInfo.showPhoto && pInfo.avatarY + pInfo.avatarSize <= pInfo.nameY
+                        ? pInfo.avatarY + pInfo.avatarSize + 3 : node.y + 8;
+                    const maxHeight = Math.max(1, node.y + node.height - minTop - 8);
+                    const scale = Math.min(1, maxHeight / Math.max(1, rowHeight));
+                    const height = rowHeight * scale;
+                    const top = Math.max(minTop, Math.min(pInfo.nameY - nameLabel.height / 2,
+                        node.y + node.height - height - 8));
+                    const nameHeight = nameLabel.height * scale;
+                    nameLabel.scale.set(nameLabel.scale.x * scale);
+                    nameLabel.position.set(pInfo.nameX - node.x, top - node.y + nameHeight / 2);
+                    pInfo.detailLines.forEach((text, index) =>
+                    {
+                        const line = buildCardName(node, { ...pInfo, nameText: text,
+                            nameFont: (fontSize * scale) + 'px', nameY: top + nameHeight + step * scale * (index + .5) }, textColor);
+                        container.addChild(line);
+                    });
+                }
+            }
         }
-        else if (node.type !== 'shape' && node.type !== 'drawing' && descriptor.titleLine)
+        else if (node.type === 'place' && descriptor.placeName)
+        {
+            const color = parseCssColor(descriptor.textColor);
+            const fontSize = descriptor.fontSize || 13;
+            const pin = new PIXI.Graphics()
+                .moveTo(0, 9).quadraticCurveTo(-7, 3, -7, -2)
+                .quadraticCurveTo(-7, -9, 0, -9).quadraticCurveTo(7, -9, 7, -2)
+                .quadraticCurveTo(7, 3, 0, 9).closePath()
+                .circle(0, -2, 2.5).stroke({ color: color.color, alpha: color.alpha, width: 1.5 });
+            pin.position.set(24, node.height / 2);
+            container.addChild(pin, buildCardName(node, { nameText: descriptor.placeName, nameFont: fontSize + 'px',
+                nameX: node.x + 44, nameY: node.y + node.height / 2, align: 'left',
+                available: Math.max(1, node.width - 58) }, color));
+        }
+        else if (descriptor.richText?.texture)
+        {
+            const rich = descriptor.richText;
+            const sprite = new PIXI.Sprite(rich.texture);
+            sprite.position.set(rich.x, rich.y);
+            sprite.setSize(rich.width, rich.height);
+            container.addChild(sprite);
+        }
+        else if (node.type !== 'shape' && node.type !== 'drawing' && descriptor.titleLine
+            && descriptor.imageDetail !== 'marker' && !descriptor.hideContent)
         {
             const textColor = parseCssColor(descriptor.textColor);
             const titleTxt = new PIXI.BitmapText({
@@ -932,7 +1011,8 @@ var GeneoPixiRenderer = (function (global)
                 style: { fontFamily: FONT_NAME, fontSize: 14, fill: textColor.color }
             });
             titleTxt.alpha = textColor.alpha;
-            titleTxt.position.set(8, 6);
+            if (node.type === 'panel') titleTxt.position.set(14, 12);
+            else titleTxt.position.set(8, 6);
             const maxW = Math.max(1, node.width - 16);
             if (titleTxt.width > maxW)
             {
@@ -941,7 +1021,89 @@ var GeneoPixiRenderer = (function (global)
             container.addChild(titleTxt);
         }
 
-        return { container, sharedCtx, node, zOrder, sig, dirty: false };
+        const imageInfo = node.type === 'image' && descriptor.imageDetail !== 'marker'
+            ? { showPhoto: true, avatarX: node.x, avatarY: node.y, avatarSize: node.width,
+                height: node.height, avatarRadius: descriptor.radius, opacity: descriptor.imageOpacity }
+            : null;
+        const portrait = pInfo?.showPhoto && pInfo.avatarSize > 0
+            ? retainedPortrait || createPortraitTarget(shared, node, pInfo)
+            : imageInfo ? createPortraitTarget(shared, node, imageInfo) : null;
+        if (portrait)
+        {
+            portrait.setInitials(initials);
+            container.addChild(portrait.layer);
+        }
+        const nameBase = nameLabel ? cardNameBaseSignature(node, descriptor) : null;
+        return { container, sharedCtx, node, zOrder, sig, portrait, nameLabel, nameBase, dirty: false };
+    }
+
+    function cardNameBaseSignature(node, descriptor)
+    {
+        return cardViewSignature(node, { ...descriptor, personInfo: { ...descriptor.personInfo, nameText: '' } });
+    }
+
+    function portraitLayoutKey(node, info)
+    {
+        return info?.showPhoto && info.avatarSize > 0
+            ? [node.personId, info.avatarX - node.x, info.avatarY - node.y, info.avatarSize, info.avatarRadius].join('|')
+            : null;
+    }
+
+    function createPortraitTarget(shared, node, info)
+    {
+        const { PIXI } = shared;
+        const textures = shared.portraitTextures ??= new Map();
+        const x = info.avatarX - node.x;
+        const y = info.avatarY - node.y;
+        const size = info.avatarSize;
+        const height = info.height || size;
+        const layer = new PIXI.Container();
+        let sprite, mask, key, initials;
+        const clear = () =>
+        {
+            if (!sprite) return;
+            sprite.destroy();
+            mask.destroy();
+            const cached = textures.get(key);
+            if (--cached.refs === 0)
+            {
+                cached.texture.destroy(true);
+                textures.delete(key);
+            }
+            sprite = null;
+            if (initials) initials.visible = true;
+        };
+        return {
+            layer,
+            layoutKey: portraitLayoutKey(node, info),
+            clear,
+            setInitials(label)
+            {
+                initials = label;
+                if (initials) initials.visible = !sprite;
+            },
+            publish(image)
+            {
+                if (layer.destroyed || key === image.src && sprite) return;
+                clear();
+                key = image.src;
+                let cached = textures.get(key);
+                if (!cached)
+                {
+                    cached = { texture: PIXI.Texture.from(image, true), refs: 0 };
+                    textures.set(key, cached);
+                }
+                cached.refs++;
+                sprite = new PIXI.Sprite(cached.texture);
+                sprite.position.set(x, y);
+                sprite.setSize(size, height);
+                sprite.alpha = info.opacity ?? 1;
+                mask = new PIXI.Graphics().roundRect(x, y, size, height, info.avatarRadius).fill(0xffffff);
+                layer.addChild(sprite, mask);
+                sprite.mask = mask;
+                if (initials) initials.visible = false;
+            }
+        };
     }
 
     function syncOverviewCardLabel(view, descriptor)
@@ -987,11 +1149,21 @@ var GeneoPixiRenderer = (function (global)
                     continue;
                 }
                 const person = scene.personById?.get(entry.node.personId);
-                let desc = cachedDesc || (descriptorFn ? descriptorFn(entry.node, person, scene.diagram, true) : null);
+                let desc = cachedDesc || (descriptorFn ? descriptorFn(entry.node, person, scene.diagram, true, scene.detailByNode?.get(entry.key)) : null);
                 if (!cachedDesc && desc && entry.node.type === 'person')
                 {
                     const detail = scene.detailByNode?.get(entry.key);
                     if (detail === 'marker') desc = { ...desc, overviewDetail: true, personInfo: null };
+                    if (['thumbnail', 'identity', 'compact'].includes(detail) && desc.personInfo)
+                    {
+                        const name = person?.names || {};
+                        const first = name.first?.trim();
+                        const last = name.last?.trim();
+                        const nameText = detail !== 'thumbnail' && first && last
+                            ? first + ' ' + Array.from(last)[0] + '.'
+                            : first || desc.personInfo.nameText;
+                        desc = { ...desc, personInfo: { ...desc.personInfo, nameText, showYears: detail === 'compact' } };
+                    }
                     if (detail === 'label' && desc.personInfo)
                     {
                         const { x, y, width, height } = entry.node;
@@ -1002,6 +1174,12 @@ var GeneoPixiRenderer = (function (global)
                             align: 'center', available: width * .88 } };
                     }
                 }
+                if (!cachedDesc && desc && (entry.node.type === 'text' || entry.node.type === 'sticky'))
+                {
+                    if (scene.detailByNode?.get(entry.key) !== 'marker')
+                        desc.richText = st.richTextViews.get(entry.key);
+                    desc.hideContent = true;
+                }
                 const sig = desc ? (cachedSig || cardViewSignature(entry.node, desc)) : '';
                 entries.push({ entry, z: run.z, desc, sig });
                 if (desc)
@@ -1009,6 +1187,10 @@ var GeneoPixiRenderer = (function (global)
                     scene.cardPaintCache.set(entry.key, desc);
                     if (desc.personInfo?.initials) charsNeeded.push(desc.personInfo.initials);
                     if (desc.personInfo?.nameText) charsNeeded.push(desc.personInfo.nameText);
+                    if (desc.personInfo?.showYears && desc.personInfo.semanticYears)
+                        charsNeeded.push(desc.personInfo.semanticYears);
+                    if (desc.personInfo?.detailLines) charsNeeded.push(...desc.personInfo.detailLines);
+                    if (desc.placeName) charsNeeded.push(desc.placeName);
                     if (desc.titleLine) charsNeeded.push(desc.titleLine);
                 }
             }
@@ -1047,6 +1229,18 @@ var GeneoPixiRenderer = (function (global)
                 syncOverviewCardLabel(view, preparedDesc);
                 view.sig = preparedSig;
             }
+            if (view?.nameLabel && view.node === node && !view.dirty && preparedDesc?.personInfo?.nameText
+                && !preparedDesc.overviewDetail && view.sig !== preparedSig
+                && usesBoardAtlas(view.nameLabel.text) === usesBoardAtlas(preparedDesc.personInfo.nameText)
+                && view.nameBase === cardNameBaseSignature(node, preparedDesc))
+            {
+                view.nameLabel.text = preparedDesc.personInfo.nameText;
+                view.nameLabel.scale.set(1);
+                const width = view.nameLabel.width;
+                if (width > preparedDesc.personInfo.available)
+                    view.nameLabel.scale.set(Math.max(.05, preparedDesc.personInfo.available / width));
+                view.sig = preparedSig;
+            }
             if (view && view.node === node && !view.dirty && preparedDesc && view.sig === preparedSig)
             {
                 if (!view.container.visible)
@@ -1064,26 +1258,29 @@ var GeneoPixiRenderer = (function (global)
             }
             else
             {
-                if (view)
-                {
-                    releaseCardView(shared, view, st);
-                    st.cardViews.delete(key);
-                }
+                const retainedContainer = view?.container;
                 const person = scene.personById?.get(node.personId);
                 const desc = preparedDesc || scene.cardPaintCache.get(key) || (descriptorFn ? descriptorFn(node, person, scene.diagram, true) : null);
                 if (!desc)
                 {
+                    releaseCardView(shared, view, st);
+                    st.cardViews.delete(key);
                     continue;
                 }
+                const oldPortrait = view?.portrait;
+                const retainedPortrait = oldPortrait && !view.dirty && view.node === node
+                    && oldPortrait.layoutKey === portraitLayoutKey(node, desc.personInfo) ? oldPortrait : null;
+                if (view) releaseCardView(shared, view, st, true, Boolean(retainedPortrait));
                 const sig = preparedSig || cardViewSignature(node, desc);
                 scene.cardPaintCache.set(key, desc);
-                view = buildCardDisplay(shared, node, desc, zOrder, sig);
+                view = buildCardDisplay(shared, node, desc, zOrder, sig, retainedContainer, retainedPortrait);
                 if (desc.overviewDetail)
                 {
                     view.overviewBase = cardViewSignature(node, { ...desc, personInfo: null });
                     syncOverviewCardLabel(view, desc);
                 }
-                shared.cardsLayer.addChild(view.container);
+                const layer = node.type === 'panel' ? shared.panelsLayer : shared.cardsLayer;
+                if (view.container.parent !== layer) layer.addChild(view.container);
                 st.cardViews.set(key, view);
                 if (trace)
                 {
@@ -1375,6 +1572,61 @@ var GeneoPixiRenderer = (function (global)
         void selectionColor;
     }
 
+    function syncEdgeLabels(st, runs, hidden)
+    {
+        const theme = st.shared.selectionThemeKey;
+        if (st.edgeLabelRuns === runs && st.edgeLabelsHidden === hidden && st.edgeLabelTheme === theme) return;
+        st.edgeLabelTheme = theme;
+        st.edgeLabelRuns = runs;
+        st.edgeLabelsHidden = hidden;
+        const { PIXI, edgesLayer } = st.shared;
+        const wanted = new Map();
+        if (!hidden)
+        {
+            for (const run of runs)
+                for (const entry of run.entries)
+                    if (entry.dateLabel?.midpoint && entry.dateLabel.text) wanted.set(entry.key, entry.dateLabel);
+        }
+        for (const [key, view] of st.edgeLabelViews)
+        {
+            if (wanted.has(key)) continue;
+            view.container.destroy({ children: true });
+            st.edgeLabelViews.delete(key);
+        }
+        if (!wanted.size) return;
+        const shared = st.shared;
+        if (shared.edgeLabelPalette?.theme !== theme || !shared.edgeLabelPalette)
+        {
+            const style = getComputedStyle(st.scene.stage);
+            shared.edgeLabelPalette = {
+                theme,
+                fill: parseCssColor(style.getPropertyValue('--gg-panel').trim() || '#ffffff'),
+                ink: parseCssColor(style.getPropertyValue('--text-primary').trim() || '#1a1a1a'),
+                border: parseCssColor(style.getPropertyValue('--gg-primary').trim() || '#2b7a58')
+            };
+        }
+        const { fill, ink, border } = shared.edgeLabelPalette;
+        for (const [key, label] of wanted)
+        {
+            const signature = [label.text, label.midpoint.x, label.midpoint.y, fill.color, ink.color, border.color].join('|');
+            const prior = st.edgeLabelViews.get(key);
+            if (prior?.signature === signature) continue;
+            prior?.container.destroy({ children: true });
+            const container = new PIXI.Container();
+            const width = Math.max(72, Math.min(260, label.text.length * 7 + 20));
+            const plate = new PIXI.Graphics().roundRect(-width / 2, -13, width, 24, 4)
+                .fill({ color: fill.color, alpha: .94 }).stroke({ color: border.color, alpha: .35, width: 1 });
+            const text = new PIXI.Text({ text: label.text, style: { fontFamily: 'system-ui, Arial, sans-serif',
+                fontSize: 12, fontWeight: '800', fill: ink.color } });
+            text.anchor.set(.5);
+            container.position.set(label.midpoint.x, label.midpoint.y - 18);
+            container.zIndex = Number.MAX_SAFE_INTEGER;
+            container.addChild(plate, text);
+            edgesLayer.addChild(container);
+            st.edgeLabelViews.set(key, { container, signature });
+        }
+    }
+
     function syncSelectionLayer(st, scene, camera, cardRuns, edgeRuns, selectedNodes, selectedEdges, selectionColor)
     {
         const { shared } = st;
@@ -1592,6 +1844,10 @@ var GeneoPixiRenderer = (function (global)
             releaseCardView(shared, view);
         }
         st.cardViews.clear();
+        clearRichTextViews(st);
+        for (const label of st.edgeLabelViews.values())
+            label.container.destroy({ children: true });
+        st.edgeLabelViews.clear();
         for (const view of st.panelViews.values())
         {
             releaseCardView(shared, view);
@@ -1646,9 +1902,10 @@ var GeneoPixiRenderer = (function (global)
             return false;
         }
 
-        sharedState.initializing = true;
-        sharedState.destroyed = false;
-        const app = new sharedState.PIXI.Application();
+        const owner = sharedState;
+        owner.initializing = true;
+        owner.destroyed = false;
+        const app = new owner.PIXI.Application();
         app.init({
             width: Math.max(320, scene.wrap?.clientWidth || 800),
             height: Math.max(200, scene.wrap?.clientHeight || 600),
@@ -1657,12 +1914,13 @@ var GeneoPixiRenderer = (function (global)
             antialias: true,
             backgroundAlpha: 0,
             preference: 'webgl',
+            preferWebGLVersion: 2,
             autoStart: false,
             sharedTicker: false,
             preserveDrawingBuffer: false
         }).then(() =>
         {
-            if (!sharedState || sharedState.destroyed)
+            if (sharedState !== owner || owner.destroyed)
             {
                 try
                 {
@@ -1674,49 +1932,51 @@ var GeneoPixiRenderer = (function (global)
                 }
                 return;
             }
-            sharedState.app = app;
-            sharedState.world = new sharedState.PIXI.Container();
-            sharedState.panelsLayer = new sharedState.PIXI.Container({ sortableChildren: true });
-            sharedState.edgesLayer = new sharedState.PIXI.Container({ sortableChildren: true });
-            sharedState.cardsLayer = new sharedState.PIXI.Container({ sortableChildren: true });
-            sharedState.selectionLayer = new sharedState.PIXI.Graphics();
-            sharedState.world.addChild(
-                sharedState.panelsLayer,
-                sharedState.edgesLayer,
-                sharedState.cardsLayer,
-                sharedState.selectionLayer
+            owner.app = app;
+            owner.world = new owner.PIXI.Container();
+            owner.panelsLayer = new owner.PIXI.Container({ sortableChildren: true });
+            owner.edgesLayer = new owner.PIXI.Container({ sortableChildren: true });
+            owner.cardsLayer = new owner.PIXI.Container({ sortableChildren: true });
+            owner.selectionLayer = new owner.PIXI.Graphics();
+            owner.world.addChild(
+                owner.panelsLayer,
+                owner.edgesLayer,
+                owner.cardsLayer,
+                owner.selectionLayer
             );
-            app.stage.addChild(sharedState.world);
+            app.stage.addChild(owner.world);
             app.canvas.className = 'geneo-pixi-canvas';
             app.canvas.setAttribute('aria-hidden', 'true');
             app.canvas.addEventListener('webglcontextlost', event =>
             {
                 event.preventDefault();
-                if (!sharedState)
+                if (sharedState !== owner || owner.destroyed)
                 {
                     return;
                 }
-                sharedState.contextLost = true;
-                if (sharedState.activeScene)
+                owner.contextLost = true;
+                const current = owner.activeScene?._pixi;
+                if (current) clearRichTextViews(current);
+                if (owner.activeScene)
                 {
-                    sharedState.activeScene.lastPublishedSig = null;
-                    sharedState.activeScene._pixi?.activePanelKeys?.clear();
+                    owner.activeScene.lastPublishedSig = null;
+                    owner.activeScene._pixi?.activePanelKeys?.clear();
                 }
                 getRuntime()?.sceneVisibility?.frame?.request();
             });
             app.canvas.addEventListener('webglcontextrestored', () =>
             {
-                if (!sharedState)
+                if (sharedState !== owner || owner.destroyed)
                 {
                     return;
                 }
-                sharedState.contextLost = false;
-                sharedState.edgeSignature = null;
-                if (sharedState.activeScene)
+                owner.contextLost = false;
+                owner.edgeSignature = null;
+                if (owner.activeScene)
                 {
-                    sharedState.activeScene.lastPublishedSig = null;
+                    owner.activeScene.lastPublishedSig = null;
                 }
-                const activeSt = sharedState.activeScene?._pixi;
+                const activeSt = owner.activeScene?._pixi;
                 if (activeSt)
                 {
                     activeSt.selectionKey = null;
@@ -1726,8 +1986,8 @@ var GeneoPixiRenderer = (function (global)
                 }
                 getRuntime()?.sceneVisibility?.frame?.request();
             });
-            sharedState.ready = true;
-            sharedState.initializing = false;
+            owner.ready = true;
+            owner.initializing = false;
             const liveScene = getRuntime()?.sceneVisibility;
             liveScene?.frame?.request();
             if (scene !== liveScene)
@@ -1736,13 +1996,19 @@ var GeneoPixiRenderer = (function (global)
             }
         }).catch(err =>
         {
-            if (!sharedState)
+            if (sharedState !== owner || owner.destroyed)
             {
                 return;
             }
-            sharedState.failed = true;
-            sharedState.error = String(err?.message || err);
-            sharedState.initializing = false;
+            owner.failed = true;
+            owner.error = String(err?.message || err);
+            owner.initializing = false;
+            const liveScene = getRuntime()?.sceneVisibility;
+            if (liveScene)
+            {
+                liveScene.lastPublishedSig = null;
+                liveScene.frame.request();
+            }
         });
         return false;
     }
@@ -1865,7 +2131,8 @@ var GeneoPixiRenderer = (function (global)
 
         if (shared.panelsLayer)
         {
-            shared.panelsLayer.visible = panelEntries.length > 0;
+            shared.panelsLayer.visible = panelEntries.length > 0
+                || cardRuns.some(run => run.entries.some(entry => entry.node.type === 'panel'));
             if (panelEntries.length)
             {
                 if (!cameraFast || st.panelEntriesRef !== panelEntries || st.panelHighlight !== highlight)
@@ -1877,6 +2144,7 @@ var GeneoPixiRenderer = (function (global)
             }
             else
             {
+                for (const view of st.panelViews.values()) view.container.visible = false;
                 st.activePanelKeys.clear();
                 st.panelEntriesRef = null;
             }
@@ -1898,6 +2166,7 @@ var GeneoPixiRenderer = (function (global)
             st.cardRunsRef = null;
         }
         shared.edgesLayer.visible = edgeRuns.length > 0;
+        syncEdgeLabels(st, edgeRuns, Boolean(scene.hideLabels));
         if (edgeRuns.length)
         {
             measureStage('pixiEdges', () => syncEdgesLayer(st, scene, edgeRuns, selectedEdges, selectionColor));
@@ -1937,6 +2206,8 @@ var GeneoPixiRenderer = (function (global)
             {
                 continue;
             }
+            const node = st.scene.nodeById?.get(key);
+            if (node) st.scene.mediaNativeFallback?.delete(node);
             const view = st.cardViews.get(key);
             if (view)
             {
@@ -2220,6 +2491,98 @@ var GeneoPixiRenderer = (function (global)
         sharedState = null;
     }
 
+    function clearRichTextViews(st)
+    {
+        for (const key of st.richTextViews.keys()) releaseRichTextView(st, key);
+    }
+
+    function releaseRichTextView(st, key)
+    {
+        const view = st.richTextViews.get(key);
+        if (!view) return;
+        st.richTextViews.delete(key);
+        st.richTextBytes -= view.bytes;
+        view.texture?.destroy(true);
+        st.scene.cardPaintCache?.delete(key);
+    }
+
+    function prepareRichText(scene, candidates, details, nativeOnly, themeKey, admit = true)
+    {
+        const st = scene._pixi;
+        if (!st || typeof htmlToImage === 'undefined' || typeof htmlToImage.toCanvas !== 'function') return;
+        const wanted = new Set(candidates.map(entry => entry.key));
+        for (const [key, view] of st.richTextViews)
+        {
+            if (wanted.has(key)) continue;
+            releaseRichTextView(st, key);
+        }
+        for (const { key, node } of candidates)
+        {
+            const detail = details.get(key);
+            if (detail === 'marker')
+            {
+                nativeOnly.delete(key);
+                continue;
+            }
+            const signature = [node.width, node.height, node.appearance?.fontSize, themeKey, scene.board?.modifiedAt].join('|');
+            let view = st.richTextViews.get(key);
+            if (view && (view.signature !== signature || view.text !== node.text
+                || view.format !== node.textFormat || view.delta !== node.textDelta))
+            {
+                releaseRichTextView(st, key);
+                view = null;
+            }
+            if (view?.texture)
+            {
+                nativeOnly.delete(key);
+                continue;
+            }
+            if (!admit || view || (st.shared.richTextJobs || 0) >= 2) continue;
+            const copy = scene.cards.get(key)?.querySelector('.geneo-rich-text-copy');
+            if (!copy) continue;
+            const width = copy.offsetWidth;
+            const height = copy.offsetHeight;
+            if (!width || !height) continue;
+            const resolution = Math.min(2, 1024 / Math.max(width, height));
+            const bytes = Math.ceil(width * resolution) * Math.ceil(height * resolution) * 4;
+            if (st.richTextBytes + bytes > 48 * 1024 * 1024) continue;
+            view = {
+                signature, text: node.text, format: node.textFormat, delta: node.textDelta,
+                x: copy.offsetLeft, y: copy.offsetTop, width, height, bytes
+            };
+            st.richTextBytes += bytes;
+            st.richTextViews.set(key, view);
+            st.shared.richTextJobs = (st.shared.richTextJobs || 0) + 1;
+            htmlToImage.toCanvas(copy, { pixelRatio: resolution, fontEmbedCSS: '',
+                style: { display: node.type === 'text' ? 'flex' : 'block', webkitLineClamp: 'unset' } }).then(canvas =>
+            {
+                if (scene._pixi !== st || st.richTextViews.get(key) !== view)
+                    canvas.width = canvas.height = 0;
+                else
+                {
+                    view.texture = st.PIXI.Texture.from(canvas, true);
+                    scene.cardPaintCache?.delete(key);
+                }
+            }).catch(() =>
+            {
+                // Remember the failure until the source changes, without keeping the reservation.
+                if (st.richTextViews.get(key) === view)
+                {
+                    st.richTextBytes -= view.bytes;
+                    view.bytes = 0;
+                }
+            }).finally(() =>
+            {
+                st.shared.richTextJobs--;
+                const liveScene = st.shared.activeScene;
+                if (liveScene?._pixi?.shared !== st.shared) return;
+                liveScene.lastPublishedSig = null;
+                liveScene.lastCardsPlanKey = null;
+                liveScene.frame.request();
+            });
+        }
+    }
+
     function getStatus(scene)
     {
         const st = scene?._pixi || sharedState?.activeScene?._pixi;
@@ -2244,6 +2607,7 @@ var GeneoPixiRenderer = (function (global)
         presentCards,
         presentEdges,
         presentPanels,
+        prepareRichText,
         endScenePass,
         renderFrame,
         markNodesDirty,

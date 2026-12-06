@@ -909,18 +909,12 @@ function geneoPersonHasRecordedDeath(
 
 function geneoPersonCardViewModel(
     node,
-    diagram = selectedGeneographDiagram()
+    diagram = selectedGeneographDiagram(),
+    person = node?.type === 'person'
+        ? diagram?.people?.find(item => item.id === node.personId) || null
+        : null
 )
 {
-    const person =
-        node?.type === 'person'
-            ? (
-                diagram?.people || []
-            ).find(
-                item =>
-                    item.id === node.personId
-            ) || null
-            : null;
 
     const settings =
         geneoPersonCardEffectiveSettings(
