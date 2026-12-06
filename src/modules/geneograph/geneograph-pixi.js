@@ -857,9 +857,7 @@ var GeneoPixiRenderer = (function (global)
 
     function cardLabelFontFamily(info)
     {
-        const weight = info.weight || 650;
-        return info.chart && ![500, 600].includes(weight) && typeof PIXI.Text === 'function'
-            ? null : boardFontFamily(info.nameText, weight);
+        return boardFontFamily(info.nameText, info.weight || 650);
     }
 
     function buildCardName(node, pInfo, textColor)
@@ -1362,7 +1360,7 @@ var GeneoPixiRenderer = (function (global)
             container.addChild(view.avatarBackground);
             view.initials = info.initials ? buildCardName(node, {
                 nameText: info.initials, nameX: info.avatarX + size / 2, nameY: info.avatarY + size / 2,
-                nameFont: (info.initialsSize || size * .36) + 'px', weight: info.initialsWeight || 650,
+                nameFont: (info.initialsSize || size * .36) + 'px', weight: info.initialsWeight || 600,
                 chart: info.chart, align: 'center', available: size
             }, parseCssColor(info.avatarInk)) : null;
             if (view.initials) container.addChild(view.initials);
@@ -1370,14 +1368,14 @@ var GeneoPixiRenderer = (function (global)
             view.portrait.setInitials(view.initials);
             container.addChild(view.portrait.layer);
         }
-        const initialInfo = layoutKey ? { nameText: info.initials || '', weight: info.initialsWeight || 650, chart: info.chart } : null;
+        const initialInfo = layoutKey ? { nameText: info.initials || '', weight: info.initialsWeight || 600, chart: info.chart } : null;
         if (layoutKey && view.initials && view.initials.geneoBoardFont !== cardLabelFontFamily(initialInfo))
         {
             view.initials.destroy();
             const size = info.avatarSize;
             view.initials = buildCardName(node, { nameText: info.initials, nameX: info.avatarX + size / 2,
                 nameY: info.avatarY + size / 2, nameFont: (info.initialsSize || size * .36) + 'px',
-                weight: info.initialsWeight || 650, chart: info.chart, align: 'center', available: size },
+                weight: info.initialsWeight || 600, chart: info.chart, align: 'center', available: size },
                 parseCssColor(info.avatarInk));
             container.addChild(view.initials);
         }

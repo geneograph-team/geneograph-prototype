@@ -164,11 +164,15 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     {
         if (text) rows.push({ text, size, weight, lane, color, role, gap, height: size * lineHeight });
     };
-    const dateMeasure = measure(dateSize, 450);
+    const dateMeasure = measure(dateSize, 500);
     let dates = dateLines.length === 2 && dateMeasure(dateLines.join(' ')) <= dateWidth
         ? [dateLines.join(' ')] : dateLines;
     const dateHeight = () => dates.length ? dates.length * dateSize * 1.3 + dates.length - 1 + 6 : 0;
-    const nameWidth = Math.max(1, textWidth - (detail === 'identity' || (detail === 'compact' && !dates.length) ? metrics.reserve : 0));
+    const nameReserve = detail === 'identity' || (detail === 'compact' && !dates.length) ? metrics.reserve : 0;
+    const measureName = measure(nameSize, metrics.weight);
+    const firstWord = nameText.trim().split(/\s+/u)[0];
+    const aboveActions = nameReserve > 0 && textWidth - nameReserve < measureName(firstWord);
+    const nameWidth = Math.max(1, textWidth - (aboveActions ? 0 : nameReserve));
     let nameLimit = detail === 'short' ? 3 : detail === 'label' || detail === 'identity' && metrics.reserve ? 1 : 2;
     let maidenRows = full && maiden ? scenePersonCardNameLines(maiden, textWidth, 1, measure(dateSize, 500)) : [];
     const budget = Math.max(0, height - 4 - metrics.footer);
@@ -182,16 +186,19 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     nameLimit = Math.min(nameLimit, Math.max(1, Math.floor(textBudget / (nameSize * lineHeight))));
     if (detail !== 'marker')
     {
-        for (const text of scenePersonCardNameLines(nameText, nameWidth, nameLimit, measure(nameSize, metrics.weight),
+        for (const text of scenePersonCardNameLines(nameText, nameWidth, nameLimit, measureName,
             detail === 'identity' ? family : ''))
             add(text, nameSize, metrics.weight, nameWidth, info.textColor, 'name');
         for (const text of maidenRows) add(text, dateSize, 500, textWidth, secondary, 'maiden');
         for (const [index, date] of dates.entries())
-            add(scenePersonCardEllipsize(date, dateWidth, dateMeasure), dateSize, 450, dateWidth, secondary, 'date', index ? 1 : 6);
+            add(scenePersonCardEllipsize(date, dateWidth, dateMeasure), dateSize, 500, dateWidth, secondary, 'date', index ? 1 : 6);
     }
     const blockHeight = rows.reduce((sum, row) => sum + row.height + row.gap, 0);
     const center = y + height / 2;
-    let top = Math.max(y + 2, center - blockHeight / 2 - (detail === 'compact' && dates.length ? 2 : 0));
+    const centeredTop = center - blockHeight / 2 - (detail === 'compact' && dates.length ? 2 : 0);
+    // Keep a full-width name above the action buttons when their side lane is too narrow.
+    const actionTop = y + height - metrics.actions - 6;
+    let top = Math.max(y + 2, aboveActions ? Math.min(centeredTop, actionTop - blockHeight - 2) : centeredTop);
     const chartRows = rows.map(row =>
     {
         top += row.gap;
@@ -204,8 +211,8 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     return { ...info, chart: true, chartStage: detail, chartKey: metrics.key, chartRows,
         showPhoto: photoSize > 0, avatarX, avatarY: center - photoSize / 2, avatarSize: photoSize,
         avatarRadius: Math.min(7, photoSize / 2), initials: metrics.singleInitial ? Array.from(pair)[0] : pair,
-        initialsFont: '700 ' + Math.min(metrics.initials, photoSize * .65) + 'px Inter, system-ui, sans-serif',
-        initialsSize: Math.min(metrics.initials, photoSize * .65), initialsWeight: 700,
+        initialsFont: '600 ' + Math.min(metrics.initials, photoSize * .65) + 'px Inter, system-ui, sans-serif',
+        initialsSize: Math.min(metrics.initials, photoSize * .65), initialsWeight: 600,
         nameText, nameFont: metrics.weight + ' ' + nameSize + 'px Inter, system-ui, sans-serif',
         nameX: chartRows[0]?.x ?? x + width / 2, nameY: chartRows[0]?.y ?? center,
         available: nameWidth, align, weight: metrics.weight, detailsFontSize: dateSize
@@ -237,7 +244,7 @@ function geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetric
         avatarFill = avatarPaint.fill;
         avatarInk = avatarPaint.ink;
         initials = geneoPersonInitials(person);
-        initialsFont = `650 ${Math.max(1, avatarSize * .36)}px system-ui`;
+        initialsFont = `600 ${Math.max(1, avatarSize * .36)}px system-ui`;
         if (settings.style === 'portrait')
         {
             nameY = avatarY + avatarSize + 8;
@@ -263,7 +270,8 @@ function geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetric
         showPhoto, avatarX, avatarY, avatarSize, avatarRadius, avatarFill, avatarInk, initials, initialsFont,
         align, nameX, nameY, available,
         textColor: geneoPaintCssColor(paint.text),
-        nameFont: `650 ${settings.nameFontSize}px system-ui`,
+        nameFont: `600 ${settings.nameFontSize}px Inter, system-ui, sans-serif`,
+        weight: 600, initialsWeight: 600,
         detailsFontSize: settings.detailsFontSize,
         nameText: geneoPersonCardDisplayName(person, settings.nameFormat),
         semanticYears: settings.fields.dates ? [

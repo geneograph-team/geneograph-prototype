@@ -1955,6 +1955,32 @@ async function runMsdfTypographyRegressionTests()
     assert.equal(cjkPanelTitle.autoGenerateMipmaps, true, 'PIXI.Text fallback enables autoGenerateMipmaps: true');
     assert.ok(cjkPanelTitle.resolution >= 3, 'PIXI.Text fallback uses high resolution (>= 3)');
 
+    // Exercise the same loaded atlas through the reduced Chart stages.
+    const chartDescriptor = msdfScene.cardPaintCache.get('p-ru');
+    const cardRuns = [{ bottom: true, entries: [{ key: 'p-ru', node: pNode }] }];
+    for (const [detail, scale, size] of [
+        ['full', 1, 19], ['short', .59, 20], ['compact', .45, 25],
+        ['identity', .41, 34], ['thumbnail', .23, 50], ['label', .14, 70], ['marker', .1, 0]
+    ])
+    {
+        const chartRows = detail === 'marker' ? [] : [
+            { text: 'Анна', weight: 600, size, x: pNode.x + 12, y: pNode.y + 30,
+                align: 'left', available: 180, color: '#111111' }
+        ];
+        msdfScene.cardPaintCache.set('p-ru', { ...chartDescriptor,
+            personInfo: { ...chartDescriptor.personInfo, chart: true, chartStage: detail, chartRows } });
+        assert.equal(msdfCtx.GeneoPixiRenderer.presentCards(msdfScene, { x: 0, y: 0, k: scale }, cardRuns), true);
+        const view = msdfScene._pixi.cardViews.get('p-ru');
+        const visibleLabels = (view.chartLabels || []).filter(label => label.visible);
+        assert.equal(visibleLabels.length, detail === 'marker' ? 0 : 1);
+        for (const label of visibleLabels)
+        {
+            assert.ok(label instanceof FontBitmapText);
+            assert.equal(label.geneoBoardFont, 'Geneograph Board 600');
+            assert.equal(label.style.fontSize, size, 'preserve the stage font size');
+        }
+    }
+
     msdfCtx.GeneoPixiRenderer.destroyAll();
 }
 
