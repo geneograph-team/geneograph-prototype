@@ -21,6 +21,27 @@ This roadmap is a review queue. It does not authorize refactors, file moves, dep
 
 One session covers one module, or one named sub-area when the module is large. Geneograph, Archive, Shared, Core and Places are split because a single pass over 24,000-48,000 lines is not a review, only a skim.
 
+## Unit of review and unit of refactor
+
+They are not the same, and confusing them is the main way a size-driven cleanup goes wrong:
+
+- **Review scheduling uses files or named sub-areas.** A session must be bounded, and the largest-file entry points are where unreviewed logic concentrates. The file is where you start reading, not what you reorganize.
+- **Refactoring uses ownership and responsibility.** A split follows a seam that a module owner can name: parser vs mapper, scene vs editing, list vs detail. A file split is an output of that decision, never the goal.
+- **Verify at the module boundary.** Tests are grouped by domain (`tests/<domain>/`), behavior is specified per capability and ownership is recorded per module, so a file extraction is only proven when the module's checks and consumers still hold.
+- **Cross-boundary moves need an ownership decision.** Moving code into `shared/`, adding a classic script, or changing load order affects every consumer; it needs `doc/source-map.md` and `src/index.html` proof, not a file-size justification.
+
+Choose by the coupling, not the line count:
+
+| Situation | Better unit |
+| --- | --- |
+| One file with clear internal seams and few external dependencies | File-first split (for example the mapping stages in `gedcom-import.js`) |
+| Several files sharing state, load order or invariants | Module-first review and refactor (Geneograph scene/editor/layout, Tree ELK/viewport) |
+| A helper used across many views | Ownership-first in `shared/` after a caller audit; never a drive-by file split |
+| One dominant function inside an otherwise coherent file | Function-first extraction; the file stays the container |
+| CSS owned by cascade and load order | Ownership-first by stylesheet and order, not by file size |
+
+If no seam exists, record the file as cohesive rather than splitting it. The improvement target is lower change coupling and a smaller public surface, not a higher file count.
+
 ## Prioritization model
 
 Modules are ordered by dependency first, then by risk. The model uses three signals measured at the current head:
