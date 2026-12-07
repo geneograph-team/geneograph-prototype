@@ -866,9 +866,11 @@ function openTreeSettingsModal()
     const colors = draft.colors;
     let reference = colors.reference;
     let paletteGraph = null, palettePeople = null, referenceOptions = null;
-    const personOptions = () => referenceOptions ||= getPeople(projectId).filter(person => !person.deleted).map(person => ({
-        value: person.id, label: formatPersonFullName(person) || t('Unnamed person'), person
-    }));
+    const personOptions = () => referenceOptions ||= getPeople(projectId).filter(person => !person.deleted).map(person =>
+    {
+        const fullName = formatPersonFullName(person);
+        return { value: person.id, label: fullName || 'Unnamed person', person, localize: !fullName };
+    });
     const personField = (key, label, helpText = '') => ({
         key, label, helpText, control: 'combobox', layout: 'full', searchOnly: true, personSearch: true,
         placeholder: 'Search people', defaultValue: '',

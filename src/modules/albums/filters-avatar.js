@@ -110,6 +110,9 @@ function albumsPersonFilterOptions()
             label:
             'No people tagged',
 
+            localize:
+            true,
+
             count:
             untaggedCount
         },
@@ -220,6 +223,9 @@ function albumsPlaceFilterOptions()
 
             label:
             'No known place',
+
+            localize:
+            true,
 
             count:
             unknownCount

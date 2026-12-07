@@ -949,7 +949,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
                 const removed = [...initialSelectedIds].filter(id => !selectedIds.has(id)).length;
                 const message = rpLinkChangeMessage('people', added, removed)
                     || (areaChanged() ? i18nT('shared:links.connectionsUpdated') : '');
-                if (message) showToast(message);
+                if (message) showToast(message, { translated: true });
             }
         }
     );
@@ -1020,7 +1020,8 @@ function openNotesPeopleModal()
               if (!currentNote)
               {
                   showToast(
-                      i18nT('shared:linkModals.noteUnavailable')
+                      i18nT('shared:linkModals.noteUnavailable'),
+                      { translated: true }
                   );
 
                   return false;
@@ -1146,7 +1147,8 @@ function openArchiveFilesPeopleModal(
                   if (!currentFile)
                   {
                       showToast(
-                          i18nT('shared:linkModals.fileUnavailable')
+                          i18nT('shared:linkModals.fileUnavailable'),
+                          { translated: true }
                       );
 
                       return false;
@@ -1179,7 +1181,8 @@ function openArchiveFilesPeopleModal(
               if (!result.ok)
               {
                   showToast(
-                      i18nT('shared:linkModals.noPeopleLinked')
+                      i18nT('shared:linkModals.noPeopleLinked'),
+                      { translated: true }
                   );
 
                   return false;
@@ -2662,7 +2665,7 @@ function openEventLinkModal({
                 afterSave();
 
                 const message = rpLinkedCountMessage('events', nextIds.length);
-                if (message) showToast(message);
+                if (message) showToast(message, { translated: true });
             }
         }
     );
@@ -2752,7 +2755,8 @@ function openNotesEventsModal()
               if (!currentNote)
               {
                   showToast(
-                      i18nT('shared:linkModals.noteUnavailable')
+                      i18nT('shared:linkModals.noteUnavailable'),
+                      { translated: true }
                   );
 
                   return false;
@@ -2890,7 +2894,8 @@ function openArchiveFilesEventsModal(
                   if (!currentFile)
                   {
                       showToast(
-                          i18nT('shared:linkModals.fileUnavailable')
+                          i18nT('shared:linkModals.fileUnavailable'),
+                          { translated: true }
                       );
 
                       return false;
@@ -2924,7 +2929,8 @@ function openArchiveFilesEventsModal(
               if (!result.ok)
               {
                   showToast(
-                      i18nT('shared:linkModals.noEventsLinked')
+                      i18nT('shared:linkModals.noEventsLinked'),
+                      { translated: true }
                   );
 
                   return false;

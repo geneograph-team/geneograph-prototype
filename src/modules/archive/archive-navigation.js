@@ -460,6 +460,9 @@ const archiveSourceFilterSchema =
             control:
             'select',
 
+            translateOptions:
+            true,
+
             defaultValue:
             'all',
 

@@ -532,12 +532,29 @@ function bindSharedFilterFields(
             selectedRoot.hidden =
                 valuesToRender.length === 0;
 
+            const options =
+                valuesToRender.length
+                    ? sharedFilterOptions(
+                        definition
+                    )
+                    : [];
+
             selectedRoot.innerHTML =
                 valuesToRender.map(value =>
                 {
-                    const label =
-                        sharedFilterOptionLabel(
+                    const option =
+                        options.find(item =>
+                            item.value === String(value)
+                        );
+                    const localizable =
+                        sharedFilterOptionIsLocalizable(
                             definition,
+                            option
+                        );
+                    const label =
+                        sharedFilterOptionDisplayLabel(
+                            definition,
+                            option,
                             value
                         );
 
@@ -548,7 +565,8 @@ function bindSharedFilterFields(
                   <span
                     class="
                       shared-filter-token-label
-                    ">
+                    "
+                    ${localizable ? '' : 'data-user-content'}>
                     ${definition.renderSelectedIdentity ? definition.renderSelectedIdentity(value, label) : escapeHtml(label)}
                   </span>
 
@@ -703,12 +721,17 @@ function bindSharedFilterFields(
                             [option.label, ...(option.keywords || [])]));
                     }
 
+                    const optionLabel =
+                        sharedFilterOptionDisplayLabel(
+                            definition,
+                            option,
+                            option.value
+                        );
+
                     const searchText =
                         [
                             option.label,
-                            translateText(
-                                option.label
-                            ),
+                            ...(optionLabel !== option.label ? [optionLabel] : []),
                             ...(option.keywords || [])
                         ]
                             .map(
@@ -788,10 +811,13 @@ function bindSharedFilterFields(
                         <span
                           class="
                             shared-filter-option-label
-                          ">
+                          "
+                          ${sharedFilterOptionIsLocalizable(definition, option) ? '' : 'data-user-content'}>
                           ${escapeHtml(
-                                translateText(
-                                    option.label
+                                sharedFilterOptionDisplayLabel(
+                                    definition,
+                                    option,
+                                    option.value
                                 )
                             )}
                         </span>
@@ -1139,6 +1165,20 @@ function bindSharedFilterFields(
                     event.stopPropagation();
 
                     close();
+                }
+            }
+        );
+
+        combobox.addEventListener(
+            'keydown',
+            event =>
+            {
+                if (event.key === 'Escape' && !listbox.hidden)
+                {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    close();
+                    input.focus({ preventScroll: true });
                 }
             }
         );

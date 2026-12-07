@@ -305,6 +305,9 @@
       "Julian": "Julian"
     }
   },
+  "toast": {
+    "actionsLabel": "Notification actions"
+  },
   "placeCombobox": {
     "searchingMap": "Searching map results...",
     "noMatchingMap": "No matching map results. You can still use the entered text.",

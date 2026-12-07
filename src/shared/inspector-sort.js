@@ -702,49 +702,13 @@ function openAppSortPopover(
 
     document.body.appendChild(menu);
 
-    const rect =
-        anchor.getBoundingClientRect();
-
-    const margin =
-        12;
-
-    const left =
-        Math.min(
-            Math.max(
-                margin,
-                rect.right
-              - menu.offsetWidth
-            ),
-            Math.max(
-                margin,
-                window.innerWidth
-              - menu.offsetWidth
-              - margin
-            )
-        );
-
-    let top =
-        rect.bottom + 6;
-
-    if (
-        top + menu.offsetHeight
-          > window.innerHeight - margin
-    )
-    {
-        top =
-            Math.max(
-                margin,
-                rect.top
-              - menu.offsetHeight
-              - 6
-            );
-    }
-
-    menu.style.left =
-        `${left}px`;
-
-    menu.style.top =
-        `${top}px`;
+    positionFloatingMenu(
+        menu,
+        anchor,
+        {
+            align: 'right'
+        }
+    );
 
     anchor.setAttribute(
         'aria-expanded',

@@ -190,7 +190,7 @@ function rpOpenNotePicker(options = {})
 
             const message = rpLinkChangeMessage('notes', added, removed);
 
-            if (message) showToast(message);
+            if (message) showToast(message, { translated: true });
         }
 
     };
@@ -272,7 +272,7 @@ function rpOpenSourcePicker(options = {})
 
             const message = rpLinkChangeMessage('sources', added, removed);
 
-            if (message) showToast(message);
+            if (message) showToast(message, { translated: true });
         }
     };
     return openResourcePicker(adapter, options);
@@ -377,7 +377,7 @@ function rpOpenPlacePicker(options = {})
             const changes = session?.getChanges?.();
             const message = rpLinkChangeMessage('places', changes?.addedIds?.length || 0,
                 changes?.removedIds?.length || 0);
-            if (message) showToast(message);
+            if (message) showToast(message, { translated: true });
         }
     };
     const session = openResourcePicker(adapter, options);

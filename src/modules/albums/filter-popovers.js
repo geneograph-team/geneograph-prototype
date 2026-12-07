@@ -65,7 +65,11 @@ function renderAlbumsActiveFilterbar()
           <span
             class="filter-chip active-filter-chip">
 
-            <span class="active-filter-chip-copy">
+            <span class="active-filter-chip-copy"${key === 'sourceId'
+                || (key === 'personId' && filters.personId !== 'none')
+                || (key === 'placeId' && filters.placeId !== 'none')
+                ? ' data-user-content'
+                : ''}>
               ${escapeHtml(label)}
             </span>
 

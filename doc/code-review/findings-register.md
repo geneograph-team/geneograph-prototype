@@ -2,7 +2,7 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Unresolved findings:** 29 - 1 major, 8 minor, 20 nits (2 open, 27 fixed-pending-verification). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Unresolved findings:** 36 - 3 major, 13 minor, 20 nits (2 open, 33 fixed-pending-verification, 1 deferred). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
 ## Status legend
 
@@ -49,6 +49,13 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-035 | Nit | Shared resource picker | fixed-pending-verification | `src/shared/resource-picker-records.js` | Three superseded record adapter helpers |
 | CR-036 | Nit | Product tour | fixed-pending-verification | `src/features/product-tour/product-tour.js:889` | Unreferenced first-visible target helper |
 | CR-037 | Nit | Publish CSS | fixed-pending-verification | `src/modules/publish/publish.css:846` | Retired chart connector style |
+| CR-038 | Major | Overlay interaction | fixed-pending-verification | `src/shared/shared-actions.js:2221`, `src/shared/filter-interactions.js:1134` | Modal capture Escape closed parent modal before dismissing active floating menu or open combobox |
+| CR-039 | Major | Localization boundary | fixed-pending-verification | `src/shared/filter-fields.js:439`, `src/shared/filter-interactions.js:709,793` | Shared filter options translated authored record and surname labels without UI-only scoping |
+| CR-040 | Minor | Localization boundary | fixed-pending-verification | `src/shared/shared-actions.js:2898` | Toast helpers retranslated already-localized or authored strings and lacked a migrated actions label boundary |
+| CR-041 | Minor | Shared controls | fixed-pending-verification | `src/shared/shared-actions.js:1714`, `src/shared/resource-picker.js:232`, `src/shared/inspector-sort.js:705` | Repeated floating menu viewport positioning across sort and page-size menus |
+| CR-042 | Minor | Read model/performance | fixed-pending-verification | `src/shared/media-and-album-model.js:130`, `src/shared/project-read-providers.js:88` | Album counts, previews and selected membership rescanned collections instead of using a scoped index |
+| CR-043 | Minor | OpenSpec contract | fixed-pending-verification | `openspec/specs/media-previews/spec.md:20` | Media-previews spec promised unsupported direct-file application directory sources |
+| CR-044 | Minor | Shared search/IME | deferred | `src/core/app-shell.js:794` | Investigation: intermediate IME composition updates `state[stateKey]` while suppressing render (`test-shared-search-input.cjs` contract) |
 
 ---
 
@@ -658,6 +665,104 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Evidence and fix.** Repository search returned only the `.publish-chart-line` declaration. Current chart markup does not emit that class. Removed only the unused rule; retained preview and card styles. Publish remains disabled; no activation, feature implementation, new strings or data changes.
 
 **Verification and acceptance.** CSS brace/comment/string structure and active-selector checks passed. Native build remains pending; verify boundary/disabled state in browser QA. No requirement to enable Publish. Localization N/A.
+
+---
+
+## CR-038 - Modal capture Escape closes parent dialog before floating menus and comboboxes
+
+- **Severity:** Major
+- **Area:** Overlay interaction, accessibility
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-07
+- **Found in:** [#309 Stage 2 controls review](reviews/2026-12-07-stage2-shared-mechanisms.md)
+
+**Evidence.** `handleModalKeydown` at [shared-actions.js:2191-2253](../../src/shared/shared-actions.js#L2191-L2253) intercepts `Escape` in capture phase on `document` before nested picker sort menus ([resource-picker.js:211-245](../../src/shared/resource-picker.js#L211-L245)) or open shared filter comboboxes ([filter-interactions.js:1025-1144](../../src/shared/filter-interactions.js#L1025-L1144)) dismiss, closing the parent modal on the first keypress.
+
+**Fix evidence (2026-12-07).** Updated `handleModalKeydown` to dismiss any active floating menu (`#projectMenu`, `#relativePopover`, `.menu-popover`, `.manage-relative-menu`, `[data-place-duplicate-menu]`) and restore `menuLifecycleAnchor` focus before `closeModal()`, and yield first `Escape` to any open `.shared-filter-combobox.is-open` inside `modalBackdrop` (with `combobox` bubble handler at `filter-interactions.js` restoring focus to `input`). Second `Escape` closes the modal. Verified with real `handleModalKeydown`/`closeMenu`/`closeModal` assertions in [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs). Browser QA pending.
+
+---
+
+## CR-039 - Shared filter options translate authored record and surname labels
+
+- **Severity:** Major
+- **Area:** Localization boundary
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-07
+- **Found in:** [#309 Stage 2 controls review](reviews/2026-12-07-stage2-shared-mechanisms.md)
+
+**Evidence.** `sharedFilterOptionLabel` ([filter-fields.js:439-455](../../src/shared/filter-fields.js#L439-L455)) and listbox rendering/search ([filter-interactions.js:709, 793](../../src/shared/filter-interactions.js#L709)) ran `translateText(...)` unconditionally on all option labels, turning authored surname `"Archive"` (`people/directory.js:29-104`) into `"Архив"` in Russian.
+
+**Fix evidence (2026-12-07).** Added explicit `sharedFilterOptionIsLocalizable` and `sharedFilterOptionDisplayLabel` helpers in [filter-fields.js](../../src/shared/filter-fields.js#L439-L487) (also preserving `option.localize` in `sharedFilterOptions`), updated `filter-interactions.js` option/token rendering and search filtering, marked sentinel UI options (`people/directory.js`, `albums/filters-avatar.js`, `state-tree-core.js`) and UI category fields (`archive/archive-navigation.js`), and added `data-user-content` on authored combobox options, selected tokens, and active filter chips (`people/directory.js`, `notes/browser.js`, `archive/archive-library.js`, `albums/filter-popovers.js`). Verified with `RU` surname `"Archive"` regression assertions in [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs). Browser QA pending.
+
+---
+
+## CR-040 - Toast helpers retranslate localized/authored text and lack migrated boundary
+
+- **Severity:** Minor
+- **Area:** Localization boundary, shared UI
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-07
+- **Found in:** [#309 Stage 2 controls review](reviews/2026-12-07-stage2-shared-mechanisms.md)
+
+**Evidence.** `showActionToast` and `showToast` ([shared-actions.js:2898-2995](../../src/shared/shared-actions.js#L2898-L2995)) unconditionally ran `translateAttributeValue(...)` over migrated `i18nT(...)` outputs and authored notification titles (`app-shell.js:1186`) while leaving `aria-label="Notification actions"` hardcoded.
+
+**Fix evidence (2026-12-07).** Added `{ translated = false }` support to `showActionToast` / `showToast` (and `action.translated`), marked `toast` with `data-i18n-migrated` and message spans with `data-user-content`, localized `aria-label` via `shared:toast.actionsLabel` in `locales/{en,ru}/shared.json`, and updated migrated `i18nT`/`localizedDataFieldValue` toast callers (`app-shell.js`, `entity-link-pickers.js`, `resource-picker-media.js`, `resource-picker-records.js`) to pass `{ translated: true }` while keeping legacy fallback for un-migrated modules. Verified in [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs).
+
+---
+
+## CR-041 - Repeated floating menu positioning across sort and page-size menus
+
+- **Severity:** Minor
+- **Area:** Shared controls
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-07
+- **Found in:** [#309 Stage 2 controls review](reviews/2026-12-07-stage2-shared-mechanisms.md)
+
+**Evidence.** Floating viewport clamping and above/below placement arithmetic were duplicated across `bindPageSizeControl` (`shared-actions.js:1783-1785`), `rpEnhanceSortControl` (`resource-picker.js:232-234`), and `openAppSortMenu` (`inspector-sort.js:705-747`).
+
+**Fix evidence (2026-12-07).** Extracted `positionFloatingMenu(menu, trigger, { align, preferAbove, margin, gap })` in [shared-actions.js](../../src/shared/shared-actions.js) and reused it across all three menus while preserving left/right alignment and single-field vs field+direction contracts. Browser QA pending.
+
+---
+
+## CR-042 - Album helpers scan photo collection per album instead of reading scoped index
+
+- **Severity:** Minor
+- **Area:** Read model, performance
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-07
+- **Found in:** [#309 Stage 2 work package](reviews/2026-12-07-stage2-shared-mechanisms.md)
+
+**Evidence.** `getAlbumPhotoCount`, `getAlbumPreviewPhoto`, and `getAlbumSelectedPhotoMembership` ([media-and-album-model.js:130-214](../../src/shared/media-and-album-model.js#L130-L214)) scanned project photos per album (`O(albums * photos)` across Albums library tiles and membership dialogs).
+
+**Fix evidence (2026-12-07).** Added `projectMediaAlbumIndex(context)` in [project-read-providers.js](../../src/shared/project-read-providers.js) (`'media:albumIndex'` keyed on `['media', 'albums']`) and wired [media-and-album-model.js](../../src/shared/media-and-album-model.js) to consume it with fallback when loaded without `project-read-model.js`. Verified in [test-project-read-model.cjs](../../tests/people/test-project-read-model.cjs): `20` albums x `1,000` photos performed `1` linear pass (`1,000` photo reads vs `20,000`), preserved empty/foreign/partial membership parity, and rebuilt once cleanly on `markPrototypeSessionEdited('a', ['media'])`.
+
+---
+
+## CR-043 - Media-previews OpenSpec retains unsupported direct-file directory clause
+
+- **Severity:** Minor
+- **Area:** OpenSpec contract
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-07
+- **Found in:** [#309 Stage 2 work package](reviews/2026-12-07-stage2-shared-mechanisms.md)
+
+**Evidence.** [media-previews spec:20](../../openspec/specs/media-previews/spec.md#L20) still allowed `"files within the direct-file application directory"`, contradicting [mediaPreviewLocalSource](../../src/shared/media-previews.js#L5-L15), `README.md`, and `AGENTS.md` (HTTP(S)-only).
+
+**Fix evidence (2026-12-07).** Removed the stale direct-file directory phrase at [openspec/specs/media-previews/spec.md:20](../../openspec/specs/media-previews/spec.md#L20) so only local `blob:` / image `data:` URLs and same-origin HTTP(S) are permitted.
+
+---
+
+## CR-044 - Shared search intermediate IME state written before composition guard
+
+- **Severity:** Minor
+- **Area:** Shared search, IME composition
+- **Status:** deferred
+- **Fixing agent:** local workspace agent, 2026-12-07 (investigation complete)
+- **Found in:** [#309 Stage 2 work package](reviews/2026-12-07-stage2-shared-mechanisms.md)
+
+**Evidence.** `handleSearchInput` ([app-shell.js:794-804](../../src/core/app-shell.js#L794-L804)) assigns `state[binding.stateKey] = input.value` before `if (binding.composing || event.isComposing) return;`.
+
+**Investigation outcome (2026-12-07).** Verified [tests/search/test-shared-search-input.cjs:56-65](../../tests/search/test-shared-search-input.cjs#L56-L65) explicitly asserts `state.query === 'по'` during active IME composition while suppressing result renders (`renders === 1`) until `compositionend`, matching `person-search` spec requirement `"not publish intermediate IME composition"`. Audited all `bindSearchInput` callers and `app-shell.js:596-617` (`cancelSharedSearch()` in `renderApplicationShell`, navigation hotkeys ignore inputs): no user-initiated navigation or search path publishes partial IME state. Marked `deferred`; reopen only if a background timer or hotkey rerender is reproduced calling `render()` directly mid-composition before `compositionend`.
 
 ---
 

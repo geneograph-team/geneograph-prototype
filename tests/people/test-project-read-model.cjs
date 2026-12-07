@@ -128,6 +128,57 @@ assert.throws(() => context.withoutProjectReadModelRetention(() =>
 }), /simulated rollback/);
 setProjectReadModelActive('b');
 assert.notEqual(acquireProjectReadModel('b').generation, null);
+context.currentProjectId = () => 'a';
+context.icon = { import: '' };
+vm.runInContext(read('shared/media-and-album-model.js'), context, { filename: 'shared/media-and-album-model.js' });
+
+// CR-042: Album/media read provider performs one linear pass per project generation,
+// eliminating O(albums * photos) scans while preserving empty/deleted/foreign/mutation parity.
+setProjectReadModelActive('a');
+const benchAlbums = Array.from({ length: 20 }, (_, i) => ({ id: 'alb-' + i, projectId: 'a', name: 'Album ' + i }));
+const benchPhotos = Array.from({ length: 1000 }, (_, i) => ({
+    id: 'ph-' + i,
+    projectId: 'a',
+    albumIds: i === 999 ? [] : ['alb-' + (i % 19)] // alb-19 stays empty
+}));
+const foreignAlbum = { id: 'alb-foreign', projectId: 'b', name: 'Foreign Album' };
+const foreignPhoto = { id: 'ph-foreign', projectId: 'b', albumIds: ['alb-0', 'alb-foreign'] };
+sampleData.albums = [...benchAlbums, foreignAlbum];
+sampleData.media = [...benchPhotos, foreignPhoto];
+let photoReadVisits = 0;
+context.getProjectPhotos = projectId =>
+{
+    const rows = sampleData.media.filter(item => item.projectId === projectId);
+    if (projectId === 'a') photoReadVisits += rows.length;
+    return rows;
+};
+const selectedProbe = ['ph-0', 'ph-1', 'ph-19', 'ph-foreign', 'missing-photo', 'ph-0'];
+const countsBefore = benchAlbums.map(alb => context.getAlbumPhotoCount(alb.id));
+const previewsBefore = benchAlbums.map(alb => context.getAlbumPreviewPhoto(alb.id)?.id || null);
+const membershipsBefore = benchAlbums.map(alb => context.getAlbumSelectedPhotoMembership(alb.id, selectedProbe));
+assert.equal(photoReadVisits, 1000, '20 albums x 1000 photos must perform exactly 1 linear photo pass');
+assert.equal(countsBefore[0], 53);
+assert.equal(countsBefore[19], 0, 'empty album count is zero');
+assert.equal(previewsBefore[0], 'ph-0');
+assert.equal(previewsBefore[19], null, 'empty album preview is null');
+assert.deepEqual({ ...membershipsBefore[0] }, { selectedPhotoCount: 5, existingCount: 2, missingCount: 3, complete: false });
+assert.equal(context.getAlbumPhotoCount('alb-foreign'), 1, 'foreign album resolves under its own project');
+assert.equal(context.getAlbumPreviewPhoto('alb-foreign'), null, 'foreign album is invisible under active project a');
+
+// Mutate membership and invalidate ['media']: updated counts, previews, and partial membership reflect immediately.
+benchPhotos[999].albumIds = ['alb-19'];
+benchPhotos[0].albumIds = [];
+markPrototypeSessionEdited('a', ['media']);
+assert.equal(context.getAlbumPhotoCount('alb-19'), 1);
+assert.equal(context.getAlbumPreviewPhoto('alb-19')?.id, 'ph-999');
+assert.equal(context.getAlbumPhotoCount('alb-0'), 52);
+assert.equal(context.getAlbumPreviewPhoto('alb-0')?.id, 'ph-19');
+assert.deepEqual(
+    { ...context.getAlbumSelectedPhotoMembership('alb-0', ['ph-19']) },
+    { selectedPhotoCount: 1, existingCount: 1, missingCount: 0, complete: true }
+);
+assert.equal(photoReadVisits, 2000, 'mutation invalidation rebuilds once cleanly');
+
 disposeProjectReadModel();
 assert.equal(acquireProjectReadModel('b').generation, null);
 console.log('Read-model lazy builds, scoped memberships, typed edits, fallback and disposal passed.');

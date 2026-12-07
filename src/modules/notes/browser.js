@@ -886,6 +886,7 @@ function notesActiveFilterDescriptors()
 
             return {
                 key: definition.key,
+                authored: Boolean(option),
                 label: option?.label || definition.label
             };
         });
@@ -917,9 +918,9 @@ function renderNotesActiveFilters()
                 aria-label="Remove ${escapeHtml(
                     filter.label
                 )} filter">
-                ${escapeHtml(
-                    filter.label
-                )}
+                ${filter.authored
+                    ? `<span data-user-content>${escapeHtml(filter.label)}</span>`
+                    : escapeHtml(filter.label)}
                 ${icon.close}
               </button>
             `)

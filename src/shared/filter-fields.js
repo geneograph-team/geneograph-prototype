@@ -356,6 +356,8 @@ function sharedFilterOptions(
 
             person: option?.person,
 
+            localize: option?.localize === true,
+
             keywords:
             Array.isArray(
                 option?.keywords
@@ -436,6 +438,37 @@ function sharedFilterValueIsActive(
     );
 }
 
+function sharedFilterOptionIsLocalizable(
+    definition,
+    option = null
+)
+{
+    return Boolean(
+        option?.localize === true
+        || definition?.translateOptions === true
+        || (
+            Array.isArray(definition?.options)
+            && !definition?.getOptions
+            && definition?.translateOptions !== false
+        )
+    );
+}
+
+function sharedFilterOptionDisplayLabel(
+    definition,
+    option,
+    fallbackValue = ''
+)
+{
+    const rawLabel =
+        option?.label
+        ?? String(fallbackValue || '');
+
+    return sharedFilterOptionIsLocalizable(definition, option)
+        ? translateText(rawLabel)
+        : rawLabel;
+}
+
 function sharedFilterOptionLabel(
     definition,
     value
@@ -448,9 +481,10 @@ function sharedFilterOptionLabel(
             item.value === String(value)
         );
 
-    return translateText(
-        option?.label
-        || String(value || '')
+    return sharedFilterOptionDisplayLabel(
+        definition,
+        option,
+        value
     );
 }
 
@@ -1000,8 +1034,10 @@ function renderSharedFilterFields({
                         }>
 
                       ${escapeHtml(
-                            translateText(
-                                option.label
+                            sharedFilterOptionDisplayLabel(
+                                definition,
+                                option,
+                                option.value
                             )
                         )}
                     </option>

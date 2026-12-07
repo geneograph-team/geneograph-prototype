@@ -1151,9 +1151,9 @@ function bindTopbarPopover(popover, type)
     popover.querySelectorAll('[data-notification-id]').forEach(button => button.addEventListener('click', () => activateTopbarNotification(button.dataset.notificationId)));
     popover.querySelector('[data-notifications-read]')?.addEventListener('click', () =>
     {
-        state.unreadNotifications = 0; closeTopbarPopover(); renderTopbar(); showToast(i18nT('common:notificationsPopover.markedReadToast'));
+        state.unreadNotifications = 0; closeTopbarPopover(); renderTopbar(); showToast(i18nT('common:notificationsPopover.markedReadToast'), { translated: true });
     });
-    popover.querySelector('[data-notifications-all]')?.addEventListener('click', () => showToast(i18nT('common:notificationsPopover.centerPlaceholderToast')));
+    popover.querySelector('[data-notifications-all]')?.addEventListener('click', () => showToast(i18nT('common:notificationsPopover.centerPlaceholderToast'), { translated: true }));
     popover.querySelectorAll('[data-profile-action]').forEach(button => button.addEventListener('click', () => handleProfileAction(button.dataset.profileAction)));
 }
 
@@ -1183,7 +1183,7 @@ function activateTopbarNotification(id)
         navigateToProjectModule(currentProjectId(), item.module);
         return;
     }
-    showToast(localizedDataFieldValue(item.title, item.projectId));
+    showToast(localizedDataFieldValue(item.title, item.projectId), { translated: true });
 }
 
 function handleProfileAction(action)
@@ -1193,7 +1193,7 @@ function handleProfileAction(action)
         state.userSignedIn = false;
         closeTopbarPopover();
         renderTopbar();
-        showToast(i18nT('common:profilePopover.signedOutToast'));
+        showToast(i18nT('common:profilePopover.signedOutToast'), { translated: true });
         return;
     }
     if (action === 'sign-in')
@@ -1201,7 +1201,7 @@ function handleProfileAction(action)
         state.userSignedIn = true;
         closeTopbarPopover();
         renderTopbar();
-        showToast(i18nT('common:profilePopover.signedInToast'));
+        showToast(i18nT('common:profilePopover.signedInToast'), { translated: true });
         return;
     }
     if (action === 'account-settings')
@@ -1210,7 +1210,7 @@ function handleProfileAction(action)
         openGlobalSettingsModal('general');
         return;
     }
-    showToast(i18nT(action === 'account' ? 'common:profilePopover.myAccountPlaceholderToast' : 'common:profilePopover.accountPlaceholderToast'));
+    showToast(i18nT(action === 'account' ? 'common:profilePopover.myAccountPlaceholderToast' : 'common:profilePopover.accountPlaceholderToast'), { translated: true });
 }
 
 function normalizeGlobalSettingsSection(section)
@@ -1263,7 +1263,7 @@ function bindGlobalSettingsPanel(root)
         render();
         openGlobalSettingsModal(state.globalSettingsSection);
         modalBackdrop.querySelector('#globalLanguageSelect')?.focus({ preventScroll: true });
-        showToast(i18nT('settings:general.regional.languageUpdatedToast'));
+        showToast(i18nT('settings:general.regional.languageUpdatedToast'), { translated: true });
     });
     root.querySelector('[data-global-settings-tour]')?.addEventListener('click', () =>
     {
@@ -1314,7 +1314,7 @@ async function copyPrototypeBuildInfo(root)
     {
         if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
         await navigator.clipboard.writeText(value);
-        showToast(i18nT('settings:about.versionCopiedToast'));
+        showToast(i18nT('settings:about.versionCopiedToast'), { translated: true });
     }
     catch
     {
@@ -1324,7 +1324,7 @@ async function copyPrototypeBuildInfo(root)
         field.value = value;
         field.focus();
         field.select();
-        showToast(i18nT('settings:about.versionCopyManualToast'));
+        showToast(i18nT('settings:about.versionCopyManualToast'), { translated: true });
     }
 }
 
@@ -1580,7 +1580,7 @@ function bindDiagnosticsSettings(root)
     });
     exportButton.addEventListener('click', () =>
     {
-        if (!appPerf.download()) showToast(i18nT('settings:diagnostics.exportFailedToast'));
+        if (!appPerf.download()) showToast(i18nT('settings:diagnostics.exportFailedToast'), { translated: true });
         update();
     });
     update();

@@ -26,7 +26,7 @@
 
         const message = rpLinkChangeMessage(kind, added, removed);
 
-        if (message) showToast(message);
+        if (message) showToast(message, { translated: true });
     }
 
 

@@ -1753,6 +1753,26 @@ function positionAnchoredActionMenu(menu, anchor, { point = null, gap = 6, viewp
     menu.style.top = `${top}px`;
     menu.style.visibility = 'visible';
 }
+function positionFloatingMenu(menu, trigger, { align = 'left', preferAbove = false, margin = 12, gap = 6 } = {})
+{
+    const rect = trigger.getBoundingClientRect();
+    const width = menu.offsetWidth;
+    const height = menu.offsetHeight;
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const preferredLeft = align === 'right' ? rect.right - width : rect.left;
+    const left = Math.max(margin, Math.min(preferredLeft, Math.max(margin, viewportWidth - width - margin)));
+    const below = rect.bottom + gap;
+    const above = Math.max(margin, rect.top - height - gap);
+    const fitsBelow = below + height <= viewportHeight - margin;
+    const fitsAbove = rect.top - height - gap >= margin;
+    const top = preferAbove
+        ? (fitsAbove || !fitsBelow ? above : below)
+        : (fitsBelow ? below : above);
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+}
+
 function bindPageSizeControl(pageSizeSelect, root)
 {
     pageSizeSelect.hidden = true;
@@ -1780,9 +1800,7 @@ function bindPageSizeControl(pageSizeSelect, root)
         menu.setAttribute('aria-label', t('Rows per page'));
         menu.innerHTML = [...pageSizeSelect.options].map(option => `<button type="button" role="menuitemradio" aria-checked="${option.selected}" data-page-size="${escapeHtml(option.value)}"><span>${escapeHtml(option.value)}</span>${option.selected ? icon.check : ''}</button>`).join('');
         document.body.append(menu);
-        const rect = trigger.getBoundingClientRect();
-        menu.style.left = `${Math.max(12, Math.min(rect.left, innerWidth - menu.offsetWidth - 12))}px`;
-        menu.style.top = `${Math.max(12, rect.top - menu.offsetHeight - 6)}px`;
+        positionFloatingMenu(menu, trigger, { align: 'left', preferAbove: true });
         menu.addEventListener('click', click =>
         {
             const option = click.target.closest('[data-page-size]');
@@ -2220,34 +2238,44 @@ function handleModalKeydown(
 
     if (event.key === 'Escape')
     {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-
-        if (document.querySelector('.manage-relative-menu'))
-        {
-            const anchor = menuLifecycleAnchor;
-            closeMenu();
-            anchor?.focus({ preventScroll: true });
-            return;
-        }
-
         const addPersonDiscard = document.getElementById('addPersonDiscardOverlay');
         if (addPersonDiscard)
         {
+            event.preventDefault();
+            event.stopImmediatePropagation();
             addPersonDiscard.querySelector('[data-add-person-continue-editing]')?.click();
             return;
         }
 
-        if (modalBackdrop.querySelector('[data-place-duplicate-menu]'))
+        const activeMenu = document.getElementById('projectMenu')
+            || document.getElementById('relativePopover')
+            || document.querySelector('.menu-popover, .manage-relative-menu, [data-place-duplicate-menu]');
+        if (activeMenu)
         {
+            event.preventDefault();
+            event.stopImmediatePropagation();
             const anchor = menuLifecycleAnchor;
-
-            event.stopPropagation();
             closeMenu();
-            anchor?.focus({ preventScroll: true });
+            if (anchor?.isConnected) anchor.focus({ preventScroll: true });
             return;
         }
 
+        const targetCombobox = event.target?.closest?.('.shared-filter-combobox.is-open');
+        const openCombobox = targetCombobox && modalBackdrop.contains(targetCombobox)
+            ? targetCombobox
+            : modalBackdrop.querySelector('.shared-filter-combobox.is-open');
+        if (openCombobox)
+        {
+            if (openCombobox.contains(event.target)) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            openCombobox.querySelector('[data-shared-filter-toggle]')?.click();
+            openCombobox.querySelector('[data-shared-filter-input]')?.focus({ preventScroll: true });
+            return;
+        }
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
         closeModal({ escapeDismissed: true });
         return;
     }
@@ -2898,26 +2926,42 @@ function hideToast()
 function showActionToast({
     message,
     actions = [],
-    duration = 6200
+    duration = 6200,
+    translated = false
 } = {})
 {
     clearTimeout(
         showToast.timer
     );
 
-    const translatedMessage =
-        translateAttributeValue(
-            message
+    const resolvedMessage =
+        translated
+            ? String(message ?? '')
+            : translateAttributeValue(
+                message
+            );
+    const actionsLabel =
+        i18nT(
+            'shared:toast.actionsLabel',
+            {
+                defaultValue: 'Notification actions'
+            }
         );
+
+    toast.setAttribute(
+        'data-i18n-migrated',
+        ''
+    );
 
     toast.innerHTML = `
         <span
           class="
             toast-message
-          ">
+          "
+          data-user-content>
 
           ${escapeHtml(
-                translatedMessage
+                resolvedMessage
             )}
         </span>
 
@@ -2928,7 +2972,7 @@ function showActionToast({
                 class="
                   toast-actions
                 "
-                aria-label="Notification actions">
+                aria-label="${escapeHtml(actionsLabel)}">
               </span>
             `
                 : ''
@@ -2954,9 +2998,11 @@ function showActionToast({
             'button';
 
         button.textContent =
-            translateAttributeValue(
-                action.label
-            );
+            translated || action?.translated
+                ? String(action?.label ?? '')
+                : translateAttributeValue(
+                    action.label
+                );
 
         button.addEventListener(
             'click',
@@ -2985,13 +3031,15 @@ function showActionToast({
 }
 
 function showToast(
-    message
+    message,
+    options = {}
 )
 {
     showActionToast({
+        ...options,
         message,
         duration:
-          2600
+          options?.duration ?? 2600
     });
 }
 function escapeHtml(value)

@@ -8,7 +8,7 @@ Risk-adjusted review and improvement queue under [#309](https://github.com/geneo
 | Owner | Reviewer (independent review role) |
 | Measurement head | `4466536` on `default` |
 | Baseline report | [2026-12-03 standards review](reviews/2026-12-03-baseline.md) |
-| Status | 2026-12-07: Stage 0 accepted at `99a17e4`; Stage 1 complete in PRs #653/#654 (verification pending); [Stage 2 shared mechanisms](reviews/2026-12-07-stage2-shared-mechanisms.md) implementation and audit complete locally (verification and founder QA pending); GEDCOM import already reviewed |
+| Status | 2026-12-07: Stage 0 accepted at `99a17e4`; Stage 1 founder-accepted and PR #654 merged (independent reviewer verification pending; native logs not supplied for PR #654 merge); [Stage 2 shared mechanisms](reviews/2026-12-07-stage2-shared-mechanisms.md) local implementation complete and under verification (`CR-008`–`010`, `CR-038`–`043` fixed-pending-verification; `CR-044` deferred), awaiting independent verification and founder QA/acceptance; GEDCOM import reviewed |
 
 This roadmap is a review queue. It does not authorize refactors, file moves, dependency changes or CI changes. A review records findings; the founder prioritizes, and a fixing agent implements.
 

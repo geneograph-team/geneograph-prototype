@@ -286,4 +286,334 @@ assert.equal(sandbox.i18nT('shared:recordPicker.linkNotesToNamed', { name: label
 assert.equal(sandbox.i18nT('shared:recordPicker.linkNotesToFiles', { count: 1 }), 'Link existing notes to 1 selected file.');
 assert.equal(sandbox.i18nT('shared:recordPicker.linkNotesToFiles', { count: 2 }), 'Link existing notes to 2 selected files.');
 assert.equal(label(seedNote), 'Silver Whiskerfield');
+
+// 8. CR-039: Shared filter option labels protect authored values (e.g. surname "Archive")
+// in Russian while localizing static UI options and tagged sentinel options.
+sandbox.setLanguage('ru', false);
+sandbox.icon = { ...(sandbox.icon || {}), search: '', chevron: '', check: '', close: '', info: '' };
+vm.runInContext(fs.readFileSync(path.join(root, 'src/shared/filter-fields.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(root, 'src/shared/filter-interactions.js'), 'utf8'), sandbox);
+const surnameDef = {
+    key: 'surnames',
+    label: 'Surname',
+    control: 'combobox',
+    multiple: true,
+    getOptions: () => [{ value: 'Archive', label: 'Archive', count: 3 }]
+};
+assert.equal(sandbox.sharedFilterOptionLabel(surnameDef, 'Archive'), 'Archive');
+const mixedPlaceDef = {
+    key: 'birthPlaceIds',
+    label: 'Birth place',
+    control: 'combobox',
+    multiple: true,
+    getOptions: () => [
+        { value: '__unknown__', label: 'Unknown birth place', localize: true, count: 1 },
+        { value: 'p-arch', label: 'Archive', count: 2 }
+    ]
+};
+assert.equal(sandbox.sharedFilterOptionLabel(mixedPlaceDef, 'p-arch'), 'Archive');
+assert.notEqual(sandbox.sharedFilterOptionLabel(mixedPlaceDef, '__unknown__'), 'Unknown birth place');
+const livingDef = {
+    key: 'living',
+    label: 'Living status',
+    control: 'select',
+    defaultValue: 'Any',
+    options: [
+        { value: 'Any', label: 'Any' },
+        { value: 'Living', label: 'Living' }
+    ]
+};
+assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
+
+// Verify rendered listbox/tokens carry data-user-content and authored search excludes RU "Архив".
+{
+    function makeEl(tag = 'div')
+    {
+        const listeners = {};
+        const attrs = {};
+        const el = {
+            tagName: tag.toUpperCase(),
+            nodeType: 1,
+            hidden: false,
+            value: '',
+            innerHTML: '',
+            textContent: '',
+            style: {},
+            dataset: {},
+            attributes: [],
+            listeners,
+            children: [],
+            parentNode: null,
+            parentElement: null,
+            classList: {
+                _set: new Set(),
+                add(...c) { c.forEach(x => this._set.add(x)); },
+                remove(...c) { c.forEach(x => this._set.delete(x)); },
+                toggle(c, f) { if (f) this._set.add(c); else this._set.delete(c); },
+                contains(c) { return this._set.has(c); }
+            },
+            setAttribute(k, v) { attrs[k] = String(v); },
+            getAttribute(k) { return attrs[k] ?? null; },
+            hasAttribute(k) { return Object.hasOwn(attrs, k); },
+            removeAttribute(k) { delete attrs[k]; },
+            addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
+            focus() {},
+            scrollIntoView() {},
+            contains(other) { return other === el || this.children.includes(other); },
+            getBoundingClientRect: () => ({ left: 0, right: 120, top: 40, bottom: 70, width: 120, height: 30 }),
+            querySelector(sel)
+            {
+                if (sel === '[data-shared-filter-input]') return inputEl;
+                if (sel === '[data-shared-filter-toggle]') return toggleEl;
+                if (sel === '[data-shared-filter-listbox]') return listboxEl;
+                if (sel === '[data-shared-filter-selected]') return selectedEl;
+                if (sel === '[data-shared-filter-status]') return statusEl;
+                if (sel === '.shared-filter-combobox-input') return inputWrap;
+                return null;
+            },
+            querySelectorAll(sel)
+            {
+                if (sel === '[data-shared-filter-combobox]') return [comboboxEl];
+                return [];
+            },
+            closest(sel) { return sel === '.shared-filter-combobox' || sel === '.shared-filter-combobox.is-open' ? (comboboxEl.classList.contains('is-open') ? comboboxEl : null) : null; }
+        };
+        return el;
+    }
+    const comboboxEl = makeEl('div');
+    comboboxEl.dataset.sharedFilterCombobox = 'surnames';
+    const inputWrap = makeEl('div');
+    const inputEl = makeEl('input');
+    const toggleEl = makeEl('button');
+    const listboxEl = makeEl('div');
+    const selectedEl = makeEl('div');
+    const statusEl = makeEl('span');
+    comboboxEl.children = [inputWrap, inputEl, toggleEl, listboxEl, selectedEl, statusEl];
+    const rootEl = {
+        dataset: { sharedFilterRoot: 'p' },
+        dispatchEvent() {},
+        closest: () => null,
+        querySelector(sel)
+        {
+            if (sel === '[data-shared-filter-combobox="surnames"]') return comboboxEl;
+            return null;
+        },
+        querySelectorAll(sel)
+        {
+            if (sel === '[data-shared-filter-root]') return [rootEl];
+            if (sel === '[data-shared-filter-combobox]') return [comboboxEl];
+            return [];
+        }
+    };
+    listboxEl.id = 'lb';
+    const prevDoc = sandbox.document;
+    const prevWin = sandbox.window;
+    const prevSetLang = sandbox.HTMLElement;
+    sandbox.HTMLElement = class {};
+    sandbox.CustomEvent = class { constructor(type, detail) { this.type = type; this.detail = detail; } };
+    sandbox.Node = { TEXT_NODE: 3, ELEMENT_NODE: 1 };
+    sandbox.document = { ...prevDoc, addEventListener() {}, removeEventListener() {}, activeElement: inputEl };
+    sandbox.window = { ...prevWin, innerHeight: 800, innerWidth: 1200, addEventListener() {}, removeEventListener() {} };
+    sandbox.bindSharedFilterFields(rootEl, { schema: [surnameDef], values: { surnames: ['Archive'] }, prefix: 'p' });
+    assert.ok(selectedEl.innerHTML.includes('data-user-content'), 'selected token protects authored label');
+    assert.ok(selectedEl.innerHTML.includes('Archive') && !selectedEl.innerHTML.includes('Архив'));
+    inputEl.listeners.focus.forEach(fn => fn());
+    assert.ok(listboxEl.innerHTML.includes('data-user-content') && listboxEl.innerHTML.includes('Archive'));
+    assert.ok(!listboxEl.innerHTML.includes('Архив'), 'authored surname Archive is not translated in listbox');
+    inputEl.value = 'архив';
+    inputEl.listeners.input.forEach(fn => fn());
+    assert.ok(!listboxEl.innerHTML.includes('Archive'), 'authored option search does not match translated RU string');
+    inputEl.value = 'archive';
+    inputEl.listeners.input.forEach(fn => fn());
+    assert.ok(listboxEl.innerHTML.includes('Archive'), 'authored option search matches raw value');
+    sandbox.document = prevDoc;
+    sandbox.window = prevWin;
+    sandbox.HTMLElement = prevSetLang;
+}
+
+// 9. CR-038 (Escape precedence over floating menu / combobox inside modal) & CR-040 (toast boundary).
+{
+    const docListeners = {};
+    const focused = [];
+    let modalOpen = true;
+    let closeModalCalls = 0;
+    let menuRemoved = 0;
+    let activeFloatingMenu = {
+        id: 'projectMenu',
+        contains: () => false,
+        remove() { menuRemoved++; activeFloatingMenu = null; }
+    };
+    const sortAnchor = {
+        isConnected: true,
+        attrs: {},
+        setAttribute(k, v) { this.attrs[k] = String(v); },
+        contains: () => false,
+        closest: () => null,
+        focus(opts) { focused.push({ target: 'anchor', opts }); }
+    };
+    let comboboxOpen = true;
+    let toggleClicks = 0;
+    const comboboxToggle = { click() { toggleClicks++; comboboxOpen = false; } };
+    const comboboxInput = { focus(opts) { focused.push({ target: 'comboboxInput', opts }); } };
+    const openComboboxEl = {
+        classList: { contains: c => c === 'is-open' && comboboxOpen },
+        contains: () => false,
+        querySelector(sel)
+        {
+            if (sel === '[data-shared-filter-toggle]') return comboboxToggle;
+            if (sel === '[data-shared-filter-input]') return comboboxInput;
+            return null;
+        }
+    };
+    const toastActionsEl = { children: [], appendChild(c) { this.children.push(c); } };
+    const toastEl = {
+        attrs: {},
+        innerHTML: '',
+        classList: {
+            add() {}, remove() {}, contains: () => false
+        },
+        setAttribute(k, v) { this.attrs[k] = String(v); },
+        querySelector(sel) { return sel === '.toast-actions' ? toastActionsEl : null; }
+    };
+    const modalBackdropEl = {
+        beforeClose: null,
+        afterClose: null,
+        classList: {
+            contains: c => c === 'open' && modalOpen,
+            remove() { modalOpen = false; }
+        },
+        contains: () => false,
+        setAttribute() {},
+        removeAttribute() {},
+        querySelector(sel)
+        {
+            if (sel === '.shared-filter-combobox.is-open' && comboboxOpen) return openComboboxEl;
+            return null;
+        },
+        querySelectorAll: () => []
+    };
+    let clearedTimers = 0;
+    let nextTimerId = 10;
+    const actionCtx = vm.createContext({
+        console,
+        state: sandbox.state,
+        i18next,
+        GENEO_I18N_RESOURCES: loadJsonResources(),
+        Intl,
+        URLSearchParams,
+        i18nT: sandbox.i18nT,
+        translateAttributeValue: s => (s === 'Archive' ? 'Архив' : s),
+        t: s => s,
+        icon: { check: '' },
+        main: { removeAttribute() {}, setAttribute() {} },
+        modalBackdrop: modalBackdropEl,
+        toast: toastEl,
+        closeModal: () => { closeModalCalls++; modalOpen = false; },
+        geneoTourRuntime: { active: false },
+        genealogyDatePopover: null,
+        placeEditorDraft: null,
+        modalBackdropDismissBinding: null,
+        modalReturnFocus: null,
+        appContainer: { removeAttribute() {}, setAttribute() {} },
+        topbar: { removeAttribute() {}, setAttribute() {} },
+        sidebar: { removeAttribute() {}, setAttribute() {} },
+        resumeSharedSearch() {},
+        closeTopbarPopoverOnOutside() {},
+        normalizeGeneographRuntimeData() {},
+        validateSampleData() {},
+        sampleData: { projectContinuation: null, projects: [] },
+        HTMLElement: class { constructor() {} },
+        Element: class {},
+        Node: { TEXT_NODE: 3, ELEMENT_NODE: 1 },
+        setTimeout: () => ++nextTimerId,
+        clearTimeout: () => { clearedTimers++; },
+        requestAnimationFrame: cb => cb(),
+        AbortController,
+        window: { innerWidth: 1200, innerHeight: 800, addEventListener() {}, removeEventListener() {} },
+        document: {
+            activeElement: null,
+            documentElement: { lang: 'ru' },
+            getElementById(id)
+            {
+                if (id === 'projectMenu') return activeFloatingMenu;
+                return null;
+            },
+            querySelector(sel)
+            {
+                if (sel === '.menu-popover, .manage-relative-menu, [data-place-duplicate-menu]') return activeFloatingMenu;
+                return null;
+            },
+            querySelectorAll: () => [],
+            addEventListener(type, fn, opts) { (docListeners[type] ||= []).push({ fn, capture: opts === true || Boolean(opts?.capture) }); },
+            removeEventListener() {},
+            createElement(tag)
+            {
+                return {
+                    tagName: tag.toUpperCase(),
+                    className: '',
+                    type: '',
+                    textContent: '',
+                    listeners: {},
+                    addEventListener(t, fn) { (this.listeners[t] ||= []).push(fn); }
+                };
+            }
+        }
+    });
+    actionCtx.HTMLElement = Object.getPrototypeOf(sortAnchor).constructor;
+    Object.setPrototypeOf(sortAnchor, actionCtx.HTMLElement.prototype);
+    vm.runInContext(fs.readFileSync(path.join(root, 'src/shared/shared-actions.js'), 'utf8'), actionCtx, { filename: 'src/shared/shared-actions.js' });
+    const realCloseModal = actionCtx.closeModal;
+    actionCtx.closeModal = opts => { closeModalCalls++; return realCloseModal(opts); };
+
+    // Test CR-038: Escape closes active floating menu first + restores focus, then open combobox, then modal.
+    vm.runInContext('menuLifecycleAnchor = null;', actionCtx);
+    actionCtx.bindMenuLifecycle(sortAnchor);
+    const makeEscape = () => ({
+        key: 'Escape',
+        target: { closest: () => null },
+        prevented: false,
+        stoppedImmediate: false,
+        preventDefault() { this.prevented = true; },
+        stopImmediatePropagation() { this.stoppedImmediate = true; },
+        stopPropagation() {}
+    });
+    // 1st Escape: dismisses #projectMenu and restores anchor focus without closing modal.
+    actionCtx.handleModalKeydown(makeEscape());
+    assert.equal(menuRemoved, 1);
+    assert.equal(closeModalCalls, 0);
+    assert.equal(focused[0].target, 'anchor');
+    // 2nd Escape (with open combobox inside modal): dismisses combobox without closing modal.
+    actionCtx.handleModalKeydown(makeEscape());
+    assert.equal(toggleClicks, 1);
+    assert.equal(comboboxOpen, false);
+    assert.equal(closeModalCalls, 0);
+    assert.equal(focused[1].target, 'comboboxInput');
+    // 3rd Escape (no floating menu or open combobox left): closes the modal.
+    actionCtx.handleModalKeydown(makeEscape());
+    assert.equal(closeModalCalls, 1);
+
+    // Test CR-040: Toast translated boundary, escaping, localized actions aria-label, click and timer replacement.
+    let actionClicked = 0;
+    actionCtx.showActionToast({
+        message: 'Archive',
+        translated: true,
+        actions: [{ label: 'Archive', onClick: () => { actionClicked++; } }]
+    });
+    assert.equal(toastEl.attrs['data-i18n-migrated'], '');
+    assert.ok(toastEl.innerHTML.includes('data-user-content') && toastEl.innerHTML.includes('Archive'));
+    assert.ok(!toastEl.innerHTML.includes('Архив'), 'translated: true toast message bypasses legacy translation');
+    assert.ok(toastEl.innerHTML.includes('aria-label="Действия уведомления"'), 'toast actions aria-label uses i18nT');
+    assert.equal(toastActionsEl.children[0].textContent, 'Archive', 'translated: true skips action label retranslation');
+    toastActionsEl.children[0].listeners.click[0]();
+    assert.equal(actionClicked, 1);
+
+    const beforeTimers = clearedTimers;
+    actionCtx.showToast('<script>Archive</script>');
+    assert.ok(clearedTimers > beforeTimers, 'subsequent toast clears previous timer');
+    assert.ok(!toastEl.innerHTML.includes('<script>'), 'toast HTML escapes message safely');
+    // Un-migrated caller without translated flag keeps legacy translateAttributeValue fallback.
+    actionCtx.showToast('Archive');
+    assert.ok(toastEl.innerHTML.includes('Архив'), 'legacy toast caller still uses fallback translation');
+}
+
 console.log('i18next foundation, plurals, migrated subtree boundary, and authored-content invariants passed (1000 RU non-sample search haystacks).');

@@ -127,10 +127,20 @@ function getPersonPhotoCount(personId)
     return getPhotosForPerson(personId).length;
 }
 
+function projectMediaAlbumReadIndex(projectId = currentProjectId())
+{
+    if (!projectId
+        || typeof acquireProjectReadModel !== 'function'
+        || typeof projectMediaAlbumIndex !== 'function') return null;
+    return projectMediaAlbumIndex(acquireProjectReadModel(projectId));
+}
+
 function getAlbumPhotoCount(albumId)
 {
     const album = sampleData.albums.find(item => item.id === albumId);
     if (!album) return 0;
+    const index = projectMediaAlbumReadIndex(album.projectId);
+    if (index) return index.countsByAlbumId.get(albumId) || 0;
     return getProjectPhotos(album.projectId).filter(photo =>
         Array.isArray(photo.albumIds) && photo.albumIds.includes(albumId)
     ).length;
@@ -138,11 +148,21 @@ function getAlbumPhotoCount(albumId)
 
 function getAlbumName(albumId)
 {
+    const index = projectMediaAlbumReadIndex();
+    if (index?.albumsById.has(albumId)) return index.albumsById.get(albumId)?.name || '';
     return sampleData.albums.find(album => album.id === albumId)?.name || '';
 }
 
 function getAlbumPreviewPhoto(albumId)
 {
+    const index = projectMediaAlbumReadIndex();
+    if (index)
+    {
+        return index.albumsById.has(albumId)
+            ? (index.previewByAlbumId.get(albumId) || null)
+            : null;
+    }
+
     const album =
         getProjectAlbums().find(
             item => item.id === albumId
@@ -166,17 +186,19 @@ function getAlbumSelectedPhotoMembership(
     const ids = [
         ...new Set(photoIds || [])
     ];
+    const projectId = currentProjectId();
+    const index = projectMediaAlbumReadIndex(projectId);
 
     const existingCount =
         ids.reduce(
             (count, photoId) =>
             {
-                const photo =
-                    getPhoto(
+                const photo = index
+                    ? (index.photosById.get(photoId) || null)
+                    : getPhoto(
                         photoId,
                         {
-                            projectId:
-                    currentProjectId()
+                            projectId
                         }
                     );
 

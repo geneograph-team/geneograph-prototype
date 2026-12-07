@@ -185,6 +185,9 @@ function peopleBirthPlaceFilterOptions()
             label:
             'Unknown birth place',
 
+            localize:
+            true,
+
             count:
             unknownCount
         });
@@ -204,12 +207,8 @@ function peopleBirthPlaceFilterOptions()
     return options.sort(
         (left, right) =>
             collator.compare(
-                translateText(
-                    left.label
-                ),
-                translateText(
-                    right.label
-                )
+                left.localize ? translateText(left.label) : left.label,
+                right.localize ? translateText(right.label) : right.label
             )
     );
 }
@@ -1685,7 +1684,9 @@ function renderPeopleActiveFilters()
           <span class="filter-chip active-filter-chip">
             <span class="active-filter-chip-copy">
               <strong>${escapeHtml(label)}:</strong>
-              ${escapeHtml(value)}
+              ${['surnames', 'birthPlaceIds'].includes(key)
+                    ? `<span data-user-content>${escapeHtml(value)}</span>`
+                    : escapeHtml(value)}
             </span>
 
             <button

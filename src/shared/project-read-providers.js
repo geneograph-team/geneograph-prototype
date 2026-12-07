@@ -1,4 +1,5 @@
 const PROJECT_RELATIONSHIP_DOMAINS = Object.freeze(['people', 'families']);
+const PROJECT_MEDIA_ALBUM_DOMAINS = Object.freeze(['media', 'albums']);
 
 function projectPeopleIndex(context)
 {
@@ -84,4 +85,51 @@ function projectRelationshipLabels(context, referenceId)
             buildPersonRelationshipGraph(id, people.eligible, families.families, families.lookupPerson));
         return readOnlyProjectMap(buildPersonRelationshipLabelMap(projectId, referenceId, graph, families.lookupPerson));
     }, [referenceId]);
+}
+
+function projectMediaAlbumIndex(context)
+{
+    return context.read('media:albumIndex', PROJECT_MEDIA_ALBUM_DOMAINS, projectId =>
+    {
+        const albumsById = new Map();
+        const photosById = new Map();
+        const countsByAlbumId = new Map();
+        const previewByAlbumId = new Map();
+        if (projectId)
+        {
+            const albums = typeof getProjectAlbums === 'function'
+                ? getProjectAlbums(projectId)
+                : (sampleData.albums || []).filter(album => album?.projectId === projectId);
+            for (const album of albums)
+            {
+                if (!album?.id || albumsById.has(album.id)) continue;
+                albumsById.set(album.id, album);
+                countsByAlbumId.set(album.id, 0);
+            }
+            const photos = typeof getProjectPhotos === 'function'
+                ? getProjectPhotos(projectId)
+                : (sampleData.media || []).filter(photo => photo?.projectId === projectId);
+            const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed();
+            if (trace) appPerf.count(trace, 'projectPhotos', photos.length, true);
+            for (const photo of photos)
+            {
+                if (!photo?.id || photosById.has(photo.id)) continue;
+                photosById.set(photo.id, photo);
+                const seenAlbums = new Set();
+                for (const albumId of (photo.albumIds || []))
+                {
+                    if (!albumId || seenAlbums.has(albumId) || !albumsById.has(albumId)) continue;
+                    seenAlbums.add(albumId);
+                    countsByAlbumId.set(albumId, (countsByAlbumId.get(albumId) || 0) + 1);
+                    if (!previewByAlbumId.has(albumId)) previewByAlbumId.set(albumId, photo);
+                }
+            }
+        }
+        return Object.freeze({
+            albumsById: readOnlyProjectMap(albumsById),
+            photosById: readOnlyProjectMap(photosById),
+            countsByAlbumId: readOnlyProjectMap(countsByAlbumId),
+            previewByAlbumId: readOnlyProjectMap(previewByAlbumId)
+        });
+    });
 }

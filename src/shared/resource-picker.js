@@ -229,9 +229,7 @@ function rpEnhanceSortControl(root, selector)
                 role: 'menuitemradio'
             })).join('')}</div>`;
         modalBackdrop.append(menu);
-        const rect = sortTrigger.getBoundingClientRect();
-        menu.style.left = `${Math.max(12, Math.min(rect.left, innerWidth - menu.offsetWidth - 12))}px`;
-        menu.style.top = `${rect.bottom + menu.offsetHeight + 6 < innerHeight ? rect.bottom + 6 : Math.max(12, rect.top - menu.offsetHeight - 6)}px`;
+        positionFloatingMenu(menu, sortTrigger, { align: 'left' });
         menu.addEventListener('click', event =>
         {
             const option = event.target.closest('[data-sort-value]');
