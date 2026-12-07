@@ -1771,15 +1771,33 @@ function endGeneographObjectDragBody(event)
     if (!geneoPointerState) return; const stateBefore = geneoPointerState; geneoPointerState = null;
     geneoRequestSceneVisibility();
     geneoClearAlignmentGuides();
+    if (event?.type === 'pointercancel' && stateBefore.kind === 'pencil')
+    {
+        const switchToPan = geneoDrawPanPending;
+        geneoDrawPanPending = false;
+        updateGeneographPencilPreview();
+        if (stateBefore.wrap?.hasPointerCapture?.(stateBefore.pointerId))
+        {
+            stateBefore.wrap.releasePointerCapture(stateBefore.pointerId);
+        }
+        if (switchToPan)
+        {
+            geneoCreationToolSettings('drawing').panelOpen = false;
+            state.geneoTool = 'pan';
+            setGeneoCtrlSelectPressed(false);
+            renderGeneographEditorPreserveScroll();
+        }
+        return;
+    }
     if (event?.type === 'pointercancel' && stateBefore.beforeSnapshot)
     {
         geneoDrawPanPending = false;
         const board = selectedGeneographBoard();
         if (board) board.diagram = JSON.parse(stateBefore.beforeSnapshot);
-        if (!stateBefore.deferredHistory)
+        if (!stateBefore.deferredHistory && Number.isInteger(stateBefore.undoLength))
         {
             geneoHistoryRuntime.undo.length = stateBefore.undoLength;
-            geneoHistoryRuntime.redo = stateBefore.redo;
+            geneoHistoryRuntime.redo = stateBefore.redo ?? geneoHistoryRuntime.redo;
         }
         renderGeneographEditorPreserveScroll();
         return;
@@ -1825,6 +1843,7 @@ function endGeneographObjectDragBody(event)
     )
     {
         hideGeneographPanelDraftDom();
+        if (event?.type === 'pointercancel') return;
 
         geneoCanvasRuntime.suppressNodeClick = true;
 

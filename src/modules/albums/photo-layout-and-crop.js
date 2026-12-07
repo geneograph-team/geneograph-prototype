@@ -334,8 +334,8 @@ function setPersonPhotoIds(personId, photoIds, { rerender = true, changes = null
     {
         const ids = new Set(photo.personIds || []);
         const membershipChanged = selected.has(photo.id) !== ids.has(person.id);
-        if (changes && !membershipChanged
-            && (ids.has(person.id) || !Object.hasOwn(photo.personRegions || {}, person.id))) return;
+        const removeStaleRegion = !selected.has(photo.id) && Object.hasOwn(photo.personRegions || {}, person.id);
+        if (!membershipChanged && !removeStaleRegion) return;
         if (selected.has(photo.id)) ids.add(person.id);
         else ids.delete(person.id);
         photo.personIds = [...ids];
@@ -360,10 +360,9 @@ function setPersonPhotoIds(personId, photoIds, { rerender = true, changes = null
         });
     }
     recordPhotoPrimaryRepairs(mutations, repairPrimaryPhotoReferences());
-    if (!changes)
+    if (!changes && mutations.size)
     {
-        if (!mutations.size) markPrototypeSessionEdited(person.projectId, ['media'], { placeReferences: false });
-        else markPrototypeProjectsEdited(mutations, { placeReferences: false });
+        markPrototypeProjectsEdited(mutations, { placeReferences: false });
     }
     if (rerender) render();
     return true;

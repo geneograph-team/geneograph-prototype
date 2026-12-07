@@ -1063,53 +1063,67 @@ function navigateToProjectModuleCommit(projectId, moduleName = 'Projects')
     return activated;
 }
 
+function runAfterWorkspaceLeaveGuard(
+    action,
+    {
+        nextProjectId = currentProjectId(),
+        nextModule = state.activeModule,
+        alwaysCheckModuleGuards = false
+    } = {}
+)
+{
+    if (state.activeModule === 'Projects' && state.openSide === 'settings')
+    {
+        runAfterProjectSettingsGuard(action);
+        return true;
+    }
+
+    const leavingArchive =
+        state.activeModule === 'Archive'
+        && state.archiveFileEditing
+        && (alwaysCheckModuleGuards || nextProjectId !== currentProjectId() || nextModule !== 'Archive')
+        && typeof runAfterArchiveFileEditGuard === 'function';
+    if (leavingArchive)
+    {
+        runAfterArchiveFileEditGuard(action);
+        return true;
+    }
+
+    const leavingAlbums =
+        state.activeModule === 'Albums'
+        && (state.albumsNameEditingId || state.albumsDetailEditing)
+        && (alwaysCheckModuleGuards || nextProjectId !== currentProjectId() || nextModule !== 'Albums')
+        && typeof runAfterAlbumsPhotoEditGuard === 'function';
+    if (leavingAlbums)
+    {
+        runAfterAlbumsPhotoEditGuard(action);
+        return true;
+    }
+
+    action();
+    return false;
+}
+
 function navigateToProjectModule(
     projectId,
     moduleName = 'Projects'
 )
 {
-    const leavingCurrentArchive =
-        state.activeModule
-          === 'Archive'
-        && state.archiveFileEditing
-        && (
-            projectId
-            !== currentProjectId()
-          || moduleName
-            !== 'Archive'
-        );
-
-    if (state.activeModule === 'Projects' && state.openSide === 'settings')
-    {
-        runAfterProjectSettingsGuard(() => navigateToProjectModuleCommit(projectId, moduleName));
-        return true;
-    }
-
-    if (
-        leavingCurrentArchive
-    )
-    {
-        runAfterArchiveFileEditGuard(
-            () =>
-            {
-                navigateToProjectModuleCommit(
-                    projectId,
-                    moduleName
-                );
-            }
-        );
-
-        /*
-          Navigation may be deferred until the user
-          confirms the discard dialog.
-        */
-        return true;
-    }
-
-    return navigateToProjectModuleCommit(
-        projectId,
-        moduleName
+    let result = true;
+    runAfterWorkspaceLeaveGuard(
+        () =>
+        {
+            result = navigateToProjectModuleCommit(
+                projectId,
+                moduleName
+            );
+        },
+        {
+            nextProjectId: projectId,
+            nextModule: moduleName
+        }
     );
+    return result;
 }
 
 function filteredProjects()
@@ -1655,11 +1669,18 @@ function deleteProject(projectId)
             .filter(board => board.projectId === project.id)
             .map(board => board.id)
     );
+    const deletedArchiveFileIds = (sampleData.archiveFiles || [])
+        .filter(file => file?.projectId === project.id)
+        .map(file => file.id);
     PROJECT_OWNED_COLLECTIONS.forEach(collectionName =>
     {
         if (!Array.isArray(sampleData[collectionName])) return;
         sampleData[collectionName] = sampleData[collectionName].filter(record => record?.projectId !== project.id);
     });
+    if (typeof archiveReleaseDocument === 'function')
+    {
+        deletedArchiveFileIds.forEach(fileId => archiveReleaseDocument(fileId));
+    }
     sampleData.projects = sampleData.projects.filter(item => item.id !== project.id);
     if (typeof gedcomImportReports !== 'undefined') gedcomImportReports.delete(projectId);
     markPrototypeSessionEdited();
@@ -1839,6 +1860,67 @@ document.addEventListener('keydown', event => {
     else if (event.key !== 'Escape') clearDismissedSplitFocus();
 }, true);
 
+const popoverDismissControllers = new WeakMap();
+
+function bindPopoverDismissLifecycle(
+    panel,
+    trigger,
+    onClose,
+    { listenEscape = false, triggerSelector = '' } = {}
+)
+{
+    if (!panel) return () => {};
+    popoverDismissControllers.get(panel)?.abort();
+    const controller = new AbortController();
+    popoverDismissControllers.set(panel, controller);
+
+    const isInsideTarget = (event, target, selector) =>
+    {
+        if (!target && !selector) return false;
+        const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+        if (target && (path.length ? path.includes(target) : target.contains?.(event.target))) return true;
+        return Boolean(selector && event.target?.closest?.(selector));
+    };
+
+    const timer = setTimeout(() =>
+    {
+        if (controller.signal.aborted || !panel.isConnected) return;
+        document.addEventListener(
+            'click',
+            event =>
+            {
+                if (controller.signal.aborted || !panel.isConnected) return;
+                if (isInsideTarget(event, panel) || isInsideTarget(event, trigger, triggerSelector)) return;
+                onClose({ restoreFocus: false, reason: 'outside' });
+            },
+            { signal: controller.signal }
+        );
+        if (listenEscape)
+        {
+            document.addEventListener(
+                'keydown',
+                event =>
+                {
+                    if (event.key !== 'Escape' || controller.signal.aborted || !panel.isConnected) return;
+                    event.preventDefault();
+                    onClose({ restoreFocus: true, reason: 'escape' });
+                },
+                { signal: controller.signal }
+            );
+        }
+    }, 0);
+
+    controller.signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
+    return () => controller.abort();
+}
+
+function abortPopoverDismissLifecycle(panel)
+{
+    if (!panel) return;
+    popoverDismissControllers.get(panel)?.abort();
+    popoverDismissControllers.delete(panel);
+}
+
 function bindMenuLifecycle(anchor = null, { ignoreScrollWithin = null } = {})
 {
     menuLifecycleController?.abort();
@@ -2009,12 +2091,12 @@ function closeMenu()
     document.getElementById('placesRouteMenu')?.setAttribute('aria-expanded', 'false');
     document.getElementById('projectMenu')?.remove();
     document.getElementById('relativePopover')?.remove();
-    document.getElementById('topbarPopover')?.remove();
-    document
-        .getElementById(
-            'peopleFilterPopover'
-        )
-        ?.remove();
+    const topbarPopover = document.getElementById('topbarPopover');
+    abortPopoverDismissLifecycle(topbarPopover);
+    topbarPopover?.remove();
+    const peopleFilterPopover = document.getElementById('peopleFilterPopover');
+    abortPopoverDismissLifecycle(peopleFilterPopover);
+    peopleFilterPopover?.remove();
 
     if (
         typeof closePlacesFilterPopover
@@ -2032,7 +2114,6 @@ function closeMenu()
 
     document.removeEventListener('click', closeMenu);
     document.removeEventListener('scroll', closeMenu, true);
-    document.removeEventListener('click', closeTopbarPopoverOnOutside);
 }
 
 function mountMobileChoiceSheet(popover, anchor, title)

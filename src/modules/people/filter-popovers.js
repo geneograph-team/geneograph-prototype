@@ -71,22 +71,10 @@ function closePeopleFilterPopover({
     restoreFocus = false
 } = {})
 {
-    document
-        .getElementById(
-            'peopleFilterPopover'
-        )
-        ?.remove();
+    const popover = document.getElementById('peopleFilterPopover');
+    abortPopoverDismissLifecycle(popover);
+    popover?.remove();
     document.getElementById('peopleFilterButton')?.setAttribute('aria-expanded', 'false');
-
-    document.removeEventListener(
-        'click',
-        closePeopleFilterOnOutside
-    );
-
-    document.removeEventListener(
-        'keydown',
-        closePeopleFilterOnEscape
-    );
 
     if (
         restoreFocus
@@ -102,74 +90,6 @@ function closePeopleFilterPopover({
 
     peopleFilterReturnFocus =
         null;
-}
-
-function closePeopleFilterOnOutside(
-    event
-)
-{
-    const popover =
-        document.getElementById(
-            'peopleFilterPopover'
-        );
-
-    const trigger =
-        document.getElementById(
-            'peopleFilterButton'
-        );
-
-    const eventPath =
-        typeof event.composedPath
-          === 'function'
-            ? event.composedPath()
-            : [];
-
-    const insidePopover =
-        eventPath.length
-            ? eventPath.includes(
-                popover
-            )
-            : popover?.contains(
-                event.target
-            );
-
-    const insideTrigger =
-        eventPath.length
-            ? eventPath.includes(
-                trigger
-            )
-            : trigger?.contains(
-                event.target
-            );
-
-    if (
-        insidePopover
-        || insideTrigger
-    )
-    {
-        return;
-    }
-
-    closePeopleFilterPopover();
-}
-
-function closePeopleFilterOnEscape(
-    event
-)
-{
-    if (
-        event.key !== 'Escape'
-    )
-    {
-        return;
-    }
-
-    event.preventDefault();
-
-    closePeopleFilterPopover({
-        restoreFocus:
-          true
-    });
 }
 
 function openPeopleFilterPopover(
@@ -448,20 +368,14 @@ function openPeopleFilterPopover(
         }
     );
 
-    setTimeout(
-        () =>
+    bindPopoverDismissLifecycle(
+        popover,
+        anchor,
+        closePeopleFilterPopover,
         {
-            document.addEventListener(
-                'click',
-                closePeopleFilterOnOutside
-            );
-
-            document.addEventListener(
-                'keydown',
-                closePeopleFilterOnEscape
-            );
-        },
-        0
+            listenEscape: true,
+            triggerSelector: '#peopleFilterButton'
+        }
     );
 }
 
@@ -1008,10 +922,7 @@ function openPeopleSavedViewMenu(viewId, anchor)
         anchor.focus();
     });
 
-    setTimeout(() =>
-    {
-        document.addEventListener('click', closeMenu);
-    }, 0);
+    bindMenuLifecycle(anchor);
 }
 
 function openDeletePeopleFilterConfirm(viewId)

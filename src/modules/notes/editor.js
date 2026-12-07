@@ -159,7 +159,7 @@ function bindNotesSidebarControls(
 function touchNote(
     note,
     {
-        refreshPreview = true, bodyOnly = false, domains = ['notes'], placeReferences = false, recordActivity = true
+        refreshPreview = true, bodyOnly = false, domains = ['notes'], placeReferences = false, recordActivity = true, notify = true
     } = {}
 )
 {
@@ -183,7 +183,7 @@ function touchNote(
             labelKey: note.title ? '' : 'Untitled note'
         });
     }
-    markPrototypeSessionEdited(note.projectId, domains, { placeReferences });
+    if (notify) markPrototypeSessionEdited(note.projectId, domains, { placeReferences });
 
     if (refreshPreview)
     {
@@ -784,13 +784,22 @@ function updateRelatedNoteLinks(
             );
         });
 
+    const previousIds =
+        normalizeCentralNoteIdArray(
+            note.relatedNoteIds || []
+        );
+
     const previous =
         new Set(
-            note.relatedNoteIds || []
+            previousIds
         );
 
     const next =
         new Set(validIds);
+
+    let changed =
+        previousIds.length !== validIds.length
+        || previousIds.some((id, index) => id !== validIds[index]);
 
     previous.forEach(id =>
     {
@@ -811,7 +820,7 @@ function updateRelatedNoteLinks(
                 }
             );
 
-        if (related)
+        if (related && (related.relatedNoteIds || []).includes(note.id))
         {
             related.relatedNoteIds =
                 related.relatedNoteIds
@@ -820,10 +829,12 @@ function updateRelatedNoteLinks(
                             itemId !== note.id
                     );
 
+            changed = true;
             touchNote(
                 related,
                 {
-                    refreshPreview: false
+                    refreshPreview: false,
+                    notify: false
                 }
             );
         }
@@ -845,27 +856,35 @@ function updateRelatedNoteLinks(
 
         if (
             related
-          && !related.relatedNoteIds
+          && !(related.relatedNoteIds || [])
               .includes(note.id)
         )
         {
-            related.relatedNoteIds.push(
+            related.relatedNoteIds = [
+                ...(related.relatedNoteIds || []),
                 note.id
-            );
+            ];
 
             related.relatedNoteIds =
                 normalizeCentralNoteIdArray(
                     related.relatedNoteIds
                 );
 
+            changed = true;
             touchNote(
                 related,
                 {
-                    refreshPreview: false
+                    refreshPreview: false,
+                    notify: false
                 }
             );
         }
     });
+
+    if (!changed)
+    {
+        return note;
+    }
 
     note.relatedNoteIds =
         validIds;

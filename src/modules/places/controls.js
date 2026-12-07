@@ -170,58 +170,20 @@ function bindPlacesControls(list)
     bindToasts(main);
 }
 
-function closePlacesFilterPopover()
+function closePlacesFilterPopover({ restoreFocus = false } = {})
 {
-    document
-        .getElementById(
-            'placesFilterPopover'
-        )
-        ?.remove();
+    const popover = document.getElementById('placesFilterPopover');
+    abortPopoverDismissLifecycle(popover);
+    popover?.remove();
 
-    document
-        .getElementById(
-            'placesFilterButton'
-        )
-        ?.setAttribute(
-            'aria-expanded',
-            'false'
-        );
-
-    document.removeEventListener(
-        'click',
-        closePlacesFilterOnOutside
+    const trigger = document.getElementById('placesFilterButton');
+    trigger?.setAttribute(
+        'aria-expanded',
+        'false'
     );
-
-    document.removeEventListener(
-        'keydown',
-        closePlacesFilterOnEscape
-    );
-}
-
-function closePlacesFilterOnOutside(
-    event
-)
-{
-    if (
-        !event.target.closest(
-            '#placesFilterPopover'
-        )
-        && !event.target.closest(
-            '#placesFilterButton'
-        )
-    )
+    if (restoreFocus && trigger?.isConnected)
     {
-        closePlacesFilterPopover();
-    }
-}
-
-function closePlacesFilterOnEscape(
-    event
-)
-{
-    if (event.key === 'Escape')
-    {
-        closePlacesFilterPopover();
+        trigger.focus({ preventScroll: true });
     }
 }
 
@@ -449,18 +411,15 @@ function openPlacesFilterPopover(
         }
     );
 
-    setTimeout(() =>
-    {
-        document.addEventListener(
-            'click',
-            closePlacesFilterOnOutside
-        );
-
-        document.addEventListener(
-            'keydown',
-            closePlacesFilterOnEscape
-        );
-    }, 0);
+    bindPopoverDismissLifecycle(
+        popover,
+        anchor,
+        closePlacesFilterPopover,
+        {
+            listenEscape: true,
+            triggerSelector: '#placesFilterButton'
+        }
+    );
 }
 
 function openPlaceActionsMenu(

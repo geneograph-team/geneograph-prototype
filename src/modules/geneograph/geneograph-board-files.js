@@ -415,6 +415,12 @@ function importGeneographBoardPayload(payload, projectId = currentProjectId())
 
 async function importGeneographBoardFile(file)
 {
+    const targetProjectId = currentProjectId();
+    if (!validProjectById(targetProjectId))
+    {
+        showToast(t('Open a project before importing a board.'));
+        return false;
+    }
     if (!file || !/\.ggboard$/i.test(file.name) || file.size > GENEO_BOARD_FILE_MAX_BYTES)
     {
         showToast(t('Choose a .ggboard file smaller than 100 MB.'));
@@ -423,7 +429,12 @@ async function importGeneographBoardFile(file)
     try
     {
         const payload = JSON.parse(await file.text());
-        importGeneographBoardPayload(payload);
+        if (!validProjectById(targetProjectId) || currentProjectId() !== targetProjectId)
+        {
+            showToast(t('Board import canceled because the open project changed.'));
+            return false;
+        }
+        importGeneographBoardPayload(payload, targetProjectId);
         showToast(t('Board imported. Export again after making changes.'));
         return true;
     }

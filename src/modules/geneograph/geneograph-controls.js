@@ -3063,6 +3063,7 @@ function bindGeneographEditor(root = main)
 
             geneoPointerState = {
                 kind: canvasTool === 'shape' ? 'draw-shape' : 'draw-panel',
+                pointerId: event.pointerId,
                 start: point,
                 current: point,
                 moved: false

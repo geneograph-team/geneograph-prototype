@@ -648,6 +648,81 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     // Un-migrated caller without translated flag keeps legacy translateAttributeValue fallback.
     actionCtx.showToast('Archive');
     assert.ok(toastEl.innerHTML.includes('Архив'), 'legacy toast caller still uses fallback translation');
+
+    // Stage 3 Slice 3.1 + 3.2: sample-only RU_DATA note lines, shared popover lifecycle, workspace leave guard, and deleteProject cleanup.
+    sandbox.setLanguage('ru', false);
+    sandbox.state.selectedProjectId = 'p1';
+    assert.equal(sandbox.localizedNoteBodyText('Archive', 'p1'), 'Archive', 'RU_UI key must not translate matching sample note line');
+
+    const scheduledTimers = new Map();
+    const removedDocListeners = [];
+    const savedSetTimeout = actionCtx.setTimeout;
+    const savedClearTimeout = actionCtx.clearTimeout;
+    const savedAddDocListener = actionCtx.document.addEventListener;
+    const savedRemoveDocListener = actionCtx.document.removeEventListener;
+    actionCtx.setTimeout = fn => { const id = ++nextTimerId; scheduledTimers.set(id, fn); return id; };
+    actionCtx.clearTimeout = id => { clearedTimers++; scheduledTimers.delete(id); };
+    actionCtx.document.addEventListener = (type, fn, opts) => {
+        (docListeners[type] ||= []).push({ fn, signal: opts?.signal });
+        opts?.signal?.addEventListener?.('abort', () => removedDocListeners.push({ type, fn }), { once: true });
+    };
+    actionCtx.document.removeEventListener = (type, fn) => { removedDocListeners.push({ type, fn }); };
+    const popoverPanel = { isConnected: true, contains: () => false };
+    const popoverTrigger = { contains: () => false };
+    let popoverCloses = 0;
+    actionCtx.bindPopoverDismissLifecycle(popoverPanel, popoverTrigger, () => { popoverCloses++; }, { listenEscape: true });
+    assert.equal(scheduledTimers.size, 1);
+    actionCtx.abortPopoverDismissLifecycle(popoverPanel);
+    assert.equal(scheduledTimers.size, 0, 'abortPopoverDismissLifecycle cancels deferred listener registration');
+
+    const clicksBeforeOpen = (docListeners.click || []).length;
+    const keysBeforeOpen = (docListeners.keydown || []).length;
+    actionCtx.bindPopoverDismissLifecycle(popoverPanel, popoverTrigger, () => { popoverCloses++; }, { listenEscape: true });
+    const [pendingBind] = [...scheduledTimers.values()];
+    scheduledTimers.clear();
+    pendingBind();
+    assert.equal((docListeners.click || []).length, clicksBeforeOpen + 1);
+    assert.equal((docListeners.keydown || []).length, keysBeforeOpen + 1);
+    docListeners.click.at(-1).fn({ target: { closest: () => null }, composedPath: () => [] });
+    assert.equal(popoverCloses, 1);
+    actionCtx.abortPopoverDismissLifecycle(popoverPanel);
+    assert.ok(removedDocListeners.length >= 2, 'abortPopoverDismissLifecycle aborts attached document listeners');
+    actionCtx.setTimeout = savedSetTimeout;
+    actionCtx.clearTimeout = savedClearTimeout;
+    actionCtx.document.addEventListener = savedAddDocListener;
+    actionCtx.document.removeEventListener = savedRemoveDocListener;
+
+    let albumsGuardCalls = 0;
+    let navCommits = 0;
+    actionCtx.currentProjectId = () => actionCtx.state.selectedProjectId;
+    actionCtx.runAfterAlbumsPhotoEditGuard = cb => { albumsGuardCalls++; if (false) cb(); };
+    actionCtx.state.activeModule = 'Albums';
+    actionCtx.state.albumsDetailEditing = true;
+    assert.equal(actionCtx.runAfterWorkspaceLeaveGuard(() => { navCommits++; }, { nextModule: 'Notes' }), true);
+    assert.equal(albumsGuardCalls, 1);
+    assert.equal(navCommits, 0);
+    assert.equal(actionCtx.runAfterWorkspaceLeaveGuard(() => { navCommits++; }, { nextProjectId: actionCtx.state.selectedProjectId, nextModule: 'Albums' }), false);
+    assert.equal(navCommits, 1);
+    actionCtx.state.albumsDetailEditing = false;
+    actionCtx.state.activeModule = 'Projects';
+
+    const releasedArchiveIds = [];
+    actionCtx.PROJECT_OWNED_COLLECTIONS = ['archiveFiles'];
+    actionCtx.archiveReleaseDocument = id => { releasedArchiveIds.push(id); };
+    actionCtx.markPrototypeSessionEdited = () => {};
+    actionCtx.rebuildSampleEventsAndPruneSourceLinks = () => {};
+    actionCtx.disposeProjectReadModel = () => {};
+    actionCtx.render = () => {};
+    actionCtx.state.treeProjectViews = { p1: {} };
+    actionCtx.state.geneoBoardViewports = {};
+    actionCtx.sampleData.projects = [{ id: 'p1', name: 'One' }, { id: 'p2', name: 'Two' }];
+    actionCtx.sampleData.archiveFiles = [
+        { id: 'af-p1', projectId: 'p1' },
+        { id: 'af-p2', projectId: 'p2' }
+    ];
+    assert.equal(actionCtx.deleteProject('p1'), true);
+    assert.deepEqual(releasedArchiveIds, ['af-p1']);
+    assert.deepEqual(actionCtx.sampleData.archiveFiles.map(f => f.id), ['af-p2']);
 }
 
 console.log('i18next foundation, plurals, migrated subtree boundary, and authored-content invariants passed (1000 RU non-sample search haystacks).');

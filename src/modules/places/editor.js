@@ -441,7 +441,7 @@ async function searchPlaceEditorMapResults(query, { retry = false } = {})
     }
     catch (error)
     {
-        if (error.name === 'AbortError' || placeEditorDraft !== draft) return;
+        if (error.name === 'AbortError' || placeEditorDraft !== draft || controller.signal.aborted || draft.query.trim() !== normalizedQuery) return;
         draft.externalResults = [];
         draft.externalState = 'unavailable';
         draft.externalError = 'Map search is unavailable. You can retry or use the entered text.';

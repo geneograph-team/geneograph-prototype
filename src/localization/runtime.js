@@ -1928,7 +1928,14 @@ function localizedNoteBodyText(value, projectId = null)
     if (state.language !== 'ru' || !isBuiltInSampleProject(projectId)) return text;
     return text
         .split('\n')
-        .map(line => translateText(line))
+        .map(line =>
+        {
+            const leading = line.match(/^\s*/)[0];
+            const trailing = line.match(/\s*$/)[0];
+            const core = line.trim().replace(/\s+/g, ' ');
+            if (!core || !Object.prototype.hasOwnProperty.call(RU_DATA, core)) return line;
+            return leading + RU_DATA[core] + trailing;
+        })
         .join('\n');
 }
 

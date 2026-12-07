@@ -278,31 +278,23 @@ function openMobileSurface(kind)
             {
                 if (state.activeModule === 'Family Tree') captureTreeCanvasScroll(currentProjectId());
                 if (state.activeModule === 'Geneograph' && state.geneoView === 'board') captureGeneographViewport();
-                runAfterProjectSettingsGuard(() =>
+                runAfterWorkspaceLeaveGuard(() =>
                 {
                     state.projectOpen = false;
                     state.currentProjectId = null;
                     state.activeModule = 'Projects';
                     render();
                     focusDestination();
-                });
+                }, { nextProjectId: '', nextModule: 'Projects', alwaysCheckModuleGuards: true });
             }
             else
             {
                 const moduleName = destination === 'overview' ? 'Projects' : destination;
-                if (state.activeModule === 'Projects' && state.openSide === 'settings')
+                runAfterWorkspaceLeaveGuard(() =>
                 {
-                    runAfterProjectSettingsGuard(() =>
-                    {
-                        navigateToProjectModuleCommit(currentProjectId(), moduleName);
-                        focusDestination();
-                    });
-                }
-                else
-                {
-                    navigateToProjectModule(currentProjectId(), moduleName);
+                    navigateToProjectModuleCommit(currentProjectId(), moduleName);
                     focusDestination();
-                }
+                }, { nextProjectId: currentProjectId(), nextModule: moduleName });
             }
         }));
         drawer.querySelector('[data-mobile-close]').focus();
@@ -588,9 +580,7 @@ function appNavigationGo(direction)
         }
         finally { appNavigation.restoring = false; appNavigationUpdateControls(); }
     };
-    if (state.activeModule === 'Projects' && state.openSide === 'settings') runAfterProjectSettingsGuard(commit);
-    else if (state.activeModule === 'Archive') runAfterArchiveFileEditGuard(commit);
-    else commit();
+    runAfterWorkspaceLeaveGuard(commit, { alwaysCheckModuleGuards: true });
 }
 
 document.addEventListener('keydown', event =>
@@ -1026,18 +1016,21 @@ function openTopbarPopover(type, anchor)
     popover.style.top = `${rect.bottom + 8}px`;
     popover.style.left = `${Math.min(window.innerWidth - width - 12, Math.max(12, rect.right - width))}px`;
     bindTopbarPopover(popover, type);
-    setTimeout(() => document.addEventListener('click', closeTopbarPopoverOnOutside), 0);
+    bindPopoverDismissLifecycle(
+        popover,
+        anchor,
+        closeTopbarPopover,
+        {
+            triggerSelector: '[data-topbar-help], [data-topbar-notifications], [data-topbar-settings], [data-topbar-profile]'
+        }
+    );
 }
 
 function closeTopbarPopover()
 {
-    document.getElementById('topbarPopover')?.remove();
-    document.removeEventListener('click', closeTopbarPopoverOnOutside);
-}
-
-function closeTopbarPopoverOnOutside(event)
-{
-    if (!event.target.closest('#topbarPopover') && !event.target.closest('[data-topbar-help], [data-topbar-notifications], [data-topbar-settings], [data-topbar-profile]')) closeTopbarPopover();
+    const popover = document.getElementById('topbarPopover');
+    abortPopoverDismissLifecycle(popover);
+    popover?.remove();
 }
 
 function geneographLandingUrl(path = '')

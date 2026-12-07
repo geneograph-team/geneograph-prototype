@@ -20,6 +20,7 @@ function resetPersonPhotoPickerState()
         initialPhotoId: null,
         uploadDraft: null,
         uploadError: '',
+        uploadToken: 0,
         region: null,
         dirty: false
     };
@@ -660,6 +661,7 @@ function bindPersonPhotoProjectResultActions(root = modalBackdrop)
         if (nextId !== state.personPhotoPicker.selectedPhotoId)
         {
             state.personPhotoPicker.selectedPhotoId = nextId;
+            state.personPhotoPicker.uploadToken = (state.personPhotoPicker.uploadToken || 0) + 1;
             if (nextId !== state.personPhotoPicker.initialPhotoId) state.personPhotoPicker.dirty = true;
         }
         updatePersonPhotoProjectResults();
@@ -734,10 +736,17 @@ async function processPersonPhotoUpload(file)
         return;
     }
     const pickerPersonId = state.personPhotoPicker.personId;
+    const uploadToken = state.personPhotoPicker.uploadToken = (state.personPhotoPicker.uploadToken || 0) + 1;
     try
     {
         const draft = await createPhotoUploadDraft(file);
-        if (!state.personPhotoPicker.open || state.personPhotoPicker.personId !== pickerPersonId) return;
+        if (!state.personPhotoPicker.open || state.personPhotoPicker.personId !== pickerPersonId
+            || state.personPhotoPicker.uploadToken !== uploadToken)
+        {
+            if (typeof revokePersonPhotoDraftUrl === 'function') revokePersonPhotoDraftUrl(draft);
+            else if (draft?.src && /^blob:/i.test(draft.src) && typeof URL?.revokeObjectURL === 'function') URL.revokeObjectURL(draft.src);
+            return;
+        }
         state.personPhotoPicker.uploadDraft = draft;
         state.personPhotoPicker.selectedPhotoId = null;
         state.personPhotoPicker.uploadError = '';
@@ -745,7 +754,8 @@ async function processPersonPhotoUpload(file)
     }
     catch (error)
     {
-        if (!state.personPhotoPicker.open || state.personPhotoPicker.personId !== pickerPersonId) return;
+        if (!state.personPhotoPicker.open || state.personPhotoPicker.personId !== pickerPersonId
+            || state.personPhotoPicker.uploadToken !== uploadToken) return;
         state.personPhotoPicker.uploadDraft = null;
         state.personPhotoPicker.uploadError = error?.message || 'File cannot be read.';
     }

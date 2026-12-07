@@ -340,6 +340,13 @@ function deleteNotesRecords(noteIds, projectId = currentProjectId())
         if (note.projectId !== projectId || !note.relatedNoteIds?.some(id => ids.has(id))) continue;
         note.relatedNoteIds = note.relatedNoteIds.filter(id => !ids.has(id));
     }
+    let touchedArchive = false;
+    for (const file of sampleData.archiveFiles || [])
+    {
+        if (file.projectId !== projectId || !file.linkedNoteIds?.some(id => ids.has(id))) continue;
+        file.linkedNoteIds = file.linkedNoteIds.filter(id => !ids.has(id));
+        touchedArchive = true;
+    }
     sampleData.links = (sampleData.links || []).filter(link =>
     {
         if (link.projectId && link.projectId !== projectId) return true;
@@ -356,7 +363,7 @@ function deleteNotesRecords(noteIds, projectId = currentProjectId())
         state.notesRightCollapsed = true;
         state.notesMobilePane = 'browser';
     }
-    markPrototypeSessionEdited(projectId, ['notes', 'sources', 'boards'], { placeReferences: true });
+    markPrototypeSessionEdited(projectId, touchedArchive ? ['notes', 'sources', 'boards', 'archive'] : ['notes', 'sources', 'boards'], { placeReferences: true });
     return ids.size;
 }
 

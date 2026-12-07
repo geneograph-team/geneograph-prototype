@@ -229,10 +229,7 @@ function openProjectNameOverlay(
     closeProjectNameOverlay();
 
     const sourceProjectName =
-        project.name.replace(
-            'Tree',
-            'History'
-        );
+        String(project.name || '');
 
     const rect =
         anchor.getBoundingClientRect();
@@ -277,11 +274,7 @@ function openProjectNameOverlay(
 
           <input
             id="projectNameInput"
-            value="${escapeHtml(
-                localizedDataFieldValue(
-                    sourceProjectName
-                )
-            )}"
+            value="${escapeHtml(sourceProjectName)}"
             autocomplete="off">
         </label>
 
@@ -326,10 +319,9 @@ function openProjectNameOverlay(
     const save = () =>
     {
         const value =
-            collectLocalizedDataFieldValue(
-                input,
-                sourceProjectName
-            ).trim();
+            cleanEditFieldValue(
+                input.value
+            );
 
         if (!value)
         {
@@ -393,25 +385,23 @@ function openProjectNameOverlay(
         }
     );
 
-    setTimeout(
-        () =>
-            document.addEventListener(
-                'click',
-                closeProjectNameOverlayOnOutside
-            ),
-        0
+    bindPopoverDismissLifecycle(
+        popover,
+        anchor,
+        closeProjectNameOverlay,
+        {
+            listenEscape: true,
+            triggerSelector: '#editProjectTitle'
+        }
     );
 }
 
-function closeProjectNameOverlayOnOutside(event)
+function closeProjectNameOverlay({ restoreFocus = false } = {})
 {
-    if (!event.target.closest('#projectNamePopover') && !event.target.closest('#editProjectTitle')) closeProjectNameOverlay();
-}
-
-function closeProjectNameOverlay()
-{
-    document.getElementById('projectNamePopover')?.remove();
-    document.removeEventListener('click', closeProjectNameOverlayOnOutside);
+    const popover = document.getElementById('projectNamePopover');
+    abortPopoverDismissLifecycle(popover);
+    popover?.remove();
+    if (restoreFocus) document.getElementById('editProjectTitle')?.focus({ preventScroll: true });
 }
 
 function renderProjectOverviewCount(count, singular, plural)
@@ -955,10 +945,7 @@ function saveProjectSettings()
         currentProject();
 
     const sourceName =
-        project.name.replace(
-            'Tree',
-            'History'
-        );
+        String(project.name || '');
 
     const nameControl =
         main.querySelector(
@@ -970,14 +957,11 @@ function saveProjectSettings()
             '#settingsProjectDescription'
         );
 
-    const name = cleanEditFieldValue(collectLocalizedDataFieldValue(nameControl, sourceName));
+    const name = cleanEditFieldValue(nameControl ? nameControl.value : sourceName);
 
     const description =
         cleanEditFieldValue(
-            collectLocalizedDataFieldValue(
-                descriptionControl,
-                project.desc
-            )
+            descriptionControl ? descriptionControl.value : project.desc
         );
 
     if (!name)

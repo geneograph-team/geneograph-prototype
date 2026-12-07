@@ -9,6 +9,8 @@ const slice = (s, a, b) => s.slice(s.indexOf(a), s.indexOf(b, s.indexOf(a) + a.l
 const rpTextSource = slice(readShared('resource-picker.js'), 'function rpText(', '/* One shared confirmation');
 const source = rpTextSource + '\n' +
     slice(read('editor.js'), 'const notesBulkSelection =', 'function bindNotesBrowserControls()') +
+    slice(read('editor.js'), 'function touchNote(', 'function notesSaveStatusFor(') +
+    slice(read('editor.js'), 'function updateRelatedNoteLinks(', 'function duplicateCentralNote(') +
     slice(read('notes-model.js'), 'function applyNotesBulkCollections(', 'function setNoteCollections(') +
     slice(read('notes-model.js'), 'function bindNotesHistoryControls(', 'function destroyNotesRichTextEditor()') +
     slice(read('search-and-dialogs.js'), 'function deleteNotesRecords(', 'function openDeleteNoteModal(');
@@ -23,7 +25,10 @@ const state = { activeModule: 'Notes', notesView: 'all', selectedNoteId: 'a' };
 const sampleData = { notes, sourceLinks: [
     { projectId: 'p', targetType: 'note', targetId: 'b' },
     { projectId: 'q', targetType: 'note', targetId: 'b' }
-], links: [{ projectId: 'p', fromType: 'note', fromId: 'b' }] };
+], links: [{ projectId: 'p', fromType: 'note', fromId: 'b' }], archiveFiles: [
+    { id: 'af-1', projectId: 'p', linkedNoteIds: ['b', 'a'] },
+    { id: 'af-foreign', projectId: 'q', linkedNoteIds: ['b'] }
+] };
 let visible = notes.slice(0, 3), project = 'p', invalidations = 0, renders = 0;
 const currentProjectId = () => project;
 const filteredNotes = () => visible;
@@ -32,6 +37,10 @@ const showToast = () => {};
 const markPrototypeSessionEdited = () => invalidations++;
 const renderNotesPreservingInteraction = () => renders++;
 const getProjectNoteCollections = () => [{ id: 'c' }, { id: 'other' }];
+const normalizeCentralNoteIdArray = ids => [...new Set(ids || [])];
+const getNote = (id, opts = {}) => sampleData.notes.find(note => note.id === id && (!opts.projectId || note.projectId === opts.projectId)) || null;
+const refreshNoteBrowserRow = () => {};
+const selectedNote = () => null;
 const notesRichTextRuntime = { instance: null };
 
 reconcileNotesBulkSelection(filteredNotes());
@@ -77,14 +86,30 @@ assert.equal(membership.changed, 2);
 assert.deepEqual(notes[2].collectionIds, ['other', 'c']);
 applyNotesBulkCollections(resolveNotesBulkAction(captured), new Map([['c', false]]), 'p');
 assert.deepEqual(notes[2].collectionIds, ['other']);
+notes[0].updatedAt = '2026-01-01T00:00:00.000Z';
+notes[1].relatedNoteIds = ['a', 'c'];
+notes[2].updatedAt = '2026-01-01T00:00:00.000Z';
+const invalidationsBeforeRelated = invalidations;
+updateRelatedNoteLinks('a', ['b']);
+assert.equal(invalidations, invalidationsBeforeRelated, 'unchanged relatedNoteIds must not emit edit invalidation');
+assert.equal(notes[0].updatedAt, '2026-01-01T00:00:00.000Z', 'unchanged relatedNoteIds must not rewrite updatedAt');
+updateRelatedNoteLinks('a', ['b', 'c']);
+assert.equal(invalidations, invalidationsBeforeRelated + 1, 'reciprocal relatedNoteIds updates must batch into one invalidation');
+assert.deepEqual(notes[0].relatedNoteIds, ['b', 'c']);
+assert.deepEqual(notes[2].relatedNoteIds, ['b', 'a']);
+notes[0].relatedNoteIds = ['b'];
+notes[1].relatedNoteIds = [];
+notes[2].relatedNoteIds = ['b'];
 assert.equal(deleteNotesRecords(['b', 'foreign'], 'p'), 1);
-assert.equal(invalidations, 4);
+assert.equal(invalidations, invalidationsBeforeRelated + 2);
 assert.ok(sampleData.notes.some(note => note.id === 'foreign'));
 assert.equal(sampleData.sourceLinks.length, 1);
 assert.equal(sampleData.sourceLinks[0].projectId, 'q');
 assert.deepEqual(notes[0].relatedNoteIds, []);
 assert.deepEqual(notes[3].relatedNoteIds, ['b']);
 assert.equal(sampleData.links.length, 0);
+assert.deepEqual(sampleData.archiveFiles[0].linkedNoteIds, ['a']);
+assert.deepEqual(sampleData.archiveFiles[1].linkedNoteIds, ['b']);
 state.notesView = 'archived';
 reconcileNotesBulkSelection([]);
 assert.equal(notesBulkSelection.ids.size, 0);

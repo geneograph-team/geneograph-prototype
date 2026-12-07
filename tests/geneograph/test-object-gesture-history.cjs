@@ -33,6 +33,12 @@ const touchGeneographBoard = () => {};
 const geneoContainingPanelForNode = () => null;
 const geneoSceneCurrent = () => null;
 const main = {querySelector: () => null};
+let previewCleared = 0, panelDraftHidden = 0;
+const releasedCaptures = [];
+const updateGeneographPencilPreview = () => { previewCleared++; };
+const hideGeneographPanelDraftDom = () => { panelDraftHidden++; };
+const geneoPanelDraftRect = () => null;
+const createGeneographDrawingFromPoints = () => null;
 const event = {button:0,pointerId:1,target:{closest:()=>null},preventDefault(){},stopPropagation(){}};
 const element = {dataset:{geneoNode:'n'}};
 const start = () => startGeneographObjectDrag(event, element);
@@ -47,5 +53,28 @@ assert.deepEqual(geneoHistoryRuntime.redo, ['future']);
 start(); board.diagram.nodes[0].x = 20; geneoPointerState.moved = true; end('pointerup');
 assert.deepEqual(JSON.parse(geneoHistoryRuntime.undo.at(-1)), initial);
 assert.deepEqual(geneoHistoryRuntime.redo, []);
+const undoCountBeforeCancel = geneoHistoryRuntime.undo.length;
+const diagramBeforeCancel = JSON.parse(JSON.stringify(board.diagram));
+geneoPointerState = {
+    kind: 'pencil',
+    pointerId: 7,
+    points: [{x:1,y:1}],
+    wrap: {
+        hasPointerCapture: id => id === 7,
+        releasePointerCapture: id => releasedCaptures.push(id)
+    }
+};
+endGeneographObjectDragBody({type:'pointercancel', pointerId:7});
+assert.equal(previewCleared, 1);
+assert.deepEqual(releasedCaptures, [7]);
+assert.equal(geneoHistoryRuntime.undo.length, undoCountBeforeCancel);
+assert.deepEqual(board.diagram, diagramBeforeCancel);
+geneoPointerState = {kind:'draw-shape', pointerId:8};
+endGeneographObjectDragBody({type:'pointercancel', pointerId:8});
+assert.equal(geneoPointerState, null);
+geneoPointerState = {kind:'draw-panel', pointerId:9};
+endGeneographObjectDragBody({type:'pointercancel', pointerId:9});
+assert.equal(panelDraftHidden, 2);
+assert.deepEqual(board.diagram, diagramBeforeCancel);
 `)(assert);
 console.log('Geneograph object gesture history preserves no-op and cancellation.');

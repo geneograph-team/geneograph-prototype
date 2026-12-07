@@ -2442,10 +2442,8 @@ function bindNotesBodyFallback(
         false;
 
     textarea.value =
-        localizedNoteBodyText(
-            String(
-                note?.body || ''
-            )
+        String(
+            note?.body || ''
         );
 
     shell?.classList.add(
@@ -2633,17 +2631,15 @@ function initializeNotesRichTextEditorWithDiagnosticsBody(
         if (storedDelta)
         {
             instance.setContents(
-                localizedNoteBodyDelta(storedDelta),
+                storedDelta,
                 'silent'
             );
         }
         else
         {
             instance.setText(
-                localizedNoteBodyText(
-                    String(
-                        note.body || ''
-                    )
+                String(
+                    note.body || ''
                 ),
                 'silent'
             );

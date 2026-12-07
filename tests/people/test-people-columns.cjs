@@ -6,6 +6,11 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const read = name => fs.readFileSync(path.join(__dirname, '../../src', name), 'utf8');
+const sharedActions = read('shared/shared-actions.js');
+const popoverLifecycleSource = sharedActions.slice(
+    sharedActions.indexOf('const popoverDismissControllers = new WeakMap();'),
+    sharedActions.indexOf('function bindMenuLifecycle(')
+);
 
 function createButton()
 {
@@ -215,6 +220,7 @@ const context = vm.createContext({
     peopleSelectedIdSet: () => new Set(state.peopleSelectedIds)
 });
 
+vm.runInContext(popoverLifecycleSource, context, { filename: 'shared/shared-actions.js#popoverDismissLifecycle' });
 for (const file of ['modules/people/directory.js', 'modules/people/filter-popovers.js'])
 {
     vm.runInContext(read(file), context, { filename: file });

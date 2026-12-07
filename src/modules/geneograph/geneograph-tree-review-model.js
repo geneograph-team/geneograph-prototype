@@ -56,7 +56,8 @@ function geneoReviewFactText(person, key)
     if (key.endsWith('.date')) return formatGenealogyDateLabel(person[key.split('.')[0]]) || t('Empty');
     if (key.endsWith('.place')) return geneoPersonPlaceLabel(person[key.split('.')[0]]) || t('Empty');
     if (key === 'gender') return t({ male: 'Male', female: 'Female', unknown: 'Unknown' }[value] || String(value));
-    return t(String(value));
+    if (key === 'livingStatus') return ['Living', 'Deceased', 'Unknown'].includes(value) ? t(value) : String(value);
+    return String(value);
 }
 
 function geneoReviewFactEquals(key, left, right)
@@ -571,10 +572,12 @@ function geneoReviewRelationshipFields(relation, boardFamily, treeFamily, treeId
     const boardEvents = eventsByRole(boardFamily);
     const treeEvents = eventsByRole(treeFamily);
     const place = event => ({ placeId: event.placeId || null, placeText: event.placeText || '' });
+    const rawTextFormat = value => value ? String(value) : t('Empty');
     const eventFields = [
         ['date', 'Date', event => normalizeGenealogyDateInput(event.date ?? emptyGenealogyDate('Exact date')), value => formatGenealogyDateLabel(value) || t('Empty')],
         ['place', 'Place', place, value => getPlaceDisplay(value?.placeId) || value?.placeText || t('Empty')],
-        ['address', 'Address'], ['confidence', 'Confidence'], ['description', 'Description'], ['notes', 'Notes']
+        ['address', 'Address', undefined, rawTextFormat], ['confidence', 'Confidence'],
+        ['description', 'Description', undefined, rawTextFormat], ['notes', 'Notes', undefined, rawTextFormat]
     ];
     const eventName = event =>
     {

@@ -2624,22 +2624,10 @@ function closeArchiveFilterPopover({
         false
 } = {})
 {
-    document
-        .getElementById(
-            'archiveFilterPopover'
-        )
-        ?.remove();
+    const panel = document.getElementById('archiveFilterPopover');
+    abortPopoverDismissLifecycle(panel);
+    panel?.remove();
     document.getElementById('archiveFilterButton')?.setAttribute('aria-expanded', 'false');
-
-    document.removeEventListener(
-        'click',
-        closeArchiveFilterOnOutside
-    );
-
-    document.removeEventListener(
-        'keydown',
-        closeArchiveFilterOnEscape
-    );
 
     if (
         restoreFocus
@@ -2655,73 +2643,6 @@ function closeArchiveFilterPopover({
 
     archiveFilterReturnFocus =
         null;
-}
-
-function closeArchiveFilterOnOutside(
-    event
-)
-{
-    const panel =
-        document.getElementById(
-            'archiveFilterPopover'
-        );
-
-    const trigger =
-        document.getElementById(
-            'archiveFilterButton'
-        );
-
-    if (!panel)
-    {
-        return;
-    }
-
-    const path =
-        typeof event.composedPath
-          === 'function'
-            ? event.composedPath()
-            : [];
-
-    const insidePanel =
-        path.length
-            ? path.includes(panel)
-            : panel.contains(
-                event.target
-            );
-
-    const insideTrigger =
-        path.length
-            ? path.includes(trigger)
-            : trigger?.contains(
-                event.target
-            );
-
-    if (
-        insidePanel
-        || insideTrigger
-    )
-    {
-        return;
-    }
-
-    closeArchiveFilterPopover();
-}
-
-function closeArchiveFilterOnEscape(
-    event
-)
-{
-    if (event.key !== 'Escape')
-    {
-        return;
-    }
-
-    event.preventDefault();
-
-    closeArchiveFilterPopover({
-        restoreFocus:
-          true
-    });
 }
 
 function openArchiveFilterPopover(
@@ -3039,18 +2960,15 @@ function openArchiveFilterPopover(
             panel.querySelector('[data-shared-filter-select]')?.focus({ preventScroll: true });
     });
 
-    setTimeout(() =>
-    {
-        document.addEventListener(
-            'click',
-            closeArchiveFilterOnOutside
-        );
-
-        document.addEventListener(
-            'keydown',
-            closeArchiveFilterOnEscape
-        );
-    }, 0);
+    bindPopoverDismissLifecycle(
+        panel,
+        anchor,
+        closeArchiveFilterPopover,
+        {
+            listenEscape: true,
+            triggerSelector: '#archiveFilterButton'
+        }
+    );
 }
 
 function archiveActiveToolbarFilters()

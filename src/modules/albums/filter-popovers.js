@@ -112,22 +112,10 @@ function closeAlbumsFilterPopover({
     restoreFocus = false
 } = {})
 {
-    document
-        .getElementById(
-            'albumsFilterPopover'
-        )
-        ?.remove();
+    const popover = document.getElementById('albumsFilterPopover');
+    abortPopoverDismissLifecycle(popover);
+    popover?.remove();
     document.getElementById('albumsFilterButton')?.setAttribute('aria-expanded', 'false');
-
-    document.removeEventListener(
-        'click',
-        closeAlbumsFilterOnOutside
-    );
-
-    document.removeEventListener(
-        'keydown',
-        closeAlbumsFilterOnEscape
-    );
 
     if (
         restoreFocus
@@ -143,79 +131,6 @@ function closeAlbumsFilterPopover({
 
     albumsFilterReturnFocus =
         null;
-}
-
-function closeAlbumsFilterOnOutside(
-    event
-)
-{
-    const popover =
-        document.getElementById(
-            'albumsFilterPopover'
-        );
-
-    const trigger =
-        document.getElementById(
-            'albumsFilterButton'
-        );
-
-    if (!popover)
-    {
-        return;
-    }
-
-    const eventPath =
-        typeof event.composedPath
-          === 'function'
-            ? event.composedPath()
-            : [];
-
-    const insidePopover =
-        eventPath.length
-            ? eventPath.includes(
-                popover
-            )
-            : popover.contains(
-                event.target
-            );
-
-    const insideTrigger =
-        eventPath.length
-            ? eventPath.includes(
-                trigger
-            )
-            : trigger?.contains(
-                event.target
-            );
-
-    if (
-        insidePopover
-        || insideTrigger
-    )
-    {
-        return;
-    }
-
-    closeAlbumsFilterPopover();
-}
-
-function closeAlbumsFilterOnEscape(
-    event
-)
-{
-    if (
-        event.key !== 'Escape'
-    )
-    {
-        return;
-    }
-
-    event.preventDefault();
-
-    closeAlbumsFilterPopover({
-        restoreFocus:
-          true
-    });
 }
 
 function openAlbumsFilterPopover(
@@ -429,20 +344,14 @@ function openAlbumsFilterPopover(
         }
     );
 
-    setTimeout(
-        () =>
+    bindPopoverDismissLifecycle(
+        popover,
+        anchor,
+        closeAlbumsFilterPopover,
         {
-            document.addEventListener(
-                'click',
-                closeAlbumsFilterOnOutside
-            );
-
-            document.addEventListener(
-                'keydown',
-                closeAlbumsFilterOnEscape
-            );
-        },
-        0
+            listenEscape: true,
+            triggerSelector: '#albumsFilterButton'
+        }
     );
 }
 
