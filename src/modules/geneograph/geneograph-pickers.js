@@ -3166,7 +3166,7 @@ function geneoPersonFormTransaction(action)
         if (board && snapshot) board.diagram = JSON.parse(snapshot);
         geneoHistoryRuntime.undo = undo;
         geneoHistoryRuntime.redo = redo;
-        console.error(error);
+        console.error('GeneoGraph board person transaction failed:', error);
         showToast(t('The person could not be added. No changes were saved.'));
         return false;
     }
