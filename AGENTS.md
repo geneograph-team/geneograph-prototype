@@ -69,6 +69,7 @@ Search targeted symbols and bounded ranges first, expanding for dependencies and
 
 ## 4. Architecture and coding constraints
 
+- Apply the [simplicity-first architecture principles](doc/code-style.md#simplicity-first-architecture) (KISS, YAGNI and pragmatic reuse) to every investigation, design and implementation. Justify added complexity against simpler alternatives; do not weaken approved contracts to simplify code.
 - Follow [code style](doc/code-style.md) and [source ownership](doc/source-map.md). `src/index.html` is the authoritative CSS/script order; classic scripts share globals. No duplicate top-level identifiers or eager initialization before dependencies.
 - Preserve canonical project-scoped IDs, evidence, relationships and links. Distinguish stored fields, derived values, board-local IDs and transient descriptors. Never infer parentage, flatten distinct families or cross project boundaries. Follow the [data contract](doc/project-data-contract.md); review active canonical-data issues before changing it. Detached validation, not warning-only seed checks, is required for untrusted imports.
 - Boards reference project records and own visual layout. Preserve valid IDs, editable `.ggboard` and PNG compatibility, and the data-only Whiskerfield board asset before its seed adapter.
@@ -84,7 +85,7 @@ Use project-scoped read boundaries in new and affected workflows; declare cache 
 - **GeneoGraph** is the product; **Geneograph** the visual board. Do not present prototype-only, disabled or simulated capabilities as shipped production workflows. Persistence, GEDCOM import and Publish are not complete production workflows.
 - Preserve the fictional Whiskerfield sample, including Silver Whiskerfield, Luna Purrington and their research materials.
 - **TEMPORARY INTERNAL TEST DATA:** 6,481-person GEDCOM Family Tree stress fixture (#446, replacing #381) is developer QA only. Follow [removal guide](doc/family-tree-stress-test.md); remove its code, metadata and references before open user testing, not just its UI card.
-- Localize new visible strings, tooltips, empty states, errors, feedback and accessible names in **English/Russian**. Never derive canonical fields from translated labels. Run `node scripts/check-localization-catalog.cjs` after localization edits.
+- Follow the [localization and project-content boundary](doc/code-style.md#css-and-localization) for English/Russian UI and authored data. Apply the approved i18next migration incrementally in authorized audit scopes (#309, #555); run the applicable catalog checks.
 - Use approved v3 Neutral Light and Neutral Charcoal Dark palette; Heritage Green signals primary actions/focus, category accents are not warnings. No unapproved UI colors, glass/glow or generic startup visuals. Follow [CSS ownership](doc/code-style.md#css-and-localization); board-authored colors are independent; check inherited/explicit colors separately.
 - Reuse established inspectors, dialogs and controls. Maintain semantic headings/landmarks, keyboard operation, visible focus, labels, `aria-live`, contrast, reduced motion and touch access; essential actions cannot depend on hover.
 

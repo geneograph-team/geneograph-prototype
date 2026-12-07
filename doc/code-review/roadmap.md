@@ -1,6 +1,6 @@
 # Module review roadmap
 
-Planned sequence for reviewing the prototype module by module, with the improvement targets each review should chase: shorter functions and files, faster paths, and code that is easier to change. The roadmap sets order and scope; [README.md](README.md) defines the process, [findings-register.md](findings-register.md) holds the live findings, and [reviews/](reviews/) holds dated reports.
+Risk-adjusted review and improvement queue under [#309](https://github.com/geneograph-team/geneograph-prototype/issues/309): simpler code and ownership, proven performance improvements and gradual localization migration. The roadmap sets order and scope; [README.md](README.md) defines the process, [findings-register.md](findings-register.md) holds the live findings, and [reviews/](reviews/) holds dated reports.
 
 | Field | Value |
 | --- | --- |
@@ -8,16 +8,16 @@ Planned sequence for reviewing the prototype module by module, with the improvem
 | Owner | Reviewer (independent review role) |
 | Measurement head | `4466536` on `default` |
 | Baseline report | [2026-12-03 standards review](reviews/2026-12-03-baseline.md) |
-| Status | Active: Batch 1 of the approved largest-file track (gedcom-import reviewed; validation next); Wave 0 not started |
+| Status | 2026-12-07: quick-wins-first roadmap approved; preparation pending; GEDCOM import already reviewed |
 
 This roadmap is a review queue. It does not authorize refactors, file moves, dependency changes or CI changes. A review records findings; the founder prioritizes, and a fixing agent implements.
 
 ## How to use it
 
-1. Take the next module in order, or the highest-priority one the founder names.
-2. Run the review session protocol in section 7 and produce one dated report.
-3. Add or update findings in the register, then update the progress table here.
-4. Record the module's metrics after the review. Improvement claims need before/after numbers from the same measurement method.
+1. Choose the highest-value bounded scope using the staged roadmap and current evidence, respecting dependencies and founder priorities.
+2. Run the [review session protocol](#review-session-protocol) and produce one dated report.
+3. Add or update findings in the register and track review, implementation and localization status separately.
+4. Record relevant baseline metrics; improvement claims need before/after numbers from the same measurement method.
 
 One session covers one module, or one named sub-area when the module is large. Geneograph, Archive, Shared, Core and Places are split because a single pass over 24,000-48,000 lines is not a review, only a skim.
 
@@ -44,38 +44,35 @@ If no seam exists, record the file as cohesive rather than splitting it. The imp
 
 ## Prioritization model
 
-Modules are ordered by dependency first, then by risk. The model uses three signals measured at the current head:
+Prioritize critical correctness, security and data-integrity findings first, then high-value, low-risk work. Consider benefit, effort, regression/verification risk, reach, churn and dependencies; size and complexity are investigation signals only. Avoid speculative refactors and arbitrary code reduction targets. Apply [simplicity-first architecture](../code-style.md#simplicity-first-architecture) to every proposal, including whether to keep existing code.
 
-- **Reach:** how many other modules and shared flows break if this module is wrong.
-- **Churn:** commits touching the module in the last 45 days. High churn means findings go stale fast, so these modules need recurring passes rather than one exhaustive audit.
-- **Size:** lines of code and the largest functions, as a proxy for how much unreviewed logic sits in one place.
+| Stage | Scope |
+| --- | --- |
+| 0 - Preparation | Revalidate findings and baseline; restore relevant broken checks; evaluate a lightweight global/load-order guard; complete #555 foundation before migration-dependent work |
+| 1 - Quick wins | Verified dead code, unused CSS, stale docs, redundant operations/fallbacks, simple duplication, incorrect diagnostics and straightforward localization |
+| 2 - Shared mechanisms | Core/shared ownership, controls, dialogs, pickers, navigation, localization, CSS, media/presentation, state and search/read boundaries |
+| 3 - Module refactoring | Bounded ownership slices; simplify responsibilities, state, rendering and localization |
+| 4 - Complex improvements | GEDCOM mapper, validation, Geneograph editor/renderer, Family Tree layout, async/resource lifecycles and remaining measured bottlenecks |
+| 5 - Integrated closeout | Retire obsolete localization engine, reconcile docs/specs, run maintained regressions and relevant matched performance comparisons, disposition findings and obtain founder acceptance |
 
-| Wave | Modules | Rationale |
-| --- | --- | --- |
-| 0 - Enablement | Cross-cutting guards and measurement | Cheap checks that make every later review faster and prevent silent regressions |
-| 1 - Foundations | Core, Shared, Localization runtime | Highest reach; nearly every defect propagates from here |
-| 2 - High churn and high impact | Places, Family Tree, Geneograph, People | Largest user-facing surface and the most active development |
-| 3 - Content modules | Archive, Albums, Notes | Substantial size, lower coupling than wave 2 |
-| 4 - Dormant and data | Projects (GEDCOM import), Product tour, Publish, Seed | Narrow reach, disabled, or data-only |
+Stages guide implementation priority, not a requirement to stop independent safe work. Review assignments remain read-only; implementation requires separate authorization. The module waves below are coverage groups and review leads, not execution stages. All suggested decompositions, measurements and checks must be justified by current evidence; no mandatory finding, extraction, new test or performance run based solely on a metric.
 
-## Approved largest-file track (2026-12-06)
+## Localization migration
 
-The founder chose risk-adjusted largest-first over strict size order. Size selects the queue; ownership, churn and stability decide the batch. Data-only assets, localization dictionaries, generated `bin/` and the CSS cascade work (CR-008) are not in this track.
+[#555](https://github.com/geneograph-team/geneograph-prototype/issues/555) owns the i18next foundation and Fink pilot. Assess every audited file or module for UI strings, messages, errors, tooltips, accessible names and legacy translation dependencies. Once the foundation is ready, migrate the owned UI in the corresponding authorized implementation slice; keep EN/RU parity, review translations in Fink/GitHub, prevent legacy retranslation and remove rules only after checking remaining consumers. Follow the [project-content boundary](../code-style.md#css-and-localization), including Family Tree cards and Geneograph objects. Pure algorithms/data files without messages are not applicable. Record complete, partial, or not applicable per owner; any deferral needs an explicit owner and follow-up. Module completion requires migration or founder-approved deferral; integrated closeout verifies legacy-engine retirement.
 
-| Batch | File | Lines | Status |
-| --- | --- | ---: | --- |
-| 1 | [gedcom-import.js](reviews/2026-12-06-gedcom-import.md) | 5,014 | reviewed 2026-12-06, 78/100, CR-013 to CR-016 |
-| 1 | `validation.js` | 2,894 | next |
-| 1 | `shared-actions.js` | 3,663 | queued |
-| 1 | `archive-library.js` + `archive-link-dialogs.js` | 6,368 | queued |
-| 2 | `relationship-editor.js` | 4,554 | queued, needs parentage invariants first |
-| 2 | `product-tour.js` | 2,640 | queued |
-| 2 | `places/directory.js` | 2,631 | queued |
-| 2 | `project-insights.js` | 2,342 | queued |
-| 3 | Geneograph cluster (`editor-core`, `pickers`, `controls`, `tree-review-model`, `pixi`, `sidebar`, `inspector`) | 24,000+ | gated on renderer migration stabilization |
-| 3 | `tree-elk-model.js` | 2,701 | gated with the tree layout work |
+## Historical largest-file review leads (2026-12-06)
 
-Batch rules: one file or file pair per review; a report, register entries and a decomposition brief; extraction only in a separately authorized change; behavior-preserving verification with the module's checks. A file whose seams are not real is documented as cohesive rather than split. Strict size order remains the fallback if the founder changes the decision.
+The former largest-file track is superseded by the staged risk-adjusted roadmap. Preserve its leads and completed GEDCOM review without treating size as an instruction to split.
+
+| File or cluster | Historical status |
+| --- | --- |
+| [gedcom-import.js](reviews/2026-12-06-gedcom-import.md) | Reviewed 2026-12-06, 78/100, CR-013 to CR-016 |
+| `validation.js`, `shared-actions.js`, `archive-library.js` + `archive-link-dialogs.js` | Queued review leads |
+| `relationship-editor.js`, `product-tour.js`, `places/directory.js`, `project-insights.js` | Queued review leads; preserve parentage invariants |
+| Geneograph cluster (`editor-core`, `pickers`, `controls`, `tree-review-model`, `pixi`, `sidebar`, `inspector`), `tree-elk-model.js` | Revalidate after recent renderer/layout changes |
+
+Use one bounded file or ownership slice per review. If real seams do not exist, keep the code cohesive.
 
 ## Baseline metrics
 
@@ -102,13 +99,7 @@ Repository totals at the same head: 146 reviewed scripts, 4,228 functions, 150 J
 
 ## Triage signals
 
-These are review heuristics, not enforced policy. The founder decides whether any becomes a gate.
-
-- A function above **400 lines** gets a decomposition finding unless it is a declarative setup sequence.
-- A function above **800 lines** is a Major maintainability finding by default.
-- A file above **100 KB** or **2,500 lines** gets a split proposal; staying whole needs a stated reason.
-- A module with **zero tests** and more than 1,000 lines gets a coverage finding before optimization work.
-- Any change that adds a second way to do something existing should point at the first.
+Historical thresholds (400/800-line functions, 100 KB/2,500-line files, and large modules without dedicated tests) may help select review targets. They do not determine severity, justify a split or require a new test. Trace actual cohesion, consumers, protected behavior, existing coverage and verification cost. A second mechanism requires justification against the existing owner.
 
 ## Wave 0 - Enablement
 
@@ -119,9 +110,11 @@ These are review heuristics, not enforced policy. The founder decides whether an
 | 0.3 | Duplication inventory | Duplicate helpers, repeated markup builders, repeated CSS declarations, with owners | 0.5 |
 | 0.4 | Documentation link check | Optional dependency-free checker that prevents CR-004 recurring | 0.5 |
 
-Do 0.1 first: it protects the invariant that every other review depends on. All four are proposal-only until approved, and none may touch CI or `rollup.config.js` without separate approval.
+Consider 0.1 first where it reduces actual regression risk; use disposable measurements/inventories unless maintained tooling earns its cost. All four remain proposals until authorized, and none may touch CI or `rollup.config.js` without separate approval.
 
 ## Wave 1 - Foundations
+
+The module descriptions in Waves 1-4 retain historical baseline leads. Their suggested shorter/faster/easier outcomes and exit checks are investigation hypotheses, not mandatory refactor or benchmarking quotas; revalidate current code and choose the simplest complete resolution.
 
 ### Core (`src/core/`)
 
@@ -147,14 +140,12 @@ Do 0.1 first: it protects the invariant that every other review depends on. All 
 
 ### Localization (`src/localization/`)
 
-- **Scope:** 9 files, 8,687 lines, 138 commits, zero tests.
-- **Review focus:** `runtime.js` translation matching, lazy prefix index, substitution loop; dictionary size and duplicate keys; interpolation safety.
-- **Shorter:** `translateDynamicPhrase` at 1,463 lines is the single largest runtime function in the codebase. Split rule families into named matchers while preserving ordered matching.
-- **Faster:** the literal-prefix index is the hot path on every render; measure lookup cost, not just correctness.
-- **Easier:** add a maintained check that exercising the catalog fails on duplicate keys (the catalog script already observes this) and document the interpolation contract.
-- **Checks:** `node scripts/check-localization-catalog.cjs`; EN/RU key parity sample; runtime substitution tests.
-- **Exit:** at least one maintained test covering runtime matching/order; decomposition finding with measured lookup cost.
-- **Sessions:** 1.
+- **Scope:** historical baseline 9 files, 8,687 lines, 138 commits.
+- **Review focus:** #555 foundation and legacy coexistence; UI vs authored data, language state, catalog completeness, safe interpolation, pluralization and remaining legacy consumers.
+- **Simpler:** replace the custom translation engine progressively instead of decomposing its dynamic rules merely for size. Keep legacy behavior only as needed during migration; no permanent second engine.
+- **Faster:** use matched representative measurements when changing hot paths; reuse #471 evidence rather than repeating an app-wide campaign.
+- **Checks:** existing catalog check, foundation/pilot validation, affected EN/RU and authored-content invariants.
+- **Exit:** each owner accounted for under [localization migration](#localization-migration), with legacy retirement at integrated closeout.
 
 ## Wave 2 - High churn and high impact
 
@@ -268,42 +259,43 @@ Do 0.1 first: it protects the invariant that every other review depends on. All 
 
 ## Cross-cutting themes
 
-1. **Monolithic functions.** 4,228 functions exist; the largest block is 1,509 lines. Decomposition is the highest-leverage quality change because it improves review, testing and performance reasoning at once.
-2. **Monolithic files.** Fifteen files exceed 100 KB outside data assets. Splitting needs load-order proof, not just file-size pressure.
-3. **Two 200 KB behavior files** (`gedcom-import.js`, `geneograph-editor-core.js`) concentrate the highest regression risk in the repository.
-4. **Load-order contract** is unprotected (CR-009): one duplicate binding blanks the application. This gates all other confidence.
-5. **Raw HTML surface** (222 sinks) needs a documented escaping policy before more features add sinks (CR-010).
-6. **CSS ownership** is inverted by 95 `!important` declarations, 41 in the foundation layer (CR-008).
-7. **Localization runtime** is untested despite sitting on every render path.
-8. **No aggregate test runner** makes module closeout manual; a manifest is a cheap fix once CR-009 introduces the first maintained check.
+- Simplify oversized or mixed-responsibility code where a real seam and change benefit are demonstrated.
+- Evaluate unnecessary abstractions and duplicate mechanisms against native APIs, existing packages, consolidation and focused dependencies; maintain one owner.
+- Assess global/load-order risk (CR-009), unsafe authored/imported content reaching HTML sinks (CR-010), and actual CSS cascade ownership (CR-008), not raw counts.
+- Migrate localization through #555 and audited owners; retain only necessary coexistence and protect authored content.
+- Restore meaningful broken checks and prefer existing domain tests; do not introduce a runner or measurement tooling just to improve review statistics.
 
 ## Review session protocol
 
 1. Confirm the head and clean tree; record the module and base ref.
 2. Read the owning docs and the module's spec; trace one end-to-end flow before judging.
-3. Capture baseline metrics for the module: lines, largest functions, tests, churn.
-4. Review by risk: data invariants, state transitions, cancellation and failure paths, load order, escaping, accessibility.
+3. Capture relevant baseline evidence and triage signals for the scope; do not repeat already accepted measurements without need.
+4. Review by risk: data invariants, state transitions, cancellation and failure paths, load order, escaping, accessibility, simplicity and localization migration coverage.
 5. Run the module's tests and static checks. Do not run `npm run build` unless the review needs the artifact.
 6. Write one dated report; add findings to the register with fix guidance and acceptance checks.
-7. Update the progress table and record the metrics delta.
+7. Update the progress table; distinguish review findings from implementation/verification and record localization coverage or deferral. Record comparable metrics only when measured.
 8. Stop. Findings are not fixes.
 
 Session output: report, register entries, metrics row, and a one-paragraph verdict. If a module needs more than one session, split by workflow, not by file.
 
-## Definition of done per module
+## Definition of done per review
+
+Review completion is distinct from remediation completion under #309. The following gates close a read-only review, not its implementation.
 
 - Every Major finding is registered with fix guidance; none is silently accepted.
 - The module's tests and static checks were run or explicitly deferred with a reason.
 - Baseline metrics are recorded so a later review can show improvement.
 - Cross-module duplication and ownership conflicts are noted with the other owner.
 - Documentation and OpenSpec sync is checked, not assumed.
-- No source file was edited by the reviewer.
+- Localization coverage and implementation follow-up are recorded; no source file was edited by the reviewer.
+
+Remediation completion additionally requires independently verified authorized fixes, disposition of unresolved material findings and completed localization migration or founder-approved deferral.
 
 ## Progress tracker
 
-| Module | Wave | Status | Report | Score |
+| Module | Coverage wave | Review status | Report | Score |
 | --- | --- | --- | --- | ---: |
-| Repository baseline | 0 | done | [2026-12-03](reviews/2026-12-03-baseline.md) | 73 |
+| Repository baseline | 0 | done; refresh pending | [2026-12-03](reviews/2026-12-03-baseline.md), [correction](reviews/2026-12-06-correction.md) | 76 |
 | Guard and measurement (0.1-0.4) | 0 | not started | - | - |
 | Core: state/shell | 1 | queued | - | - |
 | Core: validation/diagnostics | 1 | queued | - | - |
@@ -320,11 +312,11 @@ Session output: report, register entries, metrics row, and a one-paragraph verdi
 | Archive | 3 | queued | - | - |
 | Albums | 3 | queued | - | - |
 | Notes | 3 | queued | - | - |
-| Projects (GEDCOM import) | 4 | queued | - | - |
+| Projects (GEDCOM import) | 4 | reviewed; findings open | [2026-12-06](reviews/2026-12-06-gedcom-import.md) | 78 |
 | Product tour | 4 | queued | - | - |
 | Publish and Seed | 4 | queued | - | - |
 
-Planning estimate: roughly 20-25 review sessions. That is review time only; fixes are separate authorized work. The approved largest-file track above sets the order for the next sessions; the module rows remain for the later waves.
+Historical scope estimates are planning aids, not commitments. Track implementation and localization progress in the existing findings/linked issues and add per-owner status here as work is completed; all migration statuses are pending assessment until evidence exists. Stage priority supersedes the former largest-file order.
 
 ## Risks and maintenance
 
@@ -334,11 +326,11 @@ Planning estimate: roughly 20-25 review sessions. That is review time only; fixe
 - **Measurement fashion.** Do not invent performance budgets. Numbers need a method, a workload and cold/warm separation.
 - **Disabled code.** Publish is reviewed for boundary correctness only while disabled.
 - **Temporary fixture.** The #446 stress project remains internal QA; its removal stays a release gate, not a refactor task.
-- **Maintenance trigger.** Re-run a module review when its churn exceeds roughly 40 commits since the last report, when a Major finding is fixed there, or when its owning spec changes materially.
+- **Maintenance trigger.** Consider a targeted re-review when churn, fixed Major findings or material spec changes invalidate earlier evidence; avoid automatic repeat campaigns.
 
 ## Next actions
 
-1. Fix CR-016 so the matching-status check runs before any mapper extraction.
-2. Review `validation.js`, the next Batch 1 file.
-3. Approve or decline the CR-009 guard; it gates reliable module work.
-4. Prepare the CR-013 extraction brief for an authorized fixing agent once CR-016 is green.
+1. Revalidate CR-016, CR-012 and CR-014 as initial quick wins; restore the GEDCOM matching-status check before mapper work.
+2. Coordinate #555 foundation; independently progress safe non-localization work.
+3. Evaluate the CR-009 guard and review CR-010 by actual source-to-sink risk. Obtain separate authorization for new tooling.
+4. Prioritize shared/module ownership reviews and structural work using current evidence, not the former largest-file queue.

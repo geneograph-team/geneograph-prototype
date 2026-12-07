@@ -26,6 +26,24 @@ function peopleProfilePerson(personId, projectId = currentProjectId())
 
 Avoid new one-off global aliases and unrelated formatting sweeps. Existing `try { ... }` or small inline callbacks may remain compact when readable.
 
+## Simplicity-first architecture
+
+**Required: KISS (Keep It Simple), YAGNI (You Aren't Gonna Need It) and pragmatic reuse.** Prefer the simplest complete implementation that preserves approved behavior, correctness, data integrity, accessibility, lifecycle and performance. Complexity must solve a demonstrated requirement; speculative extensibility is not a requirement.
+
+Consider the following alternatives in order as a heuristic, not a rigid mandate:
+
+1. Eliminate unnecessary behavior or code, without silently changing approved product behavior.
+2. Reuse native browser/language APIs or a dependency already installed.
+3. Consolidate equivalent existing mechanisms at the real owner, after tracing consumers.
+4. Adopt a mature, focused package when it reduces total complexity compared with maintaining custom code.
+5. Implement custom logic where domain semantics or concrete constraints require it.
+
+Compare packages by fit, maintenance, security, license compatibility, bundle/runtime cost, offline operation, integration and replacement cost. Pin dependencies through the current npm/Rollup pipeline; obtain required founder approval before introducing dependencies or protected build/deployment changes. A wrapper is justified by a real ownership, integration or test boundary, not speculative interchangeability.
+
+Keep one authoritative owner and source of truth per mechanism or state. Prefer explicit inputs, direct data/control flow, ordinary functions and composition. Avoid parallel state/caches, universal managers, unnecessary intermediary layers, generic event buses, duplicated mechanisms and accumulated fallback paths. Share genuinely common mechanisms, not different domain policies that happen to look alike. Remove superseded code only after checking all producers, consumers and legitimate compatibility boundaries.
+
+Measure performance before adding caching, scheduling or indexing complexity; retain necessary existing performance contracts. Size, duplication and complexity metrics are investigation leads, not automatic refactoring requirements. Split along cohesive responsibilities only when it reduces change coupling; fewer lines, smaller files or a higher review score are not goals by themselves. Preserve the existing static prototype architecture unless a separately approved change has evidence of benefit. No framework migration or production-stack decision is implied.
+
 ## Architecture and data boundaries
 
 - Follow the owning module or shared mechanism in the [source map](source-map.md). `src/index.html` determines classic script and CSS order. No duplicate top-level bindings; initialize after dependencies. Reuse shared controls, icons from `src/core/icons.js`, date/place, relationship, media and picker helpers instead of local clones.
@@ -72,7 +90,9 @@ Use approved semantic UI tokens; `src/core/palette/geneograph-v3.css` owns palet
 
 Example: use the shared `.app-search-field` wrapper and its focus-within behavior for applicable search inputs; do not assume an input with no outline has no focus indicator, or that a declared border is visible without browser evidence. Preserve keyboard focus, semantics, contrast and non-hover access. Review EN/RU, both themes and responsive states.
 
-Localize new visible strings, tooltips, errors, empty states and accessible names in English and Russian; keep canonical fields independent of display labels. Use existing translation mechanisms and run `node scripts/check-localization-catalog.cjs` after localization edits.
+Localize visible interface strings, tooltips, errors, empty states, feedback and accessible names in English and Russian; keep canonical fields independent of display labels. **Never translate authored or imported research content outside trusted built-in Whiskerfield sample records**, including Family Tree card fields and Geneograph object/card text and layer names. Localize system-generated labels and structured date/number formatting separately. Sample translations must resolve by trusted project and stable record/field identity, not matching text; language switching must never mutate canonical records.
+
+The approved direction (#555) is locally bundled i18next with semantic keys, EN/RU JSON catalogs, safe interpolation and language-appropriate plurals, with GitHub-managed translation reviews in Fink. This is a migration plan, not a claim that the foundation is implemented. Until the foundation is available, retain the current engine for existing consumers while protecting authored content. Thereafter migrate localizable UI in each authorized audit scope under #309, prevent legacy DOM retranslation, and retire unused legacy entries/rules only after tracing consumers. Keep real data outside both engines. Run `node scripts/check-localization-catalog.cjs` while legacy consumers remain and applicable new catalog validation once implemented. See the [review roadmap](code-review/roadmap.md#localization-migration) for tracking.
 
 ## Verification and enforcement
 

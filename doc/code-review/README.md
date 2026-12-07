@@ -4,7 +4,7 @@ Independent code-quality review for the GeneoGraph prototype: how reviews run, w
 
 - **Current baseline:** [2026-12-03 standards review](reviews/2026-12-03-baseline.md), [corrected 2026-12-06](reviews/2026-12-06-correction.md) - 76/100, 9 open findings (1 major, 7 minor, 1 nit), 6 verified, 1 withdrawn.
 - **Active findings:** [findings-register.md](findings-register.md).
-- **Review roadmap:** [module review roadmap](roadmap.md) - wave order, per-module scope and improvement targets.
+- **Review roadmap:** [module review roadmap](roadmap.md) - risk-adjusted quick wins, staged improvements, per-owner coverage and localization migration.
 
 ## Owners and roles
 
@@ -21,11 +21,11 @@ The reviewer is independent: it judges the artifact, not the author or a previou
 Reviewed: code quality and standards conformance for `src/`, `build/`, `scripts/`, `tests/`, and the documentation that governs them.
 
 - correctness and regression safety of the changed flow
-- architecture ownership, load order and global-scope discipline
+- architecture ownership, load order, global-scope discipline and [simplicity-first architecture](../code-style.md#simplicity-first-architecture): assess unnecessary mechanisms, opportunities for elimination/native APIs/reuse/consolidation/packages, and total complexity
 - data integrity, project scoping, IDs and references
 - performance boundaries from the read model and rendering rules
 - formatting and conventions from [code style](../code-style.md), [AGENTS.md](../../AGENTS.md), `.editorconfig` and `.gitattributes`
-- English/Russian localization and the accessibility contract
+- English/Russian localization, [project-content boundary](../code-style.md#css-and-localization), migration coverage and the accessibility contract
 - test proportionality and documentation/OpenSpec synchronization
 
 Not reviewed here: product scope, roadmap priority, visual design approval, and browser acceptance. Those stay with the founder and the owning documents. A review never authorizes a fix, a scope change, a merge or a CI change.
@@ -47,6 +47,8 @@ Review both actual conformance and how violations can be detected. The following
 
 Check the current source, not historical counts alone. A violation of a required rule is different from a recommended pattern or tolerated legacy formatting. An `!important` declaration, large file or `innerHTML` sink is an investigation lead, not a defect without context. Review real ownership, rendered focus treatment (including wrapper selectors), escaping context and consumer behavior before claiming a violation. Record candidate checks as follow-up proposals, not implemented enforcement. CR-008 through CR-011 track existing standards gaps; do not close them merely because documentation improves.
 
+For #309, prioritize demonstrated benefit, reach, effort, dependencies and regression risk; critical correctness/security/data-integrity defects override quick-win sequencing. Distinguish proven defects from hypotheses and keep-as-is recommendations. No mandatory finding based only on function/file length, sink counts, missing tests or duplicated text. Reviewers assess the audited owner's localization status (complete/partial/not applicable); implementation and Fink review belong to authorized fixing work, as tracked in the [roadmap](roadmap.md#localization-migration).
+
 ## Severity
 
 | Severity | Definition |
@@ -65,7 +67,7 @@ Each dimension is scored 0-4 against the anchors, then weighted. The score is de
 | --- | ---: | --- |
 | Correctness and regression safety | 30 | Full state-space reasoning; adjacent flows preserved; edge cases handled without defensive noise |
 | Data integrity and project scoping | 15 | IDs, references, evidence and project boundaries provably intact |
-| Architecture, ownership and load order | 15 | Change sits in the owning module; global scope and load order respected |
+| Architecture, ownership and load order | 15 | Simplest complete solution at the real owner; justified complexity, direct flow, global scope and load order respected |
 | Performance boundaries | 10 | Scoped reads, declared caches, no new collection scans; claims measured |
 | Code standards and hygiene | 10 | Conventions, formatting, reuse, minimal diff, no dead code |
 | Localization and accessibility | 10 | EN/RU and the accessibility contract complete for the new surface |
@@ -76,7 +78,7 @@ Anchors: **4** exemplary, only nits; **3** solid, minor issues, no behavioral ri
 
 Verdicts for a change: **85-100 Approve**, **70-84 Approve with comments**, **55-69 Request changes**, **0-54 Block**. Any Blocker forces Block. Unverified material behavior caps the verdict at Approve with comments.
 
-Verdicts for a repository baseline: **85-100 Healthy**, **70-84 Healthy with remediation**, **55-69 Remediation required**, **0-54 At risk**. The baseline score describes the sampled state, not every workflow.
+Verdicts for a repository baseline: **85-100 Healthy**, **70-84 Healthy with remediation**, **55-69 Remediation required**, **0-54 At risk**. The baseline score describes the sampled state, not every workflow. Scores support comparison, not code-reduction quotas or optimization targets; historical scores remain unchanged.
 
 Report confidence as High, Medium or Low. Low means consumers were not traced, applicable checks could not run, or intent is undocumented.
 
@@ -99,7 +101,7 @@ IDs are permanent and never reused. A reopened finding keeps its ID and gains a 
 1. Read [AGENTS.md](../../AGENTS.md) sections 2, 3, 4 and 6, then the owning document for the area: [source map](../source-map.md), [design guide](../design-document.md), [project data contract](../project-data-contract.md), or the relevant OpenSpec capability.
 2. Inspect current code and the existing changes before editing. Never revert unrelated work.
 3. Claim the finding in the register: set `claimed`, add the agent name and date, keep the scope wording intact.
-4. Fix the owning implementation with the smallest complete change. Do not bundle unrelated cleanup, refactors or formatting sweeps.
+4. Fix the owning implementation with the simplest complete change under [code style](../code-style.md#simplicity-first-architecture); include the authorized localization migration slice where applicable. Do not bundle unrelated cleanup, refactors or formatting sweeps.
 5. Run the acceptance checks listed on the finding, plus the checks the risk requires per AGENTS.md section 6.
 6. Update the finding to `fixed-pending-verification` and record: what changed, files, commands run with results, and any check not run. Do not claim browser QA that did not happen.
 7. Leave verification to the reviewer. Do not set `verified`.
