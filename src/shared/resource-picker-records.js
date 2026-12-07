@@ -109,7 +109,7 @@ function rpOpenNotePicker(options = {})
     const collections = () => (sampleData.noteCollections || []).filter(collection => collection.projectId === projectId && !collection.deleted);
     const adapter = {
         kind: 'notes', projectId, title: options.title || 'Add notes',
-        subtitle: options.targetLabel ? localizedDataFieldValue(options.targetLabel, projectId) : options.description ? t(options.description) : '',
+        subtitle: (options.targetLabel || options.description) ? localizedDataFieldValue(options.targetLabel || options.description, projectId) : '',
         existingIds: rpRecordIds(options.existingNoteIds), partialIds: options.partialIds || [], mode: 'manage', records,
         name: note => note.title ? localizedDataFieldValue(note.title, projectId) : i18nT('shared:recordPicker.untitledNote'),
         searchPeople: note => noteEntityRecordsForNote(note, 'person'),
@@ -169,7 +169,7 @@ function rpOpenSourcePicker(options = {})
     const adapter = {
         kind: 'sources', projectId, title: options.title || 'Add sources',
         subtitle: !draftMode && target() ? localizedDataFieldValue(connectedSourceTargetLabel(options.targetType, target()), projectId)
-            : options.subtitle ? t(options.subtitle) : i18nT('shared:recordPicker.connectSourcesSubtitle'),
+            : options.subtitle ? localizedDataFieldValue(options.subtitle, projectId) : i18nT('shared:recordPicker.connectSourcesSubtitle'),
         existingIds: rpRecordIds(existing()), partialIds: options.partialIds || [], records, mode: 'manage',
         name: source => source.title ? localizedDataFieldValue(source.title, projectId) : i18nT('shared:recordPicker.untitledSource'),
         searchText: source => [source.title, adapter.name(source), provider(source),
@@ -269,7 +269,7 @@ function rpOpenPlacePicker(options = {})
     const recent = () => rpRecordRecentPlaces.get(projectId) || [];
     const adapter = {
         kind: 'places', projectId, title: options.title || context?.title || (mode === 'manage' ? 'Manage places' : 'Add places'),
-        subtitle: options.subtitle || context?.subtitle || localizedDataFieldValue(note()?.title || ''),
+        subtitle: localizedDataFieldValue(options.subtitle || context?.subtitle || note()?.title || '', projectId),
         existingIds: existing(), partialIds: options.partialIds || context?.partialIds || [], mode, records, name: place => placePrimaryName(place),
         searchText: place => [...names(place), place.country, place.region, place.city, place.address].filter(Boolean).join(' '),
         scopes: () => [{ id: 'all', label: i18nT('shared:recordPicker.allPlaces') },

@@ -226,14 +226,27 @@ console.log('Diagnostics: mixed epochs, queued long tasks, stale callbacks and C
 
 
 // UI workflow and additive Archive schema-3 evidence.
+const i18next = require('../../node_modules/i18next');
+const perfLocaleResources = {};
+for (const lang of ['en', 'ru'])
+{
+    perfLocaleResources[lang] = {};
+    const dir = path.join(__dirname, '../../locales', lang);
+    for (const file of fs.readdirSync(dir))
+        if (file.endsWith('.json'))
+            perfLocaleResources[lang][file.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+}
 const workflowContext = vm.createContext({
     assert, console, performance: { now: () => clock }, advance: ms => { clock += ms; },
     Blob: class {}, URL: { createObjectURL: () => 'blob:test', revokeObjectURL() {} },
-    setTimeout: fn => fn(), document: { body: { append() {} }, createElement: () => ({ click() {}, remove() {} }) },
-    state: { activeModule: 'People', archiveView: 'files', archiveFileLayout: 'tiles' },
+    i18next, GENEO_I18N_RESOURCES: perfLocaleResources, Intl, URLSearchParams,
+    window: { location: { href: 'http://127.0.0.1/' } },
+    setTimeout: fn => fn(), document: { body: { append() {} }, documentElement: { lang: 'en' }, createElement: () => ({ click() {}, remove() {} }) },
+    state: { activeModule: 'People', archiveView: 'files', archiveFileLayout: 'tiles', language: 'en' },
     matchMedia: () => ({ matches: false }), cancelAnimationFrame() {},
     t: text => text, escapeHtml: text => text, icon: { play: '', stopSquare: '', download: '', trash: '', check: '', chevron: '' }
 });
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/localization/i18n.js'), 'utf8'), workflowContext);
 for (const file of ['core/application-performance.js', 'modules/archive/archive-diagnostics.js'])
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src', file), 'utf8'), workflowContext);
 const shellSource = fs.readFileSync(path.join(__dirname, '../../src/core/app-shell.js'), 'utf8');
@@ -364,12 +377,16 @@ console.log('Diagnostics workflow and Archive epoch/allowlist regression passed.
 
 const panelContext = vm.createContext({
     assert, performance: { now: () => clock }, t: text => text, escapeHtml: text => text,
+    i18next, GENEO_I18N_RESOURCES: perfLocaleResources, Intl, URLSearchParams,
+    window: { location: { href: 'http://127.0.0.1/' } },
+    state: { language: 'en' }, matchMedia: () => ({ matches: false }),
     icon: { play: '', stopSquare: '', download: '', trash: '', check: '', chevron: '' },
     console, setInterval: () => 1, clearInterval() {}, requestAnimationFrame: () => 1, cancelAnimationFrame() {},
     Blob: class {}, URL: { createObjectURL: () => 'blob:test', revokeObjectURL() {} },
-    setTimeout: fn => fn(), document: { body: { append() {} }, createElement: () => ({ click() {}, remove() {} }) },
+    setTimeout: fn => fn(), document: { body: { append() {} }, documentElement: { lang: 'en' }, createElement: () => ({ click() {}, remove() {} }) },
     syncDiagnosticsTopbar() {}, showToast() {}, openNestedModal() {}, closeModal() {}
 });
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/localization/i18n.js'), 'utf8'), panelContext);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/core/application-performance.js'), 'utf8'), panelContext);
 vm.runInContext(shellSource.slice(shellSource.indexOf('function diagnosticsView(')), panelContext);
 vm.runInContext(`

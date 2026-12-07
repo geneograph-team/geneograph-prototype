@@ -928,7 +928,7 @@ function renderTopbar()
     topbar.setAttribute('data-i18n-migrated', '');
     const currentModuleLabel = appShellModuleLabel(state.activeModule);
     topbar.innerHTML = `
-        ${showModules ? `<button class="mobile-menu-trigger" type="button" data-mobile-menu aria-label="${escapeHtml(i18nT('common:topbar.modules'))}" title="${escapeHtml(i18nT('common:topbar.modules'))}" aria-haspopup="dialog" aria-expanded="false">${icon.menu}</button>` : ''}
+        ${showModules ? `<button class="mobile-menu-trigger" type="button" data-mobile-menu aria-label="${escapeHtml(i18nT('common:modules.modules'))}" title="${escapeHtml(i18nT('common:modules.modules'))}" aria-haspopup="dialog" aria-expanded="false">${icon.menu}</button>` : ''}
         ${showModules ? `<div class="app-navigation-controls" role="group" aria-label="${escapeHtml(i18nT('common:nav.appNavigation'))}">
           <button type="button" data-app-navigation="back" aria-label="${escapeHtml(i18nT('common:nav.back'))}" title="${escapeHtml(i18nT('common:nav.back'))}" disabled>${icon.arrow}</button>
           <button type="button" data-app-navigation="forward" aria-label="${escapeHtml(i18nT('common:nav.forward'))}" title="${escapeHtml(i18nT('common:nav.forward'))}" disabled>${icon.arrow}</button>
@@ -1361,14 +1361,23 @@ function diagnosticsView(status, config)
         ready, active: status.active, results: !status.active && status.count > 0,
         canStart: config.scope !== 'selected' || config.modules.length > 0,
         confirmNew: !status.active && status.count > 0 && !status.exported,
-        headingKey: status.active ? 'settings:diagnostics.statusRecordingInProgress'
+        heading: i18nT(status.active ? 'settings:diagnostics.statusRecordingInProgress'
             : ready ? 'settings:diagnostics.statusReadyToRecord'
                 : status.exported ? 'settings:diagnostics.statusRecordingExported'
-                    : 'settings:diagnostics.statusRecordingReadyToExport',
-        descriptionKey: status.active ? 'settings:diagnostics.descRecordingInProgress'
+                    : 'settings:diagnostics.statusRecordingReadyToExport', {
+            defaultValue: status.active ? 'Recording in progress'
+                : ready ? 'Ready to record'
+                    : status.exported ? 'Recording exported' : 'Recording ready to export'
+        }),
+        description: i18nT(status.active ? 'settings:diagnostics.descRecordingInProgress'
             : ready ? status.emptyStop ? 'settings:diagnostics.descEmptyStop'
                 : 'settings:diagnostics.descStartRecording'
-            : 'settings:diagnostics.descReadyToExport'
+            : 'settings:diagnostics.descReadyToExport', {
+            defaultValue: status.active ? 'You can continue using GeneoGraph while recording.'
+                : ready ? status.emptyStop ? 'No operations were recorded. Start a new recording to try again.'
+                    : 'Start recording to measure application performance.'
+                : 'Your recording is complete and can be exported for review.'
+        })
     };
 }
 
@@ -1382,18 +1391,19 @@ function diagnosticsStartFresh(recording, confirmed = false)
     return started;
 }
 
-function diagnosticsModeDescriptionKey(mode)
+function diagnosticsModeDescription(mode)
 {
     return mode === 'basic'
-        ? 'settings:diagnostics.basicModeDescription'
-        : 'settings:diagnostics.detailedModeDescription';
+        ? i18nT('settings:diagnostics.basicModeDescription', { defaultValue: 'Operation durations and outcomes.' })
+        : i18nT('settings:diagnostics.detailedModeDescription', { defaultValue: 'Operation durations, outcomes, available stage timings and counters.' });
 }
 
 function diagnosticsSettingsMarkup()
 {
     const config = appPerf.settings();
     const disabled = appPerf.status().active ? 'disabled' : '';
-    const label = key => escapeHtml(i18nT(key));
+    const label = (key, fallback = '') => escapeHtml(i18nT(key, fallback ? { defaultValue: fallback } : undefined));
+    const moduleLabel = module => typeof appShellModuleLabel === 'function' ? appShellModuleLabel(module) : module;
     const option = (value, key, selected) =>
         '<option value="' + value + '"' + (selected ? ' selected' : '') + '>' + label(key) + '</option>';
     const select = (id, options) =>
@@ -1413,10 +1423,10 @@ function diagnosticsSettingsMarkup()
         + label('settings:diagnostics.selectAll') + '</button><button type="button" class="text-action" data-diagnostics-none>'
         + label('settings:diagnostics.unselectAll') + '</button></div><div class="diagnostics-module-grid">'
         + appPerf.selectableModules.map(module => '<label class="checkbox-row"><input type="checkbox" data-diagnostics-module value="' + escapeHtml(module)
-            + '" ' + (config.modules.includes(module) ? 'checked' : '') + '>' + escapeHtml(appShellModuleLabel(module)) + '</label>').join('')
+            + '" ' + (config.modules.includes(module) ? 'checked' : '') + '>' + escapeHtml(moduleLabel(module)) + '</label>').join('')
         + '</div><p class="field-help diagnostics-hint" data-diagnostics-hint hidden>' + label('settings:diagnostics.selectModuleHint') + '</p></fieldset>'
         + '<div class="global-settings-row"><div class="diagnostics-mode-copy"><label for="diagnosticsMode">' + label('settings:diagnostics.modeLabel') + '</label>'
-        + '<p class="field-help" id="diagnosticsModeDescription">' + label(diagnosticsModeDescriptionKey(config.mode)) + '</p></div>'
+        + '<p class="field-help" id="diagnosticsModeDescription">' + escapeHtml(diagnosticsModeDescription(config.mode)) + '</p></div>'
         + select('diagnosticsMode', option('basic', 'settings:diagnostics.basicMode', config.mode === 'basic')
             + option('detailed', 'settings:diagnostics.detailedMode', config.mode === 'detailed')) + '</div></div>'
         + '<div class="diagnostics-status">'
@@ -1467,7 +1477,7 @@ function bindDiagnosticsSettings(root)
         const status = appPerf.status(), config = appPerf.settings(), view = diagnosticsView(status, config);
         scope.value = config.scope;
         mode.value = config.mode;
-        updateText(q('#diagnosticsModeDescription'), i18nT(diagnosticsModeDescriptionKey(config.mode)));
+        updateText(q('#diagnosticsModeDescription'), diagnosticsModeDescription(config.mode));
         scope.disabled = mode.disabled = moduleFields.disabled = status.active;
         moduleInputs.forEach(input => { input.checked = config.modules.includes(input.value); });
         moduleFields.hidden = config.scope === 'all';
@@ -1485,8 +1495,8 @@ function bindDiagnosticsSettings(root)
             indicator.dataset.state = indicatorState;
             indicator.innerHTML = view.results ? icon.check : '';
         }
-        updateText(statusText, i18nT(view.headingKey));
-        updateText(q('[data-performance-description]'), i18nT(view.descriptionKey));
+        updateText(statusText, view.heading);
+        updateText(q('[data-performance-description]'), view.description);
         q('[data-performance-metrics]').hidden = view.ready;
         updateCounts(status);
         syncDiagnosticsTopbar();

@@ -4,8 +4,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const read = name => fs.readFileSync(path.join(__dirname, '../../src/modules/notes', name), 'utf8');
+const readShared = name => fs.readFileSync(path.join(__dirname, '../../src/shared', name), 'utf8');
 const slice = (s, a, b) => s.slice(s.indexOf(a), s.indexOf(b, s.indexOf(a) + a.length));
-const source = slice(read('editor.js'), 'const notesBulkSelection =', 'function bindNotesBrowserControls()') +
+const rpTextSource = slice(readShared('resource-picker.js'), 'function rpText(', '/* One shared confirmation');
+const source = rpTextSource + '\n' +
+    slice(read('editor.js'), 'const notesBulkSelection =', 'function bindNotesBrowserControls()') +
     slice(read('notes-model.js'), 'function applyNotesBulkCollections(', 'function setNoteCollections(') +
     slice(read('notes-model.js'), 'function bindNotesHistoryControls(', 'function destroyNotesRichTextEditor()') +
     slice(read('search-and-dialogs.js'), 'function deleteNotesRecords(', 'function openDeleteNoteModal(');
@@ -24,8 +27,7 @@ const sampleData = { notes, sourceLinks: [
 let visible = notes.slice(0, 3), project = 'p', invalidations = 0, renders = 0;
 const currentProjectId = () => project;
 const filteredNotes = () => visible;
-const rpText = en => en;
-const i18nT = key => key;
+assert.equal(typeof rpText, 'function', 'production rpText helper must be defined while Notes calls it');
 const showToast = () => {};
 const markPrototypeSessionEdited = () => invalidations++;
 const renderNotesPreservingInteraction = () => renders++;

@@ -2,7 +2,7 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Unresolved findings:** 29 - 1 major, 8 minor, 20 nits (5 open, 24 fixed-pending-verification). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Unresolved findings:** 29 - 1 major, 8 minor, 20 nits (2 open, 27 fixed-pending-verification). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
 ## Status legend
 
@@ -19,9 +19,9 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-005 | Minor | Documentation | verified | `doc/design-document.md:3` | Design guide described settlement filtering as "being verified" after #349 closed |
 | CR-006 | Major | OpenSpec contract | verified | `openspec/specs/gedcom-import/spec.md:76` | Requirement had no scenario and failed strict validation |
 | CR-007 | Minor | OpenSpec hygiene | verified | `openspec/specs/*/spec.md` | 16 specs failed `--strict` on long-requirement warnings; policy was undecided |
-| CR-008 | Minor | CSS cascade | open | `src/core/foundation.css:3713` | 99 `!important` declarations invert normal cascade ownership |
-| CR-009 | Minor | Standards enforcement | open | `package.json:9-14` | No check protects the shared-global load contract or formatting |
-| CR-010 | Minor | Security/maintainability | open | `src/shared/shared-actions.js:2998` | 223 raw `innerHTML` sinks rely on convention-only escaping |
+| CR-008 | Minor | CSS cascade | fixed-pending-verification | `src/core/foundation.css:3713`, `src/shared/resource-picker.css` | 99 `!important` declarations invert normal cascade ownership |
+| CR-009 | Minor | Standards enforcement | fixed-pending-verification | `tests/shared/test-global-load-contract.cjs` | No check protects the shared-global load contract or formatting |
+| CR-010 | Minor | Security/maintainability | fixed-pending-verification | `src/shared/shared-actions.js:2998`, `doc/code-style.md` | 223 raw `innerHTML` sinks rely on convention-only escaping |
 | CR-011 | Nit | Diagnostics | fixed-pending-verification | `src/modules/geneograph/geneograph-pickers.js:3169` | Bare `console.error(error)` without module context |
 | CR-012 | Minor | Documentation links | fixed-pending-verification | `doc/project-data-contract.md:18` | Link targets a requirement anchor renamed to include burial facts |
 | CR-013 | Major | Architecture | open | `src/modules/projects/gedcom-import.js:1706` | Import mapper is a 1,393-line monolith |

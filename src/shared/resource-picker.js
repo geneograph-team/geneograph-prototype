@@ -66,6 +66,12 @@ function rpOpenArchiveResourcePicker({ ownerType, ownerIds, entityType })
         initialPlaceIds: existing, validate: ownersValid, onSave: save, afterSave } });
 }
 
+/* Temporary compatibility shim until Stage 3/4 modules migrate from rpText() to i18nT(). */
+function rpText(english, russian)
+{
+    return state.language === 'ru' ? russian : english;
+}
+
 /* One shared confirmation for every module that links project records. */
 function rpLinkedCountMessage(kind, count)
 {
