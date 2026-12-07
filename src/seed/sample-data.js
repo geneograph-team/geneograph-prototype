@@ -832,3 +832,8 @@ function getPersonDisplayName(personId)
     return formatPersonFullName(getPerson(personId)) || 'Unknown';
 }
 
+if (typeof registerBuiltInSampleFieldOriginals === 'function')
+{
+    registerBuiltInSampleFieldOriginals(sampleData);
+}
+

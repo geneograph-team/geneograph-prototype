@@ -416,6 +416,7 @@ function importGeneographBoardPayload(payload, projectId = currentProjectId())
 async function importGeneographBoardFile(file)
 {
     const targetProjectId = currentProjectId();
+    const startedInGeneograph = state.activeModule === 'Geneograph';
     if (!validProjectById(targetProjectId))
     {
         showToast(t('Open a project before importing a board.'));
@@ -429,9 +430,12 @@ async function importGeneographBoardFile(file)
     try
     {
         const payload = JSON.parse(await file.text());
-        if (!validProjectById(targetProjectId) || currentProjectId() !== targetProjectId)
+        if (!validProjectById(targetProjectId) || currentProjectId() !== targetProjectId
+            || (startedInGeneograph && state.activeModule !== 'Geneograph'))
         {
-            showToast(t('Board import canceled because the open project changed.'));
+            showToast(t(currentProjectId() !== targetProjectId
+                ? 'Board import canceled because the open project changed.'
+                : 'Board import canceled because you left Geneograph.'));
             return false;
         }
         importGeneographBoardPayload(payload, targetProjectId);

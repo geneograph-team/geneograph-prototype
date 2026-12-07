@@ -2,7 +2,7 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Unresolved findings:** 36 - 3 major, 13 minor, 20 nits (2 open, 33 fixed-pending-verification, 1 deferred). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Unresolved findings:** 40 - 7 major, 13 minor, 20 nits (2 open, 37 fixed-pending-verification, 1 deferred). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
 ## Status legend
 
@@ -56,6 +56,10 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-042 | Minor | Read model/performance | fixed-pending-verification | `src/shared/media-and-album-model.js:130`, `src/shared/project-read-providers.js:88` | Album counts, previews and selected membership rescanned collections instead of using a scoped index |
 | CR-043 | Minor | OpenSpec contract | fixed-pending-verification | `openspec/specs/media-previews/spec.md:20` | Media-previews spec promised unsupported direct-file application directory sources |
 | CR-044 | Minor | Shared search/IME | deferred | `src/core/app-shell.js:794` | Investigation: intermediate IME composition updates `state[stateKey]` while suppressing render (`test-shared-search-input.cjs` contract) |
+| CR-045 | Major | Localization boundary | fixed-pending-verification | `src/modules/projects/projects-view.js:643,942`, `src/shared/shared-actions.js:1297` | Project settings cover-only save committed localized sample text to canonical records; inline rename lacked sample-session provenance |
+| CR-046 | Major | Async/resource lifecycle | fixed-pending-verification | `src/modules/albums/person-photo.js:8,722` | Photo-picker `uploadToken` reset to `0` on reopen and skipped invalid/oversized selections |
+| CR-047 | Major | Popover lifecycle | fixed-pending-verification | `src/features/product-tour/product-tour.js:1030,1144` | Product Tour still referenced deleted `closePlacesFilterOnOutside` and `closeTopbarPopoverOnOutside` handlers |
+| CR-048 | Major | Localization boundary | fixed-pending-verification | `src/localization/runtime.js:1925`, `src/modules/notes/notes-model.js:2444,2631` | Notes fallback/Quill regressed localized sample editing and `localizedNoteBodyText` matched `RU_DATA` by project alone |
 
 ---
 
@@ -763,6 +767,62 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Evidence.** `handleSearchInput` ([app-shell.js:794-804](../../src/core/app-shell.js#L794-L804)) assigns `state[binding.stateKey] = input.value` before `if (binding.composing || event.isComposing) return;`.
 
 **Investigation outcome (2026-12-07).** Verified [tests/search/test-shared-search-input.cjs:56-65](../../tests/search/test-shared-search-input.cjs#L56-L65) explicitly asserts `state.query === 'по'` during active IME composition while suppressing result renders (`renders === 1`) until `compositionend`, matching `person-search` spec requirement `"not publish intermediate IME composition"`. Audited all `bindSearchInput` callers and `app-shell.js:596-617` (`cancelSharedSearch()` in `renderApplicationShell`, navigation hotkeys ignore inputs): no user-initiated navigation or search path publishes partial IME state. Marked `deferred`; reopen only if a background timer or hotkey rerender is reproduced calling `render()` directly mid-composition before `compositionend`.
+
+---
+
+## CR-045 - Project settings and rename lacked sample-field provenance tracking
+
+- **Severity:** Major
+- **Area:** Localization boundary, Projects settings & rename
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-07
+- **Found in:** [#309 Stage 3 slices 3.1/3.2 independent review](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7493979191) (`c9bb42a`)
+
+**Evidence.** `getProjectSettingsDraft` initialized `name`/`description` with `localizedDataFieldValue`, while `saveProjectSettings` (`projects-view.js:942-1002`) wrote controls directly back to canonical records so cover-only saves could overwrite canonical English sample text with Russian display text; `openProjectNameOverlay` dropped localized sample display while removing `Tree -> History`.
+
+**Fix evidence (2026-12-07).** Added seed-captured field provenance and explicit session helpers (`registerBuiltInSampleFieldOriginals`, `createLocalizedFieldSession`, `resolveLocalizedFieldSession`) in [runtime.js](../../src/localization/runtime.js) (initialized at seed load in [sample-data.js](../../src/seed/sample-data.js)) and wired `getProjectSettingsDraft`, `projectSettingsHasUnsavedChanges`, `saveProjectSettings`, `openProjectNameOverlay` ([projects-view.js](../../src/modules/projects/projects-view.js)), and `openRenameProjectModal` ([shared-actions.js](../../src/shared/shared-actions.js)) so cover-only/unchanged saves preserve canonical records and deliberate edits mark fields authored without dictionary reverse-lookup or `Tree -> History` replacement. Verified in [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs). Independent re-review and browser QA pending.
+
+---
+
+## CR-046 - Person-photo picker upload token repeated across reopen and skipped invalid selections
+
+- **Severity:** Major
+- **Area:** Async/resource lifecycle, Albums picker
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-07
+- **Found in:** [#309 Stage 3 slices 3.1/3.2 independent review](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7493979191) (`c9bb42a`)
+
+**Evidence.** `resetPersonPhotoPickerState` (`person-photo.js:8-26`) reset `uploadToken` to `0` on every session open, allowing late resolutions from an earlier open of the same person to match after reopen; `processPersonPhotoUpload` (`:722-737`) also returned early on unsupported MIME type or oversized files before advancing `uploadToken`.
+
+**Fix evidence (2026-12-07).** Replaced per-session reset with a module-level monotonic `nextPersonPhotoUploadRequestId`, captured `picker` object identity, advanced `uploadToken` before validation checks, and checked `state.personPhotoPicker !== picker || !picker.open || picker.personId !== pickerPersonId || picker.uploadToken !== uploadToken` across both resolution and error branches (revoking only abandoned `draft` URLs) in [person-photo.js](../../src/modules/albums/person-photo.js). Verified in [test-upload-staging.cjs](../../tests/albums/test-upload-staging.cjs) across same-session, close/reopen, invalid-selection, and failure orderings. Independent re-review pending.
+
+---
+
+## CR-047 - Product Tour preview referenced deleted outside-click popover handlers
+
+- **Severity:** Major
+- **Area:** Popover lifecycle, Product Tour
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-07
+- **Found in:** [#309 Stage 3 slices 3.1/3.2 independent review](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7493979191) (`c9bb42a`)
+
+**Evidence.** `geneoTourOpenPreview` (`product-tour.js:1030,1144`) called `document.removeEventListener('click', closePlacesFilterOnOutside)` and `closeTopbarPopoverOnOutside` after Slice 3.2 retired those handlers, throwing `ReferenceError` before `geneoTourRuntime.ownedPreview` was assigned.
+
+**Fix evidence (2026-12-07).** Replaced removed outside-click handler removals with `abortPopoverDismissLifecycle(popover)` and assigned `geneoTourRuntime.ownedPreview` immediately upon opening preview popovers (`places-filters`, `tour-help`, `archive-filters`, `albums-filters`, `people-filters`) in [product-tour.js](../../src/features/product-tour/product-tour.js). Verified in [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs). Independent re-review and browser QA pending.
+
+---
+
+## CR-048 - Notes localized sample editing & RU_DATA collision provenance
+
+- **Severity:** Major
+- **Area:** Localization boundary, Notes editor
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-07
+- **Found in:** [#309 Stage 3 slices 3.1/3.2 independent review](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7493979191) (`c9bb42a`)
+
+**Evidence.** Temporarily loading raw canonical note bodies in fallback/Quill regressed localized sample editing (`notes-model.js:2442+,2631+`), while `localizedNoteBodyText` (`runtime.js:1925-1943`) still authorized `RU_DATA` line translation by `projectId` alone without record/field provenance, translating newly authored colliding lines inside `p1`.
+
+**Fix evidence (2026-12-07).** Updated `localizedNoteBodyText` and `localizedNoteBodyDelta` in [runtime.js](../../src/localization/runtime.js) to translate only unchanged seeded sample notes verified by `isUnchangedBuiltInSampleField('note', note, 'body', projectId)` (passing `note` across [browser.js](../../src/modules/notes/browser.js), [notes-model.js](../../src/modules/notes/notes-model.js), [profile.js](../../src/modules/people/profile.js), and [resource-picker-records.js](../../src/shared/resource-picker-records.js)), and updated `bindNotesBodyFallback` and `initializeNotesRichTextEditor` ([notes-model.js](../../src/modules/notes/notes-model.js)) to track `notesRichTextRuntime.localizedBodySession` so formatting-only or unchanged localized edits preserve canonical `body`/`bodyDelta` while intentional content edits commit authored text cleanly with working undo/redo and language switching. Also tightened [geneograph-board-files.js](../../src/modules/geneograph/geneograph-board-files.js) `importGeneographBoardFile` to cancel if leaving `Geneograph` while awaiting `file.text()`. Verified in [test-notes-editor-retention.cjs](../../tests/notes/test-notes-editor-retention.cjs) and [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs). Independent re-review and browser QA pending.
 
 ---
 

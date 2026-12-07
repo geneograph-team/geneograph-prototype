@@ -171,11 +171,11 @@ function rpOpenNotePicker(options = {})
             ...(options.includeArchived ? [{ key: 'archived', label: i18nT('shared:recordPicker.includeArchived'), type: 'checkbox' }] : [])],
         matchesFilters: (note, values) => Boolean((!values.favorite || note.favorite) && (!note.archived || connectedIds.has(note.id) || (options.includeArchived && values.archived))),
         describe: note => ({ title: adapter.name(note),
-            description: localizedNoteBodyText(note.body || '', projectId).replace(/\s+/g, ' ').slice(0, 160),
+            description: localizedNoteBodyText(note.body || '', projectId, note).replace(/\s+/g, ' ').slice(0, 160),
             meta: note.archived ? i18nT('shared:recordPicker.archived') : '',
             icon: icon.note }),
         rank: (note, query, session) => Number(options.getSuggestionScore?.(note, query, session) || 0),
-        preview: note => `<article class="rp-note-preview" data-user-content><h3>${escapeHtml(adapter.name(note))}</h3><div class="rp-note-prose">${renderRichTextDeltaHtml(note.bodyDelta, localizedNoteBodyText(note.body || '', projectId))}</div></article>`,
+        preview: note => `<article class="rp-note-preview" data-user-content><h3>${escapeHtml(adapter.name(note))}</h3><div class="rp-note-prose">${renderRichTextDeltaHtml(note.bodyDelta, localizedNoteBodyText(note.body || '', projectId, note))}</div></article>`,
         create: session => rpCreateNoteForm(session, projectId),
         validate: () => rpRecordProjectValid(projectId) || rpRecordUnavailable(),
         commit: (ids, context = {}) =>

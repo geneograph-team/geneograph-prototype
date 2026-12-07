@@ -465,7 +465,8 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     sandbox.HTMLElement = prevSetLang;
 }
 
-// 9. CR-038 (Escape precedence over floating menu / combobox inside modal) & CR-040 (toast boundary).
+// 9. CR-038 (Escape precedence over floating menu / combobox inside modal) & CR-040 (toast boundary) & Stage 3 slices 3.1/3.2.
+(async () =>
 {
     const docListeners = {};
     const focused = [];
@@ -559,6 +560,7 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         HTMLElement: class { constructor() {} },
         Element: class {},
         Node: { TEXT_NODE: 3, ELEMENT_NODE: 1 },
+        NodeFilter: { SHOW_TEXT: 4 },
         setTimeout: () => ++nextTimerId,
         clearTimeout: () => { clearedTimers++; },
         requestAnimationFrame: cb => cb(),
@@ -649,10 +651,258 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     actionCtx.showToast('Archive');
     assert.ok(toastEl.innerHTML.includes('Архив'), 'legacy toast caller still uses fallback translation');
 
-    // Stage 3 Slice 3.1 + 3.2: sample-only RU_DATA note lines, shared popover lifecycle, workspace leave guard, and deleteProject cleanup.
+    // Stage 3 Slice 3.1 + 3.2 + Review Remediation:
     sandbox.setLanguage('ru', false);
     sandbox.state.selectedProjectId = 'p1';
     assert.equal(sandbox.localizedNoteBodyText('Archive', 'p1'), 'Archive', 'RU_UI key must not translate matching sample note line');
+    assert.equal(sandbox.localizedNoteBodyText('Silver', 'p1'), 'Silver', 'bare RU_DATA key without note provenance never translates');
+    const authoredP1Note = { id: 'note-user-created', projectId: 'p1', body: 'Silver' };
+    assert.equal(sandbox.localizedNoteBodyText(authoredP1Note.body, 'p1', authoredP1Note), 'Silver', 'authored note colliding with RU_DATA never translates inside p1');
+    const seededSampleNote = { id: 'n-seeded-test', projectId: 'p1', body: 'Silver' };
+    sandbox.sampleData.notes = [seededSampleNote];
+    sandbox.registerBuiltInSampleFieldOriginals(sandbox.sampleData);
+    assert.equal(sandbox.localizedNoteBodyText(seededSampleNote.body, 'p1', seededSampleNote), 'Сильвер', 'unchanged seeded sample note translates in RU');
+    const noteBodySession = sandbox.createLocalizedFieldSession('note', seededSampleNote, 'body', { projectId: 'p1', multiline: true });
+    const unchangedRes = sandbox.resolveLocalizedFieldSession('Сильвер', noteBodySession);
+    assert.equal(unchangedRes.value, 'Silver');
+    assert.equal(unchangedRes.changed, false);
+    const editedRes = sandbox.resolveLocalizedFieldSession('Авторский текст', noteBodySession);
+    assert.equal(editedRes.value, 'Авторский текст');
+    assert.equal(editedRes.changed, true);
+    assert.equal(sandbox.isUnchangedBuiltInSampleField('note', seededSampleNote, 'body', 'p1'), false);
+
+    // Projects settings, inline rename, Home rename: preserve unchanged canonical values on cover-only save and commit deliberate edits cleanly.
+    const projSrc = fs.readFileSync(path.join(root, 'src/modules/projects/projects-view.js'), 'utf8');
+    const projectsMain = {
+        controls: {},
+        querySelector(sel)
+        {
+            if (sel === '#settingsProjectName') return this.controls.name || null;
+            if (sel === '#settingsProjectDescription') return this.controls.desc || null;
+            if (sel === '.project-settings-page-actions') return this.controls.actions || null;
+            return null;
+        }
+    };
+    const appendedPopovers = [];
+    const projCtx = vm.createContext({
+        console,
+        Intl,
+        URL,
+        URLSearchParams,
+        i18next,
+        GENEO_I18N_RESOURCES: loadJsonResources(),
+        state: {
+            language: 'ru',
+            projectOpen: true,
+            activeModule: 'Projects',
+            openSide: 'settings',
+            selectedProjectId: 'p1'
+        },
+        sampleData: {
+            projects: [
+                {
+                    id: 'p1',
+                    name: 'Whiskerfield Family Tree',
+                    desc: 'Sample description',
+                    cover: 'golden-tree',
+                    meta: { builtInSample: true }
+                },
+                {
+                    id: 'p-authored',
+                    name: 'Oak Family Tree',
+                    desc: 'Archive',
+                    cover: 'golden-tree'
+                }
+            ],
+            notes: []
+        },
+        currentProject() { return projCtx.sampleData.projects.find(p => p.id === projCtx.state.selectedProjectId) || null; },
+        currentProjectId: () => projCtx.state.selectedProjectId,
+        main: projectsMain,
+        modalBackdrop: {
+            html: '',
+            querySelector(sel)
+            {
+                if (sel === '#renameProjectName') return projCtx.renameInput || null;
+                if (sel === '#renameProjectForm') return projCtx.renameForm || null;
+                return null;
+            }
+        },
+        cleanEditFieldValue: v => String(v || '').trim().replace(/\s+/g, ' '),
+        resolvedProjectCoverStyle: p => p.cover || 'golden-tree',
+        normalizeProjectCoverPosition: () => ({ x: 50, y: 50 }),
+        setProjectCover: (id, cover) => { const p = projCtx.sampleData.projects.find(x => x.id === id); if (p) p.cover = cover; },
+        commitProjectCoverSelection: () => true,
+        updateProjectName: (id, next) => { const p = projCtx.sampleData.projects.find(x => x.id === id); if (p) p.name = next; return true; },
+        updateProjectSettingsDirtyState() {},
+        updatePrototypeSessionUnloadGuard() {},
+        renderOpenProject() {},
+        renderStartup() {},
+        openModal(html) { projCtx.modalBackdrop.html = html; },
+        closeModal() {},
+        bindProjectActionModalReturnFocus() {},
+        bindPopoverDismissLifecycle() {},
+        abortPopoverDismissLifecycle() {},
+        localizeUI() {},
+        showToast() {},
+        icon: { close: 'x' },
+        escapeHtml: sandbox.escapeHtml,
+        HTMLElement: class {},
+        window: { location: { href: 'https://example.test/?lang=ru' }, innerWidth: 1200, innerHeight: 800 },
+        history: { state: null, replaceState() {} },
+        localStorage: { getItem: () => null, setItem() {} },
+        document: {
+            title: 'GeneoGraph',
+            documentElement: { lang: 'ru' },
+            getElementById: () => null,
+            createTreeWalker: () => ({ nextNode: () => false }),
+            createElement: () => ({
+                style: {},
+                className: '',
+                id: '',
+                innerHTML: '',
+                listeners: {},
+                setAttribute() {},
+                addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); },
+                querySelector(sel)
+                {
+                    if (sel === '#projectNameInput') return projCtx.overlayInput;
+                    if (sel === '[data-project-name-save]') return projCtx.overlaySave;
+                    if (sel === '[data-project-name-cancel]') return projCtx.overlayCancel;
+                    return null;
+                },
+                remove() {}
+            }),
+            body: { appendChild(el) { appendedPopovers.push(el); } }
+        },
+        Element: class {},
+        Node: { TEXT_NODE: 3, ELEMENT_NODE: 1 },
+        NodeFilter: { SHOW_TEXT: 4 }
+    });
+    projCtx.globalThis = projCtx;
+    for (const rel of scripts)
+        vm.runInContext(fs.readFileSync(path.join(root, rel), 'utf8'), projCtx, { filename: rel });
+    vm.runInContext(
+        projSrc.slice(projSrc.indexOf('function openProjectNameOverlay('), projSrc.indexOf('function renderProjectOverviewCount('))
+        + '\n' + projSrc.slice(projSrc.indexOf('let projectSettingsDraft = null;'), projSrc.indexOf('function openMoveProjectModal(')),
+        projCtx,
+        { filename: 'projects-view-settings.js' }
+    );
+    const sharedActionsSrc = fs.readFileSync(path.join(root, 'src/shared/shared-actions.js'), 'utf8');
+    vm.runInContext(
+        sharedActionsSrc.slice(sharedActionsSrc.indexOf('function openRenameProjectModal('), sharedActionsSrc.indexOf('function openProjectCoverModal(')),
+        projCtx,
+        { filename: 'shared-actions-rename.js' }
+    );
+
+    const p1 = projCtx.sampleData.projects[0];
+    const draftRu = projCtx.getProjectSettingsDraft(p1);
+    assert.equal(draftRu.name, 'Семейное древо Вискерфильдов');
+    // Change cover only in RU without editing name/description controls:
+    draftRu.cover = 'dawn';
+    projectsMain.controls.name = { value: draftRu.name, focus() {} };
+    projectsMain.controls.desc = { value: draftRu.description };
+    assert.equal(projCtx.saveProjectSettings(), true);
+    assert.equal(p1.name, 'Whiskerfield Family Tree', 'cover-only save preserves canonical project name');
+    assert.equal(p1.desc, 'Sample description', 'cover-only save preserves canonical project description');
+    assert.equal(projCtx.isUnchangedBuiltInSampleField('project', p1, 'name', 'p1'), true);
+
+    // Inline overlay on non-sample project preserves Tree verbatim (no Tree->History), and preserves localized p1 on unchanged save.
+    const authoredProj = projCtx.sampleData.projects[1];
+    projCtx.overlayInput = { value: '', focus() {}, select() {}, addEventListener() {} };
+    projCtx.overlaySave = { listeners: {}, addEventListener(t, fn) { this.listeners[t] = fn; } };
+    projCtx.overlayCancel = { listeners: {}, addEventListener(t, fn) { this.listeners[t] = fn; } };
+    projCtx.openProjectNameOverlay({ getBoundingClientRect: () => ({ bottom: 20, left: 40 }) }, authoredProj);
+    assert.match(appendedPopovers.at(-1).innerHTML, /Oak Family Tree/);
+    assert.doesNotMatch(appendedPopovers.at(-1).innerHTML, /Oak Family History/);
+    projCtx.openProjectNameOverlay({ getBoundingClientRect: () => ({ bottom: 20, left: 40 }) }, p1);
+    assert.match(appendedPopovers.at(-1).innerHTML, /Семейное древо Вискерфильдов/);
+    projCtx.overlayInput.value = 'Семейное древо Вискерфильдов';
+    projCtx.overlaySave.listeners.click();
+    assert.equal(p1.name, 'Whiskerfield Family Tree');
+
+    // Home rename modal preserves unchanged RU sample display, while intentional edit commits authored text permanently.
+    projCtx.renameInput = { focus() {}, select() {}, setCustomValidity() {}, reportValidity() {} };
+    projCtx.renameForm = { listeners: {}, addEventListener(t, fn) { this.listeners[t] = fn; } };
+    projCtx.openRenameProjectModal('p1', null);
+    assert.match(projCtx.modalBackdrop.html, /Семейное древо Вискерфильдов/);
+    projCtx.renameInput.value = 'Семейное древо Вискерфильдов';
+    projCtx.renameForm.listeners.submit({ preventDefault() {} });
+    assert.equal(p1.name, 'Whiskerfield Family Tree');
+    projCtx.openRenameProjectModal('p1', null);
+    projCtx.renameInput.value = 'Наследие Вискерфилдов';
+    projCtx.renameForm.listeners.submit({ preventDefault() {} });
+    assert.equal(p1.name, 'Наследие Вискерфилдов');
+    assert.equal(projCtx.getProjectSettingsDraft(p1).name, 'Наследие Вискерфилдов');
+
+    // Product Tour: places-filters & tour-help open without deleted global handlers and abort popover lifecycle.
+    const tourSrc = fs.readFileSync(path.join(root, 'src/features/product-tour/product-tour.js'), 'utf8');
+    const tourPreviewSlice = tourSrc.slice(
+        tourSrc.indexOf('function geneoTourClosePreview('),
+        tourSrc.indexOf('function geneoTourClose(')
+    );
+    const tourAbortedPanels = [];
+    const tourClosedPopovers = [];
+    const tourPopovers = {
+        placesFilterButton: { id: 'placesFilterButton' },
+        placesFilterPopover: { id: 'placesFilterPopover', style: {}, inert: false, offsetHeight: 120 },
+        helpButton: { id: 'helpButton' },
+        topbarPopover: { id: 'topbarPopover', style: {}, inert: false }
+    };
+    const tourCtx = vm.createContext({
+        innerWidth: 1200,
+        innerHeight: 800,
+        geneoTourRuntime: { ownedPreview: null },
+        main: { querySelector: () => null },
+        modalBackdrop: { classList: { contains: () => false }, inert: false },
+        state: {},
+        document: {
+            getElementById(id) { return tourPopovers[id] || null; },
+            querySelector(sel) { return sel === '[data-topbar-help]' ? tourPopovers.helpButton : null; }
+        },
+        openPlacesFilterPopover() {},
+        closePlacesFilterPopover() { tourClosedPopovers.push('placesFilterPopover'); },
+        openTopbarPopover() {},
+        closeTopbarPopover() { tourClosedPopovers.push('topbarPopover'); },
+        abortPopoverDismissLifecycle(panel) { tourAbortedPanels.push(panel.id); }
+    });
+    vm.runInContext(tourPreviewSlice, tourCtx, { filename: 'product-tour-preview.js' });
+    tourCtx.geneoTourOpenPreview({ id: 'places-filters' });
+    assert.equal(tourCtx.geneoTourRuntime.ownedPreview, 'places-filters');
+    assert.equal(tourPopovers.placesFilterPopover.inert, true);
+    tourCtx.geneoTourClosePreview();
+    tourCtx.geneoTourOpenPreview({ id: 'tour-navigation-intro' });
+    assert.equal(tourCtx.geneoTourRuntime.ownedPreview, 'tour-help');
+    assert.equal(tourPopovers.topbarPopover.inert, true);
+    tourCtx.geneoTourClosePreview();
+    assert.deepEqual(tourAbortedPanels, ['placesFilterPopover', 'topbarPopover']);
+    assert.deepEqual(tourClosedPopovers, ['placesFilterPopover', 'topbarPopover']);
+
+    // Board import: reject completion after leaving Geneograph even within the same project.
+    const boardSrc = fs.readFileSync(path.join(root, 'src/modules/geneograph/geneograph-board-files.js'), 'utf8');
+    let resolveBoardText;
+    let payloadImports = 0;
+    const boardToasts = [];
+    const boardCtx = vm.createContext({
+        state: { activeModule: 'Geneograph' },
+        GENEO_BOARD_FILE_MAX_BYTES: 1024 * 1024,
+        currentProjectId: () => 'p1',
+        validProjectById: id => id === 'p1',
+        importGeneographBoardPayload() { payloadImports++; },
+        showToast(msg) { boardToasts.push(msg); },
+        t: s => s
+    });
+    vm.runInContext(boardSrc.slice(boardSrc.indexOf('async function importGeneographBoardFile(')), boardCtx, { filename: 'geneograph-board-files.js' });
+    const importPromise = boardCtx.importGeneographBoardFile({
+        name: 'theory.ggboard',
+        size: 128,
+        text: () => new Promise(resolve => { resolveBoardText = resolve; })
+    });
+    boardCtx.state.activeModule = 'People';
+    resolveBoardText(JSON.stringify({ board: {} }));
+    assert.equal(await importPromise, false);
+    assert.equal(payloadImports, 0);
+    assert.ok(boardToasts.at(-1).includes('left Geneograph'));
 
     const scheduledTimers = new Map();
     const removedDocListeners = [];
@@ -723,6 +973,10 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     assert.equal(actionCtx.deleteProject('p1'), true);
     assert.deepEqual(releasedArchiveIds, ['af-p1']);
     assert.deepEqual(actionCtx.sampleData.archiveFiles.map(f => f.id), ['af-p2']);
-}
 
-console.log('i18next foundation, plurals, migrated subtree boundary, and authored-content invariants passed (1000 RU non-sample search haystacks).');
+    console.log('i18next foundation, plurals, migrated subtree boundary, and authored-content invariants passed (1000 RU non-sample search haystacks).');
+})().catch(error =>
+{
+    console.error(error);
+    process.exitCode = 1;
+});

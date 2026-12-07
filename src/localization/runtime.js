@@ -1907,6 +1907,140 @@ function translateAttributeValue(
     * Display the localized value, but retain the canonical
     * source value if the user saves without editing it.
     */
+const builtInSampleFieldOriginals = new Map();
+const authoredSampleFields = new WeakMap();
+
+function registerBuiltInSampleFieldOriginals(
+    data = typeof sampleData !== 'undefined' ? sampleData : null
+)
+{
+    if (!data || !Array.isArray(data.projects)) return;
+    const sampleProjectIds = new Set(
+        data.projects
+            .filter(project => project && project.id && project.meta?.builtInSample === true)
+            .map(project => project.id)
+    );
+    data.projects.forEach(project =>
+    {
+        if (!project || !sampleProjectIds.has(project.id)) return;
+        const nameKey = `project:${project.id}:name`;
+        const descKey = `project:${project.id}:desc`;
+        if (!builtInSampleFieldOriginals.has(nameKey))
+            builtInSampleFieldOriginals.set(nameKey, String(project.name ?? ''));
+        if (!builtInSampleFieldOriginals.has(descKey))
+            builtInSampleFieldOriginals.set(descKey, String(project.desc ?? ''));
+    });
+    (data.notes || []).forEach(note =>
+    {
+        if (!note || !note.id || !sampleProjectIds.has(note.projectId)) return;
+        const bodyKey = `note:${note.id}:body`;
+        if (!builtInSampleFieldOriginals.has(bodyKey))
+            builtInSampleFieldOriginals.set(bodyKey, String(note.body ?? ''));
+    });
+}
+
+function isUnchangedBuiltInSampleField(
+    kind,
+    record,
+    fieldName,
+    projectId = null
+)
+{
+    if (!record || !record.id || !fieldName) return false;
+    if (builtInSampleFieldOriginals.size === 0) registerBuiltInSampleFieldOriginals();
+    const resolvedProjectId = projectId
+        || (kind === 'project' ? record.id : record.projectId)
+        || null;
+    if (!isBuiltInSampleProject(resolvedProjectId)) return false;
+    if (authoredSampleFields.get(record)?.has(fieldName)) return false;
+    const key = `${kind}:${record.id}:${fieldName}`;
+    return builtInSampleFieldOriginals.has(key)
+        && builtInSampleFieldOriginals.get(key) === String(record[fieldName] ?? '');
+}
+
+function markBuiltInSampleFieldAuthored(
+    record,
+    fieldName
+)
+{
+    if (!record || typeof record !== 'object' || !fieldName) return;
+    let fields = authoredSampleFields.get(record);
+    if (!fields)
+    {
+        fields = new Set();
+        authoredSampleFields.set(record, fields);
+    }
+    fields.add(fieldName);
+}
+
+function translateSampleNoteBodyLines(text)
+{
+    return String(text || '')
+        .split('\n')
+        .map(line =>
+        {
+            const leading = line.match(/^\s*/)[0];
+            const trailing = line.match(/\s*$/)[0];
+            const core = line.trim().replace(/\s+/g, ' ');
+            if (!core || !Object.prototype.hasOwnProperty.call(RU_DATA, core)) return line;
+            return leading + RU_DATA[core] + trailing;
+        })
+        .join('\n');
+}
+
+function localizedBuiltInSampleField(
+    kind,
+    record,
+    fieldName,
+    { projectId = null, multiline = false } = {}
+)
+{
+    const source = String(record?.[fieldName] ?? '');
+    if (state.language !== 'ru' || !isUnchangedBuiltInSampleField(kind, record, fieldName, projectId))
+        return source;
+    return multiline ? translateSampleNoteBodyLines(source) : translateText(source);
+}
+
+function createLocalizedFieldSession(
+    kind,
+    record,
+    fieldName,
+    { projectId = null, multiline = false } = {}
+)
+{
+    const originalValue = String(record?.[fieldName] ?? '');
+    const displayedValue = localizedBuiltInSampleField(kind, record, fieldName, { projectId, multiline });
+    return {
+        kind,
+        record,
+        fieldName,
+        originalValue,
+        displayedValue,
+        isLocalizedSample: displayedValue !== originalValue
+    };
+}
+
+function resolveLocalizedFieldSession(
+    rawValue,
+    session,
+    { clean = null } = {}
+)
+{
+    const fallback = session ? session.originalValue : '';
+    const raw = rawValue == null ? fallback : String(rawValue);
+    const next = typeof clean === 'function' ? clean(raw) : raw;
+    const displayed = typeof clean === 'function' ? clean(session?.displayedValue ?? '') : String(session?.displayedValue ?? '');
+    if (session && next === displayed)
+    {
+        return { value: session.originalValue, changed: false };
+    }
+    if (session?.record && session.fieldName)
+    {
+        markBuiltInSampleFieldAuthored(session.record, session.fieldName);
+    }
+    return { value: next, changed: true };
+}
+
 function localizedDataFieldValue(
     value,
     projectId = null
@@ -1922,33 +2056,28 @@ function localizedDataFieldValue(
         : source;
 }
 
-function localizedNoteBodyText(value, projectId = null)
+function localizedNoteBodyText(value, projectId = null, note = null)
 {
     const text = String(value || '');
-    if (state.language !== 'ru' || !isBuiltInSampleProject(projectId)) return text;
-    return text
-        .split('\n')
-        .map(line =>
-        {
-            const leading = line.match(/^\s*/)[0];
-            const trailing = line.match(/\s*$/)[0];
-            const core = line.trim().replace(/\s+/g, ' ');
-            if (!core || !Object.prototype.hasOwnProperty.call(RU_DATA, core)) return line;
-            return leading + RU_DATA[core] + trailing;
-        })
-        .join('\n');
+    if (state.language !== 'ru' || !note
+        || !isUnchangedBuiltInSampleField('note', note, 'body', projectId || note.projectId))
+        return text;
+    return translateSampleNoteBodyLines(text);
 }
 
-function localizedNoteBodyDelta(delta, projectId = null)
+function localizedNoteBodyDelta(delta, projectId = null, note = null)
 {
-    if (!delta || state.language !== 'ru' || !isBuiltInSampleProject(projectId)) return delta;
+    if (!delta || !Array.isArray(delta.ops) || state.language !== 'ru' || !note
+        || !isUnchangedBuiltInSampleField('note', note, 'body', projectId || note.projectId))
+        return delta;
     return {
-        ops: delta.ops.map(operation => ({
-            ...operation,
-            insert: localizedNoteBodyText(operation.insert, projectId)
-        }))
+        ops: delta.ops.map(operation => (typeof operation?.insert === 'string'
+            ? { ...operation, insert: translateSampleNoteBodyLines(operation.insert) }
+            : operation))
     };
 }
+
+if (typeof sampleData !== 'undefined') registerBuiltInSampleFieldOriginals(sampleData);
 
 function collectLocalizedDataFieldValue(
     control,

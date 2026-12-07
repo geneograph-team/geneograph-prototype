@@ -228,8 +228,13 @@ function openProjectNameOverlay(
 {
     closeProjectNameOverlay();
 
-    const sourceProjectName =
-        String(project.name || '');
+    const nameSession =
+        createLocalizedFieldSession(
+            'project',
+            project,
+            'name',
+            { projectId: project.id }
+        );
 
     const rect =
         anchor.getBoundingClientRect();
@@ -274,7 +279,7 @@ function openProjectNameOverlay(
 
           <input
             id="projectNameInput"
-            value="${escapeHtml(sourceProjectName)}"
+            value="${escapeHtml(nameSession.displayedValue)}"
             autocomplete="off">
         </label>
 
@@ -318,10 +323,14 @@ function openProjectNameOverlay(
 
     const save = () =>
     {
-        const value =
-            cleanEditFieldValue(
-                input.value
+        const resolved =
+            resolveLocalizedFieldSession(
+                input.value,
+                nameSession,
+                { clean: cleanEditFieldValue }
             );
+        const value =
+            resolved.value;
 
         if (!value)
         {
@@ -638,10 +647,14 @@ function getProjectSettingsDraft(project)
 {
     if (!projectSettingsDraft || projectSettingsDraft.projectId !== project.id)
     {
+        const nameSession = createLocalizedFieldSession('project', project, 'name', { projectId: project.id });
+        const descriptionSession = createLocalizedFieldSession('project', project, 'desc', { projectId: project.id });
         projectSettingsDraft = {
             projectId: project.id,
-            name: localizedDataFieldValue(project.name),
-            description: localizedDataFieldValue(project.desc),
+            name: nameSession.displayedValue,
+            description: descriptionSession.displayedValue,
+            nameSession,
+            descriptionSession,
             cover: resolvedProjectCoverStyle(project),
             coverSelection: {
                 photoId: project.coverPhotoId || '',
@@ -683,8 +696,8 @@ function projectSettingsHasUnsavedChanges()
     const draft = projectSettingsDraft;
     const savedPosition = normalizeProjectCoverPosition(project.coverPosition);
     const draftPosition = normalizeProjectCoverPosition(draft.coverSelection.position);
-    return draft.name !== localizedDataFieldValue(project.name)
-        || draft.description !== localizedDataFieldValue(project.desc)
+    return draft.name !== (draft.nameSession ? draft.nameSession.displayedValue : String(project.name || ''))
+        || draft.description !== (draft.descriptionSession ? draft.descriptionSession.displayedValue : String(project.desc || ''))
         || draft.cover !== resolvedProjectCoverStyle(project)
         || (draft.cover === 'photo' && (draft.coverSelection.photoId || '') !== (project.coverPhotoId || ''))
         || (draft.cover === 'photo' && (draft.coverSelection.coverImageSrc || draft.coverSelection.imageSrc || '') !== (project.coverImageSrc || ''))
@@ -944,8 +957,10 @@ function saveProjectSettings()
     const project =
         currentProject();
 
-    const sourceName =
-        String(project.name || '');
+    const draft =
+        getProjectSettingsDraft(
+            project
+        );
 
     const nameControl =
         main.querySelector(
@@ -957,12 +972,24 @@ function saveProjectSettings()
             '#settingsProjectDescription'
         );
 
-    const name = cleanEditFieldValue(nameControl ? nameControl.value : sourceName);
+    const resolvedName =
+        resolveLocalizedFieldSession(
+            nameControl ? nameControl.value : draft.name,
+            draft.nameSession,
+            { clean: cleanEditFieldValue }
+        );
+
+    const name = resolvedName.value;
+
+    const resolvedDescription =
+        resolveLocalizedFieldSession(
+            descriptionControl ? descriptionControl.value : draft.description,
+            draft.descriptionSession,
+            { clean: cleanEditFieldValue }
+        );
 
     const description =
-        cleanEditFieldValue(
-            descriptionControl ? descriptionControl.value : project.desc
-        );
+        resolvedDescription.value;
 
     if (!name)
     {
@@ -973,7 +1000,6 @@ function saveProjectSettings()
         return false;
     }
 
-    const draft = projectSettingsDraft;
     if (draft.cover === 'photo')
     {
         if (!commitProjectCoverSelection(project.id, draft.coverSelection))

@@ -47,4 +47,195 @@ assert.equal(historyCleanups, 1);
 assert.equal(runtime.historyCleanup, null);
 assert.equal(main.innerHTML, 'replace old editor');
 assert.deepEqual(detached.map(call => call[0]), ['text-change', 'selection-change']);
+
+// Localized Whiskerfield sample editing contract for Notes fallback & Quill (preserving formatting-only edits & undo/redo).
+const readRel = rel => fs.readFileSync(path.join(__dirname, '../../src', rel), 'utf8');
+const i18next = require(path.join(__dirname, '../../node_modules/i18next'));
+const resources = {
+    en: { common: JSON.parse(fs.readFileSync(path.join(__dirname, '../../locales/en/common.json'), 'utf8')) },
+    ru: { common: JSON.parse(fs.readFileSync(path.join(__dirname, '../../locales/ru/common.json'), 'utf8')) }
+};
+const sampleFallbackNote = {
+    id: 'n-sample-fallback',
+    projectId: 'p1',
+    body: 'Silver',
+    bodyDelta: { ops: [{ insert: 'Silver\n' }] },
+    bodyFormat: 'quill-delta-v1'
+};
+const sampleRichNote = {
+    id: 'n-sample-rich',
+    projectId: 'p1',
+    body: 'Silver',
+    bodyDelta: { ops: [{ insert: 'Silver\n' }] },
+    bodyFormat: 'quill-delta-v1'
+};
+const authoredCollisionNote = {
+    id: 'n-authored-collision',
+    projectId: 'p1',
+    body: 'Silver',
+    bodyDelta: { ops: [{ insert: 'Silver\n' }] },
+    bodyFormat: 'quill-delta-v1'
+};
+const fallbackTextarea = {
+    value: '',
+    hidden: true,
+    scrollHeight: 40,
+    style: {},
+    listeners: {},
+    setAttribute() {},
+    removeAttribute() {},
+    addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
+};
+const editorHost = { attributes: new Set(), setAttribute(k) { this.attributes.add(k); }, removeAttribute(k) { this.attributes.delete(k); } };
+const toolbarEl = { querySelector: () => null, querySelectorAll: () => [], setAttribute() {}, removeAttribute() {} };
+const shellEl = { classList: { add() {}, remove() {} } };
+const notesMain = {
+    contains: () => false,
+    querySelector(sel)
+    {
+        if (sel === '#notesRichTextEditor') return editorHost;
+        if (sel === '#notesRichTextToolbar') return toolbarEl;
+        if (sel === '#notesBodyInput') return fallbackTextarea;
+        if (sel === '.notes-rich-editor-shell') return shellEl;
+        return null;
+    }
+};
+let touchCalls = 0;
+let currentDelta = { ops: [{ insert: '\n' }] };
+let quillHandlers = {};
+let undoStack = [];
+let redoStack = [];
+class MockQuill
+{
+    constructor()
+    {
+        this.root = { innerHTML: '', dataset: {}, setAttribute() {}, removeAttribute() {} };
+        this.getModule = () => null;
+        this.history = {
+            stack: { undo: undoStack, redo: redoStack },
+            clear() { undoStack.length = 0; redoStack.length = 0; },
+            undo()
+            {
+                if (!undoStack.length) return;
+                const entry = undoStack.pop();
+                redoStack.push(currentDelta);
+                currentDelta = entry;
+                quillHandlers['text-change']?.forEach(fn => fn(entry, null, 'user'));
+            }
+        };
+    }
+    static import() { return { whitelist: null }; }
+    static register() {}
+    setContents(delta) { currentDelta = JSON.parse(JSON.stringify(delta)); }
+    setText(text) { currentDelta = { ops: [{ insert: String(text || '') + '\n' }] }; }
+    getContents() { return JSON.parse(JSON.stringify(currentDelta)); }
+    getText() { return currentDelta.ops.map(op => typeof op.insert === 'string' ? op.insert : '').join(''); }
+    getSelection() { return { index: 2, length: 0 }; }
+    on(type, fn) { (quillHandlers[type] ||= []).push(fn); }
+    off(type, fn) { quillHandlers[type] = (quillHandlers[type] || []).filter(h => h !== fn); }
+}
+const sampleNotes = [sampleFallbackNote, sampleRichNote];
+const locNotesCtx = vm.createContext({
+    console,
+    Intl,
+    URL,
+    URLSearchParams,
+    i18next,
+    GENEO_I18N_RESOURCES: resources,
+    state: { language: 'ru', selectedProjectId: 'p1', activeModule: 'Notes', projectOpen: true },
+    sampleData: {
+        projects: [{ id: 'p1', name: 'Whiskerfield Family Tree', meta: { builtInSample: true } }],
+        notes: sampleNotes
+    },
+    currentProjectId: () => 'p1',
+    getNote: id => sampleNotes.find(item => item.id === id) || null,
+    touchNote: () => { touchCalls++; },
+    autoSizeNoteBody() {},
+    showToast() {},
+    main: notesMain,
+    notesRichTextRuntime: { instance: null, noteId: '', fallbackActive: false, fallbackElement: null, historyCleanup: null, content: null },
+    window: { location: { href: 'https://example.test/?lang=ru' }, Quill: MockQuill },
+    history: { state: null, replaceState() {} },
+    localStorage: { getItem: () => null, setItem() {} },
+    document: { title: 'GeneoGraph', documentElement: { lang: 'ru' }, createElement: () => ({ style: {} }) },
+    Element: class {},
+    Node: { TEXT_NODE: 3, ELEMENT_NODE: 1 },
+    icon: {},
+    connectedSourceFilterOptions() {},
+    replaceSharedSearchBranch: () => false,
+    replaceSharedSearchMarkup() {},
+    escapeHtml: x => String(x || ''),
+    render() {}
+});
+locNotesCtx.globalThis = locNotesCtx;
+for (const file of [
+    'localization/i18n.js',
+    'localization/shared-projects.js',
+    'localization/family-people.js',
+    'localization/geneograph.js',
+    'localization/albums-archive.js',
+    'localization/notes-places-terms.js',
+    'localization/sample-data.js',
+    'localization/catalog.js',
+    'localization/plurals.js',
+    'localization/runtime.js',
+    'modules/notes/notes-model.js'
+])
+    vm.runInContext(readRel(file), locNotesCtx, { filename: file });
+const sharedActionsSrc = readRel('shared/shared-actions.js');
+vm.runInContext(
+    sharedActionsSrc.slice(
+        sharedActionsSrc.indexOf('function normalizeRichTextColor('),
+        sharedActionsSrc.indexOf('function plainTextFromRichTextDelta(')
+    ),
+    locNotesCtx,
+    { filename: 'shared/shared-actions.js#richTextDelta' }
+);
+
+// Push colliding authored note AFTER seed provenance capture.
+sampleNotes.push(authoredCollisionNote);
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleFallbackNote, 'body', 'p1'), true);
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', authoredCollisionNote, 'body', 'p1'), false);
+assert.equal(locNotesCtx.localizedNoteBodyText(authoredCollisionNote.body, 'p1', authoredCollisionNote), 'Silver');
+
+// Fallback mode: localized display without canonical overwrite on unchanged input, intentional edit transitions to authored.
+locNotesCtx.bindNotesBodyFallback(sampleFallbackNote, editorHost, false);
+assert.equal(fallbackTextarea.value, 'Сильвер');
+fallbackTextarea.listeners.input.at(-1)({ currentTarget: { value: 'Сильвер' } });
+assert.equal(sampleFallbackNote.body, 'Silver');
+assert.equal(sampleFallbackNote.bodyFormat, 'quill-delta-v1');
+assert.equal(touchCalls, 0);
+fallbackTextarea.listeners.input.at(-1)({ currentTarget: { value: 'Сильвер — правка' } });
+assert.equal(sampleFallbackNote.body, 'Сильвер — правка');
+assert.equal(sampleFallbackNote.bodyDelta, null);
+assert.equal(touchCalls, 1);
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleFallbackNote, 'body', 'p1'), false);
+locNotesCtx.state.language = 'en';
+locNotesCtx.bindNotesBodyFallback(sampleFallbackNote, editorHost, false);
+assert.equal(fallbackTextarea.value, 'Сильвер — правка');
+
+// Quill mode: localized display, formatting-only edit preserves canonical Delta/text, content edit + undo works & stays authored.
+locNotesCtx.state.language = 'ru';
+locNotesCtx.destroyNotesRichTextEditor();
+locNotesCtx.initializeNotesRichTextEditor(sampleRichNote);
+assert.equal(currentDelta.ops[0].insert, 'Сильвер\n');
+assert.equal(sampleRichNote.body, 'Silver');
+// Simulate bold formatting-only edit keeping displayed plain text identical:
+undoStack.push(JSON.parse(JSON.stringify(currentDelta)));
+currentDelta = { ops: [{ insert: 'Сильвер', attributes: { bold: true } }, { insert: '\n' }] };
+quillHandlers['text-change'].at(-1)(currentDelta, null, 'user');
+assert.equal(sampleRichNote.body, 'Silver', 'formatting-only edit must not overwrite canonical sample text');
+assert.deepEqual(sampleRichNote.bodyDelta, { ops: [{ insert: 'Silver\n' }] });
+assert.equal(touchCalls, 1);
+// Simulate intentional content edit + undo:
+undoStack.push(JSON.parse(JSON.stringify(currentDelta)));
+currentDelta = { ops: [{ insert: 'Сильвер текст\n' }] };
+quillHandlers['text-change'].at(-1)(currentDelta, null, 'user');
+assert.equal(sampleRichNote.body, 'Сильвер текст');
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleRichNote, 'body', 'p1'), false);
+assert.equal(touchCalls, 2);
+locNotesCtx.notesRichTextRuntime.instance.history.undo();
+assert.equal(sampleRichNote.body, 'Сильвер');
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleRichNote, 'body', 'p1'), false, 'undo does not re-enable auto-translation');
+
 console.log('Notes compatible editor stays connected and changed content detaches the old listeners.');

@@ -1428,7 +1428,7 @@ function noteExcerpt(
 {
     const text =
         String(
-            localizedNoteBodyText(note?.body || '')
+            localizedNoteBodyText(note?.body || '', note?.projectId, note)
         )
             .replace(/\s+/g, ' ')
             .trim();
@@ -1709,6 +1709,7 @@ function destroyNotesRichTextEditor()
     notesRichTextRuntime.historyCleanup?.();
     notesRichTextRuntime.historyCleanup = null;
     notesRichTextRuntime.content = null;
+    notesRichTextRuntime.localizedBodySession = null;
     const instance =
         notesRichTextRuntime
             .instance;
@@ -2441,10 +2442,19 @@ function bindNotesBodyFallback(
     textarea.hidden =
         false;
 
-    textarea.value =
-        String(
-            note?.body || ''
+    const bodySession =
+        createLocalizedFieldSession(
+            'note',
+            note,
+            'body',
+            {
+                projectId: note?.projectId,
+                multiline: true
+            }
         );
+
+    textarea.value =
+        bodySession.displayedValue;
 
     shell?.classList.add(
         'is-fallback'
@@ -2458,6 +2468,11 @@ function bindNotesBodyFallback(
 
     notesRichTextRuntime.fallbackElement =
         textarea;
+
+    notesRichTextRuntime.localizedBodySession =
+        bodySession.isLocalizedSample
+            ? { noteId: note?.id || '', displayedText: bodySession.displayedValue }
+            : null;
     rememberNotesEditorContent(note);
 
     textarea.addEventListener(
@@ -2482,6 +2497,17 @@ function bindNotesBodyFallback(
                 return;
             }
 
+            const localizedSession =
+                notesRichTextRuntime.localizedBodySession;
+            if (
+                localizedSession?.noteId === currentNote.id
+                && event.currentTarget.value === localizedSession.displayedText
+            )
+            {
+                autoSizeNoteBody(event.currentTarget);
+                return;
+            }
+
             currentNote.body =
                 event.currentTarget.value;
 
@@ -2490,6 +2516,9 @@ function bindNotesBodyFallback(
 
             currentNote.bodyFormat =
                 '';
+
+            markBuiltInSampleFieldAuthored(currentNote, 'body');
+            notesRichTextRuntime.localizedBodySession = null;
 
             autoSizeNoteBody(event.currentTarget);
             rememberNotesEditorContent(currentNote);
@@ -2628,19 +2657,25 @@ function initializeNotesRichTextEditorWithDiagnosticsBody(
                 note.bodyDelta
             );
 
+        const isLocalizedSample =
+            state.language === 'ru'
+            && isUnchangedBuiltInSampleField('note', note, 'body', note.projectId);
+
         if (storedDelta)
         {
             instance.setContents(
-                storedDelta,
+                isLocalizedSample
+                    ? localizedNoteBodyDelta(storedDelta, note.projectId, note)
+                    : storedDelta,
                 'silent'
             );
         }
         else
         {
             instance.setText(
-                String(
-                    note.body || ''
-                ),
+                isLocalizedSample
+                    ? localizedNoteBodyText(note.body, note.projectId, note)
+                    : String(note.body || ''),
                 'silent'
             );
         }
@@ -2664,6 +2699,11 @@ function initializeNotesRichTextEditorWithDiagnosticsBody(
 
         notesRichTextRuntime.fallbackActive =
             false;
+
+        notesRichTextRuntime.localizedBodySession =
+            isLocalizedSample
+                ? { noteId: note.id, displayedText: plainTextFromQuill(instance) }
+                : null;
         rememberNotesEditorContent(note);
 
         const textChangeHandler = (
@@ -2700,6 +2740,18 @@ function initializeNotesRichTextEditorWithDiagnosticsBody(
                 return;
             }
 
+            const currentPlain =
+                plainTextFromQuill(instance);
+            const localizedSession =
+                notesRichTextRuntime.localizedBodySession;
+            if (
+                localizedSession?.noteId === currentNote.id
+                && currentPlain === localizedSession.displayedText
+            )
+            {
+                return;
+            }
+
             currentNote.bodyDelta =
                 normalizeRichTextDelta(
                     instance.getContents()
@@ -2711,7 +2763,9 @@ function initializeNotesRichTextEditorWithDiagnosticsBody(
                     : '';
 
             currentNote.body =
-                plainTextFromQuill(instance);
+                currentPlain;
+            markBuiltInSampleFieldAuthored(currentNote, 'body');
+            notesRichTextRuntime.localizedBodySession = null;
             rememberNotesEditorContent(currentNote);
             touchNote(currentNote, { bodyOnly: true });
         };

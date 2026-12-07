@@ -5,6 +5,8 @@ const PHOTO_UPLOAD_ALLOWED_TYPES = Object.freeze([
     'image/webp'
 ]);
 
+let nextPersonPhotoUploadRequestId = 0;
+
 function resetPersonPhotoPickerState()
 {
     state.personPhotoPicker = {
@@ -20,7 +22,7 @@ function resetPersonPhotoPickerState()
         initialPhotoId: null,
         uploadDraft: null,
         uploadError: '',
-        uploadToken: 0,
+        uploadToken: ++nextPersonPhotoUploadRequestId,
         region: null,
         dirty: false
     };
@@ -661,7 +663,7 @@ function bindPersonPhotoProjectResultActions(root = modalBackdrop)
         if (nextId !== state.personPhotoPicker.selectedPhotoId)
         {
             state.personPhotoPicker.selectedPhotoId = nextId;
-            state.personPhotoPicker.uploadToken = (state.personPhotoPicker.uploadToken || 0) + 1;
+            state.personPhotoPicker.uploadToken = ++nextPersonPhotoUploadRequestId;
             if (nextId !== state.personPhotoPicker.initialPhotoId) state.personPhotoPicker.dirty = true;
         }
         updatePersonPhotoProjectResults();
@@ -721,43 +723,45 @@ function loadPersonPhotoDimensions(src)
 
 async function processPersonPhotoUpload(file)
 {
-    if (!state.personPhotoPicker.open || !file) return;
-    state.personPhotoPicker.uploadError = '';
+    const picker = state.personPhotoPicker;
+    if (!picker?.open || !file) return;
+    const pickerPersonId = picker.personId;
+    const uploadToken = picker.uploadToken = ++nextPersonPhotoUploadRequestId;
+    picker.uploadError = '';
     if (!PHOTO_UPLOAD_ALLOWED_TYPES.includes(file.type))
     {
-        state.personPhotoPicker.uploadError = 'Unsupported file type. Choose a JPEG, PNG, or WebP image.';
+        picker.uploadError = 'Unsupported file type. Choose a JPEG, PNG, or WebP image.';
         renderPersonPhotoPickerModal();
         return;
     }
     if (file.size > PHOTO_UPLOAD_MAX_BYTES)
     {
-        state.personPhotoPicker.uploadError = `Photo is too large. Choose a file smaller than ${Math.round(PHOTO_UPLOAD_MAX_BYTES / (1024 * 1024))} MB.`;
+        picker.uploadError = `Photo is too large. Choose a file smaller than ${Math.round(PHOTO_UPLOAD_MAX_BYTES / (1024 * 1024))} MB.`;
         renderPersonPhotoPickerModal();
         return;
     }
-    const pickerPersonId = state.personPhotoPicker.personId;
-    const uploadToken = state.personPhotoPicker.uploadToken = (state.personPhotoPicker.uploadToken || 0) + 1;
     try
     {
         const draft = await createPhotoUploadDraft(file);
-        if (!state.personPhotoPicker.open || state.personPhotoPicker.personId !== pickerPersonId
-            || state.personPhotoPicker.uploadToken !== uploadToken)
+        if (state.personPhotoPicker !== picker || !picker.open || picker.personId !== pickerPersonId
+            || picker.uploadToken !== uploadToken)
         {
             if (typeof revokePersonPhotoDraftUrl === 'function') revokePersonPhotoDraftUrl(draft);
-            else if (draft?.src && /^blob:/i.test(draft.src) && typeof URL?.revokeObjectURL === 'function') URL.revokeObjectURL(draft.src);
+            else if (draft?.src && /^blob:/i.test(draft.src) && typeof URL?.revokeObjectURL === 'function')
+                URL.revokeObjectURL(draft.src);
             return;
         }
-        state.personPhotoPicker.uploadDraft = draft;
-        state.personPhotoPicker.selectedPhotoId = null;
-        state.personPhotoPicker.uploadError = '';
-        state.personPhotoPicker.dirty = true;
+        picker.uploadDraft = draft;
+        picker.selectedPhotoId = null;
+        picker.uploadError = '';
+        picker.dirty = true;
     }
     catch (error)
     {
-        if (!state.personPhotoPicker.open || state.personPhotoPicker.personId !== pickerPersonId
-            || state.personPhotoPicker.uploadToken !== uploadToken) return;
-        state.personPhotoPicker.uploadDraft = null;
-        state.personPhotoPicker.uploadError = error?.message || 'File cannot be read.';
+        if (state.personPhotoPicker !== picker || !picker.open || picker.personId !== pickerPersonId
+            || picker.uploadToken !== uploadToken) return;
+        picker.uploadDraft = null;
+        picker.uploadError = error?.message || 'File cannot be read.';
     }
     renderPersonPhotoPickerModal();
 }

@@ -1006,8 +1006,9 @@ function geneoTourOpenPreview(step)
         const popover = document.getElementById('archiveFilterPopover');
         if (popover)
         {
-            popover.inert = true;
             geneoTourRuntime.ownedPreview = 'archive-filters';
+            popover.inert = true;
+            abortPopoverDismissLifecycle(popover);
         }
     }
     if (step.id === 'places-filters')
@@ -1018,6 +1019,7 @@ function geneoTourOpenPreview(step)
         const popover = document.getElementById('placesFilterPopover');
         if (popover)
         {
+            geneoTourRuntime.ownedPreview = 'places-filters';
             popover.inert = true;
             if (innerWidth <= 640)
             {
@@ -1027,8 +1029,7 @@ function geneoTourOpenPreview(step)
                 popover.style.top = `${below + popover.offsetHeight <= innerHeight - 12
                     ? below : Math.max(64, rect.top - 8 - popover.offsetHeight)}px`;
             }
-            document.removeEventListener('click', closePlacesFilterOnOutside);
-            geneoTourRuntime.ownedPreview = 'places-filters';
+            abortPopoverDismissLifecycle(popover);
         }
     }
     if (step.id === 'places-routes')
@@ -1140,9 +1141,9 @@ function geneoTourOpenPreview(step)
         const popover = document.getElementById('topbarPopover');
         if (popover)
         {
-            popover.inert = true;
-            document.removeEventListener('click', closeTopbarPopoverOnOutside);
             geneoTourRuntime.ownedPreview = 'tour-help';
+            popover.inert = true;
+            abortPopoverDismissLifecycle(popover);
         }
     }
     if (step.id === 'notes-filters')
@@ -1200,8 +1201,9 @@ function geneoTourOpenPreview(step)
         const popover = document.getElementById('albumsFilterPopover');
         if (popover)
         {
-            popover.inert = true;
             geneoTourRuntime.ownedPreview = 'albums-filters';
+            popover.inert = true;
+            abortPopoverDismissLifecycle(popover);
         }
     }
     if (step.id === 'albums-tag-person-modal')
@@ -1284,8 +1286,9 @@ function geneoTourOpenPreview(step)
         const popover = document.getElementById('peopleFilterPopover');
         if (popover)
         {
-            popover.inert = true;
             geneoTourRuntime.ownedPreview = 'people-filters';
+            popover.inert = true;
+            abortPopoverDismissLifecycle(popover);
         }
     }
     if (step.id === 'tree-add-relative')

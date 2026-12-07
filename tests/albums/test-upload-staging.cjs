@@ -182,5 +182,94 @@ const runTests = (async () => {
     current = null;
     const rejected = await vm.runInContext("archiveImportFiles([files[0]], { projectId: 'p', folderId: 'f', onResult })", archiveContext);
     assert.equal(rejected.length, 0); assert.equal(sampleData.archiveFiles.length, 36);
-    console.log('Upload staging: progress, busy-state restoration, 32-preview bound, URL cleanup, stale encode and Archive mixed outcomes passed.');
+
+    // Person photo picker upload request ownership (non-repeating token across reopen + invalid selection invalidation).
+    const personPhotoSrc = read('modules/albums/person-photo.js');
+    const pickerInitStart = personPhotoSrc.indexOf('let nextPersonPhotoUploadRequestId = 0;');
+    const pickerInitEnd = personPhotoSrc.indexOf('function personPhotoPickerPerson()', pickerInitStart);
+    const uploadStart = personPhotoSrc.indexOf('async function processPersonPhotoUpload(file)');
+    const uploadEnd = personPhotoSrc.indexOf('function initializePersonPhotoRegion()', uploadStart);
+    assert.ok(pickerInitStart >= 0 && pickerInitEnd > pickerInitStart);
+    assert.ok(uploadStart >= 0 && uploadEnd > uploadStart);
+
+    const activeDraftUrls = new Set();
+    const revokedDraftUrls = [];
+    const pendingPhotoUploads = [];
+    let modalRenders = 0;
+    const photoCtx = vm.createContext({
+        state: {},
+        PHOTO_UPLOAD_MAX_BYTES: 20 * 1024 * 1024,
+        PHOTO_UPLOAD_ALLOWED_TYPES: ['image/jpeg', 'image/png', 'image/webp'],
+        createPhotoUploadDraft(file)
+        {
+            return new Promise((resolve, reject) => pendingPhotoUploads.push({ file, resolve, reject }));
+        },
+        revokePersonPhotoDraftUrl(draft)
+        {
+            if (draft?.src && /^blob:/i.test(draft.src))
+            {
+                assert.ok(activeDraftUrls.delete(draft.src), 'stale draft URL revoked once: ' + draft.src);
+                revokedDraftUrls.push(draft.src);
+            }
+        },
+        URL: {
+            revokeObjectURL(src)
+            {
+                assert.ok(activeDraftUrls.delete(src), 'fallback URL revoke once: ' + src);
+                revokedDraftUrls.push(src);
+            }
+        },
+        renderPersonPhotoPickerModal() { modalRenders++; }
+    });
+    vm.runInContext(personPhotoSrc.slice(pickerInitStart, pickerInitEnd) + '\n' + personPhotoSrc.slice(uploadStart, uploadEnd), photoCtx);
+
+    const makeDraft = src => { activeDraftUrls.add(src); return { src }; };
+    photoCtx.resetPersonPhotoPickerState();
+    Object.assign(photoCtx.state.personPhotoPicker, { open: true, personId: 'person-1' });
+    // Same-session A -> B, B resolves then A resolves -> B wins and A is revoked.
+    const uploadA = photoCtx.processPersonPhotoUpload({ name: 'a.jpg', type: 'image/jpeg', size: 100 });
+    const uploadB = photoCtx.processPersonPhotoUpload({ name: 'b.jpg', type: 'image/jpeg', size: 100 });
+    pendingPhotoUploads[1].resolve(makeDraft('blob:draft-b'));
+    await uploadB;
+    pendingPhotoUploads[0].resolve(makeDraft('blob:draft-a'));
+    await uploadA;
+    assert.equal(photoCtx.state.personPhotoPicker.uploadDraft?.src, 'blob:draft-b');
+    assert.ok(activeDraftUrls.has('blob:draft-b') && revokedDraftUrls.includes('blob:draft-a'));
+
+    // Reopen same person: A started before reset, B started after reopen, B resolves then A resolves -> B wins.
+    const uploadReopenA = photoCtx.processPersonPhotoUpload({ name: 'reopen-a.jpg', type: 'image/jpeg', size: 100 });
+    const tokenReopenA = photoCtx.state.personPhotoPicker.uploadToken;
+    photoCtx.resetPersonPhotoPickerState();
+    Object.assign(photoCtx.state.personPhotoPicker, { open: true, personId: 'person-1' });
+    assert.ok(photoCtx.state.personPhotoPicker.uploadToken > tokenReopenA, 'uploadToken must not repeat across reopen');
+    const uploadReopenB = photoCtx.processPersonPhotoUpload({ name: 'reopen-b.jpg', type: 'image/jpeg', size: 100 });
+    pendingPhotoUploads[3].resolve(makeDraft('blob:reopen-b'));
+    await uploadReopenB;
+    pendingPhotoUploads[2].resolve(makeDraft('blob:reopen-a'));
+    await uploadReopenA;
+    assert.equal(photoCtx.state.personPhotoPicker.uploadDraft?.src, 'blob:reopen-b');
+    assert.ok(revokedDraftUrls.includes('blob:reopen-a'));
+
+    // Invalid/oversized newer selection invalidates earlier in-flight valid upload without clearing error.
+    const uploadValidBeforeBad = photoCtx.processPersonPhotoUpload({ name: 'valid.jpg', type: 'image/jpeg', size: 100 });
+    await photoCtx.processPersonPhotoUpload({ name: 'bad.pdf', type: 'application/pdf', size: 100 });
+    assert.match(photoCtx.state.personPhotoPicker.uploadError, /Unsupported file type/);
+    pendingPhotoUploads[4].resolve(makeDraft('blob:stale-valid'));
+    await uploadValidBeforeBad;
+    assert.equal(photoCtx.state.personPhotoPicker.uploadDraft?.src, 'blob:reopen-b');
+    assert.match(photoCtx.state.personPhotoPicker.uploadError, /Unsupported file type/);
+    assert.ok(revokedDraftUrls.includes('blob:stale-valid'));
+
+    // Late rejection of invalidated request does not overwrite newer active draft or set uploadError.
+    photoCtx.state.personPhotoPicker.uploadError = '';
+    const uploadF = photoCtx.processPersonPhotoUpload({ name: 'f.jpg', type: 'image/jpeg', size: 100 });
+    const uploadG = photoCtx.processPersonPhotoUpload({ name: 'g.jpg', type: 'image/jpeg', size: 100 });
+    pendingPhotoUploads[6].resolve(makeDraft('blob:draft-g'));
+    await uploadG;
+    pendingPhotoUploads[5].reject(new Error('late read failure'));
+    await uploadF;
+    assert.equal(photoCtx.state.personPhotoPicker.uploadDraft?.src, 'blob:draft-g');
+    assert.equal(photoCtx.state.personPhotoPicker.uploadError, '');
+
+    console.log('Upload staging: progress, busy-state restoration, 32-preview bound, URL cleanup, stale encode, person photo race ownership and Archive mixed outcomes passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

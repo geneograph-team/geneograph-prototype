@@ -1059,7 +1059,7 @@ function mountProfileConnectedContent(host, kind, item, preview = false)
         try
         {
             const quill = new window.Quill(note, { readOnly: true, modules: { toolbar: false } });
-            quill.setContents(localizedNoteBodyDelta(cloneRichTextDelta(item.record.bodyDelta)), 'silent');
+            quill.setContents(localizedNoteBodyDelta(cloneRichTextDelta(item.record.bodyDelta), item.record.projectId, item.record), 'silent');
             noteHost.replaceChildren(note);
         }
         catch (_error) { /* Plain text remains available. */ }

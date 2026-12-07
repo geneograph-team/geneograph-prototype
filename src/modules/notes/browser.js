@@ -2167,7 +2167,7 @@ function renderNoteEditorContent(
                   aria-label="Note body"
                   placeholder="Start writing…"
                   hidden>${escapeHtml(
-                        localizedNoteBodyText(note.body)
+                        localizedNoteBodyText(note.body, note.projectId, note)
                     )}</textarea>
               </div>
             </div>

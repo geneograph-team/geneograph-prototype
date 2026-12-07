@@ -1298,15 +1298,12 @@ function openRenameProjectModal(projectId, anchor = null)
 {
     const project = sampleData.projects.find(item => item.id === projectId);
     if (!project) return;
+    const nameSession = createLocalizedFieldSession('project', project, 'name', { projectId: project.id });
     openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="renameProjectTitle">
         <div class="modal-header"><div><h2 id="renameProjectTitle">Rename project</h2><p>Update the project name shown throughout GeneoGraph.</p></div><button class="close-button" type="button" data-close aria-label="Close">${icon.close}</button></div>
         <form id="renameProjectForm">
           <div class="modal-body form-grid"><div class="field"><label for="renameProjectName">Project name</label><input id="renameProjectName" 
-            value="${escapeHtml(
-                localizedDataFieldValue(
-                    project.name
-                )
-            )}"
+            value="${escapeHtml(nameSession.displayedValue)}"
              autocomplete="off" required></div></div>
           <div class="modal-footer"><button class="button secondary" type="button" data-close>Cancel</button><button class="button primary" type="submit">Save changes</button></div>
         </form>
@@ -1319,12 +1316,11 @@ function openRenameProjectModal(projectId, anchor = null)
     {
         event.preventDefault();
         const name =
-            cleanEditFieldValue(
-                collectLocalizedDataFieldValue(
-                    input,
-                    project.name
-                )
-            );
+            resolveLocalizedFieldSession(
+                input?.value,
+                nameSession,
+                { clean: cleanEditFieldValue }
+            ).value;
         if (!name)
         {
             input?.setCustomValidity('Project name cannot be empty.');
@@ -1646,7 +1642,7 @@ function openDeleteProjectConfirm(projectId, anchor = null)
     const project = sampleData.projects.find(item => item.id === projectId);
     if (!project) return;
     const description = t('Delete {project} and all people, relationships, media, and research records owned by this project.')
-        .replace('{project}', escapeHtml(localizedDataFieldValue(project.name)));
+        .replace('{project}', escapeHtml(localizedBuiltInSampleField('project', project, 'name', { projectId: project.id })));
     openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteProjectTitle">
         <div class="modal-header"><div><h2 id="deleteProjectTitle">Delete project?</h2><p data-i18n-skip>${description}</p></div><button class="close-button" type="button" data-close aria-label="Close">${icon.close}</button></div>
         <div class="modal-body">
