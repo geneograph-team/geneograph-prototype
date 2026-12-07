@@ -1,11 +1,3 @@
-function archiveDateValue(value)
-{
-    if (value && typeof value === 'object') return genealogyDateSortValue(value);
-    if (!value) return 0;
-    const parsed = Date.parse(value);
-    return Number.isFinite(parsed) ? parsed : 0;
-}
-
 function archiveFormatDate(value, fallback = 'Unknown')
 {
     if (value && typeof value === 'object') return formatGenealogyDateLabel(value) || t(fallback);
@@ -89,19 +81,6 @@ function archiveNoteIdsForFile(file)
         .filter(note => (note.linkedArchiveFileIds || []).includes(file.id))
         .map(note => note.id);
     return archiveUniqueIds([...(file.linkedNoteIds || []), ...reciprocal]);
-}
-
-function archiveNoteIdsForSource(
-    source
-)
-{
-    return source
-        ? sourceTargetIds(
-            source.id,
-            'note',
-            source.projectId
-        )
-        : [];
 }
 
 function archiveFilesForSource(

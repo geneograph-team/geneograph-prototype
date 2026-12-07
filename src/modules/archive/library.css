@@ -338,16 +338,11 @@
 }
 
 .archive-page>.archive-toolbar,
-.archive-page>.archive-person-filterbar,
 .archive-page>.resource-person-filterbar,
 .archive-page>.module-active-filterbar,
 .archive-page>.archive-location-row {
     margin-bottom:
         var(--space-3);
-}
-
-.archive-person-filterbar {
-    margin-bottom: var(--space-3);
 }
 
 .archive-filter-results-bar {
@@ -830,7 +825,6 @@
 
 .archive-mobile-search-trigger,
 .archive-mobile-search-close,
-.archive-mobile-new-folder,
 .archive-mobile-add-files,
 .archive-mobile-select-all {
     display: none;

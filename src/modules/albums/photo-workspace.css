@@ -284,11 +284,6 @@
         flex-wrap: wrap;
     }
 
-    .albums-sort-field {
-        width: min(100%, 190px);
-        min-width: 0;
-    }
-
     .albums-selection-bar {
         align-items: flex-start;
         flex-direction: column;

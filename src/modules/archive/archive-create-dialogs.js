@@ -19,34 +19,6 @@ function connectedFilesForProject(
         );
 }
 
-function connectedFilesSelectionLabel(
-    count
-)
-{
-    return `${count} ${
-        count === 1
-            ? 'file'
-            : 'files'
-    } selected`;
-}
-
-function connectedFilesActionLabel(
-    count
-)
-{
-    if (!count)
-    {
-        return 'Add files';
-    }
-
-    return `Add ${count} ${
-        count === 1
-            ? 'file'
-            : 'files'
-    }`;
-}
-
-
 function createArchiveFolderRecord(
     name,
     parentId = null

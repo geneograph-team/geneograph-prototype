@@ -1820,28 +1820,3 @@ function lockArchiveWorkspaceDuringFileEdit(
             );
         });
 }
-
-function openArchiveCreateSourceModal(prefill = '')
-{
-    openArchiveSourceModal();
-    if (prefill)
-    {
-        requestAnimationFrame(() =>
-        {
-            const input = modalBackdrop.querySelector('[data-archive-source-title]');
-            if (input && !input.value) input.value = `${prefill} source`;
-        });
-    }
-}
-
-function openArchiveAssignSourceModal()
-{
-    const ids = state.archiveSelectedFileIds.length ? state.archiveSelectedFileIds : [state.archiveSelectedFileId].filter(Boolean);
-    openArchiveConnectionPicker({ ownerType: 'file', ownerIds: ids, entityType: 'source' });
-}
-
-function openArchiveLinkPersonModal()
-{
-    const ids = state.archiveSelectedFileIds.length ? state.archiveSelectedFileIds : [state.archiveSelectedFileId].filter(Boolean);
-    openArchiveConnectionPicker({ ownerType: 'file', ownerIds: ids, entityType: 'person' });
-}

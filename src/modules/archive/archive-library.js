@@ -1042,42 +1042,6 @@ function renderArchivePageHead({
       `;
 }
 
-function archiveFilesViewSubtitle(
-    currentFolder,
-    person
-)
-{
-    if (person)
-    {
-        return `Files linked to ${
-            personResourceDisplayName(
-                person
-            )
-        }.`;
-    }
-
-    if (
-        state.archiveView
-          === 'favorites'
-    )
-    {
-        return currentFolder
-            ? `Favourites in ${
-                currentFolder.name
-            }.`
-            : 'Files and folders marked as favourites.';
-    }
-
-    if (!currentFolder)
-    {
-        return 'Organize your research files and folders.';
-    }
-
-    return `Browse files and subfolders in ${
-        currentFolder.name
-    }.`;
-}
-
 function renderArchiveFilesHeaderActions()
 {
     const favoritesView =

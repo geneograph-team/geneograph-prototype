@@ -106,35 +106,6 @@ function localizedSourceCategoryLabel(
         : '';
 }
 
-function sourceCategoryShortLabel(
-    value,
-    fallback =
-        'Not categorized'
-)
-{
-    return SOURCE_CATEGORY_BY_VALUE
-        .get(value)
-        ?.shortLabel
-        || fallback;
-}
-
-function localizedSourceCategoryShortLabel(
-    value,
-    fallback =
-        'Not categorized'
-)
-{
-    const label =
-        sourceCategoryShortLabel(
-            value,
-            fallback
-        );
-
-    return label
-        ? translateText(label)
-        : '';
-}
-
 function archiveFolderById(id, projectId = currentProjectId())
 {
     if (!id || !projectId) return null;
@@ -865,26 +836,6 @@ function sourcesForTarget(
             )
         )
         .filter(Boolean);
-}
-
-function connectedSourceMeta(
-    source
-)
-{
-    return [
-        localizedSourceCategoryLabel(
-            source?.category,
-            ''
-        ),
-
-        source?.providedBy,
-
-        source?.reference
-    ]
-        .filter(Boolean)
-        .slice(0, 2)
-        .join(' · ')
-        || 'Source record';
 }
 
 function connectedSourceOrigin(

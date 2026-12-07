@@ -189,46 +189,6 @@
     height: 100%;
 }
 
-.archive-file-preview-content {
-    max-width: 290px;
-
-    padding:
-        var(--space-5);
-
-    color:
-        var(--text-tertiary);
-
-    text-align: center;
-
-    display: grid;
-    justify-items: center;
-    gap: var(--space-2);
-}
-
-.archive-file-preview-content svg {
-    width: 40px;
-    height: 40px;
-
-    color:
-        var(--text-secondary);
-}
-
-.archive-file-preview-content strong {
-    color:
-        var(--text-primary);
-
-    font-size:
-        15px;
-}
-
-.archive-file-preview-content span {
-    font-size:
-        12px;
-
-    line-height:
-        1.5;
-}
-
 .archive-file-open {
     width: 100%;
 
@@ -288,64 +248,6 @@
         13px;
     font-weight:
         700;
-}
-
-.archive-inspector.is-editing .archive-file-title-field+.archive-file-summary {
-    padding-top:
-        var(--space-2);
-}
-
-.archive-file-title-field {
-    min-width: 0;
-
-    display: grid;
-    gap: 7px;
-}
-
-.archive-file-title-field span {
-    color:
-        var(--text-secondary);
-
-    font-size:
-        12px;
-
-    font-weight:
-        900;
-}
-
-.archive-file-title-field input {
-    width: 100%;
-    min-width: 0;
-    height:
-        var(--control-height);
-
-    padding:
-        0 var(--space-3);
-
-    border:
-        1px solid var(--border-default);
-
-    border-radius:
-        var(--radius-sm);
-
-    background:
-        var(--surface-input);
-
-    color:
-        var(--text-primary);
-
-    font:
-        inherit;
-}
-
-.archive-file-title-field input:focus {
-    border-color:
-        color-mix(in srgb, var(--gg-primary) 55%, transparent);
-
-    outline: 0;
-
-    box-shadow:
-        0 0 0 3px color-mix(in srgb, var(--gg-primary) 10%, transparent);
 }
 
 .archive-file-form-grid {
@@ -497,33 +399,6 @@
 
     padding:
         7px 8px;
-}
-
-.archive-file-relation-icon {
-    width: 34px;
-    height: 34px;
-    flex:
-        0 0 34px;
-
-    border:
-        1px solid var(--border-default);
-
-    border-radius:
-        50%;
-
-    background:
-        var(--surface-input);
-
-    color:
-        var(--text-secondary);
-
-    display: grid;
-    place-items: center;
-}
-
-.archive-file-relation-icon svg {
-    width: 17px;
-    height: 17px;
 }
 
 .archive-file-metadata-list {

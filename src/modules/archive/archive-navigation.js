@@ -609,23 +609,6 @@ function archiveFileFilteringActive(
     );
 }
 
-function archiveFileFilterCount()
-{
-    const filters =
-        archiveEffectiveFileFilters();
-
-    return archiveFileFilterSchema
-        .filter(definition =>
-            sharedFilterValueIsActive(
-                definition,
-                filters[
-                    definition.key
-                ]
-            )
-        )
-        .length;
-}
-
 const ARCHIVE_NAVIGATION_HISTORY_LIMIT =
     50;
 

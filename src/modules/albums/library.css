@@ -437,12 +437,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     line-height: 1;
 }
 
-/* Albums-specific width only; shared Sort controls own the styling. */
-.albums-sort-field {
-    width: 190px;
-    min-width: 190px;
-}
-
 /* Shared toolbar buttons own size, border, hover, and active styling. */
 .albums-view-switch {
     display: inline-flex;
@@ -463,8 +457,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 .albums-fav-button svg,
 .albums-card-more svg,
 .albums-row-more svg,
-.albums-list-favourite svg,
-.albums-album-more svg {
+.albums-list-favourite svg {
     width: 17px;
     height: 17px;
     display: block;
@@ -588,9 +581,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 }
 
 .album-photo-card:focus-visible,
-.albums-list-row:focus-visible,
-.albums-album-main:focus-visible,
-.albums-album-more:focus-visible {
+.albums-list-row:focus-visible {
     outline: 2px solid var(--brand-green-400);
     outline-offset: 2px;
 }
@@ -2203,8 +2194,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 
 .albums-card-more:hover,
 .albums-row-more:hover,
-.albums-list-favourite:hover,
-.albums-album-more:hover {
+.albums-list-favourite:hover {
     border-color:
         var(--border-default);
 
@@ -2249,15 +2239,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 .albums-list-favourite-heading svg {
     width: 15px;
     height: 15px;
-    display: block;
-}
-
-.albums-list-favourite-spacer {
-    width: 32px;
-    height: 32px;
-
-    place-self: center;
-
     display: block;
 }
 

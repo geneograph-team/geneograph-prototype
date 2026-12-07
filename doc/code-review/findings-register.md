@@ -2,7 +2,7 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Unresolved findings:** 15 - 1 major, 8 minor, 6 nits (5 open, 10 fixed-pending-verification). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Unresolved findings:** 18 - 1 major, 8 minor, 9 nits (5 open, 13 fixed-pending-verification). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
 ## Status legend
 
@@ -35,6 +35,9 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-021 | Nit | Tree/People integration | fixed-pending-verification | `person-editor.js`, `relationship-editor.js`, `tree-view.js` | Four unreachable render fallbacks and constant return |
 | CR-022 | Nit | Family Tree helpers | fixed-pending-verification | `src/core/state-tree-core.js:476` | Unused currentTreePeople wrapper and four test source boundaries |
 | CR-023 | Nit | Tree diagnostics | fixed-pending-verification | `src/modules/family-tree/tree-performance.js:7` | Unused treePerf.valid alias |
+| CR-024 | Nit | Archive helpers | fixed-pending-verification | Archive file model, controls, library, navigation, create dialogs and sources | Twelve unreferenced wrappers/formatters |
+| CR-025 | Nit | Albums CSS | fixed-pending-verification | Albums library, photo workspace and inspector stylesheets | Retired sort, album-action and inspector selectors |
+| CR-026 | Nit | Archive CSS | fixed-pending-verification | Archive library and inspector stylesheets | Retired filter, mobile action, preview and title/relation selectors |
 
 ---
 
@@ -453,6 +456,45 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Evidence and fix.** No use of `treePerf.valid` in the Tree consumers or diagnostics tests. Removed only the alias; the actual `appPerf.valid` owner and recorder behavior remain. Existing Tree diagnostics assertion body passed 37 assertions in a disposable shared-scope V8 execution.
 
 **Acceptance.** Run native Tree performance and application diagnostics checks. No new performance claims or timing thresholds. Localization N/A.
+
+---
+
+## CR-024 - Unreferenced Archive wrappers and formatters
+
+- **Severity:** Nit
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 Archive/Albums quick-win review, PR #654 at `9064cc8`
+
+**Evidence and fix.** Repository symbol searches returned no caller or test-loading reference for `archiveDateValue`, `archiveNoteIdsForSource`, `openArchiveCreateSourceModal`, `openArchiveAssignSourceModal`, `openArchiveLinkPersonModal`, `archiveFilesViewSubtitle`, `archiveFileFilterCount`, `connectedFilesSelectionLabel`, `connectedFilesActionLabel`, `localizedSourceCategoryShortLabel` and `connectedSourceMeta`. `sourceCategoryShortLabel` was used only by the removed localization wrapper. Removed these twelve declarations across six Archive scripts; retained active category records/labels, shared picker consumers and canonical link operations. Larger retired modal/mobile candidates deferred for lifecycle/selector review. No replacement mechanism or UI strings added; no bulk legacy catalog retirement.
+
+**Verification and acceptance.** Six changed scripts passed V8 syntax compilation. Existing test-archive-presentation.cjs, test-archive-keyboard.cjs, test-albums-keyboard.cjs assertion bodies passed 113 assertions in a disposable V8/fs/VM shim. Run native Archive presentation/keyboard/thumbnails, project data contract, source/file linking and relevant shared picker/Albums checks; confirm source and person link actions, file/folder navigation, favorites, filters and active labels remain unchanged. Localization N/A for removal only; active Archive UI migration remains in its owner scope.
+
+---
+
+## CR-025 - Retired Albums stylesheet selectors
+
+- **Severity:** Nit
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 Archive/Albums quick-win review, PR #654 at `9064cc8`
+
+**Evidence and fix.** Repository searches found only CSS references for `albums-sort-field`, `albums-album-main`, `albums-album-more`, `albums-list-favourite-spacer`, `albums-detail-edit-actions`, `archive-inspector-edit-actions` and `albums-detail-title-field`. The current library uses the shared Sort control; live favorite/action icons and keyboard focus selectors remain in the grouped declarations. Removed only retired complete rules or selector arms, including the responsive sort width.
+
+**Acceptance.** Inspect Albums desktop/mobile grids and list, Sort, keyboard focus, favorite and overflow actions, inspector edits; both themes, EN/RU. No visual or UI string change expected; actual browser QA pending.
+
+---
+
+## CR-026 - Retired Archive stylesheet selectors
+
+- **Severity:** Nit
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 Archive/Albums quick-win review, PR #654 at `9064cc8`
+
+**Evidence and fix.** Repository searches found only CSS references for `archive-person-filterbar`, `archive-mobile-new-folder`, `archive-file-preview-content`, `archive-file-title-field` and `archive-file-relation-icon`. Current renderers use the shared resource filter bar, location row, preview image and file-form grid. Retained all other arms in shared declarations and active mobile actions. Removed obsolete rules and selector arms only; did not change responsive breakpoint, active controls or data.
+
+**Acceptance.** Inspect Archive desktop/mobile details/icons/images views, linked-person filter, file/folder controls, preview, title edits, relation rows and focus indicators. Both themes, EN/RU. No visual or UI string change expected. Actual browser QA pending. Across CR-025/026, removed 21 complete rules and 6 individual selector arms; structural brace and active-selector checks passed. No claim of comprehensive CSS coverage or performance improvement.
 
 ---
 
