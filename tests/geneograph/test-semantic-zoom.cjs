@@ -48,7 +48,7 @@ vm.runInContext(fs.readFileSync('src/shared/genealogy-dates.js', 'utf8'), contex
 context.normalizeLivingStatus = value => value || 'Unknown';
 const metrics = context.sceneChartCardMetrics;
 for (const [scale, detail, action, icon] of [[1, 'full', 36, 22], [.6, 'short', 42, 22],
-    [.45, 'compact', 40, 24], [.35, 'identity', 40, 24], [.29, 'identity', 40, 24],
+    [.45, 'compact', 56, 32], [.35, 'identity', 64, 36], [.29, 'identity', 64, 36],
     [.22, 'thumbnail', 0, 0], [.14, 'label', 0, 0], [.10, 'marker', 0, 0]])
 {
     const result = metrics(400, 160, detail, scale);
@@ -57,12 +57,19 @@ for (const [scale, detail, action, icon] of [[1, 'full', 36, 22], [.6, 'short', 
     assert.equal(result.hideActions, scale < .30);
 }
 assert.equal(metrics(400, 160, 'full', 1).name, 18);
+assert.equal(metrics(400, 160, 'short', .59).name, 21);
+assert.equal(metrics(400, 160, 'short', .59).dates, 19);
 assert.equal(metrics(400, 160, 'thumbnail', .22).singleInitial, true);
 assert.equal(metrics(400, 160, 'label', .14).labelInitials, true);
 const fit = (text, width, lines, surname) => Array.from(context.scenePersonCardNameLines(text, width, lines, value => Array.from(value).length, surname));
 assert.deepEqual(fit('Anna Miller', 6, 2), ['Anna', 'Miller']);
 assert.deepEqual(fit('Anna Miller', 6, 1), ['Anna']);
-assert.deepEqual(fit('Anna Miller', 8, 1, 'Miller'), ['Anna Mi…']);
+assert.deepEqual(fit('Anna Miller', 8, 1, 'Miller'), ['Anna'], 'never partially trims a second word onto a row that already has words');
+assert.equal(
+    context.scenePersonCardEllipsize('Елизавета И.', 11, value => Array.from(value).length),
+    'Елизавета',
+    'dropping an unfitting trailing initial never leaves a space followed by ellipsis'
+);
 assert.deepEqual(fit('Alexandra', 6, 1), ['Alexa…']);
 assert.deepEqual(fit('Anna Miller', 15, 1), ['Anna Miller']);
 assert.deepEqual(fit('Анна Миллер', 6, 2), ['Анна', 'Миллер']);
@@ -71,7 +78,7 @@ assert.deepEqual(fit('Augustus Whiskerfield', index => index === 0 ? 13 : 13, 2)
 const cardDates = (...args) => Array.from(context.scenePersonCardDates(...args));
 assert.deepEqual(cardDates(null, null, 'Deceased', 'en'), ['Deceased']);
 assert.deepEqual(cardDates({ first: { year: 1868, month: 7, day: 24 } }, null, 'Deceased', 'en'), ['24 Jul 1868 – ?']);
-assert.deepEqual(cardDates({ first: { year: 1879 } }, { first: { year: 1952 } }, 'Deceased', 'en'), ['1879–1952']);
+assert.deepEqual(cardDates({ first: { year: 1879 } }, { first: { year: 1952 } }, 'Deceased', 'en'), ['1879 – 1952']);
 assert.deepEqual(cardDates({ first: { year: 1868, month: 7, day: 24 } }, null, 'Living', 'en', true), ['1868']);
 
 vm.runInContext(read('let geneoChartMeasureContext;', 'function geneoFallbackPersonDescriptor'), context);
@@ -146,7 +153,13 @@ for (const zoom of [.35, .38, .43, .44, .45, .57, .58, .59, .61, 1])
         const shortPerson = { ...chartPerson, names: { first: 'Luna' }, livingStatus: 'Living', birth: null };
         const shortInfo = { ...chartInfo, nameText: 'Luna' };
         const layout = (person, info, m) => context.geneoChartCardDescriptor(chartNode, person, {}, {}, settings, info, m);
-        assert.deepEqual(layout(shortPerson, shortInfo, active).chartRows, layout(shortPerson, shortInfo, idle).chartRows);
+        const shortActive = layout(shortPerson, shortInfo, active).chartRows;
+        const shortIdle = layout(shortPerson, shortInfo, idle).chartRows;
+        assert.equal(shortActive[0].text, shortIdle[0].text);
+        assert.equal(shortActive[0].y, shortIdle[0].y);
+        assert.equal(shortActive[0].size, shortIdle[0].size);
+        if (photoAlignment === 'left') assert.equal(shortActive[0].x, shortIdle[0].x);
+        else assert.ok(shortActive[0].x >= shortIdle[0].x);
         const longPerson = { ...chartPerson, names: { first: 'Augustus', last: 'Whiskerfield' } };
         const longInfo = { ...chartInfo, nameText: 'Augustus Whiskerfield' };
         const a = layout(longPerson, longInfo, active), b = layout(longPerson, longInfo, idle);
@@ -154,7 +167,7 @@ for (const zoom of [.35, .38, .43, .44, .45, .57, .58, .59, .61, 1])
         assert.equal(a.avatarSize, b.avatarSize);
         const first = a.chartRows[0], last = a.chartRows.at(-1);
         assert.ok(Math.abs((first.y - first.height / 2 + last.y + last.height / 2) / 2 - (chartNode.y + chartNode.height / 2)) < .01);
-        const actionTop = chartNode.y + chartNode.height - active.actions - (['compact', 'identity'].includes(detail) ? 6 : 3) - 2;
+        const actionTop = chartNode.y + chartNode.height - active.actions - 6 - 2;
         const edge = photoAlignment === 'right' ? chartNode.x + 2 * active.actions + 14 : chartNode.x + chartNode.width - 2 * active.actions - 14;
         for (const row of a.chartRows.filter(row => row.y + row.height / 2 <= actionTop))
         {
@@ -186,6 +199,62 @@ for (const photoAlignment of ['left', 'right'])
     }
 }
 assert.equal(metrics(400, 160, 'identity', .29, true).actionsVisible, false);
+
+// Compact card reuses Chart layout with centered text default and full-bleed rectangular auto-scaling photo.
+const compactPaint = { stroke: { enabled: true }, strokeWidth: 2 };
+const compactSettingsLeft = { ...chartSettings, style: 'compact', alignment: 'center', photoAlignment: 'left' };
+const compactLeft = context.geneoChartCardDescriptor(chartNode, chartPerson, compactPaint, {}, compactSettingsLeft,
+    { ...chartInfo, align: 'center', showPhoto: true }, metrics(400, 160, 'full', 1, false));
+assert.equal(compactLeft.showPhoto, true);
+assert.equal(compactLeft.avatarX, chartNode.x + 2, 'left bleed photo is flush to left border');
+assert.equal(compactLeft.avatarY, chartNode.y + 2, 'bleed photo is flush to top border');
+assert.equal(compactLeft.avatarHeight, 156, 'bleed photo spans full card height minus stroke inset');
+assert.equal(compactLeft.avatarSize, 133, 'bleed photo uses rectangular width scaled to card size');
+assert.deepEqual(Array.from(compactLeft.avatarCorners), [6, 0, 0, 6], 'left bleed photo rounds outer corners and squares inner edge');
+assert.equal(compactLeft.align, 'center', 'compact card centers text by default');
+
+const compactRight = context.geneoChartCardDescriptor(chartNode, chartPerson, compactPaint, {},
+    { ...compactSettingsLeft, photoAlignment: 'right' },
+    { ...chartInfo, align: 'center', showPhoto: true }, metrics(400, 160, 'full', 1, false));
+assert.equal(compactRight.avatarX, chartNode.x + chartNode.width - 2 - compactRight.avatarSize, 'right bleed photo is flush to right border');
+assert.deepEqual(Array.from(compactRight.avatarCorners), [0, 6, 6, 0], 'right bleed photo rounds outer corners and squares inner edge');
+
+const compactResized = context.geneoChartCardDescriptor({ ...chartNode, width: 520, height: 220 }, chartPerson,
+    { stroke: { enabled: false } }, {}, compactSettingsLeft,
+    { ...chartInfo, align: 'center', showPhoto: true }, metrics(520, 220, 'full', 1, false));
+assert.equal(compactResized.avatarY, chartNode.y, 'borderless bleed photo starts at exact top edge');
+assert.equal(compactResized.avatarHeight, 220, 'bleed photo height scales automatically with card height');
+assert.ok(compactResized.avatarSize > compactLeft.avatarSize, 'bleed photo width scales automatically with card resize');
+
+const compactNoPhoto = context.geneoChartCardDescriptor(chartNode, chartPerson, compactPaint, {}, compactSettingsLeft,
+    { ...chartInfo, align: 'center', showPhoto: false }, metrics(400, 160, 'full', 1, false));
+assert.equal(compactNoPhoto.showPhoto, false);
+assert.equal(compactNoPhoto.align, 'center');
+
+// Multi-row wrapping & centered inline maiden headroom (no double clipping, more rows at lower zoom when height permits).
+const maidenPerson = {
+    names: { first: 'Luna', middle: 'Mabel', last: 'Whiskerfield', maiden: 'Purrington' },
+    gender: 'female',
+    livingStatus: 'Living',
+    birth: { first: { year: 1999, month: 8, day: 12 } }
+};
+const maidenFull = context.geneoChartCardDescriptor(chartNode, maidenPerson, compactPaint, {}, compactSettingsLeft,
+    { ...chartInfo, nameText: 'Luna Mabel Whiskerfield', align: 'center', showPhoto: false }, metrics(400, 160, 'full', 1, false));
+const inlineMaidenRow = maidenFull.chartRows.find(row => row.role === 'maiden');
+assert.ok(inlineMaidenRow?.inlineWithPrev, 'maiden name stays inline when full width fits');
+assert.equal(inlineMaidenRow.pairAlign, 'center');
+assert.ok(inlineMaidenRow.available > inlineMaidenRow.selfWidth, 'inline maiden row keeps headroom beyond exact Canvas2D width');
+const maidenPrevRow = maidenFull.chartRows[maidenFull.chartRows.indexOf(inlineMaidenRow) - 1];
+assert.ok(maidenPrevRow.available > inlineMaidenRow.prevWidth, 'inline name row keeps headroom beyond exact Canvas2D width');
+
+const narrowIdentity = context.geneoChartCardDescriptor({ ...chartNode, width: 320, height: 180 }, maidenPerson,
+    compactPaint, {}, compactSettingsLeft,
+    { ...chartInfo, nameText: 'Luna Mabel Whiskerfield', align: 'center', showPhoto: false },
+    metrics(320, 180, 'identity', 0.35, false));
+const identityNameRows = narrowIdentity.chartRows.filter(row => row.role === 'name');
+assert.ok(identityNameRows.length >= 2, 'identity zoom wraps across multiple rows instead of clipping on 1 row');
+assert.ok(identityNameRows.every(row => !row.text.includes('…')), 'whole words wrap cleanly without partial-word truncation');
+
 context.geneoPersonCardPhotoBaseSize = () => 128;
 
 async function run()
@@ -373,6 +442,17 @@ async function run()
     context.geneoUpdateScenePortraits(scene, personDemand, 1);
     assert.equal(jobs.length, jobsBeforeRegion + 1, 'resolved project photo region change triggers resubscription');
     await resolve(jobs.at(-1), 'blob:person-region-1');
+
+    // Active pointer resize on a person card keeps the current lease without re-subscribing until resize ends
+    const jobsBeforePersonResize = jobs.length;
+    context.geneoPointerState = { kind: 'resize', nodeId: 'p-crop-card' };
+    scene.cardPaintCache = new Map([['p-crop-card', { personInfo: { avatarSize: 160, avatarHeight: 200 } }]]);
+    personNode.width = 480;
+    personNode.height = 200;
+    context.geneoUpdateScenePortraits(scene, personDemand, 1);
+    assert.equal(jobs.length, jobsBeforePersonResize, 'person card pointer resize defers portrait re-decode until release');
+    assert.equal(personPublished, 'blob:person-region-1');
+    context.geneoPointerState = null;
     assert.equal(personPublished, 'blob:person-region-1');
 
     const jobsBeforeRegionMove = jobs.length;

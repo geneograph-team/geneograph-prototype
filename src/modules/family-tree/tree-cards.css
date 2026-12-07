@@ -265,35 +265,35 @@
     overflow: hidden;
 }
 
+.tree-name-full,
+.tree-name-compact {
+    align-items: baseline;
+}
+
+.tree-name-full:has(.tree-maiden) {
+    --tree-name-lines: 3;
+}
+
 .tree-maiden {
-    display: none;
+    display: inline-flex;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    column-gap: .25em;
+    min-width: 0;
+    max-width: 100%;
     color: var(--tree-card-secondary);
     font-size: 16px;
     font-weight: 500;
 }
 
-.tree-stage[data-detail-level="full"] .tree-maiden {
-    display: flex;
+.tree-name-compact .tree-maiden {
+    font-size: 0.9em;
 }
 
 .tree-dates-full {
     display: flex;
     flex-wrap: wrap;
     gap: 0 5px;
-}
-
-/* Full-width identity above a dedicated bottom action band. The two
-   flexible spacers center ordinary content as far as the footer allows;
-   taller identity blocks consume the upper spacer instead of clipping.
-   Horizontal card padding is unchanged. */
-.tree-stage:is([data-detail-level="full"], [data-detail-level="short"]) .tree-person-card {
-    padding-block: 0;
-    grid-template-rows: minmax(0, 1fr) max-content minmax(calc(var(--tree-action-size) + 4px), 1fr);
-}
-
-.tree-stage:is([data-detail-level="full"], [data-detail-level="short"]) :is(.tree-card-avatar-stack, .tree-card-content) {
-    grid-row: 2;
-    align-self: center;
 }
 
 .tree-dates-full > span {
@@ -826,13 +826,9 @@
     pointer-events: var(--tree-action-pointer-events);
 }
 
-.tree-stage:is([data-detail-level="full"], [data-detail-level="short"]) .tree-person-card .card-actions {
-    inset-block-end: 3px;
-}
-
 /* Share visibility between the controls and their horizontal reservation.
    Keyboard focus reveals controls; any coarse pointer keeps them visible
-   (including hybrid devices). Full/Short keep their separate footer. */
+   (including hybrid devices). */
 @media (hover: hover) and (pointer: fine) {
     .tree-person-card {
         --tree-actions-visible: 0;
@@ -866,8 +862,16 @@
     --tree-action-size: 42px;
 }
 
+.tree-stage[data-detail-level="short"] .tree-name {
+    font-size: 21px;
+}
+
 .tree-stage[data-detail-level="short"] .tree-name-compact {
     --tree-name-lines: 3;
+}
+
+.tree-stage[data-detail-level="short"] .tree-dates {
+    font-size: 19px;
 }
 
 /* Actions and the passive focus badge share the 30% visibility boundary.
@@ -877,18 +881,22 @@
     display: none;
 }
 
-.tree-stage:not([data-hide-card-actions="true"]):is([data-detail-level="compact"], [data-detail-level="identity"]) .tree-person-card {
+.tree-stage:not([data-hide-card-actions="true"]):is([data-detail-level="full"], [data-detail-level="short"], [data-detail-level="compact"], [data-detail-level="identity"]) .tree-person-card {
     --tree-action-reserve: calc(var(--tree-actions-visible) * (2 * var(--tree-action-size) + 4px + 8px));
 }
 
-/* A dated Compact name can use both lines above the action band.
-   Reserve the lane for dates, a lone Compact name, and the Identity
-   name when controls are visible. Subtract the existing badge clearance
-   so the horizontal reservations never add together. */
-.tree-stage[data-detail-level="compact"] .tree-dates-compact,
-.tree-stage[data-detail-level="compact"] .tree-card-content:has(.tree-dates-compact:empty) .tree-name-compact,
-.tree-stage[data-detail-level="identity"] .tree-name-identity {
+/* Keep content vertically centered at all zoom levels and reserve horizontal
+   clearance only on the bottom text element intersecting the action controls.
+   Subtract the existing badge clearance so reservations never add together. */
+.tree-stage:is([data-detail-level="full"], [data-detail-level="short"], [data-detail-level="compact"]) .tree-dates,
+.tree-stage[data-detail-level="full"] .tree-card-content:has(.tree-dates-full:empty) .tree-name-full,
+.tree-stage:is([data-detail-level="short"], [data-detail-level="compact"]) .tree-card-content:has(.tree-dates-compact:empty) .tree-name-compact,
+.tree-stage[data-detail-level="identity"] .tree-name-identity:not(:has(.tree-name-surname)) {
     margin-inline-end: max(0px, calc(var(--tree-action-reserve) - var(--tree-badge-reserve)));
+}
+
+.tree-stage[data-detail-level="identity"] .tree-name-identity > .tree-name-surname {
+    max-width: calc(100% - max(0px, var(--tree-action-reserve) - var(--tree-badge-reserve)));
 }
 
 .tree-stage[data-detail-level="compact"] .tree-person-card {
@@ -921,15 +929,9 @@
     font-size: 34px;
 }
 
-/* Idle Identity keeps two lines. When actions are available and visible,
-   use one line in the reserved lane, including keyboard and touch. */
-.tree-stage:not([data-hide-card-actions="true"])[data-detail-level="identity"] .tree-name-identity {
-    --tree-name-lines: calc(2 - var(--tree-actions-visible));
-}
-
 .tree-stage[data-detail-level="identity"] .tree-person-card {
-    --tree-action-size: 80px;
-    --tree-action-icon-size: 44px;
+    --tree-action-size: 64px;
+    --tree-action-icon-size: 36px;
     --tree-focus-size: 42px;
     --tree-occurrence-size: 44px;
 }

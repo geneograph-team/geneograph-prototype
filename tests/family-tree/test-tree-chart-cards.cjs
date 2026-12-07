@@ -225,8 +225,9 @@ vm.runInContext(`
     assert.equal(record.chartName, 'Anna Alexandra Example-Surname');
     assert.equal(record.chartMaiden, 'Long-Maiden-Surname');
     assert.equal(record.name, 'Anna Alexandra Example-Surname (Long-Maiden-Surname)');
+    assert.equal(record.compactName, 'Anna Alexandra Example-Surname (Long-Maiden-Surname)');
     const html = renderTreePersonCard(record);
-    assert.ok(html.includes('class="tree-maiden tree-name-words" title="Long-Maiden-Surname"><span class="tree-name-word">(Long-Maiden-Surname)</span></span>'));
+    assert.ok(html.includes('<span class="tree-maiden" title="Long-Maiden-Surname"><span class="tree-name-word">(Long-Maiden-Surname)</span></span>'));
     assert.ok(html.includes('aria-label="Anna Alexandra Example-Surname (Long-Maiden-Surname)'));
     assert.ok(html.includes('21 Sep 1918'));
     assert.ok(html.includes('3 Mar 1991'));
@@ -236,7 +237,9 @@ vm.runInContext(`
         [{ first: { year: 1922 } }, null, 'Deceased', 'en', true, '1922 – ?'],
         [null, { first: { year: 1968 } }, 'Deceased', 'ru', true, '? – 1968'],
         [{ first: { year: 1922 } }, null, 'Living', 'en', false, '1922'],
-        [{ first: { year: 1922 } }, { first: { year: 1968 } }, 'Deceased', 'en', true, '1922–1968']
+        [{ first: { year: 1922 } }, { first: { year: 1968 } }, 'Deceased', 'en', true, '1922 – 1968'],
+        [{ dateType: 'Between', first: { year: 1910 }, second: { year: 1915 } }, null, 'Living', 'en', true, 'bet. 1910 – 1915'],
+        [{ dateType: 'Between', first: { year: 1910 }, second: { year: 1915 } }, null, 'Living', 'ru', true, 'между 1910 – 1915']
     ];
     for (const [birth, death, status, language, compact, expected] of dateCases)
         assert.equal(treeCardDatePresentation(birth, death, status, language, compact).join(' '), expected);
@@ -270,9 +273,9 @@ vm.runInContext(`
     assert.ok(largeCountHtml.includes('>×123</button>'));
     assert.ok(secondaryHtml.includes('>×3</span>'));
     assert.ok(!renderTreePersonCard(record).includes('class="tree-card-badges"'));
-    assert.equal(treePersonDisplayNames(record).identityName, 'Anna Example-Surname');
+    assert.equal(treePersonDisplayNames(record).identityName, 'Anna A. Example-Surname');
     assert.equal(treePersonDisplayNames(record).initials.pair, 'AE');
-    assert.ok(html.includes('><span class="tree-name-word">Anna</span> <span class="tree-name-word tree-name-surname">Example-Surname</span></h3>'));
+    assert.ok(html.includes('><span class="tree-name-word">Anna</span> <span class="tree-name-word">A.</span> <span class="tree-name-word tree-name-surname">Example-Surname</span></h3>'));
     assert.equal(renderTreeNameWords('van der Meer', true),
         '<span class="tree-name-word tree-name-surname">van</span> <span class="tree-name-word tree-name-surname">der</span> <span class="tree-name-word tree-name-surname">Meer</span>');
     // Keep authored word boundaries, Unicode, punctuation and safe HTML.
@@ -298,15 +301,20 @@ vm.runInContext(`
     assert.equal(localized.identityName, 'Эдит Вискерфильд');
     assert.equal(localized.initials.pair, 'ЭВ');
     assert.equal(treePersonDisplayNames({ id: 'custom', name: 'Only Name' }).chartName, 'Only Name');
-    // A multiword authored First field is not reinterpreted as Middle.
+    // Multiword First field keeps all words at full/short/compact, and shortens extra words at identity.
     const longFirst = { id: 'custom-long-first', gender: 'female', names: {
         first: 'Екатерина Анатольевна', middle: '', last: 'Примерова', maiden: 'Образцова' } };
     const longFirstNames = treePersonDisplayNames({ ...longFirst, ...treePersonCardNames(longFirst) });
     assert.equal(longFirstNames.chartName, 'Екатерина Анатольевна Примерова');
     assert.equal(longFirstNames.chartMaiden, 'Образцова');
     assert.equal(longFirstNames.compactName, 'Екатерина Анатольевна Примерова (Образцова)');
-    assert.equal(longFirstNames.identityName, 'Екатерина Анатольевна Примерова');
+    assert.equal(longFirstNames.identityName, 'Екатерина А. Примерова');
     assert.equal(longFirstNames.identitySurname, 'Примерова');
+    assert.equal(sceneShortenGivenAndMiddle('Mary Anne', 'Elizabeth'), 'Mary A. E.');
+    assert.equal(sceneShortenGivenAndMiddle('Jean-Luc', 'Pierre'), 'Jean-Luc P.');
+    assert.equal(sceneShortenGivenAndMiddle('Григорий (Гордей)', 'Петрович'), 'Григорий П.');
+    assert.equal(sceneShortenGivenAndMiddle('Григорий (Гордей) Петрович', ''), 'Григорий П.');
+    assert.equal(sceneShortenGivenAndMiddle('Григорий', '"Петрович"'), 'Григорий П.');
     // Simulate the CSS word layout in unscaled coordinates. A complete
     // surname on a visible row wins; only a hidden surname can be fitted.
     const fitStyle = { lineHeight: '44.2px', maxHeight: '88.4px', columnGap: '8.5px', fontSize: '34px' };
@@ -366,6 +374,8 @@ vm.runInContext(`
     const shortName = rule('.tree-stage[data-detail-level="short"] .tree-name-compact');
     assert.ok(shortName.includes('--tree-name-lines: 3;'));
     assert.ok(rule('.tree-maiden').includes('font-weight: 500;'));
+    assert.ok(rule('.tree-maiden').includes('display: inline-flex;'));
+    assert.ok(rule('.tree-name-full:has(.tree-maiden)').includes('--tree-name-lines: 3;'));
     assert.ok(rule('.tree-dates').includes('font-weight: 450;'));
     assert.ok(rule('.tree-dates').includes('margin: 6px 0 0;'));
     assert.ok(rule('.tree-card-avatar-stack > .tree-avatar').includes('font-weight: 700;'));
@@ -440,18 +450,12 @@ vm.runInContext(`
     assert.ok(rule('.tree-card-content').includes('justify-content: safe center;'));
     assert.ok(!styles.includes('grid-template-rows: minmax(0, 1fr) 26px;'));
     assert.ok(!styles.includes('padding-inline-end: calc(2 * var(--tree-action-size) + 4px);'));
-    const fullCard = rule('.tree-stage:is([data-detail-level="full"], [data-detail-level="short"]) .tree-person-card');
-    assert.ok(fullCard.includes('padding-block: 0;'));
-    assert.ok(fullCard.includes('grid-template-rows: minmax(0, 1fr) max-content minmax(calc(var(--tree-action-size) + 4px), 1fr);'));
-    assert.ok(rule('.tree-stage:is([data-detail-level="full"], [data-detail-level="short"]) :is(.tree-card-avatar-stack, .tree-card-content)').includes('grid-row: 2;'));
-    assert.ok(rule('.tree-stage:is([data-detail-level="full"], [data-detail-level="short"]) .tree-person-card .card-actions').includes('inset-block-end: 3px;'));
+    assert.ok(!styles.includes('.tree-stage:is([data-detail-level="full"], [data-detail-level="short"]) .tree-person-card'));
+    assert.ok(rule('.tree-stage[data-detail-level="short"] .tree-name').includes('font-size: 21px;'));
+    assert.ok(rule('.tree-stage[data-detail-level="short"] .tree-dates').includes('font-size: 19px;'));
     assert.ok(rule('.tree-dates-full').includes('gap: 0 5px;'));
-    // Full detail's two name lines, maiden line and two date lines fit
-    // above the 36px actions plus the four-pixel footer clearance.
-    assert.ok(2 * 18 * 1.3 + 16 * 1.3 + 6 + 2 * 16 * 1.3 <= TREE_CARD_H - 4 - 36 - 4);
-    // Short detail fits three name lines plus one compact date line above
-    // its footer; the renderer's compact date formatting emits one line.
-    assert.ok(Math.max(TREE_GEOMETRY.avatarSize, 3 * 18 * 1.3 + 6 + 16 * 1.3) + 42 + 4 <= TREE_CARD_H - 4);
+    // Centered Short detail fits three 21px name lines plus one 19px compact date line inside the card height.
+    assert.ok(3 * 21 * 1.3 + 6 + 19 * 1.3 <= TREE_CARD_H - 4 - 2 * TREE_GEOMETRY.cardPadding);
     assert.equal(treeCardDatePresentation({ first: { year: 1946, month: 2, day: 14 } },
         { first: { year: 2018, month: 11, day: 22 } }, 'Deceased', 'en').join(' '),
         '14 Feb 1946 – 22 Nov 2018');
@@ -484,16 +488,18 @@ vm.runInContext(`
     assert.ok(sampleTreeCard.includes('class="person-photo-edit-button"') && sampleTreeCard.includes('data-person-photo-edit="p1"'),
         'tree person card renders shared change-photo button inside avatar');
     assert.ok(rule('.tree-person-card').includes('--tree-action-reserve: 0px;'));
-    const actionLane = rule('.tree-stage:not([data-hide-card-actions="true"]):is([data-detail-level="compact"], [data-detail-level="identity"]) .tree-person-card');
+    const actionLane = rule('.tree-stage:not([data-hide-card-actions="true"]):is([data-detail-level="full"], [data-detail-level="short"], [data-detail-level="compact"], [data-detail-level="identity"]) .tree-person-card');
     assert.ok(actionLane.includes('--tree-action-reserve: calc(var(--tree-actions-visible) * (2 * var(--tree-action-size) + 4px + 8px));'));
     const content = rule('.tree-card-content');
     assert.ok(content.includes('--tree-badge-reserve: 0px;'));
     assert.ok(content.includes('padding-inline-end: var(--tree-badge-reserve);'));
     assert.ok(!content.includes('--tree-action-reserve'));
-    const lineClearance = '.tree-stage[data-detail-level="compact"] .tree-dates-compact,'
-        + '\\n.tree-stage[data-detail-level="compact"] .tree-card-content:has(.tree-dates-compact:empty) .tree-name-compact,'
-        + '\\n.tree-stage[data-detail-level="identity"] .tree-name-identity';
+    const lineClearance = '.tree-stage:is([data-detail-level="full"], [data-detail-level="short"], [data-detail-level="compact"]) .tree-dates,'
+        + '\\n.tree-stage[data-detail-level="full"] .tree-card-content:has(.tree-dates-full:empty) .tree-name-full,'
+        + '\\n.tree-stage:is([data-detail-level="short"], [data-detail-level="compact"]) .tree-card-content:has(.tree-dates-compact:empty) .tree-name-compact,'
+        + '\\n.tree-stage[data-detail-level="identity"] .tree-name-identity:not(:has(.tree-name-surname))';
     assert.ok(rule(lineClearance).includes('margin-inline-end: max(0px, calc(var(--tree-action-reserve) - var(--tree-badge-reserve)));'));
+    assert.ok(rule('.tree-stage[data-detail-level="identity"] .tree-name-identity > .tree-name-surname').includes('max-width: calc(100% - max(0px, var(--tree-action-reserve) - var(--tree-badge-reserve)));'));
     assert.ok(rule('.tree-stage:is([data-detail-level="short"], [data-detail-level="compact"]) .tree-dates-compact:not(:empty)').includes('display: grid;'));
     assert.ok(rule('.tree-dates:empty').includes('display: none;'));
     assert.ok(rule('.tree-stage:not([data-hide-focus-badge="true"]) .tree-person-card.has-tree-occurrences.is-focus-person .tree-card-content')
@@ -502,11 +508,10 @@ vm.runInContext(`
     const identityCard = rule('.tree-stage[data-detail-level="identity"] .tree-person-card');
     assert.ok(compactCard.includes('--tree-action-size: 56px;'));
     assert.ok(compactCard.includes('--tree-action-icon-size: 32px;'));
-    assert.ok(identityCard.includes('--tree-action-size: 80px;'));
-    assert.ok(identityCard.includes('--tree-action-icon-size: 44px;'));
+    assert.ok(identityCard.includes('--tree-action-size: 64px;'));
+    assert.ok(identityCard.includes('--tree-action-icon-size: 36px;'));
     assert.ok(rule('.tree-person-card .card-action svg').includes('width: var(--tree-action-icon-size);'));
-    const identityLines = rule('.tree-stage:not([data-hide-card-actions="true"])[data-detail-level="identity"] .tree-name-identity');
-    assert.ok(identityLines.includes('--tree-name-lines: calc(2 - var(--tree-actions-visible));'));
+    assert.ok(!styles.includes('--tree-name-lines: calc(2 - var(--tree-actions-visible));'));
     assert.ok(rule('.tree-name').includes('--tree-name-lines: 2;'));
     assert.ok(!styles.includes('.tree-stage:not([data-hide-card-actions="true"])[data-detail-level="compact"] .tree-name-compact'));
     assert.ok(rule('.tree-stage[data-detail-level="compact"] .tree-name').includes('font-size: 25px;'));

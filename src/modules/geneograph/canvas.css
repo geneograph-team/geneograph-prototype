@@ -712,29 +712,29 @@
     }
 }
 
-/* Chart cards put the portrait beside a compact identity and date column. */
-.geneo-node-person[data-geneo-person-card-style="chart"] {
+/* Chart and Compact cards share the measured row layout and action scale. */
+.geneo-node-person:is([data-geneo-person-card-style="chart"], [data-geneo-person-card-style="compact"]) {
     --geneo-chart-action-size: 36px;
     --geneo-chart-icon-size: 22px;
-    --geneo-chart-action-bottom: 3px;
-    --geneo-chart-photo-size: var(--geneo-card-photo-target, 112px);
+    --geneo-chart-action-bottom: 6px;
+    --geneo-chart-photo-size: var(--geneo-card-photo-target, 96px);
     --geneo-chart-initials-size: 36px;
     --geneo-chart-border-offset: var(--geneo-node-stroke-width, 0px);
 }
 
-.geneo-node-person[data-geneo-person-card-style="chart"].stroke-none {
+.geneo-node-person:is([data-geneo-person-card-style="chart"], [data-geneo-person-card-style="compact"]).stroke-none {
     --geneo-chart-border-offset: 0px;
 }
 
-.geneo-node-person[data-geneo-person-card-style="chart"] .geneo-chart-card-content {
+.geneo-node-person:is([data-geneo-person-card-style="chart"], [data-geneo-person-card-style="compact"]) .geneo-chart-card-content {
     padding: 0;
     display: block;
 }
 
 .geneo-chart-card-content .geneo-person-avatar {
     --person-avatar-width: var(--geneo-chart-photo-size);
-    --person-avatar-height: var(--geneo-chart-photo-size);
-    --person-avatar-radius: 7px;
+    --person-avatar-height: var(--geneo-chart-photo-height, var(--geneo-chart-photo-size));
+    --person-avatar-radius: var(--geneo-chart-photo-radius, 7px);
     --person-avatar-font-size: var(--geneo-chart-initials-size);
     position: absolute;
     left: calc(var(--geneo-chart-photo-x) - var(--geneo-chart-border-offset));
@@ -1036,34 +1036,6 @@
 }
 .geneo-node-person[data-geneo-person-card-style="portrait"] .geneo-person-edit-action { right: 54px; }
 
-.geneo-person-action-gap {
-    position: absolute;
-    z-index: 9;
-    right: 48px;
-    bottom: 15px;
-    width: 12px;
-    height: 32px;
-    background: var(--geneo-node-gap-bg, transparent);
-    pointer-events: none;
-    opacity: 0;
-    visibility: hidden;
-}
-
-.geneo-node-person:is(.selected, :focus-visible, :has(:focus-visible)) .geneo-person-action-gap {
-    opacity: 1;
-    visibility: visible;
-}
-
-.geneo-node-person[data-geneo-person-card-style="compact"] .geneo-person-action-gap {
-    right: 47px;
-    bottom: 13px;
-}
-
-.geneo-node-person:is(.selected, :focus-visible, :has(:focus-visible))[data-geneo-person-card-style="compact"] .geneo-person-life-summary {
-    clip-path: inset(0 59px 0 0);
-    font-size: var(--geneo-card-details-size);
-}
-
 @container geneo-person-card (max-width: 219px) {
     .geneo-node-person[data-geneo-person-card-style="portrait"] .geneo-person-name { font-size: var(--geneo-card-name-size); }
     .geneo-node-person[data-geneo-person-card-style="portrait"] .geneo-person-life-summary { font-size: var(--geneo-card-details-size); }
@@ -1132,9 +1104,9 @@
     display: block;
 }
 
-.geneo-node-person:not([data-geneo-person-card-style="chart"]):is(.selected:hover, :focus-visible, :has(:focus-visible))
+.geneo-node-person:not([data-geneo-person-card-style="chart"]):not([data-geneo-person-card-style="compact"]):is(.selected:hover, :focus-visible, :has(:focus-visible))
     :is(.geneo-person-add-relative, .geneo-person-edit-action),
-.geneo-node-person[data-geneo-person-card-style="chart"][data-geneo-chart-actions-visible]
+.geneo-node-person:is([data-geneo-person-card-style="chart"], [data-geneo-person-card-style="compact"])[data-geneo-chart-actions-visible]
     :is(.geneo-person-add-relative, .geneo-person-edit-action) {
     opacity: 1;
     visibility: visible;
@@ -1142,7 +1114,7 @@
 }
 
 @media (hover: none) {
-    .geneo-node-person:not([data-geneo-person-card-style="chart"]).selected :is(.geneo-person-add-relative, .geneo-person-edit-action) {
+    .geneo-node-person:not([data-geneo-person-card-style="chart"]):not([data-geneo-person-card-style="compact"]).selected :is(.geneo-person-add-relative, .geneo-person-edit-action) {
         opacity: 1;
         visibility: visible;
         pointer-events: auto;
@@ -1176,47 +1148,32 @@
     height: 44px;
 }
 
-.geneo-node-person[data-geneo-person-card-style="compact"] :is(.geneo-person-add-relative, .geneo-person-edit-action) {
-    width: 44px;
-    height: 44px;
-    right: 9px;
-    bottom: 7px;
-}
-
-.geneo-node-person[data-geneo-person-card-style="compact"] .geneo-person-edit-action {
-    right: 53px;
-}
-
-.geneo-node-person[data-geneo-person-card-style="chart"] :is(.geneo-person-add-relative, .geneo-person-edit-action) {
+.geneo-node-person:is([data-geneo-person-card-style="chart"], [data-geneo-person-card-style="compact"]) :is(.geneo-person-add-relative, .geneo-person-edit-action) {
     width: var(--geneo-chart-action-size);
     height: var(--geneo-chart-action-size);
     right: 8px;
     bottom: var(--geneo-chart-action-bottom);
 }
 
-.geneo-node-person[data-geneo-person-card-style="chart"] .geneo-person-edit-action {
+.geneo-node-person:is([data-geneo-person-card-style="chart"], [data-geneo-person-card-style="compact"]) .geneo-person-edit-action {
     right: calc(12px + var(--geneo-chart-action-size));
 }
 
-.geneo-node-person[data-geneo-person-card-style="chart"] :is(.geneo-person-add-relative, .geneo-person-edit-action) svg {
+.geneo-node-person:is([data-geneo-person-card-style="chart"], [data-geneo-person-card-style="compact"]) :is(.geneo-person-add-relative, .geneo-person-edit-action) svg {
     width: var(--geneo-chart-icon-size);
     height: var(--geneo-chart-icon-size);
 }
 
-.geneo-node-person[data-geneo-person-card-style="chart"][data-geneo-person-card-photo-align="right"]:has(.geneo-person-avatar:not([hidden])) :is(.geneo-person-edit-action, .geneo-person-add-relative) {
+.geneo-node-person:is([data-geneo-person-card-style="chart"], [data-geneo-person-card-style="compact"])[data-geneo-person-card-photo-align="right"]:has(.geneo-person-avatar:not([hidden])) :is(.geneo-person-edit-action, .geneo-person-add-relative) {
     right: auto;
     left: 8px;
 }
 
-.geneo-node-person[data-geneo-person-card-style="chart"][data-geneo-person-card-photo-align="right"]:has(.geneo-person-avatar:not([hidden])) .geneo-person-add-relative {
+.geneo-node-person:is([data-geneo-person-card-style="chart"], [data-geneo-person-card-style="compact"])[data-geneo-person-card-photo-align="right"]:has(.geneo-person-avatar:not([hidden])) .geneo-person-add-relative {
     left: calc(12px + var(--geneo-chart-action-size));
 }
 
-.geneo-node-person[data-geneo-person-card-style="chart"]:is([data-geneo-detail="compact"], [data-geneo-detail="identity"]) {
-    --geneo-chart-action-bottom: 6px;
-}
-
-.geneo-node-person[data-geneo-person-card-style="chart"][data-geneo-chart-hide-actions] :is(.geneo-person-edit-action, .geneo-person-add-relative, .geneo-avatar-action) {
+.geneo-node-person:is([data-geneo-person-card-style="chart"], [data-geneo-person-card-style="compact"])[data-geneo-chart-hide-actions] :is(.geneo-person-edit-action, .geneo-person-add-relative, .geneo-avatar-action) {
     display: none;
 }
 
@@ -3200,7 +3157,7 @@
 
 [data-geneo-stage] .geneo-node-person[data-geneo-detail="label"] .geneo-semantic-name { font-size: min(26cqw, 32cqh); }
 
-[data-geneo-stage] .geneo-node-person:not([data-geneo-person-card-style="chart"])[data-geneo-detail="label"] .geneo-person-node-content {
+[data-geneo-stage] .geneo-node-person:not([data-geneo-person-card-style="chart"]):not([data-geneo-person-card-style="compact"])[data-geneo-detail="label"] .geneo-person-node-content {
     display: grid;
     place-items: center;
     padding: 4cqw;

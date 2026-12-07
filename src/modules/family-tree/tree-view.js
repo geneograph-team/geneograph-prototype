@@ -625,10 +625,15 @@ function treePersonDisplayNames(person)
     const compactName = person.compactName && person.compactName !== raw
         ? localize(person.compactName) : displayName;
     const given = localize(normalizeNameSegment(person.first || names.first));
+    const middle = localize(normalizeNameSegment(names.middle));
     const family = localize(normalizeNameSegment(names.last || names.maiden));
-    const identityName = given ? [given, family].filter(Boolean).join(' ') : compactName;
+    const shortenedGiven = typeof sceneShortenGivenAndMiddle === 'function'
+        ? sceneShortenGivenAndMiddle(given, middle)
+        : given;
+    const identityName = shortenedGiven ? [shortenedGiven, family].filter(Boolean).join(' ') : compactName;
     return { displayName, compactName, givenName: given || compactName, identityName,
-        identitySurname: given ? family : '',
+        identityGiven: shortenedGiven || given || compactName,
+        identitySurname: shortenedGiven ? family : '',
         initials: treeCardInitials(person, localize),
         chartName: person.chartName ? localize(person.chartName) : displayName,
         chartMaiden: person.chartMaiden ? localize(person.chartMaiden) : '' };
@@ -751,9 +756,9 @@ function renderTreePersonCard(person)
           === treeProjectViewState()
               .focusPersonId;
 
-    const { displayName, compactName, givenName, identityName, identitySurname, initials, chartName, chartMaiden } = treePersonDisplayNames(person);
+    const { displayName, compactName, givenName, identityName, identityGiven, identitySurname, initials, chartName, chartMaiden } = treePersonDisplayNames(person);
     const identityWords = identitySurname
-        ? renderTreeNameWords(givenName) + ' ' + renderTreeNameWords(identitySurname, true)
+        ? renderTreeNameWords(identityGiven) + ' ' + renderTreeNameWords(identitySurname, true)
         : renderTreeNameWords(identityName);
     const dates = treeCardDatePresentation(person.birthFact, person.deathFact, person.status, state.language);
     const editLabel = state.language === 'ru' ? `Редактировать: ${displayName}` : `Edit ${displayName}`;
@@ -825,11 +830,10 @@ function renderTreePersonCard(person)
               class="tree-name tree-name-full tree-name-words"
               title="${escapeHtml(displayName)}">
 
-              ${renderTreeNameWords(chartName)}
+              ${renderTreeNameWords(chartName)}${chartMaiden ? `<span class="tree-maiden" title="${escapeHtml(chartMaiden)}">${renderTreeNameWords('(' + chartMaiden + ')')}</span>` : ''}
             </h3>
-            ${chartMaiden ? `<span class="tree-maiden tree-name-words" title="${escapeHtml(chartMaiden)}">${renderTreeNameWords('(' + chartMaiden + ')')}</span>` : ''}
 
-            <h3 class="tree-name tree-name-compact tree-name-words" title="${escapeHtml(displayName)}">${renderTreeNameWords(compactName)}</h3>
+            <h3 class="tree-name tree-name-compact tree-name-words" title="${escapeHtml(displayName)}">${renderTreeNameWords(chartName)}${chartMaiden ? `<span class="tree-maiden" title="${escapeHtml(chartMaiden)}">${renderTreeNameWords('(' + chartMaiden + ')')}</span>` : ''}</h3>
             ${renderTreeCardDateLines(
                 person
             )}

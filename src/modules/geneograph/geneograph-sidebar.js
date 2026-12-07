@@ -1207,7 +1207,7 @@ function geneoUpdatePersonPaintVariables(element, visible, diagram)
     const avatar = geneoPersonAvatarPaint(visible, diagram);
     element.style.setProperty('--geneo-person-avatar-bg', avatar.fill);
     element.style.setProperty('--geneo-person-avatar-ink', avatar.ink);
-    element.style.setProperty('--geneo-person-secondary-ink', geneoPersonSecondaryInk(visible, diagram, element.dataset.geneoPersonCardStyle === 'chart'));
+    element.style.setProperty('--geneo-person-secondary-ink', geneoPersonSecondaryInk(visible, diagram, geneoIsChartLayoutStyle(element.dataset.geneoPersonCardStyle)));
     const actionInks = geneoPersonActionInks(visible, diagram);
     element.style.setProperty('--geneo-person-action-ink', actionInks.normal);
     element.style.setProperty('--geneo-person-action-hover-ink', actionInks.hover);

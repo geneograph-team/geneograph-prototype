@@ -720,27 +720,29 @@ function geneoPngDrawDirectNode(context, node, board, personById, scale, descrip
         const img = photo?.src ? loadedImages.get(String(photo.src)) : null;
         if (img && info.personInfo.avatarSize > 0)
         {
-            const { avatarX, avatarY, avatarSize, avatarRadius } = info.personInfo;
-            const natW = img.naturalWidth || avatarSize;
-            const natH = img.naturalHeight || avatarSize;
-            const ratio = Math.max(avatarSize / natW, avatarSize / natH);
+            const { avatarX, avatarY, avatarSize, avatarHeight, avatarRadius, avatarCorners } = info.personInfo;
+            const avatarW = avatarSize;
+            const avatarH = avatarHeight || avatarSize;
+            const natW = img.naturalWidth || avatarW;
+            const natH = img.naturalHeight || avatarH;
+            const ratio = Math.max(avatarW / natW, avatarH / natH);
             const drawW = natW * ratio;
             const drawH = natH * ratio;
             context.save();
             context.beginPath?.();
             if (typeof context.roundRect === 'function')
             {
-                context.roundRect(avatarX, avatarY, avatarSize, avatarSize, avatarRadius);
+                context.roundRect(avatarX, avatarY, avatarW, avatarH, avatarCorners || avatarRadius);
             }
             else
             {
-                context.rect?.(avatarX, avatarY, avatarSize, avatarSize);
+                context.rect?.(avatarX, avatarY, avatarW, avatarH);
             }
             context.clip?.();
             context.drawImage?.(
                 img,
-                avatarX + (avatarSize - drawW) / 2,
-                avatarY + (avatarSize - drawH) / 2,
+                avatarX + (avatarW - drawW) / 2,
+                avatarY + (avatarH - drawH) / 2,
                 drawW,
                 drawH
             );
@@ -1256,6 +1258,29 @@ async function geneoSvgRenderDirectBoard({
             const pi = info.personInfo;
             if (pi.showPhoto && pi.avatarSize > 0)
             {
+                const avatarW = pi.avatarSize;
+                const avatarH = pi.avatarHeight || pi.avatarSize;
+                const makeAvatarShape = (extra = {}) =>
+                {
+                    if (Array.isArray(pi.avatarCorners) && pi.avatarCorners.length === 4 && pi.avatarCorners.some(r => r > 0))
+                    {
+                        const maxR = Math.min(avatarW, avatarH) / 2;
+                        const [tl, tr, br, bl] = pi.avatarCorners.map(r => Math.max(0, Math.min(maxR, Number(r) || 0)));
+                        const x0 = pi.avatarX, y0 = pi.avatarY, x1 = x0 + avatarW, y1 = y0 + avatarH;
+                        const d = `M ${x0 + tl} ${y0} H ${x1 - tr}`
+                            + (tr ? ` Q ${x1} ${y0} ${x1} ${y0 + tr}` : '')
+                            + ` V ${y1 - br}`
+                            + (br ? ` Q ${x1} ${y1} ${x1 - br} ${y1}` : '')
+                            + ` H ${x0 + bl}`
+                            + (bl ? ` Q ${x0} ${y1} ${x0} ${y1 - bl}` : '')
+                            + ` V ${y0 + tl}`
+                            + (tl ? ` Q ${x0} ${y0} ${x0 + tl} ${y0}` : '') + ' Z';
+                        return geneoSvgElement('path', { d, ...extra });
+                    }
+                    return geneoSvgElement('rect', {
+                        x: pi.avatarX, y: pi.avatarY, width: avatarW, height: avatarH, rx: pi.avatarRadius, ...extra
+                    });
+                };
                 const avatar = typeof geneoPersonAvatarModel === 'function' ? geneoPersonAvatarModel(person) : null;
                 const photo = avatar
                     ? (typeof getPhoto === 'function' ? getPhoto(avatar.primaryPhotoId, { projectId: board.projectId }) : null)
@@ -1266,25 +1291,20 @@ async function geneoSvgRenderDirectBoard({
                     const href = await geneoSvgDirectPhotoHref(photo.src, `person ${node.id}`, dataUrlCache);
                     const clipId = 'geneo-export-clip-' + clips.childElementCount;
                     const clip = geneoSvgElement('clipPath', { id: clipId });
-                    clip.append(geneoSvgElement('rect', {
-                        x: pi.avatarX, y: pi.avatarY, width: pi.avatarSize, height: pi.avatarSize, rx: pi.avatarRadius
-                    }));
+                    clip.append(makeAvatarShape());
                     clips.append(clip);
                     svg.append(geneoSvgElement('image', {
-                        x: pi.avatarX, y: pi.avatarY, width: pi.avatarSize, height: pi.avatarSize,
+                        x: pi.avatarX, y: pi.avatarY, width: avatarW, height: avatarH,
                         href, preserveAspectRatio: 'xMidYMid slice', 'clip-path': `url(#${clipId})`
                     }));
                 }
                 else
                 {
-                    svg.append(geneoSvgElement('rect', {
-                        x: pi.avatarX, y: pi.avatarY, width: pi.avatarSize, height: pi.avatarSize,
-                        rx: pi.avatarRadius, fill: pi.avatarFill
-                    }));
-                    const initSize = /(\d+(?:\.\d+)?)px/.exec(pi.initialsFont)?.[1] || Math.max(10, pi.avatarSize * 0.36);
+                    svg.append(makeAvatarShape({ fill: pi.avatarFill }));
+                    const initSize = /(\d+(?:\.\d+)?)px/.exec(pi.initialsFont)?.[1] || Math.max(10, Math.min(avatarW, avatarH) * 0.36);
                     svg.append(geneoSvgElement('text', {
-                        x: pi.avatarX + pi.avatarSize / 2,
-                        y: pi.avatarY + pi.avatarSize / 2,
+                        x: pi.avatarX + avatarW / 2,
+                        y: pi.avatarY + avatarH / 2,
                         fill: pi.avatarInk,
                         'font-family': 'Inter, system-ui, sans-serif',
                         'font-size': initSize,

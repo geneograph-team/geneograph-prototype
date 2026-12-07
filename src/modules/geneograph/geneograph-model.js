@@ -50,10 +50,15 @@ const GENEO_PERSON_CARD_FORMAT_KEYS = [
 
 const GENEO_PERSON_CARD_FONT_DEFAULTS = Object.freeze({
     standard: { nameFontSize: 19, detailsFontSize: 13 },
-    compact: { nameFontSize: 18, detailsFontSize: 14 },
+    compact: { nameFontSize: 18, detailsFontSize: 16 },
     chart: { nameFontSize: 18, detailsFontSize: 16 },
     portrait: { nameFontSize: 20, detailsFontSize: 14 }
 });
+
+function geneoIsChartLayoutStyle(style)
+{
+    return style === 'chart' || style === 'compact';
+}
 
 const GENEO_PERSON_CARD_FONT_RANGES = Object.freeze({
     nameFontSize: [14, 48],
@@ -128,12 +133,12 @@ const GENEO_PERSON_CARD_GEOMETRY =
         },
 
         compact: {
-            width: 320,
+            width: 400,
             height: 160,
-            minWidth: 230,
-            minHeight: 110,
-            maxWidth: 560,
-            maxHeight: 340
+            minWidth: 260,
+            minHeight: 120,
+            maxWidth: 700,
+            maxHeight: 360
         },
 
         chart: {
@@ -321,7 +326,7 @@ function geneoDefaultPersonCardSettings(
         dateFormat: 'full',
         photoSize: 100,
         photoAlignment: 'left',
-        alignment: 'left',
+        alignment: normalizedStyle === 'compact' || normalizedStyle === 'portrait' ? 'center' : 'left',
         nameAlignment: 'left',
         ...GENEO_PERSON_CARD_FONT_DEFAULTS[normalizedStyle],
 
@@ -486,7 +491,7 @@ function normalizeGeneographPersonCardSettings(
             if (typeof presetFields[field] === 'boolean')
                 cardFields[field] = presetFields[field];
         });
-        cardFields.photo = cardStyle !== 'compact' && photoByStyle[cardStyle];
+        cardFields.photo = photoByStyle[cardStyle];
         cardFields.linkIndicator = fields.linkIndicator;
         styleSettings[cardStyle] = { fields: cardFields };
         GENEO_PERSON_CARD_FORMAT_KEYS.forEach(key =>
@@ -496,7 +501,7 @@ function normalizeGeneographPersonCardSettings(
                 && ['compact', 'portrait'].includes(style)
                 ? cardDefaults.alignment : preset[key];
             styleSettings[cardStyle][key] = key === 'alignment'
-                && ['compact', 'portrait'].includes(cardStyle)
+                && cardStyle === 'portrait'
                     ? 'center'
                     : geneoPersonCardEnumValue(key, legacyAlignment, cardDefaults[key]);
         });
@@ -669,7 +674,7 @@ function normalizeGeneographPersonCardOverrides(
         GENEO_PERSON_CARD_FORMAT_KEYS.forEach(key =>
         {
             styleSettings[style][key] = key === 'alignment'
-                && ['compact', 'portrait'].includes(style)
+                && style === 'portrait'
                     ? null
                     : key === 'alignment' && !saved && style !== legacyStyle
                       && ['compact', 'portrait'].includes(legacyStyle)
@@ -790,7 +795,7 @@ function geneoPersonCardEffectiveSettings(
           value('photoAlignment'),
 
         alignment:
-          style === 'compact' ? 'center' : value('alignment'),
+          style === 'portrait' ? 'center' : value('alignment'),
 
         nameAlignment:
           style === 'standard' ? value('nameAlignment') : value('alignment'),
@@ -805,8 +810,7 @@ function geneoPersonCardEffectiveSettings(
                 photoOverride === null
                     ? {}
                     : { photo: photoOverride }
-            ),
-            ...(style === 'compact' ? { photo: false } : {})
+            )
         },
 
         cornerRadius:
@@ -879,7 +883,6 @@ function geneoPersonCardFieldSupported(
     field
 )
 {
-    if (field === 'photo' && style === 'compact') return false;
     if (field === 'livingStatus') return style === 'standard';
 
     if (
@@ -1293,7 +1296,7 @@ function geneoPersonCardPhotoBaseSize(
 
     const baseSize = {
         standard: 64,
-        chart: 112,
+        chart: typeof SCENE_CHART_CARD_GEOMETRY !== 'undefined' ? SCENE_CHART_CARD_GEOMETRY.avatarSize : 96,
         portrait: 130
     }[style] || 64;
 

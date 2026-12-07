@@ -456,7 +456,7 @@ function renderGeneographPersonCardControls({
                     !settings.fields.photo
                 ) : ''}
 
-              ${['standard', 'chart'].includes(settings.style)
+              ${['standard', 'chart', 'compact'].includes(settings.style)
                     ? select('photoAlignment', 'Photo alignment', '', !settings.fields.photo)
                     : ''}
 
@@ -464,7 +464,7 @@ function renderGeneographPersonCardControls({
                     settings.style === 'standard'
                         ? `${select('nameAlignment', 'Name alignment')}
                            ${select('alignment', 'Dates alignment')}`
-                        : settings.style === 'chart'
+                        : ['chart', 'compact'].includes(settings.style)
                         ? select('alignment', 'Text alignment')
                         : `
                     <div class="geneo-field">
@@ -1220,11 +1220,11 @@ function renderGeneographPersonMultiSelectionControls(
               ${select('dateFormat', 'Date format', nodes.every(node => !geneoPersonCardEffectiveSettings(node).fields.dates))}
               ${styles.some(cardStyle => cardStyle !== 'compact')
                   ? select('photoSize', 'Photo size', nodes.every(node => node.type !== 'person' || geneoPersonCardEffectiveSettings(node).style === 'compact' || !geneoPersonCardEffectiveSettings(node).fields.photo)) : ''}
-              ${styles.every(cardStyle => ['standard', 'chart'].includes(cardStyle))
+              ${styles.every(cardStyle => ['standard', 'chart', 'compact'].includes(cardStyle))
                   ? select('photoAlignment', 'Photo alignment', nodes.every(node => !geneoPersonCardEffectiveSettings(node).fields.photo)) : ''}
               ${style === 'standard' ? `${select('nameAlignment', 'Name alignment')}${select('alignment', 'Dates alignment')}` : ''}
-              ${style === 'chart' ? select('alignment', 'Text alignment') : ''}
-              ${['compact', 'portrait'].includes(style) ? `<div class="geneo-field"><span class="geneo-field-label">Text alignment</span><span class="geneo-selection-help">Centered by this style</span></div>` : ''}
+              ${['chart', 'compact'].includes(style) ? select('alignment', 'Text alignment') : ''}
+              ${style === 'portrait' ? `<div class="geneo-field"><span class="geneo-field-label">Text alignment</span><span class="geneo-selection-help">Centered by this style</span></div>` : ''}
             </div>
           </div>
           <div class="geneo-person-card-control-group">

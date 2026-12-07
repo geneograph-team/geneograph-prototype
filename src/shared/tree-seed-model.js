@@ -215,7 +215,7 @@ function treePersonCardNames(person, context)
     };
     const name = format(middleName);
     const separateMaiden = shouldShowMaiden && Boolean(firstName || middleName || effectiveSurname);
-    return { name, compactName: middleName ? format('') : name,
+    return { name, compactName: name,
         ...(separateMaiden ? { chartName: format(middleName, false), chartMaiden: maidenSurname } : {}) };
 }
 

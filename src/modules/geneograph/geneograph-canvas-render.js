@@ -483,9 +483,16 @@ function geneoChartNativeRows(info, node)
 
 function geneoChartNativeAvatarStyle(info, node)
 {
+    const corners = Array.isArray(info.avatarCorners)
+        ? info.avatarCorners.map(r => r + 'px').join(' ')
+        : (info.avatarRadius ?? 7) + 'px';
     return {
-        'photo-x': info.avatarX - node.x, 'photo-y': info.avatarY - node.y,
-        'photo-size': info.avatarSize, 'initials-size': info.initialsSize
+        'photo-x': (info.avatarX - node.x) + 'px',
+        'photo-y': (info.avatarY - node.y) + 'px',
+        'photo-size': info.avatarSize + 'px',
+        'photo-height': (info.avatarHeight || info.avatarSize) + 'px',
+        'photo-radius': corners,
+        'initials-size': info.initialsSize + 'px'
     };
 }
 
@@ -505,8 +512,8 @@ function geneoSyncChartNativeCard(card, node, scene, metrics)
         && card.contains(document.activeElement)) card.focus({ preventScroll: true });
     card.toggleAttribute('data-geneo-chart-hide-actions', metrics.hideActions);
     card.toggleAttribute('data-geneo-chart-actions-visible', metrics.actionsVisible);
-    for (const [name, value] of Object.entries({ action: metrics.actions, icon: metrics.icon, ...geneoChartNativeAvatarStyle(info, node) }))
-        card.style.setProperty('--geneo-chart-' + name + (name === 'action' || name === 'icon' ? '-size' : ''), value + 'px');
+    for (const [name, value] of Object.entries({ action: metrics.actions + 'px', icon: metrics.icon + 'px', ...geneoChartNativeAvatarStyle(info, node) }))
+        card.style.setProperty('--geneo-chart-' + name + (name === 'action' || name === 'icon' ? '-size' : ''), String(value));
     // Initial markup uses local properties for snapshots; remove them so that
     // the mounted card inherits the updated descriptor.
     for (const name of Object.keys(geneoChartNativeAvatarStyle(info, node)))
@@ -543,7 +550,7 @@ function renderGeneographPersonNode(
             } (${model.maidenName})`
             : model.displayName;
 
-    const chartInfo = model.settings.style === 'chart'
+    const chartInfo = geneoIsChartLayoutStyle(model.settings.style)
         ? geneoCardPaintDescriptor(node, person, selectedGeneographDiagram(), false, 'full').personInfo : null;
     const avatarModel = geneoPersonAvatarModel(person);
     if (chartInfo) avatarModel.names.initials = chartInfo.initials;
@@ -559,7 +566,7 @@ function renderGeneographPersonNode(
     if (chartInfo?.chartRows)
     {
         const style = Object.entries(geneoChartNativeAvatarStyle(chartInfo, node))
-            .map(([key, value]) => '--geneo-chart-' + key + ':' + value + 'px').join(';');
+            .map(([key, value]) => '--geneo-chart-' + key + ':' + value).join(';');
         return '<div class="geneo-person-node-content geneo-chart-card-content" style="' + escapeHtml(style) + '">'
             + avatar + '<div class="geneo-chart-rows" aria-hidden="true">' + geneoChartNativeRows(chartInfo, node) + '</div></div>';
     }
@@ -1215,7 +1222,7 @@ function renderGeneographObject(node, { snapshot = false } = {})
         ...(avatarPaint ? [
             `--geneo-person-avatar-bg:${avatarPaint.fill}`,
             `--geneo-person-avatar-ink:${avatarPaint.ink}`,
-            `--geneo-person-secondary-ink:${geneoPersonSecondaryInk(visibleAppearance, diagram, personSettings?.style === 'chart')}`,
+            `--geneo-person-secondary-ink:${geneoPersonSecondaryInk(visibleAppearance, diagram, geneoIsChartLayoutStyle(personSettings?.style))}`,
             `--geneo-person-action-ink:${actionInks.normal}`,
             `--geneo-person-action-hover-ink:${actionInks.hover}`
         ] : []),
@@ -1342,8 +1349,6 @@ function renderGeneographObject(node, { snapshot = false } = {})
                       <button type="button" data-geneo-image-crop-cancel>${escapeHtml(t('Cancel'))}</button>
                       <button type="button" data-geneo-image-crop-apply>${escapeHtml(t('Apply'))}</button>
                     </div>`; })() : ''}
-
-          ${node.type === 'person' && ['compact', 'portrait'].includes(personSettings?.style) ? '<span class="geneo-person-action-gap" aria-hidden="true"></span>' : ''}
 
           ${
                 node.type === 'person'

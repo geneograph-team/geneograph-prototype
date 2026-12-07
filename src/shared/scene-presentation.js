@@ -76,7 +76,7 @@ function scenePersonCardDates(birth, death, status, language, compact = false)
                 ? { 'About / Circa': 'ок.', Calculated: 'выч.', Before: 'до', After: 'после' }
                 : { 'About / Circa': 'c.', Calculated: 'calc.', Before: 'bef.', After: 'aft.' })[date.dateType];
             if (date.dateType === 'Between')
-                return { text: (language === 'ru' ? 'между ' : 'bet. ') + year + '–' + compactPart(date.second), detailed: false };
+                return { text: (language === 'ru' ? 'между ' : 'bet. ') + year + ' – ' + compactPart(date.second), detailed: false };
             return { text: qualifier ? qualifier + ' ' + year : String(year), detailed: false };
         }
         return { text: genealogyDateDisplay(date, language, { padDay: false }),
@@ -85,7 +85,7 @@ function scenePersonCardDates(birth, death, status, language, compact = false)
     const start = format(birth), end = format(death);
     const living = normalizeLivingStatus(status);
     if (start.text && end.text)
-        return start.detailed || end.detailed ? [start.text, '– ' + end.text] : [start.text + '–' + end.text];
+        return start.detailed || end.detailed ? [start.text, '– ' + end.text] : [start.text + ' – ' + end.text];
     if (end.text) return ['? – ' + end.text];
     if (start.text) return [start.text + (living === 'Living' ? '' : ' – ?')];
     if (living === 'Living') return [];
@@ -94,20 +94,25 @@ function scenePersonCardDates(birth, death, status, language, compact = false)
         : (living === 'Deceased' ? 'Deceased' : 'Unknown')];
 }
 
-// Chart uses Tree's type hierarchy, with bounded, quantized screen-size compensation.
+const SCENE_CHART_CARD_GEOMETRY = Object.freeze({
+    padding: 14,
+    contentGap: 12,
+    avatarSize: 96,
+    thumbnailAvatarBoost: 14
+});
+
+// Chart uses Tree's exact type hierarchy, padding, avatar size, and action scale.
 function sceneChartCardMetrics(width, height, detail, scale = 1, actionsVisible = false)
 {
     const projectedWidth = width * scale, projectedHeight = height * scale;
-    const actions = { full: 36, short: 42, compact: 40, identity: 40 }[detail] || 0;
-    const icon = { full: 22, short: 22, compact: 24, identity: 24 }[detail] || 0;
+    const actions = { full: 36, short: 42, compact: 56, identity: 64 }[detail] || 0;
+    const icon = { full: 22, short: 22, compact: 32, identity: 36 }[detail] || 0;
     const hideActions = !actions || projectedWidth < 120 || projectedHeight < 48;
-    const adaptive = base => Math.min(base * 1.25, Math.max(base, Math.ceil(11 / Math.max(.03, scale) / 2) * 2));
     const name = detail === 'label'
         ? Math.min(104, Math.max(33, Math.round(11 / Math.max(.03, scale) / 2) * 2))
-        : detail === 'full' ? 18 : detail === 'compact' ? 25
-            : adaptive({ short: 18, compact: 25, identity: 34, thumbnail: 50 }[detail] || 18);
+        : { full: 18, short: 21, compact: 25, identity: 34, thumbnail: 50 }[detail] || 18;
     const metrics = {
-        detail, name, dates: detail === 'compact' ? 23 : 16, initials: detail === 'thumbnail' ? 48 : 36,
+        detail, name, dates: detail === 'compact' ? 23 : detail === 'short' ? 19 : 16, initials: detail === 'thumbnail' ? 48 : 36,
         weight: detail === 'label' ? 800 : 600,
         actions, icon, hideActions, actionsVisible: !hideActions && actionsVisible,
         singleInitial: detail === 'thumbnail' && projectedWidth < 96,
@@ -122,15 +127,44 @@ function scenePersonCardEllipsize(text, width, measure, prefix = '')
     if (measure(prefix + text) <= width) return prefix + text;
     const glyphs = Array.from(text);
     while (glyphs.length && measure(prefix + glyphs.join('') + '…') > width) glyphs.pop();
-    return glyphs.length ? prefix + glyphs.join('') + '…' : prefix.trimEnd();
+    if (!glyphs.length) return prefix.trimEnd();
+    const head = glyphs.join('');
+    if (/\s$/u.test(head)) return (prefix + head).trimEnd();
+    return prefix + head + '…';
 }
 
-// Whole words first; only truncate a word that is itself too wide, or a
-// surname prefix that fits the final Identity line. Never add decorative dots.
-function scenePersonCardNameLines(text, width, limit, measure, surname = '')
+function sceneShortenWordInitial(word)
+{
+    const text = String(word || '').trim();
+    if (!text) return '';
+    const letter = text.match(/\p{L}/u)?.[0] || '';
+    return letter ? letter + '.' : '';
+}
+
+function sceneShortenGivenAndMiddle(first, middle = '')
+{
+    const stripParens = value => String(value || '').replace(/\([^)]*\)/gu, ' ').trim();
+    const rawFirst = String(first || '').trim();
+    const cleanFirst = stripParens(rawFirst) || rawFirst;
+    const cleanMiddle = stripParens(middle);
+    const firstWords = cleanFirst.split(/\s+/u).filter(Boolean);
+    const middleWords = cleanMiddle.split(/\s+/u).filter(Boolean);
+    if (!firstWords.length && !middleWords.length) return '';
+    const parts = [];
+    if (firstWords.length)
+    {
+        parts.push(firstWords[0]);
+        for (const extra of firstWords.slice(1)) parts.push(sceneShortenWordInitial(extra));
+    }
+    for (const part of middleWords) parts.push(sceneShortenWordInitial(part));
+    return parts.filter(Boolean).join(' ');
+}
+
+// Whole words first; only truncate a word that is itself too wide for a row.
+// Never partially trim an extra word onto the end of a multi-word row.
+function scenePersonCardNameLines(text, width, limit, measure)
 {
     const words = String(text || '').trim().split(/\s+/u).filter(Boolean);
-    const surnameWords = surname.trim().split(/\s+/u).filter(Boolean);
     const rows = [];
     const widthAt = index => typeof width === 'function' ? width(index) : width;
     let line = '';
@@ -145,8 +179,6 @@ function scenePersonCardNameLines(text, width, limit, measure, surname = '')
         }
         if (line)
         {
-            if (rows.length === limit - 1 && surnameWords.length && index >= words.length - surnameWords.length)
-                line = scenePersonCardEllipsize(word, widthAt(rows.length), measure, line + ' ');
             rows.push(line);
             line = '';
             if (rows.length === limit) break;

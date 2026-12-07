@@ -715,7 +715,9 @@ var GeneoPixiRenderer = (function (global)
                 pInfo.avatarX - node.x,
                 pInfo.avatarY - node.y,
                 pInfo.avatarSize || 0,
+                pInfo.avatarHeight || pInfo.avatarSize || 0,
                 pInfo.avatarRadius || 0,
+                Array.isArray(pInfo.avatarCorners) ? pInfo.avatarCorners.join(',') : '',
                 pInfo.initials || '',
                 pInfo.nameText || '',
                 pInfo.chart ? 1 : 0,
@@ -765,6 +767,29 @@ var GeneoPixiRenderer = (function (global)
         if (!exact && weight < 500) return null;
         const font = sharedState?.boardFonts?.get(exact ? weight : weight >= 600 ? 600 : 500);
         return font && Array.from(text).every(char => char === '\n' || char === '\r' || Object.hasOwn(font.chars, char)) ? font.fontFamily : null;
+    }
+
+    function measureBoardText(text, size, weight, exact = false)
+    {
+        if (!text) return 0;
+        if (!exact && weight < 500) return null;
+        const font = sharedState?.boardFonts?.get(exact ? weight : weight >= 600 ? 600 : 500);
+        if (!font || !font.chars) return null;
+        const baseSize = font.baseMeasurementFontSize || font.size || 64;
+        const scale = size / baseSize;
+        let width = 0;
+        let prev = '';
+        for (const char of Array.from(text))
+        {
+            if (char === '\n' || char === '\r') continue;
+            const glyph = Object.hasOwn(font.chars, char) ? font.chars[char] : null;
+            if (!glyph) return null;
+            if (prev && glyph.kerning && Object.hasOwn(glyph.kerning, prev))
+                width += glyph.kerning[prev];
+            width += glyph.xAdvance || 0;
+            prev = char;
+        }
+        return width * scale;
     }
 
     function preloadBoardFontAssets()
@@ -831,6 +856,7 @@ var GeneoPixiRenderer = (function (global)
         const scene = owner.activeScene;
         if (scene?._pixi)
         {
+            scene.cardPaintCache?.clear();
             for (const view of scene._pixi.cardViews.values())
                 if (view.personBase || ['place', 'panel', 'text', 'sticky', 'image'].includes(view.node.type)) view.sig = null;
             scene._pixi.edgeLabelRuns = null;
@@ -1384,6 +1410,29 @@ var GeneoPixiRenderer = (function (global)
         }
     }
 
+    function drawCorneredRect(graphic, x, y, width, height, corners, radius = 0)
+    {
+        if (Array.isArray(corners) && corners.length === 4 && corners.some(r => r > 0))
+        {
+            const maxR = Math.min(width, height) / 2;
+            const [tl, tr, br, bl] = corners.map(r => Math.max(0, Math.min(maxR, Number(r) || 0)));
+            graphic
+                .moveTo(x + tl, y)
+                .lineTo(x + width - tr, y);
+            if (tr > 0) graphic.quadraticCurveTo(x + width, y, x + width, y + tr);
+            graphic.lineTo(x + width, y + height - br);
+            if (br > 0) graphic.quadraticCurveTo(x + width, y + height, x + width - br, y + height);
+            graphic.lineTo(x + bl, y + height);
+            if (bl > 0) graphic.quadraticCurveTo(x, y + height, x, y + height - bl);
+            graphic.lineTo(x, y + tl);
+            if (tl > 0) graphic.quadraticCurveTo(x, y, x + tl, y);
+            graphic.closePath();
+            return graphic;
+        }
+        if (radius > 0) return graphic.roundRect(x, y, width, height, radius);
+        return graphic.rect(x, y, width, height);
+    }
+
     function syncPersonCard(shared, view, descriptor)
     {
         const { PIXI } = shared;
@@ -1394,7 +1443,7 @@ var GeneoPixiRenderer = (function (global)
         {
             if (view.portrait && view.portrait.layoutKey !== layoutKey)
             {
-                if (info.chart && view.portrait.resize)
+                if (view.portrait.resize)
                 {
                     view.portrait.resize(node, info);
                     view.portrait.layoutKey = layoutKey;
@@ -1408,15 +1457,17 @@ var GeneoPixiRenderer = (function (global)
             }
             view.avatarBackground?.destroy();
             view.initials?.destroy();
-            const x = info.avatarX - node.x, y = info.avatarY - node.y, size = info.avatarSize;
+            const x = info.avatarX - node.x, y = info.avatarY - node.y;
+            const avatarW = info.avatarSize, avatarH = info.avatarHeight || info.avatarSize;
             const fill = parseCssColor(info.avatarFill);
-            view.avatarBackground = new PIXI.Graphics()
-                .roundRect(x, y, size, size, info.avatarRadius).fill(fill);
+            view.avatarBackground = drawCorneredRect(
+                new PIXI.Graphics(), x, y, avatarW, avatarH, info.avatarCorners, info.avatarRadius
+            ).fill(fill);
             container.addChild(view.avatarBackground);
             view.initials = info.initials ? buildCardName(node, {
-                nameText: info.initials, nameX: info.avatarX + size / 2, nameY: info.avatarY + size / 2,
-                nameFont: (info.initialsSize || size * .36) + 'px', weight: info.initialsWeight || 600,
-                chart: info.chart, align: 'center', available: size
+                nameText: info.initials, nameX: info.avatarX + avatarW / 2, nameY: info.avatarY + avatarH / 2,
+                nameFont: (info.initialsSize || Math.min(avatarW, avatarH) * .36) + 'px', weight: info.initialsWeight || 600,
+                chart: info.chart, align: 'center', available: avatarW
             }, parseCssColor(info.avatarInk)) : null;
             if (view.initials) container.addChild(view.initials);
             view.portrait ??= createPortraitTarget(shared, node, info);
@@ -1427,10 +1478,10 @@ var GeneoPixiRenderer = (function (global)
         if (layoutKey && view.initials && view.initials.geneoBoardFont !== cardLabelFontFamily(initialInfo))
         {
             view.initials.destroy();
-            const size = info.avatarSize;
-            view.initials = buildCardName(node, { nameText: info.initials, nameX: info.avatarX + size / 2,
-                nameY: info.avatarY + size / 2, nameFont: (info.initialsSize || size * .36) + 'px',
-                weight: info.initialsWeight || 600, chart: info.chart, align: 'center', available: size },
+            const avatarW = info.avatarSize, avatarH = info.avatarHeight || info.avatarSize;
+            view.initials = buildCardName(node, { nameText: info.initials, nameX: info.avatarX + avatarW / 2,
+                nameY: info.avatarY + avatarH / 2, nameFont: (info.initialsSize || Math.min(avatarW, avatarH) * .36) + 'px',
+                weight: info.initialsWeight || 600, chart: info.chart, align: 'center', available: avatarW },
                 parseCssColor(info.avatarInk));
             container.addChild(view.initials);
         }
@@ -1439,9 +1490,10 @@ var GeneoPixiRenderer = (function (global)
         if (!layoutKey && view.initials) view.initials.visible = false;
         if (layoutKey && info.chart && view.initials)
         {
+            const avatarW = info.avatarSize, avatarH = info.avatarHeight || info.avatarSize;
             updatePersonLabel(view.initials, node, { ...initialInfo, nameFont: info.initialsFont,
-                nameX: info.avatarX + info.avatarSize / 2, align: 'center', available: info.avatarSize },
-                parseCssColor(info.avatarInk), info.initials, info.avatarY + info.avatarSize / 2);
+                nameX: info.avatarX + avatarW / 2, align: 'center', available: avatarW },
+                parseCssColor(info.avatarInk), info.initials, info.avatarY + avatarH / 2);
         }
         if (layoutKey) view.portrait.setInitials(view.initials);
 
@@ -1520,6 +1572,29 @@ var GeneoPixiRenderer = (function (global)
             // The atlas and native font can have slightly different metrics.
             if (label.width > row.available)
                 label.text = scenePersonCardEllipsize(row.text, row.available, text => { label.text = text; return label.width; });
+            if (row.inlineWithPrev && index > 0 && labels[index - 1]?.visible)
+            {
+                const prevLabel = labels[index - 1];
+                const prevRow = info.chartRows[index - 1];
+                const gap = Math.max(6, Math.round((prevRow?.size || row.size) * 0.32));
+                if (row.pairAlign === 'center' && Number.isFinite(row.laneLeft) && Number.isFinite(row.laneWidth))
+                {
+                    const totalW = prevLabel.width + gap + label.width;
+                    const startX = (row.laneLeft - node.x) + Math.max(0, (row.laneWidth - totalW) / 2);
+                    prevLabel.position.x = startX;
+                    label.position.x = startX + prevLabel.width + gap;
+                }
+                else if (row.align === 'right')
+                {
+                    const maxPrevRight = label.position.x - label.width - gap;
+                    if (prevLabel.position.x > maxPrevRight) prevLabel.position.x = maxPrevRight;
+                }
+                else
+                {
+                    const minX = prevLabel.position.x + prevLabel.width + gap;
+                    if (label.position.x < minX) label.position.x = minX;
+                }
+            }
             if (overview && index === 0) view.overviewLabel = label;
         }
         for (let index = info.chartRows.length; index < labels.length; index++) labels[index].visible = false;
@@ -1551,7 +1626,11 @@ var GeneoPixiRenderer = (function (global)
     function portraitLayoutKey(node, info)
     {
         return info?.showPhoto && info.avatarSize > 0
-            ? [node.personId, info.avatarX - node.x, info.avatarY - node.y, info.avatarSize, info.avatarRadius].join('|')
+            ? [
+                node.personId, info.avatarX - node.x, info.avatarY - node.y,
+                info.avatarSize, info.avatarHeight || info.avatarSize,
+                info.avatarRadius, Array.isArray(info.avatarCorners) ? info.avatarCorners.join(',') : ''
+            ].join('|')
             : null;
     }
 
@@ -1586,14 +1665,14 @@ var GeneoPixiRenderer = (function (global)
         const drawMask = targetMask =>
         {
             targetMask.clear();
-            if (geometry.radius > 0) targetMask.roundRect(geometry.x, geometry.y, geometry.width, geometry.height, geometry.radius);
-            else targetMask.rect(geometry.x, geometry.y, geometry.width, geometry.height);
+            drawCorneredRect(targetMask, geometry.x, geometry.y, geometry.width, geometry.height, geometry.corners, geometry.radius);
             targetMask.fill(0xffffff);
         };
         const needsMask = () =>
         {
             if (!geometry || !spriteMetrics) return false;
             return geometry.radius > 0
+                || Boolean(geometry.corners?.some(r => r > 0))
                 || spriteMetrics.width > geometry.width + 0.5
                 || spriteMetrics.height > geometry.height + 0.5;
         };
@@ -1620,10 +1699,14 @@ var GeneoPixiRenderer = (function (global)
         };
         const resize = (next, layout) =>
         {
+            const cornersKey = Array.isArray(layout.avatarCorners) ? layout.avatarCorners.join(',') : '';
+            const h = layout.height || layout.avatarHeight || layout.avatarSize;
             const nextGeometry = { x: layout.avatarX - next.x, y: layout.avatarY - next.y,
-                width: layout.avatarSize, height: layout.height || layout.avatarSize,
-                radius: layout.avatarRadius, opacity: layout.opacity ?? 1, cover: layout.cover };
-            if (geometry && Object.keys(nextGeometry).every(field => nextGeometry[field] === geometry[field])) return;
+                width: layout.avatarSize, height: h,
+                radius: layout.avatarRadius, cornersKey, corners: layout.avatarCorners || null,
+                opacity: layout.opacity ?? 1, cover: layout.cover ?? true };
+            if (geometry && ['x', 'y', 'width', 'height', 'radius', 'cornersKey', 'opacity', 'cover']
+                .every(field => nextGeometry[field] === geometry[field])) return;
             geometry = nextGeometry;
             if (sprite)
             {
@@ -1858,8 +1941,13 @@ var GeneoPixiRenderer = (function (global)
                 const compatibleStash = stashed && stashed.type === node.type
                     && (node.type === 'image' || stashed.layoutKey === portraitLayoutKey(node, desc.personInfo));
                 if (compatibleStash) st.preservedPortraits.delete(key);
+                const retainPersonPortrait = node.type === 'person'
+                    && oldPortrait?.hasReadyTexture?.()
+                    && Boolean(desc.personInfo?.showPhoto)
+                    && view.node?.personId === node.personId;
                 const retainedPortrait = oldPortrait && (
                     (node.type === 'image' && oldPortrait.hasReadyTexture?.())
+                    || retainPersonPortrait
                     || (!view.dirty && view.node === node && oldPortrait.layoutKey === portraitLayoutKey(node, desc.personInfo))
                 ) ? oldPortrait : (compatibleStash ? stashed.portrait : null);
                 if (view) releaseCardView(shared, view, st, true, Boolean(retainedPortrait));
@@ -3558,6 +3646,7 @@ var GeneoPixiRenderer = (function (global)
         renderFrame,
         markNodesDirty,
         markAllDirty,
+        measureBoardText,
         hasDirtyViews,
         hasDirtyVisibleViews,
         getActivePanelKeys,
