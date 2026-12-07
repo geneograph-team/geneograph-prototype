@@ -1,0 +1,66 @@
+{
+  "modal": {
+    "title": "Общие настройки",
+    "subtitle": "Настройки приложения GeneoGraph. Настройки конкретного проекта хранятся внутри проекта.",
+    "navAriaLabel": "Разделы общих настроек"
+  },
+  "nav": {
+    "general": "Основные",
+    "storage": "Хранение и резервные копии",
+    "diagnostics": "Диагностика",
+    "about": "О приложении"
+  },
+  "general": {
+    "heading": "Основные",
+    "description": "Базовые настройки приложения.",
+    "appearance": {
+      "group": "Внешний вид",
+      "themeLabel": "Тема интерфейса",
+      "themeDescription": "Выберите оформление приложения."
+    },
+    "regional": {
+      "group": "Региональные настройки",
+      "languageLabel": "Язык",
+      "languageDescription": "Язык интерфейса приложения.",
+      "languageUpdatedToast": "Язык интерфейса обновлён."
+    },
+    "tour": {
+      "group": "Обзор продукта",
+      "description": "Познакомьтесь с учебным проектом в GeneoGraph.",
+      "action": "Пройти обзор"
+    }
+  },
+  "storage": {
+    "heading": "Хранение и резервные копии",
+    "description": "Резервное копирование и синхронизация недоступны в этой демоверсии.",
+    "localBackupsLabel": "Локальные резервные копии",
+    "localBackupsDescription": "Эта демоверсия не может создавать файлы резервных копий.",
+    "cloudSyncLabel": "Облачная синхронизация",
+    "cloudSyncDescription": "Эта демоверсия не подключается к облачному хранилищу."
+  },
+  "about": {
+    "heading": "О GeneoGraph",
+    "description": "Информация о прототипе и полезные ссылки.",
+    "applicationGroup": "Приложение",
+    "versionLabel": "Версия",
+    "versionInfoAriaLabel": "Сведения о версии",
+    "copyVersionAriaLabel": "Копировать сведения о версии",
+    "versionCopiedToast": "Сведения о версии скопированы.",
+    "versionCopyManualToast": "Скопируйте выделенные сведения о версии вручную.",
+    "developmentBuild": "Сборка для разработки ({{revision}})",
+    "localDevelopmentBuild": "Локальная сборка для разработки",
+    "websiteLabel": "Сайт GeneoGraph",
+    "websiteDescription": "Узнайте больше о GeneoGraph.",
+    "visitWebsite": "Открыть сайт",
+    "legalGroup": "Правовая информация и источники",
+    "privacyLabel": "Политика конфиденциальности",
+    "privacyDescription": "Узнайте, как GeneoGraph обрабатывает данные.",
+    "readPolicy": "Открыть политику",
+    "licensesLabel": "Лицензии открытого ПО",
+    "licensesDescription": "Лицензия приложения и уведомления сторонних библиотек.",
+    "viewLicenses": "Посмотреть лицензии",
+    "dataProvidersLabel": "Поставщики данных",
+    "placeSearchProviders": "Поставщики поиска мест",
+    "mapData": "Картографические данные"
+  }
+}

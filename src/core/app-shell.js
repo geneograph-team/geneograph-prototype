@@ -1212,7 +1212,8 @@ function openGlobalSettingsModal(section = state.globalSettingsSection)
     closeTopbarPopover();
     if (modalBackdrop.classList.contains('open')) closeModal();
     state.globalSettingsSection = normalizeGlobalSettingsSection(section);
-    openModal(`<div class="modal global-settings-modal" role="dialog" aria-modal="true" aria-labelledby="globalSettingsTitle"><div class="modal-header"><div><h2 id="globalSettingsTitle">Global settings</h2><p>App-wide preferences for GeneoGraph. Project-specific settings stay inside each project.</p></div><button class="close-button" type="button" data-close aria-label="Close">${icon.close}</button></div><div class="modal-body"><div class="global-settings-layout"><nav class="global-settings-nav" aria-label="Global settings sections">${renderGlobalSettingsNav()}</nav><section class="global-settings-panel" aria-labelledby="globalSettingsPanelTitle" tabindex="0">${renderGlobalSettingsPanel(state.globalSettingsSection)}</section></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>Close</button></div></div>`);
+    const closeLabel = escapeHtml(i18nT('common:actions.close'));
+    openModal(`<div class="modal global-settings-modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="globalSettingsTitle"><div class="modal-header"><div><h2 id="globalSettingsTitle">${escapeHtml(i18nT('settings:modal.title'))}</h2><p>${escapeHtml(i18nT('settings:modal.subtitle'))}</p></div><button class="close-button" type="button" data-close aria-label="${closeLabel}">${icon.close}</button></div><div class="modal-body"><div class="global-settings-layout"><nav class="global-settings-nav" aria-label="${escapeHtml(i18nT('settings:modal.navAriaLabel'))}">${renderGlobalSettingsNav()}</nav><section class="global-settings-panel" aria-labelledby="globalSettingsPanelTitle" tabindex="0">${renderGlobalSettingsPanel(state.globalSettingsSection)}</section></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${closeLabel}</button></div></div>`);
     modalBackdrop.querySelectorAll('[data-global-settings-section]').forEach(button =>
         button.addEventListener('click', () => selectGlobalSettingsSection(button.dataset.globalSettingsSection)));
     bindGlobalSettingsPanel(modalBackdrop);
@@ -1249,13 +1250,9 @@ function bindGlobalSettingsPanel(root)
     {
         setLanguage(event.target.value, false);
         render();
-        if (root.querySelector('.global-settings-panel'))
-        {
-            selectGlobalSettingsSection(state.globalSettingsSection, true);
-            root.querySelector('#globalLanguageSelect')?.focus({ preventScroll: true });
-        }
-        else openGlobalSettingsModal(state.globalSettingsSection);
-        showToast('Interface language updated.');
+        openGlobalSettingsModal(state.globalSettingsSection);
+        modalBackdrop.querySelector('#globalLanguageSelect')?.focus({ preventScroll: true });
+        showToast(i18nT('settings:general.regional.languageUpdatedToast'));
     });
     root.querySelector('[data-global-settings-tour]')?.addEventListener('click', () =>
     {
@@ -1264,16 +1261,17 @@ function bindGlobalSettingsPanel(root)
     });
     root.querySelector('[data-copy-build-info]')?.addEventListener('click', () => copyPrototypeBuildInfo(root));
     bindDiagnosticsSettings(root);
-    localizeUI(root);
+    const legacyIsland = root.querySelector('[data-i18n-legacy]');
+    if (legacyIsland) localizeUI(legacyIsland);
 }
 
 function renderGlobalSettingsNav()
 {
     const sections = [
-        ['general', 'General', icon.settings],
-        ['storage', 'Storage & backup', icon.syncoffline],
-        ['diagnostics', 'Diagnostics', icon.recording],
-        ['about', 'About', icon.info]
+        ['general', i18nT('settings:nav.general'), icon.settings],
+        ['storage', i18nT('settings:nav.storage'), icon.syncoffline],
+        ['diagnostics', i18nT('settings:nav.diagnostics'), icon.recording],
+        ['about', i18nT('settings:nav.about'), icon.info]
     ];
 
     return sections.map(([id, label, glyph]) => `<button class="global-settings-nav-button ${state.globalSettingsSection === id ? 'active' : ''}" type="button" data-global-settings-section="${id}" ${state.globalSettingsSection === id ? 'aria-current="true"' : ''}>
@@ -1285,10 +1283,10 @@ function renderGlobalSettingsNav()
 function renderPrototypeBuildInfo()
 {
     const version = prototypeBuildCopyText();
-    const copyLabel = escapeHtml(t('Copy version information'));
-    return `<div class="global-settings-row about-version-row"><div><strong>${escapeHtml(t('Version'))}</strong>
-        <span class="about-version-value">${escapeHtml(version)}</span>
-        <input class="about-version-copy-fallback" type="text" readonly hidden data-build-copy-fallback aria-label="${escapeHtml(t('Version information'))}"></div>
+    const copyLabel = escapeHtml(i18nT('settings:about.copyVersionAriaLabel'));
+    return `<div class="global-settings-row about-version-row"><div><strong>${escapeHtml(i18nT('settings:about.versionLabel'))}</strong>
+        <span class="about-version-value" data-user-content>${escapeHtml(version)}</span>
+        <input class="about-version-copy-fallback" type="text" readonly hidden data-build-copy-fallback aria-label="${escapeHtml(i18nT('settings:about.versionInfoAriaLabel'))}"></div>
         <button class="control-icon-button about-version-copy" type="button" data-copy-build-info aria-label="${copyLabel}" title="${copyLabel}">${icon.copy}</button></div>`;
 }
 
@@ -1296,8 +1294,8 @@ function prototypeBuildCopyText()
 {
     const info = geneographBuildInfo;
     if (info.version) return info.version + '-' + info.shortRevision;
-    if (info.shortRevision) return t('Development build') + ' (' + info.shortRevision + ')';
-    return t('Local development build');
+    if (info.shortRevision) return i18nT('settings:about.developmentBuild', { revision: info.shortRevision });
+    return i18nT('settings:about.localDevelopmentBuild');
 }
 
 async function copyPrototypeBuildInfo(root)
@@ -1307,7 +1305,7 @@ async function copyPrototypeBuildInfo(root)
     {
         if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
         await navigator.clipboard.writeText(value);
-        showToast('Version information copied.');
+        showToast(i18nT('settings:about.versionCopiedToast'));
     }
     catch
     {
@@ -1317,26 +1315,27 @@ async function copyPrototypeBuildInfo(root)
         field.value = value;
         field.focus();
         field.select();
-        showToast('Copy the selected version information manually.');
+        showToast(i18nT('settings:about.versionCopyManualToast'));
     }
 }
 
 function renderGlobalSettingsGroup(label, content, className = '')
 {
-    return `<div class="global-settings-group ${className}"><h4>${escapeHtml(t(label))}</h4><div class="global-settings-section">${content}</div></div>`;
+    return `<div class="global-settings-group ${className}"><h4>${escapeHtml(label)}</h4><div class="global-settings-section">${content}</div></div>`;
 }
 
 function renderGlobalSettingsPanel(section)
 {
-    if (section === 'diagnostics') return diagnosticsSettingsMarkup();
-    if (section === 'storage') return `<h3 id='globalSettingsPanelTitle'>Storage & backup</h3><p>Backup and sync are not available in this demo.</p><div class='global-settings-section'><div class='global-settings-row'><div><strong>Local backups</strong><span>This demo cannot create backup files.</span></div></div><div class='global-settings-row'><div><strong>Cloud sync</strong><span>This demo does not connect to cloud storage.</span></div></div></div>`;
-    if (section === 'about') return `<h3 id='globalSettingsPanelTitle'>About GeneoGraph</h3><p>Prototype information and useful links.</p>
-        ${renderGlobalSettingsGroup('Application', renderPrototypeBuildInfo() + `<div class='global-settings-row'><div><strong>GeneoGraph website</strong><span>Learn more about GeneoGraph.</span></div><a class='text-action about-link' href='${geneographLandingUrl()}' target='_blank' rel='noopener noreferrer'>Visit website</a></div>`, 'about-settings')}
-        ${renderGlobalSettingsGroup('Legal & credits', `<div class='global-settings-row'><div><strong>Privacy policy</strong><span>Read how GeneoGraph handles privacy.</span></div><a class='text-action about-link' href='${geneographLandingUrl('legal.html#privacy')}' target='_blank' rel='noopener noreferrer'>Read policy</a></div><div class='global-settings-row'><div><strong>${escapeHtml(t('Open-source licenses'))}</strong><span>${escapeHtml(t('Application license and third-party notices.'))}</span></div><a class='text-action about-link' href='${geneographLandingUrl('legal.html#licenses')}' target='_blank' rel='noopener noreferrer'>${escapeHtml(t('View licenses'))}</a></div><div class='global-settings-row'><div><strong>${escapeHtml(t('Data providers'))}</strong><span>${escapeHtml(t('Place search providers'))}: <a href='https://www.geoapify.com/' target='_blank' rel='noopener noreferrer'>Powered by Geoapify</a> · <a href='https://locationiq.com' target='_blank' rel='noopener noreferrer'>Search by LocationIQ.com</a>. ${escapeHtml(t('Map data'))}: <a href='https://openfreemap.org/' target='_blank' rel='noopener noreferrer'>OpenFreeMap</a> · <a href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener noreferrer'>OpenStreetMap</a>.</span></div></div>`, 'about-settings')}`;
-    return `<h3 id='globalSettingsPanelTitle'>General</h3><p>Basic app-wide preferences.</p>
-        ${renderGlobalSettingsGroup('Appearance', `<div class='global-settings-row'><div><strong>Interface theme</strong><span>Choose the app appearance.</span></div><span class='common-select-shell global-settings-select-shell'><select class='common-select' id='globalThemeSelect' aria-label='Interface theme'><option value='system' ${window.geneographTheme.getPreference() === 'system' ? 'selected' : ''}>System</option><option value='dark' ${window.geneographTheme.getPreference() === 'dark' ? 'selected' : ''}>Dark</option><option value='light' ${window.geneographTheme.getPreference() === 'light' ? 'selected' : ''}>Light</option></select><span class='common-select-chevron' aria-hidden='true'>${icon.chevron}</span></span></div>`)}
-        ${renderGlobalSettingsGroup('Regional preferences', `<div class='global-settings-row'><div><strong>Language</strong><span>App interface language.</span></div><span class='common-select-shell global-settings-select-shell'><select class='common-select' id='globalLanguageSelect' aria-label='Language'><option value='en' ${state.language === 'en' ? 'selected' : ''}>English</option><option value='ru' ${state.language === 'ru' ? 'selected' : ''}>Русский</option></select><span class='common-select-chevron' aria-hidden='true'>${icon.chevron}</span></span></div>`)}
-        ${renderGlobalSettingsGroup('Product tour', `<div class='global-settings-row'><div><span>Explore the sample project across GeneoGraph.</span></div><button class='button secondary' type='button' data-global-settings-tour>Take the tour</button></div>`)}`;
+    if (section === 'diagnostics') return `<div data-i18n-legacy>${diagnosticsSettingsMarkup()}</div>`;
+    if (section === 'storage') return `<h3 id='globalSettingsPanelTitle'>${escapeHtml(i18nT('settings:storage.heading'))}</h3><p>${escapeHtml(i18nT('settings:storage.description'))}</p><div class='global-settings-section'><div class='global-settings-row'><div><strong>${escapeHtml(i18nT('settings:storage.localBackupsLabel'))}</strong><span>${escapeHtml(i18nT('settings:storage.localBackupsDescription'))}</span></div></div><div class='global-settings-row'><div><strong>${escapeHtml(i18nT('settings:storage.cloudSyncLabel'))}</strong><span>${escapeHtml(i18nT('settings:storage.cloudSyncDescription'))}</span></div></div></div>`;
+    if (section === 'about') return `<h3 id='globalSettingsPanelTitle'>${escapeHtml(i18nT('settings:about.heading'))}</h3><p>${escapeHtml(i18nT('settings:about.description'))}</p>
+        ${renderGlobalSettingsGroup(i18nT('settings:about.applicationGroup'), renderPrototypeBuildInfo() + `<div class='global-settings-row'><div><strong>${escapeHtml(i18nT('settings:about.websiteLabel'))}</strong><span>${escapeHtml(i18nT('settings:about.websiteDescription'))}</span></div><a class='text-action about-link' href='${geneographLandingUrl()}' target='_blank' rel='noopener noreferrer'>${escapeHtml(i18nT('settings:about.visitWebsite'))}</a></div>`, 'about-settings')}
+        ${renderGlobalSettingsGroup(i18nT('settings:about.legalGroup'), `<div class='global-settings-row'><div><strong>${escapeHtml(i18nT('settings:about.privacyLabel'))}</strong><span>${escapeHtml(i18nT('settings:about.privacyDescription'))}</span></div><a class='text-action about-link' href='${geneographLandingUrl('legal.html#privacy')}' target='_blank' rel='noopener noreferrer'>${escapeHtml(i18nT('settings:about.readPolicy'))}</a></div><div class='global-settings-row'><div><strong>${escapeHtml(i18nT('settings:about.licensesLabel'))}</strong><span>${escapeHtml(i18nT('settings:about.licensesDescription'))}</span></div><a class='text-action about-link' href='${geneographLandingUrl('legal.html#licenses')}' target='_blank' rel='noopener noreferrer'>${escapeHtml(i18nT('settings:about.viewLicenses'))}</a></div><div class='global-settings-row'><div><strong>${escapeHtml(i18nT('settings:about.dataProvidersLabel'))}</strong><span>${escapeHtml(i18nT('settings:about.placeSearchProviders'))}: <a href='https://www.geoapify.com/' target='_blank' rel='noopener noreferrer'>Powered by Geoapify</a> · <a href='https://locationiq.com' target='_blank' rel='noopener noreferrer'>Search by LocationIQ.com</a>. ${escapeHtml(i18nT('settings:about.mapData'))}: <a href='https://openfreemap.org/' target='_blank' rel='noopener noreferrer'>OpenFreeMap</a> · <a href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener noreferrer'>OpenStreetMap</a>.</span></div></div>`, 'about-settings')}`;
+    const themePref = window.geneographTheme.getPreference();
+    return `<h3 id='globalSettingsPanelTitle'>${escapeHtml(i18nT('settings:general.heading'))}</h3><p>${escapeHtml(i18nT('settings:general.description'))}</p>
+        ${renderGlobalSettingsGroup(i18nT('settings:general.appearance.group'), `<div class='global-settings-row'><div><strong>${escapeHtml(i18nT('settings:general.appearance.themeLabel'))}</strong><span>${escapeHtml(i18nT('settings:general.appearance.themeDescription'))}</span></div><span class='common-select-shell global-settings-select-shell'><select class='common-select' id='globalThemeSelect' aria-label='${escapeHtml(i18nT('settings:general.appearance.themeLabel'))}'><option value='system' ${themePref === 'system' ? 'selected' : ''}>${escapeHtml(i18nT('common:theme.system'))}</option><option value='dark' ${themePref === 'dark' ? 'selected' : ''}>${escapeHtml(i18nT('common:theme.dark'))}</option><option value='light' ${themePref === 'light' ? 'selected' : ''}>${escapeHtml(i18nT('common:theme.light'))}</option></select><span class='common-select-chevron' aria-hidden='true'>${icon.chevron}</span></span></div>`)}
+        ${renderGlobalSettingsGroup(i18nT('settings:general.regional.group'), `<div class='global-settings-row'><div><strong>${escapeHtml(i18nT('settings:general.regional.languageLabel'))}</strong><span>${escapeHtml(i18nT('settings:general.regional.languageDescription'))}</span></div><span class='common-select-shell global-settings-select-shell'><select class='common-select' id='globalLanguageSelect' aria-label='${escapeHtml(i18nT('settings:general.regional.languageLabel'))}'><option value='en' ${state.language === 'en' ? 'selected' : ''}>${escapeHtml(i18nT('common:language.en'))}</option><option value='ru' ${state.language === 'ru' ? 'selected' : ''}>${escapeHtml(i18nT('common:language.ru'))}</option></select><span class='common-select-chevron' aria-hidden='true'>${icon.chevron}</span></span></div>`)}
+        ${renderGlobalSettingsGroup(i18nT('settings:general.tour.group'), `<div class='global-settings-row'><div><span>${escapeHtml(i18nT('settings:general.tour.description'))}</span></div><button class='button secondary' type='button' data-global-settings-tour>${escapeHtml(i18nT('settings:general.tour.action'))}</button></div>`)}`;
 }
 
 

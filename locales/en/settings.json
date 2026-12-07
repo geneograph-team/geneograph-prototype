@@ -1,0 +1,66 @@
+{
+  "modal": {
+    "title": "Global settings",
+    "subtitle": "App-wide preferences for GeneoGraph. Project-specific settings stay inside each project.",
+    "navAriaLabel": "Global settings sections"
+  },
+  "nav": {
+    "general": "General",
+    "storage": "Storage & backup",
+    "diagnostics": "Diagnostics",
+    "about": "About"
+  },
+  "general": {
+    "heading": "General",
+    "description": "Basic app-wide preferences.",
+    "appearance": {
+      "group": "Appearance",
+      "themeLabel": "Interface theme",
+      "themeDescription": "Choose the app appearance."
+    },
+    "regional": {
+      "group": "Regional preferences",
+      "languageLabel": "Language",
+      "languageDescription": "App interface language.",
+      "languageUpdatedToast": "Interface language updated."
+    },
+    "tour": {
+      "group": "Product tour",
+      "description": "Explore the sample project across GeneoGraph.",
+      "action": "Take the tour"
+    }
+  },
+  "storage": {
+    "heading": "Storage & backup",
+    "description": "Backup and sync are not available in this demo.",
+    "localBackupsLabel": "Local backups",
+    "localBackupsDescription": "This demo cannot create backup files.",
+    "cloudSyncLabel": "Cloud sync",
+    "cloudSyncDescription": "This demo does not connect to cloud storage."
+  },
+  "about": {
+    "heading": "About GeneoGraph",
+    "description": "Prototype information and useful links.",
+    "applicationGroup": "Application",
+    "versionLabel": "Version",
+    "versionInfoAriaLabel": "Version information",
+    "copyVersionAriaLabel": "Copy version information",
+    "versionCopiedToast": "Version information copied.",
+    "versionCopyManualToast": "Copy the selected version information manually.",
+    "developmentBuild": "Development build ({{revision}})",
+    "localDevelopmentBuild": "Local development build",
+    "websiteLabel": "GeneoGraph website",
+    "websiteDescription": "Learn more about GeneoGraph.",
+    "visitWebsite": "Visit website",
+    "legalGroup": "Legal & credits",
+    "privacyLabel": "Privacy policy",
+    "privacyDescription": "Read how GeneoGraph handles privacy.",
+    "readPolicy": "Read policy",
+    "licensesLabel": "Open-source licenses",
+    "licensesDescription": "Application license and third-party notices.",
+    "viewLicenses": "View licenses",
+    "dataProvidersLabel": "Data providers",
+    "placeSearchProviders": "Place search providers",
+    "mapData": "Map data"
+  }
+}

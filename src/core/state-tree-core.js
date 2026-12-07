@@ -1910,6 +1910,14 @@ const localizationObserver =
                 {
                     return;
                 }
+                const targetEl = record.target?.nodeType === Node.TEXT_NODE
+                    ? record.target.parentElement
+                    : record.target;
+                if (targetEl?.closest?.('[data-i18n-skip], [data-user-content]')
+                    || (typeof isInsideMigratedI18nSubtree === 'function' && isInsideMigratedI18nSubtree(targetEl)))
+                {
+                    return;
+                }
 
                 if (
                     record.type

@@ -1,0 +1,189 @@
+/* Phase 1 i18next localization foundation & authored-content boundary tests (#555). */
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.join(__dirname, '../..');
+const i18next = require(path.join(root, 'node_modules/i18next'));
+
+function loadJsonResources()
+{
+    const localesRoot = path.join(root, 'locales');
+    const resources = {};
+    for (const lang of fs.readdirSync(localesRoot))
+    {
+        const dir = path.join(localesRoot, lang);
+        if (!fs.statSync(dir).isDirectory()) continue;
+        resources[lang] = {};
+        for (const file of fs.readdirSync(dir))
+        {
+            if (!file.endsWith('.json')) continue;
+            resources[lang][file.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+        }
+    }
+    return resources;
+}
+
+const storage = new Map();
+const sandbox = vm.createContext({
+    console,
+    Intl,
+    URLSearchParams,
+    i18next,
+    GENEO_I18N_RESOURCES: loadJsonResources(),
+    window: { location: { search: '?lang=ru' } },
+    localStorage: {
+        getItem: key => storage.has(key) ? storage.get(key) : null,
+        setItem: (key, val) => storage.set(key, String(val))
+    },
+    document: { title: 'GeneoGraph - Interactive demo', documentElement: { lang: 'en' } },
+    Element: class {},
+    Node: { TEXT_NODE: 3, ELEMENT_NODE: 1 },
+    state: { language: 'en', selectedProjectId: 'p1', projectOpen: false },
+    db: {
+        projects: [
+            { id: 'p1', name: 'Whiskerfield Family Tree', meta: { builtInSample: true } },
+            { id: 'p-user', name: 'User Research' }
+        ]
+    },
+    currentProjectId: () => sandbox.state.selectedProjectId,
+    render: () => {},
+    escapeHtml: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+});
+sandbox.globalThis = sandbox;
+
+// Load i18n foundation + legacy catalog/runtime + person-name-helpers in real script order.
+const scripts = [
+    'src/localization/i18n.js',
+    'src/localization/shared-projects.js',
+    'src/localization/family-people.js',
+    'src/localization/geneograph.js',
+    'src/localization/albums-archive.js',
+    'src/localization/notes-places-terms.js',
+    'src/localization/sample-data.js',
+    'src/localization/catalog.js',
+    'src/localization/plurals.js',
+    'src/localization/runtime.js',
+    'src/shared/person-name-helpers.js'
+];
+for (const rel of scripts)
+    vm.runInContext(fs.readFileSync(path.join(root, rel), 'utf8'), sandbox, { filename: rel });
+
+// 1. URL ?lang=ru handoff initializes i18next synchronously to RU and persists preference.
+assert.equal(vm.runInContext('geneoI18nInstance.language', sandbox), 'ru', 'URL ?lang=ru handoff initializes i18next to ru');
+assert.equal(storage.get('geneograph-language'), 'ru', 'URL ?lang=ru persists to localStorage');
+
+// 2. Semantic key lookup, interpolation, English fallback, and XSS-safe HTML escaping.
+sandbox.setLanguage('en', false);
+assert.equal(sandbox.i18nT('settings:modal.title'), 'Global settings');
+assert.equal(sandbox.i18nT('settings:about.developmentBuild', { revision: 'abc1234' }), 'Development build (abc1234)');
+
+sandbox.setLanguage('ru', false);
+assert.equal(sandbox.i18nLanguage(), 'ru');
+assert.equal(vm.runInContext('geneoI18nInstance.language', sandbox), 'ru');
+assert.equal(sandbox.i18nT('settings:modal.title'), 'Общие настройки');
+assert.equal(sandbox.i18nT('settings:about.developmentBuild', { revision: 'abc1234' }), 'Сборка для разработки (abc1234)');
+
+// Missing key in RU falls back to EN cleanly.
+sandbox.i18nRegisterResources('en', 'settings', { testOnlyFallback: 'English fallback text' });
+assert.equal(sandbox.i18nT('settings:testOnlyFallback'), 'English fallback text');
+
+// Safe interpolation: raw text preserved for non-HTML sinks, HTML sinks escape explicitly.
+const xss = '<script>alert("x")</script>';
+const rawInterpolated = sandbox.i18nT('settings:about.developmentBuild', { revision: xss });
+assert.ok(rawInterpolated.includes(xss), 'raw i18nT preserves text for plain-text/canvas/toast sinks');
+assert.ok(!sandbox.escapeHtml(rawInterpolated).includes('<script>'), 'HTML templates escape interpolated values safely');
+
+// 3. CLDR plurals for EN, RU, and an unshipped Polish (pl) test locale.
+sandbox.setLanguage('en', false);
+assert.equal(sandbox.i18nT('common:counts.item', { count: 1 }), '1 item');
+assert.equal(sandbox.i18nT('common:counts.item', { count: 2 }), '2 items');
+assert.equal(sandbox.i18nT('common:counts.item', { count: 5 }), '5 items');
+
+sandbox.setLanguage('ru', false);
+assert.equal(sandbox.i18nT('common:counts.item', { count: 1 }), '1 элемент');
+assert.equal(sandbox.i18nT('common:counts.item', { count: 2 }), '2 элемента');
+assert.equal(sandbox.i18nT('common:counts.item', { count: 5 }), '5 элементов');
+assert.equal(sandbox.i18nT('common:counts.item', { count: 11 }), '11 элементов');
+assert.equal(sandbox.i18nT('common:counts.item', { count: 21 }), '21 элемент');
+
+sandbox.i18nRegisterResources('pl', 'common', {
+    counts: {
+        item_one: '{{count}} element',
+        item_few: '{{count}} elementy',
+        item_many: '{{count}} elementów',
+        item_other: '{{count}} elementu'
+    }
+});
+assert.equal(sandbox.i18nT('common:counts.item', { count: 1, lng: 'pl' }), '1 element');
+assert.equal(sandbox.i18nT('common:counts.item', { count: 2, lng: 'pl' }), '2 elementy');
+assert.equal(sandbox.i18nT('common:counts.item', { count: 5, lng: 'pl' }), '5 elementów');
+assert.equal(sandbox.i18nT('common:counts.item', { count: 22, lng: 'pl' }), '22 elementy');
+
+// 4. Migrated subtree boundary: skips [data-i18n-migrated], allows nested [data-i18n-legacy].
+const makeEl = (attrs = {}, parent = null) =>
+{
+    const el = {
+        attrs, parent,
+        contains(other)
+        {
+            let cur = other;
+            while (cur) { if (cur === this) return true; cur = cur.parent; }
+            return false;
+        },
+        closest(selector)
+        {
+            const keys = selector.split(',').map(s => s.trim().replace(/^\[|\]$/g, ''));
+            let cur = this;
+            while (cur)
+            {
+                if (keys.some(k => k in cur.attrs)) return cur;
+                cur = cur.parent;
+            }
+            return null;
+        }
+    };
+    return el;
+};
+const modal = makeEl({ 'data-i18n-migrated': '' });
+const migratedChild = makeEl({}, modal);
+const legacyIsland = makeEl({ 'data-i18n-legacy': '' }, modal);
+const legacyIslandChild = makeEl({}, legacyIsland);
+const outside = makeEl({});
+assert.equal(sandbox.isInsideMigratedI18nSubtree(migratedChild), true, 'migrated subtree is skipped by legacy walker');
+assert.equal(sandbox.isInsideMigratedI18nSubtree(legacyIslandChild), false, 'nested legacy island inside migrated modal still translates');
+assert.equal(sandbox.isInsideMigratedI18nSubtree(outside), false, 'unmigrated UI outside boundary still translates');
+
+// 5. Non-negotiable authored-content boundary invariants.
+sandbox.setLanguage('ru', false);
+// Inside built-in Whiskerfield (p1, meta.builtInSample === true): sample data localizes.
+sandbox.state.selectedProjectId = 'p1';
+assert.equal(sandbox.isBuiltInSampleProject(), true);
+const sampleSilver = sandbox.localizedDataFieldValue('Silver Whiskerfield');
+assert.notEqual(sampleSilver, 'Silver Whiskerfield', 'built-in Whiskerfield sample localizes in RU');
+
+// Outside Whiskerfield (user project p-user): NEVER translate authored/imported research content!
+sandbox.state.selectedProjectId = 'p-user';
+assert.equal(sandbox.isBuiltInSampleProject(), false);
+assert.equal(sandbox.localizedDataFieldValue('Silver Whiskerfield'), 'Silver Whiskerfield', 'non-sample person name is never translated');
+assert.equal(sandbox.localizedDataFieldValue('Pawford'), 'Pawford', 'non-sample place matching sample name is never translated');
+assert.equal(sandbox.localizedDataFieldValue('Archive'), 'Archive', 'non-sample authored value matching UI key is never translated');
+assert.equal(sandbox.localizedNoteBodyText('Silver Whiskerfield\nArchive'), 'Silver Whiskerfield\nArchive', 'non-sample note body is never translated');
+assert.equal(sandbox.translateText('Silver Whiskerfield'), 'Silver Whiskerfield', 'RU_DATA does not leak into non-sample translateText');
+
+const nonSamplePerson = { projectId: 'p-user', names: { first: 'Silver', last: 'Whiskerfield' } };
+const haystack = sandbox.personSearchHaystack(nonSamplePerson);
+assert.ok(haystack.includes('silver whiskerfield'), 'non-sample search preserves canonical name');
+assert.ok(!haystack.includes('сильвер'), 'non-sample search does not leak Whiskerfield RU translation');
+
+// 6. Performance sanity check: 1,000 non-sample person search haystacks in RU mode.
+const t0 = performance.now();
+for (let i = 0; i < 1000; i++)
+    sandbox.personSearchHaystack({ projectId: 'p-user', names: { first: 'Person' + i, last: 'Surname' + i } });
+const elapsedMs = performance.now() - t0;
+assert.ok(elapsedMs < 500, `1,000 non-sample personSearchHaystack calls in RU completed in ${elapsedMs.toFixed(1)} ms`);
+
+console.log(`i18next foundation, plurals, migrated subtree boundary, and authored-content invariants passed (1000 RU non-sample search haystacks: ${elapsedMs.toFixed(1)} ms).`);

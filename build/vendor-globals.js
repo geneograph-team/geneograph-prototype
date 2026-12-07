@@ -10,6 +10,8 @@ import DOMPurify from 'dompurify';
 import Papa from 'papaparse';
 import mammoth from 'mammoth';
 import * as htmlToImage from 'html-to-image';
+import i18next from 'i18next';
+import i18nResources from 'virtual:geneo-i18n-resources';
 
 globalThis.d3 = d3;
 globalThis.PIXI = PIXI;
@@ -18,3 +20,5 @@ globalThis.DOMPurify = DOMPurify;
 globalThis.Papa = Papa;
 globalThis.mammoth = mammoth;
 globalThis.htmlToImage = htmlToImage;
+globalThis.i18next = i18next;
+globalThis.GENEO_I18N_RESOURCES = i18nResources;

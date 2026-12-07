@@ -16,6 +16,7 @@ import terser from '@rollup/plugin-terser';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const sourceRoot = join(root, 'src');
+const localesRoot = join(root, 'locales');
 const outputRoot = join(root, 'bin');
 const outputVendorRoot = join(outputRoot, 'vendor');
 const supplementalNoticesRoot = join(root, 'build', 'supplemental-notices');
@@ -423,6 +424,7 @@ function geneographAppPlugin()
                 fs.rmSync(outputRoot, { recursive: true, force: true });
 
             watchTree(this, sourceRoot);
+            if (fs.existsSync(localesRoot)) watchTree(this, localesRoot);
             watchTree(this, supplementalNoticesRoot);
             this.addWatchFile(join(root, 'LICENSE.txt'));
             this.addWatchFile(join(root, 'package.json'));
@@ -471,6 +473,48 @@ function geneographAppPlugin()
     };
 }
 
+function i18nResourcesPlugin()
+{
+    const virtualId = 'virtual:geneo-i18n-resources';
+    const resolvedId = '\0' + virtualId;
+    return {
+        name: 'geneograph-i18n-resources',
+        resolveId(id)
+        {
+            return id === virtualId ? resolvedId : null;
+        },
+        load(id)
+        {
+            if (id !== resolvedId) return null;
+            const resources = {};
+            if (fs.existsSync(localesRoot))
+            {
+                const languages = fs.readdirSync(localesRoot, { withFileTypes: true })
+                    .filter(entry => entry.isDirectory())
+                    .map(entry => entry.name)
+                    .sort();
+                for (const lang of languages)
+                {
+                    const langDir = join(localesRoot, lang);
+                    const namespaces = fs.readdirSync(langDir, { withFileTypes: true })
+                        .filter(entry => entry.isFile() && entry.name.endsWith('.json'))
+                        .map(entry => entry.name)
+                        .sort();
+                    resources[lang] = {};
+                    for (const file of namespaces)
+                    {
+                        const fullPath = join(langDir, file);
+                        this.addWatchFile(fullPath);
+                        const ns = file.slice(0, -5);
+                        resources[lang][ns] = JSON.parse(fs.readFileSync(fullPath, 'utf8'));
+                    }
+                }
+            }
+            return `export default ${JSON.stringify(resources)};`;
+        }
+    };
+}
+
 /* ---------------------------------------------------------------- exports */
 
 export default {
@@ -486,6 +530,8 @@ export default {
     },
 
     plugins: [
+        i18nResourcesPlugin(),
+
         commonjs(),
 
         nodeResolve({

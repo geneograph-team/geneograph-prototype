@@ -1,0 +1,21 @@
+{
+  "actions": {
+    "close": "Close",
+    "copy": "Copy",
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "theme": {
+    "system": "System",
+    "dark": "Dark",
+    "light": "Light"
+  },
+  "language": {
+    "en": "English",
+    "ru": "Русский"
+  },
+  "counts": {
+    "item_one": "{{count}} item",
+    "item_other": "{{count}} items"
+  }
+}

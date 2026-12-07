@@ -1,0 +1,39 @@
+# Localization Architecture (`#555`)
+
+GeneoGraph uses **i18next** with GitHub-versioned JSON catalogs (`locales/{en,ru}/*.json`) and **Fink** for human translation review.
+
+## 1. Runtime & Build Pipeline
+
+- **Library:** Pinned `i18next` in `package.json`, bundled locally into `bin/vendor.bundle.js` via [build/vendor-globals.js](../build/vendor-globals.js) (zero runtime network requests; MIT license included automatically in `bin/THIRD-PARTY-NOTICES.txt`).
+- **Catalogs:** Standard i18next JSON files live under `locales/<locale>/<namespace>.json` (`en` and `ru`). At build time, `i18nResourcesPlugin()` in [rollup.config.js](../rollup.config.js) inlines all JSON catalogs into `globalThis.GENEO_I18N_RESOURCES` and registers them for `npm run build:watch`.
+- **Initialization:** [src/localization/i18n.js](../src/localization/i18n.js) initializes `i18next` synchronously in classic deferred script order before legacy `localization/runtime.js`, sharing a single language preference (`state.language`, `localStorage['geneograph-language']`, `?lang=` URL handoff).
+
+## 2. Minimal Translation API & Conventions
+
+- `i18nT(key, options)` — lookup by explicit semantic key (`'settings:modal.title'`, `'common:counts.item'`). English (`en`) is the fallback language.
+- `i18nFormatNumber(value, options)` / `i18nFormatDate(value, options)` — native `Intl` formatters bound to the active language.
+- `i18nSyncLanguage(lang)` — called automatically by `setLanguage()` and `applyLanguage()` to keep `i18next` and legacy `state.language` synchronized.
+- **HTML Escaping Contract:** `i18next` runs with `interpolation.escapeValue: false` so plain-text sinks (`textContent`, `aria-label`, canvas, toasts) receive clean strings. Every HTML template sink MUST wrap `i18nT(...)` output with `escapeHtml(...)`.
+- **Key Naming:** `<namespace>:<section>.<group>.<item>` in camelCase (e.g. `settings:general.appearance.themeLabel`).
+- **CLDR Plurals:** Use i18next v4 plural suffixes (`_one` / `_other` for EN; `_one` / `_few` / `_many` / `_other` for RU) with `{{count}}`.
+
+## 3. Coexistence & Authored-Content Boundary
+
+- **Migrated subtrees:** Mark migrated UI roots with `data-i18n-migrated`. Legacy `localizeUI()` and `localizationObserver` skip those subtrees automatically. If a migrated container hosts an unmigrated nested section, mark that child with `data-i18n-legacy`.
+- **Non-negotiable authored-content invariant:** Outside the built-in Whiskerfield sample project (`isBuiltInSampleProject()` checking `id === 'p1'` and `meta.builtInSample === true`), user-authored and imported research content (person names, places, notes, archive titles, board labels) is **never** translated through `RU_DATA`, `RU_UI`, `localizedDataFieldValue()`, `localizedNoteBodyText()`, `personSearchHaystack()`, or DOM scans. Never infer sample membership from matching strings or names.
+
+## 4. Validation, CLI Extraction Evaluation & Fink Workflow
+
+- **Automated check:** `node scripts/check-localization-catalog.cjs` validates both legacy dictionaries and `locales/{en,ru}/*.json` (JSON validity, non-empty strings, EN/RU key & CLDR plural parity, `{{placeholder}}` parity, and alignment with `project.inlang/settings.json`).
+- **i18next CLI extraction evaluation:** Official `i18next-cli` / static extractors can parse direct `i18nT('ns:key')` literals in classic scripts, but cannot reliably extract dynamic template keys (e.g. ``i18nT(`settings:nav.${id}`)``) without explicit key comments or config overrides. For Phase 1, keeping explicit JSON catalogs validated by `check-localization-catalog.cjs` avoids adding an extra CLI devDependency while preserving strict key/placeholder/plural parity; CLI extraction can be revisited in Phase 2 when more modules migrate.
+- **Fink review workflow:** [project.inlang/settings.json](../project.inlang/settings.json) declares explicit `plugin.inlang.i18next` namespace paths (`./locales/{locale}/common.json`, `./locales/{locale}/settings.json`). Human reviewers open a non-default branch in [Fink](https://fink.inlang.com/), commit review edits to that branch, and open a PR validated by `check-localization-catalog.cjs` before merge. No direct writes to `default`; no runtime Fink/inlang dependency.
+
+## 5. Migration Ledger & Rollback Boundary
+
+| Owner | Status | Namespace(s) | Notes |
+| --- | --- | --- | --- |
+| Global Settings (`General`, `Storage & backup`, `About`) | **Migrated (Phase 1 pilot)** | `common`, `settings` | `data-i18n-migrated` in `src/core/app-shell.js`; Diagnostics tab marked `data-i18n-legacy` |
+| All other modules & shared dialogs | Legacy (`t()`, `localizeUI()`) | — | Migrate incrementally in Phase 2 (#309 audit-driven follow-ups) |
+| Whiskerfield sample translations (`RU_DATA`) | Scoped to `isBuiltInSampleProject()` | — | Isolated from user/imported projects |
+
+- **Rollback boundary:** Phase 1 is fully reversible without touching canonical project data: reverting `src/core/app-shell.js` Global Settings, removing `src/localization/i18n.js` from `src/index.html`, and removing `i18next` from `build/vendor-globals.js` / `rollup.config.js` / `package.json` cleanly restores the prior legacy-only runtime.

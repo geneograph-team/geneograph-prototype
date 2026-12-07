@@ -17,6 +17,7 @@
     "dompurify": "3.5.0",
     "elkjs": "0.12.1",
     "html-to-image": "1.11.13",
+    "i18next": "27.2.11",
     "mammoth": "1.13.0",
     "maplibre-gl": "6.16.0",
     "papaparse": "5.5.3",

@@ -39,7 +39,10 @@ function personSearchHaystack(person, additional = [])
     const fields = [formatPersonFullName(person), person?.name, names.display,
         names.prefix, names.first, names.middle, names.last, names.maiden, names.suffix,
         person?.profile?.alternativeNames, ...additional].filter(value => typeof value === 'string' || typeof value === 'number');
-    const localized = fields.map(value => typeof translateText === 'function' ? translateText(String(value)) : value);
+    const includeSampleLocalized = typeof isBuiltInSampleProject === 'function'
+        && isBuiltInSampleProject(person?.projectId)
+        && typeof translateText === 'function';
+    const localized = includeSampleLocalized ? fields.map(value => translateText(String(value))) : [];
     return normalizePersonSearch([...fields, ...localized].join(' '));
 }
 

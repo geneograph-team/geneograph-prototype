@@ -1,0 +1,23 @@
+{
+  "actions": {
+    "close": "Закрыть",
+    "copy": "Копировать",
+    "cancel": "Отмена",
+    "save": "Сохранить"
+  },
+  "theme": {
+    "system": "Системная",
+    "dark": "Тёмная",
+    "light": "Светлая"
+  },
+  "language": {
+    "en": "English",
+    "ru": "Русский"
+  },
+  "counts": {
+    "item_one": "{{count}} элемент",
+    "item_few": "{{count}} элемента",
+    "item_many": "{{count}} элементов",
+    "item_other": "{{count}} элементов"
+  }
+}

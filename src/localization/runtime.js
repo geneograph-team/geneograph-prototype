@@ -108,6 +108,8 @@ const RU_EXACT_EMBEDDED_RULES =
             source: key,
             translation:
             RU_EXACT[key],
+            isData:
+            Object.prototype.hasOwnProperty.call(RU_DATA, key),
 
             pattern:
             new RegExp(
@@ -137,6 +139,7 @@ function replaceEmbeddedLocalization(value)
         }
     }
 
+    const allowSampleData = isBuiltInSampleProject();
     let nextRule = 0;
     while (nextRule < RU_EXACT_EMBEDDED_RULES.length)
     {
@@ -147,7 +150,9 @@ function replaceEmbeddedLocalization(value)
             if (!bucket) continue;
             for (const index of bucket)
             {
-                if (index >= nextRule && value.includes(RU_EXACT_EMBEDDED_RULES[index].source))
+                const candidateRule = RU_EXACT_EMBEDDED_RULES[index];
+                if (candidateRule.isData && !allowSampleData) continue;
+                if (index >= nextRule && value.includes(candidateRule.source))
                     (candidates ||= new Set()).add(index);
             }
         }
@@ -224,16 +229,12 @@ function translateExact(value)
     const trimmed =
         String(value).trim();
 
-    return (
-        state.language === 'ru'
-        && Object.prototype
-            .hasOwnProperty.call(
-                RU_EXACT,
-                trimmed
-            )
-    )
-        ? RU_EXACT[trimmed]
-        : trimmed;
+    if (state.language !== 'ru') return trimmed;
+    if (Object.prototype.hasOwnProperty.call(RU_UI, trimmed))
+        return RU_UI[trimmed];
+    if (isBuiltInSampleProject() && Object.prototype.hasOwnProperty.call(RU_DATA, trimmed))
+        return RU_DATA[trimmed];
+    return trimmed;
 }
 
 function t(
@@ -1787,6 +1788,28 @@ function translateDynamicPhrase(core)
     return translateCountPhrase(out);
 }
 
+function isBuiltInSampleProject(projectId = null)
+{
+    const activeId = projectId
+        ?? (typeof currentProjectId === 'function' ? currentProjectId()
+            : typeof state !== 'undefined' ? state?.selectedProjectId : null);
+    if (activeId !== 'p1') return false;
+    if (typeof db !== 'undefined' && Array.isArray(db?.projects))
+    {
+        const project = db.projects.find(item => item && item.id === activeId);
+        return Boolean(project && project.meta?.builtInSample === true);
+    }
+    return true;
+}
+
+function isInsideMigratedI18nSubtree(element)
+{
+    const migrated = element?.closest?.('[data-i18n-migrated]');
+    if (!migrated) return false;
+    const legacyIsland = element.closest('[data-i18n-legacy]');
+    return !legacyIsland || !migrated.contains(legacyIsland);
+}
+
 function translateText(
     value
 )
@@ -1818,26 +1841,24 @@ function translateText(
         return raw;
     }
 
+    const sampleScope = isBuiltInSampleProject();
+    const cacheKey = (sampleScope ? 's:' : 'u:') + core;
     let exact =
         localizationTextCache.get(
-            core
+            cacheKey
         );
 
     if (exact === undefined)
     {
         exact =
-            Object.prototype
-                .hasOwnProperty.call(
-                    RU_EXACT,
-                    core
-                )
-                ? RU_EXACT[core]
-                : translateDynamicPhrase(
-                    core
-                );
+            Object.prototype.hasOwnProperty.call(RU_UI, core)
+                ? RU_UI[core]
+                : (sampleScope && Object.prototype.hasOwnProperty.call(RU_DATA, core))
+                    ? RU_DATA[core]
+                    : translateDynamicPhrase(core);
 
         cacheLocalizedText(
-            core,
+            cacheKey,
             exact
         );
     }
@@ -1884,7 +1905,8 @@ function translateAttributeValue(
     * source value if the user saves without editing it.
     */
 function localizedDataFieldValue(
-    value
+    value,
+    projectId = null
 )
 {
     const source =
@@ -1892,26 +1914,28 @@ function localizedDataFieldValue(
             ? ''
             : String(value);
 
-    return state.language === 'ru'
+    return state.language === 'ru' && isBuiltInSampleProject(projectId)
         ? translateText(source)
         : source;
 }
 
-function localizedNoteBodyText(value)
+function localizedNoteBodyText(value, projectId = null)
 {
-    return String(value || '')
+    const text = String(value || '');
+    if (state.language !== 'ru' || !isBuiltInSampleProject(projectId)) return text;
+    return text
         .split('\n')
         .map(line => translateText(line))
         .join('\n');
 }
 
-function localizedNoteBodyDelta(delta)
+function localizedNoteBodyDelta(delta, projectId = null)
 {
-    if (!delta || state.language !== 'ru') return delta;
+    if (!delta || state.language !== 'ru' || !isBuiltInSampleProject(projectId)) return delta;
     return {
         ops: delta.ops.map(operation => ({
             ...operation,
-            insert: localizedNoteBodyText(operation.insert)
+            insert: localizedNoteBodyText(operation.insert, projectId)
         }))
     };
 }
@@ -1966,6 +1990,9 @@ function applyLanguage()
 
     document.documentElement.lang =
         state.language;
+
+    if (typeof i18nSyncLanguage === 'function')
+        i18nSyncLanguage(state.language);
 
     document.title =
         state.language === 'ru'
@@ -2035,12 +2062,13 @@ function shouldLocalizeTextNode(
     }
 
     /*
-      * Never mutate implementation content.
+      * Never mutate implementation content or i18next-migrated subtrees.
       */
     if (
         parent.closest(
             'script, style, svg, [data-i18n-skip]'
         )
+        || isInsideMigratedI18nSubtree(parent)
     )
     {
         return false;
@@ -2150,6 +2178,7 @@ function localizeElementAttribute(
         || element.closest(
             '[data-i18n-skip], [data-user-content]'
         )
+        || isInsideMigratedI18nSubtree(element)
         || !element.hasAttribute(
             attribute
         )
