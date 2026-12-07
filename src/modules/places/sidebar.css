@@ -210,8 +210,7 @@
     cursor: pointer;
 }
 
-.places-country-place>button:first-child:hover,
-.places-collection-link:hover {
+.places-country-place>button:first-child:hover {
     color: var(--text-primary);
 }
 

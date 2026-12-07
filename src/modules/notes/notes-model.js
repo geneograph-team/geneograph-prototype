@@ -231,33 +231,6 @@ function getNotesForCollection(
     );
 }
 
-function getNotesLinkedById(
-    field,
-    linkedId,
-    {
-        projectId =
-            currentProjectId(),
-        includeArchived = false
-    } = {}
-)
-{
-    if (!linkedId)
-    {
-        return [];
-    }
-
-    return getProjectNotes(
-        projectId,
-        {
-            includeArchived
-        }
-    ).filter(note =>
-        (
-            note[field] || []
-        ).includes(linkedId)
-    );
-}
-
 const NOTE_ENTITY_TYPES =
     Object.freeze({
         person: Object.freeze({
@@ -901,42 +874,6 @@ function getNotesForEntity(
     );
 }
 
-function getNotesForEvent(
-    eventId,
-    options = {}
-)
-{
-    return getNotesForEntity(
-        'event',
-        eventId,
-        options
-    );
-}
-
-function getNotesForSource(
-    sourceId,
-    options = {}
-)
-{
-    return getNotesForEntity(
-        'source',
-        sourceId,
-        options
-    );
-}
-
-function getNotesForArchiveFile(
-    fileId,
-    options = {}
-)
-{
-    return getNotesForEntity(
-        'archiveFile',
-        fileId,
-        options
-    );
-}
-
 function getNotesForPhoto(
     photoId,
     options = {}
@@ -1544,21 +1481,6 @@ function noteExternalEntityCount(
     );
 }
 
-function noteLinkedEntityCount(
-    note
-)
-{
-    return (
-        noteExternalEntityCount(
-            note
-        )
-        + new Set(
-            note?.relatedNoteIds
-            || []
-        ).size
-    );
-}
-
 function formatNoteUpdatedAt(
     note
 )
@@ -1696,38 +1618,6 @@ function setNoteCollections(
     }
 
     return note;
-}
-
-function addNoteToCollection(
-    noteId,
-    collectionId,
-    options = {}
-)
-{
-    const note =
-        getNote(
-            noteId,
-            {
-                projectId:
-              options.projectId
-              || currentProjectId(),
-                includeArchived: true
-            }
-        );
-
-    if (!note)
-    {
-        return null;
-    }
-
-    return setNoteCollections(
-        note.id,
-        [
-            ...note.collectionIds,
-            collectionId
-        ],
-        options
-    );
 }
 
 function removeNoteFromCollection(

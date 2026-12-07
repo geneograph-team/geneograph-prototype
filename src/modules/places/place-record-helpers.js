@@ -345,13 +345,6 @@ function normalizePlaceAlternativeNames(values, canonicalName = '')
     });
 }
 
-function placeUpdatedLabel(place)
-{
-    const timestamp = Date.parse(place?.updatedAt || '');
-    if (!Number.isFinite(timestamp)) return 'Unknown';
-    return new Intl.DateTimeFormat(state.language === 'ru' ? 'ru-RU' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(timestamp));
-}
-
 function getPlaceDisplay(placeId)
 {
     return placeId ? getPlace(placeId)?.name || '' : '';

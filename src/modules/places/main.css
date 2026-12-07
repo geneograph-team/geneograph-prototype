@@ -696,11 +696,6 @@
     flex: 0 0 14px;
 }
 
-.places-sort-field {
-    flex: 0 0 180px;
-    width: 180px;
-}
-
 /*
 * Size, border, background, hover and active styles are inherited
 * from Albums' .albums-view-switch, .albums-view-button and the
@@ -2975,11 +2970,6 @@
         start;
 }
 
-.places-inspector-file-list {
-    display: grid;
-    gap: var(--space-2);
-}
-
 .places-inspector-empty {
     padding:
         var(--space-5);
@@ -3820,12 +3810,6 @@
 
         justify-content: flex-start;
         flex-wrap: wrap;
-    }
-
-    .places-sort-field {
-        width: auto;
-        flex:
-            1 1 170px;
     }
 
     .places-coordinate-bar {

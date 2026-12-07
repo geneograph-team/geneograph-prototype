@@ -824,11 +824,6 @@ function placeCoordinateReviewState(place)
     };
 }
 
-function placeReviewConnectionCount(placeId)
-{
-    return placeLiveReferenceCount(getPlace(placeId));
-}
-
 // Comparison-only keys; never use them as stored names or lookup IDs.
 function placeDuplicateNormalizedText(value)
 {
@@ -1176,11 +1171,6 @@ function getActivePlaceReviewIssues(place, owners = null)
     );
 }
 
-function placeNeedsReview(place)
-{
-    return getActivePlaceReviewIssues(place).length > 0;
-}
-
 function placeReviewPlaceCount(projectId = currentProjectId(), owners = projectPlaceReferenceOwners(projectId))
 {
     const ids = new Set(projectPlaces(projectId)
@@ -1192,12 +1182,6 @@ function placeReviewPlaceCount(projectId = currentProjectId(), owners = projectP
             ids.add(pair.right.id);
         }
     return ids.size;
-}
-
-function getPlacesNeedingReview()
-{
-    const owners = projectPlaceReferenceOwners(currentProjectId());
-    return projectPlaces().filter(place => getActivePlaceReviewIssues(place, owners).length > 0);
 }
 
 const PLACE_REVIEW_DEFAULT_MISSING_REASON = 'Exact position not identified';

@@ -3413,60 +3413,6 @@ function renderRelatedNoteRelationItem({
       `;
 }
 
-function renderRelatedNoteCollectionChips(
-    note,
-    limit = 2
-)
-{
-    const collections =
-        getCollectionsForNote(
-            note.id,
-            {
-                projectId:
-              note.projectId
-            }
-        );
-
-    if (!collections.length)
-    {
-        return '';
-    }
-
-    const visible =
-        collections.slice(
-            0,
-            limit
-        );
-
-    const hiddenCount =
-        collections.length
-        - visible.length;
-
-    return `
-        <span class="notes-related-collection-chips">
-          ${visible
-                .map(collection => `
-              <span class="notes-related-collection-chip">
-                ${escapeHtml(
-                    collection.name
-                )}
-              </span>
-            `)
-                .join('')}
-
-          ${
-                hiddenCount > 0
-                    ? `
-                <span class="notes-related-collection-chip">
-                  +${hiddenCount}
-                </span>
-              `
-                    : ''
-            }
-        </span>
-      `;
-}
-
 function relatedNotePermanentMetadata(
     note
 )

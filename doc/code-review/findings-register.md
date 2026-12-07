@@ -2,7 +2,7 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Unresolved findings:** 18 - 1 major, 8 minor, 9 nits (5 open, 13 fixed-pending-verification). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Unresolved findings:** 20 - 1 major, 8 minor, 11 nits (5 open, 15 fixed-pending-verification). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
 ## Status legend
 
@@ -38,6 +38,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-024 | Nit | Archive helpers | fixed-pending-verification | Archive file model, controls, library, navigation, create dialogs and sources | Twelve unreferenced wrappers/formatters |
 | CR-025 | Nit | Albums CSS | fixed-pending-verification | Albums library, photo workspace and inspector stylesheets | Retired sort, album-action and inspector selectors |
 | CR-026 | Nit | Archive CSS | fixed-pending-verification | Archive library and inspector stylesheets | Retired filter, mobile action, preview and title/relation selectors |
+| CR-027 | Nit | Notes helpers and CSS | fixed-pending-verification | Notes browser, model, search/dialogs and stylesheet | Unreferenced wrappers, retired board cleanup and picker styles |
+| CR-028 | Nit | Places helpers and CSS | fixed-pending-verification | Places filters, record helpers and stylesheets | Unreferenced review/date helpers and retired selectors |
 
 ---
 
@@ -495,6 +497,32 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Evidence and fix.** Repository searches found only CSS references for `archive-person-filterbar`, `archive-mobile-new-folder`, `archive-file-preview-content`, `archive-file-title-field` and `archive-file-relation-icon`. Current renderers use the shared resource filter bar, location row, preview image and file-form grid. Retained all other arms in shared declarations and active mobile actions. Removed obsolete rules and selector arms only; did not change responsive breakpoint, active controls or data.
 
 **Acceptance.** Inspect Archive desktop/mobile details/icons/images views, linked-person filter, file/folder controls, preview, title edits, relation rows and focus indicators. Both themes, EN/RU. No visual or UI string change expected. Actual browser QA pending. Across CR-025/026, removed 21 complete rules and 6 individual selector arms; structural brace and active-selector checks passed. No claim of comprehensive CSS coverage or performance improvement.
+
+---
+
+## CR-027 - Unreferenced Notes helpers and picker styles
+
+- **Severity:** Nit
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 Notes/Places quick-win review, PR #654 at `834a6b7`
+
+**Evidence and fix.** Repository symbol searches returned only the declarations of `renderRelatedNoteCollectionChips`, `getNotesLinkedById`, `getNotesForEvent`, `getNotesForSource`, `getNotesForArchiveFile`, `noteLinkedEntityCount`, `addNoteToCollection` and `removeBoardObjectsForEntity`. Removed these eight unused helpers, including the retired unscoped board mutation helper; canonical active link/deletion operations and photo/person/other live consumers unchanged. Removed the retired collection-chip selectors emitted only by the removed renderer, and the unused modal-choice/list and reciprocal-note rules. Preserved dynamically generated `notes-mobile-${state.notesMobilePane}` classes and shared/uncertain picker empty-state styles. No new UI strings or broad legacy catalog deletion.
+
+**Verification and acceptance.** Three changed Notes scripts compiled in V8. 29 assertions passed from the maintained test-notes-review-regressions.cjs assertion body in a disposable V8 shared-scope harness (not native Node). Run native Notes review, search, editor-retention and bulk-history checks, relevant project data contract and shared picker checks; verify note creation, links/collections, selection, editing and deletion, desktop/mobile browser/editor layout and keyboard focus in EN/RU and both themes. Browser verification pending. Localization N/A for removal only; owner migration remains separate.
+
+---
+
+## CR-028 - Unreferenced Places helpers and stylesheet selectors
+
+- **Severity:** Nit
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 Notes/Places quick-win review, PR #654 at `834a6b7`
+
+**Evidence and fix.** Repository symbol searches returned only declarations of `placeReviewConnectionCount`, `placeNeedsReview`, `getPlacesNeedingReview` and `placeUpdatedLabel`. Removed these four wrappers/formatters, retaining the actual reference owner, active issue selection, matching refresh, duplicate/dismissal rules and record operations. Retired `places-sort-field` desktop/responsive rules, `places-inspector-file-list` and the unused `places-collection-link:hover` arm. Kept the live country-place hover arm and geocoder-generated attribution. No layout or canonical behavior change intended.
+
+**Verification and acceptance.** Two changed Places scripts compiled in V8. 61 assertions passed from the maintained test-place-duplicates.cjs assertion body in a disposable V8 shared-scope harness (not native Node). Run native duplicate, unlinked, map/edit continuity, inspector and applicable geocoder/project data checks. Verify directory filters, Sort, review selection/dismissal, inspector file list, map attribution, desktop/mobile layout and both themes in EN/RU. Browser verification pending. Localization N/A for removal only. Across CR-027/028, 12 helpers, 13 rules and 1 grouped selector arm removed; structural CSS brace and active-selector checks passed. No performance claim.
 
 ---
 
