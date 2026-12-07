@@ -2,7 +2,7 @@
 
 Independent code-quality review for the GeneoGraph prototype: how reviews run, what they may claim, and the findings that fixing agents work from. This directory owns review process, ratings and findings. It does not own product requirements, implementation plans or test procedures.
 
-- **Current baseline:** [2026-12-03 standards review](reviews/2026-12-03-baseline.md), [corrected 2026-12-06](reviews/2026-12-06-correction.md) - 76/100, 9 open findings (1 major, 7 minor, 1 nit), 6 verified, 1 withdrawn.
+- **Current baseline:** [2026-12-03 standards review](reviews/2026-12-03-baseline.md), [corrected 2026-12-06](reviews/2026-12-06-correction.md) - 76/100, 8 open findings (1 major, 6 minor, 1 nit), 7 verified, 1 withdrawn.
 - **Active findings:** [findings-register.md](findings-register.md).
 - **Review roadmap:** [module review roadmap](roadmap.md) - risk-adjusted quick wins, staged improvements, per-owner coverage and localization migration.
 

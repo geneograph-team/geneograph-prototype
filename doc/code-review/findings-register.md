@@ -2,7 +2,7 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Open findings:** 8 - 1 major, 6 minor, 1 nit. **Fixed pending verification:** 1 (CR-016). **Verified findings:** 6. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Open findings:** 8 - 1 major, 6 minor, 1 nit. **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
 ## Status legend
 
@@ -27,7 +27,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-013 | Major | Architecture | open | `src/modules/projects/gedcom-import.js:1706` | Import mapper is a 1,393-line monolith |
 | CR-014 | Minor | Diagnostics | open | `src/modules/projects/gedcom-import.js:1711` | Mapping deadline reuses the parse budget and message |
 | CR-015 | Minor | Maintainability | open | `src/modules/projects/gedcom-import.js:4558` | Import dialog binder is 441 lines |
-| CR-016 | Minor | Test integrity | fixed-pending-verification | `tests/projects/test-gedcom-matching-status.cjs:8` | Matching-status check fails to load after helper extraction |
+| CR-016 | Minor | Test integrity | verified | `tests/projects/test-gedcom-matching-status.cjs:8` | Matching-status check fails to load after helper extraction |
 
 ---
 
@@ -321,7 +321,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 - **Severity:** Minor
 - **Area:** Test integrity
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-07, `ab6014b`; native `node tests/projects/test-gedcom-matching-status.cjs` passes.
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** [2026-12-06 GEDCOM import review](reviews/2026-12-06-gedcom-import.md)
 

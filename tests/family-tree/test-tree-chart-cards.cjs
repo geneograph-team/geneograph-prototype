@@ -682,7 +682,7 @@ vm.runInContext(`
         handlers[0]({ currentTarget: { dataset: { [key]: id } } });
         handlers[0]({ currentTarget: { dataset: {} } });
     }
-    assert.deepEqual(navigationCalls, ['custom', 'other', 'next']);
+    assert.deepEqual([...navigationCalls], ['custom', 'other', 'next']);
     assert.equal(focusCalls.length, 1);
     assert.equal(centerCalls.length, 1);
 

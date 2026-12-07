@@ -22,7 +22,7 @@ const people = [
 const luna = people[0], original = JSON.stringify(luna);
 const state = { language: 'en', peopleSearch: '' };
 const deps = {
-    state, translateText: value => value === 'Purrington' ? 'Муррингтон' : value,
+    state, isBuiltInSampleProject: projectId => projectId === 'p1', translateText: value => value === 'Purrington' ? 'Муррингтон' : value,
     getPeople: id => people.filter(person => person.projectId === id),
     currentFamilyTreeProjectId: () => 'p1', treeRecentPeople: () => [luna],
     connectPersonName: person => [person.names.first, person.names.middle, person.names.last].filter(Boolean).join(' '),
