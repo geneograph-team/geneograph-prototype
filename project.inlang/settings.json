@@ -8,7 +8,8 @@
   "plugin.inlang.i18next": {
     "pathPattern": {
       "common": "./locales/{locale}/common.json",
-      "settings": "./locales/{locale}/settings.json"
+      "settings": "./locales/{locale}/settings.json",
+      "projects": "./locales/{locale}/projects.json"
     }
   }
 }

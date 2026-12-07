@@ -1023,7 +1023,6 @@ const RU_UI_PROJECTS = Object.freeze({
     "Choose a nonempty GEDCOM file up to 64 MiB.": "Выберите непустой файл GEDCOM размером до 64 МиБ.",
     "The GEDCOM file must use valid UTF-8 encoding.": "Файл GEDCOM должен иметь корректную кодировку UTF-8.",
     "The GEDCOM file contains too many lines.": "В файле GEDCOM слишком много строк.",
-    "The GEDCOM file took too long to parse.": "Превышено время обработки файла GEDCOM.",
     "A GEDCOM line is too long.": "Строка GEDCOM слишком длинная.",
     "Malformed GEDCOM line.": "Некорректная строка GEDCOM.",
     "Invalid GEDCOM hierarchy.": "Некорректная иерархия GEDCOM.",

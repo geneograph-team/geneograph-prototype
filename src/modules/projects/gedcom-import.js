@@ -4,15 +4,17 @@ const GEDCOM_IMPORT_LIMITS = Object.freeze({
     lineLength: 4096,
     records: 30000,
     depth: 32,
-    parseMilliseconds: 5000
+    parseMilliseconds: 5000,
+    mappingMilliseconds: 5000
 });
 
 class GedcomImportError extends Error
 {
-    constructor(message, line = null)
+    constructor(message, line = null, localizationKey = null)
     {
         super(message);
         this.line = line;
+        this.localizationKey = localizationKey;
     }
 }
 
@@ -81,7 +83,7 @@ function parseGedcomImportWithDiagnosticsBody(text)
     {
         const line = index + 1;
         if (index % 256 === 0 && performance.now() - started > limits.parseMilliseconds)
-            throw new GedcomImportError('The GEDCOM file took too long to parse.');
+            throw new GedcomImportError('The GEDCOM file took too long to parse.', null, 'projects:gedcom.errors.parseTimeout');
         if (raw === '' && index === lines.length - 1) continue;
         if (raw.length > limits.lineLength)
             throw new GedcomImportError('A GEDCOM line is too long.', line);
@@ -1710,8 +1712,8 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
     let visited = 0;
     const checkDeadline = () =>
     {
-        if (++visited % 128 === 0 && performance.now() - started > GEDCOM_IMPORT_LIMITS.parseMilliseconds)
-            throw new GedcomImportError('The GEDCOM file took too long to parse.');
+        if (++visited % 128 === 0 && performance.now() - started > GEDCOM_IMPORT_LIMITS.mappingMilliseconds)
+            throw new GedcomImportError('The GEDCOM file took too long to map.', null, 'projects:gedcom.errors.mappingTimeout');
     };
     const warnings = new Map();
     const used = new Set();
@@ -4555,6 +4557,15 @@ function gedcomAttachmentSummary(report, committed = false, { hideSummaryLine = 
                 + escapeHtml(t(item.status)) + '</li>').join('') + '</ul></details>' : '');
 }
 
+function gedcomImportErrorDetail(failure)
+{
+    if (!(failure instanceof GedcomImportError)) return t('GEDCOM import failed. No project was created.');
+    const message = failure.localizationKey
+        ? i18nT(failure.localizationKey, { defaultValue: failure.message })
+        : t(failure.message);
+    return message + (failure.line ? ' (' + t('Line') + ' ' + failure.line + ')' : '');
+}
+
 function openImportModal()
 {
     openModal(`<div class="modal gedcom-import-modal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
@@ -4571,7 +4582,7 @@ function openImportModal()
         </div>
         <div class="gedcom-error-panel" data-gedcom-error hidden role="alert" tabindex="-1">
             <strong>${escapeHtml(t("Couldn't import GEDCOM"))}</strong>
-            <p data-gedcom-error-detail></p>
+            <p data-gedcom-error-detail data-i18n-skip></p>
             <p>${escapeHtml(t('No project was created. Check the file and try again, or select another GEDCOM file.'))}</p>
         </div>
         <div class="field full" data-gedcom-name hidden><label for="gedcomProjectName">${escapeHtml(t('Project name'))}</label><input id="gedcomProjectName" maxlength="120" required disabled></div>
@@ -4693,9 +4704,7 @@ function openImportModal()
     }
     function showError(failure)
     {
-        const detail = failure instanceof GedcomImportError
-            ? t(failure.message) + (failure.line ? ' (' + t('Line') + ' ' + failure.line + ')' : '')
-            : t('GEDCOM import failed. No project was created.');
+        const detail = gedcomImportErrorDetail(failure);
         find('[data-gedcom-error-detail]').textContent = detail + (failure.diagnostic ? ' ' + failure.diagnostic : '');
         error.hidden = false;
         error.focus();
@@ -4724,6 +4733,23 @@ function openImportModal()
         attachmentStatus.innerHTML = gedcomAttachmentSummary(report, false, {
             hideSummaryLine: Boolean(onlineRow.dataset.hasProgress) && !references?.size
         });
+    }
+    // Attachment work may succeed even when rebuilding the detached preview fails.
+    function refreshAttachmentPreview()
+    {
+        try
+        {
+            renderPreview(buildDraft());
+            return true;
+        }
+        catch (failure)
+        {
+            preview.replaceChildren();
+            warnings.replaceChildren();
+            attachmentStatus.replaceChildren();
+            showError(failure);
+            return false;
+        }
     }
     function clearFolder()
     {
@@ -4785,11 +4811,7 @@ function openImportModal()
             attachmentHelp.hidden = !references.size;
             attachmentStatus.replaceChildren();
             if (references.size)
-            {
-                attachments.hidden = false;
                 attachmentHelp.textContent = t('Select the folder with the files for this GEDCOM.');
-                attachmentStatus.replaceChildren();
-            }
             name.focus();
         }
         catch (failure)
@@ -4830,14 +4852,14 @@ function openImportModal()
                 { onPhase: phase => { if (isCurrent(request)) attachmentStatus.textContent = phase; } });
             if (!isCurrent(request)) return;
             matches = result;
-            renderPreview(buildDraft());
+            refreshAttachmentPreview();
         }
         catch
         {
             if (!isCurrent(request)) return;
             matches = new Map();
-            renderPreview(buildDraft());
-            attachmentStatus.textContent = t('The folder could not be read. Select another folder or continue without attachments.');
+            if (refreshAttachmentPreview())
+                attachmentStatus.textContent = t('The folder could not be read. Select another folder or continue without attachments.');
         }
         finally
         {
@@ -4853,12 +4875,13 @@ function openImportModal()
         ++revision;
         abortDownload();
         clearFolder();
-        renderPreview(buildDraft());
-        if (!onlineMatches.size)
+        error.hidden = true;
+        const refreshed = refreshAttachmentPreview();
+        if (refreshed && !onlineMatches.size)
             attachmentStatus.insertAdjacentHTML('afterbegin', '<p>' + escapeHtml(t('Attachments will be skipped.')) + '</p>');
         submit.disabled = false;
         syncDownloadButton();
-        folderChoose.focus();
+        if (refreshed) folderChoose.focus();
     }
     folderRemove.addEventListener('click', removeFolder);
     download.addEventListener('click', async () =>
@@ -4875,6 +4898,7 @@ function openImportModal()
             return;
         }
         const request = ++revision;
+        error.hidden = true;
         const controller = new AbortController();
         downloadController = controller;
         downloading = true;
@@ -4918,7 +4942,7 @@ function openImportModal()
             onlineMatches = result;
             if (onlineMatches.size > 0)
                 downloadProgress.setPhase(t('Updating import preview…'), { indeterminate: true });
-            renderPreview(buildDraft());
+            refreshAttachmentPreview();
             const summary = gedcomPhotoDownloadSummary(onlineReferences, onlineMatches);
             const finalPhase = wasStopped ? t('Photo download stopped')
                 : summary.failed > 0 ? t('Linked photo download finished with issues')
@@ -4952,7 +4976,7 @@ function openImportModal()
             {
                 folderChoose.disabled = folderRemove.disabled = submit.disabled = false;
                 syncDownloadButton();
-                if (wasStopping || hadFocus || document.activeElement === document.body)
+                if (error.hidden && (wasStopping || hadFocus || document.activeElement === document.body))
                     (!download.hidden && !download.disabled ? download : submit).focus();
             }
         }

@@ -85,6 +85,10 @@ sandbox.setLanguage('ru', false);
 assert.equal(sandbox.i18nLanguage(), 'ru');
 assert.equal(vm.runInContext('geneoI18nInstance.language', sandbox), 'ru');
 assert.equal(sandbox.i18nT('settings:modal.title'), 'Общие настройки');
+assert.equal(sandbox.i18nT('projects:gedcom.errors.parseTimeout'), 'Превышено время разбора файла GEDCOM.');
+assert.equal(sandbox.i18nT('projects:gedcom.errors.mappingTimeout'), 'Превышено время преобразования записей GEDCOM.');
+assert.equal(sandbox.i18nT('projects:gedcom.errors.parseTimeout', { lng: 'en' }), 'The GEDCOM file took too long to parse.');
+assert.equal(sandbox.i18nT('projects:gedcom.errors.mappingTimeout', { lng: 'en' }), 'The GEDCOM file took too long to map.');
 assert.equal(sandbox.i18nT('settings:about.developmentBuild', { revision: 'abc1234' }), 'Сборка для разработки (abc1234)');
 
 // Missing key in RU falls back to EN cleanly.

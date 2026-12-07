@@ -1,0 +1,8 @@
+{
+  "gedcom": {
+    "errors": {
+      "parseTimeout": "The GEDCOM file took too long to parse.",
+      "mappingTimeout": "The GEDCOM file took too long to map."
+    }
+  }
+}

@@ -6,7 +6,7 @@
  */
 const GENEO_I18N_LANGUAGES = Object.freeze(['en', 'ru']);
 const GENEO_I18N_FALLBACK = 'en';
-const GENEO_I18N_NAMESPACES = Object.freeze(['common', 'settings']);
+const GENEO_I18N_NAMESPACES = Object.freeze(['common', 'settings', 'projects']);
 const GENEO_I18N_STORAGE_KEY = 'geneograph-language';
 
 function i18nNormalizeLanguage(value)

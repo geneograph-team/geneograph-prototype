@@ -43,6 +43,30 @@ const source = file(rows);
 const project = { id: 'ged-project', name: 'GEDCOM test', createdAt: '2026-01-01T00:00:00Z' };
 const parse = value => context.parseGedcomImport(value);
 const map = value => context.mapGedcomImport(parse(value), project);
+// Exercise both production deadlines with a deterministic clock.
+const timeoutInput = parse(file(Array.from({ length: 128 }, (_, index) => '0 @T' + index + '@ INDI')));
+const realPerformance = context.performance;
+try
+{
+    for (const [action, message, key] of [
+        [() => parse(source), 'The GEDCOM file took too long to parse.', 'projects:gedcom.errors.parseTimeout'],
+        [() => context.mapGedcomImport(timeoutInput, project), 'The GEDCOM file took too long to map.', 'projects:gedcom.errors.mappingTimeout']
+    ])
+    {
+        let ticks = 0;
+        context.performance = { now: () => ticks++ === 0 ? 0 : 5001 };
+        assert.throws(action, failure =>
+        {
+            assert.equal(failure.message, message);
+            assert.equal(failure.localizationKey, key);
+            return true;
+        });
+    }
+}
+finally
+{
+    context.performance = realPerformance;
+}
 const decoded = context.decodeGedcomImport(Buffer.from('\uFEFF' + source));
 const mapped = map(decoded);
 assert.deepEqual(Array.from(mapped.errors), []);

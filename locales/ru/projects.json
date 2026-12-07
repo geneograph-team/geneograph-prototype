@@ -1,0 +1,8 @@
+{
+  "gedcom": {
+    "errors": {
+      "parseTimeout": "Превышено время разбора файла GEDCOM.",
+      "mappingTimeout": "Превышено время преобразования записей GEDCOM."
+    }
+  }
+}
