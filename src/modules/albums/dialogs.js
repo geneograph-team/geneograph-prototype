@@ -877,6 +877,31 @@ ${renderUploadDropzonePrompt(photoCount ? 'Add more photos' : 'Drop photos here 
     renderDialog();
 }
 
+// Validate the full selection before mutating; publish one typed invalidation
+// before any dependent album counts, previews or memberships can be read.
+function applyAlbumPickerMembership(projectId, photoIds, albumDecisions)
+{
+    if (!projectId || currentProjectId() !== projectId || !albumDecisions.size) return false;
+    const photos = photoIds.map(id => getPhoto(id, { projectId }));
+    const albums = new Set(getProjectAlbums(projectId).map(album => album.id));
+    if (!photos.length || photos.some(photo => !photo || photo.projectId !== projectId)
+        || [...albumDecisions.keys()].some(id => !albums.has(id))) return false;
+    const updatedAt = new Date().toISOString();
+    let changed = false;
+    for (const photo of photos)
+    {
+        const previous = photo.albumIds || [];
+        const ids = new Set(previous);
+        albumDecisions.forEach((linked, id) => linked ? ids.add(id) : ids.delete(id));
+        if (previous.length === ids.size && previous.every(id => ids.has(id))) continue;
+        photo.albumIds = [...ids];
+        photo.updatedAt = updatedAt;
+        changed = true;
+    }
+    if (changed) markPrototypeSessionEdited(projectId, ['media', 'albums'], { placeReferences: false });
+    return true;
+}
+
 function openAddToAlbumModal()
 {
     const projectId =
@@ -1891,18 +1916,8 @@ function openAddToAlbumModal()
             )
             {
                 if (!albumDecisions.size) return;
-                const photos = photoIds.map(id => getPhoto(id, { projectId }));
-                if (currentProjectId() !== projectId || photos.some(photo => !photo || photo.projectId !== projectId)
-                    || [...albumDecisions.keys()].some(id => !getProjectAlbums(projectId).some(album => album.id === id)))
+                if (!applyAlbumPickerMembership(projectId, photoIds, albumDecisions))
                 { showToast(rpText('The selected records are no longer available.', 'Выбранные записи больше недоступны.')); return; }
-                const updates = photos.map(photo =>
-                {
-                    const ids = new Set(photo.albumIds || []);
-                    albumDecisions.forEach((linked, id) => linked ? ids.add(id) : ids.delete(id));
-                    return { photo, ids: [...ids] };
-                });
-                const updatedAt = new Date().toISOString();
-                updates.forEach(({ photo, ids }) => { photo.albumIds = ids; photo.updatedAt = updatedAt; });
 
                 state.selectedPhotoIds = [];
 
@@ -2084,16 +2099,19 @@ function openRemovePhotoFromAlbumConfirm(
 function removeSelectedFromCurrentAlbum()
 {
     const ids = new Set(state.selectedPhotoIds || []);
-    if (!state.activeAlbumId || !ids.size) return;
+    const projectId = currentProjectId();
+    if (!projectId || !state.activeAlbumId || !ids.size
+        || !getProjectAlbums(projectId).some(album => album.id === state.activeAlbumId)) return;
     const now = new Date().toISOString();
     let changed = 0;
     sampleData.media.forEach(photo =>
     {
-        if (!ids.has(photo.id) || !(photo.albumIds || []).includes(state.activeAlbumId)) return;
+        if (photo.projectId !== projectId || !ids.has(photo.id) || !(photo.albumIds || []).includes(state.activeAlbumId)) return;
         photo.albumIds = photo.albumIds.filter(id => id !== state.activeAlbumId);
         photo.updatedAt = now;
         changed += 1;
     });
+    if (changed) markPrototypeSessionEdited(projectId, ['media', 'albums'], { placeReferences: false });
     state.selectedPhotoIds = [];
     ensureSelectedAlbumPhoto();
     renderAlbums();

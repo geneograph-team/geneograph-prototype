@@ -179,6 +179,34 @@ assert.deepEqual(
 );
 assert.equal(photoReadVisits, 2000, 'mutation invalidation rebuilds once cleanly');
 
+// Exercise production membership mutation paths with a warm index (no test-side invalidation).
+const albumDialogs = read('modules/albums/dialogs.js');
+vm.runInContext(albumDialogs.slice(albumDialogs.indexOf('function applyAlbumPickerMembership('),
+    albumDialogs.indexOf('function openAddToAlbumModal('))
+    + '\n' + albumDialogs.slice(albumDialogs.indexOf('function removeSelectedFromCurrentAlbum(')), context);
+const beforeMembershipRevision = vm.runInContext('prototypeSessionEditRevision', context);
+assert.equal(context.applyAlbumPickerMembership('a', ['ph-0', 'ph-1'], new Map([['alb-19', true]])), true);
+assert.equal(context.getAlbumPhotoCount('alb-19'), 3);
+assert.equal(context.getAlbumPreviewPhoto('alb-19')?.id, 'ph-0');
+assert.equal(context.getAlbumSelectedPhotoMembership('alb-19', ['ph-0', 'ph-1']).complete, true);
+assert.equal(vm.runInContext('prototypeSessionEditRevision', context), beforeMembershipRevision + 1);
+assert.equal(context.applyAlbumPickerMembership('a', ['ph-0', 'ph-1'], new Map([['alb-19', true]])), true);
+assert.equal(vm.runInContext('prototypeSessionEditRevision', context), beforeMembershipRevision + 1, 'no-op does not invalidate');
+assert.equal(context.applyAlbumPickerMembership('a', ['ph-0', 'ph-foreign'], new Map([['alb-19', false]])), false);
+assert.equal(context.applyAlbumPickerMembership('a', ['ph-0'], new Map([['alb-foreign', true]])), false);
+assert.equal(context.getAlbumPhotoCount('alb-19'), 3, 'invalid batch is atomic');
+context.state = { activeAlbumId: 'alb-19', selectedPhotoIds: ['ph-0', 'ph-1', 'ph-foreign'] };
+context.ensureSelectedAlbumPhoto = () => {};
+context.renderAlbums = () => {
+    assert.equal(context.getAlbumPhotoCount('alb-19'), 1, 'bulk removal invalidates before render');
+    assert.equal(context.getAlbumPreviewPhoto('alb-19')?.id, 'ph-999');
+};
+context.showToast = () => {};
+context.removeSelectedFromCurrentAlbum();
+assert.equal(vm.runInContext('prototypeSessionEditRevision', context), beforeMembershipRevision + 2);
+assert.deepEqual(foreignPhoto.albumIds, ['alb-0', 'alb-foreign']);
+assert.equal(context.getAlbumSelectedPhotoMembership('alb-19', ['ph-0', 'ph-1']).existingCount, 0);
+assert.equal(photoReadVisits, 4000, 'each real membership mutation rebuilds once');
 disposeProjectReadModel();
 assert.equal(acquireProjectReadModel('b').generation, null);
 console.log('Read-model lazy builds, scoped memberships, typed edits, fallback and disposal passed.');
