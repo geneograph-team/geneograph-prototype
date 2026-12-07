@@ -239,6 +239,9 @@ sandbox.sampleData.notes = [
     { id: 'seed-note', projectId: 'p1', title: 'Silver Whiskerfield' },
     { id: 'user-note', projectId: 'p-user', title: 'Archive' }
 ];
+sandbox.sampleData.media = [
+    { id: 'seed-photo', projectId: 'p1', title: 'Silver Whiskerfield', filename: 'original.jpg' }
+];
 vm.runInContext(fs.readFileSync(path.join(root, 'src/shared/resource-picker-records.js'), 'utf8'), sandbox);
 const seedNote = sandbox.sampleData.notes[0];
 const userNote = sandbox.sampleData.notes[1];
@@ -249,6 +252,12 @@ assert.equal(label({ ...seedNote, id: 'new-note' }), 'Silver Whiskerfield');
 assert.equal(label({ ...seedNote, title: 'Archive' }), 'Archive');
 assert.equal(label({ ...seedNote, projectId: 'p-user' }), 'Silver Whiskerfield');
 assert.equal(label(userNote), 'Archive');
+const seedPhoto = sandbox.sampleData.media[0];
+assert.equal(sandbox.rpRecordPickerLabel('photo', seedPhoto), sampleSilver);
+assert.equal(sandbox.rpRecordPickerLabel('photo', { ...seedPhoto, title: '', filename: seedPhoto.title }), seedPhoto.title);
+sandbox.sampleData.projects[0] = { id: 'p1' };
+assert.equal(label(seedNote), 'Silver Whiskerfield');
+sandbox.sampleData.projects[0] = originalProject;
 sandbox.state.selectedProjectId = 'p-user';
 sandbox.validProjectById = id => sandbox.sampleData.projects.find(project => project.id === id);
 sandbox.openResourcePicker = adapter => adapter;
@@ -257,6 +266,15 @@ assert.equal(namedSubtitle, 'Свяжите существующие замет�
 const picker = sandbox.rpOpenNotePicker({ projectId: 'p-user', subtitle: namedSubtitle, onSave() {} });
 assert.equal(picker.subtitle, namedSubtitle);
 assert.equal(picker.name(userNote), 'Archive');
+assert.equal(sandbox.rpOpenNotePicker({ projectId: 'p-user', targetLabel: 'Archive', onSave() {} }).subtitle, 'Archive');
+sandbox.sourceTargetRecord = () => userNote;
+sandbox.sourceIdsForTarget = () => [];
+assert.equal(sandbox.rpOpenSourcePicker({ projectId: 'p-user', targetType: 'note', targetId: userNote.id }).subtitle, 'Archive');
+assert.equal(sandbox.rpOpenSourcePicker({ projectId: 'p-user', draftSourceIds: [], onDraftSave() {}, subtitle: namedSubtitle }).subtitle, namedSubtitle);
+sandbox.getNote = () => userNote;
+assert.equal(sandbox.rpOpenPlacePicker({ projectId: 'p-user', noteId: userNote.id }).subtitle, 'Archive');
+assert.equal(sandbox.rpOpenPlacePicker({ projectId: 'p-user', linkContext: { projectId: 'p-user', subtitle: namedSubtitle } }).subtitle, namedSubtitle);
+assert.equal(sandbox.i18nT('shared:mediaPicker.untitledFile'), "Без названия");
 assert.equal(sandbox.i18nT('shared:recordPicker.linkNotesToFiles', { count: 2 }), 'Свяжите существующие заметки с 2 выбранными файлами.');
 assert.equal(sandbox.i18nT('shared:recordPicker.linkNotesToFiles', { count: 5 }), 'Свяжите существующие заметки с 5 выбранными файлами.');
 const unsafeName = '<img src=x onerror=alert(1)> & Archive';

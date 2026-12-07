@@ -3,14 +3,19 @@ const rpRecordRecentPlaces = new Map();
 
 /* Capture the original display field of each seeded record before any editing.
    A matching string alone (even in p1) never authorizes sample translation. */
-function rpRecordPickerRawLabel(kind, record)
+function rpRecordPickerLabelEntry(kind, record)
 {
-    if (!record) return '';
-    if (kind === 'person') return formatPersonFullName(record) || record.name || '';
-    if (kind === 'photo') return record.title || record.filename || '';
-    if (kind === 'file') return record.name || record.title || '';
-    if (kind === 'place') return record.name || '';
-    return record.title || '';
+    if (!record) return ['', ''];
+    if (kind === 'person')
+    {
+        const name = formatPersonFullName(record);
+        return name ? ['names', name] : ['name', record.name || ''];
+    }
+    const fields = kind === 'photo' ? ['title', 'filename']
+        : kind === 'file' ? ['name', 'title']
+            : kind === 'place' ? ['name'] : ['title'];
+    const field = fields.find(key => record[key]);
+    return field ? [field, record[field]] : ['', ''];
 }
 
 const rpRecordPickerSampleLabels = new Map(
@@ -24,13 +29,14 @@ const rpRecordPickerSampleLabels = new Map(
         event: sampleData.events
     }).flatMap(([kind, records]) => (records || [])
         .filter(record => record.projectId === 'p1')
-        .map(record => [`${kind}:${record.id}`, rpRecordPickerRawLabel(kind, record)])));
+        .map(record => [`${kind}:${record.id}`, rpRecordPickerLabelEntry(kind, record)])));
 
 function rpRecordPickerLabel(kind, record)
 {
-    const label = rpRecordPickerRawLabel(kind, record);
-    return label && state.language === 'ru' && isBuiltInSampleProject(record.projectId)
-        && rpRecordPickerSampleLabels.get(`${kind}:${record.id}`) === label
+    const [field, label] = rpRecordPickerLabelEntry(kind, record);
+    if (!label || state.language !== 'ru' || !isBuiltInSampleProject(record.projectId)) return label;
+    const original = rpRecordPickerSampleLabels.get(`${kind}:${record.id}`);
+    return original?.[0] === field && original[1] === label
         ? localizedDataFieldValue(label, record.projectId) : label;
 }
 
@@ -202,7 +208,8 @@ function rpOpenSourcePicker(options = {})
     const provider = source => String(source.providedBy || '').trim();
     const adapter = {
         kind: 'sources', projectId, title: options.title || 'Add sources',
-        subtitle: !draftMode && target() ? rpRecordPickerLabel(options.targetType, target()) || i18nT('shared:recordPicker.connectSourcesSubtitle')
+        subtitle: !draftMode && target() ? rpRecordPickerLabel(options.targetType, target())
+            || (options.targetType === 'event' ? t(target().typeLabel || target().type || 'Event') : i18nT('shared:recordPicker.connectSourcesSubtitle'))
             : options.subtitle || i18nT('shared:recordPicker.connectSourcesSubtitle'),
         existingIds: rpRecordIds(existing()), partialIds: options.partialIds || [], records, mode: 'manage',
         name: source => rpRecordPickerLabel('source', source) || i18nT('shared:recordPicker.untitledSource'),
