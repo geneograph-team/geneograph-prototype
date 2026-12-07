@@ -1051,10 +1051,8 @@ function openAlbumsPhotoNotesModal(
             note.id
         );
 
-    const photoLabel =
-        photo.title
-        || photo.filename
-        || 'this photo';
+    const photoLabel = rpRecordPickerLabel('photo', photo)
+        || i18nT('shared:mediaPicker.untitledPhoto');
 
     openNoteLinkPickerModal({
         projectId:
@@ -1063,8 +1061,7 @@ function openAlbumsPhotoNotesModal(
         title:
           'Add note',
 
-        description:
-          `Link existing notes to “${photoLabel}”.`,
+        subtitle: i18nT('shared:recordPicker.linkNotesToNamed', { name: photoLabel }),
 
         existingNoteIds,
 

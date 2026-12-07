@@ -360,14 +360,8 @@ function openPersonNotesModal(
             ? 'people'
             : 'tree';
 
-    const personLabel =
-        noteEntityLabel(
-            'person',
-            person
-        )
-        || formatPersonFullName(person)
-        || person.name
-        || 'this person';
+    const personLabel = rpRecordPickerLabel('person', person)
+        || i18nT('shared:linkModals.unnamedPerson');
 
     const existingNoteIds =
         getNotesForPerson(
@@ -385,9 +379,6 @@ function openPersonNotesModal(
           'Add note',
 
         targetLabel: personLabel,
-
-        description:
-          `Link existing notes to “${personLabel}”.`,
 
         searchPlaceholder:
           'Search by title, content, person, place, or source',

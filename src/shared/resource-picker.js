@@ -55,7 +55,7 @@ function rpOpenArchiveResourcePicker({ ownerType, ownerIds, entityType })
             ({ ownerType, ownerId, entityType, entityId: choice.id, shouldLink: choice.linked }))));
     };
     const afterSave = () => ownerType === 'file' ? finishArchiveBulkLinkAction(ids) : renderArchivePreservingSourceInspectorScroll();
-    const subtitle = ids.length === 1 ? String(archiveConnectionRecord(ownerType, ids[0])?.name || archiveConnectionRecord(ownerType, ids[0])?.title || '')
+    const subtitle = ids.length === 1 ? rpRecordPickerLabel(ownerType, archiveConnectionRecord(ownerType, ids[0]))
         : i18nT('shared:picker.selectedRecords', { count: ids.length });
     const base = { projectId, subtitle, description: subtitle, onSave: save, afterSave, validate: ownersValid, partialIds };
     if (entityType === 'source') return rpOpenSourcePicker({ ...base, draftSourceIds: existing, onDraftSave: save });

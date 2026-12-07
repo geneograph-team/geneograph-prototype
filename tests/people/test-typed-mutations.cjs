@@ -30,7 +30,7 @@ const files = new Set([
     'shared/person-name-helpers.js', 'shared/relationships.js', 'shared/tree-seed-model.js',
     'modules/places/place-record-helpers.js', 'modules/notes/notes-model.js', 'modules/notes/editor.js',
     'modules/archive/archive-sources.js', 'modules/archive/archive-file-model.js',
-    'modules/people/person-editor.js'
+    'modules/people/person-editor.js', 'shared/resource-picker-records.js'
 ]);
 for (const [, file] of read('index.html').matchAll(/<script\b[^>]*\bsrc="([^"]+\.js)"/g))
     if (files.delete(file)) vm.runInContext(read(file), context, { filename: file });

@@ -3673,8 +3673,10 @@ function bindAddPersonSideCards(options = {}, editPerson = null)
                 title:
               'Add note',
 
-                description:
-              `Link existing notes to “${subjectLabel}”.`,
+                subtitle: i18nT('shared:recordPicker.linkNotesToNamed', {
+                    name: editPerson ? rpRecordPickerLabel('person', editPerson) || i18nT('shared:linkModals.unnamedPerson')
+                        : i18nT('shared:recordPicker.newPerson')
+                }),
 
                 existingNoteIds:
               readAddPersonNoteIds(),

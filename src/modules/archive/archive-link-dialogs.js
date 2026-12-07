@@ -373,15 +373,11 @@ function openArchiveFilesNoteModal(
               ? 'Add note'
               : 'Add notes',
 
-        description:
-          singleFile
-              ? `Link existing notes to “${
-                  singleFile.name
-                || 'this file'
-              }”.`
-              : `Link existing notes to ${
-                  files.length
-              } selected files.`,
+        subtitle: singleFile
+            ? i18nT('shared:recordPicker.linkNotesToNamed', {
+                name: rpRecordPickerLabel('file', singleFile) || i18nT('shared:mediaPicker.untitledFile')
+            })
+            : i18nT('shared:recordPicker.linkNotesToFiles', { count: files.length }),
 
         existingNoteIds,
 
@@ -503,7 +499,7 @@ function openArchiveFilePlacesModal(fileId, query = '')
         linkContext: {
             projectId: file.projectId,
             title: 'Add places',
-            subtitle: file.name || 'Untitled file',
+            subtitle: rpRecordPickerLabel('file', file) || i18nT('shared:mediaPicker.untitledFile'),
             initialPlaceIds: archiveFilePlaceIds(file),
             getPlaceIds: () => { const current = archiveFileById(fileId, file.projectId); return current ? archiveFilePlaceIds(current) : []; },
             suggestedPlaceIds: archiveFilePlaceIds(file),
@@ -1165,11 +1161,9 @@ function openArchiveSourceNotesModal(
         title:
           'Add notes',
 
-        description:
-          `Link existing notes to “${
-              source.title
-            || 'Untitled source'
-          }”.`,
+        subtitle: i18nT('shared:recordPicker.linkNotesToNamed', {
+            name: rpRecordPickerLabel('source', source) || i18nT('shared:recordPicker.untitledSource')
+        }),
 
         helperText:
           'Linked notes remain available in the Notes module.',
@@ -1529,9 +1523,7 @@ function openArchiveSourcePlacesModal(
             title:
             'Add places',
 
-            subtitle:
-            source.title
-            || 'Untitled source',
+            subtitle: rpRecordPickerLabel('source', source) || i18nT('shared:recordPicker.untitledSource'),
 
             initialPlaceIds,
 

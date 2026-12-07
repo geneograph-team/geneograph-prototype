@@ -234,4 +234,38 @@ for (let i = 0; i < 1000; i++)
 }
 assert.equal(vm.runInContext('localizationTextCache.size', sandbox), beforeSearchCache);
 
+// 7. Record-picker captions: preserve authored values even inside the sample project.
+sandbox.sampleData.notes = [
+    { id: 'seed-note', projectId: 'p1', title: 'Silver Whiskerfield' },
+    { id: 'user-note', projectId: 'p-user', title: 'Archive' }
+];
+vm.runInContext(fs.readFileSync(path.join(root, 'src/shared/resource-picker-records.js'), 'utf8'), sandbox);
+const seedNote = sandbox.sampleData.notes[0];
+const userNote = sandbox.sampleData.notes[1];
+const label = record => sandbox.rpRecordPickerLabel('note', record);
+sandbox.state.selectedProjectId = 'p1';
+assert.equal(label(seedNote), sampleSilver);
+assert.equal(label({ ...seedNote, id: 'new-note' }), 'Silver Whiskerfield');
+assert.equal(label({ ...seedNote, title: 'Archive' }), 'Archive');
+assert.equal(label({ ...seedNote, projectId: 'p-user' }), 'Silver Whiskerfield');
+assert.equal(label(userNote), 'Archive');
+sandbox.state.selectedProjectId = 'p-user';
+sandbox.validProjectById = id => sandbox.sampleData.projects.find(project => project.id === id);
+sandbox.openResourcePicker = adapter => adapter;
+const namedSubtitle = sandbox.i18nT('shared:recordPicker.linkNotesToNamed', { name: label(userNote) });
+assert.equal(namedSubtitle, 'Свяжите существующие заметки с «Archive».');
+const picker = sandbox.rpOpenNotePicker({ projectId: 'p-user', subtitle: namedSubtitle, onSave() {} });
+assert.equal(picker.subtitle, namedSubtitle);
+assert.equal(picker.name(userNote), 'Archive');
+assert.equal(sandbox.i18nT('shared:recordPicker.linkNotesToFiles', { count: 2 }), 'Свяжите существующие заметки с 2 выбранными файлами.');
+assert.equal(sandbox.i18nT('shared:recordPicker.linkNotesToFiles', { count: 5 }), 'Свяжите существующие заметки с 5 выбранными файлами.');
+const unsafeName = '<img src=x onerror=alert(1)> & Archive';
+const unsafeSubtitle = sandbox.i18nT('shared:recordPicker.linkNotesToNamed', { name: unsafeName });
+assert.ok(unsafeSubtitle.includes(unsafeName));
+assert.ok(!sandbox.escapeHtml(unsafeSubtitle).includes('<img'));
+sandbox.setLanguage('en', false);
+assert.equal(sandbox.i18nT('shared:recordPicker.linkNotesToNamed', { name: label(userNote) }), 'Link existing notes to “Archive”.');
+assert.equal(sandbox.i18nT('shared:recordPicker.linkNotesToFiles', { count: 1 }), 'Link existing notes to 1 selected file.');
+assert.equal(sandbox.i18nT('shared:recordPicker.linkNotesToFiles', { count: 2 }), 'Link existing notes to 2 selected files.');
+assert.equal(label(seedNote), 'Silver Whiskerfield');
 console.log('i18next foundation, plurals, migrated subtree boundary, and authored-content invariants passed (1000 RU non-sample search haystacks).');

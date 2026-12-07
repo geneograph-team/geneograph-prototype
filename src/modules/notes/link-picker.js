@@ -223,15 +223,9 @@ function openNotesRelatedModal()
         title:
           'Add related notes',
 
-        description:
-          state.language === 'ru'
-              ? `Добавьте связанные заметки к «${
-                  localizedDataFieldValue(note.title)
-                || 'Заметка без названия'
-              }».`
-              : `Link notes to “${
-                  note.title || 'Untitled note'
-              }”.`,
+        subtitle: i18nT('shared:recordPicker.linkRelatedNotesToNamed', {
+            name: rpRecordPickerLabel('note', note) || i18nT('shared:recordPicker.untitledNote')
+        }),
 
         helperText:
           'The relationship will appear in both notes.',

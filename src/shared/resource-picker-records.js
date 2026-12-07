@@ -1,6 +1,39 @@
 /* Record adapters share the picker session; creation never commits associations. */
 const rpRecordRecentPlaces = new Map();
 
+/* Capture the original display field of each seeded record before any editing.
+   A matching string alone (even in p1) never authorizes sample translation. */
+function rpRecordPickerRawLabel(kind, record)
+{
+    if (!record) return '';
+    if (kind === 'person') return formatPersonFullName(record) || record.name || '';
+    if (kind === 'photo') return record.title || record.filename || '';
+    if (kind === 'file') return record.name || record.title || '';
+    if (kind === 'place') return record.name || '';
+    return record.title || '';
+}
+
+const rpRecordPickerSampleLabels = new Map(
+    Object.entries({
+        person: sampleData.people,
+        photo: sampleData.media,
+        file: sampleData.archiveFiles,
+        note: sampleData.notes,
+        source: sampleData.sources,
+        place: sampleData.places,
+        event: sampleData.events
+    }).flatMap(([kind, records]) => (records || [])
+        .filter(record => record.projectId === 'p1')
+        .map(record => [`${kind}:${record.id}`, rpRecordPickerRawLabel(kind, record)])));
+
+function rpRecordPickerLabel(kind, record)
+{
+    const label = rpRecordPickerRawLabel(kind, record);
+    return label && state.language === 'ru' && isBuiltInSampleProject(record.projectId)
+        && rpRecordPickerSampleLabels.get(`${kind}:${record.id}`) === label
+        ? localizedDataFieldValue(label, record.projectId) : label;
+}
+
 function rpRecordIds(values)
 {
     return [...new Set((values || []).filter(Boolean))];
@@ -109,9 +142,10 @@ function rpOpenNotePicker(options = {})
     const collections = () => (sampleData.noteCollections || []).filter(collection => collection.projectId === projectId && !collection.deleted);
     const adapter = {
         kind: 'notes', projectId, title: options.title || 'Add notes',
-        subtitle: (options.targetLabel || options.description) ? localizedDataFieldValue(options.targetLabel || options.description, projectId) : '',
+        // Subtitle and targetLabel are already display text; never translate a composed sentence.
+        subtitle: options.subtitle || options.targetLabel || options.description || '',
         existingIds: rpRecordIds(options.existingNoteIds), partialIds: options.partialIds || [], mode: 'manage', records,
-        name: note => note.title ? localizedDataFieldValue(note.title, projectId) : i18nT('shared:recordPicker.untitledNote'),
+        name: note => rpRecordPickerLabel('note', note) || i18nT('shared:recordPicker.untitledNote'),
         searchPeople: note => noteEntityRecordsForNote(note, 'person'),
         searchText: note => noteSearchText(note),
         scopes: () => [{ id: 'all', label: i18nT('shared:recordPicker.allNotes') },
@@ -168,10 +202,10 @@ function rpOpenSourcePicker(options = {})
     const provider = source => String(source.providedBy || '').trim();
     const adapter = {
         kind: 'sources', projectId, title: options.title || 'Add sources',
-        subtitle: !draftMode && target() ? localizedDataFieldValue(connectedSourceTargetLabel(options.targetType, target()), projectId)
-            : options.subtitle ? localizedDataFieldValue(options.subtitle, projectId) : i18nT('shared:recordPicker.connectSourcesSubtitle'),
+        subtitle: !draftMode && target() ? rpRecordPickerLabel(options.targetType, target()) || i18nT('shared:recordPicker.connectSourcesSubtitle')
+            : options.subtitle || i18nT('shared:recordPicker.connectSourcesSubtitle'),
         existingIds: rpRecordIds(existing()), partialIds: options.partialIds || [], records, mode: 'manage',
-        name: source => source.title ? localizedDataFieldValue(source.title, projectId) : i18nT('shared:recordPicker.untitledSource'),
+        name: source => rpRecordPickerLabel('source', source) || i18nT('shared:recordPicker.untitledSource'),
         searchText: source => [source.title, adapter.name(source), provider(source),
             localizedDataFieldValue(provider(source), projectId), archiveSourceCustodialPlaceLabel(source),
             localizedDataFieldValue(archiveSourceCustodialPlaceLabel(source), projectId), source.reference,
@@ -269,7 +303,7 @@ function rpOpenPlacePicker(options = {})
     const recent = () => rpRecordRecentPlaces.get(projectId) || [];
     const adapter = {
         kind: 'places', projectId, title: options.title || context?.title || (mode === 'manage' ? 'Manage places' : 'Add places'),
-        subtitle: localizedDataFieldValue(options.subtitle || context?.subtitle || note()?.title || '', projectId),
+        subtitle: options.subtitle || context?.subtitle || rpRecordPickerLabel('note', note()),
         existingIds: existing(), partialIds: options.partialIds || context?.partialIds || [], mode, records, name: place => placePrimaryName(place),
         searchText: place => [...names(place), place.country, place.region, place.city, place.address].filter(Boolean).join(' '),
         scopes: () => [{ id: 'all', label: i18nT('shared:recordPicker.allPlaces') },
