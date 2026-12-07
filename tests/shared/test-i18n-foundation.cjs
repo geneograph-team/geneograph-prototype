@@ -43,7 +43,7 @@ const sandbox = vm.createContext({
     Element: class {},
     Node: { TEXT_NODE: 3, ELEMENT_NODE: 1 },
     state: { language: 'en', selectedProjectId: 'p1', projectOpen: false },
-    db: {
+    sampleData: {
         projects: [
             { id: 'p1', name: 'Whiskerfield Family Tree', meta: { builtInSample: true } },
             { id: 'p-user', name: 'User Research' }
@@ -165,6 +165,18 @@ assert.equal(sandbox.isBuiltInSampleProject(), true);
 const sampleSilver = sandbox.localizedDataFieldValue('Silver Whiskerfield');
 assert.notEqual(sampleSilver, 'Silver Whiskerfield', 'built-in Whiskerfield sample localizes in RU');
 
+// A project ID alone cannot authorize sample translations, even with an active p1.
+const originalProject = sandbox.sampleData.projects[0];
+sandbox.sampleData.projects[0] = { id: 'p1', name: 'Whiskerfield Family Tree' };
+assert.equal(sandbox.isBuiltInSampleProject(), false);
+assert.equal(sandbox.localizedDataFieldValue('Silver Whiskerfield'), 'Silver Whiskerfield');
+assert.equal(sandbox.translateText('Silver Whiskerfield'), 'Silver Whiskerfield');
+sandbox.sampleData.projects = [sandbox.sampleData.projects[1]];
+assert.equal(sandbox.isBuiltInSampleProject('p1'), false);
+sandbox.sampleData.projects.unshift(originalProject);
+assert.equal(sandbox.isBuiltInSampleProject(), true);
+assert.equal(sandbox.localizedDataFieldValue('Silver Whiskerfield'), sampleSilver);
+
 // Outside Whiskerfield (user project p-user): NEVER translate authored/imported research content!
 sandbox.state.selectedProjectId = 'p-user';
 assert.equal(sandbox.isBuiltInSampleProject(), false);
@@ -179,11 +191,14 @@ const haystack = sandbox.personSearchHaystack(nonSamplePerson);
 assert.ok(haystack.includes('silver whiskerfield'), 'non-sample search preserves canonical name');
 assert.ok(!haystack.includes('сильвер'), 'non-sample search does not leak Whiskerfield RU translation');
 
-// 6. Performance sanity check: 1,000 non-sample person search haystacks in RU mode.
-const t0 = performance.now();
+// 6. Verify non-sample search results and absence of legacy translation cache growth.
+// Performance comparisons use the existing matched Diagnostics protocol, not a time gate.
+const beforeSearchCache = vm.runInContext('localizationTextCache.size', sandbox);
 for (let i = 0; i < 1000; i++)
-    sandbox.personSearchHaystack({ projectId: 'p-user', names: { first: 'Person' + i, last: 'Surname' + i } });
-const elapsedMs = performance.now() - t0;
-assert.ok(elapsedMs < 500, `1,000 non-sample personSearchHaystack calls in RU completed in ${elapsedMs.toFixed(1)} ms`);
+{
+    const haystack = sandbox.personSearchHaystack({ projectId: 'p-user', names: { first: 'Person' + i, last: 'Surname' + i } });
+    assert.equal(haystack, `person${i} surname${i} person${i} surname${i}`);
+}
+assert.equal(vm.runInContext('localizationTextCache.size', sandbox), beforeSearchCache);
 
-console.log(`i18next foundation, plurals, migrated subtree boundary, and authored-content invariants passed (1000 RU non-sample search haystacks: ${elapsedMs.toFixed(1)} ms).`);
+console.log('i18next foundation, plurals, migrated subtree boundary, and authored-content invariants passed (1000 RU non-sample search haystacks).');

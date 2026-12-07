@@ -810,7 +810,7 @@ function setTreeFocusPerson(personId, { center = true } = {})
 function treeSettingsPersonPreview(person, fallback = '')
 {
     if (!person) return escapeHtml(fallback || t('Unknown'));
-    return `<span class="tree-settings-person-preview">${renderPersonAvatar(person, 'tree-settings-person-avatar', { element: 'span' })}<strong data-i18n-skip>${escapeHtml(localizedDataFieldValue(formatPersonFullName(person)) || t('Unnamed person'))}</strong></span>`;
+    return `<span class="tree-settings-person-preview">${renderPersonAvatar(person, 'tree-settings-person-avatar', { element: 'span' })}<strong data-i18n-skip>${escapeHtml(treeSettingsPersonName(person))}</strong></span>`;
 }
 
 function treePaletteRowsMarkup(palette, preset, origins, originIds, peopleById)
@@ -822,7 +822,7 @@ function treePaletteRowsMarkup(palette, preset, origins, originIds, peopleById)
         const enabled = isBranch && slot <= preset;
         const origin = peopleById.get(originId);
         const roles = Array.from(path, role => t(role === 'F' ? 'Father' : 'Mother')).join(' › ');
-        const originName = origin ? localizedDataFieldValue(formatPersonFullName(origin)) || t('Unnamed person') : t('Vacant branch origin');
+        const originName = origin ? treeSettingsPersonName(origin) : t('Vacant branch origin');
         const status = enabled ? t('Included in branch count') : t('Not included in branch count');
         const cells = ['light', 'dark'].map(theme =>
         {
@@ -851,6 +851,16 @@ function treePaletteRowsMarkup(palette, preset, origins, originIds, peopleById)
             .map(([key, label]) => row(key, t(label))).join('')
         + `<h4 class="tree-palette-branch-heading">${escapeHtml(t('Branch colors'))}<span class="tree-palette-info-wrap"><span class="tree-palette-info" tabindex="0" aria-describedby="treePaletteEyeHint" aria-label="${escapeHtml(t('Branch colors'))}">${icon.info}</span><span class="tree-palette-tooltip" id="treePaletteEyeHint" role="tooltip">${escapeHtml(hint)}</span></span></h4>`
         + origins.map((path, index) => row(String(index + 1), t('Branch') + ' ' + (index + 1), path, originIds[index])).join('');
+}
+
+function treeSettingsPersonName(person)
+{
+    const name = formatPersonFullName(person);
+    if (!name) return t('Unnamed person');
+    if (person.meta?.placeholderRole === 'father'
+        && !['prefix', 'first', 'middle', 'last', 'suffix'].some(key => normalizeNameSegment(person.names?.[key])))
+        return t('Unknown father');
+    return person.projectId === 'p1' && treePersonHasSampleNames(person) ? translateText(name) : name;
 }
 
 function openTreeSettingsModal()

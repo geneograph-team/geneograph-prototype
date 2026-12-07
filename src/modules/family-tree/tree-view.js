@@ -612,12 +612,19 @@ const treeSampleNames = new Map(
         .filter(person => person.projectId === 'p1')
         .map(person => [person.id, { ...person.names }]));
 
-function treePersonDisplayNames(person)
+function treePersonHasSampleNames(person)
 {
+    if (!isBuiltInSampleProject(person.projectId)) return false;
     const original = treeSampleNames.get(person.canonicalPersonId || person.id);
     const names = person.names || {};
-    const isSample = original && treeSampleNameFields.every(key =>
-        (original[key] || '') === (names[key] || ''));
+    return Boolean(original && treeSampleNameFields.every(key =>
+        (original[key] || '') === (names[key] || '')));
+}
+
+function treePersonDisplayNames(person)
+{
+    const names = person.names || {};
+    const isSample = treePersonHasSampleNames(person);
     const localize = value => isSample ? translateText(value) : value;
     const unnamed = !treeSampleNameFields.some(key => String(names[key] || '').trim());
     const raw = person.name || 'Unnamed person';

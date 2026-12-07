@@ -5,7 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const read = file => fs.readFileSync(path.join(__dirname, '../../src', file), 'utf8');
-const context = vm.createContext({ document: { title: 'GeneoGraph' }, state: { language: 'ru', selectedProjectId: 'p1' }, assert });
+const context = vm.createContext({ document: { title: 'GeneoGraph' }, state: { language: 'ru', selectedProjectId: 'p1' },
+    sampleData: { projects: [{ id: 'p1', meta: { builtInSample: true } }] }, assert });
 const scripts = [...read('index.html').matchAll(/src="(localization\/[^"]+\.js)"/g)].map(match => match[1]);
 for (const file of [...scripts, 'shared/person-name-helpers.js'])
     vm.runInContext(read(file), context, { filename: file });

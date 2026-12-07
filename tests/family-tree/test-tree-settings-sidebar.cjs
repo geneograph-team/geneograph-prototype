@@ -44,7 +44,7 @@ const dependencies = {
     sampleData: { projects: [{ id: 'p1', defaultPersonId: 'a' }] },
     clampNumber: (n, min, max) => Math.min(max, Math.max(min, n)),
     document: { documentElement: { dataset: { theme: 'light' } } },
-    formatPersonFullName: p => p?.name || '', localizedDataFieldValue: x => x,
+    formatPersonFullName: p => p?.name || '', treePersonHasSampleNames: () => false, translateText: x => x,
     t: x => x, escapeHtml: x => String(x), icon: {}, renderPersonAvatar: () => '<span>avatar</span>',
     closeGeneoDraftColorPicker: () => {}, openGeneoDraftColorPicker: options => { picked = options; },
     openModal: markup => { html = markup; setup(); },

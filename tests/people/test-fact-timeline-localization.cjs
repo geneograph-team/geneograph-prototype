@@ -9,7 +9,7 @@ const context = vm.createContext({
     assert,
     document: { title: 'GeneoGraph', addEventListener() {} },
     state: { language: 'ru', selectedProjectId: 'p1', selectedPersonId: '' },
-    sampleData: { people: [
+    sampleData: { projects: [{ id: 'p1', meta: { builtInSample: true } }], people: [
         { id: 'silver', projectId: 'p1', names: { first: 'Silver', last: 'Whiskerfield' } },
         { id: 'luna', projectId: 'p1', names: { first: 'Luna', last: 'Purrington' } }
     ] },
@@ -27,6 +27,9 @@ for (const file of [...scripts, 'shared/genealogy-dates.js', 'shared/person-name
     'shared/scene-presentation.js', 'shared/date-and-place-fields.js', 'shared/tree-seed-model.js', 'modules/family-tree/person-panel.js',
     'modules/family-tree/tree-view.js', 'modules/people/person-editor.js', 'modules/people/person-repeatable-facts.js'])
     vm.runInContext(read(file), context, { filename: file });
+const treeSettings = read('core/state-tree-core.js');
+vm.runInContext(treeSettings.slice(treeSettings.indexOf('function treeSettingsPersonName('),
+    treeSettings.indexOf('function openTreeSettingsModal(')), context);
 
 vm.runInContext(`
 const imported = { id: 'imported-death', tag: 'FACT', type: 'Death of Spouse' };
@@ -84,6 +87,14 @@ assert.equal(given({ ...card, id: 'luna', first: 'Luna', name: 'Luna Purrington'
 assert.equal(given({ ...card, first: '', compactName: 'Silver' }), 'Сильвер');
 assert.equal(given({ ...card, id: 'custom', first: 'Élodie', names: { first: 'Élodie' } }), 'Élodie');
 assert.equal(given({ ...card, id: 'custom' }), 'Silver');
+const samplePerson = sampleData.people[0];
+assert.notEqual(treeSettingsPersonName(samplePerson), 'Silver Whiskerfield');
+assert.equal(treeSettingsPersonName({ ...samplePerson, id: 'custom' }), 'Silver Whiskerfield');
+assert.equal(treeSettingsPersonName({ ...samplePerson, projectId: 'p-user' }), 'Silver Whiskerfield');
+assert.equal(treeSettingsPersonName({ ...samplePerson, names: { first: 'Luna', last: 'Whiskerfield' } }), 'Luna Whiskerfield');
+state.selectedProjectId = 'p-user';
+assert.equal(given(card), 'Silver');
+state.selectedProjectId = 'p1';
 assert.equal(given({ ...card, first: 'Luna', names: { first: 'Luna', last: 'Whiskerfield' } }), 'Luna');
 assert.match(renderTreePersonCard({ ...card, id: 'custom' }), /aria-label="Silver Whiskerfield/);
 state.language = 'en';

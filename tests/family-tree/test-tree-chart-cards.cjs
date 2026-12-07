@@ -36,6 +36,7 @@ const context = vm.createContext({
     treeProjectViewState: () => ({ focusPersonId: 'other' }),
     normalizeLivingStatus: value => value || 'Unknown',
     t: value => value,
+    isBuiltInSampleProject: projectId => projectId == null || projectId === 'p1',
     translateText: value => value.replace(/Edith|Whiskerfield|Purrington/g, match => translations[match]),
     escapeHtml: value => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 });

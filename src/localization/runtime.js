@@ -1794,12 +1794,9 @@ function isBuiltInSampleProject(projectId = null)
         ?? (typeof currentProjectId === 'function' ? currentProjectId()
             : typeof state !== 'undefined' ? state?.selectedProjectId : null);
     if (activeId !== 'p1') return false;
-    if (typeof db !== 'undefined' && Array.isArray(db?.projects))
-    {
-        const project = db.projects.find(item => item && item.id === activeId);
-        return Boolean(project && project.meta?.builtInSample === true);
-    }
-    return true;
+    if (typeof sampleData === 'undefined' || !Array.isArray(sampleData?.projects)) return false;
+    const project = sampleData.projects.find(item => item && item.id === activeId);
+    return project?.meta?.builtInSample === true;
 }
 
 function isInsideMigratedI18nSubtree(element)

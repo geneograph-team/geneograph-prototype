@@ -20,7 +20,7 @@ GeneoGraph uses **i18next** with GitHub-versioned JSON catalogs (`locales/{en,ru
 ## 3. Coexistence & Authored-Content Boundary
 
 - **Migrated subtrees:** Mark migrated UI roots with `data-i18n-migrated`. Legacy `localizeUI()` and `localizationObserver` skip those subtrees automatically. If a migrated container hosts an unmigrated nested section, mark that child with `data-i18n-legacy`.
-- **Non-negotiable authored-content invariant:** Outside the built-in Whiskerfield sample project (`isBuiltInSampleProject()` checking `id === 'p1'` and `meta.builtInSample === true`), user-authored and imported research content (person names, places, notes, archive titles, board labels) is **never** translated through `RU_DATA`, `RU_UI`, `localizedDataFieldValue()`, `localizedNoteBodyText()`, `personSearchHaystack()`, or DOM scans. Never infer sample membership from matching strings or names.
+- **Required authored-content invariant:** User-authored and imported research content (person names, places, notes, archive titles, board labels) must never be translated as UI or as fictional sample data. `isBuiltInSampleProject()` requires a matching project in the authoritative `sampleData.projects` store with both `id === 'p1'` and `meta.builtInSample === true`; a missing record or marker does not authorize translation. Tree card names and settings previews additionally match the original seeded person ID and name fields. Do not infer sample membership from matching strings or names alone. The project guard is not a complete record/field boundary: audit remaining value-based legacy translation callers and DOM traversal under #555 before accepting the foundation. Preserve original authored values and localize generated interface labels independently.
 
 ## 4. Validation, CLI Extraction Evaluation & Fink Workflow
 
@@ -34,6 +34,6 @@ GeneoGraph uses **i18next** with GitHub-versioned JSON catalogs (`locales/{en,ru
 | --- | --- | --- | --- |
 | Global Settings (`General`, `Storage & backup`, `About`) | **Migrated (Phase 1 pilot)** | `common`, `settings` | `data-i18n-migrated` in `src/core/app-shell.js`; Diagnostics tab marked `data-i18n-legacy` |
 | All other modules & shared dialogs | Legacy (`t()`, `localizeUI()`) | — | Migrate incrementally in Phase 2 (#309 audit-driven follow-ups) |
-| Whiskerfield sample translations (`RU_DATA`) | Scoped to `isBuiltInSampleProject()` | — | Isolated from user/imported projects |
+| Whiskerfield sample translations (`RU_DATA`) | Partial | — | Project marker and Tree name identity checks; remaining record/field callers and DOM isolation require #555 verification |
 
 - **Rollback boundary:** Phase 1 is fully reversible without touching canonical project data: reverting `src/core/app-shell.js` Global Settings, removing `src/localization/i18n.js` from `src/index.html`, and removing `i18next` from `build/vendor-globals.js` / `rollup.config.js` / `package.json` cleanly restores the prior legacy-only runtime.
