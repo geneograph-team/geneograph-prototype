@@ -212,7 +212,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 **Acceptance checks.** The exception is documented where CSS ownership is described; the count of non-exception `!important` declarations decreases or stays justified; founder browser QA confirms mobile sheets, drawers and inspectors are unchanged.
 
-**Fix evidence (2026-12-07, #309 Stage 2).** Removed all 13 `!important` declarations from [resource-picker.css](../../src/shared/resource-picker.css) (replacing them with scoped selectors, `--rp-filter-*` custom properties updated from [resource-picker.js](../../src/shared/resource-picker.js), preview-stage CSS sizing instead of inline style in [resource-picker-media.js](../../src/shared/resource-picker-media.js), and grouped desktop `[hidden]` cascade rules) and removed the redundant `!important` rule from [controls.css](../../src/shared/controls.css) covered by `foundation.css`. Documented the accepted `foundation.css` `@media (max-width: 900px)` cross-module mobile drawer/sheet exception in [code-style.md](../code-style.md#css-and-localization). Visual/mobile browser QA remains founder-pending.
+**Fix evidence (2026-12-07, [Stage 2 review](reviews/2026-12-07-stage2-shared-mechanisms.md)).** Removed all 13 `!important` declarations from [resource-picker.css](../../src/shared/resource-picker.css) (replacing them with scoped selectors, `--rp-filter-*` custom properties updated from [resource-picker.js](../../src/shared/resource-picker.js), preview-stage CSS sizing instead of inline style in [resource-picker-media.js](../../src/shared/resource-picker-media.js), and grouped desktop `[hidden]` cascade rules) and removed the redundant `!important` rule from [controls.css](../../src/shared/controls.css) covered by `foundation.css`. Documented the accepted `foundation.css` (`@media (max-width: 900px)`), `module-filters.css` (lines 580-581, 728-730, 892), and `relationship-forms.css` (lines 1190-1192, 2616, 3197) exceptions in [code-style.md](../code-style.md#css-and-localization). Visual/mobile browser QA remains founder-pending.
 
 ---
 
@@ -232,7 +232,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 **Acceptance checks.** The check fails on a synthetic duplicate added temporarily and passes on the current tree; the suite is listed in the tests documentation; no build or workflow file changes without approval.
 
-**Fix evidence (2026-12-07, #309 Stage 2).** Added dependency-free [test-global-load-contract.cjs](../../tests/shared/test-global-load-contract.cjs) (registered in [tests/README.md](../../tests/README.md)) that parses `src/index.html`, checks unique/existing CSS & script entries, compiles all 147 non-standalone classic scripts together via `vm.Script`, and asserts a synthetic duplicate top-level `const` binding throws `SyntaxError`. Zero build or CI changes made.
+**Fix evidence (2026-12-07, [Stage 2 review](reviews/2026-12-07-stage2-shared-mechanisms.md)).** Added dependency-free [test-global-load-contract.cjs](../../tests/shared/test-global-load-contract.cjs) (registered in [tests/README.md](../../tests/README.md)) that parses `src/index.html`, checks unique/existing CSS & script entries, compiles all 147 non-standalone classic scripts together via `vm.Script`, and asserts a synthetic duplicate top-level `const` binding throws `SyntaxError`. Zero build or CI changes made.
 
 ---
 
@@ -252,7 +252,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 **Acceptance checks.** The policy is documented; a sample audit of the changed area finds no unescaped record fields; any new raw sink in the change is justified in review.
 
-**Fix evidence (2026-12-07, #309 Stage 2).** Documented the DOM escaping policy, `i18nT` HTML-escaping rule (`escapeValue: false`), and allowlisted pre-sanitized HTML pipelines (DOMPurify DOCX, Quill delta, static icons, validated `http:`/`https:` URLs) in [code-style.md](../code-style.md#dom-and-imported-content). Audited all `.innerHTML` templates across `src/shared/` (`resource-picker*.js`, `entity-link-pickers.js`, `upload-staging.js`, `date-and-place-fields.js`, `genealogy-date-editor.js`, `person-name-helpers.js`, `filter-interactions.js`, `inspector-sort.js`) and fixed unescaped `i18nT`/label interpolations in resource pickers while verifying imported DOCX sanitization via `tests/archive/test-docx-sanitization.cjs`.
+**Fix evidence (2026-12-07, [Stage 2 review](reviews/2026-12-07-stage2-shared-mechanisms.md)).** Documented the DOM escaping policy, `i18nT` HTML-escaping rule (`escapeValue: false`), and allowlisted pre-sanitized HTML pipelines (DOMPurify DOCX, Quill delta, static icons, validated `http:`/`https:` URLs) in [code-style.md](../code-style.md#dom-and-imported-content). Audited `.innerHTML` templates across `src/shared/` and `src/core/` (`app-shell.js`, `state-tree-core.js`, `resource-picker*.js`, `entity-link-pickers.js`, `upload-staging.js`, `date-and-place-fields.js`, `genealogy-date-editor.js`, `person-name-helpers.js`, `filter-fields.js`, `filter-interactions.js`, `inspector-sort.js`, `shared-actions.js`), fixed unescaped interpolations in resource pickers and [shared-actions.js:1781](../../src/shared/shared-actions.js#L1781), and verified imported DOCX sanitization via `tests/archive/test-docx-sanitization.cjs`.
 
 ---
 

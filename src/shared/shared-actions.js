@@ -1778,7 +1778,7 @@ function bindPageSizeControl(pageSizeSelect, root)
         menu.className = 'menu-popover people-page-size-menu';
         menu.setAttribute('role', 'menu');
         menu.setAttribute('aria-label', t('Rows per page'));
-        menu.innerHTML = [...pageSizeSelect.options].map(option => `<button type="button" role="menuitemradio" aria-checked="${option.selected}" data-page-size="${option.value}"><span>${option.value}</span>${option.selected ? icon.check : ''}</button>`).join('');
+        menu.innerHTML = [...pageSizeSelect.options].map(option => `<button type="button" role="menuitemradio" aria-checked="${option.selected}" data-page-size="${escapeHtml(option.value)}"><span>${escapeHtml(option.value)}</span>${option.selected ? icon.check : ''}</button>`).join('');
         document.body.append(menu);
         const rect = trigger.getBoundingClientRect();
         menu.style.left = `${Math.max(12, Math.min(rect.left, innerWidth - menu.offsetWidth - 12))}px`;
