@@ -2760,16 +2760,6 @@ button.app-chip:disabled,
     font-size: 14px;
 }
 
-.project-insights-empty {
-    min-height: 96px;
-    display: flex;
-    align-items: center;
-    padding: var(--space-4);
-    color: var(--text-secondary);
-    font-size: 14px;
-    line-height: 1.45;
-}
-
 .panel-body {
     padding: var(--space-4);
 }

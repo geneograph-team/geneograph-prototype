@@ -612,52 +612,6 @@ function selectedPeoplePerson(peopleById)
     return person || null;
 }
 
-const peopleDateMonths = Object.freeze({
-    jan: 0,
-    january: 0,
-    feb: 1,
-    february: 1,
-    mar: 2,
-    march: 2,
-    apr: 3,
-    april: 3,
-    may: 4,
-    jun: 5,
-    june: 5,
-    jul: 6,
-    july: 6,
-    aug: 7,
-    august: 7,
-    sep: 8,
-    sept: 8,
-    september: 8,
-    oct: 9,
-    october: 9,
-    nov: 10,
-    november: 10,
-    dec: 11,
-    december: 11
-});
-
-function peopleDateMonthIndex(value)
-{
-    const key = String(value || '').trim().toLowerCase();
-    return Object.prototype.hasOwnProperty.call(peopleDateMonths, key)
-        ? peopleDateMonths[key]
-        : null;
-}
-
-function validPeopleDate(year, month, day)
-{
-    const date = new Date(year, month, day);
-
-    return date.getFullYear() === year
-        && date.getMonth() === month
-        && date.getDate() === day
-        ? date
-        : null;
-}
-
 function parsePeoplePrototypeDate(value)
 {
     const model = normalizeGenealogyDateInput(value), parts = model.first;
@@ -732,15 +686,6 @@ function sortPeopleRecords(
         getFallback:
           record => record.name
     });
-}
-
-function calculatePeopleAge(fromDate, toDate = new Date())
-{
-    if (!fromDate || !toDate || toDate < fromDate) return null;
-    let age = toDate.getFullYear() - fromDate.getFullYear();
-    const beforeBirthday = toDate.getMonth() < fromDate.getMonth() || (toDate.getMonth() === fromDate.getMonth() && toDate.getDate() < fromDate.getDate());
-    if (beforeBirthday) age -= 1;
-    return age >= 0 ? age : null;
 }
 
 function peopleHeroLifeSummaryItems(

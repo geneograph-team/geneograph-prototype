@@ -2290,58 +2290,6 @@ function findOrCreateSingleParentFamily(parentId)
     return family;
 }
 
-function addChildToFamily(family, parentId, childId)
-{
-    if (!family || !familyIncludesPerson(family, parentId))
-    {
-        return {
-            ok: false,
-            title: 'Parent family unavailable',
-            message: 'The selected person is not a parent in this family.'
-        };
-    }
-
-    const existingChildren = unlinkFamilyChildrenIds(family);
-
-    if (existingChildren.includes(childId))
-    {
-        return {
-            ok: true,
-            family,
-            relationshipType: 'parentChild',
-            warning: null,
-            reused: true
-        };
-    }
-
-    const validation = validateParentChildConnection(parentId, childId);
-    if (!validation.ok) return validation;
-
-    unlinkSetFamilyChildren(family, [...existingChildren, childId]);
-    family.updatedAt = new Date().toISOString();
-
-    return {
-        ok: true,
-        family,
-        relationshipType: 'parentChild',
-        warning: parentWarningForConnection(parentId, childId)
-    };
-}
-
-function connectChildToParentFamily(parentId, childId, selection, relationshipType = 'child', detailType = 'Biological')
-{
-    const plan = planParentChildFamilyConnection({
-        parentId,
-        childId,
-        relationshipType,
-        parentFamilySelection: selection,
-        detailType
-    });
-    if (!plan.ok) return plan;
-
-    return applyParentChildFamilyPlan(plan);
-}
-
 function validateSiblingConnection(anchorPersonId, siblingPersonId, familyId, detailType = 'Biological')
 {
     if (!anchorPersonId || !siblingPersonId || anchorPersonId === siblingPersonId)
@@ -2757,19 +2705,6 @@ function addPersonConnectionDetailType(options = {})
         || options.connectionDetailType || 'Biological';
 }
 
-function newPersonBiologicalConflict(intent, selection, gender)
-{
-    if (intent.relationshipType === 'parent')
-        return biologicalParentConflict('', intent.anchorPersonId, [], gender);
-    const choices = parentFamilyChoices(intent.anchorPersonId, intent.relationshipType);
-    const choice = choices.find(item => item.value === selection);
-    const parentIds = intent.relationshipType === 'child'
-        ? [intent.anchorPersonId, familyPartnerId(choice?.family, intent.anchorPersonId)].filter(Boolean)
-        : choice?.parentIds || [];
-    return parentIds.some(parentId => biologicalParentConflict(parentId, '',
-        parentIds.filter(id => id !== parentId)));
-}
-
 function addPersonParentFamilySelection(options = {})
 {
     const intent = addPersonCreateConnectionIntent(options);
@@ -2785,18 +2720,6 @@ function addPersonParentFamilySelection(options = {})
             || options.parentFamilySelection
             || ''
         );
-}
-
-function addPersonConnectionToastLabel(relationshipType)
-{
-    const map = {
-        parent: 'parent',
-        child: 'child',
-        sibling: 'sibling',
-        partner: 'partner'
-    };
-
-    return map[relationshipType] || 'relative';
 }
 
 function createdPersonConnectionToast(relationshipType)

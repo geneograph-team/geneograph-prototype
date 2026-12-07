@@ -172,28 +172,6 @@ function closePeopleFilterOnEscape(
     });
 }
 
-function peopleFilterOptions(
-    values,
-    selected
-)
-{
-    /*
-      * Retained temporarily because other modules
-      * may still use the old native-select helper.
-      */
-    return values.map(value => `
-        <option
-          value="${escapeHtml(value)}"
-          ${
-                value === selected
-                    ? 'selected'
-                    : ''
-            }>
-          ${escapeHtml(value || 'Any')}
-        </option>
-      `).join('');
-}
-
 function openPeopleFilterPopover(
     anchor
 )

@@ -2,7 +2,7 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Unresolved findings:** 20 - 1 major, 8 minor, 11 nits (5 open, 15 fixed-pending-verification). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Unresolved findings:** 23 - 1 major, 8 minor, 14 nits (5 open, 18 fixed-pending-verification). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
 ## Status legend
 
@@ -40,6 +40,9 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-026 | Nit | Archive CSS | fixed-pending-verification | Archive library and inspector stylesheets | Retired filter, mobile action, preview and title/relation selectors |
 | CR-027 | Nit | Notes helpers and CSS | fixed-pending-verification | Notes browser, model, search/dialogs and stylesheet | Unreferenced wrappers, retired board cleanup and picker styles |
 | CR-028 | Nit | Places helpers and CSS | fixed-pending-verification | Places filters, record helpers and stylesheets | Unreferenced review/date helpers and retired selectors |
+| CR-029 | Nit | People helpers | fixed-pending-verification | People directory, filter, person editor and relationship editor | Unreferenced superseded date, fact and relationship helpers |
+| CR-030 | Nit | People CSS | fixed-pending-verification | People directory-detail and profile stylesheets | Retired avatar/profile CTA and resource/action wrappers |
+| CR-031 | Nit | Projects CSS | fixed-pending-verification | `src/core/foundation.css` | Unreferenced project insights empty-state rule |
 
 ---
 
@@ -523,6 +526,45 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Evidence and fix.** Repository symbol searches returned only declarations of `placeReviewConnectionCount`, `placeNeedsReview`, `getPlacesNeedingReview` and `placeUpdatedLabel`. Removed these four wrappers/formatters, retaining the actual reference owner, active issue selection, matching refresh, duplicate/dismissal rules and record operations. Retired `places-sort-field` desktop/responsive rules, `places-inspector-file-list` and the unused `places-collection-link:hover` arm. Kept the live country-place hover arm and geocoder-generated attribution. No layout or canonical behavior change intended.
 
 **Verification and acceptance.** Two changed Places scripts compiled in V8. 61 assertions passed from the maintained test-place-duplicates.cjs assertion body in a disposable V8 shared-scope harness (not native Node). Run native duplicate, unlinked, map/edit continuity, inspector and applicable geocoder/project data checks. Verify directory filters, Sort, review selection/dismissal, inspector file list, map attribution, desktop/mobile layout and both themes in EN/RU. Browser verification pending. Localization N/A for removal only. Across CR-027/028, 12 helpers, 13 rules and 1 grouped selector arm removed; structural CSS brace and active-selector checks passed. No performance claim.
+
+---
+
+## CR-029 - Unreferenced People helpers
+
+- **Severity:** Nit
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 People/Projects quick-win review, PR #654 at `bc1c644`
+
+**Evidence and fix.** Repository search found no live caller for `peopleDateMonthIndex`, `validPeopleDate`, `calculatePeopleAge`, `peopleFilterOptions`, `collectCustomFactFields`, `personHasEducationFact`, `personHasOccupationFact`, `addChildToFamily`, `connectChildToParentFamily`, `newPersonBiologicalConflict` or `addPersonConnectionToastLabel`. Removed these eleven declarations and the month map used only by the removed date helper. The old relationship design mentions connectChildToParentFamily historically; current runtime uses the plan/apply functions directly. Retained the active calendar-aware parser, fact collection, relationship validation/plan/apply, existing toasts and shared consumers. No catalog retirement or canonical data changes.
+
+**Verification and acceptance.** Four changed scripts passed V8 syntax compilation. Existing People columns test assertion body passed 123 assertions with production scripts in a disposable V8 shared-scope harness (not native Node). Run native People columns, directory preparation, burial/fact editor, typed mutations, family relationship and data-contract checks; confirm person add/edit, custom/repeatable facts, parent/child connection and date/age behavior unchanged. No new UI strings; broader localization remains per owner.
+
+---
+
+## CR-030 - Retired People stylesheet rules
+
+- **Severity:** Nit
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 People/Projects quick-win review, PR #654 at `bc1c644`
+
+**Evidence and fix.** Removed four unreferenced rules for `.people-photo`, `.people-full-profile-cta`, `.profile-resource-count` and `.profile-connected-actions`. Search matches for people-photo in Albums were the distinct photo-people-photo-stage class. Kept shared mobile picker and active singular profile-connected-action selector.
+
+**Acceptance.** Browser QA: directory, profile, Tree/People shared inspector, resource actions and keyboard focus at desktop/mobile sizes, both themes, EN/RU. No visual or UI string change intended.
+
+---
+
+## CR-031 - Retired Projects insights empty-state CSS
+
+- **Severity:** Nit
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 People/Projects quick-win review, PR #654 at `bc1c644`
+
+**Evidence and fix.** Search found only the `.project-insights-empty` declaration in foundation.css. Active overview insights states are rendered as items, not this old empty container. Removed only that rule; active project activity empty state retained. All investigated apparently unused GEDCOM functions had actual runtime or test consumers and were retained.
+
+**Acceptance.** Check Projects overview loading/empty/error/review states and activity in EN/RU and both themes. CSS structural checks passed for all three changed stylesheets; browser verification pending. No new localization strings or performance claims.
 
 ---
 
