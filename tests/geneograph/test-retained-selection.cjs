@@ -187,4 +187,17 @@ const article = {
 context.bindGeneographCanvasObjects(article);
 assert.deepEqual([...cardEvents.keys()], ['contextmenu', 'keydown', 'pointerdown', 'click', 'dblclick']);
 assert.deepEqual([...cropEvents.keys()], ['keydown']);
+
+// Unified avatar photo-change button contract (all styles, top-right via shared class, avatar-only hover)
+const geneoCanvasRenderSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-canvas-render.js'), 'utf8');
+const geneoCanvasCss = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/canvas.css'), 'utf8');
+assert.ok(geneoCanvasRenderSrc.includes('class="person-photo-edit-button geneo-avatar-action'),
+    'Geneograph avatar action reuses shared .person-photo-edit-button top-right style');
+assert.ok(!geneoCanvasCss.includes('.geneo-node.selected[data-geneo-canvas-overlay]:hover .geneo-avatar-action'),
+    'Geneograph overlay does not reveal avatar action on whole-card hover');
+assert.ok(geneoCanvasCss.includes('.geneo-node-person[data-geneo-canvas-overlay]:not([data-geneo-detail="marker"]) .person-avatar.geneo-person-avatar'),
+    'Geneograph overlay keeps transparent avatar hit-target box for avatar-only hover');
+assert.ok(geneoCanvasCss.includes('.geneo-node-person.selected .geneo-person-avatar:hover > .geneo-avatar-action'),
+    'Geneograph reveals avatar action only on avatar hover');
+
 console.log('Geneograph selection retains cards, connectors, viewport and focus, refreshes the inspector and handles, and falls back on diagram replacement.');

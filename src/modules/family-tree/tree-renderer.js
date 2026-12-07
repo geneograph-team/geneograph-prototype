@@ -266,7 +266,7 @@ function renderTreeViewport(runtime)
     stage.style.transform = 'translate(' + transform.x + 'px, ' + transform.y + 'px) scale(' + transform.k + ')';
     if (hideCardActions)
     {
-        const activeAction = document.activeElement?.closest('.card-actions');
+        const activeAction = document.activeElement?.closest('.card-actions, .person-photo-edit-button');
         if (activeAction && stage.contains(activeAction))
             activeAction.closest('.tree-person-card').focus({ preventScroll: true });
     }

@@ -473,7 +473,16 @@ vm.runInContext(`
     assert.ok(renderer.includes('updateTreePortraits(runtime, visible, detail, 1, trace)'));
     assert.ok(renderer.includes('if (hideCardActions)'));
     assert.ok(renderer.includes("scenePersonCardUsesInitials(detail, TREE_CARD_W * transform.k)"));
-    assert.ok(rule('.tree-stage[data-hide-card-actions="true"] .tree-person-card .card-actions').includes('display: none;'));
+    assert.ok(rule('.tree-stage[data-hide-card-actions="true"] .tree-person-card :is(.card-actions, .person-photo-edit-button)').includes('display: none;'));
+    assert.ok(rule('.tree-card-avatar-stack > .tree-avatar:hover > .person-photo-edit-button,\\n.tree-card-avatar-stack > .tree-avatar:focus-within > .person-photo-edit-button').includes('opacity: 1;'));
+    const sampleTreeCard = renderTreePersonCard({
+        id: 'occ-1', canonicalPersonId: 'p1', name: 'Silver Whiskerfield',
+        layoutX: 0, layoutY: 0, occurrenceCount: 1, primary: true,
+        birthFact: null, deathFact: null, status: 'Living'
+    });
+    assert.ok(sampleTreeCard.includes('<div class="person-avatar tree-avatar">'), 'tree avatar container is not aria-hidden so photo button remains accessible');
+    assert.ok(sampleTreeCard.includes('class="person-photo-edit-button"') && sampleTreeCard.includes('data-person-photo-edit="p1"'),
+        'tree person card renders shared change-photo button inside avatar');
     assert.ok(rule('.tree-person-card').includes('--tree-action-reserve: 0px;'));
     const actionLane = rule('.tree-stage:not([data-hide-card-actions="true"]):is([data-detail-level="compact"], [data-detail-level="identity"]) .tree-person-card');
     assert.ok(actionLane.includes('--tree-action-reserve: calc(var(--tree-actions-visible) * (2 * var(--tree-action-size) + 4px + 8px));'));

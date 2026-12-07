@@ -767,6 +767,13 @@ function renderTreePersonCard(person)
         : repeated ? `<span class="tree-occurrence-badge" ${person.hasParents && person.expanded ? `title="${escapeHtml(t('Ancestry shown here'))}"` : 'aria-hidden="true"'}>${number}</span>` : '';
     const focusBadge = focused && primary
         ? `<span class="tree-focus-badge" title="${escapeHtml(t('Focus person'))}" aria-hidden="true">${icon.treeFocusBadge}</span>` : '';
+    const centralPerson = typeof getPerson === 'function' ? getPerson(personId) || person : person;
+    const hasPrimaryPhoto = Boolean(centralPerson?.primaryPhotoId && typeof getPhoto === 'function'
+        && getPhoto(centralPerson.primaryPhotoId, { projectId: centralPerson.projectId }));
+    const photoActionLabel = t(hasPrimaryPhoto ? 'Change photo' : 'Add photo');
+    const photoActionAria = state.language === 'ru'
+        ? `${photoActionLabel}: ${displayName}`
+        : `${photoActionLabel} for ${displayName}`;
 
     return `
         <article
@@ -796,9 +803,17 @@ function renderTreePersonCard(person)
 
           ${focusBadge || occurrenceBadge ? `<div class="tree-card-badges">${focusBadge}${occurrenceBadge}</div>` : ''}
           <div class="tree-card-avatar-stack">
-            <div class="person-avatar tree-avatar" aria-hidden="true">
-              <span class="person-avatar-initials tree-initial-pair">${escapeHtml(initials.pair)}</span>
-              <span class="person-avatar-initials tree-initial-single">${escapeHtml(initials.single)}</span>
+            <div class="person-avatar tree-avatar">
+              <span class="person-avatar-initials tree-initial-pair" aria-hidden="true">${escapeHtml(initials.pair)}</span>
+              <span class="person-avatar-initials tree-initial-single" aria-hidden="true">${escapeHtml(initials.single)}</span>
+              <button
+                class="person-photo-edit-button"
+                type="button"
+                data-person-photo-edit="${escapeHtml(personId)}"
+                aria-label="${escapeHtml(photoActionAria)}"
+                title="${escapeHtml(photoActionLabel)}">
+                ${icon.camera || ''}
+              </button>
             </div>
           </div>
 

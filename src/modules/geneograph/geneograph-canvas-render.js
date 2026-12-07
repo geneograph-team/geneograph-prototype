@@ -461,7 +461,7 @@ function renderGeneographAvatarAction(node, person, location = 'card')
     const avatar = geneoPersonAvatarModel(person);
     const hasPhoto = Boolean(avatar.embeddedPhoto || getPhoto(avatar.primaryPhotoId, { projectId: avatar.projectId }));
     const label = t(hasPhoto ? 'Change avatar' : 'Add avatar');
-    return `<button class="geneo-avatar-action ${location === 'inspector' ? 'in-inspector' : ''}" type="button" data-geneo-avatar-person="${escapeHtml(person.id)}" data-geneo-avatar-node="${escapeHtml(node.id)}" data-geneo-avatar-location="${location}" aria-label="${escapeHtml(`${label}: ${geneoPersonDisplayName(person)}`)}" title="${escapeHtml(label)}">${icon.camera}</button>`;
+    return `<button class="person-photo-edit-button geneo-avatar-action ${location === 'inspector' ? 'in-inspector' : ''}" type="button" data-geneo-avatar-person="${escapeHtml(person.id)}" data-geneo-avatar-node="${escapeHtml(node.id)}" data-geneo-avatar-location="${location}" aria-label="${escapeHtml(`${label}: ${geneoPersonDisplayName(person)}`)}" title="${escapeHtml(label)}">${icon.camera}</button>`;
 }
 
 // Native pinned cards and snapshots consume the same measured Chart rows as Pixi.

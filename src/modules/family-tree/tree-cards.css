@@ -768,6 +768,26 @@
     background: var(--surface-card);
 }
 
+.tree-card-avatar-stack > .tree-avatar:hover > .person-photo-edit-button,
+.tree-card-avatar-stack > .tree-avatar:focus-within > .person-photo-edit-button {
+    opacity: 1;
+    pointer-events: auto;
+    transform: scale(1);
+}
+
+@media (hover: none) {
+    .tree-person-card:not(.selected) .tree-card-avatar-stack > .tree-avatar > .person-photo-edit-button {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .tree-person-card.selected .tree-card-avatar-stack > .tree-avatar > .person-photo-edit-button {
+        opacity: 1;
+        pointer-events: auto;
+        transform: none;
+    }
+}
+
 .tree-avatar > .tree-initial-single,
 .tree-stage[data-single-initial="true"] .tree-initial-pair,
 .tree-name-compact,
@@ -853,7 +873,7 @@
 /* Actions and the passive focus badge share the 30% visibility boundary.
    Preserve the full idle identity width apart from visible badges.
    Reserve action clearance on intersecting text when controls appear. */
-.tree-stage[data-hide-card-actions="true"] .tree-person-card .card-actions {
+.tree-stage[data-hide-card-actions="true"] .tree-person-card :is(.card-actions, .person-photo-edit-button) {
     display: none;
 }
 
