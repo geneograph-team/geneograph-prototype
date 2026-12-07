@@ -355,6 +355,9 @@ function sharedFilterOptions(
             ),
 
             person: option?.person,
+            recordKind: option?.recordKind,
+            records: option?.records,
+            nameField: option?.nameField,
 
             localize: option?.localize === true,
 
@@ -464,9 +467,16 @@ function sharedFilterOptionDisplayLabel(
         option?.label
         ?? String(fallbackValue || '');
 
-    return sharedFilterOptionIsLocalizable(definition, option)
-        ? translateText(rawLabel)
-        : rawLabel;
+    if (sharedFilterOptionIsLocalizable(definition, option)) return translateText(rawLabel);
+    // Dynamic record options are authored by default. Only unchanged seed
+    // identity may supply a localized display label; grouped surnames must
+    // agree for every contributing record (including new/edited records).
+    if (state.language !== 'ru' || !option?.recordKind || !option.records?.length
+        || !option.records.every(record => record?.projectId === 'p1')) return rawLabel;
+    const labels = option.records.map(record =>
+        rpRecordPickerLabelEntry(option.recordKind, record, option.nameField)[1] === rawLabel
+            ? rpRecordPickerLabel(option.recordKind, record, option.nameField) : rawLabel);
+    return labels.every(label => label === labels[0]) ? labels[0] : rawLabel;
 }
 
 function sharedFilterOptionLabel(

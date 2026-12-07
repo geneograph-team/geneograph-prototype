@@ -9,7 +9,7 @@ function renderAlbumsActiveFilterbar()
     {
         chips.push([
             'sourceId',
-            archiveSourceById(filters.sourceId)?.title
+            rpRecordPickerLabel('source', archiveSourceById(filters.sourceId))
             || translateText('Source')
         ]);
     }
@@ -19,9 +19,8 @@ function renderAlbumsActiveFilterbar()
             'personId',
             filters.personId === 'none'
                 ? 'No people tagged'
-                : getPersonDisplayName(
-                    filters.personId
-                )
+                : rpRecordPickerLabel('person', getPerson(filters.personId))
+                    || getPersonDisplayName(filters.personId)
         ]);
     }
 
@@ -31,9 +30,8 @@ function renderAlbumsActiveFilterbar()
             'placeId',
             filters.placeId === 'none'
                 ? 'No known place'
-                : getPlaceDisplay(
-                    filters.placeId
-                )
+                : rpRecordPickerLabel('place', getPlace(filters.placeId))
+                    || getPlaceDisplay(filters.placeId)
         ]);
     }
 
@@ -77,7 +75,10 @@ function renderAlbumsActiveFilterbar()
               class="active-filter-chip-remove"
               type="button"
               data-albums-remove-filter="${escapeHtml(key)}"
-              aria-label="Remove ${escapeHtml(label)} filter"
+              data-i18n-skip
+              aria-label="${escapeHtml(sharedFilterRemoveValueLabel(
+                  key === 'sourceId' || (key === 'personId' && filters.personId !== 'none')
+                    || (key === 'placeId' && filters.placeId !== 'none') ? label : translateText(label)))}"
               title="Remove filter">
               ${icon.close}
             </button>

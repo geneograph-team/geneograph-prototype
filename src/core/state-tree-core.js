@@ -869,7 +869,8 @@ function openTreeSettingsModal()
     const personOptions = () => referenceOptions ||= getPeople(projectId).filter(person => !person.deleted).map(person =>
     {
         const fullName = formatPersonFullName(person);
-        return { value: person.id, label: fullName || 'Unnamed person', person, localize: !fullName };
+        return { value: person.id, label: fullName || 'Unnamed person', person, localize: !fullName,
+            recordKind: 'person', records: [person] };
     });
     const personField = (key, label, helpText = '') => ({
         key, label, helpText, control: 'combobox', layout: 'full', searchOnly: true, personSearch: true,

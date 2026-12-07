@@ -3225,9 +3225,10 @@ function renderArchiveActiveFilterbar()
                   data-archive-remove-filter="${escapeHtml(
                         filter.key
                     )}"
-                  aria-label="Remove ${escapeHtml(
-                        filter.label
-                    )} filter"
+                  data-i18n-skip
+                  aria-label="${escapeHtml(sharedFilterRemoveValueLabel(
+                        ['personIds', 'placeIds', 'sourceId'].includes(filter.key) ? filter.label : translateText(filter.label)
+                    ))}"
                   title="Remove filter">
 
                   ${icon.close}

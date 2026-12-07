@@ -62,6 +62,7 @@ function peopleSurnameFilterOptions()
             if (existing)
             {
                 existing.count += 1;
+                existing.records.push(person);
             }
             else
             {
@@ -73,6 +74,7 @@ function peopleSurnameFilterOptions()
 
                         label:
                   surname,
+                        recordKind: 'person', records: [person], nameField: 'last',
 
                         count:
                   1
@@ -163,6 +165,7 @@ function peopleBirthPlaceFilterOptions()
                 getPlaceDisplay(
                     placeId
                 ),
+                    recordKind: 'place', records: [place],
 
                     keywords:
                 [

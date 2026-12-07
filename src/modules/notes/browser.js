@@ -801,6 +801,7 @@ function notesFilterEntityOptions(type)
         .map(entity => ({
             value: entity.id,
             person: type === 'person' ? entity : undefined,
+            recordKind: type, records: [entity],
             label: type === 'person'
                 ? personResourceDisplayName(entity)
                 : getPlaceDisplay(entity.id)
@@ -887,7 +888,7 @@ function notesActiveFilterDescriptors()
             return {
                 key: definition.key,
                 authored: Boolean(option),
-                label: option?.label || definition.label
+                label: option ? sharedFilterOptionDisplayLabel(definition, option) : definition.label
             };
         });
 }
@@ -915,9 +916,9 @@ function renderNotesActiveFilters()
                 data-clear-notes-filter="${escapeHtml(
                     filter.key
                 )}"
-                aria-label="Remove ${escapeHtml(
-                    filter.label
-                )} filter">
+                ${filter.authored ? 'data-i18n-skip' : ''}
+                aria-label="${escapeHtml(filter.authored
+                    ? sharedFilterRemoveValueLabel(filter.label) : `Remove ${filter.label} filter`)}">
                 ${filter.authored
                     ? `<span data-user-content>${escapeHtml(filter.label)}</span>`
                     : escapeHtml(filter.label)}

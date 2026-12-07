@@ -239,6 +239,15 @@ sandbox.sampleData.notes = [
     { id: 'seed-note', projectId: 'p1', title: 'Silver Whiskerfield' },
     { id: 'user-note', projectId: 'p-user', title: 'Archive' }
 ];
+sandbox.sampleData.people = [
+    { id: 'seed-person', projectId: 'p1', names: { first: 'Silver', last: 'Whiskerfield' } }
+];
+sandbox.sampleData.places = [
+    { id: 'seed-place', projectId: 'p1', name: 'Pawford' }
+];
+sandbox.sampleData.sources = [
+    { id: 'seed-source', projectId: 'p1', title: 'Archive' }
+];
 sandbox.sampleData.media = [
     { id: 'seed-photo', projectId: 'p1', title: 'Silver Whiskerfield', filename: 'original.jpg' }
 ];
@@ -301,6 +310,31 @@ const surnameDef = {
     getOptions: () => [{ value: 'Archive', label: 'Archive', count: 3 }]
 };
 assert.equal(sandbox.sharedFilterOptionLabel(surnameDef, 'Archive'), 'Archive');
+// Sample labels use the same record/field snapshot as picker captions.
+sandbox.state.selectedProjectId = 'p1';
+const seedPerson = sandbox.sampleData.people[0];
+const seedPlace = sandbox.sampleData.places[0];
+const seedSource = sandbox.sampleData.sources[0];
+const filterLabel = (recordKind, records, label, nameField) => sandbox.sharedFilterOptionLabel({
+    getOptions: () => [{ value: 'sample', label, recordKind, records, nameField }]
+}, 'sample');
+assert.equal(filterLabel('person', [seedPerson], 'Silver Whiskerfield'), sampleSilver);
+assert.equal(filterLabel('person', [{ ...seedPerson, id: 'new-person' }], 'Silver Whiskerfield'), 'Silver Whiskerfield');
+assert.equal(filterLabel('person', [{ ...seedPerson, names: { first: 'Archive' } }], 'Archive'), 'Archive');
+const seedSurname = sandbox.rpRecordPickerLabel('person', seedPerson, 'last');
+assert.equal(filterLabel('person', [seedPerson], 'Whiskerfield', 'last'), seedSurname);
+assert.equal(filterLabel('person', [seedPerson, { ...seedPerson, id: 'new-person' }], 'Whiskerfield', 'last'), 'Whiskerfield');
+assert.equal(filterLabel('place', [seedPlace], 'Pawford'), sandbox.rpRecordPickerLabel('place', seedPlace));
+assert.equal(filterLabel('place', [{ ...seedPlace, name: 'Archive' }], 'Archive'), 'Archive');
+assert.equal(filterLabel('source', [seedSource], 'Archive'), sandbox.translateText('Archive'));
+assert.equal(filterLabel('source', [{ ...seedSource, id: 'new-source' }], 'Archive'), 'Archive');
+assert.equal(filterLabel('source', [{ ...seedSource, projectId: 'p-user' }], 'Archive'), 'Archive');
+assert.equal(filterLabel('source', [seedSource], 'Different field'), 'Different field');
+assert.ok(!sandbox.personSearchHaystack({ ...seedPerson, id: 'new-person' }, [], { localizeSample: false }).includes('сильвер'));
+sandbox.sampleData.projects[0] = { id: 'p1' };
+assert.equal(filterLabel('person', [seedPerson], 'Silver Whiskerfield'), 'Silver Whiskerfield');
+sandbox.sampleData.projects[0] = originalProject;
+sandbox.state.selectedProjectId = 'p-user';
 const mixedPlaceDef = {
     key: 'birthPlaceIds',
     label: 'Birth place',

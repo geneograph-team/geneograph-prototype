@@ -3,11 +3,14 @@ const rpRecordRecentPlaces = new Map();
 
 /* Capture the original display field of each seeded record before any editing.
    A matching string alone (even in p1) never authorizes sample translation. */
-function rpRecordPickerLabelEntry(kind, record)
+const rpSamplePersonNameFields = ['display', 'prefix', 'first', 'middle', 'last', 'maiden', 'suffix'];
+
+function rpRecordPickerLabelEntry(kind, record, nameField = '')
 {
     if (!record) return ['', ''];
     if (kind === 'person')
     {
+        if (nameField) return ['names.' + nameField, String(record.names?.[nameField] || '').trim()];
         const name = formatPersonFullName(record);
         return name ? ['names', name] : ['name', record.name || ''];
     }
@@ -29,13 +32,17 @@ const rpRecordPickerSampleLabels = new Map(
         event: sampleData.events
     }).flatMap(([kind, records]) => (records || [])
         .filter(record => record.projectId === 'p1')
-        .map(record => [`${kind}:${record.id}`, rpRecordPickerLabelEntry(kind, record)])));
+        .flatMap(record => [
+            [`${kind}:${record.id}`, rpRecordPickerLabelEntry(kind, record)],
+            ...(kind === 'person' ? rpSamplePersonNameFields.map(field =>
+                [`person:${record.id}:${field}`, rpRecordPickerLabelEntry(kind, record, field)]) : [])
+        ])));
 
-function rpRecordPickerLabel(kind, record)
+function rpRecordPickerLabel(kind, record, nameField = '')
 {
-    const [field, label] = rpRecordPickerLabelEntry(kind, record);
+    const [field, label] = rpRecordPickerLabelEntry(kind, record, nameField);
     if (!label || state.language !== 'ru' || !isBuiltInSampleProject(record.projectId)) return label;
-    const original = rpRecordPickerSampleLabels.get(`${kind}:${record.id}`);
+    const original = rpRecordPickerSampleLabels.get(`${kind}:${record.id}${nameField ? ':' + nameField : ''}`);
     return original?.[0] === field && original[1] === label
         ? localizedDataFieldValue(label, record.projectId) : label;
 }

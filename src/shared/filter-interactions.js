@@ -578,6 +578,7 @@ function bindSharedFilterFields(
                     data-shared-filter-remove="${
                         escapeHtml(value)
                     }"
+                    data-i18n-skip
                     aria-label="${
                         escapeHtml(
                             sharedFilterRemoveValueLabel(
@@ -717,8 +718,13 @@ function bindSharedFilterFields(
 
                     if (personTokens)
                     {
+                        const displayLabel = sharedFilterOptionDisplayLabel(definition, option, option.value);
+                        const sampleAliases = state.language === 'ru' && option.person?.projectId === 'p1'
+                            ? rpSamplePersonNameFields.map(field => rpRecordPickerLabel('person', option.person, field))
+                            : [];
                         return personSearchMatches(personTokens, personSearchHaystack(option.person,
-                            [option.label, ...(option.keywords || [])]));
+                            [option.label, displayLabel, ...sampleAliases, ...(option.keywords || [])],
+                            { localizeSample: false }));
                     }
 
                     const optionLabel =

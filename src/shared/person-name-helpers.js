@@ -33,13 +33,13 @@ function personSearchTokens(query)
     return normalizePersonSearch(query).split(' ').filter(Boolean);
 }
 
-function personSearchHaystack(person, additional = [])
+function personSearchHaystack(person, additional = [], { localizeSample = true } = {})
 {
     const names = person?.names || {};
     const fields = [formatPersonFullName(person), person?.name, names.display,
         names.prefix, names.first, names.middle, names.last, names.maiden, names.suffix,
         person?.profile?.alternativeNames, ...additional].filter(value => typeof value === 'string' || typeof value === 'number');
-    const includeSampleLocalized = typeof isBuiltInSampleProject === 'function'
+    const includeSampleLocalized = localizeSample && typeof isBuiltInSampleProject === 'function'
         && isBuiltInSampleProject(person?.projectId)
         && typeof translateText === 'function';
     const localized = includeSampleLocalized ? fields.map(value => translateText(String(value))) : [];

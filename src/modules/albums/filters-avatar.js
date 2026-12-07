@@ -89,6 +89,8 @@ function albumsPersonFilterOptions()
                 label:
               formatPersonFullName(person)
               || 'Unnamed person',
+                localize: !formatPersonFullName(person),
+                recordKind: 'person', records: [person],
 
                 count:
               counts.get(person.id)
@@ -196,6 +198,7 @@ function albumsPlaceFilterOptions()
               getPlaceDisplay(
                   placeId
               ),
+                recordKind: 'place', records: [place],
 
                 /*
             * Alternative names improve searching,

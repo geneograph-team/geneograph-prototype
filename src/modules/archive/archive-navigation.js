@@ -110,6 +110,7 @@ function archivePersonFilterOptions()
             personResourceDisplayName(
                 person
             ),
+            recordKind: 'person', records: [person],
 
             count:
             counts.get(person.id)
@@ -170,6 +171,7 @@ function archivePlaceFilterOptions()
               )
               || place?.name
               || placeId,
+                recordKind: 'place', records: [place],
 
                 /*
             * Alternative names improve searching,

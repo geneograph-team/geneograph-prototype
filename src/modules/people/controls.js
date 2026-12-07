@@ -709,7 +709,8 @@ function connectedSourceFilterOptions()
     return archiveProjectSources()
         .map(source => ({
             value: source.id,
-            label: source.title || source.id
+            label: source.title || source.id,
+            recordKind: 'source', records: [source]
         }))
         .sort((a, b) =>
             a.label.localeCompare(
