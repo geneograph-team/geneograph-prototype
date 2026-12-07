@@ -8,7 +8,7 @@ Risk-adjusted review and improvement queue under [#309](https://github.com/geneo
 | Owner | Reviewer (independent review role) |
 | Measurement head | `4466536` on `default` |
 | Baseline report | [2026-12-03 standards review](reviews/2026-12-03-baseline.md) |
-| Status | 2026-12-07: Stage 0 accepted at `99a17e4`; Stage 1 quick wins in progress; GEDCOM import already reviewed |
+| Status | 2026-12-07: Stage 0 accepted at `99a17e4`; Stage 1 bounded quick-win implementation complete in PRs #653/#654, verification and founder acceptance pending; GEDCOM import already reviewed |
 
 This roadmap is a review queue. It does not authorize refactors, file moves, dependency changes or CI changes. A review records findings; the founder prioritizes, and a fixing agent implements.
 
@@ -331,6 +331,6 @@ Historical scope estimates are planning aids, not commitments. Track implementat
 ## Next actions
 
 1. Stage 0 accepted: CR-016 verified, lightweight CR-009 guard evaluated and native baseline founder-confirmed. See #309 for evidence and limitations.
-2. Stage 1: revalidated CR-012, CR-014 and opportunistic CR-011; implement bounded quick wins, then continue the dead-code, CSS and redundancy review. Apply semantic localization keys within authorized UI slices; Fink is not a review gate.
+2. Stage 1: PR #653 merged; PR #654 completes the bounded quick-win pass (CR-020–CR-037), including the final Product Tour and disabled Publish leftovers. Cumulative static review at `b2c5e2c` found no blocking defects; final two removals have targeted static verification. Run the native build, generated-script syntax, localization catalog and all 87 maintained regression scripts, perform affected browser QA and record founder acceptance before marking Stage 1 complete. Findings remain fixed-pending-verification. Larger retired modal/lifecycle candidates, shared CSS cascade and broader localization migration stay in their designated later scopes; no exhaustive dead-code proof or new rating claimed. Apply semantic localization keys within authorized UI slices; Fink is not a review gate.
 3. Review CR-010 by actual source-to-sink risk in the shared-mechanism scope. Obtain separate authorization for new tooling.
 4. Prioritize shared/module ownership reviews and structural work using current evidence, not the former largest-file queue.

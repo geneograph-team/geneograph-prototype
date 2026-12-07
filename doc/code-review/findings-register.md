@@ -2,7 +2,7 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Unresolved findings:** 27 - 1 major, 8 minor, 18 nits (5 open, 22 fixed-pending-verification). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Unresolved findings:** 29 - 1 major, 8 minor, 20 nits (5 open, 24 fixed-pending-verification). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
 ## Status legend
 
@@ -47,6 +47,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-033 | Nit | Geneograph CSS | fixed-pending-verification | Inspector, editor chrome, library, canvas and Albums responsive stylesheets | Retired inspector, sidebar, library tile and shape selectors |
 | CR-034 | Nit | Core/shared date and relationship helpers | fixed-pending-verification | Tree state, genealogy dates and shared relationships | Five unreferenced wrappers |
 | CR-035 | Nit | Shared resource picker | fixed-pending-verification | `src/shared/resource-picker-records.js` | Three superseded record adapter helpers |
+| CR-036 | Nit | Product tour | fixed-pending-verification | `src/features/product-tour/product-tour.js:889` | Unreferenced first-visible target helper |
+| CR-037 | Nit | Publish CSS | fixed-pending-verification | `src/modules/publish/publish.css:846` | Retired chart connector style |
 
 ---
 
@@ -621,6 +623,32 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Evidence and fix.** Repository searches found only declarations for `rpRecordFailure`, `rpRecordDecisions` and `rpRecordPreview`. Removed these three unused helpers; retained active record transactions, scoped connection change handling, record creation and picker session behavior. No UI strings or dependencies added.
 
 **Verification and acceptance.** Changed script compiled in V8; focused record-adapter delegation parity passed with a test double. Across CR-034/035, 16 before/after date, relationship and picker probes passed. Run native record-link, picker and domain regression checks; verify create/cancel/confirm and existing membership changes. Larger shared architecture, CSS cascade and authored-content work remain in their designated review scopes. Browser QA pending.
+
+---
+
+## CR-036 - Unreferenced product-tour target helper
+
+- **Severity:** Nit
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 cumulative review, PR #654 at `b2c5e2c`
+
+**Evidence and fix.** Repository search returned only the declaration of `geneoTourFirstVisible`. Removed the unused helper; retained active target resolution, waiting, observer and overlay lifecycle. No UI string or behavior change intended.
+
+**Verification and acceptance.** Changed script passed V8 syntax compilation; active wait function is byte-identical. Native build and founder browser QA of tour target selection, navigation and cancellation remain pending. Localization N/A.
+
+---
+
+## CR-037 - Retired Publish chart connector style
+
+- **Severity:** Nit
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 cumulative review, PR #654 at `b2c5e2c`
+
+**Evidence and fix.** Repository search returned only the `.publish-chart-line` declaration. Current chart markup does not emit that class. Removed only the unused rule; retained preview and card styles. Publish remains disabled; no activation, feature implementation, new strings or data changes.
+
+**Verification and acceptance.** CSS brace/comment/string structure and active-selector checks passed. Native build remains pending; verify boundary/disabled state in browser QA. No requirement to enable Publish. Localization N/A.
 
 ---
 

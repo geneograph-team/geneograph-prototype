@@ -886,12 +886,6 @@ function geneoTourTarget(index)
     return target;
 }
 
-function geneoTourFirstVisible(...selectors)
-{
-    return selectors.map(selector => main.querySelector(selector))
-        .find(element => element?.getBoundingClientRect().width > 0) || null;
-}
-
 function geneoTourWaitForTarget(index, token)
 {
     return new Promise(resolve =>

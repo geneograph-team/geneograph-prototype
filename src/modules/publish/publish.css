@@ -843,13 +843,6 @@
     font-size: 11px;
 }
 
-.publish-chart-line {
-    position: absolute;
-    height: 2px;
-    background: color-mix(in srgb, var(--gg-status-pending-container) 56%, transparent);
-    transform-origin: left center;
-}
-
 .publish-package-preview {
     display: grid;
     gap: var(--space-3);
