@@ -1009,6 +1009,9 @@ const RU_UI_GENEO = {
     'Dates alignment':
         'Выравнивание дат',
 
+    'Details alignment':
+        'Выравнивание сведений',
+
     'Centered by this style':
         'По центру для этого стиля',
 

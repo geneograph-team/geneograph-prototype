@@ -357,6 +357,89 @@ if (compactNameRows.length >= 2)
     assert.ok(compactNameRows[1].y + compactNameRows[1].height / 2 <= compactActionTop,
         'portrait row 2 stays above bottom hover buttons so only the bottom line is trimmed');
 
+// Details card (#638): Chart-style header + full-width Birth/Death facts at Full/Short, Chart fallback at Compact+.
+context.geneoPersonCardPhotoBaseSize = s => s?.style === 'portrait' ? 200 * (s.photoSize || 100) / 100 : 96 * (s?.photoSize || 100) / 100;
+context.geneoPersonPlaceLabel = vital => String(vital?.place || '').trim();
+const detailsNode = { x: 100, y: 50, width: 400, height: 260 };
+const detailsSettings = {
+    style: 'details', nameFormat: 'full', dateFormat: 'full', photoSize: 100,
+    photoAlignment: 'left', nameAlignment: 'left', alignment: 'left',
+    nameFontSize: 18, detailsFontSize: 16,
+    fields: { photo: true, dates: true, birthPlace: true, deathPlace: true, maidenName: true, linkIndicator: false }
+};
+const detailsFullPerson = {
+    names: { first: 'Елизавета', middle: 'Ивановна', last: 'Подгорная', maiden: 'Гоголь' },
+    gender: 'female',
+    livingStatus: 'Deceased',
+    birth: { first: { year: 1874, month: 3, day: 12 }, place: 'деревня Новоалександровка, Александровский уезд, Екатеринославская губерния, Российская империя' },
+    death: { first: { year: 1950, month: 11, day: 4 }, place: 'London, England' }
+};
+const detailsAutoH = context.geneoDetailsCardDescriptor(detailsNode, detailsFullPerson, {}, {}, detailsSettings,
+    { ...chartInfo, nameText: 'Елизавета Ивановна Подгорная', showPhoto: true },
+    metrics(400, 260, 'full', 1, false), { unboundedHeight: true });
+assert.ok(detailsAutoH.naturalHeight > 220, 'details auto height expands for multi-line historical Russian place');
+
+const detailsFull = context.geneoChartCardDescriptor({ ...detailsNode, height: detailsAutoH.naturalHeight },
+    detailsFullPerson, {}, {}, detailsSettings,
+    { ...chartInfo, nameText: 'Елизавета Ивановна Подгорная', showPhoto: true },
+    metrics(400, detailsAutoH.naturalHeight, 'full', 1, false));
+assert.ok(detailsFull.divider, 'details full renders divider when events exist');
+assert.ok(detailsFull.chartRows.some(r => r.role === 'event-label' && r.text.startsWith('Birth') && r.weight === 600), 'details full includes Birth label at weight 600');
+assert.ok(detailsFull.chartRows.some(r => r.role === 'event-label' && r.text.startsWith('Death') && r.weight === 600), 'details full includes Death label at weight 600');
+assert.ok(detailsFull.chartRows.filter(r => r.role === 'event-date').every(r => !r.text.includes('·')), 'date spans omit middle dot so weight-450 MSDF atlas stays active');
+assert.ok(detailsFull.chartRows.filter(r => r.role === 'event-place').length >= 3, 'long historical place wraps across multiple full-width lines');
+
+// Short stage keeps Birth/Death compact dates, omits places, and vertically centers the combined block.
+const detailsShort = context.geneoChartCardDescriptor(detailsNode, detailsFullPerson, {}, {}, detailsSettings,
+    { ...chartInfo, nameText: 'Елизавета Ивановна Подгорная', showPhoto: true },
+    metrics(400, 260, 'short', 0.6, false));
+assert.ok(detailsShort.divider, 'details short keeps divider when dates exist');
+assert.ok(detailsShort.avatarY > detailsNode.y + 14, 'details short vertically centers combined header+dates block when card has spare height');
+assert.equal(detailsShort.chartRows.filter(r => r.role === 'event-place').length, 0, 'details short omits places');
+assert.ok(detailsShort.chartRows.some(r => r.role === 'event-date' && r.text.includes('1874')), 'details short shows compact birth year');
+
+// Compact and below revert to shared Chart presentation with no divider or separate event rows.
+for (const [detail, scale] of [['compact', 0.45], ['identity', 0.35], ['thumbnail', 0.22], ['label', 0.14], ['marker', 0.10]])
+{
+    const res = context.geneoChartCardDescriptor(detailsNode, detailsFullPerson, {}, {}, detailsSettings,
+        { ...chartInfo, nameText: 'Елизавета Ивановна Подгорная', showPhoto: true },
+        metrics(400, 260, detail, scale, false));
+    assert.equal(res.divider, undefined, `details ${detail} omits divider and uses shared Chart presentation`);
+    assert.equal(res.chartRows.filter(r => r.role === 'event-label' || r.role === 'event-place').length, 0,
+        `details ${detail} has no separate facts section`);
+}
+
+// Sparse cases: living person (no fabricated Death), place-only Birth (inline when 1 line, stacked when multi-line), no events (no divider).
+const livingPerson = {
+    names: { first: 'Luna', last: 'Whiskerfield' }, livingStatus: 'Living',
+    birth: { first: { year: 1999, month: 8, day: 12 }, place: 'Edinburgh, Scotland' }
+};
+const detailsLiving = context.geneoChartCardDescriptor(detailsNode, livingPerson, {}, {}, detailsSettings,
+    { ...chartInfo, nameText: 'Luna Whiskerfield', showPhoto: true }, metrics(400, 260, 'full', 1, false));
+assert.equal(detailsLiving.chartRows.some(r => r.role === 'event-label' && r.text === 'Death'), false,
+    'living person never receives a fabricated Death event');
+
+const placeOnlyShort = context.geneoChartCardDescriptor(detailsNode, {
+    names: { first: 'Arthur', last: 'Pendleton' }, livingStatus: 'Living',
+    birth: { place: 'London' }
+}, {}, {}, detailsSettings, { ...chartInfo, nameText: 'Arthur Pendleton', showPhoto: true }, metrics(400, 260, 'full', 1, false));
+const placeOnlyInline = placeOnlyShort.chartRows.find(r => r.role === 'event-place');
+assert.equal(placeOnlyInline?.inlineWithPrev, true, 'short place-only event renders inline beside label');
+
+const placeOnlyLong = context.geneoChartCardDescriptor(detailsNode, {
+    names: { first: 'Arthur', last: 'Pendleton' }, livingStatus: 'Living',
+    birth: { place: 'St. Mary\'s Hospital, Paddington, City of Westminster, London, Greater London, England, United Kingdom' }
+}, {}, {}, detailsSettings, { ...chartInfo, nameText: 'Arthur Pendleton', showPhoto: true }, metrics(400, 260, 'full', 1, false));
+assert.equal(placeOnlyLong.chartRows.find(r => r.role === 'event-place')?.inlineWithPrev, undefined,
+    'multi-line place-only event stacks place block below label');
+
+const noEvents = context.geneoChartCardDescriptor(detailsNode, {
+    names: { first: 'Milo', last: 'Whiskerfield' }, livingStatus: 'Unknown'
+}, {}, {}, detailsSettings, { ...chartInfo, nameText: 'Milo Whiskerfield', showPhoto: true }, metrics(400, 260, 'full', 1, false));
+assert.equal(noEvents.divider, null, 'details with no events omits divider');
+assert.ok(Math.abs(noEvents.avatarY + noEvents.avatarSize / 2 - (detailsNode.y + detailsNode.height / 2)) < 1,
+    'details with no events vertically centers header');
+
 context.geneoPersonCardPhotoBaseSize = () => 128;
 
 async function run()

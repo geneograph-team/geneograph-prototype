@@ -627,10 +627,9 @@
     background: color-mix(in srgb, var(--brand-green-300) 12%, var(--surface-input));
 }
 
-.geneo-person-style-preview.preview-standard {
+.geneo-person-style-preview.preview-details {
     width: 120px;
     height: 55px;
-    border-color: transparent;
 }
 
 .geneo-person-style-preview.preview-compact {
@@ -653,7 +652,7 @@
 }
 
 @container geneo-style-stage (max-width: 115px) {
-    .geneo-person-style-preview.preview-standard { transform: scale(.85); }
+    .geneo-person-style-preview.preview-details { transform: scale(.85); }
     .geneo-person-style-preview.preview-chart { transform: scale(.68); }
 }
 
@@ -669,21 +668,21 @@
     background: color-mix(in srgb, var(--brand-green-300) 34%, var(--surface-input));
 }
 
-.preview-standard .preview-photo {
+.preview-details .preview-photo {
     left: 5px;
     top: 5px;
     width: 24px;
     height: 24px;
 }
 
-.preview-standard .preview-name {
+.preview-details .preview-name {
     left: 35px;
     top: 8px;
     width: 63px;
     height: 4px;
 }
 
-.preview-standard .preview-maiden {
+.preview-details .preview-maiden {
     left: 35px;
     top: 16px;
     width: 35px;
@@ -691,15 +690,23 @@
     opacity: .58;
 }
 
-.preview-standard :is(.preview-birth, .preview-death) {
+.preview-details .preview-divider {
+    left: 6px;
+    top: 33px;
+    width: 106px;
+    height: 1px;
+    opacity: .24;
+}
+
+.preview-details :is(.preview-birth, .preview-death) {
     left: 6px;
     width: 101px;
     height: 3px;
     opacity: .68;
 }
 
-.preview-standard .preview-birth { top: 38px; }
-.preview-standard .preview-death { top: 46px; width: 83px; }
+.preview-details .preview-birth { top: 39px; }
+.preview-details .preview-death { top: 46px; width: 83px; }
 
 .preview-compact .preview-name {
     left: 50%;

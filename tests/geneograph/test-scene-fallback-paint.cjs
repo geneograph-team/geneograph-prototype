@@ -3,12 +3,15 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const presentation = fs.readFileSync(path.join(__dirname, '../../src/shared/scene-presentation.js'), 'utf8');
 const source = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-scene.js'), 'utf8');
 const start = source.indexOf('function geneoDrawFallbackPerson(');
 const end = source.indexOf('function geneoObjectCanvasRuns(', start);
 assert.ok(start >= 0 && end > start);
 
-new Function('assert', source.slice(start, end) + `
+new Function('assert', presentation + '\n' + source.slice(start, end) + `
+const state = { language: 'en' };
+const normalizeGeneographPersonNames = person => ({ first: '', middle: '', last: '', maiden: '', ...(person?.names || {}) });
 const calls = [];
 const context = new Proxy({getLineDash: () => []}, {
     get(target, name) {
@@ -29,8 +32,8 @@ const getPerson = id => id === 'linked' ? linkedPerson
     : id === 'other' ? { projectId:'other' } : null;
 const currentProjectId = () => 'current';
 let showLinkIndicator = false;
-const geneoPersonCardEffectiveSettings = () => ({style:'standard', fields:{photo:true, linkIndicator:showLinkIndicator},
-    photoAlignment:'left', nameAlignment:'left', nameFontSize:16, nameFormat:'full'});
+const geneoPersonCardEffectiveSettings = () => ({style:'details', fields:{photo:true, linkIndicator:showLinkIndicator},
+    photoAlignment:'left', nameAlignment:'left', nameFontSize:16, detailsFontSize:16, nameFormat:'full'});
 const geneoPersonCardPhotoBaseSize = () => 64;
 const geneoPersonAvatarPaint = () => ({fill:'avatar', ink:'avatar-ink'});
 const geneoPersonInitials = () => 'AB';

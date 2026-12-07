@@ -77,9 +77,6 @@ function geneoPersonCardFieldLabels()
         dates:
           'Life dates',
 
-        livingStatus:
-          'Status',
-
         birthPlace:
           'Birth place',
 
@@ -98,9 +95,9 @@ function geneoPersonCardControlOptions()
 {
     return {
         style: [
-            ['standard', 'Standard'],
-            ['compact', 'Compact'],
             ['chart', 'Chart'],
+            ['compact', 'Compact'],
+            ['details', 'Details'],
             ['portrait', 'Portrait']
         ],
 
@@ -247,9 +244,9 @@ function renderGeneographPersonCardStylePicker({
 {
     const styles = [
         {
-            id: 'standard',
-            label: 'Standard',
-            subtitle: 'Detailed facts'
+            id: 'chart',
+            label: 'Chart',
+            subtitle: 'Photo-first timeline'
         },
         {
             id: 'compact',
@@ -257,9 +254,9 @@ function renderGeneographPersonCardStylePicker({
             subtitle: 'Compact text card'
         },
         {
-            id: 'chart',
-            label: 'Chart',
-            subtitle: 'Photo-first timeline'
+            id: 'details',
+            label: 'Details',
+            subtitle: 'Detailed facts'
         },
         {
             id: 'portrait',
@@ -328,6 +325,7 @@ function renderGeneographPersonCardStylePicker({
                     ${style.id === 'compact' ? '' : '<span class="preview-photo"></span>'}
                     <span class="preview-name"></span>
                     <span class="preview-maiden"></span>
+                    ${style.id === 'details' ? '<span class="preview-divider"></span>' : ''}
                     <span class="preview-birth"></span>
                     <span class="preview-death"></span>
                   </span>
@@ -456,14 +454,14 @@ function renderGeneographPersonCardControls({
                     !settings.fields.photo
                 ) : ''}
 
-              ${['standard', 'chart', 'compact'].includes(settings.style)
+              ${['details', 'chart', 'compact'].includes(settings.style)
                     ? select('photoAlignment', 'Photo alignment', '', !settings.fields.photo)
                     : ''}
 
               ${
-                    settings.style === 'standard'
+                    settings.style === 'details'
                         ? `${select('nameAlignment', 'Name alignment')}
-                           ${select('alignment', 'Dates alignment')}`
+                           ${select('alignment', 'Details alignment')}`
                         : ['chart', 'compact', 'portrait'].includes(settings.style)
                         ? select('alignment', 'Text alignment')
                         : ''
@@ -482,9 +480,7 @@ function renderGeneographPersonCardControls({
             <div
               class="geneo-person-card-options">
               ${Object.entries(labels)
-                    .filter(([field]) =>
-                        (scope !== 'board' || field !== 'livingStatus')
-                        && geneoPersonCardFieldSupported(settings.style, field))
+                    .filter(([field]) => geneoPersonCardFieldSupported(settings.style, field))
                     .map(
                         ([
                             field,
@@ -1208,9 +1204,9 @@ function renderGeneographPersonMultiSelectionControls(
               ${select('dateFormat', 'Date format', nodes.every(node => !geneoPersonCardEffectiveSettings(node).fields.dates))}
               ${styles.some(cardStyle => cardStyle !== 'compact')
                   ? select('photoSize', 'Photo size', nodes.every(node => node.type !== 'person' || geneoPersonCardEffectiveSettings(node).style === 'compact' || !geneoPersonCardEffectiveSettings(node).fields.photo)) : ''}
-              ${styles.every(cardStyle => ['standard', 'chart', 'compact'].includes(cardStyle))
+              ${styles.every(cardStyle => ['details', 'chart', 'compact'].includes(cardStyle))
                   ? select('photoAlignment', 'Photo alignment', nodes.every(node => !geneoPersonCardEffectiveSettings(node).fields.photo)) : ''}
-              ${style === 'standard' ? `${select('nameAlignment', 'Name alignment')}${select('alignment', 'Dates alignment')}` : ''}
+              ${style === 'details' ? `${select('nameAlignment', 'Name alignment')}${select('alignment', 'Details alignment')}` : ''}
               ${['chart', 'compact', 'portrait'].includes(style) ? select('alignment', 'Text alignment') : ''}
             </div>
           </div>

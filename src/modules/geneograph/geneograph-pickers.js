@@ -3006,7 +3006,7 @@ function createGeneographPersonNodeForBoardPerson(
         geneoPersonCardEffectiveSettings(
             draftNode,
             targetDiagram
-        ).style === 'standard';
+        ).style === 'details';
 
     const placement =
         position && Number.isFinite(position.x) && Number.isFinite(position.y)
@@ -3671,7 +3671,7 @@ function saveGeneographPersonModalDraft(
             geneoPersonCardEffectiveSettings(
                 draftNode,
                 diagram
-            ).style === 'standard';
+            ).style === 'details';
 
         draftNode.width =
             reference.width;

@@ -96,6 +96,18 @@ function geneoDrawFallbackPerson(context, node, person, paint, diagram, descript
         context.textBaseline = 'middle';
         context.fillText(info.initials, info.avatarX + avatarW / 2, info.avatarY + avatarH / 2, avatarW);
     }
+    if (info.divider)
+    {
+        context.save();
+        context.strokeStyle = info.divider.color;
+        context.lineWidth = 1;
+        context.setLineDash([]);
+        context.beginPath();
+        context.moveTo(info.divider.x1, info.divider.y);
+        context.lineTo(info.divider.x2, info.divider.y);
+        context.stroke();
+        context.restore();
+    }
     if (info.chartRows)
     {
         for (const row of info.chartRows)
@@ -130,11 +142,398 @@ function geneoChartMeasureText(text, size, weight)
     return geneoChartMeasureContext.measureText(text).width;
 }
 
+function geneoFormatDetailsEventDate(vital, compact = false)
+{
+    if (!vital) return '';
+    if (typeof normalizeGenealogyDateInput !== 'function')
+        return typeof geneoPersonCardVitalDateLabel === 'function' ? geneoPersonCardVitalDateLabel(vital, compact ? 'years' : 'full') : '';
+    const date = normalizeGenealogyDateInput(vital);
+    if (date.state !== 'known') return date.state === 'unparsed' ? date.originalText : '';
+    const language = typeof state !== 'undefined' ? state.language : 'en';
+    if (compact)
+    {
+        const compactPart = part => part.year
+            || (typeof dateLabelFromParts === 'function' ? dateLabelFromParts(null, part.month, part.day, language, { padDay: false }) : '');
+        const year = compactPart(date.first);
+        const qualifier = (language === 'ru'
+            ? { 'About / Circa': 'ок.', Calculated: 'выч.', Before: 'до', After: 'после' }
+            : { 'About / Circa': 'c.', Calculated: 'calc.', Before: 'bef.', After: 'aft.' })[date.dateType];
+        if (date.dateType === 'Between')
+            return (language === 'ru' ? 'между ' : 'bet. ') + year + ' – ' + compactPart(date.second);
+        return qualifier ? qualifier + ' ' + year : String(year);
+    }
+    return typeof genealogyDateDisplay === 'function' ? genealogyDateDisplay(date, language, { padDay: false }) : '';
+}
+
+function geneoDetailsCardDescriptor(node, person, paint, diagram, settings, info, metrics, { unboundedHeight = false } = {})
+{
+    const { x, y, width, height } = node;
+    const { detail } = metrics;
+    const full = detail === 'full';
+    const pad = typeof SCENE_CHART_CARD_GEOMETRY !== 'undefined' ? SCENE_CHART_CARD_GEOMETRY.padding : 14;
+    const contentGap = typeof SCENE_CHART_CARD_GEOMETRY !== 'undefined' ? SCENE_CHART_CARD_GEOMETRY.contentGap : 12;
+    const lineHeight = 1.3;
+    const dividerGap = 10;
+    const eventGap = 8;
+    const names = normalizeGeneographPersonNames(person);
+    const compactName = names.first || names.middle || names.last
+        ? [names.first, names.middle, names.last].filter(Boolean).join(' ')
+        : info.nameText;
+    const nameText = full ? info.nameText : compactName;
+    const maiden = settings.fields.maidenName && person.gender === 'female' && names.maiden
+        && names.maiden.localeCompare(names.last, undefined, { sensitivity: 'accent' }) !== 0 ? '(' + names.maiden + ')' : '';
+    const nameSize = full ? settings.nameFontSize : metrics.name;
+    const detailSize = full ? settings.detailsFontSize : metrics.dates;
+    const maidenSize = full ? detailSize : Math.round(nameSize * 0.9);
+    const secondary = typeof geneoPersonSecondaryInk === 'function'
+        ? geneoPersonSecondaryInk(paint, diagram, true) : info.textColor;
+    const dividerColor = typeof geneoPaintCssColor === 'function' && paint?.text?.color
+        ? geneoPaintCssColor({ color: paint.text.color, opacity: 18, enabled: true })
+        : 'rgba(128, 128, 128, 0.22)';
+    const measure = (size, weight) => value => geneoChartMeasureText(value, size, weight);
+    const nameMeasure = measure(nameSize, metrics.weight);
+    const maidenMeasure = measure(maidenSize, 500);
+    const labelMeasure = measure(detailSize, 600);
+    const valMeasure = measure(detailSize, 450);
+
+    const photo = info.showPhoto;
+    const photoSize = !photo ? 0
+        : Math.max(0, Math.round(Math.min(
+            geneoPersonCardPhotoBaseSize(settings),
+            Math.max(0, width - 145),
+            unboundedHeight ? Infinity : Math.max(48, height - pad * 2)
+        )));
+    const right = settings.photoAlignment === 'right';
+    const headerLeft = x + pad + (photo && !right ? photoSize + contentGap : 0);
+    const headerWidth = Math.max(1, width - pad * 2 - (photo ? photoSize + contentGap : 0));
+    const headerAlign = settings.nameAlignment || 'left';
+    const eventAlign = settings.alignment || 'left';
+    const factsLeft = x + pad;
+    const factsWidth = Math.max(1, width - pad * 2);
+
+    const nameLines = scenePersonCardNameLines(nameText, headerWidth, unboundedHeight ? 6 : 4, nameMeasure);
+    const headerRows = [];
+    for (const text of nameLines)
+        headerRows.push({ text, size: nameSize, weight: metrics.weight, color: info.textColor, role: 'name', gap: 0, height: nameSize * lineHeight });
+    const inlineGap = Math.max(6, Math.round(nameSize * 0.32));
+    if (maiden)
+    {
+        const maidenLines = scenePersonCardNameLines(maiden, headerWidth, 1, maidenMeasure);
+        const maidenFitsFull = maidenLines.length === 1 && maidenLines[0] === maiden;
+        const inlineMaiden = maidenFitsFull && nameLines.length > 0
+            && nameMeasure(nameLines.at(-1)) + inlineGap + maidenMeasure(maiden) <= headerWidth;
+        if (inlineMaiden)
+        {
+            headerRows.push({
+                text: maiden, size: maidenSize, weight: 500, color: secondary, role: 'maiden',
+                gap: 0, height: maidenSize * lineHeight, inlineWithPrev: true,
+                prevWidth: nameMeasure(nameLines.at(-1)), selfWidth: maidenMeasure(maiden),
+                customGap: inlineGap
+            });
+        }
+        else if (full && maidenLines.length)
+        {
+            headerRows.push({ text: maidenLines[0], size: maidenSize, weight: 500, color: secondary, role: 'maiden', gap: 0, height: maidenSize * lineHeight });
+        }
+    }
+
+    const factsRows = [];
+    const labelFn = key => typeof t === 'function' ? t(key) : key;
+    const placeFn = vital => typeof geneoPersonPlaceLabel === 'function' ? geneoPersonPlaceLabel(vital) : String(vital?.place || '').trim();
+    const compactDates = !full || settings.dateFormat === 'years';
+    const birthDate = settings.fields.dates ? geneoFormatDetailsEventDate(person.birth, compactDates) : '';
+    const birthPlace = full && settings.fields.birthPlace ? placeFn(person.birth) : '';
+    const rawDeathDate = settings.fields.dates ? geneoFormatDetailsEventDate(person.death, compactDates) : '';
+    const rawDeathPlace = full && settings.fields.deathPlace ? placeFn(person.death) : '';
+    const livingStatus = typeof normalizeLivingStatus === 'function' ? normalizeLivingStatus(person.livingStatus) : (person.livingStatus || 'Unknown');
+    const allowDeath = livingStatus !== 'Living' || Boolean(rawDeathDate || rawDeathPlace);
+    const deathDate = allowDeath ? rawDeathDate : '';
+    const deathPlace = allowDeath ? rawDeathPlace : '';
+    const events = [];
+    if (birthDate || birthPlace) events.push({ label: labelFn('Birth'), date: birthDate, place: birthPlace });
+    if (deathDate || deathPlace) events.push({ label: labelFn('Death'), date: deathDate, place: deathPlace });
+
+    const sepGap = Math.max(4, Math.round(detailSize * 0.25));
+    for (const [evIndex, ev] of events.entries())
+    {
+        const gapBefore = evIndex > 0 ? eventGap : 0;
+        const inlineLabel = ev.label + ' ·';
+        const inlineLabelW = labelMeasure(inlineLabel);
+        if (ev.date)
+        {
+            const inlineW = valMeasure(ev.date);
+            if (inlineLabelW + sepGap + inlineW <= factsWidth)
+            {
+                factsRows.push({ text: inlineLabel, size: detailSize, weight: 600, color: secondary, role: 'event-label', gap: gapBefore, height: detailSize * lineHeight });
+                factsRows.push({
+                    text: ev.date, size: detailSize, weight: 450, color: secondary, role: 'event-date',
+                    gap: 0, height: detailSize * lineHeight, inlineWithPrev: true,
+                    prevWidth: inlineLabelW, selfWidth: inlineW, customGap: sepGap
+                });
+            }
+            else
+            {
+                const words = ev.date.split(/\s+/u).filter(Boolean);
+                let firstLine = '';
+                let splitIdx = 0;
+                for (let i = 0; i < words.length; i++)
+                {
+                    const cand = firstLine ? firstLine + ' ' + words[i] : words[i];
+                    if (inlineLabelW + sepGap + valMeasure(cand) <= factsWidth)
+                    {
+                        firstLine = cand;
+                        splitIdx = i + 1;
+                    }
+                    else break;
+                }
+                if (firstLine)
+                {
+                    factsRows.push({ text: inlineLabel, size: detailSize, weight: 600, color: secondary, role: 'event-label', gap: gapBefore, height: detailSize * lineHeight });
+                    factsRows.push({
+                        text: firstLine, size: detailSize, weight: 450, color: secondary, role: 'event-date',
+                        gap: 0, height: detailSize * lineHeight, inlineWithPrev: true,
+                        prevWidth: inlineLabelW, selfWidth: valMeasure(firstLine), customGap: sepGap
+                    });
+                    const rest = words.slice(splitIdx).join(' ');
+                    if (rest)
+                    {
+                        for (const line of scenePersonCardNameLines(rest, factsWidth, 4, valMeasure))
+                            factsRows.push({ text: line, size: detailSize, weight: 450, color: secondary, role: 'event-date', gap: 0, height: detailSize * lineHeight });
+                    }
+                }
+                else
+                {
+                    factsRows.push({ text: ev.label, size: detailSize, weight: 600, color: secondary, role: 'event-label', gap: gapBefore, height: detailSize * lineHeight });
+                    for (const line of scenePersonCardNameLines(ev.date, factsWidth, 4, valMeasure))
+                        factsRows.push({ text: line, size: detailSize, weight: 450, color: secondary, role: 'event-date', gap: 0, height: detailSize * lineHeight });
+                }
+            }
+            if (ev.place)
+            {
+                for (const line of scenePersonCardNameLines(ev.place, factsWidth, 8, valMeasure))
+                    factsRows.push({ text: line, size: detailSize, weight: 450, color: secondary, role: 'event-place', gap: 0, height: detailSize * lineHeight });
+            }
+        }
+        else if (ev.place)
+        {
+            const inlineW = valMeasure(ev.place);
+            if (inlineLabelW + sepGap + inlineW <= factsWidth)
+            {
+                factsRows.push({ text: inlineLabel, size: detailSize, weight: 600, color: secondary, role: 'event-label', gap: gapBefore, height: detailSize * lineHeight });
+                factsRows.push({
+                    text: ev.place, size: detailSize, weight: 450, color: secondary, role: 'event-place',
+                    gap: 0, height: detailSize * lineHeight, inlineWithPrev: true,
+                    prevWidth: inlineLabelW, selfWidth: inlineW, customGap: sepGap
+                });
+            }
+            else
+            {
+                factsRows.push({ text: ev.label, size: detailSize, weight: 600, color: secondary, role: 'event-label', gap: gapBefore, height: detailSize * lineHeight });
+                for (const line of scenePersonCardNameLines(ev.place, factsWidth, 8, valMeasure))
+                    factsRows.push({ text: line, size: detailSize, weight: 450, color: secondary, role: 'event-place', gap: 0, height: detailSize * lineHeight });
+            }
+        }
+    }
+
+    const rowsBlockHeight = items => items.reduce((sum, row) => sum + (row.inlineWithPrev ? 0 : row.height + row.gap), 0);
+    const headerTextHeight = rowsBlockHeight(headerRows);
+    const headerHeight = Math.max(photoSize, headerTextHeight);
+    const factsHeight = rowsBlockHeight(factsRows);
+    const hasEvents = factsRows.length > 0;
+    const totalContentHeight = hasEvents ? headerHeight + dividerGap * 2 + 1 + factsHeight : headerHeight;
+    const naturalHeight = Math.ceil(totalContentHeight + pad * 2);
+    if (unboundedHeight) return { naturalHeight };
+
+    const anchorX = (laneLeft, laneWidth, alignMode) =>
+        laneLeft + (alignMode === 'center' ? laneWidth / 2 : alignMode === 'right' ? laneWidth : 0);
+
+    const positionBlock = (items, startTop, laneLeft, laneWidth, alignMode) =>
+    {
+        let top = startTop;
+        const positioned = [];
+        for (const row of items)
+        {
+            if (row.inlineWithPrev && positioned.length)
+            {
+                const prev = positioned.at(-1);
+                const prevW = row.prevWidth ?? measure(prev.size, prev.weight)(prev.text);
+                const selfW = row.selfWidth ?? measure(row.size, row.weight)(row.text);
+                const gap = row.customGap ?? Math.max(6, Math.round(prev.size * 0.32));
+                const baselineShift = (prev.size - row.size) * 0.08;
+                if (alignMode === 'center')
+                {
+                    const startX = laneLeft + Math.max(0, (laneWidth - (prevW + gap + selfW)) / 2);
+                    prev.x = startX;
+                    prev.align = 'left';
+                    prev.available = Math.max(prevW, laneWidth - selfW - gap);
+                    positioned.push({
+                        ...row, lane: Math.max(selfW, laneWidth - prevW - gap),
+                        x: startX + prevW + gap, y: prev.y + baselineShift, align: 'left',
+                        available: Math.max(selfW, laneWidth - prevW - gap),
+                        pairAlign: 'center', laneLeft, laneWidth, inlineGap: gap
+                    });
+                }
+                else if (alignMode === 'right')
+                {
+                    prev.x = laneLeft + laneWidth - selfW - gap;
+                    prev.align = 'right';
+                    prev.available = Math.max(1, laneWidth - selfW - gap);
+                    positioned.push({
+                        ...row, lane: selfW, x: laneLeft + laneWidth,
+                        y: prev.y + baselineShift, align: 'right',
+                        available: Math.max(selfW, laneWidth - prevW - gap),
+                        pairAlign: 'right', laneLeft, laneWidth, inlineGap: gap
+                    });
+                }
+                else
+                {
+                    prev.x = laneLeft;
+                    prev.align = 'left';
+                    prev.available = Math.max(prevW, laneWidth - selfW - gap);
+                    positioned.push({
+                        ...row, lane: Math.max(1, laneWidth - prevW - gap),
+                        x: laneLeft + prevW + gap, y: prev.y + baselineShift, align: 'left',
+                        available: Math.max(1, laneWidth - prevW - gap),
+                        pairAlign: 'left', laneLeft, laneWidth, inlineGap: gap
+                    });
+                }
+                continue;
+            }
+            top += row.gap;
+            const rowY = top + row.height / 2;
+            top += row.height;
+            positioned.push({
+                ...row, lane: laneWidth, laneLeft, laneWidth,
+                x: anchorX(laneLeft, laneWidth, alignMode), y: rowY, align: alignMode, available: laneWidth
+            });
+        }
+        return positioned;
+    };
+
+    const center = y + height / 2;
+    const headerTop = Math.max(y + pad, center - totalContentHeight / 2);
+    const avatarX = right ? x + width - pad - photoSize : x + pad;
+    const avatarY = headerTop + Math.max(0, (headerHeight - photoSize) / 2);
+    const headerTextTop = headerTop + Math.max(0, (headerHeight - headerTextHeight) / 2);
+    let positionedHeader = positionBlock(headerRows, headerTextTop, headerLeft, headerWidth, headerAlign);
+    const maxBottom = y + height - pad + 1;
+    positionedHeader = positionedHeader.filter(row => row.y + row.height / 2 <= maxBottom);
+
+    let divider = null;
+    let positionedFacts = [];
+    if (hasEvents)
+    {
+        const dividerY = Math.round(headerTop + headerHeight + dividerGap) + 0.5;
+        const factsTop = headerTop + headerHeight + dividerGap * 2 + 1;
+        const allFacts = positionBlock(factsRows, factsTop, factsLeft, factsWidth, eventAlign);
+        let truncated = false;
+        for (const row of allFacts)
+        {
+            if (row.y + row.height / 2 <= maxBottom) positionedFacts.push(row);
+            else
+            {
+                truncated = true;
+                break;
+            }
+        }
+        if (truncated && positionedFacts.length)
+        {
+            const last = positionedFacts.at(-1);
+            if (last && !last.text.endsWith('…'))
+            {
+                const rowMeasure = measure(last.size, last.weight);
+                last.text = scenePersonCardEllipsize(last.text + '…', last.available, rowMeasure);
+            }
+        }
+        if (positionedFacts.length)
+            divider = { x1: factsLeft, x2: factsLeft + factsWidth, y: dividerY, color: dividerColor };
+    }
+
+    let chartRows = [...positionedHeader, ...positionedFacts];
+    if (metrics.actionsVisible && chartRows.length)
+    {
+        const actionsOnLeft = right && photoSize > 0;
+        const actionSpan = 2 * metrics.actions + 12;
+        const actionTop = y + height - metrics.actions - 6 - 2;
+        const actionEdge = actionsOnLeft ? x + actionSpan + 2 : x + width - actionSpan - 2;
+        const laneFor = row =>
+        {
+            if (row.y + row.height / 2 <= actionTop) return { left: row.laneLeft, width: row.laneWidth };
+            const laneLeft = actionsOnLeft ? Math.max(row.laneLeft, actionEdge) : row.laneLeft;
+            const laneRight = actionsOnLeft ? row.laneLeft + row.laneWidth : Math.min(row.laneLeft + row.laneWidth, actionEdge);
+            return { left: laneLeft, width: Math.max(1, laneRight - laneLeft) };
+        };
+        chartRows = chartRows.map((row, index) =>
+        {
+            const lane = laneFor(row);
+            if (lane.left === row.laneLeft && lane.width === row.laneWidth) return row;
+            if (row.inlineWithPrev && index > 0)
+            {
+                const gap = row.inlineGap ?? Math.max(4, Math.round(row.size * 0.25));
+                const prev = chartRows[index - 1];
+                const prevW = measure(prev.size, prev.weight)(prev.text);
+                const avail = Math.max(1, lane.width - prevW - gap);
+                return {
+                    ...row, lane: avail, available: avail, laneLeft: lane.left, laneWidth: lane.width,
+                    x: lane.left + prevW + gap, align: 'left', pairAlign: 'left',
+                    text: scenePersonCardEllipsize(row.text, avail, measure(row.size, row.weight))
+                };
+            }
+            const end = lane.left + lane.width;
+            const rowAlign = row.align || eventAlign;
+            const anchoredWidth = row.x < lane.left || row.x > end ? 0
+                : rowAlign === 'center' ? 2 * Math.min(row.x - lane.left, end - row.x)
+                    : rowAlign === 'right' ? row.x - lane.left : end - row.x;
+            const rowMeasure = measure(row.size, row.weight);
+            if (rowMeasure(row.text) <= anchoredWidth)
+                return { ...row, available: anchoredWidth, lane: anchoredWidth };
+            return {
+                ...row, x: anchorX(lane.left, lane.width, rowAlign), available: lane.width, lane: lane.width,
+                text: scenePersonCardEllipsize(row.text, lane.width, rowMeasure)
+            };
+        });
+    }
+
+    const pair = [names.first, names.last || names.maiden].filter(Boolean)
+        .map(value => Array.from(value.toLocaleUpperCase())[0]).join('') || info.initials || '?';
+    return {
+        ...info, chart: true, chartStage: detail, chartKey: metrics.key, chartRows, divider,
+        showPhoto: photoSize > 0, avatarX, avatarY, avatarSize: photoSize,
+        avatarHeight: photoSize, height: photoSize, avatarCorners: null,
+        avatarRadius: Math.min(7, photoSize / 2),
+        initials: pair,
+        initialsFont: '700 ' + Math.min(metrics.initials, photoSize * .65) + 'px Inter, system-ui, sans-serif',
+        initialsSize: Math.min(metrics.initials, photoSize * .65), initialsWeight: 700,
+        nameText, nameFont: metrics.weight + ' ' + nameSize + 'px Inter, system-ui, sans-serif',
+        nameX: chartRows[0]?.x ?? x + width / 2, nameY: chartRows[0]?.y ?? center,
+        available: chartRows[0]?.available ?? headerWidth, align: headerAlign, weight: metrics.weight, detailsFontSize: detailSize
+    };
+}
+
+function geneoDetailsAutoHeight(node, person, diagram)
+{
+    if (!node || !person) return node?.height || 240;
+    const settings = geneoPersonCardEffectiveSettings(node, diagram, person);
+    const paint = typeof geneoResolveVisibleNodeAppearance === 'function'
+        ? geneoResolveVisibleNodeAppearance(node, diagram, person) : null;
+    const info = {
+        showPhoto: Boolean(settings.fields?.photo),
+        textColor: typeof geneoPaintCssColor === 'function' && paint?.text ? geneoPaintCssColor(paint.text) : '#1F262A',
+        nameText: geneoPersonCardDisplayName(person, settings.nameFormat),
+        align: settings.nameAlignment || 'left'
+    };
+    const metrics = sceneChartCardMetrics(node.width, node.height, 'full', 1, false);
+    const result = geneoDetailsCardDescriptor(node, person, paint, diagram, settings, info, metrics, { unboundedHeight: true });
+    return result?.naturalHeight || node.height || 240;
+}
+
 function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, metrics)
 {
     const { x, y, width, height } = node;
     metrics ||= sceneChartCardMetrics(width, height, 'full');
     const { detail } = metrics;
+    if (settings.style === 'details' && (detail === 'full' || detail === 'short'))
+        return geneoDetailsCardDescriptor(node, person, paint, diagram, settings, info, metrics);
     const full = detail === 'full', dated = ['full', 'short', 'compact'].includes(detail);
     const overview = ['label', 'marker'].includes(detail);
     const names = normalizeGeneographPersonNames(person);
@@ -191,7 +590,7 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
             : Math.max(1, width - pad * 2 - (photo ? photoSize + contentGap : 0));
     const textLeft = overview ? x + pad : left;
     const textWidth = overview ? Math.max(1, width - pad * 2) : available;
-    const align = overview ? 'center' : settings.alignment || info.align;
+    const align = overview ? 'center' : (settings.style === 'details' ? settings.nameAlignment : settings.alignment) || info.align;
     const secondary = typeof geneoPersonSecondaryInk === 'function'
         ? geneoPersonSecondaryInk(paint, diagram, true) : info.textColor;
     const dateLines = dated && settings.fields.dates
@@ -483,7 +882,7 @@ function geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetric
     }
     const isChartLayout = typeof geneoIsChartLayoutStyle === 'function'
         ? geneoIsChartLayoutStyle(settings.style)
-        : ['chart', 'compact', 'portrait'].includes(settings.style);
+        : ['chart', 'compact', 'portrait', 'details'].includes(settings.style);
     if (align === 'center') nameX = left + available / 2;
     else if (align === 'right') nameX = left + available;
     const info = {
@@ -1033,7 +1432,7 @@ function geneoMountSceneVisibility(stage, diagram)
         const card = event.target.closest?.('article[data-geneo-node]');
         const style = card?.dataset?.geneoPersonCardStyle;
         const isChartLayout = typeof geneoIsChartLayoutStyle === 'function'
-            ? geneoIsChartLayoutStyle(style) : ['chart', 'compact', 'portrait'].includes(style);
+            ? geneoIsChartLayoutStyle(style) : ['chart', 'compact', 'portrait', 'details'].includes(style);
         if (!card || !isChartLayout
             || !geneoSelectedNodeIdSet().has(card.dataset.geneoNode)
             || event.relatedTarget?.closest?.('article[data-geneo-node]') === card) return;
@@ -1865,7 +2264,7 @@ function geneoChartActionsDemand(scene)
     for (const [key, card] of scene.cards || [])
     {
         const cardStyle = card.dataset?.geneoPersonCardStyle;
-        if (!(typeof geneoIsChartLayoutStyle === 'function' ? geneoIsChartLayoutStyle(cardStyle) : ['chart', 'compact', 'portrait'].includes(cardStyle))) continue;
+        if (!(typeof geneoIsChartLayoutStyle === 'function' ? geneoIsChartLayoutStyle(cardStyle) : ['chart', 'compact', 'portrait', 'details'].includes(cardStyle))) continue;
         if ((selected.has(key) && (touch || card.matches?.(':hover')))
             || card.matches?.(':focus-visible, :has(:focus-visible)')) demand.add(key);
     }
@@ -2035,7 +2434,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
             const style = node.personCard?.custom && node.personCard.style || scene.diagram?.personCardDefaults?.style;
             const isChartStyle = typeof geneoIsChartLayoutStyle === 'function'
                 ? geneoIsChartLayoutStyle(style)
-                : ['chart', 'compact', 'portrait'].includes(style);
+                : ['chart', 'compact', 'portrait', 'details'].includes(style);
             const detail = geneoObjectDetailStage(node, canvas.k, previous, enabled && !editing, isChartStyle);
             const chart = node.type === 'person' && isChartStyle;
             const chartMetrics = scene.chartCardMetrics ??= new Map();

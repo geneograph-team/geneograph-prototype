@@ -467,7 +467,15 @@ function renderGeneographAvatarAction(node, person, location = 'card')
 // Native pinned cards and snapshots consume the same measured Chart rows as Pixi.
 function geneoChartNativeRows(info, node)
 {
-    return info.chartRows.map(row =>
+    const dividerHtml = info.divider
+        ? '<span class="geneo-chart-divider" style="' + escapeHtml([
+            'left:calc(' + (info.divider.x1 - node.x) + 'px - var(--geneo-chart-border-offset))',
+            'top:calc(' + (info.divider.y - node.y) + 'px - var(--geneo-chart-border-offset))',
+            'width:' + Math.max(0, info.divider.x2 - info.divider.x1) + 'px',
+            'background:' + info.divider.color
+        ].join(';')) + '"></span>'
+        : '';
+    return dividerHtml + info.chartRows.map(row =>
     {
         const left = row.x - node.x - (row.align === 'center' ? row.available / 2 : row.align === 'right' ? row.available : 0);
         const style = [
@@ -1358,7 +1366,7 @@ function renderGeneographObject(node, { snapshot = false } = {})
 
           ${
                 node.type === 'person'
-              && ['standard', 'compact', 'chart', 'portrait'].includes(personSettings?.style)
+              && ['details', 'compact', 'chart', 'portrait'].includes(personSettings?.style)
                     ? renderGeneographPersonEditAction(node)
                     : ''
           }

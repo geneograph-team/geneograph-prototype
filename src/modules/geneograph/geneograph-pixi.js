@@ -723,6 +723,7 @@ var GeneoPixiRenderer = (function (global)
                 pInfo.chart ? 1 : 0,
                 pInfo.chartKey || '',
                 pInfo.initialsFont || '',
+                pInfo.divider ? JSON.stringify([pInfo.divider.x1 - node.x, pInfo.divider.x2 - node.x, pInfo.divider.y - node.y, pInfo.divider.color]) : '',
                 ...(pInfo.chartRows || []).map(row => JSON.stringify([row.text, row.size, row.weight, row.x - node.x, row.y - node.y, row.available, row.color, row.align])),
                 pInfo.showYears ? pInfo.semanticYears : '',
                 pInfo.detailsFontSize || '',
@@ -1499,9 +1500,10 @@ var GeneoPixiRenderer = (function (global)
 
         if (info?.chartRows)
         {
-            syncChartCardRows(view, node, info, descriptor.overviewDetail);
+            syncChartCardRows(shared, view, node, info, descriptor.overviewDetail);
             return;
         }
+        if (view.chartDivider) view.chartDivider.visible = false;
         for (const label of view.chartLabels || []) label.visible = false;
         if (!info?.nameText)
         {
@@ -1551,10 +1553,31 @@ var GeneoPixiRenderer = (function (global)
         for (let i = lines.length; i < detailLabels.length; i++) detailLabels[i].visible = false;
     }
 
-    function syncChartCardRows(view, node, info, overview)
+    function syncChartCardRows(shared, view, node, info, overview)
     {
         if (view.nameLabel) view.nameLabel.visible = false;
         for (const label of view.detailLabels || []) label.visible = false;
+        if (info.divider)
+        {
+            const d = info.divider;
+            const dKey = [d.x1 - node.x, d.x2 - node.x, d.y - node.y, d.color].join('|');
+            if (!view.chartDivider || view.chartDividerKey !== dKey)
+            {
+                view.chartDivider ??= new shared.PIXI.Graphics();
+                if (!view.chartDivider.parent) view.container.addChild(view.chartDivider);
+                const col = parseCssColor(d.color);
+                view.chartDivider.clear()
+                    .moveTo(d.x1 - node.x, d.y - node.y)
+                    .lineTo(d.x2 - node.x, d.y - node.y)
+                    .stroke({ color: col.color, alpha: col.alpha, width: 1 });
+                view.chartDividerKey = dKey;
+            }
+            view.chartDivider.visible = true;
+        }
+        else if (view.chartDivider)
+        {
+            view.chartDivider.visible = false;
+        }
         const labels = view.chartLabels ??= [];
         for (const [index, row] of info.chartRows.entries())
         {
@@ -1576,7 +1599,7 @@ var GeneoPixiRenderer = (function (global)
             {
                 const prevLabel = labels[index - 1];
                 const prevRow = info.chartRows[index - 1];
-                const gap = Math.max(6, Math.round((prevRow?.size || row.size) * 0.32));
+                const gap = row.inlineGap ?? Math.max(6, Math.round((prevRow?.size || row.size) * 0.32));
                 if (row.pairAlign === 'center' && Number.isFinite(row.laneLeft) && Number.isFinite(row.laneWidth))
                 {
                     const totalW = prevLabel.width + gap + label.width;

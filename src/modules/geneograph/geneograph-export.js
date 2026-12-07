@@ -1314,6 +1314,13 @@ async function geneoSvgRenderDirectBoard({
                     }, pi.initials));
                 }
             }
+            if (pi.divider)
+            {
+                svg.append(geneoSvgElement('line', {
+                    x1: pi.divider.x1, y1: pi.divider.y, x2: pi.divider.x2, y2: pi.divider.y,
+                    stroke: pi.divider.color, 'stroke-width': 1
+                }));
+            }
             if (pi.chartRows)
             {
                 for (const row of pi.chartRows)

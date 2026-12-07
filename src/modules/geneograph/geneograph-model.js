@@ -37,7 +37,7 @@ function selectedGeneographBoard()
 
 const GENEO_PERSON_CARD_STYLES =
     Object.freeze([
-        'standard',
+        'details',
         'compact',
         'chart',
         'portrait'
@@ -49,7 +49,7 @@ const GENEO_PERSON_CARD_FORMAT_KEYS = [
 ];
 
 const GENEO_PERSON_CARD_FONT_DEFAULTS = Object.freeze({
-    standard: { nameFontSize: 19, detailsFontSize: 13 },
+    details: { nameFontSize: 18, detailsFontSize: 16 },
     compact: { nameFontSize: 18, detailsFontSize: 16 },
     chart: { nameFontSize: 18, detailsFontSize: 16 },
     portrait: { nameFontSize: 18, detailsFontSize: 16 }
@@ -57,7 +57,7 @@ const GENEO_PERSON_CARD_FONT_DEFAULTS = Object.freeze({
 
 function geneoIsChartLayoutStyle(style)
 {
-    return style === 'chart' || style === 'compact' || style === 'portrait';
+    return style === 'chart' || style === 'compact' || style === 'portrait' || style === 'details';
 }
 
 const GENEO_PERSON_CARD_FONT_RANGES = Object.freeze({
@@ -123,13 +123,13 @@ const GENEO_PERSON_CARD_ENUMS =
 
 const GENEO_PERSON_CARD_GEOMETRY =
     Object.freeze({
-        standard: {
-            width: 360,
-            height: 160,
+        details: {
+            width: 400,
+            height: 240,
             minWidth: 260,
-            minHeight: 144,
-            maxWidth: 600,
-            maxHeight: 440
+            minHeight: 120,
+            maxWidth: 700,
+            maxHeight: 660
         },
 
         compact: {
@@ -282,13 +282,12 @@ function geneoPersonCardVitalDateLabel(
 }
 
 function geneoPersonCardDefaultFields(
-    style = 'standard'
+    style = 'details'
 )
 {
     return {
         photo: true,
         dates: true,
-        livingStatus: true,
         birthPlace: true,
         deathPlace: true,
         maidenName: true,
@@ -299,7 +298,7 @@ function geneoPersonCardDefaultFields(
 function geneoPersonCardDefaultPhotoPreferences()
 {
     return {
-        standard: true,
+        details: true,
         compact: false,
         chart: true,
         portrait: true
@@ -312,7 +311,7 @@ function geneoDefaultPersonCardSettings(
 {
     const normalizedStyle =
         [
-            'standard',
+            'details',
             'compact',
             'chart',
             'portrait'
@@ -570,7 +569,7 @@ function normalizeGeneographPersonCardSettings(
 function normalizeGeneographPersonCardOverrides(
     value,
     fallbackHeightMode = 'auto',
-    inheritedStyle = 'standard'
+    inheritedStyle = 'details'
 )
 {
     const source =
@@ -791,7 +790,7 @@ function geneoPersonCardEffectiveSettings(
           value('alignment'),
 
         nameAlignment:
-          style === 'standard' ? value('nameAlignment') : value('alignment'),
+          style === 'details' ? value('nameAlignment') : value('alignment'),
 
         nameFontSize: value('nameFontSize'),
         detailsFontSize: value('detailsFontSize'),
@@ -876,14 +875,14 @@ function geneoPersonCardFieldSupported(
     field
 )
 {
-    if (field === 'livingStatus') return style === 'standard';
+    if (field === 'livingStatus') return false;
 
     if (
         field === 'birthPlace'
         || field === 'deathPlace'
     )
     {
-        return style === 'standard';
+        return style === 'details';
     }
 
     return true;
@@ -978,7 +977,7 @@ function geneoPersonCardViewModel(
             person
         );
 
-    const detailedStyle = settings.style === 'standard';
+    const detailedStyle = settings.style === 'details';
 
     const birthDate =
         fields.dates
@@ -1108,14 +1107,14 @@ function geneoPersonCardReferenceSize(
             node,
             diagram
         ).style
-        || 'standard';
+        || 'details';
 
     const base =
         GENEO_PERSON_CARD_GEOMETRY[
             style
         ]
         || GENEO_PERSON_CARD_GEOMETRY
-            .standard;
+            .details;
 
     return {
         width:
@@ -1136,11 +1135,11 @@ function geneoPersonCardGeometry(
             node,
             diagram
         ).style
-        || 'standard';
+        || 'details';
 
     return (
         GENEO_PERSON_CARD_GEOMETRY[style]
-        || GENEO_PERSON_CARD_GEOMETRY.standard
+        || GENEO_PERSON_CARD_GEOMETRY.details
     );
 }
 
@@ -1285,13 +1284,14 @@ function geneoPersonCardPhotoBaseSize(
 {
     const style =
         settings?.style
-        || 'standard';
+        || 'details';
 
+    const chartBase = typeof SCENE_CHART_CARD_GEOMETRY !== 'undefined' ? SCENE_CHART_CARD_GEOMETRY.avatarSize : 96;
     const baseSize = {
-        standard: 64,
-        chart: typeof SCENE_CHART_CARD_GEOMETRY !== 'undefined' ? SCENE_CHART_CARD_GEOMETRY.avatarSize : 96,
+        details: chartBase,
+        chart: chartBase,
         portrait: 200
-    }[style] || 64;
+    }[style] || chartBase;
 
     return baseSize * geneoPersonCardEnumValue('photoSize', settings?.photoSize, 100) / 100;
 }
@@ -1384,14 +1384,14 @@ function geneoPersonCardUsesAutoHeight(
         );
 
     return (
-        settings.style === 'standard'
+        settings.style === 'details'
         && settings.heightMode === 'auto'
     );
 }
 
 function geneoAutoPersonHeightSignature(
     node,
-    content,
+    person,
     diagram
 )
 {
@@ -1399,11 +1399,6 @@ function geneoAutoPersonHeightSignature(
         geneoPersonCardEffectiveSettings(
             node,
             diagram
-        );
-
-    const person =
-        getGeneographPerson(
-            node.personId
         );
 
     return JSON.stringify([
@@ -1418,11 +1413,11 @@ function geneoAutoPersonHeightSignature(
         settings,
         person?.treePersonId || '',
         person?.photoId || '',
-        String(
-            content.textContent || ''
-        )
-            .trim()
-            .replace(/\s+/g, ' ')
+        person?.names || null,
+        person?.gender || '',
+        person?.livingStatus || '',
+        person?.birth || null,
+        person?.death || null
     ]);
 }
 
@@ -1454,20 +1449,13 @@ function syncGeneographAutoPersonCardHeights(candidates, onGeometryChanged = nul
     autoNodes
         .forEach(node =>
         {
-            const element = main.querySelector(
-                `article[data-geneo-node="${CSS.escape(node.id)}"]`
-            );
-
-            const content = element?.querySelector(
-                '.geneo-person-node-content'
-            );
-
-            if (!element || !content) return;
+            const person = getGeneographPerson(node.personId);
+            if (!person) return;
 
             const signature =
                 geneoAutoPersonHeightSignature(
                     node,
-                    content,
+                    person,
                     diagram
                 );
 
@@ -1490,11 +1478,9 @@ function syncGeneographAutoPersonCardHeights(candidates, onGeometryChanged = nul
                     diagram
                 );
 
-            const settings = geneoPersonCardEffectiveSettings(node, diagram);
-            content.style.setProperty('--geneo-card-photo-target',
-                `${geneoPersonCardPhotoBaseSize({ ...settings, photoSize: 100 })}px`);
-            const naturalHeight = Math.ceil(content.scrollHeight);
-            content.style.removeProperty('--geneo-card-photo-target');
+            const naturalHeight = typeof geneoDetailsAutoHeight === 'function'
+                ? geneoDetailsAutoHeight(node, person, diagram)
+                : node.height;
 
             const contentHeight = geneoNumber(
                 naturalHeight,
@@ -1516,7 +1502,10 @@ function syncGeneographAutoPersonCardHeights(candidates, onGeometryChanged = nul
             }
 
             node.height = nextHeight;
-            element.style.height = `${nextHeight}px`;
+            const element = typeof main !== 'undefined' && main?.querySelector
+                ? main.querySelector(`article[data-geneo-node="${CSS.escape(node.id)}"]`)
+                : null;
+            if (element) element.style.height = `${nextHeight}px`;
             changed.push(node);
         });
 

@@ -772,7 +772,7 @@ async function testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity()
         id: 'sb1', projectId: 'p1', modifiedAt: 'm1',
         diagram: {
             canvas: { snapToGrid: true },
-            personCardDefaults: { style: 'standard' },
+            personCardDefaults: { style: 'details' },
             cardAppearanceDefaults: { neutral: { strokeWidth: 2, strokePattern: 'solid', cornerRadius: 12 } },
             nodes: [{ id: 'anc-n', type: 'person', personId: 'bp-anc', x: 500, y: 500, width: 220, height: 100, visible: true }],
             people: [{ id: 'bp-anc', treePersonId: 't-anc' }],
