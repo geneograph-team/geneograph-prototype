@@ -2,7 +2,7 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Open findings:** 8 - 1 major, 6 minor, 1 nit. **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Unresolved findings:** 11 - 1 major, 8 minor, 2 nits (5 open, 6 fixed-pending-verification). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
 ## Status legend
 
@@ -22,12 +22,15 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-008 | Minor | CSS cascade | open | `src/core/foundation.css:3713` | 99 `!important` declarations invert normal cascade ownership |
 | CR-009 | Minor | Standards enforcement | open | `package.json:9-14` | No check protects the shared-global load contract or formatting |
 | CR-010 | Minor | Security/maintainability | open | `src/shared/shared-actions.js:2998` | 223 raw `innerHTML` sinks rely on convention-only escaping |
-| CR-011 | Nit | Diagnostics | open | `src/modules/geneograph/geneograph-pickers.js:3169` | Bare `console.error(error)` without module context |
-| CR-012 | Minor | Documentation links | open | `doc/project-data-contract.md:18` | Link targets a requirement anchor renamed to include burial facts |
+| CR-011 | Nit | Diagnostics | fixed-pending-verification | `src/modules/geneograph/geneograph-pickers.js:3169` | Bare `console.error(error)` without module context |
+| CR-012 | Minor | Documentation links | fixed-pending-verification | `doc/project-data-contract.md:18` | Link targets a requirement anchor renamed to include burial facts |
 | CR-013 | Major | Architecture | open | `src/modules/projects/gedcom-import.js:1706` | Import mapper is a 1,393-line monolith |
-| CR-014 | Minor | Diagnostics | open | `src/modules/projects/gedcom-import.js:1711` | Mapping deadline reuses the parse budget and message |
+| CR-014 | Minor | Diagnostics | fixed-pending-verification | `src/modules/projects/gedcom-import.js:1711` | Mapping deadline reuses the parse budget and message |
 | CR-015 | Minor | Maintainability | open | `src/modules/projects/gedcom-import.js:4558` | Import dialog binder is 441 lines |
 | CR-016 | Minor | Test integrity | verified | `tests/projects/test-gedcom-matching-status.cjs:8` | Matching-status check fails to load after helper extraction |
+| CR-017 | Minor | Localization ownership | fixed-pending-verification | `src/localization/i18n.js`, `runtime.js` | Independent startup preference resolution and conflicting storage keys |
+| CR-018 | Minor | Documentation | fixed-pending-verification | `doc/code-review/roadmap.md`, `doc/code-style.md` | Accepted Stage 0 and implemented i18next foundation not reflected in owning docs |
+| CR-019 | Nit | GEDCOM import | fixed-pending-verification | `src/modules/projects/gedcom-import.js` | Redundant attachment status clearing and visibility assignment |
 
 ---
 
@@ -230,7 +233,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 - **Severity:** Nit
 - **Area:** Diagnostics
-- **Status:** open
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** [2026-12-03 baseline](reviews/2026-12-03-baseline.md)
 
 **Evidence.** [geneograph-pickers.js:3169](../../src/modules/geneograph/geneograph-pickers.js#L3169) calls `console.error(error)`. The other 25 console calls in `src/` carry a module-prefixed message.
@@ -241,13 +245,16 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 **Acceptance checks.** The call includes a module-context string; no new bare console calls appear in the change.
 
+**Fix evidence (2026-12-07).** Added a module-prefixed board person transaction diagnostic, retaining the original error argument, rollback and user toast. Nine assertions using the production transaction function passed in a disposable V8 probe; native Geneograph checks remain pending. Localization N/A for the changed diagnostic; the existing user-facing toast remains unchanged.
+
 ---
 
 ## CR-012 - Link targets renamed GEDCOM requirement
 
 - **Severity:** Minor
 - **Area:** Documentation links
-- **Status:** open
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** 2026-12-06 verification pass
 
 **Evidence.** [project-data-contract.md:18](../project-data-contract.md#L18) links to `#requirement-preserve-additional-family-events-and-date-qualifiers`. The requirement heading at [gedcom-import spec:104](../../openspec/specs/gedcom-import/spec.md#L104) now reads "Preserve additional family events, burial facts, and date qualifiers", so the fragment no longer resolves. A repository scan finds this single reference.
@@ -259,6 +266,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Acceptance checks.** The maintained-document link scan reports zero unresolved fragments; no reference to the old fragment remains.
 
 **Do not.** Rename the requirement heading back solely to preserve the old anchor.
+
+**Fix evidence (2026-12-07).** Retargeted the project data contract citation to the current requirement slug, verified against the actual heading at the accepted base `99a17e4`. Kept the historical old-fragment evidence in this register. Targeted anchor check passed; no repository-wide link scan claimed. Localization N/A.
 
 ---
 
@@ -285,7 +294,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 - **Severity:** Minor
 - **Area:** Diagnostics, correctness of feedback
-- **Status:** open
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** [2026-12-06 GEDCOM import review](reviews/2026-12-06-gedcom-import.md)
 
 **Evidence.** The mapping deadline at [lines 1,711-1,715](../../src/modules/projects/gedcom-import.js#L1711) compares elapsed time with `GEDCOM_IMPORT_LIMITS.parseMilliseconds` (5,000 ms, line 7) and throws "The GEDCOM file took too long to parse." The same message is used by the parser at line 84. Mapping is a separate phase with its own start time.
@@ -295,6 +305,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Fix guidance.** Give mapping its own budget (or a phase-aware message) and include the phase in diagnostics. Keep the parse limit and message unchanged. Do not simply raise the limit.
 
 **Acceptance checks.** A synthetic test with a very low mapping budget reports a mapping phase timeout, not a parse timeout; the existing parse-timeout check still passes.
+
+**Fix evidence (2026-12-07).** Kept parsing and mapping budgets at 5,000 ms each, made their timeout errors distinct and localized the two messages through semantic `projects` catalog keys. Attachment-preview rebuild failures now reach the actual import error panel rather than being presented as attachment-read/download failures; staged results remain available for retry. Added deterministic-clock coverage in the existing GEDCOM check and EN/RU assertions in the foundation check. Disposable production-source probe passed 24 assertions, including both deadline paths and localized display with catalog-backed doubles. Native checks and browser QA remain pending. Localization partial: touched timeout messages migrated, remaining GEDCOM UI stays legacy for its owner review.
 
 ---
 
@@ -337,6 +349,54 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Do not.** Fix the failure by removing the failing call or the assertion.
 
 **Fix evidence (2026-12-07).** Replaced source-slice harness with full production GEDCOM module evaluation, using only external UI/place-normalization doubles and a fake job controller. Retained all existing assertions; added clean notice, lookup warning and missing attachment cases. No runtime source changes. At base `1375824`, disposable V8 Node-API shim reproduced original failure after 15 assertions, repaired test passed 70 assertions; deliberately forcing clean notice and omitting cancellation each failed. Native Node suite, build and catalog verification remain pending (sandbox cannot resolve GitHub or access working checkout); shim results are not native Node test passes. Localization N/A: test harness only. Independent reviewer to verify after native run.
+
+---
+
+## CR-017 - Duplicate localization preference ownership
+
+- **Severity:** Minor
+- **Area:** Localization, startup state
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 quick-win review, `99a17e4`
+
+**Evidence.** The adapter resolved startup language from `geneograph-language` and normalized URL input independently of the application's `initialLanguage()`, which used `geneograph.language`. A conflicting saved preference or invalid URL could initialize different languages before the legacy state synchronized the adapter.
+
+**Fix evidence.** Removed the duplicate adapter preference resolver. The canonical startup owner resolves URL/storage, consumes a valid handoff and synchronizes i18next; `setLanguage()` persists the established key. Retained existing valid/invalid URL semantics and left the obsolete key untouched. Six startup/switch scenarios passed 48 production-source assertions with storage/history and i18next doubles. Expanded the maintained foundation test to cover the same boundary. Actual i18next integration/build/browser verification pending.
+
+**Acceptance checks.** Foundation test and localization catalog pass; switch EN/RU and reload with conflicting saved preferences, valid and invalid URL handoffs; confirm state, rendered language and persistence agree. Localization foundation change, not a feature migration.
+
+---
+
+## CR-018 - Stale review and localization documentation
+
+- **Severity:** Minor
+- **Area:** Documentation
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 quick-win review, `99a17e4`
+
+**Evidence.** The roadmap still said preparation was pending after founder acceptance; code style still described i18next as a future foundation.
+
+**Fix evidence.** Reconciled roadmap, next actions and code style with accepted Stage 0, the implemented pilot, per-owner localization migration and separate Fink workflow verification. Preserved historical review scores and remaining scope. Localization N/A.
+
+**Acceptance checks.** Review documentation against #309 and current runtime; no broader acceptance implied.
+
+---
+
+## CR-019 - Redundant GEDCOM attachment state updates
+
+- **Severity:** Nit
+- **Area:** GEDCOM import dialog
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 quick-win review, `99a17e4`
+
+**Evidence.** After a successful file read, the local-attachment branch repeated an already established visibility assignment and cleared an already empty attachment-status container.
+
+**Fix evidence.** Removed the redundant operations; retained the existing attachment help text, section visibility and initial status clearing. Included in the CR-014 change. Syntax check passed; native/browser verification pending. No new UI strings.
+
+**Acceptance checks.** Verify GEDCOM files with local references, online references, both and neither; attachment section visibility/help and preview behavior remain correct.
 
 ---
 
