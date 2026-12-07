@@ -29,7 +29,7 @@ const context = vm.createContext({
     renderEditablePersonAvatar: () => '<span>Avatar</span>',
     renderFamilyTreeHeroLifeDetails: () => '<span>Life details</span>',
     renderLivingStatusChip: () => '<span>Living</span>',
-    focusCalls: [], centerCalls: [],
+    focusCalls: [], centerCalls: [], navigationCalls: [],
     window: { devicePixelRatio: 1 },
     sampleData: { people: [sample] },
     state: { language: 'en', selectedPersonId: '' },
@@ -629,11 +629,22 @@ vm.runInContext(`
     assert.ok(!unfocusedHero.includes('data-tree-hero-center='));
     assert.ok(focusedHero.includes(icon.focus) && unfocusedHero.includes(icon.focus));
     assert.ok(focusedHero.includes('aria-hidden="true"') && unfocusedHero.includes('aria-hidden="true"'));
-    assert.ok(sidebar.includes("if (context === 'tree') bindTreePersonHeroFocus(root);"));
+    assert.ok(sidebar.includes('bindTreePersonHeroFocus(root, context);'));
+    const peopleFocusedHero = renderFamilyTreePersonHero({ id: 'other', name: 'Focused person' }, heroCounts, 'people');
+    const peopleUnfocusedHero = renderFamilyTreePersonHero({ id: 'custom', name: 'Selected person' }, heroCounts, 'people');
+    assert.ok(peopleFocusedHero.includes('data-tree-hero-center="other"'));
+    assert.ok(peopleUnfocusedHero.includes('data-tree-hero-focus="custom"'));
+    for (const markup of [peopleFocusedHero, peopleUnfocusedHero])
+    {
+        assert.ok(markup.includes('aria-label="Show in Family Tree"'));
+        assert.ok(markup.includes('title="Show in Family Tree"'));
+        assert.ok(markup.includes('type="button"'));
+    }
+    assert.ok(focusLocalization.includes("'Show in Family Tree'"));
     let focusClick, centerClick;
-    const bindHero = new Function('setTreeFocusPerson', 'centerTreeOnPerson',
+    const bindHero = new Function('setTreeFocusPerson', 'centerTreeOnPerson', 'showPersonInFamilyTree',
         bindTreePersonHeroFocus.toString() + '; return bindTreePersonHeroFocus;')(
-            id => focusCalls.push(id), id => centerCalls.push(id));
+            id => focusCalls.push(id), id => centerCalls.push(id), id => navigationCalls.push(id));
     bindHero({ querySelector: selector => {
         assert.ok(['[data-tree-hero-focus]', '[data-tree-hero-center]'].includes(selector));
         return { addEventListener(type, handler) {
@@ -652,6 +663,63 @@ vm.runInContext(`
     assert.equal(focusCalls[0], 'custom');
     assert.equal(centerCalls.length, 1);
     assert.equal(centerCalls[0], 'other');
+    assert.equal(navigationCalls.length, 0);
+    // Both People controls navigate, including after inspector replacement.
+    for (const [selector, key, id] of [
+        ['[data-tree-hero-focus]', 'treeHeroFocus', 'custom'],
+        ['[data-tree-hero-center]', 'treeHeroCenter', 'other'],
+        ['[data-tree-hero-focus]', 'treeHeroFocus', 'next']
+    ])
+    {
+        const handlers = [];
+        bindHero({ querySelector: value => value === selector ? {
+            addEventListener(type, handler) {
+                assert.equal(type, 'click');
+                handlers.push(handler);
+            }
+        } : null }, 'people');
+        assert.equal(handlers.length, 1);
+        handlers[0]({ currentTarget: { dataset: { [key]: id } } });
+        handlers[0]({ currentTarget: { dataset: {} } });
+    }
+    assert.deepEqual(navigationCalls, ['custom', 'other', 'next']);
+    assert.equal(focusCalls.length, 1);
+    assert.equal(centerCalls.length, 1);
+
+    // Check the actual shared navigation owner, including project isolation.
+    const treeView = { focusPersonId: 'other' };
+    const navState = { activeModule: 'People', treeInspectorCollapsed: true };
+    const records = new Map([
+        ['custom', { id: 'custom', projectId: 'p1' }],
+        ['other', { id: 'other', projectId: 'p1' }],
+        ['foreign', { id: 'foreign', projectId: 'p2' }],
+        ['deleted', { id: 'deleted', projectId: 'p1', deleted: true }]
+    ]);
+    const navEffects = [];
+    const navigate = new Function('getPerson', 'currentProjectId', 'showToast',
+        'appNavigationMarkIntent', 'treeProjectViewState', 'state', 'rememberTreeSelectedPerson', 'render',
+        sidebar.slice(sidebar.indexOf('function showPersonInFamilyTree('), sidebar.indexOf('function resetPersonSidebarSections('))
+            + '; return showPersonInFamilyTree;')(
+        id => records.get(id), () => 'p1', () => navEffects.push('rejected'),
+        () => navEffects.push('intent'), () => treeView, navState,
+        id => navEffects.push(id), () => navEffects.push('render'));
+    for (const id of ['custom', 'other', 'other'])
+    {
+        navState.activeModule = 'People';
+        navState.treeInspectorCollapsed = true;
+        navigate(id);
+        assert.equal(navState.activeModule, 'Family Tree');
+        assert.equal(treeView.focusPersonId, id);
+        assert.equal(navState.selectedPersonId, id);
+        assert.equal(navState.treeCenterTargetId, id);
+        assert.equal(navState.treeInspectorCollapsed, false);
+    }
+    assert.deepEqual(navEffects, ['intent', 'custom', 'render', 'intent', 'other', 'render', 'intent', 'other', 'render']);
+    const beforeInvalid = JSON.stringify(navState);
+    for (const id of ['foreign', 'deleted', 'missing']) navigate(id);
+    assert.equal(JSON.stringify(navState), beforeInvalid);
+    assert.equal(treeView.focusPersonId, 'other');
+    assert.deepEqual(navEffects.slice(-3), ['rejected', 'rejected', 'rejected']);
     // Exercise the existing viewport helper with a primary occurrence:
     // recenter at the same scale without changing the focus or solving.
     const viewportCalls = [];

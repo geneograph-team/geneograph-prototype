@@ -438,23 +438,31 @@ function bindRelationshipList(
         });
 }
 
-function bindTreePersonHeroFocus(root)
+function bindTreePersonHeroFocus(root, context = 'tree')
 {
     root.querySelector('[data-tree-hero-focus]')?.addEventListener('click', event =>
     {
         const personId = event.currentTarget.dataset.treeHeroFocus;
-        if (personId) setTreeFocusPerson(personId);
+        if (personId)
+        {
+            if (context === 'people') showPersonInFamilyTree(personId);
+            else setTreeFocusPerson(personId);
+        }
     });
     root.querySelector('[data-tree-hero-center]')?.addEventListener('click', event =>
     {
         const personId = event.currentTarget.dataset.treeHeroCenter;
-        if (personId) centerTreeOnPerson(personId);
+        if (personId)
+        {
+            if (context === 'people') showPersonInFamilyTree(personId);
+            else centerTreeOnPerson(personId);
+        }
     });
 }
 
 function bindPersonSidebar(root, context = 'tree')
 {
-    if (context === 'tree') bindTreePersonHeroFocus(root);
+    bindTreePersonHeroFocus(root, context);
     const selectedId = personSidebarSelectedId(context);
     const selected = personSidebarTreePerson(selectedId);
     root

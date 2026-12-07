@@ -644,12 +644,14 @@ function renderFamilyTreeHeroLifeDetails(person)
     return `<div class="tree-person-life">${rows.map(row => `<div class="tree-person-life-line"><div><strong>${escapeHtml(row.label)}:</strong> ${escapeHtml(row.date)}</div>${row.place ? `<div class="tree-person-life-place">${escapeHtml(row.place)}</div>` : ''}</div>`).join('')}</div>`;
 }
 
-function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount })
+function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }, context = 'tree')
 {
     const status = person.status || person.living;
 
     const viewState = treeProjectViewState();
     const isFocusPerson = viewState.focusPersonId === person.id;
+    const focusLabel = context === 'people' ? 'Show in Family Tree'
+        : isFocusPerson ? 'Focused — center on screen' : 'Focus on this person';
 
     return `
         <div
@@ -674,8 +676,8 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
               </button>
 
               ${isFocusPerson
-                    ? `<button class="tree-focus-status" type="button" data-tree-hero-center="${escapeHtml(person.id)}" aria-label="${escapeHtml(t('Focused — center on screen'))}" title="${escapeHtml(t('Focused — center on screen'))}"><span class="tree-hero-focus-icon" aria-hidden="true">${icon.focus}</span><span>${escapeHtml(t('Focused'))}</span></button>`
-                    : `<button class="tree-focus-button" type="button" data-tree-hero-focus="${escapeHtml(person.id)}" aria-label="${escapeHtml(t('Focus on this person'))}" title="${escapeHtml(t('Focus on this person'))}"><span class="tree-hero-focus-icon" aria-hidden="true">${icon.focus}</span></button>`}
+                    ? `<button class="tree-focus-status" type="button" data-tree-hero-center="${escapeHtml(person.id)}" aria-label="${escapeHtml(t(focusLabel))}" title="${escapeHtml(t(focusLabel))}"><span class="tree-hero-focus-icon" aria-hidden="true">${icon.focus}</span><span>${escapeHtml(t('Focused'))}</span></button>`
+                    : `<button class="tree-focus-button" type="button" data-tree-hero-focus="${escapeHtml(person.id)}" aria-label="${escapeHtml(t(focusLabel))}" title="${escapeHtml(t(focusLabel))}"><span class="tree-hero-focus-icon" aria-hidden="true">${icon.focus}</span></button>`}
             </div>
 
             <div class="tree-person-hero-actions">
@@ -1068,7 +1070,7 @@ function renderPersonSidebar(
           class="tree-inspector family-person-pane${contextClass}"
           ${contextAttribute}
           aria-label="Selected person details">
-        ${renderFamilyTreePersonHero(person, { photoCount, fileCount: archiveCount, noteCount })}
+        ${renderFamilyTreePersonHero(person, { photoCount, fileCount: archiveCount, noteCount }, context)}
         <div class="family-person-actions">${actionsContent}</div>
         ${renderPersonInsightsSection(centralPerson || person)}
         ${renderInspectorSection(
