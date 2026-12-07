@@ -2,7 +2,7 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Open findings:** 9 - 1 major, 7 minor, 1 nit. **Verified findings:** 6. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Open findings:** 8 - 1 major, 6 minor, 1 nit. **Fixed pending verification:** 1 (CR-016). **Verified findings:** 6. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
 ## Status legend
 
@@ -27,7 +27,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-013 | Major | Architecture | open | `src/modules/projects/gedcom-import.js:1706` | Import mapper is a 1,393-line monolith |
 | CR-014 | Minor | Diagnostics | open | `src/modules/projects/gedcom-import.js:1711` | Mapping deadline reuses the parse budget and message |
 | CR-015 | Minor | Maintainability | open | `src/modules/projects/gedcom-import.js:4558` | Import dialog binder is 441 lines |
-| CR-016 | Minor | Test integrity | open | `tests/projects/test-gedcom-matching-status.cjs:8` | Matching-status check fails to load after helper extraction |
+| CR-016 | Minor | Test integrity | fixed-pending-verification | `tests/projects/test-gedcom-matching-status.cjs:8` | Matching-status check fails to load after helper extraction |
 
 ---
 
@@ -321,7 +321,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 - **Severity:** Minor
 - **Area:** Test integrity
-- **Status:** open
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** [2026-12-06 GEDCOM import review](reviews/2026-12-06-gedcom-import.md)
 
 **Evidence.** [test-gedcom-matching-status.cjs:8](../../tests/projects/test-gedcom-matching-status.cjs#L8) slices source from `function showGedcomImportResult(`, which begins at source line 4,998, and runs it in a bare VM context. That function calls `gedcomImportCleanNotice`, defined earlier at line 4,503, so the check exits 1 with `ReferenceError: gedcomImportCleanNotice is not defined`. The command failed during this review.
@@ -333,6 +334,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Acceptance checks.** The check exits 0; a deliberate regression in the status/notice selection makes it fail; no assertion is deleted or weakened.
 
 **Do not.** Fix the failure by removing the failing call or the assertion.
+
+**Fix evidence (2026-12-07).** Replaced source-slice harness with full production GEDCOM module evaluation, using only external UI/place-normalization doubles and a fake job controller. Retained all existing assertions; added clean notice, lookup warning and missing attachment cases. No runtime source changes. At base `1375824`, disposable V8 Node-API shim reproduced original failure after 15 assertions, repaired test passed 70 assertions; deliberately forcing clean notice and omitting cancellation each failed. Native Node suite, build and catalog verification remain pending (sandbox cannot resolve GitHub or access working checkout); shim results are not native Node test passes. Localization N/A: test harness only. Independent reviewer to verify after native run.
 
 ---
 
