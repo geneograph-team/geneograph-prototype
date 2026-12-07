@@ -13,7 +13,7 @@ for (const file of ['shared/genealogy-dates.js', 'core/state-tree-core.js', 'mod
     'modules/family-tree/tree-elk-model.js', 'modules/family-tree/tree-elk-layout.js'])
 {
     const source = fs.readFileSync(path.join(__dirname, '../../src', file), 'utf8');
-    vm.runInContext(file === 'core/state-tree-core.js' ? source.slice(source.indexOf('function currentTreePeople('), source.indexOf('const topbar =')) : source, context);
+    vm.runInContext(file === 'core/state-tree-core.js' ? source.slice(source.indexOf('function currentTreeFamilies('), source.indexOf('const topbar =')) : source, context);
 }
 
 const crossGenerationFamilies = [

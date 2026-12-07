@@ -3640,7 +3640,7 @@ function openAddPersonPossibleMatch(personId)
 
     if (state.activeModule === 'Family Tree')
     {
-        renderFamilyTreePreserveScroll?.() || renderFamilyTree();
+        renderFamilyTreePreserveScroll();
     }
     else
     {
@@ -4217,8 +4217,7 @@ function refreshAfterRelationshipChange(
 
     state.treeInspectorCollapsed = false;
 
-    renderFamilyTreePreserveScroll?.()
-        || renderFamilyTree();
+    renderFamilyTreePreserveScroll();
 }
 
 function buildUnlinkRelationshipContext(raw = {})

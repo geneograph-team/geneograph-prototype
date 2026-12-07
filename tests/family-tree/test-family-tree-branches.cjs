@@ -255,7 +255,7 @@ for (const file of ['shared/genealogy-dates.js', 'core/state-tree-core.js', 'mod
     const src = fs.readFileSync(path.join(__dirname, '../..', 'src', file), 'utf8');
     vm.runInContext(
         file === 'core/state-tree-core.js'
-            ? src.slice(src.indexOf('function currentTreePeople('), src.indexOf('const topbar ='))
+            ? src.slice(src.indexOf('function currentTreeFamilies('), src.indexOf('const topbar ='))
             : src,
         elkContext
     );

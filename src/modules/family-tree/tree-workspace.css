@@ -1458,37 +1458,6 @@ html.tree-fullscreen .tree-shell {
     display: none;
 }
 
-.tree-canvas-status {
-    position: absolute;
-    z-index: 8;
-    top: 12px;
-    left: 16px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    max-width: calc(100% - 32px);
-    padding: 5px 8px;
-    border: 1px solid var(--border-default);
-    border-radius: 5px;
-    background: var(--surface-card);
-    color: var(--text-secondary);
-    font-size: 12px;
-    line-height: 1.2;
-    pointer-events: none;
-}
-
-.tree-canvas-status svg {
-    width: 15px;
-    height: 15px;
-    flex: none;
-}
-
-.tree-canvas-status span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .tree-person-picker {
     width: min(360px, calc(100vw - 24px));
     max-height: min(520px, calc(100dvh - 24px));

@@ -473,14 +473,6 @@ function hydrateTreeProjection(projection, context)
         people: projection.people.map(person => toTreePerson(person, display)) };
 }
 
-function currentTreePeople()
-{
-    const projectId = currentFamilyTreeProjectId();
-    return projectId
-        ? getTreePeopleFromSampleData(projectId)
-        : [];
-}
-
 function currentTreeFamilies()
 {
     const projectId = currentFamilyTreeProjectId();

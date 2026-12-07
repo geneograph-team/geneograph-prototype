@@ -33,7 +33,7 @@ const path = require('node:path');
     const vm = require('node:vm');
     const source = fs.readFileSync(path.join(__dirname, '../../src/core/state-tree-core.js'), 'utf8');
     const context = vm.createContext({ clampNumber: (n, min, max) => Math.min(max, Math.max(min, n)) });
-    vm.runInContext(source.slice(source.indexOf('function currentTreePeople('), source.indexOf('const topbar =')), context);
+    vm.runInContext(source.slice(source.indexOf('function currentTreeFamilies('), source.indexOf('const topbar =')), context);
     const { people, families } = collateralFixture();
     const project = (ancestorGenerations, descendantGenerations, showCousins, p = people, f = families) =>
         context.buildFamilyTreeProjection(p, f, { focusPersonId: 'F', ancestorGenerations, descendantGenerations, showCousins });

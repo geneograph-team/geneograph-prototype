@@ -304,7 +304,7 @@ function refreshAfterPossibleMatchConnection(anchorPersonId)
 
     if (state.activeModule === 'Family Tree')
     {
-        renderFamilyTreePreserveScroll?.() || renderFamilyTree();
+        renderFamilyTreePreserveScroll();
     }
     else
     {
@@ -1142,7 +1142,7 @@ function saveEditPersonModalValues(personId, initialRelationships = [])
     closeModal({ force: true });
     if (state.activeModule === 'Family Tree')
     {
-        renderFamilyTreePreserveScroll?.() || renderFamilyTree();
+        renderFamilyTreePreserveScroll();
     }
     else
     {

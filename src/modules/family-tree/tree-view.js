@@ -12,8 +12,6 @@ function renderFamilyTreePreserveScroll(trace = null, preparation)
     {
         restoreTreeCanvasScroll(scroll);
     }
-
-    return true;
 }
 
 const treeFullscreenRuntime = {

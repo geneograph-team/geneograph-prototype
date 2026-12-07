@@ -2,7 +2,7 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Unresolved findings:** 11 - 1 major, 8 minor, 2 nits (5 open, 6 fixed-pending-verification). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Unresolved findings:** 15 - 1 major, 8 minor, 6 nits (5 open, 10 fixed-pending-verification). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
 ## Status legend
 
@@ -31,6 +31,10 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-017 | Minor | Localization ownership | fixed-pending-verification | `src/localization/i18n.js`, `runtime.js` | Independent startup preference resolution and conflicting storage keys |
 | CR-018 | Minor | Documentation | fixed-pending-verification | `doc/code-review/roadmap.md`, `doc/code-style.md` | Accepted Stage 0 and implemented i18next foundation not reflected in owning docs |
 | CR-019 | Nit | GEDCOM import | fixed-pending-verification | `src/modules/projects/gedcom-import.js` | Redundant attachment status clearing and visibility assignment |
+| CR-020 | Nit | Family Tree CSS | fixed-pending-verification | `src/modules/family-tree/tree-workspace.css:1461` | Retired canvas-status selectors |
+| CR-021 | Nit | Tree/People integration | fixed-pending-verification | `person-editor.js`, `relationship-editor.js`, `tree-view.js` | Four unreachable render fallbacks and constant return |
+| CR-022 | Nit | Family Tree helpers | fixed-pending-verification | `src/core/state-tree-core.js:476` | Unused currentTreePeople wrapper and four test source boundaries |
+| CR-023 | Nit | Tree diagnostics | fixed-pending-verification | `src/modules/family-tree/tree-performance.js:7` | Unused treePerf.valid alias |
 
 ---
 
@@ -397,6 +401,58 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Fix evidence.** Removed the redundant operations; retained the existing attachment help text, section visibility and initial status clearing. Included in the CR-014 change. Syntax check passed; native/browser verification pending. No new UI strings.
 
 **Acceptance checks.** Verify GEDCOM files with local references, online references, both and neither; attachment section visibility/help and preview behavior remain correct.
+
+---
+
+## CR-020 - Retired Tree canvas status styles
+
+- **Severity:** Nit
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 Tree quick-win review, `dca00b3`
+
+**Evidence and fix.** The three `.tree-canvas-status` rules had no current markup producer or other source reference in the repository search. The active status is `.tree-layout-status`, created and updated in `tree-view.js`. Removed only the obsolete rules. Active layout feedback, connector styles and palette rules unchanged.
+
+**Acceptance.** Browser QA: pending layout, warning disclosure and retry, EN/RU and both themes; no appearance change expected. Localization N/A.
+
+---
+
+## CR-021 - Unreachable Tree render fallback paths
+
+- **Severity:** Nit
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 Tree quick-win review, `dca00b3`
+
+**Evidence and fix.** The shared scroll-preserving renderer is defined before both People editors in the classic shell and always returned true. Four optional-call/OR fallback expressions could never reach the second render in normal operation. Replaced with direct calls; removed the now-unused constant return. Retained existing capture, centering priority and restoration behavior. Production-source before/after probes agreed for existing canvas, pending center and absent canvas.
+
+**Acceptance.** Verify Tree person save, possible-match navigation/connection and relationship refresh preserve scroll or intentional centering and render once. No user-facing strings changed.
+
+---
+
+## CR-022 - Unused currentTreePeople wrapper
+
+- **Severity:** Nit
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 Tree quick-win review, `dca00b3`
+
+**Evidence and fix.** Repository search returned the declaration and four test source-slice markers, with no runtime call. Removed the wrapper and moved all four source-slice starts to the immediately following `currentTreeFamilies` declaration. The rest of the loaded source region is byte-identical; no assertions removed. Retained Publish's family helper and the shared Tree data helper used by stress-fixture checks.
+
+**Acceptance.** Run the maintained collateral, branches, occurrences, parental-family-selection and stress-fixture checks. Collateral assertion body passed 2888 assertions in a disposable V8/fs/VM shim, not a native Node run. Localization N/A.
+
+---
+
+## CR-023 - Unused Tree diagnostics alias
+
+- **Severity:** Nit
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 Tree quick-win review, `dca00b3`
+
+**Evidence and fix.** No use of `treePerf.valid` in the Tree consumers or diagnostics tests. Removed only the alias; the actual `appPerf.valid` owner and recorder behavior remain. Existing Tree diagnostics assertion body passed 37 assertions in a disposable shared-scope V8 execution.
+
+**Acceptance.** Run native Tree performance and application diagnostics checks. No new performance claims or timing thresholds. Localization N/A.
 
 ---
 

@@ -15,7 +15,7 @@ for (const file of ['shared/relationships.js', 'modules/family-tree/relationship
 {
     const source = fs.readFileSync(path.join(__dirname, '../../src', file), 'utf8');
     vm.runInContext(file === 'core/state-tree-core.js'
-        ? source.slice(source.indexOf('function currentTreePeople('), source.indexOf('const topbar =')) : source, context);
+        ? source.slice(source.indexOf('function currentTreeFamilies('), source.indexOf('const topbar =')) : source, context);
 }
 
 function family(id, left, right, children, types)
