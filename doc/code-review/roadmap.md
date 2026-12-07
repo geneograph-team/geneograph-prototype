@@ -8,7 +8,7 @@ Risk-adjusted review and improvement queue under [#309](https://github.com/geneo
 | Owner | Reviewer (independent review role) |
 | Measurement head | `4466536` on `default` |
 | Baseline report | [2026-12-03 standards review](reviews/2026-12-03-baseline.md) |
-| Status | 2026-12-07: quick-wins-first roadmap approved; preparation pending; GEDCOM import already reviewed |
+| Status | 2026-12-07: Stage 0 accepted at `99a17e4`; Stage 1 quick wins in progress; GEDCOM import already reviewed |
 
 This roadmap is a review queue. It does not authorize refactors, file moves, dependency changes or CI changes. A review records findings; the founder prioritizes, and a fixing agent implements.
 
@@ -48,7 +48,7 @@ Prioritize critical correctness, security and data-integrity findings first, the
 
 | Stage | Scope |
 | --- | --- |
-| 0 - Preparation | Revalidate findings and baseline; restore relevant broken checks; evaluate a lightweight global/load-order guard; complete #555 foundation before migration-dependent work |
+| 0 - Preparation | Revalidate findings and baseline; restore relevant broken checks; evaluate a lightweight global/load-order guard; verify the i18next runtime/catalog foundation needed for migration; authored-content protection is implemented per owner in later localization slices; Fink is separate #555 work |
 | 1 - Quick wins | Verified dead code, unused CSS, stale docs, redundant operations/fallbacks, simple duplication, incorrect diagnostics and straightforward localization |
 | 2 - Shared mechanisms | Core/shared ownership, controls, dialogs, pickers, navigation, localization, CSS, media/presentation, state and search/read boundaries |
 | 3 - Module refactoring | Bounded ownership slices; simplify responsibilities, state, rendering and localization |
@@ -330,7 +330,7 @@ Historical scope estimates are planning aids, not commitments. Track implementat
 
 ## Next actions
 
-1. Revalidate CR-016, CR-012 and CR-014 as initial quick wins; restore the GEDCOM matching-status check before mapper work.
-2. Coordinate #555 foundation; independently progress safe non-localization work.
-3. Evaluate the CR-009 guard and review CR-010 by actual source-to-sink risk. Obtain separate authorization for new tooling.
+1. Stage 0 accepted: CR-016 verified, lightweight CR-009 guard evaluated and native baseline founder-confirmed. See #309 for evidence and limitations.
+2. Stage 1: revalidated CR-012, CR-014 and opportunistic CR-011; implement bounded quick wins, then continue the dead-code, CSS and redundancy review. Apply semantic localization keys within authorized UI slices; Fink is not a review gate.
+3. Review CR-010 by actual source-to-sink risk in the shared-mechanism scope. Obtain separate authorization for new tooling.
 4. Prioritize shared/module ownership reviews and structural work using current evidence, not the former largest-file queue.
