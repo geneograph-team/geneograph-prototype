@@ -669,6 +669,8 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     const editedRes = sandbox.resolveLocalizedFieldSession('Авторский текст', noteBodySession);
     assert.equal(editedRes.value, 'Авторский текст');
     assert.equal(editedRes.changed, true);
+    assert.equal(sandbox.isUnchangedBuiltInSampleField('note', seededSampleNote, 'body', 'p1'), true, 'pure resolution stays non-mutating before commit');
+    sandbox.markBuiltInSampleFieldAuthored(seededSampleNote, 'body');
     assert.equal(sandbox.isUnchangedBuiltInSampleField('note', seededSampleNote, 'body', 'p1'), false);
 
     // Projects settings, inline rename, Home rename: preserve unchanged canonical values on cover-only save and commit deliberate edits cleanly.
@@ -795,6 +797,7 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         { filename: 'shared-actions-rename.js' }
     );
 
+    projCtx.registerBuiltInSampleFieldOriginals(projCtx.sampleData);
     const p1 = projCtx.sampleData.projects[0];
     const draftRu = projCtx.getProjectSettingsDraft(p1);
     assert.equal(draftRu.name, 'Семейное древо Вискерфильдов');
@@ -821,9 +824,29 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     projCtx.overlaySave.listeners.click();
     assert.equal(p1.name, 'Whiskerfield Family Tree');
 
+    // Invalid empty submit on project settings or rename modal, and failed cover selection, must not mark fields authored.
+    projectsMain.controls.name = { value: '   ', focus() {} };
+    projectsMain.controls.desc = { value: 'Авторское описание' };
+    assert.equal(projCtx.saveProjectSettings(), false);
+    assert.equal(projCtx.isUnchangedBuiltInSampleField('project', p1, 'desc', 'p1'), true, 'rejected saveProjectSettings must not mark desc authored');
+    projCtx.draftCoverReject = true;
+    const prevCommitCover = projCtx.commitProjectCoverSelection;
+    projCtx.commitProjectCoverSelection = () => false;
+    projectsMain.controls.name = { value: 'Новое имя до сбоя обложки', focus() {} };
+    projCtx.getProjectSettingsDraft(p1).cover = 'photo';
+    assert.equal(projCtx.saveProjectSettings(), false);
+    assert.equal(projCtx.isUnchangedBuiltInSampleField('project', p1, 'name', 'p1'), true, 'failed cover commit must not mark name authored');
+    projCtx.commitProjectCoverSelection = prevCommitCover;
+    vm.runInContext('projectSettingsDraft = null;', projCtx);
+
     // Home rename modal preserves unchanged RU sample display, while intentional edit commits authored text permanently.
     projCtx.renameInput = { focus() {}, select() {}, setCustomValidity() {}, reportValidity() {} };
     projCtx.renameForm = { listeners: {}, addEventListener(t, fn) { this.listeners[t] = fn; } };
+    projCtx.openRenameProjectModal('p1', null);
+    projCtx.renameInput.value = '   ';
+    projCtx.renameForm.listeners.submit({ preventDefault() {} });
+    assert.equal(p1.name, 'Whiskerfield Family Tree');
+    assert.equal(projCtx.isUnchangedBuiltInSampleField('project', p1, 'name', 'p1'), true, 'rejected invalid rename keeps p1 authored state clean');
     projCtx.openRenameProjectModal('p1', null);
     assert.match(projCtx.modalBackdrop.html, /Семейное древо Вискерфильдов/);
     projCtx.renameInput.value = 'Семейное древо Вискерфильдов';
@@ -878,13 +901,16 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     assert.deepEqual(tourAbortedPanels, ['placesFilterPopover', 'topbarPopover']);
     assert.deepEqual(tourClosedPopovers, ['placesFilterPopover', 'topbarPopover']);
 
-    // Board import: reject completion after leaving Geneograph even within the same project.
+    // Board import: reject completion after leaving Geneograph OR switching view/board within Geneograph (even in same project).
     const boardSrc = fs.readFileSync(path.join(root, 'src/modules/geneograph/geneograph-board-files.js'), 'utf8');
     let resolveBoardText;
     let payloadImports = 0;
     const boardToasts = [];
+    const tileA = { id: 'tile-a' };
+    let currentTile = tileA;
     const boardCtx = vm.createContext({
-        state: { activeModule: 'Geneograph' },
+        state: { activeModule: 'Geneograph', geneoView: 'library', selectedGeneoBoardId: '' },
+        main: { querySelector: sel => sel === '[data-geneo-create-tile]' ? currentTile : null },
         GENEO_BOARD_FILE_MAX_BYTES: 1024 * 1024,
         currentProjectId: () => 'p1',
         validProjectById: id => id === 'p1',
@@ -893,16 +919,35 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         t: s => s
     });
     vm.runInContext(boardSrc.slice(boardSrc.indexOf('async function importGeneographBoardFile(')), boardCtx, { filename: 'geneograph-board-files.js' });
-    const importPromise = boardCtx.importGeneographBoardFile({
+    const makeBoardFile = () => ({
         name: 'theory.ggboard',
         size: 128,
         text: () => new Promise(resolve => { resolveBoardText = resolve; })
     });
+    // 1) Leave Geneograph -> People within same project.
+    const importPromise = boardCtx.importGeneographBoardFile(makeBoardFile());
     boardCtx.state.activeModule = 'People';
     resolveBoardText(JSON.stringify({ board: {} }));
     assert.equal(await importPromise, false);
     assert.equal(payloadImports, 0);
-    assert.ok(boardToasts.at(-1).includes('left Geneograph'));
+    assert.ok(boardToasts.at(-1).includes('view changed'));
+    // 2) Switch within Geneograph from library -> existing board.
+    boardCtx.state.activeModule = 'Geneograph';
+    boardCtx.state.geneoView = 'library';
+    const viewSwitchPromise = boardCtx.importGeneographBoardFile(makeBoardFile());
+    boardCtx.state.geneoView = 'board';
+    boardCtx.state.selectedGeneoBoardId = 'board-1';
+    resolveBoardText(JSON.stringify({ board: {} }));
+    assert.equal(await viewSwitchPromise, false);
+    assert.equal(payloadImports, 0);
+    // 3) Leave Geneograph and return before file resolves (re-rendered library host).
+    boardCtx.state.geneoView = 'library';
+    boardCtx.state.selectedGeneoBoardId = '';
+    const leaveReenterPromise = boardCtx.importGeneographBoardFile(makeBoardFile());
+    currentTile = { id: 'tile-reentered' };
+    resolveBoardText(JSON.stringify({ board: {} }));
+    assert.equal(await leaveReenterPromise, false);
+    assert.equal(payloadImports, 0);
 
     const scheduledTimers = new Map();
     const removedDocListeners = [];
@@ -973,6 +1018,80 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     assert.equal(actionCtx.deleteProject('p1'), true);
     assert.deepEqual(releasedArchiveIds, ['af-p1']);
     assert.deepEqual(actionCtx.sampleData.archiveFiles.map(f => f.id), ['af-p2']);
+
+    // Pure resolveLocalizedFieldSession & failed validation/commit must not mark sample fields authored.
+    const unchangedEmptyRes = sandbox.resolveLocalizedFieldSession('', noteBodySession, { clean: v => String(v || '').trim() });
+    assert.equal(unchangedEmptyRes.changed, true);
+    const daisyBeforeInvalid = { id: 'n-pure-check', projectId: 'p1', body: 'Silver' };
+    sandbox.sampleData.notes = [daisyBeforeInvalid];
+    sandbox.registerBuiltInSampleFieldOriginals(sandbox.sampleData);
+    const pureSession = sandbox.createLocalizedFieldSession('note', daisyBeforeInvalid, 'body', { projectId: 'p1', multiline: true });
+    assert.equal(sandbox.resolveLocalizedFieldSession('', pureSession).changed, true);
+    assert.equal(sandbox.isUnchangedBuiltInSampleField('note', daisyBeforeInvalid, 'body', 'p1'), true, 'resolveLocalizedFieldSession must not mark authored before commit');
+
+    // Real production bundle order: runtime.js followed by seed/sample-data.js (const sampleData) and seed/seed-notes-records.js (12 canonical notes).
+    const bundleCtx = vm.createContext({
+        console,
+        Intl,
+        URL,
+        URLSearchParams,
+        i18next,
+        GENEO_I18N_RESOURCES: loadJsonResources(),
+        FAMILY_TREE_STRESS_TEST_PROJECT_ID: 'family-tree-stress',
+        FAMILY_TREE_STRESS_TEST_PERSON_COUNT: 6481,
+        familyTreeStressTestIsLoaded: () => false,
+        normalizeCentralNoteIdArray: ids => [...new Set(ids || [])],
+        normalizeRichTextDelta: delta => delta || null,
+        createRuntimeId: prefix => `${prefix}-rt`,
+        PLACE_GEO: {},
+        state: { language: 'ru', selectedProjectId: 'p1', currentProjectId: 'p1', projectOpen: true },
+        currentProjectId: () => 'p1',
+        render: () => {},
+        escapeHtml: sandbox.escapeHtml,
+        window: { location: { href: 'https://example.test/?lang=ru' } },
+        history: { state: null, replaceState() {} },
+        localStorage: { getItem: () => null, setItem() {} },
+        document: { title: 'GeneoGraph', documentElement: { lang: 'ru' } },
+        Element: class {},
+        Node: { TEXT_NODE: 3, ELEMENT_NODE: 1 }
+    });
+    bundleCtx.globalThis = bundleCtx;
+    const bundleScripts = [
+        'src/localization/i18n.js',
+        'src/localization/shared-projects.js',
+        'src/localization/family-people.js',
+        'src/localization/geneograph.js',
+        'src/localization/albums-archive.js',
+        'src/localization/notes-places-terms.js',
+        'src/localization/sample-data.js',
+        'src/localization/catalog.js',
+        'src/localization/plurals.js',
+        'src/localization/runtime.js',
+        'src/seed/sample-data.js',
+        'src/seed/seed-notes-records.js'
+    ];
+    const concatenatedBundle = bundleScripts.map(rel => fs.readFileSync(path.join(root, rel), 'utf8')).join('\n');
+    vm.runInContext(concatenatedBundle, bundleCtx, { filename: 'concatenated-app-seed.js' });
+    const realSampleData = vm.runInContext('sampleData', bundleCtx);
+    const realSampleProject = realSampleData.projects.find(p => p.id === 'p1');
+    assert.equal(bundleCtx.isUnchangedBuiltInSampleField('project', realSampleProject, 'name', 'p1'), true);
+    assert.equal(bundleCtx.isUnchangedBuiltInSampleField('project', realSampleProject, 'desc', 'p1'), true);
+    assert.equal(realSampleData.notes.length, 12, 'all 12 real Whiskerfield notes loaded');
+    for (const realNote of realSampleData.notes)
+    {
+        assert.equal(
+            bundleCtx.isUnchangedBuiltInSampleField('note', realNote, 'body', 'p1'),
+            true,
+            `seeded note ${realNote.id} must have provenance after seed-notes-records.js`
+        );
+    }
+    const daisyNote = realSampleData.notes.find(n => n.id === 'note-daisy-parentage');
+    const localizedDaisy = bundleCtx.localizedNoteBodyText(daisyNote.body, 'p1', daisyNote);
+    assert.notEqual(localizedDaisy.split('\n')[0], daisyNote.body.split('\n')[0], 'Daisy first heading translates in RU');
+    const nonSeedNote = { id: 'note-user-runtime', projectId: 'p1', body: daisyNote.body };
+    realSampleData.notes.push(nonSeedNote);
+    assert.equal(bundleCtx.isUnchangedBuiltInSampleField('note', nonSeedNote, 'body', 'p1'), false);
+    assert.equal(bundleCtx.localizedNoteBodyText(nonSeedNote.body, 'p1', nonSeedNote), daisyNote.body);
 
     console.log('i18next foundation, plurals, migrated subtree boundary, and authored-content invariants passed (1000 RU non-sample search haystacks).');
 })().catch(error =>

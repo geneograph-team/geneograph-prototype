@@ -2700,9 +2700,15 @@ function initializeNotesRichTextEditorWithDiagnosticsBody(
         notesRichTextRuntime.fallbackActive =
             false;
 
+        const canonicalPlain =
+            storedDelta
+                ? plainTextFromRichTextDelta(storedDelta)
+                : String(note.body || '');
+        const displayedPlain =
+            plainTextFromQuill(instance);
         notesRichTextRuntime.localizedBodySession =
-            isLocalizedSample
-                ? { noteId: note.id, displayedText: plainTextFromQuill(instance) }
+            isLocalizedSample && displayedPlain !== canonicalPlain
+                ? { noteId: note.id, displayedText: displayedPlain }
                 : null;
         rememberNotesEditorContent(note);
 
@@ -2749,6 +2755,25 @@ function initializeNotesRichTextEditorWithDiagnosticsBody(
                 && currentPlain === localizedSession.displayedText
             )
             {
+                const rawCanonicalText = String(currentNote.body || '');
+                const baseCanonicalDelta = currentNote.bodyDelta || {
+                    ops: [{ insert: rawCanonicalText.endsWith('\n') ? rawCanonicalText : `${rawCanonicalText}\n` }]
+                };
+                const nextCanonicalDelta = normalizeRichTextDelta(
+                    transferLocalizedRichTextFormatting(
+                        baseCanonicalDelta,
+                        normalizeRichTextDelta(instance.getContents())
+                    )
+                );
+                const existingDelta = currentNote.bodyDelta || normalizeRichTextDelta(baseCanonicalDelta);
+                if (!nextCanonicalDelta || richTextDeltasEqual(existingDelta, nextCanonicalDelta))
+                {
+                    return;
+                }
+                currentNote.bodyDelta = nextCanonicalDelta;
+                currentNote.bodyFormat = 'quill-delta-v1';
+                rememberNotesEditorContent(currentNote);
+                touchNote(currentNote, { bodyOnly: true });
                 return;
             }
 

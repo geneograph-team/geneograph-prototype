@@ -417,6 +417,10 @@ async function importGeneographBoardFile(file)
 {
     const targetProjectId = currentProjectId();
     const startedInGeneograph = state.activeModule === 'Geneograph';
+    const startedGeneoView = state.geneoView;
+    const startedBoardId = state.selectedGeneoBoardId || '';
+    const startedTile = typeof main !== 'undefined' && typeof main?.querySelector === 'function'
+        ? main.querySelector('[data-geneo-create-tile]') : null;
     if (!validProjectById(targetProjectId))
     {
         showToast(t('Open a project before importing a board.'));
@@ -430,12 +434,16 @@ async function importGeneographBoardFile(file)
     try
     {
         const payload = JSON.parse(await file.text());
-        if (!validProjectById(targetProjectId) || currentProjectId() !== targetProjectId
-            || (startedInGeneograph && state.activeModule !== 'Geneograph'))
+        const sameViewInGeneograph = !startedInGeneograph
+            || (state.activeModule === 'Geneograph'
+                && state.geneoView === startedGeneoView
+                && (startedGeneoView !== 'board' || (state.selectedGeneoBoardId || '') === startedBoardId)
+                && (!startedTile || main.querySelector('[data-geneo-create-tile]') === startedTile));
+        if (!validProjectById(targetProjectId) || currentProjectId() !== targetProjectId || !sameViewInGeneograph)
         {
             showToast(t(currentProjectId() !== targetProjectId
                 ? 'Board import canceled because the open project changed.'
-                : 'Board import canceled because you left Geneograph.'));
+                : 'Board import canceled because the view changed.'));
             return false;
         }
         importGeneographBoardPayload(payload, targetProjectId);

@@ -185,18 +185,36 @@ for (const file of [
 const sharedActionsSrc = readRel('shared/shared-actions.js');
 vm.runInContext(
     sharedActionsSrc.slice(
-        sharedActionsSrc.indexOf('function normalizeRichTextColor('),
-        sharedActionsSrc.indexOf('function plainTextFromRichTextDelta(')
+        sharedActionsSrc.indexOf('function richTextDeltasEqual('),
+        sharedActionsSrc.indexOf('function normalizeCentralNoteTimestamp(')
     ),
     locNotesCtx,
     { filename: 'shared/shared-actions.js#richTextDelta' }
 );
+
+// Without explicit registerBuiltInSampleFieldOriginals, even p1 notes are not lazily registered.
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleFallbackNote, 'body', 'p1'), false);
+locNotesCtx.registerBuiltInSampleFieldOriginals(locNotesCtx.sampleData);
 
 // Push colliding authored note AFTER seed provenance capture.
 sampleNotes.push(authoredCollisionNote);
 assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleFallbackNote, 'body', 'p1'), true);
 assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', authoredCollisionNote, 'body', 'p1'), false);
 assert.equal(locNotesCtx.localizedNoteBodyText(authoredCollisionNote.body, 'p1', authoredCollisionNote), 'Silver');
+
+// Seeded sample note with no translated lines does not create localizedBodySession (ordinary formatting runs directly).
+const untranslatedSeedNote = {
+    id: 'n-untranslated-seed',
+    projectId: 'p1',
+    body: 'Untranslated English text',
+    bodyDelta: { ops: [{ insert: 'Untranslated English text\n' }] },
+    bodyFormat: 'quill-delta-v1'
+};
+sampleNotes.push(untranslatedSeedNote);
+locNotesCtx.registerBuiltInSampleFieldOriginals(locNotesCtx.sampleData);
+locNotesCtx.initializeNotesRichTextEditor(untranslatedSeedNote);
+assert.equal(locNotesCtx.notesRichTextRuntime.localizedBodySession, null, 'untranslated eligible seed skips localized session');
+locNotesCtx.destroyNotesRichTextEditor();
 
 // Fallback mode: localized display without canonical overwrite on unchanged input, intentional edit transitions to authored.
 locNotesCtx.bindNotesBodyFallback(sampleFallbackNote, editorHost, false);
@@ -214,26 +232,43 @@ locNotesCtx.state.language = 'en';
 locNotesCtx.bindNotesBodyFallback(sampleFallbackNote, editorHost, false);
 assert.equal(fallbackTextarea.value, 'Сильвер — правка');
 
-// Quill mode: localized display, formatting-only edit preserves canonical Delta/text, content edit + undo works & stays authored.
+// Quill mode: localized display, no-op is ignored, formatting-only edit persists formatting on canonical Delta while keeping sample provenance, reload preserves formatting in EN & RU, content edit + undo works & stays authored.
 locNotesCtx.state.language = 'ru';
 locNotesCtx.destroyNotesRichTextEditor();
 locNotesCtx.initializeNotesRichTextEditor(sampleRichNote);
-assert.equal(currentDelta.ops[0].insert, 'Сильвер\n');
+assert.equal(currentDelta.ops.map(op => op.insert).join(''), 'Сильвер\n');
 assert.equal(sampleRichNote.body, 'Silver');
-// Simulate bold formatting-only edit keeping displayed plain text identical:
+// True no-op text-change leaves Delta untouched and does not call touchNote:
+quillHandlers['text-change'].at(-1)(currentDelta, null, 'user');
+assert.equal(touchCalls, 1);
+// Bold formatting-only edit keeping displayed plain text identical persists bold onto canonical Delta:
 undoStack.push(JSON.parse(JSON.stringify(currentDelta)));
 currentDelta = { ops: [{ insert: 'Сильвер', attributes: { bold: true } }, { insert: '\n' }] };
 quillHandlers['text-change'].at(-1)(currentDelta, null, 'user');
-assert.equal(sampleRichNote.body, 'Silver', 'formatting-only edit must not overwrite canonical sample text');
-assert.deepEqual(sampleRichNote.bodyDelta, { ops: [{ insert: 'Silver\n' }] });
-assert.equal(touchCalls, 1);
-// Simulate intentional content edit + undo:
+assert.equal(sampleRichNote.body, 'Silver', 'formatting-only edit preserves canonical English text');
+assert.deepEqual(
+    JSON.parse(JSON.stringify(sampleRichNote.bodyDelta)),
+    { ops: [{ insert: 'Silver', attributes: { bold: true } }, { insert: '\n' }] },
+    'formatting-only edit persists onto canonical Delta'
+);
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleRichNote, 'body', 'p1'), true, 'formatting-only edit keeps sample translation eligibility');
+assert.equal(touchCalls, 2);
+// Reload in EN and RU preserves formatting without leaking Russian text into EN:
+locNotesCtx.state.language = 'en';
+locNotesCtx.destroyNotesRichTextEditor();
+locNotesCtx.initializeNotesRichTextEditor(sampleRichNote);
+assert.deepEqual(currentDelta, { ops: [{ insert: 'Silver', attributes: { bold: true } }, { insert: '\n' }] });
+locNotesCtx.state.language = 'ru';
+locNotesCtx.destroyNotesRichTextEditor();
+locNotesCtx.initializeNotesRichTextEditor(sampleRichNote);
+assert.deepEqual(currentDelta, { ops: [{ insert: 'Сильвер', attributes: { bold: true } }, { insert: '\n' }] });
+// Intentional content edit transitions to authored and undo stays authored:
 undoStack.push(JSON.parse(JSON.stringify(currentDelta)));
 currentDelta = { ops: [{ insert: 'Сильвер текст\n' }] };
 quillHandlers['text-change'].at(-1)(currentDelta, null, 'user');
 assert.equal(sampleRichNote.body, 'Сильвер текст');
 assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleRichNote, 'body', 'p1'), false);
-assert.equal(touchCalls, 2);
+assert.equal(touchCalls, 3);
 locNotesCtx.notesRichTextRuntime.instance.history.undo();
 assert.equal(sampleRichNote.body, 'Сильвер');
 assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleRichNote, 'body', 'p1'), false, 'undo does not re-enable auto-translation');

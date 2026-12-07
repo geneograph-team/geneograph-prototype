@@ -1947,7 +1947,6 @@ function isUnchangedBuiltInSampleField(
 )
 {
     if (!record || !record.id || !fieldName) return false;
-    if (builtInSampleFieldOriginals.size === 0) registerBuiltInSampleFieldOriginals();
     const resolvedProjectId = projectId
         || (kind === 'project' ? record.id : record.projectId)
         || null;
@@ -2034,10 +2033,6 @@ function resolveLocalizedFieldSession(
     {
         return { value: session.originalValue, changed: false };
     }
-    if (session?.record && session.fieldName)
-    {
-        markBuiltInSampleFieldAuthored(session.record, session.fieldName);
-    }
     return { value: next, changed: true };
 }
 
@@ -2056,6 +2051,108 @@ function localizedDataFieldValue(
         : source;
 }
 
+function splitRichTextDeltaLines(delta)
+{
+    const lines = [{ runs: [], lineAttributes: null }];
+    for (const operation of delta?.ops || [])
+    {
+        if (typeof operation?.insert !== 'string') continue;
+        const attrs = operation.attributes && typeof operation.attributes === 'object'
+            ? { ...operation.attributes } : null;
+        const parts = operation.insert.split('\n');
+        parts.forEach((part, index) =>
+        {
+            if (part) lines[lines.length - 1].runs.push({ text: part, attributes: attrs });
+            if (index < parts.length - 1)
+            {
+                lines[lines.length - 1].lineAttributes = attrs;
+                lines.push({ runs: [], lineAttributes: null });
+            }
+        });
+    }
+    if (lines.length > 1 && !lines[lines.length - 1].runs.length && !lines[lines.length - 1].lineAttributes)
+        lines.pop();
+    return lines;
+}
+
+function mapRichTextLineFormatting(sourceLine, targetText)
+{
+    const target = String(targetText || '');
+    const lineAttributes = sourceLine?.lineAttributes ? { ...sourceLine.lineAttributes } : null;
+    const runs = sourceLine?.runs || [];
+    const sourceText = runs.map(run => run.text).join('');
+    if (sourceText === target)
+    {
+        return {
+            runs: runs.map(run => ({ text: run.text, attributes: run.attributes ? { ...run.attributes } : null })),
+            lineAttributes
+        };
+    }
+    if (!target) return { runs: [], lineAttributes };
+    if (!runs.length || !sourceText) return { runs: [{ text: target, attributes: null }], lineAttributes };
+    if (runs.length === 1)
+    {
+        return {
+            runs: [{ text: target, attributes: runs[0].attributes ? { ...runs[0].attributes } : null }],
+            lineAttributes
+        };
+    }
+    const mappedRuns = [];
+    const sourceLen = sourceText.length;
+    const targetLen = target.length;
+    let sourcePos = 0;
+    let targetPos = 0;
+    runs.forEach((run, index) =>
+    {
+        sourcePos += run.text.length;
+        const nextPos = index === runs.length - 1
+            ? targetLen
+            : Math.max(targetPos, Math.min(targetLen, Math.round((sourcePos / sourceLen) * targetLen)));
+        const slice = target.slice(targetPos, nextPos);
+        if (slice) mappedRuns.push({ text: slice, attributes: run.attributes ? { ...run.attributes } : null });
+        targetPos = nextPos;
+    });
+    return { runs: mappedRuns, lineAttributes };
+}
+
+function buildRichTextDeltaFromLines(lines)
+{
+    const ops = [];
+    const pushOp = (insert, attributes) =>
+    {
+        if (!insert) return;
+        const attrs = attributes && Object.keys(attributes).length ? attributes : null;
+        const prev = ops[ops.length - 1];
+        const sameAttrs = prev
+            && ((prev.attributes || null) === null && attrs === null
+                || (prev.attributes && attrs && JSON.stringify(prev.attributes) === JSON.stringify(attrs)));
+        if (sameAttrs) prev.insert += insert;
+        else ops.push(attrs ? { insert, attributes: attrs } : { insert });
+    };
+    for (const line of lines || [])
+    {
+        for (const run of line.runs || [])
+        {
+            pushOp(run.text, run.attributes);
+        }
+        pushOp('\n', line.lineAttributes);
+    }
+    return { ops };
+}
+
+function transferLocalizedRichTextFormatting(canonicalDelta, localizedDelta)
+{
+    const canonLines = splitRichTextDeltaLines(canonicalDelta);
+    const locLines = splitRichTextDeltaLines(localizedDelta);
+    if (!canonLines.length || canonLines.length !== locLines.length) return null;
+    const merged = canonLines.map((canonLine, index) =>
+    {
+        const canonText = canonLine.runs.map(run => run.text).join('');
+        return mapRichTextLineFormatting(locLines[index], canonText);
+    });
+    return buildRichTextDeltaFromLines(merged);
+}
+
 function localizedNoteBodyText(value, projectId = null, note = null)
 {
     const text = String(value || '');
@@ -2070,14 +2167,14 @@ function localizedNoteBodyDelta(delta, projectId = null, note = null)
     if (!delta || !Array.isArray(delta.ops) || state.language !== 'ru' || !note
         || !isUnchangedBuiltInSampleField('note', note, 'body', projectId || note.projectId))
         return delta;
-    return {
-        ops: delta.ops.map(operation => (typeof operation?.insert === 'string'
-            ? { ...operation, insert: translateSampleNoteBodyLines(operation.insert) }
-            : operation))
-    };
+    const lines = splitRichTextDeltaLines(delta);
+    const translatedLines = lines.map(line =>
+    {
+        const lineText = line.runs.map(run => run.text).join('');
+        return mapRichTextLineFormatting(line, translateSampleNoteBodyLines(lineText));
+    });
+    return buildRichTextDeltaFromLines(translatedLines);
 }
-
-if (typeof sampleData !== 'undefined') registerBuiltInSampleFieldOriginals(sampleData);
 
 function collectLocalizedDataFieldValue(
     control,

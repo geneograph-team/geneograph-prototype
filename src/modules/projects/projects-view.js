@@ -346,6 +346,11 @@ function openProjectNameOverlay(
             value
         );
 
+        if (resolved.changed)
+        {
+            markBuiltInSampleFieldAuthored(project, 'name');
+        }
+
         closeProjectNameOverlay();
         renderOpenProject();
 
@@ -1016,7 +1021,9 @@ function saveProjectSettings()
         name
     );
 
+    if (resolvedName.changed) markBuiltInSampleFieldAuthored(project, 'name');
     project.desc = description;
+    if (resolvedDescription.changed) markBuiltInSampleFieldAuthored(project, 'desc');
 
     projectSettingsDraft = null;
     updateProjectSettingsDirtyState();

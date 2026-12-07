@@ -857,3 +857,8 @@ sampleData.sourceLinks = [
     { id: 'source-link-seed-27', projectId: 'p1', sourceId: 'as4', targetType: 'note', targetId: 'note-luna-interview' },
     { id: 'source-link-seed-28', projectId: 'p1', sourceId: 'as5', targetType: 'note', targetId: 'note-whiskerfield-album' }
 ];
+
+if (typeof registerBuiltInSampleFieldOriginals === 'function')
+{
+    registerBuiltInSampleFieldOriginals(sampleData);
+}

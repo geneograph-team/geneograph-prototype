@@ -1315,12 +1315,13 @@ function openRenameProjectModal(projectId, anchor = null)
     modalBackdrop.querySelector('#renameProjectForm')?.addEventListener('submit', event =>
     {
         event.preventDefault();
-        const name =
+        const resolvedName =
             resolveLocalizedFieldSession(
                 input?.value,
                 nameSession,
                 { clean: cleanEditFieldValue }
-            ).value;
+            );
+        const name = resolvedName.value;
         if (!name)
         {
             input?.setCustomValidity('Project name cannot be empty.');
@@ -1329,6 +1330,7 @@ function openRenameProjectModal(projectId, anchor = null)
         }
         input.setCustomValidity('');
         updateProjectName(project.id, name);
+        if (resolvedName.changed) markBuiltInSampleFieldAuthored(project, 'name');
         closeModal();
         renderStartup();
         showToast('Project renamed.');

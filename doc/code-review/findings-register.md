@@ -2,7 +2,7 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Unresolved findings:** 40 - 7 major, 13 minor, 20 nits (2 open, 37 fixed-pending-verification, 1 deferred). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Unresolved findings:** 41 - 1 critical, 7 major, 13 minor, 20 nits (2 open, 38 fixed-pending-verification, 1 deferred). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
 ## Status legend
 
@@ -60,6 +60,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-046 | Major | Async/resource lifecycle | fixed-pending-verification | `src/modules/albums/person-photo.js:8,722` | Photo-picker `uploadToken` reset to `0` on reopen and skipped invalid/oversized selections |
 | CR-047 | Major | Popover lifecycle | fixed-pending-verification | `src/features/product-tour/product-tour.js:1030,1144` | Product Tour still referenced deleted `closePlacesFilterOnOutside` and `closeTopbarPopoverOnOutside` handlers |
 | CR-048 | Major | Localization boundary | fixed-pending-verification | `src/localization/runtime.js:1925`, `src/modules/notes/notes-model.js:2444,2631` | Notes fallback/Quill regressed localized sample editing and `localizedNoteBodyText` matched `RU_DATA` by project alone |
+| CR-049 | Critical | Initialization / seed provenance | fixed-pending-verification | `src/localization/runtime.js:2065`, `src/seed/seed-notes-records.js:861` | Eager `typeof sampleData` threw bundle TDZ `ReferenceError`; all 12 seeded notes lacked initial provenance |
 
 ---
 
@@ -780,7 +781,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 **Evidence.** `getProjectSettingsDraft` initialized `name`/`description` with `localizedDataFieldValue`, while `saveProjectSettings` (`projects-view.js:942-1002`) wrote controls directly back to canonical records so cover-only saves could overwrite canonical English sample text with Russian display text; `openProjectNameOverlay` dropped localized sample display while removing `Tree -> History`.
 
-**Fix evidence (2026-12-07).** Added seed-captured field provenance and explicit session helpers (`registerBuiltInSampleFieldOriginals`, `createLocalizedFieldSession`, `resolveLocalizedFieldSession`) in [runtime.js](../../src/localization/runtime.js) (initialized at seed load in [sample-data.js](../../src/seed/sample-data.js)) and wired `getProjectSettingsDraft`, `projectSettingsHasUnsavedChanges`, `saveProjectSettings`, `openProjectNameOverlay` ([projects-view.js](../../src/modules/projects/projects-view.js)), and `openRenameProjectModal` ([shared-actions.js](../../src/shared/shared-actions.js)) so cover-only/unchanged saves preserve canonical records and deliberate edits mark fields authored without dictionary reverse-lookup or `Tree -> History` replacement. Verified in [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs). Independent re-review and browser QA pending.
+**Fix evidence (2026-12-07).** Added seed-captured field provenance and explicit session helpers (`registerBuiltInSampleFieldOriginals`, `createLocalizedFieldSession`, pure `resolveLocalizedFieldSession`) in [runtime.js](../../src/localization/runtime.js) (initialized at seed points in [sample-data.js](../../src/seed/sample-data.js) and [seed-notes-records.js](../../src/seed/seed-notes-records.js)) and wired `getProjectSettingsDraft`, `projectSettingsHasUnsavedChanges`, `saveProjectSettings`, `openProjectNameOverlay` ([projects-view.js](../../src/modules/projects/projects-view.js)), and `openRenameProjectModal` ([shared-actions.js](../../src/shared/shared-actions.js)) so cover-only/unchanged saves preserve canonical records and `markBuiltInSampleFieldAuthored` runs only after validation and commit succeed (without dictionary reverse-lookup or `Tree -> History` replacement). Verified in [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs), including invalid-name and failed-cover rejection cases. Independent re-review and browser QA pending.
 
 ---
 
@@ -822,7 +823,21 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 **Evidence.** Temporarily loading raw canonical note bodies in fallback/Quill regressed localized sample editing (`notes-model.js:2442+,2631+`), while `localizedNoteBodyText` (`runtime.js:1925-1943`) still authorized `RU_DATA` line translation by `projectId` alone without record/field provenance, translating newly authored colliding lines inside `p1`.
 
-**Fix evidence (2026-12-07).** Updated `localizedNoteBodyText` and `localizedNoteBodyDelta` in [runtime.js](../../src/localization/runtime.js) to translate only unchanged seeded sample notes verified by `isUnchangedBuiltInSampleField('note', note, 'body', projectId)` (passing `note` across [browser.js](../../src/modules/notes/browser.js), [notes-model.js](../../src/modules/notes/notes-model.js), [profile.js](../../src/modules/people/profile.js), and [resource-picker-records.js](../../src/shared/resource-picker-records.js)), and updated `bindNotesBodyFallback` and `initializeNotesRichTextEditor` ([notes-model.js](../../src/modules/notes/notes-model.js)) to track `notesRichTextRuntime.localizedBodySession` so formatting-only or unchanged localized edits preserve canonical `body`/`bodyDelta` while intentional content edits commit authored text cleanly with working undo/redo and language switching. Also tightened [geneograph-board-files.js](../../src/modules/geneograph/geneograph-board-files.js) `importGeneographBoardFile` to cancel if leaving `Geneograph` while awaiting `file.text()`. Verified in [test-notes-editor-retention.cjs](../../tests/notes/test-notes-editor-retention.cjs) and [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs). Independent re-review and browser QA pending.
+**Fix evidence (2026-12-07).** Updated `localizedNoteBodyText` and `localizedNoteBodyDelta` in [runtime.js](../../src/localization/runtime.js) to translate only unchanged seeded sample notes verified by `isUnchangedBuiltInSampleField('note', note, 'body', projectId)` (passing `note` across [browser.js](../../src/modules/notes/browser.js), [notes-model.js](../../src/modules/notes/notes-model.js), [profile.js](../../src/modules/people/profile.js), and [resource-picker-records.js](../../src/shared/resource-picker-records.js)) with shared line-level formatting transfer (`splitRichTextDeltaLines`, `mapRichTextLineFormatting`, `buildRichTextDeltaFromLines`, `transferLocalizedRichTextFormatting`), and updated `bindNotesBodyFallback` and `initializeNotesRichTextEditor` ([notes-model.js](../../src/modules/notes/notes-model.js)) to establish `notesRichTextRuntime.localizedBodySession` only when displayed text actually differs, preserve intentional formatting-only edits on canonical `bodyDelta` (keeping canonical text and sample eligibility intact across reload/EN/RU), ignore true no-op events, and transition intentional content edits to authored state cleanly with undo/redo. Also tightened [geneograph-board-files.js](../../src/modules/geneograph/geneograph-board-files.js) `importGeneographBoardFile` to cancel on project switch, module leave/re-enter, or same-module `geneoView`/board switch while awaiting `file.text()`. Verified in [test-notes-editor-retention.cjs](../../tests/notes/test-notes-editor-retention.cjs) and [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs). Independent re-review and browser QA pending.
+
+---
+
+## CR-049 - Bundled startup TDZ on sampleData and uncaptured 12 seeded sample notes
+
+- **Severity:** Critical
+- **Area:** Script initialization order, seed provenance
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-07
+- **Found in:** [#309 Stage 3 slices 3.1/3.2 second independent review](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7494349519) (`3443378`)
+
+**Evidence.** Eager `if (typeof sampleData !== 'undefined') registerBuiltInSampleFieldOriginals(sampleData);` at the bottom of `localization/runtime.js` preceded `seed/sample-data.js`'s `const sampleData` in Rollup's concatenated `app.js` bundle (`src/index.html:78-79`), throwing `ReferenceError: Cannot access 'sampleData' before initialization` at startup; additionally, `seed/sample-data.js` started `sampleData.notes = []` while `seed/seed-notes-records.js` (`src/index.html:185`) later populated the 12 canonical Whiskerfield notes with no post-load registration.
+
+**Fix evidence (2026-12-07).** Removed eager `sampleData` evaluation from [runtime.js](../../src/localization/runtime.js) and removed the lazy `builtInSampleFieldOriginals.size === 0` fallback inside `isUnchangedBuiltInSampleField`, keeping explicit registration after seed initialization in [sample-data.js](../../src/seed/sample-data.js) and adding post-population registration at the end of [seed-notes-records.js](../../src/seed/seed-notes-records.js). Verified via real concatenated bundle-order test covering all 12 seeded Whiskerfield notes in [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs) and built `bin/app.js` startup smoke verification. Independent re-review and founder browser QA pending.
 
 ---
 
