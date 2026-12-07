@@ -172,11 +172,6 @@ function genealogyDateParts(year = null, month = null, day = null, calendar = 'G
     return parts;
 }
 
-function isValidGregorianDate(year, month, day)
-{
-    return Boolean(year && month && day && genealogyDateParts(year, month, day));
-}
-
 function sortDateFromParts(year, month = '', day = '')
 {
     return year ? `${String(year).padStart(4, '0')}${String(month || 0).padStart(2, '0')}${String(day || 0).padStart(2, '0')}` : '';

@@ -17,11 +17,6 @@ function rpRecordUnavailable()
     return rpText('The connected record is no longer available.', 'Связанная запись больше недоступна.');
 }
 
-function rpRecordFailure(result)
-{
-    return result === false || result === null || result?.ok === false;
-}
-
 /* Callers use domain setters; never roll back unrelated project state. */
 function rpRecordTransaction(save)
 {
@@ -31,23 +26,9 @@ function rpRecordTransaction(save)
         : result === undefined ? true : result;
 }
 
-function rpRecordDecisions(ids, context = {})
-{
-    if (Array.isArray(context.changes?.decisions)) return context.changes.decisions;
-    const selected = new Set(ids);
-    return [...rpRecordIds([...(context.existingIds || []), ...ids])]
-        .map(id => ({ id, linked: selected.has(id) }));
-}
-
 function rpRecordApplyChanges(currentIds, ids, context)
 {
     return context?.changes ? rpApplyConnectionChanges(currentIds, context) : rpRecordIds(ids);
-}
-
-function rpRecordPreview(title, lines, body = '')
-{
-    return `<section><h3>${escapeHtml(title || '')}</h3>${lines.filter(Boolean)
-        .map(line => `<p>${escapeHtml(line)}</p>`).join('')}${body}</section>`;
 }
 
 function rpCreateNoteForm(session, projectId)

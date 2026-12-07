@@ -188,11 +188,6 @@ function relationshipPartnerBId(rel)
     return rel?.partnerBId || '';
 }
 
-function relationshipIncludesPerson(rel, personId)
-{
-    return isFamilyRelationship(rel) && (relationshipPartnerAId(rel) === personId || relationshipPartnerBId(rel) === personId);
-}
-
 function getPartnerRelationships(personId, index)
 {
     const id = String(personId || '');
@@ -1098,12 +1093,6 @@ function personRelationshipLabel(
     );
 }
 
-function relationshipTypeLabel(type)
-{
-    const value = String(type || '').trim();
-    return value || 'Partner';
-}
-
 function familyRelationshipType(family)
 {
     return family?.relationshipType || 'Unknown relationship';
@@ -1112,12 +1101,6 @@ function familyRelationshipType(family)
 function relationshipEventByTag(rel, tag)
 {
     return (rel?.events || []).find(event => event.gedcomTag === tag) || null;
-}
-
-function relationshipHasMeaningfulEvent(event)
-{
-    const date = normalizeGenealogyDateInput(event?.date || {}, 'Exact date');
-    return Boolean(formatGenealogyDateLabel(date) || cleanDatePlaceId(event?.placeId) || cleanEditFieldValue(event?.placeText));
 }
 
 function createRelationshipEvent(tag, eventType, values = {})

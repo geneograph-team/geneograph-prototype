@@ -2,7 +2,7 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Unresolved findings:** 25 - 1 major, 8 minor, 16 nits (5 open, 20 fixed-pending-verification). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Unresolved findings:** 27 - 1 major, 8 minor, 18 nits (5 open, 22 fixed-pending-verification). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
 ## Status legend
 
@@ -45,6 +45,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-031 | Nit | Projects CSS | fixed-pending-verification | `src/core/foundation.css` | Unreferenced project insights empty-state rule |
 | CR-032 | Nit | Geneograph helpers | fixed-pending-verification | Controls, inspector, model and tree-review model | Five unreferenced modal, layer, collection and review helpers |
 | CR-033 | Nit | Geneograph CSS | fixed-pending-verification | Inspector, editor chrome, library, canvas and Albums responsive stylesheets | Retired inspector, sidebar, library tile and shape selectors |
+| CR-034 | Nit | Core/shared date and relationship helpers | fixed-pending-verification | Tree state, genealogy dates and shared relationships | Five unreferenced wrappers |
+| CR-035 | Nit | Shared resource picker | fixed-pending-verification | `src/shared/resource-picker-records.js` | Three superseded record adapter helpers |
 
 ---
 
@@ -593,6 +595,32 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Evidence and fix.** Repository searches found only stylesheet references for `geneo-sticky-content-field`, `geneo-sticky-content-input`, `geneo-person-card-field-help`, `geneo-layout-name`, `geneo-sidebar-disclosure` and its meta variants, `geneo-item-group-label`, `geneo-board-action-tile` and its icon/copy variants, and `geneo-shape-kind-value`. Removed 24 rules, including the retired tile's responsive override in Albums. Preserved active inspector grid, sidebar section/body and empty state, board empty/grid and place dialog. Dynamic node classes and export-related styles retained. No visual or behavior change intended.
 
 **Acceptance.** Browser QA: board library cards/list and create/import actions, sidebar and layers, inspector sticky/card/shape/layout settings, keyboard focus, responsive sizes, EN/RU and both themes. CSS structural brace and active-selector checks passed; no browser verification or performance improvement claimed. No new UI strings.
+
+---
+
+## CR-034 - Unreferenced core and shared helpers
+
+- **Severity:** Nit
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 Core/Shared quick-win review, PR #654 at `2142f1f`
+
+**Evidence and fix.** Repository symbol searches returned only declarations for `samplePlaceIdFromDisplay`, `isValidGregorianDate`, `relationshipIncludesPerson`, `relationshipTypeLabel` and `relationshipHasMeaningfulEvent`. Removed these five unused wrappers. Preserved exact place lookup, calendar-aware date validation, relationship owners and event construction. Retained actual cross-module consumers and test-only helpers; no behavior, canonical data or UI string change intended.
+
+**Verification and acceptance.** Changed scripts compiled in V8. Existing family relationship/parentage assertion body passed 131 assertions in a disposable shared-scope V8 harness (not native Node). Focused before/after date validation and relationship lookup/label probes agreed. Run native parentage, date, place, project data contract, Tree and People checks. Browser QA pending. No new localization strings.
+
+---
+
+## CR-035 - Unreferenced record-picker helpers
+
+- **Severity:** Nit
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 Core/Shared quick-win review, PR #654 at `2142f1f`
+
+**Evidence and fix.** Repository searches found only declarations for `rpRecordFailure`, `rpRecordDecisions` and `rpRecordPreview`. Removed these three unused helpers; retained active record transactions, scoped connection change handling, record creation and picker session behavior. No UI strings or dependencies added.
+
+**Verification and acceptance.** Changed script compiled in V8; focused record-adapter delegation parity passed with a test double. Across CR-034/035, 16 before/after date, relationship and picker probes passed. Run native record-link, picker and domain regression checks; verify create/cancel/confirm and existing membership changes. Larger shared architecture, CSS cascade and authored-content work remain in their designated review scopes. Browser QA pending.
 
 ---
 

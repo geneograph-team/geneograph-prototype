@@ -1476,10 +1476,6 @@ function findExactPlaceMatch(text, projectId = currentProjectId())
     }) || null;
 }
 
-function samplePlaceIdFromDisplay(display)
-{
-    return findExactPlaceMatch(display)?.id || null;
-}
 function slugFromPlaceText(text)
 {
     return normalizePlaceLookupText(text)
