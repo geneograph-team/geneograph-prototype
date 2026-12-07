@@ -7,34 +7,6 @@ const vm = require('node:vm');
 
 const read = name => fs.readFileSync(path.join(__dirname, '../../src', name), 'utf8');
 
-class FakeResizeObserver
-{
-    constructor(callback)
-    {
-        this.callback = callback;
-        this.targets = new Set();
-        this.disconnected = false;
-        FakeResizeObserver.instances.push(this);
-    }
-
-    observe(target)
-    {
-        this.targets.add(target);
-    }
-
-    disconnect()
-    {
-        this.disconnected = true;
-        this.targets.clear();
-    }
-
-    trigger()
-    {
-        if (!this.disconnected) this.callback();
-    }
-}
-FakeResizeObserver.instances = [];
-
 function createButton()
 {
     const listeners = new Map();
@@ -84,11 +56,12 @@ function createTableHarness(html)
     let match;
     while ((match = regex.exec(html)))
     {
-        cells.push({ dataset: { peopleTableColumn: match[1] }, hidden: false });
+        const cell = { dataset: { peopleTableColumn: match[1] }, remove() { cells.splice(cells.indexOf(cell), 1); } };
+        cells.push(cell);
     }
     return {
         html,
-        style: { minWidth: '' },
+        style: { minWidth: html.match(/min-width:([^\"]+)/)?.[1] || '' },
         querySelectorAll(selector)
         {
             if (selector === '[data-people-table-column]') return cells;
@@ -96,7 +69,7 @@ function createTableHarness(html)
         },
         visibleColumnSet()
         {
-            return new Set(cells.filter(cell => !cell.hidden).map(cell => cell.dataset.peopleTableColumn));
+            return new Set(cells.map(cell => cell.dataset.peopleTableColumn));
         },
         renderedColumnSet()
         {
@@ -108,7 +81,8 @@ function createTableHarness(html)
 const state = {
     language: 'en',
     selectedPeopleId: 'p1',
-    peopleVisibleColumns: {},
+    peopleVisibleColumns: null,
+    peopleColumnDefaults: null,
     peopleSelectedIds: []
 };
 
@@ -220,7 +194,6 @@ const context = vm.createContext({
     state,
     main,
     modalBackdrop,
-    ResizeObserver: FakeResizeObserver,
     document: { documentElement: { lang: 'en' }, getElementById: () => null, removeEventListener() {} },
     icon: { close: 'x', more: '...' },
     escapeHtml: value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -254,171 +227,146 @@ context.renderPeople = () =>
     currentTable = createTableHarness(html);
     currentWrap = createWrap(currentWrap ? currentWrap.clientWidth : 920);
     currentColumnsButton = createButton();
-    context.observePeopleTableColumns();
+    context.initializePeopleTableColumns();
 };
 
-// 1. Default narrow, mid, and wide responsive layouts
-const wideDefaults = context.peopleColumnsWithDefaults({}, 1200);
-assert.equal(wideDefaults.birthPlace, true, 'wide default shows Birth place');
-assert.equal(wideDefaults.deathPlace, true, 'wide default shows Death place');
-assert.equal(context.peopleTableMinimumWidth(wideDefaults), 1050);
-
-const midDefaults = context.peopleColumnsWithDefaults({}, 920);
-assert.equal(midDefaults.birthPlace, true, 'mid default keeps Birth place');
-assert.equal(midDefaults.deathPlace, false, 'mid default hides Death place first');
-assert.equal(context.peopleTableMinimumWidth(midDefaults), 875);
-
-const narrowDefaults = context.peopleColumnsWithDefaults({}, 780);
-assert.equal(narrowDefaults.birthPlace, false, 'narrow default hides Birth place when needed');
-assert.equal(narrowDefaults.deathPlace, false, 'narrow default keeps Death place hidden');
-assert.equal(context.peopleTableMinimumWidth(narrowDefaults), 700);
-
-// 2. Unrelated overrides do NOT unconditionally activate Death place or Birth place
-const genderAt1000 = context.peopleColumnsWithDefaults({ gender: true }, 1000);
-assert.equal(genderAt1000.gender, true);
-assert.equal(genderAt1000.birthPlace, true, 'Birth place still fits at 1000px with Gender enabled (979 <= 1000)');
-assert.equal(genderAt1000.deathPlace, false, 'Enabling Gender must NOT activate auto-hidden Death place');
-
-const genderAt920 = context.peopleColumnsWithDefaults({ gender: true }, 920);
-assert.equal(genderAt920.gender, true);
-assert.equal(genderAt920.deathPlace, false, 'Death place stays hidden at 920px when Gender is enabled');
-assert.equal(genderAt920.birthPlace, false, 'Automatic Birth place hides when Gender pushes width above 920px (979 > 920)');
-
-const genderAt780 = context.peopleColumnsWithDefaults({ gender: true }, 780);
-assert.equal(genderAt780.deathPlace, false, 'Death place stays hidden at narrow width when unrelated column is enabled');
-assert.equal(genderAt780.birthPlace, false, 'Birth place stays hidden at narrow width when unrelated column is enabled');
-
-// Disabling Living status (-120px): stays hidden when space is still insufficient (930 > 900),
-// and legitimately restores Death place when actual freed space fits (930 <= 960).
-const livingOffAt900 = context.peopleColumnsWithDefaults({ living: false }, 900);
-assert.equal(livingOffAt900.living, false);
-assert.equal(livingOffAt900.birthPlace, true);
-assert.equal(livingOffAt900.deathPlace, false, 'Death place stays hidden at 900px because 930 > 900');
-
-const livingOffAt960 = context.peopleColumnsWithDefaults({ living: false }, 960);
-assert.equal(livingOffAt960.living, false);
-assert.equal(livingOffAt960.birthPlace, true);
-assert.equal(livingOffAt960.deathPlace, true, 'Death place legitimately restores at 960px because 930 <= 960');
-
-// Every non-place optional column toggled ON at mid width (920px) never activates Death place
-for (const [key, , , defaultEnabled] of vm.runInContext('peopleColumns', context))
+// The first actual mount selects the complete default configuration.
+function firstMount(width)
 {
-    if (key === 'birthPlace' || key === 'deathPlace') continue;
-    if (!defaultEnabled)
-    {
-        const resolved = context.peopleColumnsWithDefaults({ [key]: true }, 920);
-        assert.equal(resolved[key], true, `toggling ${key} on enables ${key}`);
-        assert.equal(resolved.deathPlace, false, `enabling unrelated ${key} at 920px must not activate Death place`);
-    }
+    state.peopleVisibleColumns = null;
+    state.peopleColumnDefaults = null;
+    currentWrap = createWrap(width);
+    context.renderPeople();
+}
+function snapshot()
+{
+    return { ...state.peopleVisibleColumns };
+}
+function checked()
+{
+    return Object.fromEntries(activeModal.inputs.map(input => [input.dataset.peopleColumn, input.checked]));
+}
+function assertTable()
+{
+    const visible = currentTable.visibleColumnSet();
+    assert.deepEqual([...visible].sort(), Object.keys(snapshot()).filter(key => state.peopleVisibleColumns[key]).sort());
+    assert.equal(currentTable.style.minWidth, context.peopleTableMinimumWidth(state.peopleVisibleColumns) + 'px');
+    assert.ok(currentTable.html.includes('people-actions-column'), 'sticky Actions remain in the table');
+}
+for (const [width, birth, death, minWidth] of [[780, false, false, 700], [920, true, false, 875], [1200, true, true, 1050]])
+{
+    firstMount(width);
+    assert.equal(snapshot().birthPlace, birth);
+    assert.equal(snapshot().deathPlace, death);
+    assert.equal(context.peopleTableMinimumWidth(snapshot()), minWidth);
+    assert.equal(context.peopleColumnsCustomized(), false);
+    assertTable();
+    const initial = snapshot();
+    const baseline = state.peopleColumnDefaults;
+    currentWrap.clientWidth = width === 1200 ? 780 : 1400;
+    context.initializePeopleTableColumns();
+    context.renderPeople(); // Reopen directory/sidebar change/other render.
+    assert.deepEqual(snapshot(), initial);
+    assert.equal(state.peopleColumnDefaults, baseline);
+    assertTable();
 }
 
-// 3. Explicit per-place overrides take precedence over responsive omission
-const explicitDeathOnly = context.peopleColumnsWithDefaults({ deathPlace: true }, 920);
-assert.equal(explicitDeathOnly.deathPlace, true, 'explicit Death place stays enabled at 920px');
-assert.equal(explicitDeathOnly.birthPlace, false, 'automatic Birth place hides to fit 920px when Death place is pinned');
-
-const explicitBothPlaces = context.peopleColumnsWithDefaults({ birthPlace: true, deathPlace: true }, 780);
-assert.equal(explicitBothPlaces.birthPlace, true, 'explicit Birth place stays enabled at narrow width (scroll allowed)');
-assert.equal(explicitBothPlaces.deathPlace, true, 'explicit Death place stays enabled at narrow width (scroll allowed)');
-assert.equal(context.peopleTableMinimumWidth(explicitBothPlaces), 1050);
-
-const explicitDisabledWide = context.peopleColumnsWithDefaults({ birthPlace: false, deathPlace: false }, 1400);
-assert.equal(explicitDisabledWide.birthPlace, false, 'explicitly disabled Birth place stays off at wide width');
-assert.equal(explicitDisabledWide.deathPlace, false, 'explicitly disabled Death place stays off at wide width');
-
-// Mixed: Birth place explicitly disabled at 920px frees 175px so automatic Death place fits (875 <= 920)
-const mixedBirthOffAt920 = context.peopleColumnsWithDefaults({ birthPlace: false }, 920);
-assert.equal(mixedBirthOffAt920.birthPlace, false);
-assert.equal(mixedBirthOffAt920.deathPlace, true, 'automatic Death place fits when Birth place is explicitly disabled');
-
-// 4. Table rendering, sticky Actions, and ResizeObserver transitions
-state.peopleVisibleColumns = { gender: true };
-currentWrap = createWrap(1000);
+// No initialization on an unmeasurable container.
+firstMount(0);
+assert.equal(state.peopleVisibleColumns, null);
+currentWrap.clientWidth = 960;
 context.renderPeople();
-assert.ok(currentTable.html.includes('people-actions-column'), 'sticky Actions column remains present');
-assert.equal(currentTable.renderedColumnSet().has('deathPlace'), true, 'non-disabled Death place stays in DOM for resize reveal');
-assert.equal(currentTable.visibleColumnSet().has('gender'), true);
-assert.equal(currentTable.visibleColumnSet().has('birthPlace'), true);
-assert.equal(currentTable.visibleColumnSet().has('deathPlace'), false, 'Death place is hidden in table at 1000px with Gender on');
-assert.equal(currentTable.style.minWidth, '979px');
+assert.equal(snapshot().deathPlace, false);
+assert.equal(snapshot().birthPlace, true);
+assertTable();
 
-// Simulate sidebar collapse / window widen -> Death place reveals automatically without mutating state
-currentWrap.clientWidth = 1200;
-FakeResizeObserver.instances.at(-1).trigger();
-assert.equal(currentTable.visibleColumnSet().has('deathPlace'), true, 'widening table restores automatic Death place');
-assert.equal(currentTable.style.minWidth, '1154px');
-assert.deepEqual({ ...state.peopleVisibleColumns }, { gender: true }, 'resize never persists automatic place state');
-
-// Simulate narrow resize -> Death place hides first, then Birth place
-currentWrap.clientWidth = 920;
-FakeResizeObserver.instances.at(-1).trigger();
-assert.equal(currentTable.visibleColumnSet().has('deathPlace'), false);
-assert.equal(currentTable.visibleColumnSet().has('birthPlace'), false);
-assert.equal(currentTable.style.minWidth, '804px');
-assert.deepEqual({ ...state.peopleVisibleColumns }, { gender: true });
-
-// 5. Modal interaction lifecycle: toggle unrelated, resize, Cancel, Apply, Reset, reopen
-state.peopleVisibleColumns = {};
-currentWrap = createWrap(1000);
-context.renderPeople();
-assert.equal(context.peopleColumnsCustomized(), false);
-
+// Every checkbox changes only itself, including automatic defaults and
+// place columns that exceed the available width when explicitly selected.
+firstMount(960);
+const initial = snapshot();
 context.openPeopleColumnsModal();
-const modalObserver1 = FakeResizeObserver.instances.at(-1);
-assert.equal(activeModal.inputByKey.get('birthPlace').checked, true);
-assert.equal(activeModal.inputByKey.get('deathPlace').checked, false);
-
-// Toggle Gender ON at 1000px -> Death place must stay unchecked
-activeModal.inputByKey.get('gender').toggleTo(true);
-assert.equal(activeModal.inputByKey.get('gender').checked, true);
-assert.equal(activeModal.inputByKey.get('birthPlace').checked, true);
-assert.equal(activeModal.inputByKey.get('deathPlace').checked, false, 'modal Death place stays unchecked when enabling Gender');
-
-// Toggle Living OFF at 1000px -> 1154 - 120 = 1034 > 1000, Death place STILL stays unchecked
+assert.deepEqual(checked(), initial);
+for (const input of activeModal.inputs)
+{
+    const before = checked();
+    const key = input.dataset.peopleColumn;
+    input.toggleTo(!before[key]);
+    assert.deepEqual(checked(), { ...before, [key]: !before[key] }, key + ' changes only itself');
+    input.toggleTo(before[key]);
+    assert.deepEqual(checked(), before);
+}
 activeModal.inputByKey.get('living').toggleTo(false);
-assert.equal(activeModal.inputByKey.get('deathPlace').checked, false, 'Death place stays unchecked when 1034 > 1000');
-
-// Toggle Gender back OFF (leaving only Living OFF: 1050 - 120 = 930 <= 1000) -> Death place legitimately checks
-activeModal.inputByKey.get('gender').toggleTo(false);
-assert.equal(activeModal.inputByKey.get('deathPlace').checked, true, 'Death place checks when freed space fits (930 <= 1000)');
-
-// Toggle Living back ON -> draft returns to empty, Death place returns to unchecked
-activeModal.inputByKey.get('living').toggleTo(true);
-assert.equal(activeModal.inputByKey.get('deathPlace').checked, false);
-
-// Cancel / Escape discards draft and disconnects modal ResizeObserver
+assert.equal(checked().deathPlace, false, 'disabling Living status never enables Death place');
 activeModal.inputByKey.get('gender').toggleTo(true);
+assert.equal(checked().birthPlace, true, 'enabling Gender never hides Birth place');
+activeModal.inputByKey.get('deathPlace').toggleTo(true);
+assert.deepEqual(snapshot(), initial, 'draft changes do not modify active state');
+currentWrap.clientWidth = 780;
+const draft = checked();
+assert.deepEqual(checked(), draft);
 closeModal();
-assert.equal(modalObserver1.disconnected, true, 'closing modal disconnects its ResizeObserver');
-assert.deepEqual({ ...state.peopleVisibleColumns }, {}, 'Cancel / Escape leaves state.peopleVisibleColumns unchanged');
+assert.deepEqual(snapshot(), initial, 'Cancel/Escape discards the entire draft');
+assertTable();
 
-// Reopen, toggle Gender ON, and Apply -> sparse override saved without persisting auto-hidden Death place
+// Apply commits the exact complete draft, even if it overflows.
 context.openPeopleColumnsModal();
-const preApplyRenders = renderPeopleCount;
+assert.deepEqual(checked(), initial, 'reopen shows the active selection rather than new width defaults');
 activeModal.inputByKey.get('gender').toggleTo(true);
+activeModal.inputByKey.get('deathPlace').toggleTo(true);
+const selected = checked();
+const preApplyRenders = renderPeopleCount;
 activeModal.applyBtn.click();
 assert.equal(modalOpen, false);
 assert.equal(renderPeopleCount, preApplyRenders + 1);
-assert.deepEqual({ ...state.peopleVisibleColumns }, { gender: true }, 'Apply persists only explicit override, not auto-hidden Death place');
+assert.deepEqual(snapshot(), selected);
 assert.equal(context.peopleColumnsCustomized(), true);
-assert.deepEqual({ ...currentWrap.lastScrollTo }, { top: 42, left: 18 }, 'Apply preserves table scroll position');
-assert.equal(currentColumnsButton.focused, true, 'Apply returns focus to Columns button');
-assert.equal(currentTable.visibleColumnSet().has('gender'), true);
-assert.equal(currentTable.visibleColumnSet().has('birthPlace'), true);
-assert.equal(currentTable.visibleColumnSet().has('deathPlace'), false);
+assert.deepEqual({ ...currentWrap.lastScrollTo }, { top: 42, left: 18 });
+assert.equal(currentColumnsButton.focused, true);
+assertTable();
+assert.ok(context.peopleTableMinimumWidth(snapshot()) > currentWrap.clientWidth, 'manual configuration can overflow');
+currentWrap.clientWidth = 1500;
+context.renderPeople();
+assert.deepEqual(snapshot(), selected);
+assertTable();
 
-// Reopen modal reflects applied state; Reset to defaults previews responsive defaults without mutating state until Apply
+// Reset is a draft operation, calculated at the width of the explicit
+// click. Its new baseline becomes active only on Apply.
 context.openPeopleColumnsModal();
-assert.equal(activeModal.inputByKey.get('gender').checked, true);
-assert.equal(activeModal.inputByKey.get('deathPlace').checked, false);
+assert.deepEqual(checked(), selected);
 activeModal.resetBtn.click();
-assert.equal(activeModal.inputByKey.get('gender').checked, false);
-assert.equal(activeModal.inputByKey.get('birthPlace').checked, true);
-assert.equal(activeModal.inputByKey.get('deathPlace').checked, false);
-assert.deepEqual({ ...state.peopleVisibleColumns }, { gender: true }, 'Reset does not mutate state before Apply');
+const wideReset = { ...context.initialPeopleColumns(1500) };
+assert.deepEqual(checked(), wideReset);
+assert.deepEqual(snapshot(), selected);
+closeModal();
+assert.deepEqual(snapshot(), selected);
+assert.equal(context.peopleColumnsCustomized(), true);
 
+currentWrap.clientWidth = 780;
+context.openPeopleColumnsModal();
+activeModal.resetBtn.click();
+const narrowReset = { ...context.initialPeopleColumns(780) };
+assert.deepEqual(checked(), narrowReset);
+currentWrap.clientWidth = 1200;
+assert.deepEqual(checked(), narrowReset, 'resize after Reset does not revise the draft');
 activeModal.applyBtn.click();
-assert.deepEqual({ ...state.peopleVisibleColumns }, {}, 'Apply after Reset clears overrides');
+assert.deepEqual(snapshot(), narrowReset);
 assert.equal(context.peopleColumnsCustomized(), false);
+assertTable();
 
-console.log('People responsive columns and Columns modal regression tests passed.');
+// Reset followed by manual changes establishes the new baseline while
+// preserving explicit edits and permitting a later return to defaults.
+context.openPeopleColumnsModal();
+activeModal.resetBtn.click();
+activeModal.inputByKey.get('birthPlace').toggleTo(false);
+const resetEdited = checked();
+activeModal.applyBtn.click();
+assert.deepEqual(snapshot(), resetEdited);
+assert.equal(context.peopleColumnsCustomized(), true);
+assertTable();
+context.openPeopleColumnsModal();
+activeModal.inputByKey.get('birthPlace').toggleTo(true);
+activeModal.applyBtn.click();
+assert.equal(context.peopleColumnsCustomized(), false);
+assertTable();
+
+console.log('People fixed columns and Columns modal regression tests passed.');

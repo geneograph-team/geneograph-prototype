@@ -479,9 +479,7 @@ const peopleColumnGroups = [
 ];
 const peopleColumns = peopleColumnGroups.flatMap(([, columns]) => columns);
 const defaultPeopleColumns = Object.fromEntries(peopleColumns.map(([key, , , enabled]) => [key, Boolean(enabled)]));
-const peopleResponsiveColumns = ['deathPlace', 'birthPlace'];
 const peopleFixedColumnWidth = 48 + 220 + 52;
-let peopleColumnsResizeObserver;
 
 let peopleSavedViews = [
     {
@@ -899,45 +897,37 @@ function peopleTableMinimumWidth(columns)
         total + (columns[key] ? width : 0), 0);
 }
 
-function peopleColumnsWithDefaults(overrides = state.peopleVisibleColumns, width = Infinity)
+// Calculate defaults only on first directory mount or an explicit Reset.
+function initialPeopleColumns(width)
 {
-    const normalized = overrides && typeof overrides === 'object' ? overrides : {};
-    const columns = { ...defaultPeopleColumns, ...normalized };
-    for (const key of peopleResponsiveColumns)
-    {
-        if (Object.prototype.hasOwnProperty.call(normalized, key)) continue;
-        if (peopleTableMinimumWidth(columns) > width)
-            columns[key] = false;
-    }
+    const columns = { ...defaultPeopleColumns };
+    for (const key of ['deathPlace', 'birthPlace'])
+        if (peopleTableMinimumWidth(columns) > width) columns[key] = false;
     return columns;
 }
 
 function peopleColumnsCustomized()
 {
-    return Object.keys(state.peopleVisibleColumns || {}).length > 0;
+    const { peopleVisibleColumns: columns, peopleColumnDefaults: defaults } = state;
+    return Boolean(columns && defaults && peopleColumns.some(([key]) => columns[key] !== defaults[key]));
 }
 
-function observePeopleTableColumns()
+function initializePeopleTableColumns()
 {
-    peopleColumnsResizeObserver?.disconnect();
+    if (state.peopleVisibleColumns !== null) return;
     const wrap = main.querySelector('.people-table-wrap');
     const table = wrap?.querySelector('.people-table');
-    if (!table) return;
-    const update = () =>
-    {
-        const columns = peopleColumnsWithDefaults(state.peopleVisibleColumns, wrap.clientWidth);
-        table.style.minWidth = `${peopleTableMinimumWidth(columns)}px`;
-        for (const cell of table.querySelectorAll('[data-people-table-column]'))
-            cell.hidden = !columns[cell.dataset.peopleTableColumn];
-    };
-    const observer = new ResizeObserver(() =>
-    {
-        if (wrap.isConnected) update();
-        else observer.disconnect();
-    });
-    peopleColumnsResizeObserver = observer;
-    observer.observe(wrap);
-    update();
+    if (!table || wrap.clientWidth <= 0) return;
+
+    const defaults = initialPeopleColumns(wrap.clientWidth);
+    state.peopleColumnDefaults = defaults;
+    state.peopleVisibleColumns = { ...defaults };
+
+    // The first render provisionally includes the default columns so we can
+    // measure the mounted container. Remove only the initially omitted cells.
+    table.style.minWidth = `${peopleTableMinimumWidth(defaults)}px`;
+    for (const cell of table.querySelectorAll('[data-people-table-column]'))
+        if (!defaults[cell.dataset.peopleTableColumn]) cell.remove();
 }
 
 function getPeopleSourceCount(
@@ -2166,7 +2156,7 @@ function peopleTableColumnValue(key, row, person, familyIndex)
 
 function renderPeopleTable(rows, peopleById)
 {
-    const columns = peopleColumnsWithDefaults();
+    const columns = state.peopleVisibleColumns ?? defaultPeopleColumns;
     const enabledColumns = peopleColumns.filter(([key]) => columns[key]);
     const familyIndex = columns.children && rows.length ? projectFamilyIndex(acquireProjectReadModel(currentProjectId())) : null;
     const selectedIds = peopleSelectedIdSet();
@@ -2177,7 +2167,7 @@ function renderPeopleTable(rows, peopleById)
             `<th data-people-table-column="${key}" style="width:${width}px" title="${escapeHtml(t(label))}">${escapeHtml(t(label))}</th>`),
         `<th class="people-actions-column"><span class="sr-only">${escapeHtml(t('Actions'))}</span></th>`
     ].join('');
-    return `<table class="people-table"><thead><tr>${headers}</tr></thead><tbody>
+    return `<table class="people-table" style="min-width:${peopleTableMinimumWidth(columns)}px"><thead><tr>${headers}</tr></thead><tbody>
         ${rows.map(person =>
         {
             const isPreviewed = person.id === state.selectedPeopleId;

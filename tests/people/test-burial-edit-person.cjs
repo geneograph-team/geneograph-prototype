@@ -68,8 +68,7 @@ const context = vm.createContext({
     showToast: () => {},
     render: () => {},
     recordProjectActivity: () => {},
-    notifyProjectInsightsDirty: () => {},
-    peopleColumnsWithDefaults: () => ({})
+    notifyProjectInsightsDirty: () => {}
 });
 
 for (const file of [

@@ -8,8 +8,10 @@ function openPeopleColumnsModal()
     closePeopleFilterPopover();
     closeMenu();
     const wrap = main.querySelector('.people-table-wrap');
-    let draft = { ...state.peopleVisibleColumns };
-    const width = () => wrap?.clientWidth ?? Infinity;
+    initializePeopleTableColumns();
+    const currentDefaults = () => initialPeopleColumns(wrap?.clientWidth > 0 ? wrap.clientWidth : Infinity);
+    let defaults = state.peopleColumnDefaults ?? currentDefaults();
+    let draft = { ...(state.peopleVisibleColumns ?? defaults) };
     const groupMarkup = peopleColumnGroups.map(([heading, definitions]) => `<fieldset class="people-columns-group">
         <legend>${escapeHtml(t(heading))}</legend>
         <div class="people-columns-list">${definitions.map(([key, label]) => `<label class="people-columns-option">
@@ -21,7 +23,7 @@ function openPeopleColumnsModal()
     openModal(`<div class="modal people-columns-modal" role="dialog" aria-modal="true" aria-labelledby="peopleColumnsTitle">
         <header class="modal-header">
             <div><h2 id="peopleColumnsTitle">${escapeHtml(t('Columns'))}</h2>
-            <p>${escapeHtml(t('In the default layout, place columns adjust to the available width.'))}</p></div>
+            <p>${escapeHtml(t('Column choices stay fixed until you change them. Reset uses the current table width.'))}</p></div>
             <button class="close-button" type="button" data-close aria-label="${escapeHtml(t('Close'))}">${icon.close}</button>
         </header>
         <div class="modal-body people-columns-body">${groupMarkup}</div>
@@ -37,34 +39,28 @@ function openPeopleColumnsModal()
     const inputs = [...modal.querySelectorAll('[data-people-column]')];
     const update = () =>
     {
-        const columns = peopleColumnsWithDefaults(draft, width());
-        inputs.forEach(input => { input.checked = columns[input.dataset.peopleColumn]; });
+        inputs.forEach(input => { input.checked = draft[input.dataset.peopleColumn]; });
     };
     inputs.forEach(input => input.addEventListener('change', () =>
     {
-        const key = input.dataset.peopleColumn;
-        if (!peopleResponsiveColumns.includes(key) && input.checked === defaultPeopleColumns[key])
-            delete draft[key];
-        else draft[key] = input.checked;
-        update();
+        draft[input.dataset.peopleColumn] = input.checked;
     }));
     modal.querySelector('[data-people-columns-reset]').addEventListener('click', () =>
     {
-        draft = {};
+        defaults = currentDefaults();
+        draft = { ...defaults };
         update();
     });
     modal.querySelector('[data-people-columns-apply]').addEventListener('click', () =>
     {
-        state.peopleVisibleColumns = draft;
+        state.peopleColumnDefaults = defaults;
+        state.peopleVisibleColumns = { ...draft };
         const position = { top: wrap?.scrollTop || 0, left: wrap?.scrollLeft || 0 };
         closeModal();
         renderPeople();
         main.querySelector('.people-table-wrap')?.scrollTo(position);
         main.querySelector('#peopleColumnsButton')?.focus({ preventScroll: true });
     });
-    const observer = new ResizeObserver(update);
-    if (wrap) observer.observe(wrap);
-    modalBackdrop.afterClose = () => observer.disconnect();
     update();
 }
 

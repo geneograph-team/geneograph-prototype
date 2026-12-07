@@ -498,7 +498,7 @@ const RU_UI_PEOPLE = {
     'Children count': 'Количество детей',
     'Reset to defaults': 'Восстановить настройки по умолчанию',
     'Apply columns': 'Применить столбцы',
-    'In the default layout, place columns adjust to the available width.': 'В стандартной раскладке видимость столбцов с местами зависит от доступной ширины.',
+    'Column choices stay fixed until you change them. Reset uses the current table width.': 'Выбранные столбцы не меняются автоматически. При сбросе учитывается текущая ширина таблицы.',
     'Attach to this person': 'Связать с этим человеком',
     'Add File': 'Добавить файл',
     'Choose or connect a file': 'Выберите или свяжите файл',

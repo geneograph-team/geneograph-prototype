@@ -606,7 +606,7 @@ function bindPeopleControls(
     bindPeopleSidebar(main);
 
     bindPeopleToolbarControls();
-    observePeopleTableColumns();
+    initializePeopleTableColumns();
 
     bindPeoplePaginationControls();
 

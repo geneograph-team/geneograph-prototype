@@ -43,7 +43,8 @@ const state = {
         },
         living: 'Any'
     },
-    peopleVisibleColumns: {},
+    peopleVisibleColumns: null,
+    peopleColumnDefaults: null,
     peoplePreviewCollapsed: false,
     peopleProfileEditTab: 'main',
     geneoView: 'home',
