@@ -4511,9 +4511,3 @@ function ensureGeneographKeyboardBinding()
         setGeneoCtrlSelectPressed(false);
     });
 }
-
-function openSimpleModal(title, message)
-{
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="simpleModalTitle"><div class="modal-header"><div><h2 id="simpleModalTitle">${escapeHtml(title)}</h2><p>${escapeHtml(message)}</p></div><button class="close-button" type="button" data-close>${icon.close}</button></div><div class="modal-footer"><button class="button primary" type="button" data-close>Got it</button></div></div>`);
-}
-

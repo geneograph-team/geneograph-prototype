@@ -1928,18 +1928,6 @@
     pointer-events: none;
 }
 
-.geneo-shape-kind-value {
-    min-height: 40px;
-    padding: 0 12px;
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
-    background: var(--surface-input);
-    color: var(--text-primary);
-    display: flex;
-    align-items: center;
-    font-weight: 750;
-}
-
 .geneo-place-modal {
     width: min(680px,
             calc(100vw - 48px));

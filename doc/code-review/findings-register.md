@@ -2,7 +2,7 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Unresolved findings:** 23 - 1 major, 8 minor, 14 nits (5 open, 18 fixed-pending-verification). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Unresolved findings:** 25 - 1 major, 8 minor, 16 nits (5 open, 20 fixed-pending-verification). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
 ## Status legend
 
@@ -43,6 +43,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-029 | Nit | People helpers | fixed-pending-verification | People directory, filter, person editor and relationship editor | Unreferenced superseded date, fact and relationship helpers |
 | CR-030 | Nit | People CSS | fixed-pending-verification | People directory-detail and profile stylesheets | Retired avatar/profile CTA and resource/action wrappers |
 | CR-031 | Nit | Projects CSS | fixed-pending-verification | `src/core/foundation.css` | Unreferenced project insights empty-state rule |
+| CR-032 | Nit | Geneograph helpers | fixed-pending-verification | Controls, inspector, model and tree-review model | Five unreferenced modal, layer, collection and review helpers |
+| CR-033 | Nit | Geneograph CSS | fixed-pending-verification | Inspector, editor chrome, library, canvas and Albums responsive stylesheets | Retired inspector, sidebar, library tile and shape selectors |
 
 ---
 
@@ -565,6 +567,32 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Evidence and fix.** Search found only the `.project-insights-empty` declaration in foundation.css. Active overview insights states are rendered as items, not this old empty container. Removed only that rule; active project activity empty state retained. All investigated apparently unused GEDCOM functions had actual runtime or test consumers and were retained.
 
 **Acceptance.** Check Projects overview loading/empty/error/review states and activity in EN/RU and both themes. CSS structural checks passed for all three changed stylesheets; browser verification pending. No new localization strings or performance claims.
+
+---
+
+## CR-032 - Unreferenced Geneograph helpers
+
+- **Severity:** Nit
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 Geneograph quick-win review, PR #654 at `d59fd79`
+
+**Evidence and fix.** Repository symbol searches returned only declarations of `openSimpleModal`, `renderGeneographLayerNameField`, `addBoardToCollection`, `geneoTreeImportGroup` and `geneoReviewBoardSiblings`. Removed these five unused helpers across four scripts. Retained active collection mutation, layer editing, sidebar and review/transaction paths; other apparently unused layout and renderer helpers have real callers or test coverage and were retained. No canonical record, renderer lifecycle, new UI string or dependency changes.
+
+**Verification and acceptance.** Four changed scripts passed V8 syntax compilation. Existing sync-match-shortlist assertion body passed 8 assertions with production code in a disposable shared-scope V8 harness (not native Node). Run native Geneograph board layout, retained selection, sidebar/paint and synchronization shortlist, optimization and transaction tests; check board collection assignment, inspector/layer naming and both directions of Tree synchronization. Localization N/A for removal only; broader migration remains in its owner scope.
+
+---
+
+## CR-033 - Retired Geneograph stylesheet rules
+
+- **Severity:** Nit
+- **Status:** fixed-pending-verification
+- **Fixing agent:** connected GitHub agent, 2026-12-07
+- **Found in:** Stage 1 Geneograph quick-win review, PR #654 at `d59fd79`
+
+**Evidence and fix.** Repository searches found only stylesheet references for `geneo-sticky-content-field`, `geneo-sticky-content-input`, `geneo-person-card-field-help`, `geneo-layout-name`, `geneo-sidebar-disclosure` and its meta variants, `geneo-item-group-label`, `geneo-board-action-tile` and its icon/copy variants, and `geneo-shape-kind-value`. Removed 24 rules, including the retired tile's responsive override in Albums. Preserved active inspector grid, sidebar section/body and empty state, board empty/grid and place dialog. Dynamic node classes and export-related styles retained. No visual or behavior change intended.
+
+**Acceptance.** Browser QA: board library cards/list and create/import actions, sidebar and layers, inspector sticky/card/shape/layout settings, keyboard focus, responsive sizes, EN/RU and both themes. CSS structural brace and active-selector checks passed; no browser verification or performance improvement claimed. No new UI strings.
 
 ---
 

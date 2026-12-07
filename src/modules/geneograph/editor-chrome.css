@@ -1535,50 +1535,6 @@ html.geneo-fullscreen .geneo-editor {
     gap: 0;
 }
 
-.geneo-sidebar-disclosure {
-    width: 100%;
-    min-height: 34px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text-secondary);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-    font-weight: 800;
-    text-align: left;
-}
-
-.geneo-sidebar-disclosure:hover {
-    color: var(--text-primary);
-}
-
-.geneo-sidebar-disclosure:focus-visible {
-    outline: 2px solid var(--brand-green-300);
-    outline-offset: 2px;
-    border-radius: 5px;
-}
-
-.geneo-sidebar-disclosure-meta {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    color: var(--text-tertiary);
-    font-size: 12px;
-}
-
-.geneo-sidebar-disclosure-meta svg {
-    width: 14px;
-    height: 14px;
-    transform: rotate(90deg);
-    transition: transform var(--ease);
-}
-
-.geneo-sidebar-disclosure[aria-expanded="true"] .geneo-sidebar-disclosure-meta svg {
-    transform: rotate(-90deg);
-}
-
 .geneo-sidebar-section-body {
     position: relative;
     display: grid;
@@ -1637,7 +1593,6 @@ html.geneo-fullscreen .geneo-editor {
 .geneo-item-filter-menu label:hover { background: var(--surface-card-hover); }
 .geneo-item-filter-menu input { accent-color: var(--brand-green-500); }
 .geneo-item-filter-clear { margin-top: 8px; padding: 8px; border: 0; border-top: 1px solid var(--border-default); background: transparent; color: var(--brand-green-300); text-align: left; cursor: pointer; }
-.geneo-item-group-label { padding: 11px 7px 5px; color: var(--text-tertiary); font-size: 12px; font-weight: 700; }
 .geneo-item-empty { display: grid; gap: 10px; padding: 16px 7px; color: var(--text-secondary); font-size: 13px; }
 .geneo-item-empty button { width: fit-content; padding: 0; border: 0; background: transparent; color: var(--brand-green-300); cursor: pointer; }
 

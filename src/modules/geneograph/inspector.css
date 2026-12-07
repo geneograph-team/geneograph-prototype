@@ -443,26 +443,6 @@
     resize: vertical;
 }
 
-.geneo-sticky-content-field {
-    min-width: 0;
-    max-width: 100%;
-    overflow: hidden;
-}
-
-.geneo-sticky-content-input {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-    overflow-x: hidden;
-    overflow-y: auto;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-    resize: vertical;
-}
-
 .geneo-check {
     display: flex;
     align-items: center;
@@ -817,11 +797,6 @@
     min-width: 0;
 }
 
-.geneo-person-card-field-help {
-    margin:
-        var(--space-2) 0 0;
-}
-
 .geneo-check.is-unavailable {
     opacity: .48;
 }
@@ -915,12 +890,6 @@
     display: grid;
     gap: 12px;
     min-width: 0;
-}
-
-.geneo-layout-name {
-    min-width: 0;
-    display: grid;
-    gap: var(--space-2);
 }
 
 .geneo-layout-grid {

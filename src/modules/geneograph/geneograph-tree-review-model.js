@@ -170,12 +170,6 @@ function geneoReviewRoles(diagram, anchorId)
     return roles;
 }
 
-function geneoTreeImportGroup(diagram, anchorId)
-{
-    const roles = geneoReviewRoles(diagram, anchorId);
-    return diagram.people.filter(person => roles.has(person.id));
-}
-
 function geneoReviewParents(families, childId)
 {
     return new Set(families.filter(family => (family.childIds || []).includes(childId))
@@ -302,13 +296,6 @@ function geneoReviewAutomaticParentLink(draft, relation, personId)
         else if (draft.choices.get(id) !== tree.id) return false;
     }
     return missing.length === 1 && (!personId || missing[0] === personId);
-}
-
-function geneoReviewBoardSiblings(families, ids)
-{
-    if (families.some(family => ids.every(id => family.children.some(child => child.personId === id)))) return true;
-    const parents = ids.map(id => new Set(families.filter(family => family.children.some(child => child.personId === id)).flatMap(family => family.partnerIds)));
-    return parents.length === 2 && [...parents[0]].some(id => parents[1].has(id));
 }
 
 function geneoReviewCoalesceBoardParents(draft, projected, mapping, treeFamily, read)

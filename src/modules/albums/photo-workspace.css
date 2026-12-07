@@ -244,10 +244,6 @@
             0 var(--space-3) var(--space-3);
     }
 
-    .geneo-board-list .geneo-board-action-tile {
-        grid-template-columns:
-            44px minmax(0, 1fr);
-    }
 }
 
 @media (max-width: 720px) {

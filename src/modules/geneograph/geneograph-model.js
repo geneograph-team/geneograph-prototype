@@ -2170,37 +2170,6 @@ function setBoardCollections(
     return board;
 }
 
-function addBoardToCollection(
-    boardId,
-    collectionId,
-    options = {}
-)
-{
-    const board =
-        getGeneographBoard(
-            boardId,
-            {
-                projectId:
-              options.projectId
-              || currentProjectId()
-            }
-        );
-
-    if (!board)
-    {
-        return null;
-    }
-
-    return setBoardCollections(
-        board.id,
-        [
-            ...board.collectionIds,
-            collectionId
-        ],
-        options
-    );
-}
-
 function removeBoardFromCollection(
     boardId,
     collectionId,
