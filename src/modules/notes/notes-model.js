@@ -2499,10 +2499,9 @@ function bindNotesBodyFallback(
 
             const localizedSession =
                 notesRichTextRuntime.localizedBodySession;
-            if (
-                localizedSession?.noteId === currentNote.id
-                && event.currentTarget.value === localizedSession.displayedText
-            )
+            const displayedText = localizedSession?.noteId === currentNote.id
+                ? localizedSession.displayedText : String(currentNote.body || '');
+            if (event.currentTarget.value === displayedText)
             {
                 autoSizeNoteBody(event.currentTarget);
                 return;
@@ -2712,6 +2711,7 @@ function initializeNotesRichTextEditorWithDiagnosticsBody(
                 : null;
         rememberNotesEditorContent(note);
 
+        let restoringLocalizedFormatting = false;
         const textChangeHandler = (
             delta,
             oldDelta,
@@ -2720,6 +2720,7 @@ function initializeNotesRichTextEditorWithDiagnosticsBody(
         {
             if (
                 source !== 'user'
+            || restoringLocalizedFormatting
             || notesRichTextRuntime
                 .instance !== instance
             || notesRichTextRuntime
@@ -2746,53 +2747,104 @@ function initializeNotesRichTextEditorWithDiagnosticsBody(
                 return;
             }
 
-            const currentPlain =
-                plainTextFromQuill(instance);
-            const localizedSession =
-                notesRichTextRuntime.localizedBodySession;
-            if (
-                localizedSession?.noteId === currentNote.id
-                && currentPlain === localizedSession.displayedText
-            )
+            const currentPlain = plainTextFromQuill(instance);
+            const nextDelta = normalizeRichTextDelta(instance.getContents());
+            if (oldDelta && richTextDeltasEqual(oldDelta, nextDelta)) return;
+
+            const localizedSession = notesRichTextRuntime.localizedBodySession;
+            const rawCanonicalText = String(currentNote.body || '');
+            const baseCanonicalDelta = currentNote.bodyDelta || {
+                ops: [{ insert: rawCanonicalText.endsWith('\n') ? rawCanonicalText : `${rawCanonicalText}\n` }]
+            };
+            const saveBody = (bodyDelta, body, textChanged) =>
             {
-                const rawCanonicalText = String(currentNote.body || '');
-                const baseCanonicalDelta = currentNote.bodyDelta || {
-                    ops: [{ insert: rawCanonicalText.endsWith('\n') ? rawCanonicalText : `${rawCanonicalText}\n` }]
-                };
-                const nextCanonicalDelta = normalizeRichTextDelta(
-                    transferLocalizedRichTextFormatting(
-                        baseCanonicalDelta,
-                        normalizeRichTextDelta(instance.getContents())
-                    )
-                );
-                const existingDelta = currentNote.bodyDelta || normalizeRichTextDelta(baseCanonicalDelta);
-                if (!nextCanonicalDelta || richTextDeltasEqual(existingDelta, nextCanonicalDelta))
+                currentNote.bodyDelta = bodyDelta;
+                currentNote.bodyFormat = bodyDelta ? 'quill-delta-v1' : '';
+                currentNote.body = body;
+                if (textChanged)
                 {
-                    return;
+                    markBuiltInSampleFieldAuthored(currentNote, 'body');
+                    notesRichTextRuntime.localizedBodySession = null;
                 }
-                currentNote.bodyDelta = nextCanonicalDelta;
-                currentNote.bodyFormat = 'quill-delta-v1';
                 rememberNotesEditorContent(currentNote);
                 touchNote(currentNote, { bodyOnly: true });
+            };
+
+            if (localizedSession?.noteId === currentNote.id && currentPlain === localizedSession.displayedText)
+            {
+                const nextCanonicalDelta = normalizeRichTextDelta(
+                    transferLocalizedRichTextFormatting(baseCanonicalDelta, nextDelta)
+                );
+                // Keep formatting operations separate in the existing Quill history,
+                // so declining an ambiguous format can undo only that operation.
+                instance.history.cutoff?.();
+                if (nextCanonicalDelta)
+                {
+                    if (!richTextDeltasEqual(baseCanonicalDelta, nextCanonicalDelta))
+                        saveBody(nextCanonicalDelta, rawCanonicalText, false);
+                    return;
+                }
+
+                // There is no exact canonical range for partial translated text.
+                // Keep the original data until the user explicitly adopts the
+                // formatted translation as their actual note body.
+                const previousDelta = normalizeRichTextDelta(oldDelta)
+                    || localizedNoteBodyDelta(baseCanonicalDelta, currentNote.projectId, currentNote);
+                const isCurrent = () =>
+                    notesRichTextRuntime.instance === instance
+                    && notesRichTextRuntime.localizedBodySession === localizedSession
+                    && state.activeModule === 'Notes'
+                    && currentProjectId() === currentNote.projectId
+                    && getNote(currentNote.id, { projectId: currentNote.projectId, includeArchived: true }) === currentNote
+                    && notesEditorContentMatches(currentNote)
+                    && richTextDeltasEqual(instance.getContents(), nextDelta);
+
+                let adopt = false;
+                openModal(`<div class="modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="notesLocalizedFormattingTitle">
+                    <div class="modal-header"><h2 id="notesLocalizedFormattingTitle">${escapeHtml(i18nT('shared:localizedNoteFormatting.title'))}</h2></div>
+                    <div class="modal-body"><p>${escapeHtml(i18nT('shared:localizedNoteFormatting.message'))}</p></div>
+                    <div class="modal-footer">
+                        <button class="button secondary" type="button" data-close data-modal-initial-focus>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+                        <button class="button primary" type="button" data-notes-adopt-localized-formatting>${escapeHtml(i18nT('shared:localizedNoteFormatting.adopt'))}</button>
+                    </div></div>`);
+                modalBackdrop.querySelector('[data-notes-adopt-localized-formatting]')?.addEventListener('click', () =>
+                {
+                    adopt = true;
+                    closeModal();
+                });
+                modalBackdrop.afterClose = () =>
+                {
+                    if (!isCurrent()) return;
+                    if (adopt)
+                    {
+                        saveBody(nextDelta, currentPlain, true);
+                    }
+                    else
+                    {
+                        restoringLocalizedFormatting = true;
+                        try
+                        {
+                            instance.history.undo();
+                            if (!richTextDeltasEqual(instance.getContents(), previousDelta))
+                                instance.setContents(previousDelta, 'api');
+                        }
+                        finally
+                        {
+                            restoringLocalizedFormatting = false;
+                        }
+                    }
+                    instance.history.cutoff?.();
+                };
                 return;
             }
 
-            currentNote.bodyDelta =
-                normalizeRichTextDelta(
-                    instance.getContents()
-                );
-
-            currentNote.bodyFormat =
-                currentNote.bodyDelta
-                    ? 'quill-delta-v1'
-                    : '';
-
-            currentNote.body =
-                currentPlain;
-            markBuiltInSampleFieldAuthored(currentNote, 'body');
-            notesRichTextRuntime.localizedBodySession = null;
-            rememberNotesEditorContent(currentNote);
-            touchNote(currentNote, { bodyOnly: true });
+            // Formatting in the canonical language (or on untranslated text)
+            // must not change the sample field's authored-text provenance.
+            const textChanged = localizedSession?.noteId === currentNote.id
+                ? currentPlain !== localizedSession.displayedText
+                : currentPlain !== rawCanonicalText;
+            if (!textChanged && richTextDeltasEqual(baseCanonicalDelta, nextDelta)) return;
+            saveBody(nextDelta, currentPlain, textChanged);
         };
 
         const selectionChangeHandler =

@@ -2097,22 +2097,17 @@ function mapRichTextLineFormatting(sourceLine, targetText)
             lineAttributes
         };
     }
-    const mappedRuns = [];
-    const sourceLen = sourceText.length;
-    const targetLen = target.length;
-    let sourcePos = 0;
-    let targetPos = 0;
-    runs.forEach((run, index) =>
+    // Translated character positions are not equivalent to the original.
+    // Only uniform inline formatting can be transferred across different text.
+    const attributes = runs[0].attributes || null;
+    if (runs.some(run => JSON.stringify(run.attributes || null) !== JSON.stringify(attributes)))
     {
-        sourcePos += run.text.length;
-        const nextPos = index === runs.length - 1
-            ? targetLen
-            : Math.max(targetPos, Math.min(targetLen, Math.round((sourcePos / sourceLen) * targetLen)));
-        const slice = target.slice(targetPos, nextPos);
-        if (slice) mappedRuns.push({ text: slice, attributes: run.attributes ? { ...run.attributes } : null });
-        targetPos = nextPos;
-    });
-    return { runs: mappedRuns, lineAttributes };
+        return null;
+    }
+    return {
+        runs: [{ text: target, attributes: attributes ? { ...attributes } : null }],
+        lineAttributes
+    };
 }
 
 function buildRichTextDeltaFromLines(lines)
@@ -2150,7 +2145,7 @@ function transferLocalizedRichTextFormatting(canonicalDelta, localizedDelta)
         const canonText = canonLine.runs.map(run => run.text).join('');
         return mapRichTextLineFormatting(locLines[index], canonText);
     });
-    return buildRichTextDeltaFromLines(merged);
+    return merged.some(line => !line) ? null : buildRichTextDeltaFromLines(merged);
 }
 
 function localizedNoteBodyText(value, projectId = null, note = null)
@@ -2171,7 +2166,9 @@ function localizedNoteBodyDelta(delta, projectId = null, note = null)
     const translatedLines = lines.map(line =>
     {
         const lineText = line.runs.map(run => run.text).join('');
-        return mapRichTextLineFormatting(line, translateSampleNoteBodyLines(lineText));
+        // A partially formatted original line stays in its original language
+        // rather than displaying formatting on unrelated translated words.
+        return mapRichTextLineFormatting(line, translateSampleNoteBodyLines(lineText)) || line;
     });
     return buildRichTextDeltaFromLines(translatedLines);
 }

@@ -1085,6 +1085,19 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
             `seeded note ${realNote.id} must have provenance after seed-notes-records.js`
         );
     }
+    vm.runInContext(
+        sharedActionsSrc.slice(sharedActionsSrc.indexOf('function richTextDeltasEqual('), sharedActionsSrc.indexOf('function normalizeCentralNoteTimestamp(')),
+        bundleCtx,
+        { filename: 'shared-actions-rich-text-equality.js' }
+    );
+    for (const realNote of realSampleData.notes)
+    {
+        if (!realNote.bodyDelta) continue;
+        const displayed = bundleCtx.localizedNoteBodyDelta(realNote.bodyDelta, 'p1', realNote);
+        const roundtrip = bundleCtx.transferLocalizedRichTextFormatting(realNote.bodyDelta, displayed);
+        assert.equal(bundleCtx.richTextDeltasEqual(realNote.bodyDelta, roundtrip), true,
+            `unchanged localized Delta roundtrip for ${realNote.id} must not create a canonical edit`);
+    }
     const daisyNote = realSampleData.notes.find(n => n.id === 'note-daisy-parentage');
     const localizedDaisy = bundleCtx.localizedNoteBodyText(daisyNote.body, 'p1', daisyNote);
     assert.notEqual(localizedDaisy.split('\n')[0], daisyNote.body.split('\n')[0], 'Daisy first heading translates in RU');

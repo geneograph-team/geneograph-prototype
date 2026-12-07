@@ -51,10 +51,10 @@ assert.deepEqual(detached.map(call => call[0]), ['text-change', 'selection-chang
 // Localized Whiskerfield sample editing contract for Notes fallback & Quill (preserving formatting-only edits & undo/redo).
 const readRel = rel => fs.readFileSync(path.join(__dirname, '../../src', rel), 'utf8');
 const i18next = require(path.join(__dirname, '../../node_modules/i18next'));
-const resources = {
-    en: { common: JSON.parse(fs.readFileSync(path.join(__dirname, '../../locales/en/common.json'), 'utf8')) },
-    ru: { common: JSON.parse(fs.readFileSync(path.join(__dirname, '../../locales/ru/common.json'), 'utf8')) }
-};
+const resources = Object.fromEntries(['en', 'ru'].map(language => [language,
+    Object.fromEntries(['common', 'shared'].map(namespace => [namespace,
+        JSON.parse(fs.readFileSync(path.join(__dirname, '../../locales', language, namespace + '.json'), 'utf8'))]))
+]));
 const sampleFallbackNote = {
     id: 'n-sample-fallback',
     projectId: 'p1',
@@ -114,13 +114,24 @@ class MockQuill
         this.history = {
             stack: { undo: undoStack, redo: redoStack },
             clear() { undoStack.length = 0; redoStack.length = 0; },
+            cutoff() {},
             undo()
             {
                 if (!undoStack.length) return;
+                const previous = currentDelta;
                 const entry = undoStack.pop();
-                redoStack.push(currentDelta);
+                redoStack.push(previous);
                 currentDelta = entry;
-                quillHandlers['text-change']?.forEach(fn => fn(entry, null, 'user'));
+                quillHandlers['text-change']?.forEach(fn => fn(entry, previous, 'user'));
+            },
+            redo()
+            {
+                if (!redoStack.length) return;
+                const previous = currentDelta;
+                const entry = redoStack.pop();
+                undoStack.push(previous);
+                currentDelta = entry;
+                quillHandlers['text-change']?.forEach(fn => fn(entry, previous, 'user'));
             }
         };
     }
@@ -134,7 +145,33 @@ class MockQuill
     on(type, fn) { (quillHandlers[type] ||= []).push(fn); }
     off(type, fn) { quillHandlers[type] = (quillHandlers[type] || []).filter(h => h !== fn); }
 }
-const sampleNotes = [sampleFallbackNote, sampleRichNote];
+const partialSeedNote = {
+    id: 'n-partial-seed',
+    projectId: 'p1',
+    body: 'What the Tree says',
+    bodyDelta: { ops: [{ insert: 'What the Tree says\n' }] },
+    bodyFormat: 'quill-delta-v1'
+};
+const englishSeedNote = {
+    id: 'n-english-seed',
+    projectId: 'p1',
+    body: 'Silver',
+    bodyDelta: { ops: [{ insert: 'Silver\n' }] },
+    bodyFormat: 'quill-delta-v1'
+};
+let formatModalOpened = 0;
+let confirmFormatting;
+const formatModal = {
+    afterClose: null,
+    querySelector: () => ({ addEventListener(type, fn) { if (type === 'click') confirmFormatting = fn; } })
+};
+const closeFormatModal = () =>
+{
+    const after = formatModal.afterClose;
+    formatModal.afterClose = null;
+    after?.();
+};
+const sampleNotes = [sampleFallbackNote, sampleRichNote, partialSeedNote, englishSeedNote];
 const locNotesCtx = vm.createContext({
     console,
     Intl,
@@ -152,6 +189,9 @@ const locNotesCtx = vm.createContext({
     touchNote: () => { touchCalls++; },
     autoSizeNoteBody() {},
     showToast() {},
+    openModal() { formatModalOpened++; },
+    closeModal: closeFormatModal,
+    modalBackdrop: formatModal,
     main: notesMain,
     notesRichTextRuntime: { instance: null, noteId: '', fallbackActive: false, fallbackElement: null, historyCleanup: null, content: null },
     window: { location: { href: 'https://example.test/?lang=ru' }, Quill: MockQuill },
@@ -273,4 +313,82 @@ locNotesCtx.notesRichTextRuntime.instance.history.undo();
 assert.equal(sampleRichNote.body, 'Сильвер');
 assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', sampleRichNote, 'body', 'p1'), false, 'undo does not re-enable auto-translation');
 
-console.log('Notes compatible editor stays connected and changed content detaches the old listeners.');
+// Format-only edits, equivalent operation segmentation, and partial translated ranges.
+const userDelta = next =>
+{
+    const previous = JSON.parse(JSON.stringify(currentDelta));
+    undoStack.push(previous);
+    redoStack.length = 0;
+    currentDelta = next;
+    quillHandlers['text-change'].at(-1)(next, previous, 'user');
+};
+const plain = delta => delta.ops.map(op => op.insert).join('');
+locNotesCtx.destroyNotesRichTextEditor();
+locNotesCtx.state.language = 'en';
+locNotesCtx.initializeNotesRichTextEditor(englishSeedNote);
+const beforeNoOp = touchCalls;
+const oldEnglishDelta = englishSeedNote.bodyDelta;
+userDelta({ ops: [{ insert: 'Sil' }, { insert: 'ver\n' }] });
+assert.equal(touchCalls, beforeNoOp);
+assert.equal(englishSeedNote.bodyDelta, oldEnglishDelta, 'equivalent segmentation is a true no-op');
+userDelta({ ops: [{ insert: 'Silver', attributes: { bold: true } }, { insert: '\n' }] });
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', englishSeedNote, 'body', 'p1'), true);
+assert.equal(englishSeedNote.body, 'Silver');
+locNotesCtx.destroyNotesRichTextEditor();
+locNotesCtx.state.language = 'ru';
+locNotesCtx.initializeNotesRichTextEditor(englishSeedNote);
+assert.equal(plain(currentDelta), 'Сильвер\n');
+assert.equal(currentDelta.ops[0].attributes.bold, true);
+locNotesCtx.destroyNotesRichTextEditor();
+locNotesCtx.state.language = 'en';
+locNotesCtx.initializeNotesRichTextEditor(englishSeedNote);
+userDelta({ ops: [{ insert: 'S', attributes: { italic: true } }, { insert: 'ilver\n' }] });
+locNotesCtx.destroyNotesRichTextEditor();
+locNotesCtx.state.language = 'ru';
+locNotesCtx.initializeNotesRichTextEditor(englishSeedNote);
+assert.equal(plain(currentDelta), 'Silver\n', 'mixed original line stays original instead of misplacing formatting');
+assert.equal(currentDelta.ops[0].attributes.italic, true);
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', englishSeedNote, 'body', 'p1'), true);
+
+locNotesCtx.destroyNotesRichTextEditor();
+locNotesCtx.initializeNotesRichTextEditor(partialSeedNote);
+const translated = plain(currentDelta).slice(0, -1);
+assert.notEqual(translated, partialSeedNote.body);
+const wholeLine = { ops: [{ insert: translated, attributes: { bold: true } }, { insert: '\n' }] };
+userDelta(wholeLine);
+const afterWholeLine = touchCalls;
+locNotesCtx.notesRichTextRuntime.instance.history.undo();
+assert.equal(partialSeedNote.bodyDelta.ops[0].attributes, undefined, 'whole-line formatting undo saves canonical format');
+locNotesCtx.notesRichTextRuntime.instance.history.redo();
+assert.equal(partialSeedNote.bodyDelta.ops[0].attributes.bold, true, 'whole-line redo saves canonical format');
+assert.equal(touchCalls, afterWholeLine + 2);
+const beforePartial = touchCalls;
+const canonicalBeforePartial = partialSeedNote.bodyDelta;
+const partial = { ops: [
+    { insert: translated.slice(0, 1), attributes: { bold: true } },
+    { insert: translated.slice(1, 2), attributes: { bold: true, italic: true } },
+    { insert: translated.slice(2), attributes: { bold: true } },
+    { insert: '\n' }
+] };
+userDelta(partial);
+assert.equal(formatModalOpened, 1);
+assert.equal(partialSeedNote.bodyDelta, canonicalBeforePartial, 'pending choice does not modify canonical Delta');
+assert.equal(touchCalls, beforePartial);
+closeFormatModal();
+assert.deepEqual(currentDelta, wholeLine, 'cancel restores the exact previous editor formatting');
+assert.equal(partialSeedNote.body, 'What the Tree says');
+assert.equal(partialSeedNote.bodyDelta, canonicalBeforePartial);
+assert.equal(touchCalls, beforePartial);
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', partialSeedNote, 'body', 'p1'), true);
+userDelta(partial);
+assert.equal(formatModalOpened, 2);
+confirmFormatting();
+assert.equal(partialSeedNote.body, translated, 'only explicit confirmation adopts the displayed translation');
+assert.deepEqual(JSON.parse(JSON.stringify(partialSeedNote.bodyDelta)), partial);
+assert.equal(touchCalls, beforePartial + 1);
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', partialSeedNote, 'body', 'p1'), false);
+locNotesCtx.notesRichTextRuntime.instance.history.undo();
+assert.equal(partialSeedNote.body, translated);
+assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', partialSeedNote, 'body', 'p1'), false);
+
+console.log('Notes compatible editor, canonical format persistence and localized formatting choice passed.');

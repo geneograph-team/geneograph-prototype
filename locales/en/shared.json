@@ -305,6 +305,11 @@
       "Julian": "Julian"
     }
   },
+  "localizedNoteFormatting": {
+    "title": "Keep the formatted translation?",
+    "message": "This formatting cannot be transferred accurately to the original sample text. Keep the entire displayed note, including this formatting, as your actual note text? It will no longer be translated automatically. Cancel keeps the original note unchanged. You can format the original text in English.",
+    "adopt": "Keep formatted text"
+  },
   "toast": {
     "actionsLabel": "Notification actions"
   },

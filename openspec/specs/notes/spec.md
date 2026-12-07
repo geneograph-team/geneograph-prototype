@@ -101,6 +101,11 @@ Notes SHALL expose accessible Undo and Redo through the active Quill history and
 - **WHEN** the active Quill history action is invoked
 - **THEN** plain text and Delta remain synchronized, with history isolated to the active note
 
+#### Scenario: Format localized sample notes
+
+- **WHEN** a user formats an unchanged built-in sample note in either interface language
+- **THEN** a formatting-only edit SHALL preserve its canonical plain text and sample translation eligibility, and equivalent Delta runs SHALL NOT trigger a save. Uniform formatting of translated lines and exact formatting of untranslated text SHALL be preserved. Partially formatted original lines SHALL retain their original text rather than approximate translated character positions. For a partial translated selection that cannot be represented exactly in the original, the user SHALL explicitly choose whether to adopt the entire formatted displayed note as authored text or cancel and restore the preceding editor formatting. Cancellation SHALL NOT modify the canonical record. Other authored notes SHALL continue ordinary editing and history behavior.
+
 ### Requirement: Notes search freshness
 
 Notes search SHALL preserve full-result matching across current note text, linked resource and person labels, related notes and collection names. A retained linked-resource projection SHALL remain scoped to the active project and current language.

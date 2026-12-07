@@ -3760,19 +3760,26 @@ function richTextDeltasEqual(
     second
 )
 {
-    return (
-        JSON.stringify(
-            normalizeRichTextDelta(
-                first
-            )
-        )
-        ===
-        JSON.stringify(
-            normalizeRichTextDelta(
-                second
-            )
-        )
-    );
+    const comparableOps = value =>
+    {
+        const delta = normalizeRichTextDelta(value);
+        if (!delta) return null;
+        const ops = [];
+        for (const operation of delta.ops)
+        {
+            const previous = ops[ops.length - 1];
+            if (previous && JSON.stringify(previous.attributes || null) === JSON.stringify(operation.attributes || null))
+            {
+                previous.insert += operation.insert;
+            }
+            else
+            {
+                ops.push({ ...operation });
+            }
+        }
+        return ops;
+    };
+    return JSON.stringify(comparableOps(first)) === JSON.stringify(comparableOps(second));
 }
 
 function normalizeRichTextColor(
