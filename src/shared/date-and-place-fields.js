@@ -33,8 +33,21 @@ function renderGenealogyDateField(
         options.inputToId
         || `${inputId}To`;
 
-    const placeholder =
-        t(options.placeholder || 'e.g. 14 Feb 1915');
+    const placeholder = options.placeholder
+        ? t(options.placeholder)
+        : (typeof i18nT === 'function' ? i18nT('shared:dates.placeholder', { defaultValue: 'e.g. 14 Feb 1915' }) : 'e.g. 14 Feb 1915');
+    const endPlaceholder = typeof i18nT === 'function'
+        ? i18nT('shared:dates.placeholderEnd', { defaultValue: 'e.g. 14 Feb 1925' }) : 'e.g. 14 Feb 1925';
+    const fromText = typeof i18nT === 'function'
+        ? i18nT('shared:dates.from', { defaultValue: 'From' }) : 'From';
+    const toText = typeof i18nT === 'function'
+        ? i18nT('shared:dates.to', { defaultValue: 'To' }) : 'To';
+    const fieldLabel = t(label);
+    const editDetailsLabel = typeof i18nT === 'function'
+        ? i18nT('shared:dates.editFieldDetails', { field: fieldLabel, defaultValue: `Edit ${fieldLabel} details` })
+        : `Edit ${fieldLabel} details`;
+    const julianText = typeof i18nT === 'function'
+        ? i18nT('shared:dates.calendars.Julian', { defaultValue: 'Julian' }) : 'Julian';
 
     const fieldClass =
         options.className
@@ -112,12 +125,13 @@ function renderGenealogyDateField(
               data-genealogy-date-range-shell>
 
               <div class="genealogy-date-range-cell">
-                <span>From</span>
+                <span>${escapeHtml(fromText)}</span>
 
                 <input
                   class="genealogy-date-input"
                   id="${escapeHtml(inputId)}"
                   data-genealogy-date-input
+                  data-user-content
                   data-source-value="${escapeHtml(
                         startValue
                     )}"
@@ -135,12 +149,13 @@ function renderGenealogyDateField(
                 class="genealogy-date-range-cell"
                 data-genealogy-date-to-cell>
 
-                <span>To</span>
+                <span>${escapeHtml(toText)}</span>
 
                 <input
                   class="genealogy-date-input"
                   id="${escapeHtml(inputToId)}"
                   data-genealogy-date-input-to
+                  data-user-content
                   data-source-value="${escapeHtml(
                         endValue
                     )}"
@@ -149,7 +164,7 @@ function renderGenealogyDateField(
                             endValue
                         )
                     )}"
-                  placeholder="${escapeHtml(t('e.g. 14 Feb 1925'))}">
+                  placeholder="${escapeHtml(endPlaceholder)}">
               </div>
             </div>
 
@@ -160,7 +175,7 @@ function renderGenealogyDateField(
                     fieldId
                 )}"
               data-i18n-skip
-              aria-label="${escapeHtml(t('Edit {field} details').replace('{field}', t(label)))}"
+              aria-label="${escapeHtml(editDetailsLabel)}"
               aria-expanded="false">
 
               ${icon.calendar}
@@ -172,7 +187,7 @@ function renderGenealogyDateField(
             data-genealogy-date-model
             value="${hiddenValue}">
 
-          <div class="genealogy-date-standard-status" data-genealogy-date-status>${model.calendar === 'Julian' ? escapeHtml(t('Julian')) : ''}</div>
+          <div class="genealogy-date-standard-status" data-genealogy-date-status>${model.calendar === 'Julian' ? escapeHtml(julianText) : ''}</div>
 
           <div class="genealogy-date-validation" data-genealogy-date-validation></div>
         </div>
@@ -251,7 +266,12 @@ function collectGenealogyDateField(fieldId, options = {})
                 date2: startRoot.querySelector('[data-genealogy-date-input-to]')?.value });
         if (start.valid && genealogyDateDefinitelyAfter(start.value, value))
         {
-            setGenealogyDateFieldError(root, /Death/.test(fieldId) ? 'The death date is earlier than the birth date.' : 'The end date is earlier than the start date.');
+            const msg = typeof i18nT === 'function'
+                ? i18nT(/Death/.test(fieldId) ? 'shared:dates.deathBeforeBirth' : 'shared:dates.endBeforeStart', {
+                    defaultValue: /Death/.test(fieldId) ? 'The death date is earlier than the birth date.' : 'The end date is earlier than the start date.'
+                })
+                : (/Death/.test(fieldId) ? 'The death date is earlier than the birth date.' : 'The end date is earlier than the start date.');
+            setGenealogyDateFieldError(root, msg);
             return null;
         }
     }
@@ -292,7 +312,7 @@ function applyGenealogyDateToField(fieldId, dateInput, options = {})
     {
         status.textContent =
             value.calendar === 'Julian'
-                ? t('Julian')
+                ? (typeof i18nT === 'function' ? i18nT('shared:dates.calendars.Julian', { defaultValue: 'Julian' }) : 'Julian')
                 : '';
     }
     if (!options.keepError) setGenealogyDateFieldError(root, '');
@@ -573,33 +593,40 @@ function bindPlaceComboboxes(root = document)
             }
             let previousGroup = '';
             const mapStatus = mapState === 'loading'
-                ? `<div class="place-combobox-status">${escapeHtml(t('Searching map results...'))}</div>`
+                ? `<div class="place-combobox-status">${escapeHtml(i18nT('shared:placeCombobox.searchingMap', { defaultValue: 'Searching map results...' }))}</div>`
                 : mapState === 'empty'
-                    ? `<div class="place-combobox-status">${escapeHtml(t('No matching map results. You can still use the entered text.'))}</div>`
+                    ? `<div class="place-combobox-status">${escapeHtml(i18nT('shared:placeCombobox.noMatchingMap', { defaultValue: 'No matching map results. You can still use the entered text.' }))}</div>`
                     : mapState === 'unavailable'
-                        ? `<div class="place-combobox-status">${escapeHtml(t(mapError || 'Map search is unavailable.'))} <button type="button" data-place-map-retry>${escapeHtml(t('Retry'))}</button></div>`
+                        ? `<div class="place-combobox-status">${escapeHtml(mapError ? t(mapError) : i18nT('shared:placeCombobox.mapUnavailable', { defaultValue: 'Map search is unavailable.' }))} <button type="button" data-place-map-retry>${escapeHtml(i18nT('shared:placeCombobox.retry', { defaultValue: 'Retry' }))}</button></div>`
                         : '';
+            const groupLabels = {
+                place: i18nT('shared:placeCombobox.projectPlaces', { defaultValue: 'Project places' }),
+                map: i18nT('shared:placeCombobox.mapResults', { defaultValue: 'Map results' }),
+                create: i18nT('shared:placeCombobox.useEnteredText', { defaultValue: 'Use entered text' })
+            };
             list.innerHTML = currentOptions.map((opt, i) =>
             {
                 const active = i === activeIndex ? ' active' : '';
-                const group = opt.type === 'place' ? 'Project places' : opt.type === 'map' ? 'Map results' : 'Use entered text';
-                const heading = group === previousGroup ? '' : `<div class="place-combobox-group" role="presentation">${escapeHtml(t(group))}</div>`;
+                const group = groupLabels[opt.type] || groupLabels.create;
+                const heading = group === previousGroup ? '' : `<div class="place-combobox-group" role="presentation">${escapeHtml(group)}</div>`;
                 previousGroup = group;
                 if (opt.type === 'create')
                 {
-                    const createLabel = field.dataset.placeCreateLabel || 'Create place from entered text';
-                    return `${mapStatus ? `<div class="place-combobox-group" role="presentation">${escapeHtml(t('Map results'))}</div>${mapStatus}` : ''}${heading}<div class="place-combobox-option${active}" id="${list.id}Option${i}" role="option" aria-selected="${i === activeIndex}" data-place-opt="${i}" data-place-create="1"><div class="place-combobox-copy"><strong>${escapeHtml(t(createLabel))}</strong><span>${escapeHtml(opt.text)}</span></div></div>`;
+                    const createLabel = field.dataset.placeCreateLabel
+                        ? t(field.dataset.placeCreateLabel)
+                        : i18nT('shared:placeCombobox.createFromEnteredText', { defaultValue: 'Create place from entered text' });
+                    return `${mapStatus ? `<div class="place-combobox-group" role="presentation">${escapeHtml(groupLabels.map)}</div>${mapStatus}` : ''}${heading}<div class="place-combobox-option${active}" id="${list.id}Option${i}" role="option" aria-selected="${i === activeIndex}" data-place-opt="${i}" data-place-create="1"><div class="place-combobox-copy"><strong>${escapeHtml(createLabel)}</strong><span data-user-content>${escapeHtml(opt.text)}</span></div></div>`;
                 }
                 if (opt.type === 'map')
                 {
                     const result = opt.result;
-                    return `${heading}<div class="place-combobox-option${active}" id="${list.id}Option${i}" role="option" aria-selected="${i === activeIndex}" data-place-opt="${i}"><div class="place-combobox-copy"><strong>${escapeHtml(result.primary)}</strong><span>${escapeHtml(result.context || result.name)}</span></div></div>`;
+                    return `${heading}<div class="place-combobox-option${active}" id="${list.id}Option${i}" role="option" aria-selected="${i === activeIndex}" data-place-opt="${i}"><div class="place-combobox-copy"><strong data-user-content>${escapeHtml(result.primary)}</strong><span data-user-content>${escapeHtml(result.context || result.name)}</span></div></div>`;
                 }
                 const p = opt.place;
-                const primary = placePrimaryName(p) || 'Place';
+                const primary = placePrimaryName(p) || i18nT('shared:placeCombobox.fallbackPlace', { defaultValue: 'Place' });
                 const secondary = placeSecondaryName(p);
                 return `${heading}<div class="place-combobox-option${active}" id="${list.id}Option${i}" role="option" aria-selected="${i === activeIndex}" data-place-opt="${i}" data-place-id="${escapeHtml(p.id)}">
-              <div class="place-combobox-copy"><strong>${escapeHtml(primary)}</strong>${secondary ? `<span>${escapeHtml(secondary)}</span>` : ''}</div>
+              <div class="place-combobox-copy"><strong data-user-content>${escapeHtml(primary)}</strong>${secondary ? `<span data-user-content>${escapeHtml(secondary)}</span>` : ''}</div>
             </div>`;
             }).join('');
             list.hidden = false;

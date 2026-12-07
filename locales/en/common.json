@@ -17,5 +17,86 @@
   "counts": {
     "item_one": "{{count}} item",
     "item_other": "{{count}} items"
+  },
+  "modules": {
+    "projects": "Projects",
+    "familyTree": "Family Tree",
+    "people": "People",
+    "geneograph": "Geneograph",
+    "albums": "Albums",
+    "archive": "Archive",
+    "notes": "Notes",
+    "places": "Places",
+    "allProjects": "All projects",
+    "projectOverview": "Project overview",
+    "modules": "Modules",
+    "navigation": "Navigation",
+    "sections": "Sections",
+    "details": "Details",
+    "closeDetails": "Close details"
+  },
+  "nav": {
+    "appNavigation": "App navigation",
+    "back": "Back",
+    "forward": "Forward",
+    "backTo": "Back to {{target}}",
+    "forwardTo": "Forward to {{target}}",
+    "noPreviousDestination": "No previous destination",
+    "noNextDestination": "No next destination",
+    "profile": "Profile",
+    "reviewCenter": "Review center",
+    "board": "Board",
+    "sources": "Sources",
+    "album": "Album"
+  },
+  "topbar": {
+    "projectsHome": "Projects home",
+    "projectModules": "Project modules",
+    "help": "Help",
+    "notifications": "Notifications",
+    "settings": "Settings",
+    "userProfile": "User profile",
+    "stopRecordingDiagnostics": "Stop recording and open Diagnostics"
+  },
+  "helpPopover": {
+    "ariaLabel": "Help center",
+    "heading": "Help center",
+    "description": "Find guides, shortcuts, and support for GeneoGraph.",
+    "takeTour": "Take the tour",
+    "tourDescription": "Explore the sample project across GeneoGraph.",
+    "helpCenterTitle": "Help center",
+    "comingLater": "Coming later",
+    "contactSupport": "Contact support"
+  },
+  "notificationsPopover": {
+    "ariaLabel": "Notifications",
+    "heading": "Notifications",
+    "unreadCount_one": "{{count}} item needs attention",
+    "unreadCount_other": "{{count}} items need attention",
+    "noUnread": "No unread notifications",
+    "markAllRead": "Mark all read",
+    "viewAll": "View all notifications",
+    "markedReadToast": "Notifications marked as read.",
+    "centerPlaceholderToast": "Full notifications center is a placeholder."
+  },
+  "profilePopover": {
+    "ariaLabel": "Profile menu",
+    "accountTitle": "GeneoGraph account",
+    "notSignedIn": "You are not signed in.",
+    "signIn": "Sign in",
+    "connectAccount": "Connect your GeneoGraph account.",
+    "createAccount": "Create account",
+    "createVisualOnly": "Account creation is visual only.",
+    "signedInStatus": "Signed in",
+    "myAccount": "My account",
+    "myAccountDescription": "Profile, subscription, and account details.",
+    "accountSettings": "Account settings",
+    "accountSettingsDescription": "Manage account preferences.",
+    "signOut": "Sign out",
+    "visualActionOnly": "Visual account action only.",
+    "signedOutToast": "Signed out visually for this prototype.",
+    "signedInToast": "Signed in visually for this prototype.",
+    "myAccountPlaceholderToast": "My account flow is a visual placeholder.",
+    "accountPlaceholderToast": "Account flow is a visual placeholder."
   }
 }

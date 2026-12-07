@@ -31,7 +31,6 @@
 }
 .membership-picker .album-picker-body { display:flex; flex-direction:column; min-height:0; padding:20px 24px; overflow:hidden; }
 .membership-picker .album-picker-browse { display:grid; grid-template-rows:auto minmax(0,1fr); gap:16px; flex:1; min-height:0; }
-.membership-picker [hidden] { display:none!important; }
 .membership-picker .album-picker-results-panel { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
 .membership-picker .album-picker-results { flex:1; min-height:0; max-height:none; height:auto; overflow:auto; scrollbar-gutter:stable; border:0; border-radius:0; background:transparent; }
 .membership-picker-toolbar { display:flex; align-items:center; gap:8px; min-width:0; overflow:hidden; scrollbar-gutter:stable; }
@@ -123,20 +122,16 @@
     position:relative;
 }
 
-.resource-picker [hidden],.resource-picker-editor-modal [hidden]
-{
-    display:none!important;
-}
-
 .resource-picker [data-rp-heading]:focus
 {
     outline:none;
 }
 
-.resource-picker .rp-search input:focus,.resource-picker .rp-search input:focus-visible
+.resource-picker .rp-toolbar .rp-search input:focus,
+.resource-picker .rp-toolbar .rp-search input:focus-visible
 {
-    outline:none!important;
-    box-shadow:none!important;
+    outline:none;
+    box-shadow:none;
 }
 
 .resource-picker button,.resource-picker input,.resource-picker select,.resource-picker-editor-modal input,.resource-picker-editor-modal textarea
@@ -258,8 +253,11 @@
 {
     position:absolute;
     z-index:5;
+    top:var(--rp-filter-top, auto);
+    right:var(--rp-filter-right, auto);
     width:320px;
     max-width:calc(100% - 24px);
+    max-height:var(--rp-filter-max-height, none);
     overflow:auto;
     padding:20px;
     background:var(--surface-card);
@@ -431,12 +429,12 @@
 {
     .rp-filter-panel
     {
-        top:auto!important;
-        right:0!important;
+        top:auto;
+        right:0;
         bottom:0;
         width:100%;
         max-width:100%;
-        max-height:75dvh!important;
+        max-height:75dvh;
         border-radius:8px 8px 0 0;
     }
 
@@ -594,14 +592,14 @@
     gap:8px
 }
 
-.rp-search input
+.resource-picker .rp-toolbar .rp-search input
 {
     width:100%;
     min-width:0;
     height:100%;
-    border:0!important;
-    background:transparent!important;
-    box-shadow:none!important;
+    border:0;
+    background:transparent;
+    box-shadow:none;
     padding:0
 }
 
@@ -810,11 +808,13 @@
     background:transparent
 }
 
-.rp-thumbnail img,.rp-thumbnail .photo-thumb
+.rp-thumbnail .photo-thumbnail .thumb-img,
+.rp-thumbnail img,
+.rp-thumbnail .photo-thumb
 {
     width:100%;
     height:100%;
-    object-fit:contain!important
+    object-fit:contain;
 }
 
 .rp-photo-grid .rp-record-copy
@@ -1213,8 +1213,11 @@
 {
     flex:1;
     min-height:160px;
-    height:100%!important;
-    max-height:none!important;
+    height:100%;
+    max-height:none;
+    overflow:auto;
+    display:grid;
+    place-items:center;
     background:transparent;
 }
 
@@ -1743,6 +1746,14 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+:is(.membership-picker, .resource-picker, .resource-picker-editor-modal) [hidden],
+.membership-picker .album-picker-browse[hidden],
+.membership-picker .album-picker-create[hidden],
+.resource-picker .rp-toolbar .button[hidden],
+.resource-picker .rp-footer-actions .button[hidden] {
+    display: none;
+}
+
 @media (max-width: 600px) {
     .resource-picker.geneo-place-modal.modal {
         width: 100vw;

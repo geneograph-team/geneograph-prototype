@@ -14,7 +14,7 @@ function rpRecordProjectValid(projectId)
 
 function rpRecordUnavailable()
 {
-    return rpText('The connected record is no longer available.', 'Связанная запись больше недоступна.');
+    return i18nT('shared:recordPicker.connectedRecordUnavailable');
 }
 
 /* Callers use domain setters; never roll back unrelated project state. */
@@ -33,21 +33,21 @@ function rpRecordApplyChanges(currentIds, ids, context)
 
 function rpCreateNoteForm(session, projectId)
 {
-    const label = (en, ru) => escapeHtml(rpText(en, ru));
+    const label = key => escapeHtml(i18nT(key));
     session.openForm(`
-        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rpNoteCreateTitle">
+        <div class="modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="rpNoteCreateTitle">
           <form data-rp-note-form>
-            <div class="modal-header"><h2 id="rpNoteCreateTitle">${label('Create note', 'Создать заметку')}</h2>
-              <button type="button" class="close-button" data-close aria-label="${label('Close', 'Закрыть')}">${icon.close}</button></div>
+            <div class="modal-header"><h2 id="rpNoteCreateTitle">${label('shared:recordPicker.createNote')}</h2>
+              <button type="button" class="close-button" data-close aria-label="${label('common:actions.close')}">${icon.close}</button></div>
             <div class="modal-body form-grid">
-              <div class="field"><label for="rpNoteTitle">${label('Title', 'Название')}</label><input class="input" id="rpNoteTitle" name="title" required maxlength="500" placeholder="${label('Enter note title...', 'Введите название заметки...')}" autocomplete="off"></div>
-              <div class="field rp-note-body-field"><label for="rpNoteBody">${label('Note body', 'Текст заметки')}</label>
-                ${typeof window.Quill === 'function' ? renderRichTextToolbar({ id: 'rpNoteToolbar', ariaLabel: rpText('Note formatting', 'Форматирование заметки') }) : ''}
-                <div data-rp-note-rich hidden></div><textarea class="input" id="rpNoteBody" name="body" rows="10" placeholder="${label('Start writing...', 'Начните писать...')}"></textarea></div>
+              <div class="field"><label for="rpNoteTitle">${label('shared:recordPicker.noteTitle')}</label><input class="input" id="rpNoteTitle" name="title" required maxlength="500" placeholder="${label('shared:recordPicker.noteTitlePlaceholder')}" autocomplete="off"></div>
+              <div class="field rp-note-body-field"><label for="rpNoteBody">${label('shared:recordPicker.noteBody')}</label>
+                ${typeof window.Quill === 'function' ? renderRichTextToolbar({ id: 'rpNoteToolbar', ariaLabel: i18nT('shared:recordPicker.noteFormatting') }) : ''}
+                <div data-rp-note-rich hidden></div><textarea class="input" id="rpNoteBody" name="body" rows="10" placeholder="${label('shared:recordPicker.noteBodyPlaceholder')}"></textarea></div>
               <p data-rp-note-error role="alert" hidden></p>
             </div>
-            <div class="modal-footer"><button type="button" class="button secondary" data-close>${label('Cancel', 'Отмена')}</button>
-              <button type="submit" class="button primary">${label('Create', 'Создать')}</button></div>
+            <div class="modal-footer"><button type="button" class="button secondary" data-close>${label('common:actions.cancel')}</button>
+              <button type="submit" class="button primary">${label('shared:recordPicker.create')}</button></div>
           </form>
         </div>`, root =>
     {
@@ -58,16 +58,16 @@ function rpCreateNoteForm(session, projectId)
         {
             const host = root.querySelector('[data-rp-note-rich]');
             host.hidden = false;
-            editor = new window.Quill(host, { theme: 'snow', placeholder: rpText('Start writing...', 'Начните писать...'), modules: { toolbar: root.querySelector('#rpNoteToolbar') } });
-            editor.root.setAttribute('aria-label', rpText('Note body', 'Текст заметки'));
+            editor = new window.Quill(host, { theme: 'snow', placeholder: i18nT('shared:recordPicker.noteBodyPlaceholder'), modules: { toolbar: root.querySelector('#rpNoteToolbar') } });
+            editor.root.setAttribute('aria-label', i18nT('shared:recordPicker.noteBody'));
             body.hidden = true;
         }
         let saved = false;
         if (typeof modalBackdrop !== 'undefined') modalBackdrop.beforeClose = () =>
         {
             if (saved || !(form.elements.title.value || (editor ? editor.getText().trim() : body.value))) return true;
-            rpConfirmDiscard({ title: rpText('Discard note draft?', 'Отменить черновик заметки?'),
-                message: rpText('This note has not been created.', 'Эта заметка ещё не создана.'),
+            rpConfirmDiscard({ title: i18nT('shared:recordPicker.discardNoteDraftTitle'),
+                message: i18nT('shared:recordPicker.discardNoteDraftMessage'),
                 onDiscard: () => closeModal({ force: true }) });
             return false;
         };
@@ -109,26 +109,26 @@ function rpOpenNotePicker(options = {})
     const collections = () => (sampleData.noteCollections || []).filter(collection => collection.projectId === projectId && !collection.deleted);
     const adapter = {
         kind: 'notes', projectId, title: options.title || 'Add notes',
-        subtitle: options.targetLabel ? localizedDataFieldValue(options.targetLabel) : options.description ? t(options.description) : '',
+        subtitle: options.targetLabel ? localizedDataFieldValue(options.targetLabel, projectId) : options.description ? t(options.description) : '',
         existingIds: rpRecordIds(options.existingNoteIds), partialIds: options.partialIds || [], mode: 'manage', records,
-        name: note => localizedDataFieldValue(note.title) || rpText('Untitled note', 'Без названия'),
+        name: note => note.title ? localizedDataFieldValue(note.title, projectId) : i18nT('shared:recordPicker.untitledNote'),
         searchPeople: note => noteEntityRecordsForNote(note, 'person'),
         searchText: note => noteSearchText(note),
-        scopes: () => [{ id: 'all', label: rpText('All notes', 'Все заметки') },
-            ...collections().map(collection => ({ id: `collection:${collection.id}`, label: localizedDataFieldValue(collection.name) })),
-            { id: 'unfiled', label: rpText('Unfiled', 'Без коллекции') }],
+        scopes: () => [{ id: 'all', label: i18nT('shared:recordPicker.allNotes') },
+            ...collections().map(collection => ({ id: `collection:${collection.id}`, label: localizedDataFieldValue(collection.name, projectId) })),
+            { id: 'unfiled', label: i18nT('shared:recordPicker.unfiled') }],
         matchesScope: (note, scopeId) => scopeId === 'all' || (scopeId === 'unfiled'
             ? !(note.collectionIds || []).some(id => collections().some(collection => collection.id === id))
             : (note.collectionIds || []).includes(scopeId.slice('collection:'.length))),
-        filters: () => [{ key: 'favorite', label: rpText('Favorites only', 'Только избранные'), type: 'checkbox' },
-            ...(options.includeArchived ? [{ key: 'archived', label: rpText('Include archived', 'Включая архивные'), type: 'checkbox' }] : [])],
+        filters: () => [{ key: 'favorite', label: i18nT('shared:recordPicker.favoritesOnly'), type: 'checkbox' },
+            ...(options.includeArchived ? [{ key: 'archived', label: i18nT('shared:recordPicker.includeArchived'), type: 'checkbox' }] : [])],
         matchesFilters: (note, values) => Boolean((!values.favorite || note.favorite) && (!note.archived || connectedIds.has(note.id) || (options.includeArchived && values.archived))),
         describe: note => ({ title: adapter.name(note),
-            description: localizedNoteBodyText(note.body || '').replace(/\s+/g, ' ').slice(0, 160),
-            meta: note.archived ? rpText('Archived', 'В архиве') : '',
+            description: localizedNoteBodyText(note.body || '', projectId).replace(/\s+/g, ' ').slice(0, 160),
+            meta: note.archived ? i18nT('shared:recordPicker.archived') : '',
             icon: icon.note }),
         rank: (note, query, session) => Number(options.getSuggestionScore?.(note, query, session) || 0),
-        preview: note => `<article class="rp-note-preview"><h3>${escapeHtml(adapter.name(note))}</h3><div class="rp-note-prose">${renderRichTextDeltaHtml(note.bodyDelta, localizedNoteBodyText(note.body || ''))}</div></article>`,
+        preview: note => `<article class="rp-note-preview" data-user-content><h3>${escapeHtml(adapter.name(note))}</h3><div class="rp-note-prose">${renderRichTextDeltaHtml(note.bodyDelta, localizedNoteBodyText(note.body || '', projectId))}</div></article>`,
         create: session => rpCreateNoteForm(session, projectId),
         validate: () => rpRecordProjectValid(projectId) || rpRecordUnavailable(),
         commit: (ids, context = {}) =>
@@ -168,38 +168,39 @@ function rpOpenSourcePicker(options = {})
     const provider = source => String(source.providedBy || '').trim();
     const adapter = {
         kind: 'sources', projectId, title: options.title || 'Add sources',
-        subtitle: !draftMode && target() ? localizedDataFieldValue(connectedSourceTargetLabel(options.targetType, target()))
-            : options.subtitle ? t(options.subtitle) : rpText('Connect existing sources to this record.', 'Свяжите источники с этой записью.'),
+        subtitle: !draftMode && target() ? localizedDataFieldValue(connectedSourceTargetLabel(options.targetType, target()), projectId)
+            : options.subtitle ? t(options.subtitle) : i18nT('shared:recordPicker.connectSourcesSubtitle'),
         existingIds: rpRecordIds(existing()), partialIds: options.partialIds || [], records, mode: 'manage',
-        name: source => localizedDataFieldValue(source.title) || rpText('Untitled source', 'Источник без названия'),
+        name: source => source.title ? localizedDataFieldValue(source.title, projectId) : i18nT('shared:recordPicker.untitledSource'),
         searchText: source => [source.title, adapter.name(source), provider(source),
-            localizedDataFieldValue(provider(source)), archiveSourceCustodialPlaceLabel(source),
-            localizedDataFieldValue(archiveSourceCustodialPlaceLabel(source)), source.reference,
-            localizedDataFieldValue(source.reference), source.notes,
-            localizedDataFieldValue(source.notes), source.url,
+            localizedDataFieldValue(provider(source), projectId), archiveSourceCustodialPlaceLabel(source),
+            localizedDataFieldValue(archiveSourceCustodialPlaceLabel(source), projectId), source.reference,
+            localizedDataFieldValue(source.reference, projectId), source.notes,
+            localizedDataFieldValue(source.notes, projectId), source.url,
             localizedSourceCategoryLabel(source.category, '')].filter(Boolean).join(' '),
-        scopes: () => [{ id: 'all', label: rpText('All sources', 'Все источники') },
+        scopes: () => [{ id: 'all', label: i18nT('shared:recordPicker.allSources') },
             ...SOURCE_CATEGORIES.map(category => ({ id: category.value, label: t(category.shortLabel || category.label) })),
-            { id: 'uncategorized', label: rpText('Uncategorized', 'Без категории') }],
+            { id: 'uncategorized', label: i18nT('shared:recordPicker.uncategorized') }],
         matchesScope: (source, scopeId) => scopeId === 'all' || (scopeId === 'uncategorized'
             ? !SOURCE_CATEGORIES.some(category => category.value === source.category) : source.category === scopeId),
-        filters: () => [{ key: 'provider', label: rpText('Provider', 'Поставщик'), type: 'select',
-            options: [{ value: '', label: rpText('All providers', 'Все поставщики') },
-                ...[...new Set(records().map(provider).filter(Boolean))].sort().map(value => ({ value, label: localizedDataFieldValue(value) }))] },
-            { key: 'favorite', label: rpText('Favorites only', 'Только избранные'), type: 'checkbox' }],
+        filters: () => [{ key: 'provider', label: i18nT('shared:recordPicker.provider'), type: 'select',
+            options: [{ value: '', label: i18nT('shared:recordPicker.allProviders') },
+                ...[...new Set(records().map(provider).filter(Boolean))].sort().map(value => ({ value, label: localizedDataFieldValue(value, projectId) }))] },
+            { key: 'favorite', label: i18nT('shared:recordPicker.favoritesOnly'), type: 'checkbox' }],
         matchesFilters: (source, values) => Boolean((!values.provider || provider(source) === values.provider) && (!values.favorite || source.favorite)),
-        describe: source => ({ title: adapter.name(source), description: provider(source) === String(source.title || '').trim() ? '' : localizedDataFieldValue(provider(source)),
-            meta: [localizedSourceCategoryLabel(source.category, ''), localizedDataFieldValue(source.reference)].filter(Boolean).join(' · '), icon: icon.source || icon.archive }),
+        describe: source => ({ title: adapter.name(source), description: provider(source) === String(source.title || '').trim() ? '' : localizedDataFieldValue(provider(source), projectId),
+            meta: [localizedSourceCategoryLabel(source.category, ''), localizedDataFieldValue(source.reference, projectId)].filter(Boolean).join(' · '), icon: icon.source || icon.archive }),
         preview: source =>
         {
-            const fields = [[rpText('Provider', 'Поставщик'), localizedDataFieldValue(provider(source))], [rpText('Stored at', 'Место хранения'), localizedDataFieldValue(archiveSourceCustodialPlaceLabel(source))], [rpText('Reference', 'Шифр'), localizedDataFieldValue(source.reference)], ['URL', source.url]];
+            const urlLabel = i18nT('shared:recordPicker.url');
+            const fields = [[i18nT('shared:recordPicker.provider'), localizedDataFieldValue(provider(source), projectId)], [i18nT('shared:recordPicker.storedAt'), localizedDataFieldValue(archiveSourceCustodialPlaceLabel(source), projectId)], [i18nT('shared:recordPicker.reference'), localizedDataFieldValue(source.reference, projectId)], [urlLabel, source.url]];
             const rows = fields.filter(([, value]) => value && value !== adapter.name(source)).map(([label, value]) =>
             {
                 let validUrl = false;
-                try { validUrl = label === 'URL' && ['http:', 'https:'].includes(new URL(value).protocol); } catch (_) { /* Plain text reference. */ }
-                return `<dt>${escapeHtml(label)}</dt><dd>${validUrl ? `<a href="${escapeHtml(value)}" target="_blank" rel="noopener noreferrer">${escapeHtml(value)}</a>` : escapeHtml(value)}</dd>`;
+                try { validUrl = label === urlLabel && ['http:', 'https:'].includes(new URL(value).protocol); } catch (_) { /* Plain text reference. */ }
+                return `<dt>${escapeHtml(label)}</dt><dd data-user-content>${validUrl ? `<a href="${escapeHtml(value)}" target="_blank" rel="noopener noreferrer">${escapeHtml(value)}</a>` : escapeHtml(value)}</dd>`;
             }).join('');
-            return `<article class="rp-source-preview"><header><span aria-hidden="true">${icon.source || icon.archive}</span><div><h3>${escapeHtml(adapter.name(source))}</h3><p>${escapeHtml(localizedSourceCategoryLabel(source.category, ''))}</p></div></header>${rows ? `<dl>${rows}</dl>` : ''}${source.notes ? `<section><h4>${rpText('Notes', 'Заметки')}</h4><p>${escapeHtml(localizedDataFieldValue(source.notes))}</p></section>` : ''}</article>`;
+            return `<article class="rp-source-preview"><header><span aria-hidden="true">${icon.source || icon.archive}</span><div><h3 data-user-content>${escapeHtml(adapter.name(source))}</h3><p>${escapeHtml(localizedSourceCategoryLabel(source.category, ''))}</p></div></header>${rows ? `<dl>${rows}</dl>` : ''}${source.notes ? `<section><h4>${escapeHtml(i18nT('shared:recordPicker.notes'))}</h4><p data-user-content>${escapeHtml(localizedDataFieldValue(source.notes, projectId))}</p></section>` : ''}</article>`;
         },
         create: session => session.openEditor(modalOpener => openArchiveSourceModal('', {
             modalOpener, targetProjectId: projectId, onCreated: source => session.selectCreated([source.id])
@@ -271,11 +272,11 @@ function rpOpenPlacePicker(options = {})
         subtitle: options.subtitle || context?.subtitle || localizedDataFieldValue(note()?.title || ''),
         existingIds: existing(), partialIds: options.partialIds || context?.partialIds || [], mode, records, name: place => placePrimaryName(place),
         searchText: place => [...names(place), place.country, place.region, place.city, place.address].filter(Boolean).join(' '),
-        scopes: () => [{ id: 'all', label: rpText('All places', 'Все места') },
-            { id: 'contextSuggested', label: rpText('Suggested places', 'Предлагаемые места') },
-            { id: 'recent', label: rpText('Recent places', 'Недавние места') }],
+        scopes: () => [{ id: 'all', label: i18nT('shared:recordPicker.allPlaces') },
+            { id: 'contextSuggested', label: i18nT('shared:recordPicker.suggestedPlaces') },
+            { id: 'recent', label: i18nT('shared:recordPicker.recentPlaces') }],
         matchesScope: (place, scopeId) => scopeId === 'all' || (scopeId === 'contextSuggested' ? suggested().has(place.id) : scopeId === 'recent' && recent().includes(place.id)),
-        filters: () => [{ key: 'coordinates', label: rpText('With coordinates', 'С координатами'), type: 'checkbox' }],
+        filters: () => [{ key: 'coordinates', label: i18nT('shared:recordPicker.withCoordinates'), type: 'checkbox' }],
         matchesFilters: (place, values) => !values.coordinates || Boolean(normalizePlaceCoordinates(place)),
         rank: (place, query) =>
         {
@@ -303,9 +304,9 @@ function rpOpenPlacePicker(options = {})
             };
             if (session.getChanges().decisions.length)
             {
-                rpConfirmDiscard({ title: rpText('Discard connection changes?', 'Отменить изменения связей?'),
-                    message: rpText('Your connection changes have not been saved.', 'Изменения связей ещё не сохранены.'),
-                    notice: session.createdIds.size ? rpText('New resources will remain in the project.', 'Новые материалы останутся в проекте.') : '',
+                rpConfirmDiscard({ title: i18nT('shared:picker.discardConnectionTitle'),
+                    message: i18nT('shared:picker.discardConnectionMessage'),
+                    notice: session.createdIds.size ? i18nT('shared:picker.discardNoticeRemaining') : '',
                     onDiscard: openInPlaces });
             }
             else openInPlaces();

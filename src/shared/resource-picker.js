@@ -56,7 +56,7 @@ function rpOpenArchiveResourcePicker({ ownerType, ownerIds, entityType })
     };
     const afterSave = () => ownerType === 'file' ? finishArchiveBulkLinkAction(ids) : renderArchivePreservingSourceInspectorScroll();
     const subtitle = ids.length === 1 ? String(archiveConnectionRecord(ownerType, ids[0])?.name || archiveConnectionRecord(ownerType, ids[0])?.title || '')
-        : rpText(`${ids.length} selected records`, `Выбрано записей: ${ids.length}`);
+        : i18nT('shared:picker.selectedRecords', { count: ids.length });
     const base = { projectId, subtitle, description: subtitle, onSave: save, afterSave, validate: ownersValid, partialIds };
     if (entityType === 'source') return rpOpenSourcePicker({ ...base, draftSourceIds: existing, onDraftSave: save });
     if (entityType === 'note') return rpOpenNotePicker({ ...base, existingNoteIds: existing });
@@ -66,39 +66,19 @@ function rpOpenArchiveResourcePicker({ ownerType, ownerIds, entityType })
         initialPlaceIds: existing, validate: ownersValid, onSave: save, afterSave } });
 }
 
-function rpText(english, russian)
-{
-    return state.language === 'ru' ? russian : english;
-}
-
-
 /* One shared confirmation for every module that links project records. */
 function rpLinkedCountMessage(kind, count)
 {
-    const singular = {
-        people: 'person', events: 'event', places: 'place',
-        sources: 'source', notes: 'note', files: 'file',
-        photos: 'photo', albums: 'album', collections: 'collection'
-    };
-    if (!Object.hasOwn(singular, kind) || !Number.isSafeInteger(count) || count < 1) return '';
-
-    if (state.language !== 'ru') return `${count} ${count === 1 ? singular[kind] : kind} linked.`;
-
-    const form = RU_PLURAL_RULES_FORMATTER.select(count);
-    const noun = RU_PLURALS[kind][form] || RU_PLURALS[kind].other;
-    const feminine = ['notes', 'photos', 'collections'].includes(kind);
-    const verb = form === 'one' ? (feminine ? 'связана' : 'связан')
-        : form === 'few' ? 'связаны' : 'связано';
-    // Neuter singular: место/событие связано.
-    const agreement = form === 'one' && ['places', 'events'].includes(kind) ? 'связано' : verb;
-    return `${count} ${noun} ${agreement}.`;
+    const supported = ['people', 'events', 'places', 'sources', 'notes', 'files', 'photos', 'albums', 'collections'];
+    if (!supported.includes(kind) || !Number.isSafeInteger(count) || count < 1) return '';
+    return i18nT(`shared:links.${kind}`, { count });
 }
 
 /* Mixed add/remove selections cannot accurately be described as only new links. */
 function rpLinkChangeMessage(kind, added, removed = 0)
 {
     return removed > 0
-        ? rpText('Connections updated.', 'Связи обновлены.')
+        ? i18nT('shared:links.connectionsUpdated')
         : rpLinkedCountMessage(kind, added);
 }
 
@@ -107,12 +87,12 @@ function rpInitMembershipPicker(modal)
 {
     modal.classList.add('membership-picker');
     modal.querySelector('.modal-header h2').textContent = modal.classList.contains('note-collection-picker-modal')
-        ? rpText('Manage collections', 'Коллекции заметки') : rpText('Manage albums', 'Альбомы фотографий');
+        ? i18nT('shared:picker.manageCollections') : i18nT('shared:picker.manageAlbums');
     const browse = modal.querySelector('.album-picker-browse');
     const search = browse.querySelector('.album-picker-search');
     const input = search.querySelector('input');
-    input.setAttribute('aria-label', t(input.placeholder));
-    input.placeholder = rpText('Search', 'Поиск');
+    input.setAttribute('aria-label', i18nT('shared:picker.search'));
+    input.placeholder = i18nT('shared:picker.search');
     search.querySelector('label')?.remove();
     const toolbar = document.createElement('div');
     toolbar.className = 'membership-picker-toolbar';
@@ -127,12 +107,23 @@ function rpInitMembershipPicker(modal)
 
 function rpRefreshMembershipRows(host)
 {
+    const noDescriptionLabel = i18nT('shared:picker.noDescription');
+    const legacyNoDescription = typeof t === 'function' ? t('No description') : noDescriptionLabel;
     host.querySelectorAll('.album-picker-result').forEach(row =>
     {
         const description = row.querySelector('.album-picker-description');
         const name = row.querySelector('strong');
-        if (name) name.title = [name.textContent.trim(), description?.textContent.trim()].filter(Boolean).join('\n');
-        if (description && description.textContent.trim() === t('No description')) description.remove();
+        if (name)
+        {
+            name.setAttribute('data-user-content', '');
+            name.title = [name.textContent.trim(), description?.textContent.trim()].filter(Boolean).join('\n');
+        }
+        if (description)
+        {
+            const descText = description.textContent.trim();
+            if (descText === legacyNoDescription || descText === noDescriptionLabel || descText === 'No description') description.remove();
+            else description.setAttribute('data-user-content', '');
+        }
         row.querySelector('.album-picker-meta')?.remove();
         row.classList.remove('is-complete');
         const checkbox = row.querySelector('input[type=checkbox]');
@@ -150,8 +141,8 @@ function rpMembershipReturn(modal, { isCreating, isDirty, returnToResults })
             returnToResults();
             modal.querySelector('.album-picker-new-button')?.focus({ preventScroll: true });
         };
-        if (isDirty()) rpConfirmDiscard({ title: rpText('Discard changes?', 'Отменить изменения?'),
-            message: rpText('The new album or collection has not been created.', 'Новый альбом или коллекция ещё не созданы.'), onDiscard: finish });
+        if (isDirty()) rpConfirmDiscard({ title: i18nT('shared:picker.discardChangesTitle'),
+            message: i18nT('shared:picker.discardMembershipMessage'), onDiscard: finish });
         else finish();
         return false;
     };
@@ -177,7 +168,7 @@ function rpApplyConnectionChanges(currentIds, context = {})
 
 function rpConfirmDiscard({ title, message, notice = '', onDiscard })
 {
-    openNestedModal(`<section class="modal rp-discard-modal" role="dialog" aria-modal="true" aria-labelledby="rpDiscardTitle"><header class="modal-header"><h2 id="rpDiscardTitle">${escapeHtml(title)}</h2></header><div class="modal-body"><p>${escapeHtml(message)}</p>${notice ? `<p>${escapeHtml(notice)}</p>` : ''}</div><footer class="modal-footer"><button type="button" class="button secondary" data-close>${rpText('Keep editing', 'Продолжить')}</button><button type="button" class="button danger" data-rp-discard>${rpText('Discard changes', 'Отменить изменения')}</button></footer></section>`);
+    openNestedModal(`<section class="modal rp-discard-modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="rpDiscardTitle"><header class="modal-header"><h2 id="rpDiscardTitle">${escapeHtml(title)}</h2></header><div class="modal-body"><p>${escapeHtml(message)}</p>${notice ? `<p>${escapeHtml(notice)}</p>` : ''}</div><footer class="modal-footer"><button type="button" class="button secondary" data-close>${escapeHtml(i18nT('shared:picker.keepEditing'))}</button><button type="button" class="button danger" data-rp-discard>${escapeHtml(i18nT('shared:picker.discardChanges'))}</button></footer></section>`);
     modalBackdrop.querySelector('[data-rp-discard]').addEventListener('click', () =>
     {
         closeModal({ force: true });
@@ -209,7 +200,7 @@ function rpEnhanceSortControl(root, selector)
     {
         const label = sortSelect.selectedOptions[0]?.textContent || '';
         sortTrigger.querySelector('.app-sort-current').textContent = label;
-        sortTrigger.setAttribute('aria-label', `${rpText('Sort', 'Сортировка')}: ${label}`);
+        sortTrigger.setAttribute('aria-label', `${i18nT('shared:picker.sort')}: ${label}`);
     };
     sortSelect.addEventListener('change', updateLabel);
     updateLabel();
@@ -221,8 +212,8 @@ function rpEnhanceSortControl(root, selector)
         menu.id = 'projectMenu';
         menu.className = 'menu-popover app-sort-popover rp-sort-menu';
         menu.setAttribute('role', 'menu');
-        menu.setAttribute('aria-label', rpText('Sort', 'Сортировка'));
-        menu.innerHTML = `<div class="app-sort-popover-group" role="group" aria-label="${escapeHtml(rpText('Sort by', 'Сортировать по'))}">${[...sortSelect.options]
+        menu.setAttribute('aria-label', i18nT('shared:picker.sort'));
+        menu.innerHTML = `<div class="app-sort-popover-group" role="group" aria-label="${escapeHtml(i18nT('shared:picker.sortBy'))}">${[...sortSelect.options]
             .filter(option => !option.hidden)
             .map(option => renderAppSortOption({
                 value: option.value,
@@ -254,12 +245,12 @@ function rpPhotoFilterFieldsMarkup(projectId, filters = {}, { tagged = false } =
 {
     const selected = projectPeopleIndex(acquireProjectReadModel(projectId)).eligibleById.get(filters.person);
     return `<div class="rp-photo-filters">
-        <label class="rp-filter-checkbox"><input type="checkbox" data-photo-filter-favorite ${filters.favorite ? 'checked' : ''}>${escapeHtml(rpText('Favorites only', 'Только избранное'))}</label>
-        ${tagged ? `<label class="rp-filter-checkbox"><input type="checkbox" data-photo-filter-tagged ${filters.tagged ? 'checked' : ''}>${escapeHtml(rpText('Tagged with this person', 'Связанные с этим человеком'))}</label>` : ''}
-        <div class="field rp-photo-person-field"><label for="rpPhotoPersonFilter">${escapeHtml(rpText('Person', 'Человек'))}</label>
+        <label class="rp-filter-checkbox"><input type="checkbox" data-photo-filter-favorite ${filters.favorite ? 'checked' : ''}>${escapeHtml(i18nT('shared:mediaPicker.favoritesOnly'))}</label>
+        ${tagged ? `<label class="rp-filter-checkbox"><input type="checkbox" data-photo-filter-tagged ${filters.tagged ? 'checked' : ''}>${escapeHtml(i18nT('shared:mediaPicker.taggedWithPerson'))}</label>` : ''}
+        <div class="field rp-photo-person-field"><label for="rpPhotoPersonFilter">${escapeHtml(i18nT('shared:mediaPicker.person'))}</label>
           <div class="rp-photo-person-combobox" data-photo-person-combobox data-project-id="${escapeHtml(projectId)}">
             <input id="rpPhotoPersonFilter" class="input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rpPhotoPersonOptions" autocomplete="off" data-photo-person-search
-              placeholder="${escapeHtml(rpText('Search people', 'Поиск людей'))}" value="${escapeHtml(selected ? personResourceDisplayName(selected) : '')}">
+              placeholder="${escapeHtml(i18nT('shared:mediaPicker.searchPeople'))}" value="${escapeHtml(selected ? personResourceDisplayName(selected) : '')}">
             <div class="rp-photo-person-options" data-photo-person-popup hidden>
               <div id="rpPhotoPersonOptions" role="listbox"></div>
               <div data-photo-person-pages></div>
@@ -287,9 +278,9 @@ function rpBindPhotoFilterFields(root, filters, onChange)
         const start = page * pageSize;
         const items = matches.slice(start, start + pageSize);
         list.innerHTML = items.map((item, index) => `<div role="option" id="rpPhotoPersonOption${index}"
-            data-photo-person-option="${escapeHtml(item.id)}" tabindex="-1">${escapeHtml(item.name)}</div>`).join('');
-        controls.innerHTML = (page ? `<button type="button" data-photo-person-page="-1">${escapeHtml(t('Previous page'))}</button>` : '')
-            + (start + items.length < matches.length ? `<button type="button" data-photo-person-page="1">${escapeHtml(t('Next page'))}</button>` : '');
+            data-photo-person-option="${escapeHtml(item.id)}" tabindex="-1" data-user-content>${escapeHtml(item.name)}</div>`).join('');
+        controls.innerHTML = (page ? `<button type="button" data-photo-person-page="-1">${escapeHtml(i18nT('shared:picker.previousPage'))}</button>` : '')
+            + (start + items.length < matches.length ? `<button type="button" data-photo-person-page="1">${escapeHtml(i18nT('shared:picker.nextPage'))}</button>` : '');
         input.removeAttribute('aria-activedescendant');
         active = -1;
     };
@@ -310,7 +301,7 @@ function rpBindPhotoFilterFields(root, filters, onChange)
             if (!prepared.search.has(item.id)) prepared.search.set(item.id, personSearchHaystack(item.person, [item.name]));
             return personSearchMatches(tokens, prepared.search.get(item.id));
         });
-        matches = [{ id: '', name: rpText('All people', 'Все люди') }, ...people];
+        matches = [{ id: '', name: i18nT('shared:mediaPicker.allPeople') }, ...people];
         page = 0;
         mount();
         popup.hidden = false;
@@ -407,24 +398,20 @@ function openResourcePicker(adapter, options = {})
         scrolls: new Map(), busy: false
     };
     const labels = {
-        photos: [rpText('Add photos', 'Добавить фотографии'), rpText('Upload photos', 'Загрузить фото')],
-        files: [rpText('Add files', 'Добавить файлы'), rpText('Upload files', 'Загрузить файлы')],
-        notes: [rpText('Add notes', 'Добавить заметки'), rpText('New note', 'Новая заметка')],
-        sources: [rpText('Add sources', 'Добавить источники'), rpText('New source', 'Новый источник')],
-        places: [rpText('Add places', 'Добавить места'), rpText('New place', 'Новое место')]
+        photos: [i18nT('shared:picker.actions.photosAdd'), i18nT('shared:picker.actions.photosCreate')],
+        files: [i18nT('shared:picker.actions.filesAdd'), i18nT('shared:picker.actions.filesCreate')],
+        notes: [i18nT('shared:picker.actions.notesAdd'), i18nT('shared:picker.actions.notesCreate')],
+        sources: [i18nT('shared:picker.actions.sourcesAdd'), i18nT('shared:picker.actions.sourcesCreate')],
+        places: [i18nT('shared:picker.actions.placesAdd'), i18nT('shared:picker.actions.placesCreate')]
     };
-    const title = {
-        photos: rpText('Manage photos', 'Связанные фотографии'), files: rpText('Manage files', 'Связанные файлы'),
-        notes: rpText('Manage notes', 'Связанные заметки'), sources: rpText('Manage sources', 'Связанные источники'),
-        places: rpText('Manage places', 'Связанные места')
-    }[adapter.kind];
+    const title = i18nT(`shared:picker.titles.${adapter.kind}`);
     const button = (action, contents, label, extra = '') => `<button type="button" class="icon-button" data-rp-action="${action}" aria-label="${esc(label)}" title="${esc(label)}" ${extra}>${contents || ''}</button>`;
-    (options.modalOpener || openModal)(`<section class="modal resource-picker" role="dialog" aria-modal="true" data-resource-picker="${adapter.kind}" aria-label="${esc(title)}">
-        <header class="modal-header"><div><h2 tabindex="-1" data-rp-heading>${esc(title)}</h2>${adapter.subtitle ? `<p title="${esc(adapter.subtitle)}">${esc(adapter.subtitle)}</p>` : ''}</div>${button('close', icon.close, rpText('Close', 'Закрыть'))}</header>
-        <div class="rp-toolbar">${adapter.kind === 'files' ? '' : `<button type="button" class="button secondary" data-rp-action="browse">${icon.folder || ''}<span>${rpText('Browse', 'Обзор')}</span></button>`}<label class="app-search-field rp-search">${icon.search}<input type="search" data-rp-search aria-label="${esc(rpText('Search', 'Поиск'))}" placeholder="${esc(rpText('Search', 'Поиск'))}"></label>${button('filters', icon.filter || icon.settings, rpText('Filters', 'Фильтры'))}<select data-rp-sort aria-label="${esc(rpText('Sort', 'Сортировка'))}"><option value="name">${rpText('Name', 'Название')}</option><option value="updated">${rpText('Recently updated', 'Недавно изменённые')}</option>${adapter.kind === 'photos' ? `<option value="date">${rpText('Photo date', 'Дата фотографии')}</option>` : ''}<option value="relevance" hidden>${rpText('Relevance', 'По совпадению')}</option></select><button type="button" class="button secondary rp-create" data-rp-action="create">${icon.plus}<span>${labels[adapter.kind][1]}</span></button></div>
-        <nav class="rp-path" aria-label="${esc(rpText('Location', 'Расположение'))}"></nav><div class="rp-error" role="alert" hidden></div>
+    (options.modalOpener || openModal)(`<section class="modal resource-picker" data-i18n-migrated role="dialog" aria-modal="true" data-resource-picker="${adapter.kind}" aria-label="${esc(title)}">
+        <header class="modal-header"><div><h2 tabindex="-1" data-rp-heading>${esc(title)}</h2>${adapter.subtitle ? `<p data-user-content title="${esc(adapter.subtitle)}">${esc(adapter.subtitle)}</p>` : ''}</div>${button('close', icon.close, i18nT('common:actions.close'))}</header>
+        <div class="rp-toolbar">${adapter.kind === 'files' ? '' : `<button type="button" class="button secondary" data-rp-action="browse">${icon.folder || ''}<span>${esc(i18nT('shared:picker.browse'))}</span></button>`}<label class="app-search-field rp-search">${icon.search}<input type="search" data-rp-search aria-label="${esc(i18nT('shared:picker.search'))}" placeholder="${esc(i18nT('shared:picker.search'))}"></label>${button('filters', icon.filter || icon.settings, i18nT('shared:picker.filters'))}<select data-rp-sort aria-label="${esc(i18nT('shared:picker.sort'))}"><option value="name">${esc(i18nT('shared:picker.sortName'))}</option><option value="updated">${esc(i18nT('shared:picker.sortUpdated'))}</option>${adapter.kind === 'photos' ? `<option value="date">${esc(i18nT('shared:picker.sortPhotoDate'))}</option>` : ''}<option value="relevance" hidden>${esc(i18nT('shared:picker.sortRelevance'))}</option></select><button type="button" class="button secondary rp-create" data-rp-action="create">${icon.plus}<span>${esc(labels[adapter.kind][1])}</span></button></div>
+        <nav class="rp-path" aria-label="${esc(i18nT('shared:picker.location'))}"></nav><div class="rp-error" role="alert" hidden></div>
         <div class="rp-content" tabindex="-1"></div>
-        <footer class="modal-footer"><div class="rp-selection-summary"><button type="button" class="rp-selected" data-rp-action="selected"></button><span data-rp-changes></span></div><div class="rp-footer-actions"><button type="button" class="button secondary" data-rp-action="close">${rpText('Cancel', 'Отмена')}</button><button type="button" class="button primary" data-rp-action="save">${rpText('Save changes', 'Сохранить изменения')}</button><button type="button" class="button primary" data-rp-action="preview-transfer" hidden></button><button type="button" class="button secondary" data-rp-action="results" hidden>${rpText('Done', 'Готово')}</button></div><span class="sr-only" data-rp-live aria-live="polite"></span></footer>
+        <footer class="modal-footer"><div class="rp-selection-summary"><button type="button" class="rp-selected" data-rp-action="selected"></button><span data-rp-changes></span></div><div class="rp-footer-actions"><button type="button" class="button secondary" data-rp-action="close">${esc(i18nT('common:actions.cancel'))}</button><button type="button" class="button primary" data-rp-action="save">${esc(i18nT('shared:picker.saveChanges'))}</button><button type="button" class="button primary" data-rp-action="preview-transfer" hidden></button><button type="button" class="button secondary" data-rp-action="results" hidden>${esc(i18nT('shared:picker.done'))}</button></div><span class="sr-only" data-rp-live aria-live="polite"></span></footer>
     </section>`);
     const root = modalBackdrop.querySelector('[data-resource-picker]');
     const sortTrigger = rpEnhanceSortControl(root, '[data-rp-sort]');
@@ -434,7 +421,7 @@ function openResourcePicker(adapter, options = {})
     const content = root.querySelector('.rp-content');
     const records = () => adapter.records().filter(Boolean);
     const idOf = record => String(adapter.id ? adapter.id(record) : record.id);
-    const scopes = () => adapter.scopes?.(session) || [{ id: 'all', label: rpText('All items', 'Все записи') }];
+    const scopes = () => adapter.scopes?.(session) || [{ id: 'all', label: i18nT('shared:picker.allItems') }];
     const key = () => `${session.view}:${session.scopeId}:${session.query}`;
     const remember = () => session.scrolls.set(key(), content.scrollTop);
     const switchView = view =>
@@ -474,7 +461,7 @@ function openResourcePicker(adapter, options = {})
         session.render();
         content.scrollTop = 0;
         root.querySelector('[data-rp-live]').textContent = ['photos', 'files'].includes(adapter.kind)
-            ? rpText('Uploaded items selected', 'Загруженные материалы выбраны') : rpText('Created item selected', 'Созданная запись выбрана');
+            ? i18nT('shared:picker.selectedCreatedFiles') : i18nT('shared:picker.selectedCreatedRecord');
     };
     session.openEditor = (launch, editorOptions = {}) =>
     {
@@ -487,9 +474,10 @@ function openResourcePicker(adapter, options = {})
             if (editorOptions.primaryLabel)
             {
                 const submit = editor?.querySelector('button[type="submit"]');
-                if (submit) submit.textContent = editorOptions.primaryLabel === 'Create and select'
-                    ? rpText('Create', 'Создать') : editorOptions.primaryLabel === 'Upload and select'
-                        ? rpText('Upload', 'Загрузить') : t(editorOptions.primaryLabel);
+                if (submit) submit.textContent = editorOptions.primaryLabel === 'Create and select' || editorOptions.primaryLabel === 'Create'
+                    ? i18nT('shared:picker.actions.create') : editorOptions.primaryLabel === 'Upload and select'
+                        ? i18nT('shared:picker.actions.upload') : editorOptions.primaryLabel === 'Done'
+                            ? i18nT('shared:picker.done') : t(editorOptions.primaryLabel);
             }
             return editor;
         };
@@ -510,7 +498,7 @@ function openResourcePicker(adapter, options = {})
         remember();
         session.render();
         [...root.querySelectorAll('[data-rp-check]')].find(field => field.dataset.rpCheck === id)?.focus({ preventScroll: true });
-        root.querySelector('[data-rp-live]').textContent = `${rpText('Selected', 'Выбрано')}: ${session.selectedIds.size}`;
+        root.querySelector('[data-rp-live]').textContent = i18nT('shared:picker.selectedLive', { count: session.selectedIds.size });
     };
     const rowHtml = record =>
     {
@@ -519,26 +507,20 @@ function openResourcePicker(adapter, options = {})
         const name = detail.title || adapter.name(record);
         const selected = session.selectedIds.has(id);
         const uploaded = ['photos', 'files'].includes(adapter.kind) && session.createdIds.has(id);
-        return `<article class="rp-record ${selected ? 'is-selected' : ''}"><label class="rp-record-select">${detail.imageHtml ? `<div class="rp-thumbnail">${detail.imageHtml}</div>` : `<span class="rp-record-icon">${detail.icon || icon[adapter.kind.slice(0, -1)] || icon.file || ''}</span>`}<span class="rp-record-copy"><span class="rp-record-title"><strong title="${esc(name)}">${esc(name)}</strong>${uploaded ? `<span class="rp-uploaded-marker">${rpText('Uploaded', 'Загружено')}</span>` : ''}</span>${detail.description ? `<span class="rp-description">${esc(detail.description)}</span>` : ''}${detail.meta ? `<small>${esc(detail.meta)}</small>` : ''}</span><input type="checkbox" data-rp-check="${esc(id)}" value="${esc(id)}" aria-label="${esc(name)}" ${selected ? 'checked' : ''}></label>${adapter.preview ? button(`preview:${id}`, icon.eye || icon.search, `${rpText('Preview', 'Просмотр')}: ${name}`) : ''}</article>`;
+        return `<article class="rp-record ${selected ? 'is-selected' : ''}"><label class="rp-record-select">${detail.imageHtml ? `<div class="rp-thumbnail">${detail.imageHtml}</div>` : `<span class="rp-record-icon">${detail.icon || icon[adapter.kind.slice(0, -1)] || icon.file || ''}</span>`}<span class="rp-record-copy"><span class="rp-record-title"><strong data-user-content title="${esc(name)}">${esc(name)}</strong>${uploaded ? `<span class="rp-uploaded-marker">${esc(i18nT('shared:picker.uploaded'))}</span>` : ''}</span>${detail.description ? `<span class="rp-description" data-user-content>${esc(detail.description)}</span>` : ''}${detail.meta ? `<small data-user-content>${esc(detail.meta)}</small>` : ''}</span><input type="checkbox" data-rp-check="${esc(id)}" value="${esc(id)}" aria-label="${esc(name)}" ${selected ? 'checked' : ''}></label>${adapter.preview ? button(`preview:${id}`, icon.eye || icon.search, i18nT('shared:picker.previewNamed', { name })) : ''}</article>`;
     };
     const emptyHtml = () =>
     {
         const searching = Boolean(session.query.trim() || Object.values(session.filters).some(Boolean));
         const allLinked = adapter.mode !== 'manage' && records().length > 0 && records().every(record => session.existingIds.has(idOf(record)));
-        const headings = {
-            photos: rpText('No photos yet', 'Фотографий пока нет'),
-            files: rpText('No files here yet', 'Файлов пока нет'),
-            notes: rpText('No notes here yet', 'Заметок пока нет'),
-            sources: rpText('No sources here yet', 'Источников пока нет'),
-            places: rpText('No places here yet', 'Мест пока нет')
-        };
-        const heading = session.view === 'selected' ? rpText('Nothing selected', 'Ничего не выбрано')
-            : searching ? rpText('No matches found', 'Ничего не найдено')
-                : allLinked ? rpText('Everything here is already linked', 'Все записи уже связаны') : headings[adapter.kind];
-        const description = searching ? rpText('Try another search or clear the filters.', 'Измените запрос или сбросьте фильтры.')
-            : allLinked ? rpText('Choose another location or create a new record.', 'Выберите другой раздел или создайте запись.')
-                : rpText('Browse another location or add a new item.', 'Выберите другой раздел или создайте запись.');
-        return `<div class="rp-empty"><h3>${heading}</h3><p>${description}</p><button type="button" class="button secondary" data-rp-action="${session.view === 'selected' ? 'results' : searching ? 'clear-filters' : 'create'}">${session.view === 'selected' ? rpText('Done', 'Готово') : searching ? rpText('Clear search and filters', 'Сбросить поиск и фильтры') : labels[adapter.kind][1]}</button></div>`;
+        const heading = session.view === 'selected' ? i18nT('shared:picker.empty.nothingSelected')
+            : searching ? i18nT('shared:picker.empty.noMatchesFound')
+                : allLinked ? i18nT('shared:picker.empty.allLinked') : i18nT(`shared:picker.empty.${adapter.kind}`);
+        const description = searching ? i18nT('shared:picker.empty.tryAnotherSearch')
+            : allLinked ? i18nT('shared:picker.empty.chooseLocationOrCreateRecord')
+                : i18nT('shared:picker.empty.browseOrAddItem');
+        const actionLabel = session.view === 'selected' ? i18nT('shared:picker.done') : searching ? i18nT('shared:picker.empty.clearSearchAndFilters') : labels[adapter.kind][1];
+        return `<div class="rp-empty"><h3>${esc(heading)}</h3><p>${esc(description)}</p><button type="button" class="button secondary" data-rp-action="${session.view === 'selected' ? 'results' : searching ? 'clear-filters' : 'create'}">${esc(actionLabel)}</button></div>`;
     };
     const results = () =>
     {
@@ -592,23 +574,23 @@ function openResourcePicker(adapter, options = {})
         const panel = document.createElement('section');
         panel.className = 'rp-filter-panel';
         panel.setAttribute('role', 'dialog');
-        panel.setAttribute('aria-label', rpText('Filters', 'Фильтры'));
-        panel.innerHTML = `<h3>${rpText('Filters', 'Фильтры')}</h3><div class="rp-filters">${adapter.kind === 'photos' ? rpPhotoFilterFieldsMarkup(session.projectId, session.filters) : (adapter.filters?.(session) || []).map(field =>
+        panel.setAttribute('aria-label', i18nT('shared:picker.filters'));
+        panel.innerHTML = `<h3>${esc(i18nT('shared:picker.filters'))}</h3><div class="rp-filters">${adapter.kind === 'photos' ? rpPhotoFilterFieldsMarkup(session.projectId, session.filters) : (adapter.filters?.(session) || []).map(field =>
             `<label class="field ${field.type === 'checkbox' ? 'rp-filter-checkbox' : ''}">${field.type === 'checkbox'
                 ? `<input type="checkbox" data-rp-filter="${esc(field.key)}" ${session.filters[field.key] ? 'checked' : ''}>${esc(field.label)}`
                 : `<span>${esc(field.label)}</span>${field.type === 'select'
                     ? `<span class="common-select-shell"><select class="common-select" data-rp-filter="${esc(field.key)}">${field.options.map(option => `<option value="${esc(option.value)}" ${String(session.filters[field.key] || '') === String(option.value) ? 'selected' : ''}>${esc(option.label)}</option>`).join('')}</select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></span>`
                     : `<input class="input" type="date" data-rp-filter="${esc(field.key)}" value="${esc(session.filters[field.key] || '')}">`}`}</label>`).join('')}</div>
-            <p class="rp-filter-error" role="alert" hidden></p><div class="rp-filter-actions"><button type="button" class="button secondary" data-rp-action="reset-filters">${rpText('Clear filters', 'Сбросить фильтры')}</button><button type="button" class="button primary" data-rp-action="close-filters">${rpText('Done', 'Готово')}</button></div>`;
+            <p class="rp-filter-error" role="alert" hidden></p><div class="rp-filter-actions"><button type="button" class="button secondary" data-rp-action="reset-filters">${esc(i18nT('shared:picker.clearFilters'))}</button><button type="button" class="button primary" data-rp-action="close-filters">${esc(i18nT('shared:picker.done'))}</button></div>`;
         root.append(panel);
         if (adapter.kind === 'photos') rpBindPhotoFilterFields(panel.querySelector('.rp-photo-filters'), { ...session.filters }, values => { session.filters = values; session.render(); });
         const trigger = root.querySelector('[data-rp-action="filters"]');
         const bounds = root.getBoundingClientRect();
         const target = trigger.getBoundingClientRect();
-        panel.style.top = `${target.bottom - bounds.top + 8}px`;
-        panel.style.right = adapter.kind === 'photos' ? (bounds.width <= 600 ? '12px' : '24px')
-            : `${Math.max(12, Math.min(bounds.width - 340, bounds.right - target.right))}px`;
-        panel.style.maxHeight = `${Math.max(180, bounds.bottom - target.bottom - 100)}px`;
+        panel.style.setProperty('--rp-filter-top', `${target.bottom - bounds.top + 8}px`);
+        panel.style.setProperty('--rp-filter-right', adapter.kind === 'photos' ? (bounds.width <= 600 ? '12px' : '24px')
+            : `${Math.max(12, Math.min(bounds.width - 340, bounds.right - target.right))}px`);
+        panel.style.setProperty('--rp-filter-max-height', `${Math.max(180, bounds.bottom - target.bottom - 100)}px`);
         trigger.setAttribute('aria-expanded', 'true');
         panel.querySelector('input,select,button')?.focus({ preventScroll: true });
     };
@@ -619,11 +601,11 @@ function openResourcePicker(adapter, options = {})
         if (session.view !== 'results') { switchView('results'); return false; }
         const newSourcePending = adapter.kind === 'sources' && session.createdIds.size > 0;
         if (!session.getChanges().decisions.length && !newSourcePending) return true;
-        rpConfirmDiscard({ title: rpText('Discard connection changes?', 'Отменить изменения связей?'),
+        rpConfirmDiscard({ title: i18nT('shared:picker.discardConnectionTitle'),
             message: newSourcePending
-                ? rpText('The new Source will remain in the project without a connection to this record. Cancel anyway?', 'Новый источник останется в проекте без связи с этой записью. Всё равно отменить?')
-                : rpText('Your connection changes have not been saved.', 'Изменения связей ещё не сохранены.'),
-            notice: session.createdIds.size && !newSourcePending ? rpText('New resources will remain in the project.', 'Новые материалы останутся в проекте.') : '',
+                ? i18nT('shared:picker.discardNewSourceMessage')
+                : i18nT('shared:picker.discardConnectionMessage'),
+            notice: session.createdIds.size && !newSourcePending ? i18nT('shared:picker.discardNoticeRemaining') : '',
             onDiscard: () => closeModal({ force: true }) });
         return false;
     };
@@ -639,7 +621,7 @@ function openResourcePicker(adapter, options = {})
         sortField.querySelector('[value="relevance"]').hidden = !session.query.trim();
         sortField.value = session.sort;
         sortTrigger.textContent = sortField.selectedOptions[0]?.textContent || '';
-        sortTrigger.setAttribute('aria-label', `${rpText('Sort', 'Сортировка')}: ${sortTrigger.textContent}`);
+        sortTrigger.setAttribute('aria-label', `${i18nT('shared:picker.sort')}: ${sortTrigger.textContent}`);
         const allScopes = scopes();
         const currentScope = allScopes.find(scope => scope.id === session.scopeId) || allScopes[0];
         const ancestors = [];
@@ -660,17 +642,17 @@ function openResourcePicker(adapter, options = {})
         path.innerHTML = `<span class="rp-path-icon" aria-hidden="true">${adapter.kind === 'files' ? icon.folderyellow : adapter.kind === 'places' ? icon.mapPin : icon.folder}</span>${ancestors.filter(Boolean).map(scope => `<button type="button" data-rp-scope="${esc(scope.id)}" title="${esc(scope.label)}">${esc(scope.label)}</button><span aria-hidden="true">${icon.chevron}</span>`).join('')}<span aria-current="page" title="${esc(currentScope?.label || '')}">${esc(currentScope?.label || '')}</span>`;
         if (session.view === 'browse')
         {
-            content.innerHTML = `<h3 class="rp-view-heading">${rpText('Browse', 'Обзор')}</h3><div class="rp-scopes">${allScopes.map(scope => `<button type="button" data-rp-scope="${esc(scope.id)}" class="rp-scope ${scope.id === session.scopeId ? 'is-selected' : ''}" ${scope.parentId ? 'style="padding-left:32px"' : ''}>${scope.icon || icon.folder || ''}<span>${esc(scope.label)}</span>${icon.chevron}</button>`).join('')}</div>`;
+            content.innerHTML = `<h3 class="rp-view-heading">${esc(i18nT('shared:picker.browse'))}</h3><div class="rp-scopes">${allScopes.map(scope => `<button type="button" data-rp-scope="${esc(scope.id)}" class="rp-scope ${scope.id === session.scopeId ? 'is-selected' : ''}" ${scope.parentId ? 'style="padding-left:32px"' : ''}>${scope.icon || icon.folder || ''}<span data-user-content>${esc(scope.label)}</span>${icon.chevron}</button>`).join('')}</div>`;
         }
         else if (session.view === 'filters')
         {
-            content.innerHTML = `<div class="rp-filters">${adapter.kind === 'photos' ? rpPhotoFilterFieldsMarkup(session.projectId, session.filters) : (adapter.filters?.(session) || []).map(field => `<label>${field.type === 'checkbox' ? `<input type="checkbox" data-rp-filter="${esc(field.key)}" ${session.filters[field.key] ? 'checked' : ''}>${esc(field.label)}` : `<span>${esc(field.label)}</span>${field.type === 'select' ? `<select data-rp-filter="${esc(field.key)}">${field.options.map(option => `<option value="${esc(option.value)}" ${String(session.filters[field.key] || '') === String(option.value) ? 'selected' : ''}>${esc(option.label)}</option>`).join('')}</select>` : `<input type="date" data-rp-filter="${esc(field.key)}" value="${esc(session.filters[field.key] || '')}">`}`}</label>`).join('')}<button type="button" class="button secondary" data-rp-action="clear-filters">${rpText('Clear filters', 'Сбросить фильтры')}</button><button type="button" class="button primary" data-rp-action="results">${rpText('Show results', 'Показать результаты')}</button></div>`;
+            content.innerHTML = `<div class="rp-filters">${adapter.kind === 'photos' ? rpPhotoFilterFieldsMarkup(session.projectId, session.filters) : (adapter.filters?.(session) || []).map(field => `<label>${field.type === 'checkbox' ? `<input type="checkbox" data-rp-filter="${esc(field.key)}" ${session.filters[field.key] ? 'checked' : ''}>${esc(field.label)}` : `<span>${esc(field.label)}</span>${field.type === 'select' ? `<select data-rp-filter="${esc(field.key)}">${field.options.map(option => `<option value="${esc(option.value)}" ${String(session.filters[field.key] || '') === String(option.value) ? 'selected' : ''}>${esc(option.label)}</option>`).join('')}</select>` : `<input type="date" data-rp-filter="${esc(field.key)}" value="${esc(session.filters[field.key] || '')}">`}`}</label>`).join('')}<button type="button" class="button secondary" data-rp-action="clear-filters">${esc(i18nT('shared:picker.clearFilters'))}</button><button type="button" class="button primary" data-rp-action="results">${esc(i18nT('shared:picker.showResults'))}</button></div>`;
             if (adapter.kind === 'photos') rpBindPhotoFilterFields(content.querySelector('.rp-photo-filters'), { ...session.filters }, values => { session.filters = values; session.render(); });
         }
         else if (session.view === 'preview')
         {
             const record = lookup(session.previewId);
-            content.innerHTML = record ? `<div class="rp-preview">${adapter.preview(record, session)}</div>` : `<div class="rp-empty">${rpText('This item is no longer available.', 'Запись больше недоступна.')}</div>`;
+            content.innerHTML = record ? `<div class="rp-preview">${adapter.preview(record, session)}</div>` : `<div class="rp-empty">${esc(i18nT('shared:picker.itemUnavailable'))}</div>`;
             if (record) adapter.bindPreview?.(content, record, session);
         }
         else
@@ -696,7 +678,7 @@ function openResourcePicker(adapter, options = {})
                     groups.get(location).push(file);
                 });
                 rows = [...groups].sort(([a], [b]) => a.localeCompare(b, state.language === 'ru' ? 'ru' : 'en'))
-                    .map(([location, files]) => `<h3 class="rp-view-heading">${esc(location)}</h3>${files.map(rowHtml).join('')}`).join('');
+                    .map(([location, files]) => `<h3 class="rp-view-heading" data-user-content>${esc(location)}</h3>${files.map(rowHtml).join('')}`).join('');
             }
             if (adapter.kind === 'places' && session.scopeId === 'all' && !session.query.trim() && session.view === 'results')
             {
@@ -704,15 +686,16 @@ function openResourcePicker(adapter, options = {})
                 visible.forEach(record =>
                 {
                     const country = placeCountry(record);
-                    const key = !country || country === 'Other places' ? rpText('Other places', 'Другие места') : country;
+                    const key = !country || country === 'Other places' ? i18nT('shared:picker.otherPlaces') : country;
                     if (!groups.has(key)) groups.set(key, []);
                     groups.get(key).push(record);
                 });
                 rows = [...groups].sort(([a], [b]) => a.localeCompare(b, state.language === 'ru' ? 'ru' : 'en'))
-                    .map(([country, group]) => `<h3 class="rp-country-heading">${esc(country)}</h3>${group.map(rowHtml).join('')}`).join('');
+                    .map(([country, group]) => `<h3 class="rp-country-heading" data-user-content>${esc(country)}</h3>${group.map(rowHtml).join('')}`).join('');
             }
-            const uploadHtml = uploads.length ? `<section class="rp-uploaded-group" aria-label="${rpText('Uploaded', 'Загружено')}"><h3 class="rp-uploaded-heading">${rpText('Uploaded', 'Загружено')}</h3><div class="rp-results ${adapter.kind === 'photos' ? 'rp-photo-grid' : ''}">${uploads.map(rowHtml).join('')}</div></section>` : '';
-            content.innerHTML = uploadHtml + folderHtml + (items.length ? `<div class="rp-results ${adapter.kind === 'photos' ? 'rp-photo-grid' : ''}">${rows}</div>${items.length > session.limit ? `<button type="button" class="button secondary rp-load-more" data-rp-action="more">${rpText('Load more', 'Показать ещё')}</button>` : ''}` : folders.length || uploads.length ? '' : emptyHtml());
+            const uploadLabel = i18nT('shared:picker.uploaded');
+            const uploadHtml = uploads.length ? `<section class="rp-uploaded-group" aria-label="${esc(uploadLabel)}"><h3 class="rp-uploaded-heading">${esc(uploadLabel)}</h3><div class="rp-results ${adapter.kind === 'photos' ? 'rp-photo-grid' : ''}">${uploads.map(rowHtml).join('')}</div></section>` : '';
+            content.innerHTML = uploadHtml + folderHtml + (items.length ? `<div class="rp-results ${adapter.kind === 'photos' ? 'rp-photo-grid' : ''}">${rows}</div>${items.length > session.limit ? `<button type="button" class="button secondary rp-load-more" data-rp-action="more">${esc(i18nT('shared:picker.loadMore'))}</button>` : ''}` : folders.length || uploads.length ? '' : emptyHtml());
         }
         content.scrollTop = session.scrolls.get(key()) || 0;
         content.querySelectorAll('img').forEach(image => { image.loading = 'lazy'; image.decoding = 'async'; });
@@ -723,10 +706,10 @@ function openResourcePicker(adapter, options = {})
         const changes = session.getChanges();
         const summary = root.querySelector('.rp-selection-summary');
         summary.hidden = ['preview', 'browse'].includes(session.view);
-        root.querySelector('.rp-selected').innerHTML = `${rpText('Selected', 'Выбрано')} (${session.selectedIds.size}) ${icon.chevron}`;
+        root.querySelector('.rp-selected').innerHTML = `${esc(i18nT('shared:picker.selectedButton', { count: session.selectedIds.size }))} ${icon.chevron}`;
         root.querySelector('.rp-selected').disabled = !session.selectedIds.size && !changes.decisions.length && !session.partialIds.size;
         root.querySelector('[data-rp-changes]').textContent = changes.decisions.length
-            ? rpText(`${changes.addedIds.length} to connect · ${changes.removedIds.length} to disconnect`, `Добавить: ${changes.addedIds.length} · Убрать: ${changes.removedIds.length}`) : '';
+            ? i18nT('shared:picker.changesSummary', { added: changes.addedIds.length, removed: changes.removedIds.length }) : '';
         const save = root.querySelector('[data-rp-action="save"]');
         save.disabled = session.busy || !changes.decisions.length;
         save.hidden = session.view !== 'results';
@@ -734,7 +717,7 @@ function openResourcePicker(adapter, options = {})
         root.querySelector('.rp-footer-actions [data-rp-action="results"]').hidden = session.view !== 'selected';
         const transfer = root.querySelector('[data-rp-action="preview-transfer"]');
         transfer.hidden = session.view !== 'preview';
-        transfer.textContent = session.selectedIds.has(session.previewId) ? rpText('Disconnect', 'Убрать связь') : rpText('Connect', 'Связать');
+        transfer.textContent = session.selectedIds.has(session.previewId) ? i18nT('shared:picker.disconnect') : i18nT('shared:picker.connect');
         root.querySelector('[data-rp-action="filters"]').classList.toggle('is-active', Object.values(session.filters).some(Boolean));
         if (session.busy) root.querySelectorAll('button,input,select').forEach(control => { control.disabled = true; });
     };
@@ -748,7 +731,7 @@ function openResourcePicker(adapter, options = {})
             const invalid = session.filterDraft.dateFrom && session.filterDraft.dateTo && session.filterDraft.dateFrom > session.filterDraft.dateTo;
             const error = root.querySelector('.rp-filter-error');
             error.hidden = !invalid;
-            error.textContent = invalid ? rpText('The end date must not be before the start date.', 'Конечная дата не может быть раньше начальной.') : '';
+            error.textContent = invalid ? i18nT('shared:picker.endDateBeforeStart') : '';
             if (!invalid)
             {
                 session.filters = { ...session.filterDraft };
@@ -813,22 +796,22 @@ function openResourcePicker(adapter, options = {})
         else if (action === 'save' && !session.busy)
         {
             const valid = adapter.validate?.(session);
-            if (currentProjectId() !== session.projectId || valid === false || typeof valid === 'string') { session.error(typeof valid === 'string' ? valid : rpText('The destination is no longer available.', 'Место назначения больше недоступно.')); return; }
+            if (currentProjectId() !== session.projectId || valid === false || typeof valid === 'string') { session.error(typeof valid === 'string' ? valid : i18nT('shared:picker.destinationUnavailable')); return; }
             const ids = [...session.selectedIds];
             const changes = session.getChanges();
-            if (changes.addedIds.some(id => !lookup(id))) { session.error(rpText('An item is no longer available. Review your selection.', 'Запись больше недоступна. Проверьте выбор.')); return; }
+            if (changes.addedIds.some(id => !lookup(id))) { session.error(i18nT('shared:picker.itemSelectionUnavailable')); return; }
             session.busy = true; session.render();
             try
             {
                 const result = await adapter.commit(ids, { session, mode: 'manage', existingIds: [...session.existingIds], changes });
                 if (result === false || result === null || result?.ok === false)
                 {
-                    if (!result?.cancelled) session.error(result?.message || rpText('Could not save the links. Please try again.', 'Не удалось сохранить связи. Повторите попытку.'));
+                    if (!result?.cancelled) session.error(result?.message || i18nT('shared:picker.saveLinksRetry'));
                     else requestAnimationFrame(() => root.querySelector('[data-rp-action="save"]').focus());
                 }
                 else { closeModal({ force: true }); adapter.afterCommit?.(ids, result, session); }
             }
-            catch (error) { session.error(error.message || rpText('Could not save the links.', 'Не удалось сохранить связи.')); }
+            catch (error) { session.error(error.message || i18nT('shared:picker.saveLinksFailed')); }
             finally { session.busy = false; session.render(); }
         }
     });
@@ -838,9 +821,6 @@ function openResourcePicker(adapter, options = {})
     });
     modalBackdrop.beforeClose = requestClose;
     session.render();
-    // The opener localized the modal before the first results were rendered.
-    // Localize this first batch now, while its mutation-observer replay is suppressed.
-    localizeUI(root, { suppressObserverReplay: true });
     requestAnimationFrame(() => root.querySelector('[data-rp-heading]')?.focus({ preventScroll: true }));
     return session;
 }

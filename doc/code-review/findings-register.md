@@ -200,7 +200,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 - **Severity:** Minor
 - **Area:** CSS architecture
-- **Status:** open
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-07
 - **Found in:** [2026-12-03 baseline](reviews/2026-12-03-baseline.md)
 
 **Evidence.** There are 99 `!important` declarations across 16 stylesheets (95 when this finding was recorded). 41 sit in [foundation.css](../../src/core/foundation.css#L3713), largely responsive overrides of module layout (`body.mobile-details-open ... { display:none!important }` at [:3713](../../src/core/foundation.css#L3713), the mobile choice sheet at [:3725-3738](../../src/core/foundation.css#L3725-L3738), and sidebar visibility at [:3812](../../src/core/foundation.css#L3812) and [:3837](../../src/core/foundation.css#L3837)). 13 more are in [resource-picker.css](../../src/shared/resource-picker.css#L34), and the rest are spread across module stylesheets.
@@ -211,13 +212,16 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 **Acceptance checks.** The exception is documented where CSS ownership is described; the count of non-exception `!important` declarations decreases or stays justified; founder browser QA confirms mobile sheets, drawers and inspectors are unchanged.
 
+**Fix evidence (2026-12-07, #309 Stage 2).** Removed all 13 `!important` declarations from [resource-picker.css](../../src/shared/resource-picker.css) (replacing them with scoped selectors, `--rp-filter-*` custom properties updated from [resource-picker.js](../../src/shared/resource-picker.js), preview-stage CSS sizing instead of inline style in [resource-picker-media.js](../../src/shared/resource-picker-media.js), and grouped desktop `[hidden]` cascade rules) and removed the redundant `!important` rule from [controls.css](../../src/shared/controls.css) covered by `foundation.css`. Documented the accepted `foundation.css` `@media (max-width: 900px)` cross-module mobile drawer/sheet exception in [code-style.md](../code-style.md#css-and-localization). Visual/mobile browser QA remains founder-pending.
+
 ---
 
 ## CR-009 - No check protects the shared-global load contract
 
 - **Severity:** Minor
 - **Area:** Standards enforcement
-- **Status:** open
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-07
 - **Found in:** [2026-12-03 baseline](reviews/2026-12-03-baseline.md)
 
 **Evidence.** A scan of the 149 application scripts in `src/index.html` found 3,908 top-level bindings and zero collisions, so the contract currently holds. Nothing enforces it: [package.json:9-14](../../package.json#L9-L14) has no lint script, no linter dependency, and the `test` script intentionally fails. The `.markdownlint*.yaml` files exist without an installed linter. A duplicate `const` or `let` in two concatenated scripts is a load-time `SyntaxError` that blanks the application.
@@ -228,13 +232,16 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 **Acceptance checks.** The check fails on a synthetic duplicate added temporarily and passes on the current tree; the suite is listed in the tests documentation; no build or workflow file changes without approval.
 
+**Fix evidence (2026-12-07, #309 Stage 2).** Added dependency-free [test-global-load-contract.cjs](../../tests/shared/test-global-load-contract.cjs) (registered in [tests/README.md](../../tests/README.md)) that parses `src/index.html`, checks unique/existing CSS & script entries, compiles all 147 non-standalone classic scripts together via `vm.Script`, and asserts a synthetic duplicate top-level `const` binding throws `SyntaxError`. Zero build or CI changes made.
+
 ---
 
 ## CR-010 - Raw HTML sinks rely on convention-only escaping
 
 - **Severity:** Minor
 - **Area:** Security, maintainability
-- **Status:** open
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-07
 - **Found in:** [2026-12-03 baseline](reviews/2026-12-03-baseline.md)
 
 **Evidence.** Source contains 223 `.innerHTML` assignments (222 when recorded), one shared `escapeHtml` helper at [shared-actions.js:2998](../../src/shared/shared-actions.js#L2998), and exactly one sanitizer, `sanitizeImportedDocumentHtml` at [archive-documents.js:34-40](../../src/modules/archive/archive-documents.js#L34-L40), which wraps `DOMPurify.sanitize` for imported DOCX. Sampled sinks escape record fields correctly, and the GEDCOM and DOCX import paths pass text through the shared helper or the sanitizer. There is no static check or lint rule against adding an unescaped interpolation of imported or user-edited text.
@@ -244,6 +251,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Fix guidance.** State the escaping policy where rendering conventions belong: interpolated record or label text passes `escapeHtml` or a translated-text helper; new code prefers `textContent`/`createElement`; raw HTML is limited to reviewed builders. Optionally maintain a short allowlist of sanctioned raw sinks. Do not mass-rewrite existing templates.
 
 **Acceptance checks.** The policy is documented; a sample audit of the changed area finds no unescaped record fields; any new raw sink in the change is justified in review.
+
+**Fix evidence (2026-12-07, #309 Stage 2).** Documented the DOM escaping policy, `i18nT` HTML-escaping rule (`escapeValue: false`), and allowlisted pre-sanitized HTML pipelines (DOMPurify DOCX, Quill delta, static icons, validated `http:`/`https:` URLs) in [code-style.md](../code-style.md#dom-and-imported-content). Audited all `.innerHTML` templates across `src/shared/` (`resource-picker*.js`, `entity-link-pickers.js`, `upload-staging.js`, `date-and-place-fields.js`, `genealogy-date-editor.js`, `person-name-helpers.js`, `filter-interactions.js`, `inspector-sort.js`) and fixed unescaped `i18nT`/label interpolations in resource pickers while verifying imported DOCX sanitization via `tests/archive/test-docx-sanitization.cjs`.
 
 ---
 

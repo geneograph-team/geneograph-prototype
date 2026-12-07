@@ -12,7 +12,7 @@
 
     function rpMediaFavoriteFilter()
     {
-        return { key: 'favorite', label: rpText('Favorites only', 'Только избранное'), type: 'checkbox' };
+        return { key: 'favorite', label: i18nT('shared:mediaPicker.favoritesOnly'), type: 'checkbox' };
     }
     function rpMediaAfterCommit(config, ids, result, session, kind)
     {
@@ -32,20 +32,20 @@
 
     function rpMediaThumbnail(source, title)
     {
-        const missingLabel = `${title} · ${rpText('Image unavailable', 'Изображение недоступно')}`;
+        const missingLabel = `${title} · ${i18nT('shared:mediaPicker.imageUnavailable')}`;
         return `<span class="rp-media-thumbnail${source ? ' has-image' : ' is-placeholder'}" role="img" data-missing-label="${escapeHtml(missingLabel)}" aria-label="${escapeHtml(source ? title : missingLabel)}">${source ? `<img src="${escapeHtml(source)}" alt="${escapeHtml(title)}" loading="lazy" onerror="this.parentElement.setAttribute('aria-label',this.parentElement.dataset.missingLabel);this.parentElement.classList.remove('has-image');this.parentElement.classList.add('is-placeholder');this.remove()">` : ''}${icon.photo || icon.file || ''}</span>`;
     }
 
     function rpMediaPreview(html, title, date = '')
     {
         return `<section class="rp-media-preview" aria-label="${escapeHtml(title)}">
-            <header class="rp-media-preview-header"><div class="rp-media-preview-identity"><h3>${escapeHtml(title)}</h3>${date ? `<p>${escapeHtml(date)}</p>` : ''}</div>
-            <div class="rp-media-preview-tools" role="toolbar" aria-label="${escapeHtml(rpText('Zoom', 'Масштаб'))}">
-                <button type="button" class="icon-button" data-rp-media-zoom="out" aria-label="${escapeHtml(rpText('Zoom out', 'Уменьшить'))}" title="${escapeHtml(rpText('Zoom out', 'Уменьшить'))}">${icon.zoomOut}</button>
-                <button type="button" class="button secondary" data-rp-media-zoom="fit">${escapeHtml(rpText('Fit', 'Вписать'))}</button>
-                <button type="button" class="icon-button" data-rp-media-zoom="in" aria-label="${escapeHtml(rpText('Zoom in', 'Увеличить'))}" title="${escapeHtml(rpText('Zoom in', 'Увеличить'))}">${icon.zoomIn}</button>
+            <header class="rp-media-preview-header"><div class="rp-media-preview-identity"><h3 data-user-content>${escapeHtml(title)}</h3>${date ? `<p>${escapeHtml(date)}</p>` : ''}</div>
+            <div class="rp-media-preview-tools" role="toolbar" aria-label="${escapeHtml(i18nT('shared:mediaPicker.zoom'))}">
+                <button type="button" class="icon-button" data-rp-media-zoom="out" aria-label="${escapeHtml(i18nT('shared:mediaPicker.zoomOut'))}" title="${escapeHtml(i18nT('shared:mediaPicker.zoomOut'))}">${icon.zoomOut}</button>
+                <button type="button" class="button secondary" data-rp-media-zoom="fit">${escapeHtml(i18nT('shared:mediaPicker.fit'))}</button>
+                <button type="button" class="icon-button" data-rp-media-zoom="in" aria-label="${escapeHtml(i18nT('shared:mediaPicker.zoomIn'))}" title="${escapeHtml(i18nT('shared:mediaPicker.zoomIn'))}">${icon.zoomIn}</button>
             </div></header>
-            <div class="rp-media-preview-stage" data-rp-media-stage style="height:360px;max-height:50vh;overflow:auto;display:grid;place-items:center">${html}</div>
+            <div class="rp-media-preview-stage" data-rp-media-stage>${html}</div>
         </section>`;
     }
 
@@ -97,18 +97,19 @@
 
     function rpCreatePhotoUpload(session, config)
     {
-        const title = rpText('Upload photos', 'Загрузить фотографии');
-        return session.openForm(`<form class="modal rp-upload-staging" data-rp-photo-upload>
-            <div class="modal-header"><h2>${escapeHtml(title)}</h2><button type="button" class="close-button" data-close aria-label="${escapeHtml(rpText('Close', 'Закрыть'))}">${icon.close}</button></div>
+        const title = i18nT('shared:mediaPicker.uploadPhotos');
+        const maxMb = Math.round(PHOTO_UPLOAD_MAX_BYTES / 1048576);
+        return session.openForm(`<form class="modal rp-upload-staging" data-i18n-migrated data-rp-photo-upload>
+            <div class="modal-header"><h2>${escapeHtml(title)}</h2><button type="button" class="close-button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
             <div class="modal-body">
                 <div class="upload-dropzone" data-rp-upload-dropzone tabindex="0" role="button" aria-label="${escapeHtml(title)}">
                     <input type="file" hidden multiple accept="${PHOTO_UPLOAD_ALLOWED_TYPES.join(',')}" data-rp-upload-input>
-                    ${renderUploadDropzonePrompt(rpText('Choose photos', 'Выбрать фотографии'), `${rpText('JPEG, PNG, or WebP. Up to', 'JPEG, PNG или WebP. До')} ${Math.round(PHOTO_UPLOAD_MAX_BYTES / 1048576)} ${rpText('MB each', 'МБ на файл')}`)}
+                    ${renderUploadDropzonePrompt(i18nT('shared:mediaPicker.choosePhotos'), i18nT('shared:mediaPicker.photoLimitHint', { mb: maxMb }))}
                 </div>
-                <div class="rp-upload-tiles" data-rp-upload-tiles aria-label="${escapeHtml(rpText('Selected photos', 'Выбранные фотографии'))}" hidden></div>
+                <div class="rp-upload-tiles" data-rp-upload-tiles aria-label="${escapeHtml(i18nT('shared:mediaPicker.selectedPhotos'))}" hidden></div>
                 <div class="rp-upload-errors" data-rp-upload-errors role="alert" hidden></div>
             </div>
-            <div class="modal-footer"><p class="archive-document-import-notice"><span aria-hidden="true">${icon.warning}</span><span>${escapeHtml(t('Uploaded files are available until page reload.'))}</span></p><button type="button" class="button secondary" data-close>${escapeHtml(rpText('Cancel', 'Отмена'))}</button><button type="button" class="button primary" data-rp-upload-confirm disabled>${escapeHtml(rpText('Add photos', 'Добавить фотографии'))}</button></div>
+            <div class="modal-footer"><p class="archive-document-import-notice"><span aria-hidden="true">${icon.warning}</span><span>${escapeHtml(i18nT('shared:mediaPicker.temporaryFilesNotice'))}</span></p><button type="button" class="button secondary" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button type="button" class="button primary" data-rp-upload-confirm disabled>${escapeHtml(i18nT('shared:mediaPicker.addPhotos'))}</button></div>
         </form>`, root =>
         {
             const form = root.matches('[data-rp-photo-upload]') ? root : root.querySelector('[data-rp-photo-upload]');
@@ -128,20 +129,20 @@
                 tiles.hidden = !drafts.length;
                 tiles.innerHTML = drafts.map(draft => `<article class="rp-upload-tile">
                     <span class="rp-upload-tile-preview" data-upload-preview="${escapeHtml(draft.id)}">${icon.photo}</span>
-                    <strong title="${escapeHtml(draft.filename)}">${escapeHtml(draft.filename)}</strong>
+                    <strong data-user-content title="${escapeHtml(draft.filename)}">${escapeHtml(draft.filename)}</strong>
                     <small>${draft.width} × ${draft.height} · ${formatMediaBytes(draft.sizeBytes)}</small>
-                    <button type="button" class="rp-upload-remove" data-rp-upload-remove="${escapeHtml(draft.id)}" aria-label="${escapeHtml(rpText('Remove', 'Убрать'))}: ${escapeHtml(draft.filename)}" ${busy ? 'disabled' : ''}>${icon.close}</button>
+                    <button type="button" class="rp-upload-remove" data-rp-upload-remove="${escapeHtml(draft.id)}" aria-label="${escapeHtml(i18nT('shared:mediaPicker.removeNamed', { name: draft.filename }))}" ${busy ? 'disabled' : ''}>${icon.close}</button>
                 </article>`).join('');
                 mountUploadStagingPreviews(form, tiles, drafts);
                 dropzone.querySelector('.upload-dropzone-copy strong').textContent = drafts.length
-                    ? rpText('Add more photos', 'Добавить ещё фотографии') : rpText('Choose photos', 'Выбрать фотографии');
+                    ? i18nT('shared:mediaPicker.addMorePhotos') : i18nT('shared:mediaPicker.choosePhotos');
                 confirm.disabled = busy || !drafts.length;
             };
             const read = async files =>
             {
                 if (busy || !files.length) return;
                 busy = true;
-                progress.begin(rpText('Preparing photos…', 'Подготовка фотографий…'), files.length);
+                progress.begin(i18nT('shared:mediaPicker.preparingPhotos'), files.length);
                 uploadStagingSessions.get(form)?.();
                 modalBackdrop.beforeClose = () => !busy;
                 errors.hidden = true;
@@ -155,7 +156,7 @@
                         try
                         {
                             const draft = await createPhotoUploadDraft(file, { idPrefix: config.uploadDraftIdPrefix || 'rp-photo-draft' });
-                            if (!photoUploadDraftIsValid(draft)) throw new Error(rpText('Invalid photo.', 'Недопустимая фотография.'));
+                            if (!photoUploadDraftIsValid(draft)) throw new Error(i18nT('shared:mediaPicker.invalidPhoto'));
                             drafts.push(draft);
                         }
                         catch (error)
@@ -199,7 +200,7 @@
                 if (busy || !drafts.length) return;
                 busy = true;
                 modalBackdrop.beforeClose = () => !busy;
-                progress.begin(rpText('Adding photos…', 'Добавление фотографий…'), drafts.length);
+                progress.begin(i18nT('shared:mediaPicker.addingPhotos'), drafts.length);
                 uploadStagingSessions.get(form)?.();
                 const ids = [], failed = [];
                 errors.replaceChildren(); errors.hidden = true;
@@ -213,7 +214,7 @@
                         try
                         {
                             const photo = project && validProjectById(config.projectId) === project && createMediaFromPhotoUpload({ projectId: config.projectId, draft, personIds: [], idPrefix: config.uploadedPhotoIdPrefix || 'rp-photo' });
-                            if (!photo) throw new Error(rpText('Could not add photo.', 'Не удалось добавить фотографию.'));
+                            if (!photo) throw new Error(i18nT('shared:mediaPicker.couldNotAddPhoto'));
                             ids.push(photo.id);
                         }
                         catch (error)
@@ -258,34 +259,34 @@
             partialIds: rpMediaValidIds(config.partialIds || config.partialPhotoIds, records()),
             mode: config.mode || 'manage',
             records,
-            name: photo => localizedDataFieldValue(photo.title || photo.filename || rpText('Untitled photo', 'Без названия')),
+            name: photo => photo.title || photo.filename ? localizedDataFieldValue(photo.title || photo.filename, projectId) : i18nT('shared:mediaPicker.untitledPhoto'),
             searchPeople: photo => getPhotoPeople(photo),
-            searchText: photo => [photo.title, localizedDataFieldValue(photo.title), photo.filename, photo.caption,
-                localizedDataFieldValue(photo.caption), photo.placeText, formatPhotoDate(photo), ...getPhotoPeople(photo).map(personResourceDisplayName)].join(' '),
+            searchText: photo => [photo.title, localizedDataFieldValue(photo.title, projectId), photo.filename, photo.caption,
+                localizedDataFieldValue(photo.caption, projectId), photo.placeText, formatPhotoDate(photo), ...getPhotoPeople(photo).map(personResourceDisplayName)].join(' '),
             scopes: () => [
-                { id: 'all', label: rpText('All photos', 'Все фотографии') },
-                { id: 'unfiled', label: rpText('Unfiled', 'Без альбома') },
-                ...getProjectAlbums(projectId).map(album => ({ id: `album:${album.id}`, label: localizedDataFieldValue(album.title || album.name || rpText('Untitled album', 'Без названия')) }))
+                { id: 'all', label: i18nT('shared:mediaPicker.allPhotos') },
+                { id: 'unfiled', label: i18nT('shared:mediaPicker.unfiled') },
+                ...getProjectAlbums(projectId).map(album => ({ id: `album:${album.id}`, label: album.title || album.name ? localizedDataFieldValue(album.title || album.name, projectId) : i18nT('shared:mediaPicker.untitledAlbum') }))
             ],
             matchesScope: (photo, scopeId) => scopeId === 'all' || (scopeId === 'unfiled' ? !(photo.albumIds || []).some(id => getProjectAlbums(projectId).some(album => album.id === id)) : (photo.albumIds || []).includes(scopeId.slice(6))),
             filters: () => [rpMediaFavoriteFilter()],
             matchesFilters: (photo, values) => (!values.favorite || Boolean(photo.favorite))
                 && (!values.person || getPhotoPeople(photo).some(person => person.id === values.person)),
             dateValue: photo => photoDateModel(photo).sortDate || '',
-            describe: photo => ({ title: adapter.name(photo), description: localizedDataFieldValue(photo.caption || ''), meta: '', imageHtml: rpMediaThumbnail(photo.src, adapter.name(photo)) }),
+            describe: photo => ({ title: adapter.name(photo), description: localizedDataFieldValue(photo.caption || '', projectId), meta: '', imageHtml: rpMediaThumbnail(photo.src, adapter.name(photo)) }),
             preview: photo => rpMediaPreview(rpMediaThumbnail(photo.src, adapter.name(photo)), adapter.name(photo), formatPhotoDate(photo) || '')
-                + (photo.caption ? `<p>${escapeHtml(localizedDataFieldValue(photo.caption))}</p>` : ''),
+                + (photo.caption ? `<p data-user-content>${escapeHtml(localizedDataFieldValue(photo.caption, projectId))}</p>` : ''),
             bindPreview: rpBindMediaPreview,
             validate: session => typeof config.validate === 'function' ? config.validate(session) : true,
             create: session => rpCreatePhotoUpload(session, { ...config, projectId }),
             commit: async (ids, context) =>
             {
                 const valid = new Set(records().map(photo => photo.id));
-                if ((context.changes?.addedIds || ids).some(id => !valid.has(id))) return { ok: false, message: rpText('A photo is no longer available.', 'Фотография больше недоступна.') };
+                if ((context.changes?.addedIds || ids).some(id => !valid.has(id))) return { ok: false, message: i18nT('shared:mediaPicker.photoUnavailable') };
                 if (typeof config.onSave !== 'function') return false;
                 const result = await config.onSave(ids, context);
                 if (result?.cancelled) return result;
-                return rpMediaSaved(result) ? result : { ok: false, message: rpText('Photos could not be linked.', 'Не удалось связать фотографии.') };
+                return rpMediaSaved(result) ? result : { ok: false, message: i18nT('shared:mediaPicker.photosCouldNotLink') };
             },
             afterCommit: (ids, result, session) =>
                 rpMediaAfterCommit(config, ids, result, session, 'photos'),
@@ -305,7 +306,7 @@
             subtitle: options.subtitle || options.subjectLabel || (person ? personResourceDisplayName(person) : ''),
             validate: session =>
             {
-                if (person && getPerson(person.id)?.projectId !== projectId) return rpText('Person is no longer available.', 'Человек больше недоступен.');
+                if (person && getPerson(person.id)?.projectId !== projectId) return i18nT('shared:mediaPicker.personUnavailable');
                 return options.validate?.(session) ?? true;
             },
             onSave: async (ids, context) =>
@@ -399,11 +400,11 @@
         const preview = renderArchivePreview(file);
         if (preview) return rpMediaPreview(rpMediaThumbnail(archiveImageSource(file), file.name || file.title || ''), file.name || file.title || '', meta);
         return `<section class="archive-document-modal rp-media-preview" data-rp-document-preview>
-            <header class="rp-media-preview-header"><div class="rp-media-preview-identity"><h3>${escapeHtml(file.name || file.title || file.filename || rpText('Untitled file', 'Без названия'))}</h3>
+            <header class="rp-media-preview-header"><div class="rp-media-preview-identity"><h3 data-user-content>${escapeHtml(file.name || file.title || file.filename || i18nT('shared:mediaPicker.untitledFile'))}</h3>
             <p>${escapeHtml(meta)}</p></div>
             <div class="archive-document-tools rp-media-preview-tools" data-document-tools hidden></div></header>
-            <div class="archive-document-body" data-document-body style="height:360px;max-height:50vh;overflow:auto" aria-live="polite"><p>${escapeHtml(rpText('Loading document...', 'Загрузка документа...'))}</p></div>
-            <button type="button" class="button secondary" data-document-download>${icon.download || ''}<span>${escapeHtml(rpText('Download', 'Скачать'))}</span></button>
+            <div class="archive-document-body" data-document-body style="height:360px;max-height:50vh;overflow:auto" aria-live="polite"><p>${escapeHtml(i18nT('shared:mediaPicker.loadingDocument'))}</p></div>
+            <button type="button" class="button secondary" data-document-download>${icon.download || ''}<span>${escapeHtml(i18nT('shared:mediaPicker.download'))}</span></button>
         </section>`;
     }
 
@@ -444,7 +445,7 @@
             }
             else if (extension === 'docx')
             {
-                if (!window.mammoth || !window.DOMPurify) throw new Error(rpText('Document viewer unavailable.', 'Просмотр документов недоступен.'));
+                if (!window.mammoth || !window.DOMPurify) throw new Error(i18nT('shared:mediaPicker.viewerUnavailable'));
                 const converted = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() }, { externalFileAccess: false });
                 if (!modal.isConnected) return;
                 const article = document.createElement('article');
@@ -458,12 +459,13 @@
             }
             else
             {
-                host.textContent = file.description || rpText('Preview is not available for this file type. Download the original file.', 'Предпросмотр недоступен. Скачайте оригинал файла.');
+                host.setAttribute('data-user-content', '');
+                host.textContent = file.description || i18nT('shared:mediaPicker.previewUnavailableDownload');
             }
         }
         catch (error)
         {
-            if (modal.isConnected) host.textContent = `${rpText('This document could not be opened:', 'Не удалось открыть документ:')} ${error.message}`;
+            if (modal.isConnected) host.textContent = i18nT('shared:mediaPicker.couldNotOpenDocument', { message: error.message });
         }
     }
 
@@ -483,17 +485,17 @@
             existingIds: rpMediaValidIds(options.existingFileIds, records()),
             partialIds: rpMediaValidIds(options.partialIds || options.partialFileIds, records()),
             records,
-            name: file => localizedDataFieldValue(file.title || file.name || file.filename || rpText('Untitled file', 'Без названия')),
+            name: file => file.title || file.name || file.filename ? localizedDataFieldValue(file.title || file.name || file.filename, projectId) : i18nT('shared:mediaPicker.untitledFile'),
             searchText: file => [file.title, file.name, file.filename, file.description, file.notes,
-                localizedDataFieldValue(file.title || file.name), localizedDataFieldValue(file.description), archiveFileTypeLabel(file)].join(' '),
+                localizedDataFieldValue(file.title || file.name, projectId), localizedDataFieldValue(file.description, projectId), archiveFileTypeLabel(file)].join(' '),
             scopes: () => [
-                { id: 'all', label: rpText('All files', 'Все файлы') },
-                ...folders().map(folder => ({ id: `folder:${folder.id}`, label: translateText(folder.name || folder.title || ''), parentId: archiveFolderParentId(folder) ? `folder:${archiveFolderParentId(folder)}` : 'all' }))
+                { id: 'all', label: i18nT('shared:mediaPicker.allFiles') },
+                ...folders().map(folder => ({ id: `folder:${folder.id}`, label: localizedDataFieldValue(folder.name || folder.title || '', projectId), parentId: archiveFolderParentId(folder) ? `folder:${archiveFolderParentId(folder)}` : 'all' }))
             ],
             matchesScope: folderScope,
-            filters: () => [rpMediaFavoriteFilter(), { key: 'type', label: rpText('File type', 'Тип файла'), type: 'select', options: [{ value: '', label: rpText('All types', 'Все типы') }, ...[...new Set(records().map(archiveFileKind))].map(value => ({ value, label: archiveFileTypeLabel(records().find(file => archiveFileKind(file) === value)) }))] }],
+            filters: () => [rpMediaFavoriteFilter(), { key: 'type', label: i18nT('shared:mediaPicker.fileType'), type: 'select', options: [{ value: '', label: i18nT('shared:mediaPicker.allTypes') }, ...[...new Set(records().map(archiveFileKind))].map(value => ({ value, label: archiveFileTypeLabel(records().find(file => archiveFileKind(file) === value)) }))] }],
             matchesFilters: (file, values) => (!values.favorite || Boolean(file.favorite)) && (!values.type || archiveFileKind(file) === values.type),
-            describe: file => ({ title: adapter.name(file), description: localizedDataFieldValue(file.description || ''),
+            describe: file => ({ title: adapter.name(file), description: localizedDataFieldValue(file.description || '', projectId),
                 icon: archiveFileIcon(file) }),
             preview: rpFilePreview,
             bindPreview: rpBindFilePreview,
@@ -516,7 +518,7 @@
                 const valid = new Set(records().map(file => file.id));
                 if ((context.changes?.addedIds || ids).some(id => !valid.has(id)) || typeof options.onSave !== 'function') return false;
                 const result = await options.onSave(ids, context);
-                return rpMediaSaved(result) ? result : { ok: false, message: rpText('File connections could not be saved.', 'Не удалось сохранить связи файлов.') };
+                return rpMediaSaved(result) ? result : { ok: false, message: i18nT('shared:mediaPicker.fileLinksSaveFailed') };
             },
             afterCommit: (ids, result, session) =>
                 rpMediaAfterCommit(options, ids, result, session, 'files')

@@ -84,9 +84,15 @@ title.innerHTML = '<strong>' + escapeHtml(personName) + '</strong>';
 
 Keep imported DOCX HTML on the existing DOMPurify-based `sanitizeImportedDocumentHtml()` path shared by [Archive](../src/modules/archive/archive-documents.js) and [Resource Picker](../src/shared/resource-picker-media.js). Do not bypass sanitization or PDF viewing safeguards. Review affected sinks and consumers; a helper's existence does not prove that every sink is safe.
 
+**Sanctioned raw HTML pattern and allowlisted sinks (CR-010):**
+- New standalone components must prefer `document.createElement` and `.textContent`. Existing template-literal views may use `.innerHTML` only when every interpolated record, imported, or localized value is escaped with `escapeHtml()` (remembering that `i18next` runs with `escapeValue: false`, so HTML templates must escape `i18nT(...)` outputs too), or produced by a sanctioned internal helper.
+- Only pre-sanitized HTML pipelines may bypass `escapeHtml()`: `sanitizeImportedDocumentHtml()` (DOMPurify-backed) for imported `.docx` previews, sanitized Quill rich-text deltas/notes HTML, and static icon SVG constants from `src/core/icons.js`. Never interpolate external URLs without validating `http:`/`https:` protocol via `new URL(...)`.
+
 ## CSS and localization
 
 Use approved semantic UI tokens; `src/core/palette/geneograph-v3.css` owns palette values, `src/core/foundation.css` aliases/resets, `src/shared/controls.css` reusable controls, and feature/shared owners their layouts and variants. Board-authored colors are separate content values. Reconcile the owning selector and load order instead of stacking overrides or unnecessary `!important`; justify any required compatibility exception.
+
+**Accepted CSS `!important` exception (CR-008):** `src/core/foundation.css` loads before module stylesheets (`src/index.html`) so that base shell rules establish defaults. Its `@media (max-width: 900px)` mobile drawer, choice-sheet, and inspector visibility rules (`body.mobile-details-open ...`, `body.mobile-sections-open ...`, `.mobile-choice-sheet`) use `!important` as a deliberate cross-module override mechanism so desktop module panels can convert into full-screen/sheet mobile overlays without duplicating responsive rules in every feature CSS file. Shared pickers (`resource-picker.css`) and shared controls (`controls.css`) must not rely on `!important` overrides—prefer scoped selectors and CSS custom properties instead.
 
 Example: use the shared `.app-search-field` wrapper and its focus-within behavior for applicable search inputs; do not assume an input with no outline has no focus indicator, or that a declared border is visible without browser evidence. Preserve keyboard focus, semantics, contrast and non-hover access. Review EN/RU, both themes and responsive states.
 

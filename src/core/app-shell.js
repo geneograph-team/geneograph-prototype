@@ -4,6 +4,21 @@ let mobileBodyOverflow = '';
 let mobileDetailModule = null;
 let mobileDetailsCloseButton = null;
 
+function appShellModuleLabel(moduleName)
+{
+    const map = {
+        Projects: 'common:modules.projects',
+        'Family Tree': 'common:modules.familyTree',
+        People: 'common:modules.people',
+        Geneograph: 'common:modules.geneograph',
+        Albums: 'common:modules.albums',
+        Archive: 'common:modules.archive',
+        Notes: 'common:modules.notes',
+        Places: 'common:modules.places'
+    };
+    return Object.hasOwn(map, moduleName) ? i18nT(map[moduleName]) : String(moduleName || '');
+}
+
 function mountPlacesMobileDetailsClose()
 {
     if (mobileSurface !== 'details' || innerWidth > 900)
@@ -212,8 +227,9 @@ function openMobileSurface(kind)
         const close = document.createElement('button');
         close.id = 'mobileDetailsClose';
         close.type = 'button';
-        close.setAttribute('aria-label', t('Close details'));
-        close.innerHTML = `${icon.close}<span>${escapeHtml(t('Close'))}</span>`;
+        close.setAttribute('data-i18n-migrated', '');
+        close.setAttribute('aria-label', i18nT('common:modules.closeDetails'));
+        close.innerHTML = `${icon.close}<span>${escapeHtml(i18nT('common:actions.close'))}</span>`;
         close.addEventListener('click', () => closeMobileSurface());
         mobileDetailsCloseButton = close;
         document.body.appendChild(close);
@@ -225,9 +241,9 @@ function openMobileSurface(kind)
         document.body.classList.add('mobile-sections-open');
         sidebar.setAttribute('role', 'dialog');
         sidebar.setAttribute('aria-modal', 'true');
-        const moduleName = t(state.activeModule);
-        sidebar.setAttribute('aria-label', `${moduleName} ${t('Navigation')}`);
-        sidebar.insertAdjacentHTML('afterbegin', `<div class="mobile-drawer-heading" id="mobileSectionsHeader"><strong>${escapeHtml(moduleName)}</strong><button type="button" data-mobile-close aria-label="${escapeHtml(t('Close'))}">${icon.close}</button></div>`);
+        const moduleName = appShellModuleLabel(state.activeModule);
+        sidebar.setAttribute('aria-label', `${moduleName} ${i18nT('common:modules.navigation')}`);
+        sidebar.insertAdjacentHTML('afterbegin', `<div class="mobile-drawer-heading" id="mobileSectionsHeader" data-i18n-migrated><strong>${escapeHtml(moduleName)}</strong><button type="button" data-mobile-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>`);
         sidebar.querySelector('[data-mobile-close]')?.addEventListener('click', () => closeMobileSurface());
         sidebar.querySelector('[data-mobile-close]')?.focus();
     }
@@ -236,15 +252,16 @@ function openMobileSurface(kind)
         const drawer = document.createElement('div');
         drawer.id = 'mobileModuleDrawer';
         drawer.className = 'mobile-module-drawer';
+        drawer.setAttribute('data-i18n-migrated', '');
         drawer.setAttribute('role', 'dialog');
         drawer.setAttribute('aria-modal', 'true');
-        drawer.setAttribute('aria-label', t('Modules'));
+        drawer.setAttribute('aria-label', i18nT('common:modules.modules'));
         const icons = { 'Family Tree': icon.tree, People: icon.people, Geneograph: icon.whiteboard, Albums: icon.image, Archive: icon.archive, Notes: icon.note, Places: icon.mapPin };
-        drawer.innerHTML = `<div class="mobile-drawer-heading"><strong>${escapeHtml(t('Modules'))}</strong><button type="button" data-mobile-close aria-label="${escapeHtml(t('Close'))}">${icon.close}</button></div>
-            <nav aria-label="${escapeHtml(t('Modules'))}">
-                <button type="button" data-mobile-destination="library" ${!state.projectOpen ? 'aria-current="page"' : ''}>${icon.home}<span>${escapeHtml(t('All projects'))}</span></button>
-                ${state.projectOpen ? `<button type="button" data-mobile-destination="overview" ${state.activeModule === 'Projects' ? 'aria-current="page"' : ''}>${icon.grid}<span>${escapeHtml(t('Project overview'))}</span></button>
-                    ${modules.map(module => `<button type="button" data-mobile-destination="${escapeHtml(module)}" ${state.activeModule === module ? 'aria-current="page"' : ''}>${icons[module] || icon.grid}<span>${escapeHtml(t(module))}</span></button>`).join('')}` : ''}
+        drawer.innerHTML = `<div class="mobile-drawer-heading"><strong>${escapeHtml(i18nT('common:modules.modules'))}</strong><button type="button" data-mobile-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
+            <nav aria-label="${escapeHtml(i18nT('common:modules.modules'))}">
+                <button type="button" data-mobile-destination="library" ${!state.projectOpen ? 'aria-current="page"' : ''}>${icon.home}<span>${escapeHtml(i18nT('common:modules.allProjects'))}</span></button>
+                ${state.projectOpen ? `<button type="button" data-mobile-destination="overview" ${state.activeModule === 'Projects' ? 'aria-current="page"' : ''}>${icon.grid}<span>${escapeHtml(i18nT('common:modules.projectOverview'))}</span></button>
+                    ${modules.map(module => `<button type="button" data-mobile-destination="${escapeHtml(module)}" ${state.activeModule === module ? 'aria-current="page"' : ''}>${icons[module] || icon.grid}<span>${escapeHtml(appShellModuleLabel(module))}</span></button>`).join('')}` : ''}
             </nav>`;
         document.body.appendChild(drawer);
         drawer.querySelector('[data-mobile-close]').addEventListener('click', () => closeMobileSurface());
@@ -463,12 +480,12 @@ function appNavigationLabel(location)
         location.archive?.selectedFileId && archiveFileById(location.archive.selectedFileId, location.projectId)?.name,
         location.sourceId && archiveSourceById(location.sourceId, location.projectId)?.name
     ];
-    const view = location.module === 'People' && location.view === 'profile' ? t('Profile')
-        : location.module === 'People' && location.side === 'review' ? t('Review center')
-        : location.module === 'Geneograph' && location.view === 'board' ? t('Board')
-        : location.module === 'Archive' && location.archiveView === 'sources' ? t('Sources')
-        : location.module === 'Albums' && location.view === 'album' ? t('Album') : '';
-    return [t(location.module), view, ...details].filter(Boolean).join(': ');
+    const view = location.module === 'People' && location.view === 'profile' ? i18nT('common:nav.profile')
+        : location.module === 'People' && location.side === 'review' ? i18nT('common:nav.reviewCenter')
+        : location.module === 'Geneograph' && location.view === 'board' ? i18nT('common:nav.board')
+        : location.module === 'Archive' && location.archiveView === 'sources' ? i18nT('common:nav.sources')
+        : location.module === 'Albums' && location.view === 'album' ? i18nT('common:nav.album') : '';
+    return [appShellModuleLabel(location.module), view, ...details.map(item => item ? localizedDataFieldValue(item, location.projectId) : '')].filter(Boolean).join(': ');
 }
 
 function appNavigationUpdateControls()
@@ -479,7 +496,9 @@ function appNavigationUpdateControls()
         if (!button) continue;
         const target = appNavigationDestination(direction);
         button.disabled = !target;
-        button.title = target ? `${t(direction === 'back' ? 'Back to' : 'Forward to')} ${appNavigationLabel(target)}` : t(direction === 'back' ? 'No previous destination' : 'No next destination');
+        button.title = target
+            ? i18nT(direction === 'back' ? 'common:nav.backTo' : 'common:nav.forwardTo', { target: appNavigationLabel(target) })
+            : i18nT(direction === 'back' ? 'common:nav.noPreviousDestination' : 'common:nav.noNextDestination');
         button.setAttribute('aria-label', button.title);
     }
 }
@@ -906,16 +925,18 @@ function renderTopbar()
         && !(state.activeModule === 'People' && state.peopleView === 'profile')
         && !(state.activeModule === 'Geneograph' && state.geneoView !== 'board');
     const signedLabel = state.userSignedIn ? 'SW' : 'IN';
+    topbar.setAttribute('data-i18n-migrated', '');
+    const currentModuleLabel = appShellModuleLabel(state.activeModule);
     topbar.innerHTML = `
-        ${showModules ? `<button class="mobile-menu-trigger" type="button" data-mobile-menu aria-label="${escapeHtml(t('Modules'))}" title="${escapeHtml(t('Modules'))}" aria-haspopup="dialog" aria-expanded="false">${icon.menu}</button>` : ''}
-        ${showModules ? `<div class="app-navigation-controls" role="group" aria-label="${escapeHtml(t('App navigation'))}">
-          <button type="button" data-app-navigation="back" aria-label="${escapeHtml(t('Back'))}" title="${escapeHtml(t('Back'))}" disabled>${icon.arrow}</button>
-          <button type="button" data-app-navigation="forward" aria-label="${escapeHtml(t('Forward'))}" title="${escapeHtml(t('Forward'))}" disabled>${icon.arrow}</button>
+        ${showModules ? `<button class="mobile-menu-trigger" type="button" data-mobile-menu aria-label="${escapeHtml(i18nT('common:topbar.modules'))}" title="${escapeHtml(i18nT('common:topbar.modules'))}" aria-haspopup="dialog" aria-expanded="false">${icon.menu}</button>` : ''}
+        ${showModules ? `<div class="app-navigation-controls" role="group" aria-label="${escapeHtml(i18nT('common:nav.appNavigation'))}">
+          <button type="button" data-app-navigation="back" aria-label="${escapeHtml(i18nT('common:nav.back'))}" title="${escapeHtml(i18nT('common:nav.back'))}" disabled>${icon.arrow}</button>
+          <button type="button" data-app-navigation="forward" aria-label="${escapeHtml(i18nT('common:nav.forward'))}" title="${escapeHtml(i18nT('common:nav.forward'))}" disabled>${icon.arrow}</button>
         </div>` : ''}
-        <button class="home-tab ${state.activeModule === 'Projects' ? 'active' : ''}" type="button" data-home aria-label="Projects home">${icon.home}</button>
-        <button class="mobile-sections-trigger" type="button" data-mobile-sections aria-label="${escapeHtml(t('Sections'))}: ${escapeHtml(t(state.activeModule))}" title="${escapeHtml(t('Sections'))}" aria-haspopup="dialog" aria-expanded="false" ${showSections ? '' : 'hidden'}>${icon.sidebar}</button>
-        <button class="mobile-details-trigger" type="button" data-mobile-details data-mobile-detail-module="${escapeHtml(state.activeModule)}" aria-label="${escapeHtml(t('Details'))}: ${escapeHtml(t(state.activeModule))}" title="${escapeHtml(t('Details'))}" aria-haspopup="dialog" aria-expanded="false" ${showDetails ? '' : 'hidden'}>${icon.inspector}</button>
-        ${showModules ? `<nav class="topnav" aria-label="Project modules">
+        <button class="home-tab ${state.activeModule === 'Projects' ? 'active' : ''}" type="button" data-home aria-label="${escapeHtml(i18nT('common:topbar.projectsHome'))}">${icon.home}</button>
+        <button class="mobile-sections-trigger" type="button" data-mobile-sections aria-label="${escapeHtml(i18nT('common:modules.sections'))}: ${escapeHtml(currentModuleLabel)}" title="${escapeHtml(i18nT('common:modules.sections'))}" aria-haspopup="dialog" aria-expanded="false" ${showSections ? '' : 'hidden'}>${icon.sidebar}</button>
+        <button class="mobile-details-trigger" type="button" data-mobile-details data-mobile-detail-module="${escapeHtml(state.activeModule)}" aria-label="${escapeHtml(i18nT('common:modules.details'))}: ${escapeHtml(currentModuleLabel)}" title="${escapeHtml(i18nT('common:modules.details'))}" aria-haspopup="dialog" aria-expanded="false" ${showDetails ? '' : 'hidden'}>${icon.inspector}</button>
+        ${showModules ? `<nav class="topnav" aria-label="${escapeHtml(i18nT('common:topbar.projectModules'))}">
           ${modules.map(module => `
             <button
               class="tab ${
@@ -925,16 +946,16 @@ function renderTopbar()
                 }"
               type="button"
               data-module="${escapeHtml(module)}">
-              ${escapeHtml(t(module))}
+              ${escapeHtml(appShellModuleLabel(module))}
             </button>
           `).join('')}
           </nav>` : '<div style="flex:1"></div>'}
         <div class="top-actions">
-          <button class="top-icon topbar-recording" type="button" data-topbar-recording ${appPerf.status().active ? '' : 'hidden'} aria-label="${escapeHtml(t('Stop recording and open Diagnostics'))}" title="${escapeHtml(t('Stop recording and open Diagnostics'))}">${icon.recording}</button>
-          <button class="top-icon" type="button" data-topbar-help aria-haspopup="dialog" aria-label="Help">${icon.help}</button>
-          ${showModules ? `<button class="top-icon has-dot" type="button" data-topbar-notifications aria-haspopup="dialog" aria-label="Notifications">${icon.bell}${state.unreadNotifications ? '<span class="topbar-dot" aria-hidden="true"></span>' : ''}</button>` : ''}
-          <button class="top-icon" type="button" data-topbar-settings aria-haspopup="dialog" aria-label="Settings">${icon.settings}</button>
-          <button class="avatar" type="button" data-topbar-profile aria-haspopup="dialog" aria-label="User profile">${signedLabel}</button>
+          <button class="top-icon topbar-recording" type="button" data-topbar-recording ${appPerf.status().active ? '' : 'hidden'} aria-label="${escapeHtml(i18nT('common:topbar.stopRecordingDiagnostics'))}" title="${escapeHtml(i18nT('common:topbar.stopRecordingDiagnostics'))}">${icon.recording}</button>
+          <button class="top-icon" type="button" data-topbar-help aria-haspopup="dialog" aria-label="${escapeHtml(i18nT('common:topbar.help'))}">${icon.help}</button>
+          ${showModules ? `<button class="top-icon has-dot" type="button" data-topbar-notifications aria-haspopup="dialog" aria-label="${escapeHtml(i18nT('common:topbar.notifications'))}">${icon.bell}${state.unreadNotifications ? '<span class="topbar-dot" aria-hidden="true"></span>' : ''}</button>` : ''}
+          <button class="top-icon" type="button" data-topbar-settings aria-haspopup="dialog" aria-label="${escapeHtml(i18nT('common:topbar.settings'))}">${icon.settings}</button>
+          <button class="avatar" type="button" data-topbar-profile aria-haspopup="dialog" aria-label="${escapeHtml(i18nT('common:topbar.userProfile'))}">${signedLabel}</button>
         </div>
       `;
     topbar.querySelector('[data-home]')?.addEventListener('click', () =>
@@ -984,12 +1005,6 @@ function renderTopbar()
     {
         event.stopPropagation(); openTopbarPopover('profile', event.currentTarget);
     });
-    localizeUI(
-        topbar,
-        {
-            suppressObserverReplay: true
-        }
-    );
 }
 
 
@@ -1001,8 +1016,9 @@ function openTopbarPopover(type, anchor)
     const popover = document.createElement('div');
     popover.className = `topbar-popover ${type === 'notifications' ? 'wide' : ''}`;
     popover.id = 'topbarPopover';
+    popover.setAttribute('data-i18n-migrated', '');
     popover.setAttribute('role', 'dialog');
-    popover.setAttribute('aria-label', type === 'help' ? 'Help center' : type === 'notifications' ? 'Notifications' : 'Profile menu');
+    popover.setAttribute('aria-label', i18nT(type === 'help' ? 'common:helpPopover.ariaLabel' : type === 'notifications' ? 'common:notificationsPopover.ariaLabel' : 'common:profilePopover.ariaLabel'));
     popover.innerHTML = html;
     document.body.appendChild(popover);
     const rect = anchor.getBoundingClientRect();
@@ -1010,12 +1026,6 @@ function openTopbarPopover(type, anchor)
     popover.style.top = `${rect.bottom + 8}px`;
     popover.style.left = `${Math.min(window.innerWidth - width - 12, Math.max(12, rect.right - width))}px`;
     bindTopbarPopover(popover, type);
-    localizeUI(
-        popover,
-        {
-            suppressObserverReplay: true
-        }
-    );
     setTimeout(() => document.addEventListener('click', closeTopbarPopoverOnOutside), 0);
 }
 
@@ -1038,27 +1048,28 @@ function geneographLandingUrl(path = '')
 
 function renderHelpPopover()
 {
-    return `<div class="topbar-popover-header"><div><h2>Help center</h2><p>Find guides, shortcuts, and support for GeneoGraph.</p></div></div>
+    return `<div class="topbar-popover-header"><div><h2>${escapeHtml(i18nT('common:helpPopover.heading'))}</h2><p>${escapeHtml(i18nT('common:helpPopover.description'))}</p></div></div>
         <div class="topbar-popover-list">
             <button class="topbar-popover-row" type="button" data-help-tour>
                 <span class="topbar-popover-icon topbar-topic-icon" aria-hidden="true">${icon.compass}</span>
-                <span class="topbar-popover-copy"><strong>Take the tour</strong><span>Explore the sample project across GeneoGraph.</span></span>
+                <span class="topbar-popover-copy"><strong>${escapeHtml(i18nT('common:helpPopover.takeTour'))}</strong><span>${escapeHtml(i18nT('common:helpPopover.tourDescription'))}</span></span>
                 <span class="topbar-popover-arrow">${icon.chevron}</span>
             </button>
             <button class="topbar-popover-row help-center-unavailable" type="button" disabled>
                 <span class="topbar-popover-icon topbar-topic-icon" aria-hidden="true">${icon.file}</span>
-                <span class="topbar-popover-copy"><strong>Help center</strong><span>Coming later</span></span>
+                <span class="topbar-popover-copy"><strong>${escapeHtml(i18nT('common:helpPopover.helpCenterTitle'))}</strong><span>${escapeHtml(i18nT('common:helpPopover.comingLater'))}</span></span>
             </button>
         </div>
         <div class="topbar-popover-footer help-popover-footer">
-            <a class="topbar-text-button" href="${geneographLandingUrl('contact.html')}" target="_blank" rel="noopener noreferrer" data-help-support>Contact support</a>
+            <a class="topbar-text-button" href="${geneographLandingUrl('contact.html')}" target="_blank" rel="noopener noreferrer" data-help-support>${escapeHtml(i18nT('common:helpPopover.contactSupport'))}</a>
         </div>`;
 }
 
 function renderNotificationsPopover()
 {
-    const rows = projectNotifications().map(item => `<button class="topbar-popover-row" type="button" data-notification-id="${item.id}"><span class="topbar-popover-icon topbar-topic-icon ${item.tone === 'warn' ? 'warn' : item.tone === 'blue' ? 'blue' : item.tone === 'purple' ? 'purple' : ''}" aria-hidden="true">${item.icon}</span><span class="topbar-popover-copy"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.meta)}</span></span><span class="topbar-popover-arrow">${icon.chevron}</span></button>`).join('');
-    return `<div class="topbar-popover-header"><div><h2>Notifications</h2><p>${state.unreadNotifications ? `${state.unreadNotifications} items need attention` : 'No unread notifications'}</p></div><button class="topbar-text-button" type="button" data-notifications-read>Mark all read</button></div><div class="topbar-popover-list">${rows}</div><div class="topbar-popover-footer"><button class="topbar-text-button" type="button" data-notifications-all>View all notifications</button></div>`;
+    const rows = projectNotifications().map(item => `<button class="topbar-popover-row" type="button" data-notification-id="${escapeHtml(item.id)}"><span class="topbar-popover-icon topbar-topic-icon ${item.tone === 'warn' ? 'warn' : item.tone === 'blue' ? 'blue' : item.tone === 'purple' ? 'purple' : ''}" aria-hidden="true">${item.icon}</span><span class="topbar-popover-copy"><strong data-user-content>${escapeHtml(localizedDataFieldValue(item.title, item.projectId))}</strong><span data-user-content>${escapeHtml(localizedDataFieldValue(item.meta, item.projectId))}</span></span><span class="topbar-popover-arrow">${icon.chevron}</span></button>`).join('');
+    const summary = state.unreadNotifications ? i18nT('common:notificationsPopover.unreadCount', { count: state.unreadNotifications }) : i18nT('common:notificationsPopover.noUnread');
+    return `<div class="topbar-popover-header"><div><h2>${escapeHtml(i18nT('common:notificationsPopover.heading'))}</h2><p>${escapeHtml(summary)}</p></div><button class="topbar-text-button" type="button" data-notifications-read>${escapeHtml(i18nT('common:notificationsPopover.markAllRead'))}</button></div><div class="topbar-popover-list">${rows}</div><div class="topbar-popover-footer"><button class="topbar-text-button" type="button" data-notifications-all>${escapeHtml(i18nT('common:notificationsPopover.viewAll'))}</button></div>`;
 }
 
 function renderProfilePopover()
@@ -1068,24 +1079,24 @@ function renderProfilePopover()
         return `<div class="profile-popover-head">
           <div class="profile-popover-avatar">IN</div>
           <div>
-            <strong>GeneoGraph account</strong>
-            <span>You are not signed in.</span>
+            <strong>${escapeHtml(i18nT('common:profilePopover.accountTitle'))}</strong>
+            <span>${escapeHtml(i18nT('common:profilePopover.notSignedIn'))}</span>
           </div>
         </div>
         <div class="topbar-popover-list">
           <button class="topbar-popover-row" type="button" data-profile-action="sign-in">
             <span class="topbar-popover-icon topbar-topic-icon" aria-hidden="true">${icon.profile}</span>
             <span class="topbar-popover-copy">
-              <strong>Sign in</strong>
-              <span>Connect your GeneoGraph account.</span>
+              <strong>${escapeHtml(i18nT('common:profilePopover.signIn'))}</strong>
+              <span>${escapeHtml(i18nT('common:profilePopover.connectAccount'))}</span>
             </span>
             <span class="topbar-popover-arrow" aria-hidden="true">${icon.chevron}</span>
           </button>
           <button class="topbar-popover-row" type="button" data-profile-action="create">
             <span class="topbar-popover-icon topbar-topic-icon blue" aria-hidden="true">${icon.plus}</span>
             <span class="topbar-popover-copy">
-              <strong>Create account</strong>
-              <span>Account creation is visual only.</span>
+              <strong>${escapeHtml(i18nT('common:profilePopover.createAccount'))}</strong>
+              <span>${escapeHtml(i18nT('common:profilePopover.createVisualOnly'))}</span>
             </span>
             <span class="topbar-popover-arrow" aria-hidden="true">${icon.chevron}</span>
           </button>
@@ -1095,9 +1106,9 @@ function renderProfilePopover()
     return `<div class="profile-popover-head">
         <div class="profile-popover-avatar">SW</div>
         <div>
-          <strong>Silver Whiskerfield</strong>
+          <strong data-user-content>${escapeHtml(localizedDataFieldValue('Silver Whiskerfield', 'p1'))}</strong>
           <span>silver@example.com</span>
-            <span>Signed in</span>
+            <span>${escapeHtml(i18nT('common:profilePopover.signedInStatus'))}</span>
           </span>
         </div>
       </div>
@@ -1105,16 +1116,16 @@ function renderProfilePopover()
         <button class="topbar-popover-row" type="button" data-profile-action="account">
           <span class="topbar-popover-icon topbar-topic-icon" aria-hidden="true">${icon.profile}</span>
           <span class="topbar-popover-copy">
-            <strong>My account</strong>
-            <span>Profile, subscription, and account details.</span>
+            <strong>${escapeHtml(i18nT('common:profilePopover.myAccount'))}</strong>
+            <span>${escapeHtml(i18nT('common:profilePopover.myAccountDescription'))}</span>
           </span>
           <span class="topbar-popover-arrow" aria-hidden="true">${icon.chevron}</span>
         </button>
         <button class="topbar-popover-row" type="button" data-profile-action="account-settings">
           <span class="topbar-popover-icon topbar-topic-icon blue" aria-hidden="true">${icon.settings}</span>
           <span class="topbar-popover-copy">
-            <strong>Account settings</strong>
-            <span>Manage account preferences.</span>
+            <strong>${escapeHtml(i18nT('common:profilePopover.accountSettings'))}</strong>
+            <span>${escapeHtml(i18nT('common:profilePopover.accountSettingsDescription'))}</span>
           </span>
           <span class="topbar-popover-arrow" aria-hidden="true">${icon.chevron}</span>
         </button>
@@ -1122,8 +1133,8 @@ function renderProfilePopover()
         <button class="topbar-popover-row" type="button" data-profile-action="sign-out">
           <span class="topbar-popover-icon topbar-topic-icon warn" aria-hidden="true">${icon.warning}</span>
           <span class="topbar-popover-copy">
-            <strong>Sign out</strong>
-            <span>Visual account action only.</span>
+            <strong>${escapeHtml(i18nT('common:profilePopover.signOut'))}</strong>
+            <span>${escapeHtml(i18nT('common:profilePopover.visualActionOnly'))}</span>
           </span>
           <span class="topbar-popover-arrow" aria-hidden="true">${icon.chevron}</span>
         </button>
@@ -1140,9 +1151,9 @@ function bindTopbarPopover(popover, type)
     popover.querySelectorAll('[data-notification-id]').forEach(button => button.addEventListener('click', () => activateTopbarNotification(button.dataset.notificationId)));
     popover.querySelector('[data-notifications-read]')?.addEventListener('click', () =>
     {
-        state.unreadNotifications = 0; closeTopbarPopover(); renderTopbar(); showToast('Notifications marked as read.');
+        state.unreadNotifications = 0; closeTopbarPopover(); renderTopbar(); showToast(i18nT('common:notificationsPopover.markedReadToast'));
     });
-    popover.querySelector('[data-notifications-all]')?.addEventListener('click', () => showToast('Full notifications center is a placeholder.'));
+    popover.querySelector('[data-notifications-all]')?.addEventListener('click', () => showToast(i18nT('common:notificationsPopover.centerPlaceholderToast')));
     popover.querySelectorAll('[data-profile-action]').forEach(button => button.addEventListener('click', () => handleProfileAction(button.dataset.profileAction)));
 }
 
@@ -1172,7 +1183,7 @@ function activateTopbarNotification(id)
         navigateToProjectModule(currentProjectId(), item.module);
         return;
     }
-    showToast(item.title);
+    showToast(localizedDataFieldValue(item.title, item.projectId));
 }
 
 function handleProfileAction(action)
@@ -1182,7 +1193,7 @@ function handleProfileAction(action)
         state.userSignedIn = false;
         closeTopbarPopover();
         renderTopbar();
-        showToast('Signed out visually for this prototype.');
+        showToast(i18nT('common:profilePopover.signedOutToast'));
         return;
     }
     if (action === 'sign-in')
@@ -1190,7 +1201,7 @@ function handleProfileAction(action)
         state.userSignedIn = true;
         closeTopbarPopover();
         renderTopbar();
-        showToast('Signed in visually for this prototype.');
+        showToast(i18nT('common:profilePopover.signedInToast'));
         return;
     }
     if (action === 'account-settings')
@@ -1199,7 +1210,7 @@ function handleProfileAction(action)
         openGlobalSettingsModal('general');
         return;
     }
-    showToast(`${action === 'account' ? 'My account' : 'Account'} flow is a visual placeholder.`);
+    showToast(i18nT(action === 'account' ? 'common:profilePopover.myAccountPlaceholderToast' : 'common:profilePopover.accountPlaceholderToast'));
 }
 
 function normalizeGlobalSettingsSection(section)
@@ -1261,8 +1272,6 @@ function bindGlobalSettingsPanel(root)
     });
     root.querySelector('[data-copy-build-info]')?.addEventListener('click', () => copyPrototypeBuildInfo(root));
     bindDiagnosticsSettings(root);
-    const legacyIsland = root.querySelector('[data-i18n-legacy]');
-    if (legacyIsland) localizeUI(legacyIsland);
 }
 
 function renderGlobalSettingsNav()
@@ -1326,7 +1335,7 @@ function renderGlobalSettingsGroup(label, content, className = '')
 
 function renderGlobalSettingsPanel(section)
 {
-    if (section === 'diagnostics') return `<div data-i18n-legacy>${diagnosticsSettingsMarkup()}</div>`;
+    if (section === 'diagnostics') return diagnosticsSettingsMarkup();
     if (section === 'storage') return `<h3 id='globalSettingsPanelTitle'>${escapeHtml(i18nT('settings:storage.heading'))}</h3><p>${escapeHtml(i18nT('settings:storage.description'))}</p><div class='global-settings-section'><div class='global-settings-row'><div><strong>${escapeHtml(i18nT('settings:storage.localBackupsLabel'))}</strong><span>${escapeHtml(i18nT('settings:storage.localBackupsDescription'))}</span></div></div><div class='global-settings-row'><div><strong>${escapeHtml(i18nT('settings:storage.cloudSyncLabel'))}</strong><span>${escapeHtml(i18nT('settings:storage.cloudSyncDescription'))}</span></div></div></div>`;
     if (section === 'about') return `<h3 id='globalSettingsPanelTitle'>${escapeHtml(i18nT('settings:about.heading'))}</h3><p>${escapeHtml(i18nT('settings:about.description'))}</p>
         ${renderGlobalSettingsGroup(i18nT('settings:about.applicationGroup'), renderPrototypeBuildInfo() + `<div class='global-settings-row'><div><strong>${escapeHtml(i18nT('settings:about.websiteLabel'))}</strong><span>${escapeHtml(i18nT('settings:about.websiteDescription'))}</span></div><a class='text-action about-link' href='${geneographLandingUrl()}' target='_blank' rel='noopener noreferrer'>${escapeHtml(i18nT('settings:about.visitWebsite'))}</a></div>`, 'about-settings')}
@@ -1352,12 +1361,14 @@ function diagnosticsView(status, config)
         ready, active: status.active, results: !status.active && status.count > 0,
         canStart: config.scope !== 'selected' || config.modules.length > 0,
         confirmNew: !status.active && status.count > 0 && !status.exported,
-        heading: status.active ? 'Recording in progress' : ready ? 'Ready to record'
-            : status.exported ? 'Recording exported' : 'Recording ready to export',
-        description: status.active ? 'You can continue using GeneoGraph while recording.'
-            : ready ? status.emptyStop ? 'No operations were recorded. Start a new recording to try again.'
-                : 'Start recording to measure application performance.'
-            : 'Your recording is complete and can be exported for review.'
+        headingKey: status.active ? 'settings:diagnostics.statusRecordingInProgress'
+            : ready ? 'settings:diagnostics.statusReadyToRecord'
+                : status.exported ? 'settings:diagnostics.statusRecordingExported'
+                    : 'settings:diagnostics.statusRecordingReadyToExport',
+        descriptionKey: status.active ? 'settings:diagnostics.descRecordingInProgress'
+            : ready ? status.emptyStop ? 'settings:diagnostics.descEmptyStop'
+                : 'settings:diagnostics.descStartRecording'
+            : 'settings:diagnostics.descReadyToExport'
     };
 }
 
@@ -1371,55 +1382,56 @@ function diagnosticsStartFresh(recording, confirmed = false)
     return started;
 }
 
-function diagnosticsModeDescription(mode)
+function diagnosticsModeDescriptionKey(mode)
 {
-    return mode === 'basic' ? 'Operation durations and outcomes.'
-        : 'Operation durations, outcomes, available stage timings and counters.';
+    return mode === 'basic'
+        ? 'settings:diagnostics.basicModeDescription'
+        : 'settings:diagnostics.detailedModeDescription';
 }
 
 function diagnosticsSettingsMarkup()
 {
     const config = appPerf.settings();
     const disabled = appPerf.status().active ? 'disabled' : '';
-    const label = text => escapeHtml(t(text));
-    const option = (value, text, selected) =>
-        '<option value="' + value + '"' + (selected ? ' selected' : '') + '>' + label(text) + '</option>';
+    const label = key => escapeHtml(i18nT(key));
+    const option = (value, key, selected) =>
+        '<option value="' + value + '"' + (selected ? ' selected' : '') + '>' + label(key) + '</option>';
     const select = (id, options) =>
         '<span class="common-select-shell global-settings-select-shell"><select class="common-select" id="'
         + id + '"' + (id === 'diagnosticsMode' ? ' aria-describedby="diagnosticsModeDescription"' : '') + ' ' + disabled + '>' + options + '</select><span class="common-select-chevron" aria-hidden="true">'
         + icon.chevron + '</span></span>';
-    const button = (action, style, artwork, text) => '<button class="button ' + style
-        + '" type="button" data-performance-' + action + ' hidden>' + artwork + label(text) + '</button>';
-    return '<h3 id="globalSettingsPanelTitle">' + label('Diagnostics') + '</h3>'
-        + '<p>' + label('Record anonymous application timings locally. Export manually; no genealogy data is included.') + '</p>'
+    const button = (action, style, artwork, key) => '<button class="button ' + style
+        + '" type="button" data-performance-' + action + ' hidden>' + artwork + label(key) + '</button>';
+    return '<h3 id="globalSettingsPanelTitle">' + label('settings:diagnostics.heading') + '</h3>'
+        + '<p>' + label('settings:diagnostics.description') + '</p>'
         + '<div class="global-settings-section diagnostics-settings" data-diagnostics-settings><div class="diagnostics-configuration">'
-        + '<div class="global-settings-row"><label for="diagnosticsScope">' + label('Recording scope') + '</label>'
-        + select('diagnosticsScope', option('all', 'Entire application', config.scope === 'all')
-            + option('selected', 'Selected modules', config.scope === 'selected')) + '</div>'
-        + '<fieldset class="diagnostics-modules" aria-label="' + label('Selected modules') + '" data-diagnostics-modules ' + (config.scope === 'all' ? 'hidden' : '') + ' ' + disabled + '>'
-        + '<div class="diagnostics-module-actions"><span class="diagnostics-modules-caption">' + label('Modules') + '</span><button type="button" class="text-action" data-diagnostics-all>'
-        + label('Select all') + '</button><button type="button" class="text-action" data-diagnostics-none>'
-        + label('Unselect all') + '</button></div><div class="diagnostics-module-grid">'
+        + '<div class="global-settings-row"><label for="diagnosticsScope">' + label('settings:diagnostics.scopeLabel') + '</label>'
+        + select('diagnosticsScope', option('all', 'settings:diagnostics.entireApp', config.scope === 'all')
+            + option('selected', 'settings:diagnostics.selectedModules', config.scope === 'selected')) + '</div>'
+        + '<fieldset class="diagnostics-modules" aria-label="' + label('settings:diagnostics.selectedModules') + '" data-diagnostics-modules ' + (config.scope === 'all' ? 'hidden' : '') + ' ' + disabled + '>'
+        + '<div class="diagnostics-module-actions"><span class="diagnostics-modules-caption">' + label('settings:diagnostics.modulesCaption') + '</span><button type="button" class="text-action" data-diagnostics-all>'
+        + label('settings:diagnostics.selectAll') + '</button><button type="button" class="text-action" data-diagnostics-none>'
+        + label('settings:diagnostics.unselectAll') + '</button></div><div class="diagnostics-module-grid">'
         + appPerf.selectableModules.map(module => '<label class="checkbox-row"><input type="checkbox" data-diagnostics-module value="' + escapeHtml(module)
-            + '" ' + (config.modules.includes(module) ? 'checked' : '') + '>' + label(module) + '</label>').join('')
-        + '</div><p class="field-help diagnostics-hint" data-diagnostics-hint hidden>' + label('Select at least one module to start recording.') + '</p></fieldset>'
-        + '<div class="global-settings-row"><div class="diagnostics-mode-copy"><label for="diagnosticsMode">' + label('Recording mode') + '</label>'
-        + '<p class="field-help" id="diagnosticsModeDescription">' + label(diagnosticsModeDescription(config.mode)) + '</p></div>'
-        + select('diagnosticsMode', option('basic', 'Basic', config.mode === 'basic')
-            + option('detailed', 'Detailed', config.mode === 'detailed')) + '</div></div>'
+            + '" ' + (config.modules.includes(module) ? 'checked' : '') + '>' + escapeHtml(appShellModuleLabel(module)) + '</label>').join('')
+        + '</div><p class="field-help diagnostics-hint" data-diagnostics-hint hidden>' + label('settings:diagnostics.selectModuleHint') + '</p></fieldset>'
+        + '<div class="global-settings-row"><div class="diagnostics-mode-copy"><label for="diagnosticsMode">' + label('settings:diagnostics.modeLabel') + '</label>'
+        + '<p class="field-help" id="diagnosticsModeDescription">' + label(diagnosticsModeDescriptionKey(config.mode)) + '</p></div>'
+        + select('diagnosticsMode', option('basic', 'settings:diagnostics.basicMode', config.mode === 'basic')
+            + option('detailed', 'settings:diagnostics.detailedMode', config.mode === 'detailed')) + '</div></div>'
         + '<div class="diagnostics-status">'
         + '<div class="diagnostics-status-heading" role="status"><span data-performance-indicator aria-hidden="true"></span><strong data-performance-status></strong></div>'
         + '<div class="diagnostics-metrics" data-performance-metrics hidden>'
-        + '<div><span>' + label('Operations recorded') + '</span><strong data-performance-count></strong></div>'
-        + '<div data-performance-drop-metric><span>' + label('Dropped operations') + '</span><strong data-performance-dropped></strong></div></div>'
-        + '<p class="field-help diagnostics-warning" data-performance-warning hidden>' + label('The recording buffer is full. Older operations have been replaced.') + '</p>'
+        + '<div><span>' + label('settings:diagnostics.operationsRecorded') + '</span><strong data-performance-count></strong></div>'
+        + '<div data-performance-drop-metric><span>' + label('settings:diagnostics.droppedOperations') + '</span><strong data-performance-dropped></strong></div></div>'
+        + '<p class="field-help diagnostics-warning" data-performance-warning hidden>' + label('settings:diagnostics.bufferFullWarning') + '</p>'
         + '<p class="field-help" data-performance-description></p>'
         + '<div class="diagnostics-actions">'
-        + button('start', 'primary', icon.play, 'Start recording')
-        + button('stop', 'danger-filled', icon.stopSquare, 'Stop recording')
-        + button('export', 'primary', icon.download, 'Export recording')
-        + button('new', 'secondary', icon.play, 'New recording')
-        + button('clear', 'ghost diagnostics-discard', icon.trash, 'Discard recording')
+        + button('start', 'primary', icon.play, 'settings:diagnostics.startRecording')
+        + button('stop', 'danger-filled', icon.stopSquare, 'settings:diagnostics.stopRecording')
+        + button('export', 'primary', icon.download, 'settings:diagnostics.exportRecording')
+        + button('new', 'secondary', icon.play, 'settings:diagnostics.newRecording')
+        + button('clear', 'ghost diagnostics-discard', icon.trash, 'settings:diagnostics.discardRecording')
         + '</div></div></div>';
 }
 
@@ -1455,7 +1467,7 @@ function bindDiagnosticsSettings(root)
         const status = appPerf.status(), config = appPerf.settings(), view = diagnosticsView(status, config);
         scope.value = config.scope;
         mode.value = config.mode;
-        updateText(q('#diagnosticsModeDescription'), t(diagnosticsModeDescription(config.mode)));
+        updateText(q('#diagnosticsModeDescription'), i18nT(diagnosticsModeDescriptionKey(config.mode)));
         scope.disabled = mode.disabled = moduleFields.disabled = status.active;
         moduleInputs.forEach(input => { input.checked = config.modules.includes(input.value); });
         moduleFields.hidden = config.scope === 'all';
@@ -1473,8 +1485,8 @@ function bindDiagnosticsSettings(root)
             indicator.dataset.state = indicatorState;
             indicator.innerHTML = view.results ? icon.check : '';
         }
-        updateText(statusText, t(view.heading));
-        updateText(q('[data-performance-description]'), t(view.description));
+        updateText(statusText, i18nT(view.headingKey));
+        updateText(q('[data-performance-description]'), i18nT(view.descriptionKey));
         q('[data-performance-metrics]').hidden = view.ready;
         updateCounts(status);
         syncDiagnosticsTopbar();
@@ -1509,14 +1521,14 @@ function bindDiagnosticsSettings(root)
     moduleInputs.forEach(input => input.addEventListener('change', configure));
     all.addEventListener('click', () => selectModules(appPerf.selectableModules));
     none.addEventListener('click', () => selectModules([]));
-    const confirm = (title, message, action, onConfirm) =>
+    const confirm = (titleKey, messageKey, actionKey, onConfirm) =>
     {
-        openNestedModal('<section class="modal" role="dialog" aria-modal="true" aria-labelledby="diagnosticsConfirmTitle">'
-            + '<header class="modal-header"><h2 id="diagnosticsConfirmTitle">' + escapeHtml(t(title)) + '</h2></header>'
-            + '<div class="modal-body"><p>' + escapeHtml(t(message)) + '</p></div>'
-            + '<footer class="modal-footer"><button type="button" class="button secondary" data-close>' + escapeHtml(t('Cancel'))
+        openNestedModal('<section class="modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="diagnosticsConfirmTitle">'
+            + '<header class="modal-header"><h2 id="diagnosticsConfirmTitle">' + escapeHtml(i18nT(titleKey)) + '</h2></header>'
+            + '<div class="modal-body"><p>' + escapeHtml(i18nT(messageKey)) + '</p></div>'
+            + '<footer class="modal-footer"><button type="button" class="button secondary" data-close>' + escapeHtml(i18nT('common:actions.cancel'))
             + '</button><button type="button" class="button danger" data-diagnostics-confirm>'
-            + escapeHtml(t(action)) + '</button></footer></section>');
+            + escapeHtml(i18nT(actionKey)) + '</button></footer></section>');
         modalBackdrop.querySelector('[data-diagnostics-confirm]').addEventListener('click', () =>
         {
             closeModal({ force: true });
@@ -1530,8 +1542,8 @@ function bindDiagnosticsSettings(root)
         const status = appPerf.status(), view = diagnosticsView(status, appPerf.settings());
         if (!view.canStart || status.active) return;
         if (view.confirmNew)
-            confirm('Replace unexported recording?', 'The retained recording will be discarded without exporting.',
-                'New recording', () => diagnosticsStartFresh(status.recording, true));
+            confirm('settings:diagnostics.replaceTitle', 'settings:diagnostics.replaceMessage',
+                'settings:diagnostics.newRecording', () => diagnosticsStartFresh(status.recording, true));
         else if (diagnosticsStartFresh(status.recording))
         {
             update();
@@ -1550,7 +1562,7 @@ function bindDiagnosticsSettings(root)
     {
         const status = appPerf.status();
         if (status.active || !status.count) return;
-        confirm('Discard recording?', 'The retained performance recording will be permanently discarded.', 'Discard recording', () =>
+        confirm('settings:diagnostics.discardTitle', 'settings:diagnostics.discardMessage', 'settings:diagnostics.discardRecording', () =>
         {
             const current = appPerf.status();
             if (!current.active && current.recording === status.recording) appPerf.clear();
@@ -1558,7 +1570,7 @@ function bindDiagnosticsSettings(root)
     });
     exportButton.addEventListener('click', () =>
     {
-        if (!appPerf.download()) showToast(t('Recording could not be exported.'));
+        if (!appPerf.download()) showToast(i18nT('settings:diagnostics.exportFailedToast'));
         update();
     });
     update();

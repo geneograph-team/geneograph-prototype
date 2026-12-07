@@ -9,7 +9,8 @@
     "pathPattern": {
       "common": "./locales/{locale}/common.json",
       "settings": "./locales/{locale}/settings.json",
-      "projects": "./locales/{locale}/projects.json"
+      "projects": "./locales/{locale}/projects.json",
+      "shared": "./locales/{locale}/shared.json"
     }
   }
 }

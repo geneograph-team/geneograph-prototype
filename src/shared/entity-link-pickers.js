@@ -1,8 +1,27 @@
 function renderPeoplePickerIdentity(person, name, dates, notice = '')
 {
     return `${renderPersonAvatar(person, 'photo-people-result-avatar', { element: 'span' })}
-        <span class="photo-people-result-copy"><strong>${escapeHtml(name)}</strong><span>${escapeHtml(dates)}</span>
-        ${notice ? `<span>${escapeHtml(t(notice))}</span>` : ''}</span>`;
+        <span class="photo-people-result-copy"><strong data-user-content>${escapeHtml(name)}</strong><span data-user-content>${escapeHtml(dates)}</span>
+        ${notice ? `<span>${escapeHtml(typeof t === 'function' ? t(notice) : notice)}</span>` : ''}</span>`;
+}
+
+function elpSharedLabel(value, fallbackKey = '')
+{
+    const map = {
+        'Add people': 'shared:linkModals.addPeople',
+        'Tag person': 'shared:linkModals.tagPerson',
+        'Linked people': 'shared:linkModals.linkedPeople',
+        'People to add': 'shared:linkModals.peopleToAdd',
+        'Save people': 'shared:linkModals.savePeople',
+        'Add events': 'shared:linkModals.addEvents',
+        'this item': 'shared:linkModals.targets.thisItem',
+        'this note': 'shared:linkModals.targets.thisNote',
+        'this file': 'shared:linkModals.targets.thisFile',
+        'all selected files': 'shared:linkModals.targets.allSelectedFiles'
+    };
+    if (value && Object.hasOwn(map, value)) return i18nT(map[value]);
+    if (value) return typeof t === 'function' ? t(value) : String(value);
+    return fallbackKey ? i18nT(fallbackKey) : '';
 }
 
 function openSinglePersonPicker(options)
@@ -21,21 +40,22 @@ function openSinglePersonPickerWithDiagnosticsBody({ parent, anchor, subtitle, c
 {
     const dialog = document.createElement('dialog');
     dialog.className = 'modal photo-people-modal notes-people-modal single-person-picker';
+    dialog.setAttribute('data-i18n-migrated', '');
     dialog.setAttribute('aria-labelledby', 'singlePersonPickerTitle');
-    dialog.innerHTML = `<header class="modal-header"><div><h2 id="singlePersonPickerTitle">${escapeHtml(t('Select person'))}</h2>
-        <p>${escapeHtml(subtitle)}</p></div><button type="button" class="close-button" data-single-person-close aria-label="${escapeHtml(t('Close'))}">${icon.close}</button></header>
+    dialog.innerHTML = `<header class="modal-header"><div><h2 id="singlePersonPickerTitle">${escapeHtml(i18nT('shared:linkModals.selectPerson'))}</h2>
+        <p data-user-content>${escapeHtml(subtitle)}</p></div><button type="button" class="close-button" data-single-person-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></header>
         <div class="photo-people-body"><div class="notes-person-search-column">
             <label class="field photo-people-search-field"><span class="search-input">${icon.search}
-                <input type="search" aria-label="${escapeHtml(t('Search by name, date, or place'))}" autocomplete="off" placeholder="${escapeHtml(t('Search by name, date, or place'))}" autofocus></span></label>
+                <input type="search" aria-label="${escapeHtml(i18nT('shared:linkModals.searchByNameDatePlace'))}" autocomplete="off" placeholder="${escapeHtml(i18nT('shared:linkModals.searchByNameDatePlace'))}" autofocus></span></label>
             <section class="photo-people-results-panel"><div class="photo-people-results" data-single-person-results></div>
             <div class="single-person-pages" data-single-person-pages hidden>
-              <button type="button" class="button secondary" data-single-person-page="-1">${escapeHtml(t('Previous page'))}</button>
+              <button type="button" class="button secondary" data-single-person-page="-1">${escapeHtml(i18nT('shared:picker.previousPage'))}</button>
               <span data-single-person-count role="status"></span>
-              <button type="button" class="button secondary" data-single-person-page="1">${escapeHtml(t('Next page'))}</button>
+              <button type="button" class="button secondary" data-single-person-page="1">${escapeHtml(i18nT('shared:picker.nextPage'))}</button>
             </div></section>
         </div></div>
-        <footer class="modal-footer"><button type="button" class="button secondary" data-single-person-close>${escapeHtml(t('Cancel'))}</button>
-            <button type="button" class="button primary" data-single-person-select disabled>${escapeHtml(t('Select person'))}</button></footer>`;
+        <footer class="modal-footer"><button type="button" class="button secondary" data-single-person-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+            <button type="button" class="button primary" data-single-person-select disabled>${escapeHtml(i18nT('shared:linkModals.selectPerson'))}</button></footer>`;
 
     const search = dialog.querySelector('input[type="search"]');
     const results = dialog.querySelector('[data-single-person-results]');
@@ -90,7 +110,7 @@ function openSinglePersonPickerWithDiagnosticsBody({ parent, anchor, subtitle, c
             ${renderPeoplePickerIdentity(item.avatar, item.name, item.dates, item.unavailable)}
             <input type="radio" name="single-person-choice" value="${escapeHtml(item.id)}" ${item.unavailable ? 'disabled' : ''} ${selected === item.id ? 'checked' : ''}
                 aria-label="${escapeHtml(item.name)}">
-        </label>`).join('') || `<p class="single-person-empty" role="status">${escapeHtml(t('No people match these filters.'))}</p>`;
+        </label>`).join('') || `<p class="single-person-empty" role="status">${escapeHtml(i18nT('shared:linkModals.noPeopleMatchFilters'))}</p>`;
     };
     search.addEventListener('input', event =>
     {
@@ -435,17 +455,17 @@ function openPeopleLinkModalWithDiagnosticsBody({
         {
             return imageArea ? '' : `
           <div class="photo-people-selected-head">
-            <strong>${escapeHtml(selectedHeading)}</strong>
+            <strong>${escapeHtml(elpSharedLabel(selectedHeading, 'shared:linkModals.linkedPeople'))}</strong>
             <span>0</span>
           </div>
-          <p class="notes-people-empty-selected">${escapeHtml(t('No people tagged'))}</p>`;
+          <p class="notes-people-empty-selected">${escapeHtml(i18nT('shared:linkModals.noPeopleTagged'))}</p>`;
         }
 
         return `
           <div class="photo-people-selected-head">
             <strong>
               ${escapeHtml(
-                    selectedHeading
+                    elpSharedLabel(selectedHeading, 'shared:linkModals.linkedPeople')
                 )}
             </strong>
 
@@ -463,7 +483,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
 
                     const dates =
                         albumPhotoPersonDates(person)
-                        || 'Dates unknown';
+                        || i18nT('shared:linkModals.datesUnknown');
 
                     return `
                   <button
@@ -473,7 +493,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
                         person.id
                     )}"
                     aria-label="${escapeHtml(
-                        `Remove ${name}`
+                        i18nT('shared:linkModals.removeNamed', { name })
                     )}">
 
                     ${renderPersonAvatar(
@@ -486,8 +506,8 @@ function openPeopleLinkModalWithDiagnosticsBody({
                     )}
 
                     <span class="photo-people-result-copy">
-                      <strong class="photo-people-selected-name">${escapeHtml(name)}</strong>
-                      ${imageArea ? '' : `<span>${escapeHtml(dates)}</span>`}
+                      <strong class="photo-people-selected-name" data-user-content>${escapeHtml(name)}</strong>
+                      ${imageArea ? '' : `<span data-user-content>${escapeHtml(dates)}</span>`}
                     </span>
 
                     <span
@@ -513,18 +533,11 @@ function openPeopleLinkModalWithDiagnosticsBody({
             {
                 return `
               <div class="photo-people-empty">
-                ${
+                ${escapeHtml(
                     query.trim()
-                        ? `
-                      No matching people
-                      found. Try another
-                      name, date, place.
-                    `
-                        : `
-                      No additional people
-                      to suggest.
-                    `
-                }
+                        ? i18nT('shared:linkModals.noMatchingPeopleFound')
+                        : i18nT('shared:linkModals.noAdditionalPeopleToSuggest')
+                )}
               </div>
             `;
             }
@@ -546,7 +559,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
                         albumPhotoPersonDates(
                             person
                         )
-                || 'Dates unknown';
+                || i18nT('shared:linkModals.datesUnknown');
 
                     return `
                 <label
@@ -561,12 +574,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
                   "
                   ${
                         alreadyLinked
-                            ? `
-                        title="
-                          Already linked to all
-                          selected files
-                        "
-                      `
+                            ? `title="${escapeHtml(i18nT('shared:linkModals.alreadyLinkedAllFiles'))}"`
                             : ''
                     }>
 
@@ -585,8 +593,8 @@ function openPeopleLinkModalWithDiagnosticsBody({
                     }
                     aria-label="${escapeHtml(
                         alreadyLinked
-                            ? `${name} is already linked`
-                            : `Add ${name}`
+                            ? i18nT('shared:linkModals.personAlreadyLinked', { name })
+                            : i18nT('shared:linkModals.addNamed', { name })
                     )}">
                 </label>
               `;
@@ -608,6 +616,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
             notes-people-modal
             ${imageArea ? 'archive-person-area-modal' : ''}
           "
+          data-i18n-migrated
           role="dialog"
           aria-modal="true"
           aria-labelledby="notesPeopleTitle">
@@ -616,14 +625,14 @@ function openPeopleLinkModalWithDiagnosticsBody({
             <div>
               <h2 id="notesPeopleTitle">
                 ${escapeHtml(
-                    title
+                    elpSharedLabel(title, 'shared:linkModals.addPeople')
                 )}
               </h2>
 
               ${
                     subtitle
                         ? `
-                    <p>
+                    <p data-user-content>
                       ${escapeHtml(
                             subtitle
                         )}
@@ -637,7 +646,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
               class="close-button"
               type="button"
               data-close
-              aria-label="${escapeHtml(t('Close'))}">
+              aria-label="${escapeHtml(i18nT('common:actions.close'))}">
 
               ${icon.close}
             </button>
@@ -654,7 +663,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
               ">
 
               <label for="notesPeopleSearch">
-                Find people
+                ${escapeHtml(i18nT('shared:linkModals.findPeople'))}
               </label>
 
               <div class="search-input">
@@ -664,7 +673,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
                   id="notesPeopleSearch"
                   type="search"
                   data-notes-people-search
-                  placeholder="Search by name, dates, place, or branch"
+                  placeholder="${escapeHtml(i18nT('shared:linkModals.searchByNameDatePlaceBranch'))}"
                   autocomplete="off">
               </div>
             </div>
@@ -700,7 +709,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
                 class="button secondary"
                 type="button"
                 data-close>
-                Cancel
+                ${escapeHtml(i18nT('common:actions.cancel'))}
               </button>
 
               <button
@@ -713,7 +722,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
                 data-notes-people-save
                 disabled>
                   ${escapeHtml(
-                        saveLabel
+                        elpSharedLabel(saveLabel, 'shared:linkModals.savePeople')
                     )}
               </button>
             </div>
@@ -740,17 +749,18 @@ function openPeopleLinkModalWithDiagnosticsBody({
         const otherRegions = [...selectedIds]
             .filter(id => id !== activeAreaPersonId && regions[id])
             .map(id => ({ name: personName(getPerson(id)), region: regions[id] }));
+        const areaInstructions = i18nT('shared:linkModals.imageAreaInstructions');
         workspace.innerHTML = `<div class="archive-person-area-heading">
-            <strong>${escapeHtml(t('Mark area in image'))}</strong>
-            ${activePerson ? `<button class="panel-action" type="button" data-archive-person-area-clear ${regions[activeAreaPersonId] ? '' : 'disabled'}>${escapeHtml(t('Clear area'))}</button>` : ''}
+            <strong>${escapeHtml(i18nT('shared:linkModals.markAreaInImage'))}</strong>
+            ${activePerson ? `<button class="panel-action" type="button" data-archive-person-area-clear ${regions[activeAreaPersonId] ? '' : 'disabled'}>${escapeHtml(i18nT('shared:linkModals.clearArea'))}</button>` : ''}
           </div>
-          ${activePerson ? `<label class="archive-person-area-choice"><span>${escapeHtml(t('Person'))}</span>
-            <span class="common-select-shell"><select class="common-select" data-archive-person-area-person>${[...selectedIds].map(id => `<option value="${escapeHtml(id)}" ${id === activeAreaPersonId ? 'selected' : ''}>${escapeHtml(personName(getPerson(id)))}</option>`).join('')}</select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></span></label>` : `<p>${escapeHtml(t('Choose a person to mark an area.'))}</p>`}
+          ${activePerson ? `<label class="archive-person-area-choice"><span>${escapeHtml(i18nT('shared:linkModals.personLabel'))}</span>
+            <span class="common-select-shell"><select class="common-select" data-archive-person-area-person data-user-content>${[...selectedIds].map(id => `<option value="${escapeHtml(id)}" ${id === activeAreaPersonId ? 'selected' : ''}>${escapeHtml(personName(getPerson(id)))}</option>`).join('')}</select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></span></label>` : `<p>${escapeHtml(i18nT('shared:linkModals.choosePersonMarkArea'))}</p>`}
           <div class="archive-person-area-stage">${renderFaceRegionSelector(imageArea,
               activePerson ? regions[activeAreaPersonId] : null,
-              activePerson ? `${t('Marked area for')} ${personName(activePerson)}` : t('Archive image'), otherRegions,
-              'Image area. Arrow keys move; Shift and arrow keys resize.')}</div>
-          <p class="archive-person-area-hint">${escapeHtml(t('Drag on the image to mark a name or other evidence. Move or resize the box to adjust it.'))}</p>`;
+              activePerson ? i18nT('shared:linkModals.markedAreaFor', { name: personName(activePerson) }) : i18nT('shared:linkModals.archiveImage'), otherRegions,
+              areaInstructions)}</div>
+          <p class="archive-person-area-hint">${escapeHtml(i18nT('shared:linkModals.dragAreaHint'))}</p>`;
         if (activePerson) bindFaceRegionSelector(workspace,
             () => normalizeFaceRegion(regions[activeAreaPersonId]),
             region => {
@@ -758,7 +768,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
                 else delete regions[activeAreaPersonId];
                 modal.querySelector('[data-notes-people-save]').disabled = !(selectionChanged() || areaChanged());
                 workspace.querySelector('[data-archive-person-area-clear]').disabled = !region;
-            }, 'Image area. Arrow keys move; Shift and arrow keys resize.');
+            }, areaInstructions);
     };
 
     const refresh = () =>
@@ -799,11 +809,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
                 '[data-notes-people-selection-count]'
             )
             .textContent =
-                `${selectedIds.size} ${
-                    selectedIds.size === 1
-                        ? 'person'
-                        : 'people'
-                } selected`;
+                i18nT('shared:linkModals.peopleSelected', { count: selectedIds.size });
 
         modal
             .querySelector(
@@ -813,10 +819,6 @@ function openPeopleLinkModalWithDiagnosticsBody({
                 !(selectionChanged() || areaChanged());
 
         renderAreaWorkspace();
-
-        localizeUI(
-            modal
-        );
     };
 
     modal
@@ -946,7 +948,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
                     !initialSelectedIds.has(id) && !existingPersonIdSet.has(id)).length;
                 const removed = [...initialSelectedIds].filter(id => !selectedIds.has(id)).length;
                 const message = rpLinkChangeMessage('people', added, removed)
-                    || (areaChanged() ? rpText('Connections updated.', 'Связи обновлены.') : '');
+                    || (areaChanged() ? i18nT('shared:links.connectionsUpdated') : '');
                 if (message) showToast(message);
             }
         }
@@ -991,7 +993,8 @@ function openNotesPeopleModal()
 
         subtitle:
           note.title
-          || 'Untitled note',
+              ? localizedDataFieldValue(note.title, note.projectId)
+              : i18nT('shared:recordPicker.untitledNote'),
 
         initialPersonIds:
           note.linkedPersonIds
@@ -1017,7 +1020,7 @@ function openNotesPeopleModal()
               if (!currentNote)
               {
                   showToast(
-                      'The note is no longer available.'
+                      i18nT('shared:linkModals.noteUnavailable')
                   );
 
                   return false;
@@ -1143,7 +1146,7 @@ function openArchiveFilesPeopleModal(
                   if (!currentFile)
                   {
                       showToast(
-                          'The file is no longer available.'
+                          i18nT('shared:linkModals.fileUnavailable')
                       );
 
                       return false;
@@ -1176,7 +1179,7 @@ function openArchiveFilesPeopleModal(
               if (!result.ok)
               {
                   showToast(
-                      'No people were linked.'
+                      i18nT('shared:linkModals.noPeopleLinked')
                   );
 
                   return false;
@@ -1236,23 +1239,23 @@ function openNotesPhotosModal()
         return;
     }
 
+    const noteTitle = note.title
+        ? localizedDataFieldValue(note.title, note.projectId)
+        : i18nT('shared:recordPicker.untitledNote');
     openPhotoLinkModal({
         projectId:
           note.projectId,
 
         title:
-          'Add photos to note',
+          i18nT('shared:linkModals.addPhotosToNote'),
 
-        targetLabel: localizedDataFieldValue(note.title || 'Untitled note'),
+        targetLabel: noteTitle,
 
         description:
-          `Selected and uploaded photos will be linked to ${
-              note.title
-            || 'Untitled note'
-          }.`,
+          i18nT('shared:linkModals.photosNoteDescription', { title: noteTitle }),
 
         ownerLabel:
-          'this note',
+          i18nT('shared:linkModals.thisNoteOwner'),
 
         initiallyLinkedPhotoIds:
           getPhotosForNote(
@@ -1376,7 +1379,7 @@ function openEventLinkModal({
                 person
             )
           || formatPersonFullName(person)
-          || 'Unnamed person';
+          || i18nT('shared:linkModals.unnamedPerson');
 
     const normalizeSearch =
         value =>
@@ -1831,18 +1834,18 @@ function openEventLinkModal({
                 return `
               <div class="notes-event-empty">
                 <strong>
-                  ${escapeHtml(t(people.length ? 'No people match this search' : 'No people in this project yet'))}
+                  ${escapeHtml(i18nT(people.length ? 'shared:linkModals.noPeopleMatchSearch' : 'shared:linkModals.noPeopleInProjectYet'))}
                 </strong>
 
                 <span>
-                  ${escapeHtml(t(people.length ? 'Try another name, date, family branch, event, or place.' : 'Add a person to the project before linking events.'))}
+                  ${escapeHtml(i18nT(people.length ? 'shared:linkModals.tryAnotherEventSearch' : 'shared:linkModals.addPersonBeforeEvents'))}
                 </span>
 
                 ${people.length ? `<button
                   class="button secondary"
                   type="button"
                   data-notes-event-clear-search>
-                  ${escapeHtml(t('Clear search'))}
+                  ${escapeHtml(i18nT('shared:linkModals.clearSearch'))}
                 </button>` : ''}
               </div>
             `;
@@ -1863,7 +1866,7 @@ function openEventLinkModal({
                         albumPhotoPersonDates(
                             person
                         )
-                || 'Dates unknown';
+                || i18nT('shared:linkModals.datesUnknown');
 
                     const eventCount =
                         candidate.personMatched
@@ -1883,16 +1886,8 @@ function openEventLinkModal({
                         )
                 && !candidate
                     .personMatched
-                            ? `${eventCount} matching ${
-                                eventCount === 1
-                                    ? 'event'
-                                    : 'events'
-                            }`
-                            : `${eventCount} ${
-                                eventCount === 1
-                                    ? 'event'
-                                    : 'events'
-                            }`;
+                            ? i18nT('shared:linkModals.personMatchingEventCount', { count: eventCount })
+                            : i18nT('shared:linkModals.personEventCount', { count: eventCount });
 
                     const active =
                         person.id
@@ -1913,9 +1908,7 @@ function openEventLinkModal({
                         person.id
                     )}"
                   aria-pressed="${active}"
-                  aria-label="View events for ${escapeHtml(
-                        name
-                    )}">
+                  aria-label="${escapeHtml(i18nT('shared:linkModals.viewEventsFor', { name }))}">
 
                   ${renderPersonAvatar(
                         person,
@@ -1927,13 +1920,13 @@ function openEventLinkModal({
                     )}
 
                   <span class="notes-event-person-copy">
-                    <strong>
+                    <strong data-user-content>
                       ${escapeHtml(
                             name
                         )}
                     </strong>
 
-                    <span>
+                    <span data-user-content>
                       ${escapeHtml(
                             dates
                         )}
@@ -1984,20 +1977,14 @@ function openEventLinkModal({
                     event.id
                 );
 
+            const targetText = elpSharedLabel(alreadyLinkedTarget, 'shared:linkModals.targets.thisItem');
+            const eventTitleText = event.title
+                ? presentation.title
+                : (typeof t === 'function' ? t(presentation.title) : presentation.title);
             const ariaLabel =
                 alreadyLinked
-                    ? `${
-                        presentation.title
-                    } is already linked to ${
-                        alreadyLinkedTarget
-                    }`
-                    : `${
-                        selected
-                            ? 'Remove'
-                            : 'Add'
-                    } ${
-                        presentation.title
-                    }`;
+                    ? i18nT('shared:linkModals.alreadyLinkedTo', { title: eventTitleText, target: targetText })
+                    : i18nT(selected ? 'shared:linkModals.removeNamed' : 'shared:linkModals.addNamed', { name: eventTitleText });
 
             return `
             <label
@@ -2024,23 +2011,23 @@ function openEventLinkModal({
               </span>
 
               <span class="notes-event-result-copy">
-                <strong>
+                <strong ${event.title ? 'data-user-content' : ''}>
                   ${escapeHtml(
-                        presentation.title
+                        eventTitleText
                     )}
                 </strong>
 
                 <span class="notes-event-result-date">
                   ${escapeHtml(
                         presentation.date
-                    || 'Date unknown'
+                    || i18nT('shared:linkModals.dateUnknown')
                     )}
                 </span>
 
                 ${
                     place
                         ? `
-                      <span>
+                      <span data-user-content>
                         ${escapeHtml(
                             place
                         )}
@@ -2053,7 +2040,7 @@ function openEventLinkModal({
                     presentation
                         .relationship
                         ? `
-                      <span class="notes-event-result-relationship">
+                      <span class="notes-event-result-relationship" data-i18n-legacy>
                         ${escapeHtml(
                             presentation
                                 .relationship
@@ -2114,13 +2101,11 @@ function openEventLinkModal({
                 </span>
 
                 <strong>
-                  ${escapeHtml(t('Select a person'))}
+                  ${escapeHtml(i18nT('shared:linkModals.selectPersonTitle'))}
                 </strong>
 
                 <span>
-                  Choose a Person to view
-                  Events that belong to or
-                  involve them.
+                  ${escapeHtml(i18nT('shared:linkModals.choosePersonViewEvents'))}
                 </span>
               </div>
             `;
@@ -2145,19 +2130,13 @@ function openEventLinkModal({
                 albumPhotoPersonDates(
                     person
                 )
-            || 'Dates unknown';
+            || i18nT('shared:linkModals.datesUnknown');
 
             const eventMeta =
                 visibleEvents.length
               === allEvents.length
-                    ? `${allEvents.length} recorded ${
-                        allEvents.length === 1
-                            ? 'event'
-                            : 'events'
-                    }`
-                    : `${visibleEvents.length} matching of ${
-                        allEvents.length
-                    } events`;
+                    ? i18nT('shared:linkModals.recordedEventCount', { count: allEvents.length })
+                    : i18nT('shared:linkModals.matchingOfRecordedEvents', { matched: visibleEvents.length, count: allEvents.length });
 
             return `
             <div class="notes-event-person-header">
@@ -2172,7 +2151,7 @@ function openEventLinkModal({
                 type="button"
                 data-notes-event-back>
                 ${icon.chevron}
-                People
+                ${escapeHtml(i18nT('shared:linkModals.peopleSection'))}
               </button>
 
               ${renderPersonAvatar(
@@ -2185,13 +2164,13 @@ function openEventLinkModal({
                 )}
 
               <span class="notes-event-active-copy">
-                <strong>
+                <strong data-user-content>
                   ${escapeHtml(
                         name
                     )}
                 </strong>
 
-                <span>
+                <span data-user-content>
                   ${escapeHtml(
                         dates
                     )}
@@ -2219,17 +2198,11 @@ function openEventLinkModal({
                         : `
                     <div class="notes-event-empty">
                       <strong>
-                        No events recorded for
-                        ${escapeHtml(
-                            name
-                        )}
+                        ${escapeHtml(i18nT('shared:linkModals.noEventsRecordedFor', { name }))}
                       </strong>
 
                       <span>
-                        Events must be created
-                        from this Person’s
-                        profile before they can
-                        be linked to the Note.
+                        ${escapeHtml(i18nT('shared:linkModals.noEventsCreateHint'))}
                       </span>
                     </div>
                   `
@@ -2250,6 +2223,7 @@ function openEventLinkModal({
                     : 'is-showing-people'
             }
           "
+          data-i18n-migrated
           role="dialog"
           aria-modal="true"
           aria-labelledby="notesEventsTitle">
@@ -2258,14 +2232,14 @@ function openEventLinkModal({
             <div>
               <h2 id="notesEventsTitle">
                 ${escapeHtml(
-                    title
+                    elpSharedLabel(title, 'shared:linkModals.addEvents')
                 )}
               </h2>
 
               ${
                     subtitle
                         ? `
-                    <p>
+                    <p data-user-content>
                       ${escapeHtml(
                             subtitle
                         )}
@@ -2279,7 +2253,7 @@ function openEventLinkModal({
               class="close-button"
               type="button"
               data-close
-              aria-label="Close add events dialog">
+              aria-label="${escapeHtml(i18nT('shared:linkModals.closeAddEventsDialog'))}">
               ${icon.close}
             </button>
           </div>
@@ -2290,7 +2264,7 @@ function openEventLinkModal({
 
               <section
                 class="notes-event-person-pane"
-                aria-label="People">
+                aria-label="${escapeHtml(i18nT('shared:linkModals.peopleSection'))}">
 
                 <div
                   class="
@@ -2299,7 +2273,7 @@ function openEventLinkModal({
                   ">
 
                   <label for="notesEventPersonSearch">
-                    Find a person
+                    ${escapeHtml(i18nT('shared:linkModals.findPerson'))}
                   </label>
 
                   <div class="search-input">
@@ -2309,7 +2283,7 @@ function openEventLinkModal({
                       id="notesEventPersonSearch"
                       type="search"
                       data-notes-event-search
-                      placeholder="Search by person, event, date, or place"
+                      placeholder="${escapeHtml(i18nT('shared:linkModals.searchEventPersonPlaceholder'))}"
                       autocomplete="off">
                   </div>
                 </div>
@@ -2317,7 +2291,7 @@ function openEventLinkModal({
                 <div class="notes-event-person-results-head">
                   <strong
                     data-notes-event-person-title>
-                    Suggested people
+                    ${escapeHtml(i18nT('shared:linkModals.suggestedPeople'))}
                   </strong>
 
                   <span
@@ -2334,7 +2308,7 @@ function openEventLinkModal({
               <section
                 class="notes-event-timeline-pane"
                 data-notes-event-timeline
-                aria-label="Person events">
+                aria-label="${escapeHtml(i18nT('shared:linkModals.personEventsSection'))}">
               </section>
             </div>
           </div>
@@ -2349,7 +2323,7 @@ function openEventLinkModal({
               class="notes-event-selection-count"
               data-notes-event-count
               aria-live="polite">
-              0 events selected
+              ${escapeHtml(i18nT('shared:linkModals.eventsSelected', { count: 0 }))}
             </span>
 
             <div class="notes-event-footer-actions">
@@ -2357,7 +2331,7 @@ function openEventLinkModal({
                 class="button secondary"
                 type="button"
                 data-close>
-                Cancel
+                ${escapeHtml(i18nT('common:actions.cancel'))}
               </button>
 
               <button
@@ -2365,7 +2339,7 @@ function openEventLinkModal({
                 type="button"
                 data-notes-event-save
                 disabled>
-                Add events
+                ${escapeHtml(i18nT('shared:linkModals.addEvents'))}
               </button>
             </div>
           </div>
@@ -2424,15 +2398,11 @@ function openEventLinkModal({
                 normalizeSearch(
                     query
                 )
-                    ? 'Search results'
-                    : 'Suggested people';
+                    ? i18nT('shared:linkModals.searchResults')
+                    : i18nT('shared:linkModals.suggestedPeople');
 
             peopleMeta.textContent =
-                `${candidates.length} ${
-                    candidates.length === 1
-                        ? 'person'
-                        : 'people'
-                }`;
+                i18nT('shared:linkModals.peopleCount', { count: candidates.length });
 
             peopleHost.innerHTML =
                 renderPersonResults(
@@ -2462,23 +2432,15 @@ function openEventLinkModal({
                 selectedIds.size;
 
             countElement.textContent =
-                `${count} ${
-                    count === 1
-                        ? 'event'
-                        : 'events'
-                } selected`;
+                i18nT('shared:linkModals.eventsSelected', { count });
 
             saveButton.disabled =
                 count === 0;
 
             saveButton.textContent =
                 count
-                    ? `Add ${count} ${
-                        count === 1
-                            ? 'event'
-                            : 'events'
-                    }`
-                    : 'Add events';
+                    ? i18nT('shared:linkModals.addEventsCount', { count })
+                    : i18nT('shared:linkModals.addEvents');
         };
 
     const refresh = () =>
@@ -2756,7 +2718,8 @@ function openNotesEventsModal()
 
         subtitle:
           note.title
-          || 'Untitled note',
+              ? localizedDataFieldValue(note.title, note.projectId)
+              : i18nT('shared:recordPicker.untitledNote'),
 
         initiallyLinkedEventIds:
           note.linkedEventIds
@@ -2789,7 +2752,7 @@ function openNotesEventsModal()
               if (!currentNote)
               {
                   showToast(
-                      'The note is no longer available.'
+                      i18nT('shared:linkModals.noteUnavailable')
                   );
 
                   return false;
@@ -2927,7 +2890,7 @@ function openArchiveFilesEventsModal(
                   if (!currentFile)
                   {
                       showToast(
-                          'The file is no longer available.'
+                          i18nT('shared:linkModals.fileUnavailable')
                       );
 
                       return false;
@@ -2961,7 +2924,7 @@ function openArchiveFilesEventsModal(
               if (!result.ok)
               {
                   showToast(
-                      'No events were linked.'
+                      i18nT('shared:linkModals.noEventsLinked')
                   );
 
                   return false;
@@ -3015,7 +2978,8 @@ function openNoteFilesModal(
 
     const title =
         note.title
-        || 'Untitled note';
+            ? localizedDataFieldValue(note.title, note.projectId)
+            : i18nT('shared:recordPicker.untitledNote');
 
     openConnectedFilesModal({
         projectId:
@@ -3023,10 +2987,10 @@ function openNoteFilesModal(
           || currentProjectId(),
 
         title:
-          'Add files',
+          i18nT('shared:linkModals.addFiles'),
 
         subtitle:
-          localizedDataFieldValue(title),
+          title,
 
         existingFileIds:
           note.linkedArchiveFileIds

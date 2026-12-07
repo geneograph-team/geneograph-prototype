@@ -87,7 +87,9 @@ function nameAffixSuggestionList(kind)
 function renderNameAffixCombobox({ id, label, value = '', kind = 'prefix', className = 'full', inputAttrs = '' } = {})
 {
     const listId = `${id}List`;
-    const placeholder = kind === 'prefix' ? 'e.g. Dr., Sir, Lady' : 'e.g. Jr., III, PhD';
+    const placeholder = kind === 'prefix'
+        ? (typeof i18nT === 'function' ? i18nT('shared:nameAffixes.prefixPlaceholder', { defaultValue: 'e.g. Dr., Sir, Lady' }) : 'e.g. Dr., Sir, Lady')
+        : (typeof i18nT === 'function' ? i18nT('shared:nameAffixes.suffixPlaceholder', { defaultValue: 'e.g. Jr., III, PhD' }) : 'e.g. Jr., III, PhD');
     return `<div class="field ${escapeHtml(className)} place-combobox-field name-affix-combobox-field" data-name-affix-combobox data-name-affix-kind="${escapeHtml(kind)}">
         <label for="${escapeHtml(id)}">${escapeHtml(label)}</label>
         <div class="place-combobox-shell">
@@ -96,6 +98,7 @@ function renderNameAffixCombobox({ id, label, value = '', kind = 'prefix', class
             data-source-value="${escapeHtml(value)}"
             value="${escapeHtml(localizedDataFieldValue(value))}"
             placeholder="${escapeHtml(placeholder)}"
+            data-user-content
             role="combobox"
             aria-autocomplete="list"
             aria-expanded="false"
@@ -146,7 +149,7 @@ function bindNameAffixComboboxes(root = document)
                 const active = i === activeIndex ? ' active' : '';
                 const optId = `${input.id}-opt-${i}`;
                 return `<div class="place-combobox-option${active}" role="option" id="${escapeHtml(optId)}" aria-selected="${i === activeIndex ? 'true' : 'false'}" data-name-affix-opt="${i}">
-              <div class="place-combobox-copy"><strong>${escapeHtml(opt)}</strong></div>
+              <div class="place-combobox-copy"><strong data-user-content>${escapeHtml(opt)}</strong></div>
             </div>`;
             }).join('');
             list.hidden = false;

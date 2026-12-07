@@ -173,7 +173,7 @@ async function testDocxPreviewConsumers()
     assert.ok(docBlockStart >= 0, 'rpBindFilePreview must exist in resource-picker-media.js');
     const docBlockEnd = pickerMediaSource.indexOf('function rpOpenFilePicker', docBlockStart);
     assert.ok(docBlockEnd > docBlockStart);
-    vm.runInContext(`const rpText = en => en;\n${pickerMediaSource.slice(docBlockStart, docBlockEnd)}`, ctx);
+    vm.runInContext(`const i18nT = key => key;\n${pickerMediaSource.slice(docBlockStart, docBlockEnd)}`, ctx);
 
     for (const _fixture of maliciousFixtures)
     {

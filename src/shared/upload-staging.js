@@ -31,7 +31,7 @@ async function validateUploadImage(file, mimeType, source)
         webp ? null : read(Math.max(0, file.size - end.length), Math.min(file.size, end.length))
     ]);
     const matches = (bytes, pattern, offset = 0) => pattern.every((value, index) => bytes[offset + index] === value);
-    const invalid = () => new Error(rpText('Invalid or incomplete image file.', 'Недопустимый или неполный файл изображения.'));
+    const invalid = () => new Error(i18nT('shared:upload.invalidImageFile'));
     if (webp)
     {
         if (!matches(header, [82, 73, 70, 70]) || !matches(header, [87, 69, 66, 80], 8)) throw invalid();
@@ -58,7 +58,7 @@ async function validateUploadImage(file, mimeType, source)
 function inspectUploadImage(file, { mimeType = file.type, maxBytes, src } = {})
 {
     if (!uploadImageMimeTypes.has(mimeType) || !file.size || file.size > maxBytes)
-        return Promise.reject(new Error(rpText('Unsupported, empty, or oversized image.', 'Неподдерживаемое, пустое или слишком большое изображение.')));
+        return Promise.reject(new Error(i18nT('shared:upload.unsupportedImage')));
 
     let byType = uploadImageMetadata.get(file);
     if (!byType)
@@ -78,7 +78,7 @@ function inspectUploadImage(file, { mimeType = file.type, maxBytes, src } = {})
             {
                 const dimensions = await loadPersonPhotoDimensions(inlineSource || url);
                 if (!dimensions.width || !dimensions.height)
-                    throw new Error(rpText('Invalid image dimensions.', 'Недопустимые размеры изображения.'));
+                    throw new Error(i18nT('shared:upload.invalidDimensions'));
                 return dimensions;
             }
             finally { if (url) URL.revokeObjectURL(url); }
@@ -111,7 +111,7 @@ function createUploadProgress(modal, input, drop, { container = null, lockModal 
     const panel = document.createElement('div');
     panel.className = container ? 'upload-progress upload-progress-inline' : 'upload-progress';
     panel.hidden = true;
-    const progressLabel = ariaLabel || rpText('Import progress', 'Ход добавления');
+    const progressLabel = ariaLabel || i18nT('shared:upload.importProgress');
     panel.innerHTML = '<div class="upload-progress-header"><strong data-upload-phase></strong><span class="upload-progress-ratio" data-upload-ratio hidden></span></div><progress max="1" aria-label="' + escapeHtml(progressLabel) + '"></progress><span data-upload-count></span><span class="upload-progress-announcement" role="status" aria-live="polite"></span>';
     if (container) container.append(panel);
     else modal.querySelector('.modal-header').after(panel);
@@ -132,7 +132,7 @@ function createUploadProgress(modal, input, drop, { container = null, lockModal 
         updateRatio(processed);
         count.textContent = detail != null
             ? detail
-            : rpText(`${processed} of ${total} processed · ${failed} failed`, `Обработано: ${processed} из ${total} · Ошибок: ${failed}`);
+            : i18nT('shared:upload.processedSummary', { processed, total, failed });
         const now = performance.now();
         if (announce || processed === total || now - lastAnnouncement >= 1000)
         {
@@ -171,7 +171,7 @@ function createUploadProgress(modal, input, drop, { container = null, lockModal 
         },
         finalizing()
         {
-            phase.textContent = rpText('Finishing import…', 'Завершение добавления…');
+            phase.textContent = i18nT('shared:upload.finishing');
             bar.removeAttribute('value');
             live.textContent = phase.textContent;
         },

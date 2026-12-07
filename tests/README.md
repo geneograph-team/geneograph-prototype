@@ -21,6 +21,7 @@ Run an individual reusable check from the repository root with a current Node.js
 
 ```sh
 node tests/shared/test-shared-scene-presentation.cjs
+node tests/shared/test-global-load-contract.cjs
 node tests/geneograph/test-scene-stabilization.cjs
 node tests/family-tree/test-family-tree-elk.cjs
 node tests/projects/check-gedcom-import.cjs

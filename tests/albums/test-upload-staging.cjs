@@ -26,8 +26,17 @@ modal.querySelectorAll = () => [input, close, confirm];
 let observer, lifecycle, nextUrl = 0, ticks = [], heldEncode = null;
 const urls = new Set(), revoked = [];
 const setTimeoutMock = fn => { ticks.push(fn); return ticks.length; };
+const i18next = require(path.join(__dirname, '../../node_modules/i18next'));
+const resources = {
+    en: {
+        shared: JSON.parse(fs.readFileSync(path.join(__dirname, '../../locales/en/shared.json'), 'utf8'))
+    }
+};
 const context = vm.createContext({
-    assert, modalBackdrop: {}, rpText: en => en, escapeHtml: x => x, performance: { now: () => 0 },
+    assert, modalBackdrop: {}, escapeHtml: x => x, performance: { now: () => 0 },
+    i18next, GENEO_I18N_RESOURCES: resources, state: { language: 'en' },
+    Intl, URLSearchParams, window: { location: { href: 'http://127.0.0.1/' } },
+    document: { documentElement: { lang: 'en' } },
     setTimeout: setTimeoutMock, clearTimeout() {}, requestAnimationFrame: fn => { ticks.push(fn); return ticks.length; }, cancelAnimationFrame() {},
     document: {
         createElement(tag) {
@@ -48,6 +57,7 @@ const context = vm.createContext({
         revokeObjectURL(url) { assert.ok(urls.delete(url), 'owned URL revoked once'); revoked.push(url); } },
     modal, input, drop, confirm, close, panel, phase, bar, count, live, body
 });
+vm.runInContext(read('localization/i18n.js'), context);
 vm.runInContext(read('shared/media-previews.js'), context);
 vm.runInContext(read('shared/upload-staging.js'), context);
 const run = code => vm.runInContext(code, context);

@@ -5,9 +5,25 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const read = file => fs.readFileSync(path.join(__dirname, '../../src', file), 'utf8');
+const i18next = require(path.join(__dirname, '../../node_modules/i18next'));
+const resources = {};
+for (const lang of ['en', 'ru'])
+{
+    resources[lang] = {};
+    const dir = path.join(__dirname, '../../locales', lang);
+    for (const file of fs.readdirSync(dir))
+        if (file.endsWith('.json'))
+            resources[lang][file.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+}
 const context = vm.createContext({
     assert,
-    document: { title: 'GeneoGraph', addEventListener() {} },
+    i18next,
+    GENEO_I18N_RESOURCES: resources,
+    Intl,
+    URL,
+    URLSearchParams,
+    window: { location: { href: 'http://127.0.0.1/' } },
+    document: { title: 'GeneoGraph', documentElement: { lang: 'ru' }, addEventListener() {} },
     state: { language: 'ru', selectedProjectId: 'p1', selectedPersonId: '' },
     sampleData: { projects: [{ id: 'p1', meta: { builtInSample: true } }], people: [
         { id: 'silver', projectId: 'p1', names: { first: 'Silver', last: 'Whiskerfield' } },

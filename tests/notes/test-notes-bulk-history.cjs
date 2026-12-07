@@ -25,6 +25,7 @@ let visible = notes.slice(0, 3), project = 'p', invalidations = 0, renders = 0;
 const currentProjectId = () => project;
 const filteredNotes = () => visible;
 const rpText = en => en;
+const i18nT = key => key;
 const showToast = () => {};
 const markPrototypeSessionEdited = () => invalidations++;
 const renderNotesPreservingInteraction = () => renders++;

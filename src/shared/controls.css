@@ -1667,7 +1667,7 @@
     }
 
     body:not(.mobile-details-open) .app-review-inspector {
-        display: none !important;
+        display: none;
     }
 
     .app-review-head {

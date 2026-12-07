@@ -20,7 +20,9 @@ function updateGenealogyDateEditorVisibility(popover)
     popover.querySelector('[data-first-date-label]').hidden = !between;
     popover.querySelector('.genealogy-date-second-date').hidden = !between;
     const firstToggle = popover.querySelector('[data-calendar-toggle=""]');
-    const firstLabel = t(between ? 'Choose From date' : 'Choose a full date');
+    const firstLabel = i18nT(between ? 'shared:dates.chooseFromDate' : 'shared:dates.chooseFullDate', {
+        defaultValue: between ? 'Choose From date' : 'Choose a full date'
+    });
     firstToggle.setAttribute('aria-label', firstLabel);
     firstToggle.title = firstLabel;
     const target = popover.querySelector('[data-grid-target]');
@@ -32,7 +34,9 @@ function updateGenealogyDateEditorVisibility(popover)
 function genealogyDateAmbiguityHtml(parsed)
 {
     if (!parsed?.ambiguity) return '';
-    return `<div class="genealogy-date-choices"><button type="button" class="button secondary" data-date-resolve="day" data-number="${parsed.ambiguity}">${escapeHtml(t('Day'))} ${parsed.ambiguity}</button><button type="button" class="button secondary" data-date-resolve="year" data-number="${parsed.ambiguity}">${escapeHtml(t('Year'))} ${parsed.ambiguity}</button></div>`;
+    const dayLabel = typeof i18nT === 'function' ? i18nT('shared:dates.day', { defaultValue: 'Day' }) : 'Day';
+    const yearLabel = typeof i18nT === 'function' ? i18nT('shared:dates.year', { defaultValue: 'Year' }) : 'Year';
+    return `<div class="genealogy-date-choices"><button type="button" class="button secondary" data-date-resolve="day" data-number="${parsed.ambiguity}">${escapeHtml(dayLabel)} ${parsed.ambiguity}</button><button type="button" class="button secondary" data-date-resolve="year" data-number="${parsed.ambiguity}">${escapeHtml(yearLabel)} ${parsed.ambiguity}</button></div>`;
 }
 
 function openGenealogyDateEditor(anchor, fieldId)
@@ -55,24 +59,27 @@ function openGenealogyDateEditor(anchor, fieldId)
         if (draft && !draft.invalid) for (const key of ['day', 'month', 'year']) parts[`${key}${suffix}`] = draft[key] ? String(draft[key]).padStart(key === 'year' ? 4 : 2, '0') : '';
     const popover = document.createElement('div');
     popover.className = 'genealogy-date-popover';
+    popover.setAttribute('data-i18n-migrated', '');
     popover.setAttribute('role', 'dialog');
-    popover.setAttribute('aria-label', t('Date details'));
-    const componentMonthOptions = selected => `<option value="">${escapeHtml(t('Month'))}</option>${GENEALOGY_MONTHS.map(([value, english, , russian]) => `<option value="${value}" ${value === selected ? 'selected' : ''}>${value} ${state.language === 'ru' ? russian : english}</option>`).join('')}`;
+    popover.setAttribute('aria-label', i18nT('shared:dates.dateDetails', { defaultValue: 'Date details' }));
+    const componentMonthOptions = selected => `<option value="">${escapeHtml(i18nT('shared:dates.month', { defaultValue: 'Month' }))}</option>${GENEALOGY_MONTHS.map(([value, english, , russian]) => `<option value="${value}" ${value === selected ? 'selected' : ''}>${value} ${state.language === 'ru' ? russian : english}</option>`).join('')}`;
     const row = suffix => `<div class="genealogy-date-parts-row has-calendar-toggle full">${['day', 'month', 'year'].map(part =>
     {
         const id = `dateEditor${part}${suffix}`;
-        return `<div class="field genealogy-date-part-field"><label for="${id}">${escapeHtml(t(part === 'day' ? 'Day' : part === 'month' ? 'Month' : 'Year'))}</label>${part === 'month'
+        const partLabel = i18nT(`shared:dates.${part}`, { defaultValue: part === 'day' ? 'Day' : part === 'month' ? 'Month' : 'Year' });
+        const partPlaceholder = i18nT(part === 'day' ? 'shared:dates.dayPlaceholder' : 'shared:dates.yearPlaceholder', { defaultValue: part === 'day' ? 'DD' : 'YYYY' });
+        return `<div class="field genealogy-date-part-field"><label for="${id}">${escapeHtml(partLabel)}</label>${part === 'month'
             ? `<select id="${id}" data-editor-month${suffix}>${componentMonthOptions(parts[`month${suffix}`])}</select>`
-            : `<input id="${id}" data-editor-${part}${suffix} inputmode="${part === 'year' ? 'text' : 'numeric'}" value="${escapeHtml(parts[`${part}${suffix}`])}" placeholder="${part === 'day' ? 'DD' : 'YYYY'}">`}</div>`;
-    }).join('')}<button type="button" class="genealogy-calendar-toggle" data-calendar-toggle="${suffix}" aria-label="${escapeHtml(t(suffix ? 'Choose To date' : 'Choose From date'))}" title="${escapeHtml(t(suffix ? 'Choose To date' : 'Choose From date'))}" aria-expanded="false" aria-controls="dateEditorCalendarPanel">${icon.calendar}</button></div>`;
-    popover.innerHTML = `<div class="genealogy-date-popover-header"><strong>${escapeHtml(t('Date details'))}</strong><button class="close-button" type="button" data-genealogy-date-close aria-label="${escapeHtml(t('Close date details'))}">${icon.close}</button></div>
-        <div class="genealogy-date-editor-grid"><div class="field genealogy-date-part-field full"><label for="dateEditorSmart">${escapeHtml(t('Smart date'))}</label><input id="dateEditorSmart" data-editor-smart value="${escapeHtml(liveText || formatGenealogyDateLabel(model))}" placeholder="${escapeHtml(t('e.g. 1900, =1900-50'))}"></div>
-        <div class="field genealogy-date-part-field"><label for="dateEditorType">${escapeHtml(t('Date type'))}</label><select id="dateEditorType" data-editor-type>${genealogyDateTypeOptions(type)}</select></div>
-        <div class="field genealogy-date-part-field"><label for="dateEditorCalendar">${escapeHtml(t('Calendar'))}</label><select id="dateEditorCalendar" data-editor-calendar>${GENEALOGY_CALENDARS.map(value => `<option value="${value}" ${model.calendar === value ? 'selected' : ''}>${escapeHtml(t(value))}</option>`).join('')}</select></div>
-        <div class="genealogy-date-first-date full"><strong data-first-date-label hidden>${escapeHtml(t('From'))}</strong>${row('')}</div><div class="genealogy-date-second-date full" hidden><strong>${escapeHtml(t('To'))}</strong>${row('2')}</div>
+            : `<input id="${id}" data-editor-${part}${suffix} inputmode="${part === 'year' ? 'text' : 'numeric'}" value="${escapeHtml(parts[`${part}${suffix}`])}" placeholder="${escapeHtml(partPlaceholder)}">`}</div>`;
+    }).join('')}<button type="button" class="genealogy-calendar-toggle" data-calendar-toggle="${suffix}" aria-label="${escapeHtml(i18nT(suffix ? 'shared:dates.chooseToDate' : 'shared:dates.chooseFromDate', { defaultValue: suffix ? 'Choose To date' : 'Choose From date' }))}" title="${escapeHtml(i18nT(suffix ? 'shared:dates.chooseToDate' : 'shared:dates.chooseFromDate', { defaultValue: suffix ? 'Choose To date' : 'Choose From date' }))}" aria-expanded="false" aria-controls="dateEditorCalendarPanel">${icon.calendar}</button></div>`;
+    popover.innerHTML = `<div class="genealogy-date-popover-header"><strong>${escapeHtml(i18nT('shared:dates.dateDetails', { defaultValue: 'Date details' }))}</strong><button class="close-button" type="button" data-genealogy-date-close aria-label="${escapeHtml(i18nT('shared:dates.closeDateDetails', { defaultValue: 'Close date details' }))}">${icon.close}</button></div>
+        <div class="genealogy-date-editor-grid"><div class="field genealogy-date-part-field full"><label for="dateEditorSmart">${escapeHtml(i18nT('shared:dates.smartDate', { defaultValue: 'Smart date' }))}</label><input id="dateEditorSmart" data-editor-smart value="${escapeHtml(liveText || formatGenealogyDateLabel(model))}" placeholder="${escapeHtml(i18nT('shared:dates.smartPlaceholder', { defaultValue: 'e.g. 1900, =1900-50' }))}"></div>
+        <div class="field genealogy-date-part-field"><label for="dateEditorType">${escapeHtml(i18nT('shared:dates.dateType', { defaultValue: 'Date type' }))}</label><select id="dateEditorType" data-editor-type>${genealogyDateTypeOptions(type)}</select></div>
+        <div class="field genealogy-date-part-field"><label for="dateEditorCalendar">${escapeHtml(i18nT('shared:dates.calendar', { defaultValue: 'Calendar' }))}</label><select id="dateEditorCalendar" data-editor-calendar>${GENEALOGY_CALENDARS.map(value => `<option value="${value}" ${model.calendar === value ? 'selected' : ''}>${escapeHtml(i18nT(`shared:dates.calendars.${value}`, { defaultValue: value }))}</option>`).join('')}</select></div>
+        <div class="genealogy-date-first-date full"><strong data-first-date-label hidden>${escapeHtml(i18nT('shared:dates.from', { defaultValue: 'From' }))}</strong>${row('')}</div><div class="genealogy-date-second-date full" hidden><strong>${escapeHtml(i18nT('shared:dates.to', { defaultValue: 'To' }))}</strong>${row('2')}</div>
         <div class="full genealogy-date-validation" role="status" data-editor-validation></div>
         <div class="full genealogy-calendar" id="dateEditorCalendarPanel" hidden><div data-date-grid></div></div></div>
-        <div class="genealogy-date-actions"><button class="button secondary" type="button" data-date-clear>${escapeHtml(t('Clear'))}</button><button class="button secondary" type="button" data-genealogy-date-close>${escapeHtml(t('Cancel'))}</button><button class="button primary" type="button" data-genealogy-date-apply>${escapeHtml(t('Apply'))}</button></div>`;
+        <div class="genealogy-date-actions"><button class="button secondary" type="button" data-date-clear>${escapeHtml(i18nT('shared:dates.clear', { defaultValue: 'Clear' }))}</button><button class="button secondary" type="button" data-genealogy-date-close>${escapeHtml(i18nT('common:actions.cancel', { defaultValue: 'Cancel' }))}</button><button class="button primary" type="button" data-genealogy-date-apply>${escapeHtml(i18nT('shared:dates.apply', { defaultValue: 'Apply' }))}</button></div>`;
     document.body.appendChild(popover);
     genealogyDatePopover = popover;
     let last = 'smart';
@@ -213,7 +220,7 @@ function openGenealogyDateEditor(anchor, fieldId)
         const selectedEndpoint = grid.querySelector('[data-grid-target]')?.value || '';
         const first = ((genealogyDayNumber(gridYear, gridMonth, 1, calendar) % 7) + 7) % 7;
         const names = state.language === 'ru' ? ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-        grid.innerHTML = `<div class="field genealogy-calendar-nav"><select data-grid-target aria-label="${escapeHtml(t('Date'))}"><option value="">${escapeHtml(t('From'))}</option><option value="2" ${selectedEndpoint === '2' ? 'selected' : ''}>${escapeHtml(t('To'))}</option></select><button type="button" class="icon-button" data-grid-month="-1" aria-label="${escapeHtml(t('Previous month'))}">${icon.chevron}</button><select data-grid-month-select aria-label="${escapeHtml(t('Month'))}">${genealogyMonthOptions(gridMonth)}</select><input data-grid-year inputmode="numeric" aria-label="${escapeHtml(t('Year'))}" value="${gridYear}"><button type="button" class="icon-button" data-grid-month="1" aria-label="${escapeHtml(t('Next month'))}">${icon.chevron}</button></div><div class="genealogy-calendar-days" role="grid" aria-label="${escapeHtml(`${monthShort(gridMonth)} ${gridYear}`)}">${names.map(name => `<span role="columnheader">${name}</span>`).join('')}${'<span aria-hidden="true"></span>'.repeat(first)}${Array.from({ length: genealogyMonthDays(gridYear, gridMonth, calendar) }, (_, index) => index + 1).map(day => `<button type="button" role="gridcell" tabindex="${day === (focusDay || 1) ? 0 : -1}" data-grid-day="${day}" aria-label="${escapeHtml(dateLabelFromParts(gridYear, gridMonth, day, state.language))}">${day}</button>`).join('')}</div>`;
+        grid.innerHTML = `<div class="field genealogy-calendar-nav"><select data-grid-target aria-label="${escapeHtml(i18nT('shared:dates.date', { defaultValue: 'Date' }))}"><option value="">${escapeHtml(i18nT('shared:dates.from', { defaultValue: 'From' }))}</option><option value="2" ${selectedEndpoint === '2' ? 'selected' : ''}>${escapeHtml(i18nT('shared:dates.to', { defaultValue: 'To' }))}</option></select><button type="button" class="icon-button" data-grid-month="-1" aria-label="${escapeHtml(i18nT('shared:dates.previousMonth', { defaultValue: 'Previous month' }))}">${icon.chevron}</button><select data-grid-month-select aria-label="${escapeHtml(i18nT('shared:dates.month', { defaultValue: 'Month' }))}">${genealogyMonthOptions(gridMonth)}</select><input data-grid-year inputmode="numeric" aria-label="${escapeHtml(i18nT('shared:dates.year', { defaultValue: 'Year' }))}" value="${gridYear}"><button type="button" class="icon-button" data-grid-month="1" aria-label="${escapeHtml(i18nT('shared:dates.nextMonth', { defaultValue: 'Next month' }))}">${icon.chevron}</button></div><div class="genealogy-calendar-days" role="grid" aria-label="${escapeHtml(`${monthShort(gridMonth)} ${gridYear}`)}">${names.map(name => `<span role="columnheader">${name}</span>`).join('')}${'<span aria-hidden="true"></span>'.repeat(first)}${Array.from({ length: genealogyMonthDays(gridYear, gridMonth, calendar) }, (_, index) => index + 1).map(day => `<button type="button" role="gridcell" tabindex="${day === (focusDay || 1) ? 0 : -1}" data-grid-day="${day}" aria-label="${escapeHtml(dateLabelFromParts(gridYear, gridMonth, day, state.language))}">${day}</button>`).join('')}</div>`;
         updateGenealogyDateEditorVisibility(popover);
         syncCalendarButtons();
         if (focusDay) grid.querySelector(`[data-grid-day="${focusDay}"]`)?.focus();
