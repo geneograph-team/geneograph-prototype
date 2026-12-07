@@ -301,7 +301,7 @@ function makeScene(nodes, connectionEntries, boardId = 'b1')
 }
 
 const n1 = { id: 'n1', type: 'note', title: 'Alpha', x: 0, y: 0, width: 100, height: 50 };
-const n2 = { id: 'n2', type: 'shape', shapeKind: 'ellipse', title: 'Münster', x: 150, y: 0, width: 100, height: 60 };
+const n2 = { id: 'n2', type: 'shape', shapeKind: 'ellipse', title: 'MГјnster', x: 150, y: 0, width: 100, height: 60 };
 const n3 = { id: 'n3', type: 'drawing', x: 300, y: 0, width: 80, height: 40 };
 const conns = [{ key: 'e1', stroke: { path: 'M 0 0 L 20 20', color: '#8899aa', width: 2 } }];
 
@@ -638,7 +638,7 @@ setImmediate(async () =>
     thumbnail.portrait.publish({ src: 'blob:portrait' });
     const sprite = thumbnail.portrait.layer.children[0];
     const background = thumbnail.container.children[0];
-    const compact = presentPortrait({ ...personInfo, nameText: 'Augustus W.', semanticYears: '1900 – 1970', showYears: true });
+    const compact = presentPortrait({ ...personInfo, nameText: 'Augustus W.', semanticYears: '1900 вЂ“ 1970', showYears: true });
     assert.equal(compact, thumbnail, 'the semantic transition patches the existing card view');
     assert.equal(compact.container.children[0], background, 'the card background is retained');
     assert.equal(compact.nameLabel, personText, 'the name uses the original text node');
@@ -1026,24 +1026,44 @@ function runRealAppearancePixiRegressionTests()
         nodeMale.appearance.styleOverrides = { strokeWidth: true };
         nodeMale.appearance.text = { color: '#224488', opacity: 40, enabled: true };
         nodeMale.appearance.paintOverrides.text = true;
+        realScene.detailByNode = new Map([['nm1', 'full'], ['nf1', 'full'], ['nm2', 'full']]);
+        nodeMale.personCard = { custom: true, style: 'details', fields: { name: true, dates: true } };
         realScene.cardPaintCache.delete('nm1');
         realCtx.GeneoPixiRenderer.markNodesDirty(realScene, [nodeMale]);
-        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set()), true);
+        if (typeof realCtx.sceneChartCardMetrics === 'function')
+            realScene.chartCardMetrics = new Map([['nm1',
+                realCtx.sceneChartCardMetrics(nodeMale.width, nodeMale.height, 'full', 1, false)]]);
+        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 1 }, visibleRuns, new Set()), true);
         const styledMaleView = realScene._pixi.cardViews.get('nm1');
+        const nameTextOf = view => (view.chartLabels || [])
+            .find(label => String(label.text).includes('Pendleton'));
 
         assert.equal(strokeOpOf(styledMaleView).color, 0xff3300);
         assert.ok(Math.abs(strokeOpOf(styledMaleView).alpha - 0.8) < 0.02);
         assert.equal(strokeOpOf(styledMaleView).width, 3);
-        const styledTextPaint = realScene.cardPaintCache.get('nm1')?.textColor;
-        assert.equal(styledTextPaint, 'rgba(34, 68, 136, 0.4)');
+        const maleNameTxt = nameTextOf(styledMaleView);
+        {
+            const texts = [];
+            const queue = [styledMaleView.container];
+            while (queue.length)
+            {
+                const child = queue.shift();
+                if (typeof child.text === 'string') texts.push([child.constructor?.name, child.text, child.style?.fill, child.alpha]);
+                if (Array.isArray(child.children)) queue.push(...child.children);
+            }
+        }
+        assert.ok(maleNameTxt, 'rendered card name text exists');
+        assert.equal(maleNameTxt.style.fill, 0x224488);
+        assert.ok(Math.abs(maleNameTxt.alpha - 0.4) < 0.02, 'Partial text opacity propagates to Pixi BitmapText.alpha');
 
         // Disabled text sets alpha === 0 rather than opaque white fallback.
         nodeMale.appearance.text.enabled = false;
         realScene.cardPaintCache.delete('nm1');
-        assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set()), true);
-        const disabledTextPaint = realScene.cardPaintCache.get('nm1')?.textColor;
-        assert.ok(disabledTextPaint == null || disabledTextPaint === 'transparent'
-            || /,\s*0\)$/.test(String(disabledTextPaint)), 'Disabled text paint is transparent');
+        realCtx.GeneoPixiRenderer.markNodesDirty(realScene, [nodeMale]);
+        assert.equal(realCtx.GeneoPixiRenderer.presentCards(realScene, { x: 0, y: 0, k: 0.8 },
+            [{ z: 20, entries: visibleRuns }]), true);
+        const disabledNameTxt = nameTextOf(realScene._pixi.cardViews.get('nm1'));
+        assert.ok(!disabledNameTxt || disabledNameTxt.alpha === 0, 'Disabled text is absent or fully transparent');
 
         // Toggle gender coloring off + markAllDirty updates un-overridden neighbor to neutral while preserving explicit white override on female card.
         realDiagram.canvas.colorPersonCardsByGender = false;
@@ -1715,9 +1735,9 @@ async function runMsdfTypographyRegressionTests()
     const sampleLabels = [
         'Silver Whiskerfield',
         'Luna Purrington',
-        'Dr. Archibald Whiskerfield — II',
-        'Сильвер Вискерфилд · 1998 – 2026',
-        'Луна Пуррингтон · родился: Pawford…'
+        'Dr. Archibald Whiskerfield вЂ” II',
+        'РЎРёР»СЊРІРµСЂ Р’РёСЃРєРµСЂС„РёР»Рґ В· 1998 вЂ“ 2026',
+        'Р›СѓРЅР° РџСѓСЂСЂРёРЅРіС‚РѕРЅ В· СЂРѕРґРёР»СЃСЏ: PawfordвЂ¦'
     ];
     for (const sample of sampleLabels)
     {
@@ -1847,7 +1867,7 @@ async function runMsdfTypographyRegressionTests()
             titleLine: '',
             personInfo: {
                 showPhoto: false,
-                nameText: 'Сильвер Вискерфилд',
+                nameText: 'РЎРёР»СЊРІРµСЂ Р’РёСЃРєРµСЂС„РёР»Рґ',
                 nameFont: '19px',
                 nameX: node.x + 12,
                 nameY: node.y + 30,
@@ -1856,7 +1876,7 @@ async function runMsdfTypographyRegressionTests()
                 textColor: '#111111',
                 weight: 650,
                 detailsFontSize: 13,
-                detailLines: ['род. 1998 · Pawford']
+                detailLines: ['СЂРѕРґ. 1998 В· Pawford']
             }
         }),
         requestAnimationFrame: () => 1,
@@ -1877,8 +1897,8 @@ async function runMsdfTypographyRegressionTests()
 
     const pNode = { id: 'p-ru', type: 'person', x: 10, y: 10, width: 220, height: 100 };
     const panelNode = { id: 'panel-title', type: 'panel', x: 260, y: 10, width: 220, height: 120, title: 'Family rail QA' };
-    const cjkPanelNode = { id: 'panel-cjk', type: 'panel', x: 260, y: 150, width: 220, height: 120, title: '家族 Title' };
-    const textBlockNode = { id: 'text-plain', type: 'text', x: 10, y: 150, width: 420, height: 80, text: '1000 person cards · internal canvas QA' };
+    const cjkPanelNode = { id: 'panel-cjk', type: 'panel', x: 260, y: 150, width: 220, height: 120, title: 'е®¶ж—Џ Title' };
+    const textBlockNode = { id: 'text-plain', type: 'text', x: 10, y: 150, width: 420, height: 80, text: '1000 person cards В· internal canvas QA' };
     msdfCtx.geneoCardPaintDescriptor = node => node.type === 'panel'
         ? {
             node, shape: 'rectangle', radius: 8, fillColor: '#ffffff', strokeColor: '#cccccc',
@@ -1907,7 +1927,7 @@ async function runMsdfTypographyRegressionTests()
             titleLine: '',
             personInfo: {
                 showPhoto: false,
-                nameText: 'Сильвер Вискерфилд',
+                nameText: 'РЎРёР»СЊРІРµСЂ Р’РёСЃРєРµСЂС„РёР»Рґ',
                 nameFont: '19px',
                 nameX: node.x + 12,
                 nameY: node.y + 30,
@@ -1916,7 +1936,7 @@ async function runMsdfTypographyRegressionTests()
                 textColor: '#111111',
                 weight: 650,
                 detailsFontSize: 13,
-                detailLines: ['род. 1998 · Pawford']
+                detailLines: ['СЂРѕРґ. 1998 В· Pawford']
             }
         });
     assert.equal(msdfCtx.GeneoPixiRenderer.getStatus(msdfScene).ready, true);
@@ -1969,7 +1989,7 @@ async function runMsdfTypographyRegressionTests()
     ])
     {
         const chartRows = detail === 'marker' ? [] : [
-            { text: 'Анна', weight: detail === 'label' ? 800 : 600, size, x: pNode.x + 12, y: pNode.y + 30,
+            { text: 'РђРЅРЅР°', weight: detail === 'label' ? 800 : 600, size, x: pNode.x + 12, y: pNode.y + 30,
                 align: 'left', available: 180, color: '#111111' }
         ];
         msdfScene.cardPaintCache.set('p-ru', { ...chartDescriptor,
@@ -1989,12 +2009,16 @@ async function runMsdfTypographyRegressionTests()
     // Restore the existing link indicator in Pixi, not just the native overlay.
     const linkDescriptor = { ...chartDescriptor, personInfo: { ...chartDescriptor.personInfo,
         chart: true, chartStage: 'full', chartRows: [] } };
+    let indicatorView;
     for (const status of ['linked', 'attention', 'board', null])
     {
         msdfScene.cardPaintCache.set('p-ru', { ...linkDescriptor, personLinkStatus: status });
+        assert.equal(msdfCtx.GeneoPixiRenderer.beginScenePass(msdfScene), true);
         assert.equal(msdfCtx.GeneoPixiRenderer.presentCards(msdfScene, { x: 0, y: 0, k: 1 }, cardRuns), true);
+        assert.equal(msdfCtx.GeneoPixiRenderer.endScenePass(msdfScene, { x: 0, y: 0, k: 1 }), true);
         const view = msdfScene._pixi.cardViews.get('p-ru');
-        assert.ok(view, 'status change yields a card view');
+        indicatorView ??= view;
+        assert.equal(view, indicatorView, 'status changes patch the retained card');
         if (status)
         {
             assert.ok(view.linkIndicator instanceof FakeGraphics);
