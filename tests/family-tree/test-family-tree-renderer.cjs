@@ -222,7 +222,9 @@ let transfers = 0;
 const focusedCard = {
     dataset: { treeOccurrenceId: 'c0' },
     matches: () => false,
-    closest: selector => selector === '[data-tree-occurrence-id]' ? focusedCard : null,
+    closest: selector => selector.split(',').map(part => part.trim())
+        .some(part => part === '.tree-person-card' || part === '[data-tree-occurrence-id]')
+        ? focusedCard : null,
     focus(options)
     {
         assert.equal(options.preventScroll, true);
@@ -232,8 +234,9 @@ const focusedCard = {
 };
 const activeAction = {
     matches: () => false,
-    closest: selector => selector === '.card-actions' || selector === '.tree-person-card'
-        || selector === '[data-tree-occurrence-id]' ? focusedCard : null
+    closest: selector => selector.split(',').map(part => part.trim())
+        .some(part => part === '.card-actions' || part === '.tree-person-card'
+            || part === '[data-tree-occurrence-id]' || part === '.person-photo-edit-button') ? focusedCard : null
 };
 stageMock.contains = element => element === activeAction || element === focusedCard;
 context.document.activeElement = activeAction;

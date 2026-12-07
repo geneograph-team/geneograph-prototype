@@ -19,8 +19,21 @@ const nav = ['general', 'storage', 'diagnostics', 'about'].map(section =>
 const panel = { innerHTML: '', scrollTop: 75 };
 const root = { querySelector: selector => selector === '.global-settings-panel' ? panel : null,
     querySelectorAll: () => nav };
+const i18next = require('../../node_modules/i18next');
+const i18n = fs.readFileSync(path.join(__dirname, '../../src/localization/i18n.js'), 'utf8');
+const resources = {};
+for (const lang of fs.readdirSync(path.join(__dirname, '../../locales')))
+{
+    const langDirectory = path.join(__dirname, '../../locales', lang);
+    if (!fs.statSync(langDirectory).isDirectory()) continue;
+    resources[lang] = {};
+    for (const file of fs.readdirSync(langDirectory))
+        if (file.endsWith('.json'))
+            resources[lang][file.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(langDirectory, file), 'utf8'));
+}
 const context = vm.createContext({
     assert, modalBackdrop: root, state: { globalSettingsSection: 'general', language: 'en' },
+    i18next, GENEO_I18N_RESOURCES: resources,
     icon: { copy: '<svg></svg>', chevron: '', settings: '', syncoffline: '', recording: '', info: '' },
     window: { geneographTheme: { getPreference: () => 'system' } },
     geneographBuildInfo: { version: '1.6.1', shortRevision: '96219dd' },
@@ -29,7 +42,7 @@ const context = vm.createContext({
     diagnosticsSettingsMarkup: () => '<h3 id="globalSettingsPanelTitle">Diagnostics</h3>',
     bindDiagnosticsSettings: () => {}, localizeUI: () => {}
 });
-vm.runInContext(settings + '\n' + [
+vm.runInContext(i18n + settings + '\n' + [
     "const general = renderGlobalSettingsPanel('general');",
     "assert.match(general, /Appearance/);",
     "assert.match(general, /Regional preferences/);",

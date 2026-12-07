@@ -8,7 +8,7 @@ const read = file => fs.readFileSync(path.join(__dirname, '../../src', file), 'u
 const context = vm.createContext({
     assert,
     document: { title: 'GeneoGraph', addEventListener() {} },
-    state: { language: 'ru', selectedPersonId: '' },
+    state: { language: 'ru', selectedProjectId: 'p1', selectedPersonId: '' },
     sampleData: { people: [
         { id: 'silver', projectId: 'p1', names: { first: 'Silver', last: 'Whiskerfield' } },
         { id: 'luna', projectId: 'p1', names: { first: 'Luna', last: 'Purrington' } }
@@ -24,7 +24,7 @@ const context = vm.createContext({
 });
 const scripts = [...read('index.html').matchAll(/src="(localization\/[^"]+\.js)"/g)].map(match => match[1]);
 for (const file of [...scripts, 'shared/genealogy-dates.js', 'shared/person-name-helpers.js',
-    'shared/date-and-place-fields.js', 'shared/tree-seed-model.js', 'modules/family-tree/person-panel.js',
+    'shared/scene-presentation.js', 'shared/date-and-place-fields.js', 'shared/tree-seed-model.js', 'modules/family-tree/person-panel.js',
     'modules/family-tree/tree-view.js', 'modules/people/person-editor.js', 'modules/people/person-repeatable-facts.js'])
     vm.runInContext(read(file), context, { filename: file });
 
@@ -72,7 +72,12 @@ assert.equal(JSON.stringify(date), dateSnapshot);
 const card = { id: 'silver', name: 'Silver Whiskerfield', compactName: 'Silver', first: 'Silver',
     names: { first: 'Silver', last: 'Whiskerfield' }, layoutX: 0, layoutY: 0 };
 const cardSnapshot = JSON.stringify(card);
-const given = value => renderTreePersonCard(value).match(/class="tree-given-name" aria-hidden="true">([^<]*)/)[1];
+const given = value =>
+{
+    const markup = renderTreePersonCard(value);
+    const match = markup.match(/class="tree-given-name[^"]*"[^>]*>([\\s\\S]*?)<\\/span>/);
+    return match ? match[1].replace(/<[^>]*>/g, '').trim() : '';
+};
 assert.equal(given(card), 'Сильвер');
 assert.equal(given({ ...card, id: 'luna', first: 'Luna', name: 'Luna Purrington',
     names: { first: 'Luna', last: 'Purrington' } }), 'Луна');

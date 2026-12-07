@@ -194,6 +194,8 @@ const geneoPersonAvatarModel = () => ({ embeddedPhoto: false, primaryPhotoId: 'p
 const getPhoto = () => { photoLookups++; return { id: 'ph1' }; };
 const geneoPresentSceneCards = (_s, _v, _p, _c, nativeOnly) => { nativeSeen = nativeOnly; };
 const geneoPresentSceneConnectorGroups = () => {};
+const geneoSelectedNodeIdSet = () => new Set();
+const geneoSelectedConnectionIdSet = () => new Set();
 
 geneoPresentSceneVisibility(scene);
 assert.equal(nativeSeen.has('p1'), false);

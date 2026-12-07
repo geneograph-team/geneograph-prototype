@@ -8,9 +8,13 @@ const read = file => fs.readFileSync(path.join(__dirname, '../../src', file), 'u
 
 let nextFrame = 0;
 const callbacks = new Map();
+const timers = new Map();
+let nextTimer = 0;
 const context = vm.createContext({
     requestAnimationFrame(callback) { callbacks.set(++nextFrame, callback); return nextFrame; },
-    cancelAnimationFrame(id) { callbacks.delete(id); }
+    cancelAnimationFrame(id) { callbacks.delete(id); },
+    setTimeout(callback) { timers.set(++nextTimer, callback); return nextTimer; },
+    clearTimeout(id) { timers.delete(id); }
 });
 vm.runInContext(read('shared/scene-presentation.js'), context);
 
@@ -122,32 +126,33 @@ const startSettle = runtime =>
     runtime.zooming = true;
     runtime.suppressEdgeExpansion = true;
     context.scheduleGeneographZoomSettle(runtime);
-    return callbacks.values().next().value;
+    const id = runtime.zoomSettleTimer;
+    return { id, run: timers.get(id) };
 };
 const superseded = startSettle(first);
-const exiting = startSettle(first);
-superseded();
-assert.equal(first.zooming, true, 'an obsolete frame cannot release a newer zoom on the same board');
+assert.equal(typeof superseded.run, 'function', 'settle schedules one pending timer');
+const current = startSettle(first);
+assert.equal(timers.has(superseded.id), false, 'superseding settle cancels the previous timer');
+assert.equal(timers.size, 1);
 context.cancelGeneographZoomFrame();
-assert.equal(callbacks.size, 0);
+assert.equal(timers.size, 0);
 assert.equal(first.zooming, false);
 assert.equal(first.suppressEdgeExpansion, false);
 
 const second = context.createGeneoCanvasRuntime('second');
 context.geneoCanvasRuntime = second;
-startSettle(second);
-exiting();
+const secondSettle = startSettle(second);
 assert.equal(second.zooming, true);
 assert.equal(second.suppressEdgeExpansion, true);
-tick();
+secondSettle.run();
 assert.equal(second.zooming, false);
 assert.equal(second.suppressEdgeExpansion, false);
 
-startSettle(second);
+const staleSettle = startSettle(second);
 const third = context.createGeneoCanvasRuntime('third');
 third.zooming = third.suppressEdgeExpansion = true;
 context.geneoCanvasRuntime = third;
-tick();
-assert.equal(third.zooming, true, 'an old runtime callback cannot release its successor’s zoom');
+staleSettle.run();
+assert.equal(third.zooming, true, 'an old runtime settle cannot release its successor’s zoom');
 assert.equal(third.suppressEdgeExpansion, true);
 console.log('Shared scenes: indexed visibility, stable order, mutable geometry, camera, frame cancellation, admission and handoff passed.');

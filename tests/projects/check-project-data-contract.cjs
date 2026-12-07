@@ -88,7 +88,8 @@ assert.equal(pearlSample.events[1].placeId, 'place-old-cattery');
 for (const person of sample.people)
     for (const event of person.events || [])
         assert.ok((event.citations || []).every(citation => typeof citation === 'string'), `${person.id}:${event.id}`);
-const project = sample.projects[0];
+const project = { ...sample.projects[0] };
+delete project.meta;
 const seededBoard = sample.boards[0];
 const seededCollections = sample.boardCollections;
 const seededDiagram = seededBoard.diagram;
@@ -110,10 +111,10 @@ assert.equal(inheritedStroke.styleOverrides.strokePattern, false);
 const authoredStroke = context.geneoAppearance({ strokeWidth: 4, styleOverrides: { strokeWidth: true } }, {}, 'person');
 assert.equal(authoredStroke.styleOverrides.strokeWidth, true);
 const alignmentSettings = context.normalizeGeneographPersonCardOverrides({
-    custom: true, styleSettings: { standard: { alignment: 'right' } }
+    custom: true, styleSettings: { details: { alignment: 'right' } }
 });
-assert.equal(alignmentSettings.styleSettings.standard.alignment, 'right');
-assert.equal(alignmentSettings.styleSettings.standard.nameAlignment, null);
+assert.equal(alignmentSettings.styleSettings.details.alignment, 'right');
+assert.equal(alignmentSettings.styleSettings.details.nameAlignment, null);
 assert.equal(context.normalizeGeneographShapeKind('rectangle'), 'rectangle');
 assert.equal(context.geneoAppearance({ cornerRadius: 12 }, { cornerRadius: 0 }, 'shape').cornerRadius, 12);
 assert.equal(context.geneographBoardModifiedTime(seededBoard), Date.parse(seededBoard.modifiedAt));
@@ -844,10 +845,10 @@ for (const [node, field] of [[badImage, 'imageRef.legacyId'], [badImage, 'imageC
     assert.ok(invalidNodeDetails.errors.some(error => error.includes('/' + node.id + '.' + field)));
 const badCardInput = JSON.parse(before);
 const badCardNode = badCardInput.boards[0].diagram.nodes.find(node => node.type === 'person');
-badCardNode.personCard.styleSettings.standard = { nameFontSize: 1000, photoSize: 0, nameFormat: 'invalid', fields: { unexpectedFlag: true } };
+badCardNode.personCard.styleSettings.details = { nameFontSize: 1000, photoSize: 0, nameFormat: 'invalid', fields: { unexpectedFlag: true } };
 const badCardErrors = context.prepareProjectDraft(project, badCardInput).errors;
 for (const key of ['nameFontSize', 'photoSize', 'nameFormat', 'fields.unexpectedFlag'])
-    assert.ok(badCardErrors.some(error => error.includes('/' + badCardNode.id + '.personCard.styleSettings.standard.' + key)));
+    assert.ok(badCardErrors.some(error => error.includes('/' + badCardNode.id + '.personCard.styleSettings.details.' + key)));
 const invalidBoardDiagram = JSON.parse(before);
 invalidBoardDiagram.boards[0].diagram = [];
 assert.ok(context.prepareProjectDraft(project, invalidBoardDiagram).errors.some(error =>
@@ -1311,6 +1312,8 @@ assert.ok(sample.boards[0].diagram.people.every(person => person.treePersonId !=
 assert.ok(sample.archiveFiles.every(file => !file.linkedPersonIds.includes('silver')));
 assert.ok(sample.notes.every(note => !note.linkedPersonIds.includes('silver')));
 const afterDeletion = Object.fromEntries(collections.map(key => [key, sample[key] || []]));
-assert.deepEqual(Array.from(context.validateProjectDraft(project, afterDeletion)), []);
+const afterDeletionProject = { ...sample.projects.find(item => item.id === project.id) };
+delete afterDeletionProject.meta;
+assert.deepEqual(Array.from(context.validateProjectDraft(afterDeletionProject, afterDeletion)), []);
 
 console.log('Sample project round trip, stable evidence IDs, family memberships, and board references passed.');

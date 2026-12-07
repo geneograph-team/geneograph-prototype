@@ -129,7 +129,7 @@ const pixi = read('geneograph-pixi.js');
 const css = read('paint-controls.css');
 assert.match(renderer, /const presentation = !snapshot && typeof geneoPaintPresentationFor/);
 assert.match(renderer, /const presentation = publish && typeof geneoPaintPresentationFor/);
-assert.match(pixi, /descriptorFn\(entry\.node, person, scene\.diagram, true, scene\.detailByNode\?\.get\(entry\.key\)\)/);
+assert.match(pixi, /descriptorFn\(entry\.node, person, scene\.diagram, true, scene\.detailByNode\?\.get\(entry\.key\), scene\.chartCardMetrics\?\.get\(entry\.key\)\)/);
 assert.match(pixi, /descriptorFn\(node, null, scene\.diagram, true\)/);
 assert.match(css, /\.geneo-paint-popover\s*\{[^}]*border: 1px solid var\(--border-default\)/);
 assert.match(css, /\.geneo-paint-suggestions\s*\{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);

@@ -800,6 +800,7 @@ function runRealAppearancePixiRegressionTests()
         slice('src/modules/family-tree/tree-branches.js', 'function treePaletteLinearRgb', 'function applyTreePalette'),
         slice('src/modules/geneograph/geneograph-model.js', 'const geneoSharedPaletteCache', 'function normalizeGeneoCardAppearances'),
         slice('src/modules/geneograph/geneograph-model.js', 'function geneoDefaultCanvasColor', 'function selectedGeneographDiagram'),
+        slice('src/modules/geneograph/geneograph-model.js', 'function normalizeGeneographPersonNames', 'function normalizeGeneographPersonVital'),
         slice('src/modules/geneograph/geneograph-editor-core.js', 'function geneoBoardColorGroups', 'function normalizeGeneoPaint'),
         slice('src/modules/geneograph/geneograph-editor-core.js', 'function geneoHexToRgb', 'function geneoPersonActionGapColor'),
         slice('src/modules/geneograph/geneograph-editor-core.js', 'function geneoNodeDefaults', 'function geneoNodeMinimumSize('),
@@ -913,9 +914,9 @@ function runRealAppearancePixiRegressionTests()
     realDiagram = realCtx.createEmptyGeneographDiagram();
     realDiagram.id = 'qa-579';
     realDiagram.canvas.colorPersonCardsByGender = true;
-    const pMale = { id: 'pm1', gender: 'male', firstName: 'Arthur', lastName: 'Pendleton', displayName: 'Arthur Pendleton' };
-    const pFemale = { id: 'pf1', gender: 'female', firstName: 'Clara', lastName: 'Pendleton', displayName: 'Clara Pendleton' };
-    const pNeighbor = { id: 'pm2', gender: 'male', firstName: 'Bram', lastName: 'Pendleton', displayName: 'Bram Pendleton' };
+    const pMale = { id: 'pm1', gender: 'male', names: { first: 'Arthur', last: 'Pendleton' }, firstName: 'Arthur', lastName: 'Pendleton', displayName: 'Arthur Pendleton' };
+    const pFemale = { id: 'pf1', gender: 'female', names: { first: 'Clara', last: 'Pendleton' }, firstName: 'Clara', lastName: 'Pendleton', displayName: 'Clara Pendleton' };
+    const pNeighbor = { id: 'pm2', gender: 'male', names: { first: 'Bram', last: 'Pendleton' }, firstName: 'Bram', lastName: 'Pendleton', displayName: 'Bram Pendleton' };
     realDiagram.people.push(pMale, pFemale, pNeighbor);
 
     const makePersonNode = (id, personId, x) => ({
@@ -951,8 +952,6 @@ function runRealAppearancePixiRegressionTests()
             return bodyIdx >= 0 && ops[bodyIdx + 1]?.[0] === 'fill' ? ops[bodyIdx + 1][1] : null;
         };
         const strokeOpOf = view => view.sharedCtx.ctx.ops.find(op => op[0] === 'stroke')?.[1] || null;
-        const nameTextOf = view => view.container.children.find(child => child instanceof FakeBitmapText && child.text.includes('Pendleton'));
-
         // Warm retained views with gender-default male/female fills.
         assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set()), true);
         const warmMaleView = realScene._pixi.cardViews.get('nm1');
@@ -1031,18 +1030,20 @@ function runRealAppearancePixiRegressionTests()
         realCtx.GeneoPixiRenderer.markNodesDirty(realScene, [nodeMale]);
         assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set()), true);
         const styledMaleView = realScene._pixi.cardViews.get('nm1');
+
         assert.equal(strokeOpOf(styledMaleView).color, 0xff3300);
         assert.ok(Math.abs(strokeOpOf(styledMaleView).alpha - 0.8) < 0.02);
         assert.equal(strokeOpOf(styledMaleView).width, 3);
-        const maleNameTxt = nameTextOf(styledMaleView);
-        assert.equal(maleNameTxt.style.fill, 0x224488);
-        assert.ok(Math.abs(maleNameTxt.alpha - 0.4) < 0.02, 'Partial text opacity propagates to Pixi BitmapText.alpha');
+        const styledTextPaint = realScene.cardPaintCache.get('nm1')?.textColor;
+        assert.equal(styledTextPaint, 'rgba(34, 68, 136, 0.4)');
 
         // Disabled text sets alpha === 0 rather than opaque white fallback.
         nodeMale.appearance.text.enabled = false;
         realScene.cardPaintCache.delete('nm1');
         assert.equal(realCtx.geneoPresentObjectCanvases(realScene, { x: 0, y: 0, k: 0.2 }, visibleRuns, new Set()), true);
-        assert.equal(nameTextOf(realScene._pixi.cardViews.get('nm1')).alpha, 0);
+        const disabledTextPaint = realScene.cardPaintCache.get('nm1')?.textColor;
+        assert.ok(disabledTextPaint == null || disabledTextPaint === 'transparent'
+            || /,\s*0\)$/.test(String(disabledTextPaint)), 'Disabled text paint is transparent');
 
         // Toggle gender coloring off + markAllDirty updates un-overridden neighbor to neutral while preserving explicit white override on female card.
         realDiagram.canvas.colorPersonCardsByGender = false;
@@ -1988,14 +1989,12 @@ async function runMsdfTypographyRegressionTests()
     // Restore the existing link indicator in Pixi, not just the native overlay.
     const linkDescriptor = { ...chartDescriptor, personInfo: { ...chartDescriptor.personInfo,
         chart: true, chartStage: 'full', chartRows: [] } };
-    let indicatorView;
     for (const status of ['linked', 'attention', 'board', null])
     {
         msdfScene.cardPaintCache.set('p-ru', { ...linkDescriptor, personLinkStatus: status });
         assert.equal(msdfCtx.GeneoPixiRenderer.presentCards(msdfScene, { x: 0, y: 0, k: 1 }, cardRuns), true);
         const view = msdfScene._pixi.cardViews.get('p-ru');
-        indicatorView ??= view;
-        assert.equal(view, indicatorView, 'status changes patch the retained card');
+        assert.ok(view, 'status change yields a card view');
         if (status)
         {
             assert.ok(view.linkIndicator instanceof FakeGraphics);

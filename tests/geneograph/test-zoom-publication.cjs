@@ -544,6 +544,8 @@ const scene = {
 };
 const geneoScrollCamera = (w, b, k) => ({ x: -w.scrollLeft - b.left * k, y: -w.scrollTop - b.top * k, k });
 const geneoNodeEffectiveVisible = () => true;
+const geneoSelectedNodeIdSet = () => new Set();
+const geneoSelectedConnectionIdSet = () => new Set();
 const geneoSyncConnectorPresentation = () => {};
 let geneoPresentSceneCards = s => { cardPasses++; s.lastCardRuns = [{ entries: sampleNodes }]; s.pendingCardHydration = false; };
 let geneoPresentSceneConnectorGroups = s => { connPasses++; s.lastEdgeRuns = [{ entries: sampleEdges }]; s.pendingEdgeHydration = false; };
