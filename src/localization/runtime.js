@@ -204,22 +204,28 @@ function initialLanguage()
 {
     const url = new URL(window.location.href);
     const requested = url.searchParams.get('lang');
-    if (!SUPPORTED_LANGUAGES.includes(requested))
+    const hasRequestedLanguage = SUPPORTED_LANGUAGES.includes(requested);
+    const language = hasRequestedLanguage
+        ? requested
+        : normalizeLang(localStorage.getItem(LANGUAGE_STORAGE_KEY) || 'en');
+
+    if (hasRequestedLanguage)
     {
-        return normalizeLang(localStorage.getItem(LANGUAGE_STORAGE_KEY) || 'en');
+        localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+        url.searchParams.delete('lang');
+        try
+        {
+            history.replaceState(history.state, '', url.href);
+        }
+        catch (_error)
+        {
+            // Language selection does not depend on history replacement.
+        }
     }
 
-    localStorage.setItem(LANGUAGE_STORAGE_KEY, requested);
-    url.searchParams.delete('lang');
-    try
-    {
-        history.replaceState(history.state, '', url.href);
-    }
-    catch (_error)
-    {
-        // Some direct-file browsers disallow history replacement.
-    }
-    return requested;
+    if (typeof i18nSyncLanguage === 'function')
+        i18nSyncLanguage(language);
+    return language;
 }
 
 function translateExact(value)

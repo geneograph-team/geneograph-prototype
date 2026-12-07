@@ -7,47 +7,11 @@
 const GENEO_I18N_LANGUAGES = Object.freeze(['en', 'ru']);
 const GENEO_I18N_FALLBACK = 'en';
 const GENEO_I18N_NAMESPACES = Object.freeze(['common', 'settings', 'projects']);
-const GENEO_I18N_STORAGE_KEY = 'geneograph-language';
 
 function i18nNormalizeLanguage(value)
 {
     const raw = String(value || '').trim().toLowerCase().split(/[-_]/)[0];
     return GENEO_I18N_LANGUAGES.includes(raw) ? raw : GENEO_I18N_FALLBACK;
-}
-
-function i18nResolveInitialLanguage()
-{
-    try
-    {
-        if (typeof window !== 'undefined' && window.location?.search)
-        {
-            const param = new URLSearchParams(window.location.search).get('lang');
-            if (param)
-            {
-                const normalized = i18nNormalizeLanguage(param);
-                if (typeof localStorage !== 'undefined')
-                    localStorage.setItem(GENEO_I18N_STORAGE_KEY, normalized);
-                return normalized;
-            }
-        }
-    }
-    catch
-    {
-        // Ignore restricted location/storage access.
-    }
-    try
-    {
-        if (typeof localStorage !== 'undefined')
-        {
-            const stored = localStorage.getItem(GENEO_I18N_STORAGE_KEY);
-            if (stored) return i18nNormalizeLanguage(stored);
-        }
-    }
-    catch
-    {
-        // Ignore storage errors.
-    }
-    return GENEO_I18N_FALLBACK;
 }
 
 const geneoI18nInstance = (() =>
@@ -58,9 +22,10 @@ const geneoI18nInstance = (() =>
     const resources = globalThis.GENEO_I18N_RESOURCES && typeof globalThis.GENEO_I18N_RESOURCES === 'object'
         ? globalThis.GENEO_I18N_RESOURCES
         : {};
-    const lng = i18nResolveInitialLanguage();
+    // The existing application startup owns URL/storage preference resolution.
+    // initialLanguage() synchronizes the instance before the first render.
     instance.init({
-        lng,
+        lng: GENEO_I18N_FALLBACK,
         fallbackLng: GENEO_I18N_FALLBACK,
         supportedLngs: [...GENEO_I18N_LANGUAGES],
         defaultNS: 'common',

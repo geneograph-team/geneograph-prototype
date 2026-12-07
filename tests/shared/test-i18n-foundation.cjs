@@ -31,10 +31,12 @@ const storage = new Map();
 const sandbox = vm.createContext({
     console,
     Intl,
+    URL,
     URLSearchParams,
     i18next,
     GENEO_I18N_RESOURCES: loadJsonResources(),
-    window: { location: { search: '?lang=ru' } },
+    window: { location: { href: 'https://example.test/?lang=ru' } },
+    history: { state: null, replaceState: (_state, _title, href) => { sandbox.window.location.href = href; } },
     localStorage: {
         getItem: key => storage.has(key) ? storage.get(key) : null,
         setItem: (key, val) => storage.set(key, String(val))
@@ -72,16 +74,43 @@ const scripts = [
 for (const rel of scripts)
     vm.runInContext(fs.readFileSync(path.join(root, rel), 'utf8'), sandbox, { filename: rel });
 
-// 1. URL ?lang=ru handoff initializes i18next synchronously to RU and persists preference.
-assert.equal(vm.runInContext('geneoI18nInstance.language', sandbox), 'ru', 'URL ?lang=ru handoff initializes i18next to ru');
-assert.equal(storage.get('geneograph-language'), 'ru', 'URL ?lang=ru persists to localStorage');
+// 1. The adapter does not read or write a parallel preference. The application's
+// actual state initialization (initialLanguage) resolves URL/storage once.
+assert.equal(vm.runInContext('geneoI18nInstance.language', sandbox), 'en');
+assert.equal(storage.size, 0);
+function initializeLanguage(href, stored, obsolete)
+{
+    storage.clear();
+    if (stored != null) storage.set('geneograph.language', stored);
+    if (obsolete != null) storage.set('geneograph-language', obsolete);
+    sandbox.window.location.href = href;
+    sandbox.state.language = sandbox.initialLanguage();
+    assert.equal(vm.runInContext('geneoI18nInstance.language', sandbox), sandbox.state.language);
+    assert.equal(storage.get('geneograph-language'), obsolete ?? undefined, 'unused adapter key is not written');
+    return sandbox.state.language;
+}
+assert.equal(initializeLanguage('https://example.test/?lang=ru&keep=1#anchor', 'en', 'en'), 'ru');
+assert.equal(storage.get('geneograph.language'), 'ru');
+assert.equal(sandbox.window.location.href, 'https://example.test/?keep=1#anchor');
+assert.equal(initializeLanguage('https://example.test/', 'ru', 'en'), 'ru');
+assert.equal(initializeLanguage('https://example.test/?lang=xx', 'ru', 'en'), 'ru');
+assert.equal(sandbox.window.location.href, 'https://example.test/?lang=xx');
+assert.equal(initializeLanguage('https://example.test/', null, 'ru'), 'en');
+assert.equal(initializeLanguage('https://example.test/', 'invalid', 'ru'), 'en');
+assert.equal(initializeLanguage('https://example.test/?lang=en', 'ru', 'ru'), 'en');
+assert.equal(storage.get('geneograph.language'), 'en');
+assert.equal(initializeLanguage('https://example.test/?lang=ru', 'en', 'en'), 'ru');
 
 // 2. Semantic key lookup, interpolation, English fallback, and XSS-safe HTML escaping.
 sandbox.setLanguage('en', false);
+assert.equal(storage.get('geneograph.language'), 'en');
+assert.equal(vm.runInContext('geneoI18nInstance.language', sandbox), 'en');
 assert.equal(sandbox.i18nT('settings:modal.title'), 'Global settings');
 assert.equal(sandbox.i18nT('settings:about.developmentBuild', { revision: 'abc1234' }), 'Development build (abc1234)');
 
 sandbox.setLanguage('ru', false);
+assert.equal(storage.get('geneograph.language'), 'ru');
+assert.equal(storage.get('geneograph-language'), 'en');
 assert.equal(sandbox.i18nLanguage(), 'ru');
 assert.equal(vm.runInContext('geneoI18nInstance.language', sandbox), 'ru');
 assert.equal(sandbox.i18nT('settings:modal.title'), 'Общие настройки');
