@@ -255,6 +255,108 @@ const identityNameRows = narrowIdentity.chartRows.filter(row => row.role === 'na
 assert.ok(identityNameRows.length >= 2, 'identity zoom wraps across multiple rows instead of clipping on 1 row');
 assert.ok(identityNameRows.every(row => !row.text.includes('…')), 'whole words wrap cleanly without partial-word truncation');
 
+// Portrait card (#637): vertical variant of shared Chart/Compact baseline (280x400, default 200x200 photo, 7 stages).
+context.geneoPersonCardPhotoBaseSize = s => s?.style === 'portrait' ? 200 * (s.photoSize || 100) / 100 : 112;
+const portraitNode = { x: 100, y: 50, width: 280, height: 400 };
+const portraitSettings = { ...chartSettings, style: 'portrait', alignment: 'center', photoSize: 100 };
+const portraitLongPerson = {
+    names: { first: 'Елизавета', middle: 'Ивановна', last: 'Подгорная-Воскресенская', maiden: 'Гоголь' },
+    gender: 'female',
+    livingStatus: 'Deceased',
+    birth: { first: { year: 1874, month: 3, day: 12 } },
+    death: { first: { year: 1950, month: 11, day: 4 } }
+};
+for (const [detail, scale, maxNameLines, expectPhoto] of [
+    ['full', 1, 3, true],
+    ['short', .82, 3, true],
+    ['compact', .65, 3, true],
+    ['identity', .45, 3, true],
+    ['thumbnail', .30, 2, true],
+    ['label', .20, 3, false],
+    ['marker', .15, 0, false]
+])
+{
+    const m = metrics(280, 400, detail, scale, false);
+    const res = context.geneoChartCardDescriptor(portraitNode, portraitLongPerson, {}, {}, portraitSettings,
+        { ...chartInfo, nameText: 'Елизавета Ивановна Подгорная-Воскресенская', align: 'center', showPhoto: true }, m);
+    assert.equal(res.showPhoto, expectPhoto, `portrait ${detail} photo visibility`);
+    const nameRows = res.chartRows.filter(row => row.role === 'name');
+    assert.ok(nameRows.length <= maxNameLines, `portrait ${detail} respects max name lines (${maxNameLines})`);
+    assert.ok(res.chartRows.every(row => row.y - row.height / 2 >= portraitNode.y && row.y + row.height / 2 <= portraitNode.y + portraitNode.height),
+        `portrait ${detail} rows stay inside card bounds`);
+    if (expectPhoto)
+    {
+        assert.equal(res.avatarSize, res.avatarHeight, `portrait ${detail} keeps square photo`);
+        assert.equal(res.avatarX, portraitNode.x + (portraitNode.width - res.avatarSize) / 2, `portrait ${detail} centers photo horizontally`);
+        if (res.chartRows.length)
+        {
+            assert.ok(res.avatarY + res.avatarSize < res.chartRows[0].y, `portrait ${detail} places photo above text`);
+            const topMargin = res.avatarY - portraitNode.y;
+            const sideMargin = res.avatarX - portraitNode.x;
+            assert.ok(topMargin < sideMargin, `portrait ${detail} keeps top margin smaller than side margins`);
+        }
+    }
+}
+const portraitFull = context.geneoChartCardDescriptor(portraitNode, chartPerson, {}, {}, portraitSettings,
+    { ...chartInfo, align: 'center', showPhoto: true }, metrics(280, 400, 'full', 1, false));
+assert.equal(portraitFull.avatarSize, 200, 'portrait full defaults to 200x200 photo on 280x400');
+
+// At 23-26% zoom (label stage without initials), Portrait shows given + surname without middle-name initial.
+const portraitLabel25 = context.geneoChartCardDescriptor(portraitNode, portraitLongPerson, {}, {}, portraitSettings,
+    { ...chartInfo, nameText: 'Елизавета Ивановна Подгорная-Воскресенская', align: 'center', showPhoto: true },
+    metrics(280, 400, 'label', 0.25, false));
+assert.equal(portraitLabel25.showPhoto, false);
+assert.ok(portraitLabel25.chartRows.length >= 2, 'portrait label at 25% zoom uses multiple rows for given + surname');
+assert.ok(portraitLabel25.chartRows.every(row => !row.text.includes('И.')), 'portrait omits middle-name initial');
+assert.ok(portraitLabel25.chartRows.some(row => row.text.includes('Подгор')), 'portrait label at 25% zoom includes surname');
+
+// At 30-35% zoom (thumbnail stage), Portrait uses a slightly smaller font than Chart's 50px.
+const portraitThumb32 = context.geneoChartCardDescriptor(portraitNode, portraitLongPerson, {}, {}, portraitSettings,
+    { ...chartInfo, nameText: 'Елизавета Ивановна Подгорная-Воскресенская', align: 'center', showPhoto: true },
+    metrics(280, 400, 'thumbnail', 0.32, false));
+assert.equal(portraitThumb32.chartRows[0].size, 40, 'portrait thumbnail uses smaller 40px font at 30-35% zoom');
+
+// Shorter Portrait card reduces photo size to accommodate text rather than shrinking the name.
+const portraitShortCard = context.geneoChartCardDescriptor({ ...portraitNode, height: 300 }, portraitLongPerson, {}, {}, portraitSettings,
+    { ...chartInfo, nameText: 'Елизавета Ивановна Подгорная-Воскресенская', align: 'center', showPhoto: true },
+    metrics(280, 300, 'full', 1, false));
+assert.ok(portraitShortCard.avatarSize < 200 && portraitShortCard.avatarSize >= 48,
+    'short portrait card reduces photo size to fit text');
+assert.equal(portraitShortCard.chartRows.find(row => row.role === 'name').size, 18, 'name keeps full font size when photo reduces');
+
+// Portrait honors left/center/right text alignment and centers vertically when photo is disabled.
+for (const alignment of ['left', 'center', 'right'])
+{
+    const noPhoto = context.geneoChartCardDescriptor(portraitNode, chartPerson, {}, {},
+        { ...portraitSettings, alignment }, { ...chartInfo, align: alignment, showPhoto: false },
+        metrics(280, 400, 'full', 1, false));
+    assert.equal(noPhoto.showPhoto, false);
+    assert.equal(noPhoto.align, alignment);
+    const first = noPhoto.chartRows[0], last = noPhoto.chartRows.at(-1);
+    assert.ok(Math.abs((first.y - first.height / 2 + last.y + last.height / 2) / 2 - (portraitNode.y + portraitNode.height / 2)) < 1);
+}
+
+// Portrait hover action overlay never moves the portrait and reserves bottom-right clearance only on intersecting rows.
+const portraitIdle = context.geneoChartCardDescriptor(portraitNode, portraitLongPerson, {}, {}, portraitSettings,
+    { ...chartInfo, nameText: 'Елизавета Ивановна Подгорная-Воскресенская', align: 'center', showPhoto: true },
+    metrics(280, 400, 'full', 1, false));
+const portraitHovered = context.geneoChartCardDescriptor(portraitNode, portraitLongPerson, {}, {}, portraitSettings,
+    { ...chartInfo, nameText: 'Елизавета Ивановна Подгорная-Воскресенская', align: 'center', showPhoto: true },
+    metrics(280, 400, 'full', 1, true));
+assert.equal(portraitHovered.avatarY, portraitIdle.avatarY, 'portrait does not move vertically on hover');
+assert.equal(portraitHovered.avatarSize, portraitIdle.avatarSize, 'portrait does not resize on hover');
+
+// At compact zoom with a 3-line name, hover buttons only trim the bottom row (row 2 stays above actionTop).
+const portrait3LinePerson = { names: { first: 'Григорий', middle: 'Петрович', last: 'Бажура' }, livingStatus: 'Living' };
+const portraitCompactHovered = context.geneoChartCardDescriptor(portraitNode, portrait3LinePerson, {}, {}, portraitSettings,
+    { ...chartInfo, nameText: 'Григорий Петрович Бажура', align: 'center', showPhoto: true },
+    metrics(280, 400, 'compact', 0.65, true));
+const compactActionTop = portraitNode.y + portraitNode.height - 56 - 8;
+const compactNameRows = portraitCompactHovered.chartRows.filter(row => row.role === 'name');
+if (compactNameRows.length >= 2)
+    assert.ok(compactNameRows[1].y + compactNameRows[1].height / 2 <= compactActionTop,
+        'portrait row 2 stays above bottom hover buttons so only the bottom line is trimmed');
+
 context.geneoPersonCardPhotoBaseSize = () => 128;
 
 async function run()

@@ -464,21 +464,9 @@ function renderGeneographPersonCardControls({
                     settings.style === 'standard'
                         ? `${select('nameAlignment', 'Name alignment')}
                            ${select('alignment', 'Dates alignment')}`
-                        : ['chart', 'compact'].includes(settings.style)
+                        : ['chart', 'compact', 'portrait'].includes(settings.style)
                         ? select('alignment', 'Text alignment')
-                        : `
-                    <div class="geneo-field">
-                      <span
-                        class="geneo-field-label">
-                        Text alignment
-                      </span>
-
-                      <span
-                        class="geneo-selection-help">
-                        Centered by this style
-                      </span>
-                    </div>
-                  `
+                        : ''
                 }
             </div>
 
@@ -1223,8 +1211,7 @@ function renderGeneographPersonMultiSelectionControls(
               ${styles.every(cardStyle => ['standard', 'chart', 'compact'].includes(cardStyle))
                   ? select('photoAlignment', 'Photo alignment', nodes.every(node => !geneoPersonCardEffectiveSettings(node).fields.photo)) : ''}
               ${style === 'standard' ? `${select('nameAlignment', 'Name alignment')}${select('alignment', 'Dates alignment')}` : ''}
-              ${['chart', 'compact'].includes(style) ? select('alignment', 'Text alignment') : ''}
-              ${style === 'portrait' ? `<div class="geneo-field"><span class="geneo-field-label">Text alignment</span><span class="geneo-selection-help">Centered by this style</span></div>` : ''}
+              ${['chart', 'compact', 'portrait'].includes(style) ? select('alignment', 'Text alignment') : ''}
             </div>
           </div>
           <div class="geneo-person-card-control-group">

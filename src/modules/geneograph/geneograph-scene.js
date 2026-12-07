@@ -150,33 +150,45 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     const compactName = names.first || names.middle || names.last
         ? [names.first, names.middle, names.last].filter(Boolean).join(' ')
         : info.nameText;
+    const isCompactBleed = settings.style === 'compact';
+    const isPortrait = settings.style === 'portrait';
+    const cleanFirst = String(names.first || '').replace(/\([^)]*\)/gu, ' ').trim() || given;
+    const portraitIdentity = [cleanFirst, family].filter(Boolean).join(' ') || info.nameText;
     const nameText = full ? info.nameText : ['short', 'compact'].includes(detail)
-        ? compactName : detail === 'identity' ? identity
-            : detail === 'label' && metrics.labelInitials ? pair : given;
-    const nameSize = full ? settings.nameFontSize : metrics.name;
+        ? compactName : detail === 'identity' ? (isPortrait ? portraitIdentity : identity)
+            : detail === 'label' ? (metrics.labelInitials ? pair : isPortrait ? portraitIdentity : given) : given;
+    const nameSize = full ? settings.nameFontSize
+        : isPortrait && detail === 'thumbnail' ? Math.round(metrics.name * 0.8)
+            : isPortrait && detail === 'label' && !metrics.labelInitials ? Math.max(33, Math.round(metrics.name * 0.82))
+                : metrics.name;
     const dateSize = full ? settings.detailsFontSize : metrics.dates;
     const pad = typeof SCENE_CHART_CARD_GEOMETRY !== 'undefined' ? SCENE_CHART_CARD_GEOMETRY.padding : 14;
     const contentGap = typeof SCENE_CHART_CARD_GEOMETRY !== 'undefined' ? SCENE_CHART_CARD_GEOMETRY.contentGap : 12;
     const thumbBoost = typeof SCENE_CHART_CARD_GEOMETRY !== 'undefined' ? SCENE_CHART_CARD_GEOMETRY.thumbnailAvatarBoost : 14;
-    const isCompactBleed = settings.style === 'compact';
     const photo = info.showPhoto && !overview;
     const bleedInset = isCompactBleed && paint?.stroke?.enabled ? (paint.strokeWidth || 1) : 0;
-    const photoHeight = !photo ? 0
+    const portraitTarget = isPortrait && photo ? geneoPersonCardPhotoBaseSize(settings) : 0;
+    const portraitMaxWidth = isPortrait && photo ? Math.max(0, width - pad * 2) : 0;
+    const portraitMinPhoto = isPortrait && photo ? Math.min(48, portraitTarget, portraitMaxWidth) : 0;
+    const portraitInnerHeight = Math.max(0, height - pad * 2);
+    let photoHeight = !photo || isPortrait ? 0
         : isCompactBleed
             ? Math.max(0, height - bleedInset * 2)
             : Math.max(0, Math.min(geneoPersonCardPhotoBaseSize(settings) + (detail === 'thumbnail' ? thumbBoost : 0),
                 height - pad * 2, Math.max(0, width - 145)));
-    const photoSize = !photo ? 0
+    let photoSize = !photo || isPortrait ? 0
         : isCompactBleed
             ? Math.round(Math.min(photoHeight * 0.85, Math.max(88, width * 0.36), Math.max(0, width - 145)))
             : photoHeight;
     const right = settings.photoAlignment === 'right';
-    const left = isCompactBleed
-        ? (photo && !right ? x + bleedInset + photoSize + pad : x + pad)
-        : x + pad + (photo && !right ? photoSize + contentGap : 0);
-    const available = isCompactBleed
-        ? Math.max(1, width - (photo ? bleedInset + photoSize : 0) - pad * 2)
-        : Math.max(1, width - pad * 2 - (photo ? photoSize + contentGap : 0));
+    const left = isPortrait ? x + pad
+        : isCompactBleed
+            ? (photo && !right ? x + bleedInset + photoSize + pad : x + pad)
+            : x + pad + (photo && !right ? photoSize + contentGap : 0);
+    const available = isPortrait ? Math.max(1, width - pad * 2)
+        : isCompactBleed
+            ? Math.max(1, width - (photo ? bleedInset + photoSize : 0) - pad * 2)
+            : Math.max(1, width - pad * 2 - (photo ? photoSize + contentGap : 0));
     const textLeft = overview ? x + pad : left;
     const textWidth = overview ? Math.max(1, width - pad * 2) : available;
     const align = overview ? 'center' : settings.alignment || info.align;
@@ -200,9 +212,13 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     let dates = dateLines.length === 2 && dateMeasure(dateLines.join(' ')) <= textWidth
         ? [dateLines.join(' ')] : dateLines;
     const dateHeight = () => dates.length ? dates.length * dateSize * 1.3 + dates.length - 1 + 6 : 0;
-    let nameLimit = detail === 'label' ? (metrics.labelInitials ? 1 : 2) : 6;
+    let nameLimit = isPortrait
+        ? (detail === 'marker' ? 0 : detail === 'thumbnail' ? 2 : detail === 'label' ? (metrics.labelInitials ? 1 : 4) : 3)
+        : (detail === 'label' ? (metrics.labelInitials ? 1 : 2) : 6);
     let maidenRows = dated && maiden ? scenePersonCardNameLines(maiden, textWidth, 1, maidenMeasure) : [];
-    const budget = Math.max(0, height - 4);
+    const budget = isPortrait
+        ? Math.max(0, portraitInnerHeight - (photo ? portraitMinPhoto + contentGap : 0))
+        : Math.max(0, height - 4);
     const inlineGap = Math.max(6, Math.round(nameSize * 0.32));
     const prelimNameLimit = Math.min(nameLimit, Math.max(1, Math.floor(Math.max(0, budget - dateHeight()) / (nameSize * lineHeight))));
     const prelimNameLines = detail !== 'marker'
@@ -239,12 +255,44 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
         for (const [index, date] of dates.entries())
             add(scenePersonCardEllipsize(date, textWidth, dateMeasure), dateSize, 450, secondary, 'date', index ? 1 : 6);
     }
+    const rowsBlockHeight = items => items.reduce((sum, row) => sum + (row.inlineWithPrev ? 0 : row.height + row.gap), 0);
+    let portraitAvatarY = y + pad;
+    let portraitFixedTextTop = null;
+    if (isPortrait)
+    {
+        const idleTextHeight = rowsBlockHeight(rows);
+        if (photo)
+        {
+            const availForPhoto = Math.max(portraitMinPhoto,
+                portraitInnerHeight - (idleTextHeight > 0 ? contentGap + idleTextHeight : 0));
+            photoSize = Math.max(0, Math.round(Math.min(portraitTarget, portraitMaxWidth, availForPhoto)));
+            photoHeight = photoSize;
+        }
+        const combinedHeight = photoSize + (photoSize > 0 && idleTextHeight > 0 ? contentGap : 0) + idleTextHeight;
+        if (photoSize > 0)
+        {
+            const sideMargin = Math.max(0, (width - photoSize) / 2);
+            const preferredTop = Math.max(pad, Math.round(sideMargin * 0.55));
+            const maxGroupTop = Math.max(pad, height - pad - combinedHeight);
+            const groupTop = y + Math.min(preferredTop, maxGroupTop);
+            portraitAvatarY = groupTop;
+            const textAreaTop = groupTop + photoSize + contentGap;
+            const textAreaBottom = y + height - pad;
+            const textAreaHeight = Math.max(idleTextHeight, textAreaBottom - textAreaTop);
+            portraitFixedTextTop = textAreaTop + Math.max(0, (textAreaHeight - idleTextHeight) * 0.22);
+        }
+        else
+        {
+            portraitAvatarY = y + pad;
+            portraitFixedTextTop = null;
+        }
+    }
     const anchorX = (laneLeft, laneWidth) =>
         laneLeft + (align === 'center' ? laneWidth / 2 : align === 'right' ? laneWidth : 0);
-    const positionRows = items =>
+    const positionRows = (items, fixedTop = null) =>
     {
-        const blockHeight = items.reduce((sum, row) => sum + (row.inlineWithPrev ? 0 : row.height + row.gap), 0);
-        let top = Math.max(y + 2, center - blockHeight / 2);
+        const blockHeight = rowsBlockHeight(items);
+        let top = fixedTop !== null ? fixedTop : Math.max(y + (isPortrait ? pad : 2), center - blockHeight / 2);
         const positioned = [];
         for (const row of items)
         {
@@ -295,12 +343,12 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
         }
         return positioned;
     };
-    let chartRows = positionRows(rows);
+    let chartRows = positionRows(rows, portraitFixedTextTop);
     if (metrics.actionsVisible && chartRows.length)
     {
         // Only rows that intersect the vertical action area lose horizontal
         // space. The lines above it retain their original width and alignment.
-        const actionsOnLeft = right && photoSize > 0;
+        const actionsOnLeft = !isPortrait && right && photoSize > 0;
         const actionSpan = 2 * metrics.actions + 12;
         const actionTop = y + height - metrics.actions - 6 - 2;
         const actionEdge = actionsOnLeft ? x + actionSpan + 2 : x + width - actionSpan - 2;
@@ -343,11 +391,12 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
             for (let count = nameRows.length; count <= nameLimit; count++)
             {
                 const template = Array.from({ length: count }, () => ({ ...nameRows[0] }));
-                const slots = positionRows([...template, ...otherRows]);
+                const slots = positionRows([...template, ...otherRows], portraitFixedTextTop);
+                if (isPortrait && portraitFixedTextTop !== null && portraitFixedTextTop + rowsBlockHeight(slots) > y + height - 2) continue;
                 const lines = scenePersonCardNameLines(nameText, index => laneFor(slots[index]).width,
                     count, nameMeasure, surname);
                 if (lines.length !== count) continue;
-                const candidate = positionRows([...lines.map((text, index) => ({ ...template[index], text })), ...otherRows])
+                const candidate = positionRows([...lines.map((text, index) => ({ ...template[index], text })), ...otherRows], portraitFixedTextTop)
                     .map(fitRow);
                 if (score(candidate) > score(best)) best = candidate;
             }
@@ -355,10 +404,12 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
         }
         else chartRows = fitted;
     }
-    const avatarX = isCompactBleed
-        ? (right ? x + width - bleedInset - photoSize : x + bleedInset)
-        : (right ? x + width - pad - photoSize : x + pad);
-    const avatarY = isCompactBleed ? y + bleedInset : center - photoSize / 2;
+    const avatarX = isPortrait
+        ? x + (width - photoSize) / 2
+        : isCompactBleed
+            ? (right ? x + width - bleedInset - photoSize : x + bleedInset)
+            : (right ? x + width - pad - photoSize : x + pad);
+    const avatarY = isPortrait ? portraitAvatarY : isCompactBleed ? y + bleedInset : center - photoSize / 2;
     const cardRadius = Math.max(0, (typeof geneoNodeCornerRadius === 'function' ? geneoNodeCornerRadius(node) : 8) - bleedInset);
     const avatarCorners = isCompactBleed
         ? (right ? [0, cardRadius, cardRadius, 0] : [cardRadius, 0, 0, cardRadius])
@@ -432,7 +483,7 @@ function geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetric
     }
     const isChartLayout = typeof geneoIsChartLayoutStyle === 'function'
         ? geneoIsChartLayoutStyle(settings.style)
-        : settings.style === 'chart' || settings.style === 'compact';
+        : ['chart', 'compact', 'portrait'].includes(settings.style);
     if (align === 'center') nameX = left + available / 2;
     else if (align === 'right') nameX = left + available;
     const info = {
@@ -982,7 +1033,7 @@ function geneoMountSceneVisibility(stage, diagram)
         const card = event.target.closest?.('article[data-geneo-node]');
         const style = card?.dataset?.geneoPersonCardStyle;
         const isChartLayout = typeof geneoIsChartLayoutStyle === 'function'
-            ? geneoIsChartLayoutStyle(style) : style === 'chart' || style === 'compact';
+            ? geneoIsChartLayoutStyle(style) : ['chart', 'compact', 'portrait'].includes(style);
         if (!card || !isChartLayout
             || !geneoSelectedNodeIdSet().has(card.dataset.geneoNode)
             || event.relatedTarget?.closest?.('article[data-geneo-node]') === card) return;
@@ -1814,7 +1865,7 @@ function geneoChartActionsDemand(scene)
     for (const [key, card] of scene.cards || [])
     {
         const cardStyle = card.dataset?.geneoPersonCardStyle;
-        if (!(typeof geneoIsChartLayoutStyle === 'function' ? geneoIsChartLayoutStyle(cardStyle) : cardStyle === 'chart' || cardStyle === 'compact')) continue;
+        if (!(typeof geneoIsChartLayoutStyle === 'function' ? geneoIsChartLayoutStyle(cardStyle) : ['chart', 'compact', 'portrait'].includes(cardStyle))) continue;
         if ((selected.has(key) && (touch || card.matches?.(':hover')))
             || card.matches?.(':focus-visible, :has(:focus-visible)')) demand.add(key);
     }
@@ -1984,7 +2035,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
             const style = node.personCard?.custom && node.personCard.style || scene.diagram?.personCardDefaults?.style;
             const isChartStyle = typeof geneoIsChartLayoutStyle === 'function'
                 ? geneoIsChartLayoutStyle(style)
-                : style === 'chart' || style === 'compact';
+                : ['chart', 'compact', 'portrait'].includes(style);
             const detail = geneoObjectDetailStage(node, canvas.k, previous, enabled && !editing, isChartStyle);
             const chart = node.type === 'person' && isChartStyle;
             const chartMetrics = scene.chartCardMetrics ??= new Map();
