@@ -15,7 +15,8 @@
       "people": "./locales/{locale}/people.json",
       "tree": "./locales/{locale}/tree.json",
       "notes": "./locales/{locale}/notes.json",
-      "archive": "./locales/{locale}/archive.json"
+      "archive": "./locales/{locale}/archive.json",
+      "albums": "./locales/{locale}/albums.json"
     }
   }
 }

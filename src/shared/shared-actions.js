@@ -2875,13 +2875,6 @@ function closeModal(options = {})
         state.personPhotoPicker?.open
         && modalBackdrop.querySelector('[data-person-photo-picker]')
     );
-    const closingPersonPhotosAdder =
-        Boolean(
-            state.personPhotosAdder?.open
-          && modalBackdrop.querySelector(
-              '[data-person-photos-adder]'
-          )
-        );
     const closingGeneographImagePicker = Boolean(
         state.geneoImagePicker?.open
         && modalBackdrop.querySelector('[data-geneo-image-picker]')
@@ -2892,10 +2885,6 @@ function closeModal(options = {})
         return;
     }
     if (closingPersonPhotoPicker) resetPersonPhotoPickerState();
-    if (closingPersonPhotosAdder)
-    {
-        resetPersonPhotosAdderState();
-    }
     if (closingGeneographImagePicker)
     {
         resetGeneographImagePickerState();

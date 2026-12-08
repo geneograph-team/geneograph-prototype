@@ -1,81 +1,44 @@
 function albumContext()
 {
-    if (
-        state.albumsView === 'album'
-    )
+    if (state.albumsView === 'album')
     {
-        const album =
-            getProjectAlbums()
-                .find(
-                    item =>
-                        item.id
-                  === state.activeAlbumId
-                );
-
+        const album = getProjectAlbums().find(item => item.id === state.activeAlbumId);
         return {
-            title:
-            album?.name
-            || 'Album',
-
-            subtitle:
-            album?.description
-            || 'Album photos',
-
-            empty:
-            'This album has no photos yet.'
+            title: albumDisplayField(album, 'name') || albumsText('views.album.title'),
+            subtitle: albumDisplayField(album, 'description') || albumsText('views.album.subtitle'),
+            empty: albumsText('views.album.empty')
         };
     }
-
-    const contexts = {
-        favorites: {
-            title:
-            'Favourites',
-
-            subtitle:
-            'Photos marked as favourites.',
-
-            empty:
-            'No favorite photos yet.'
-        },
-
-        unassigned: {
-            title:
-            'Not in an album',
-
-            subtitle:
-            'Photos waiting to be organized.',
-
-            empty:
-            'Every active photo belongs to an album.'
-        }
+    const view = state.albumsView === 'favorites' || state.albumsView === 'unassigned' ? state.albumsView : 'all';
+    return {
+        title: albumsText(`views.${view}.title`),
+        subtitle: albumsText(`views.${view}.subtitle`),
+        empty: albumsText(`views.${view}.empty`)
     };
-
-    return (
-        contexts[state.albumsView]
-        || {
-            title:
-            'All photos',
-
-            subtitle:
-            'Your photos and visual memories.',
-
-            empty:
-            'No photos match this view.'
-        }
-    );
 }
 
+// Search matches the stored text and, for unchanged sample records, its displayed translation.
 function photoSearchText(photo)
 {
+    const albums = getProjectAlbums(photo.projectId);
     return [
-        photo.title,
-        photo.filename,
-        photo.caption,
-        photo.placeText,
-        getPlaceDisplay(photo.placeId),
+        ...photoSearchFields(photo),
         ...getPhotoPeople(photo).map(person => formatPersonFullName(person) || ''),
-        ...(photo.albumIds || []).map(getAlbumName)
+        ...(photo.albumIds || []).flatMap(albumId => albumSearchNames(albums.find(album => album.id === albumId)))
     ].join(' ').toLowerCase();
+}
+
+function photoSearchFields(photo)
+{
+    const place = photo.placeId ? getPlace(photo.placeId) : null;
+    return [photo.title, photo.filename, photo.caption, photo.placeText, place?.name || '',
+        photoDisplayField(photo, 'title'), photoDisplayField(photo, 'caption'), photoDisplayField(photo, 'placeText'),
+        place ? placeLocalizedDisplayText(place) : ''];
+}
+
+function albumSearchNames(album)
+{
+    return album ? [album.name || '', albumDisplayField(album, 'name')] : [];
 }
 
 function albumPhotoSearchIndex(projectId)
@@ -84,7 +47,7 @@ function albumPhotoSearchIndex(projectId)
     return context.read('albums:photo-search', ['media', 'albums', 'people', 'places'], id =>
     {
         const people = projectPeopleIndex(context).rawById;
-        const albums = new Map(getProjectAlbums(id).map(album => [album.id, album.name]));
+        const albums = new Map(getProjectAlbums(id).map(album => [album.id, albumSearchNames(album).join(' ')]));
         const peopleText = new Map();
         const prepared = new WeakMap();
         return photo =>
@@ -99,7 +62,7 @@ function albumPhotoSearchIndex(projectId)
                 });
                 return [peopleText.get(personId)];
             });
-            const result = { text: [photo.title, photo.filename, photo.caption, photo.placeText, getPlaceDisplay(photo.placeId),
+            const result = { text: [...photoSearchFields(photo),
                 ...linked.map(person => person.name), ...(photo.albumIds || []).map(albumId => albums.get(albumId) || '')
             ].join(' ').toLowerCase(), linked };
             prepared.set(photo, result);
@@ -298,7 +261,7 @@ function filteredAlbumPhotosWithDiagnosticsBody()
             photoName: {
                 type: 'text',
                 get: photo =>
-                    photo.title
+                    photoDisplayTitle(photo)
             },
 
             updated: {
@@ -320,8 +283,7 @@ function filteredAlbumPhotosWithDiagnosticsBody()
 
         getFallback:
           photo =>
-              photo.title
-            || photo.filename
+              photoDisplayTitle(photo)
     });
 }
 
@@ -513,201 +475,40 @@ function ensureSelectedAlbumPhotoOnListPage(photos)
         nextPhotoId;
 }
 
-function renderAlbumsPagination(
-    pagination
-)
+function renderAlbumsPagination(pagination)
 {
-    if (
-        pagination.totalPages <= 1
-    )
-    {
-        return '';
-    }
-
-    /*
-      * Reuse the existing pure page-token helper.
-      * Do not rename or modify the People implementation.
-      */
-    const tokens =
-        peoplePaginationTokens(
-            pagination.currentPage,
-            pagination.totalPages
-        );
-
-    return `
-        <nav
-          class="pagination"
-          aria-label="Photo pages">
-
-          <button
-            class="
-              page-button
-              icon-rotate-left
-            "
-            type="button"
-            data-albums-page="${
-                pagination.currentPage - 1
-            }"
-            aria-label="Previous page"
-            ${
-                pagination.currentPage === 1
-                    ? 'disabled'
-                    : ''
-            }>
-            ${icon.chevron}
-          </button>
-
-          ${tokens.map(
-                (token, index) =>
-                {
-                    if (
-                        token === 'ellipsis'
-                    )
-                    {
-                        return `
-                  <span
-                    class="pagination-ellipsis"
-                    aria-hidden="true"
-                    data-pagination-gap="${
-                        index
-                    }">
-                    …
-                  </span>
-                `;
-                    }
-
-                    const active =
-                        token
-                  === pagination.currentPage;
-
-                    return `
-                <button
-                  class="
-                    page-button
-                    ${active ? 'active' : ''}
-                  "
-                  type="button"
-                  data-albums-page="${token}"
-                  aria-label="Go to page ${token}"
-                  ${
-                        active
-                            ? 'aria-current="page"'
-                            : ''
-                    }>
-                  ${token}
-                </button>
-              `;
-                }
-            ).join('')}
-
-          <button
-            class="page-button"
-            type="button"
-            data-albums-page="${
-                pagination.currentPage + 1
-            }"
-            aria-label="Next page"
-            ${
-                pagination.currentPage
-                === pagination.totalPages
-                    ? 'disabled'
-                    : ''
-            }>
-            ${icon.chevron}
-          </button>
-        </nav>
-      `;
+    if (pagination.totalPages <= 1) return '';
+    // Reuse the pure People page-token helper.
+    const tokens = peoplePaginationTokens(pagination.currentPage, pagination.totalPages);
+    return `<nav class="pagination" aria-label="${escapeHtml(albumsText('list.pages'))}">
+          <button class="page-button icon-rotate-left" type="button" data-albums-page="${pagination.currentPage - 1}"
+            aria-label="${escapeHtml(albumsText('list.previousPage'))}" ${pagination.currentPage === 1 ? 'disabled' : ''}>${icon.chevron}</button>
+          ${tokens.map((token, index) => token === 'ellipsis'
+            ? `<span class="pagination-ellipsis" aria-hidden="true" data-pagination-gap="${index}">…</span>`
+            : `<button class="page-button ${token === pagination.currentPage ? 'active' : ''}" type="button" data-albums-page="${token}"
+                aria-label="${escapeHtml(albumsText('list.goToPage', { page: token }))}" ${token === pagination.currentPage ? 'aria-current="page"' : ''}>${token}</button>`).join('')}
+          <button class="page-button" type="button" data-albums-page="${pagination.currentPage + 1}"
+            aria-label="${escapeHtml(albumsText('list.nextPage'))}" ${pagination.currentPage === pagination.totalPages ? 'disabled' : ''}>${icon.chevron}</button>
+        </nav>`;
 }
 
-function renderAlbumsListFooter(
-    pagination
-)
+function renderAlbumsListFooter(pagination)
 {
-    const rangeLabel =
-        pagination.totalCount
-            ? `${
-                pagination.firstVisible
-            }–${
-                pagination.lastVisible
-            }`
-            : '0';
-
-    const noun =
-        pagination.totalCount === 1
-            ? 'photo'
-            : 'photos';
-
-    return `
-        <div
-          class="
-            table-footer
-            people-table-footer
-            albums-list-footer
-          ">
-
-          <span
-            class="people-table-footer-summary"
-            aria-live="polite">
-            Showing ${rangeLabel}
-            of ${pagination.totalCount}
-            ${noun}
-          </span>
-
-          ${renderAlbumsPagination(
-                pagination
-            )}
-
-          <label
-            class="people-rows-per-page"
-            for="albumsRowsPerPage">
-
-            <span
-              class="people-rows-per-page-label">
-              Rows per page
-            </span>
-
-            <span
-              class="
-                common-select-shell
-                people-rows-select-shell
-              ">
-
-              <select
-                class="
-                  common-select
-                  people-rows-select
-                "
-                id="albumsRowsPerPage"
-                aria-label="Rows per page">
-
-                ${ALBUMS_ROWS_PER_PAGE_OPTIONS
-                    .map(option => `
-                    <option
-                      value="${option}"
-                      ${
-                            pagination.rowsPerPage
-                          === option
-                                ? 'selected'
-                                : ''
-                        }>
-                      ${option}
-                    </option>
-                  `)
-                    .join('')}
+    const range = pagination.totalCount ? `${pagination.firstVisible}–${pagination.lastVisible}` : '0';
+    return `<div class="table-footer people-table-footer albums-list-footer">
+          <span class="people-table-footer-summary" aria-live="polite">${escapeHtml(albumsText('list.showing', { range, count: pagination.totalCount }))}</span>
+          ${renderAlbumsPagination(pagination)}
+          <label class="people-rows-per-page" for="albumsRowsPerPage">
+            <span class="people-rows-per-page-label">${escapeHtml(albumsText('list.rowsPerPage'))}</span>
+            <span class="common-select-shell people-rows-select-shell">
+              <select class="common-select people-rows-select" id="albumsRowsPerPage" aria-label="${escapeHtml(albumsText('list.rowsPerPage'))}">
+                ${ALBUMS_ROWS_PER_PAGE_OPTIONS.map(option =>
+                    `<option value="${option}" ${pagination.rowsPerPage === option ? 'selected' : ''}>${option}</option>`).join('')}
               </select>
-
-              <span
-                class="
-                  common-select-chevron
-                  people-rows-select-chevron
-                "
-                aria-hidden="true">
-                ${icon.chevron}
-              </span>
+              <span class="common-select-chevron people-rows-select-chevron" aria-hidden="true">${icon.chevron}</span>
             </span>
           </label>
-        </div>
-      `;
+        </div>`;
 }
 
 function ensureSelectedAlbumPhoto(visible = filteredAlbumPhotos())
@@ -979,7 +780,6 @@ function hydrateAlbumsGridCard(grid, card)
         bindAlbumsCardControls(card);
         card.querySelector('[data-mobile-open-details]')?.addEventListener('click', () => openMobileSurface('details'));
     });
-    albumsPhase('localization', () => localizeUI(card));
     return true;
 }
 
@@ -997,7 +797,7 @@ function syncAlbumsGridSelection(grid, changedPhotoId)
         if (id === changedPhotoId)
         {
             const photo = grid.albumsPhotosById?.get(id);
-            if (photo) card.setAttribute('aria-label', photo.title || photo.filename || '');
+            if (photo) card.setAttribute('aria-label', photoDisplayTitle(photo));
         }
         if (card.albumsHydrated && id === changedPhotoId)
         {
@@ -1141,26 +941,18 @@ function renderAlbumsBreadcrumbs()
 {
     // All photos is the root view; a one-item breadcrumb adds no navigation.
     if (state.albumsView === 'all') return '';
-    const segments = [{ view: 'all', label: t('All photos') }];
+    const segments = [{ view: 'all', label: albumsText('nav.allPhotos') }];
     if (state.albumsView === 'albums' || state.albumsView === 'album')
-    {
-        segments.push({ view: 'albums', label: t('Albums') });
-    }
+        segments.push({ view: 'albums', label: albumsText('nav.albums') });
     if (state.albumsView === 'album')
     {
         const album = getProjectAlbums().find(item => item.id === state.activeAlbumId);
-        segments.push({ view: 'album', label: album?.name || t('Album') });
+        segments.push({ view: 'album', label: albumDisplayField(album, 'name') || albumsText('views.album.title') });
     }
-    else if (state.albumsView === 'favorites')
-    {
-        segments.push({ view: 'favorites', label: t('Favourites') });
-    }
-    else if (state.albumsView === 'unassigned')
-    {
-        segments.push({ view: 'unassigned', label: t('Not in an album') });
-    }
+    else if (state.albumsView === 'favorites') segments.push({ view: 'favorites', label: albumsText('nav.favourites') });
+    else if (state.albumsView === 'unassigned') segments.push({ view: 'unassigned', label: albumsText('nav.unassigned') });
 
-    return `<nav class="albums-breadcrumbs" aria-label="${escapeHtml(t('Album path'))}">
+    return `<nav class="albums-breadcrumbs" aria-label="${escapeHtml(albumsText('nav.path'))}">
         <span class="albums-breadcrumb-leading-icon" aria-hidden="true">${icon.image}</span>
         <ol>
           ${segments.map((segment, index) =>
@@ -1181,15 +973,16 @@ function renderAlbumsBreadcrumbs()
 function renderAlbumsFolderTile(album)
 {
     const count = getAlbumPhotoCount(album.id);
-    const name = escapeHtml(album.name);
+    const displayName = albumDisplayField(album, 'name');
+    const name = escapeHtml(displayName);
     return `<button class="albums-folder-tile" type="button"
         data-albums-browser-open="${escapeHtml(album.id)}"
         title="${name}"
-        aria-label="${escapeHtml(t('Open album') + ': ' + album.name)}">
+        aria-label="${escapeHtml(albumsText('browser.openAlbum', { name: displayName }))}">
         <span class="albums-folder-art" aria-hidden="true">${icon.folderyellow}</span>
         <span class="albums-folder-caption">
-          <strong title="${name}">${name}</strong>
-          <small>${escapeHtml(t('Photos'))}: ${count}</small>
+          <strong title="${name}" data-user-content>${name}</strong>
+          <small>${escapeHtml(albumsText('browser.photoCount', { count }))}</small>
         </span>
       </button>`;
 }
@@ -1198,27 +991,26 @@ function renderAlbumsBrowser()
 {
     const albums = getProjectAlbums();
     const query = String(state.albumsBrowserSearch || '').trim().toLocaleLowerCase();
-    const matchingCount = albums.filter(album =>
-        album.name.toLocaleLowerCase().includes(query)
-    ).length;
+    const searchText = album => albumSearchNames(album).join(' ').toLocaleLowerCase();
+    const matchingCount = albums.filter(album => searchText(album).includes(query)).length;
     return `<header class="albums-header">
         <div class="albums-title">
-          <h1 class="app-page-title">${escapeHtml(t('Albums'))}</h1>
-          <p>${escapeHtml(t('Browse your albums.'))}</p>
+          <h1 class="app-page-title">${escapeHtml(albumsText('browser.title'))}</h1>
+          <p>${escapeHtml(albumsText('browser.subtitle'))}</p>
         </div>
         <div class="albums-header-actions">
           <button class="button primary" type="button" id="albumsBrowserNew">
-            ${icon.plus}<span>${escapeHtml(t('New album'))}</span>
+            ${icon.plus}<span>${escapeHtml(albumsText('browser.newAlbum'))}</span>
           </button>
         </div>
       </header>
-      <div class="albums-toolbar albums-browser-toolbar" aria-label="${escapeHtml(t('Search albums'))}">
+      <div class="albums-toolbar albums-browser-toolbar" aria-label="${escapeHtml(albumsText('browser.search'))}">
         <div class="albums-toolbar-left">
-          <label class="app-search-field" aria-label="${escapeHtml(t('Search albums'))}">
+          <label class="app-search-field" aria-label="${escapeHtml(albumsText('browser.search'))}">
             ${icon.search}
             <input id="albumsBrowserSearch" type="search"
               value="${escapeHtml(state.albumsBrowserSearch || '')}"
-              placeholder="${escapeHtml(t('Search albums'))}">
+              placeholder="${escapeHtml(albumsText('browser.search'))}">
           </label>
         </div>
       </div>
@@ -1227,23 +1019,23 @@ function renderAlbumsBrowser()
         ${albums.length
             ? `<div class="albums-folder-grid" role="list">
                 ${albums.map(album =>
-                    `<div role="listitem" data-albums-browser-name="${escapeHtml(album.name)}"
-                      ${album.name.toLocaleLowerCase().includes(query) ? '' : 'hidden'}>
+                    `<div role="listitem" data-albums-browser-name="${escapeHtml(searchText(album))}"
+                      ${searchText(album).includes(query) ? '' : 'hidden'}>
                       ${renderAlbumsFolderTile(album)}
                     </div>`
                 ).join('')}
               </div>
               <p class="albums-browser-no-matches" role="status"
                 data-albums-browser-no-matches ${matchingCount ? 'hidden' : ''}>
-                ${escapeHtml(t('No albums match your search.'))}
+                ${escapeHtml(albumsText('browser.noMatches'))}
               </p>`
             : `<div class="albums-empty">
                 <div class="albums-empty-card">
                   ${icon.folderyellow}
-                  <h2>${escapeHtml(t('No albums yet'))}</h2>
-                  <p>${escapeHtml(t('Create your first album to start organizing photos.'))}</p>
+                  <h2>${escapeHtml(albumsText('browser.emptyTitle'))}</h2>
+                  <p>${escapeHtml(albumsText('browser.emptyBody'))}</p>
                   <button class="button primary" type="button" id="albumsBrowserEmptyNew">
-                    ${icon.plus}<span>${escapeHtml(t('New album'))}</span>
+                    ${icon.plus}<span>${escapeHtml(albumsText('browser.newAlbum'))}</span>
                   </button>
                 </div>
               </div>`}
@@ -1354,7 +1146,7 @@ function renderAlbumsWithDiagnosticsBody({ reuseGrid = false, refreshPhotoId = '
         : state.albumsDetailCollapsed ? renderAlbumsDetailCollapsed() : renderAlbumsDetailPane());
 
     const nextMainMarkup = `
-        <div class="${shellClasses}">
+        <div class="${shellClasses}" data-i18n-migrated>
           <section class="albums-main" tabindex="-1" data-albums-scroll-key="${escapeHtml(scrollKey)}">
             ${mainMarkup}
           </section>
@@ -1407,189 +1199,53 @@ function renderAlbumsWithDiagnosticsBody({ reuseGrid = false, refreshPhotoId = '
 
 function renderAlbumsSidebar()
 {
-    const projectAlbums =
-        getProjectAlbums();
-
-    return `
-        <nav
-          class="albums-sidebar"
-          aria-label="Albums navigation">
-
+    const projectAlbums = getProjectAlbums();
+    const viewLink = (view, iconHtml, key) => `<button class="side-link ${state.albumsView === view ? 'active' : ''}" type="button" data-albums-view="${view}">
+                ${iconHtml}<span>${escapeHtml(albumsText(key))}</span>
+              </button>`;
+    return `<nav class="albums-sidebar" data-i18n-migrated aria-label="${escapeHtml(albumsText('nav.label'))}">
           <div data-albums-tour-target="navigation">
-            <div class="side-section-title">
-              Navigation
-            </div>
-
+            <div class="side-section-title">${escapeHtml(albumsText('nav.navigation'))}</div>
             <div class="side-nav">
-              <button
-                class="side-link ${
-                    state.albumsView === 'all'
-                        ? 'active'
-                        : ''
-                }"
-                type="button"
-                data-albums-view="all">
-
-                ${icon.image}
-                <span>All photos</span>
-              </button>
-
-              <button
-                class="side-link ${
-                    state.albumsView === 'favorites'
-                        ? 'active'
-                        : ''
-                }"
-                type="button"
-                data-albums-view="favorites">
-
-                ${icon.star}
-                <span>Favourites</span>
-              </button>
-
-              <button
-                class="side-link ${state.albumsView === 'albums' ? 'active' : ''}"
-                type="button"
-                data-albums-view="albums">
-                ${icon.folder}
-                <span>${escapeHtml(t('Albums'))}</span>
-              </button>
-
-              <button
-                class="side-link ${
-                    state.albumsView === 'unassigned'
-                        ? 'active'
-                        : ''
-                }"
-                type="button"
-                data-albums-view="unassigned">
-
-                ${icon.folder}
-                <span>Not in an album</span>
-              </button>
+              ${viewLink('all', icon.image, 'nav.allPhotos')}
+              ${viewLink('favorites', icon.star, 'nav.favourites')}
+              ${viewLink('albums', icon.folder, 'nav.albums')}
+              ${viewLink('unassigned', icon.folder, 'nav.unassigned')}
             </div>
           </div>
 
           <div data-albums-tour-target="albums">
-            <div
-              class="
-                side-section-title
-                with-add
-              ">
-
-              <span>${escapeHtml(t('Albums'))}</span>
-
-              <button
-                class="side-add-button"
-                type="button"
-                id="albumsNewAlbum"
-                aria-label="Create album"
-                title="Create album">
-
-                ${icon.plus}
-              </button>
+            <div class="side-section-title with-add">
+              <span>${escapeHtml(albumsText('nav.albums'))}</span>
+              <button class="side-add-button" type="button" id="albumsNewAlbum"
+                aria-label="${escapeHtml(albumsText('nav.createAlbum'))}" title="${escapeHtml(albumsText('nav.createAlbum'))}">${icon.plus}</button>
             </div>
-
             <div class="side-nav">
-              ${projectAlbums.length ? projectAlbums
-                    .map(album =>
-                    {
-                        const isActive =
-                            state.albumsView
-                      === 'album'
-                    && state.activeAlbumId
-                      === album.id;
-
-                        return `
-                    <div
-                      class="
-                        sidebar-entity-row
-                        ${
-                            isActive
-                                ? 'active'
-                                : ''
-                        }
-                      ">
-
-                      <button
-                        class="
-                          sidebar-entity-main
-                        "
-                        type="button"
-                        data-album-open="${escapeHtml(
-                            album.id
-                        )}"
-                        title="${escapeHtml(
-                            album.name
-                        )}">
-
+              ${projectAlbums.length ? projectAlbums.map(album =>
+              {
+                  const name = albumDisplayField(album, 'name');
+                  const isActive = state.albumsView === 'album' && state.activeAlbumId === album.id;
+                  return `<div class="sidebar-entity-row ${isActive ? 'active' : ''}">
+                      <button class="sidebar-entity-main" type="button" data-album-open="${escapeHtml(album.id)}" title="${escapeHtml(name)}">
                         ${icon.folder}
-
-                        <span
-                          class="
-                            sidebar-entity-name
-                          ">
-                          ${escapeHtml(
-                                album.name
-                            )}
-                        </span>
+                        <span class="sidebar-entity-name" data-user-content>${escapeHtml(name)}</span>
                       </button>
-
-                      <button
-                        class="
-                          more-button
-                          sidebar-entity-more
-                        "
-                        type="button"
-                        data-album-menu="${escapeHtml(
-                            album.id
-                        )}"
-                        aria-label="Actions for ${escapeHtml(
-                            album.name
-                        )}"
-                        aria-haspopup="menu">
-
-                        ${icon.more}
-                      </button>
-                    </div>
-                  `;
-                    })
-                    .join('') : `<div class="sidebar-entity-empty">${escapeHtml(t('No albums yet'))}</div>`}
+                      <button class="more-button sidebar-entity-more" type="button" data-album-menu="${escapeHtml(album.id)}"
+                        aria-label="${escapeHtml(albumsText('nav.albumActions', { name }))}" aria-haspopup="menu">${icon.more}</button>
+                    </div>`;
+              }).join('') : `<div class="sidebar-entity-empty">${escapeHtml(albumsText('nav.noAlbums'))}</div>`}
             </div>
           </div>
 
           <div class="tip-card albums-sidebar-tip">
-            <div class="tip-title">
-              ${icon.tip}
-              <span>Tip of the day</span>
-            </div>
-
-            <p>
-              Add people, dates, and places
-              as you identify them. Even
-              partial details make photos
-              easier to find later.
-            </p>
-
-            <button
-              class="text-action tip-link"
-              type="button"
-              data-toast="More photo organization guidance will be added later.">
-
-              <span class="tip-link-text">
-                Learn more
-              </span>
-
-              <span
-                class="tip-link-icon"
-                aria-hidden="true">
-
-                ${icon.openlink}
-              </span>
+            <div class="tip-title">${icon.tip}<span>${escapeHtml(albumsText('nav.tipTitle'))}</span></div>
+            <p>${escapeHtml(albumsText('nav.tipBody'))}</p>
+            <button class="text-action tip-link" type="button" data-toast="${escapeHtml(albumsText('nav.learnMoreToast'))}">
+              <span class="tip-link-text">${escapeHtml(albumsText('nav.learnMore'))}</span>
+              <span class="tip-link-icon" aria-hidden="true">${icon.openlink}</span>
             </button>
           </div>
-        </nav>
-      `;
+        </nav>`;
 }
 
 function renderAlbumsMainMarkup(photos = filteredAlbumPhotos(), retainedGrid = null)
@@ -1598,151 +1254,62 @@ function renderAlbumsMainMarkup(photos = filteredAlbumPhotos(), retainedGrid = n
     const context = albumContext();
     const activeFilterCount = albumFilterCount();
     const activeFilters = renderAlbumsActiveFilterbar();
-    const listPage =
-        state.albumsViewMode === 'list'
-            ? getAlbumsListPage(photos)
-            : null;
-    const visiblePhotos =
-        listPage
-            ? listPage.photos
-            : photos;
+    const listPage = state.albumsViewMode === 'list' ? getAlbumsListPage(photos) : null;
+    const visiblePhotos = listPage ? listPage.photos : photos;
+    const modeButton = (mode, iconHtml, key) => `<button class="toolbar-button albums-view-button ${state.albumsViewMode === mode ? 'active' : ''}" type="button"
+              data-albums-mode="${mode}" aria-label="${escapeHtml(albumsText(key))}" aria-pressed="${state.albumsViewMode === mode}">${iconHtml}</button>`;
     return `<header class="albums-header">
         <div class="albums-title"><h1 class="app-page-title">${escapeHtml(context.title)}</h1><p>${escapeHtml(context.subtitle)}</p></div>
         <div class="albums-header-actions">
-          <button
-            class="button primary"
-            type="button"
-            id="albumsAddPhotos"
-            aria-label="Add photos"
-            title="Add photos">
-
-            ${icon.plus}
-            <span>Add photos</span>
+          <button class="button primary" type="button" id="albumsAddPhotos"
+            aria-label="${escapeHtml(albumsText('toolbar.addPhotos'))}" title="${escapeHtml(albumsText('toolbar.addPhotos'))}">
+            ${icon.plus}<span>${escapeHtml(albumsText('toolbar.addPhotos'))}</span>
           </button>
         </div>
       </header>
-      <div
-        class="albums-toolbar"
-        aria-label="Photo controls">
-
+      <div class="albums-toolbar" aria-label="${escapeHtml(albumsText('toolbar.label'))}">
         <div class="albums-toolbar-left">
-          <label
-            class="app-search-field"
-            aria-label="Search photos">
+          <label class="app-search-field" aria-label="${escapeHtml(albumsText('toolbar.search'))}">
             ${icon.search}
-
-            <input
-              id="albumsSearch"
-              type="search"
-              value="${escapeHtml(state.albumsSearch || '')}"
-              placeholder="Search photos...">
+            <input id="albumsSearch" type="search" value="${escapeHtml(state.albumsSearch || '')}"
+              placeholder="${escapeHtml(albumsText('toolbar.searchPlaceholder'))}">
           </label>
-          <button class="button primary albums-mobile-add-photos" type="button" id="albumsMobileAddPhotos" aria-label="${escapeHtml(t('Add photos'))}" title="${escapeHtml(t('Add photos'))}">
-            ${icon.plus}<span class="albums-add-label-full">${escapeHtml(t('Add photos'))}</span><span class="albums-add-label-short">${escapeHtml(t('Add'))}</span>
+          <button class="button primary albums-mobile-add-photos" type="button" id="albumsMobileAddPhotos" aria-label="${escapeHtml(albumsText('toolbar.addPhotos'))}" title="${escapeHtml(albumsText('toolbar.addPhotos'))}">
+            ${icon.plus}<span class="albums-add-label-full">${escapeHtml(albumsText('toolbar.addPhotos'))}</span><span class="albums-add-label-short">${escapeHtml(albumsText('toolbar.add'))}</span>
           </button>
         </div>
 
         <div class="albums-toolbar-right">
-          <button
-            class="albums-filter-button ${
-                activeFilterCount ? 'active' : ''
-            }"
-            type="button"
-            id="albumsFilterButton"
-            aria-label="${
-                activeFilterCount
-                    ? `Filters, ${activeFilterCount} active`
-                    : 'Open photo filters'
-            }"
+          <button class="albums-filter-button ${activeFilterCount ? 'active' : ''}" type="button" id="albumsFilterButton"
+            aria-label="${escapeHtml(activeFilterCount ? albumsText('toolbar.filtersActive', { count: activeFilterCount }) : albumsText('toolbar.openFilters'))}"
             aria-expanded="false">
-            <span
-              class="albums-filter-icon"
-              aria-hidden="true">
-              ${
-                    activeFilterCount
-                        ? icon.filterclear
-                        : icon.filter
-                }
-            </span>
-
-            <span>Filters</span>
-
-            ${
-                activeFilterCount
-                    ? `<span class="albums-filter-count">
-                    ${activeFilterCount}
-                  </span>`
-                    : ''
-            }
+            <span class="albums-filter-icon" aria-hidden="true">${activeFilterCount ? icon.filterclear : icon.filter}</span>
+            <span>${escapeHtml(albumsText('toolbar.filters'))}</span>
+            ${activeFilterCount ? `<span class="albums-filter-count">${activeFilterCount}</span>` : ''}
           </button>
           ${renderAppSortControl({
                 id: 'albumsSort',
                 field: state.albumsSort,
                 direction: state.albumsSortDirection,
-                ariaLabel: 'Sort photos',
+                ariaLabel: albumsText('toolbar.sort'),
                 options: APP_SORT_OPTIONS.albums
             })}
-          <div
-            class="albums-view-switch"
-            role="group"
-            aria-label="View mode">
-
-            <button
-              class="toolbar-button albums-view-button ${
-                    state.albumsViewMode === 'grid'
-                        ? 'active'
-                        : ''
-                }"
-              type="button"
-              data-albums-mode="grid"
-              aria-label="Grid view"
-              aria-pressed="${
-                    state.albumsViewMode === 'grid'
-                }">
-              ${icon.grid}
-            </button>
-
-            <button
-              class="toolbar-button albums-view-button ${
-                    state.albumsViewMode === 'list'
-                        ? 'active'
-                        : ''
-                }"
-              type="button"
-              data-albums-mode="list"
-              aria-label="List view"
-              aria-pressed="${
-                    state.albumsViewMode === 'list'
-                }">
-              ${icon.list}
-            </button>
+          <div class="albums-view-switch" role="group" aria-label="${escapeHtml(albumsText('toolbar.viewMode'))}">
+            ${modeButton('grid', icon.grid, 'toolbar.gridView')}
+            ${modeButton('list', icon.list, 'toolbar.listView')}
           </div>
         </div>
       </div>
       <div data-albums-selection-chrome>${renderAlbumsSelectionChrome()}</div>
       ${activeFilters}
       <div class="albums-content">
-        ${
-            photos.length
-                ? state.albumsViewMode === 'list'
-                    ? renderAlbumsList(
-                        visiblePhotos
-                    )
-                    : retainedGrid ? '<div data-albums-grid-replacement></div>' : renderAlbumsGrid(photos)
-                : renderAlbumsEmpty(
-                    context
-                )
-        }
+        ${photos.length
+            ? state.albumsViewMode === 'list'
+                ? renderAlbumsList(visiblePhotos)
+                : retainedGrid ? '<div data-albums-grid-replacement></div>' : renderAlbumsGrid(photos)
+            : renderAlbumsEmpty(context)}
       </div>
-        ${
-            listPage
-          && photos.length
-                ? renderAlbumsListFooter(
-                    listPage.pagination
-                )
-                : ''
-        }
-      `;
+      ${listPage && photos.length ? renderAlbumsListFooter(listPage.pagination) : ''}`;
 }
 
 function renderAlbumsSelectionChrome()
@@ -1759,7 +1326,7 @@ function syncAlbumsCardSelection(card, checked, shownInInspector)
     if (!check) return;
     const title = card.querySelector('.albums-card-title, .albums-list-title strong')?.textContent.trim()
         || card.getAttribute('aria-label') || '';
-    check.setAttribute('aria-label', (t(checked ? 'Deselect' : 'Select') + ' ' + title).trim());
+    check.setAttribute('aria-label', albumsSelectLabel(checked, title));
     if (check.type === 'checkbox') check.checked = checked;
     else
     {
@@ -1808,15 +1375,13 @@ function refreshAlbumsRetainedPresentation(interaction, photoId, focusId, focusT
             const copy = chrome.querySelector('.albums-selection-copy');
             if (copy && selected.size)
             {
-                copy.textContent = `${selected.size} selected`;
-                localizeUI(copy);
+                copy.textContent = albumsText('selection.count', { count: selected.size });
             }
             else if (Boolean(copy) !== Boolean(selected.size))
             {
                 const restoreFocus = chrome.contains(document.activeElement);
                 chrome.innerHTML = renderAlbumsSelectionChrome();
                 bindAlbumsSelectionChrome(chrome);
-                localizeUI(chrome);
                 if (restoreFocus) shell.querySelector('#albumsSearch')?.focus({ preventScroll: true });
             }
         }
@@ -1825,8 +1390,7 @@ function refreshAlbumsRetainedPresentation(interaction, photoId, focusId, focusT
             const photo = getPhoto(photoId, { projectId: presentation.projectId });
             if (photo) shell.querySelectorAll(`[data-photo-fav="${CSS.escape(photoId)}"]`).forEach(button =>
             {
-                const label = t(photo.favorite ? 'Remove from favourites'
-                    : button.classList.contains('albums-list-favourite') ? 'Mark as favourite' : 'Mark as favorite');
+                const label = albumsFavouriteLabel(photo);
                 button.classList.toggle('active', Boolean(photo.favorite));
                 button.setAttribute('aria-pressed', String(Boolean(photo.favorite)));
                 button.setAttribute('aria-label', label);
@@ -1851,7 +1415,6 @@ function refreshAlbumsRetainedPresentation(interaction, photoId, focusId, focusT
                 bindAlbumsCardControls(detail);
                 bindAlbumsDetailControls(detail);
             });
-            albumsPhase('localization', () => localizeUI(detail));
             albumsPreviewRuntime.prune();
             mountAlbumsPreviews(detail);
             if (restoreToggle) detail.querySelector('[data-albums-detail-toggle]')?.focus({ preventScroll: true });
@@ -1868,67 +1431,17 @@ function refreshAlbumsRetainedPresentation(interaction, photoId, focusId, focusT
 
 function renderAlbumsSelectionBar()
 {
-    const count =
-        state.selectedPhotoIds.length;
-
-    const selectAllAction =
-        state.albumsViewMode
-          === 'list'
-            ? ''
-            : `
-              <button
-                class="button secondary"
-                type="button"
-                id="albumsSelectAll">
-                ${escapeHtml(t('Select all'))}
-              </button>
-            `;
-
-    return `
-        <div class="albums-selection-bar">
-          <span class="albums-selection-copy">
-            ${count} selected
-          </span>
-
+    const count = state.selectedPhotoIds.length;
+    return `<div class="albums-selection-bar">
+          <span class="albums-selection-copy">${escapeHtml(albumsText('selection.count', { count }))}</span>
           <div class="albums-selection-actions">
-            ${selectAllAction}
-
-            <button
-              class="button secondary"
-              type="button"
-              id="albumsAddSelectedToAlbum">
-              Add to album
-            </button>
-
-            ${
-                state.albumsView === 'album'
-                    ? `
-                  <button
-                    class="button secondary"
-                    type="button"
-                    id="albumsRemoveFromCurrent">
-                    Remove from album
-                  </button>
-                `
-                    : ''
-            }
-
-            <button
-              class="button danger"
-              type="button"
-              id="albumsDeleteSelected">
-              Delete
-            </button>
-
-            <button
-              class="button secondary"
-              type="button"
-              id="albumsCancelSelection">
-              ${escapeHtml(t('Clear'))}
-            </button>
+            ${state.albumsViewMode === 'list' ? '' : `<button class="button secondary" type="button" id="albumsSelectAll">${escapeHtml(albumsText('selection.selectAll'))}</button>`}
+            <button class="button secondary" type="button" id="albumsAddSelectedToAlbum">${escapeHtml(albumsText('selection.addToAlbum'))}</button>
+            ${state.albumsView === 'album' ? `<button class="button secondary" type="button" id="albumsRemoveFromCurrent">${escapeHtml(albumsText('selection.removeFromAlbum'))}</button>` : ''}
+            <button class="button danger" type="button" id="albumsDeleteSelected">${escapeHtml(albumsText('selection.delete'))}</button>
+            <button class="button secondary" type="button" id="albumsCancelSelection">${escapeHtml(albumsText('selection.clear'))}</button>
           </div>
-        </div>
-      `;
+        </div>`;
 }
 
 function renderAlbumsPhotoCardShell(photo, selectedIds, width = 0)
@@ -1936,105 +1449,45 @@ function renderAlbumsPhotoCardShell(photo, selectedIds, width = 0)
     const selected = selectedIds.has(photo.id);
     const widthStyle = width > 0 ? ` style="--albums-card-width:${width}px"` : '';
     return `<article class="album-photo-card ${state.selectedPhotoId === photo.id ? 'selected-detail' : ''} ${selected ? 'is-checked' : ''}"${widthStyle}
-        tabindex="0" data-photo-id="${escapeHtml(photo.id)}" aria-label="${escapeHtml(photo.title || photo.filename)}" aria-selected="${selected}"><div class="albums-thumb"></div></article>`;
+        tabindex="0" data-photo-id="${escapeHtml(photo.id)}" aria-label="${escapeHtml(photoDisplayTitle(photo))}" aria-selected="${selected}"><div class="albums-thumb"></div></article>`;
+}
+
+function albumsFavouriteLabel(photo)
+{
+    return albumsText(photo.favorite ? 'card.removeFavourite' : 'card.markFavourite');
+}
+
+function albumsSelectLabel(selected, title)
+{
+    return albumsText(selected ? 'selection.deselectNamed' : 'selection.selectNamed', { name: title });
 }
 
 function renderAlbumsPhotoCard(photo, selectedIds, width = 0)
 {
     const people = projectPeopleIndex(acquireProjectReadModel(photo.projectId)).rawById;
     const names = [...new Set(photo.personIds || [])].map(id => people.get(id)).filter(Boolean)
-        .map(person => formatPersonFullName(person))
+        .map(person => peopleDisplayPersonName(person))
         .filter(Boolean);
     const selected = selectedIds.has(photo.id);
-    const widthStyle = width > 0
-        ? ` style="--albums-card-width:${width}px"`
-        : '';
+    const title = photoDisplayTitle(photo);
+    const widthStyle = width > 0 ? ` style="--albums-card-width:${width}px"` : '';
 
     return `<article class="album-photo-card ${state.selectedPhotoId === photo.id ? 'selected-detail' : ''} ${selected ? 'is-checked' : ''}"${widthStyle} tabindex="0" data-photo-id="${escapeHtml(photo.id)}" aria-selected="${selected}">
         <div class="albums-thumb">
-          ${renderAlbumsPreviewHost(photo)}
-
-          <button
-            class="albums-check"
-            type="button"
-            data-photo-check="${escapeHtml(
-                photo.id
-            )}"
-            aria-pressed="${selected}"
-            aria-label="${
-                selected
-                    ? 'Deselect'
-                    : 'Select'
-            } ${escapeHtml(
-                photo.title
-            )}">
-
-            ${
-                selected
-                    ? icon.check
-                    : ''
-            }
-          </button>
-
-          <button
-            class="
-              albums-fav-button
-              ${
-                    photo.favorite
-                        ? 'active'
-                        : ''
-                }
-            "
-            type="button"
-            data-photo-fav="${escapeHtml(
-                photo.id
-            )}"
-            aria-pressed="${photo.favorite}"
-            aria-label="${
-                photo.favorite
-                    ? 'Remove from favourites'
-                    : 'Mark as favorite'
-            }">
-
-            ${icon.star}
-          </button>
+          ${renderAlbumsPreviewHost(photo, { label: title })}
+          <button class="albums-check" type="button" data-photo-check="${escapeHtml(photo.id)}" aria-pressed="${selected}"
+            aria-label="${escapeHtml(albumsSelectLabel(selected, title))}">${selected ? icon.check : ''}</button>
+          <button class="albums-fav-button ${photo.favorite ? 'active' : ''}" type="button" data-photo-fav="${escapeHtml(photo.id)}"
+            aria-pressed="${photo.favorite}" aria-label="${escapeHtml(albumsFavouriteLabel(photo))}">${icon.star}</button>
         </div>
         <div class="albums-card-body">
-          <strong
-            class="albums-card-title"
-            title="${escapeHtml(
-                photo.title || photo.filename
-            )}">
-            ${escapeHtml(
-                photo.title || photo.filename
-            )}
-          </strong>
-
-          <span class="albums-card-people">
-            ${escapeHtml(
-                names.join(', ')
-              || 'No people tagged'
-            )}
-          </span>
-
+          <strong class="albums-card-title" title="${escapeHtml(title)}" data-user-content>${escapeHtml(title)}</strong>
+          <span class="albums-card-people" data-user-content>${escapeHtml(names.join(', ') || albumsText('card.noPeopleTagged'))}</span>
           <div class="albums-card-footer">
-            <span>
-              ${escapeHtml(
-                    formatPhotoDate(photo)
-                )}
-            </span>
-
-            ${state.selectedPhotoId === photo.id ? `<button class="mobile-item-details" type="button" data-mobile-open-details>${icon.info}<span>${escapeHtml(t('Details'))}</span></button>` : ''}
-
-            <button
-              class="albums-card-more"
-              type="button"
-              data-photo-more="${escapeHtml(
-                    photo.id
-                )}"
-              aria-label="Photo actions">
-              ${icon.more}
-            </button>
+            <span>${escapeHtml(formatPhotoDate(photo))}</span>
+            ${state.selectedPhotoId === photo.id ? `<button class="mobile-item-details" type="button" data-mobile-open-details>${icon.info}<span>${escapeHtml(albumsText('card.details'))}</span></button>` : ''}
+            <button class="albums-card-more" type="button" data-photo-more="${escapeHtml(photo.id)}"
+              aria-label="${escapeHtml(albumsText('card.actionsNamed', { name: title }))}">${icon.more}</button>
           </div>
         </div>
       </article>`;
@@ -2068,281 +1521,60 @@ function renderAlbumsGridWithDiagnosticsBody(photos)
 
 function renderAlbumsList(photos)
 {
-    const selectedIds =
-        new Set(
-            state.selectedPhotoIds || []
-        );
+    const selectedIds = new Set(state.selectedPhotoIds || []);
+    const header = `<div class="albums-list-row header" role="row">
+          <input class="albums-select-checkbox" type="checkbox" data-albums-select-visible aria-label="${escapeHtml(albumsText('selection.selectAllVisible'))}">
+          <span class="albums-mobile-select-all">${escapeHtml(albumsText('selection.selectAllVisible'))}</span>
+          <span class="albums-list-photo-heading" role="columnheader" aria-colspan="2">${escapeHtml(albumsText('list.photo'))}</span>
+          <span role="columnheader">${escapeHtml(albumsText('list.people'))}</span>
+          <span role="columnheader">${escapeHtml(albumsText('list.date'))}</span>
+          <span role="columnheader">${escapeHtml(albumsText('list.place'))}</span>
+          <span class="albums-list-favourite-heading" role="columnheader" aria-label="${escapeHtml(albumsText('list.favourite'))}" title="${escapeHtml(albumsText('list.favourite'))}">${icon.star}</span>
+          <span role="columnheader" aria-label="${escapeHtml(albumsText('list.actions'))}"></span>
+        </div>`;
 
-    const header = `
-        <div
-          class="
-            albums-list-row
-            header
-          "
-          role="row">
-
-          <input
-            class="
-              albums-select-checkbox
-            "
-            type="checkbox"
-            data-albums-select-visible
-            aria-label="
-              Select all visible photos
-            ">
-
-          <span class="albums-mobile-select-all">${escapeHtml(t('Select all visible photos'))}</span>
-
-          <span class="albums-list-photo-heading" role="columnheader" aria-colspan="2">Photo</span>
-          <span role="columnheader">People</span>
-          <span role="columnheader">Date</span>
-          <span role="columnheader">Place</span>
-
-          <span
-            class="
-              albums-list-favourite-heading
-            "
-            role="columnheader"
-            aria-label="Favorite"
-            title="Favorite">
-            ${icon.star}
-          </span>
-
-          <span
-            role="columnheader"
-            aria-label="Actions">
-          </span>
-        </div>
-      `;
-
-    const rows =
-        photos.map(photo =>
-        {
-            const selected =
-                selectedIds.has(
-                    photo.id
-                );
-
-            const title =
-                photo.title
-            || photo.filename
-            || 'Untitled photo';
-
-            const people =
-                getPhotoPeople(photo)
-                    .map(person =>
-                        formatPersonFullName(person)
-                    )
-                    .filter(Boolean)
-                    .join(', ')
-            || 'No people';
-
-            const favoriteLabel =
-                photo.favorite
-                    ? 'Remove from favourites'
-                    : 'Mark as favourite';
-
-            const favoriteControl = `
-            <button
-              class="
-                albums-list-favourite
-                ${
-                    photo.favorite
-                        ? 'active'
-                        : ''
-                }
-              "
-              type="button"
-              data-photo-fav="${
-                    escapeHtml(photo.id)
-                }"
-              aria-pressed="${
-                    photo.favorite
-                        ? 'true'
-                        : 'false'
-                }"
-              aria-label="${
-                    escapeHtml(
-                        favoriteLabel
-                    )
-                }"
-              title="${
-                    escapeHtml(
-                        favoriteLabel
-                    )
-                }">
-              ${icon.star}
-            </button>
-          `;
-
-            return `
-            <div
-              class="
-                albums-list-row
-                ${
-                    state.selectedPhotoId
-                    === photo.id
-                        ? 'selected-detail'
-                        : ''
-                }
-                ${
-                    selected
-                        ? 'is-checked'
-                        : ''
-                }
-              "
-              role="row"
-              tabindex="0"
-              data-photo-id="${
-                    escapeHtml(photo.id)
-                }"
-              aria-selected="${
-                    selected
-                        ? 'true'
-                        : 'false'
-                }">
-
-              <input
-                class="
-                  albums-select-checkbox
-                "
-                type="checkbox"
-                data-photo-check="${
-                    escapeHtml(photo.id)
-                }"
-                aria-label="${
-                    escapeHtml(
-                        `${
-                            selected
-                                ? 'Deselect'
-                                : 'Select'
-                        } ${title}`
-                    )
-                }"
-                ${
-                    selected
-                        ? 'checked'
-                        : ''
-                }>
-
-              <span
-                class="
-                  albums-list-thumb
-                " role="cell">
-                ${renderAlbumsPreviewHost(photo, { layout: 'list', label: title })}
+    const rows = photos.map(photo =>
+    {
+        const selected = selectedIds.has(photo.id);
+        const title = photoDisplayTitle(photo) || albumsText('photo.untitled');
+        const people = getPhotoPeople(photo).map(person => peopleDisplayPersonName(person)).filter(Boolean).join(', ')
+            || albumsText('list.noPeople');
+        const favoriteLabel = albumsFavouriteLabel(photo);
+        return `<div class="albums-list-row ${state.selectedPhotoId === photo.id ? 'selected-detail' : ''} ${selected ? 'is-checked' : ''}"
+              role="row" tabindex="0" data-photo-id="${escapeHtml(photo.id)}" aria-selected="${selected ? 'true' : 'false'}">
+              <input class="albums-select-checkbox" type="checkbox" data-photo-check="${escapeHtml(photo.id)}"
+                aria-label="${escapeHtml(albumsSelectLabel(selected, title))}" ${selected ? 'checked' : ''}>
+              <span class="albums-list-thumb" role="cell">${renderAlbumsPreviewHost(photo, { layout: 'list', label: title })}</span>
+              <span class="albums-list-title" role="cell">
+                <strong title="${escapeHtml(title)}" data-user-content>${escapeHtml(title)}</strong>
+                <span>${escapeHtml(formatMediaBytes(photo.sizeBytes))}</span>
               </span>
+              <span class="albums-list-people" role="cell"><span class="albums-mobile-cell-label">${escapeHtml(albumsText('list.people'))}</span><span data-user-content>${escapeHtml(people)}</span></span>
+              <span class="albums-list-date" role="cell"><span class="albums-mobile-cell-label">${escapeHtml(albumsText('list.date'))}</span><span>${escapeHtml(formatPhotoDate(photo))}</span></span>
+              <span class="albums-list-place" role="cell"><span class="albums-mobile-cell-label">${escapeHtml(albumsText('list.place'))}</span><span data-user-content>${escapeHtml(
+                    photoDisplayPlace(photo) || albumsText('list.unknownPlace'))}</span></span>
+              <button class="albums-list-favourite ${photo.favorite ? 'active' : ''}" type="button" data-photo-fav="${escapeHtml(photo.id)}"
+                aria-pressed="${photo.favorite ? 'true' : 'false'}" aria-label="${escapeHtml(favoriteLabel)}" title="${escapeHtml(favoriteLabel)}">${icon.star}</button>
+              <button class="albums-row-more" type="button" data-photo-more="${escapeHtml(photo.id)}"
+                aria-label="${escapeHtml(albumsText('card.actionsNamed', { name: title }))}" aria-haspopup="menu">${icon.more}</button>
+            </div>`;
+    }).join('');
 
-              <span
-                class="
-                  albums-list-title
-                " role="cell">
-                <strong title="${escapeHtml(title)}">
-                  ${escapeHtml(title)}
-                </strong>
-
-                <span>
-                  ${escapeHtml(
-                        formatMediaBytes(
-                            photo.sizeBytes
-                        )
-                    )}
-                </span>
-              </span>
-
-              <span class="albums-list-people" role="cell"><span class="albums-mobile-cell-label">${escapeHtml(t('People'))}</span><span>${escapeHtml(people)}</span></span>
-
-              <span class="albums-list-date" role="cell"><span class="albums-mobile-cell-label">${escapeHtml(t('Date'))}</span><span>${escapeHtml(
-                    formatPhotoDate(photo)
-                )}</span></span>
-
-              <span class="albums-list-place" role="cell"><span class="albums-mobile-cell-label">${escapeHtml(t('Place'))}</span><span>${escapeHtml(
-                    getPlaceDisplay(
-                        photo.placeId
-                    )
-                  || photo.placeText
-                  || 'Unknown'
-                )}</span></span>
-
-              ${favoriteControl}
-
-              <button
-                class="albums-row-more"
-                type="button"
-                data-photo-more="${
-                    escapeHtml(photo.id)
-                }"
-                aria-label="${
-                    escapeHtml(
-                        `Actions for ${title}`
-                    )
-                }"
-                aria-haspopup="menu">
-                ${icon.more}
-              </button>
-            </div>
-          `;
-        }).join('');
-
-    return `
-        <div
-          class="albums-list"
-          role="table"
-          aria-label="Photos">
-          ${header}
-          ${rows}
-        </div>
-      `;
+    return `<div class="albums-list" role="table" aria-label="${escapeHtml(albumsText('list.label'))}">${header}${rows}</div>`;
 }
 
-function renderAlbumsEmpty(
-    context
-)
+function renderAlbumsEmpty(context)
 {
-    const filtered =
-        albumsHaveActiveQuery();
-
-    const copy =
-        filtered
-            ? 'Try a different search or clear the active filters.'
-            : 'Add a photo to begin organizing this collection.';
-
-    const action =
-        filtered
-            ? `
-            <button
-              class="button secondary"
-              type="button"
-              id="albumsEmptyClear">
-              Clear search and filters
-            </button>
-          `
-            : `
-            <button
-              class="button primary"
-              type="button"
-              id="albumsEmptyAction">
-              Add photos
-            </button>
-          `;
-
-    return `
-        <div class="albums-empty">
+    const filtered = albumsHaveActiveQuery();
+    return `<div class="albums-empty">
           <div class="albums-empty-card">
             ${icon.image}
-
-            <h2>
-              ${escapeHtml(
-                    context.empty
-                )}
-            </h2>
-
-            <p>
-              ${escapeHtml(copy)}
-            </p>
-
-            ${action}
+            <h2>${escapeHtml(context.empty)}</h2>
+            <p>${escapeHtml(albumsText(filtered ? 'empty.filtered' : 'empty.unfiltered'))}</p>
+            ${filtered
+                ? `<button class="button secondary" type="button" id="albumsEmptyClear">${escapeHtml(albumsText('empty.clear'))}</button>`
+                : `<button class="button primary" type="button" id="albumsEmptyAction">${escapeHtml(albumsText('toolbar.addPhotos'))}</button>`}
           </div>
-        </div>
-      `;
+        </div>`;
 }
 

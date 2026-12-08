@@ -173,10 +173,10 @@ function renderPhotoThumbnail(photo, options = {})
 {
     if (!photo) return '';
     const className = ['photo-thumbnail', options.className || ''].filter(Boolean).join(' ');
-    const label = options.label || photo.title || photo.filename || 'Photo';
+    const label = options.label || photoDisplayTitle(photo) || i18nT('shared:mediaPicker.untitledPhoto');
     const src = typeof photo.src === 'string' ? photo.src.trim() : '';
     return `<span class="${escapeHtml(className)}${src ? ' has-image' : ''}" data-photo-thumbnail data-photo-state="${src ? 'loading' : 'missing'}" role="img" aria-label="${escapeHtml(label)}">
-        <span class="photo-thumbnail-fallback" ${src ? 'hidden' : ''}>${icon.image}<span>${escapeHtml(t('Image unavailable'))}</span></span>
+        <span class="photo-thumbnail-fallback" ${src ? 'hidden' : ''}>${icon.image}<span>${escapeHtml(i18nT('shared:mediaPicker.imageUnavailable'))}</span></span>
         ${src ? `<img class="thumb-img" ${options.deferSource ? 'data-geneo-portrait-image' : `src="${escapeHtml(src)}"`} alt="" loading="lazy" decoding="async" draggable="false"
           onload="this.closest('[data-photo-thumbnail]').dataset.photoState='loaded'"
           onerror="const root=this.closest('[data-photo-thumbnail]');root.classList.remove('has-image');root.dataset.photoState='missing';root.querySelector('.photo-thumbnail-fallback').hidden=false;this.remove();">` : ''}
@@ -397,7 +397,7 @@ function setPersonPrimaryPhoto(personId, photoId, crop = null, { rerender = true
         });
     }
     if (rerender) render();
-    if (notify) showToast('Primary photo updated.');
+    if (notify) showToast(albumsText('toasts.primaryPhotoUpdated'), { translated: true });
     return true;
 }
 

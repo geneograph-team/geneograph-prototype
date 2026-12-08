@@ -171,7 +171,13 @@
     "couldNotOpenDocument": "Не удалось открыть документ: {{message}}",
     "fileType": "Тип файла",
     "allTypes": "Все типы",
-    "fileLinksSaveFailed": "Не удалось сохранить связи файлов."
+    "fileLinksSaveFailed": "Не удалось сохранить связи файлов.",
+    "unknownDate": "Дата неизвестна",
+    "unknownSize": "Размер неизвестен",
+    "unknownTimestamp": "Неизвестно",
+    "sizeBytes": "{{value}} Б",
+    "sizeKilobytes": "{{value}} КБ",
+    "sizeMegabytes": "{{value}} МБ"
   },
   "recordPicker": {
     "connectedRecordUnavailable": "Связанная запись больше недоступна.",

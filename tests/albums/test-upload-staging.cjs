@@ -198,6 +198,7 @@ const runTests = (async () => {
     let modalRenders = 0;
     const photoCtx = vm.createContext({
         state: {},
+        albumsText: key => key,
         PHOTO_UPLOAD_MAX_BYTES: 20 * 1024 * 1024,
         PHOTO_UPLOAD_ALLOWED_TYPES: ['image/jpeg', 'image/png', 'image/webp'],
         createPhotoUploadDraft(file)
@@ -253,11 +254,11 @@ const runTests = (async () => {
     // Invalid/oversized newer selection invalidates earlier in-flight valid upload without clearing error.
     const uploadValidBeforeBad = photoCtx.processPersonPhotoUpload({ name: 'valid.jpg', type: 'image/jpeg', size: 100 });
     await photoCtx.processPersonPhotoUpload({ name: 'bad.pdf', type: 'application/pdf', size: 100 });
-    assert.match(photoCtx.state.personPhotoPicker.uploadError, /Unsupported file type/);
+    assert.equal(photoCtx.state.personPhotoPicker.uploadError, 'personPhoto.unsupportedType');
     pendingPhotoUploads[4].resolve(makeDraft('blob:stale-valid'));
     await uploadValidBeforeBad;
     assert.equal(photoCtx.state.personPhotoPicker.uploadDraft?.src, 'blob:reopen-b');
-    assert.match(photoCtx.state.personPhotoPicker.uploadError, /Unsupported file type/);
+    assert.equal(photoCtx.state.personPhotoPicker.uploadError, 'personPhoto.unsupportedType');
     assert.ok(revokedDraftUrls.includes('blob:stale-valid'));
 
     // Late rejection of invalidated request does not overwrite newer active draft or set uploadError.

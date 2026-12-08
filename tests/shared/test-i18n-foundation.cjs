@@ -1456,6 +1456,53 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         'Pawford County Archive — parish and household registers', 'new sources show their authored title');
     assert.equal(bundleCtx.archiveSourceDisplayTitle({ id: 'empty-source', projectId: 'p1', title: '' }), bundleCtx.i18nT('archive:sources.untitled'));
 
+    // Albums (#672): photo and album fields display seed text in RU, unchanged edit
+    // sessions keep the stored English, and search covers stored and displayed text.
+    const mediaSrc = archiveSlice('src/shared/media-and-album-model.js', 'function albumDisplayField(', 'function albumPickerSearchText(');
+    const mediaModel = archiveSlice('src/shared/media-and-album-model.js');
+    const pickerStart = mediaModel.indexOf('function albumPickerSearchText(');
+    const pickerSearchSrc = mediaModel.slice(pickerStart, mediaModel.indexOf('\n}\n', pickerStart) + 3);
+    const librarySearchSrc = archiveSlice('src/modules/albums/library.js', 'function photoSearchFields(', 'function albumPhotoSearchIndex(');
+    vm.runInContext([mediaSrc, pickerSearchSrc, librarySearchSrc].join('\n'), bundleCtx, { filename: 'albums-slice.js' });
+    const seedPhoto = realSampleData.media.find(photo => photo.id === 'photo-family-table');
+    const seedAlbum = realSampleData.albums.find(album => album.id === 'al-family');
+    const photoTitleRu = bundleCtx.i18nT('sample:photos.photo-family-table.title');
+    const photoCaptionRu = bundleCtx.i18nT('sample:photos.photo-family-table.caption');
+    const albumNameRu = bundleCtx.i18nT('sample:albums.al-family.name');
+    assert.notEqual(photoTitleRu, seedPhoto.title);
+    assert.equal(bundleCtx.photoDisplayTitle(seedPhoto), photoTitleRu);
+    assert.equal(bundleCtx.photoDisplayField(seedPhoto, 'caption'), photoCaptionRu);
+    assert.equal(bundleCtx.albumDisplayField(seedAlbum, 'name'), albumNameRu);
+    const photoFields = bundleCtx.photoSearchFields(seedPhoto);
+    assert.ok(photoFields.includes(seedPhoto.title) && photoFields.includes(photoTitleRu), 'photo search covers stored and displayed titles');
+    assert.deepEqual([...bundleCtx.albumSearchNames(seedAlbum)], [seedAlbum.name, albumNameRu]);
+    const albumSearch = bundleCtx.albumPickerSearchText(seedAlbum);
+    assert.ok(albumSearch.includes(seedAlbum.name.toLowerCase()) && albumSearch.includes(albumNameRu.toLocaleLowerCase('ru')));
+
+    const captionSession = bundleCtx.createLocalizedFieldSession('photo', seedPhoto, 'caption', { projectId: 'p1', multiline: true });
+    assert.equal(captionSession.displayedValue, photoCaptionRu);
+    assert.deepEqual({ ...bundleCtx.resolveLocalizedFieldSession(photoCaptionRu, captionSession) }, { value: seedPhoto.caption, changed: false },
+        'unchanged photo caption keeps the stored text');
+    const photoTitleSession = bundleCtx.createLocalizedFieldSession('photo', seedPhoto, 'title', { projectId: 'p1' });
+    const editedTitle = bundleCtx.resolveLocalizedFieldSession('Birthday table', photoTitleSession);
+    assert.deepEqual({ ...editedTitle }, { value: 'Birthday table', changed: true });
+    seedPhoto.title = editedTitle.value;
+    bundleCtx.markBuiltInSampleFieldAuthored(seedPhoto, 'title');
+    assert.equal(bundleCtx.photoDisplayTitle(seedPhoto), 'Birthday table', 'edited photo title is authored text');
+    assert.equal(bundleCtx.photoDisplayField(seedPhoto, 'caption'), photoCaptionRu, 'other photo fields stay localized');
+    const placeTextRu = bundleCtx.i18nT('sample:photos.photo-family-table.placeText');
+    assert.equal(bundleCtx.photoDisplayPlace(seedPhoto), placeTextRu, 'free-text seed place is displayed in RU');
+
+    const albumNameSession = bundleCtx.createLocalizedFieldSession('album', seedAlbum, 'name', { projectId: 'p1' });
+    assert.equal(bundleCtx.resolveLocalizedFieldSession(albumNameRu, albumNameSession).changed, false);
+    seedAlbum.description = bundleCtx.resolveLocalizedFieldSession('Our gatherings', bundleCtx.createLocalizedFieldSession('album', seedAlbum, 'description', { projectId: 'p1' })).value;
+    bundleCtx.markBuiltInSampleFieldAuthored(seedAlbum, 'description');
+    assert.equal(bundleCtx.albumDisplayField(seedAlbum, 'description'), 'Our gatherings');
+    assert.equal(bundleCtx.albumDisplayField(seedAlbum, 'name'), albumNameRu, 'album name stays localized after a description edit');
+    assert.equal(bundleCtx.photoDisplayTitle({ id: 'user-photo', projectId: 'p1', title: 'Family table', filename: 'x.jpg' }), 'Family table',
+        'new photos show their authored title');
+    assert.equal(bundleCtx.photoDisplayTitle({ id: 'untitled', projectId: 'p1', title: '', filename: 'scan.jpg' }), 'scan.jpg');
+
     console.log('i18next foundation, plurals, migrated subtree boundary, and authored-content invariants passed (1000 RU non-sample search haystacks).');
 })().catch(error =>
 {

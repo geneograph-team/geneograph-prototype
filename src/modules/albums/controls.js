@@ -29,7 +29,8 @@ function openAlbumSidebarMenu(albumId, anchor)
     closeMenu();
     const menu = document.createElement('div');
     menu.className = 'menu-popover app-action-menu'; menu.id = 'projectMenu';
-    menu.innerHTML = `<button type="button" data-album-action="open">Open album</button><button type="button" data-album-action="edit">Edit album</button><button class="danger" type="button" data-album-action="delete">Delete album</button>`;
+    menu.dataset.i18nMigrated = '';
+    menu.innerHTML = `<button type="button" data-album-action="open">${escapeHtml(albumsText('menu.openAlbum'))}</button><button type="button" data-album-action="edit">${escapeHtml(albumsText('menu.editAlbum'))}</button><button class="danger" type="button" data-album-action="delete">${escapeHtml(albumsText('menu.deleteAlbum'))}</button>`;
     document.body.appendChild(menu);
     positionAnchoredActionMenu(menu, anchor);
     menu.addEventListener('click', event =>
@@ -1042,11 +1043,7 @@ function bindAlbumsDetailControls(root)
                 'Add sources',
 
                     subtitle:
-                `Connect existing sources to ${
-                    photo.title
-                  || photo.filename
-                  || 'this photo'
-                }.`,
+                albumsText('detail.connectSources', { name: photoDisplayTitle(photo) || albumsText('photo.untitled') }),
 
                     afterSave:
                 renderAlbumsPreserveViewport

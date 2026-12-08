@@ -202,6 +202,7 @@ context.renderAlbums = () => {
     assert.equal(context.getAlbumPreviewPhoto('alb-19')?.id, 'ph-999');
 };
 context.showToast = () => {};
+context.albumsText = key => key;
 context.removeSelectedFromCurrentAlbum();
 assert.equal(vm.runInContext('prototypeSessionEditRevision', context), beforeMembershipRevision + 2);
 assert.deepEqual(foreignPhoto.albumIds, ['alb-0', 'alb-foreign']);

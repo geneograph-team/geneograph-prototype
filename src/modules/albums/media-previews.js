@@ -80,12 +80,12 @@ const albumsPreviewRuntime = createMediaPreviewRuntime({
     }
 });
 
-function renderAlbumsPreviewHost(photo, { className = '', layout = 'grid', label = photo.title || photo.filename } = {})
+function renderAlbumsPreviewHost(photo, { className = '', layout = 'grid', label = photoDisplayTitle(photo) } = {})
 {
     return `<span class="photo-thumbnail ${escapeHtml(className)}" data-photo-thumbnail
         data-albums-preview-host="${escapeHtml(photo.id)}" data-preview-layout="${layout}"
-        data-photo-state="missing" role="img" aria-label="${escapeHtml(label || 'Photo')}">
-        <span class="photo-thumbnail-fallback">${icon.image}<span>${escapeHtml(t('Image unavailable'))}</span></span>
+        data-photo-state="missing" role="img" aria-label="${escapeHtml(label || albumsText('list.photo'))}">
+        <span class="photo-thumbnail-fallback">${icon.image}<span>${escapeHtml(i18nT('shared:mediaPicker.imageUnavailable'))}</span></span>
     </span>`;
 }
 

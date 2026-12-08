@@ -1,108 +1,36 @@
 function renderAlbumsActiveFilterbar()
 {
-    const filters =
-        state.albumsFilters
-        || defaultAlbumFilters;
-
+    const filters = state.albumsFilters || defaultAlbumFilters;
+    // [key, label, authored record label]
     const chips = [];
     if (filters.sourceId)
-    {
-        chips.push([
-            'sourceId',
-            rpRecordPickerLabel('source', archiveSourceById(filters.sourceId))
-            || translateText('Source')
-        ]);
-    }
+        chips.push(['sourceId', rpRecordPickerLabel('source', archiveSourceById(filters.sourceId)) || albumsText('filters.source'), true]);
     if (filters.personId)
-    {
-        chips.push([
-            'personId',
-            filters.personId === 'none'
-                ? 'No people tagged'
-                : rpRecordPickerLabel('person', getPerson(filters.personId))
-                    || getPersonDisplayName(filters.personId)
-        ]);
-    }
-
+        chips.push(['personId', filters.personId === 'none'
+            ? albumsText('filters.noPeopleTagged')
+            : rpRecordPickerLabel('person', getPerson(filters.personId)) || getPersonDisplayName(filters.personId), filters.personId !== 'none']);
     if (filters.placeId)
-    {
-        chips.push([
-            'placeId',
-            filters.placeId === 'none'
-                ? 'No known place'
-                : rpRecordPickerLabel('place', getPlace(filters.placeId))
-                    || getPlaceDisplay(filters.placeId)
-        ]);
-    }
-
+        chips.push(['placeId', filters.placeId === 'none'
+            ? albumsText('filters.noKnownPlace')
+            : rpRecordPickerLabel('place', getPlace(filters.placeId)) || getPlaceDisplay(filters.placeId), filters.placeId !== 'none']);
     if (filters.dateRange)
-    {
-        chips.push([
-            'dateRange',
-            filters.dateRange === 'dated'
-                ? 'Known date'
-                : 'Unknown date'
-        ]);
-    }
-
+        chips.push(['dateRange', albumsText(filters.dateRange === 'dated' ? 'filters.knownDate' : 'filters.unknownDate'), false]);
     if (filters.favouriteOnly)
-    {
-        chips.push([
-            'favouriteOnly',
-            'Favourites only'
-        ]);
-    }
+        chips.push(['favouriteOnly', albumsText('filters.favouritesOnly'), false]);
+    if (!chips.length) return '';
 
-    if (!chips.length)
-    {
-        return '';
-    }
+    const chipMarkup = chips.map(([key, label, authored]) => `<span class="filter-chip active-filter-chip">
+            <span class="active-filter-chip-copy"${authored ? ' data-user-content' : ''}>${escapeHtml(label)}</span>
+            <button class="active-filter-chip-remove" type="button" data-albums-remove-filter="${escapeHtml(key)}"
+              aria-label="${escapeHtml(sharedFilterRemoveValueLabel(label))}" title="${escapeHtml(albumsText('filters.remove'))}">${icon.close}</button>
+          </span>`).join('');
 
-    const chipMarkup = chips
-        .map(([key, label]) => `
-          <span
-            class="filter-chip active-filter-chip">
-
-            <span class="active-filter-chip-copy"${key === 'sourceId'
-                || (key === 'personId' && filters.personId !== 'none')
-                || (key === 'placeId' && filters.placeId !== 'none')
-                ? ' data-user-content'
-                : ''}>
-              ${escapeHtml(label)}
-            </span>
-
-            <button
-              class="active-filter-chip-remove"
-              type="button"
-              data-albums-remove-filter="${escapeHtml(key)}"
-              data-i18n-skip
-              aria-label="${escapeHtml(sharedFilterRemoveValueLabel(
-                  key === 'sourceId' || (key === 'personId' && filters.personId !== 'none')
-                    || (key === 'placeId' && filters.placeId !== 'none') ? label : translateText(label)))}"
-              title="Remove filter">
-              ${icon.close}
-            </button>
-          </span>
-        `)
-        .join('');
-
-    return `
-        <div
-          class="albums-active-filterbar"
-          aria-label="Active Albums filters">
-
+    return `<div class="albums-active-filterbar" data-i18n-migrated aria-label="${escapeHtml(albumsText('filters.active'))}">
           ${chipMarkup}
-
           <span class="active-filter-actions">
-            <button
-              class="text-action"
-              type="button"
-              id="albumsClearFilters">
-              Clear all
-            </button>
+            <button class="text-action" type="button" id="albumsClearFilters">${escapeHtml(albumsText('filters.clearAll'))}</button>
           </span>
-        </div>
-      `;
+        </div>`;
 }
 
 let albumsFilterReturnFocus =
@@ -169,91 +97,26 @@ function openAlbumsFilterPopover(
         'dialog'
     );
 
-    popover.setAttribute(
-        'aria-label',
-        translateText(
-            'Filter photos'
-        )
-    );
-
-    popover.innerHTML = `
-        <div
-          class="
-            shared-filter-panel-header
-          ">
-
+    popover.setAttribute('aria-label', albumsText('filters.title'));
+    popover.innerHTML = `<div class="shared-filter-panel-header" data-i18n-migrated>
           <div>
-            <h3>
-              Filter photos
-            </h3>
-
-            <p>
-              Use filters to narrow down
-              the view.
-            </p>
+            <h3>${escapeHtml(albumsText('filters.title'))}</h3>
+            <p>${escapeHtml(albumsText('filters.intro'))}</p>
           </div>
-
-          <button
-            class="
-              control-icon-button shared-filter-panel-close
-            "
-            type="button"
-            aria-label="Close"
-            data-albums-filter-close>
-
-            ${icon.close}
-          </button>
+          <button class="control-icon-button shared-filter-panel-close" type="button"
+            aria-label="${escapeHtml(i18nT('common:actions.close'))}" data-albums-filter-close>${icon.close}</button>
         </div>
-
-        <div
-          class="
-            shared-filter-panel-body
-          ">
-
-          ${renderAlbumsFilterFields(
-                filters,
-                'albums-popover-filter'
-            )}
-        </div>
-
-        <div
-          class="
-            shared-filter-panel-footer
-          ">
-
-          <button
-            class="text-action"
-            type="button"
-            data-albums-filter-reset>
-            Clear filters
-          </button>
-
-          <div
-            class="
-              shared-filter-panel-actions
-            ">
-
-            <button
-              class="button secondary"
-              type="button"
-              data-albums-filter-cancel>
-              Cancel
-            </button>
-
-            <button
-              class="button primary"
-              type="button"
-              data-albums-filter-apply>
-              Apply filters
-            </button>
+        <div class="shared-filter-panel-body">${renderAlbumsFilterFields(filters, 'albums-popover-filter')}</div>
+        <div class="shared-filter-panel-footer" data-i18n-migrated>
+          <button class="text-action" type="button" data-albums-filter-reset>${escapeHtml(albumsText('filters.clear'))}</button>
+          <div class="shared-filter-panel-actions">
+            <button class="button secondary" type="button" data-albums-filter-cancel>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+            <button class="button primary" type="button" data-albums-filter-apply>${escapeHtml(albumsText('filters.apply'))}</button>
           </div>
-        </div>
-      `;
+        </div>`;
 
-    document.body.appendChild(
-        popover
-    );
-
+    document.body.appendChild(popover);
+    // Shared filter field builders still carry legacy static text (#309).
     localizeUI(popover);
 
     const controller =

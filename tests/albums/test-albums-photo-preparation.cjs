@@ -24,6 +24,8 @@ const context = vm.createContext({
     getPhoto: (id, options) => media.find(photo => photo.id === id && (!options?.projectId || photo.projectId === options.projectId)),
     getPlaceDisplay: () => '', getPlaceEventDisplay: () => '', getProjectAlbums: () => [{ id: 'album', name: 'Album' }],
     connectPersonName: person => person.name, formatPersonFullName: person => person.name,
+    peopleDisplayPersonName: person => person.name, photoDisplayPlace: () => '',
+    albumDisplayField: (record, field) => record?.[field] || '', photoDisplayField: (record, field) => record?.[field] || '',
     albumPhotoPersonDates: () => '',
     personSearchTokens: value => normalize(value).split(' ').filter(Boolean),
     normalizePersonSearch: normalize,

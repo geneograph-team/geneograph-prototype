@@ -200,15 +200,6 @@ const state = {
         crop: null,
         dirty: false
     },
-    personPhotosAdder: {
-        open: false,
-        personId: null,
-        sourceTab: 'project',
-        search: '',
-        selectedProjectPhotoIds: [],
-        uploadDrafts: [],
-        uploadErrors: []
-    },
     archiveView: 'files',
     archiveFileLayout: 'details',
     archiveSelectedFolderId: null,

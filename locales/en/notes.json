@@ -245,7 +245,9 @@
     "closeUnlink": "Close unlink confirmation",
     "notDeleted": "The note will not be deleted.",
     "unlinkBody": "Only the connection between “{{note}}” and “{{record}}” will be removed. The note will remain available in Notes and keep all its other links.",
-    "unlink": "Unlink note"
+    "unlink": "Unlink note",
+    "viewAll_one": "View all {{count}} note",
+    "viewAll_other": "View all {{count}} notes"
   },
   "editor": {
     "collapsedLabel": "Collapsed note editor",

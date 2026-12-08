@@ -46,3 +46,11 @@ Checkpoint 1 and checkpoint 2 founder QA passed 2026-12-08.
 - [x] Remove the Notes legacy islands around Archive file/source lists and the remaining Archive `localizeUI` calls.
 - [x] Regression for seed, original and edited folder names and source fields (`tests/shared/test-i18n-foundation.cjs`); run the maintained suite, catalog check and build.
 - [ ] Founder QA (EN/RU): Archive sidebar and breadcrumbs, folder and file rows (details, tiles, images), search by English and Russian folder names, filters and chips, sources view, file/folder/source inspector, new folder, rename, source form, move and bulk move, link pickers, unlink and delete dialogs, document viewer and upload.
+
+## Albums slice (#672)
+
+- [x] Add the `albums` namespace; migrate the library shell, sidebar, browser, list and cards, selection bar, inspector, photo edit and rename, album create/edit/delete, remove-from-album, add photos and add-to-album dialogs, filters and chips, person avatar control, person-photo picker and adjuster, lightbox and tagging, photo and person menus, unlink and permanent-delete dialogs, and toasts.
+- [x] Resolve photo titles, captions, free-text places and album names/descriptions through provenance; edit sessions keep canonical text on no-op edits and mark real edits authored; search indexes stored and displayed text.
+- [x] Retire the `archiveDocumentLabel` shim, remove Albums `localizeUI` calls except the shared filter builders (#309), and remove the dead `personPhotosAdder` modal and person-photo choose stage.
+- [x] Regression for seed, unchanged and edited photo and album fields and search (`tests/shared/test-i18n-foundation.cjs`); run the maintained suite, catalog check and build.
+- [ ] Founder QA (EN/RU): Albums sidebar and views, search by English and Russian titles, filters and chips, grid/list cards, selection bar, inspector edit (title, caption, place, date) on unchanged and edited sample photos, album create/edit/delete, add photos and add-to-album, lightbox tagging and face areas, person-photo picker and adjuster, photo and person menus, unlink and permanent delete, toasts.

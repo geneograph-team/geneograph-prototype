@@ -235,11 +235,40 @@ function getAlbumSelectedPhotoMembership(
     };
 }
 
+// Display text for an album or photo field: the identity-checked translation of an
+// unchanged built-in sample value, otherwise the stored value verbatim.
+function albumDisplayField(album, field)
+{
+    if (!album) return '';
+    return localizedBuiltInSampleField('album', album, field, { projectId: album.projectId });
+}
+
+function photoDisplayField(photo, field)
+{
+    if (!photo) return '';
+    return localizedBuiltInSampleField('photo', photo, field, { projectId: photo.projectId });
+}
+
+function photoDisplayTitle(photo)
+{
+    return photoDisplayField(photo, 'title') || photo?.filename || '';
+}
+
+// Linked place or the photo's free-text place, as displayed.
+function photoDisplayPlace(photo)
+{
+    if (!photo) return '';
+    return peopleDisplayPlaceEvent('photo', photo, 'placeText', photo.placeId, photo.placeText);
+}
+
+// Search matches the stored text and the displayed sample translation.
 function albumPickerSearchText(album)
 {
     return [
         album?.name || '',
-        album?.description || ''
+        album?.description || '',
+        albumDisplayField(album, 'name'),
+        albumDisplayField(album, 'description')
     ]
         .join(' ')
         .toLowerCase();
@@ -372,24 +401,24 @@ function formatPhotoDate(photo)
     {
         const from = formatGenealogyDateStartLabel(model);
         const to = formatGenealogyDateEndLabel(model);
-        return from && to ? `${from} - ${to}` : from || to || 'Unknown date';
+        return from && to ? `${from} - ${to}` : from || to || i18nT('shared:mediaPicker.unknownDate');
     }
-    return formatGenealogyDateLabel(model) || 'Unknown date';
+    return formatGenealogyDateLabel(model) || i18nT('shared:mediaPicker.unknownDate');
 }
 
 function formatMediaBytes(sizeBytes)
 {
     const bytes = Number(sizeBytes);
-    if (!Number.isFinite(bytes) || bytes < 0) return 'Unknown size';
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 ** 2) return `${Math.round(bytes / 1024)} KB`;
-    return `${(bytes / (1024 ** 2)).toFixed(1)} MB`;
+    if (!Number.isFinite(bytes) || bytes < 0) return i18nT('shared:mediaPicker.unknownSize');
+    if (bytes < 1024) return i18nT('shared:mediaPicker.sizeBytes', { value: bytes });
+    if (bytes < 1024 ** 2) return i18nT('shared:mediaPicker.sizeKilobytes', { value: i18nFormatNumber(Math.round(bytes / 1024)) });
+    return i18nT('shared:mediaPicker.sizeMegabytes', { value: i18nFormatNumber(bytes / (1024 ** 2), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
 }
 
 function formatMediaTimestamp(value)
 {
     const timestamp = Date.parse(value || '');
-    if (!Number.isFinite(timestamp)) return 'Unknown';
+    if (!Number.isFinite(timestamp)) return i18nT('shared:mediaPicker.unknownTimestamp');
     return new Intl.DateTimeFormat(state.language === 'ru' ? 'ru-RU' : 'en-GB', {
         year: 'numeric', month: 'short', day: 'numeric'
     }).format(new Date(timestamp));

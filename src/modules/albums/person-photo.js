@@ -116,18 +116,15 @@ function renderPersonPhotoCandidate(photo, person)
 {
     const selected = photo.id === state.personPhotoPicker.selectedPhotoId;
     const current = photo.id === person.primaryPhotoId;
-    const tagged =
-        photoIsTaggedWithPerson(
-            photo,
-            person
-        );
-    const title = localizedDataFieldValue(photo.title || photo.filename || 'Photo');
+    const tagged = photoIsTaggedWithPerson(photo, person);
+    const title = photoDisplayTitle(photo);
+    const caption = photoDisplayField(photo, 'caption');
     return `<article class="rp-record ${selected ? 'is-selected' : ''}"><button class="rp-record-select" type="button" data-person-photo-candidate="${escapeHtml(photo.id)}" aria-pressed="${selected}" aria-label="${escapeHtml(title)}">
         <span class="rp-thumbnail">${renderPhotoThumbnail(photo, { label: title })}</span>
-        <span class="rp-record-copy"><strong title="${escapeHtml(title)}">${escapeHtml(title)}</strong>
-          ${photo.caption ? `<span class="rp-description">${escapeHtml(localizedDataFieldValue(photo.caption))}</span>` : ''}
-          ${current ? `<small>${escapeHtml(t('Current photo'))}</small>` : ''}
-          ${tagged ? '' : `<small>${escapeHtml(t('Not tagged'))}</small>`}</span>
+        <span class="rp-record-copy"><strong title="${escapeHtml(title)}" data-user-content>${escapeHtml(title)}</strong>
+          ${caption ? `<span class="rp-description" data-user-content>${escapeHtml(caption)}</span>` : ''}
+          ${current ? `<small>${escapeHtml(albumsText('personPhoto.currentPhoto'))}</small>` : ''}
+          ${tagged ? '' : `<small>${escapeHtml(albumsText('personPhoto.notTagged'))}</small>`}</span>
         <span class="rp-selection-mark" aria-hidden="true">${icon.check}</span>
       </button></article>`;
 }
@@ -143,12 +140,14 @@ function renderPersonPhotoProjectResults()
     });
     const selectedIsUntagged = selectedPhoto
         && !photoIsTaggedWithPerson(selectedPhoto, person);
+    const uploadButton = `<button class="button primary" type="button" data-person-photo-show-upload>${escapeHtml(albumsText('personPhoto.uploadNew'))}</button>`;
+    const personName = peopleDisplayPersonName(person) || albumsText('personPhoto.thisPerson');
 
     if (!allProjectPhotos.length)
     {
         return `<div class="person-photo-empty"><div>
-          <strong>Upload the first photo for this project.</strong>
-          <button class="button primary" type="button" data-person-photo-show-upload>Upload new photo</button>
+          <strong>${escapeHtml(albumsText('personPhoto.uploadFirst'))}</strong>
+          ${uploadButton}
         </div></div>`;
     }
 
@@ -156,82 +155,21 @@ function renderPersonPhotoProjectResults()
     {
         const hasSearch = Boolean(state.personPhotoPicker.search.trim());
         const taggedScope = Boolean(state.personPhotoPicker.filters?.tagged);
-        const message = hasSearch
-            ? 'No matching project photos.'
-            : taggedScope ? `No photos are tagged with ${formatPersonFullName(person) || 'this person'}.` : 'No matching project photos.';
+        const message = !hasSearch && taggedScope
+            ? albumsText('personPhoto.noneTagged', { name: personName })
+            : albumsText('personPhoto.noMatches');
         return `<div class="person-photo-empty"><div>
           <strong>${escapeHtml(message)}</strong>
           <div class="person-photo-empty-actions">
-            ${hasSearch ? '<button class="button secondary" type="button" data-person-photo-clear-search>Clear search</button>' : ''}
-            ${taggedScope ? '<button class="button secondary" type="button" data-person-photo-browse-all>Browse all project photos</button>' : ''}
-            <button class="button primary" type="button" data-person-photo-show-upload>Upload new photo</button>
+            ${hasSearch ? `<button class="button secondary" type="button" data-person-photo-clear-search>${escapeHtml(albumsText('personPhoto.clearSearch'))}</button>` : ''}
+            ${taggedScope ? `<button class="button secondary" type="button" data-person-photo-browse-all>${escapeHtml(albumsText('personPhoto.browseAll'))}</button>` : ''}
+            ${uploadButton}
           </div>
         </div></div>`;
     }
 
-    const tagNotice = selectedIsUntagged
-        ? t('{person} will also be tagged in this photo.')
-            .replace('{person}', formatPersonFullName(person) || t('This person'))
-        : '';
-
-    return `${selectedIsUntagged ? `<div class="person-photo-picker-notice" data-i18n-skip>${escapeHtml(tagNotice)}</div>` : ''}
+    return `${selectedIsUntagged ? `<div class="person-photo-picker-notice">${escapeHtml(albumsText('personPhoto.willBeTagged', { name: personName }))}</div>` : ''}
         <div class="rp-results rp-photo-grid">${photos.map(photo => renderPersonPhotoCandidate(photo, person)).join('')}</div>`;
-}
-
-function renderPersonPhotoProjectPanel()
-{
-    return `
-        <div class="person-photo-project-panel">
-          <div class="person-photo-project-controls">
-            <label
-              class="search-input"
-              aria-label="Search project photos">
-              ${icon.search}
-
-              <input
-                data-person-photo-search
-                type="search"
-                value="${escapeHtml(
-                    state.personPhotoPicker.search
-                )}"
-                placeholder="Search project photos">
-            </label>
-
-            <div
-              class="person-photo-scope-switch"
-              role="group"
-              aria-label="Project photo scope">
-              <button
-                class="person-photo-scope-button"
-                type="button"
-                data-person-photo-scope="tagged"
-                aria-pressed="${
-                    state.personPhotoPicker
-                        .projectScope === 'tagged'
-                }">
-                Tagged with this person
-              </button>
-
-              <button
-                class="person-photo-scope-button"
-                type="button"
-                data-person-photo-scope="all"
-                aria-pressed="${
-                    state.personPhotoPicker
-                        .projectScope === 'all'
-                }">
-                All photos
-              </button>
-            </div>
-          </div>
-
-          <div
-            class="person-photo-project-results"
-            data-person-photo-project-results>
-            ${renderPersonPhotoProjectResults()}
-          </div>
-        </div>
-      `;
 }
 
 function renderPersonPhotoUploadPanel()
@@ -243,108 +181,18 @@ function renderPersonPhotoUploadPanel()
         ${draftPhoto ? `<div class="person-photo-upload-preview">
           <div class="person-photo-upload-thumb">${renderPhotoThumbnail(draftPhoto, { label: draftPhoto.filename })}</div>
           <div class="person-photo-upload-copy">
-            <strong>${escapeHtml(draftPhoto.filename)}</strong>
-            <span class="muted">${escapeHtml(`${draftPhoto.width} x ${draftPhoto.height} - ${formatMediaBytes(draftPhoto.sizeBytes)}`)}</span>
-            <button class="button secondary" type="button" data-person-photo-choose-file>Choose a different photo</button>
+            <strong data-user-content>${escapeHtml(draftPhoto.filename)}</strong>
+            <span class="muted">${escapeHtml(`${draftPhoto.width} × ${draftPhoto.height} · ${formatMediaBytes(draftPhoto.sizeBytes)}`)}</span>
+            <button class="button secondary" type="button" data-person-photo-choose-file>${escapeHtml(albumsText('personPhoto.chooseDifferent'))}</button>
           </div>
         </div>` : `<div class="person-photo-upload-prompt">
           ${icon.import}
-          <strong>Drop a photo here</strong>
-          <p>JPEG, PNG, or WebP up to ${maxMegabytes} MB.</p>
-          <button class="button primary" type="button" data-person-photo-choose-file>Choose photo</button>
+          <strong>${escapeHtml(albumsText('personPhoto.dropHere'))}</strong>
+          <p>${escapeHtml(albumsText('personPhoto.uploadLimit', { mb: maxMegabytes }))}</p>
+          <button class="button primary" type="button" data-person-photo-choose-file>${escapeHtml(albumsText('personPhoto.choosePhoto'))}</button>
         </div>`}
       </div>
       ${state.personPhotoPicker.uploadError ? `<div class="person-photo-upload-error" role="alert">${escapeHtml(state.personPhotoPicker.uploadError)}</div>` : ''}`;
-}
-
-function renderPersonPhotoChooseStage()
-{
-    const person =
-        personPhotoPickerPerson();
-
-    const hasStoredPrimaryReference =
-        Boolean(
-            person?.primaryPhotoId
-        );
-
-    return `
-        <div
-          class="person-photo-picker-tabs"
-          role="tablist"
-          aria-label="Photo source">
-
-          <button
-            class="person-photo-picker-tab"
-            type="button"
-            role="tab"
-            data-person-photo-tab="project"
-            aria-selected="${
-                state.personPhotoPicker
-                    .sourceTab === 'project'
-            }">
-            Project photos
-          </button>
-
-          <button
-            class="person-photo-picker-tab"
-            type="button"
-            role="tab"
-            data-person-photo-tab="upload"
-            aria-selected="${
-                state.personPhotoPicker
-                    .sourceTab === 'upload'
-            }">
-            Upload new
-          </button>
-        </div>
-
-        <div role="tabpanel">
-          ${
-                state.personPhotoPicker
-                    .sourceTab === 'project'
-                    ? renderPersonPhotoProjectPanel()
-                    : renderPersonPhotoUploadPanel()
-            }
-        </div>
-
-        <div class="modal-footer">
-          <div>
-            ${
-                hasStoredPrimaryReference
-                    ? `
-                  <button
-                    class="button secondary"
-                    type="button"
-                    data-person-photo-remove-current>
-                    Remove current photo
-                  </button>
-                `
-                    : ''
-            }
-          </div>
-
-          <div class="modal-footer-actions">
-            <button
-              class="button secondary"
-              type="button"
-              data-close>
-              Cancel
-            </button>
-
-            <button
-              class="button primary"
-              type="button"
-              data-person-photo-continue
-              ${
-                    personPhotoPickerHasSource()
-                        ? ''
-                        : 'disabled'
-                }>
-              Continue
-            </button>
-          </div>
-        </div>
-      `;
 }
 
 function renderPersonPhotoRegionMedia(
@@ -365,21 +213,22 @@ function renderPersonPhotoRegionMedia(
       `;
 }
 
-function renderFaceRegionSelector(photo, region, label = 'Select face area', otherRegions = [], boxLabel = 'Face area. Arrow keys move; Shift and arrow keys resize.', activeName = '')
+// Labels and names arrive display-ready from callers; defaults are keyed here.
+function renderFaceRegionSelector(photo, region, label = albumsText('faceRegion.select'), otherRegions = [], boxLabel = albumsText('faceRegion.box'), activeName = '')
 {
     const rect = normalizeFaceRegion(region, FACE_REGION_MIN);
     const aspect = (Number(photo.width) || 1) / (Number(photo.height) || 1);
-    return `<div class="face-region-selector" data-face-region-selector style="--photo-aspect:${aspect};aspect-ratio:${aspect};width:min(100%,calc(52vh * ${aspect}),${520 * aspect}px)" aria-label="${escapeHtml(t(label))}">
+    return `<div class="face-region-selector" data-face-region-selector style="--photo-aspect:${aspect};aspect-ratio:${aspect};width:min(100%,calc(52vh * ${aspect}),${520 * aspect}px)" aria-label="${escapeHtml(label)}">
         ${photo.src ? `<img src="${escapeHtml(photo.src)}" alt="" draggable="false">` : renderPhotoThumbnail(photo)}
         ${otherRegions.map(({ region: other, name, personId }) => {
             const bounds = normalizeFaceRegion(other, FACE_REGION_MIN);
-            return bounds ? `<span class="face-region-other${bounds.y + bounds.height > .8 ? ' label-above' : ''}" data-face-region-other ${personId ? `data-person-id="${escapeHtml(personId)}" tabindex="0" role="button" aria-label="${escapeHtml(localizedDataFieldValue(name))}"` : 'aria-hidden="true"'} title="${escapeHtml(localizedDataFieldValue(name))}" style="left:${bounds.x * 100}%;top:${bounds.y * 100}%;width:${bounds.width * 100}%;height:${bounds.height * 100}%">${personId ? `<span class="face-region-name">${escapeHtml(localizedDataFieldValue(name))}</span>` : ''}</span>` : '';
+            return bounds ? `<span class="face-region-other${bounds.y + bounds.height > .8 ? ' label-above' : ''}" data-face-region-other ${personId ? `data-person-id="${escapeHtml(personId)}" tabindex="0" role="button" aria-label="${escapeHtml(name)}"` : 'aria-hidden="true"'} title="${escapeHtml(name)}" style="left:${bounds.x * 100}%;top:${bounds.y * 100}%;width:${bounds.width * 100}%;height:${bounds.height * 100}%">${personId ? `<span class="face-region-name" data-user-content>${escapeHtml(name)}</span>` : ''}</span>` : '';
         }).join('')}
-        ${rect ? `<div class="face-region-box${rect.y + rect.height > .8 ? ' label-above' : ''}" data-face-region-box tabindex="0" role="group" aria-label="${escapeHtml(t(boxLabel))}" style="left:${rect.x * 100}%;top:${rect.y * 100}%;width:${rect.width * 100}%;height:${rect.height * 100}%">${activeName ? `<span class="face-region-name">${escapeHtml(localizedDataFieldValue(activeName))}</span>` : ''}<span class="face-region-handle" data-face-region-resize aria-hidden="true"></span></div>` : ''}
+        ${rect ? `<div class="face-region-box${rect.y + rect.height > .8 ? ' label-above' : ''}" data-face-region-box tabindex="0" role="group" aria-label="${escapeHtml(boxLabel)}" style="left:${rect.x * 100}%;top:${rect.y * 100}%;width:${rect.width * 100}%;height:${rect.height * 100}%">${activeName ? `<span class="face-region-name" data-user-content>${escapeHtml(activeName)}</span>` : ''}<span class="face-region-handle" data-face-region-resize aria-hidden="true"></span></div>` : ''}
       </div>`;
 }
 
-function bindFaceRegionSelector(root, getRegion, setRegion, boxLabel = 'Face area. Arrow keys move; Shift and arrow keys resize.', onCommit = null)
+function bindFaceRegionSelector(root, getRegion, setRegion, boxLabel = albumsText('faceRegion.box'), onCommit = null)
 {
     const stage = root.querySelector('[data-face-region-selector]');
     if (!stage) return;
@@ -396,7 +245,7 @@ function bindFaceRegionSelector(root, getRegion, setRegion, boxLabel = 'Face are
             box.dataset.faceRegionBox = '';
             box.tabIndex = 0;
             box.setAttribute('role', 'group');
-            box.setAttribute('aria-label', t(boxLabel));
+            box.setAttribute('aria-label', boxLabel);
             box.innerHTML = '<span class="face-region-handle" data-face-region-resize aria-hidden="true"></span>';
             stage.appendChild(box);
         }
@@ -461,17 +310,17 @@ function bindFaceRegionSelector(root, getRegion, setRegion, boxLabel = 'Face are
 function renderPersonPhotoAdjustStage()
 {
     const photo = personPhotoPickerSourcePhoto();
-    if (!photo) return '<div class="panel-muted">The selected photo is no longer available.</div>';
+    if (!photo) return `<div class="panel-muted">${escapeHtml(albumsText('personPhoto.selectedUnavailable'))}</div>`;
     const region = normalizeFaceRegion(state.personPhotoPicker.region, FACE_REGION_MIN) || FACE_REGION_DEFAULT;
     return `<div class="person-photo-adjust-layout">
         <div class="person-photo-crop-column">
           ${renderFaceRegionSelector(photo, region)}
-          <p class="person-photo-crop-hint">Drag to select a face. Move the box or drag its corner to adjust it.</p>
-          <button class="person-photo-tool-button" type="button" data-person-photo-reset>Reset area</button>
+          <p class="person-photo-crop-hint">${escapeHtml(albumsText('personPhoto.cropHint'))}</p>
+          <button class="person-photo-tool-button" type="button" data-person-photo-reset>${escapeHtml(albumsText('personPhoto.resetArea'))}</button>
         </div>
-        <aside class="person-photo-preview-column" aria-label="Avatar previews">
-          <div class="person-photo-preview-card"><strong>Family Tree preview</strong><div class="person-photo-preview-avatar tree">${renderPersonPhotoRegionMedia(photo, region)}</div></div>
-          <div class="person-photo-preview-card"><strong>Profile preview</strong><div class="person-photo-preview-avatar profile">${renderPersonPhotoRegionMedia(photo, region)}</div></div>
+        <aside class="person-photo-preview-column" aria-label="${escapeHtml(albumsText('personPhoto.previews'))}">
+          <div class="person-photo-preview-card"><strong>${escapeHtml(albumsText('personPhoto.treePreview'))}</strong><div class="person-photo-preview-avatar tree">${renderPersonPhotoRegionMedia(photo, region)}</div></div>
+          <div class="person-photo-preview-card"><strong>${escapeHtml(albumsText('personPhoto.profilePreview'))}</strong><div class="person-photo-preview-avatar profile">${renderPersonPhotoRegionMedia(photo, region)}</div></div>
         </aside>
       </div>`;
 }
@@ -481,27 +330,27 @@ function renderPersonPhotoSharedChooseModal(person)
     const picker = state.personPhotoPicker;
     const upload = picker.sourceTab === 'upload';
     const filters = picker.filters || { favorite: false, person: '', tagged: true };
+    const pickerText = key => i18nT(`shared:picker.${key}`);
+    const uploadLabel = i18nT('shared:mediaPicker.uploadPhotos');
     openModal(`<section class="modal resource-picker person-photo-shared-modal ${upload ? `rp-upload-staging ${picker.uploadDraft ? 'has-items' : ''}` : ''}"
-      data-resource-picker="photos" data-person-photo-picker role="dialog" aria-modal="true" aria-labelledby="personPhotoPickerTitle">
-      <header class="modal-header"><div><h2 id="personPhotoPickerTitle">${escapeHtml(t('Change photo for {name}').replace('{name}', formatPersonFullName(person) || 'Person'))}</h2>
-        <p>${escapeHtml(t('This photo will appear in Family Tree, People, and Profile.'))}</p></div>
-        <button class="close-button" type="button" data-close aria-label="${escapeHtml(t('Close'))}">${icon.close}</button></header>
+      data-resource-picker="photos" data-person-photo-picker data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="personPhotoPickerTitle">
+      ${renderPersonPhotoPickerHeader(person)}
       <div class="rp-toolbar">
-        <button class="button secondary" type="button" data-person-photo-tab="project">${icon.folder}<span>${escapeHtml(rpText('Browse', 'Обзор'))}</span></button>
-        <label class="app-search-field rp-search">${icon.search}<input type="search" data-person-photo-search value="${escapeHtml(picker.search)}" aria-label="${escapeHtml(t('Search'))}" placeholder="${escapeHtml(t('Search'))}"></label>
-        <button class="icon-button ${filters.tagged ? 'is-active' : ''}" type="button" data-person-photo-filter-button aria-label="${escapeHtml(t('Filters'))}" aria-expanded="false" aria-pressed="${Boolean(filters.tagged)}" title="${escapeHtml(t('Filters'))}">${icon.filter}</button>
-        <div class="rp-sort">${icon.sortLines}<select data-person-photo-sort aria-label="${escapeHtml(rpText('Sort', 'Сортировка'))}">
-          <option value="name" ${picker.sort === 'name' ? 'selected' : ''}>${escapeHtml(t('Name'))}</option>
-          <option value="updated" ${picker.sort === 'updated' ? 'selected' : ''}>${escapeHtml(t('Recently updated'))}</option>
-          <option value="date" ${picker.sort === 'date' ? 'selected' : ''}>${escapeHtml(rpText('Photo date', 'Дата фотографии'))}</option>
+        <button class="button secondary" type="button" data-person-photo-tab="project">${icon.folder}<span>${escapeHtml(pickerText('browse'))}</span></button>
+        <label class="app-search-field rp-search">${icon.search}<input type="search" data-person-photo-search value="${escapeHtml(picker.search)}" aria-label="${escapeHtml(pickerText('search'))}" placeholder="${escapeHtml(pickerText('search'))}"></label>
+        <button class="icon-button ${filters.tagged ? 'is-active' : ''}" type="button" data-person-photo-filter-button aria-label="${escapeHtml(pickerText('filters'))}" aria-expanded="false" aria-pressed="${Boolean(filters.tagged)}" title="${escapeHtml(pickerText('filters'))}">${icon.filter}</button>
+        <div class="rp-sort">${icon.sortLines}<select data-person-photo-sort aria-label="${escapeHtml(pickerText('sort'))}">
+          <option value="name" ${picker.sort === 'name' ? 'selected' : ''}>${escapeHtml(pickerText('sortName'))}</option>
+          <option value="updated" ${picker.sort === 'updated' ? 'selected' : ''}>${escapeHtml(pickerText('sortUpdated'))}</option>
+          <option value="date" ${picker.sort === 'date' ? 'selected' : ''}>${escapeHtml(pickerText('sortPhotoDate'))}</option>
         </select><span class="rp-sort-chevron" aria-hidden="true">${icon.chevron}</span></div>
-        <button class="button secondary rp-create" type="button" data-person-photo-show-upload>${icon.plus}<span>${escapeHtml(rpText('Upload photos', 'Загрузить фотографии'))}</span></button>
+        <button class="button secondary rp-create" type="button" data-person-photo-show-upload>${icon.plus}<span>${escapeHtml(uploadLabel)}</span></button>
       </div>
-      <nav class="rp-path" aria-label="${escapeHtml(t('Location'))}"><span class="rp-path-icon" aria-hidden="true">${icon.folder}</span><span aria-current="page">${escapeHtml(upload ? rpText('Upload photos', 'Загрузить фотографии') : rpText('All photos', 'Все фотографии'))}</span></nav>
+      <nav class="rp-path" aria-label="${escapeHtml(pickerText('location'))}"><span class="rp-path-icon" aria-hidden="true">${icon.folder}</span><span aria-current="page">${escapeHtml(upload ? uploadLabel : i18nT('shared:mediaPicker.allPhotos'))}</span></nav>
       <div class="rp-content" tabindex="-1">${upload ? renderPersonPhotoUploadPanel() : `<div data-person-photo-project-results>${renderPersonPhotoProjectResults()}</div>`}</div>
-      <footer class="modal-footer"><div>${person.primaryPhotoId ? `<button class="button secondary" type="button" data-person-photo-remove-current>${escapeHtml(t('Remove current photo'))}</button>` : ''}</div>
-        <div class="modal-footer-actions"><button class="button secondary" type="button" data-close>${escapeHtml(t('Cancel'))}</button>
-          <button class="button primary" type="button" data-person-photo-continue ${personPhotoPickerHasSource() ? '' : 'disabled'}>${escapeHtml(t('Continue'))}</button></div></footer>
+      <footer class="modal-footer"><div>${person.primaryPhotoId ? `<button class="button secondary" type="button" data-person-photo-remove-current>${escapeHtml(albumsText('personPhoto.removeCurrent'))}</button>` : ''}</div>
+        <div class="modal-footer-actions"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+          <button class="button primary" type="button" data-person-photo-continue ${personPhotoPickerHasSource() ? '' : 'disabled'}>${escapeHtml(albumsText('personPhoto.continue'))}</button></div></footer>
     </section>`);
     rpEnhanceSortControl(modalBackdrop.querySelector('.person-photo-shared-modal'), '[data-person-photo-sort]');
     bindPersonPhotoPickerModal();
@@ -513,10 +362,10 @@ function renderPersonPhotoSharedChooseModal(person)
         const panel = document.createElement('section');
         panel.className = 'rp-filter-panel';
         panel.setAttribute('role', 'dialog');
-        panel.setAttribute('aria-label', t('Filters'));
-        panel.innerHTML = `<h3>${escapeHtml(t('Filters'))}</h3>${rpPhotoFilterFieldsMarkup(person.projectId, filters, { tagged: true })}
-          <div class="rp-filter-actions"><button class="button secondary" type="button" data-person-photo-clear-filters>${escapeHtml(t('Clear filters'))}</button>
-          <button class="button primary" type="button" data-person-photo-done-filters>${escapeHtml(t('Done'))}</button></div>`;
+        panel.setAttribute('aria-label', pickerText('filters'));
+        panel.innerHTML = `<h3>${escapeHtml(pickerText('filters'))}</h3>${rpPhotoFilterFieldsMarkup(person.projectId, filters, { tagged: true })}
+          <div class="rp-filter-actions"><button class="button secondary" type="button" data-person-photo-clear-filters>${escapeHtml(pickerText('clearFilters'))}</button>
+          <button class="button primary" type="button" data-person-photo-done-filters>${escapeHtml(pickerText('done'))}</button></div>`;
         root.append(panel);
         const trigger = root.querySelector('[data-person-photo-filter-button]');
         const bounds = root.getBoundingClientRect();
@@ -563,95 +412,39 @@ function renderPersonPhotoSharedChooseModal(person)
     });
 }
 
+function renderPersonPhotoPickerHeader(person)
+{
+    const name = peopleDisplayPersonName(person) || albumsText('avatar.person');
+    return `<header class="modal-header"><div><h2 id="personPhotoPickerTitle">${escapeHtml(albumsText('personPhoto.title', { name }))}</h2>
+        <p>${escapeHtml(albumsText('personPhoto.subtitle'))}</p></div>
+        <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></header>`;
+}
+
 function renderPersonPhotoPickerModal()
 {
-    const person =
-        personPhotoPickerPerson();
-
+    const person = personPhotoPickerPerson();
     if (!person) return;
-
-    const adjust =
-        state.personPhotoPicker.step
-        === 'adjust';
-
-    if (!adjust)
+    if (state.personPhotoPicker.step !== 'adjust')
     {
         renderPersonPhotoSharedChooseModal(person);
         return;
     }
-
-    openModal(`
-        <div
-          class="
-            modal
-            person-photo-picker-modal
-          "
-          data-person-photo-picker
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="personPhotoPickerTitle">
-
-          <div class="modal-header">
-            <div>
-              <h2 id="personPhotoPickerTitle">
-                Change photo for ${
-                    escapeHtml(
-                        formatPersonFullName(person)
-                    || 'Person'
-                    )
-                }
-              </h2>
-
-              <p>
-                This photo will appear in Family Tree,
-                People, and Profile.
-              </p>
-            </div>
-
-            <button
-              class="close-button"
-              type="button"
-              data-close
-              aria-label="Close">
-              ${icon.close}
-            </button>
-          </div>
-
-          <div
-            class="
-              modal-body
-              person-photo-picker-body
-            ">
-            <div
-              class="person-photo-picker-step"
-              aria-label="${
-                    adjust
-                        ? 'Adjust photo'
-                        : 'Choose photo'
-                }">
-              ${
-                    adjust
-                        ? 'Adjust photo'
-                        : 'Choose photo'
-                }
-            </div>
-
-            ${
-                adjust
-                    ? renderPersonPhotoAdjustStage()
-                    : renderPersonPhotoChooseStage()
-            }
-          </div>
-          ${adjust ? `<div class="modal-footer">
-            <button class="button secondary" type="button" data-person-photo-back>Back</button>
-            <div class="modal-footer-actions">
-              <button class="button secondary" type="button" data-close>Cancel</button>
-              <button class="button primary" type="button" data-person-photo-use>Use photo</button>
-            </div>
-          </div>` : ''}
+    const stepLabel = albumsText('personPhoto.adjustPhoto');
+    openModal(`<div class="modal person-photo-picker-modal" data-person-photo-picker data-i18n-migrated
+        role="dialog" aria-modal="true" aria-labelledby="personPhotoPickerTitle">
+        ${renderPersonPhotoPickerHeader(person)}
+        <div class="modal-body person-photo-picker-body">
+          <div class="person-photo-picker-step" aria-label="${escapeHtml(stepLabel)}">${escapeHtml(stepLabel)}</div>
+          ${renderPersonPhotoAdjustStage()}
         </div>
-      `);
-
+        <div class="modal-footer">
+          <button class="button secondary" type="button" data-person-photo-back>${escapeHtml(albumsText('personPhoto.back'))}</button>
+          <div class="modal-footer-actions">
+            <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+            <button class="button primary" type="button" data-person-photo-use>${escapeHtml(albumsText('personPhoto.usePhoto'))}</button>
+          </div>
+        </div>
+      </div>`);
     bindPersonPhotoPickerModal();
 }
 
@@ -730,13 +523,13 @@ async function processPersonPhotoUpload(file)
     picker.uploadError = '';
     if (!PHOTO_UPLOAD_ALLOWED_TYPES.includes(file.type))
     {
-        picker.uploadError = 'Unsupported file type. Choose a JPEG, PNG, or WebP image.';
+        picker.uploadError = albumsText('personPhoto.unsupportedType');
         renderPersonPhotoPickerModal();
         return;
     }
     if (file.size > PHOTO_UPLOAD_MAX_BYTES)
     {
-        picker.uploadError = `Photo is too large. Choose a file smaller than ${Math.round(PHOTO_UPLOAD_MAX_BYTES / (1024 * 1024))} MB.`;
+        picker.uploadError = albumsText('personPhoto.tooLarge', { mb: Math.round(PHOTO_UPLOAD_MAX_BYTES / (1024 * 1024)) });
         renderPersonPhotoPickerModal();
         return;
     }
@@ -761,7 +554,7 @@ async function processPersonPhotoUpload(file)
         if (state.personPhotoPicker !== picker || !picker.open || picker.personId !== pickerPersonId
             || picker.uploadToken !== uploadToken) return;
         picker.uploadDraft = null;
-        picker.uploadError = error?.message || 'File cannot be read.';
+        picker.uploadError = albumsText('personPhoto.cannotRead');
     }
     renderPersonPhotoPickerModal();
 }
@@ -1060,1011 +853,6 @@ function ensurePhotoPersonTag(photo, person)
     photo.updatedAt = new Date().toISOString();
 }
 
-function resetPersonPhotosAdderState()
-{
-    state.personPhotosAdder = {
-        open: false,
-        personId: null,
-        sourceTab: 'project',
-        search: '',
-        selectedProjectPhotoIds: [],
-        uploadDrafts: [],
-        uploadErrors: [],
-        nested: false,
-        draftTarget: null
-    };
-}
-
-function personPhotosAdderPerson()
-{
-    if (state.personPhotosAdder?.draftTarget?.person)
-    {
-        return state.personPhotosAdder.draftTarget.person;
-    }
-
-    return getPerson(
-        state.personPhotosAdder?.personId
-    ) || null;
-}
-
-function personPhotosAdderPhotoAlreadyAdded(
-    photo
-)
-{
-    const draftTarget =
-        state.personPhotosAdder
-            ?.draftTarget;
-
-    if (draftTarget)
-    {
-        return (
-            draftTarget
-                .existingPhotoIds
-          || []
-        ).includes(
-            photo?.id
-        );
-    }
-
-    const person =
-        personPhotosAdderPerson();
-
-    return photoIsTaggedWithPerson(
-        photo,
-        person
-    );
-}
-
-function personPhotosAdderSelectedIds()
-{
-    return new Set(
-        state.personPhotosAdder
-            ?.selectedProjectPhotoIds
-          || []
-    );
-}
-
-function personPhotosAdderPendingCount()
-{
-    return (
-        personPhotosAdderSelectedIds().size
-        + (
-            state.personPhotosAdder
-                ?.uploadDrafts?.length
-          || 0
-        )
-    );
-}
-
-function personPhotosAdderCountLabel(
-    count = personPhotosAdderPendingCount()
-)
-{
-    return `${count} ${
-        count === 1
-            ? 'photo'
-            : 'photos'
-    } selected`;
-}
-
-function personPhotosAdderActionLabel(
-    count = personPhotosAdderPendingCount()
-)
-{
-    if (!count)
-    {
-        return 'Add photos';
-    }
-
-    return `Add ${count} ${
-        count === 1
-            ? 'photo'
-            : 'photos'
-    }`;
-}
-
-function personPhotosAdderProjectPhotos()
-{
-    const person =
-        personPhotosAdderPerson();
-
-    if (!person)
-    {
-        return [];
-    }
-
-    const query = String(
-        state.personPhotosAdder.search || ''
-    )
-        .trim()
-        .toLowerCase();
-
-    const tokens = personSearchTokens(query);
-    return getProjectPhotos(person.projectId)
-        .filter(photo => photoMatchesSearch(photo, query, tokens))
-        .map((photo, index) => ({
-            photo,
-            index,
-            alreadyTagged:
-            (
-                photo.personIds || []
-            ).includes(person.id)
-        }))
-        .sort((a, b) =>
-            Number(a.alreadyTagged)
-          - Number(b.alreadyTagged)
-          || a.index - b.index
-        )
-        .map(item => item.photo);
-}
-
-function renderPersonPhotosAdderCandidate(
-    photo,
-    person
-)
-{
-    const alreadyTagged =
-        (
-            photo.personIds || []
-        ).includes(person.id);
-
-    const selected =
-        !alreadyTagged
-        && personPhotosAdderSelectedIds()
-            .has(photo.id);
-
-    const title =
-        photo.title
-        || photo.filename
-        || 'Untitled photo';
-
-    const date =
-        formatPhotoDate(photo)
-        || 'Unknown date';
-
-    return `
-        <button
-          class="
-            person-photo-candidate
-            person-photos-adder-candidate
-          "
-          type="button"
-          data-person-photos-adder-candidate="${
-                escapeHtml(photo.id)
-            }"
-          aria-pressed="${selected}"
-          aria-label="${escapeHtml(
-                alreadyTagged
-                    ? `${title} is already tagged with this person`
-                    : `${
-                        selected
-                            ? 'Deselect'
-                            : 'Select'
-                    } ${title}`
-            )}"
-          ${
-                alreadyTagged
-                    ? 'disabled aria-disabled="true"'
-                    : ''
-            }>
-
-          <span
-            class="
-              person-photo-candidate-preview
-            ">
-            ${renderPhotoThumbnail(
-                photo,
-                {
-                    label: title
-                }
-            )}
-
-            ${
-                alreadyTagged
-                    ? `
-                  <span
-                    class="
-                      person-photos-adder-status-badge
-                    ">
-                    Already added
-                  </span>
-                `
-                    : ''
-            }
-
-            <span
-              class="
-                person-photos-adder-check
-              "
-              data-person-photos-adder-check
-              ${selected ? '' : 'hidden'}
-              aria-hidden="true">
-              ${icon.check}
-            </span>
-          </span>
-
-          <span
-            class="
-              person-photo-candidate-copy
-            ">
-            <strong>
-              ${escapeHtml(title)}
-            </strong>
-
-            <span>
-              ${escapeHtml(date)}
-            </span>
-          </span>
-        </button>
-      `;
-}
-
-function renderPersonPhotosAdderProjectResults()
-{
-    const person =
-        personPhotosAdderPerson();
-
-    if (!person)
-    {
-        return '';
-    }
-
-    const allProjectPhotos =
-        getProjectPhotos(
-            person.projectId
-        );
-
-    const photos =
-        personPhotosAdderProjectPhotos();
-
-    if (!allProjectPhotos.length)
-    {
-        return `
-          <div class="person-photo-empty">
-            <div>
-              <strong>
-                This project has no photos yet.
-              </strong>
-
-              <button
-                class="button primary"
-                type="button"
-                data-person-photos-adder-show-upload>
-                Upload new photos
-              </button>
-            </div>
-          </div>
-        `;
-    }
-
-    if (!photos.length)
-    {
-        return `
-          <div class="person-photo-empty">
-            <div>
-              <strong>
-                No photos match this search.
-              </strong>
-
-              <div
-                class="
-                  person-photo-empty-actions
-                ">
-                <button
-                  class="button secondary"
-                  type="button"
-                  data-person-photos-adder-clear-search>
-                  Clear search
-                </button>
-
-                <button
-                  class="button primary"
-                  type="button"
-                  data-person-photos-adder-show-upload>
-                  Upload new photos
-                </button>
-              </div>
-            </div>
-          </div>
-        `;
-    }
-
-    return `
-        <div
-          class="
-            person-photo-candidate-grid
-            person-photos-adder-grid
-          ">
-          ${photos
-                .map(photo =>
-                    renderPersonPhotosAdderCandidate(
-                        photo,
-                        person
-                    )
-                )
-                .join('')}
-        </div>
-      `;
-}
-
-function renderPersonPhotosAdderProjectPanel()
-{
-    return `
-        <div
-          class="
-            person-photo-project-panel
-            person-photos-adder-project-panel
-          ">
-
-          <div
-            class="
-              person-photo-project-controls
-              person-photos-adder-project-controls
-            ">
-            <label
-              class="search-input"
-              aria-label="Search project photos">
-              ${icon.search}
-
-              <input
-                data-person-photos-adder-search
-                type="search"
-                value="${escapeHtml(
-                    state.personPhotosAdder
-                        .search
-                )}"
-                placeholder="Search project photos"
-                autocomplete="off">
-            </label>
-          </div>
-
-          <div
-            class="
-              person-photo-project-results
-            "
-            data-person-photos-adder-project-results>
-            ${renderPersonPhotosAdderProjectResults()}
-          </div>
-        </div>
-      `;
-}
-
-function personPhotosAdderDraftAsPhoto(
-    draft
-)
-{
-    const person =
-        personPhotosAdderPerson();
-
-    return {
-        id: draft.id,
-        projectId:
-          person?.projectId || '',
-        kind: 'photo',
-        title:
-          draft.filename
-          || 'Uploaded photo',
-        filename:
-          draft.filename
-          || 'Uploaded photo',
-        src: draft.src,
-        mimeType: draft.mimeType,
-        width: draft.width,
-        height: draft.height,
-        sizeBytes: draft.sizeBytes,
-
-
-
-        personIds:
-          person?.id
-              ? [person.id]
-              : [],
-
-        albumIds: [],
-
-        date:
-          emptyGenealogyDate(
-              'Exact date'
-          ),
-
-        placeId: null,
-        placeText: '',
-        caption: '',
-        favorite: false,
-        createdAt: '',
-        updatedAt: ''
-    };
-}
-
-
-function renderPersonPhotosAdderUploadDraft(
-    draft
-)
-{
-    const photo =
-        personPhotosAdderDraftAsPhoto(
-            draft
-        );
-
-    const title =
-        draft.filename
-        || 'Uploaded photo';
-
-    return `
-        <article
-          class="
-            person-photo-candidate
-            person-photos-adder-upload-card
-          ">
-
-          <span
-            class="
-              person-photo-candidate-preview
-            ">
-            ${renderPhotoThumbnail(
-                photo,
-                {
-                    label: title
-                }
-            )}
-
-            <button
-              class="
-                person-photos-adder-upload-remove
-              "
-              type="button"
-              data-person-photos-adder-remove-upload="${
-                    escapeHtml(draft.id)
-                }"
-              aria-label="${escapeHtml(
-                    `Remove ${title}`
-                )}"
-              title="Remove upload">
-              ${icon.close}
-            </button>
-          </span>
-
-          <span
-            class="
-              person-photo-candidate-copy
-            ">
-            <strong>
-              ${escapeHtml(title)}
-            </strong>
-
-            <span>
-              ${escapeHtml(
-                    `${
-                        draft.width
-                    } × ${
-                        draft.height
-                    } · ${
-                        formatMediaBytes(
-                            draft.sizeBytes
-                        )
-                    }`
-                )}
-            </span>
-          </span>
-        </article>
-      `;
-}
-
-function renderPersonPhotosAdderUploadErrors()
-{
-    const errors =
-        state.personPhotosAdder
-            .uploadErrors || [];
-
-    if (!errors.length)
-    {
-        return '';
-    }
-
-    return `
-        <div
-          class="
-            person-photos-adder-upload-errors
-          "
-          role="alert">
-          <strong>
-            ${
-                errors.length === 1
-                    ? 'One file could not be added:'
-                    : `${errors.length} files could not be added:`
-            }
-          </strong>
-
-          <ul>
-            ${errors
-                .map(error => `
-                <li>
-                  ${escapeHtml(error)}
-                </li>
-              `)
-                .join('')}
-          </ul>
-        </div>
-      `;
-}
-
-function renderPersonPhotosAdderUploadPanel()
-{
-    const drafts =
-        state.personPhotosAdder
-            .uploadDrafts || [];
-
-    const maxMegabytes =
-        Math.round(
-            PHOTO_UPLOAD_MAX_BYTES
-          / (
-              1024 * 1024
-          )
-        );
-
-    return `
-        <div
-          class="
-            person-photos-adder-upload-panel
-          ">
-
-          <div
-            class="
-              person-photo-upload-dropzone
-                  person-photos-adder-upload-dropzone upload-dropzone
-              ${drafts.length
-                    ? 'has-drafts'
-                    : ''}
-            "
-            data-person-photos-adder-dropzone role="button" tabindex="0" aria-label="${escapeHtml(t('Choose photos'))}">
-
-            <input
-              type="file"
-              accept="${
-                    PHOTO_UPLOAD_ALLOWED_TYPES
-                        .join(',')
-                }"
-              multiple
-              data-person-photos-adder-file
-              hidden>
-
-${renderUploadDropzonePrompt(drafts.length ? 'Add more photos' : 'Drop photos here or choose photos', state.language === 'ru' ? `JPEG, PNG или WebP, до ${maxMegabytes} МБ на файл.` : `JPEG, PNG, or WebP up to ${maxMegabytes} MB each.`)}
-          </div>
-
-          ${renderPersonPhotosAdderUploadErrors()}
-
-          ${
-                drafts.length
-                    ? `
-                <div
-                  class="
-                    person-photo-candidate-grid
-                    person-photos-adder-upload-grid
-                  ">
-                  ${drafts
-                        .map(
-                            renderPersonPhotosAdderUploadDraft
-                        )
-                        .join('')}
-                </div>
-              `
-                    : ''
-            }
-        </div>
-      `;
-}
-
-function renderPersonPhotosAdderFooter()
-{
-    const count =
-        personPhotosAdderPendingCount();
-
-    return `
-        <div
-          class="
-            modal-footer
-            person-photos-adder-footer
-          ">
-          <span
-            class="
-              person-photos-adder-count
-            "
-            data-person-photos-adder-count>
-            ${escapeHtml(
-                personPhotosAdderCountLabel(
-                    count
-                )
-            )}
-          </span>
-
-          <div
-            class="
-              modal-footer-actions
-            ">
-            <button
-              class="button secondary"
-              type="button"
-              data-close>
-              Cancel
-            </button>
-
-            <button
-              class="button primary"
-              type="button"
-              data-person-photos-adder-save
-              ${count ? '' : 'disabled'}>
-              ${escapeHtml(
-                    personPhotosAdderActionLabel(
-                        count
-                    )
-                )}
-            </button>
-          </div>
-        </div>
-      `;
-}
-
-function renderPersonPhotosAdderModal()
-{
-    const person =
-        personPhotosAdderPerson();
-
-    if (!person)
-    {
-        resetPersonPhotosAdderState();
-        return;
-    }
-
-    const sourceTab =
-        state.personPhotosAdder
-            .sourceTab === 'upload'
-            ? 'upload'
-            : 'project';
-
-    state.personPhotosAdder
-        .sourceTab = sourceTab;
-
-    const name =
-        formatPersonFullName(person)
-        || 'Person';
-
-    const presentModal =
-        state.personPhotosAdder.nested
-        && !modalBackdrop.querySelector(
-            '[data-person-photos-adder]'
-        )
-            ? openNestedModal
-            : openModal;
-
-    presentModal(`
-        <div
-          class="
-            modal
-            person-photo-picker-modal
-            person-photos-adder-modal
-          "
-          data-person-photos-adder
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="
-            personPhotosAdderTitle
-          ">
-
-          <div class="modal-header">
-            <div>
-              <h2
-                id="
-                  personPhotosAdderTitle
-                ">
-                Add photos for
-                ${escapeHtml(name)}
-              </h2>
-
-              <p>
-                Selected and uploaded
-                photos will be tagged
-                with this person.
-              </p>
-            </div>
-
-            <button
-              class="close-button"
-              type="button"
-              data-close
-              aria-label="Close add photos dialog">
-              ${icon.close}
-            </button>
-          </div>
-
-          <div
-            class="
-              modal-body
-              person-photo-picker-body
-              person-photos-adder-body">
-
-            <div
-              class="person-photo-picker-tabs"
-              role="tablist"
-              aria-label="Photo source">
-
-              <button
-                class="person-photo-picker-tab"
-                type="button"
-                role="tab"
-                data-person-photos-adder-tab="project"
-                aria-selected="${
-                    sourceTab === 'project'
-                }">
-                Project photos
-              </button>
-              <button
-                class="person-photo-picker-tab"
-                type="button"
-                role="tab"
-                data-person-photos-adder-tab="upload"
-                aria-selected="${
-                    sourceTab === 'upload'
-                }">
-                Upload new
-              </button>
-            </div>
-
-            <div
-              role="tabpanel"
-              aria-label="${
-                    sourceTab === 'project'
-                        ? 'Project photos'
-                        : 'Upload new photos'
-                }">
-              ${
-                    sourceTab === 'project'
-                        ? renderPersonPhotosAdderProjectPanel()
-                        : renderPersonPhotosAdderUploadPanel()
-                }
-            </div>
-          </div>
-
-          ${renderPersonPhotosAdderFooter()}
-        </div>
-      `);
-
-    bindPersonPhotosAdderModal();
-}
-
-function updatePersonPhotosAdderProjectResults()
-{
-    const host =
-        modalBackdrop.querySelector(
-            '[data-person-photos-adder-project-results]'
-        );
-
-    if (!host)
-    {
-        return;
-    }
-
-    host.innerHTML =
-        renderPersonPhotosAdderProjectResults();
-
-    localizeUI(host);
-}
-
-function refreshPersonPhotosAdderSelectionUi()
-{
-    const modal =
-        modalBackdrop.querySelector(
-            '[data-person-photos-adder]'
-        );
-
-    if (!modal)
-    {
-        return;
-    }
-
-    const selectedIds =
-        personPhotosAdderSelectedIds();
-
-    modal
-        .querySelectorAll(
-            '[data-person-photos-adder-candidate]'
-        )
-        .forEach(card =>
-        {
-            const selected =
-                selectedIds.has(
-                    card.dataset
-                        .personPhotosAdderCandidate
-                );
-
-            card.setAttribute(
-                'aria-pressed',
-                String(selected)
-            );
-
-            const title =
-                card.querySelector(
-                    '.person-photo-candidate-copy strong'
-                )?.textContent
-            || 'photo';
-
-            card.setAttribute(
-                'aria-label',
-                `${
-                    selected
-                        ? 'Deselect'
-                        : 'Select'
-                } ${title}`
-            );
-
-            const check =
-                card.querySelector(
-                    '[data-person-photos-adder-check]'
-                );
-
-            if (check)
-            {
-                check.hidden = !selected;
-            }
-        });
-
-    const count =
-        personPhotosAdderPendingCount();
-
-    const countElement =
-        modal.querySelector(
-            '[data-person-photos-adder-count]'
-        );
-
-    if (countElement)
-    {
-        countElement.textContent =
-            translateText(
-                personPhotosAdderCountLabel(
-                    count
-                )
-            );
-    }
-
-    const saveButton =
-        modal.querySelector(
-            '[data-person-photos-adder-save]'
-        );
-
-    if (saveButton)
-    {
-        saveButton.disabled =
-            count === 0;
-
-        saveButton.textContent =
-            translateText(
-                personPhotosAdderActionLabel(
-                    count
-                )
-            );
-    }
-}
-
-async function processPersonPhotosAdderFiles(
-    fileList
-)
-{
-    if (
-        !state.personPhotosAdder.open
-    )
-    {
-        return;
-    }
-
-    const personId =
-        state.personPhotosAdder.personId;
-
-    const knownSignatures =
-        new Set(
-            (
-                state.personPhotosAdder
-                    .uploadDrafts || []
-            ).map(draft =>
-                draft.signature
-            )
-        );
-
-    const files =
-        Array.from(
-            fileList || []
-        ).filter(file =>
-        {
-            const signature =
-                photoUploadFileSignature(
-                    file
-                );
-
-            if (
-                knownSignatures.has(
-                    signature
-                )
-            )
-            {
-                return false;
-            }
-
-            knownSignatures.add(
-                signature
-            );
-
-            return true;
-        });
-
-    if (!files.length)
-    {
-        return;
-    }
-
-    const results =
-        await Promise.all(
-            files.map(async file =>
-            {
-                try
-                {
-                    return {
-                        draft:
-                  await createPhotoUploadDraft(
-                      file,
-                      {
-                          idPrefix:
-                        'person-photo-upload-draft'
-                      }
-                  ),
-                        error: ''
-                    };
-                }
-                catch (error)
-                {
-                    return {
-                        draft: null,
-
-                        error:
-                  error?.message
-                  || `${
-                      file.name || 'File'
-                  } — could not be read`
-                    };
-                }
-            })
-        );
-
-    if (
-        !state.personPhotosAdder.open
-        || state.personPhotosAdder
-            .personId !== personId
-    )
-    {
-        return;
-    }
-
-    const drafts =
-        results
-            .map(result =>
-                result.draft
-            )
-            .filter(Boolean);
-
-    state.personPhotosAdder
-        .uploadDrafts = [
-            ...state.personPhotosAdder
-                .uploadDrafts,
-            ...drafts
-        ];
-
-    state.personPhotosAdder
-        .uploadErrors = results
-            .map(result =>
-                result.error
-            )
-            .filter(Boolean);
-
-    renderPersonPhotosAdderModal();
-}
-
 function renderAfterPersonConnectedResourcesChanged()
 {
     if (
@@ -2128,505 +916,6 @@ function renderAfterPersonConnectedResourcesChanged()
 
     render();
 }
-function commitPersonPhotosAdder()
-{
-    const person =
-        personPhotosAdderPerson();
-
-    if (!person) return;
-
-    const draftTarget =
-        state.personPhotosAdder.draftTarget;
-
-    const selectedProjectPhotos = [
-        ...personPhotosAdderSelectedIds()
-    ]
-        .map(photoId =>
-            getPhoto(photoId, {
-                projectId: person.projectId
-            })
-        )
-        .filter(photo =>
-            photo
-          && !personPhotosAdderPhotoAlreadyAdded(photo)
-        );
-
-    const uploadDrafts = [
-        ...(state.personPhotosAdder.uploadDrafts || [])
-    ];
-
-    if (
-        uploadDrafts.some(
-            draft =>
-                !photoUploadDraftIsValid(draft)
-        )
-    )
-    {
-        state.personPhotosAdder.uploadErrors = [
-            'One or more uploaded photos are no longer valid. Remove them and choose the files again.'
-        ];
-
-        state.personPhotosAdder.sourceTab =
-            'upload';
-
-        renderPersonPhotosAdderModal();
-        return;
-    }
-
-    const totalAdded =
-        selectedProjectPhotos.length
-        + uploadDrafts.length;
-
-    if (!totalAdded) return;
-
-    if (draftTarget)
-    {
-        const uploadedPhotos =
-            uploadDrafts
-                .map(draft =>
-                    createMediaFromPhotoUpload({
-                        projectId:
-                  person.projectId,
-
-                        draft,
-
-                        personIds: [],
-
-                        idPrefix:
-                  'photo-person-draft'
-                    })
-                )
-                .filter(Boolean);
-
-        const nextPhotoIds = [
-            ...new Set([
-                ...(draftTarget.existingPhotoIds || []),
-
-                ...selectedProjectPhotos.map(
-                    photo => photo.id
-                ),
-
-                ...uploadedPhotos.map(
-                    photo => photo.id
-                )
-            ])
-        ];
-
-        const onSave =
-            draftTarget.onSave;
-
-        closeModal({
-            force: true
-        });
-
-        onSave?.(nextPhotoIds);
-        return;
-    }
-
-    const changes = new Map();
-    selectedProjectPhotos.forEach(photo =>
-    {
-        ensurePhotoPersonTag(
-            photo,
-            person
-        );
-    });
-
-    uploadDrafts.forEach(draft =>
-    {
-        createMediaFromPhotoUpload({
-            projectId:
-            person.projectId,
-
-            draft,
-            changes,
-
-            personIds: [
-                person.id
-            ],
-
-            idPrefix:
-            `photo-${person.id}`
-        });
-    });
-
-    updatePersonTimestamp(person);
-    recordProjectMutation(changes, person.projectId, 'people', 'media');
-    markPrototypeProjectsEdited(changes, { placeReferences: false });
-
-    const name =
-        formatPersonFullName(person)
-        || 'Person';
-
-    closeModal({
-        force: true
-    });
-
-    renderAfterPersonConnectedResourcesChanged();
-
-    showToast(rpLinkedCountMessage('photos', totalAdded));
-}
-
-function bindPersonPhotosAdderModal()
-{
-    const modal =
-        modalBackdrop.querySelector(
-            '[data-person-photos-adder]'
-        );
-
-    if (!modal)
-    {
-        return;
-    }
-
-    const tabs = [
-        ...modal.querySelectorAll(
-            '[data-person-photos-adder-tab]'
-        )
-    ];
-
-    tabs.forEach(
-        (tab, index) =>
-        {
-            tab.addEventListener(
-                'click',
-                () =>
-                {
-                    const nextTab =
-                        String(
-                            tab.dataset
-                                .personPhotosAdderTab
-                  || ''
-                        ).trim();
-
-                    if (
-                        ![
-                            'project',
-                            'upload'
-                        ].includes(nextTab)
-                || nextTab
-                  === state
-                      .personPhotosAdder
-                      .sourceTab
-                    )
-                    {
-                        return;
-                    }
-
-                    state.personPhotosAdder
-                        .sourceTab = nextTab;
-
-                    renderPersonPhotosAdderModal();
-                }
-            );
-
-            tab.addEventListener(
-                'keydown',
-                event =>
-                {
-                    if (
-                        ![
-                            'ArrowLeft',
-                            'ArrowRight'
-                        ].includes(event.key)
-                    )
-                    {
-                        return;
-                    }
-
-                    event.preventDefault();
-
-                    const direction =
-                        event.key
-                  === 'ArrowRight'
-                            ? 1
-                            : -1;
-
-                    const nextIndex =
-                        (
-                            index
-                  + direction
-                  + tabs.length
-                        )
-                % tabs.length;
-
-                    const nextTab =
-                        String(
-                            tabs[nextIndex]
-                                .dataset
-                                .personPhotosAdderTab
-                  || ''
-                        ).trim();
-
-                    if (
-                        ![
-                            'project',
-                            'upload'
-                        ].includes(nextTab)
-                    )
-                    {
-                        return;
-                    }
-
-                    state.personPhotosAdder
-                        .sourceTab = nextTab;
-
-                    renderPersonPhotosAdderModal();
-
-                    requestAnimationFrame(
-                        () =>
-                        {
-                            modalBackdrop
-                                .querySelector(
-                                    `[data-person-photos-adder-tab="${
-                                        CSS.escape(
-                                            nextTab
-                                        )
-                                    }"]`
-                                )
-                                ?.focus();
-                        }
-                    );
-                }
-            );
-        }
-    );
-
-    modal
-        .querySelector(
-            '[data-person-photos-adder-search]'
-        )
-        ?.addEventListener(
-            'input',
-            event =>
-            {
-                state.personPhotosAdder
-                    .search =
-                        event.currentTarget.value;
-
-                updatePersonPhotosAdderProjectResults();
-            }
-        );
-
-    const fileInput =
-        modal.querySelector(
-            '[data-person-photos-adder-file]'
-        );
-
-
-    fileInput?.addEventListener(
-        'change',
-        () =>
-        {
-            processPersonPhotosAdderFiles(
-                fileInput.files
-            );
-        }
-    );
-
-    const dropzone =
-        modal.querySelector(
-            '[data-person-photos-adder-dropzone]'
-        );
-
-    if (dropzone)
-    {
-        bindUploadDropzoneChooser(dropzone, fileInput);
-        [
-            'dragenter',
-            'dragover'
-        ].forEach(type =>
-        {
-            dropzone.addEventListener(
-                type,
-                event =>
-                {
-                    event.preventDefault();
-
-                    dropzone.classList.add(
-                        'is-dragging'
-                    );
-                }
-            );
-        });
-
-        [
-            'dragleave',
-            'drop'
-        ].forEach(type =>
-        {
-            dropzone.addEventListener(
-                type,
-                event =>
-                {
-                    event.preventDefault();
-
-                    dropzone.classList.remove(
-                        'is-dragging'
-                    );
-                }
-            );
-        });
-
-        dropzone.addEventListener(
-            'drop',
-            event =>
-            {
-                processPersonPhotosAdderFiles(
-                    event.dataTransfer?.files
-                );
-            }
-        );
-    }
-
-    modal.addEventListener(
-        'click',
-        event =>
-        {
-            const candidate =
-                event.target.closest(
-                    '[data-person-photos-adder-candidate]'
-                );
-
-            if (candidate)
-            {
-                const photoId =
-                    candidate.dataset
-                        .personPhotosAdderCandidate;
-
-                const photo =
-                    getPhoto(
-                        photoId,
-                        {
-                            projectId:
-                    personPhotosAdderPerson()
-                        ?.projectId
-                    || ''
-                        }
-                    );
-
-                const person =
-                    personPhotosAdderPerson();
-
-                if (
-                    !photo
-              || !person
-              || (
-                  photo.personIds || []
-              ).includes(person.id)
-                )
-                {
-                    return;
-                }
-
-                const selectedIds =
-                    personPhotosAdderSelectedIds();
-
-                if (
-                    selectedIds.has(photoId)
-                )
-                {
-                    selectedIds.delete(
-                        photoId
-                    );
-                }
-                else
-                {
-                    selectedIds.add(
-                        photoId
-                    );
-                }
-
-                state.personPhotosAdder
-                    .selectedProjectPhotoIds = [
-                        ...selectedIds
-                    ];
-
-                refreshPersonPhotosAdderSelectionUi();
-                return;
-            }
-
-            const removeUpload =
-                event.target.closest(
-                    '[data-person-photos-adder-remove-upload]'
-                );
-
-            if (removeUpload)
-            {
-                const draftId =
-                    removeUpload.dataset
-                        .personPhotosAdderRemoveUpload;
-
-                state.personPhotosAdder
-                    .uploadDrafts =
-                        state.personPhotosAdder
-                            .uploadDrafts
-                            .filter(
-                                draft =>
-                                    draft.id
-                    !== draftId
-                            );
-
-                state.personPhotosAdder
-                    .uploadErrors = [];
-
-                renderPersonPhotosAdderModal();
-                return;
-            }
-
-            if (
-                event.target.closest(
-                    '[data-person-photos-adder-clear-search]'
-                )
-            )
-            {
-                state.personPhotosAdder
-                    .search = '';
-
-                const searchInput =
-                    modal.querySelector(
-                        '[data-person-photos-adder-search]'
-                    );
-
-                if (searchInput)
-                {
-                    searchInput.value = '';
-                }
-
-                updatePersonPhotosAdderProjectResults();
-
-                searchInput?.focus({
-                    preventScroll: true
-                });
-
-                return;
-            }
-
-            if (
-                event.target.closest(
-                    '[data-person-photos-adder-show-upload]'
-                )
-            )
-            {
-                state.personPhotosAdder
-                    .sourceTab = 'upload';
-
-                renderPersonPhotosAdderModal();
-                return;
-            }
-
-            if (
-                event.target.closest(
-                    '[data-person-photos-adder-save]'
-                )
-            )
-            {
-                commitPersonPhotosAdder();
-            }
-        }
-    );
-}
-
 
 function renderAfterPersonPrimaryPhotoChange()
 {
@@ -2708,7 +997,7 @@ function applyPersonPrimaryPhoto({ personId, existingPhotoId = '', uploadDraft =
         {
             state.personPhotoPicker
                 .uploadError =
-                    'The uploaded photo is no longer valid. Choose it again.';
+                    albumsText('personPhoto.uploadInvalid');
 
             state.personPhotoPicker.step =
                 'choose';
@@ -2755,11 +1044,11 @@ function applyPersonPrimaryPhoto({ personId, existingPhotoId = '', uploadDraft =
     setPhotoPersonRegion(photo, person.id, region, changes);
     setPersonPrimaryPhoto(person.id, photo.id, null, { rerender: false, notify: false, changes });
     markPrototypeProjectsEdited(changes, { placeReferences: false });
-    const name = formatPersonFullName(person) || 'Person';
+    const name = peopleDisplayPersonName(person) || albumsText('avatar.person');
     resetPersonPhotoPickerState();
     closeModal({ force: true });
     renderAfterPersonPrimaryPhotoChange();
-    showToast(`Profile photo updated for ${name}.`);
+    showToast(albumsText('toasts.profilePhotoUpdated', { name }), { translated: true });
     return true;
 }
 
@@ -2767,7 +1056,7 @@ function removeCurrentPersonPhoto()
 {
     const person = personPhotoPickerPerson();
     if (!person?.primaryPhotoId) return;
-    const name = formatPersonFullName(person) || 'Person';
+    const name = peopleDisplayPersonName(person) || albumsText('avatar.person');
     person.primaryPhotoId = '';
     person.primaryPhotoCrop = null;
     markPersonUpdated(person, undefined, ['people']);
@@ -2786,7 +1075,7 @@ function removeCurrentPersonPhoto()
     resetPersonPhotoPickerState();
     closeModal({ force: true });
     renderAfterPersonPrimaryPhotoChange();
-    showToast(`Profile photo removed for ${name}.`);
+    showToast(albumsText('toasts.profilePhotoRemoved', { name }), { translated: true });
 }
 
 function bindPersonPhotoPickerModal()
@@ -2808,11 +1097,6 @@ function bindPersonPhotoPickerModal()
             modalBackdrop.querySelector(`[data-person-photo-tab="${state.personPhotoPicker.sourceTab}"]`)?.focus();
         });
     });
-    modalBackdrop.querySelectorAll('[data-person-photo-scope]').forEach(button => button.addEventListener('click', () =>
-    {
-        state.personPhotoPicker.projectScope = button.dataset.personPhotoScope;
-        renderPersonPhotoPickerModal();
-    }));
     modalBackdrop.querySelector('[data-person-photo-search]')?.addEventListener('input', event =>
     {
         state.personPhotoPicker.search = event.target.value;
@@ -2934,9 +1218,7 @@ function openPersonPhotoAdjuster(
 
     if (!isValidRelationship)
     {
-        showToast(
-            'The photo is no longer available for this person.'
-        );
+        showToast(albumsText('toasts.photoUnavailableForPerson'), { translated: true });
 
         return false;
     }
@@ -2968,9 +1250,7 @@ function openPersonPhotoAdjuster(
     {
         resetPersonPhotoPickerState();
 
-        showToast(
-            'The photo could not be prepared for adjustment.'
-        );
+        showToast(albumsText('toasts.photoCouldNotPrepare'), { translated: true });
 
         return false;
     }

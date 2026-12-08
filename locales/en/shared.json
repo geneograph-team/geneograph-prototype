@@ -151,7 +151,13 @@
     "couldNotOpenDocument": "This document could not be opened: {{message}}",
     "fileType": "File type",
     "allTypes": "All types",
-    "fileLinksSaveFailed": "File connections could not be saved."
+    "fileLinksSaveFailed": "File connections could not be saved.",
+    "unknownDate": "Unknown date",
+    "unknownSize": "Unknown size",
+    "unknownTimestamp": "Unknown",
+    "sizeBytes": "{{value}} B",
+    "sizeKilobytes": "{{value}} KB",
+    "sizeMegabytes": "{{value}} MB"
   },
   "recordPicker": {
     "connectedRecordUnavailable": "The connected record is no longer available.",

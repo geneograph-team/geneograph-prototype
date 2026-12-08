@@ -43,11 +43,6 @@ function archiveDocumentExtension(name) {
     return String(name || '').split('.').pop().toLowerCase();
 }
 
-// Retire with the Albums slice (#672): photo-actions.js still passes paired English/Russian copy here.
-function archiveDocumentLabel(english, russian) {
-    return state.language === 'ru' ? russian : english;
-}
-
 function archiveStagedDocumentIcon(file) {
     const extension = archiveDocumentExtension(file?.name);
     const kind = { pdf: 'pdf', docx: 'document', txt: 'document', csv: 'spreadsheet' }[extension];

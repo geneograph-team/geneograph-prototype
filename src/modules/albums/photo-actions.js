@@ -18,7 +18,7 @@ function albumTagPeopleSearch(projectId)
         projectPeopleIndex(context).eligible.map(person =>
         {
             const name = connectPersonName(person);
-            return { person, name, normalized: normalizePersonSearch(name),
+            return { person, name, display: peopleDisplayPersonName(person), normalized: normalizePersonSearch(name),
                 parts: [person.names?.first, person.names?.middle, person.names?.last, person.names?.maiden].filter(Boolean).map(normalizePersonSearch),
                 birth: getPlaceEventDisplay(person.birth), death: getPlaceEventDisplay(person.death) };
         }), [state.language]);
@@ -54,7 +54,7 @@ function rankAlbumTagCandidates(photo, selectedIds, archiveMode, query)
     if (trace) appPerf.count(trace, 'recordsScanned', entries.length);
     const { counts, suggestions } = albumTagPhotoScores(photo, selectedIds, archiveMode);
     const ranked = [];
-    const place = String(getPlaceDisplay(photo.placeId) || photo.placeText || '').toLowerCase();
+    const place = String(photoDisplayPlace(photo) || '').toLowerCase();
     for (const entry of entries)
     {
         const { person, name, normalized, parts, birth, death } = entry;
@@ -62,7 +62,7 @@ function rankAlbumTagCandidates(photo, selectedIds, archiveMode, query)
         let score;
         if (tokens.length)
         {
-            entry.haystack ??= personSearchHaystack(person, [name, albumPhotoPersonDates(person), birth, death]);
+            entry.haystack ??= personSearchHaystack(person, [name, entry.display, albumPhotoPersonDates(person), birth, death]);
             if (!personSearchMatches(tokens, entry.haystack)) continue;
             const match = normalized === text ? 500 : normalized.startsWith(text) ? 400
                 : parts.some(part => part.startsWith(text)) ? 300 : normalized.includes(text) ? 200 : 100;
@@ -98,8 +98,8 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
         personIds: archiveFile.linkedPersonIds || [],
         personRegions: archiveFile.personRegions || {},
         src: imageSrc || archiveImageSource(archiveFile),
-        title: archiveFile.name,
-        caption: archiveFile.description || ''
+        title: archiveFileDisplayField(archiveFile, 'name'),
+        caption: archiveFileDisplayField(archiveFile, 'description') || ''
     } : getPhoto(
         photoId,
         {
@@ -108,6 +108,8 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
     );
 
     if (!photo) return;
+    const photoTitle = (archiveMode ? photo.title : photoDisplayTitle(photo)) || albumsText('photo.untitled');
+    const photoCaption = archiveMode ? photo.caption : photoDisplayField(photo, 'caption');
 
     const savePeople = ids => {
         if (currentProjectId() !== photo.projectId) return false;
@@ -154,8 +156,7 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
     let highlightedPersonId = null;
     let imageLoadError = false;
 
-    const personName = person =>
-        connectPersonName(person);
+    const personName = person => personDisplayName(person);
 
     openModal(`
         <div
@@ -166,6 +167,7 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
             albums-lightbox-modal
             ${archiveMode ? 'archive-unified-image-modal' : ''}
           "
+          data-i18n-migrated
           role="dialog"
           aria-modal="true"
           aria-labelledby="
@@ -174,22 +176,15 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
 
           <div class="modal-header">
             <div>
-              <h2 id="photoPeopleTitle">
-                ${escapeHtml(photo.title || photo.filename || t('Untitled photo'))}
-              </h2>
-
-              <p>
-                ${escapeHtml(archiveMode ? 'Image' : formatPhotoDate(photo))}
-              </p>
+              <h2 id="photoPeopleTitle" data-user-content>${escapeHtml(photoTitle)}</h2>
+              <p>${escapeHtml(archiveMode ? albumsText('lightbox.image') : formatPhotoDate(photo))}</p>
             </div>
 
             <button
               class="close-button"
               type="button"
               data-close
-              aria-label="
-                Close tag people dialog
-              ">
+              aria-label="${escapeHtml(albumsText('lightbox.close'))}">
               ${icon.close}
             </button>
           </div>
@@ -200,7 +195,7 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
             ">
             <div class="photo-people-sidebar">
             <section class="albums-unified-preview" data-albums-preview-panel></section>
-            <div class="photo-people-search-head"><h3>${escapeHtml(t('Tag a person'))}</h3></div>
+            <div class="photo-people-search-head"><h3>${escapeHtml(albumsText('lightbox.tagPerson'))}</h3></div>
             <div
               class="
                 field
@@ -213,7 +208,7 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
                 <input
                   id="photoPeopleSearch"
                   type="search"
-                  data-photo-people-search aria-label="${escapeHtml(t('Search people'))}" placeholder="${escapeHtml(t('Search people...'))}" autocomplete="off">
+                  data-photo-people-search aria-label="${escapeHtml(albumsText('lightbox.searchPeople'))}" placeholder="${escapeHtml(albumsText('lightbox.searchPeoplePlaceholder'))}" autocomplete="off">
               </div>
             </div>
 
@@ -242,10 +237,10 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
             </section>
             </div>
 
-            <section class="photo-people-workspace" aria-label="Photo and face areas">
+            <section class="photo-people-workspace" aria-label="${escapeHtml(albumsText('lightbox.workspace'))}">
               <div class="photo-people-region-panel" data-photo-people-region-panel></div>
               <div class="albums-unified-preview-stage" data-albums-preview-stage></div>
-              ${archiveMode && !photo.caption ? '' : `<p class="albums-lightbox-caption">${escapeHtml(photo.caption || t('No caption.'))}</p>`}
+              ${archiveMode && !photoCaption ? '' : photoCaption ? `<p class="albums-lightbox-caption" data-user-content>${escapeHtml(photoCaption)}</p>` : `<p class="albums-lightbox-caption">${escapeHtml(albumsText('lightbox.noCaption'))}</p>`}
             </section>
           </div>
 
@@ -255,17 +250,17 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
               photo-people-footer
             ">
 
-            <button type="button" class="button secondary albums-full-preview" data-albums-full-preview>${escapeHtml(t('Back to photo'))}</button>
+            <button type="button" class="button secondary albums-full-preview" data-albums-full-preview>${escapeHtml(albumsText('lightbox.backToPhoto'))}</button>
             <div class="albums-preview-footer-tools">
-              <button type="button" class="button primary albums-lightbox-tag" data-lightbox-tag>${icon.plus}<span>${escapeHtml(t(archiveMode ? 'Tag person' : 'Tag people'))}</span></button>
-              <label class="albums-marked-toggle"><input type="checkbox" data-albums-show-marked ${markedAreasVisible() ? 'checked' : ''}><span>${escapeHtml(t('Show marked areas'))}</span></label>
+              <button type="button" class="button primary albums-lightbox-tag" data-lightbox-tag>${icon.plus}<span>${escapeHtml(albumsText(archiveMode ? 'lightbox.tagPersonAction' : 'lightbox.tagPeople'))}</span></button>
+              <label class="albums-marked-toggle"><input type="checkbox" data-albums-show-marked ${markedAreasVisible() ? 'checked' : ''}><span>${escapeHtml(albumsText('lightbox.showMarkedAreas'))}</span></label>
             </div>
             <div
               class="
                 photo-people-footer-actions
               ">
-              <button type="button" class="button secondary albums-search-cancel" data-albums-search-back>${escapeHtml(t('Cancel'))}</button>
-              <button type="button" class="button secondary albums-preview-done" data-close>${escapeHtml(t('Done'))}</button>
+              <button type="button" class="button secondary albums-search-cancel" data-albums-search-back>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+              <button type="button" class="button secondary albums-preview-done" data-close>${escapeHtml(i18nT('shared:picker.done'))}</button>
             </div>
           </div>
         </div>
@@ -279,12 +274,14 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
     if (!modal) return;
 
     const imageView = { zoom: 1, x: 0, y: 0, drawing: false, space: false, pointers: new Map(), drag: null, regionDrag: null };
-    const viewLabel = (english, russian) => archiveDocumentLabel(english, russian);
-    const viewTools = `<div class="photo-image-tools" role="toolbar" aria-label="${escapeHtml(viewLabel('Image view', 'Просмотр изображения'))}">
-        <button type="button" data-image-zoom-out title="${escapeHtml(viewLabel('Zoom out', 'Уменьшить'))}" aria-label="${escapeHtml(viewLabel('Zoom out', 'Уменьшить'))}">${icon.zoomOut}</button>
+    const zoomOut = i18nT('shared:mediaPicker.zoomOut');
+    const zoomIn = i18nT('shared:mediaPicker.zoomIn');
+    const fitImage = albumsText('lightbox.fitImage');
+    const viewTools = `<div class="photo-image-tools" role="toolbar" aria-label="${escapeHtml(albumsText('lightbox.imageView'))}">
+        <button type="button" data-image-zoom-out title="${escapeHtml(zoomOut)}" aria-label="${escapeHtml(zoomOut)}">${icon.zoomOut}</button>
         <output data-image-zoom aria-live="polite">100%</output>
-        <button type="button" data-image-zoom-in title="${escapeHtml(viewLabel('Zoom in', 'Увеличить'))}" aria-label="${escapeHtml(viewLabel('Zoom in', 'Увеличить'))}">${icon.zoomIn}</button>
-        <button type="button" data-image-fit title="${escapeHtml(viewLabel('Fit image', 'Вписать изображение'))}" aria-label="${escapeHtml(viewLabel('Fit image', 'Вписать изображение'))}">${escapeHtml(viewLabel('Fit', 'Вписать'))}</button>
+        <button type="button" data-image-zoom-in title="${escapeHtml(zoomIn)}" aria-label="${escapeHtml(zoomIn)}">${icon.zoomIn}</button>
+        <button type="button" data-image-fit title="${escapeHtml(fitImage)}" aria-label="${escapeHtml(fitImage)}">${escapeHtml(i18nT('shared:mediaPicker.fit'))}</button>
     </div>`;
     const imageViewport = () => modal.querySelector('[data-image-viewport]');
     const imagePoint = (clientX, clientY) => {
@@ -506,14 +503,14 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
 
     const renderPersonRow = (person, tagged) => {
         const id = escapeHtml(person.id);
-        const name = localizedDataFieldValue(personName(person));
-        const status = tagged ? t(normalizeFaceRegion(regions[person.id]) ? 'Marked area' : 'No area') : (albumPhotoPersonDates(person) || t('Dates unknown'));
+        const name = personName(person);
+        const status = tagged ? albumsText(normalizeFaceRegion(regions[person.id]) ? 'lightbox.markedArea' : 'lightbox.noArea') : albumPhotoPersonDates(person);
         return `<div class="albums-unified-person-row${activeRegionPersonId === person.id && modalMode === 'preview' ? ' is-active' : ''}">
             <button type="button" class="albums-unified-person-main" ${tagged ? `data-lightbox-person="${id}" data-photo-people-region="${id}" aria-pressed="${activeRegionPersonId === person.id}"` : `data-photo-people-choice="${id}"`} aria-label="${escapeHtml(name)}">
                 ${renderPersonAvatar(person, 'small-avatar', { element: 'span' })}
-                <span class="albums-unified-person-copy"><strong>${escapeHtml(name)}</strong><small>${escapeHtml(status)}</small></span>
+                <span class="albums-unified-person-copy"><strong data-user-content>${escapeHtml(name)}</strong><small>${escapeHtml(status)}</small></span>
             </button>
-            <button type="button" class="albums-unified-person-action" ${tagged ? `data-photo-people-remove="${id}" aria-label="${escapeHtml(`${t('Remove tag')} ${name}`)}"` : `data-photo-people-choice="${id}" aria-label="${escapeHtml(`${t('Tag people')}: ${name}`)}"`}>${tagged ? icon.close : icon.plus}</button>
+            <button type="button" class="albums-unified-person-action" ${tagged ? `data-photo-people-remove="${id}" aria-label="${escapeHtml(albumsText('lightbox.removeTagNamed', { name }))}"` : `data-photo-people-choice="${id}" aria-label="${escapeHtml(albumsText('lightbox.tagNamed', { name }))}"`}>${tagged ? icon.close : icon.plus}</button>
         </div>`;
     };
     const previewRows = () => {
@@ -521,8 +518,8 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
         return [true, false].map(marked => {
             const group = people.filter(person => Boolean(normalizeFaceRegion(regions[person.id])) === marked);
             if (!group.length) return '';
-            return `<div class="albums-unified-group"><strong>${escapeHtml(t(marked ? 'Marked area' : 'No area'))}</strong>${group.map(person => renderPersonRow(person, true)).join('')}</div>`;
-        }).join('') || `<p class="albums-lightbox-empty">${escapeHtml(t(archiveMode ? 'No people tagged to this file yet.' : 'No people tagged yet.'))}</p>`;
+            return `<div class="albums-unified-group"><strong>${escapeHtml(albumsText(marked ? 'lightbox.markedArea' : 'lightbox.noArea'))}</strong>${group.map(person => renderPersonRow(person, true)).join('')}</div>`;
+        }).join('') || `<p class="albums-lightbox-empty">${escapeHtml(albumsText(archiveMode ? 'lightbox.noPeopleFile' : 'lightbox.noPeople'))}</p>`;
     };
     const commitRegion = ({ keyboard = false } = {}) => {
         if (!selectedIds.has(activeRegionPersonId)) return;
@@ -536,22 +533,22 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
     const refreshPreview = () => {
         modal.classList.toggle('is-preview', modalMode === 'preview');
         modal.classList.toggle('is-tagging', modalMode === 'tag');
-        modal.querySelector('[data-albums-preview-panel]').innerHTML = `<button type="button" class="button secondary albums-search-people" data-albums-search-people>${icon.search}<span>${escapeHtml(t('Search people'))}</span></button><div class="albums-lightbox-people-header"><h3>${escapeHtml(t('Tagged people'))}</h3><span>${selectedIds.size}</span></div><div class="albums-lightbox-people-list">${previewRows()}</div>`;
+        modal.querySelector('[data-albums-preview-panel]').innerHTML = `<button type="button" class="button secondary albums-search-people" data-albums-search-people>${icon.search}<span>${escapeHtml(albumsText('lightbox.searchPeople'))}</span></button><div class="albums-lightbox-people-header"><h3>${escapeHtml(albumsText('lightbox.taggedPeople'))}</h3><span>${selectedIds.size}</span></div><div class="albums-lightbox-people-list">${previewRows()}</div>`;
         const stage = modal.querySelector('[data-albums-preview-stage]');
         const active = modalMode === 'preview' && selectedIds.has(activeRegionPersonId);
         const imageContent = imageLoadError
-            ? `<p class="photo-people-image-error" role="alert">${escapeHtml(archiveDocumentLabel('Image could not be displayed.', 'Не удалось показать изображение.'))}</p>`
+            ? `<p class="photo-people-image-error" role="alert">${escapeHtml(albumsText('lightbox.imageError'))}</p>`
             : active && photo.src
             ? `<div class="face-region-selector" data-face-region-selector><img src="${escapeHtml(photo.src)}" alt="" draggable="false"></div>`
-            : photo.src ? `<div class="albums-lightbox-image-wrap"><img class="albums-lightbox-image" src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.title || photo.filename)}" draggable="false"></div>`
-            : renderPhotoThumbnail(photo, { className: 'albums-lightbox-photo', label: photo.title || photo.filename });
+            : photo.src ? `<div class="albums-lightbox-image-wrap"><img class="albums-lightbox-image" src="${escapeHtml(photo.src)}" alt="${escapeHtml(photoTitle)}" draggable="false"></div>`
+            : renderPhotoThumbnail(photo, { className: 'albums-lightbox-photo', label: photoTitle });
         const regionBoxes = [...selectedIds].map(id => {
             const region = normalizeFaceRegion(regions[id]);
             if (!region && !(active && id === activeRegionPersonId)) return '';
-            const name = escapeHtml(localizedDataFieldValue(personName(getPerson(id))));
-            if (active && id === activeRegionPersonId) return `<div class="face-region-box" data-face-region-box data-image-region="${escapeHtml(id)}" tabindex="0" role="group" aria-label="${escapeHtml(viewLabel('Area. Arrows move; Shift resizes; Alt adjusts one image pixel.', 'Область. Стрелки перемещают; Shift изменяет размер; Alt изменяет на один пиксель изображения.'))}"><span class="face-region-name">${name}</span><span class="face-region-handle" data-face-region-resize aria-hidden="true"></span></div>`;
-            if (active) return `<span class="face-region-other${!markedAreasVisible() && highlightedPersonId !== id ? ' is-concealed' : ''}" data-face-region-other data-image-region="${escapeHtml(id)}" data-person-id="${escapeHtml(id)}" tabindex="0" role="button" aria-label="${name}"><span class="face-region-name">${name}</span></span>`;
-            return `<span class="albums-lightbox-face${highlightedPersonId === id ? ' is-active' : ''}${!markedAreasVisible() && highlightedPersonId !== id ? ' is-concealed' : ''}" data-lightbox-face="${escapeHtml(id)}" data-image-region="${escapeHtml(id)}" role="button" tabindex="0" aria-label="${name}"><span class="albums-lightbox-face-name" data-lightbox-face-name>${name}</span></span>`;
+            const name = escapeHtml(personName(getPerson(id)));
+            if (active && id === activeRegionPersonId) return `<div class="face-region-box" data-face-region-box data-image-region="${escapeHtml(id)}" tabindex="0" role="group" aria-label="${escapeHtml(albumsText('faceRegion.pixelBox'))}"><span class="face-region-name" data-user-content>${name}</span><span class="face-region-handle" data-face-region-resize aria-hidden="true"></span></div>`;
+            if (active) return `<span class="face-region-other${!markedAreasVisible() && highlightedPersonId !== id ? ' is-concealed' : ''}" data-face-region-other data-image-region="${escapeHtml(id)}" data-person-id="${escapeHtml(id)}" tabindex="0" role="button" aria-label="${name}"><span class="face-region-name" data-user-content>${name}</span></span>`;
+            return `<span class="albums-lightbox-face${highlightedPersonId === id ? ' is-active' : ''}${!markedAreasVisible() && highlightedPersonId !== id ? ' is-concealed' : ''}" data-lightbox-face="${escapeHtml(id)}" data-image-region="${escapeHtml(id)}" role="button" tabindex="0" aria-label="${name}"><span class="albums-lightbox-face-name" data-lightbox-face-name data-user-content>${name}</span></span>`;
         }).join('');
         stage.innerHTML = photo.src && !imageLoadError
             ? `<div class="photo-image-viewport" data-image-viewport tabindex="-1"><div class="photo-image-surface" data-image-surface>${imageContent}</div><div class="photo-image-regions" data-image-regions>${regionBoxes}</div>${viewTools}</div>`
@@ -593,16 +590,14 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
         {
             const { shown, total } = trace ? appPerf.measure(trace, 'query', prepare) : prepare();
             const status = modal.querySelector('[data-photo-people-results-status]');
-            modal.querySelector('[data-photo-people-results-title]').textContent = t(searching ? 'Matching people' : 'Suggested people');
+            modal.querySelector('[data-photo-people-results-title]').textContent = albumsText(searching ? 'lightbox.matchingPeople' : 'lightbox.suggestedPeople');
             status.textContent = searching && total > shown.length
-                ? t('Showing {shown} of {total} matches. Refine your search.')
-                    .replace('{shown}', shown.length).replace('{total}', total)
+                ? albumsText('lightbox.showingMatches', { shown: shown.length, total, count: total })
                 : '';
             choices.innerHTML = shown.length
                 ? shown.map(person => renderPersonRow(person, false)).join('')
-                : `<div class="photo-people-empty">${escapeHtml(t(searching ? 'No matching people.' : 'No people available to tag'))}</div>`;
+                : `<div class="photo-people-empty">${escapeHtml(albumsText(searching ? 'lightbox.noMatchingPeople' : 'lightbox.noPeopleAvailable'))}</div>`;
             choices.scrollTop = 0;
-            localizeUI(choices);
             if (trace)
             {
                 appPerf.count(trace, 'recordsMatched', total);
@@ -621,17 +616,16 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
         const activePerson = selectedIds.has(activeRegionPersonId) ? getPerson(activeRegionPersonId) : null;
         regionPanel.hidden = modalMode !== 'preview' || !activePerson;
         regionPanel.innerHTML = activePerson ? `<div class="photo-people-region-heading">
-            <div class="photo-people-region-title"><strong>${escapeHtml(t('Mark area'))}</strong><span>${escapeHtml(localizedDataFieldValue(personName(activePerson)))}</span></div>
+            <div class="photo-people-region-title"><strong>${escapeHtml(albumsText('lightbox.markArea'))}</strong><span data-user-content>${escapeHtml(personName(activePerson))}</span></div>
             <div class="photo-people-region-actions">
-              ${archiveMode ? '' : `<label class="photo-people-primary-choice" title="${!regions[activePerson.id] ? escapeHtml(t('Select a face area first.')) : ''}"><input type="checkbox" data-photo-people-primary ${activePerson.primaryPhotoId === photo.id ? 'checked' : ''} ${!regions[activePerson.id] && activePerson.primaryPhotoId !== photo.id ? 'disabled' : ''}> ${escapeHtml(t('Use as profile photo'))}</label>`}
-              ${photo.src && !imageLoadError ? `<button class="button secondary" type="button" ${regions[activePerson.id] ? 'data-photo-people-clear-region' : 'data-photo-people-add-region'}>${escapeHtml(t(regions[activePerson.id] ? 'Clear area' : 'Mark area'))}</button>` : ''}
+              ${archiveMode ? '' : `<label class="photo-people-primary-choice" title="${!regions[activePerson.id] ? escapeHtml(albumsText('lightbox.selectAreaFirst')) : ''}"><input type="checkbox" data-photo-people-primary ${activePerson.primaryPhotoId === photo.id ? 'checked' : ''} ${!regions[activePerson.id] && activePerson.primaryPhotoId !== photo.id ? 'disabled' : ''}> ${escapeHtml(albumsText('lightbox.useAsProfilePhoto'))}</label>`}
+              ${photo.src && !imageLoadError ? `<button class="button secondary" type="button" ${regions[activePerson.id] ? 'data-photo-people-clear-region' : 'data-photo-people-add-region'}>${escapeHtml(albumsText(regions[activePerson.id] ? 'lightbox.clearArea' : 'lightbox.markArea'))}</button>` : ''}
             </div>
           </div>` : '';
 
         refreshCandidates();
 
         highlightPerson(highlightedPersonId);
-        localizeUI(modal);
     };
 
     const confirmPreviewRemoval = personId => {
@@ -642,11 +636,12 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
         const overlay = document.createElement('div');
         overlay.id = 'photoPeoplePreviewRemovalOverlay';
         overlay.className = 'add-person-mini-backdrop';
+        overlay.dataset.i18nMigrated = '';
         overlay.innerHTML = `<div class="add-person-mini-card" role="alertdialog" aria-modal="true" aria-labelledby="photoPeoplePreviewRemovalTitle">
-            <div class="add-person-mini-head"><h3 id="photoPeoplePreviewRemovalTitle">${escapeHtml(t('Remove tag'))}?</h3></div>
-            <div class="add-person-mini-body"><p>${escapeHtml(`${t('Remove tag')} ${localizedDataFieldValue(personName(person))}?`)}</p>
-            ${isPrimary ? `<p>${escapeHtml(t("This photo is the person's primary photo. Removing the tag will clear the primary photo."))}</p>` : ''}</div>
-            <div class="add-person-mini-footer"><button type="button" class="button secondary" data-keep>${escapeHtml(t('Cancel'))}</button><button type="button" class="button danger" data-remove>${escapeHtml(t('Remove tag'))}</button></div>
+            <div class="add-person-mini-head"><h3 id="photoPeoplePreviewRemovalTitle">${escapeHtml(albumsText('lightbox.removeTagTitle'))}</h3></div>
+            <div class="add-person-mini-body"><p>${escapeHtml(albumsText('lightbox.removeTagQuestion', { name: personName(person) }))}</p>
+            ${isPrimary ? `<p>${escapeHtml(albumsText('lightbox.removeTagPrimary'))}</p>` : ''}</div>
+            <div class="add-person-mini-footer"><button type="button" class="button secondary" data-keep>${escapeHtml(i18nT('common:actions.cancel'))}</button><button type="button" class="button danger" data-remove>${escapeHtml(albumsText('lightbox.removeTag'))}</button></div>
         </div>`;
         const close = () => {
             overlay.remove();
@@ -659,7 +654,7 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
                 selectedIds.delete(personId);
                 if (!savePeople([...selectedIds])) {
                     selectedIds.add(personId);
-                    showToast(t('The link could not be saved.'));
+                    showToast(albumsText('toasts.linkNotSaved'), { translated: true });
                     refresh();
                     return;
                 }
@@ -840,7 +835,7 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
                 selectedIds.add(personId);
                 if (!savePeople([...selectedIds])) {
                     selectedIds.delete(personId);
-                    showToast(t('The link could not be saved.'));
+                    showToast(albumsText('toasts.linkNotSaved'), { translated: true });
                     return;
                 }
                 activeRegionPersonId = personId;
@@ -967,528 +962,6 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
         });
 }
 
-function openAddPersonPhotoDraftModal({
-    projectId =
-        currentProjectId(),
-
-    selectedPhotoIds = [],
-
-    subjectLabel =
-        'New person',
-
-    onSave = null
-} = {})
-{
-    if (!projectId)
-    {
-        return;
-    }
-
-    const selectedIds =
-        new Set(
-            [
-                ...new Set(
-                    selectedPhotoIds || []
-                )
-            ].filter(photoId =>
-                Boolean(
-                    getPhoto(
-                        photoId,
-                        {
-                            projectId
-                        }
-                    )
-                )
-            )
-        );
-
-    let query = '';
-
-    document
-        .getElementById(
-            'addPersonPhotoDraftOverlay'
-        )
-        ?.remove();
-
-    const overlay =
-        document.createElement(
-            'div'
-        );
-
-    overlay.id =
-        'addPersonPhotoDraftOverlay';
-
-    overlay.className =
-        'add-person-mini-backdrop';
-
-    const filteredPhotos = () =>
-    {
-        const normalizedQuery =
-            query
-                .trim()
-                .toLowerCase();
-
-        const tokens = personSearchTokens(normalizedQuery);
-        return getProjectPhotos(projectId).filter(photo => photoMatchesSearch(photo, normalizedQuery, tokens));
-    };
-
-    const renderCandidate =
-        photo =>
-        {
-            const selected =
-                selectedIds.has(
-                    photo.id
-                );
-
-            const title =
-                photo.title
-            || photo.filename
-            || 'Untitled photo';
-
-            return `
-            <button
-              class="
-                person-photo-candidate
-                person-photos-adder-candidate
-              "
-              type="button"
-              data-add-person-photo-draft-candidate="${
-                    escapeHtml(
-                        photo.id
-                    )
-                }"
-              aria-pressed="${
-                    selected
-                }"
-              aria-label="${
-                    escapeHtml(
-                        `${
-                            selected
-                                ? 'Deselect'
-                                : 'Select'
-                        } ${title}`
-                    )
-                }">
-
-              <span
-                class="
-                  person-photo-candidate-preview
-                ">
-                ${renderPhotoThumbnail(
-                    photo,
-                    {
-                        label: title
-                    }
-                )}
-
-                <span
-                  class="
-                    person-photos-adder-check
-                  "
-                  data-add-person-photo-draft-check
-                  ${
-                        selected
-                            ? ''
-                            : 'hidden'
-                    }
-                  aria-hidden="true">
-                  ${icon.check}
-                </span>
-              </span>
-
-              <span
-                class="
-                  person-photo-candidate-copy
-                ">
-                <strong>
-                  ${escapeHtml(title)}
-                </strong>
-
-                <span>
-                  ${escapeHtml(
-                        formatPhotoDate(
-                            photo
-                        )
-                    || 'Unknown date'
-                    )}
-                </span>
-              </span>
-            </button>
-          `;
-        };
-
-    const renderResults = () =>
-    {
-        const photos =
-            filteredPhotos();
-
-        if (photos.length)
-        {
-            return `
-            <div
-              class="
-                person-photo-candidate-grid
-                person-photos-adder-grid
-              ">
-              ${photos
-                    .map(
-                        renderCandidate
-                    )
-                    .join('')}
-            </div>
-          `;
-        }
-
-        const hasSearch =
-            Boolean(
-                query.trim()
-            );
-
-        return `
-          <div
-            class="
-              person-photo-empty
-            ">
-            <div>
-              <strong>
-                ${
-                    hasSearch
-                        ? 'No photos match this search.'
-                        : 'This project has no photos yet.'
-                }
-              </strong>
-
-              ${
-                    hasSearch
-                        ? `
-                    <button
-                      class="
-                        button
-                        secondary
-                      "
-                      type="button"
-                      data-add-person-photo-draft-clear-search>
-                      Clear search
-                    </button>
-                  `
-                        : ''
-                }
-            </div>
-          </div>
-        `;
-    };
-
-    const selectionLabel = () =>
-    {
-        const count =
-            selectedIds.size;
-
-        return `${count} ${
-            count === 1
-                ? 'photo'
-                : 'photos'
-        } selected`;
-    };
-
-    overlay.innerHTML = `
-        <div
-          class="
-            modal
-            person-photo-picker-modal
-            person-photos-adder-modal
-          "
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="
-            addPersonPhotoDraftTitle
-          ">
-
-          <div class="modal-header">
-            <div>
-              <h2
-                id="
-                  addPersonPhotoDraftTitle
-                ">
-                Select photos
-              </h2>
-
-              <p>
-                ${escapeHtml(
-                    subjectLabel
-                )}
-              </p>
-            </div>
-
-            <button
-              class="close-button"
-              type="button"
-              data-add-person-photo-draft-close
-              aria-label="
-                Close photo selector
-              ">
-              ${icon.close}
-            </button>
-          </div>
-
-          <div
-            class="
-              modal-body
-              person-photo-picker-body
-              person-photos-adder-body
-            ">
-
-            <div
-              class="
-                person-photo-picker-step
-              ">
-              Project photos
-            </div>
-
-            <div
-              class="
-                person-photo-project-panel
-              ">
-
-              <div
-                class="
-                  person-photo-project-controls
-                  person-photos-adder-project-controls
-                ">
-
-                <label
-                  class="search-input"
-                  aria-label="
-                    Search project photos
-                  ">
-                  ${icon.search}
-
-                  <input
-                    type="search"
-                    data-add-person-photo-draft-search
-                    placeholder="
-                      Search project photos
-                    "
-                    autocomplete="off">
-                </label>
-              </div>
-
-              <div
-                class="
-                  person-photo-project-results
-                "
-                data-add-person-photo-draft-results>
-                  ${renderResults()}
-              </div>
-            </div>
-
-            <div
-              class="
-                modal-footer
-                person-photos-adder-footer
-              ">
-
-              <span
-                class="
-                  person-photos-adder-count
-                "
-                data-add-person-photo-draft-count>
-                ${escapeHtml(
-                    selectionLabel()
-                )}
-              </span>
-
-              <div
-                class="
-                  modal-footer-actions
-                ">
-                <button
-                  class="
-                    button
-                    secondary
-                  "
-                  type="button"
-                  data-add-person-photo-draft-close>
-                  Cancel
-                </button>
-
-                <button
-                  class="
-                    button
-                    primary
-                  "
-                  type="button"
-                  data-add-person-photo-draft-save>
-                  Save selection
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-
-    document.body.appendChild(
-        overlay
-    );
-
-    let backdropDismissBinding = null;
-
-    const closeSelector = () =>
-    {
-        backdropDismissBinding?.destroy();
-        backdropDismissBinding = null;
-        overlay.remove();
-    };
-
-    backdropDismissBinding =
-        bindIntentionalBackdropDismiss(
-            overlay,
-            closeSelector
-        );
-
-    const resultsHost =
-        overlay.querySelector(
-            '[data-add-person-photo-draft-results]'
-        );
-
-    const countElement =
-        overlay.querySelector(
-            '[data-add-person-photo-draft-count]'
-        );
-
-    const searchInput =
-        overlay.querySelector(
-            '[data-add-person-photo-draft-search]'
-        );
-
-    const refreshResults = () =>
-    {
-        if (resultsHost)
-        {
-            resultsHost.innerHTML =
-                renderResults();
-
-            localizeUI(
-                resultsHost
-            );
-        }
-
-        if (countElement)
-        {
-            countElement.textContent =
-                selectionLabel();
-        }
-    };
-
-    overlay.addEventListener(
-        'click',
-        event =>
-        {
-            if (
-                event.target.closest(
-                    '[data-add-person-photo-draft-close]'
-                )
-            )
-            {
-                closeSelector();
-                return;
-            }
-
-            const candidate =
-                event.target.closest(
-                    '[data-add-person-photo-draft-candidate]'
-                );
-
-            if (candidate)
-            {
-                const photoId =
-                    candidate.dataset
-                        .addPersonPhotoDraftCandidate;
-
-                if (
-                    selectedIds.has(
-                        photoId
-                    )
-                )
-                {
-                    selectedIds.delete(
-                        photoId
-                    );
-                }
-                else
-                {
-                    selectedIds.add(
-                        photoId
-                    );
-                }
-
-                refreshResults();
-                return;
-            }
-
-            if (
-                event.target.closest(
-                    '[data-add-person-photo-draft-clear-search]'
-                )
-            )
-            {
-                query = '';
-
-                if (searchInput)
-                {
-                    searchInput.value = '';
-                }
-
-                refreshResults();
-
-                searchInput?.focus({
-                    preventScroll: true
-                });
-
-                return;
-            }
-
-            if (
-                event.target.closest(
-                    '[data-add-person-photo-draft-save]'
-                )
-            )
-            {
-                const photoIds = [
-                    ...selectedIds
-                ];
-
-                closeSelector();
-
-                if (
-                    typeof onSave
-              === 'function'
-                )
-                {
-                    onSave(photoIds);
-                }
-            }
-        }
-    );
-
-    searchInput?.addEventListener(
-        'input',
-        event =>
-        {
-            query =
-                event.currentTarget
-                    .value;
-
-            refreshResults();
-        }
-    );
-
-    localizeUI(overlay);
-
-    searchInput?.focus({
-        preventScroll: true
-    });
-}
-
 function bindPersonPhotoUnlinkButtons(
     root
 )
@@ -1538,65 +1011,24 @@ function openPhotoUnlinkConfirm({
 })
 {
     if (!photo || typeof onConfirm !== 'function') return;
-
-    const ru = state.language === 'ru';
-    const photoLabel =
-        photo.title || photo.filename || photo.name
-        || (ru ? 'Фото без названия' : 'Untitled photo');
-
-    const title = ru ? 'Отвязать фото?' : 'Unlink photo?';
-
-    const message = ru
-        ? `Связь фото с «${contextLabel}» будет удалена. Фото останется в альбомах, а остальные связи сохранятся.`
-        : `This photo will no longer be linked to “${contextLabel}”. It will remain in Albums and keep its other connections.`;
-
-    const primaryMessage = ru
-        ? 'Это фото также перестанет быть основным фото человека.'
-        : 'This will also clear the person’s primary photo.';
-
-    modalOpener(`
-        <div
-          class="modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="photoUnlinkTitle">
-
-          <div class="modal-header">
-            <div>
-              <h2 id="photoUnlinkTitle">${escapeHtml(title)}</h2>
-              <p>${escapeHtml(photoLabel)}</p>
-            </div>
-
-            <button
-              class="close-button"
-              type="button"
-              data-close
-              aria-label="${escapeHtml(ru ? 'Закрыть' : 'Close')}">
-              ${icon.close}
-            </button>
+    const photoLabel = photoDisplayTitle(photo) || photo.name || albumsText('photo.untitled');
+    modalOpener(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="photoUnlinkTitle" data-i18n-migrated>
+        <div class="modal-header">
+          <div>
+            <h2 id="photoUnlinkTitle">${escapeHtml(albumsText('unlink.title'))}</h2>
+            <p data-user-content>${escapeHtml(photoLabel)}</p>
           </div>
-
-          <div class="modal-body">
-            <p>${escapeHtml(message)}</p>
-            ${primaryPhoto
-                ? `<p><strong>${escapeHtml(primaryMessage)}</strong></p>`
-                : ''}
-          </div>
-
-          <div class="modal-footer">
-            <button class="button secondary" type="button" data-close>
-              ${ru ? 'Отмена' : 'Cancel'}
-            </button>
-
-            <button
-              class="button danger"
-              type="button"
-              data-confirm-photo-unlink>
-              ${ru ? 'Отвязать' : 'Unlink'}
-            </button>
-          </div>
+          <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
         </div>
-      `);
+        <div class="modal-body">
+          <p>${escapeHtml(albumsText('unlink.body', { name: contextLabel }))}</p>
+          ${primaryPhoto ? `<p><strong>${escapeHtml(albumsText('unlink.primary'))}</strong></p>` : ''}
+        </div>
+        <div class="modal-footer">
+          <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+          <button class="button danger" type="button" data-confirm-photo-unlink>${escapeHtml(albumsText('unlink.confirm'))}</button>
+        </div>
+      </div>`);
 
     const confirmation = modalBackdrop.querySelector('[data-confirm-photo-unlink]')?.closest('.modal');
     let confirmed = false;
@@ -1631,10 +1063,7 @@ function removePhotoPersonTag(photoId, personId)
     openPhotoUnlinkConfirm({
         photo,
 
-        contextLabel:
-          formatPersonFullName(person)
-          || person.name
-          || (state.language === 'ru' ? 'Человек' : 'Person'),
+        contextLabel: peopleDisplayPersonName(person) || person.name || albumsText('avatar.person'),
 
         primaryPhoto: person.primaryPhotoId === photo.id,
 
@@ -1656,7 +1085,7 @@ function removePhotoPersonTag(photoId, personId)
             if (!removed) return;
 
             renderAfterPersonConnectedResourcesChanged();
-            showToast('Person tag removed.');
+            showToast(albumsText('toasts.personTagRemoved'), { translated: true });
         }
     });
 }
@@ -1841,7 +1270,7 @@ function deletePhotosPermanently(
                 });
                 if (!asset?.src)
                 {
-                    showToast(t('A linked project photo is unavailable.'));
+                    showToast(albumsText('toasts.linkedPhotoUnavailable'), { translated: true });
                     return;
                 }
                 assetsByPhoto.set(photo.id, asset);
@@ -2098,22 +1527,6 @@ function deletePhotosPermanently(
         }
     }
 
-    if (
-        state.personPhotosAdder
-    )
-    {
-        state.personPhotosAdder
-            .selectedProjectPhotoIds =
-                (
-                    state.personPhotosAdder
-                        .selectedProjectPhotoIds
-            || []
-                ).filter(
-                    photoId =>
-                        !ids.has(photoId)
-                );
-    }
-
     sampleData.events =
         rebuildSampleEventsAndPruneSourceLinks();
     if (typeof recordProjectActivity === 'function')
@@ -2136,136 +1549,45 @@ function deletePhotosPermanently(
     ensureSelectedAlbumPhoto();
     renderAlbums();
 
-    showToast(
-        `${photos.length} photo${
-            photos.length === 1
-                ? ''
-                : 's'
-        } permanently deleted.`
-    );
+    showToast(albumsText('toasts.photosDeleted', { count: photos.length }), { translated: true });
 }
 
-function openDeletePhotoConfirm(
-    photoIds
-)
+function openDeletePhotoConfirm(photoIds)
 {
-    const photos =
-        getAlbumMutationPhotos(
-            photoIds
-        );
+    const photos = getAlbumMutationPhotos(photoIds);
+    if (!photos.length) return;
+    const ids = photos.map(photo => photo.id);
+    const count = photos.length;
+    const subject = count === 1
+        ? `<strong data-user-content>${escapeHtml(photoDisplayTitle(photos[0]) || albumsText('photo.untitled'))}</strong>`
+        : `<strong>${escapeHtml(albumsText('deletePhotos.selected', { count }))}</strong>`;
 
-    if (!photos.length)
-    {
-        return;
-    }
-
-    const ids =
-        photos.map(
-            photo =>
-                photo.id
-        );
-
-    const count =
-        photos.length;
-
-    const title =
-        state.language === 'ru'
-            ? count === 1 ? t('Delete photo permanently?')
-                : `Удалить ${count} ${{ one: 'фотографию', few: 'фотографии', many: 'фотографий', other: 'фотографии' }[new Intl.PluralRules('ru').select(count)]} безвозвратно?`
-            : count === 1 ? 'Delete photo permanently?' : `Delete ${count} photos permanently?`;
-
-    openModal(`
-        <div
-          class="modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="deletePhotoTitle">
-
-          <div class="modal-header">
-            <div>
-              <h2 id="deletePhotoTitle">
-                ${escapeHtml(title)}
-              </h2>
-
-              <p>
-                This action cannot be undone.
-              </p>
-            </div>
-
-            <button
-              class="close-button"
-              type="button"
-              data-close
-              aria-label="Close">
-
-              ${icon.close}
-            </button>
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePhotoTitle" data-i18n-migrated>
+        <div class="modal-header">
+          <div>
+            <h2 id="deletePhotoTitle">${escapeHtml(albumsText('deletePhotos.title', { count }))}</h2>
+            <p>${escapeHtml(albumsText('deletePhotos.cannotUndo'))}</p>
           </div>
-
-          <div class="modal-body">
-            <div class="albums-delete-copy">
-              ${
-                    count === 1
-                        ? `
-                    <strong>
-                      ${escapeHtml(
-                            photos[0].title
-                        || photos[0].filename
-                        || 'Untitled photo'
-                        )}
-                    </strong>
-                  `
-                        : `
-                    <strong>
-                      ${escapeHtml(translateCountPhrase(`${count} photos selected`))}
-                    </strong>
-                  `
-                }
-
-              <p>
-                ${escapeHtml(t(count === 1 ? 'The photo will be removed from Albums and all other linked records.' : 'The photos will be removed from Albums and all other linked records.'))}
-              </p>
-
-              <p>
-                Any affected primary-photo
-                assignments will be cleared.
-              </p>
-            </div>
-          </div>
-
-          <div class="modal-footer">
-            <button
-              class="button secondary"
-              type="button"
-              data-close>
-              Cancel
-            </button>
-
-            <button
-              class="button danger"
-              type="button"
-              data-confirm-photo-delete>
-              Delete permanently
-            </button>
+          <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
+        </div>
+        <div class="modal-body">
+          <div class="albums-delete-copy">
+            ${subject}
+            <p>${escapeHtml(albumsText('deletePhotos.body', { count }))}</p>
+            <p>${escapeHtml(albumsText('deletePhotos.primaryCleared'))}</p>
           </div>
         </div>
-      `);
+        <div class="modal-footer">
+          <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+          <button class="button danger" type="button" data-confirm-photo-delete>${escapeHtml(albumsText('deletePhotos.confirm'))}</button>
+        </div>
+      </div>`);
 
-    modalBackdrop
-        .querySelector(
-            '[data-confirm-photo-delete]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-            {
-                closeModal();
-
-                deletePhotosPermanently(
-                    ids
-                );
-            }
-        );
+    modalBackdrop.querySelector('[data-confirm-photo-delete]')?.addEventListener('click', () =>
+    {
+        closeModal();
+        deletePhotosPermanently(ids);
+    });
 }
 
 function openAlbumPhotoMenu(
@@ -2287,52 +1609,13 @@ function openAlbumPhotoMenu(
         return;
     }
 
-    const favoriteLabel =
-        photo.favorite
-            ? 'Remove from favourites'
-            : 'Mark as favourite';
-
     mountAlbumsActionMenu(
         anchor,
-        `
-        <button
-          type="button"
-          role="menuitem"
-          data-photo-action="open">
-          Open
-        </button>
-
-        <button
-          type="button"
-          role="menuitem"
-          data-photo-action="favorite">
-          ${escapeHtml(
-                favoriteLabel
-            )}
-        </button>
-
-        <button
-          type="button"
-          role="menuitem"
-          data-photo-action="people">
-          Tag people
-        </button>
-
-        <button
-          type="button"
-          role="menuitem"
-          data-photo-action="album">
-          Add to album
-        </button>
-
-        <button
-          class="danger"
-          type="button"
-          role="menuitem"
-          data-photo-action="delete">
-          Delete photo
-        </button>
-      `,
+        `<button type="button" role="menuitem" data-photo-action="open">${escapeHtml(albumsText('photoMenu.open'))}</button>
+        <button type="button" role="menuitem" data-photo-action="favorite">${escapeHtml(albumsText(photo.favorite ? 'card.removeFavourite' : 'card.markFavourite'))}</button>
+        <button type="button" role="menuitem" data-photo-action="people">${escapeHtml(albumsText('lightbox.tagPeople'))}</button>
+        <button type="button" role="menuitem" data-photo-action="album">${escapeHtml(albumsText('selection.addToAlbum'))}</button>
+        <button class="danger" type="button" role="menuitem" data-photo-action="delete">${escapeHtml(albumsText('photoMenu.delete'))}</button>`,
         'data-photo-action',
         action =>
         {
@@ -2403,6 +1686,7 @@ function mountAlbumsActionMenu(
     menu.className =
         `menu-popover app-action-menu ${className}`.trim();
     menu.id = 'projectMenu';
+    menu.dataset.i18nMigrated = '';
     menu.setAttribute('role', 'menu');
 
     menu.innerHTML = markup;
@@ -2468,29 +1752,9 @@ function openAlbumsInspectorMenu(
 
     mountAlbumsActionMenu(
         anchor,
-        `
-          <button
-            type="button"
-            role="menuitem"
-            data-albums-inspector-action="save-copy">
-            Save copy
-          </button>
-
-          <button
-            type="button"
-            role="menuitem"
-            data-albums-inspector-action="album">
-            Add to album
-          </button>
-
-          <button
-            class="danger"
-            type="button"
-            role="menuitem"
-            data-albums-inspector-action="delete">
-            Delete photo
-          </button>
-        `,
+        `<button type="button" role="menuitem" data-albums-inspector-action="save-copy">${escapeHtml(albumsText('photoMenu.saveCopy'))}</button>
+        <button type="button" role="menuitem" data-albums-inspector-action="album">${escapeHtml(albumsText('selection.addToAlbum'))}</button>
+        <button class="danger" type="button" role="menuitem" data-albums-inspector-action="delete">${escapeHtml(albumsText('photoMenu.delete'))}</button>`,
         'data-albums-inspector-action',
         action =>
         {
@@ -2498,9 +1762,7 @@ function openAlbumsInspectorMenu(
                 action === 'save-copy'
             )
             {
-                showToast(
-                    'Save copy will be available when real photo files are implemented.'
-                );
+                showToast(albumsText('toasts.saveCopyUnavailable'), { translated: true });
 
                 return;
             }
@@ -2547,9 +1809,7 @@ function clearPersonPrimaryPhoto(
     person.primaryPhotoCrop = null;
 
     renderAlbums();
-    showToast(
-        'Primary photo removed.'
-    );
+    showToast(albumsText('toasts.primaryPhotoRemoved'), { translated: true });
 }
 
 function openAlbumsPhotoPersonMenu(
@@ -2578,48 +1838,11 @@ function openAlbumsPhotoPersonMenu(
 
     mountAlbumsActionMenu(
         anchor,
-        `
-          <button
-            type="button"
-            role="menuitem"
-            data-albums-person-action="tree">
-            Show in Family Tree
-          </button>
-
-          <button
-            type="button"
-            role="menuitem"
-            data-albums-person-action="profile">
-            Open profile
-          </button>
-
-          ${needsFaceRegion ? `
-          <button
-            type="button"
-            role="menuitem"
-            data-albums-person-action="select-face">
-            Select face
-          </button>` : ''}
-
-          <button
-            type="button"
-            role="menuitem"
-            data-albums-person-action="primary">
-            ${
-                isPrimary
-                    ? 'Remove as primary photo'
-                    : 'Use as primary photo'
-            }
-          </button>
-
-          <button
-            class="danger"
-            type="button"
-            role="menuitem"
-            data-albums-person-action="remove">
-            Remove tag
-          </button>
-        `,
+        `<button type="button" role="menuitem" data-albums-person-action="tree">${escapeHtml(albumsText('personMenu.showInTree'))}</button>
+        <button type="button" role="menuitem" data-albums-person-action="profile">${escapeHtml(albumsText('personMenu.openProfile'))}</button>
+        ${needsFaceRegion ? `<button type="button" role="menuitem" data-albums-person-action="select-face">${escapeHtml(albumsText('personMenu.selectFace'))}</button>` : ''}
+        <button type="button" role="menuitem" data-albums-person-action="primary">${escapeHtml(albumsText(isPrimary ? 'personMenu.removePrimary' : 'personMenu.usePrimary'))}</button>
+        <button class="danger" type="button" role="menuitem" data-albums-person-action="remove">${escapeHtml(albumsText('lightbox.removeTag'))}</button>`,
         'data-albums-person-action',
         action =>
         {

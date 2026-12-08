@@ -1,5 +1,11 @@
 // ---------- Canonical Albums module ----------
 
+// Albums-owned interface text. Authored photo and album content never passes through it.
+function albumsText(key, options = undefined)
+{
+    return i18nT('albums:' + key, options);
+}
+
 const defaultAlbumFilters =
     Object.freeze({
         personId: '',
@@ -560,9 +566,9 @@ function renderPersonAvatar(
         ) || person?.embeddedPhoto || null;
 
     const label =
-        formatPersonFullName(centralPerson)
+        peopleDisplayPersonName(centralPerson)
         || person?.name
-        || 'Person';
+        || albumsText('avatar.person');
 
     const classes = [
         'person-avatar',
@@ -624,11 +630,11 @@ function renderEditablePersonAvatar(person, className, options = {})
 {
     const centralPerson = getPerson(person?.id) || person;
     if (!centralPerson?.id) return renderPersonAvatar(person, className, options);
-    const name = formatPersonFullName(centralPerson) || person?.name || 'Person';
+    const name = peopleDisplayPersonName(centralPerson) || person?.name || albumsText('avatar.person');
     const hasPrimaryPhoto = Boolean(getPhoto(centralPerson.primaryPhotoId, {
         projectId: centralPerson.projectId
     }));
-    const actionLabel = hasPrimaryPhoto ? 'Change photo' : 'Add photo';
+    const actionLabel = albumsText(hasPrimaryPhoto ? 'avatar.changePhoto' : 'avatar.addPhoto');
     return `<div class="person-photo-control">
         ${renderPersonAvatar(person, className, options)}
         <button
@@ -638,7 +644,7 @@ function renderEditablePersonAvatar(person, className, options = {})
                 centralPerson.id
             )}"
           aria-label="${escapeHtml(
-                `${actionLabel} for ${name}`
+                albumsText(hasPrimaryPhoto ? 'avatar.changePhotoFor' : 'avatar.addPhotoFor', { name })
             )}"
           title="${escapeHtml(actionLabel)}">
           ${icon.camera}
