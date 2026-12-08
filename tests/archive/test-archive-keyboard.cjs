@@ -125,12 +125,13 @@ const folderContext = vm.createContext({
     form: { addEventListener(type, handler) { assert.equal(type, 'submit'); submit = handler; } },
     nameInput: { value: ' New folder ', focus() {} }, selectedParentId: 'different-parent',
     createArchiveFolderRecord(name, parent) { created = [name, parent]; return { id: 'new' }; },
-    closeModal() { closed++; }, renderArchive() { refreshed++; }, showToast(message) { toast = message; }
+    closeModal() { closed++; }, renderArchive() { refreshed++; }, showToast(message) { toast = message; },
+    archiveText: key => key
 });
 vm.runInContext(folderSource.slice(submitStart, submitEnd), folderContext);
 submit({ preventDefault() {} });
 assert.equal(created.join(','), 'New folder,different-parent');
-assert.equal(refreshed, 1); assert.equal(closed, 1); assert.equal(toast, 'Folder created.');
+assert.equal(refreshed, 1); assert.equal(closed, 1); assert.equal(toast, 'toasts.folderCreated');
 assert.equal(location.archiveSelectedFolderId, 'current'); assert.equal(location.archiveSearch, 'kept');
 folderContext.createArchiveFolderRecord = () => null;
 submit({ preventDefault() {} });

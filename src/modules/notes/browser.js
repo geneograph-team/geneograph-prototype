@@ -2613,11 +2613,6 @@ function renderEventRelationItem({
 }
 
 // Wraps markup from an owner that still depends on the legacy DOM translator.
-function notesLegacyIsland(markup)
-{
-    return `<div class="notes-legacy-island" data-i18n-legacy>${markup}</div>`;
-}
-
 function renderNoteLinkedRecordRows(
     type,
     config,
@@ -2840,12 +2835,11 @@ function renderNoteLinkedRecordRows(
         `;
     }
 
-    // Archive-owned connected lists still use the legacy translator (#671).
     if (
         type === 'archiveFile'
     )
     {
-        return notesLegacyIsland(renderConnectedFileList({
+        return renderConnectedFileList({
             files:
             records,
 
@@ -2859,7 +2853,7 @@ function renderNoteLinkedRecordRows(
 
             emptyText:
             noteEntityText('archiveFile', 'empty')
-        }));
+        });
     }
 
     if (
@@ -2875,7 +2869,7 @@ function renderNoteLinkedRecordRows(
                 }
             );
 
-        return notesLegacyIsland(renderConnectedSourceList({
+        return renderConnectedSourceList({
             targetType:
             'note',
 
@@ -2895,7 +2889,7 @@ function renderNoteLinkedRecordRows(
 
             emptyText:
             noteEntityText('source', 'empty')
-        }));
+        });
     }
 
     return `
@@ -3050,7 +3044,7 @@ function renderNoteLinkedEntitySection(
 
     const rows =
         type === 'source'
-            ? notesLegacyIsland(renderConnectedSourceList({
+            ? renderConnectedSourceList({
                 targetType:
                 'note',
 
@@ -3067,7 +3061,7 @@ function renderNoteLinkedEntitySection(
 
                 emptyText:
                 noteEntityText('source', 'empty')
-            }))
+            })
             : records.length
                 ? (
                     type === 'photo'

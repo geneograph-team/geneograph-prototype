@@ -169,6 +169,7 @@ function openArchiveCreateFolderModal(
             archive-create-folder-modal
             resource-picker
           "
+          data-i18n-migrated
           role="dialog"
           aria-modal="true"
           aria-labelledby="archiveNewFolderTitle">
@@ -178,12 +179,11 @@ function openArchiveCreateFolderModal(
               <h2
                 id="archiveNewFolderTitle">
 
-                New folder
+                ${escapeHtml(archiveText('dialogs.newFolder.title'))}
               </h2>
 
               <p>
-                Enter a folder name and choose
-                where it should be created.
+                ${escapeHtml(archiveText('dialogs.newFolder.intro'))}
               </p>
             </div>
 
@@ -191,7 +191,7 @@ function openArchiveCreateFolderModal(
               class="close-button"
               type="button"
               data-close
-              aria-label="Close">
+              aria-label="${escapeHtml(i18nT('common:actions.close'))}">
 
               ${icon.close}
             </button>
@@ -218,7 +218,7 @@ function openArchiveCreateFolderModal(
                 <label
                   for="archiveCreateFolderName">
 
-                  Name of new folder
+                  ${escapeHtml(archiveText('dialogs.newFolder.nameLabel'))}
                 </label>
 
                 <input
@@ -226,7 +226,7 @@ function openArchiveCreateFolderModal(
                   data-archive-folder-name
                   required
                   maxlength="160"
-                  placeholder="e.g. Civil records">
+                  placeholder="${escapeHtml(archiveText('dialogs.newFolder.namePlaceholder'))}">
               </div>
 
               <div
@@ -243,14 +243,14 @@ function openArchiveCreateFolderModal(
                 type="button"
                 data-close>
 
-                Cancel
+                ${escapeHtml(i18nT('common:actions.cancel'))}
               </button>
 
               <button
                 class="button primary"
                 type="submit">
 
-                Create
+                ${escapeHtml(archiveText('dialogs.newFolder.create'))}
               </button>
             </div>
           </form>
@@ -289,8 +289,8 @@ function openArchiveCreateFolderModal(
             }
 
             const breadcrumbs = [
-                { id: ARCHIVE_ROOT_PICKER_VALUE, name: t('All files') },
-                ...archiveFolderAncestors(selectedParentId).map(folder => ({ id: folder.id, name: folder.name }))
+                { id: ARCHIVE_ROOT_PICKER_VALUE, name: archiveText('library.allFiles') },
+                ...archiveFolderAncestors(selectedParentId).map(folder => ({ id: folder.id, name: archiveFolderDisplayName(folder) }))
             ];
             const currentCrumb = breadcrumbs.at(-1);
             const fullPath = breadcrumbs.map(crumb => crumb.name).join(' / ');
@@ -298,8 +298,8 @@ function openArchiveCreateFolderModal(
             parentPickerRoot.innerHTML = `
             <div class="archive-create-folder-path-row">
               <div class="archive-create-folder-path-context">
-                <span class="archive-create-folder-path-label">${escapeHtml(t('Create inside'))}</span>
-                <nav class="rp-path archive-folder-path" aria-label="${escapeHtml(t('Parent folder'))}" aria-live="polite">
+                <span class="archive-create-folder-path-label">${escapeHtml(archiveText('dialogs.newFolder.createInside'))}</span>
+                <nav class="rp-path archive-folder-path" aria-label="${escapeHtml(archiveText('dialogs.newFolder.parentFolder'))}" aria-live="polite">
                   <span class="rp-path-icon" aria-hidden="true">${icon.folderyellow}</span>
                   ${breadcrumbs.slice(0, -1).map((crumb, index) => `<button class="${index ? 'archive-folder-crumb-intermediate' : ''}" type="button" data-archive-create-folder-crumb="${escapeHtml(crumb.id)}" title="${escapeHtml(crumb.name)}">${escapeHtml(crumb.name)}</button><span class="${index ? 'archive-folder-crumb-intermediate' : ''}" aria-hidden="true">${icon.chevron}</span>`).join('')}
                   <span aria-current="page" title="${escapeHtml(fullPath)}">${escapeHtml(currentCrumb.name)}</span>
@@ -307,9 +307,9 @@ function openArchiveCreateFolderModal(
               </div>
               <div class="archive-folder-inline-search ${searchExpanded ? 'is-expanded' : ''}">
                 <button type="button" class="icon-button" data-archive-create-folder-search-toggle
-                  aria-label="${escapeHtml(t(searchExpanded ? 'Close search' : 'Search folders'))}" aria-expanded="${searchExpanded}" aria-controls="archiveCreateFolderSearch" title="${escapeHtml(t(searchExpanded ? 'Close search' : 'Search folders'))}">${icon.search}</button>
+                  aria-label="${escapeHtml(archiveText(searchExpanded ? 'dialogs.closeSearch' : 'dialogs.searchFolders'))}" aria-expanded="${searchExpanded}" aria-controls="archiveCreateFolderSearch" title="${escapeHtml(archiveText(searchExpanded ? 'dialogs.closeSearch' : 'dialogs.searchFolders'))}">${icon.search}</button>
                 <input id="archiveCreateFolderSearch" type="search" data-archive-create-folder-search
-                  aria-label="${escapeHtml(t('Search folders'))}" placeholder="${escapeHtml(t('Search folders'))}" value="${escapeHtml(query)}" ${searchExpanded ? '' : 'hidden'}>
+                  aria-label="${escapeHtml(archiveText('dialogs.searchFolders'))}" placeholder="${escapeHtml(archiveText('dialogs.searchFolders'))}" value="${escapeHtml(query)}" ${searchExpanded ? '' : 'hidden'}>
               </div>
             </div>
 
@@ -341,23 +341,6 @@ function openArchiveCreateFolderModal(
                 false
             })}
           `;
-
-            /*
-           * This picker is rendered after openModal()
-           * has localized the initial modal content.
-           *
-           * Localize the newly inserted subtree
-           * explicitly. The same function also runs
-           * after search, selection, and expand/collapse
-           * rerenders.
-           */
-            localizeUI(
-                parentPickerRoot,
-                {
-                    suppressObserverReplay:
-                true
-                }
-            );
 
             requestAnimationFrame(
                 () =>
@@ -566,9 +549,7 @@ function openArchiveCreateFolderModal(
 
             renderArchive();
 
-            showToast(
-                'Folder created.'
-            );
+            showToast(archiveText('toasts.folderCreated'), { translated: true });
         }
     );
 
@@ -649,6 +630,20 @@ function openArchiveSourceModal(
             source
         );
 
+    const fieldSession = (field, multiline = false) => source
+        ? createLocalizedFieldSession('source', source, field, { projectId: source.projectId, multiline })
+        : null;
+    const titleSession = fieldSession('title');
+    const providedBySession = fieldSession('providedBy');
+    const referenceSession = fieldSession('reference');
+    const notesSession = fieldSession('notes', true);
+    const resolveField = (selector, session, field) =>
+    {
+        const resolved = resolveLocalizedFieldSession(form.querySelector(selector)?.value ?? null, session, { clean: value => String(value || '').trim() });
+        if (resolved.changed && source) markBuiltInSampleFieldAuthored(source, field);
+        return resolved.value;
+    };
+
     const categoryOptions =
         SOURCE_CATEGORIES
             .map(category => `
@@ -660,7 +655,7 @@ function openArchiveSourceModal(
                         ? 'selected'
                         : ''
                 }>
-              ${escapeHtml(category.label)}
+              ${escapeHtml(localizedSourceCategoryLabel(category.value))}
             </option>
           `)
             .join('');
@@ -668,6 +663,7 @@ function openArchiveSourceModal(
     modalOpener(`
         <div
           class="modal archive-source-modal"
+          data-i18n-migrated
           role="dialog"
           aria-modal="true"
           aria-labelledby="archiveSourceModalTitle">
@@ -675,16 +671,11 @@ function openArchiveSourceModal(
           <div class="modal-header">
             <div>
               <h2 id="archiveSourceModalTitle">
-                ${
-                    editing
-                        ? 'Edit source'
-                        : 'Add source'
-                }
+                ${escapeHtml(archiveText(editing ? 'dialogs.source.editTitle' : 'dialogs.source.addTitle'))}
               </h2>
 
               <p>
-                Record where this file or information came from.
-                Only the source name is required.
+                ${escapeHtml(archiveText('dialogs.source.intro'))}
               </p>
             </div>
 
@@ -692,7 +683,7 @@ function openArchiveSourceModal(
               class="close-button"
               type="button"
               data-close
-              aria-label="Close">
+              aria-label="${escapeHtml(i18nT('common:actions.close'))}">
               ${icon.close}
             </button>
           </div>
@@ -717,13 +708,13 @@ function openArchiveSourceModal(
                   ">
 
                   <h3 id="archiveSourceBasicHeading">
-                    Basic information
+                    ${escapeHtml(archiveText('dialogs.source.basic'))}
                   </h3>
                 </div>
 
                 <div class="field">
                   <label for="archiveSourceName">
-                    Source name
+                    ${escapeHtml(archiveText('dialogs.source.name'))}
 
                     <span
                       class="archive-source-required"
@@ -738,8 +729,8 @@ function openArchiveSourceModal(
                     required
                     aria-required="true"
                     autocomplete="off"
-                    value="${escapeHtml(localizedDataFieldValue(source?.title || ''))}"
-                    placeholder="e.g. Pawford household register">
+                    value="${escapeHtml(titleSession?.displayedValue || '')}"
+                    placeholder="${escapeHtml(archiveText('dialogs.source.namePlaceholder'))}">
                 </div>
 
                 <div
@@ -750,7 +741,7 @@ function openArchiveSourceModal(
 
                   <div class="field">
                     <label for="archiveSourceCategory">
-                      Source category
+                      ${escapeHtml(archiveText('filters.fields.sourceCategory'))}
                     </label>
 
                     <select
@@ -759,7 +750,7 @@ function openArchiveSourceModal(
                       data-archive-source-form-category>
 
                       <option value="">
-                        Choose category
+                        ${escapeHtml(archiveText('dialogs.source.chooseCategory'))}
                       </option>
 
                       ${categoryOptions}
@@ -768,15 +759,15 @@ function openArchiveSourceModal(
 
                   <div class="field">
                     <label for="archiveSourceProvidedBy">
-                      Where or who did it come from?
+                      ${escapeHtml(archiveText('dialogs.source.providedBy'))}
                     </label>
 
                     <input
                       id="archiveSourceProvidedBy"
                       data-archive-source-provided-by
                       autocomplete="off"
-                      value="${escapeHtml(localizedDataFieldValue(source?.providedBy || ''))}"
-                      placeholder="Person, archive, website, library, or family collection">
+                      value="${escapeHtml(providedBySession?.displayedValue || '')}"
+                      placeholder="${escapeHtml(archiveText('dialogs.source.providedByPlaceholder'))}">
                   </div>
                 </div>
               </section>
@@ -791,35 +782,35 @@ function openArchiveSourceModal(
                   ">
 
                   <h3 id="archiveSourceFindingHeading">
-                    Finding details
+                    ${escapeHtml(archiveText('dialogs.source.finding'))}
                   </h3>
                 </div>
 
                   <div class="field">
                     <label for="archiveSourceReference">
-                      Where can it be found?
+                      ${escapeHtml(archiveText('dialogs.source.reference'))}
                     </label>
 
                     <input
                       id="archiveSourceReference"
                       data-archive-source-reference
                       autocomplete="off"
-                      value="${escapeHtml(localizedDataFieldValue(source?.reference || ''))}"
-                      placeholder="Collection, folder, volume, page, call number, or item">
+                      value="${escapeHtml(referenceSession?.displayedValue || '')}"
+                      placeholder="${escapeHtml(archiveText('dialogs.source.referencePlaceholder'))}">
                   </div>
 
                   ${renderPlaceCombobox({
                         id: 'archiveSourceLocation',
-                        label: 'Source location',
+                        label: archiveText('dialogs.source.location'),
                         value: archiveSourceCustodialPlaceLabel(source),
                         selectedPlaceId: archiveSourceCustodialPlace(source)?.id || '',
                         showAddress: false,
-                        placeholder: 'Find or create a place'
+                        placeholder: archiveText('dialogs.source.locationPlaceholder')
                     })}
 
                   <div class="field">
                     <label for="archiveSourceUrl">
-                      Website or link
+                      ${escapeHtml(archiveText('dialogs.source.url'))}
                     </label>
 
                     <input
@@ -834,7 +825,7 @@ function openArchiveSourceModal(
 
                   ${renderGenealogyDateField(
                         'archiveSourceAccessed',
-                        'Date accessed or received',
+                        archiveText('dialogs.source.accessed'),
                         source?.accessedDate
                       || '',
                         {
@@ -848,7 +839,7 @@ function openArchiveSourceModal(
                         'Exact date',
 
                             placeholder:
-                        'e.g. 24 May 2026',
+                        archiveText('dialogs.source.accessedPlaceholder'),
 
                             className:
                         'archive-source-accessed-date'
@@ -866,7 +857,7 @@ function openArchiveSourceModal(
                   ">
 
                   <h3 id="archiveSourceNotesHeading">
-                    Additional notes
+                    ${escapeHtml(archiveText('dialogs.source.notes'))}
                   </h3>
                 </div>
 
@@ -875,7 +866,7 @@ function openArchiveSourceModal(
                     id="archiveSourceNotes"
                     aria-labelledby="archiveSourceNotesHeading"
                     data-archive-source-notes
-                    placeholder="Add anything that will help you recognize or find this source again">${escapeHtml(localizedDataFieldValue(source?.notes || ''))}</textarea>
+                    placeholder="${escapeHtml(archiveText('dialogs.source.notesPlaceholder'))}">${escapeHtml(notesSession?.displayedValue || '')}</textarea>
                 </div>
               </section>
             </div>
@@ -885,17 +876,13 @@ function openArchiveSourceModal(
                 class="button secondary"
                 type="button"
                 data-close>
-                Cancel
+                ${escapeHtml(i18nT('common:actions.cancel'))}
               </button>
 
               <button
                 class="button primary"
                 type="submit">
-                ${
-                    editing
-                        ? 'Save source'
-                        : 'Create source'
-                }
+                ${escapeHtml(archiveText(editing ? 'dialogs.source.save' : 'dialogs.source.create'))}
               </button>
             </div>
           </form>
@@ -938,17 +925,12 @@ function openArchiveSourceModal(
 
             if (!projectId || projectId !== currentProjectId())
             {
-                showToast(t('The connected record is no longer available.'));
+                showToast(archiveText('toasts.connectedRecordUnavailable'), { translated: true });
                 return;
             }
 
             const title =
-                collectLocalizedDataFieldValue(
-                    form.querySelector(
-                        '[data-archive-source-title]'
-                    ),
-                    source?.title || ''
-                ).trim();
+                resolveField('[data-archive-source-title]', titleSession, 'title');
 
             if (!title)
             {
@@ -1014,12 +996,7 @@ function openArchiveSourceModal(
                     .value;
 
             target.providedBy =
-                collectLocalizedDataFieldValue(
-                    form.querySelector(
-                        '[data-archive-source-provided-by]'
-                    ),
-                    source?.providedBy || ''
-                ).trim();
+                resolveField('[data-archive-source-provided-by]', providedBySession, 'providedBy');
 
             const locationInput = readPlaceInputValue(
                 '#archiveSourceLocation',
@@ -1029,18 +1006,13 @@ function openArchiveSourceModal(
             if (locationInput.text && !storedAt.placeId)
             {
                 form.querySelector('#archiveSourceLocation')?.focus();
-                showToast(t('The selected place is no longer available.'));
+                showToast(archiveText('toasts.placeUnavailable'), { translated: true });
                 return;
             }
             target.placeId = storedAt.placeId;
 
             target.reference =
-                collectLocalizedDataFieldValue(
-                    form.querySelector(
-                        '[data-archive-source-reference]'
-                    ),
-                    source?.reference || ''
-                ).trim();
+                resolveField('[data-archive-source-reference]', referenceSession, 'reference');
 
             target.url =
                 form
@@ -1054,12 +1026,7 @@ function openArchiveSourceModal(
                 accessedDate;
 
             target.notes =
-                collectLocalizedDataFieldValue(
-                    form.querySelector(
-                        '[data-archive-source-notes]'
-                    ),
-                    source?.notes || ''
-                ).trim();
+                resolveField('[data-archive-source-notes]', notesSession, 'notes');
 
             target.updatedAt =
                 now;
@@ -1131,11 +1098,7 @@ function openArchiveSourceModal(
             closeModal();
             renderArchive();
 
-            showToast(
-                editing
-                    ? 'Source updated.'
-                    : 'Source created.'
-            );
+            showToast(archiveText(editing ? 'toasts.sourceUpdated' : 'toasts.sourceCreated'), { translated: true });
         }
     );
 }
@@ -1173,24 +1136,27 @@ function openArchiveRenameItemModal(
             ? 'file'
             : 'folder';
 
+    // File names are stored filenames; sample folder names resolve through provenance.
+    const nameSession =
+        folder
+            ? createLocalizedFieldSession('archiveFolder', folder, 'name', { projectId: folder.projectId })
+            : null;
+
     const currentName =
-        file?.name
-        || folder?.name
-        || '';
+        nameSession
+            ? nameSession.displayedValue
+            : file?.name || '';
 
     const title =
-        file
-            ? 'Rename file'
-            : 'Rename folder';
+        archiveText(file ? 'dialogs.rename.fileTitle' : 'dialogs.rename.folderTitle');
 
     const description =
-        file
-            ? 'Update the file name without changing its contents, folder, or links.'
-            : 'Update the folder name without changing its contents or location.';
+        archiveText(file ? 'dialogs.rename.fileIntro' : 'dialogs.rename.folderIntro');
 
     openModal(`
         <div
           class="modal"
+          data-i18n-migrated
           role="dialog"
           aria-modal="true"
           aria-labelledby="archiveRenameItemTitle">
@@ -1216,7 +1182,7 @@ function openArchiveRenameItemModal(
               class="close-button"
               type="button"
               data-close
-              aria-label="Close">
+              aria-label="${escapeHtml(i18nT('common:actions.close'))}">
 
               ${icon.close}
             </button>
@@ -1230,7 +1196,7 @@ function openArchiveRenameItemModal(
                 <label
                   for="archiveRenameItemValue">
 
-                  Name
+                  ${escapeHtml(archiveText('dialogs.rename.name'))}
                 </label>
 
                 <input
@@ -1249,14 +1215,14 @@ function openArchiveRenameItemModal(
                 type="button"
                 data-close>
 
-                Cancel
+                ${escapeHtml(i18nT('common:actions.cancel'))}
               </button>
 
               <button
                 class="button primary"
                 type="submit">
 
-                Rename
+                ${escapeHtml(archiveText('dialogs.rename.submit'))}
               </button>
             </div>
           </form>
@@ -1279,11 +1245,13 @@ function openArchiveRenameItemModal(
         {
             event.preventDefault();
 
+            const resolved =
+                nameSession
+                    ? resolveLocalizedFieldSession(input?.value ?? null, nameSession, { clean: text => String(text || '').trim() })
+                    : { value: input?.value.trim() || '', changed: true };
+
             const value =
-                input
-                    ?.value
-                    .trim()
-            || '';
+                resolved.value;
 
             if (!value)
             {
@@ -1324,6 +1292,7 @@ function openArchiveRenameItemModal(
                 const previousName = folder.name || '';
                 folder.name =
                     value;
+                if (resolved.changed) markBuiltInSampleFieldAuthored(folder, 'name');
 
                 folder.updatedAt =
                     now;
@@ -1344,13 +1313,7 @@ function openArchiveRenameItemModal(
             closeModal();
             renderArchive();
 
-            showToast(
-                `${
-                    itemType === 'file'
-                        ? 'File'
-                        : 'Folder'
-                } renamed.`
-            );
+            showToast(archiveText(itemType === 'file' ? 'toasts.fileRenamed' : 'toasts.folderRenamed'), { translated: true });
         }
     );
 

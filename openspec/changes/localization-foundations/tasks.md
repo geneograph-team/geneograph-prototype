@@ -38,3 +38,11 @@ Checkpoint 1 and checkpoint 2 founder QA passed 2026-12-08.
 - [x] Keep Archive file/source lists and Places event labels as `data-i18n-legacy` islands for #671/#673.
 - [x] Run the maintained suite, catalog check and build.
 - [ ] Founder QA (EN/RU): Notes sidebar and collections, filters, list rows and excerpts, editor header and save status, rich-text toolbar, checklist, linked records, related notes, bulk actions, collection picker and delete/unlink dialogs.
+
+## Archive slice (#671)
+
+- [x] Add the `archive` namespace; migrate the sidebar, toolbar, filters, library rows and tiles, sources view, inspector, create/rename/source/move/link/unlink/delete dialogs, action menus, document viewer, upload and image viewer.
+- [x] Resolve folder names and source fields through record provenance; display and canonical folder paths are separate and search indexes both; rename and source forms keep canonical text on no-op edits and mark real edits authored.
+- [x] Remove the Notes legacy islands around Archive file/source lists and the remaining Archive `localizeUI` calls.
+- [x] Regression for seed, original and edited folder names and source fields (`tests/shared/test-i18n-foundation.cjs`); run the maintained suite, catalog check and build.
+- [ ] Founder QA (EN/RU): Archive sidebar and breadcrumbs, folder and file rows (details, tiles, images), search by English and Russian folder names, filters and chips, sources view, file/folder/source inspector, new folder, rename, source form, move and bulk move, link pickers, unlink and delete dialogs, document viewer and upload.

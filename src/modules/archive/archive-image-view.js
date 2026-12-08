@@ -45,9 +45,10 @@ function archiveImageSyncLifecycle()
     if (archiveImageView.projectId !== currentProjectId()) resetArchiveImageSession();
 }
 
-function archiveImageButton(action, label, artwork, extra = '')
+function archiveImageButton(action, labelKey, artwork, extra = '')
 {
-    return `<button type="button" data-av-action="${action}" aria-label="${escapeHtml(t(label))}" title="${escapeHtml(t(label))}" ${extra}>${artwork}</button>`;
+    const label = archiveText(`imageView.${labelKey}`);
+    return `<button type="button" data-av-action="${action}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" ${extra}>${artwork}</button>`;
 }
 
 function renderArchiveImageView(files)
@@ -76,19 +77,19 @@ function renderArchiveImageView(files)
         state.archiveSelectedFolderItemId = null;
     }
     if (!view.files.length)
-        return `<section class="archive-image-empty"><h2>${escapeHtml(t('No images in this view'))}</h2><p>${escapeHtml(t('Choose another folder or adjust your filters.'))}</p><button class="button secondary" type="button" data-archive-file-layout="details">${escapeHtml(t('Switch to Details'))}</button></section>`;
-    return `<section class="archive-image-workspace" aria-label="${escapeHtml(t('Image view'))}">
-        <div class="archive-image-stage" tabindex="0" role="region" aria-label="${escapeHtml(t('Image viewer'))}">
+        return `<section class="archive-image-empty"><h2>${escapeHtml(archiveText('imageView.empty'))}</h2><p>${escapeHtml(archiveText('imageView.emptyHint'))}</p><button class="button secondary" type="button" data-archive-file-layout="details">${escapeHtml(archiveText('imageView.switchToDetails'))}</button></section>`;
+    return `<section class="archive-image-workspace" aria-label="${escapeHtml(archiveText('imageView.workspace'))}">
+        <div class="archive-image-stage" tabindex="0" role="region" aria-label="${escapeHtml(archiveText('imageView.viewer'))}">
           <span class="archive-person-region-highlight is-active" data-av-person-region hidden aria-hidden="true"></span>
-          ${archiveImageButton('previous', 'Previous image', icon.arrow)}${archiveImageButton('next', 'Next image', icon.arrow)}
+          ${archiveImageButton('previous', 'previous', icon.arrow)}${archiveImageButton('next', 'next', icon.arrow)}
           <div class="archive-image-status" data-av-status role="status"></div>
         </div>
         <div class="archive-image-tools">
-          <div class="archive-image-zoom-tools">${archiveImageButton('fit', 'Fit image', icon.imageFit)}${archiveImageButton('width', 'Fit width', icon.imageFitWidth)}<span class="archive-image-tool-divider"></span>${archiveImageButton('out', 'Zoom out', icon.zoomOut)}<output data-av-zoom>100%</output>${archiveImageButton('in', 'Zoom in', icon.zoomIn)}</div>
-          <div class="archive-image-position"><label>${escapeHtml(t('Image'))} <input data-av-position type="number" min="1" max="${view.files.length}" value="${view.index + 1}" aria-label="${escapeHtml(t('Image number'))}"></label><span>${escapeHtml(t('of'))} ${view.files.length.toLocaleString(state.language)}</span></div>
-          <div class="archive-image-actions">${archiveImageButton('details', 'Details', icon.info)}${archiveImageButton('strip', 'Show or hide thumbnails', icon.grid, `aria-expanded="${!view.stripHidden}"`)}${archiveImageButton('expand', 'Expand viewer', icon.expand, 'aria-pressed="false"')}</div>
+          <div class="archive-image-zoom-tools">${archiveImageButton('fit', 'fit', icon.imageFit)}${archiveImageButton('width', 'fitWidth', icon.imageFitWidth)}<span class="archive-image-tool-divider"></span>${archiveImageButton('out', 'zoomOut', icon.zoomOut)}<output data-av-zoom>100%</output>${archiveImageButton('in', 'zoomIn', icon.zoomIn)}</div>
+          <div class="archive-image-position"><label>${escapeHtml(archiveText('imageView.image'))} <input data-av-position type="number" min="1" max="${view.files.length}" value="${view.index + 1}" aria-label="${escapeHtml(archiveText('imageView.imageNumber'))}"></label><span>${escapeHtml(archiveText('imageView.ofTotal', { total: view.files.length.toLocaleString(state.language) }))}</span></div>
+          <div class="archive-image-actions">${archiveImageButton('details', 'details', icon.info)}${archiveImageButton('strip', 'toggleThumbnails', icon.grid, `aria-expanded="${!view.stripHidden}"`)}${archiveImageButton('expand', 'expand', icon.expand, 'aria-pressed="false"')}</div>
         </div>
-        <div class="archive-image-filmstrip" data-av-strip tabindex="0" role="region" aria-label="${escapeHtml(t('Image thumbnails'))}" ${view.stripHidden ? 'hidden' : ''}><div data-av-track></div></div>
+        <div class="archive-image-filmstrip" data-av-strip tabindex="0" role="region" aria-label="${escapeHtml(archiveText('imageView.thumbnails'))}" ${view.stripHidden ? 'hidden' : ''}><div data-av-track></div></div>
         <span class="sr-only" data-av-announcement aria-live="polite" aria-atomic="true"></span>
       </section>`;
 }
@@ -240,8 +241,8 @@ function archiveImageRenderStrip()
             track.appendChild(button);
             archiveThumbnailTrack(button, file, 'image');
         }
-        button.title = file.name || t('Image');
-        button.setAttribute('aria-label', `${t('Image')} ${index + 1}: ${file.name || ''}`);
+        button.title = file.name || archiveText('imageView.image');
+        button.setAttribute('aria-label', archiveText('imageView.thumbnailLabel', { index: index + 1, name: file.name || '' }));
         button.setAttribute('aria-current', String(index === view.index));
         button.tabIndex = index === view.index ? 0 : -1;
     }
@@ -271,12 +272,12 @@ async function archiveImageShow()
     const status = host.querySelector('[data-av-status]');
     image.hidden = true;
     archiveImageHighlight(null);
-    status.textContent = t('Loading image...');
+    status.textContent = archiveText('imageView.loading');
     status.hidden = false;
     host.querySelector('[data-av-position]').value = view.index + 1;
     host.querySelector('[data-av-action="previous"]').disabled = view.index === 0;
     host.querySelector('[data-av-action="next"]').disabled = view.index === view.files.length - 1;
-    host.querySelector('[data-av-announcement]').textContent = `${t('Image')} ${view.index + 1} ${t('of')} ${view.files.length}: ${file.name}`;
+    host.querySelector('[data-av-announcement]').textContent = archiveText('imageView.announcement', { index: view.index + 1, total: view.files.length, name: file.name });
     archiveImageRevealThumbnail();
     archiveImageTrimCache();
     for (const neighbour of [view.files[view.index - 1], view.files[view.index + 1]].filter(Boolean))
@@ -286,7 +287,7 @@ async function archiveImageShow()
         const loaded = await archiveImageLoad(file);
         if (token !== view.token || !host.isConnected) return;
         image.src = loaded.src;
-        image.alt = file.name || t('Image');
+        image.alt = file.name || archiveText('imageView.image');
         const decode = appPerf.archiveTaskBegin('image', 'decode', file.assetUrl ? 'original'
             : file.previewUrl ? 'preview' : file.src ? 'original' : file.thumbnailUrl ? 'thumbnail' : 'unknown');
         if (decode) await image.decode().then(() => appPerf.archiveTaskFinish(decode, token === view.token && host.isConnected ? 'completed' : 'canceled',
@@ -302,7 +303,7 @@ async function archiveImageShow()
     catch (_)
     {
         if (token !== view.token || !host.isConnected) return;
-        status.innerHTML = `<p>${escapeHtml(t('This image could not be loaded.'))}</p><button type="button" class="button secondary" data-av-action="retry">${escapeHtml(t('Retry'))}</button>`;
+        status.innerHTML = `<p>${escapeHtml(archiveText('imageView.loadFailed'))}</p><button type="button" class="button secondary" data-av-action="retry">${escapeHtml(archiveText('imageView.retry'))}</button>`;
     }
 }
 
@@ -329,7 +330,6 @@ function archiveImageNavigate(index, focusThumbnail = false, focusViewer = false
                 archiveDiagnosticMeasure(trace, 'domReplace', () => { inspector.outerHTML = markup; });
                 const next = main.querySelector('.archive-inspector');
                 archiveDiagnosticMeasure(trace, 'binding', () => bindArchiveControls(next));
-                archiveDiagnosticMeasure(trace, 'localization', () => localizeUI(next));
                 next.querySelector('.archive-inspector-scroll').scrollTop = scroll;
             }
             const restoreViewerFocus = focusViewer || Boolean(document.activeElement?.matches('.archive-image-stage > button'));
@@ -348,8 +348,9 @@ function archiveImageSetExpanded(expanded)
     document.body.classList.toggle('archive-image-expanded', expanded);
     const button = archiveImageView.host?.querySelector('[data-av-action="expand"]');
     button?.setAttribute('aria-pressed', String(expanded));
-    button?.setAttribute('aria-label', t(expanded ? 'Restore viewer' : 'Expand viewer'));
-    if (button) button.title = t(expanded ? 'Restore viewer' : 'Expand viewer');
+    const label = archiveText(expanded ? 'imageView.restore' : 'imageView.expand');
+    button?.setAttribute('aria-label', label);
+    if (button) button.title = label;
     requestAnimationFrame(() => { archiveImageLayout(); archiveImageRevealThumbnail(); });
 }
 

@@ -157,7 +157,7 @@ const runTests = (async () => {
     const archiveContext = vm.createContext({
         sampleData, archiveDocumentBytes, archiveUploadedImageUrls,
         currentProjectId: () => 'p', validProjectById: () => current, archiveFolderById: () => ({ id: 'f' }),
-        archiveDocumentLabel: en => en, archiveDocumentExtension: name => name.split('.').at(-1),
+        archiveText: key => key, archiveDocumentExtension: name => name.split('.').at(-1),
         archiveDocumentExtensions: new Set(['txt']), archiveImageExtensions: new Set(['jpg']), archiveDocumentMaxBytes: 20 * 1024 * 1024,
         archiveValidateDocument: async () => {}, archiveValidateImage: async file => { if (file.name === 'broken.jpg') throw Error('bad'); },
         uploadCommitBatchSize: 16, uploadYield: async () => { yields++; },

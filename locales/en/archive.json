@@ -1,0 +1,679 @@
+{
+  "sources": {
+    "categories": {
+      "institution": {
+        "label": "Archive, library, or institution",
+        "short": "Institutions"
+      },
+      "online": {
+        "label": "Website or online database",
+        "short": "Online sources"
+      },
+      "publication": {
+        "label": "Book, newspaper, or publication",
+        "short": "Publications"
+      },
+      "person": {
+        "label": "Person, interview, or correspondence",
+        "short": "People & correspondence"
+      },
+      "private-collection": {
+        "label": "Family or personal collection",
+        "short": "Family & personal"
+      },
+      "other": {
+        "label": "Other source",
+        "short": "Other"
+      }
+    },
+    "notCategorized": "Not categorized",
+    "untitled": "Untitled source",
+    "originNotSpecified": "Origin not specified",
+    "accessedOn": "Accessed {{date}}",
+    "record": "Source record",
+    "viewSubtitle": "Document where your research files and information came from.",
+    "connectionsLabel": "Connections:",
+    "connectionsCount_one": "{{count}} connection",
+    "connectionsCount_other": "{{count}} connections"
+  },
+  "connected": {
+    "targetNouns": {
+      "record": "record",
+      "person": "person",
+      "photo": "photo",
+      "file": "file",
+      "event": "event",
+      "note": "note",
+      "place": "place"
+    },
+    "noSourcesLinked": "No sources linked.",
+    "viewAllSources": "View all sources",
+    "viewAllSourcesCount_one": "View all {{count}} source",
+    "viewAllSourcesCount_other": "View all {{count}} sources",
+    "openSourceNamed": "Open source {{title}}",
+    "unlinkNamed": "Unlink {{title}}",
+    "unlinkSource": "Unlink source",
+    "unlinkTitle": "Unlink source?",
+    "unlinkQuestion": "Remove the connection between “{{source}}” and “{{record}}”?",
+    "unlinkWarning": "Only this connection will be removed. Both records and their other connections will remain in the project.",
+    "unlink": "Unlink"
+  },
+  "toasts": {
+    "connectedRecordUnavailable": "The connected record is no longer available.",
+    "sourceUnavailable": "The source is no longer available.",
+    "sourceOrRecordUnavailable": "The source or connected record is no longer available.",
+    "sourceLinkNotRemoved": "The source link could not be removed.",
+    "sourceUnlinked": "Source unlinked.",
+    "checkDate": "Check the historical date before saving.",
+    "fileUpdated": "File updated.",
+    "enterFileName": "Enter a file name before saving.",
+    "fileRenamed": "File renamed.",
+    "fileNoLongerLinked": "This file is no longer linked.",
+    "linkedRecordNotFound": "Linked record not found.",
+    "fileNotUnlinked": "The file could not be unlinked.",
+    "folderCreated": "Folder created.",
+    "folderRenamed": "Folder renamed.",
+    "sourceCreated": "Source created.",
+    "sourceUpdated": "Source updated.",
+    "sourceDeleted": "Source permanently deleted.",
+    "folderDeleted": "Folder permanently deleted.",
+    "filesDeleted_one": "File permanently deleted.",
+    "filesDeleted_other": "Files permanently deleted.",
+    "selectedDeleted": "Selected Archive items permanently deleted.",
+    "placeUnavailable": "The selected place is no longer available.",
+    "placesNotUpdated": "Places could not be updated.",
+    "placeLinksNotUpdated": "Place links could not be updated.",
+    "peopleLinksNotUpdated": "People links could not be updated.",
+    "noPeopleLinked": "No people were linked.",
+    "noEventsLinked": "No events were linked.",
+    "noNotesLinked": "No notes were linked.",
+    "noLinksAdded": "No links were added.",
+    "linkNotRemoved": "The link could not be removed.",
+    "linkRemoved": "Link removed.",
+    "itemMoved": "{{name}} moved to {{path}}.",
+    "filesMoved_one": "{{count}} file moved to {{path}}.",
+    "filesMoved_other": "{{count}} files moved to {{path}}.",
+    "selectedMoved": "Moved selected items to {{path}}.",
+    "moveUndone": "Move undone.",
+    "undo": "Undo",
+    "openFolder": "Open folder",
+    "eventOpenSimulated": "Opening this event is simulated."
+  },
+  "dates": {
+    "unknown": "Unknown"
+  },
+  "entities": {
+    "event": {
+      "fallback": "Event",
+      "meta": "Genealogy event",
+      "title": "Events",
+      "add": "Add events",
+      "empty": "No events linked.",
+      "count_one": "{{count}} event",
+      "count_other": "{{count}} events"
+    },
+    "person": {
+      "fallback": "Person",
+      "title": "People",
+      "add": "Add people",
+      "empty": "No people linked.",
+      "count_one": "{{count}} person",
+      "count_other": "{{count}} people"
+    },
+    "note": {
+      "meta": "No note content",
+      "title": "Notes",
+      "add": "Add notes",
+      "empty": "No notes linked.",
+      "count_one": "{{count}} note",
+      "count_other": "{{count}} notes",
+      "viewAll_one": "View all {{count}} note",
+      "viewAll_other": "View all {{count}} notes"
+    },
+    "place": {
+      "fallback": "Place",
+      "meta": "Place record",
+      "title": "Places",
+      "add": "Add places",
+      "empty": "No places linked.",
+      "count_one": "{{count}} place",
+      "count_other": "{{count}} places"
+    },
+    "photo": {
+      "fallback": "Untitled photo",
+      "meta": "Photo",
+      "title": "Photos",
+      "add": "Add photos",
+      "empty": "No photos linked.",
+      "count_one": "{{count}} photo",
+      "count_other": "{{count}} photos",
+      "viewAll_one": "View all {{count}} photo",
+      "viewAll_other": "View all {{count}} photos"
+    },
+    "source": {
+      "title": "Sources",
+      "add": "Add sources",
+      "empty": "No sources linked.",
+      "count_one": "{{count}} source",
+      "count_other": "{{count}} sources"
+    },
+    "file": {
+      "title": "Files",
+      "add": "Add files",
+      "empty": "No files linked.",
+      "count_one": "{{count}} file",
+      "count_other": "{{count}} files",
+      "viewAll_one": "View all {{count}} file",
+      "viewAll_other": "View all {{count}} files"
+    }
+  },
+  "files": {
+    "untitled": "Untitled file"
+  },
+  "discard": {
+    "title": "Discard changes?",
+    "fileName": "Your unsaved file name will be lost.",
+    "continueEditing": "Continue editing",
+    "discard": "Discard changes",
+    "fileTitle": "Discard file changes?",
+    "fileDetails": "Your unsaved detail changes will be lost."
+  },
+  "filters": {
+    "fields": {
+      "location": "Location",
+      "fileType": "File type",
+      "connections": "Connections",
+      "favourites": "Favourites",
+      "favouritesOnly": "Favourites only",
+      "people": "People",
+      "searchPeople": "Search people",
+      "places": "Places",
+      "searchPlaces": "Search places",
+      "documentDate": "Document date",
+      "source": "Source",
+      "searchSources": "Search sources...",
+      "sourceCategory": "Source category",
+      "connectionStatus": "Connection status",
+      "favouriteSourcesOnly": "Favourite sources only"
+    },
+    "options": {
+      "allArchive": "All Archive",
+      "currentFolder": "Current folder and subfolders",
+      "allTypes": "All types",
+      "pdf": "PDF",
+      "images": "Images",
+      "documents": "Documents",
+      "spreadsheets": "Spreadsheets",
+      "audio": "Audio",
+      "archiveFiles": "Archive files",
+      "allFiles": "All files",
+      "linkedFiles": "Linked files",
+      "unlinkedFiles": "Unlinked files",
+      "allSourceCategories": "All source categories",
+      "anyConnectionStatus": "Any connection status",
+      "withConnections": "With connections",
+      "withoutConnections": "Without connections"
+    },
+    "titleSources": "Filter sources",
+    "titleFiles": "Filter files",
+    "introSources": "Narrow sources by category, connection status, or favourite status.",
+    "introFiles": "Filter files across Archive and choose how results are displayed.",
+    "clear": "Clear",
+    "apply": "Apply",
+    "connectedTo": "Connected to: {{name}}",
+    "favouriteSources": "Favourite sources",
+    "active": "Active Archive filters",
+    "remove": "Remove filter",
+    "clearAll": "Clear all"
+  },
+  "fileTypes": {
+    "folder": "Folder",
+    "pdf": "PDF document",
+    "img": "Image",
+    "audio": "Audio",
+    "sheet": "Spreadsheet",
+    "doc": "Document",
+    "archive": "Archive file",
+    "file": "File"
+  },
+  "connectedFiles": {
+    "thisRecord": {
+      "person": "this person",
+      "place": "this place"
+    },
+    "openNamed": "Open {{name}} in Archive",
+    "unlinkFrom": {
+      "person": "Unlink {{name}} from this person",
+      "note": "Unlink {{name}} from this note",
+      "place": "Unlink {{name}} from this place",
+      "source": "Unlink {{name}} from this source"
+    },
+    "unlinkFile": "Unlink file",
+    "noFilesLinked": "No files linked.",
+    "unlinkTitle": {
+      "person": "Unlink file from person?",
+      "note": "Unlink file from note?",
+      "place": "Unlink file from place?",
+      "source": "Unlink file from source?"
+    },
+    "closeUnlink": "Close unlink confirmation",
+    "notDeleted": "The file will not be deleted.",
+    "unlinkWarning": "Only the connection between “{{file}}” and “{{record}}” will be removed. The file will remain available in Archive and keep all its other connections.",
+    "unlinked": {
+      "person": "File unlinked from person.",
+      "note": "File unlinked from note.",
+      "place": "File unlinked from place.",
+      "source": "File unlinked from source."
+    }
+  },
+  "library": {
+    "allFiles": "All files",
+    "collapseNamed": "Collapse {{name}}",
+    "expandNamed": "Expand {{name}}",
+    "workspace": "Archive workspace",
+    "folderPath": "Folder path",
+    "goToRoot": "Go to {{name}} root",
+    "openNamed": "Open {{name}}",
+    "folderNavigation": "Folder navigation",
+    "goBack": "Go back",
+    "goForward": "Go forward",
+    "goUp": "Go up one level",
+    "currentFolder": "Current folder",
+    "currentFolderNamed": "Current folder: {{name}}",
+    "fileCount_one": "{{count}} file",
+    "fileCount_other": "{{count}} files",
+    "filteredLayout": "Filtered result layout",
+    "filesOnly": "Files only",
+    "folderStructure": "Folder structure",
+    "columns": {
+      "name": "Name",
+      "type": "Type",
+      "updated": "Modified",
+      "size": "Size / Items",
+      "typeLabel": "Type: ",
+      "sizeLabel": "Size / Items: ",
+      "modifiedLabel": "Modified: "
+    },
+    "sortBy": {
+      "name": "Sort by name",
+      "type": "Sort by type",
+      "updated": "Sort by modified date"
+    },
+    "files": "Files",
+    "filesAndFolders": "Archive files and folders",
+    "favourite": "Favourite",
+    "favouriteNamed": "{{name}}, favourite",
+    "open": "Open",
+    "openFolderNamed": "Open folder {{name}}",
+    "select": "Select",
+    "selectAll": "Select all",
+    "selectAllVisible": "Select all visible items",
+    "selectNamed": "Select {{name}}",
+    "deselectNamed": "Deselect {{name}}",
+    "itemCount_one": "{{count}} item",
+    "itemCount_other": "{{count}} items",
+    "matchingFileCount_one": "{{count}} matching file",
+    "matchingFileCount_other": "{{count}} matching files"
+  },
+  "nav": {
+    "label": "Archive navigation",
+    "navigation": "Navigation",
+    "favourites": "Favourites",
+    "sources": "Sources",
+    "folders": "Folders",
+    "folderTree": "Archive folder tree",
+    "noFolders": "No folders yet"
+  },
+  "actions": {
+    "createFolder": "Create folder",
+    "newFolder": "New folder",
+    "addFiles": "Add files",
+    "addSource": "Add source",
+    "move": "Move",
+    "removeFromFavourites": "Remove from favourites",
+    "addToFavourites": "Add to favourites",
+    "moreActions": "More actions",
+    "clearSelection": "Clear selection",
+    "addLinks": "Add links",
+    "deletePermanently": "Delete permanently",
+    "actions": "Actions",
+    "add": "Add",
+    "edit": "Edit",
+    "fileActions": "File actions",
+    "folderActions": "Folder actions",
+    "fileActionsNamed": "File actions for {{name}}",
+    "folderActionsNamed": "Folder actions for {{name}}",
+    "moreActionsFor": "More actions for {{name}}",
+    "moveFile": "Move file",
+    "moveFolder": "Move folder",
+    "openFile": "Open file",
+    "renameFile": "Rename file",
+    "renameFolder": "Rename folder",
+    "sourceActions": "Source actions",
+    "addSourceToFavourites": "Add source to favourites",
+    "removeSourceFromFavourites": "Remove source from favourites"
+  },
+  "bulk": {
+    "selected": {
+      "items_one": "{{count}} item selected",
+      "items_other": "{{count}} items selected",
+      "folders_one": "{{count}} folder selected",
+      "folders_other": "{{count}} folders selected",
+      "files_one": "{{count}} file selected",
+      "files_other": "{{count}} files selected"
+    }
+  },
+  "connections": {
+    "born": "Born {{date}}",
+    "died": "Died {{date}}",
+    "noBroaderPlace": "No broader place recorded",
+    "openInAlbums": "Open {{name}} in Albums",
+    "openNamed": "Open {{name}}",
+    "openPlaceNamed": "Open {{name}} in Places",
+    "openProfileFor": "Open profile for {{name}}",
+    "personProfile": "Person profile",
+    "removeFromSource": "Remove {{name}} from source",
+    "removeLink": "Remove link",
+    "unlink": "Unlink",
+    "unlinkFromSource": "Unlink {{name}} from source",
+    "unlinkNamed": "Unlink {{name}}",
+    "unlinkPhoto": "Unlink photo",
+    "unnamedPerson": "Unnamed person",
+    "unnamedPlace": "Unnamed place"
+  },
+  "deleteDialog": {
+    "title": "Delete permanently?",
+    "folderTitle": "Delete folder permanently?",
+    "sourceTitle": "Delete source permanently?",
+    "cannotUndo": "This action cannot be undone.",
+    "filesImpact_one": "The file and all links to People, Events, Notes, Places, and Sources will be removed. Connected records will not be deleted.",
+    "filesImpact_other": "The files and all links to People, Events, Notes, Places, and Sources will be removed. Connected records will not be deleted.",
+    "nestedFolders_one": "{{count}} nested folder",
+    "nestedFolders_other": "{{count}} nested folders",
+    "folderImpact": "{{folders}} and {{files}} will be permanently deleted. Connections will be removed; connected genealogy records will remain.",
+    "bulkImpact": "Selected folders, their contents, selected files, and file links will be removed. Connected genealogy records will remain.",
+    "sourceCannotRestore": "The Source record cannot be restored.",
+    "sourceImpact": "Its connections will be removed. Linked files, Photos, People, Events, Notes, and Places will not be deleted."
+  },
+  "details": {
+    "addDetails": "Add details",
+    "date": "Date",
+    "dateUnknown": "Date unknown",
+    "details": "Details",
+    "fileName": "File name",
+    "noDescription": "No description",
+    "saveChanges": "Save changes"
+  },
+  "dialogs": {
+    "closeSearch": "Close search",
+    "searchFolders": "Search folders",
+    "newFolder": {
+      "title": "New folder",
+      "intro": "Enter a folder name and choose where it should be created.",
+      "nameLabel": "Name of new folder",
+      "namePlaceholder": "e.g. Civil records",
+      "create": "Create",
+      "createInside": "Create inside",
+      "parentFolder": "Parent folder"
+    },
+    "rename": {
+      "fileTitle": "Rename file",
+      "folderTitle": "Rename folder",
+      "fileIntro": "Update the file name without changing its contents, folder, or links.",
+      "folderIntro": "Update the folder name without changing its contents or location.",
+      "name": "Name",
+      "submit": "Rename"
+    },
+    "source": {
+      "addTitle": "Add source",
+      "editTitle": "Edit source",
+      "intro": "Record where this file or information came from. Only the source name is required.",
+      "basic": "Basic information",
+      "name": "Source name",
+      "namePlaceholder": "e.g. Pawford household register",
+      "chooseCategory": "Choose category",
+      "providedBy": "Where or who did it come from?",
+      "providedByPlaceholder": "Person, archive, website, library, or family collection",
+      "finding": "Finding details",
+      "reference": "Where can it be found?",
+      "referencePlaceholder": "Collection, folder, volume, page, call number, or item",
+      "location": "Source location",
+      "locationPlaceholder": "Find or create a place",
+      "url": "Website or link",
+      "accessed": "Date accessed or received",
+      "accessedPlaceholder": "e.g. 24 May 2026",
+      "notes": "Additional notes",
+      "notesPlaceholder": "Add anything that will help you recognize or find this source again",
+      "save": "Save source",
+      "create": "Create source"
+    }
+  },
+  "dropzone": {
+    "addFilesTo": "Add files to {{name}}",
+    "title": "Drop files here",
+    "copyFolder": "Drop files here to add them to “{{name}}”, or click to choose files.",
+    "copyArchive": "Drop files here to add them to Archive, or click to choose files.",
+    "choose": "Choose files"
+  },
+  "empty": {
+    "noFilesMatch": "No files match these filters.",
+    "noFoldersMatch": "No folders contain matching files.",
+    "changeFilters": "Change or clear the active filters and try again.",
+    "noSources": "No sources found",
+    "noSourcesSearch": "Try a different search term or source type.",
+    "noSourcesCreate": "Create a lightweight source record to document where files and information came from."
+  },
+  "fileSections": {
+    "tagPerson": "Tag person",
+    "addEvent": "Add event",
+    "addNote": "Add note",
+    "addSource": "Add source",
+    "metadata": "File metadata",
+    "noPeople": "No people linked to this file.",
+    "noEvents": "No events linked to this file.",
+    "noNotes": "No notes linked to this file.",
+    "noPlaces": "No places linked to this file.",
+    "noSources": "No sources linked to this file."
+  },
+  "folderInspector": {
+    "newSubfolder": "New subfolder",
+    "addFile": "Add file",
+    "details": "Folder details",
+    "location": "Location",
+    "created": "Created",
+    "folders": "Folders",
+    "files": "Files",
+    "nestedFiles": "Nested files",
+    "selected": "Selected folder",
+    "current": "Current folder"
+  },
+  "imageView": {
+    "empty": "No images in this view",
+    "emptyHint": "Choose another folder or adjust your filters.",
+    "switchToDetails": "Switch to Details",
+    "workspace": "Image view",
+    "viewer": "Image viewer",
+    "previous": "Previous image",
+    "next": "Next image",
+    "fit": "Fit image",
+    "fitWidth": "Fit width",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "details": "Details",
+    "toggleThumbnails": "Show or hide thumbnails",
+    "expand": "Expand viewer",
+    "restore": "Restore viewer",
+    "image": "Image",
+    "imageNumber": "Image number",
+    "ofTotal": "of {{total}}",
+    "thumbnails": "Image thumbnails",
+    "thumbnailLabel": "Image {{index}}: {{name}}",
+    "loading": "Loading image...",
+    "announcement": "Image {{index}} of {{total}}: {{name}}",
+    "loadFailed": "This image could not be loaded.",
+    "retry": "Retry"
+  },
+  "inspector": {
+    "label": "Archive inspector",
+    "actions": "Archive inspector actions",
+    "collapsed": "Archive inspector collapsed",
+    "collapseLabel": "Collapse Archive inspector",
+    "collapse": "Collapse inspector",
+    "openLabel": "Open Archive inspector",
+    "open": "Open inspector",
+    "editFile": "Edit Archive file",
+    "noItemSelected": "No item selected",
+    "selectItem": "Select a file or folder to view its details."
+  },
+  "itemMenu": {
+    "item": "Item",
+    "rename": "Rename"
+  },
+  "linkDialogs": {
+    "selectedFiles_one": "{{count}} selected file",
+    "selectedFiles_other": "{{count}} selected files",
+    "addLinksIntro_one": "Connect the selected file to genealogy records.",
+    "addLinksIntro_other": "Connect the selected files to genealogy records.",
+    "connectSourcesTo": "Connect existing sources to {{name}}.",
+    "photosToSource": "Selected and uploaded photos will be linked to {{name}}."
+  },
+  "linkPicker": {
+    "intro": {
+      "person": "Choose existing people to link. Linking does not move or duplicate records.",
+      "event": "Choose existing events to link. Linking does not move or duplicate records."
+    },
+    "search": {
+      "person": "Search people",
+      "event": "Search events"
+    },
+    "noMatch": {
+      "person": "No matching people.",
+      "event": "No matching events."
+    },
+    "selected": "{{count}} selected",
+    "alreadyLinked": "Already linked"
+  },
+  "metadata": {
+    "folder": "Folder",
+    "dateAdded": "Date added",
+    "dateModified": "Date modified",
+    "originalFilename": "Original filename",
+    "mimeType": "MIME type",
+    "fileId": "File ID"
+  },
+  "move": {
+    "intro": "Choose a destination folder.",
+    "moveSelected": "Move selected items",
+    "moving": "Moving",
+    "moveHere": "Move here",
+    "moveFiles_one": "Move {{count}} file",
+    "moveFiles_other": "Move {{count}} files",
+    "chooseFolder": "Choose a folder",
+    "destination": "Destination",
+    "createDestination": "Create a new destination folder",
+    "folderName": "Folder name",
+    "folderToMove": "Folder to move",
+    "fileToMove": "File to move",
+    "filesToMove": "Files to move",
+    "selectedFiles": "Selected files",
+    "untitledFolder": "Untitled folder",
+    "fileCount_one": "{{count}} file",
+    "fileCount_other": "{{count}} files",
+    "folderCount_one": "{{count}} folder",
+    "folderCount_other": "{{count}} folders",
+    "subfolderCount_one": "{{count}} subfolder",
+    "subfolderCount_other": "{{count}} subfolders",
+    "topLevel": "Top level",
+    "alreadyHere": "Already in this folder",
+    "cannotMoveIntoItself": "Cannot move a folder into itself",
+    "cannotMoveSelectedHere": "Cannot move selected items here",
+    "noFoldersMatch": "No folders match “{{query}}”."
+  },
+  "search": {
+    "sources": "Search sources...",
+    "sourcesLabel": "Search sources",
+    "favourites": "Search favourites",
+    "favouritesInFolder": "Search favourites in this folder",
+    "allFiles": "Search all files...",
+    "thisFolder": "Search this folder...",
+    "files": "Search files",
+    "filesNamed": "Search files: {{query}}"
+  },
+  "sourceFields": {
+    "category": "Category",
+    "obtainedFrom": "Obtained from",
+    "storedAt": "Stored at",
+    "whereFound": "Where can it be found?",
+    "website": "Website or link",
+    "accessed": "Date accessed or received",
+    "notes": "Source notes"
+  },
+  "sourceInspector": {
+    "details": "Source details",
+    "noneSelected": "No source selected",
+    "selectOrCreate": "Select or create a source record."
+  },
+  "toolbar": {
+    "sourceControls": "Source controls",
+    "fileControls": "File controls",
+    "filters": "Filters",
+    "filtersActive_one": "Filters, {{count}} active",
+    "filtersActive_other": "Filters, {{count}} active",
+    "openSourceFilters": "Open source filters",
+    "openFileFilters": "Open file filters",
+    "sortSources": "Sort sources",
+    "sortFiles": "Sort files",
+    "fileView": "File view",
+    "layouts": {
+      "details": "Details view",
+      "tiles": "Icons view",
+      "images": "Image view"
+    }
+  },
+  "unlinkDialog": {
+    "onlyConnection": "Only the connection will be removed.",
+    "bodySource": "“{{record}}” will no longer be linked to the source “{{owner}}”. Neither record will be deleted.",
+    "bodyFile": "“{{record}}” will no longer be linked to the file “{{owner}}”. Neither record will be deleted.",
+    "title": {
+      "person": "Unlink person?",
+      "event": "Unlink event?",
+      "note": "Unlink note?",
+      "place": "Unlink place?",
+      "photo": "Unlink photo?",
+      "source": "Unlink source?",
+      "file": "Unlink file?"
+    }
+  },
+  "documents": {
+    "noOriginal": "This file has no viewable original.",
+    "sampleLoadFailed": "The sample file could not be loaded.",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "noViewer": "No in-app viewer is available for this file.",
+    "loading": "Loading document…",
+    "openFailed": "This document could not be opened:",
+    "importing": "Importing...",
+    "destinationUnavailable": "The import destination is no longer available.",
+    "unsupported": "Unsupported, empty, or over 20 MB.",
+    "added": "Added",
+    "readFailed": "Could not read file",
+    "selectedFiles": "Selected files",
+    "remove": "Remove",
+    "addMore": "Add more files",
+    "chooseFiles": "Choose files",
+    "preparing": "Preparing files…",
+    "folderUnavailable": "This folder is no longer available. Choose another folder.",
+    "adding": "Adding files…",
+    "linkFailed": "Files could not be linked.",
+    "addFailed": "Files could not be added.",
+    "addingTo": "Adding to",
+    "dropLabel": "Choose files or drop them here",
+    "dropTitle": "Drop files here or choose files",
+    "dropDetail": "PNG, JPEG, WebP, TXT, CSV, PDF, DOCX · Up to 20 MB each",
+    "results": "Import results",
+    "done": "Done",
+    "sessionOnly": "Uploaded files are available until page reload."
+  }
+}

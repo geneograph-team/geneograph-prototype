@@ -164,8 +164,11 @@ function archiveFolderAncestors(
     return result;
 }
 
+// Displayed folder path. `canonical` returns the stored names (search, sorting),
+// so a query in the original text still matches a translated sample path.
 function archiveFolderPath(
-    folderId
+    folderId,
+    { canonical = false } = {}
 )
 {
     const folders =
@@ -175,12 +178,12 @@ function archiveFolderPath(
 
     if (!folders.length)
     {
-        return ARCHIVE_ROOT_LABEL;
+        return canonical ? ARCHIVE_ROOT_LABEL : archiveText('library.allFiles');
     }
 
     return folders
         .map(folder =>
-            translateText(folder.name)
+            canonical ? folder.name : archiveFolderDisplayName(folder)
         )
         .join(' / ');
 }

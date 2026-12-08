@@ -1,8 +1,9 @@
-function archiveFormatDate(value, fallback = 'Unknown')
+function archiveFormatDate(value, fallback = undefined)
 {
-    if (value && typeof value === 'object') return formatGenealogyDateLabel(value) || t(fallback);
+    const missing = fallback === undefined ? archiveText('dates.unknown') : fallback;
+    if (value && typeof value === 'object') return formatGenealogyDateLabel(value) || missing;
     const parsed = Date.parse(value || '');
-    if (!Number.isFinite(parsed)) return value || fallback;
+    if (!Number.isFinite(parsed)) return value || missing;
     return new Intl.DateTimeFormat(state.language === 'ru' ? 'ru' : 'en-US', {
         year: 'numeric', month: 'short', day: 'numeric'
     }).format(new Date(parsed));
@@ -61,18 +62,21 @@ function restoreModalChoiceFocus({
     });
 }
 
+// Event titles and descriptions keep the legacy event presentation owner until Places (#673).
 function archiveEventLabel(event)
 {
-    if (!event) return t('Event');
-    const people = (event.personIds || []).map(id => formatPersonFullName(getPerson(id))).filter(Boolean);
-    return [translateText(event.title || event.type || 'Event'), people.join(' & ')].filter(Boolean).join(' · ');
+    if (!event) return archiveText('entities.event.fallback');
+    const people = (event.personIds || []).map(id => peopleDisplayPersonName(getPerson(id))).filter(Boolean);
+    const title = event.title || event.type ? translateText(event.title || event.type) : archiveText('entities.event.fallback');
+    return [title, people.join(' & ')].filter(Boolean).join(' · ');
 }
 
 function archiveEventMeta(event)
 {
     const date = event ? formatGenealogyDateLabel(event) : '';
     const place = getPlaceDisplay(event?.placeId) || event?.placeText || '';
-    return [date, place].filter(Boolean).join(' · ') || translateText(event?.description || 'Genealogy event');
+    return [date, place].filter(Boolean).join(' · ')
+        || (event?.description ? translateText(event.description) : archiveText('entities.event.meta'));
 }
 
 function archiveNoteIdsForFile(file)
@@ -183,47 +187,40 @@ function archiveConnectionIds(
     return [];
 }
 
+// Interface noun forms for a linked record type (titles, counts, actions).
+function archiveEntityText(type, key, options = undefined)
+{
+    return archiveText(`entities.${type}.${key}`, options);
+}
+
 function archiveEntityConfig(type)
 {
     const projectId = currentProjectId();
     const configs = {
         person: {
-            singular: 'person', title: 'People', addLabel: 'Add people',
             records: () => (sampleData.people || []).filter(person => !person.deleted && person.projectId === projectId),
-            label: record => formatPersonFullName(record) || record?.name || 'Person',
+            label: record => peopleDisplayPersonName(record) || archiveText('entities.person.fallback'),
             meta: record =>
                 archiveFilePersonMeta(
                     record
                 )
         },
         event: {
-            singular: 'event', title: 'Events', addLabel: 'Add events',
             records: () => (sampleData.events || []).filter(event => event.projectId === projectId),
             label: archiveEventLabel,
             meta: archiveEventMeta
         },
         note: {
-            singular: 'note', title: 'Notes', addLabel: 'Add notes',
             records: () => typeof getProjectNotes === 'function' ? getProjectNotes(projectId, { includeArchived: false }) : (sampleData.notes || []).filter(note => note.projectId === projectId && !note.archived),
-            label: record => record?.title || 'Untitled note',
-            meta: record => typeof noteExcerpt === 'function' ? (noteExcerpt(record, 90) || 'No note content') : 'Research note'
+            label: record => noteDisplayTitle(record),
+            meta: record => noteExcerpt(record, 90) || archiveText('entities.note.meta')
         },
         place: {
-            singular: 'place', title: 'Places', addLabel: 'Add places',
             records: () => (sampleData.places || []).filter(place => place.projectId === projectId),
-            label: record => record?.name || 'Place',
-            meta: record => (record?.alternativeNames || []).slice(0, 2).join(' · ') || 'Place record'
+            label: record => placeLocalizedDisplayText(record) || archiveText('entities.place.fallback'),
+            meta: record => (record?.alternativeNames || []).slice(0, 2).join(' · ') || archiveText('entities.place.meta')
         },
         photo: {
-            singular:
-            'photo',
-
-            title:
-            'Photos',
-
-            addLabel:
-            'Add photos',
-
             records:
             () =>
                 getProjectPhotos(
@@ -232,9 +229,8 @@ function archiveEntityConfig(type)
 
             label:
             record =>
-                record?.title
-              || record?.filename
-              || 'Untitled photo',
+                rpRecordPickerLabel('photo', record)
+              || archiveText('entities.photo.fallback'),
 
             meta:
             record =>
@@ -247,12 +243,11 @@ function archiveEntityConfig(type)
                 ]
                     .filter(Boolean)
                     .join(' · ')
-              || 'Photo'
+              || archiveText('entities.photo.meta')
         },
         source: {
-            singular: 'source', title: 'Sources', addLabel: 'Add sources',
             records: archiveProjectSources,
-            label: record => record?.title || 'Untitled source',
+            label: record => archiveSourceDisplayTitle(record),
             meta:
             record =>
                 [
@@ -261,16 +256,15 @@ function archiveEntityConfig(type)
                         ''
                     ),
 
-                    record?.providedBy
+                    archiveSourceDisplayField(record, 'providedBy')
                 ]
                     .filter(Boolean)
                     .join(' · ')
-              || 'Source record'
+              || archiveText('sources.record')
         },
         file: {
-            singular: 'file', title: 'Files', addLabel: 'Add files',
             records: archiveProjectFiles,
-            label: record => record?.name || 'Untitled file',
+            label: record => record?.name || archiveText('files.untitled'),
             meta: record => [archiveFileTypeLabel(record), archiveFolderPath(record?.folderId)].filter(Boolean).join(' · ')
         }
     };
@@ -759,8 +753,7 @@ function archiveFileEditDraftFromFile(
           file.id,
 
         description:
-          file.description
-          || '',
+          archiveFileDisplayField(file, 'description'),
 
         documentDate: {
             ...archiveDocumentDateModel(
@@ -881,6 +874,9 @@ function resetArchiveFileEditState()
 
     state.archiveFileEditDraft =
         null;
+
+    state.archiveFileEditDescriptionSession =
+        null;
 }
 
 function beginArchiveFileEdit()
@@ -902,6 +898,9 @@ function beginArchiveFileEdit()
 
     state.archiveFileEditing =
         true;
+
+    state.archiveFileEditDescriptionSession =
+        createLocalizedFieldSession('archiveFile', file, 'description', { projectId: file.projectId });
 
     state.archiveFileEditOriginal = {
         ...draft,
@@ -957,17 +956,19 @@ function saveArchiveFileEdit()
 
     if (!draft)
     {
-        showToast(
-            'Check the historical date before saving.'
-        );
+        showToast(archiveText('toasts.checkDate'), { translated: true });
 
         return;
     }
 
     const beforeSnapshot = JSON.stringify([file.description || '', file.documentDate]);
+    // A translated sample description left as shown keeps its canonical text.
+    const description = resolveLocalizedFieldSession(draft.description, state.archiveFileEditDescriptionSession,
+        { clean: text => String(text ?? '').trim() });
     file.description =
-        draft.description
+        description.value
         || '';
+    if (description.changed) markBuiltInSampleFieldAuthored(file, 'description');
 
     /*
         Store the canonical genealogy-date model.
@@ -1004,9 +1005,7 @@ function saveArchiveFileEdit()
     resetArchiveFileEditState();
     renderArchive();
     requestAnimationFrame(() => main.querySelector('#archiveEditFile')?.focus({ preventScroll: true }));
-    showToast(
-        'File updated.'
-    );
+    showToast(archiveText('toasts.fileUpdated'), { translated: true });
 }
 
 function runAfterArchiveFileEditGuard(
@@ -1018,7 +1017,7 @@ function runAfterArchiveFileEditGuard(
         const value = main.querySelector('#archiveFileNameInput')?.value.trim() || '';
         if (value !== state.archiveFileNameOriginal)
         {
-            openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="archiveDiscardFileNameTitle"><div class="modal-header"><h2 id="archiveDiscardFileNameTitle">${escapeHtml(t('Discard changes?'))}</h2></div><div class="modal-body"><p>${escapeHtml(t('Your unsaved file name will be lost.'))}</p></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(t('Continue editing'))}</button><button class="button danger" type="button" data-discard-file-name>${escapeHtml(t('Discard changes'))}</button></div></div>`);
+            openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="archiveDiscardFileNameTitle" data-i18n-migrated><div class="modal-header"><h2 id="archiveDiscardFileNameTitle">${escapeHtml(archiveText('discard.title'))}</h2></div><div class="modal-body"><p>${escapeHtml(archiveText('discard.fileName'))}</p></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(archiveText('discard.continueEditing'))}</button><button class="button danger" type="button" data-discard-file-name>${escapeHtml(archiveText('discard.discard'))}</button></div></div>`);
             modalBackdrop.querySelector('[data-discard-file-name]')?.addEventListener('click', () =>
             {
                 closeModal();
@@ -1057,17 +1056,18 @@ function runAfterArchiveFileEditGuard(
           class="modal"
           role="dialog"
           aria-modal="true"
+          data-i18n-migrated
           aria-labelledby="discardArchiveFileEditTitle">
 
           <div class="modal-header">
             <div>
               <h2
                 id="discardArchiveFileEditTitle">
-                Discard file changes?
+                ${escapeHtml(archiveText('discard.fileTitle'))}
               </h2>
 
               <p>
-                Your unsaved detail changes will be lost.
+                ${escapeHtml(archiveText('discard.fileDetails'))}
               </p>
             </div>
 
@@ -1075,7 +1075,7 @@ function runAfterArchiveFileEditGuard(
               class="close-button"
               type="button"
               data-close
-              aria-label="Close">
+              aria-label="${escapeHtml(i18nT('common:actions.close'))}">
 
               ${icon.close}
             </button>
@@ -1087,7 +1087,7 @@ function runAfterArchiveFileEditGuard(
               type="button"
               data-close>
 
-              Continue editing
+              ${escapeHtml(archiveText('discard.continueEditing'))}
             </button>
 
             <button
@@ -1095,7 +1095,7 @@ function runAfterArchiveFileEditGuard(
               type="button"
               data-discard-archive-file-edit>
 
-              Discard changes
+              ${escapeHtml(archiveText('discard.discard'))}
             </button>
           </div>
         </div>
@@ -1140,7 +1140,7 @@ function saveArchiveFileRename()
     if (!file || !name)
     {
         input?.focus();
-        showToast(t('Enter a file name before saving.'));
+        showToast(archiveText('toasts.enterFileName'), { translated: true });
         return;
     }
     const previousName = file.name || '';
@@ -1163,6 +1163,6 @@ function saveArchiveFileRename()
     state.archiveFileNameOriginal = '';
     renderArchiveMain();
     requestAnimationFrame(() => main.querySelector('#archiveRenameFile')?.focus({ preventScroll: true }));
-    showToast(t('File renamed.'));
+    showToast(archiveText('toasts.fileRenamed'), { translated: true });
 }
 

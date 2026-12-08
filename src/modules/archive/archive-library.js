@@ -222,6 +222,9 @@ function renderArchiveFolderTree(
                 state.archiveSelectedFolderId
             );
 
+            const folderName =
+                archiveFolderDisplayName(folder);
+
             return `
             <div
               role="treeitem"
@@ -270,13 +273,7 @@ function renderArchiveFolderTree(
                         data-archive-toggle-folder="${escapeHtml(
                             folder.id
                         )}"
-                        aria-label="${
-                            expanded
-                                ? 'Collapse'
-                                : 'Expand'
-                        } ${escapeHtml(
-                            folder.name
-                        )}">
+                        aria-label="${escapeHtml(archiveText(expanded ? 'library.collapseNamed' : 'library.expandNamed', { name: folderName }))}">
 
                         ${icon.chevron}
                       </button>
@@ -297,14 +294,14 @@ function renderArchiveFolderTree(
                         folder.id
                     )}"
                   title="${escapeHtml(
-                        folder.name
+                        folderName
                     )}">
 
                   ${icon.folderyellow}
 
-                  <span>
+                  <span data-user-content>
                     ${escapeHtml(
-                        folder.name
+                        folderName
                     )}
                   </span>
                 </button>
@@ -394,29 +391,30 @@ function renderArchiveSidebar()
     sidebar.innerHTML = `
           <nav
             class="archive-sidebar"
-            aria-label="Archive navigation">
+            data-i18n-migrated
+            aria-label="${escapeHtml(archiveText('nav.label'))}">
 
             <section class="archive-sidebar-section">
               <div class="side-section-title">
-                Navigation
+                ${escapeHtml(archiveText('nav.navigation'))}
               </div>
 
               <div class="side-nav">
                 ${renderArchiveSidebarNavItem(
                     'files',
-                    ARCHIVE_ROOT_LABEL,
+                    archiveText('library.allFiles'),
                     icon.folder
                 )}
 
                 ${renderArchiveSidebarNavItem(
                     'favorites',
-                    'Favourites',
+                    archiveText('nav.favourites'),
                     icon.star
                 )}
 
                 ${renderArchiveSidebarNavItem(
                     'sources',
-                    'Sources',
+                    archiveText('nav.sources'),
                     icon.archive
                 )}
               </div>
@@ -425,23 +423,23 @@ function renderArchiveSidebar()
             ${sourceView ? '' : `
             <section class="archive-sidebar-section archive-sidebar-tree-section">
               <div class="side-section-title with-add">
-                <span>Folders</span>
+                <span>${escapeHtml(archiveText('nav.folders'))}</span>
                 <button
                   class="side-add-button"
                   type="button"
                   data-archive-create-folder
-                  aria-label="Create folder"
-                  title="Create folder">
+                  aria-label="${escapeHtml(archiveText('actions.createFolder'))}"
+                  title="${escapeHtml(archiveText('actions.createFolder'))}">
                   ${icon.plus}
                 </button>
               </div>
               <div
                 class="archive-folder-tree archive-sidebar-folder-tree"
                 role="tree"
-                aria-label="Archive folder tree">
+                aria-label="${escapeHtml(archiveText('nav.folderTree'))}">
                 ${archiveFolderChildren().length
                     ? renderArchiveFolderTree()
-                    : `<div class="sidebar-entity-empty">${escapeHtml(t('No folders yet'))}</div>`}
+                    : `<div class="sidebar-entity-empty">${escapeHtml(archiveText('nav.noFolders'))}</div>`}
               </div>
             </section>
             `}
@@ -632,10 +630,6 @@ function renderArchiveSidebar()
                 { x: event.clientX, y: event.clientY });
         });
     });
-    localizeUI(
-        sidebar
-    );
-
     if (innerWidth > 900)
     {
         sidebar.querySelectorAll('[data-archive-folder]').forEach(button =>
@@ -799,7 +793,6 @@ function archiveSelectDesktopItemWithDiagnosticsBody(root, type, id, event)
                 archiveDiagnosticMeasure(trace, 'domReplace', () => { inspector.outerHTML = markup; });
                 const next = root.querySelector('.archive-inspector');
                 archiveDiagnosticMeasure(trace, 'binding', () => bindArchiveControls(next));
-                archiveDiagnosticMeasure(trace, 'localization', () => localizeUI(next));
                 const scroller = next.querySelector('.archive-inspector-scroll');
                 if (scroller) scroller.scrollTop = scroll;
                 appNavigationObserve();
@@ -938,6 +931,7 @@ function renderArchiveMainWithDiagnosticsBody()
 
     const markup = archiveDiagnosticMeasure(trace, 'markupBuild', () => `
         <div
+          data-i18n-migrated
           class="
             archive-shell
             ${state.archiveFileLayout === 'images' && state.archiveView !== 'sources' ? 'archive-image-shell' : ''}
@@ -958,7 +952,7 @@ function renderArchiveMainWithDiagnosticsBody()
           <section
             class="archive-main"
             tabindex="-1"
-            aria-label="Archive workspace">
+            aria-label="${escapeHtml(archiveText('library.workspace'))}">
 
             ${
                 state.archiveView
@@ -979,7 +973,6 @@ function renderArchiveMainWithDiagnosticsBody()
     archiveDiagnosticMeasure(trace, 'domReplace', () => { main.innerHTML = markup; });
     if (trace) archiveDiagnosticMeasure(trace, 'mount', () => archiveDiagnosticBindRoot(main.querySelector('.archive-shell')));
     archiveDiagnosticMeasure(trace, 'binding', () => bindArchiveControls());
-    archiveDiagnosticMeasure(trace, 'localization', () => localizeUI(main));
     archiveDiagnosticMeasure(trace, 'mount', () => mountArchiveImageView());
     archiveDiagnosticMeasure(trace, 'mount', () => mountArchiveTileThumbnails(main));
     archiveBindResponsiveFiles();
@@ -1058,10 +1051,10 @@ function renderArchiveFilesHeaderActions()
                   button secondary
                 "
                 type="button"
-                data-archive-create-folder aria-label="${escapeHtml(t('New folder'))}" title="${escapeHtml(t('New folder'))}">
+                data-archive-create-folder aria-label="${escapeHtml(archiveText('actions.newFolder'))}" title="${escapeHtml(archiveText('actions.newFolder'))}">
 
                 ${icon.folder}
-                <span>New folder</span>
+                <span>${escapeHtml(archiveText('actions.newFolder'))}</span>
               </button>
             `
         }
@@ -1071,17 +1064,17 @@ function renderArchiveFilesHeaderActions()
             button primary
           "
           type="button"
-          data-archive-add-files aria-label="${escapeHtml(t('Add files'))}" title="${escapeHtml(t('Add files'))}">
+          data-archive-add-files aria-label="${escapeHtml(archiveText('actions.addFiles'))}" title="${escapeHtml(archiveText('actions.addFiles'))}">
 
           ${icon.plus}
-          <span>Add files</span>
+          <span>${escapeHtml(archiveText('actions.addFiles'))}</span>
         </button>
       `;
 }
 
 function archiveSourcesViewSubtitle()
 {
-    return 'Document where your research files and information came from.';
+    return archiveText('sources.viewSubtitle');
 }
 
 function renderArchiveSourcesHeaderActions()
@@ -1095,7 +1088,7 @@ function renderArchiveSourcesHeaderActions()
           data-archive-add-source>
 
           ${icon.plus}
-          Add source
+          ${escapeHtml(archiveText('actions.addSource'))}
         </button>
       `;
 }
@@ -1144,9 +1137,7 @@ function renderArchiveBreadcrumbs()
           === 'favorites';
 
     const rootLabel =
-        favoritesView
-            ? 'Favourites'
-            : ARCHIVE_ROOT_LABEL;
+        archiveText(favoritesView ? 'nav.favourites' : 'library.allFiles');
 
     const rootCurrent =
         !folders.length;
@@ -1156,8 +1147,8 @@ function renderArchiveBreadcrumbs()
           class="
             archive-breadcrumbs
           "
-          aria-label="Folder path" title="${escapeHtml(archiveFolderPath(state.archiveSelectedFolderId) || t(rootLabel))}">
-          <details class="archive-compact-path"><summary aria-label="${escapeHtml(t('Folder path'))}">${icon.folderyellow}</summary><div class="archive-compact-path-menu"><button type="button" data-archive-breadcrumb-root>${escapeHtml(t(rootLabel))}</button>${folders.map(folder => `<button type="button" data-archive-breadcrumb="${escapeHtml(folder.id)}">${escapeHtml(folder.name)}</button>`).join('')}</div></details>
+          aria-label="${escapeHtml(archiveText('library.folderPath'))}" title="${escapeHtml(archiveFolderPath(state.archiveSelectedFolderId) || rootLabel)}">
+          <details class="archive-compact-path"><summary aria-label="${escapeHtml(archiveText('library.folderPath'))}">${icon.folderyellow}</summary><div class="archive-compact-path-menu"><button type="button" data-archive-breadcrumb-root>${escapeHtml(rootLabel)}</button>${folders.map(folder => `<button type="button" data-archive-breadcrumb="${escapeHtml(folder.id)}" data-user-content>${escapeHtml(archiveFolderDisplayName(folder))}</button>`).join('')}</div></details>
 
           <span
             class="
@@ -1200,9 +1191,7 @@ function renderArchiveBreadcrumbs()
                     <button
                       type="button"
                       data-archive-breadcrumb-root
-                      aria-label="Go to ${escapeHtml(
-                            rootLabel
-                        )} root"
+                      aria-label="${escapeHtml(archiveText('library.goToRoot', { name: rootLabel }))}"
                       title="${escapeHtml(
                             rootLabel
                         )}">
@@ -1225,6 +1214,9 @@ function renderArchiveBreadcrumbs()
                         const current =
                             index
                       === folders.length - 1;
+
+                        const folderName =
+                            archiveFolderDisplayName(folder);
 
                         return `
                     <li
@@ -1254,12 +1246,13 @@ function renderArchiveBreadcrumbs()
                                 archive-breadcrumb-current
                               "
                               aria-current="page"
+                              data-user-content
                               title="${escapeHtml(
-                                    folder.name
+                                    folderName
                                 )}">
 
                               ${escapeHtml(
-                                    folder.name
+                                    folderName
                                 )}
                             </span>
                           `
@@ -1269,15 +1262,14 @@ function renderArchiveBreadcrumbs()
                               data-archive-breadcrumb="${escapeHtml(
                                     folder.id
                                 )}"
-                              aria-label="Open ${escapeHtml(
-                                    folder.name
-                                )}"
+                              data-user-content
+                              aria-label="${escapeHtml(archiveText('library.openNamed', { name: folderName }))}"
                               title="${escapeHtml(
-                                    folder.name
+                                    folderName
                                 )}">
 
                               ${escapeHtml(
-                                    folder.name
+                                    folderName
                                 )}
                             </button>
                           `
@@ -1305,25 +1297,25 @@ function renderArchiveLocationRow()
               archive-location-controls
             "
             role="toolbar"
-            aria-label="Folder navigation">
+            aria-label="${escapeHtml(archiveText('library.folderNavigation'))}">
 
             ${renderArchiveLocationButton(
                 'back',
-                'Go back',
+                archiveText('library.goBack'),
                 'archive-location-button--back',
                 !archiveNavigationCanGoBack()
             )}
 
             ${renderArchiveLocationButton(
                 'forward',
-                'Go forward',
+                archiveText('library.goForward'),
                 'archive-location-button--forward',
                 !archiveNavigationCanGoForward()
             )}
 
             ${renderArchiveLocationButton(
                 'up',
-                'Go up one level',
+                archiveText('library.goUp'),
                 'archive-location-button--up',
                 !archiveNavigationCanGoUp()
             )}
@@ -1338,13 +1330,13 @@ function renderArchiveMobileLocation()
 {
     const ancestors = archiveFolderAncestors(state.archiveSelectedFolderId);
     const current = ancestors[ancestors.length - 1];
-    const name = state.archiveView === 'favorites' ? t('Favourites')
-        : current?.name || t(ARCHIVE_ROOT_LABEL);
+    const name = state.archiveView === 'favorites' ? archiveText('nav.favourites')
+        : current ? archiveFolderDisplayName(current) : archiveText('library.allFiles');
     return `<div class="archive-mobile-location">
-        <button type="button" class="archive-mobile-back" data-archive-nav-back aria-label="${escapeHtml(t('Go back'))}" ${archiveNavigationCanGoBack() ? '' : 'disabled'}>${icon.arrow}</button>
+        <button type="button" class="archive-mobile-back" data-archive-nav-back aria-label="${escapeHtml(archiveText('library.goBack'))}" ${archiveNavigationCanGoBack() ? '' : 'disabled'}>${icon.arrow}</button>
         <div class="archive-mobile-location-name"><strong title="${escapeHtml(name)}">${escapeHtml(name)}</strong></div>
-        <details class="archive-mobile-path"><summary aria-label="${escapeHtml(t('Current folder'))}: ${escapeHtml(name)}" title="${escapeHtml(t('Current folder'))}">${icon.folder}</summary>
-            <div class="archive-mobile-path-menu"><button type="button" data-archive-breadcrumb-root>${escapeHtml(t(ARCHIVE_ROOT_LABEL))}</button>${ancestors.map(folder => `<button type="button" data-archive-breadcrumb="${escapeHtml(folder.id)}">${escapeHtml(folder.name)}</button>`).join('')}</div>
+        <details class="archive-mobile-path"><summary aria-label="${escapeHtml(archiveText('library.currentFolderNamed', { name }))}" title="${escapeHtml(archiveText('library.currentFolder'))}">${icon.folder}</summary>
+            <div class="archive-mobile-path-menu"><button type="button" data-archive-breadcrumb-root>${escapeHtml(archiveText('library.allFiles'))}</button>${ancestors.map(folder => `<button type="button" data-archive-breadcrumb="${escapeHtml(folder.id)}" data-user-content>${escapeHtml(archiveFolderDisplayName(folder))}</button>`).join('')}</div>
         </details>
     </div>`;
 }
@@ -1361,11 +1353,7 @@ function renderArchiveFilterResultsBar(
     }
 
     const fileLabel =
-        `${matchingCount} ${
-            matchingCount === 1
-                ? 'file'
-                : 'files'
-        }`;
+        archiveText('library.fileCount', { count: matchingCount });
 
     return `
         <div
@@ -1378,7 +1366,7 @@ function renderArchiveFilterResultsBar(
           <div
             class="archive-filter-presentation"
             role="group"
-            aria-label="Filtered result layout">
+            aria-label="${escapeHtml(archiveText('library.filteredLayout'))}">
 
             <button
               type="button"
@@ -1394,7 +1382,7 @@ function renderArchiveFilterResultsBar(
                   === 'flat'
                 }">
 
-              Files only
+              ${escapeHtml(archiveText('library.filesOnly'))}
             </button>
 
             <button
@@ -1411,7 +1399,7 @@ function renderArchiveFilterResultsBar(
                   === 'folders'
                 }">
 
-              Folder structure
+              ${escapeHtml(archiveText('library.folderStructure'))}
             </button>
           </div>
         </div>
@@ -1430,11 +1418,8 @@ function archiveBulkSelectionLabel()
 {
     const { folders, files } = archiveSelectedBulkItems();
     const count = folders.length + files.length;
-    if (state.language === 'ru') return `${t('Selected')}: ${count}`;
-    const noun = folders.length && files.length ? (count === 1 ? 'item' : 'items')
-        : folders.length ? (count === 1 ? 'folder' : 'folders')
-            : (count === 1 ? 'file' : 'files');
-    return `${count} ${noun} selected`;
+    const kind = folders.length && files.length ? 'items' : folders.length ? 'folders' : 'files';
+    return archiveText(`bulk.selected.${kind}`, { count });
 }
 
 function renderArchiveSelectionBar(files)
@@ -1443,12 +1428,12 @@ function renderArchiveSelectionBar(files)
     if (folders.length + selectedFiles.length < 2) return '';
     const allFavorite = [...folders, ...selectedFiles].every(item => item.favorite);
     return `<div class="archive-selection-bar"><strong>${escapeHtml(archiveBulkSelectionLabel())}</strong><div class="archive-selection-actions">
-        <button class="button secondary" type="button" data-archive-selection-action="move">${escapeHtml(t('Move'))}</button>
-        <button class="button secondary" type="button" data-archive-selection-action="favorite">${escapeHtml(t(allFavorite ? 'Remove from favourites' : 'Add to favourites'))}</button>
-        <button class="button secondary archive-selection-more" type="button" data-archive-selection-more aria-label="${escapeHtml(t('More actions'))}" aria-expanded="false">${icon.more}</button>
-        <button class="button ghost archive-selection-clear" type="button" data-archive-selection-action="clear" aria-label="${escapeHtml(t('Clear selection'))}">${icon.close}</button>
-        ${!folders.length ? `<button hidden type="button" data-archive-selection-action="links">${escapeHtml(t('Add links'))}</button>` : ''}
-        <button hidden type="button" data-archive-selection-action="delete">${escapeHtml(t('Delete permanently'))}</button>
+        <button class="button secondary" type="button" data-archive-selection-action="move">${escapeHtml(archiveText('actions.move'))}</button>
+        <button class="button secondary" type="button" data-archive-selection-action="favorite">${escapeHtml(archiveText(allFavorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites'))}</button>
+        <button class="button secondary archive-selection-more" type="button" data-archive-selection-more aria-label="${escapeHtml(archiveText('actions.moreActions'))}" aria-expanded="false">${icon.more}</button>
+        <button class="button ghost archive-selection-clear" type="button" data-archive-selection-action="clear" aria-label="${escapeHtml(archiveText('actions.clearSelection'))}">${icon.close}</button>
+        ${!folders.length ? `<button hidden type="button" data-archive-selection-action="links">${escapeHtml(archiveText('actions.addLinks'))}</button>` : ''}
+        <button hidden type="button" data-archive-selection-action="delete">${escapeHtml(archiveText('actions.deletePermanently'))}</button>
       </div></div>`;
 }
 
@@ -1467,7 +1452,7 @@ function archiveSortFoldersForTable(
             name: {
                 type: 'text',
                 get: folder =>
-                    folder.name
+                    archiveFolderDisplayName(folder)
             },
 
             updated: {
@@ -1499,7 +1484,7 @@ function archiveSortFoldersForTable(
         },
 
         getFallback:
-          folder => folder.name
+          folder => archiveFolderDisplayName(folder)
     });
 }
 
@@ -1556,17 +1541,10 @@ function renderArchiveFolderTableRow(
             + childFolders;
 
     const itemLabel =
-        filtering
-            ? `${itemCount} ${
-                itemCount === 1
-                    ? 'matching file'
-                    : 'matching files'
-            }`
-            : `${itemCount} ${
-                itemCount === 1
-                    ? 'item'
-                    : 'items'
-            }`;
+        archiveText(filtering ? 'library.matchingFileCount' : 'library.itemCount', { count: itemCount });
+
+    const folderName =
+        archiveFolderDisplayName(folder);
 
     const detailSelected =
         state.archiveSelectedFolderItemId
@@ -1592,7 +1570,7 @@ function renderArchiveFolderTableRow(
 
           <td class="archive-col-check"><input class="albums-select-checkbox" type="checkbox"
             data-archive-folder-checkbox="${escapeHtml(folder.id)}" ${checked ? 'checked' : ''}
-            aria-label="${escapeHtml(t('Select'))}: ${escapeHtml(folder.name)}"></td>
+            aria-label="${escapeHtml(archiveText('library.selectNamed', { name: folderName }))}"></td>
 
           <td>
             <div
@@ -1615,32 +1593,33 @@ function renderArchiveFolderTableRow(
                   ">
 
                   <strong
+                    data-user-content
                     title="${escapeHtml(
-                        folder.name
+                        folderName
                     )}">
 
                     ${escapeHtml(
-                        folder.name
+                        folderName
                     )}
                   </strong>
                 </div>
               </div>
-              <button class="archive-mobile-open-folder" type="button" data-archive-mobile-open-folder="${escapeHtml(folder.id)}" aria-label="${escapeHtml(t('Open folder'))}: ${escapeHtml(folder.name)}">${escapeHtml(t('Open'))}</button>
+              <button class="archive-mobile-open-folder" type="button" data-archive-mobile-open-folder="${escapeHtml(folder.id)}" aria-label="${escapeHtml(archiveText('library.openFolderNamed', { name: folderName }))}">${escapeHtml(archiveText('library.open'))}</button>
             </div>
           </td>
 
           <td>
-            <span class="archive-mobile-cell-label">${escapeHtml(t('Type'))}: </span>Folder
+            <span class="archive-mobile-cell-label">${escapeHtml(archiveText('library.columns.typeLabel'))}</span>${escapeHtml(archiveText('fileTypes.folder'))}
           </td>
 
           <td>
-            <span class="archive-mobile-cell-label">${escapeHtml(t('Size / Items'))}: </span>${escapeHtml(
+            <span class="archive-mobile-cell-label">${escapeHtml(archiveText('library.columns.sizeLabel'))}</span>${escapeHtml(
                 itemLabel
             )}
           </td>
 
           <td>
-            <span class="archive-mobile-cell-label">${escapeHtml(t('Modified'))}: </span>${escapeHtml(
+            <span class="archive-mobile-cell-label">${escapeHtml(archiveText('library.columns.modifiedLabel'))}</span>${escapeHtml(
                 archiveFormatDate(
                     folder.updatedAt
                 || folder.createdAt
@@ -1650,7 +1629,7 @@ function renderArchiveFolderTableRow(
 
           <td style="text-align:center"><button class="archive-row-icon-button ${folder.favorite ? 'active' : ''}"
             type="button" data-archive-toggle-folder-favorite="${escapeHtml(folder.id)}"
-            aria-label="${escapeHtml(t(folder.favorite ? 'Remove from favourites' : 'Add to favourites'))}">${icon.star}</button></td>
+            aria-label="${escapeHtml(archiveText(folder.favorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites'))}">${icon.star}</button></td>
 
           <td>
             <button
@@ -1662,7 +1641,7 @@ function renderArchiveFolderTableRow(
               data-archive-row-id="${escapeHtml(
                     folder.id
                 )}"
-              aria-label="Folder actions">
+              aria-label="${escapeHtml(archiveText('actions.folderActions'))}">
 
               ${icon.more}
             </button>
@@ -1859,13 +1838,7 @@ function renderArchiveFileTableRow(
                         ? 'checked'
                         : ''
                 }
-              aria-label="${escapeHtml(
-                    `${
-                        checked
-                            ? 'Deselect'
-                            : 'Select'
-                    } ${file.name}`
-                )}">
+              aria-label="${escapeHtml(archiveText(checked ? 'library.deselectNamed' : 'library.selectNamed', { name: file.name }))}">
           </td>
 
           <td>
@@ -1882,6 +1855,7 @@ function renderArchiveFileTableRow(
                 ">
 
                 <strong
+                  data-user-content
                   title="${escapeHtml(
                         file.name
                     )}">
@@ -1891,13 +1865,13 @@ function renderArchiveFileTableRow(
                     )}
                 </strong>
 
-                ${secondaryLabel ? `<span>${escapeHtml(secondaryLabel)}</span>` : ''}
+                ${secondaryLabel ? `<span data-user-content>${escapeHtml(secondaryLabel)}</span>` : ''}
               </div>
             </div>
           </td>
 
           <td>
-            <span class="archive-mobile-cell-label">${escapeHtml(t('Type'))}: </span>${escapeHtml(
+            <span class="archive-mobile-cell-label">${escapeHtml(archiveText('library.columns.typeLabel'))}</span>${escapeHtml(
                 archiveFileTypeLabel(
                     file
                 )
@@ -1905,14 +1879,14 @@ function renderArchiveFileTableRow(
           </td>
 
           <td>
-            <span class="archive-mobile-cell-label">${escapeHtml(t('Size / Items'))}: </span>${escapeHtml(
+            <span class="archive-mobile-cell-label">${escapeHtml(archiveText('library.columns.sizeLabel'))}</span>${escapeHtml(
                 formatMediaBytes(file.sizeBytes)
               || '—'
             )}
           </td>
 
           <td>
-            <span class="archive-mobile-cell-label">${escapeHtml(t('Modified'))}: </span>${escapeHtml(
+            <span class="archive-mobile-cell-label">${escapeHtml(archiveText('library.columns.modifiedLabel'))}</span>${escapeHtml(
                 archiveFormatDate(
                     file.updatedAt
                 )
@@ -1938,11 +1912,7 @@ function renderArchiveFileTableRow(
               data-archive-toggle-favorite="${escapeHtml(
                     file.id
                 )}"
-              aria-label="${
-                    file.favorite
-                        ? 'Remove from favourites'
-                        : 'Add to favourites'
-                }">
+              aria-label="${escapeHtml(archiveText(file.favorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites'))}">
 
               ${icon.star}
             </button>
@@ -1958,7 +1928,7 @@ function renderArchiveFileTableRow(
               data-archive-row-id="${escapeHtml(
                     file.id
                 )}"
-              aria-label="File actions">
+              aria-label="${escapeHtml(archiveText('actions.fileActions'))}">
 
               ${icon.more}
             </button>
@@ -1979,7 +1949,7 @@ function renderArchiveFileTableDesktop(
             folders
         );
 
-    const sortHeader = (field, label) => `<button type="button" class="archive-column-sort ${state.archiveFileSort === field ? 'is-active' : ''}" data-archive-column-sort="${field}" aria-label="${escapeHtml(t(`Sort by ${label}`))}">${escapeHtml(t(label))}</button>`;
+    const sortHeader = field => `<button type="button" class="archive-column-sort ${state.archiveFileSort === field ? 'is-active' : ''}" data-archive-column-sort="${field}" aria-label="${escapeHtml(archiveText(`library.sortBy.${field}`))}">${escapeHtml(archiveText(`library.columns.${field}`))}</button>`;
 
     const showGroupLabels =
         Boolean(
@@ -1991,7 +1961,7 @@ function renderArchiveFileTableDesktop(
         ${
             showGroupLabels
                 ? renderArchiveTableGroupRow(
-                    'Folders'
+                    archiveText('nav.folders')
                 )
                 : ''
         }
@@ -2016,7 +1986,7 @@ function renderArchiveFileTableDesktop(
         ${
             showGroupLabels
                 ? renderArchiveTableGroupRow(
-                    'Files'
+                    archiveText('library.files')
                 )
                 : ''
         }
@@ -2041,7 +2011,7 @@ function renderArchiveFileTableDesktop(
             class="
               archive-table
             "
-            aria-label="Archive files and folders">
+            aria-label="${escapeHtml(archiveText('library.filesAndFolders'))}">
 
             <thead>
               <tr>
@@ -2056,43 +2026,43 @@ function renderArchiveFileTableDesktop(
                   "
                   type="checkbox"
                   data-archive-select-all
-                  aria-label="${escapeHtml(t('Select all visible items'))}">
-                <span class="archive-mobile-select-all">${escapeHtml(t('Select all visible items'))}</span>
+                  aria-label="${escapeHtml(archiveText('library.selectAllVisible'))}">
+                <span class="archive-mobile-select-all">${escapeHtml(archiveText('library.selectAllVisible'))}</span>
                 </th>
 
                 <th
                   class="
                     archive-col-name
                   " ${state.archiveFileSort === 'name' ? `aria-sort="${state.archiveFileSortDirection === 'ascending' ? 'ascending' : 'descending'}"` : ''}>
-                  ${sortHeader('name', 'Name')}
+                  ${sortHeader('name')}
                 </th>
 
                 <th
                   class="
                     archive-col-type
                   " ${state.archiveFileSort === 'type' ? `aria-sort="${state.archiveFileSortDirection === 'ascending' ? 'ascending' : 'descending'}"` : ''}>
-                  ${sortHeader('type', 'Type')}
+                  ${sortHeader('type')}
                 </th>
 
                 <th
                   class="
                     archive-col-size
                   ">
-                  Size / Items
+                  ${escapeHtml(archiveText('library.columns.size'))}
                 </th>
 
                 <th
                   class="
                     archive-col-modified
                   " ${state.archiveFileSort === 'updated' ? `aria-sort="${state.archiveFileSortDirection === 'ascending' ? 'ascending' : 'descending'}"` : ''}>
-                  ${sortHeader('updated', 'Modified')}
+                  ${sortHeader('updated')}
                 </th>
 
                 <th
                   class="
                     archive-col-favorite
                   "
-                  aria-label="Favourite">
+                  aria-label="${escapeHtml(archiveText('library.favourite'))}">
 
                   ${icon.star}
                 </th>
@@ -2120,13 +2090,14 @@ function renderArchiveMobileItems(files, folders, showPaths)
         || (state.archiveSelectedFolderIds || []).length > 0;
     const folderRows = folders.map(folder => {
         const checked = (state.archiveSelectedFolderIds || []).includes(folder.id);
+        const folderName = archiveFolderDisplayName(folder);
         return `<li class="archive-mobile-item archive-mobile-folder ${checked ? 'is-checked' : ''}">
-            ${selecting ? `<input class="albums-select-checkbox" type="checkbox" data-archive-folder-checkbox="${escapeHtml(folder.id)}" ${checked ? 'checked' : ''} aria-label="${escapeHtml(t('Select'))}: ${escapeHtml(folder.name)}">` : ''}
-            <button type="button" class="archive-mobile-item-main" data-archive-mobile-folder="${escapeHtml(folder.id)}" aria-current="${state.archiveSelectedFolderItemId === folder.id}" title="${escapeHtml(folder.name)}">
+            ${selecting ? `<input class="albums-select-checkbox" type="checkbox" data-archive-folder-checkbox="${escapeHtml(folder.id)}" ${checked ? 'checked' : ''} aria-label="${escapeHtml(archiveText('library.selectNamed', { name: folderName }))}">` : ''}
+            <button type="button" class="archive-mobile-item-main" data-archive-mobile-folder="${escapeHtml(folder.id)}" aria-current="${state.archiveSelectedFolderItemId === folder.id}" title="${escapeHtml(folderName)}">
                 ${archiveFileIcon({ kind: 'folder' })}
-                <span class="archive-mobile-item-copy"><strong>${escapeHtml(folder.name)}</strong>${folder.favorite ? `<small>${escapeHtml(t('Favourite'))}</small>` : ''}</span>
+                <span class="archive-mobile-item-copy"><strong data-user-content>${escapeHtml(folderName)}</strong>${folder.favorite ? `<small>${escapeHtml(archiveText('library.favourite'))}</small>` : ''}</span>
             </button>
-            <button type="button" class="archive-mobile-item-more" data-archive-row-actions="folder" data-archive-row-id="${escapeHtml(folder.id)}" aria-label="${escapeHtml(t('Folder actions'))}: ${escapeHtml(folder.name)}">${icon.more}</button>
+            <button type="button" class="archive-mobile-item-more" data-archive-row-actions="folder" data-archive-row-id="${escapeHtml(folder.id)}" aria-label="${escapeHtml(archiveText('actions.folderActionsNamed', { name: folderName }))}">${icon.more}</button>
         </li>`;
     }).join('');
     const fileRows = files.map(file => {
@@ -2134,18 +2105,18 @@ function renderArchiveMobileItems(files, folders, showPaths)
         const metadata = showPaths ? archiveFolderPath(file.folderId)
             : [formatMediaBytes(file.sizeBytes), archiveFormatDate(file.updatedAt || file.createdAt)].filter(Boolean).join(' · ');
         return `<li class="archive-mobile-item archive-mobile-file ${checked ? 'is-checked' : ''}">
-            ${selecting ? `<input class="albums-select-checkbox" type="checkbox" data-archive-file-checkbox="${escapeHtml(file.id)}" ${checked ? 'checked' : ''} aria-label="${escapeHtml(t('Select'))}: ${escapeHtml(file.name)}">` : ''}
+            ${selecting ? `<input class="albums-select-checkbox" type="checkbox" data-archive-file-checkbox="${escapeHtml(file.id)}" ${checked ? 'checked' : ''} aria-label="${escapeHtml(archiveText('library.selectNamed', { name: file.name }))}">` : ''}
             <button type="button" class="archive-mobile-item-main" data-archive-mobile-file="${escapeHtml(file.id)}" aria-current="${state.archiveSelectedFileId === file.id}" title="${escapeHtml(file.name)}">
                 ${state.archiveFileLayout === 'details' ? renderArchiveDetailsPreview(file) : archiveFileIcon(file)}
-                <span class="archive-mobile-item-copy"><strong>${escapeHtml(file.name)}</strong><small>${escapeHtml(metadata)}</small></span>
+                <span class="archive-mobile-item-copy"><strong data-user-content>${escapeHtml(file.name)}</strong><small${showPaths ? ' data-user-content' : ''}>${escapeHtml(metadata)}</small></span>
             </button>
-            <button type="button" class="archive-mobile-item-more" data-archive-row-actions="file" data-archive-row-id="${escapeHtml(file.id)}" aria-label="${escapeHtml(t('File actions'))}: ${escapeHtml(file.name)}">${icon.more}</button>
+            <button type="button" class="archive-mobile-item-more" data-archive-row-actions="file" data-archive-row-id="${escapeHtml(file.id)}" aria-label="${escapeHtml(archiveText('actions.fileActionsNamed', { name: file.name }))}">${icon.more}</button>
         </li>`;
     }).join('');
-    return `<div class="archive-mobile-items" aria-label="${escapeHtml(t('Archive files and folders'))}">
-        ${folders.length || files.length ? `<div class="archive-mobile-section-head"><button type="button" data-archive-mobile-select>${escapeHtml(t(selecting ? 'Cancel' : 'Select'))}</button></div>${selecting ? `<label class="archive-mobile-select-all"><input type="checkbox" class="albums-select-checkbox" data-archive-select-all> ${escapeHtml(t('Select all'))}</label>` : ''}` : ''}
-        ${folders.length ? `<section aria-label="${escapeHtml(t('Folders'))}"><h2>${escapeHtml(t('Folders'))}</h2><ul>${folderRows}</ul></section>` : ''}
-        ${files.length ? `<section aria-label="${escapeHtml(t('Files'))}"><h2>${escapeHtml(t('Files'))}</h2><ul>${fileRows}</ul></section>` : ''}
+    return `<div class="archive-mobile-items" aria-label="${escapeHtml(archiveText('library.filesAndFolders'))}">
+        ${folders.length || files.length ? `<div class="archive-mobile-section-head"><button type="button" data-archive-mobile-select>${escapeHtml(selecting ? i18nT('common:actions.cancel') : archiveText('library.select'))}</button></div>${selecting ? `<label class="archive-mobile-select-all"><input type="checkbox" class="albums-select-checkbox" data-archive-select-all> ${escapeHtml(archiveText('library.selectAll'))}</label>` : ''}` : ''}
+        ${folders.length ? `<section aria-label="${escapeHtml(archiveText('nav.folders'))}"><h2>${escapeHtml(archiveText('nav.folders'))}</h2><ul>${folderRows}</ul></section>` : ''}
+        ${files.length ? `<section aria-label="${escapeHtml(archiveText('library.files'))}"><h2>${escapeHtml(archiveText('library.files'))}</h2><ul>${fileRows}</ul></section>` : ''}
     </div>`;
 }
 
@@ -2155,14 +2126,15 @@ function renderArchiveFileTiles(files, folders)
         + (state.archiveSelectedFileIds || []).length > 1;
     const folderTiles = archiveSortFoldersForTable(folders).map(folder => {
         const checked = bulkActive && (state.archiveSelectedFolderIds || []).includes(folder.id);
+        const folderName = archiveFolderDisplayName(folder);
         return `<div class="archive-tile archive-folder-tile ${checked ? 'is-checked' : ''} ${state.archiveSelectedFolderItemId === folder.id ? 'selected-detail' : ''}"
-            data-archive-folder-row="${escapeHtml(folder.id)}" tabindex="0" aria-current="${state.archiveSelectedFolderItemId === folder.id}" aria-label="${escapeHtml(folder.name)}${folder.favorite ? `, ${escapeHtml(t('Favourite'))}` : ''}">
-            ${bulkActive ? `<input class="albums-select-checkbox archive-tile-select" type="checkbox" data-archive-folder-checkbox="${escapeHtml(folder.id)}" ${checked ? 'checked' : ''} aria-label="${escapeHtml(t('Select'))}: ${escapeHtml(folder.name)}">` : ''}
-            <button class="archive-row-icon-button archive-tile-more" type="button" data-archive-row-actions="folder" data-archive-row-id="${escapeHtml(folder.id)}" aria-label="${escapeHtml(t('Folder actions'))}: ${escapeHtml(folder.name)}">${icon.more}</button>
+            data-archive-folder-row="${escapeHtml(folder.id)}" tabindex="0" aria-current="${state.archiveSelectedFolderItemId === folder.id}" aria-label="${escapeHtml(folder.favorite ? archiveText('library.favouriteNamed', { name: folderName }) : folderName)}">
+            ${bulkActive ? `<input class="albums-select-checkbox archive-tile-select" type="checkbox" data-archive-folder-checkbox="${escapeHtml(folder.id)}" ${checked ? 'checked' : ''} aria-label="${escapeHtml(archiveText('library.selectNamed', { name: folderName }))}">` : ''}
+            <button class="archive-row-icon-button archive-tile-more" type="button" data-archive-row-actions="folder" data-archive-row-id="${escapeHtml(folder.id)}" aria-label="${escapeHtml(archiveText('actions.folderActionsNamed', { name: folderName }))}">${icon.more}</button>
             <div class="archive-tile-art">${archiveFileIcon({ kind: 'folder' })}
                 ${folder.favorite ? `<span class="archive-folder-favorite" aria-hidden="true">${icon.star}</span>` : ''}</div>
             <div class="archive-tile-copy">
-                <div class="archive-tile-name-row"><strong title="${escapeHtml(folder.name)}">${escapeHtml(folder.name)}</strong></div>
+                <div class="archive-tile-name-row"><strong data-user-content title="${escapeHtml(folderName)}">${escapeHtml(folderName)}</strong></div>
             </div>
         </div>`;
     }).join('');
@@ -2171,18 +2143,18 @@ function renderArchiveFileTiles(files, folders)
         const preview = archiveFileKind(file) === 'img' ? ' data-archive-tile-preview' : '';
         return `<div class="archive-tile ${checked ? 'is-checked' : ''} ${state.archiveSelectedFileId === file.id ? 'selected-detail' : ''}"
             data-archive-file-row="${escapeHtml(file.id)}" tabindex="0" aria-current="${state.archiveSelectedFileId === file.id}" aria-label="${escapeHtml(file.name)}">
-            ${bulkActive ? `<input class="albums-select-checkbox archive-tile-select" type="checkbox" data-archive-file-checkbox="${escapeHtml(file.id)}" ${checked ? 'checked' : ''} aria-label="${escapeHtml(t('Select'))}: ${escapeHtml(file.name)}">` : ''}
-            <button class="archive-row-icon-button archive-tile-more" type="button" data-archive-row-actions="file" data-archive-row-id="${escapeHtml(file.id)}" aria-label="${escapeHtml(t('File actions'))}: ${escapeHtml(file.name)}">${icon.more}</button>
+            ${bulkActive ? `<input class="albums-select-checkbox archive-tile-select" type="checkbox" data-archive-file-checkbox="${escapeHtml(file.id)}" ${checked ? 'checked' : ''} aria-label="${escapeHtml(archiveText('library.selectNamed', { name: file.name }))}">` : ''}
+            <button class="archive-row-icon-button archive-tile-more" type="button" data-archive-row-actions="file" data-archive-row-id="${escapeHtml(file.id)}" aria-label="${escapeHtml(archiveText('actions.fileActionsNamed', { name: file.name }))}">${icon.more}</button>
             <div class="archive-tile-art"${preview}>${archiveFileIcon(file)}</div>
             <div class="archive-tile-copy">
-                <div class="archive-tile-name-row"><strong title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</strong>
-                    ${file.favorite ? `<span class="archive-tile-favorite" aria-label="${escapeHtml(t('Favourite'))}">${icon.star}</span>` : ''}</div>
+                <div class="archive-tile-name-row"><strong data-user-content title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</strong>
+                    ${file.favorite ? `<span class="archive-tile-favorite" aria-label="${escapeHtml(archiveText('library.favourite'))}">${icon.star}</span>` : ''}</div>
             </div>
         </div>`;
     }).join('');
-    return `<div class="archive-tiles" aria-label="${escapeHtml(t('Archive files and folders'))}">
-        ${folders.length ? `<section><h2>${escapeHtml(t('Folders'))}</h2><div class="archive-tile-grid archive-folder-grid">${folderTiles}</div></section>` : ''}
-        ${files.length ? `<section><h2>${escapeHtml(t('Files'))}</h2><div class="archive-tile-grid">${fileTiles}</div></section>` : ''}
+    return `<div class="archive-tiles" aria-label="${escapeHtml(archiveText('library.filesAndFolders'))}">
+        ${folders.length ? `<section><h2>${escapeHtml(archiveText('nav.folders'))}</h2><div class="archive-tile-grid archive-folder-grid">${folderTiles}</div></section>` : ''}
+        ${files.length ? `<section><h2>${escapeHtml(archiveText('library.files'))}</h2><div class="archive-tile-grid">${fileTiles}</div></section>` : ''}
     </div>`;
 }
 function renderArchiveEmpty(
@@ -2217,8 +2189,7 @@ function renderArchiveFileDropzone(
 )
 {
     const folderName =
-        folder?.name
-        || 'Files';
+        folder ? archiveFolderDisplayName(folder) : archiveText('library.allFiles');
 
     return `
         <button
@@ -2228,9 +2199,7 @@ function renderArchiveFileDropzone(
           "
           type="button"
           data-archive-empty-add-files
-          aria-label="${escapeHtml(
-                `Add files to ${folderName}`
-            )}">
+          aria-label="${escapeHtml(archiveText('dropzone.addFilesTo', { name: folderName }))}">
 
           <span
             class="
@@ -2251,7 +2220,7 @@ function renderArchiveFileDropzone(
                 archive-empty-dropzone-title
               ">
 
-              Drop files here
+              ${escapeHtml(archiveText('dropzone.title'))}
             </strong>
 
             <span
@@ -2259,11 +2228,9 @@ function renderArchiveFileDropzone(
                 archive-empty-dropzone-copy
               ">
 
-              ${escapeHtml(
-                    folder
-                        ? `Drop files here to add them to “${folder.name}”, or click to choose files.`
-                        : 'Drop files here to add them to Archive, or click to choose files.'
-                )}
+              ${escapeHtml(folder
+                    ? archiveText('dropzone.copyFolder', { name: folderName })
+                    : archiveText('dropzone.copyArchive'))}
             </span>
 
             <span
@@ -2271,7 +2238,7 @@ function renderArchiveFileDropzone(
                 button primary archive-empty-dropzone-action
               ">
 
-              Click to choose files
+              ${escapeHtml(archiveText('dropzone.choose'))}
             </span>
           </span>
         </button>
@@ -2348,12 +2315,10 @@ function renderArchiveFilesViewWithDiagnosticsBody()
         || folders.length;
 
     const emptyTitle =
-        flatResults
-            ? 'No files match these filters.'
-            : 'No folders contain matching files.';
+        archiveText(flatResults ? 'empty.noFilesMatch' : 'empty.noFoldersMatch');
 
     const emptyCopy =
-        'Change or clear the active filters and try again.';
+        archiveText('empty.changeFilters');
 
     const presentation = archiveFilesPresentation();
     return `
@@ -2373,7 +2338,7 @@ function renderArchiveFilesViewWithDiagnosticsBody()
                 files
             )}
 
-          ${presentation !== 'desktop' && (archiveMobileSelectMode || state.archiveSelectedFileIds.length || (state.archiveSelectedFolderIds || []).length) ? `<div class="archive-mobile-bulk"><strong>${escapeHtml(archiveBulkSelectionLabel())}</strong><button type="button" data-archive-mobile-bulk-actions ${state.archiveSelectedFileIds.length || (state.archiveSelectedFolderIds || []).length ? '' : 'disabled'}>${escapeHtml(t('Actions'))}</button><button type="button" data-archive-mobile-select aria-label="${escapeHtml(t('Cancel'))}">${icon.close}</button></div>` : ''}
+          ${presentation !== 'desktop' && (archiveMobileSelectMode || state.archiveSelectedFileIds.length || (state.archiveSelectedFolderIds || []).length) ? `<div class="archive-mobile-bulk"><strong>${escapeHtml(archiveBulkSelectionLabel())}</strong><button type="button" data-archive-mobile-bulk-actions ${state.archiveSelectedFileIds.length || (state.archiveSelectedFolderIds || []).length ? '' : 'disabled'}>${escapeHtml(archiveText('actions.actions'))}</button><button type="button" data-archive-mobile-select aria-label="${escapeHtml(i18nT('common:actions.cancel'))}">${icon.close}</button></div>` : ''}
 
           ${
                 state.archiveFileLayout === 'images'
@@ -2447,7 +2412,7 @@ function archiveToolbarSearchPlaceholder()
         archiveToolbarIsSources()
     )
     {
-        return 'Search sources...';
+        return archiveText('search.sources');
     }
 
     if (
@@ -2455,16 +2420,10 @@ function archiveToolbarSearchPlaceholder()
           === 'favorites'
     )
     {
-        return state.archiveSearchScope
-          === 'all'
-            ? 'Search favourites'
-            : 'Search favourites in this folder';
+        return archiveText(state.archiveSearchScope === 'all' ? 'search.favourites' : 'search.favouritesInFolder');
     }
 
-    return state.archiveSearchScope
-        === 'all'
-        ? 'Search all files...'
-        : 'Search this folder...';
+    return archiveText(state.archiveSearchScope === 'all' ? 'search.allFiles' : 'search.thisFolder');
 }
 
 let archiveMobileSearchOpen = false;
@@ -2486,11 +2445,7 @@ function renderArchiveToolbar()
           class="
             archive-toolbar ${sourcesView ? '' : 'archive-files-toolbar'} ${archiveMobileSearchOpen ? 'mobile-search-open' : ''}
           "
-          aria-label="${
-                sourcesView
-                    ? 'Source controls'
-                    : 'File controls'
-            }">
+          aria-label="${escapeHtml(archiveText(sourcesView ? 'toolbar.sourceControls' : 'toolbar.fileControls'))}">
 
           ${sourcesView ? '' : '<div class="archive-toolbar-main">'}
           <div
@@ -2498,17 +2453,13 @@ function renderArchiveToolbar()
               archive-toolbar-left
             ">
 
-            ${sourcesView ? '' : `<button class="archive-mobile-search-trigger ${state.archiveSearch?.trim() ? 'has-query' : ''}" type="button" data-archive-mobile-search-open aria-expanded="${archiveMobileSearchOpen}" aria-controls="archiveSearch" aria-label="${escapeHtml(t('Search files') + (state.archiveSearch?.trim() ? `: ${state.archiveSearch.trim()}` : ''))}" title="${escapeHtml(t('Search files') + (state.archiveSearch?.trim() ? `: ${state.archiveSearch.trim()}` : ''))}">${icon.search}</button>`}
+            ${sourcesView ? '' : `<button class="archive-mobile-search-trigger ${state.archiveSearch?.trim() ? 'has-query' : ''}" type="button" data-archive-mobile-search-open aria-expanded="${archiveMobileSearchOpen}" aria-controls="archiveSearch" aria-label="${escapeHtml(state.archiveSearch?.trim() ? archiveText('search.filesNamed', { query: state.archiveSearch.trim() }) : archiveText('search.files'))}" title="${escapeHtml(state.archiveSearch?.trim() ? archiveText('search.filesNamed', { query: state.archiveSearch.trim() }) : archiveText('search.files'))}">${icon.search}</button>`}
 
             <label
               class="
                 app-search-field
               "
-              aria-label="${
-                    sourcesView
-                        ? 'Search sources'
-                        : 'Search files'
-                }">
+              aria-label="${escapeHtml(archiveText(sourcesView ? 'search.sourcesLabel' : 'search.files'))}">
 
               ${icon.search}
 
@@ -2524,7 +2475,7 @@ function renderArchiveToolbar()
                     searchPlaceholder
                 )}">
             </label>
-            ${sourcesView ? '' : `<button class="archive-mobile-search-close" type="button" data-archive-mobile-search-close aria-label="${escapeHtml(t('Close'))}" title="${escapeHtml(t('Close'))}">${icon.close}</button>`}
+            ${sourcesView ? '' : `<button class="archive-mobile-search-close" type="button" data-archive-mobile-search-close aria-label="${escapeHtml(i18nT('common:actions.close'))}" title="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>`}
           </div>
 
           <div
@@ -2543,13 +2494,9 @@ function renderArchiveToolbar()
               "
               type="button"
               id="archiveFilterButton"
-              aria-label="${
-                    activeFilterCount
-                        ? `Filters, ${activeFilterCount} active`
-                        : sourcesView
-                            ? 'Open source filters'
-                            : 'Open file filters'
-                }"
+              aria-label="${escapeHtml(activeFilterCount
+                    ? archiveText('toolbar.filtersActive', { count: activeFilterCount })
+                    : archiveText(sourcesView ? 'toolbar.openSourceFilters' : 'toolbar.openFileFilters'))}"
               aria-expanded="false">
 
               <span
@@ -2566,7 +2513,7 @@ function renderArchiveToolbar()
               </span>
 
               <span>
-                Filters
+                ${escapeHtml(archiveText('toolbar.filters'))}
               </span>
 
               ${
@@ -2594,23 +2541,21 @@ function renderArchiveToolbar()
                     ? state.archiveSourceSortDirection
                     : state.archiveFileSortDirection,
                 ariaLabel:
-                sourcesView
-                    ? 'Sort sources'
-                    : 'Sort files',
+                archiveText(sourcesView ? 'toolbar.sortSources' : 'toolbar.sortFiles'),
                 options:
                 sourcesView
                     ? APP_SORT_OPTIONS.archiveSources
                     : APP_SORT_OPTIONS.archiveFiles
             })}
-            ${sourcesView ? '' : `<div class="archive-layout-switch" role="group" aria-label="${escapeHtml(t('File view'))}">
-                <button class="toolbar-button archive-layout-button ${state.archiveFileLayout === 'details' ? 'active' : ''}" type="button" data-archive-file-layout="details" aria-label="${escapeHtml(t('Details view'))}" title="${escapeHtml(t('Details view'))}" aria-pressed="${state.archiveFileLayout === 'details'}">${icon.list}</button>
-                <button class="toolbar-button archive-layout-button ${state.archiveFileLayout === 'tiles' ? 'active' : ''}" type="button" data-archive-file-layout="tiles" aria-label="${escapeHtml(t('Icons view'))}" title="${escapeHtml(t('Icons view'))}" aria-pressed="${state.archiveFileLayout === 'tiles'}">${icon.grid}</button>
-                <button class="toolbar-button archive-layout-button ${state.archiveFileLayout === 'images' ? 'active' : ''}" type="button" data-archive-file-layout="images" aria-label="${escapeHtml(t('Image view'))}" title="${escapeHtml(t('Image view'))}" aria-pressed="${state.archiveFileLayout === 'images'}">${icon.archiveImages}</button>
+            ${sourcesView ? '' : `<div class="archive-layout-switch" role="group" aria-label="${escapeHtml(archiveText('toolbar.fileView'))}">
+                <button class="toolbar-button archive-layout-button ${state.archiveFileLayout === 'details' ? 'active' : ''}" type="button" data-archive-file-layout="details" aria-label="${escapeHtml(archiveText('toolbar.layouts.details'))}" title="${escapeHtml(archiveText('toolbar.layouts.details'))}" aria-pressed="${state.archiveFileLayout === 'details'}">${icon.list}</button>
+                <button class="toolbar-button archive-layout-button ${state.archiveFileLayout === 'tiles' ? 'active' : ''}" type="button" data-archive-file-layout="tiles" aria-label="${escapeHtml(archiveText('toolbar.layouts.tiles'))}" title="${escapeHtml(archiveText('toolbar.layouts.tiles'))}" aria-pressed="${state.archiveFileLayout === 'tiles'}">${icon.grid}</button>
+                <button class="toolbar-button archive-layout-button ${state.archiveFileLayout === 'images' ? 'active' : ''}" type="button" data-archive-file-layout="images" aria-label="${escapeHtml(archiveText('toolbar.layouts.images'))}" title="${escapeHtml(archiveText('toolbar.layouts.images'))}" aria-pressed="${state.archiveFileLayout === 'images'}">${icon.archiveImages}</button>
             </div>`}
-            ${sourcesView ? '' : `<label class="archive-view-picker" title="${escapeHtml(t('File view'))}">${state.archiveFileLayout === 'images' ? icon.archiveImages : state.archiveFileLayout === 'tiles' ? icon.grid : icon.list}<select data-archive-layout-select aria-label="${escapeHtml(t('File view'))}">${[['details', 'Details view'], ['tiles', 'Icons view'], ['images', 'Image view']].map(([value, label]) => `<option value="${value}" ${state.archiveFileLayout === value ? 'selected' : ''}>${escapeHtml(t(label))}</option>`).join('')}</select>${icon.chevron}</label>`}
+            ${sourcesView ? '' : `<label class="archive-view-picker" title="${escapeHtml(archiveText('toolbar.fileView'))}">${state.archiveFileLayout === 'images' ? icon.archiveImages : state.archiveFileLayout === 'tiles' ? icon.grid : icon.list}<select data-archive-layout-select aria-label="${escapeHtml(archiveText('toolbar.fileView'))}">${['details', 'tiles', 'images'].map(value => `<option value="${value}" ${state.archiveFileLayout === value ? 'selected' : ''}>${escapeHtml(archiveText(`toolbar.layouts.${value}`))}</option>`).join('')}</select>${icon.chevron}</label>`}
             ${sourcesView ? '' : '</div></div><div class="archive-toolbar-create">'}
             ${sourcesView ? '' : `<div class="archive-file-create-actions">${renderArchiveFilesHeaderActions()}</div>`}
-            ${sourcesView ? '' : `<button class="button primary archive-mobile-add-files" type="button" data-archive-mobile-add-menu aria-label="${escapeHtml(t('Add'))}" aria-expanded="false">${icon.plus}<span>${escapeHtml(t('Add'))}</span></button>`}
+            ${sourcesView ? '' : `<button class="button primary archive-mobile-add-files" type="button" data-archive-mobile-add-menu aria-label="${escapeHtml(archiveText('actions.add'))}" aria-expanded="false">${icon.plus}<span>${escapeHtml(archiveText('actions.add'))}</span></button>`}
           </div>
         </div>
       `;
@@ -2712,37 +2657,25 @@ function openArchiveFilterPopover(
 
     panel.setAttribute(
         'aria-label',
-        translateText(
-            sourcesView
-                ? 'Filter sources'
-                : 'Filter files'
-        )
+        archiveText(sourcesView ? 'filters.titleSources' : 'filters.titleFiles')
     );
 
     panel.innerHTML = `
-        <div class="shared-filter-panel-header">
+        <div class="shared-filter-panel-header" data-i18n-migrated>
           <div>
             <h3>
-              ${
-                    sourcesView
-                        ? 'Filter sources'
-                        : 'Filter files'
-                }
+              ${escapeHtml(archiveText(sourcesView ? 'filters.titleSources' : 'filters.titleFiles'))}
             </h3>
 
             <p>
-              ${
-                    sourcesView
-                        ? 'Narrow sources by category, connection status, or favourite status.'
-                        : 'Filter files across Archive and choose how results are displayed.'
-                }
+              ${escapeHtml(archiveText(sourcesView ? 'filters.introSources' : 'filters.introFiles'))}
             </p>
           </div>
 
           <button
             class="control-icon-button shared-filter-panel-close"
             type="button"
-            aria-label="Close"
+            aria-label="${escapeHtml(i18nT('common:actions.close'))}"
             data-archive-filter-close>
 
             ${icon.close}
@@ -2757,13 +2690,13 @@ function openArchiveFilterPopover(
             })}
         </div>
 
-        <div class="shared-filter-panel-footer">
+        <div class="shared-filter-panel-footer" data-i18n-migrated>
           <button
             class="text-action"
             type="button"
             data-archive-filter-reset>
 
-            Clear filters
+            ${escapeHtml(archiveText('filters.clear'))}
           </button>
 
           <div class="shared-filter-panel-actions">
@@ -2772,7 +2705,7 @@ function openArchiveFilterPopover(
               type="button"
               data-archive-filter-cancel>
 
-              Cancel
+              ${escapeHtml(i18nT('common:actions.cancel'))}
             </button>
 
             <button
@@ -2780,7 +2713,7 @@ function openArchiveFilterPopover(
               type="button"
               data-archive-filter-apply>
 
-              Apply filters
+              ${escapeHtml(archiveText('filters.apply'))}
             </button>
           </div>
         </div>
@@ -2790,6 +2723,7 @@ function openArchiveFilterPopover(
         panel
     );
 
+    // Shared filter field builders still carry legacy static text (#309).
     localizeUI(panel);
 
     const controller =
@@ -2990,12 +2924,9 @@ function archiveActiveToolbarFilters()
               'sourceTarget',
 
                 label:
-              `${t('Connected to')}: ${
-                  connectedSourceTargetLabel(
-                      targetFilter.targetType,
-                      targetFilter.target
-                  )
-              }`
+              archiveText('filters.connectedTo', {
+                  name: connectedSourceTargetLabel(targetFilter.targetType, targetFilter.target)
+              })
             });
         }
         if (
@@ -3026,14 +2957,9 @@ function archiveActiveToolbarFilters()
               'sourceConnections',
 
                 label:
-              state.archiveSourceConnectionFilter
-                === 'linked'
-                  ? translateText(
-                      'With connections'
-                  )
-                  : translateText(
-                      'Without connections'
-                  )
+              archiveText(state.archiveSourceConnectionFilter === 'linked'
+                  ? 'filters.options.withConnections'
+                  : 'filters.options.withoutConnections')
             });
         }
         if (
@@ -3045,9 +2971,7 @@ function archiveActiveToolbarFilters()
               'sourceFavouriteOnly',
 
                 label:
-              translateText(
-                  'Favourite sources'
-              )
+              archiveText('filters.favouriteSources')
             });
         }
 
@@ -3114,7 +3038,7 @@ function renderArchiveActiveFilterbar()
           class="
             module-active-filterbar
           "
-          aria-label="Active Archive filters">
+          aria-label="${escapeHtml(archiveText('filters.active'))}">
 
           ${filters
                 .map(filter => `
@@ -3128,7 +3052,7 @@ function renderArchiveActiveFilterbar()
                   class="
                     active-filter-chip-copy
                   "
-                  ${['personIds', 'placeIds', 'sourceId'].includes(filter.key) ? 'data-user-content' : ''}>
+                  ${['personIds', 'placeIds', 'sourceId', 'sourceTarget'].includes(filter.key) ? 'data-user-content' : ''}>
 
                   ${escapeHtml(
                         filter.label
@@ -3143,11 +3067,8 @@ function renderArchiveActiveFilterbar()
                   data-archive-remove-filter="${escapeHtml(
                         filter.key
                     )}"
-                  data-i18n-skip
-                  aria-label="${escapeHtml(sharedFilterRemoveValueLabel(
-                        ['personIds', 'placeIds', 'sourceId'].includes(filter.key) ? filter.label : translateText(filter.label)
-                    ))}"
-                  title="Remove filter">
+                  aria-label="${escapeHtml(sharedFilterRemoveValueLabel(filter.label))}"
+                  title="${escapeHtml(archiveText('filters.remove'))}">
 
                   ${icon.close}
                 </button>
@@ -3165,7 +3086,7 @@ function renderArchiveActiveFilterbar()
               type="button"
               id="archiveClearFilters">
 
-              Clear all
+              ${escapeHtml(archiveText('filters.clearAll'))}
             </button>
           </span>
         </div>
@@ -3348,18 +3269,16 @@ function archiveSourceOriginLabel(
 {
     if (!source)
     {
-        return 'Source record';
+        return archiveText('sources.record');
     }
 
     const values =
         [
-            source.providedBy,
-            archiveSourceCustodialPlaceLabel(source)
+            archiveSourceDisplayField(source, 'providedBy'),
+            archiveSourceCustodialPlaceDisplayLabel(source)
         ]
             .map(value =>
-                localizedDataFieldValue(
-                    String(value || '').trim()
-                )
+                String(value || '').trim()
             )
             .filter(
                 (
@@ -3415,7 +3334,7 @@ function archiveSourceReferenceLabel(
 
     const values =
         [
-            localizedDataFieldValue(source.reference),
+            archiveSourceDisplayField(source, 'reference'),
             archiveSourceWebsiteHost(
                 source.url
             )
@@ -3443,10 +3362,10 @@ function archiveSourceCategoryGroups(sources)
     const groups = [
         ...SOURCE_CATEGORIES.map(category => ({
             key: category.value,
-            label: category.label,
+            label: localizedSourceCategoryLabel(category.value),
             sources: []
         })),
-        { key: 'uncategorized', label: 'Not categorized', sources: [] }
+        { key: 'uncategorized', label: archiveText('sources.notCategorized'), sources: [] }
     ];
     const byCategory = new Map(groups.map(group => [group.key, group]));
     (sources || []).forEach(source =>
@@ -3479,13 +3398,13 @@ function archiveSourceGroupPreferences()
 function renderArchiveSourceRow(source)
 {
     const selected = state.archiveSelectedSourceId === source.id;
-    const title = localizedDataFieldValue(source.title);
+    const title = archiveSourceDisplayTitle(source);
     const summary = [
         archiveSourceOriginLabel(source),
         archiveSourceReferenceLabel(source)
     ].filter(Boolean).join(' · ');
     const connectionCount = archiveSourceConnectionCount(source);
-    const connectionsLabel = `${t('Connections')}: ${connectionCount}`;
+    const connectionsLabel = archiveText('sources.connectionsCount', { count: connectionCount });
 
     return `
         <div class="archive-source-entry ${selected ? 'selected-detail' : ''}"
@@ -3493,29 +3412,29 @@ function renderArchiveSourceRow(source)
           role="listitem" tabindex="0" aria-label="${escapeHtml(title)}"
           ${selected ? 'aria-current="true"' : ''}>
           <div class="archive-source-entry-main">
-            <strong title="${escapeHtml(title)}">${escapeHtml(title)}</strong>
+            <strong data-user-content title="${escapeHtml(title)}">${escapeHtml(title)}</strong>
             ${summary
-                ? `<span title="${escapeHtml(summary)}">${escapeHtml(summary)}</span>`
+                ? `<span data-user-content title="${escapeHtml(summary)}">${escapeHtml(summary)}</span>`
                 : ''}
           </div>
           <span class="archive-source-entry-connections"
             title="${escapeHtml(connectionsLabel)}"
             aria-label="${escapeHtml(connectionsLabel)}">
-            <span>${escapeHtml(t('Connections'))}:</span>
+            <span>${escapeHtml(archiveText('sources.connectionsLabel'))}</span>
             <strong>${connectionCount}</strong>
           </span>
           <div class="archive-source-entry-actions">
             <button class="archive-row-icon-button ${source.favorite ? 'active' : ''}"
               type="button" data-archive-source-favorite="${escapeHtml(source.id)}"
-              aria-label="${escapeHtml(t(source.favorite
-                  ? 'Remove source from favourites'
-                  : 'Add source to favourites'))}">
+              aria-label="${escapeHtml(archiveText(source.favorite
+                  ? 'actions.removeSourceFromFavourites'
+                  : 'actions.addSourceToFavourites'))}">
               ${icon.star}
             </button>
             <button class="archive-row-icon-button" type="button"
               data-archive-row-actions="source"
               data-archive-row-id="${escapeHtml(source.id)}"
-              aria-label="${escapeHtml(t('Source actions'))}">
+              aria-label="${escapeHtml(archiveText('actions.sourceActions'))}">
               ${icon.more}
             </button>
           </div>
@@ -3542,13 +3461,13 @@ function renderArchiveSourceGroups(sources)
 
     return `
         <div class="archive-source-groups" role="region"
-          aria-label="${escapeHtml(t('Sources'))}">
+          aria-label="${escapeHtml(archiveText('nav.sources'))}">
           ${groups.map(group => `
             <details class="archive-source-group"
               data-archive-source-group="${escapeHtml(group.key)}"
               ${revealing || expanded[group.key] ? 'open' : ''}>
               <summary>
-                <strong>${escapeHtml(t(group.label))}</strong>
+                <strong>${escapeHtml(group.label)}</strong>
                 <span class="archive-source-group-count">${group.sources.length}</span>
               </summary>
               <div class="archive-source-group-rows" role="list">
@@ -3582,7 +3501,7 @@ function renderArchiveSourcesViewWithDiagnosticsBody()
 
           ${renderArchivePageHead({
                 title:
-              'Sources',
+              archiveText('nav.sources'),
 
                 subtitle:
               archiveSourcesViewSubtitle(),
@@ -3601,11 +3520,9 @@ function renderArchiveSourcesViewWithDiagnosticsBody()
                         sources
                     )
                     : renderArchiveEmpty(
-                        'No sources found',
+                        archiveText('empty.noSources'),
 
-                        state.archiveSearch
-                            ? 'Try a different search term or source type.'
-                            : 'Create a lightweight source record to document where files and information came from.'
+                        archiveText(state.archiveSearch ? 'empty.noSourcesSearch' : 'empty.noSourcesCreate')
                     )
             }
         </div>

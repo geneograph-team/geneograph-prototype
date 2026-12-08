@@ -1402,6 +1402,60 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     bundleCtx.markBuiltInSampleFieldAuthored(realSilver, 'names.first');
     assert.equal(bundleCtx.isUnchangedBuiltInSampleField('person', realSilver, 'names.first', 'p1'), false);
 
+    // Archive (#671): folder paths and source fields show seed text in RU, keep the stored
+    // English for search, and stop translating once the user edits them.
+    const archiveSlice = (rel, from, to) =>
+    {
+        const src = fs.readFileSync(path.join(root, rel), 'utf8');
+        return to ? src.slice(src.indexOf(from), src.indexOf(to)) : src;
+    };
+    Object.assign(bundleCtx, {
+        archiveFilePersonIds: () => [], archiveNoteIdsForFile: () => [], archiveFilePlaceIds: () => [],
+        archiveUniqueIds: ids => [...new Set((ids || []).filter(Boolean))], getPerson: () => null, getPlace: () => null
+    });
+    vm.runInContext([
+        archiveSlice('src/modules/archive/archive-sources.js'),
+        archiveSlice('src/modules/archive/archive-folder-model.js'),
+        archiveSlice('src/modules/archive/archive-library-model.js', 'function archiveSearchText(', 'function archiveFileHasLinks(')
+    ].join('\n'), bundleCtx, { filename: 'archive-slice.js' });
+    const marriages = realSampleData.archiveFolders.find(folder => folder.id === 'certificates');
+    const marriagesRu = bundleCtx.i18nT('sample:archiveFolders.certificates.name');
+    const familyRu = bundleCtx.i18nT('sample:archiveFolders.pawford.name');
+    assert.notEqual(marriagesRu, 'Marriages');
+    assert.equal(bundleCtx.archiveFolderPath('certificates'), `${familyRu} / ${marriagesRu}`);
+    assert.equal(bundleCtx.archiveFolderPath('certificates', { canonical: true }), 'Family records / Marriages');
+    assert.equal(bundleCtx.archiveFolderPath(null), bundleCtx.i18nT('archive:library.allFiles'));
+    const searchFile = { id: 'af-test', projectId: 'p1', folderId: 'certificates', name: 'scan.jpg', description: '' };
+    const seedSearch = bundleCtx.archiveSearchText(searchFile);
+    assert.ok(seedSearch.includes('marriages'), 'original folder name stays searchable in RU');
+    assert.ok(seedSearch.includes(marriagesRu.toLocaleLowerCase('ru')), 'displayed folder name is searchable');
+    const folderSession = bundleCtx.createLocalizedFieldSession('archiveFolder', marriages, 'name', { projectId: 'p1' });
+    assert.equal(folderSession.displayedValue, marriagesRu);
+    assert.deepEqual({ ...bundleCtx.resolveLocalizedFieldSession(marriagesRu, folderSession) }, { value: 'Marriages', changed: false });
+    const renamed = bundleCtx.resolveLocalizedFieldSession('Weddings', folderSession);
+    marriages.name = renamed.value;
+    bundleCtx.markBuiltInSampleFieldAuthored(marriages, 'name');
+    assert.equal(bundleCtx.archiveFolderDisplayName(marriages), 'Weddings');
+    const editedSearch = bundleCtx.archiveSearchText(searchFile);
+    assert.ok(editedSearch.includes('weddings') && !editedSearch.includes('marriages'), 'edited folder name replaces the seed name in search');
+    const userFolder = { id: 'user-folder', projectId: 'p1', parentId: null, name: 'Marriages' };
+    realSampleData.archiveFolders.push(userFolder);
+    assert.equal(bundleCtx.archiveFolderPath('user-folder'), 'Marriages', 'new folders are authored text, never translated');
+
+    const seedSource = realSampleData.sources.find(source => source.id === 'as1');
+    const seedSourceTitleRu = bundleCtx.i18nT('sample:sources.as1.title');
+    assert.equal(bundleCtx.archiveSourceDisplayTitle(seedSource), seedSourceTitleRu);
+    const titleSession = bundleCtx.createLocalizedFieldSession('source', seedSource, 'title', { projectId: 'p1' });
+    assert.equal(titleSession.displayedValue, seedSourceTitleRu);
+    assert.equal(bundleCtx.resolveLocalizedFieldSession(seedSourceTitleRu, titleSession).value, seedSource.title, 'unchanged source form keeps the stored title');
+    seedSource.title = bundleCtx.resolveLocalizedFieldSession('Pawford register (my copy)', titleSession).value;
+    bundleCtx.markBuiltInSampleFieldAuthored(seedSource, 'title');
+    assert.equal(bundleCtx.archiveSourceDisplayTitle(seedSource), 'Pawford register (my copy)');
+    assert.equal(bundleCtx.archiveSourceDisplayField(seedSource, 'providedBy'), bundleCtx.i18nT('sample:sources.as1.providedBy'), 'other seed fields stay localized');
+    assert.equal(bundleCtx.archiveSourceDisplayTitle({ id: 'user-source', projectId: 'p1', title: 'Pawford County Archive — parish and household registers' }),
+        'Pawford County Archive — parish and household registers', 'new sources show their authored title');
+    assert.equal(bundleCtx.archiveSourceDisplayTitle({ id: 'empty-source', projectId: 'p1', title: '' }), bundleCtx.i18nT('archive:sources.untitled'));
+
     console.log('i18next foundation, plurals, migrated subtree boundary, and authored-content invariants passed (1000 RU non-sample search haystacks).');
 })().catch(error =>
 {

@@ -107,7 +107,7 @@ function archivePersonFilterOptions()
             person,
 
             label:
-            personResourceDisplayName(
+            peopleDisplayPersonName(
                 person
             ),
             recordKind: 'person', records: [person],
@@ -166,10 +166,7 @@ function archivePlaceFilterOptions()
               placeId,
 
                 label:
-              getPlaceDisplay(
-                  placeId
-              )
-              || place?.name
+              (place ? placeLocalizedDisplayText(place) : '')
               || placeId,
                 recordKind: 'place', records: [place],
 
@@ -194,361 +191,88 @@ function archivePlaceFilterOptions()
         );
 }
 
+// Labels resolve at render time so the schema follows the current language.
+const archiveFilterOption = (value, key) => Object.freeze({
+    value,
+    get label() { return archiveText(`filters.options.${key}`); }
+});
+
+const archiveFilterField = (definition, labelKey, extra = {}) => Object.freeze({
+    ...definition,
+    get label() { return archiveText(`filters.fields.${labelKey}`); },
+    ...(extra.placeholder ? { get placeholder() { return archiveText(`filters.fields.${extra.placeholder}`); } } : {}),
+    ...(extra.checkboxLabel ? { get checkboxLabel() { return archiveText(`filters.fields.${extra.checkboxLabel}`); } } : {})
+});
+
 const archiveFileFilterSchema =
     Object.freeze([
-        Object.freeze({
-            key:
-            'scope',
-
-            label:
-            'Location',
-
-            control:
-            'select',
-
-            defaultValue:
-            'all',
-
-            options:
-            Object.freeze([
-                Object.freeze({
-                    value:
-                  'all',
-
-                    label:
-                  'All Archive'
-                }),
-
-                Object.freeze({
-                    value:
-                  'folder',
-
-                    label:
-                  'Current folder and subfolders'
-                })
+        archiveFilterField({
+            key: 'scope', control: 'select', defaultValue: 'all',
+            options: Object.freeze([archiveFilterOption('all', 'allArchive'), archiveFilterOption('folder', 'currentFolder')])
+        }, 'location'),
+        archiveFilterField({
+            key: 'fileType', control: 'select', defaultValue: 'all',
+            options: Object.freeze([
+                archiveFilterOption('all', 'allTypes'),
+                archiveFilterOption('pdf', 'pdf'),
+                archiveFilterOption('img', 'images'),
+                archiveFilterOption('doc', 'documents'),
+                archiveFilterOption('sheet', 'spreadsheets'),
+                archiveFilterOption('audio', 'audio'),
+                archiveFilterOption('archive', 'archiveFiles')
             ])
-        }),
-
-        Object.freeze({
-            key:
-            'fileType',
-
-            label:
-            'File type',
-
-            control:
-            'select',
-
-            defaultValue:
-            'all',
-
-            options:
-            Object.freeze([
-                Object.freeze({
-                    value:
-                  'all',
-
-                    label:
-                  'All types'
-                }),
-
-                Object.freeze({
-                    value:
-                  'pdf',
-
-                    label:
-                  'PDF'
-                }),
-
-                Object.freeze({
-                    value:
-                  'img',
-
-                    label:
-                  'Images'
-                }),
-
-                Object.freeze({
-                    value:
-                  'doc',
-
-                    label:
-                  'Documents'
-                }),
-
-                Object.freeze({
-                    value:
-                  'sheet',
-
-                    label:
-                  'Spreadsheets'
-                }),
-
-                Object.freeze({
-                    value:
-                  'audio',
-
-                    label:
-                  'Audio'
-                }),
-
-                Object.freeze({
-                    value:
-                  'archive',
-
-                    label:
-                  'Archive files'
-                })
+        }, 'fileType'),
+        archiveFilterField({
+            key: 'connections', control: 'select', defaultValue: 'all',
+            options: Object.freeze([
+                archiveFilterOption('all', 'allFiles'),
+                archiveFilterOption('linked', 'linkedFiles'),
+                archiveFilterOption('unlinked', 'unlinkedFiles')
             ])
-        }),
-
-        Object.freeze({
-            key:
-            'connections',
-
-            label:
-            'Connections',
-
-            control:
-            'select',
-
-            defaultValue:
-            'all',
-
-            options:
-            Object.freeze([
-                Object.freeze({
-                    value:
-                  'all',
-
-                    label:
-                  'All files'
-                }),
-
-                Object.freeze({
-                    value:
-                  'linked',
-
-                    label:
-                  'Linked files'
-                }),
-
-                Object.freeze({
-                    value:
-                  'unlinked',
-
-                    label:
-                  'Unlinked files'
-                })
-            ])
-        }),
-
-        Object.freeze({
-            key:
-            'favouriteOnly',
-
-            label:
-            'Favourites',
-
-            control:
-            'boolean',
-
-            defaultValue:
-            false,
-
-            checkboxLabel:
-            'Favourites only'
-        }),
-
-        Object.freeze({
-            key:
-            'personIds',
-
-            label:
-            'People',
-
-            control:
-            'combobox',
-
-            multiple:
-            true,
-
-            layout:
-            'full',
-
-            placeholder:
-            'Search people',
-
-            defaultValue:
-            Object.freeze([]),
-
-            personSearch: true,
-            getOptions:
-            archivePersonFilterOptions
-        }),
-
-        Object.freeze({
-            key:
-            'placeIds',
-
-            label:
-            'Places',
-
-            control:
-            'combobox',
-
-            multiple:
-            true,
-
-            layout:
-            'full',
-
-            placeholder:
-            'Search places',
-
-            defaultValue:
-            Object.freeze([]),
-
-            getOptions:
-            archivePlaceFilterOptions
-        }),
-
-        Object.freeze({
-            key:
-            'documentYears',
-
-            label:
-            'Document date',
-
-            control:
-            'year-range',
-
-            layout:
-            'full',
-
-            defaultValue:
-            Object.freeze({
-                mode:
-                '',
-
-                from:
-                '',
-
-                to:
-                ''
-            })
-        }),
-        Object.freeze({
-            key: 'sourceId',
-            label: 'Source',
-            control: 'combobox',
-            multiple: false,
-            layout: 'full',
-            placeholder: 'Search sources...',
-            defaultValue: '',
-            getOptions: connectedSourceFilterOptions
-        }),
+        }, 'connections'),
+        archiveFilterField({ key: 'favouriteOnly', control: 'boolean', defaultValue: false },
+            'favourites', { checkboxLabel: 'favouritesOnly' }),
+        archiveFilterField({
+            key: 'personIds', control: 'combobox', multiple: true, layout: 'full',
+            defaultValue: Object.freeze([]), personSearch: true, getOptions: archivePersonFilterOptions
+        }, 'people', { placeholder: 'searchPeople' }),
+        archiveFilterField({
+            key: 'placeIds', control: 'combobox', multiple: true, layout: 'full',
+            defaultValue: Object.freeze([]), getOptions: archivePlaceFilterOptions
+        }, 'places', { placeholder: 'searchPlaces' }),
+        archiveFilterField({
+            key: 'documentYears', control: 'year-range', layout: 'full',
+            defaultValue: Object.freeze({ mode: '', from: '', to: '' })
+        }, 'documentDate'),
+        archiveFilterField({
+            key: 'sourceId', control: 'combobox', multiple: false, layout: 'full',
+            defaultValue: '', getOptions: connectedSourceFilterOptions
+        }, 'source', { placeholder: 'searchSources' })
     ]);
 
 const archiveSourceFilterSchema =
     Object.freeze([
-        Object.freeze({
-            key:
-            'sourceCategory',
-
-            label:
-            'Source category',
-
-            control:
-            'select',
-
-            translateOptions:
-            true,
-
-            defaultValue:
-            'all',
-
-            getOptions:
-            () => [
-                {
-                    value:
-                  'all',
-
-                    label:
-                  'All source categories'
-                },
-
-                ...SOURCE_CATEGORIES.map(
-                    category => ({
-                        value:
-                    category.value,
-
-                        label:
-                    category.label
-                    })
-                ),
-                {
-                    value: 'uncategorized',
-                    label: 'Not categorized'
-                }
+        archiveFilterField({
+            key: 'sourceCategory', control: 'select', defaultValue: 'all',
+            getOptions: () => [
+                { value: 'all', label: archiveText('filters.options.allSourceCategories') },
+                ...SOURCE_CATEGORIES.map(category => ({
+                    value: category.value,
+                    label: localizedSourceCategoryLabel(category.value)
+                })),
+                { value: 'uncategorized', label: archiveText('sources.notCategorized') }
             ]
-        }),
-        Object.freeze({
-            key:
-            'sourceConnections',
-
-            label:
-            'Connection status',
-
-            control:
-            'select',
-
-            defaultValue:
-            'all',
-
-            options:
-            Object.freeze([
-                Object.freeze({
-                    value:
-                  'all',
-
-                    label:
-                  'Any connection status'
-                }),
-
-                Object.freeze({
-                    value:
-                  'linked',
-
-                    label:
-                  'With connections'
-                }),
-
-                Object.freeze({
-                    value:
-                  'unlinked',
-
-                    label:
-                  'Without connections'
-                })
+        }, 'sourceCategory'),
+        archiveFilterField({
+            key: 'sourceConnections', control: 'select', defaultValue: 'all',
+            options: Object.freeze([
+                archiveFilterOption('all', 'anyConnectionStatus'),
+                archiveFilterOption('linked', 'withConnections'),
+                archiveFilterOption('unlinked', 'withoutConnections')
             ])
-        }),
-        Object.freeze({
-            key:
-            'sourceFavouriteOnly',
-
-            label:
-            'Favourites',
-
-            control:
-            'boolean',
-
-            defaultValue:
-            false,
-
-            checkboxLabel:
-            'Favourite sources only'
-        })
+        }, 'connectionStatus'),
+        archiveFilterField({ key: 'sourceFavouriteOnly', control: 'boolean', defaultValue: false },
+            'favourites', { checkboxLabel: 'favouriteSourcesOnly' })
     ]);
 
 function archiveFileFiltersWithDefaults(
@@ -1411,16 +1135,9 @@ function archiveFileKind(file)
 function archiveFileTypeLabel(file)
 {
     const kind = archiveFileKind(file);
-    return ({
-        folder: 'Folder',
-        pdf: 'PDF document',
-        img: 'Image',
-        audio: 'Audio',
-        sheet: 'Spreadsheet',
-        doc: 'Document',
-        archive: 'Archive file',
-        file: file?.type || 'File'
-    })[kind];
+    return kind === 'file'
+        ? file?.type || archiveText('fileTypes.file')
+        : archiveText(`fileTypes.${kind}`);
 }
 
 function renderArchiveDetailsPreview(file)
@@ -1445,7 +1162,7 @@ function connectedFileMeta(
 {
     if (!file)
     {
-        return 'Archive file';
+        return archiveText('fileTypes.archive');
     }
 
     return [
@@ -1459,7 +1176,7 @@ function connectedFileMeta(
     ]
         .filter(Boolean)
         .join(' · ')
-        || 'Archive file';
+        || archiveText('fileTypes.archive');
 }
 
 function connectedFileContextConfig(
@@ -1468,9 +1185,6 @@ function connectedFileContextConfig(
 {
     return {
         person: {
-            noun:
-            'person',
-
             record:
             contextId =>
                 getPerson(
@@ -1479,9 +1193,8 @@ function connectedFileContextConfig(
 
             label:
             record =>
-                formatPersonFullName(record)
-              || record?.name
-              || 'this person',
+                peopleDisplayPersonName(record)
+              || archiveText('connectedFiles.thisRecord.person'),
 
             isLinked:
             (
@@ -1511,9 +1224,6 @@ function connectedFileContextConfig(
         },
 
         note: {
-            noun:
-            'note',
-
             record:
             contextId =>
                 getNote(
@@ -1526,8 +1236,7 @@ function connectedFileContextConfig(
 
             label:
             record =>
-                record?.title
-              || 'Untitled note',
+                noteDisplayTitle(record),
 
             isLinked:
             (
@@ -1557,9 +1266,6 @@ function connectedFileContextConfig(
         },
 
         place: {
-            noun:
-            'place',
-
             record:
             contextId =>
                 getPlace(
@@ -1568,8 +1274,8 @@ function connectedFileContextConfig(
 
             label:
             record =>
-                record?.name
-              || 'this place',
+                placeLocalizedDisplayText(record)
+              || archiveText('connectedFiles.thisRecord.place'),
 
             isLinked:
             (
@@ -1599,9 +1305,6 @@ function connectedFileContextConfig(
         },
 
         source: {
-            noun:
-            'source',
-
             record:
             contextId =>
                 archiveSourceById(
@@ -1610,8 +1313,7 @@ function connectedFileContextConfig(
 
             label:
             record =>
-                record?.title
-              || 'Untitled source',
+                archiveSourceDisplayTitle(record),
 
             isLinked:
             (
@@ -1664,8 +1366,8 @@ function renderConnectedFileItem({
 
     const title =
         file.name
-        || file.title
-        || 'Untitled file';
+        || archiveFileDisplayField(file, 'title')
+        || archiveText('files.untitled');
 
     const meta =
         connectedFileMeta(
@@ -1704,9 +1406,7 @@ function renderConnectedFileItem({
             data-connected-file-id="${escapeHtml(
                 file.id
             )}"
-            aria-label="Open ${escapeHtml(
-                title
-            )} in Archive">
+            aria-label="${escapeHtml(archiveText('connectedFiles.openNamed', { name: title }))}">
 
             ${archiveFileIcon(
                 file
@@ -1721,6 +1421,7 @@ function renderConnectedFileItem({
                 class="
                   connected-file-title
                 "
+                data-user-content
                 title="${escapeHtml(
                     title
                 )}">
@@ -1762,12 +1463,8 @@ function renderConnectedFileItem({
                   data-connected-file-context-id="${escapeHtml(
                         contextId
                     )}"
-                  aria-label="Unlink ${escapeHtml(
-                        title
-                    )} from this ${escapeHtml(
-                        contextConfig.noun
-                    )}"
-                  title="Unlink file">
+                  aria-label="${escapeHtml(archiveText(`connectedFiles.unlinkFrom.${contextType}`, { name: title }))}"
+                  title="${escapeHtml(archiveText('connectedFiles.unlinkFile'))}">
 
                   ${icon.unlink}
                 </button>
@@ -1786,7 +1483,7 @@ function renderConnectedFileList({
         null,
 
     emptyText =
-        'No files linked.',
+        archiveText('connectedFiles.noFilesLinked'),
 
     contextType =
         '',
@@ -1812,6 +1509,7 @@ function renderConnectedFileList({
     {
         return `
           <div
+            data-i18n-migrated
             class="
               connected-file-empty
             ">
@@ -1851,6 +1549,7 @@ function renderConnectedFileList({
 
     return `
         <div
+          data-i18n-migrated
           class="
             connected-file-list
           ">
@@ -1983,9 +1682,7 @@ function openConnectedFileUnlinkConfirm({
         })
     )
     {
-        showToast(
-            'This file is no longer linked.'
-        );
+        showToast(archiveText('toasts.fileNoLongerLinked'), { translated: true });
 
         return;
     }
@@ -1997,17 +1694,15 @@ function openConnectedFileUnlinkConfirm({
 
     if (!contextRecord)
     {
-        showToast(
-            'Linked record not found.'
-        );
+        showToast(archiveText('toasts.linkedRecordNotFound'), { translated: true });
 
         return;
     }
 
     const fileName =
         file.name
-        || file.title
-        || 'Untitled file';
+        || archiveFileDisplayField(file, 'title')
+        || archiveText('files.untitled');
 
     const contextName =
         config.label(
@@ -2022,6 +1717,7 @@ function openConnectedFileUnlinkConfirm({
           "
           role="dialog"
           aria-modal="true"
+          data-i18n-migrated
           aria-labelledby="connectedFileUnlinkTitle">
 
           <div class="modal-header">
@@ -2029,13 +1725,10 @@ function openConnectedFileUnlinkConfirm({
               <h2
                 id="connectedFileUnlinkTitle">
 
-                Unlink file from
-                ${escapeHtml(
-                    config.noun
-                )}?
+                ${escapeHtml(archiveText(`connectedFiles.unlinkTitle.${contextType}`))}
               </h2>
 
-              <p>
+              <p data-user-content>
                 ${escapeHtml(
                     fileName
                 )}
@@ -2048,7 +1741,7 @@ function openConnectedFileUnlinkConfirm({
               "
               type="button"
               data-close
-              aria-label="Close unlink confirmation">
+              aria-label="${escapeHtml(archiveText('connectedFiles.closeUnlink'))}">
 
               ${icon.close}
             </button>
@@ -2067,20 +1760,11 @@ function openConnectedFileUnlinkConfirm({
               ">
 
               <strong>
-                The file will not be deleted.
+                ${escapeHtml(archiveText('connectedFiles.notDeleted'))}
               </strong>
 
               <span>
-                Only the connection between
-                “${escapeHtml(
-                    fileName
-                )}” and
-                “${escapeHtml(
-                    contextName
-                )}” will be removed.
-                The file will remain available
-                in Archive and keep all its
-                other connections.
+                ${escapeHtml(archiveText('connectedFiles.unlinkWarning', { file: fileName, record: contextName }))}
               </span>
             </div>
           </div>
@@ -2094,7 +1778,7 @@ function openConnectedFileUnlinkConfirm({
               type="button"
               data-close>
 
-              Cancel
+              ${escapeHtml(i18nT('common:actions.cancel'))}
             </button>
 
             <button
@@ -2105,7 +1789,7 @@ function openConnectedFileUnlinkConfirm({
               type="button"
               data-confirm-connected-file-unlink>
 
-              Unlink file
+              ${escapeHtml(archiveText('connectedFiles.unlinkFile'))}
             </button>
           </div>
         </div>
@@ -2138,9 +1822,7 @@ function openConnectedFileUnlinkConfirm({
 
                 if (!unlinked)
                 {
-                    showToast(
-                        'The file could not be unlinked.'
-                    );
+                    showToast(archiveText('toasts.fileNotUnlinked'), { translated: true });
 
                     return;
                 }
@@ -2164,11 +1846,7 @@ function openConnectedFileUnlinkConfirm({
                     render();
                 }
 
-                showToast(
-                    `File unlinked from ${
-                        config.noun
-                    }.`
-                );
+                showToast(archiveText(`connectedFiles.unlinked.${contextType}`), { translated: true });
             }
         );
 }

@@ -8,12 +8,9 @@ function archiveMoveFolderPath(
         );
 
     return [
-        ARCHIVE_ROOT_LABEL,
+        archiveText('library.allFiles'),
 
-        ...folders.map(
-            folder =>
-                folder.name
-        )
+        ...folders.map(archiveFolderDisplayName)
     ].join(
         ' / '
     );
@@ -226,19 +223,11 @@ function renderArchiveMoveItemSummary({
             icon.folderyellow;
 
         itemName =
-            movingFolder.name
-          || 'Untitled folder';
+            archiveFolderDisplayName(movingFolder)
+          || archiveText('move.untitledFolder');
 
         itemMeta =
-            `${impact.files} ${
-                impact.files === 1
-                    ? 'file'
-                    : 'files'
-            } · ${impact.folders} ${
-                impact.folders === 1
-                    ? 'subfolder'
-                    : 'subfolders'
-            }`;
+            `${archiveText('move.fileCount', { count: impact.files })} · ${archiveText('move.subfolderCount', { count: impact.folders })}`;
     }
     else if (
         files.length === 1
@@ -249,7 +238,7 @@ function renderArchiveMoveItemSummary({
 
         itemName =
             file.name
-          || 'Untitled file';
+          || archiveText('files.untitled');
 
         itemMeta =
             [
@@ -266,10 +255,10 @@ function renderArchiveMoveItemSummary({
     else
     {
         itemName =
-            `${files.length} files`;
+            archiveText('move.fileCount', { count: files.length });
 
         itemMeta =
-            'Selected files';
+            archiveText('move.selectedFiles');
     }
 
     return `
@@ -283,7 +272,7 @@ function renderArchiveMoveItemSummary({
               archive-move-context-label
             ">
 
-            ${movingFolder ? 'Folder to move' : files.length === 1 ? 'File to move' : 'Files to move'}
+            ${escapeHtml(archiveText(movingFolder ? 'move.folderToMove' : files.length === 1 ? 'move.fileToMove' : 'move.filesToMove'))}
           </span>
 
           <div
@@ -564,13 +553,7 @@ function renderArchiveMoveTreeFolderRows({
                       data-archive-move-toggle="${escapeHtml(
                             folder.id
                         )}"
-                      aria-label="${
-                            expanded
-                                ? 'Collapse'
-                                : 'Expand'
-                        } ${escapeHtml(
-                            folder.name
-                        )}"
+                      aria-label="${escapeHtml(archiveText(expanded ? 'library.collapseNamed' : 'library.expandNamed', { name: archiveFolderDisplayName(folder) }))}"
                       aria-expanded="${String(
                             expanded
                         )}">
@@ -625,9 +608,9 @@ function renderArchiveMoveTreeFolderRows({
                     archive-move-folder-copy
                   ">
 
-                  <strong>
+                  <strong data-user-content>
                     ${escapeHtml(
-                        folder.name
+                        archiveFolderDisplayName(folder)
                     )}
                   </strong>
 
@@ -635,7 +618,7 @@ function renderArchiveMoveTreeFolderRows({
                         isCurrentFolder
                             ? `
                         <span>
-                          ${escapeHtml(t(movingFolderId ? 'Cannot move a folder into itself' : 'Already in this folder'))}
+                          ${escapeHtml(archiveText(movingFolderId ? 'move.cannotMoveIntoItself' : 'move.alreadyHere'))}
                         </span>
                       `
                             : ''
@@ -741,11 +724,7 @@ function renderArchiveMoveTree({
                     "
                     type="button"
                     data-archive-move-toggle="${ARCHIVE_ROOT_PICKER_VALUE}"
-                    aria-label="${
-                        rootExpanded
-                            ? `Collapse ${ARCHIVE_ROOT_LABEL}`
-                            : `Expand ${ARCHIVE_ROOT_LABEL}`
-                    }"
+                    aria-label="${escapeHtml(archiveText(rootExpanded ? 'library.collapseNamed' : 'library.expandNamed', { name: archiveText('library.allFiles') }))}"
                     aria-expanded="${String(
                         rootExpanded
                     )}">
@@ -799,15 +778,15 @@ function renderArchiveMoveTree({
                 ">
 
                 <strong>
-                  ${ARCHIVE_ROOT_LABEL}
+                  ${escapeHtml(archiveText('library.allFiles'))}
                 </strong>
 
                 ${rootCurrent || showRootSubtitle ? `<span>
-                  ${
+                  ${escapeHtml(
                         rootCurrent
-                            ? t(movingFolderId ? 'Cannot move a folder into itself' : 'Already in this folder')
-                            : 'Top level'
-                    }
+                            ? archiveText(movingFolderId ? 'move.cannotMoveIntoItself' : 'move.alreadyHere')
+                            : archiveText('move.topLevel')
+                    )}
                 </span>` : ''}
               </span>
 
@@ -870,8 +849,12 @@ function renderArchiveMoveSearchResults({
                 : []
         );
 
+    const rootLabel =
+        archiveText('library.allFiles');
+
     const rootMatches =
-        `${ARCHIVE_ROOT_LABEL} files${showRootSubtitle ? ' top level' : ''}`
+        [ARCHIVE_ROOT_LABEL, rootLabel, showRootSubtitle ? archiveText('move.topLevel') : '']
+            .join(' ')
             .toLowerCase()
             .includes(
                 normalizedQuery
@@ -904,9 +887,7 @@ function renderArchiveMoveSearchResults({
                 !blockedDescendantIds.has(
                     folder.id
                 )
-            && String(
-                folder.name || ''
-            )
+            && `${folder.name || ''} ${archiveFolderDisplayName(folder)}`
                 .toLowerCase()
                 .includes(
                     normalizedQuery
@@ -924,9 +905,7 @@ function renderArchiveMoveSearchResults({
               archive-move-empty
             ">
 
-            No folders match “${escapeHtml(
-                query
-            )}”.
+            ${escapeHtml(archiveText('move.noFoldersMatch', { query }))}
           </div>
         `;
     }
@@ -976,17 +955,17 @@ function renderArchiveMoveSearchResults({
 
                     <strong>
                       ${archiveMoveHighlightMatch(
-                            ARCHIVE_ROOT_LABEL,
+                            rootLabel,
                             query
                         )}
                     </strong>
 
                     ${rootCurrent || showRootSubtitle ? `<span>
-                      ${
+                      ${escapeHtml(
                             rootCurrent
-                                ? t(movingFolder ? 'Cannot move a folder into itself' : 'Already in this folder')
-                                : 'Top level'
-                        }
+                                ? archiveText(movingFolder ? 'move.cannotMoveIntoItself' : 'move.alreadyHere')
+                                : archiveText('move.topLevel')
+                        )}
                     </span>` : ''}
                   </span>
 
@@ -1056,9 +1035,9 @@ function renderArchiveMoveSearchResults({
                       archive-move-folder-copy
                     ">
 
-                    <strong>
+                    <strong data-user-content>
                       ${archiveMoveHighlightMatch(
-                            folder.name,
+                            archiveFolderDisplayName(folder),
                             query
                         )}
                     </strong>
@@ -1066,7 +1045,7 @@ function renderArchiveMoveSearchResults({
                     <span>
                       ${
                             isCurrentFolder
-                                ? t(movingFolder ? 'Cannot move a folder into itself' : 'Already in this folder')
+                                ? escapeHtml(archiveText(movingFolder ? 'move.cannotMoveIntoItself' : 'move.alreadyHere'))
                                 : escapeHtml(
                                     archiveMoveFolderPath(
                                         archiveFolderParentId(
@@ -1216,10 +1195,10 @@ function openArchiveMoveModal({
 
     const title =
         movingFolder
-            ? 'Move folder'
+            ? archiveText('actions.moveFolder')
             : files.length === 1
-                ? 'Move file'
-                : `Move ${files.length} files`;
+                ? archiveText('actions.moveFile')
+                : archiveText('move.moveFiles', { count: files.length });
 
     openModal(`
         <div
@@ -1228,6 +1207,7 @@ function openArchiveMoveModal({
             archive-move-modal
             resource-picker
           "
+          data-i18n-migrated
           role="dialog"
           aria-modal="true"
           aria-labelledby="archiveMoveTitle">
@@ -1243,7 +1223,7 @@ function openArchiveMoveModal({
               </h2>
 
               <p>
-                Choose a destination folder.
+                ${escapeHtml(archiveText('move.intro'))}
               </p>
             </div>
 
@@ -1251,7 +1231,7 @@ function openArchiveMoveModal({
               class="close-button"
               type="button"
               data-close
-              aria-label="Close">
+              aria-label="${escapeHtml(i18nT('common:actions.close'))}">
 
               ${icon.close}
             </button>
@@ -1330,10 +1310,10 @@ function openArchiveMoveModal({
 
             const breadcrumbs = hasDestination
                 ? [
-                    { id: ARCHIVE_ROOT_PICKER_VALUE, name: t('All files') },
-                    ...archiveFolderAncestors(selectedId).map(folder => ({ id: folder.id, name: folder.name }))
+                    { id: ARCHIVE_ROOT_PICKER_VALUE, name: archiveText('library.allFiles') },
+                    ...archiveFolderAncestors(selectedId).map(folder => ({ id: folder.id, name: archiveFolderDisplayName(folder) }))
                 ]
-                : [{ id: ARCHIVE_ROOT_PICKER_VALUE, name: t('Choose a folder') }];
+                : [{ id: ARCHIVE_ROOT_PICKER_VALUE, name: archiveText('move.chooseFolder') }];
             const currentCrumb = breadcrumbs.at(-1);
             const fullPath = breadcrumbs.map(crumb => crumb.name).join(' / ');
 
@@ -1350,8 +1330,8 @@ function openArchiveMoveModal({
                 contentRoot.innerHTML = `
               <div class="archive-create-folder-path-row">
                 <div class="archive-create-folder-path-context">
-                  <span class="archive-create-folder-path-label">${escapeHtml(t('Destination'))}</span>
-                  <nav class="rp-path archive-folder-path" aria-label="${escapeHtml(t('Destination'))}" aria-live="polite">
+                  <span class="archive-create-folder-path-label">${escapeHtml(archiveText('move.destination'))}</span>
+                  <nav class="rp-path archive-folder-path" aria-label="${escapeHtml(archiveText('move.destination'))}" aria-live="polite">
                     <span class="rp-path-icon" aria-hidden="true">${icon.folderyellow}</span>
                     ${breadcrumbs.slice(0, -1).map((crumb, index) => `<button class="${index ? 'archive-folder-crumb-intermediate' : ''}" type="button" data-archive-move-crumb="${escapeHtml(crumb.id)}" title="${escapeHtml(crumb.name)}">${escapeHtml(crumb.name)}</button><span class="${index ? 'archive-folder-crumb-intermediate' : ''}" aria-hidden="true">${icon.chevron}</span>`).join('')}
                     <span aria-current="page" class="${hasDestination ? '' : 'is-placeholder'}" title="${escapeHtml(fullPath)}">${escapeHtml(currentCrumb.name)}</span>
@@ -1359,13 +1339,13 @@ function openArchiveMoveModal({
                 </div>
                 <div class="archive-folder-inline-search ${searchExpanded ? 'is-expanded' : ''}">
                   <button type="button" class="icon-button" data-archive-move-search-toggle
-                    aria-label="${escapeHtml(t(searchExpanded ? 'Close search' : 'Search folders'))}" aria-expanded="${searchExpanded}" aria-controls="archiveMoveSearch" title="${escapeHtml(t(searchExpanded ? 'Close search' : 'Search folders'))}">${icon.search}</button>
+                    aria-label="${escapeHtml(archiveText(searchExpanded ? 'dialogs.closeSearch' : 'dialogs.searchFolders'))}" aria-expanded="${searchExpanded}" aria-controls="archiveMoveSearch" title="${escapeHtml(archiveText(searchExpanded ? 'dialogs.closeSearch' : 'dialogs.searchFolders'))}">${icon.search}</button>
                   <input id="archiveMoveSearch" type="search" data-archive-move-search
-                    aria-label="${escapeHtml(t('Search folders'))}" placeholder="${escapeHtml(t('Search folders'))}" value="${escapeHtml(query)}" ${searchExpanded ? '' : 'hidden'}>
+                    aria-label="${escapeHtml(archiveText('dialogs.searchFolders'))}" placeholder="${escapeHtml(archiveText('dialogs.searchFolders'))}" value="${escapeHtml(query)}" ${searchExpanded ? '' : 'hidden'}>
                 </div>
                 <button class="button secondary archive-move-item-action" type="button"
-                  data-archive-move-new-folder aria-label="Create a new destination folder">
-                  ${icon.plus}<span>New folder</span>
+                  data-archive-move-new-folder aria-label="${escapeHtml(archiveText('move.createDestination'))}">
+                  ${icon.plus}<span>${escapeHtml(archiveText('actions.newFolder'))}</span>
                 </button>
               </div>
               ${
@@ -1383,7 +1363,7 @@ function openArchiveMoveModal({
                         ">
 
                         <span>
-                          Create inside
+                          ${escapeHtml(archiveText('dialogs.newFolder.createInside'))}
                         </span>
 
                         <strong>
@@ -1402,7 +1382,7 @@ function openArchiveMoveModal({
                           data-archive-move-new-folder-name
                           required
                           maxlength="160"
-                          placeholder="Folder name">
+                          placeholder="${escapeHtml(archiveText('move.folderName'))}">
 
                         <button
                           class="
@@ -1412,7 +1392,7 @@ function openArchiveMoveModal({
                           type="button"
                           data-archive-move-cancel-new-folder>
 
-                          Cancel
+                          ${escapeHtml(i18nT('common:actions.cancel'))}
                         </button>
 
                         <button
@@ -1422,7 +1402,7 @@ function openArchiveMoveModal({
                           "
                           type="submit">
 
-                          Create
+                          ${escapeHtml(archiveText('dialogs.newFolder.create'))}
                         </button>
                       </div>
                     </form>
@@ -1446,15 +1426,15 @@ function openArchiveMoveModal({
                     !archiveMoveHasDestination(selectedId)
               || movingFolder
               || files.length === 1
-                        ? 'Move here'
-                        : `Move ${stats.movableCount} files`;
+                        ? archiveText('move.moveHere')
+                        : archiveText('move.moveFiles', { count: stats.movableCount });
 
                 footerRoot.innerHTML = `
               <button
                 class="button secondary"
                 type="button"
                 data-close>
-                Cancel
+                ${escapeHtml(i18nT('common:actions.cancel'))}
               </button>
 
               <button
@@ -1471,11 +1451,6 @@ function openArchiveMoveModal({
                     .querySelector('[data-close]')
                     ?.addEventListener('click', closeModal);
             }
-
-            // Translate after both the folder picker and footer have been rendered.
-            localizeUI(modal, {
-                suppressObserverReplay: true
-            });
 
             requestAnimationFrame(
                 () =>
@@ -1671,17 +1646,10 @@ function openArchiveMoveModal({
 
             const movedMessage =
                 movingFolder
-                    ? `${
-                        movingFolder.name
-                  || 'Folder'
-                    } moved to ${destinationPath}.`
+                    ? archiveText('toasts.itemMoved', { name: archiveFolderDisplayName(movingFolder) || archiveText('fileTypes.folder'), path: destinationPath })
                     : movedCount === 1
-                        ? `${
-                            stats.movableFiles[0]
-                                ?.name
-                    || 'File'
-                        } moved to ${destinationPath}.`
-                        : `${movedCount} files moved to ${destinationPath}.`;
+                        ? archiveText('toasts.itemMoved', { name: stats.movableFiles[0]?.name || archiveText('fileTypes.file'), path: destinationPath })
+                        : archiveText('toasts.filesMoved', { count: movedCount, path: destinationPath });
 
             const openFolderId =
                 movingFolder
@@ -1692,13 +1660,16 @@ function openArchiveMoveModal({
             renderArchive();
 
             showActionToast({
+                translated:
+              true,
+
                 message:
               movedMessage,
 
                 actions: [
                     {
                         label:
-                  'Undo',
+                  archiveText('toasts.undo'),
 
                         onClick:
                   () =>
@@ -1743,15 +1714,13 @@ function openArchiveMoveModal({
 
                       renderArchive();
 
-                      showToast(
-                          'Move undone.'
-                      );
+                      showToast(archiveText('toasts.moveUndone'), { translated: true });
                   }
                     },
 
                     {
                         label:
-                  'Open folder',
+                  archiveText('toasts.openFolder'),
 
                         onClick:
                   () =>

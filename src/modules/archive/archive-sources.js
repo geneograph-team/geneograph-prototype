@@ -89,21 +89,28 @@ function sourceCategoryLabel(
         || fallback;
 }
 
+// Interface label for a source category; the English label stays the canonical search text.
 function localizedSourceCategoryLabel(
     value,
     fallback =
-        'Not categorized'
+        undefined
 )
 {
-    const label =
-        sourceCategoryLabel(
-            value,
-            fallback
-        );
+    if (SOURCE_CATEGORY_BY_VALUE.has(value)) return archiveText(`sources.categories.${value}.label`);
+    return fallback === undefined ? archiveText('sources.notCategorized') : fallback;
+}
 
-    return label
-        ? translateText(label)
-        : '';
+function localizedSourceCategoryShortLabel(value)
+{
+    return SOURCE_CATEGORY_BY_VALUE.has(value)
+        ? archiveText(`sources.categories.${value}.short`)
+        : archiveText('sources.notCategorized');
+}
+
+// Archive-owned interface text. Authored folder, file and source content never passes through it.
+function archiveText(key, options = undefined)
+{
+    return i18nT('archive:' + key, options);
 }
 
 function archiveFolderById(id, projectId = currentProjectId())
@@ -133,6 +140,31 @@ function archiveSourceById(id, projectId = currentProjectId())
     ) || null;
 }
 
+// Display owners for Archive records: unchanged built-in sample fields follow the
+// interface language through provenance; authored or edited text is shown verbatim.
+function archiveFolderDisplayName(folder)
+{
+    if (!folder) return '';
+    return localizedBuiltInSampleField('archiveFolder', folder, 'name', { projectId: folder.projectId });
+}
+
+function archiveFileDisplayField(file, field)
+{
+    if (!file) return '';
+    return localizedBuiltInSampleField('archiveFile', file, field, { projectId: file.projectId });
+}
+
+function archiveSourceDisplayField(source, field)
+{
+    if (!source) return '';
+    return localizedBuiltInSampleField('source', source, field, { projectId: source.projectId });
+}
+
+function archiveSourceDisplayTitle(source)
+{
+    return archiveSourceDisplayField(source, 'title') || archiveText('sources.untitled');
+}
+
 function archiveSourceCustodialPlace(source)
 {
     const place = source?.placeId ? getPlace(source.placeId) : null;
@@ -145,6 +177,12 @@ function archiveSourceCustodialPlaceLabel(source)
 {
     const place = archiveSourceCustodialPlace(source);
     return place ? placeDisplayText(place) : '';
+}
+
+function archiveSourceCustodialPlaceDisplayLabel(source)
+{
+    const place = archiveSourceCustodialPlace(source);
+    return place ? placeLocalizedDisplayText(place) : '';
 }
 
 const SOURCE_LINK_TARGET_TYPES =
@@ -347,70 +385,44 @@ function connectedSourceTargetLabel(
     target
 )
 {
+    const noun = archiveText(`connected.targetNouns.${SOURCE_LINK_TARGET_TYPES.includes(targetType) ? targetType : 'record'}`);
     if (!target)
     {
-        return 'record';
+        return noun;
     }
 
     if (targetType === 'person')
     {
-        return (
-            personResourceDisplayName(target)
-          || target.name
-          || 'person'
-        );
+        return peopleDisplayPersonName(target) || noun;
     }
 
     if (targetType === 'photo')
     {
-        return (
-            target.title
-          || target.filename
-          || 'photo'
-        );
+        return rpRecordPickerLabel('photo', target) || noun;
     }
 
     if (targetType === 'file')
     {
-        return (
-            target.name
-          || target.title
-          || 'file'
-        );
+        return target.name || archiveFileDisplayField(target, 'title') || noun;
     }
 
     if (targetType === 'event')
     {
-        return (
-            target.title
-          || target.typeLabel
-          || target.type
-          || 'event'
-        );
+        // Event titles keep the legacy presentation owner until Places (#673).
+        return translateText(target.title || target.typeLabel || target.type || '') || noun;
     }
 
     if (targetType === 'note')
     {
-        return (
-            target.title
-          || 'note'
-        );
+        return target.title ? noteDisplayTitle(target) : noun;
     }
 
     if (targetType === 'place')
     {
-        return (
-            placeDisplayText(target)
-          || target.name
-          || 'place'
-        );
+        return placeLocalizedDisplayText(target) || noun;
     }
 
-    return (
-        target.title
-        || target.name
-        || 'record'
-    );
+    return target.title || target.name || noun;
 }
 
 function currentArchiveSourceTargetFilter()
@@ -462,9 +474,7 @@ function openArchiveSourcesForTarget({
 
     if (!target)
     {
-        showToast(
-            'The connected record is no longer available.'
-        );
+        showToast(archiveText('toasts.connectedRecordUnavailable'), { translated: true });
 
         return;
     }
@@ -842,12 +852,12 @@ function connectedSourceOrigin(
     source
 )
 {
-    return localizedDataFieldValue(String(
-        source?.providedBy
-        || archiveSourceCustodialPlaceLabel(source)
+    return String(
+        archiveSourceDisplayField(source, 'providedBy')
+        || archiveSourceCustodialPlaceDisplayLabel(source)
         || ''
-    ).trim())
-      || t('Origin not specified');
+    ).trim()
+      || archiveText('sources.originNotSpecified');
 }
 
 function connectedSourceDetailMeta(
@@ -861,18 +871,11 @@ function connectedSourceDetailMeta(
         );
 
     const reference =
-        localizedDataFieldValue(String(
-            source?.reference
-          || ''
-        ).trim());
+        String(archiveSourceDisplayField(source, 'reference') || '').trim();
 
     const accessed =
         source?.accessedDate
-            ? `${t('Accessed')} ${
-                archiveFormatDate(
-                    source.accessedDate
-                )
-            }`
+            ? archiveText('sources.accessedOn', { date: archiveFormatDate(source.accessedDate) })
             : '';
 
     return [
@@ -887,7 +890,7 @@ function connectedSourceDetailMeta(
     ]
         .filter(Boolean)
         .join(' · ')
-        || 'Source record';
+        || archiveText('sources.record');
 }
 
 function openConnectedSource(
@@ -904,9 +907,7 @@ function openConnectedSource(
 
     if (!source)
     {
-        showToast(
-            'The source is no longer available.'
-        );
+        showToast(archiveText('toasts.sourceUnavailable'), { translated: true });
 
         return;
     }
@@ -964,7 +965,7 @@ function renderConnectedSourceList({
         ),
 
     emptyText =
-        'No sources linked.',
+        archiveText('connected.noSourcesLinked'),
 
     limit = 4,
     showAllWhenEmpty = false,
@@ -984,7 +985,7 @@ function renderConnectedSourceList({
         validSources.slice(0, limit);
 
     const footer = `
-        <div class="panel-section-footer">
+        <div class="panel-section-footer" data-i18n-migrated>
           <button
             class="panel-section-view-all"
             type="button"
@@ -992,9 +993,9 @@ function renderConnectedSourceList({
             data-connected-source-target-type="${escapeHtml(targetType)}"
             data-connected-source-target-id="${escapeHtml(targetId)}"
             data-connected-source-project="${escapeHtml(projectId)}"
-            aria-label="View all ${validSources.length} sources">
+            aria-label="${escapeHtml(archiveText('connected.viewAllSourcesCount', { count: validSources.length }))}">
 
-            <span>View all sources</span>
+            <span>${escapeHtml(archiveText('connected.viewAllSources'))}</span>
 
             <span
               class="panel-section-view-all-icon"
@@ -1016,9 +1017,7 @@ function renderConnectedSourceList({
             .map(source =>
             {
                 const title =
-                    localizedDataFieldValue(
-                        source.title || 'Untitled source'
-                    );
+                    archiveSourceDisplayTitle(source);
 
                 const sourceProjectId =
                     source.projectId
@@ -1053,6 +1052,7 @@ function renderConnectedSourceList({
               <span class="connected-source-copy">
                 <strong
                   class="connected-source-title"
+                  data-user-content
                   title="${escapeHtml(title)}">
 
                   ${escapeHtml(title)}
@@ -1106,9 +1106,7 @@ function renderConnectedSourceList({
                         data-connected-source-project="${escapeHtml(
                             sourceProjectId
                         )}"
-                        aria-label="Open source ${escapeHtml(
-                            title
-                        )}">
+                        aria-label="${escapeHtml(archiveText('connected.openSourceNamed', { title }))}">
 
                         ${mainContent}
                       </button>
@@ -1138,10 +1136,8 @@ function renderConnectedSourceList({
                           data-connected-source-project="${escapeHtml(
                                 sourceProjectId
                             )}"
-                          aria-label="Unlink ${escapeHtml(
-                                title
-                            )}"
-                          title="Unlink source">
+                          aria-label="${escapeHtml(archiveText('connected.unlinkNamed', { title }))}"
+                          title="${escapeHtml(archiveText('connected.unlinkSource'))}">
 
                           ${icon.unlink}
                         </button>
@@ -1156,6 +1152,7 @@ function renderConnectedSourceList({
     return `
         <div
           class="relationship-list connected-source-list"
+          data-i18n-migrated
           data-connected-source-list>
           ${sourceItems}
         </div>
@@ -1184,30 +1181,18 @@ function openConnectedSourceUnlinkConfirm({
 
     if (!source || !target)
     {
-        showToast(
-            t('The source or connected record is no longer available.')
-        );
+        showToast(archiveText('toasts.sourceOrRecordUnavailable'), { translated: true });
         return;
     }
 
-    const sourceLabel =
-        source.title || t('Untitled source');
-
-    const targetLabel =
-        connectedSourceTargetLabel(targetType, target);
-
-    const question = t(
-        'Remove the connection between “{source}” and “{record}”?'
-    ).replace(
-        /\{source\}|\{record\}/g,
-        token =>
-            token === '{source}'
-                ? sourceLabel
-                : targetLabel
-    );
+    const question = archiveText('connected.unlinkQuestion', {
+        source: archiveSourceDisplayTitle(source),
+        record: connectedSourceTargetLabel(targetType, target)
+    });
 
     openModal(`
         <div
+          data-i18n-migrated
           class="modal"
           role="dialog"
           aria-modal="true"
@@ -1217,7 +1202,7 @@ function openConnectedSourceUnlinkConfirm({
           <div class="modal-header">
             <div>
               <h2 id="connectedSourceUnlinkTitle">
-                ${escapeHtml(t('Unlink source?'))}
+                ${escapeHtml(archiveText('connected.unlinkTitle'))}
               </h2>
             </div>
 
@@ -1225,7 +1210,7 @@ function openConnectedSourceUnlinkConfirm({
               class="close-button"
               type="button"
               data-close
-              aria-label="${escapeHtml(t('Close'))}">
+              aria-label="${escapeHtml(i18nT('common:actions.close'))}">
               ${icon.close}
             </button>
           </div>
@@ -1237,9 +1222,7 @@ function openConnectedSourceUnlinkConfirm({
 
             <div class="unlink-relationship-warning">
               <span>
-                ${escapeHtml(t(
-                    'Only this connection will be removed. Both records and their other connections will remain in the project.'
-                ))}
+                ${escapeHtml(archiveText('connected.unlinkWarning'))}
               </span>
             </div>
           </div>
@@ -1249,14 +1232,14 @@ function openConnectedSourceUnlinkConfirm({
               class="button secondary"
               type="button"
               data-close>
-              ${escapeHtml(t('Cancel'))}
+              ${escapeHtml(i18nT('common:actions.cancel'))}
             </button>
 
             <button
               class="button danger"
               type="button"
               data-connected-source-confirm-unlink>
-              ${escapeHtml(t('Unlink'))}
+              ${escapeHtml(archiveText('connected.unlink'))}
             </button>
           </div>
         </div>
@@ -1282,9 +1265,7 @@ function openConnectedSourceUnlinkConfirm({
 
         if (!currentSource || !currentTarget)
         {
-            showToast(t(
-                'The source or connected record is no longer available.'
-            ));
+            showToast(archiveText('toasts.sourceOrRecordUnavailable'), { translated: true });
             return;
         }
 
@@ -1301,9 +1282,7 @@ function openConnectedSourceUnlinkConfirm({
         if (!removed)
         {
             confirmButton.disabled = false;
-            showToast(t(
-                'The source link could not be removed.'
-            ));
+            showToast(archiveText('toasts.sourceLinkNotRemoved'), { translated: true });
             return;
         }
 
@@ -1319,7 +1298,7 @@ function openConnectedSourceUnlinkConfirm({
             });
         }
 
-        showToast(t('Source unlinked.'));
+        showToast(archiveText('toasts.sourceUnlinked'), { translated: true });
     });
 }
 

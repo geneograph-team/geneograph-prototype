@@ -76,7 +76,7 @@ const context = vm.createContext({
     renderArchiveToolbar: () => '', renderArchiveLocationRow: () => '',
     renderArchiveActiveFilterbar: () => '', renderArchiveFilterResultsBar: () => '',
     renderArchiveSelectionBar: () => '', archiveBulkSelectionLabel: () => 'Selected',
-    escapeHtml: value => String(value), t: value => value, icon: { close: '' },
+    escapeHtml: value => String(value), archiveText: key => key, i18nT: key => key, icon: { close: '' },
     renderArchiveMobileItems: () => 'MOBILE_ROWS',
     renderArchiveFileTiles: () => 'DESKTOP_TILES',
     renderArchiveFileTableDesktop: () => 'DESKTOP_TABLE',

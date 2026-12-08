@@ -287,10 +287,10 @@ function archiveBulkLinkSubtitle(
     )
     {
         return files[0].name
-          || 'Untitled file';
+          || archiveText('files.untitled');
     }
 
-    return `${files.length} selected files`;
+    return archiveText('linkDialogs.selectedFiles', { count: files.length });
 }
 
 function finishArchiveBulkLinkAction(
@@ -457,9 +457,7 @@ function openArchiveFilesNoteModal(
 
               if (!result.ok)
               {
-                  showToast(
-                      'No notes were linked.'
-                  );
+                  showToast(archiveText('toasts.noNotesLinked'), { translated: true });
 
                   return false;
               }
@@ -508,7 +506,7 @@ function openArchiveFilePlacesModal(fileId, query = '')
                 const next = context?.changes && current
                     ? rpApplyConnectionChanges(archiveFilePlaceIds(current), context) : nextPlaceIds;
                 if (!current || !archiveSetFilePlaces(current, next)) {
-                    showToast(t('Places could not be updated.'));
+                    showToast(archiveText('toasts.placesNotUpdated'), { translated: true });
                     return false;
                 }
                 return true;
@@ -524,203 +522,6 @@ function openArchiveFilesPlaceModal(
 {
     if (archiveFilesForLinkAction(fileIds).length)
         return rpOpenArchiveResourcePicker({ ownerType: 'file', ownerIds: fileIds, entityType: 'place' });
-    const files =
-        archiveFilesForLinkAction(
-            fileIds
-        );
-
-    if (!files.length)
-    {
-        return;
-    }
-
-    let selectedPlaceId = '';
-
-    let selectedDraft = null;
-
-    openModal(`
-        <div
-          class="modal notes-related-modal archive-link-picker-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="archivePlacePickerTitle">
-
-          <div class="modal-header">
-            <div>
-              <h2 id="archivePlacePickerTitle">
-                ${escapeHtml(t('Add places to files'))}
-              </h2>
-              <p>
-                ${escapeHtml(t('Choose or create a place. Existing file places will stay linked.'))}
-              </p>
-            </div>
-
-            <button
-              class="close-button"
-              type="button"
-              data-close
-              aria-label="Close">
-              ${icon.close}
-            </button>
-          </div>
-
-          <div class="modal-body form-grid">
-            ${renderPlaceCombobox({
-                id: 'archiveBulkPlaceInput',
-                label: 'Find or create a place',
-                value: '',
-                selectedPlaceId: '',
-                showAddress: false,
-                inputAttrs: `data-place-project-id="${escapeHtml(files[0].projectId)}"`
-            })}
-          </div>
-
-          <div class="modal-footer">
-            <span
-              class="archive-link-picker-status"
-              data-archive-place-status
-              aria-live="polite">
-            </span>
-
-            <div class="archive-modal-actions">
-              <button
-                class="button secondary"
-                type="button"
-                data-close>
-                Cancel
-              </button>
-
-              <button
-                class="button primary"
-                type="button"
-                data-archive-place-save>
-                ${escapeHtml(t('Add place'))}
-              </button>
-            </div>
-          </div>
-        </div>
-      `);
-
-    const modal =
-        modalBackdrop.querySelector(
-            '.archive-link-picker-modal'
-        );
-
-    const status =
-        modal.querySelector(
-            '[data-archive-place-status]'
-        );
-
-    const save =
-        modal.querySelector(
-            '[data-archive-place-save]'
-        );
-
-    const updateStatus = () =>
-    {
-        const changedFiles =
-            selectedPlaceId
-                ? files.filter(file => !archiveFilePlaceIds(file).includes(selectedPlaceId)).length
-                : 0;
-
-        status.textContent =
-            selectedPlaceId
-                ? changedFiles
-                    ? `${t('Files to link:')} ${changedFiles}`
-                    : t('This place is already linked to every selected file')
-                : selectedDraft?.text
-                    ? `${t('Files to link:')} ${files.length}`
-                    : t('Select a place');
-
-        save.disabled =
-            (!selectedPlaceId && !selectedDraft?.text)
-          || (selectedPlaceId && changedFiles === 0);
-    };
-
-    bindPlaceComboboxes(modal);
-    const placeInput = modal.querySelector('#archiveBulkPlaceInput');
-    placeInput?.addEventListener('input', () =>
-    {
-        selectedDraft = readPlaceInputValue('#archiveBulkPlaceInput', modal);
-        selectedPlaceId = selectedDraft.selectedPlaceId || '';
-        updateStatus();
-    });
-
-    save.addEventListener(
-        'click',
-        () =>
-        {
-            if (save.disabled)
-            {
-                return;
-            }
-
-            let createdPlace = null;
-            if (!selectedPlaceId && selectedDraft?.text)
-            {
-                const resolved = resolvePlaceAssignment(selectedDraft);
-                selectedPlaceId = resolved.placeId;
-                if (resolved.created) createdPlace = getPlace(resolved.placeId);
-            }
-            if (!selectedPlaceId) return;
-
-            const changedFiles =
-                files.filter(file =>
-                    !archiveFilePlaceIds(file).includes(selectedPlaceId)
-                );
-
-            const writes = changedFiles.map(file => ({
-                ownerType: 'file', ownerId: file.id,
-                entityType: 'place', entityId: selectedPlaceId,
-                shouldLink: true
-            }));
-
-            const changes = new Map();
-            const committed =
-                archiveSetConnectionsAtomically(
-                    writes, changes
-                );
-
-            if (!committed.ok)
-            {
-                if (createdPlace)
-                {
-                    const index = sampleData.places.indexOf(createdPlace);
-                    if (index >= 0) sampleData.places.splice(index, 1);
-                }
-                showToast(
-                    'The place could not be linked to every file.'
-                );
-
-                return;
-            }
-
-            if (createdPlace) recordProjectMutation(changes, createdPlace.projectId, 'places');
-            markPrototypeProjectsEdited(changes);
-            const changedCount =
-                changedFiles.length;
-
-            closeModal();
-            finishArchiveBulkLinkAction(
-                files.map(file =>
-                    file.id
-                )
-            );
-
-            const message = rpLinkedCountMessage('files', changedCount);
-            if (message) showToast(message);
-        }
-    );
-
-    updateStatus();
-
-    requestAnimationFrame(() =>
-        modal
-            .querySelector(
-                '#archiveBulkPlaceInput'
-            )
-            ?.focus()
-    );
 }
 
 function openArchiveSourcePeopleModal(
@@ -734,9 +535,7 @@ function openArchiveSourcePeopleModal(
 
     if (!source)
     {
-        showToast(
-            'The source is no longer available.'
-        );
+        showToast(archiveText('toasts.sourceUnavailable'), { translated: true });
 
         return;
     }
@@ -774,8 +573,7 @@ function openArchiveSourcePeopleModal(
           'Add people',
 
         subtitle:
-          source.title
-          || 'Untitled source',
+          archiveSourceDisplayTitle(source),
 
         initialPersonIds,
 
@@ -798,9 +596,7 @@ function openArchiveSourcePeopleModal(
 
               if (!currentSource)
               {
-                  showToast(
-                      'The source is no longer available.'
-                  );
+                  showToast(archiveText('toasts.sourceUnavailable'), { translated: true });
 
                   return false;
               }
@@ -881,9 +677,7 @@ function openArchiveSourcePeopleModal(
 
               if (!committed.ok)
               {
-                  showToast(
-                      'People links could not be updated.'
-                  );
+                  showToast(archiveText('toasts.peopleLinksNotUpdated'), { translated: true });
 
                   return false;
               }
@@ -913,9 +707,7 @@ function openArchiveSourcePeopleModal(
 
               if (!savedCorrectly)
               {
-                  showToast(
-                      'People links could not be updated.'
-                  );
+                  showToast(archiveText('toasts.peopleLinksNotUpdated'), { translated: true });
 
                   return false;
               }
@@ -939,9 +731,7 @@ function openArchiveSourceEventsModal(
 
     if (!source)
     {
-        showToast(
-            'The source is no longer available.'
-        );
+        showToast(archiveText('toasts.sourceUnavailable'), { translated: true });
 
         return;
     }
@@ -992,8 +782,7 @@ function openArchiveSourceEventsModal(
           'Add events',
 
         subtitle:
-          source.title
-          || 'Untitled source',
+          archiveSourceDisplayTitle(source),
 
         initiallyLinkedEventIds,
 
@@ -1015,9 +804,7 @@ function openArchiveSourceEventsModal(
 
               if (!currentSource)
               {
-                  showToast(
-                      'The source is no longer available.'
-                  );
+                  showToast(archiveText('toasts.sourceUnavailable'), { translated: true });
 
                   return false;
               }
@@ -1072,9 +859,7 @@ function openArchiveSourceEventsModal(
 
               if (!committed.ok)
               {
-                  showToast(
-                      'No events were linked.'
-                  );
+                  showToast(archiveText('toasts.noEventsLinked'), { translated: true });
 
                   return false;
               }
@@ -1103,9 +888,7 @@ function openArchiveSourceEventsModal(
 
               if (!savedCorrectly)
               {
-                  showToast(
-                      'No events were linked.'
-                  );
+                  showToast(archiveText('toasts.noEventsLinked'), { translated: true });
 
                   return false;
               }
@@ -1134,9 +917,7 @@ function openArchiveSourceNotesModal(
 
     if (!source)
     {
-        showToast(
-            'The source is no longer available.'
-        );
+        showToast(archiveText('toasts.sourceUnavailable'), { translated: true });
 
         return;
     }
@@ -1193,9 +974,7 @@ function openArchiveSourceNotesModal(
 
               if (!currentSource)
               {
-                  showToast(
-                      'The source is no longer available.'
-                  );
+                  showToast(archiveText('toasts.sourceUnavailable'), { translated: true });
 
                   return;
               }
@@ -1222,9 +1001,7 @@ function openArchiveSourceNotesModal(
 
               if (!currentSource)
               {
-                  showToast(
-                      'The source is no longer available.'
-                  );
+                  showToast(archiveText('toasts.sourceUnavailable'), { translated: true });
 
                   return false;
               }
@@ -1274,9 +1051,7 @@ function openArchiveSourceNotesModal(
 
               if (!committed.ok)
               {
-                  showToast(
-                      'No notes were linked.'
-                  );
+                  showToast(archiveText('toasts.noNotesLinked'), { translated: true });
 
                   return false;
               }
@@ -1305,9 +1080,7 @@ function openArchiveSourcePhotosModal(
 
     if (!source)
     {
-        showToast(
-            'The source is no longer available.'
-        );
+        showToast(archiveText('toasts.sourceUnavailable'), { translated: true });
 
         return;
     }
@@ -1330,10 +1103,7 @@ function openArchiveSourcePhotosModal(
           'Add photos to source',
 
         description:
-          `Selected and uploaded photos will be linked to ${
-              source.title
-            || 'Untitled source'
-          }.`,
+          archiveText('linkDialogs.photosToSource', { name: archiveSourceDisplayTitle(source) }),
 
         ownerLabel:
           'this source',
@@ -1450,9 +1220,7 @@ function openArchiveSourcePlacesModal(
 
     if (!source)
     {
-        showToast(
-            'The source is no longer available.'
-        );
+        showToast(archiveText('toasts.sourceUnavailable'), { translated: true });
 
         return;
     }
@@ -1544,9 +1312,7 @@ function openArchiveSourcePlacesModal(
 
                 if (!currentSource)
                 {
-                    showToast(
-                        'The source is no longer available.'
-                    );
+                    showToast(archiveText('toasts.sourceUnavailable'), { translated: true });
 
                     return false;
                 }
@@ -1622,9 +1388,7 @@ function openArchiveSourcePlacesModal(
 
                 if (!committed.ok)
                 {
-                    showToast(
-                        'Place links could not be updated.'
-                    );
+                    showToast(archiveText('toasts.placeLinksNotUpdated'), { translated: true });
 
                     return false;
                 }
@@ -1650,9 +1414,7 @@ function openArchiveSourcePlacesModal(
 
                 if (!savedCorrectly)
                 {
-                    showToast(
-                        'Place links could not be updated.'
-                    );
+                    showToast(archiveText('toasts.placeLinksNotUpdated'), { translated: true });
 
                     return false;
                 }
@@ -1691,14 +1453,16 @@ function openArchiveConnectionPicker({ ownerType, ownerIds, entityType })
     const linkedToAll = recordId => existingSets.every(set => set.has(recordId));
     let query = '';
     const selected = new Set();
-    openModal(`<div class="modal notes-related-modal archive-link-picker-modal" role="dialog" aria-modal="true" aria-labelledby="archiveLinkPickerTitle"><div class="modal-header"><div><h2 id="archiveLinkPickerTitle">${escapeHtml(config.addLabel)}</h2><p>Choose existing ${escapeHtml(config.title.toLowerCase())} to link. Linking does not move or duplicate records.</p></div><button class="close-button" type="button" data-close aria-label="Close">${icon.close}</button></div><div class="modal-body form-grid"><div class="archive-link-picker-toolbar"><label class="app-search-field archive-link-picker-search" aria-label="Search ${escapeHtml(config.title.toLowerCase())}">${icon.search}<input type="search" data-archive-link-search placeholder="Search ${escapeHtml(config.title.toLowerCase())}..." aria-label="Search ${escapeHtml(config.title.toLowerCase())}" autocomplete="off"></label>${entityType === 'source' ? `<button class="button secondary" type="button" aria-label="Create source" data-archive-create-source-from-picker>${icon.plus}<span class="source-create-full">Create source</span><span class="source-create-short">Create</span></button>` : ''}</div><div class="archive-modal-list" data-archive-link-results></div></div><div class="modal-footer"><span class="archive-link-picker-status" data-archive-link-count aria-live="polite">0 selected</span><div class="archive-modal-actions"><button class="button secondary" type="button" data-close>Cancel</button><button class="button primary" type="button" data-archive-link-save disabled>Add links</button></div></div></div>`);
+    // Photos, files, notes, sources and places use the shared resource picker above; this modal links People and Events.
+    const searchLabel = archiveText(`linkPicker.search.${entityType}`);
+    openModal(`<div class="modal notes-related-modal archive-link-picker-modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="archiveLinkPickerTitle"><div class="modal-header"><div><h2 id="archiveLinkPickerTitle">${escapeHtml(archiveEntityText(entityType, 'add'))}</h2><p>${escapeHtml(archiveText(`linkPicker.intro.${entityType}`))}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body form-grid"><div class="archive-link-picker-toolbar"><label class="app-search-field archive-link-picker-search" aria-label="${escapeHtml(searchLabel)}">${icon.search}<input type="search" data-archive-link-search placeholder="${escapeHtml(searchLabel)}" aria-label="${escapeHtml(searchLabel)}" autocomplete="off"></label></div><div class="archive-modal-list" data-archive-link-results></div></div><div class="modal-footer"><span class="archive-link-picker-status" data-archive-link-count aria-live="polite"></span><div class="archive-modal-actions"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button primary" type="button" data-archive-link-save disabled>${escapeHtml(archiveText('actions.addLinks'))}</button></div></div></div>`);
     const modal = modalBackdrop.querySelector('.modal');
     const results = modal.querySelector('[data-archive-link-results]');
     const count = modal.querySelector('[data-archive-link-count]');
     const save = modal.querySelector('[data-archive-link-save]');
     const updateSelectionStatus = () =>
     {
-        count.textContent = `${selected.size} selected`;
+        count.textContent = archiveText('linkPicker.selected', { count: selected.size });
         save.disabled = selected.size === 0;
     };
     const refresh = () =>
@@ -1710,8 +1474,8 @@ function openArchiveConnectionPicker({ ownerType, ownerIds, entityType })
         results.innerHTML = visible.length ? visible.map(record =>
         {
             const existing = linkedToAll(record.id);
-            return `<label class="archive-modal-choice"><input type="checkbox" data-archive-link-choice value="${escapeHtml(record.id)}" ${existing ? 'checked disabled' : selected.has(record.id) ? 'checked' : ''}><span class="archive-modal-choice-copy"><strong>${escapeHtml(config.label(record))}</strong><span>${escapeHtml(config.meta(record))}</span></span><span>${existing ? 'Already linked' : ''}</span></label>`;
-        }).join('') : `<div class="archive-section-empty">No matching ${escapeHtml(config.title.toLowerCase())}.</div>`;
+            return `<label class="archive-modal-choice"><input type="checkbox" data-archive-link-choice value="${escapeHtml(record.id)}" ${existing ? 'checked disabled' : selected.has(record.id) ? 'checked' : ''}><span class="archive-modal-choice-copy" data-user-content><strong>${escapeHtml(config.label(record))}</strong><span>${escapeHtml(config.meta(record))}</span></span><span>${existing ? escapeHtml(archiveText('linkPicker.alreadyLinked')) : ''}</span></label>`;
+        }).join('') : `<div class="archive-section-empty">${escapeHtml(archiveText(`linkPicker.noMatch.${entityType}`))}</div>`;
         updateSelectionStatus();
     };
     modal.querySelector('[data-archive-link-search]')?.addEventListener('input', event =>
@@ -1725,97 +1489,6 @@ function openArchiveConnectionPicker({ ownerType, ownerIds, entityType })
         if (input.checked) selected.add(input.value); else selected.delete(input.value);
         updateSelectionStatus();
     });
-    modal
-        .querySelector(
-            '[data-archive-create-source-from-picker]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-            {
-                closeModal();
-
-                openArchiveSourceModal(
-                    '',
-                    {
-                        commitCreated:
-                  (createdSource, changes, createdPlace) =>
-                  {
-                      let committed;
-                      try
-                      {
-                          const writeConnections = () => archiveSetConnectionsAtomically(
-                              ids.map(ownerId => ({
-                                  ownerType,
-                                  ownerId,
-                                  entityType: 'source',
-                                  entityId: createdSource.id,
-                                  shouldLink: true
-                              })), changes
-                          );
-                          committed = typeof withActivitySuppression === 'function'
-                              ? withActivitySuppression(writeConnections)
-                              : writeConnections();
-                      }
-                      catch (error)
-                      {
-                          committed = { ok: false };
-                      }
-
-                      if (
-                          !committed.ok
-                      || committed.changedCount
-                        !== ids.length
-                      )
-                      {
-                          sampleData.sources = (sampleData.sources || []).filter(source => source !== createdSource);
-                          if (createdPlace)
-                              sampleData.places.splice(sampleData.places.indexOf(createdPlace), 1);
-                          closeModal();
-                          showToast(
-                              'Source could not be linked. It was not created.'
-                          );
-
-                          return;
-                      }
-
-                      if (typeof recordProjectActivity === 'function')
-                      {
-                          recordProjectActivity({
-                              projectId: createdSource.projectId,
-                              category: 'source',
-                              action: 'created',
-                              module: 'Archive',
-                              targetId: createdSource.id,
-                              targetType: 'source',
-                              label: createdSource.title
-                          });
-                      }
-                      markPrototypeProjectsEdited(changes);
-                      closeModal();
-                      state.archiveSelectedFileIds =
-                          [];
-
-                      if (
-                          ownerType === 'file'
-                      )
-                      {
-                          state.archiveView =
-                              'files';
-
-                          state.archiveSelectedFileId =
-                              ids[0]
-                        || null;
-                      }
-
-                      renderArchive();
-
-                      showToast(rpLinkedCountMessage('sources', 1));
-                  }
-                    }
-                );
-            }
-        );
     save.addEventListener(
         'click',
         () =>
@@ -1847,11 +1520,7 @@ function openArchiveConnectionPicker({ ownerType, ownerIds, entityType })
 
                 if (!result.ok)
                 {
-                    showToast(
-                        `No ${
-                            config.title.toLowerCase()
-                        } were linked.`
-                    );
+                    showToast(archiveText(entityType === 'person' ? 'toasts.noPeopleLinked' : 'toasts.noEventsLinked'), { translated: true });
 
                     return;
                 }
@@ -1904,9 +1573,7 @@ function openArchiveConnectionPicker({ ownerType, ownerIds, entityType })
 
             if (!addedCount)
             {
-                showToast(
-                    'No links were added.'
-                );
+                showToast(archiveText('toasts.noLinksAdded'), { translated: true });
 
                 return;
             }
@@ -1957,8 +1624,8 @@ function openArchiveFilesSourceModal(
 
         const fileLabel =
             file.name
-          || file.title
-          || 'this file';
+          || archiveFileDisplayField(file, 'title')
+          || archiveText('files.untitled');
 
         openSourcesForTargetModal({
             targetType:
@@ -1977,9 +1644,7 @@ function openArchiveFilesSourceModal(
             'Add sources',
 
             subtitle:
-            `Connect existing sources to ${
-                fileLabel
-            }.`,
+            archiveText('linkDialogs.connectSourcesTo', { name: fileLabel }),
 
             afterSave:
             renderArchivePreservingFileInspectorScroll
@@ -2102,6 +1767,7 @@ function openArchiveAddLinksMenu(
     openModal(`
         <div
           class="modal"
+          data-i18n-migrated
           role="dialog"
           aria-modal="true"
           aria-labelledby="archiveAddLinksTitle">
@@ -2111,15 +1777,11 @@ function openArchiveAddLinksMenu(
               <h2
                 id="archiveAddLinksTitle">
 
-                Add links
+                ${escapeHtml(archiveText('actions.addLinks'))}
               </h2>
 
               <p>
-                Connect the selected ${
-                    ids.length === 1
-                        ? 'file'
-                        : 'files'
-                } to genealogy records.
+                ${escapeHtml(archiveText('linkDialogs.addLinksIntro', { count: ids.length }))}
               </p>
             </div>
 
@@ -2127,7 +1789,7 @@ function openArchiveAddLinksMenu(
               class="close-button"
               type="button"
               data-close
-              aria-label="Close">
+              aria-label="${escapeHtml(i18nT('common:actions.close'))}">
 
               ${icon.close}
             </button>
@@ -2145,7 +1807,7 @@ function openArchiveAddLinksMenu(
                 data-archive-link-menu="person">
 
                 ${icon.profile}
-                People
+                ${escapeHtml(archiveEntityText('person', 'title'))}
               </button>
 
               <button
@@ -2154,7 +1816,7 @@ function openArchiveAddLinksMenu(
                 data-archive-link-menu="event">
 
                 ${icon.calendar}
-                Events
+                ${escapeHtml(archiveEntityText('event', 'title'))}
               </button>
 
               <button
@@ -2163,7 +1825,7 @@ function openArchiveAddLinksMenu(
                 data-archive-link-menu="note">
 
                 ${icon.note}
-                Notes
+                ${escapeHtml(archiveEntityText('note', 'title'))}
               </button>
 
               <button
@@ -2172,7 +1834,7 @@ function openArchiveAddLinksMenu(
                 data-archive-link-menu="place">
 
                 ${icon.mapPin}
-                Places
+                ${escapeHtml(archiveEntityText('place', 'title'))}
               </button>
 
               <button
@@ -2181,7 +1843,7 @@ function openArchiveAddLinksMenu(
                 data-archive-link-menu="source">
 
                 ${icon.archive}
-                Sources
+                ${escapeHtml(archiveEntityText('source', 'title'))}
               </button>
             </div>
           </div>
@@ -2192,7 +1854,7 @@ function openArchiveAddLinksMenu(
               type="button"
               data-close>
 
-              Cancel
+              ${escapeHtml(i18nT('common:actions.cancel'))}
             </button>
           </div>
         </div>
@@ -2266,33 +1928,23 @@ function openArchiveUnlinkConfirm({
 
     const ownerLabel =
         ownerType === 'source'
-            ? (
-                owner.title
-              || 'Untitled source'
-            )
+            ? archiveSourceDisplayTitle(owner)
             : (
                 owner.name
-              || owner.title
-              || 'Untitled file'
+              || archiveFileDisplayField(owner, 'title')
+              || archiveText('files.untitled')
             );
 
-    const ownerKind =
-        ownerType === 'source'
-            ? 'source'
-            : 'file';
-
     const relationshipCopy =
-        state.language === 'ru'
-            ? `Связь между «${recordLabel}» и ${
-                ownerType === 'source'
-                    ? 'источником'
-                    : 'файлом'
-            } «${ownerLabel}» будет удалена. Обе записи останутся в проекте.`
-            : `“${recordLabel}” will no longer be linked to the ${ownerKind} “${ownerLabel}”. Neither record will be deleted.`;
+        archiveText(
+            ownerType === 'source' ? 'unlinkDialog.bodySource' : 'unlinkDialog.bodyFile',
+            { record: recordLabel, owner: ownerLabel }
+        );
 
     openModal(`
         <div
           class="modal"
+          data-i18n-migrated
           role="dialog"
           aria-modal="true"
           aria-labelledby="archiveUnlinkTitle">
@@ -2301,13 +1953,11 @@ function openArchiveUnlinkConfirm({
             <div>
               <h2 id="archiveUnlinkTitle">
                 ${escapeHtml(
-                    t(
-                        `Unlink ${config.singular}?`
-                    )
+                    archiveText(`unlinkDialog.title.${entityType}`)
                 )}
               </h2>
 
-              <p>
+              <p data-user-content>
                 ${escapeHtml(
                     recordLabel
                 )}
@@ -2319,7 +1969,7 @@ function openArchiveUnlinkConfirm({
               type="button"
               data-close
               aria-label="${escapeHtml(
-                    t('Close')
+                    i18nT('common:actions.close')
                 )}">
               ${icon.close}
             </button>
@@ -2329,9 +1979,7 @@ function openArchiveUnlinkConfirm({
             <div class="unlink-relationship-warning">
               <strong>
                 ${escapeHtml(
-                    t(
-                        'Only the connection will be removed.'
-                    )
+                    archiveText('unlinkDialog.onlyConnection')
                 )}
               </strong>
 
@@ -2349,7 +1997,7 @@ function openArchiveUnlinkConfirm({
               type="button"
               data-close>
               ${escapeHtml(
-                    t('Cancel')
+                    i18nT('common:actions.cancel')
                 )}
             </button>
 
@@ -2358,7 +2006,7 @@ function openArchiveUnlinkConfirm({
               type="button"
               data-archive-unlink-confirm>
               ${escapeHtml(
-                    t('Unlink')
+                    archiveText('connected.unlink')
                 )}
             </button>
           </div>
@@ -2383,9 +2031,7 @@ function openArchiveUnlinkConfirm({
                     )
                 )
                 {
-                    showToast(
-                        'The link could not be removed.'
-                    );
+                    showToast(archiveText('toasts.linkNotRemoved'), { translated: true });
 
                     return;
                 }
@@ -2405,9 +2051,7 @@ function openArchiveUnlinkConfirm({
                     renderArchive();
                 }
 
-                showToast(
-                    'Link removed.'
-                );
+                showToast(archiveText('toasts.linkRemoved'), { translated: true });
             }
         );
 }
@@ -2450,17 +2094,14 @@ function openArchiveDeleteFileConfirm(fileIds)
 {
     const files = archiveUniqueIds(fileIds).map(id => archiveFileById(id)).filter(Boolean);
     if (!files.length) return;
-    const label = files.length === 1 ? files[0].name : `${files.length} files`;
-    const impact = files.length === 1
-        ? 'The file and all links to People, Events, Notes, Places, and Sources will be removed. Connected records will not be deleted.'
-        : 'The files and all links to People, Events, Notes, Places, and Sources will be removed. Connected records will not be deleted.';
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="archiveDeleteFileTitle"><div class="modal-header"><div><h2 id="archiveDeleteFileTitle">Delete permanently?</h2><p>${escapeHtml(label)}</p></div><button class="close-button" type="button" data-close aria-label="Close">${icon.close}</button></div><div class="modal-body"><div class="archive-delete-summary"><strong>This action cannot be undone.</strong><span>${escapeHtml(t(impact))}</span></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>Cancel</button><button class="button danger" type="button" data-archive-delete-file-confirm>Delete permanently</button></div></div>`);
+    const label = files.length === 1 ? files[0].name : archiveText('move.fileCount', { count: files.length });
+    openModal(`<div class="modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="archiveDeleteFileTitle"><div class="modal-header"><div><h2 id="archiveDeleteFileTitle">${escapeHtml(archiveText('deleteDialog.title'))}</h2><p data-user-content>${escapeHtml(label)}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><div class="archive-delete-summary"><strong>${escapeHtml(archiveText('deleteDialog.cannotUndo'))}</strong><span>${escapeHtml(archiveText('deleteDialog.filesImpact', { count: files.length }))}</span></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button danger" type="button" data-archive-delete-file-confirm>${escapeHtml(archiveText('actions.deletePermanently'))}</button></div></div>`);
     modalBackdrop.querySelector('[data-archive-delete-file-confirm]')?.addEventListener('click', () =>
     {
         deleteArchiveFilesPermanently(files.map(file => file.id));
         closeModal();
         renderArchive();
-        showToast(files.length === 1 ? 'File permanently deleted.' : 'Files permanently deleted.');
+        showToast(archiveText('toasts.filesDeleted', { count: files.length }), { translated: true });
     });
 }
 
@@ -2472,7 +2113,7 @@ function openArchiveDeleteFolderConfirm(folderId)
         return;
     }
     const impact = archiveFolderImpact(folder.id);
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="archiveDeleteFolderTitle"><div class="modal-header"><div><h2 id="archiveDeleteFolderTitle">Delete folder permanently?</h2><p>${escapeHtml(folder.name)}</p></div><button class="close-button" type="button" data-close aria-label="Close">${icon.close}</button></div><div class="modal-body"><div class="archive-delete-summary"><strong>This action cannot be undone.</strong><span>${impact.folders} nested ${impact.folders === 1 ? 'folder' : 'folders'} and ${impact.files} ${impact.files === 1 ? 'file' : 'files'} will be permanently deleted. Connections will be removed; connected genealogy records will remain.</span></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>Cancel</button><button class="button danger" type="button" data-archive-delete-folder-confirm>Delete permanently</button></div></div>`);
+    openModal(`<div class="modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="archiveDeleteFolderTitle"><div class="modal-header"><div><h2 id="archiveDeleteFolderTitle">${escapeHtml(archiveText('deleteDialog.folderTitle'))}</h2><p data-user-content>${escapeHtml(archiveFolderDisplayName(folder))}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><div class="archive-delete-summary"><strong>${escapeHtml(archiveText('deleteDialog.cannotUndo'))}</strong><span>${escapeHtml(archiveText('deleteDialog.folderImpact', { folders: archiveText('deleteDialog.nestedFolders', { count: impact.folders }), files: archiveText('move.fileCount', { count: impact.files }) }))}</span></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button danger" type="button" data-archive-delete-folder-confirm>${escapeHtml(archiveText('actions.deletePermanently'))}</button></div></div>`);
     modalBackdrop
         .querySelector(
             '[data-archive-delete-folder-confirm]'
@@ -2566,9 +2207,7 @@ function openArchiveDeleteFolderConfirm(folderId)
                     }
                 );
 
-                showToast(
-                    'Folder permanently deleted.'
-                );
+                showToast(archiveText('toasts.folderDeleted'), { translated: true });
             }
         );
 }
@@ -2636,8 +2275,9 @@ function archiveMoveBulkItems(items, destinationId)
     state.archiveSelectedFileId = null;
     renderArchive();
     showActionToast({
-        message: `${t('Moved selected items to')} ${archiveMoveFolderPath(destinationId)}.`,
-        actions: [{ label: 'Undo', onClick: () => {
+        translated: true,
+        message: archiveText('toasts.selectedMoved', { path: archiveMoveFolderPath(destinationId) }),
+        actions: [{ label: archiveText('toasts.undo'), onClick: () => {
             folderSnapshots.forEach(snapshot => {
                 const folder = archiveFolderById(snapshot.id);
                 if (folder) { folder.parentId = snapshot.parentId; folder.updatedAt = snapshot.updatedAt; }
@@ -2647,7 +2287,7 @@ function archiveMoveBulkItems(items, destinationId)
                 if (file) { file.folderId = snapshot.folderId; file.updatedAt = snapshot.updatedAt; }
             });
             renderArchive();
-            showToast('Move undone.');
+            showToast(archiveText('toasts.moveUndone'), { translated: true });
         }}]
     });
     return true;
@@ -2664,14 +2304,14 @@ function openArchiveBulkMoveModal(folderIds, fileIds)
     let creatingFolder = false;
     const expandedIds = new Set([null]);
 
-    openModal(`<div class="modal archive-move-modal resource-picker" role="dialog"
+    openModal(`<div class="modal archive-move-modal resource-picker" data-i18n-migrated role="dialog"
         aria-modal="true" aria-labelledby="archiveBulkMoveTitle">
-        <div class="modal-header"><div><h2 id="archiveBulkMoveTitle">${escapeHtml(t('Move selected items'))}</h2>
-        <p>${escapeHtml(t('Choose a destination folder.'))}</p></div>
-        <button class="close-button" type="button" data-close aria-label="${escapeHtml(t('Close'))}">${icon.close}</button></div>
+        <div class="modal-header"><div><h2 id="archiveBulkMoveTitle">${escapeHtml(archiveText('move.moveSelected'))}</h2>
+        <p>${escapeHtml(archiveText('move.intro'))}</p></div>
+        <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
         <div class="modal-body">
             <div class="archive-move-item-summary">
-                <span class="archive-move-context-label">${escapeHtml(t('Moving'))}</span>
+                <span class="archive-move-context-label">${escapeHtml(archiveText('move.moving'))}</span>
                 <div class="archive-move-item-row">
                     <span class="archive-move-item-icon" aria-hidden="true">${items.folders.length ? icon.folderyellow : icon.file}</span>
                     <span class="archive-move-item-copy"><strong>${escapeHtml(archiveBulkSelectionLabel())}</strong></span>
@@ -2680,8 +2320,8 @@ function openArchiveBulkMoveModal(folderIds, fileIds)
             <div class="archive-move-content" data-archive-bulk-move-content></div>
         </div>
         <div class="modal-footer">
-            <button class="button secondary" type="button" data-close>${escapeHtml(t('Cancel'))}</button>
-            <button class="button primary" type="button" data-archive-bulk-move-confirm disabled>${escapeHtml(t('Move here'))}</button>
+            <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+            <button class="button primary" type="button" data-archive-bulk-move-confirm disabled>${escapeHtml(archiveText('move.moveHere'))}</button>
         </div>
     </div>`);
 
@@ -2697,9 +2337,9 @@ function openArchiveBulkMoveModal(folderIds, fileIds)
         if (!contentRoot) return;
         const hasDestination = archiveMoveHasDestination(selectedId);
         const breadcrumbs = hasDestination
-            ? [{ id: ARCHIVE_ROOT_PICKER_VALUE, name: t('All files') },
-                ...archiveFolderAncestors(selectedId).map(folder => ({ id: folder.id, name: folder.name }))]
-            : [{ id: ARCHIVE_ROOT_PICKER_VALUE, name: t('Choose a folder') }];
+            ? [{ id: ARCHIVE_ROOT_PICKER_VALUE, name: archiveText('library.allFiles') },
+                ...archiveFolderAncestors(selectedId).map(folder => ({ id: folder.id, name: archiveFolderDisplayName(folder) }))]
+            : [{ id: ARCHIVE_ROOT_PICKER_VALUE, name: archiveText('move.chooseFolder') }];
         const currentCrumb = breadcrumbs.at(-1);
         const fullPath = breadcrumbs.map(crumb => crumb.name).join(' / ');
         const newFolderParentId = hasDestination ? selectedId : null;
@@ -2707,8 +2347,8 @@ function openArchiveBulkMoveModal(folderIds, fileIds)
         contentRoot.innerHTML = `
             <div class="archive-create-folder-path-row">
                 <div class="archive-create-folder-path-context">
-                    <span class="archive-create-folder-path-label">${escapeHtml(t('Destination'))}</span>
-                    <nav class="rp-path archive-folder-path" aria-label="${escapeHtml(t('Destination'))}" aria-live="polite">
+                    <span class="archive-create-folder-path-label">${escapeHtml(archiveText('move.destination'))}</span>
+                    <nav class="rp-path archive-folder-path" aria-label="${escapeHtml(archiveText('move.destination'))}" aria-live="polite">
                         <span class="rp-path-icon" aria-hidden="true">${icon.folderyellow}</span>
                         ${breadcrumbs.slice(0, -1).map((crumb, index) => `<button class="${index ? 'archive-folder-crumb-intermediate' : ''}" type="button" data-archive-bulk-move-crumb="${escapeHtml(crumb.id)}" title="${escapeHtml(crumb.name)}">${escapeHtml(crumb.name)}</button><span class="${index ? 'archive-folder-crumb-intermediate' : ''}" aria-hidden="true">${icon.chevron}</span>`).join('')}
                         <span aria-current="page" class="${hasDestination ? '' : 'is-placeholder'}" title="${escapeHtml(fullPath)}">${escapeHtml(currentCrumb.name)}</span>
@@ -2716,22 +2356,22 @@ function openArchiveBulkMoveModal(folderIds, fileIds)
                 </div>
                 <div class="archive-folder-inline-search ${searchExpanded ? 'is-expanded' : ''}">
                     <button type="button" class="icon-button" data-archive-bulk-move-search-toggle
-                        aria-label="${escapeHtml(t(searchExpanded ? 'Close search' : 'Search folders'))}" aria-expanded="${searchExpanded}" aria-controls="archiveBulkMoveSearch" title="${escapeHtml(t(searchExpanded ? 'Close search' : 'Search folders'))}">${icon.search}</button>
+                        aria-label="${escapeHtml(archiveText(searchExpanded ? 'dialogs.closeSearch' : 'dialogs.searchFolders'))}" aria-expanded="${searchExpanded}" aria-controls="archiveBulkMoveSearch" title="${escapeHtml(archiveText(searchExpanded ? 'dialogs.closeSearch' : 'dialogs.searchFolders'))}">${icon.search}</button>
                     <input id="archiveBulkMoveSearch" type="search" data-archive-bulk-move-search
-                        aria-label="${escapeHtml(t('Search folders'))}" placeholder="${escapeHtml(t('Search folders'))}" value="${escapeHtml(query)}" ${searchExpanded ? '' : 'hidden'}>
+                        aria-label="${escapeHtml(archiveText('dialogs.searchFolders'))}" placeholder="${escapeHtml(archiveText('dialogs.searchFolders'))}" value="${escapeHtml(query)}" ${searchExpanded ? '' : 'hidden'}>
                 </div>
                 <button class="button secondary archive-move-item-action" type="button" data-archive-bulk-move-new-folder>
-                    ${icon.plus}<span>${escapeHtml(t('New folder'))}</span>
+                    ${icon.plus}<span>${escapeHtml(archiveText('actions.newFolder'))}</span>
                 </button>
             </div>
             ${creatingFolder ? `<form class="archive-move-new-folder-form" data-archive-bulk-move-new-folder-form>
-                <div class="archive-move-new-folder-context"><span>${escapeHtml(t('Create inside'))}</span>
+                <div class="archive-move-new-folder-context"><span>${escapeHtml(archiveText('dialogs.newFolder.createInside'))}</span>
                     <strong>${escapeHtml(archiveMoveFolderPath(newFolderParentId))}</strong></div>
                 <div class="archive-move-new-folder-fields">
                     <input data-archive-bulk-move-new-folder-name required maxlength="160"
-                        aria-label="${escapeHtml(t('Folder name'))}" placeholder="${escapeHtml(t('Folder name'))}">
-                    <button class="button secondary" type="button" data-archive-bulk-move-cancel-new-folder>${escapeHtml(t('Cancel'))}</button>
-                    <button class="button primary" type="submit">${escapeHtml(t('Create'))}</button>
+                        aria-label="${escapeHtml(archiveText('move.folderName'))}" placeholder="${escapeHtml(archiveText('move.folderName'))}">
+                    <button class="button secondary" type="button" data-archive-bulk-move-cancel-new-folder>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+                    <button class="button primary" type="submit">${escapeHtml(archiveText('dialogs.newFolder.create'))}</button>
                 </div>
             </form>` : ''}
             ${renderArchiveMovePicker({
@@ -2744,10 +2384,9 @@ function openArchiveBulkMoveModal(folderIds, fileIds)
             if (canUse(destinationId)) return;
             button.disabled = true;
             button.setAttribute('aria-disabled', 'true');
-            button.title = t('Cannot move selected items here');
+            button.title = archiveText('move.cannotMoveSelectedHere');
         });
         confirm.disabled = !hasDestination || !canUse(selectedId);
-        localizeUI(modal, { suppressObserverReplay: true });
         requestAnimationFrame(() =>
         {
             if (focusSearch)
@@ -2855,14 +2494,14 @@ function openArchiveBulkDeleteConfirm(folderIds, fileIds)
     const deletedFiles = new Set([...items.files.map(file => file.id),
         ...archiveProjectFiles().filter(file => deletedFolderIds.has(archiveFileFolderId(file))).map(file => file.id)]);
     if (!deletedFolderIds.size && !deletedFiles.size) return;
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="archiveBulkDeleteTitle">
-        <div class="modal-header"><div><h2 id="archiveBulkDeleteTitle">${escapeHtml(t('Delete permanently?'))}</h2>
-        <p>${escapeHtml(translateCountPhrase(`${deletedFolderIds.size} ${deletedFolderIds.size === 1 ? 'folder' : 'folders'}`))}, ${escapeHtml(translateCountPhrase(`${deletedFiles.size} ${deletedFiles.size === 1 ? 'file' : 'files'}`))}</p></div>
-        <button class="close-button" type="button" data-close aria-label="${escapeHtml(t('Close'))}">${icon.close}</button></div>
-        <div class="modal-body"><div class="archive-delete-summary"><strong>${escapeHtml(t('This action cannot be undone.'))}</strong>
-        <span>${escapeHtml(t('Selected folders, their contents, selected files, and file links will be removed. Connected genealogy records will remain.'))}</span></div></div>
-        <div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(t('Cancel'))}</button>
-        <button class="button danger" type="button" data-archive-bulk-delete-confirm>${escapeHtml(t('Delete permanently'))}</button></div></div>`);
+    openModal(`<div class="modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="archiveBulkDeleteTitle">
+        <div class="modal-header"><div><h2 id="archiveBulkDeleteTitle">${escapeHtml(archiveText('deleteDialog.title'))}</h2>
+        <p>${escapeHtml(archiveText('move.folderCount', { count: deletedFolderIds.size }))}, ${escapeHtml(archiveText('move.fileCount', { count: deletedFiles.size }))}</p></div>
+        <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
+        <div class="modal-body"><div class="archive-delete-summary"><strong>${escapeHtml(archiveText('deleteDialog.cannotUndo'))}</strong>
+        <span>${escapeHtml(archiveText('deleteDialog.bulkImpact'))}</span></div></div>
+        <div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+        <button class="button danger" type="button" data-archive-bulk-delete-confirm>${escapeHtml(archiveText('actions.deletePermanently'))}</button></div></div>`);
     modalBackdrop.querySelector('[data-archive-bulk-delete-confirm]')?.addEventListener('click', () => {
         deleteArchiveFilesPermanently([...deletedFiles]);
         const deletedFolders = (sampleData.archiveFolders || []).filter(folder => deletedFolderIds.has(folder.id));
@@ -2890,7 +2529,7 @@ function openArchiveBulkDeleteConfirm(folderIds, fileIds)
         if (current && deletedFolderIds.has(current)) state.archiveSelectedFolderId = null;
         closeModal();
         renderArchive();
-        showToast(t('Selected Archive items permanently deleted.'));
+        showToast(archiveText('toasts.selectedDeleted'), { translated: true });
     });
 }
 
@@ -2898,7 +2537,7 @@ function openArchiveDeleteSourceConfirm(sourceId)
 {
     const source = archiveSourceById(sourceId);
     if (!source) return;
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="archiveDeleteSourceTitle"><div class="modal-header"><div><h2 id="archiveDeleteSourceTitle">Delete source permanently?</h2><p>${escapeHtml(source.title)}</p></div><button class="close-button" type="button" data-close aria-label="Close">${icon.close}</button></div><div class="modal-body"><div class="archive-delete-summary"><strong>The Source record cannot be restored.</strong><span>Its connections will be removed. Linked files, Photos, People, Events, Notes, and Places will not be deleted.</span></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>Cancel</button><button class="button danger" type="button" data-archive-delete-source-confirm>Delete permanently</button></div></div>`);
+    openModal(`<div class="modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="archiveDeleteSourceTitle"><div class="modal-header"><div><h2 id="archiveDeleteSourceTitle">${escapeHtml(archiveText('deleteDialog.sourceTitle'))}</h2><p data-user-content>${escapeHtml(archiveSourceDisplayTitle(source))}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><div class="archive-delete-summary"><strong>${escapeHtml(archiveText('deleteDialog.sourceCannotRestore'))}</strong><span>${escapeHtml(archiveText('deleteDialog.sourceImpact'))}</span></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button danger" type="button" data-archive-delete-source-confirm>${escapeHtml(archiveText('actions.deletePermanently'))}</button></div></div>`);
     modalBackdrop.querySelector('[data-archive-delete-source-confirm]')?.addEventListener('click', () =>
     {
         removeSourceLinksForSource(
@@ -2921,7 +2560,7 @@ function openArchiveDeleteSourceConfirm(sourceId)
         state.archiveSelectedSourceId = null;
         closeModal();
         renderArchive();
-        showToast('Source permanently deleted.');
+        showToast(archiveText('toasts.sourceDeleted'), { translated: true });
     });
 }
 
@@ -3006,9 +2645,9 @@ function openArchiveItemActionsPopover(
 
     const label =
         file?.name
-        || folder?.name
-        || source?.title
-        || 'Item';
+        || (folder ? archiveFolderDisplayName(folder) : '')
+        || (source ? archiveSourceDisplayTitle(source) : '')
+        || archiveText('itemMenu.item');
 
     const menu =
         document.createElement(
@@ -3022,142 +2661,63 @@ function openArchiveItemActionsPopover(
         'projectMenu';
 
     menu.setAttribute(
+        'data-i18n-migrated',
+        ''
+    );
+
+    menu.setAttribute(
         'role',
         'menu'
     );
 
     menu.setAttribute(
         'aria-label',
-        `More actions for ${label}`
+        archiveText('actions.moreActionsFor', { name: label })
     );
+
+    const menuItem = (action, key, className = '') =>
+        `<button${className ? ` class="${className}"` : ''} type="button" role="menuitem" data-archive-item-action="${action}">${escapeHtml(archiveText(key))}</button>`;
+
+    const favoriteItem = favorite =>
+        menuItem('favorite', favorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites');
 
     if (file)
     {
-        menu.innerHTML = `
-          <button type="button" role="menuitem" data-archive-item-action="favorite">${escapeHtml(t(file.favorite ? 'Remove from favourites' : 'Add to favourites'))}</button>
-          <button
-            type="button"
-            role="menuitem"
-            data-archive-item-action="rename">
-
-            Rename
-          </button>
-
-          <button
-            type="button"
-            role="menuitem"
-            data-archive-item-action="move">
-
-            Move
-          </button>
-
-          <button
-            class="danger"
-            type="button"
-            role="menuitem"
-            data-archive-item-action="delete">
-
-            Delete permanently
-          </button>
-        `;
+        menu.innerHTML = [
+            favoriteItem(file.favorite),
+            menuItem('rename', 'itemMenu.rename'),
+            menuItem('move', 'actions.move'),
+            menuItem('delete', 'actions.deletePermanently', 'danger')
+        ].join('');
     }
 
     if (folder)
     {
-        menu.innerHTML = `
-          ${innerWidth <= 900 ? `<button type="button" role="menuitem" data-archive-item-action="details">${escapeHtml(t('Details'))}</button>` : ''}
-          <button type="button" role="menuitem" data-archive-item-action="favorite">${escapeHtml(t(folder.favorite ? 'Remove from favourites' : 'Add to favourites'))}</button>
-          ${
-                folderIsCurrentLocation
-                    ? ''
-                    : `
-                <button
-                  type="button"
-                  role="menuitem"
-                  data-archive-item-action="open">
-
-                  Open folder
-                </button>
-              `
-            }
-
-          <button
-            type="button"
-            role="menuitem"
-            data-archive-item-action="rename">
-
-            Rename
-          </button>
-
-          <button
-            type="button"
-            role="menuitem"
-            data-archive-item-action="move">
-
-            Move
-          </button>
-
-          <button
-            class="danger"
-            type="button"
-            role="menuitem"
-            data-archive-item-action="delete">
-
-            Delete permanently
-          </button>
-        `;
+        menu.innerHTML = [
+            innerWidth <= 900 ? menuItem('details', 'details.details') : '',
+            favoriteItem(folder.favorite),
+            folderIsCurrentLocation ? '' : menuItem('open', 'toasts.openFolder'),
+            menuItem('rename', 'itemMenu.rename'),
+            menuItem('move', 'actions.move'),
+            menuItem('delete', 'actions.deletePermanently', 'danger')
+        ].join('');
     }
 
     if (source)
     {
         menu.innerHTML =
             sourceMenuInInspector
-                ? `
-              <button
-                class="danger"
-                type="button"
-                role="menuitem"
-                data-archive-item-action="delete">
-
-                Delete permanently
-              </button>
-            `
-                : `
-              <button
-                type="button"
-                role="menuitem"
-                data-archive-item-action="edit">
-
-                Edit source
-              </button>
-
-              <button
-                type="button"
-                role="menuitem"
-                data-archive-item-action="favorite">
-
-                ${
-                    source.favorite
-                        ? 'Remove from favourites'
-                        : 'Add to favourites'
-                }
-              </button>
-
-              <button
-                class="danger"
-                type="button"
-                role="menuitem"
-                data-archive-item-action="delete">
-
-                Delete permanently
-              </button>
-            `;
+                ? menuItem('delete', 'actions.deletePermanently', 'danger')
+                : [
+                    menuItem('edit', 'dialogs.source.editTitle'),
+                    favoriteItem(source.favorite),
+                    menuItem('delete', 'actions.deletePermanently', 'danger')
+                ].join('');
     }
 
     document.body.appendChild(
         menu
     );
-    localizeUI(menu);
 
     /*
         Position after mounting so the actual
@@ -3359,14 +2919,15 @@ function openArchiveMobileChoiceMenu(anchor, kind, point = null)
     const menu = document.createElement('div');
     menu.id = 'projectMenu';
     menu.className = 'menu-popover app-action-menu';
+    menu.setAttribute('data-i18n-migrated', '');
     menu.setAttribute('role', 'menu');
     const { folders, files } = archiveSelectedBulkItems();
     const allFavorite = [...folders, ...files].every(item => item.favorite);
-    const bulkChoices = `${(kind === 'bulk' || kind === 'bulk-context') ? `<button type="button" role="menuitem" data-archive-mobile-choice="move">${escapeHtml(t('Move'))}</button><button type="button" role="menuitem" data-archive-mobile-choice="favorite">${escapeHtml(t(allFavorite ? 'Remove from favourites' : 'Add to favourites'))}</button>` : ''}
-        ${!folders.length ? `<button type="button" role="menuitem" data-archive-mobile-choice="links">${escapeHtml(t('Add links'))}</button>` : ''}
-        <button class="danger" type="button" role="menuitem" data-archive-mobile-choice="delete">${escapeHtml(t('Delete permanently'))}</button>`;
+    const bulkChoices = `${(kind === 'bulk' || kind === 'bulk-context') ? `<button type="button" role="menuitem" data-archive-mobile-choice="move">${escapeHtml(archiveText('actions.move'))}</button><button type="button" role="menuitem" data-archive-mobile-choice="favorite">${escapeHtml(archiveText(allFavorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites'))}</button>` : ''}
+        ${!folders.length ? `<button type="button" role="menuitem" data-archive-mobile-choice="links">${escapeHtml(archiveText('actions.addLinks'))}</button>` : ''}
+        <button class="danger" type="button" role="menuitem" data-archive-mobile-choice="delete">${escapeHtml(archiveText('actions.deletePermanently'))}</button>`;
     menu.innerHTML = kind === 'add'
-        ? `<button type="button" role="menuitem" data-archive-mobile-choice="files">${escapeHtml(t('Add files'))}</button><button type="button" role="menuitem" data-archive-mobile-choice="folder">${escapeHtml(t('New folder'))}</button>`
+        ? `<button type="button" role="menuitem" data-archive-mobile-choice="files">${escapeHtml(archiveText('actions.addFiles'))}</button><button type="button" role="menuitem" data-archive-mobile-choice="folder">${escapeHtml(archiveText('actions.newFolder'))}</button>`
         : bulkChoices;
     document.body.appendChild(menu);
     positionAnchoredActionMenu(menu, anchor, { point });
@@ -3540,9 +3101,7 @@ function openArchiveConnectedRecordCommit(
         }
         else
         {
-            showToast(
-                'Opening this event is simulated.'
-            );
+            showToast(archiveText('toasts.eventOpenSimulated'), { translated: true });
         }
     }
 }

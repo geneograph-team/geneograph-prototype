@@ -92,12 +92,14 @@ function renderArchiveFileSectionAction(
 
 function archiveSearchText(file)
 {
+    // Search matches both the stored text and the text shown in the current language.
     const people =
         archiveFilePersonIds(file)
-            .map(id =>
-                formatPersonFullName(getPerson(id))
-            || ''
-            )
+            .flatMap(id =>
+            {
+                const person = getPerson(id);
+                return person ? [formatPersonFullName(person), peopleDisplayPersonName(person)] : [];
+            })
             .join(' ');
 
     const events =
@@ -117,21 +119,20 @@ function archiveSearchText(file)
 
     const notes =
         archiveNoteIdsForFile(file)
-            .map(id =>
-                archiveConnectionRecord(
-                    'note',
-                    id
-                )?.title
-            || ''
-            )
+            .flatMap(id =>
+            {
+                const note = archiveConnectionRecord('note', id);
+                return note ? [note.title, noteDisplayTitle(note)] : [];
+            })
             .join(' ');
 
     const places =
         archiveFilePlaceIds(file)
-            .map(id =>
-                getPlace(id)?.name
-            || ''
-            )
+            .flatMap(id =>
+            {
+                const place = getPlace(id);
+                return place ? [place.name, placeLocalizedDisplayText(place)] : [];
+            })
             .join(' ');
 
     const sources =
@@ -140,18 +141,21 @@ function archiveSearchText(file)
             file.id,
             file.projectId
         )
-            .map(sourceId =>
-                archiveSourceById(
-                    sourceId,
-                    file.projectId
-                )?.title
-            || ''
-            )
+            .flatMap(sourceId =>
+            {
+                const source = archiveSourceById(sourceId, file.projectId);
+                return source ? [source.title, archiveSourceDisplayField(source, 'title')] : [];
+            })
             .join(' ');
 
     return [
         file.name,
         file.description,
+        archiveFileDisplayField(file, 'description'),
+        archiveFolderPath(
+            file.folderId,
+            { canonical: true }
+        ),
         archiveFolderPath(
             file.folderId
         ),
@@ -743,7 +747,7 @@ function archiveVisibleChildFolders(
         const query = String(state.archiveSearch || '').trim().toLocaleLowerCase();
         return (sampleData.archiveFolders || []).filter(folder =>
             folder.projectId === currentProjectId() && folder.favorite
-            && (!query || folder.name.toLocaleLowerCase().includes(query)));
+            && (!query || [folder.name, archiveFolderDisplayName(folder)].join(" ").toLocaleLowerCase().includes(query)));
     }
 
     if (
@@ -815,8 +819,7 @@ function archiveSourceConnectedSearchText(
             }
 
             return [
-                config.title,
-                config.singular,
+                archiveEntityText(link.targetType, 'title'),
                 config.label(
                     record
                 ),
@@ -835,7 +838,7 @@ function archiveSourceSearchText(
 {
     return [
         source?.title,
-        localizedDataFieldValue(source?.title),
+        archiveSourceDisplayField(source, 'title'),
 
         sourceCategoryLabel(
             source?.category,
@@ -848,16 +851,14 @@ function archiveSourceSearchText(
         ),
 
         source?.providedBy,
-        localizedDataFieldValue(source?.providedBy),
+        archiveSourceDisplayField(source, 'providedBy'),
         archiveSourceCustodialPlaceLabel(source),
-        localizedDataFieldValue(
-            archiveSourceCustodialPlaceLabel(source)
-        ),
+        archiveSourceCustodialPlaceDisplayLabel(source),
         source?.reference,
-        localizedDataFieldValue(source?.reference),
+        archiveSourceDisplayField(source, 'reference'),
         source?.url,
         source?.notes,
-        localizedDataFieldValue(source?.notes),
+        archiveSourceDisplayField(source, 'notes'),
 
         archiveSourceConnectedSearchText(
             source

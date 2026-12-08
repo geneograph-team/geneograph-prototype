@@ -20,7 +20,7 @@ function archiveMarkedRegions(file) {
     return Object.entries(file?.personRegions || {}).map(([personId, raw]) => {
         const region = normalizeFaceRegion(raw);
         const person = sampleData.people.find(item => item.id === personId && item.projectId === file.projectId);
-        return region && person ? { personId, region, name: personResourceDisplayName(person) } : null;
+        return region && person ? { personId, region, name: peopleDisplayPersonName(person) } : null;
     }).filter(Boolean);
 }
 
@@ -43,6 +43,7 @@ function archiveDocumentExtension(name) {
     return String(name || '').split('.').pop().toLowerCase();
 }
 
+// Retire with the Albums slice (#672): photo-actions.js still passes paired English/Russian copy here.
 function archiveDocumentLabel(english, russian) {
     return state.language === 'ru' ? russian : english;
 }
@@ -56,9 +57,9 @@ function archiveStagedDocumentIcon(file) {
 async function archiveDocumentBlob(file) {
     if (archiveDocumentBytes.has(file.id)) return archiveDocumentBytes.get(file.id);
     const source = archiveImageExtensions.has(archiveDocumentExtension(file.name)) ? archiveImageSource(file) : file.assetUrl;
-    if (!source) throw new Error(archiveDocumentLabel('This file has no viewable original.', 'У этого файла нет доступного оригинала.'));
+    if (!source) throw new Error(archiveText('documents.noOriginal'));
     const response = await fetch(source);
-    if (!response.ok) throw new Error(archiveDocumentLabel('The sample file could not be loaded.', 'Не удалось загрузить образец файла.'));
+    if (!response.ok) throw new Error(archiveText('documents.sampleLoadFailed'));
     return response.blob();
 }
 
@@ -106,7 +107,7 @@ async function archiveDocumentRenderPdf(blob, host, modal, { preview = false } =
     const toolbar = modal.querySelector('[data-document-tools]');
     toolbar.hidden = false;
     toolbar.classList.add('archive-document-tools', 'archive-document-pdf-tools');
-    toolbar.innerHTML = `<div class="archive-document-tool-group"><button class="button secondary" type="button" data-pdf-prev aria-label="${escapeHtml(archiveDocumentLabel('Previous page', 'Предыдущая страница'))}" title="${escapeHtml(archiveDocumentLabel('Previous page', 'Предыдущая страница'))}">${icon.arrow}</button><span data-pdf-page aria-live="polite"></span><button class="button secondary archive-pdf-next" type="button" data-pdf-next aria-label="${escapeHtml(archiveDocumentLabel('Next page', 'Следующая страница'))}" title="${escapeHtml(archiveDocumentLabel('Next page', 'Следующая страница'))}">${icon.arrow}</button></div><div class="archive-document-tool-group"><button class="button secondary" type="button" data-pdf-out aria-label="${escapeHtml(archiveDocumentLabel('Zoom out', 'Уменьшить'))}" title="${escapeHtml(archiveDocumentLabel('Zoom out', 'Уменьшить'))}">${icon.zoomOut}</button><span data-pdf-zoom aria-live="polite"></span><button class="button secondary" type="button" data-pdf-in aria-label="${escapeHtml(archiveDocumentLabel('Zoom in', 'Увеличить'))}" title="${escapeHtml(archiveDocumentLabel('Zoom in', 'Увеличить'))}">${icon.zoomIn}</button></div>`;
+    toolbar.innerHTML = `<div class="archive-document-tool-group"><button class="button secondary" type="button" data-pdf-prev aria-label="${escapeHtml(archiveText('documents.previousPage'))}" title="${escapeHtml(archiveText('documents.previousPage'))}">${icon.arrow}</button><span data-pdf-page aria-live="polite"></span><button class="button secondary archive-pdf-next" type="button" data-pdf-next aria-label="${escapeHtml(archiveText('documents.nextPage'))}" title="${escapeHtml(archiveText('documents.nextPage'))}">${icon.arrow}</button></div><div class="archive-document-tool-group"><button class="button secondary" type="button" data-pdf-out aria-label="${escapeHtml(archiveText('documents.zoomOut'))}" title="${escapeHtml(archiveText('documents.zoomOut'))}">${icon.zoomOut}</button><span data-pdf-zoom aria-live="polite"></span><button class="button secondary" type="button" data-pdf-in aria-label="${escapeHtml(archiveText('documents.zoomIn'))}" title="${escapeHtml(archiveText('documents.zoomIn'))}">${icon.zoomIn}</button></div>`;
     const canvas = document.createElement('canvas');
     canvas.className = 'archive-document-pdf-canvas';
     const stage = document.createElement('div');
@@ -216,14 +217,14 @@ async function openArchiveDocumentViewer(fileId) {
     const extension = archiveDocumentExtension(file.name);
     if (archiveImageExtensions.has(extension)) {
         if (archiveCanViewFile(file)) openArchiveImagePeopleModal(fileId);
-        else showToast(archiveDocumentLabel('No in-app viewer is available for this file.', 'Этот файл пока нельзя открыть в приложении.'));
+        else showToast(archiveText('documents.noViewer'));
         return;
     }
     if (!archiveCanViewFile(file)) {
-        showToast(archiveDocumentLabel('No in-app viewer is available for this file.', 'Этот файл пока нельзя открыть в приложении.'));
+        showToast(archiveText('documents.noViewer'));
         return;
     }
-    openModal(`<div class="modal archive-document-modal" role="dialog" aria-modal="true" aria-labelledby="archiveDocumentTitle"><div class="modal-header"><div><h2 id="archiveDocumentTitle" data-user-content>${escapeHtml(file.name)}</h2><p>${escapeHtml(extension.toUpperCase())}</p></div><button class="close-button" type="button" data-close aria-label="Close">${icon.close}</button></div><div class="archive-document-tools" data-document-tools hidden></div><div class="modal-body archive-document-body" data-document-body data-user-content><p>${escapeHtml(archiveDocumentLabel('Loading document…', 'Загрузка документа…'))}</p></div></div>`);
+    openModal(`<div class="modal archive-document-modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="archiveDocumentTitle"><div class="modal-header"><div><h2 id="archiveDocumentTitle" data-user-content>${escapeHtml(file.name)}</h2><p>${escapeHtml(extension.toUpperCase())}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="archive-document-tools" data-document-tools hidden></div><div class="modal-body archive-document-body" data-document-body data-user-content><p>${escapeHtml(archiveText('documents.loading'))}</p></div></div>`);
     const modal = modalBackdrop.querySelector('.archive-document-modal');
     await renderArchiveDocumentContent(file, modal);
 }
@@ -266,7 +267,7 @@ async function renderArchiveDocumentContent(file, modal, { preview = false, onEr
         }
     } catch (error) {
         if (modal.isConnected) {
-            host.textContent = `${archiveDocumentLabel('This document could not be opened:', 'Не удалось открыть документ:')} ${error.message}`;
+            host.textContent = `${archiveText('documents.openFailed')} ${error.message}`;
             onError?.(host);
         }
     }
@@ -308,23 +309,23 @@ async function archiveImportFiles(selected, { projectId = currentProjectId(), fo
     try {
         for (const source of Array.from(selected || [])) {
             const report = (status, message) => onResult(source, status, message);
-            report('uploading', archiveDocumentLabel('Importing...', 'Добавление...'));
+            report('uploading', archiveText('documents.importing'));
             if (processed++ % uploadCommitBatchSize === 0) { publish(); await uploadYield(); }
             if ((typeof validProjectById === 'function' && (!project || validProjectById(projectId) !== project))
                 || (folderId && !archiveFolderById(folderId, projectId))) {
-                report('error', archiveDocumentLabel('The import destination is no longer available.', 'Место добавления больше недоступно.'));
+                report('error', archiveText('documents.destinationUnavailable'));
                 continue;
             }
             const extension = archiveDocumentExtension(source.name);
             if (!(archiveDocumentExtensions.has(extension) || archiveImageExtensions.has(extension)) || source.size > archiveDocumentMaxBytes || source.size === 0) {
-                report('error', archiveDocumentLabel('Unsupported, empty, or over 20 MB.', 'Неподдерживаемый, пустой или больше 20 МБ.'));
+                report('error', archiveText('documents.unsupported'));
                 continue;
             }
             try {
                 if (!archiveImageExtensions.has(extension)) { publish(); await archiveValidateDocument(extension, await source.arrayBuffer()); }
                 const dimensions = archiveImageExtensions.has(extension) ? await archiveValidateImage(source, extension) : null;
                 if ((typeof validProjectById === 'function' && (!project || validProjectById(projectId) !== project))
-                    || (folderId && !archiveFolderById(folderId, projectId))) throw new Error(archiveDocumentLabel('The import destination is no longer available.', 'Место добавления больше недоступно.'));
+                    || (folderId && !archiveFolderById(folderId, projectId))) throw new Error(archiveText('documents.destinationUnavailable'));
                 const id = `af-upload-${crypto.randomUUID()}`;
                 const now = new Date().toISOString();
                 const image = archiveImageExtensions.has(extension);
@@ -347,9 +348,9 @@ async function archiveImportFiles(selected, { projectId = currentProjectId(), fo
                 archiveDocumentBytes.set(id, source);
                 if (image) archiveUploadedImageUrls.set(id, previewUrl);
                 ids.push(id);
-                report('success', archiveDocumentLabel('Added', 'Добавлен'));
+                report('success', archiveText('documents.added'));
             } catch (error) {
-                report('error', `${archiveDocumentLabel('Could not read file', 'Не удалось прочитать файл')} (${error.message})`);
+                report('error', `${archiveText('documents.readFailed')} (${error.message})`);
             }
         }
     } finally { publish(); }
@@ -374,10 +375,10 @@ function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButto
     const destinationProject = validProjectById(projectId);
     const tiles = document.createElement('div');
     tiles.className = 'rp-upload-tiles';
-    tiles.setAttribute('aria-label', archiveDocumentLabel('Selected files', 'Выбранные файлы'));
+    tiles.setAttribute('aria-label', archiveText('documents.selectedFiles'));
     result.before(tiles);
     modal.classList.add('rp-upload-staging', 'is-staged');
-    doneButton.textContent = archiveDocumentLabel('Cancel', 'Отмена');
+    doneButton.textContent = i18nT('common:actions.cancel');
     let importing = false;
     const progress = createUploadProgress(modal, input, drop);
     modalBackdrop.beforeClose = () => !importing;
@@ -392,13 +393,13 @@ function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButto
             <span class="rp-upload-tile-preview" ${archiveImageExtensions.has(archiveDocumentExtension(item.file.name)) ? `data-upload-preview="${escapeHtml(item.id)}"` : ''}>${archiveImageExtensions.has(archiveDocumentExtension(item.file.name)) ? icon.photo : archiveStagedDocumentIcon(item.file)}</span>
             <strong title="${escapeHtml(item.file.name)}">${escapeHtml(item.file.name)}</strong>
             <small>${Math.max(1, Math.ceil(item.file.size / 1024))} KB${item.error ? ` · ${escapeHtml(item.error)}` : ''}</small>
-            <button type="button" class="rp-upload-remove" data-document-remove="${item.id}" aria-label="${escapeHtml(archiveDocumentLabel('Remove', 'Убрать'))}: ${escapeHtml(item.file.name)}" ${importing ? 'disabled' : ''}>${icon.close}</button>
+            <button type="button" class="rp-upload-remove" data-document-remove="${item.id}" aria-label="${escapeHtml(archiveText('documents.remove'))}: ${escapeHtml(item.file.name)}" ${importing ? 'disabled' : ''}>${icon.close}</button>
         </article>`).join('');
         mountUploadStagingPreviews(modal, tiles, queue);
         drop.querySelector('.upload-dropzone-copy strong').textContent = queue.length
-            ? archiveDocumentLabel('Add more files', 'Добавить ещё файлы')
-            : archiveDocumentLabel('Choose files', 'Выбрать файлы');
-        chooseButton.textContent = archiveDocumentLabel('Add files', 'Добавить файлы');
+            ? archiveText('documents.addMore')
+            : archiveText('documents.chooseFiles');
+        chooseButton.textContent = archiveText('actions.addFiles');
         chooseButton.disabled = importing || !queue.length;
     };
     const receive = async selected => {
@@ -406,7 +407,7 @@ function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButto
         const incoming = Array.from(selected || []);
         if (!incoming.length) return;
         importing = true;
-        progress.begin(rpText('Preparing files…', 'Подготовка файлов…'), incoming.length);
+        progress.begin(archiveText('documents.preparing'), incoming.length);
         uploadStagingSessions.get(modal)?.();
         const errors = [];
         try {
@@ -415,7 +416,7 @@ function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButto
             for (const file of incoming) {
                 const extension = archiveDocumentExtension(file.name);
                 if (!(archiveDocumentExtensions.has(extension) || archiveImageExtensions.has(extension)) || !file.size || file.size > archiveDocumentMaxBytes)
-                    errors.push(`${file.name}: ${archiveDocumentLabel('Unsupported, empty, or over 20 MB.', 'Неподдерживаемый, пустой или больше 20 МБ.')}`);
+                    errors.push(`${file.name}: ${archiveText('documents.unsupported')}`);
                 else
                 {
                     try
@@ -454,11 +455,11 @@ function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButto
     chooseButton.addEventListener('click', async () => {
         if (importing || !queue.length) return;
         if (!destinationProject || validProjectById(projectId) !== destinationProject || (folderId && !archiveFolderById(folderId, projectId))) {
-            showErrors([archiveDocumentLabel('This folder is no longer available. Choose another folder.', 'Эта папка больше недоступна. Выберите другую папку.')]);
+            showErrors([archiveText('documents.folderUnavailable')]);
             return;
         }
         importing = true;
-        progress.begin(rpText('Adding files…', 'Добавление файлов…'), queue.length);
+        progress.begin(archiveText('documents.adding'), queue.length);
         uploadStagingSessions.get(modal)?.();
         const errors = [];
         const selected = [...queue];
@@ -473,7 +474,7 @@ function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButto
                 if (item && status === 'success') item.imported = true;
                 if (status === 'error' || status === 'success') progress.update(++processed, errors.length);
             } });
-            if (processed !== selected.length) errors.push(rpText('The import destination is no longer available.', 'Место добавления больше недоступно.'));
+            if (processed !== selected.length) errors.push(archiveText('documents.destinationUnavailable'));
             progress.finalizing();
             await uploadPaint();
             for (const item of selected.filter(item => item.imported)) {
@@ -484,13 +485,13 @@ function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButto
                 let linked;
                 try { linked = onImported ? await onImported(ids) : (renderArchiveMain(), { ok: true }); }
                 catch (error) { linked = { ok: false, message: error.message }; }
-                if (linked === false || linked?.ok === false) errors.push(linked?.message || archiveDocumentLabel('Files could not be linked.', 'Не удалось связать файлы.'));
+                if (linked === false || linked?.ok === false) errors.push(linked?.message || archiveText('documents.linkFailed'));
             }
             showErrors(errors);
             shouldClose = !errors.length && ids.length > 0;
         }
         catch (error) {
-            showErrors([error.message || archiveDocumentLabel('Files could not be added.', 'Не удалось добавить файлы.')]);
+            showErrors([error.message || archiveText('documents.addFailed')]);
         }
         finally {
             importing = false;
@@ -503,8 +504,9 @@ function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButto
     if (files?.length) receive(files);
 }
 function openArchiveDocumentImport({ files = null, onImported = null, projectId = currentProjectId(), folderId = state.activeModule === 'Archive' ? state.archiveSelectedFolderId || null : null, destinationLabel = null, modalOpener = openModal } = {}) {
-    const destination = destinationLabel || (folderId ? archiveFolderById(folderId, projectId)?.name : archiveDocumentLabel('All files', 'Все файлы'));
-    modalOpener(`<div class="modal archive-document-import" role="dialog" aria-modal="true" aria-labelledby="archiveImportTitle"><div class="modal-header"><div><h2 id="archiveImportTitle">${escapeHtml(archiveDocumentLabel('Add files', 'Добавить файлы'))}</h2><p>${escapeHtml(archiveDocumentLabel('Adding to', 'Папка'))} <strong>${escapeHtml(destination || archiveDocumentLabel('All files', 'Все файлы'))}</strong></p></div><button class="close-button" type="button" data-close aria-label="Close">${icon.close}</button></div><div class="modal-body"><div class="archive-document-drop upload-dropzone" data-document-drop tabindex="0" role="button" aria-label="${escapeHtml(archiveDocumentLabel('Choose files or drop them here', 'Выберите файлы или перетащите их сюда'))}">${renderUploadDropzonePrompt(archiveDocumentLabel('Drop files here or choose files', 'Перетащите файлы сюда или выберите'), archiveDocumentLabel('PNG, JPEG, WebP, TXT, CSV, PDF, DOCX · Up to 20 MB each', 'PNG, JPEG, WebP, TXT, CSV, PDF, DOCX · До 20 МБ на файл'))}</div><input type="file" multiple accept=".png,.jpg,.jpeg,.webp,.txt,.csv,.pdf,.docx" data-document-input hidden><div class="archive-document-import-results" data-import-results data-user-content hidden><h3>${escapeHtml(archiveDocumentLabel('Import results', 'Результаты добавления'))}</h3><div data-import-rows></div></div></div><div class="modal-footer"><p class="archive-document-import-notice"><span aria-hidden="true">${icon.warning}</span><span>${escapeHtml(t('Uploaded files are available until page reload.'))}</span></p><span class="archive-document-import-summary" data-import-summary role="status" aria-live="polite"></span><button class="button secondary" type="button" data-close>${escapeHtml(archiveDocumentLabel('Done', 'Готово'))}</button><button class="button primary" type="button" data-document-choose>${escapeHtml(archiveDocumentLabel('Choose files', 'Выбрать файлы'))}</button></div></div>`);
+    const destinationFolder = folderId ? archiveFolderById(folderId, projectId) : null;
+    const destination = destinationLabel || (destinationFolder ? archiveFolderDisplayName(destinationFolder) : archiveText('library.allFiles'));
+    modalOpener(`<div class="modal archive-document-import" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="archiveImportTitle"><div class="modal-header"><div><h2 id="archiveImportTitle">${escapeHtml(archiveText('actions.addFiles'))}</h2><p>${escapeHtml(archiveText('documents.addingTo'))} <strong data-user-content>${escapeHtml(destination || archiveText('library.allFiles'))}</strong></p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><div class="archive-document-drop upload-dropzone" data-document-drop tabindex="0" role="button" aria-label="${escapeHtml(archiveText('documents.dropLabel'))}">${renderUploadDropzonePrompt(archiveText('documents.dropTitle'), archiveText('documents.dropDetail'))}</div><input type="file" multiple accept=".png,.jpg,.jpeg,.webp,.txt,.csv,.pdf,.docx" data-document-input hidden><div class="archive-document-import-results" data-import-results data-user-content hidden><h3>${escapeHtml(archiveText('documents.results'))}</h3><div data-import-rows></div></div></div><div class="modal-footer"><p class="archive-document-import-notice"><span aria-hidden="true">${icon.warning}</span><span>${escapeHtml(archiveText('documents.sessionOnly'))}</span></p><span class="archive-document-import-summary" data-import-summary role="status" aria-live="polite"></span><button class="button secondary" type="button" data-close>${escapeHtml(archiveText('documents.done'))}</button><button class="button primary" type="button" data-document-choose>${escapeHtml(archiveText('documents.chooseFiles'))}</button></div></div>`);
     const modal = modalBackdrop.querySelector('.archive-document-import');
     if (!modal) return;
     const input = modal.querySelector('[data-document-input]');

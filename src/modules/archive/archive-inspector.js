@@ -19,8 +19,7 @@ function archiveInspectorToolbarContext()
                 source.id,
 
                 label:
-                source.title
-                || 'Source',
+                archiveSourceDisplayTitle(source),
 
                 favorite:
                 Boolean(
@@ -49,7 +48,7 @@ function archiveInspectorToolbarContext()
 
             label:
             file.name
-            || 'File',
+            || archiveText('fileTypes.file'),
 
             favorite:
             Boolean(
@@ -76,8 +75,8 @@ function archiveInspectorToolbarContext()
             selectedFolder.id,
 
             label:
-            selectedFolder.name
-            || 'Folder',
+            archiveFolderDisplayName(selectedFolder)
+            || archiveText('fileTypes.folder'),
 
             folderMode:
             'selected',
@@ -105,8 +104,8 @@ function archiveInspectorToolbarContext()
             currentFolder.id,
 
             label:
-            currentFolder.name
-            || 'Folder',
+            archiveFolderDisplayName(currentFolder)
+            || archiveText('fileTypes.folder'),
 
             folderMode:
             'current',
@@ -148,8 +147,8 @@ function renderArchiveInspectorRenameButton(
           data-archive-inspector-rename-folder="${escapeHtml(
                 context.id
             )}"
-          aria-label="Rename folder"
-          title="Rename folder">
+          aria-label="${escapeHtml(archiveText('actions.renameFolder'))}"
+          title="${escapeHtml(archiveText('actions.renameFolder'))}">
 
           ${icon.edit}
         </button>
@@ -173,10 +172,8 @@ function renderArchiveInspectorMoveButton(
         return '';
     }
 
-    const itemLabel =
-        context.type === 'file'
-            ? 'file'
-            : 'folder';
+    const moveLabel =
+        archiveText(context.type === 'file' ? 'actions.moveFile' : 'actions.moveFolder');
 
     return `
         <button
@@ -190,12 +187,8 @@ function renderArchiveInspectorMoveButton(
           data-archive-inspector-move-id="${escapeHtml(
                 context.id
             )}"
-          aria-label="Move ${escapeHtml(
-                itemLabel
-            )}"
-          title="Move ${escapeHtml(
-                itemLabel
-            )}">
+          aria-label="${escapeHtml(moveLabel)}"
+          title="${escapeHtml(moveLabel)}">
 
           ${icon.movefolder}
         </button>
@@ -215,9 +208,7 @@ function renderArchiveInspectorFavouriteButton(
     }
 
     const actionLabel =
-        context.favorite
-            ? 'Remove from favourites'
-            : 'Add to favourites';
+        archiveText(context.favorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites');
 
     const dataAttribute =
         context.type
@@ -282,8 +273,8 @@ function renderArchiveInspectorToolbar()
           "
           type="button"
           data-archive-inspector-collapse="true"
-          aria-label="Collapse Archive inspector"
-          title="Collapse inspector">
+          aria-label="${escapeHtml(archiveText('inspector.collapseLabel'))}"
+          title="${escapeHtml(archiveText('inspector.collapse'))}">
 
           ${icon.doublechevronSidebar}
         </button>
@@ -297,7 +288,7 @@ function renderArchiveInspectorToolbar()
               archive-inspector-toolbar
             "
             role="toolbar"
-            aria-label="Edit Archive file">
+            aria-label="${escapeHtml(archiveText('inspector.editFile'))}">
 
             ${collapseButton}
           </div>
@@ -310,7 +301,7 @@ function renderArchiveInspectorToolbar()
             archive-inspector-toolbar
           "
           role="toolbar"
-          aria-label="Archive inspector actions">
+          aria-label="${escapeHtml(archiveText('inspector.actions'))}">
 
           ${collapseButton}
 
@@ -343,12 +334,10 @@ function renderArchiveInspectorToolbar()
                   data-archive-row-id="${escapeHtml(
                         context.id
                     )}"
-                  aria-label="More actions for ${escapeHtml(
-                        context.label
-                    )}"
+                  aria-label="${escapeHtml(archiveText('actions.moreActionsFor', { name: context.label }))}"
                   aria-haspopup="menu"
                   aria-expanded="false"
-                  title="More actions">
+                  title="${escapeHtml(archiveText('actions.moreActions'))}">
 
                   ${icon.more}
                 </button>
@@ -366,7 +355,8 @@ function renderArchiveInspectorCollapsed()
           class="
             archive-inspector-collapsed
           "
-          aria-label="Archive inspector collapsed">
+          data-i18n-migrated
+          aria-label="${escapeHtml(archiveText('inspector.collapsed'))}">
 
           <button
             class="
@@ -376,8 +366,8 @@ function renderArchiveInspectorCollapsed()
             "
             type="button"
             data-archive-inspector-collapse="false"
-            aria-label="Open Archive inspector"
-            title="Open inspector">
+            aria-label="${escapeHtml(archiveText('inspector.openLabel'))}"
+            title="${escapeHtml(archiveText('inspector.open'))}">
 
             ${icon.doublechevronSidebar}
           </button>
@@ -393,16 +383,14 @@ function renderArchiveRootInspector()
 
     return renderArchiveInspectorShell({
         title:
-          favoritesView
-              ? 'Favourites'
-              : ARCHIVE_ROOT_LABEL,
+          archiveText(favoritesView ? 'nav.favourites' : 'library.allFiles'),
 
         subtitle:
-          'No item selected',
+          archiveText('inspector.noItemSelected'),
 
         content:
           renderInspectorSectionEmpty(
-              'Select a file or folder to view its details.'
+              archiveText('inspector.selectItem')
           )
     });
 }
@@ -488,7 +476,7 @@ function renderArchiveInspectorHeader(
             ">
 
             <div class="archive-inspector-title-row">
-              <h2>
+              <h2 data-user-content>
                 ${escapeHtml(title)}
               </h2>
               ${titleAction}
@@ -527,7 +515,8 @@ function renderArchiveInspectorShell({
             archive-inspector
             ${className}
           "
-          aria-label="Archive inspector">
+          data-i18n-migrated
+          aria-label="${escapeHtml(archiveText('inspector.label'))}">
 
           ${renderArchiveInspectorToolbar()}
 
@@ -566,7 +555,7 @@ function renderArchivePreview(
     if (archiveFileKind(file) !== 'img' || !imageSource) return '';
     const regions = archiveMarkedRegions(file);
     return `
-          <button type="button" data-archive-open-file="${escapeHtml(file.id)}" aria-label="${escapeHtml(t('Open file'))}"
+          <button type="button" data-archive-open-file="${escapeHtml(file.id)}" aria-label="${escapeHtml(archiveText('actions.openFile'))}"
             class="
               archive-file-preview
             ">
@@ -605,7 +594,7 @@ function renderArchiveFileOpenAction(
                 file.id
             )}">
 
-          Open file
+          ${escapeHtml(archiveText('actions.openFile'))}
         </button>
       `;
 }
@@ -625,7 +614,7 @@ function renderArchiveFileIdentity(
         ]
             .filter(Boolean)
             .join(' · ');
-    const summaryHtml = `<p class="archive-file-summary" ${archiveFileKind(file) === 'img' ? `data-archive-image-summary data-size="${escapeHtml(formatMediaBytes(file.sizeBytes))}"` : ''} title="${escapeHtml(summary || 'File')}">${escapeHtml(summary || 'File')}</p>`;
+    const summaryHtml = `<p class="archive-file-summary" ${archiveFileKind(file) === 'img' ? `data-archive-image-summary data-size="${escapeHtml(formatMediaBytes(file.sizeBytes))}"` : ''} title="${escapeHtml(summary || archiveText('fileTypes.file'))}">${escapeHtml(summary || archiveText('fileTypes.file'))}</p>`;
 
     return `
         <div
@@ -635,14 +624,14 @@ function renderArchiveFileIdentity(
 
           ${state.archiveFileNameEditingId === file.id ? `
             <div class="inspector-name-editor">
-              <input id="archiveFileNameInput" maxlength="220" aria-label="${escapeHtml(t('File name'))}" value="${escapeHtml(file.name || '')}">
+              <input id="archiveFileNameInput" maxlength="220" aria-label="${escapeHtml(archiveText('details.fileName'))}" value="${escapeHtml(file.name || '')}">
               <div class="inspector-name-editor-footer">${summaryHtml}<div class="inspector-name-editor-actions">
-                <button class="inspector-name-edit-button inspector-name-save" type="button" id="archiveSaveFileName" aria-label="${escapeHtml(t('Save'))}" title="${escapeHtml(t('Save'))}">${icon.check}<span>${escapeHtml(t('Save'))}</span></button>
-                <button class="inspector-name-edit-button inspector-name-cancel" type="button" id="archiveCancelFileName" aria-label="${escapeHtml(t('Cancel'))}" title="${escapeHtml(t('Cancel'))}">${icon.close}<span>${escapeHtml(t('Cancel'))}</span></button>
+                <button class="inspector-name-edit-button inspector-name-save" type="button" id="archiveSaveFileName" aria-label="${escapeHtml(i18nT('common:actions.save'))}" title="${escapeHtml(i18nT('common:actions.save'))}">${icon.check}<span>${escapeHtml(i18nT('common:actions.save'))}</span></button>
+                <button class="inspector-name-edit-button inspector-name-cancel" type="button" id="archiveCancelFileName" aria-label="${escapeHtml(i18nT('common:actions.cancel'))}" title="${escapeHtml(i18nT('common:actions.cancel'))}">${icon.close}<span>${escapeHtml(i18nT('common:actions.cancel'))}</span></button>
               </div>
               </div>
             </div>` : `
-            <div class="inspector-name-heading"><h2 title="${escapeHtml(file.name || 'Untitled file')}" data-user-content>${escapeHtml(file.name || 'Untitled file')}</h2><button class="inspector-name-command" type="button" id="archiveRenameFile" aria-label="${escapeHtml(t('Rename file'))}" title="${escapeHtml(t('Rename file'))}">${icon.edit}</button></div>${summaryHtml}`}
+            <div class="inspector-name-heading"><h2 title="${escapeHtml(file.name || archiveText('files.untitled'))}" data-user-content>${escapeHtml(file.name || archiveText('files.untitled'))}</h2><button class="inspector-name-command" type="button" id="archiveRenameFile" aria-label="${escapeHtml(archiveText('actions.renameFile'))}" title="${escapeHtml(archiveText('actions.renameFile'))}">${icon.edit}</button></div>${summaryHtml}`}
         </div>
       `;
 }
@@ -686,7 +675,7 @@ function renderArchiveFileDetails(
             ">
             ${renderGenealogyDateField(
                 'archiveFileDocumentDate',
-                'Date',
+                archiveText('details.date'),
                 draft.documentDate,
                 {
                     inputId:
@@ -711,18 +700,18 @@ function renderArchiveFileDetails(
               <label
                 for="archiveFileDescription">
 
-                ${escapeHtml(t('Details'))}
+                ${escapeHtml(archiveText('details.details'))}
               </label>
 
               <textarea
                 id="archiveFileDescription"
                 maxlength="1200"
-                placeholder="${escapeHtml(t('Add details'))}">${escapeHtml(
+                placeholder="${escapeHtml(archiveText('details.addDetails'))}">${escapeHtml(
                     draft.description
                   || ''
                 )}</textarea>
             </div>
-            <div class="details-edit-actions"><button class="button secondary" type="button" id="archiveCancelFileEdit">${escapeHtml(t('Cancel'))}</button><button class="button primary" type="button" id="archiveSaveFileEdit">${escapeHtml(t('Save changes'))}</button></div>
+            <div class="details-edit-actions"><button class="button secondary" type="button" id="archiveCancelFileEdit">${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button primary" type="button" id="archiveSaveFileEdit">${escapeHtml(archiveText('details.saveChanges'))}</button></div>
           </div>
         `;
     }
@@ -733,14 +722,13 @@ function renderArchiveFileDetails(
                 file
             )
         )
-        || 'Date unknown';
+        || archiveText('details.dateUnknown');
 
     const description =
         String(
-            file.description
+            archiveFileDisplayField(file, 'description')
           || ''
-        ).trim()
-        || 'No description';
+        ).trim();
 
     return `
         <dl
@@ -754,7 +742,7 @@ function renderArchiveFileDetails(
             ">
 
             <dt>
-              Date
+              ${escapeHtml(archiveText('details.date'))}
             </dt>
 
             <dd>
@@ -770,11 +758,11 @@ function renderArchiveFileDetails(
             ">
 
             <dt>
-              ${escapeHtml(t('Details'))}
+              ${escapeHtml(archiveText('details.details'))}
             </dt>
-            <dd class="archive-file-read-description">${escapeHtml(
-                translateText(description)
-            )}</dd>
+            ${description
+                ? `<dd class="archive-file-read-description" data-user-content>${escapeHtml(description)}</dd>`
+                : `<dd class="archive-file-read-description">${escapeHtml(archiveText('details.noDescription'))}</dd>`}
           </div>
         </dl>
       `;
@@ -804,15 +792,15 @@ function archiveFilePersonMeta(
 
     if (birth)
     {
-        return `Born ${birth}`;
+        return archiveText('connections.born', { date: birth });
     }
 
     if (death)
     {
-        return `Died ${death}`;
+        return archiveText('connections.died', { date: death });
     }
 
-    return 'Person profile';
+    return archiveText('connections.personProfile');
 }
 
 function renderArchiveFileConnectionRow({
@@ -858,7 +846,7 @@ function renderArchiveFileConnectionRow({
             relation-row-copy
           ">
 
-          <strong>
+          <strong data-user-content>
             ${escapeHtml(
                 label
             )}
@@ -884,7 +872,7 @@ function renderArchiveFileConnectionRow({
                 <div
                   class="
                     relation-row-main
-                  " ${entityType === 'person' && normalizeFaceRegion(file.personRegions?.[record.id]) ? `tabindex="0" aria-label="${escapeHtml(record.name || '')}"` : ''}>
+                  " ${entityType === 'person' && normalizeFaceRegion(file.personRegions?.[record.id]) ? `tabindex="0" aria-label="${escapeHtml(label)}"` : ''}>
 
                   ${mainContent}
                 </div>
@@ -901,9 +889,7 @@ function renderArchiveFileConnectionRow({
                   data-archive-connection-id="${escapeHtml(
                         record.id
                     )}"
-                  aria-label="Open ${escapeHtml(
-                        label
-                    )}">
+                  aria-label="${escapeHtml(archiveText('connections.openNamed', { name: label }))}">
 
                   ${mainContent}
                 </button>
@@ -934,10 +920,8 @@ function renderArchiveFileConnectionRow({
                     data-archive-unlink-id="${escapeHtml(
                         record.id
                     )}"
-                    aria-label="Unlink ${escapeHtml(
-                        label
-                    )}"
-                    title="Unlink">
+                    aria-label="${escapeHtml(archiveText('connections.unlinkNamed', { name: label }))}"
+                    title="${escapeHtml(archiveText('connections.unlink'))}">
 
                     ${icon.unlink}
                   </button>
@@ -968,7 +952,7 @@ function renderArchiveFilePeople(
     if (!people.length)
     {
         return renderInspectorSectionEmpty(
-            'No people linked to this file.'
+            archiveText('fileSections.noPeople')
         );
     }
 
@@ -1009,17 +993,18 @@ function renderArchiveFilePlaces(file, readOnly)
         .map(id => getPlace(id))
         .filter(place => place && place.projectId === file.projectId);
     if (!places.length)
-        return renderInspectorSectionEmpty('No places linked to this file.');
+        return renderInspectorSectionEmpty(archiveText('fileSections.noPlaces'));
     return `<div class="relationship-list notes-place-list archive-file-place-list">
       ${places.map(place => {
-        const name = placePrimaryName(place) || place.name || 'Unnamed place';
-        const location = placeSecondaryName(place) || 'No broader place recorded';
+        const display = { ...place, name: placeLocalizedDisplayText(place) };
+        const name = placePrimaryName(display) || display.name || archiveText('connections.unnamedPlace');
+        const location = placeSecondaryName(display) || archiveText('connections.noBroaderPlace');
         return `<div class="relation-row notes-place-item">
-          ${readOnly ? `<div class="relation-row-main notes-place-main">` : `<button class="relation-row-main notes-place-main" type="button" data-archive-open-connection="place" data-archive-connection-id="${escapeHtml(place.id)}" aria-label="${escapeHtml(t('Open place:') + ' ' + name)}">`}
+          ${readOnly ? `<div class="relation-row-main notes-place-main">` : `<button class="relation-row-main notes-place-main" type="button" data-archive-open-connection="place" data-archive-connection-id="${escapeHtml(place.id)}" aria-label="${escapeHtml(archiveText('connections.openPlaceNamed', { name }))}">`}
             <span class="notes-place-icon" aria-hidden="true">${icon.mapPin}</span>
-            <span class="notes-place-copy"><strong>${escapeHtml(name)}</strong><span class="notes-place-secondary">${escapeHtml(location)}</span></span>
+            <span class="notes-place-copy"><strong data-user-content>${escapeHtml(name)}</strong><span class="notes-place-secondary">${escapeHtml(location)}</span></span>
           ${readOnly ? '</div>' : '</button>'}
-          ${readOnly ? '' : `<div class="relation-actions"><button class="relation-action-button" type="button" data-archive-unlink-owner-type="file" data-archive-unlink-owner-id="${escapeHtml(file.id)}" data-archive-unlink-type="place" data-archive-unlink-id="${escapeHtml(place.id)}" aria-label="${escapeHtml(t('Unlink') + ' ' + name)}" title="${escapeHtml(t('Unlink'))}">${icon.unlink}</button></div>`}
+          ${readOnly ? '' : `<div class="relation-actions"><button class="relation-action-button" type="button" data-archive-unlink-owner-type="file" data-archive-unlink-owner-id="${escapeHtml(file.id)}" data-archive-unlink-type="place" data-archive-unlink-id="${escapeHtml(place.id)}" aria-label="${escapeHtml(archiveText('connections.unlinkNamed', { name }))}" title="${escapeHtml(archiveText('connections.unlink'))}">${icon.unlink}</button></div>`}
         </div>`;
       }).join('')}
     </div>`;
@@ -1061,7 +1046,7 @@ function renderArchiveFileEvents(
     if (!events.length)
     {
         return renderInspectorSectionEmpty(
-            'No events linked to this file.'
+            archiveText('fileSections.noEvents')
         );
     }
 
@@ -1131,7 +1116,7 @@ function renderArchiveFileNotes(file, readOnly)
     if (!notes.length)
     {
         return renderInspectorSectionEmpty(
-            'No notes linked to this file.'
+            archiveText('fileSections.noNotes')
         );
     }
 
@@ -1188,7 +1173,7 @@ function renderArchiveFileSources(
           RIGHT_SIDEBAR_LIMITS.sources,
 
         emptyText:
-          'No sources linked to this file.',
+          archiveText('fileSections.noSources'),
 
         readOnly
     });
@@ -1200,21 +1185,21 @@ function renderArchiveFileMetadata(
 {
     const rows = [
         [
-            'Folder',
+            archiveText('metadata.folder'),
             archiveFolderPath(
                 file.folderId
             )
         ],
 
         [
-            'Date added',
+            archiveText('metadata.dateAdded'),
             archiveFormatDate(
                 file.addedAt
             )
         ],
 
         [
-            'Date modified',
+            archiveText('metadata.dateModified'),
             archiveFormatDate(
                 file.updatedAt
             )
@@ -1224,20 +1209,20 @@ function renderArchiveFileMetadata(
         && file.originalName
           !== file.name
             ? [
-                'Original filename',
+                archiveText('metadata.originalFilename'),
                 file.originalName
             ]
             : null,
 
         file.mimeType
             ? [
-                'MIME type',
+                archiveText('metadata.mimeType'),
                 file.mimeType
             ]
             : null,
 
         [
-            'File ID',
+            archiveText('metadata.fileId'),
             file.id
         ]
     ].filter(Boolean);
@@ -1264,10 +1249,10 @@ function renderArchiveFileMetadata(
                     )}
                 </span>
 
-                <strong>
+                <strong data-user-content>
                   ${escapeHtml(
                         value
-                    || 'Unknown'
+                    || archiveText('dates.unknown')
                     )}
                 </strong>
               </div>
@@ -1365,7 +1350,7 @@ function renderArchiveSourceSectionAction(
 
           ${renderPanelButtonLabel(
                 icon.plus,
-                config.addLabel
+                archiveEntityText(entityType, 'add')
             )}
         </button>
       `;
@@ -1400,7 +1385,7 @@ function renderArchiveSourceConnectionContent(
     if (!validRecords.length)
     {
         return renderInspectorSectionEmpty(
-            `No ${config.title.toLowerCase()} linked.`
+            archiveEntityText(entityType, 'empty')
         );
     }
 
@@ -1455,10 +1440,8 @@ function renderArchiveSourceConnectionContent(
               ${removeAttributes(
                     recordId
                 )}
-              aria-label="${escapeHtml(t('Unlink'))} ${escapeHtml(
-                    label
-                )}"
-              title="${escapeHtml(t('Unlink'))}">
+              aria-label="${escapeHtml(archiveText('connections.unlinkNamed', { name: label }))}"
+              title="${escapeHtml(archiveText('connections.unlink'))}">
 
               ${icon.unlink}
             </button>
@@ -1479,10 +1462,7 @@ function renderArchiveSourceConnectionContent(
             'source',
 
             contextId:
-            source.id,
-
-            emptyText:
-            'No files linked.'
+            source.id
         });
     }
 
@@ -1521,9 +1501,7 @@ function renderArchiveSourceConnectionContent(
                       title="${escapeHtml(
                             label
                         )}"
-                      aria-label="Open ${escapeHtml(
-                            label
-                        )} in Albums">
+                      aria-label="${escapeHtml(archiveText('connections.openInAlbums', { name: label }))}">
 
                       ${renderPhotoThumbnail(
                             photo,
@@ -1542,10 +1520,8 @@ function renderArchiveSourceConnectionContent(
                       ${removeAttributes(
                             photo.id
                         )}
-                      aria-label="Unlink ${escapeHtml(
-                            label
-                        )} from source"
-                      title="Unlink photo">
+                      aria-label="${escapeHtml(archiveText('connections.unlinkFromSource', { name: label }))}"
+                      title="${escapeHtml(archiveText('connections.unlinkPhoto'))}">
 
                       ${icon.unlink}
                     </button>
@@ -1574,9 +1550,8 @@ function renderArchiveSourceConnectionContent(
                 .map(person =>
                 {
                     const name =
-                        formatPersonFullName(person)
-                  || person.name
-                  || 'Unnamed person';
+                        peopleDisplayPersonName(person)
+                  || archiveText('connections.unnamedPerson');
 
                     const dates =
                         albumPhotoPersonDates(
@@ -1594,9 +1569,7 @@ function renderArchiveSourceConnectionContent(
                       ${openAttributes(
                             person.id
                         )}
-                      aria-label="Open profile for ${escapeHtml(
-                            name
-                        )}">
+                      aria-label="${escapeHtml(archiveText('connections.openProfileFor', { name }))}">
 
                       ${renderPersonAvatar(
                             person,
@@ -1608,7 +1581,7 @@ function renderArchiveSourceConnectionContent(
                         )}
 
                       <span class="relation-row-copy">
-                        <strong>
+                        <strong data-user-content>
                           ${escapeHtml(
                                 name
                             )}
@@ -1724,18 +1697,19 @@ function renderArchiveSourceConnectionContent(
             ${visibleRecords
                 .map(place =>
                 {
+                    const display = { ...place, name: placeLocalizedDisplayText(place) };
                     const primaryName =
                         placePrimaryName(
-                            place
+                            display
                         )
-                  || place.name
-                  || 'Unnamed place';
+                  || display.name
+                  || archiveText('connections.unnamedPlace');
 
                     const secondaryName =
                         placeSecondaryName(
-                            place
+                            display
                         )
-                  || 'No broader place recorded';
+                  || archiveText('connections.noBroaderPlace');
 
                     return `
                   <div
@@ -1753,7 +1727,7 @@ function renderArchiveSourceConnectionContent(
                       ${openAttributes(
                             place.id
                         )}
-                      aria-label="${escapeHtml(t('Open place:') + ' ' + primaryName)}">
+                      aria-label="${escapeHtml(archiveText('connections.openPlaceNamed', { name: primaryName }))}">
 
                       <span
                         class="notes-place-icon"
@@ -1763,7 +1737,7 @@ function renderArchiveSourceConnectionContent(
                       </span>
 
                       <span class="notes-place-copy">
-                        <strong>
+                        <strong data-user-content>
                           ${escapeHtml(
                                 primaryName
                             )}
@@ -1817,11 +1791,9 @@ function renderArchiveSourceConnectionContent(
                     ${openAttributes(
                         record.id
                     )}
-                    aria-label="Open ${escapeHtml(
-                        label
-                    )}">
+                    aria-label="${escapeHtml(archiveText('connections.openNamed', { name: label }))}">
 
-                    <strong>
+                    <strong data-user-content>
                       ${escapeHtml(
                             label
                         )}
@@ -1844,10 +1816,8 @@ function renderArchiveSourceConnectionContent(
                       ${removeAttributes(
                             record.id
                         )}
-                      aria-label="Remove ${escapeHtml(
-                            label
-                        )} from source"
-                      title="Remove link">
+                      aria-label="${escapeHtml(archiveText('connections.removeFromSource', { name: label }))}"
+                      title="${escapeHtml(archiveText('connections.removeLink'))}">
 
                       ${icon.close}
                     </button>
@@ -1862,19 +1832,9 @@ function renderArchiveSourceConnectionContent(
 
 function renderSourceConnectionViewAll(source, entityType, count)
 {
-    const labels = {
-        photo: ['photo', 'photos'],
-        file: ['file', 'files'],
-        note: ['note', 'notes']
-    };
+    if (!source?.id || !count || !['photo', 'file', 'note'].includes(entityType)) return '';
 
-    const nouns = labels[entityType];
-
-    if (!source?.id || !count || !nouns) return '';
-
-    const label = translateText(
-        `View all ${count} ${count === 1 ? nouns[0] : nouns[1]}`
-    );
+    const label = archiveEntityText(entityType, 'viewAll', { count });
 
     return `
         <button
@@ -1915,23 +1875,10 @@ function renderArchiveSourceConnectionSection(
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Archive');
     if (trace) appPerf.count(trace, 'linkedRecords', records.length, true);
     const countLabel =
-        state.language === 'ru'
-        && entityType === 'photo'
-            ? `${
-                RU_NUMBER_FORMATTER.format(
-                    records.length
-                )
-            } фото`
-            : translateText(
-                `${records.length} ${
-                    records.length === 1
-                        ? config.singular
-                        : config.title.toLowerCase()
-                }`
-            );
+        archiveEntityText(entityType, 'count', { count: records.length });
     return renderArchiveSourceSection(
         entityType,
-        config.title,
+        archiveEntityText(entityType, 'title'),
         renderArchiveSourceConnectionContent(
             source,
             entityType,
@@ -1965,51 +1912,61 @@ function renderArchiveSourceDetails(
     const rows = [
         {
             label:
-            'Category',
+            archiveText('sourceFields.category'),
 
             value:
             categoryLabel
-            || 'Not categorized'
+            || archiveText('sources.notCategorized')
         },
         {
             label:
-            'Obtained from',
+            archiveText('sourceFields.obtainedFrom'),
 
             value:
-            localizedDataFieldValue(source.providedBy || '')
+            archiveSourceDisplayField(source, 'providedBy'),
+
+            authored:
+            true
         },
         {
             label:
-            'Stored at',
+            archiveText('sourceFields.storedAt'),
 
             value:
-            localizedDataFieldValue(
-                archiveSourceCustodialPlaceLabel(source) || ''
-            ),
+            archiveSourceCustodialPlaceDisplayLabel(source),
 
             placeId:
-            archiveSourceCustodialPlace(source)?.id || ''
+            archiveSourceCustodialPlace(source)?.id || '',
+
+            authored:
+            true
         },
         {
             label:
-            'Where can it be found?',
+            archiveText('sourceFields.whereFound'),
 
             value:
-            localizedDataFieldValue(source.reference || '')
+            archiveSourceDisplayField(source, 'reference'),
+
+            authored:
+            true
         },
         {
             label:
-            'Website or link',
+            archiveText('sourceFields.website'),
 
             value:
             url,
 
             isLink:
-            /^https?:\/\//i.test(url)
+            /^https?:\/\//i.test(url),
+
+            authored:
+            true
         },
         {
             label:
-            'Date accessed or received',
+            archiveText('sourceFields.accessed'),
 
             value:
             source.accessedDate
@@ -2019,14 +1976,16 @@ function renderArchiveSourceDetails(
                 : ''
         },
         {
-            label: 'Source notes',
-            value: localizedDataFieldValue(source.notes || ''),
-            isNote: true
+            label: archiveText('sourceFields.notes'),
+            value: archiveSourceDisplayField(source, 'notes'),
+            isNote: true,
+            authored: true
         }
     ];
 
     return `
         <dl
+          data-i18n-migrated
           class="
             archive-file-read-list
             archive-source-read-list
@@ -2038,11 +1997,11 @@ function renderArchiveSourceDetails(
               <div class="archive-file-read-row">
                 <dt>
                   ${escapeHtml(
-                        t(row.label)
+                        row.label
                     )}
                 </dt>
 
-                <dd${row.isNote ? ' class="archive-source-notes-value"' : ''}>${row.isNote
+                <dd${row.isNote ? ' class="archive-source-notes-value"' : ''}${row.authored ? ' data-user-content' : ''}>${row.isNote
                     ? escapeHtml(row.value)
                     : `
                   ${
@@ -2113,10 +2072,10 @@ function openArchiveSourceFilesModal(
           || currentProjectId(),
 
         title:
-          'Add files',
+          archiveEntityText('file', 'add'),
 
         subtitle:
-          localizedDataFieldValue(source.title || 'Untitled source'),
+          archiveSourceDisplayTitle(source),
 
         existingFileIds,
 
@@ -2228,103 +2187,87 @@ function renderArchiveFileInspector(
 
         ${renderArchiveFileSection(
             'details',
-            'Details',
+            archiveText('details.details'),
             renderArchiveFileDetails(
                 file,
                 editing
             ),
-            editing ? '' : `<button class="panel-action" type="button" id="archiveEditFile">${renderPanelButtonLabel(icon.edit, 'Edit')}</button>`
+            editing ? '' : `<button class="panel-action" type="button" id="archiveEditFile">${renderPanelButtonLabel(icon.edit, archiveText('actions.edit'))}</button>`
         )}
 
         <div data-archive-file-connections>
         ${renderArchiveFileSection(
             'people',
-            'People',
+            archiveEntityText('person', 'title'),
             renderArchiveFilePeople(
                 file,
                 editing
             ),
             renderArchiveFileSectionAction(
                 'person',
-                'Tag person',
+                archiveText('fileSections.tagPerson'),
                 editing
             ),
-            `${peopleCount} ${
-                peopleCount === 1
-                    ? 'person'
-                    : 'people'
-            }`
+            archiveEntityText('person', 'count', { count: peopleCount })
         )}
 
         ${renderArchiveFileSection(
             'events',
-            'Events',
+            archiveEntityText('event', 'title'),
             renderArchiveFileEvents(
                 file,
                 editing
             ),
             renderArchiveFileSectionAction(
                 'event',
-                'Add event',
+                archiveText('fileSections.addEvent'),
                 editing
             ),
-            `${eventCount} ${
-                eventCount === 1
-                    ? 'event'
-                    : 'events'
-            }`
+            archiveEntityText('event', 'count', { count: eventCount })
         )}
 
         ${renderArchiveFileSection(
             'notes',
-            'Notes',
+            archiveEntityText('note', 'title'),
             renderArchiveFileNotes(
                 file,
                 editing
             ),
             renderArchiveFileSectionAction(
                 'note',
-                'Add note',
+                archiveText('fileSections.addNote'),
                 editing
             ),
-            `${noteCount} ${
-                noteCount === 1
-                    ? 'note'
-                    : 'notes'
-            }`
+            archiveEntityText('note', 'count', { count: noteCount })
         )}
 
         ${renderArchiveFileSection(
             'sources',
-            'Sources',
+            archiveEntityText('source', 'title'),
             renderArchiveFileSources(
                 file,
                 editing
             ),
             renderArchiveFileSectionAction(
                 'source',
-                'Add source',
+                archiveText('fileSections.addSource'),
                 editing
             ),
-            `${sourceCount} ${
-                sourceCount === 1
-                    ? 'source'
-                    : 'sources'
-            }`
+            archiveEntityText('source', 'count', { count: sourceCount })
         )}
 
         ${renderArchiveFileSection(
             'places',
-            'Places',
+            archiveEntityText('place', 'title'),
             renderArchiveFilePlaces(file, editing),
-            editing ? '' : `<button class="panel-action" type="button" data-archive-add-file-place="${escapeHtml(file.id)}">${renderPanelButtonLabel(icon.plus, 'Add places')}</button>`,
-            `${placeCount} ${placeCount === 1 ? 'place' : 'places'}`
+            editing ? '' : `<button class="panel-action" type="button" data-archive-add-file-place="${escapeHtml(file.id)}">${renderPanelButtonLabel(icon.plus, archiveEntityText('place', 'add'))}</button>`,
+            archiveEntityText('place', 'count', { count: placeCount })
         )}
         </div>
 
         ${renderArchiveFileSection(
             'metadata',
-            'File metadata',
+            archiveText('fileSections.metadata'),
             renderArchiveFileMetadata(
                 file
             )
@@ -2351,25 +2294,8 @@ function archiveFolderInspectorPath(
     folder
 )
 {
-    if (!folder)
-    {
-        return 'Files';
-    }
-
-    const names =
-        archiveFolderAncestors(
-            folder.id
-        )
-            .map(item =>
-                item?.name
-            )
-            .filter(Boolean);
-
-    return [
-        'Files',
-        ...names
-    ].join(
-        ' / '
+    return archiveMoveFolderPath(
+        folder?.id || null
     );
 }
 
@@ -2431,7 +2357,7 @@ function renderArchiveFolderInspector(
             )}">
 
             ${icon.plus}
-            New subfolder
+            ${escapeHtml(archiveText('folderInspector.newSubfolder'))}
           </button>
 
           <button
@@ -2445,7 +2371,7 @@ function renderArchiveFolderInspector(
             )}">
 
             ${icon.plus}
-            Add file
+            ${escapeHtml(archiveText('folderInspector.addFile'))}
           </button>
         </div>
 
@@ -2460,7 +2386,7 @@ function renderArchiveFolderInspector(
             ">
 
             <strong>
-              Folder details
+              ${escapeHtml(archiveText('folderInspector.details'))}
             </strong>
           </div>
 
@@ -2480,7 +2406,7 @@ function renderArchiveFolderInspector(
               ">
 
               <span>
-                Location
+                ${escapeHtml(archiveText('folderInspector.location'))}
               </span>
 
               <span>
@@ -2496,7 +2422,7 @@ function renderArchiveFolderInspector(
               ">
 
               <span>
-                Created
+                ${escapeHtml(archiveText('folderInspector.created'))}
               </span>
 
               <span>
@@ -2514,7 +2440,7 @@ function renderArchiveFolderInspector(
                 ">
 
                 <span>
-                  Folders
+                  ${escapeHtml(archiveText('folderInspector.folders'))}
                 </span>
 
                 <span>
@@ -2528,7 +2454,7 @@ function renderArchiveFolderInspector(
                 ">
 
                 <span>
-                  Files
+                  ${escapeHtml(archiveText('folderInspector.files'))}
                 </span>
 
                 <span>
@@ -2542,7 +2468,7 @@ function renderArchiveFolderInspector(
                 ">
 
                 <span>
-                  Nested files
+                  ${escapeHtml(archiveText('folderInspector.nestedFiles'))}
                 </span>
 
                 <span>
@@ -2556,7 +2482,7 @@ function renderArchiveFolderInspector(
 
     return renderArchiveInspectorShell({
         title:
-          folder.name,
+          archiveFolderDisplayName(folder),
 
         titleAction:
           renderArchiveInspectorRenameButton({
@@ -2566,8 +2492,8 @@ function renderArchiveFolderInspector(
 
         subtitle:
           selectedFolder
-              ? 'Selected folder'
-              : 'Current folder',
+              ? archiveText('folderInspector.selected')
+              : archiveText('folderInspector.current'),
 
         content:
           body
@@ -2587,14 +2513,14 @@ function renderArchiveSourceInspector()
     {
         return renderArchiveInspectorShell({
             title:
-            'Sources',
+            archiveEntityText('source', 'title'),
 
             subtitle:
-            'No source selected',
+            archiveText('sourceInspector.noneSelected'),
 
             content:
             renderInspectorSectionEmpty(
-                'Select or create a source record.'
+                archiveText('sourceInspector.selectOrCreate')
             )
         });
     }
@@ -2607,9 +2533,9 @@ function renderArchiveSourceInspector()
     const content = `
         ${renderArchiveSourceSection(
             'details',
-            'Source details',
+            archiveText('sourceInspector.details'),
             renderArchiveSourceDetails(source, categoryLabel),
-            `<button class="panel-action" type="button" data-archive-edit-source-details="${escapeHtml(source.id)}">${renderPanelButtonLabel(icon.edit, 'Edit')}</button>`
+            `<button class="panel-action" type="button" data-archive-edit-source-details="${escapeHtml(source.id)}">${renderPanelButtonLabel(icon.edit, archiveText('actions.edit'))}</button>`
         )}
 
         ${renderArchiveSourceConnectionSection(source, 'person')}
@@ -2622,7 +2548,7 @@ function renderArchiveSourceInspector()
 
     return renderArchiveInspectorShell({
         title:
-          localizedDataFieldValue(source.title),
+          archiveSourceDisplayTitle(source),
 
         bodyClass:
           'archive-source-inspector-content',

@@ -1611,11 +1611,6 @@
     line-height: 1.5;
 }
 
-/* Localization boundary only; the wrapped list keeps its own layout. */
-.notes-legacy-island {
-    display: contents;
-}
-
 .notes-checklist-list,
 .notes-linked-list {
     display: grid;
