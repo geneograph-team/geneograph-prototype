@@ -230,7 +230,7 @@ function registerBuiltInSampleFieldOriginals(
         {
             if (!attr?.id) return;
             registerBuiltInSampleNestedOwner('person', person.id, 'attributes', attr);
-            for (const key of ['value', 'institutionName', 'placeText', 'notes'])
+            for (const key of ['value', 'institutionName', 'company', 'placeText', 'notes'])
             {
                 if (attr[key]) recordSampleFieldOriginal('person', person.id, `attributes.${attr.id}.${key}`, attr[key]);
             }
