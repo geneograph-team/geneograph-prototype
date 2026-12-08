@@ -18,16 +18,17 @@ function openGeneographBoardChooser(personIds)
     if (!projectId || !ids.length) return;
 
     geneoBoardChooserDraft = { projectId, personIds: ids, boardId: '', query: '', includeArchived: false, createOpen: false, newTitle: '' };
-    const description = state.language === 'ru'
-        ? ids.length === 1 ? `Добавить ${connectPersonName(getPerson(ids[0]))} на холст Генеографа.` : `Добавить выбранных людей (${ids.length}) на холст Генеографа.`
-        : `Add ${ids.length === 1 ? connectPersonName(getPerson(ids[0])) : `${ids.length} selected people`} to a Geneograph board.`;
-    openModal(`<div class="modal geneo-transfer-modal geneo-board-chooser-modal" role="dialog" aria-modal="true" aria-labelledby="geneoBoardChooserTitle">
-        <div class="modal-header"><div><h2 id="geneoBoardChooserTitle">Choose a board</h2><p>${escapeHtml(description)}</p></div><button class="close-button" type="button" data-close aria-label="Close">${icon.close}</button></div>
-        <div class="geneo-transfer-body"><div class="geneo-transfer-search"><label for="geneoBoardSearch">Search boards</label><div class="search-input">${icon.search}<input id="geneoBoardSearch" type="search" autocomplete="off" placeholder="Search boards" data-geneo-board-search></div></div>
-          <label class="geneo-transfer-check"><input type="checkbox" data-geneo-include-archived> Include archived boards</label><div class="geneo-transfer-list" role="radiogroup" aria-label="Boards" data-geneo-board-list></div>
-          <button class="geneo-transfer-create-toggle" type="button" data-geneo-toggle-create aria-expanded="false" aria-controls="geneoTransferCreate">${icon.plus}<span>Create new board</span>${icon.chevron}</button>
-          <div class="geneo-transfer-create" id="geneoTransferCreate" hidden><label for="geneoNewBoardName">Board name</label><input id="geneoNewBoardName" class="geneo-input" type="text" maxlength="120" placeholder="Board name" autocomplete="off"></div></div>
-        <div class="modal-footer"><span class="geneo-transfer-announcement" data-geneo-board-summary aria-live="polite"></span><button class="button secondary" type="button" data-close>Cancel</button><button class="button primary" type="button" data-geneo-add-to-board disabled>Add to board</button></div>
+    const description = ids.length === 1
+        ? geneoText('transfer.descriptionOne', { name: personDisplayName(getPerson(ids[0])) })
+        : geneoText('transfer.descriptionMany', { count: ids.length });
+    const tx = key => escapeHtml(geneoText(key));
+    openModal(`<div class="modal geneo-transfer-modal geneo-board-chooser-modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="geneoBoardChooserTitle">
+        <div class="modal-header"><div><h2 id="geneoBoardChooserTitle">${tx('transfer.chooseBoard')}</h2><p>${escapeHtml(description)}</p></div><button class="close-button" type="button" data-close aria-label="${tx('library.close')}">${icon.close}</button></div>
+        <div class="geneo-transfer-body"><div class="geneo-transfer-search"><label for="geneoBoardSearch">${tx('transfer.searchBoards')}</label><div class="search-input">${icon.search}<input id="geneoBoardSearch" type="search" autocomplete="off" placeholder="${tx('transfer.searchBoards')}" data-geneo-board-search></div></div>
+          <label class="geneo-transfer-check"><input type="checkbox" data-geneo-include-archived> ${tx('transfer.includeArchived')}</label><div class="geneo-transfer-list" role="radiogroup" aria-label="${tx('transfer.boards')}" data-geneo-board-list></div>
+          <button class="geneo-transfer-create-toggle" type="button" data-geneo-toggle-create aria-expanded="false" aria-controls="geneoTransferCreate">${icon.plus}<span>${tx('transfer.createNewBoard')}</span>${icon.chevron}</button>
+          <div class="geneo-transfer-create" id="geneoTransferCreate" hidden><label for="geneoNewBoardName">${tx('transfer.boardName')}</label><input id="geneoNewBoardName" class="geneo-input" type="text" maxlength="120" placeholder="${tx('transfer.boardName')}" autocomplete="off"></div></div>
+        <div class="modal-footer"><span class="geneo-transfer-announcement" data-geneo-board-summary aria-live="polite"></span><button class="button secondary" type="button" data-close>${tx('transfer.cancel')}</button><button class="button primary" type="button" data-geneo-add-to-board disabled>${tx('transfer.addToBoard')}</button></div>
       </div>`);
 
     const modal = modalBackdrop.querySelector('.geneo-transfer-modal');
@@ -48,27 +49,28 @@ function openGeneographBoardChooser(personIds)
         const board = !draft.createOpen ? getGeneographBoard(draft.boardId, { projectId: draft.projectId }) : null;
         const present = board ? draft.personIds.filter(id => geneoBoardHasTreePerson(board, id)).length : 0;
         const missing = board ? draft.personIds.length - present : 0;
-        add.textContent = draft.createOpen ? t('Create and add') : board && !missing ? t('Open board') : t('Add to board');
+        add.textContent = geneoText(draft.createOpen ? 'transfer.createAndAdd' : board && !missing ? 'transfer.openBoard' : 'transfer.addToBoard');
         add.disabled = draft.createOpen ? !draft.newTitle.trim() : !board;
-        summary.textContent = draft.createOpen ? t('Create and add')
-            : board ? `${add.textContent}: ${board.title}` : t('Select a board');
+        summary.textContent = draft.createOpen ? geneoText('transfer.createAndAdd')
+            : board ? geneoText('transfer.actionForBoard', { action: add.textContent, title: geneoBoardDisplayTitle(board) }) : geneoText('transfer.selectBoard');
     };
     const renderList = () =>
     {
         const draft = geneoBoardChooserDraft;
         if (!draft) return;
         const boards = getProjectBoards(draft.projectId, { includeArchived: draft.includeArchived })
-            .filter(board => board.title.toLowerCase().includes(draft.query.toLowerCase()));
+            .filter(board => `${board.title} ${geneoBoardDisplayTitle(board)}`.toLowerCase().includes(draft.query.toLowerCase()));
         list.innerHTML = boards.length ? boards.map(board =>
         {
             const present = draft.personIds.filter(id => geneoBoardHasTreePerson(board, id)).length;
             const missing = draft.personIds.length - present;
             const status = missing
-                ? state.language === 'ru' ? `Добавить: ${missing}${present ? ` · Уже на холсте: ${present}` : ''}` : `${missing} ${missing === 1 ? 'person' : 'people'} to add${present ? ` · ${present} already on board` : ''}`
-                : t(draft.personIds.length === 1 ? 'Already on this board' : 'All selected people are on this board');
-            return `<label class="geneo-transfer-choice ${draft.boardId === board.id && !draft.createOpen ? 'selected' : ''}"><span class="geneo-transfer-preview" aria-hidden="true">${renderGeneographBoardPreview(board, 'square')}</span><span class="geneo-transfer-copy"><strong title="${escapeHtml(board.title)}">${escapeHtml(board.title)}</strong><small>${board.archived ? `${escapeHtml(t('Archived board'))} · ` : ''}${escapeHtml(status)}</small></span><input type="radio" name="geneoBoardChoice" value="${escapeHtml(board.id)}" ${draft.boardId === board.id && !draft.createOpen ? 'checked' : ''} aria-label="${escapeHtml(`${board.title}, ${status}`)}"></label>`;
-        }).join('') : '<p class="geneo-transfer-empty">No boards found. Create one below.</p>';
-        localizeUI(list);
+                ? [geneoText('transfer.toAdd', { count: missing }),
+                    present ? geneoText('transfer.alreadyOnBoardCount', { count: present }) : ''].filter(Boolean).join(' · ')
+                : geneoText(draft.personIds.length === 1 ? 'transfer.alreadyOnThisBoard' : 'transfer.allOnThisBoard');
+            const title = geneoBoardDisplayTitle(board);
+            return `<label class="geneo-transfer-choice ${draft.boardId === board.id && !draft.createOpen ? 'selected' : ''}"><span class="geneo-transfer-preview" aria-hidden="true">${renderGeneographBoardPreview(board, 'square')}</span><span class="geneo-transfer-copy"><strong title="${escapeHtml(title)}">${escapeHtml(title)}</strong><small>${board.archived ? `${escapeHtml(geneoText('transfer.archivedBoard'))} · ` : ''}${escapeHtml(status)}</small></span><input type="radio" name="geneoBoardChoice" value="${escapeHtml(board.id)}" ${draft.boardId === board.id && !draft.createOpen ? 'checked' : ''} aria-label="${escapeHtml(`${title}, ${status}`)}"></label>`;
+        }).join('') : `<p class="geneo-transfer-empty">${escapeHtml(geneoText('transfer.noBoards'))}</p>`;
         if (!draft.createOpen && !boards.some(board => board.id === draft.boardId)) draft.boardId = '';
         syncAction();
     };
@@ -92,7 +94,7 @@ function openGeneographBoardChooser(personIds)
         {
             const person = getPerson(id);
             return !person || person.deleted || person.projectId !== projectId;
-        })) { showToast('The selected people are no longer available.'); return; }
+        })) { geneoToast('transfer.peopleUnavailable'); return; }
         const now = new Date().toISOString();
         const pendingBoard = { id: createRuntimeId('board'), projectId, title, description: '', collectionIds: [], modifiedAt: now, createdAt: now, favorite: false, archived: false, diagram: createEmptyGeneographDiagram({ colorPersonCardsByGender: true, personCardStyle: 'chart' }) };
         geneoAddPeopleToBoard(null, { pendingBoard });
@@ -437,7 +439,7 @@ async function geneoAddPeopleToBoard(boardId, { created = false, pendingBoard = 
             renderGeneographEditorPreserveCenter(geneoNodeCenter(existingNodes[0]));
         }
         geneoBoardChooserDraft = null;
-        showToast(t('Board opened.'));
+        geneoToast('transfer.boardOpened');
         return true;
     }
 
@@ -521,7 +523,7 @@ async function geneoAddPeopleToBoard(boardId, { created = false, pendingBoard = 
         if (abort?.signal?.aborted) return false;
         console.error('Geneograph Add to canvas layout failed:', error);
         geneoBoardChooserDraft = null;
-        showToast(t('Could not place selected people on the board. Try again.'));
+        geneoToast('transfer.placementFailed');
         return false;
     }
 
@@ -601,6 +603,6 @@ async function geneoAddPeopleToBoard(boardId, { created = false, pendingBoard = 
         renderGeneographEditorPreserveCenter(centerPoint);
     }
     geneoBoardChooserDraft = null;
-    showToast(`${addedCount} ${addedCount === 1 ? 'person' : 'people'} added to board.`);
+    geneoToast('transfer.peopleAdded', { count: addedCount });
     return true;
 }

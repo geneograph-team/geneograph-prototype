@@ -320,6 +320,7 @@ async function testAddToCanvasAndOrganizeAndSyncEndToEnd()
         renderGeneographEditorPreserveCenter() {},
         geneoNodeCenter: n => ({ x: n.x + n.width / 2, y: n.y + n.height / 2 }),
         showToast() {},
+        geneoToast() {},
         refreshGeneographNodesRetained(moved) { refreshedNodes = moved; }
     });
 
@@ -743,7 +744,7 @@ async function testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity()
         geneoPushHistory: () => { atomicHistory++; },
         recordProjectActivity: () => { atomicActivity++; },
         touchGeneographBoard() {}, setGeneographNodeSelection() {}, renderGeneographEditorPreserveCenter() {},
-        geneoNodeCenter: n => n, showToast() {}, t: v => v, escapeHtml: String
+        geneoNodeCenter: n => n, showToast() {}, geneoToast() {}, escapeHtml: String
     });
     vm.runInContext(layoutSrc, atomicCtx);
     vm.runInContext(transferSrc, atomicCtx);

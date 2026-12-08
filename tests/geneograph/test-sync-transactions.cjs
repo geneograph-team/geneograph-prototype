@@ -4,8 +4,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
 
-const context = vm.createContext({
+const context = installI18n(vm.createContext({
     window: { GENEO_SEED_BOARD_ASSETS: [], addEventListener() {} },
     t: text => text,
     translateText: text => text,
@@ -17,7 +18,7 @@ const context = vm.createContext({
     getComputedStyle: () => ({ getPropertyValue: () => '#18211F' }),
     assert, atob,
     structuredClone
-});
+}));
 const files = [
     'seed/sample-data', 'seed/seed-genealogy', 'shared/genealogy-dates', 'modules/places/place-record-helpers',
     'shared/person-name-helpers', 'shared/media-and-album-model', 'shared/relationships', 'modules/family-tree/relationships', 'shared/tree-seed-model',

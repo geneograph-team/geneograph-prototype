@@ -15,11 +15,12 @@ function openGeneographExportMenu(anchor)
     menu.id = 'projectMenu';
     menu.className = 'menu-popover geneo-export-menu';
     menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', t('Export board'));
+    menu.setAttribute('aria-label', geneoText('boardFiles.menu.label'));
+    menu.setAttribute('data-i18n-migrated', '');
     menu.innerHTML = `
-        <button type="button" role="menuitem" data-geneo-export-file>${icon.export}<span>${escapeHtml(t('Editable board file'))}</span></button>
-        <button type="button" role="menuitem" data-geneo-export-png>${icon.image}<span>${escapeHtml(t('Board image'))}</span></button>
-        <p>${escapeHtml(t('Boards stay in this demo until reload. Export again after making changes.'))}</p>`;
+        <button type="button" role="menuitem" data-geneo-export-file>${icon.export}<span>${escapeHtml(geneoText('boardFiles.menu.editableFile'))}</span></button>
+        <button type="button" role="menuitem" data-geneo-export-png>${icon.image}<span>${escapeHtml(geneoText('boardFiles.menu.boardImage'))}</span></button>
+        <p>${escapeHtml(geneoText('boardFiles.menu.note'))}</p>`;
     document.body.appendChild(menu);
     const rect = anchor.getBoundingClientRect();
     const width = menu.offsetWidth;
@@ -40,26 +41,36 @@ function openGeneographExportMenu(anchor)
     menu.querySelector('button')?.focus();
 }
 
-function geneoBoardFileError(message)
+// Board file errors carry a stable code; the message is the localized catalog text.
+function geneoBoardFileError(code)
 {
-    return new Error(message);
+    const error = new Error(geneoText(`boardFiles.errors.${code}`));
+    error.name = 'GeneoBoardFileError';
+    error.code = code;
+    return error;
+}
+
+function geneoBoardFileErrorToast(error, fallbackKey)
+{
+    if (error?.name === 'GeneoBoardFileError') showToast(error.message, { translated: true });
+    else geneoToast(fallbackKey);
 }
 
 function geneoBoardImageData(src)
 {
     const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/i.exec(src || '');
     if (!match || !PHOTO_UPLOAD_ALLOWED_TYPES.includes(match[1].toLowerCase()))
-        throw geneoBoardFileError('Board images must be JPEG, PNG, or WebP.');
+        throw geneoBoardFileError('imageType');
     const bytes = Math.floor(match[2].length * 3 / 4) - (match[2].endsWith('==') ? 2 : match[2].endsWith('=') ? 1 : 0);
     if (bytes < 1 || bytes > PHOTO_UPLOAD_MAX_BYTES)
-        throw geneoBoardFileError('A board image exceeds the 20 MB image limit.');
+        throw geneoBoardFileError('imageTooLarge');
     const signature = atob(match[2].slice(0, 48));
     const valid = match[1].toLowerCase() === 'image/png'
         ? signature.charCodeAt(0) === 137 && signature.slice(1, 4) === 'PNG'
         : match[1].toLowerCase() === 'image/jpeg'
             ? signature.charCodeAt(0) === 255 && signature.charCodeAt(1) === 216
             : signature.slice(0, 4) === 'RIFF' && signature.slice(8, 12) === 'WEBP';
-    if (!valid) throw geneoBoardFileError('A board image has invalid data.');
+    if (!valid) throw geneoBoardFileError('imageInvalidData');
     return { mimeType: match[1].toLowerCase(), bytes };
 }
 
@@ -69,7 +80,7 @@ function geneoBoardBlobDataUrl(blob)
     {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(geneoBoardFileError('An image could not be read.'));
+        reader.onerror = () => reject(geneoBoardFileError('imageUnreadable'));
         reader.readAsDataURL(blob);
     });
 }
@@ -87,20 +98,20 @@ async function geneoBoardEmbeddedSource(src)
         if (!response.ok) throw new Error('Image request failed');
         const blob = await response.blob();
         if (!PHOTO_UPLOAD_ALLOWED_TYPES.includes(blob.type) || blob.size > PHOTO_UPLOAD_MAX_BYTES)
-            throw geneoBoardFileError('A board image is unavailable or exceeds 20 MB.');
+            throw geneoBoardFileError('imageUnavailableOrTooLarge');
         const dataUrl = await geneoBoardBlobDataUrl(blob);
         geneoBoardImageData(dataUrl);
         return dataUrl;
     }
     catch (error)
     {
-        if (error.message === 'A board image is unavailable or exceeds 20 MB.') throw error;
+        if (error.code === 'imageUnavailableOrTooLarge') throw error;
         // file:// previews cannot always fetch their own bundled assets.
         const image = await new Promise((resolve, reject) =>
         {
             const element = new Image();
             element.onload = () => resolve(element);
-            element.onerror = () => reject(geneoBoardFileError('A board image could not be embedded.'));
+            element.onerror = () => reject(geneoBoardFileError('imageNotEmbedded'));
             element.src = src;
         });
         try
@@ -115,14 +126,14 @@ async function geneoBoardEmbeddedSource(src)
         }
         catch (_)
         {
-            throw geneoBoardFileError('A board image could not be embedded.');
+            throw geneoBoardFileError('imageNotEmbedded');
         }
     }
 }
 
 async function buildGeneographBoardFile(board = selectedGeneographBoard())
 {
-    if (!board) throw geneoBoardFileError('Open a board before exporting it.');
+    if (!board) throw geneoBoardFileError('openBoardFirst');
     if (state.geneoInlineEditNodeId) commitGeneoInlineEdit(false);
     const diagram = structuredClone(board.diagram);
     const assetById = new Map(diagram.assets.map(asset => [asset.id, asset]));
@@ -136,7 +147,7 @@ async function buildGeneographBoardFile(board = selectedGeneographBoard())
     {
         if (projectPhotoAssets.has(photoId)) return projectPhotoAssets.get(photoId);
         const photo = getPhoto(photoId, { projectId: board.projectId });
-        if (!photo || photo.deletedAt) throw geneoBoardFileError('A linked project photo is unavailable.');
+        if (!photo || photo.deletedAt) throw geneoBoardFileError('photoUnavailable');
         const src = await geneoBoardEmbeddedSource(photo.src);
         const asset = {
             id: createRuntimeId('geneo-asset'),
@@ -158,7 +169,7 @@ async function buildGeneographBoardFile(board = selectedGeneographBoard())
         if (node.type !== 'image') continue;
         const ref = normalizeGeneographImageRef(node);
         if (ref?.scope === 'project') node.imageRef = { scope: 'board', id: await embedProjectPhoto(ref.id) };
-        else if (!ref || !assetById.has(ref.id)) throw geneoBoardFileError('A board image is unavailable.');
+        else if (!ref || !assetById.has(ref.id)) throw geneoBoardFileError('imageUnavailable');
     }
     for (const person of diagram.people)
     {
@@ -176,7 +187,7 @@ async function buildGeneographBoardFile(board = selectedGeneographBoard())
     };
     const json = JSON.stringify(payload);
     if (new Blob([json]).size > GENEO_BOARD_FILE_MAX_BYTES)
-        throw geneoBoardFileError('This board exceeds the 100 MB file limit.');
+        throw geneoBoardFileError('fileTooLarge');
     return json;
 }
 
@@ -191,23 +202,23 @@ async function downloadGeneographBoardFile()
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = geneoPngFilename(board.title).replace(/\.png$/, '.ggboard');
+        link.download = geneoPngFilename(geneoBoardDisplayTitle(board)).replace(/\.png$/, '.ggboard');
         document.body.appendChild(link);
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60000);
-        showToast(t('Editable board file downloaded. Export again after making changes.'));
+        geneoToast('boardFiles.exported');
     }
     catch (error)
     {
-        showToast(t(error.message || 'Board export failed.'));
+        geneoBoardFileErrorToast(error, 'boardFiles.exportFailed');
     }
 }
 
 function validateGeneographBoardFile(payload)
 {
     if (!payload || payload.format !== GENEO_BOARD_FILE_FORMAT || payload.version !== GENEO_BOARD_FILE_VERSION)
-        throw geneoBoardFileError('This is not a supported Geneograph board file.');
+        throw geneoBoardFileError('unsupported');
     const board = payload.board;
     const diagram = board?.diagram;
     if (!board || typeof board.title !== 'string' || board.title.length > 160
@@ -215,7 +226,7 @@ function validateGeneographBoardFile(payload)
         || !diagram || typeof diagram !== 'object'
         || !diagram.canvas || !diagram.personCardDefaults
         || !['assets', 'people', 'families', 'nodes', 'connections'].every(key => Array.isArray(diagram[key])))
-        throw geneoBoardFileError('The board file is incomplete.');
+        throw geneoBoardFileError('incomplete');
     if (!GENEO_PERSON_CARD_STYLES.every(style =>
         Object.keys(GENEO_PERSON_CARD_FONT_RANGES).every(key =>
             geneoValidPersonCardFontSize(key, diagram.personCardDefaults.styleSettings?.[style]?.[key])))
@@ -223,18 +234,18 @@ function validateGeneographBoardFile(payload)
             Object.values(node.personCard?.styleSettings || {}).every(style =>
                 Object.keys(GENEO_PERSON_CARD_FONT_RANGES).every(key =>
                     style[key] == null || geneoValidPersonCardFontSize(key, style[key])))))
-        throw geneoBoardFileError('The board has invalid Person card font sizes.');
+        throw geneoBoardFileError('personFontSizes');
     if (!GENEO_PERSON_CARD_STYLES.every(style =>
         GENEO_PERSON_CARD_PHOTO_SIZES.includes(diagram.personCardDefaults.styleSettings?.[style]?.photoSize))
         || !diagram.nodes.every(node => node.type !== 'person' ||
             Object.values(node.personCard?.styleSettings || {}).every(style =>
                 style.photoSize == null || GENEO_PERSON_CARD_PHOTO_SIZES.includes(style.photoSize))))
-        throw geneoBoardFileError('The board has invalid Person card photo sizes.');
+        throw geneoBoardFileError('personPhotoSizes');
     if (diagram.assets.length > 200 || diagram.people.length > 2000 || diagram.families.length > 2000
         || diagram.nodes.length > 2000 || diagram.connections.length > 4000)
-        throw geneoBoardFileError('The board file contains too many objects.');
+        throw geneoBoardFileError('tooManyObjects');
     if (diagram.themeProvenanceVersion !== 1)
-        throw geneoBoardFileError('The board has invalid theme color settings.');
+        throw geneoBoardFileError('themeColors');
     {
         const validOverrides = value => value && ['fill', 'stroke', 'text'].every(key =>
             typeof value[key] === 'boolean');
@@ -243,27 +254,27 @@ function validateGeneographBoardFile(payload)
             || !Object.values(diagram.cardAppearanceDefaults || {}).every(appearance =>
                 validOverrides(appearance.paintOverrides))
             || !diagram.nodes.every(node => validOverrides(node.appearance?.paintOverrides)))
-            throw geneoBoardFileError('The board has invalid theme color settings.');
+            throw geneoBoardFileError('themeColors');
     }
     if (diagram.families.some(family => Object.hasOwn(family, 'marriageType'))
         || diagram.nodes.some(node =>
             (node.type === 'image' && (Object.hasOwn(node, 'title') || Object.hasOwn(node, 'photoId')))
             || ['backgroundColor', 'strokeColor', 'textColor', 'strokeType'].some(field =>
                 Object.hasOwn(node.appearance || {}, field))))
-        throw geneoBoardFileError('This is not a supported Geneograph board file.');
+        throw geneoBoardFileError('unsupported');
     if (diagram.connectionDefaults?.cornerRadius !== undefined
         && (!Number.isInteger(diagram.connectionDefaults.cornerRadius)
             || diagram.connectionDefaults.cornerRadius < 0
             || diagram.connectionDefaults.cornerRadius > 32))
-        throw geneoBoardFileError('The board has invalid connection defaults.');
+        throw geneoBoardFileError('connectionDefaults');
     if (diagram.connectionDefaults?.showRelationshipDates !== undefined
         && typeof diagram.connectionDefaults.showRelationshipDates !== 'boolean')
-        throw geneoBoardFileError('The board has invalid connection defaults.');
+        throw geneoBoardFileError('connectionDefaults');
     const uniqueIds = items =>
     {
         const ids = items.map(item => item?.id);
         if (ids.some(id => typeof id !== 'string' || !id || id.length > 160) || new Set(ids).size !== ids.length)
-            throw geneoBoardFileError('The board has invalid identifiers.');
+            throw geneoBoardFileError('identifiers');
         return new Set(ids);
     };
     const assets = uniqueIds(diagram.assets);
@@ -285,7 +296,7 @@ function validateGeneographBoardFile(payload)
     for (const asset of diagram.assets)
     {
         const image = geneoBoardImageData(asset.src);
-        if (asset.mimeType !== image.mimeType) throw geneoBoardFileError('An image type does not match its data.');
+        if (asset.mimeType !== image.mimeType) throw geneoBoardFileError('imageTypeMismatch');
     }
     for (const person of diagram.people)
     {
@@ -294,7 +305,7 @@ function validateGeneographBoardFile(payload)
             || (person.photoAssetId && !assets.has(person.photoAssetId))
             || (person.photoRegion && (!normalizeFaceRegion(person.photoRegion, FACE_REGION_MIN)
                 || ['x', 'y', 'width', 'height'].some(key => !Number.isFinite(person.photoRegion[key])))))
-            throw geneoBoardFileError('A board person has invalid data.');
+            throw geneoBoardFileError('personInvalid');
     }
     for (const family of diagram.families)
     {
@@ -305,7 +316,7 @@ function validateGeneographBoardFile(payload)
             || family.partnerIds.some(id => !people.has(id))
             || family.children.some(child => !people.has(child?.personId))
             || new Set(family.children.map(child => child.personId)).size !== family.children.length)
-            throw geneoBoardFileError('A family connection is invalid.');
+            throw geneoBoardFileError('familyInvalid');
     }
     for (const node of diagram.nodes)
     {
@@ -313,19 +324,19 @@ function validateGeneographBoardFile(payload)
             || Math.abs(node.x) > GENEO_WORLD_LIMIT || Math.abs(node.y) > GENEO_WORLD_LIMIT
             || node.width <= 0 || node.height <= 0 || node.width > 10000 || node.height > 10000
             || (node.type === 'person' && !people.has(node.personId)))
-            throw geneoBoardFileError('A board object has invalid geometry or references.');
+            throw geneoBoardFileError('objectInvalid');
         if (node.parentPanelId && !diagram.nodes.some(parent => parent.id === node.parentPanelId && parent.type === 'panel'))
-            throw geneoBoardFileError('A board object has invalid geometry or references.');
+            throw geneoBoardFileError('objectInvalid');
         if (node.type === 'image' && (node.imageRef?.scope !== 'board' || !assets.has(node.imageRef.id)))
-            throw geneoBoardFileError('A board image reference is invalid.');
+            throw geneoBoardFileError('imageRefInvalid');
         if (node.type === 'place' && !(node.placeRef?.scope === 'board'
             ? typeof node.placeRef.name === 'string' && node.placeRef.name.trim()
             : node.placeRef?.scope === 'project' && typeof node.placeRef.id === 'string'
               && typeof node.placeRef.fallbackName === 'string'))
-            throw geneoBoardFileError('A board object has invalid geometry or references.');
+            throw geneoBoardFileError('objectInvalid');
         if (node.type === 'drawing' && (!Array.isArray(node.points) || node.points.length < 2
             || node.points.some(point => !Number.isFinite(point?.x) || !Number.isFinite(point?.y))))
-            throw geneoBoardFileError('A board object has invalid geometry or references.');
+            throw geneoBoardFileError('objectInvalid');
     }
     for (const connection of diagram.connections)
     {
@@ -343,19 +354,19 @@ function validateGeneographBoardFile(payload)
             || connection.route.waypoints.some(point => !Number.isFinite(point?.x)
                 || !Number.isFinite(point?.y) || Math.abs(point.x) > GENEO_WORLD_LIMIT
                 || Math.abs(point.y) > GENEO_WORLD_LIMIT))
-            throw geneoBoardFileError('A board connection is invalid.');
+            throw geneoBoardFileError('connectionInvalid');
     }
     if (payload.viewport && (!Number.isFinite(payload.viewport.zoom)
         || !Number.isFinite(payload.viewport.center?.x) || !Number.isFinite(payload.viewport.center?.y)
         || Math.abs(payload.viewport.center.x) > GENEO_WORLD_LIMIT
         || Math.abs(payload.viewport.center.y) > GENEO_WORLD_LIMIT))
-        throw geneoBoardFileError('The board viewport is invalid.');
+        throw geneoBoardFileError('viewportInvalid');
     return payload;
 }
 
 function importGeneographBoardPayload(payload, projectId = currentProjectId())
 {
-    if (!validProjectById(projectId)) throw geneoBoardFileError('Open a project before importing a board.');
+    if (!validProjectById(projectId)) throw geneoBoardFileError('openProjectFirst');
     validateGeneographBoardFile(payload);
     const diagram = structuredClone(payload.board.diagram);
     for (const person of diagram.people)
@@ -423,12 +434,12 @@ async function importGeneographBoardFile(file)
         ? main.querySelector('[data-geneo-create-tile]') : null;
     if (!validProjectById(targetProjectId))
     {
-        showToast(t('Open a project before importing a board.'));
+        geneoToast('boardFiles.errors.openProjectFirst');
         return false;
     }
     if (!file || !/\.ggboard$/i.test(file.name) || file.size > GENEO_BOARD_FILE_MAX_BYTES)
     {
-        showToast(t('Choose a .ggboard file smaller than 100 MB.'));
+        geneoToast('boardFiles.chooseFile');
         return false;
     }
     try
@@ -441,18 +452,17 @@ async function importGeneographBoardFile(file)
                 && (!startedTile || main.querySelector('[data-geneo-create-tile]') === startedTile));
         if (!validProjectById(targetProjectId) || currentProjectId() !== targetProjectId || !sameViewInGeneograph)
         {
-            showToast(t(currentProjectId() !== targetProjectId
-                ? 'Board import canceled because the open project changed.'
-                : 'Board import canceled because the view changed.'));
+            geneoToast(currentProjectId() !== targetProjectId
+                ? 'boardFiles.importCanceledProject' : 'boardFiles.importCanceledView');
             return false;
         }
         importGeneographBoardPayload(payload, targetProjectId);
-        showToast(t('Board imported. Export again after making changes.'));
+        geneoToast('boardFiles.imported');
         return true;
     }
     catch (error)
     {
-        showToast(t(error.message || 'Board import failed.'));
+        geneoBoardFileErrorToast(error, 'boardFiles.importFailed');
         return false;
     }
 }

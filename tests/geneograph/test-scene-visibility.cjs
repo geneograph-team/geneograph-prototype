@@ -506,7 +506,7 @@ assert.equal(svgGroups.length, 160, 'follow-up frame completes the remaining non
 // Export renders all model cards and connector markup into an independent
 // stage. The empty live stage cannot supply the offscreen content.
 const exportCalls = [];
-ctx.document.createElement = () => ({ style: {}, querySelectorAll: () => [] });
+ctx.document.createElement = () => ({ style: {}, querySelectorAll: () => [], setAttribute() {} });
 ctx.renderGeneographConnectors = (live, options) => {
     assert.equal(live, null);
     assert.equal(options.publish, false);

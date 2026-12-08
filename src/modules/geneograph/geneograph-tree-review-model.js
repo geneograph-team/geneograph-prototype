@@ -9,6 +9,227 @@ const GENEO_REVIEW_FACTS = [
     ['death.date', 'Death date'], ['death.place', 'Death place']
 ];
 
+// Review descriptors (statuses, operation and field labels, event names, reasons
+// and errors) stay stable English identifiers inside the plan and display
+// through this enumerated catalog map. Record values use their own owners.
+const GENEO_REVIEW_TEXT_KEYS = Object.freeze({
+    'Unavailable': 'unavailable',
+    'Needs resolution': 'needsResolution',
+    'Tree record unavailable': 'treeRecordUnavailable',
+    'Not linked to Family Tree': 'notLinkedToFamilyTree',
+    'Same relationship': 'sameRelationship',
+    'Differences to review': 'differencesToReview',
+    'Changes selected': 'changesSelected',
+    'No changes': 'noChanges',
+    'Selected person': 'selectedPerson',
+    'To review': 'toReview',
+    'Not linked': 'notLinked',
+    'With differences': 'withDifferences',
+    'With selected changes': 'withSelectedChanges',
+    'Filter review status': 'filterReviewStatus',
+    'People': 'people',
+    'All people': 'allPeople',
+    'Family branch': 'familyBranch',
+    'Review status': 'reviewStatus',
+    'All statuses': 'allStatuses',
+    'Clear branch filter': 'clearBranchFilter',
+    'Clear status filter': 'clearStatusFilter',
+    'Search board people': 'searchBoardPeople',
+    'Copy to Family Tree': 'copyToFamilyTree',
+    'Copy to board': 'copyToBoard',
+    'Clear value': 'clearValue',
+    'Facts': 'facts',
+    'Create in Family Tree as a child of {names}': 'createInFamilyTreeAsA',
+    'Create in Family Tree as a parent of {names}': 'createInFamilyTreeAsA2',
+    'Create in Family Tree as a partner of {names}': 'createInFamilyTreeAsA3',
+    'Create in Family Tree as a sibling of {names}': 'createInFamilyTreeAsA4',
+    'Add as a child of {names}': 'addAsAChildOfNames',
+    'Add as a parent of {names}': 'addAsAParentOfNames',
+    'Connect as a partner of {names}': 'connectAsAPartnerOfNames',
+    'Add as a sibling of {names}': 'addAsASiblingOfNames',
+    'Link existing': 'linkExisting',
+    'Link to {name}': 'linkToName',
+    'Family Tree': 'familyTree',
+    'On board': 'onBoard',
+    'Add person to board': 'addPersonToBoard',
+    'Unlink from Family Tree?': 'unlinkFromFamilyTree',
+    'The board card and Family Tree person will be kept.': 'theBoardCardAndFamilyTree',
+    'The link will be removed when you apply changes. Any sync changes selected for this person will be cleared.': 'theLinkWillBeRemovedWhen',
+    'Unlink': 'unlink',
+    'Link will be removed': 'linkWillBeRemoved',
+    'Will be created in Family Tree': 'willBeCreatedInFamilyTree',
+    'Undo': 'undo',
+    'Back to people': 'backToPeople',
+    'Change link': 'changeLink',
+    'Add to Family Tree': 'addToFamilyTree',
+    'Link person': 'linkPerson',
+    'Move {name}’s Family Tree link from {from} to {to}.': 'moveNameSFamilyTreeLink',
+    'Replace the link to {from} with a link to {to}.': 'replaceTheLinkToFromWith',
+    'No differences for this person.': 'noDifferencesForThisPerson',
+    'Selected changes': 'selectedChanges',
+    'Review person': 'reviewPerson',
+    'No changes selected': 'noChangesSelected',
+    'A reviewed record changed. Refresh the review to keep your choices and compare the latest values.': 'aReviewedRecordChangedRefreshThe',
+    'Create in Tree': 'createInTree',
+    'Unlink from Family Tree': 'unlinkFromFamilyTree2',
+    'Apply changes': 'applyChanges',
+    'Choose an unlinked board person.': 'chooseAnUnlinkedBoardPerson',
+    'Clear selected transfers for these people before changing the link.': 'clearSelectedTransfersForThesePeople',
+    'This Tree person is already represented on the board. Locate the existing person instead.': 'thisTreePersonIsAlreadyRepresented',
+    'Apply or undo the link change before syncing this relationship.': 'applyOrUndoTheLinkChange',
+    'Already linked': 'alreadyLinked',
+    'Choose a board person to link to {name} in Family Tree.': 'chooseABoardPersonToLink',
+    'Choose a Family Tree person to link to {name}.': 'chooseAFamilyTreePersonTo',
+    'Sync board and Family Tree': 'syncBoardAndFamilyTree',
+    'Refresh review': 'refreshReview',
+    'Clear selected changes': 'clearSelectedChanges',
+    'Show selected changes': 'showSelectedChanges',
+    'First name': 'firstName',
+    'Middle name': 'middleName',
+    'Last name': 'lastName',
+    'Maiden name': 'maidenName',
+    'Gender': 'gender',
+    'Living status': 'livingStatus',
+    'Birth date': 'birthDate',
+    'Birth place': 'birthPlace',
+    'Death date': 'deathDate',
+    'Death place': 'deathPlace',
+    'Unknown': 'unknown',
+    'Empty': 'empty',
+    'Partners': 'partners',
+    'Children': 'children',
+    'Parents': 'parents',
+    'Siblings': 'siblings',
+    'Anchor person': 'anchorPerson',
+    'Extended family': 'extendedFamily',
+    'Parentage type': 'parentageType',
+    'Relationship type': 'relationshipType',
+    'Relationship status': 'relationshipStatus',
+    'Date': 'date',
+    'Place': 'place',
+    'Address': 'address',
+    'Confidence': 'confidence',
+    'Description': 'description',
+    'Notes': 'notes',
+    'Marriage': 'marriage',
+    'Divorce': 'divorce',
+    'Engagement': 'engagement',
+    'Annulment': 'annulment',
+    'Relationship event': 'relationshipEvent',
+    'Multiple matching events': 'multipleMatchingEvents',
+    'More than one event matches. Choose the correct event in the original record.': 'moreThanOneEventMatchesChoose',
+    'The two records contain different relationship events.': 'theTwoRecordsContainDifferentRelationship',
+    'Marriage type': 'marriageType',
+    'This event is missing in Family Tree.': 'thisEventIsMissingInFamily',
+    'This event is missing on the board.': 'thisEventIsMissingOnThe',
+    'This event is stored with other relationship details.': 'thisEventIsStoredWithOther',
+    'The resulting person contains an invalid value.': 'theResultingPersonContainsAnInvalid',
+    'A selected place is unavailable in this project.': 'aSelectedPlaceIsUnavailableIn',
+    'A selected date is invalid. Edit the person before applying it.': 'aSelectedDateIsInvalidEdit',
+    'Choose Deceased before copying a recorded death date.': 'chooseDeceasedBeforeCopyingARecorded',
+    'The board is no longer available.': 'theBoardIsNoLongerAvailable',
+    'Choose an available person in this project.': 'chooseAnAvailablePersonInThis',
+    'Reviewed person is no longer available.': 'reviewedPersonIsNoLongerAvailable',
+    'Remove this person’s selected transfers before unlinking, or keep the link.': 'removeThisPersonsSelectedTransfersBefore',
+    'A new person ID is already in use.': 'aNewPersonIdIsAlready',
+    'The selected fact is unavailable.': 'theSelectedFactIsUnavailable',
+    'In Family Tree': 'inFamilyTree',
+    'A person must have a first name or surname.': 'aPersonMustHaveAFirst',
+    'The selected relationship choice is unavailable.': 'theSelectedRelationshipChoiceIsUnavailable',
+    'Not connected on board': 'notConnectedOnBoard',
+    'Choose the parents to include on the board.': 'chooseTheParentsToIncludeOn',
+    'Keep this person linked before adding their Tree relationship.': 'keepThisPersonLinkedBeforeAdding',
+    'There is no clear space for this card. Make room on the board and try again.': 'thereIsNoClearSpaceFor',
+    'Choose a Family Tree record for each person in this relationship.': 'chooseAFamilyTreeRecordFor',
+    'Choose relationship type': 'chooseRelationshipType',
+    'Family connections': 'familyConnections',
+    'A parent link already exists on the board. Review it separately instead of replacing its family.': 'aParentLinkAlreadyExistsOn',
+    'Choose the parent family to update.': 'chooseTheParentFamilyToUpdate',
+    'More than one Family Tree family matches these people. Review the families in Family Tree.': 'moreThanOneFamilyTreeFamily',
+    'Relationship differs': 'relationshipDiffers',
+    'This relationship field cannot be copied independently.': 'thisRelationshipFieldCannotBeCopied',
+    'Resolve identities first': 'resolveIdentitiesFirst',
+    'Not connected in Tree': 'notConnectedInTree',
+    'Choose the recorded parent family for these siblings.': 'chooseTheRecordedParentFamilyFor',
+    'Choose the board relationship to add this sibling.': 'chooseTheBoardRelationshipToAdd',
+    'The selected family has no recorded parents.': 'theSelectedFamilyHasNoRecorded',
+    'The recorded parentage type is unavailable.': 'theRecordedParentageTypeIsUnavailable',
+    'The relationship end date must be after or equal to the start date.': 'theRelationshipEndDateMustBe',
+    'A relationship field changed. Clear its selection and review the latest values.': 'aRelationshipFieldChangedClearIts',
+    'This connection would create a relationship loop.': 'thisConnectionWouldCreateARelationship',
+    'Direct ancestors cannot be partners.': 'directAncestorsCannotBePartners',
+    'Direct ancestors cannot be siblings.': 'directAncestorsCannotBeSiblings',
+    'The biological parents conflict with an existing parent family. Review the parentage type.': 'theBiologicalParentsConflictWithAn',
+    'No changes were applied. Review your choices and try again.': 'noChangesWereAppliedReviewYour',
+    'Reviewed changes applied.': 'reviewedChangesApplied',
+    'Use an existing person': 'useAnExistingPerson',
+    'Strong match': 'strongMatch',
+    'Possible match': 'possibleMatch',
+    'Locate existing': 'locateExisting',
+    'Create a new person': 'createANewPerson',
+    'Choose a Tree record or create a new person': 'chooseATreeRecordOrCreate',
+    'Review in the original record': 'reviewInTheOriginalRecord',
+    'Family relationships': 'familyRelationships',
+    'Mother': 'mother',
+    'Father': 'father',
+    'Parent': 'parent',
+    'Partner': 'partner',
+    'Child': 'child',
+    'Sibling': 'sibling',
+    'Add missing relative': 'addMissingRelative',
+    'Add missing connection': 'addMissingConnection',
+    'Create {name} in Family Tree': 'createNameInFamilyTree',
+    'Use {name} and add relationship': 'useNameAndAddRelationship',
+    'Add father to board': 'addFatherToBoard',
+    'Add mother to board': 'addMotherToBoard',
+    'Add parent to board': 'addParentToBoard',
+    'Add child to board': 'addChildToBoard',
+    'Add partner to board': 'addPartnerToBoard',
+    'Add sibling to board': 'addSiblingToBoard',
+    'New board card': 'newBoardCard',
+    'Add parent to Family Tree': 'addParentToFamilyTree',
+    'Add child to Family Tree': 'addChildToFamilyTree',
+    'Add partner to Family Tree': 'addPartnerToFamilyTree',
+    'Add sibling to Family Tree': 'addSiblingToFamilyTree',
+    'Shared parents': 'sharedParents',
+    'Choose shared parents': 'chooseSharedParents',
+    'Choose parents': 'chooseParents',
+    'Will be connected in Family Tree': 'willBeConnectedInFamilyTree',
+    'Will be updated on the board': 'willBeUpdatedOnTheBoard',
+    'and': 'and',
+    'Marriage date': 'marriageDate',
+    'Marriage place': 'marriagePlace',
+    'Divorce date': 'divorceDate',
+    'Divorce place': 'divorcePlace',
+    'Engagement date': 'engagementDate',
+    'Engagement place': 'engagementPlace',
+    'Annulment date': 'annulmentDate',
+    'Annulment place': 'annulmentPlace',
+    'active': 'statusActive',
+    'ended': 'statusEnded',
+    'separated': 'statusSeparated',
+    'divorced': 'statusDivorced',
+    'annulled': 'statusAnnulled',
+    'unknown': 'statusUnknown'
+});
+
+function geneoReviewDisplay(text, options = undefined)
+{
+    const key = GENEO_REVIEW_TEXT_KEYS[text];
+    return key ? geneoText(`review.${key}`, options) : String(text ?? '');
+}
+
+// Relationship and parentage values display through the People owners.
+function geneoReviewValueText(value)
+{
+    const text = String(value ?? '');
+    if (!text) return geneoReviewDisplay('Empty');
+    if (Object.hasOwn(PARTNER_RELATIONSHIP_TYPE_KEYS, text)) return partnerRelationshipTypeLabel(text);
+    if (Object.hasOwn(PEOPLE_PARENT_CHILD_TYPE_KEYS, text)) return peopleParentChildTypeLabel(text);
+    if (Object.hasOwn(PARTNER_MARRIAGE_TYPE_KEYS, text)) return partnerMarriageTypeLabel(text);
+    return geneoReviewDisplay(text);
+}
+
 function geneoReviewEqual(left, right)
 {
     if (left === right) return true;
@@ -50,13 +271,13 @@ function geneoReviewFactEmpty(value)
 function geneoReviewFactText(person, key)
 {
     const value = geneoReviewFact(person, key);
-    if (value === undefined) return t('Unavailable');
-    if (geneoReviewFactEmpty(value)) return t('Empty');
-    if (value?.state === 'unknown' || value?.dateType === 'Unknown') return t('Unknown');
-    if (key.endsWith('.date')) return formatGenealogyDateLabel(person[key.split('.')[0]]) || t('Empty');
-    if (key.endsWith('.place')) return geneoPersonPlaceLabel(person[key.split('.')[0]]) || t('Empty');
-    if (key === 'gender') return t({ male: 'Male', female: 'Female', unknown: 'Unknown' }[value] || String(value));
-    if (key === 'livingStatus') return ['Living', 'Deceased', 'Unknown'].includes(value) ? t(value) : String(value);
+    if (value === undefined) return geneoReviewDisplay('Unavailable');
+    if (geneoReviewFactEmpty(value)) return geneoReviewDisplay('Empty');
+    if (value?.state === 'unknown' || value?.dateType === 'Unknown') return geneoReviewDisplay('Unknown');
+    if (key.endsWith('.date')) return formatGenealogyDateLabel(person[key.split('.')[0]]) || geneoReviewDisplay('Empty');
+    if (key.endsWith('.place')) return geneoPersonPlaceLabel(person[key.split('.')[0]]) || geneoReviewDisplay('Empty');
+    if (key === 'gender') return ['male', 'female', 'unknown'].includes(value) ? geneoGenderLabel(value) : String(value);
+    if (key === 'livingStatus') return geneoLivingStatusLabel(value);
     return String(value);
 }
 
@@ -516,7 +737,7 @@ function geneoReviewRelationshipFields(relation, boardFamily, treeFamily, treeId
     const add = (key, label, board, tree, write, options = {}) =>
     {
         if (geneoReviewEqual(board, tree)) return;
-        const format = options.format || (value => value ? t(value) : t('Empty'));
+        const format = options.format || geneoReviewValueText;
         rows.push({ key: JSON.stringify([treeFamily.id, key]), label, board, tree,
             boardText: format(board), treeText: format(tree), write, ...options });
     };
@@ -538,7 +759,7 @@ function geneoReviewRelationshipFields(relation, boardFamily, treeFamily, treeId
                     (membership.parentChildTypes ||= {})[boardId] = geneoBoardParentageValue(value);
                 }
                 else (target.parentChildTypes ||= {})[parentChildRelationshipKey(parentId, treeChildId)] = value;
-            }, { context: connectPersonName(getPerson(parentId)),
+            }, { context: personDisplayName(getPerson(parentId)),
                 boardBlocked: !boardType });
         });
         return rows;
@@ -572,10 +793,10 @@ function geneoReviewRelationshipFields(relation, boardFamily, treeFamily, treeId
     const boardEvents = eventsByRole(boardFamily);
     const treeEvents = eventsByRole(treeFamily);
     const place = event => ({ placeId: event.placeId || null, placeText: event.placeText || '' });
-    const rawTextFormat = value => value ? String(value) : t('Empty');
+    const rawTextFormat = value => value ? String(value) : geneoReviewDisplay('Empty');
     const eventFields = [
-        ['date', 'Date', event => normalizeGenealogyDateInput(event.date ?? emptyGenealogyDate('Exact date')), value => formatGenealogyDateLabel(value) || t('Empty')],
-        ['place', 'Place', place, value => getPlaceDisplay(value?.placeId) || value?.placeText || t('Empty')],
+        ['date', 'Date', event => normalizeGenealogyDateInput(event.date ?? emptyGenealogyDate('Exact date')), value => formatGenealogyDateLabel(value) || geneoReviewDisplay('Empty')],
+        ['place', 'Place', place, value => geneoPersonPlaceLabel(value) || geneoReviewDisplay('Empty')],
         ['address', 'Address', undefined, rawTextFormat], ['confidence', 'Confidence'],
         ['description', 'Description', undefined, rawTextFormat], ['notes', 'Notes', undefined, rawTextFormat]
     ];
@@ -591,7 +812,7 @@ function geneoReviewRelationshipFields(relation, boardFamily, treeFamily, treeId
     {
         const left = boardEvents.get(role) || [];
         const right = treeEvents.get(role) || [];
-        const context = t(eventName((left[0] || right[0]).event));
+        const context = geneoReviewDisplay(eventName((left[0] || right[0]).event));
         if (left.length > 1 || right.length > 1)
         {
             const content = entries => entries.map(({ event }) => Object.fromEntries(eventFields.map(([key, , get]) => [key, get ? get(event) : event[key] || ''])));
@@ -605,7 +826,7 @@ function geneoReviewRelationshipFields(relation, boardFamily, treeFamily, treeId
         const hasDetails = ({ event }) => eventFields.some(([key, , get, format]) =>
         {
             const value = get ? get(event) : event[key];
-            return format ? format(value) !== t('Empty') : Boolean(value);
+            return format ? format(value) !== geneoReviewDisplay('Empty') : Boolean(value);
         });
         if (differentEvents && (hasDetails(a) || hasDetails(b)))
             add([role, 'event-kind'], 'Relationship event', eventName(a.event), eventName(b.event), null,
@@ -623,9 +844,9 @@ function geneoReviewRelationshipFields(relation, boardFamily, treeFamily, treeId
             const aValue = get(a?.event || {});
             const bValue = get(b?.event || {});
             if (key === 'place' && aValue.placeId && aValue.placeId === bValue.placeId) continue;
-            const displayLabel = key === 'typeLabel' ? t(label)
+            const displayLabel = key === 'typeLabel' ? geneoReviewDisplay(label)
                 : ['Marriage', 'Divorce', 'Engagement', 'Annulment'].includes(name) && ['date', 'place'].includes(key)
-                ? t(name + ' ' + key) : [context, t(label)].join(' · ');
+                ? geneoReviewDisplay(`${name} ${key}`) : [context, geneoReviewDisplay(label)].join(' · ');
             add([role, a?.event.id || '', b?.event.id || '', key], label, aValue, bValue, (target, value, direction) =>
             {
                 const destination = direction === 'tree' ? a : b;
@@ -641,7 +862,7 @@ function geneoReviewRelationshipFields(relation, boardFamily, treeFamily, treeId
                 {
                     event[key] = structuredClone(value);
                 }
-            }, { context, displayLabel, format: format || (value => value ? t(String(value)) : t('Empty')), boardBlocked: !a || differentEvents || (!b && !canInitialize),
+            }, { context, displayLabel, format: format || geneoReviewValueText, boardBlocked: !a || differentEvents || (!b && !canInitialize),
                 treeBlocked: !b || differentEvents || (!a && !canInitialize),
                 reason: differentEvents ? 'The two records contain different relationship events.'
                     : !a || !b ? (a ? 'This event is missing in Family Tree.' : 'This event is missing on the board.')
@@ -909,7 +1130,7 @@ function geneoTreeImportPreview(draft)
 {
     const board = getGeneographBoard(draft.boardId, { projectId: draft.projectId });
     const result = { patches: [], operations: [], errors: [], statuses: new Map(), mapping: new Map(), relationshipFields: new Map(), relations: geneoReviewAllRelations(draft) };
-    const fail = (message, personId = '', relationId = '') => result.errors.push({ message: t(message), personId, relationId });
+    const fail = (message, personId = '', relationId = '') => result.errors.push({ message: geneoReviewDisplay(message), code: message, personId, relationId });
     if (!board || board.projectId !== currentProjectId())
     {
         fail('The board is no longer available.');
@@ -2020,7 +2241,7 @@ function geneoTreeImportCommitBody()
         for (const restore of rollback.reverse()) restore();
         geneoHistoryRuntime = history;
         board.modifiedAt = modifiedAt;
-        draft.error = t('No changes were applied. Review your choices and try again.');
+        draft.error = geneoReviewDisplay('No changes were applied. Review your choices and try again.');
         geneoTreeImportRender();
         return false;
     }
@@ -2048,6 +2269,6 @@ function geneoTreeImportCommitBody()
     geneoTreeImportDraft = null;
     closeModal();
     renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
-    showToast('Reviewed changes applied.');
+    showToast(geneoReviewDisplay('Reviewed changes applied.'), { translated: true });
     return true;
 }

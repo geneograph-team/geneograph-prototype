@@ -984,7 +984,7 @@ function renderGeneographInspector()
         <aside class="geneo-inspector">
           <div class="geneo-inspector-body">
             ${renderGeneographInspectorHeader(
-                board.title,
+                geneoBoardDisplayTitle(board),
                 geneoText('inspector.boardAppearanceAndBehavior'),
                 '',
                 null,

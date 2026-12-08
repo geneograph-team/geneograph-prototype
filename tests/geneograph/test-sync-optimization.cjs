@@ -673,8 +673,9 @@ assert.ok(modal.querySelector('[data-gr-error]').textContent.includes('A reviewe
 assert.equal(modal.querySelector('[data-gr-refresh]').hidden, false);
 assert.equal(modal.querySelector('[data-gr-next]').disabled, true);
 `, context);
-    assert.ok(localizeCalls.length >= 6);
-    assert.ok(localizeCalls.every(call => call.opts && call.opts.suppressObserverReplay === true));
+    // The review modal renders catalog text under a migrated root; incremental
+    // renders no longer run the legacy localization engine.
+    assert.equal(localizeCalls.length, 0);
 }
 
 console.log('Sync optimization parity, project isolation, lazy sibling IDs, Apply/Rollback and incremental DOM checks passed.');

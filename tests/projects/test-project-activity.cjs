@@ -153,6 +153,8 @@ function createActivityTestContext(language = 'en')
         archiveSourceDisplayTitle: source => source.title || '',
         noteDisplayTitle: note => note.title || '',
         noteCollectionDisplayName: collection => collection.name || '',
+        geneoBoardDisplayField: (board, field) => board[field] || '',
+        geneoBoardCollectionDisplayField: (collection, field) => collection[field] || '',
         placeLocalizedDisplayText: place => place.name || '',
         appShellModuleLabel: moduleName => moduleName,
         render() {}

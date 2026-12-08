@@ -31,7 +31,8 @@ function renderGeneographHomeWithDiagnosticsBody()
           class="
             geneo-sidebar
           "
-          aria-label="Geneograph navigation">
+          data-i18n-migrated
+          aria-label="${escapeHtml(geneoText('library.navigationLabel'))}">
 
           <div data-geneo-tour-target="library-navigation">
             <div
@@ -39,7 +40,7 @@ function renderGeneographHomeWithDiagnosticsBody()
                 side-section-title
               ">
 
-              Navigation
+              ${escapeHtml(geneoText('library.navigation'))}
             </div>
 
             <div class="side-nav">
@@ -47,18 +48,18 @@ function renderGeneographHomeWithDiagnosticsBody()
 
               ${renderGeneoLibraryViewButton(
                     'favorites',
-                    'Favourites',
+                    geneoText('library.views.favorites'),
                     icon.star
                 )}
               ${renderGeneoLibraryViewButton(
                     'unassigned',
-                    'Not in collection',
+                    geneoText('library.views.unassigned'),
                     icon.folder
                 )}
 
               ${renderGeneoLibraryViewButton(
                     'archived',
-                    'Archived',
+                    geneoText('library.views.archived'),
                     icon.archive
                 )}
             </div>
@@ -72,7 +73,7 @@ function renderGeneographHomeWithDiagnosticsBody()
               ">
 
               <span>
-                Collections
+                ${escapeHtml(geneoText('library.collections'))}
               </span>
 
               <button
@@ -81,8 +82,8 @@ function renderGeneographHomeWithDiagnosticsBody()
                 "
                 type="button"
                 data-geneo-add-collection
-                aria-label="Create collection"
-                title="Create collection">
+                aria-label="${escapeHtml(geneoText('library.createCollection'))}"
+                title="${escapeHtml(geneoText('library.createCollection'))}">
 
                 ${icon.plus}
               </button>
@@ -101,13 +102,11 @@ function renderGeneographHomeWithDiagnosticsBody()
             <div class="tip-card">
               <div class="tip-title">
                 ${icon.tip}
-                Tip of the day
+                ${escapeHtml(geneoText('library.tipTitle'))}
               </div>
 
               <p>
-                Use Geneograph boards to collect
-                hypotheses before adding relationships
-                to the structured Family Tree.
+                ${escapeHtml(geneoText('library.tipBody'))}
               </p>
 
               <button
@@ -116,17 +115,15 @@ function renderGeneographHomeWithDiagnosticsBody()
                   tip-link
                 "
                 type="button"
-                data-toast="
-                  Geneograph learning center
-                  will be added later.
-                ">
+                data-toast="${escapeHtml(geneoText('library.learningCenterLater'))}"
+                data-toast-translated>
 
                 <span
                   class="
                     tip-link-text
                   ">
 
-                  Learn more
+                  ${escapeHtml(geneoText('library.learnMore'))}
                 </span>
 
                 <span
@@ -147,14 +144,15 @@ function renderGeneographHomeWithDiagnosticsBody()
         <section
           class="
             geneo-home-page
-          ">
+          "
+          data-i18n-migrated>
 
           ${renderArchivePageHead({
                 title:
-              'Geneograph Visual Boards',
+              geneoText('library.title'),
 
                 subtitle:
-              'Your personal space for research, visualizations and publications.',
+              geneoText('library.subtitle'),
 
                 actions: `
               <button
@@ -164,10 +162,10 @@ function renderGeneographHomeWithDiagnosticsBody()
                 "
                 type="button"
                 data-geneo-import
-                aria-label="${escapeHtml(t('Import board'))}">
+                aria-label="${escapeHtml(geneoText('library.importBoard'))}">
 
                 ${icon.import}
-                <span>${escapeHtml(t('Import board'))}</span>
+                <span>${escapeHtml(geneoText('library.importBoard'))}</span>
               </button>
               <input type="file" accept=".ggboard" data-geneo-import-file hidden>
 
@@ -180,7 +178,7 @@ function renderGeneographHomeWithDiagnosticsBody()
                 data-geneo-create>
 
                 ${icon.plus}
-                New board
+                ${escapeHtml(geneoText('library.newBoard'))}
               </button>
             `
             })}
@@ -195,24 +193,24 @@ function renderGeneographHomeWithDiagnosticsBody()
                 geneo-board-toolbar-left
               ">
 
-              <button class="geneo-mobile-search-trigger" type="button" data-geneo-mobile-search aria-label="${escapeHtml(t('Search boards'))}" title="${escapeHtml(t('Search boards'))}">${icon.search}</button>
+              <button class="geneo-mobile-search-trigger" type="button" data-geneo-mobile-search aria-label="${escapeHtml(geneoText('library.searchBoards'))}" title="${escapeHtml(geneoText('library.searchBoards'))}">${icon.search}</button>
               <label
                 class="
                   app-search-field
                 "
-                aria-label="Search boards">
+                aria-label="${escapeHtml(geneoText('library.searchBoards'))}">
 
                 ${icon.search}
 
                 <input
                   id="geneoBoardSearch"
                   type="search"
-                  placeholder="Search boards..."
+                  placeholder="${escapeHtml(geneoText('library.searchBoardsPlaceholder'))}"
                   value="${escapeHtml(
                         state.geneoBoardSearch
                     )}">
               </label>
-              <button class="geneo-mobile-search-close" type="button" data-geneo-mobile-search-close aria-label="${escapeHtml(t('Close'))}" title="${escapeHtml(t('Close'))}">${icon.close}</button>
+              <button class="geneo-mobile-search-close" type="button" data-geneo-mobile-search-close aria-label="${escapeHtml(geneoText('library.close'))}" title="${escapeHtml(geneoText('library.close'))}">${icon.close}</button>
             </div>
 
             <div
@@ -223,7 +221,7 @@ function renderGeneographHomeWithDiagnosticsBody()
                     id: 'geneoBoardSort',
                     field: state.geneoBoardSort,
                     direction: state.geneoBoardSortDirection,
-                    ariaLabel: 'Sort boards',
+                    ariaLabel: geneoText('library.sortBoards'),
                     options: APP_SORT_OPTIONS.geneograph
                 })}
               <button
@@ -238,7 +236,7 @@ function renderGeneographHomeWithDiagnosticsBody()
                 "
                 type="button"
                 data-geneo-board-view="grid"
-                aria-label="Grid view">
+                aria-label="${escapeHtml(geneoText('library.gridView'))}">
 
                 ${icon.grid}
               </button>
@@ -255,7 +253,7 @@ function renderGeneographHomeWithDiagnosticsBody()
                 "
                 type="button"
                 data-geneo-board-view="list"
-                aria-label="List view">
+                aria-label="${escapeHtml(geneoText('library.listView'))}">
 
                 ${icon.list}
               </button>
@@ -348,7 +346,7 @@ function renderGeneoAllBoardsNavigationButton({ editor = false } = {})
           type="button"
           ${editor ? 'data-geneo-all-boards' : 'data-geneo-library-view="all"'}>
           ${icon.whiteboard}
-          <span>All Boards</span>
+          <span>${escapeHtml(geneoText('library.allBoards'))}</span>
         </button>
       `;
 }
@@ -366,7 +364,7 @@ function renderGeneographCollectionSidebarRows()
               geneo-collection-sidebar-empty
             ">
 
-            ${escapeHtml(t('No collections yet'))}
+            ${escapeHtml(geneoText('library.noCollectionsYet'))}
           </div>
         `;
     }
@@ -397,7 +395,7 @@ function renderGeneographCollectionSidebarRows()
                     collection.id
                 )}"
                 title="${escapeHtml(
-                    collection.name
+                    geneoBoardCollectionDisplayName(collection)
                 )}">
 
                 ${icon.folder}
@@ -408,7 +406,7 @@ function renderGeneographCollectionSidebarRows()
                   ">
 
                   ${escapeHtml(
-                        collection.name
+                        geneoBoardCollectionDisplayName(collection)
                     )}
                 </span>
               </button>
@@ -422,8 +420,8 @@ function renderGeneographCollectionSidebarRows()
                 data-geneo-collection-menu="${escapeHtml(
                     collection.id
                 )}"
-                aria-label="Actions for ${escapeHtml(
-                    collection.name
+                aria-label="${escapeHtml(
+                    geneoText('library.collectionActions', { name: geneoBoardCollectionDisplayName(collection) })
                 )}"
                 aria-haspopup="menu">
 
@@ -575,12 +573,12 @@ function renderGeneographNewBoardTile()
         <div class="library-create-tile" data-geneo-create-tile>
           <button class="library-create-primary" type="button" data-geneo-create>
             <span class="library-create-icon" aria-hidden="true">${icon.plus}</span>
-            <span class="library-create-copy"><strong>${escapeHtml(t('New board'))}</strong><span>${escapeHtml(t('A visual workspace for your research.'))}</span></span>
+            <span class="library-create-copy"><strong>${escapeHtml(geneoText('library.newBoard'))}</strong><span>${escapeHtml(geneoText('library.newBoardHint'))}</span></span>
           </button>
           <div class="library-create-secondary">
-            <button class="library-import-action" type="button" data-geneo-import>${icon.import}${escapeHtml(t('Import board...'))}</button>
+            <button class="library-import-action" type="button" data-geneo-import>${icon.import}${escapeHtml(geneoText('library.importBoardEllipsis'))}</button>
           </div>
-          <div class="library-drop-feedback" aria-hidden="true">${icon.import}<strong>${escapeHtml(t('Drop to import board'))}</strong></div>
+          <div class="library-drop-feedback" aria-hidden="true">${icon.import}<strong>${escapeHtml(geneoText('library.dropToImport'))}</strong></div>
         </div>
       `;
 }
@@ -596,7 +594,7 @@ function renderGeneographBoardEmptyState()
 
     const message =
         query
-            ? 'No boards match this search.'
+            ? geneoText('library.empty.search')
             : context.emptyMessage;
 
     return `
@@ -690,9 +688,9 @@ function renderGeneographBoardCollectionChips(
                 geneo-board-collection-chip
                 no-collection
               "
-              title="No collection assigned">
+              title="${escapeHtml(geneoText('library.noCollectionAssigned'))}">
 
-              No collection
+              ${escapeHtml(geneoText('library.noCollection'))}
             </span>
           </div>
         `;
@@ -720,13 +718,11 @@ function renderGeneographBoardCollectionChips(
                 class="
                   geneo-board-collection-chip
                 "
-                title="
+                title="${escapeHtml(
+                    geneoBoardCollectionDisplayName(collection)
+                )}">
                 ${escapeHtml(
-                    localizedDataFieldValue(collection.name)
-                )}
-                ">
-                ${escapeHtml(
-                    localizedDataFieldValue(collection.name)
+                    geneoBoardCollectionDisplayName(collection)
                 )}
               </span>
             `)
@@ -740,7 +736,7 @@ function renderGeneographBoardCollectionChips(
                     geneo-board-collection-chip
                     count
                   "
-                  title="${hiddenCount} more collections">
+                  title="${escapeHtml(geneoText('library.moreCollections', { count: hiddenCount }))}">
 
                   +${hiddenCount}
                 </span>
@@ -755,10 +751,11 @@ function renderGeneographBoardCard(
     board
 )
 {
+    const title =
+        geneoBoardDisplayTitle(board);
+
     const favouriteLabel =
-        board.favorite
-            ? `Remove ${board.title} from favourites`
-            : `Add ${board.title} to favourites`;
+        geneoText(board.favorite ? 'library.removeFromFavourites' : 'library.addToFavourites', { title });
 
     return `
         <article
@@ -775,22 +772,22 @@ function renderGeneographBoardCard(
             ">
             ${renderGeneographBoardPreview(board, state.geneoBoardViewMode === 'list' ? 'square' : 'wide')}
             <div class="geneo-board-cover-shade"></div>
-            <h3 class="geneo-board-cover-title">${escapeHtml(board.title)}</h3>
+            <h3 class="geneo-board-cover-title">${escapeHtml(title)}</h3>
           </div>
 
-          <button class="geneo-board-open-area" type="button" data-geneo-open-board="${escapeHtml(board.id)}" aria-label="Open ${escapeHtml(board.title)}" title="${escapeHtml(board.title)}"></button>
+          <button class="geneo-board-open-area" type="button" data-geneo-open-board="${escapeHtml(board.id)}" aria-label="${escapeHtml(geneoText('library.openBoard', { title }))}" title="${escapeHtml(title)}"></button>
 
           <button class="geneo-star ${board.favorite ? 'active' : ''}" type="button" data-geneo-fav="${escapeHtml(board.id)}" aria-label="${escapeHtml(favouriteLabel)}" aria-pressed="${board.favorite ? 'true' : 'false'}">${icon.star}</button>
 
-          <button class="geneo-more" type="button" data-geneo-board-menu="${escapeHtml(board.id)}" aria-label="More actions for ${escapeHtml(board.title)}" aria-haspopup="menu" aria-expanded="false">${icon.more}</button>
+          <button class="geneo-more" type="button" data-geneo-board-menu="${escapeHtml(board.id)}" aria-label="${escapeHtml(geneoText('library.moreActionsFor', { title }))}" aria-haspopup="menu" aria-expanded="false">${icon.more}</button>
 
           <div
             class="
               geneo-board-body
             ">
-          <h3 title="${escapeHtml(board.title)}">
+          <h3 title="${escapeHtml(title)}">
             ${escapeHtml(
-                board.title
+                title
             )}
           </h3>
 
@@ -816,7 +813,7 @@ function renderGeneographBoardCard(
                     board.id
                 )}">
 
-              Open
+              ${escapeHtml(geneoText('library.open'))}
             </button>
 
           </div>
@@ -826,20 +823,7 @@ function renderGeneographBoardCard(
 
 function geneographCanvasCountLabel(count)
 {
-    if (state.language !== 'ru')
-    {
-        return `${count} ${count === 1 ? 'canvas' : 'canvases'}`;
-    }
-
-    const form = new Intl.PluralRules('ru').select(count);
-    const noun = {
-        one: 'холст',
-        few: 'холста',
-        many: 'холстов',
-        other: 'холста'
-    }[form];
-
-    return `${count} ${noun}`;
+    return geneoText('library.canvasCount', { count });
 }
 
 function renderGeneographCollectionChoiceRows(
@@ -866,13 +850,7 @@ function renderGeneographCollectionChoiceRows(
                     return true;
                 }
 
-                return `
-              ${collection.name || ''}
-              ${collection.description || ''}
-              ${localizedDataFieldValue(collection.name || '')}
-              ${localizedDataFieldValue(collection.description || '')}
-            `
-                    .toLowerCase()
+                return geneoBoardCollectionSearchText(collection)
                     .includes(
                         normalizedQuery
                     );
@@ -894,12 +872,11 @@ function renderGeneographCollectionChoiceRows(
                 ">
 
                 <strong>
-                  No collections match this search
+                  ${escapeHtml(geneoText('collections.noMatch'))}
                 </strong>
 
                 <p>
-                  Try another collection name
-                  or description.
+                  ${escapeHtml(geneoText('collections.noMatchHint'))}
                 </p>
 
                 <button
@@ -910,7 +887,7 @@ function renderGeneographCollectionChoiceRows(
                   type="button"
                   data-geneo-collection-clear-search>
 
-                  Clear search
+                  ${escapeHtml(geneoText('collections.clearSearch'))}
                 </button>
               </div>
             </div>
@@ -929,12 +906,11 @@ function renderGeneographCollectionChoiceRows(
               ">
 
               <strong>
-                No collections yet
+                ${escapeHtml(geneoText('library.noCollectionsYet'))}
               </strong>
 
               <p>
-                Create a collection to organize
-                this board.
+                ${escapeHtml(geneoText('collections.emptyHint'))}
               </p>
 
               <button
@@ -945,7 +921,7 @@ function renderGeneographCollectionChoiceRows(
                 type="button"
                 data-geneo-inline-collection-toggle>
 
-                Create collection
+                ${escapeHtml(geneoText('library.createCollection'))}
               </button>
             </div>
           </div>
@@ -981,8 +957,7 @@ function renderGeneographCollectionChoiceRows(
 
                 <strong>
                   ${escapeHtml(
-                        localizedDataFieldValue(collection.name)
-                    || translateText('Untitled collection')
+                        geneoBoardCollectionDisplayName(collection)
                     )}
                 </strong>
 
@@ -991,8 +966,8 @@ function renderGeneographCollectionChoiceRows(
                     album-picker-description
                   ">
                   ${escapeHtml(
-                        localizedDataFieldValue(collection.description)
-                    || translateText('No description')
+                        geneoBoardCollectionDisplayField(collection, 'description')
+                    || geneoText('collections.noDescription')
                     )}
                 </span>
 
@@ -1010,13 +985,8 @@ function renderGeneographCollectionChoiceRows(
                         : ''
                 }
                 aria-label="${escapeHtml(
-                    `${
-                        selected
-                            ? 'Remove'
-                            : 'Add'
-                    } ${
-                        collection.name
-                    }`
+                    geneoText(selected ? 'collections.removeNamed' : 'collections.addNamed',
+                        { name: geneoBoardCollectionDisplayName(collection) })
                 )}">
             </label>
           `;
@@ -1037,6 +1007,7 @@ function renderGeneographCollectionChooser({
           class="
             geneo-collection-chooser
           "
+          data-i18n-migrated
           aria-labelledby="geneoCollectionChooserLabel">
 
           <div
@@ -1047,7 +1018,7 @@ function renderGeneographCollectionChooser({
             <h3
               id="geneoCollectionChooserLabel">
 
-              Collections
+              ${escapeHtml(geneoText('library.collections'))}
             </h3>
           </div>
 
@@ -1078,8 +1049,8 @@ function renderGeneographCollectionChooser({
                   id="geneoCollectionSearch"
                   type="search"
                   data-geneo-collection-search
-                  aria-label="Search collections"
-                  placeholder="Search collections"
+                  aria-label="${escapeHtml(geneoText('collections.search'))}"
+                  placeholder="${escapeHtml(geneoText('collections.search'))}"
                   autocomplete="off">
               </div>
             </div>
@@ -1088,9 +1059,9 @@ function renderGeneographCollectionChooser({
               class="button secondary geneo-collection-new-button"
               type="button"
               data-geneo-inline-collection-toggle
-              aria-label="New collection"
-              title="New collection">
-              ${icon.plus}<span>New collection</span>
+              aria-label="${escapeHtml(geneoText('collections.new'))}"
+              title="${escapeHtml(geneoText('collections.new'))}">
+              ${icon.plus}<span>${escapeHtml(geneoText('collections.new'))}</span>
             </button>
             </div>
 
@@ -1131,11 +1102,11 @@ function renderGeneographCollectionChooser({
               ">
 
               <strong>
-                Create a new collection
+                ${escapeHtml(geneoText('collections.createNew'))}
               </strong>
 
               <span>
-                Creates the collection immediately and selects it for this board. Canceling the board form will not delete it.
+                ${escapeHtml(geneoText('collections.createNewHint'))}
               </span>
             </div>
 
@@ -1148,7 +1119,7 @@ function renderGeneographCollectionChooser({
                 <label
                   for="geneoInlineCollectionName">
 
-                  Collection name
+                  ${escapeHtml(geneoText('collections.name'))}
                 </label>
 
                 <input
@@ -1157,14 +1128,14 @@ function renderGeneographCollectionChooser({
                   maxlength="120"
                   data-geneo-inline-collection-name
                   autocomplete="off"
-                  placeholder="e.g. Pawford research">
+                  placeholder="${escapeHtml(geneoText('collections.namePlaceholder'))}">
               </div>
 
               <div class="field">
                 <label
                   for="geneoInlineCollectionDescription">
 
-                  Description
+                  ${escapeHtml(geneoText('collections.description'))}
                 </label>
 
                 <textarea
@@ -1172,7 +1143,7 @@ function renderGeneographCollectionChooser({
                   rows="3"
                   maxlength="500"
                   data-geneo-inline-collection-description
-                  placeholder="Optional description"></textarea>
+                  placeholder="${escapeHtml(geneoText('collections.descriptionPlaceholder'))}"></textarea>
               </div>
             </div>
 
@@ -1189,7 +1160,7 @@ function renderGeneographCollectionChooser({
                 type="button"
                 data-geneo-inline-collection-cancel>
 
-                Back
+                ${escapeHtml(geneoText('collections.back'))}
               </button>
 
               <button
@@ -1200,7 +1171,7 @@ function renderGeneographCollectionChooser({
                 type="button"
                 data-geneo-inline-collection-create>
 
-                Create and select
+                ${escapeHtml(geneoText('collections.createAndSelect'))}
               </button>
             </div>
           </div>
@@ -1281,13 +1252,7 @@ function bindGeneographCollectionChooser(
                     return true;
                 }
 
-                return `
-              ${collection.name || ''}
-              ${collection.description || ''}
-              ${localizedDataFieldValue(collection.name || '')}
-              ${localizedDataFieldValue(collection.description || '')}
-            `
-                    .toLowerCase()
+                return geneoBoardCollectionSearchText(collection)
                     .includes(
                         normalizedQuery
                     );
@@ -1301,11 +1266,7 @@ function bindGeneographCollectionChooser(
 
         if (resultsMeta)
         {
-            resultsMeta.textContent = state.language === 'ru'
-                ? `Коллекций: ${count} · Выбрано: ${selected}`
-                : `${count} ${
-                    count === 1 ? 'collection' : 'collections'
-                } · ${selected} selected`;
+            resultsMeta.textContent = geneoText('collections.resultsMeta', { count, selected });
         }
     };
 
@@ -1324,7 +1285,6 @@ function bindGeneographCollectionChooser(
                     query
                 );
 
-            localizeUI(resultsHost);
             updateResultsMeta();
         };
 
@@ -1504,9 +1464,7 @@ function bindGeneographCollectionChooser(
             {
                 nameInput?.focus();
 
-                showToast(
-                    'Enter a collection name.'
-                );
+                geneoToast('collections.enterName');
 
                 return;
             }
@@ -1570,9 +1528,7 @@ function bindGeneographCollectionChooser(
                 }
             );
 
-            showToast(
-                'Collection created.'
-            );
+            geneoToast('collections.created');
         }
     );
 
@@ -1597,6 +1553,7 @@ function renderGeneographCollectionModal({
             modal
             geneo-collection-modal
           "
+          data-i18n-migrated
           role="dialog"
           aria-modal="true"
           aria-labelledby="${escapeHtml(
@@ -1628,7 +1585,7 @@ function renderGeneographCollectionModal({
               "
               type="button"
               data-close
-              aria-label="Close">
+              aria-label="${escapeHtml(geneoText('library.close'))}">
 
               ${icon.close}
             </button>
@@ -1654,7 +1611,7 @@ function renderGeneographCollectionModal({
                         nameId
                     )}">
 
-                  Collection name
+                  ${escapeHtml(geneoText('collections.name'))}
                 </label>
 
                 <input
@@ -1668,7 +1625,7 @@ function renderGeneographCollectionModal({
                   value="${escapeHtml(
                         name
                     )}"
-                  placeholder="e.g. Pawford research">
+                  placeholder="${escapeHtml(geneoText('collections.namePlaceholder'))}">
               </div>
 
               <div class="field">
@@ -1677,7 +1634,7 @@ function renderGeneographCollectionModal({
                         descriptionId
                     )}">
 
-                  Description
+                  ${escapeHtml(geneoText('collections.description'))}
                 </label>
 
                 <textarea
@@ -1686,7 +1643,7 @@ function renderGeneographCollectionModal({
                     )}"
                   rows="4"
                   maxlength="500"
-                  placeholder="Optional description">${escapeHtml(
+                  placeholder="${escapeHtml(geneoText('collections.descriptionPlaceholder'))}">${escapeHtml(
                         description
                     )}</textarea>
               </div>
@@ -1701,7 +1658,7 @@ function renderGeneographCollectionModal({
                 type="button"
                 data-close>
 
-                Cancel
+                ${escapeHtml(geneoText('collections.cancel'))}
               </button>
 
               <button
@@ -1729,10 +1686,10 @@ function openNewGeneographCollectionModal()
             'newGeneographCollectionTitle',
 
             title:
-            'Create collection',
+            geneoText('library.createCollection'),
 
             intro:
-            'Collections keep related boards together.',
+            geneoText('collections.createIntro'),
 
             formId:
             'geneographCollectionForm',
@@ -1744,7 +1701,7 @@ function openNewGeneographCollectionModal()
             'geneographCollectionDescription',
 
             submitLabel:
-            'Create collection'
+            geneoText('library.createCollection')
         })
     );
 
@@ -1785,9 +1742,7 @@ function openNewGeneographCollectionModal()
             {
                 nameInput?.focus();
 
-                showToast(
-                    'Enter a collection name.'
-                );
+                geneoToast('collections.enterName');
 
                 return;
             }
@@ -1813,9 +1768,7 @@ function openNewGeneographCollectionModal()
 
             renderGeneographHome();
 
-            showToast(
-                'Collection created.'
-            );
+            geneoToast('collections.created');
         }
     );
 
@@ -1839,16 +1792,21 @@ function openEditGeneographCollectionModal(
         return;
     }
 
+    const nameSession =
+        createLocalizedFieldSession('boardCollection', collection, 'name', { projectId: collection.projectId });
+    const descriptionSession =
+        createLocalizedFieldSession('boardCollection', collection, 'description', { projectId: collection.projectId });
+
     openModal(
         renderGeneographCollectionModal({
             titleId:
             'editGeneographCollectionTitle',
 
             title:
-            'Edit collection',
+            geneoText('collections.edit'),
 
             intro:
-            'Update the collection name and description. Boards stay in this collection.',
+            geneoText('collections.editIntro'),
 
             formId:
             'geneographEditCollectionForm',
@@ -1860,13 +1818,13 @@ function openEditGeneographCollectionModal(
             'geneographEditCollectionDescription',
 
             name:
-            collection.name,
+            nameSession.displayedValue,
 
             description:
-            collection.description,
+            descriptionSession.displayedValue,
 
             submitLabel:
-            'Save changes'
+            geneoText('collections.saveChanges')
         })
     );
 
@@ -1891,19 +1849,18 @@ function openEditGeneographCollectionModal(
         {
             event.preventDefault();
 
-            const name =
-                nameInput
-                    ?.value
-                    .trim()
-            || '';
+            const clean = value => String(value || '').trim();
+            const resolvedName =
+                resolveLocalizedFieldSession(nameInput?.value, nameSession, { clean });
+            const resolvedDescription =
+                resolveLocalizedFieldSession(descriptionInput?.value, descriptionSession, { clean });
+            const name = resolvedName.value;
 
             if (!name)
             {
                 nameInput?.focus();
 
-                showToast(
-                    'Enter a collection name.'
-                );
+                geneoToast('collections.enterName');
 
                 return;
             }
@@ -1913,10 +1870,9 @@ function openEditGeneographCollectionModal(
                 name;
 
             collection.description =
-                descriptionInput
-                    ?.value
-                    .trim()
-            || '';
+                resolvedDescription.value;
+            if (resolvedName.changed) markBuiltInSampleFieldAuthored(collection, 'name');
+            if (resolvedDescription.changed) markBuiltInSampleFieldAuthored(collection, 'description');
             if (previousName !== name && typeof recordProjectActivity === 'function')
             {
                 recordProjectActivity({
@@ -1934,9 +1890,7 @@ function openEditGeneographCollectionModal(
 
             renderGeneographHome();
 
-            showToast(
-                'Collection updated.'
-            );
+            geneoToast('collections.updated');
         }
     );
 
@@ -1974,28 +1928,13 @@ function openDeleteGeneographCollectionModal(
               true
             }
         );
-    const ru = state.language === 'ru';
-
-    const title = ru
-        ? 'Удалить коллекцию?'
-        : 'Delete collection?';
-
-    const description = ru
-        ? 'Коллекция будет удалена. Холсты и их связи с другими коллекциями сохранятся.'
-        : 'The collection will be deleted. Its canvases and their links to other collections will remain.';
-
-    const impact = ru
-        ? 'Будет удалена только связь с этой коллекцией. Данные холстов сохранятся.'
-        : 'Only membership in this collection will be removed. Canvas data will remain unchanged.';
-
     const collectionLabel =
-        localizedDataFieldValue(collection.name)
-        || (ru ? 'Коллекция без названия' : 'Untitled collection');
+        geneoBoardCollectionDisplayName(collection);
 
     openModal(`
         <div
           class="modal"
-          data-i18n-skip
+          data-i18n-migrated
           role="dialog"
           aria-modal="true"
           aria-labelledby="deleteGeneographCollectionTitle">
@@ -2003,16 +1942,16 @@ function openDeleteGeneographCollectionModal(
           <div class="modal-header">
             <div>
               <h2 id="deleteGeneographCollectionTitle">
-                ${escapeHtml(title)}
+                ${escapeHtml(geneoText('collections.deleteTitle'))}
               </h2>
-              <p>${escapeHtml(description)}</p>
+              <p>${escapeHtml(geneoText('collections.deleteDescription'))}</p>
             </div>
 
             <button
               class="close-button"
               type="button"
               data-close
-              aria-label="${ru ? 'Закрыть' : 'Close'}">
+              aria-label="${escapeHtml(geneoText('library.close'))}">
               ${icon.close}
             </button>
           </div>
@@ -2025,20 +1964,20 @@ function openDeleteGeneographCollectionModal(
                     geneographCanvasCountLabel(affectedBoards.length)
                 )}
               </p>
-              <p>${escapeHtml(impact)}</p>
+              <p>${escapeHtml(geneoText('collections.deleteImpact'))}</p>
             </div>
           </div>
 
           <div class="modal-footer">
             <button class="button secondary" type="button" data-close>
-              ${ru ? 'Отмена' : 'Cancel'}
+              ${escapeHtml(geneoText('collections.cancel'))}
             </button>
 
             <button
               class="button danger"
               type="button"
               id="geneographConfirmDeleteCollection">
-              ${ru ? 'Удалить коллекцию' : 'Delete collection'}
+              ${escapeHtml(geneoText('collections.delete'))}
             </button>
           </div>
         </div>
@@ -2115,9 +2054,7 @@ function openDeleteGeneographCollectionModal(
 
                 renderGeneographHome();
 
-                showToast(
-                    'Collection deleted. Boards kept.'
-                );
+                geneoToast('collections.deleted');
             }
         );
 }
@@ -2154,12 +2091,14 @@ function openGeneographCollectionMenu(
     menu.id =
         'projectMenu';
 
+    menu.setAttribute('data-i18n-migrated', '');
+
     menu.innerHTML = `
         <button
           type="button"
           data-action="edit">
 
-          Edit collection
+          ${escapeHtml(geneoText('collections.edit'))}
         </button>
 
         <button
@@ -2167,7 +2106,7 @@ function openGeneographCollectionMenu(
           data-action="delete"
           class="danger">
 
-          Delete collection
+          ${escapeHtml(geneoText('collections.delete'))}
         </button>
       `;
 
@@ -2625,28 +2564,13 @@ function openDeleteGeneographBoardConfirm(boardId)
 
     if (!board) return;
 
-    const ru = state.language === 'ru';
-
-    const title = ru
-        ? 'Удалить холст?'
-        : 'Delete canvas?';
-
     const boardTitle =
-        localizedDataFieldValue(board.title)
-        || (ru ? 'Холст без названия' : 'Untitled canvas');
-
-    const explanation = ru
-        ? 'Холст, его расположение объектов и содержимое, созданное только на этом холсте, будут удалены. Связанные записи проекта и другие холсты сохранятся.'
-        : 'This canvas, its object layout, and content created only on this canvas will be deleted. Linked project records and other canvases will remain.';
-
-    const warning = ru
-        ? 'Это действие невозможно отменить.'
-        : 'This action cannot be undone.';
+        geneoBoardDisplayTitle(board);
 
     openModal(`
         <div
           class="modal"
-          data-i18n-skip
+          data-i18n-migrated
           role="dialog"
           aria-modal="true"
           aria-labelledby="deleteGeneographBoardTitle">
@@ -2654,7 +2578,7 @@ function openDeleteGeneographBoardConfirm(boardId)
           <div class="modal-header">
             <div>
               <h2 id="deleteGeneographBoardTitle">
-                ${escapeHtml(title)}
+                ${escapeHtml(geneoText('deleteBoard.title'))}
               </h2>
               <p>${escapeHtml(boardTitle)}</p>
             </div>
@@ -2663,14 +2587,14 @@ function openDeleteGeneographBoardConfirm(boardId)
               class="close-button"
               type="button"
               data-close
-              aria-label="${ru ? 'Закрыть' : 'Close'}">
+              aria-label="${escapeHtml(geneoText('library.close'))}">
               ${icon.close}
             </button>
           </div>
 
           <div class="modal-body">
-            <p>${escapeHtml(explanation)}</p>
-            <p><strong>${escapeHtml(warning)}</strong></p>
+            <p>${escapeHtml(geneoText('deleteBoard.explanation'))}</p>
+            <p><strong>${escapeHtml(geneoText('deleteBoard.warning'))}</strong></p>
           </div>
 
           <div class="modal-footer">
@@ -2678,14 +2602,14 @@ function openDeleteGeneographBoardConfirm(boardId)
               class="button secondary"
               type="button"
               data-close>
-              ${ru ? 'Отмена' : 'Cancel'}
+              ${escapeHtml(geneoText('collections.cancel'))}
             </button>
 
             <button
               class="button danger"
               type="button"
               data-confirm-geneo-board-delete>
-              ${ru ? 'Удалить холст' : 'Delete canvas'}
+              ${escapeHtml(geneoText('deleteBoard.confirm'))}
             </button>
           </div>
         </div>
@@ -2707,11 +2631,7 @@ function openDeleteGeneographBoardConfirm(boardId)
 
             if (!deleted)
             {
-                showToast(
-                    ru
-                        ? 'Холст недоступен. Обновите список и повторите попытку.'
-                        : 'The canvas is unavailable. Refresh the list and try again.'
-                );
+                geneoToast('deleteBoard.unavailable');
                 return;
             }
 
@@ -2720,9 +2640,7 @@ function openDeleteGeneographBoardConfirm(boardId)
             state.geneoView = 'home';
             renderGeneographHome();
 
-            showToast(
-                ru ? 'Холст удалён.' : 'Canvas deleted.'
-            );
+            geneoToast('deleteBoard.deleted');
         }, { once: true });
 }
 
@@ -2758,30 +2676,28 @@ function openGeneographBoardMenu(
     menu.id =
         'projectMenu';
 
+    menu.setAttribute('data-i18n-migrated', '');
+
     menu.innerHTML = `
         <button
           type="button"
           data-action="edit">
 
-          Edit
+          ${escapeHtml(geneoText('boardMenu.edit'))}
         </button>
 
         <button
           type="button"
           data-action="duplicate">
 
-          Duplicate
+          ${escapeHtml(geneoText('boardMenu.duplicate'))}
         </button>
 
         <button
           type="button"
           data-action="archive">
 
-          ${
-                board.archived
-                    ? 'Unarchive'
-                    : 'Archive'
-            }
+          ${escapeHtml(geneoText(board.archived ? 'boardMenu.unarchive' : 'boardMenu.archive'))}
         </button>
 
         <button
@@ -2789,7 +2705,7 @@ function openGeneographBoardMenu(
           class="danger"
           data-action="delete">
 
-          Delete
+          ${escapeHtml(geneoText('boardMenu.delete'))}
         </button>
       `;
 
@@ -2859,11 +2775,7 @@ function openGeneographBoardMenu(
 
                 renderGeneographHome();
 
-                showToast(
-                    nextArchived
-                        ? 'Board archived.'
-                        : 'Board unarchived.'
-                );
+                geneoToast(nextArchived ? 'boardMenu.archived' : 'boardMenu.unarchived');
 
                 return;
             }
@@ -2872,13 +2784,7 @@ function openGeneographBoardMenu(
                 openDeleteGeneographBoardConfirm(board.id);
                 return;
             }
-            showToast(
-                `${
-                    capitalize(
-                        action
-                    )
-                } board action simulated.`
-            );
+            geneoToast('boardMenu.duplicateSimulated');
         }
     );
 

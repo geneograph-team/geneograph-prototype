@@ -143,7 +143,7 @@ function projectActivityProjectName(projectId, name)
 }
 
 // The shared display owner's text for a stored value when it differs (a provenance-checked
-// sample translation); empty otherwise. Boards keep the legacy label path until Geneograph.
+// sample translation); empty otherwise.
 function projectActivityOwnerDisplay(storedValue, display)
 {
     if (!storedValue) return '';
@@ -227,12 +227,14 @@ function resolveActivityLiveRecord(projectId, targetType, targetId)
     if (targetType === 'board')
     {
         const board = byProject(sampleData.boards);
-        return board ? { available: true, name: board.title || board.name || board.id } : { available: false, name: '' };
+        return board ? { available: true, name: board.title || board.name || board.id,
+            displayName: projectActivityOwnerDisplay(board.title, () => geneoBoardDisplayField(board, 'title')) } : { available: false, name: '' };
     }
     if (targetType === 'board-collection')
     {
         const collection = byProject(sampleData.boardCollections);
-        return collection ? { available: true, name: collection.name || collection.id } : { available: false, name: '' };
+        return collection ? { available: true, name: collection.name || collection.id,
+            displayName: projectActivityOwnerDisplay(collection.name, () => geneoBoardCollectionDisplayField(collection, 'name')) } : { available: false, name: '' };
     }
     return { available: false, name: '' };
 }

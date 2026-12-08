@@ -1942,9 +1942,7 @@ function openGeneographBoardDetailsModal({
         && !board
     )
     {
-        showToast(
-            'Board not found.'
-        );
+        geneoToast('boardDetails.notFound');
 
         return;
     }
@@ -1976,19 +1974,19 @@ function openGeneographBoardDetailsModal({
         );
 
     const modalTitle =
-        editing
-            ? 'Edit board'
-            : 'New board';
+        geneoText(editing ? 'boardDetails.editTitle' : 'boardDetails.newTitle');
 
     const modalDescription =
-        editing
-            ? 'Update the board name, description and collections.'
-            : 'Create a visual workspace for research, evidence and visual exploration.';
+        geneoText(editing ? 'boardDetails.editDescription' : 'boardDetails.newDescription');
 
     const submitLabel =
-        editing
-            ? 'Save changes'
-            : 'Create board';
+        geneoText(editing ? 'boardDetails.saveChanges' : 'boardDetails.createBoard');
+
+    // Unchanged sample titles and descriptions open and save as the stored values.
+    const titleSession = board
+        ? createLocalizedFieldSession('board', board, 'title', { projectId: board.projectId }) : null;
+    const descriptionSession = board
+        ? createLocalizedFieldSession('board', board, 'description', { projectId: board.projectId }) : null;
 
     openModal(`
         <div
@@ -1996,6 +1994,7 @@ function openGeneographBoardDetailsModal({
             modal
             geneo-board-create-modal
           "
+          data-i18n-migrated
           role="dialog"
           aria-modal="true"
           aria-labelledby="geneographBoardDetailsTitle">
@@ -2027,7 +2026,7 @@ function openGeneographBoardDetailsModal({
               "
               type="button"
               data-close
-              aria-label="Close">
+              aria-label="${escapeHtml(geneoText('library.close'))}">
 
               ${icon.close}
             </button>
@@ -2050,7 +2049,7 @@ function openGeneographBoardDetailsModal({
                 <label
                   for="geneoBoardDetailsName">
 
-                  Board name
+                  ${escapeHtml(geneoText('boardDetails.name'))}
                 </label>
 
                 <input
@@ -2060,10 +2059,10 @@ function openGeneographBoardDetailsModal({
                   maxlength="160"
                   autocomplete="off"
                   value="${escapeHtml(
-                        board?.title
+                        titleSession?.displayedValue
                     || ''
                     )}"
-                  placeholder="e.g. Unknown father theory">
+                  placeholder="${escapeHtml(geneoText('boardDetails.namePlaceholder'))}">
               </div>
 
               <div
@@ -2074,15 +2073,15 @@ function openGeneographBoardDetailsModal({
                 <label
                   for="geneoBoardDetailsDescription">
 
-                  Description
+                  ${escapeHtml(geneoText('boardDetails.description'))}
                 </label>
 
                 <textarea
                   id="geneoBoardDetailsDescription"
                   rows="3"
                   maxlength="500"
-                  placeholder="Research question or intended output">${escapeHtml(
-                        board?.description
+                  placeholder="${escapeHtml(geneoText('boardDetails.descriptionPlaceholder'))}">${escapeHtml(
+                        descriptionSession?.displayedValue
                     || ''
                     )}</textarea>
               </div>
@@ -2106,7 +2105,7 @@ function openGeneographBoardDetailsModal({
                 type="button"
                 data-close>
 
-                Cancel
+                ${escapeHtml(geneoText('boardDetails.cancel'))}
               </button>
 
               <button
@@ -2165,28 +2164,24 @@ function openGeneographBoardDetailsModal({
             {
                 event.preventDefault();
 
-                const title =
-                    nameInput
-                        ?.value
-                        .trim()
-              || '';
+                const clean = value => String(value || '').trim();
+                const resolvedTitle =
+                    resolveLocalizedFieldSession(nameInput?.value, titleSession, { clean });
+                const resolvedDescription =
+                    resolveLocalizedFieldSession(descriptionInput?.value, descriptionSession, { clean });
+                const title = resolvedTitle.value;
 
                 if (!title)
                 {
                     nameInput?.focus();
 
-                    showToast(
-                        'Enter a board name.'
-                    );
+                    geneoToast('boardDetails.enterName');
 
                     return;
                 }
 
                 const description =
-                    descriptionInput
-                        ?.value
-                        .trim()
-              || '';
+                    resolvedDescription.value;
 
                 if (editing)
                 {
@@ -2198,6 +2193,8 @@ function openGeneographBoardDetailsModal({
 
                     board.description =
                         description;
+                    if (resolvedTitle.changed) markBuiltInSampleFieldAuthored(board, 'title');
+                    if (resolvedDescription.changed) markBuiltInSampleFieldAuthored(board, 'description');
 
                     setBoardCollections(
                         board.id,
@@ -2237,9 +2234,7 @@ function openGeneographBoardDetailsModal({
 
                     renderGeneographHome();
 
-                    showToast(
-                        'Board updated.'
-                    );
+                    geneoToast('boardDetails.updated');
 
                     return;
                 }
@@ -2322,9 +2317,7 @@ function openGeneographBoardDetailsModal({
 
                 renderGeneographHome();
 
-                showToast(
-                    'Board created.'
-                );
+                geneoToast('boardDetails.created');
             }
         );
 
@@ -2372,9 +2365,15 @@ function openGeneographSettingsModal()
           || []
         );
 
+    const titleSession =
+        createLocalizedFieldSession('board', board, 'title', { projectId: board.projectId });
+    const descriptionSession =
+        createLocalizedFieldSession('board', board, 'description', { projectId: board.projectId });
+
     openModal(`
         <div
           class="modal geneo-board-settings-modal"
+          data-i18n-migrated
           role="dialog"
           aria-modal="true"
           aria-labelledby="boardSettingsTitle">
@@ -2384,7 +2383,7 @@ function openGeneographSettingsModal()
               <h2
                 id="boardSettingsTitle">
 
-                Board settings
+                ${escapeHtml(geneoText('boardDetails.settingsTitle'))}
               </h2>
 
             </div>
@@ -2395,7 +2394,7 @@ function openGeneographSettingsModal()
               "
               type="button"
               data-close
-              aria-label="Close">
+              aria-label="${escapeHtml(geneoText('library.close'))}">
 
               ${icon.close}
             </button>
@@ -2414,7 +2413,7 @@ function openGeneographSettingsModal()
                 <label
                   for="geneographSettingsName">
 
-                  Board name
+                  ${escapeHtml(geneoText('boardDetails.name'))}
                 </label>
 
                 <input
@@ -2423,7 +2422,7 @@ function openGeneographSettingsModal()
                   required
                   maxlength="160"
                   value="${escapeHtml(
-                        board.title
+                        titleSession.displayedValue
                     )}">
               </div>
 
@@ -2431,14 +2430,14 @@ function openGeneographSettingsModal()
                 <label
                   for="geneographSettingsDescription">
 
-                  Description
+                  ${escapeHtml(geneoText('boardDetails.description'))}
                 </label>
 
                 <textarea
                   id="geneographSettingsDescription"
                   maxlength="500"
                   rows="2">${escapeHtml(
-                        board.description
+                        descriptionSession.displayedValue
                     || ''
                     )}</textarea>
               </div>
@@ -2460,7 +2459,7 @@ function openGeneographSettingsModal()
                 type="button"
                 data-close>
 
-                Cancel
+                ${escapeHtml(geneoText('boardDetails.cancel'))}
               </button>
 
               <button
@@ -2470,7 +2469,7 @@ function openGeneographSettingsModal()
                 "
                 type="submit">
 
-                Save settings
+                ${escapeHtml(geneoText('boardDetails.saveSettings'))}
               </button>
             </div>
           </form>
@@ -2502,14 +2501,12 @@ function openGeneographSettingsModal()
             {
                 event.preventDefault();
 
-                const name =
-                    modalBackdrop
-                        .querySelector(
-                            '#geneographSettingsName'
-                        )
-                        ?.value
-                        .trim()
-              || '';
+                const clean = value => String(value || '').trim();
+                const resolvedTitle = resolveLocalizedFieldSession(
+                    modalBackdrop.querySelector('#geneographSettingsName')?.value, titleSession, { clean });
+                const resolvedDescription = resolveLocalizedFieldSession(
+                    modalBackdrop.querySelector('#geneographSettingsDescription')?.value, descriptionSession, { clean });
+                const name = resolvedTitle.value;
 
                 if (!name)
                 {
@@ -2530,13 +2527,9 @@ function openGeneographSettingsModal()
                     name;
 
                 board.description =
-                    modalBackdrop
-                        .querySelector(
-                            '#geneographSettingsDescription'
-                        )
-                        ?.value
-                        .trim()
-              || '';
+                    resolvedDescription.value;
+                if (resolvedTitle.changed) markBuiltInSampleFieldAuthored(board, 'title');
+                if (resolvedDescription.changed) markBuiltInSampleFieldAuthored(board, 'description');
 
                 setBoardCollections(
                     board.id,
@@ -2576,9 +2569,7 @@ function openGeneographSettingsModal()
 
                 renderGeneographEditorPreserveScroll();
 
-                showToast(
-                    'Board settings updated.'
-                );
+                geneoToast('boardDetails.settingsUpdated');
             }
         );
 }

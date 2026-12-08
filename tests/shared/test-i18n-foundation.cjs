@@ -927,8 +927,8 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         currentProjectId: () => 'p1',
         validProjectById: id => id === 'p1',
         importGeneographBoardPayload() { payloadImports++; },
-        showToast(msg) { boardToasts.push(msg); },
-        t: s => s
+        geneoToast(key) { boardToasts.push(key); },
+        geneoBoardFileErrorToast(error, fallbackKey) { boardToasts.push(fallbackKey); }
     });
     vm.runInContext(boardSrc.slice(boardSrc.indexOf('async function importGeneographBoardFile(')), boardCtx, { filename: 'geneograph-board-files.js' });
     const makeBoardFile = () => ({
@@ -942,7 +942,7 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     resolveBoardText(JSON.stringify({ board: {} }));
     assert.equal(await importPromise, false);
     assert.equal(payloadImports, 0);
-    assert.ok(boardToasts.at(-1).includes('view changed'));
+    assert.equal(boardToasts.at(-1), 'boardFiles.importCanceledView');
     // 2) Switch within Geneograph from library -> existing board.
     boardCtx.state.activeModule = 'Geneograph';
     boardCtx.state.geneoView = 'library';

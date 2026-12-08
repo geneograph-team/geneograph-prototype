@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
 
 const exportSrc = fs.readFileSync(
     path.join(__dirname, '../../src/modules/geneograph/geneograph-export.js'),
@@ -209,7 +210,6 @@ async function runTest()
         },
         location: { protocol: 'http:' },
         state: {},
-        t: str => str,
         icon: { logo: '<svg></svg>' },
         showToast(msg)
         {
@@ -301,6 +301,10 @@ async function runTest()
         }
     });
 
+    installI18n(ctx, { provenance: false });
+    ctx.geneoText = (key, options) => ctx.i18nT(`geneograph:${key}`, options);
+    ctx.geneoToast = (key, options) => ctx.showToast(ctx.geneoText(key, options), { translated: true });
+    ctx.geneoBoardDisplayTitle = board => board.title;
     vm.runInContext(exportSrc, ctx);
 
     // Case 1: Large board (> 250 nodes) bypasses htmlToImage, uses single canvas with attribution, and paints panel -> connectors -> cards.
@@ -403,7 +407,8 @@ async function runTest()
     ctx.state.language = 'ru';
     radios[0].change();
     await new Promise(resolve => setImmediate(resolve));
-    assert.equal(submit.textContent, 'Export PNG');
+    assert.equal(submit.textContent, 'Экспорт PNG');
+    assert.equal(status.children[0].children[0].textContent, 'Размер изображения');
     assert.equal(errorEl.hidden, true);
     assert.equal(status.children[0].children[1].textContent, englishSize.replace(/,/g, '\u00a0'));
     ctx.state.language = 'en';

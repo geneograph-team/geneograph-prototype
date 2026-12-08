@@ -2419,99 +2419,41 @@ function geneographLibraryContext()
     {
         return {
             title:
-            activeCollection.name,
+            geneoBoardCollectionDisplayName(activeCollection),
 
             icon:
             icon.folder,
 
             description:
-            activeCollection
-                .description
-            || '',
+            geneoBoardCollectionDisplayField(activeCollection, 'description'),
 
             emptyMessage:
-            'No boards in this collection yet.'
+            geneoText('library.empty.collection')
         };
     }
 
-    const contexts = {
-        all: {
-            title:
-            'All boards',
-
-            icon:
-            icon.whiteboard,
-
-            description:
-            '',
-
-            emptyMessage:
-            'No boards yet.'
-        },
-
-        favorites: {
-            title:
-            'Favourites',
-
-            icon:
-            icon.star,
-
-            description:
-            '',
-
-            emptyMessage:
-            'No favourite boards yet.'
-        },
-
-        unassigned: {
-            title:
-            'Not in collection',
-
-            icon:
-            icon.folder,
-
-            description:
-            'Boards waiting to be organized.',
-
-            emptyMessage:
-            'Every active board belongs to a collection.'
-        },
-
-        archived: {
-            title:
-            'Archived',
-
-            icon:
-            icon.archive,
-
-            description:
-            'Boards kept outside your active Geneograph workspace.',
-
-            emptyMessage:
-            'No archived boards. Archived boards will appear here.'
-        },
-
-        collection: {
-            title:
-            'Collection',
-
-            icon:
-            icon.folder,
-
-            description:
-            '',
-
-            emptyMessage:
-            'No boards in this collection yet.'
-        }
+    const icons = {
+        all: icon.whiteboard,
+        favorites: icon.star,
+        unassigned: icon.folder,
+        archived: icon.archive,
+        collection: icon.folder
     };
+    const view = Object.hasOwn(icons, state.geneoLibraryView) ? state.geneoLibraryView : 'all';
 
-    return (
-        contexts[
-            state.geneoLibraryView
-        ]
-        || contexts.all
-    );
+    return {
+        title:
+        geneoText(`library.views.${view}`),
+
+        icon:
+        icons[view],
+
+        description:
+        view === 'unassigned' || view === 'archived' ? geneoText(`library.descriptions.${view}`) : '',
+
+        emptyMessage:
+        geneoText(`library.empty.${view}`)
+    };
 }
 
 function geneographBoardSearchText(
@@ -2526,21 +2468,53 @@ function geneographBoardSearchText(
               board.projectId
             }
         )
-            .map(collection =>
-                `
-              ${collection.name || ''}
-              ${collection.description || ''}
-            `
-            )
+            .map(geneoBoardCollectionSearchText)
             .join(' ');
 
     return `
         ${board.title || ''}
         ${board.description || ''}
+        ${geneoBoardDisplayTitle(board)}
+        ${geneoBoardDisplayField(board, 'description')}
         ${collections}
       `
         .trim()
         .toLowerCase();
+}
+
+// Board titles and descriptions and collection names and descriptions display
+// through sample provenance. Stored values stay canonical for edits, matching,
+// file export and activity labels; search matches stored and displayed text.
+function geneoBoardDisplayField(board, field)
+{
+    if (!board) return '';
+    return localizedBuiltInSampleField('board', board, field, { projectId: board.projectId });
+}
+
+function geneoBoardDisplayTitle(board)
+{
+    return geneoBoardDisplayField(board, 'title').trim() || geneoText('library.untitledBoard');
+}
+
+function geneoBoardCollectionDisplayField(collection, field)
+{
+    if (!collection) return '';
+    return localizedBuiltInSampleField('boardCollection', collection, field, { projectId: collection.projectId });
+}
+
+function geneoBoardCollectionDisplayName(collection)
+{
+    return geneoBoardCollectionDisplayField(collection, 'name').trim() || geneoText('collections.untitled');
+}
+
+function geneoBoardCollectionSearchText(collection)
+{
+    return [
+        collection?.name,
+        collection?.description,
+        geneoBoardCollectionDisplayField(collection, 'name'),
+        geneoBoardCollectionDisplayField(collection, 'description')
+    ].filter(Boolean).join(' ').toLowerCase();
 }
 
 function geneographBoardModifiedTime(board)
