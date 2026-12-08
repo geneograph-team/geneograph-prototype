@@ -23,6 +23,20 @@ GeneoGraph uses **i18next** with GitHub-versioned JSON catalogs (`locales/{en,ru
 - **Sample provenance owner:** [src/localization/sample-provenance.js](../src/localization/sample-provenance.js) loads after `localization/i18n.js` and owns the built-in sample contract: `isBuiltInSampleProject`, seed original capture (`registerBuiltInSampleFieldOriginals` and the per-kind registrations), `resolveAuthoritativeSampleOwner`, `isUnchangedBuiltInSampleField`, `localizedBuiltInSampleField`, `localizedBuiltInSamplePlaceAlias`, `createLocalizedFieldSession`/`resolveLocalizedFieldSession`, `markBuiltInSampleFieldAuthored` and the Notes rich-text helpers. `runtime.js` keeps only the legacy engine (`t`, `translateText`, dynamic phrases, `RU_UI`/`RU_DATA`, `localizeUI`) until its consumers migrate. Localized sample Place names resolve to the canonical Place (`placeTextMatches`), so selecting one never creates a duplicate. **Display owners:** `personRecordLabel` and `placeDisplayText`/`getPlaceEventDisplay` give canonical labels (scan text, sorting, unmigrated views); `peopleDisplayPersonName`, `placeLocalizedDisplayText` and `peopleDisplayPlaceEvent` give provenance-checked display text for migrated views. Do not add module-local name or place label helpers.
 - **Required authored-content invariant:** User-authored and imported research content (person names, places, notes, archive titles, board labels) must never be translated as UI or as fictional sample data. `isBuiltInSampleProject()` requires a matching project in the authoritative `sampleData.projects` store with both `id === 'p1'` and `meta.builtInSample === true`; a missing record or marker does not authorize translation. Tree card names and settings previews additionally match the original seeded person ID and name fields. Do not infer sample membership from matching strings or names alone. The project guard is not a complete record/field boundary: audit remaining value-based legacy translation callers and DOM traversal per owner during the authorized localization migrations under #309. Full protection is not a Stage 0 acceptance gate. Preserve original authored values and localize generated interface labels independently.
 
+### Remaining module display helpers (#668)
+
+Shared owners are in place; these module helpers remain until their owning slice switches them to the shared owners or removes them.
+
+| Helper | Location | Retiring slice |
+| --- | --- | --- |
+| `treePersonDisplayNames`, `treeSettingsPersonName`, `connectPersonName` | `family-tree/tree-view.js`, `core/state-tree-core.js`, `family-tree/relationships.js` | #669 Family Tree |
+| `personResourceDisplayName` | `family-tree/person-panel.js` (also Archive, Notes, pickers) | #669 Family Tree |
+| `personDisplayName` (relationship messages) | `people/relationship-editor.js` (also Geneograph inspector) | #669 Family Tree (shared relationship messages) |
+| `geneoPersonDisplayName`, `geneoPersonPlaceLabel` | `geneograph/geneograph-model.js` | #675 / #676 Geneograph |
+| `placeEditorDisplayedName`, `placeEditorIsBundledSample` | `places/editor.js` | #673 Places |
+
+Permanent, not module copies: `formatBuiltInSamplePersonFullName` and `localizedBuiltInSamplePlaceAlias` are provenance internals (seed capture, search aliases); `getPlaceDisplay` and `placeInputDisplayValue` are canonical place reads.
+
 ## 4. Validation, CLI Extraction Evaluation & Fink Workflow
 
 - **Automated check:** `node scripts/check-localization-catalog.cjs` validates both legacy dictionaries and `locales/{en,ru}/*.json` (JSON validity, non-empty strings, EN/RU key & CLDR plural parity, `{{placeholder}}` parity, and alignment with `project.inlang/settings.json`).
