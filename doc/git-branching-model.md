@@ -9,7 +9,7 @@ version: v0.1.0
 
 <!-- markdownlint-enable MD025 -->
 
-This document describes branch management for the authorized connected GitHub PR workflow. It does not grant local workspace agents branch or commit permissions. Local agents follow the Git inspection and fetch policy in [AGENTS.md](../AGENTS.md#local-workspace-agents).
+This document describes branch management for the authorized connected GitHub PR workflow. It does not grant local workspace agents branch permissions; they commit only on the current local branch. Local agents follow the Git inspection and fetch policy in [AGENTS.md](../AGENTS.md#local-workspace-agents).
 
 ## Change history style
 
