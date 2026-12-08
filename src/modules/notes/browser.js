@@ -181,7 +181,7 @@ function renderNotesSidebar()
 
           ${svg}
 
-          <span>${label}</span>
+          <span>${escapeHtml(label)}</span>
         </button>
       `;
 
@@ -210,14 +210,14 @@ function renderNotesSidebar()
                         collection.id
                     )}"
                   title="${escapeHtml(
-                        collection.name
+                        noteCollectionDisplayName(collection)
                     )}">
 
                   ${icon.folder}
 
-                  <span class="sidebar-entity-name">
+                  <span class="sidebar-entity-name" data-user-content>
                     ${escapeHtml(
-                        collection.name
+                        noteCollectionDisplayName(collection)
                     )}
                   </span>
                 </button>
@@ -231,9 +231,9 @@ function renderNotesSidebar()
                   data-notes-collection-menu="${escapeHtml(
                         collection.id
                     )}"
-                  aria-label="Actions for ${escapeHtml(
-                        collection.name
-                    )}"
+                  aria-label="${escapeHtml(notesText('nav.collectionActions', {
+                        name: noteCollectionDisplayName(collection)
+                    }))}"
                   aria-haspopup="menu">
 
                   ${icon.more}
@@ -246,29 +246,30 @@ function renderNotesSidebar()
     sidebar.innerHTML = `
         <nav
           class="notes-sidebar"
-          aria-label="Notes navigation">
+          aria-label="${escapeHtml(notesText('nav.label'))}"
+          data-i18n-migrated>
 
           <div data-notes-tour-target="navigation">
             <div class="side-section-title">
-              Navigation
+              ${escapeHtml(notesText('nav.navigation'))}
             </div>
 
             <div class="side-nav">
               ${item(
                     'all',
-                    'All notes',
+                    notesText('views.all'),
                     icon.note
                 )}
 
               ${item(
                     'favorites',
-                    'Favourites',
+                    notesText('views.favorites'),
                     icon.star
                 )}
 
               ${item(
                     'archived',
-                    'Archived',
+                    notesText('views.archived'),
                     icon.archive
                 )}
             </div>
@@ -281,21 +282,21 @@ function renderNotesSidebar()
                 with-add
               ">
 
-              <span>Collections</span>
+              <span>${escapeHtml(notesText('nav.collections'))}</span>
 
               <button
                 class="side-add-button"
                 type="button"
                 id="notesAddCollection"
-                aria-label="Create collection"
-                title="Create collection">
+                aria-label="${escapeHtml(notesText('collections.create'))}"
+                title="${escapeHtml(notesText('collections.create'))}">
 
                 ${icon.plus}
               </button>
             </div>
 
             <div class="side-nav">
-              ${collectionRows || `<div class="sidebar-entity-empty">${escapeHtml(t('No collections yet'))}</div>`}
+              ${collectionRows || `<div class="sidebar-entity-empty">${escapeHtml(notesText('nav.noCollections'))}</div>`}
             </div>
           </div>
 
@@ -303,13 +304,11 @@ function renderNotesSidebar()
             <div class="tip-card">
               <div class="tip-title">
                 ${icon.tip}
-                <span>Tip of the day</span>
+                <span>${escapeHtml(notesText('tip.title'))}</span>
               </div>
 
               <p>
-                Link notes to people, places,
-                sources and files to keep your
-                research connected.
+                ${escapeHtml(notesText('tip.body'))}
               </p>
 
               <button
@@ -317,7 +316,7 @@ function renderNotesSidebar()
                 type="button"
                 data-notes-tip>
                 <span class="tip-link-text">
-                  Learn more
+                  ${escapeHtml(notesText('tip.learnMore'))}
                 </span>
                 <span
                   class="tip-link-icon"
@@ -345,13 +344,11 @@ function renderNotesContextFilterBar()
         return '';
     }
 
-    const copy =
-        `${context.label}: ${context.name}`;
-
     return `
         <div
           class="resource-person-filterbar"
-          aria-label="Active Notes filter">
+          aria-label="${escapeHtml(notesText('filters.activeContext'))}"
+          data-i18n-migrated>
 
           <span
             class="
@@ -364,14 +361,12 @@ function renderNotesContextFilterBar()
                 active-filter-chip-copy
               ">
               <strong>
-                ${escapeHtml(
-                    context.label
-                )}:
+                ${escapeHtml(notesText('filters.contextLabel', { label: context.label }))}
               </strong>
 
-              ${escapeHtml(
+              <span data-user-content>${escapeHtml(
                     context.name
-                )}
+                )}</span>
             </span>
 
             <button
@@ -380,10 +375,11 @@ function renderNotesContextFilterBar()
               "
               type="button"
               data-clear-notes-context-filter
-              aria-label="${escapeHtml(
-                    `Remove ${copy} filter`
-                )}"
-              title="Remove filter">
+              aria-label="${escapeHtml(notesText('filters.removeContext', {
+                    label: context.label,
+                    name: context.name
+                }))}"
+              title="${escapeHtml(notesText('filters.remove'))}">
 
               ${icon.close}
             </button>
@@ -404,12 +400,12 @@ function renderNotesBrowserPane(
     return `
         <section
           class="notes-browser-pane${notesBulkSelection.ids.size ? ' has-bulk-selection' : ''}"
-          aria-label="Notes browser">
+          aria-label="${escapeHtml(notesText('browser.label'))}">
 
-          <header class="notes-browser-header">
+          <header class="notes-browser-header" data-i18n-migrated>
             <div class="notes-browser-top">
               <div class="notes-browser-title">
-                <h1 class="app-page-title">
+                <h1 class="app-page-title"${state.notesView === 'collection' ? ' data-user-content' : ''}>
                   ${escapeHtml(
                         notesTitle()
                     )}
@@ -428,27 +424,27 @@ function renderNotesBrowserPane(
                   type="button"
                   id="notesNewNoteButton">
                   ${icon.plus}
-                  Add note
+                  ${escapeHtml(notesText('actions.addNote'))}
                 </button>
               </div>
 
             ${renderNotesContextFilterBar()}
 
             <div class="notes-toolbar-line ${state.notesMobileSearchOpen ? 'search-open' : ''}">
-              <button class="notes-mobile-search-toggle notes-control-button" type="button" id="notesMobileSearchToggle" aria-label="Search notes" title="Search notes">
+              <button class="notes-mobile-search-toggle notes-control-button" type="button" id="notesMobileSearchToggle" aria-label="${escapeHtml(notesText('browser.search'))}" title="${escapeHtml(notesText('browser.search'))}">
                 ${icon.search}
               </button>
               <div class="notes-toolbar-search">
                 <label
                   class="app-search-field"
-                  aria-label="Search notes">
+                  aria-label="${escapeHtml(notesText('browser.search'))}">
 
                   ${icon.search}
 
                   <input
                     id="notesSearch"
                     type="search"
-                    placeholder="Search notes..."
+                    placeholder="${escapeHtml(notesText('browser.searchPlaceholder'))}"
                     value="${escapeHtml(
                         state.notesSearch
                     )}">
@@ -470,12 +466,12 @@ function renderNotesBrowserPane(
                 id="notesFilterButton"
                 aria-haspopup="menu"
                 aria-expanded="false"
-                aria-label="${
+                aria-label="${escapeHtml(
                     filterCount
-                        ? `Filter notes, ${filterCount} active`
-                        : 'Filter notes'
-                }"
-                title="Filter notes">
+                        ? notesText('filters.buttonActive', { count: filterCount })
+                        : notesText('filters.button')
+                )}"
+                title="${escapeHtml(notesText('filters.button'))}">
 
                 <span
                   class="module-filter-icon"
@@ -489,7 +485,7 @@ function renderNotesBrowserPane(
                 </span>
 
                 <span class="notes-control-label">
-                  Filter
+                  ${escapeHtml(notesText('filters.short'))}
                 </span>
 
                 ${
@@ -506,19 +502,19 @@ function renderNotesBrowserPane(
                     id: 'notesSort',
                     field: state.notesSort,
                     direction: state.notesSortDirection,
-                    ariaLabel: 'Sort notes',
+                    ariaLabel: notesText('browser.sort'),
                     options: APP_SORT_OPTIONS.notes
                 })}
               </div>
 
-              <button class="notes-mobile-search-close notes-control-button" type="button" id="notesMobileSearchClose" aria-label="Close search" title="Close search">
+              <button class="notes-mobile-search-close notes-control-button" type="button" id="notesMobileSearchClose" aria-label="${escapeHtml(notesText('browser.closeSearch'))}" title="${escapeHtml(notesText('browser.closeSearch'))}">
                 ${icon.close}
               </button>
 
-              <button class="button primary notes-mobile-add" type="button" id="notesMobileNewNoteButton" aria-label="Add note" title="Add note">
+              <button class="button primary notes-mobile-add" type="button" id="notesMobileNewNoteButton" aria-label="${escapeHtml(notesText('actions.addNote'))}" title="${escapeHtml(notesText('actions.addNote'))}">
                 ${icon.plus}
-                <span class="notes-mobile-add-full">Add note</span>
-                <span class="notes-mobile-add-short">Add</span>
+                <span class="notes-mobile-add-full">${escapeHtml(notesText('actions.addNote'))}</span>
+                <span class="notes-mobile-add-short">${escapeHtml(notesText('actions.addShort'))}</span>
               </button>
             </div>
 
@@ -526,7 +522,7 @@ function renderNotesBrowserPane(
             ${renderNotesBulkBar()}
           </header>
 
-          <div class="notes-browser-scroll">
+          <div class="notes-browser-scroll" data-i18n-migrated>
             ${
                 list.length
                     ? renderNotesListView(
@@ -541,7 +537,7 @@ function renderNotesBrowserPane(
 
 function notesBrowserSubtitle()
 {
-    return 'Capture, organize and connect research notes across your family history.';
+    return notesText('browser.subtitle');
 }
 
 function formatNoteCollectionSummary(
@@ -559,16 +555,13 @@ function formatNoteCollectionSummary(
 
     if (!collections.length)
     {
-        return 'No collections';
+        return notesText('collections.none');
     }
 
     const visibleNames =
         collections
             .slice(0, 2)
-            .map(
-                collection =>
-                    collection.name
-            );
+            .map(noteCollectionDisplayName);
 
     const hiddenCount =
         collections.length
@@ -600,7 +593,7 @@ function formatNoteRelativeUpdatedAt(
         )
     )
     {
-        return 'Updated date unknown';
+        return notesText('dates.updatedUnknown');
     }
 
     const date =
@@ -634,19 +627,15 @@ function formatNoteRelativeUpdatedAt(
 
     if (dayDifference === 0)
     {
-        return 'Updated today';
+        return notesText('dates.updatedToday');
     }
 
     if (dayDifference === 1)
     {
-        return 'Updated yesterday';
+        return notesText('dates.updatedYesterday');
     }
 
-    return `Updated ${
-        formatNoteUpdatedAt(
-            note
-        )
-    }`;
+    return notesText('dates.updatedOn', { date: formatNoteUpdatedAt(note) });
 }
 
 function noteEntityCountItems(
@@ -703,17 +692,17 @@ function renderNoteBrowserCollectionChips(
                 geneo-board-collection-chip
                 no-collection
               "
-              title="No collection assigned">
+              title="${escapeHtml(notesText('collections.noneAssigned'))}">
 
-              No collection
+              ${escapeHtml(notesText('collections.noCollection'))}
             </span>
           </div>
         `;
     }
 
     return collections.map(collection => `
-          <span class="notes-row-collection-chip" title="${escapeHtml(collection.name)}">
-            <span>${escapeHtml(collection.name)}</span>
+          <span class="notes-row-collection-chip" title="${escapeHtml(noteCollectionDisplayName(collection))}">
+            <span data-user-content>${escapeHtml(noteCollectionDisplayName(collection))}</span>
           </span>
         `).join('') + '<span class="notes-row-collection-chip" data-notes-collection-overflow hidden></span>';
 }
@@ -803,8 +792,8 @@ function notesFilterEntityOptions(type)
             person: type === 'person' ? entity : undefined,
             recordKind: type, records: [entity],
             label: type === 'person'
-                ? personResourceDisplayName(entity)
-                : getPlaceDisplay(entity.id)
+                ? peopleDisplayPersonName(entity)
+                : placeLocalizedDisplayText(entity)
         }))
         .sort((left, right) => left.label.localeCompare(
             right.label,
@@ -812,26 +801,28 @@ function notesFilterEntityOptions(type)
         ));
 }
 
+// Labels resolve at render time so the schema follows the current language.
+const notesFilterField = (definition, placeholder = '') => Object.freeze({
+    ...definition,
+    get label() { return notesText(`filters.fields.${definition.key}`); },
+    ...(placeholder ? { get placeholder() { return notesText(`filters.fields.${placeholder}`); } } : {})
+});
+
 const notesFilterSchema = Object.freeze([
-    { key: 'personId', label: 'Person', control: 'combobox', multiple: false, personSearch: true,
-        layout: 'full', placeholder: 'Search people', defaultValue: '',
-        getOptions: () => notesFilterEntityOptions('person') },
-    { key: 'placeId', label: 'Place', control: 'combobox', multiple: false,
-        layout: 'full', placeholder: 'Search places', defaultValue: '',
-        getOptions: () => notesFilterEntityOptions('place') },
-    { key: 'sourceId', label: 'Source', control: 'combobox', multiple: false,
-        layout: 'full', placeholder: 'Search sources...', defaultValue: '',
-        getOptions: connectedSourceFilterOptions },
-    { key: 'hasNotes', label: 'Connected notes', control: 'boolean',
-        defaultValue: false },
-    { key: 'hasPhotos', label: 'Connected photos', control: 'boolean',
-        defaultValue: false },
-    { key: 'hasFiles', label: 'Connected files', control: 'boolean',
-        defaultValue: false },
-    { key: 'hasEvents', label: 'Connected events', control: 'boolean',
-        defaultValue: false },
-    { key: 'noCollections', label: 'No collections', control: 'boolean',
-        defaultValue: false }
+    notesFilterField({ key: 'personId', control: 'combobox', multiple: false, personSearch: true,
+        layout: 'full', defaultValue: '',
+        getOptions: () => notesFilterEntityOptions('person') }, 'searchPeople'),
+    notesFilterField({ key: 'placeId', control: 'combobox', multiple: false,
+        layout: 'full', defaultValue: '',
+        getOptions: () => notesFilterEntityOptions('place') }, 'searchPlaces'),
+    notesFilterField({ key: 'sourceId', control: 'combobox', multiple: false,
+        layout: 'full', defaultValue: '',
+        getOptions: connectedSourceFilterOptions }, 'searchSources'),
+    notesFilterField({ key: 'hasNotes', control: 'boolean', defaultValue: false }),
+    notesFilterField({ key: 'hasPhotos', control: 'boolean', defaultValue: false }),
+    notesFilterField({ key: 'hasFiles', control: 'boolean', defaultValue: false }),
+    notesFilterField({ key: 'hasEvents', control: 'boolean', defaultValue: false }),
+    notesFilterField({ key: 'noCollections', control: 'boolean', defaultValue: false })
 ]);
 
 function notesFiltersWithDefaults(filters = state.notesFilters)
@@ -906,7 +897,7 @@ function renderNotesActiveFilters()
     return `
         <div
           class="notes-active-filters"
-          aria-label="Active note filters">
+          aria-label="${escapeHtml(notesText('filters.active'))}">
 
           ${filters
                 .map(filter => `
@@ -916,9 +907,8 @@ function renderNotesActiveFilters()
                 data-clear-notes-filter="${escapeHtml(
                     filter.key
                 )}"
-                ${filter.authored ? 'data-i18n-skip' : ''}
                 aria-label="${escapeHtml(filter.authored
-                    ? sharedFilterRemoveValueLabel(filter.label) : `Remove ${filter.label} filter`)}">
+                    ? sharedFilterRemoveValueLabel(filter.label) : notesText('filters.removeNamed', { label: filter.label }))}">
                 ${filter.authored
                     ? `<span data-user-content>${escapeHtml(filter.label)}</span>`
                     : escapeHtml(filter.label)}
@@ -945,9 +935,9 @@ function openNotesFilterMenu(anchor)
     menu.className = 'notes-filter-popover';
     menu.id = 'projectMenu';
     menu.innerHTML = `
-        <div class="notes-filter-popover-head">
-          <strong>Filter notes</strong>
-          <span>Narrow the current Notes view.</span>
+        <div class="notes-filter-popover-head" data-i18n-migrated>
+          <strong>${escapeHtml(notesText('filters.button'))}</strong>
+          <span>${escapeHtml(notesText('filters.popoverHint'))}</span>
         </div>
         <div class="notes-filter-popover-body">
           ${renderSharedFilterFields({
@@ -956,13 +946,14 @@ function openNotesFilterMenu(anchor)
               prefix: 'notes-popover-filter'
           })}
         </div>
-        <div class="notes-filter-popover-footer">
-          <button class="button secondary" type="button" data-notes-filter-reset>Reset</button>
-          <button class="button primary" type="button" data-notes-filter-apply>Apply filters</button>
+        <div class="notes-filter-popover-footer" data-i18n-migrated>
+          <button class="button secondary" type="button" data-notes-filter-reset>${escapeHtml(notesText('filters.reset'))}</button>
+          <button class="button primary" type="button" data-notes-filter-apply>${escapeHtml(notesText('filters.apply'))}</button>
         </div>
     `;
 
     document.body.appendChild(menu);
+    // The shared filter field builders still translate their own chrome (#309 shared filters).
     localizeUI(menu);
     anchor.setAttribute('aria-expanded', 'true');
 
@@ -1028,7 +1019,7 @@ function renderConnectedNoteList({
     limit = CONNECTED_NOTES_PREVIEW_LIMIT,
 
     emptyText =
-        'No connected notes.',
+        notesText('connected.empty'),
 
     allowUnlink =
         true
@@ -1059,16 +1050,8 @@ function renderConnectedNoteList({
           && contextConfig
         );
 
-    const contextNoun =
-        contextConfig?.singular
-        || String(
-            contextConfig
-                ?.contextLabel
-          || 'item'
-        ).toLowerCase();
-
     return `
-        <div class="relationship-list notes-related-list connected-note-list">
+        <div class="relationship-list notes-related-list connected-note-list" data-i18n-migrated>
           ${visible.map(note => renderRelatedNoteRelationItem({
               note,
               openAttributes: `
@@ -1080,8 +1063,7 @@ function renderConnectedNoteList({
                 data-connected-note-unlink="${escapeHtml(note.id)}"
                 data-connected-note-context-type="${escapeHtml(contextType)}"
                 data-connected-note-context-id="${escapeHtml(contextId)}"
-              ` : '',
-              removeContextLabel: contextNoun
+              ` : ''
           })).join('')}
         </div>
       `;
@@ -1110,25 +1092,7 @@ function connectedNoteContextName(
             contextType,
             record
         )
-        || 'this item'
-    );
-}
-
-function connectedNoteContextNoun(
-    contextType
-)
-{
-    const config =
-        getNoteEntityConfig(
-            contextType
-        );
-
-    return (
-        config?.singular
-        || String(
-            config?.contextLabel
-          || 'item'
-        ).toLowerCase()
+        || notesText('connected.thisItem')
     );
 }
 
@@ -1238,7 +1202,8 @@ function openConnectedNoteUnlinkConfirm({
     if (!note)
     {
         showToast(
-            'Note not found.'
+            notesText('toasts.noteNotFound'),
+            { translated: true }
         );
 
         return;
@@ -1264,7 +1229,8 @@ function openConnectedNoteUnlinkConfirm({
     )
     {
         showToast(
-            'This note is no longer linked.'
+            notesText('toasts.noLongerLinked'),
+            { translated: true }
         );
 
         return;
@@ -1280,27 +1246,21 @@ function openConnectedNoteUnlinkConfirm({
     if (!contextRecord)
     {
         showToast(
-            'Linked record not found.'
+            notesText('toasts.linkedRecordNotFound'),
+            { translated: true }
         );
 
         return;
     }
 
     const noteTitle =
-        note.title
-        || 'Untitled note';
+        noteDisplayTitle(note);
 
     const contextName =
         connectedNoteContextName(
             contextType,
             contextRecord
         );
-
-    const contextNoun =
-        connectedNoteContextNoun(
-            contextType
-        );
-
     openModal(`
         <div
           class="
@@ -1309,17 +1269,16 @@ function openConnectedNoteUnlinkConfirm({
           "
           role="dialog"
           aria-modal="true"
-          aria-labelledby="connectedNoteUnlinkTitle">
+          aria-labelledby="connectedNoteUnlinkTitle"
+          data-i18n-migrated>
 
           <div class="modal-header">
             <div>
               <h2 id="connectedNoteUnlinkTitle">
-                Unlink note from ${escapeHtml(
-                    contextNoun
-                )}?
+                ${escapeHtml(noteEntityText(contextType, 'unlinkTitle'))}
               </h2>
 
-              <p>
+              <p data-user-content>
                 ${escapeHtml(
                     noteTitle
                 )}
@@ -1330,7 +1289,7 @@ function openConnectedNoteUnlinkConfirm({
               class="close-button"
               type="button"
               data-close
-              aria-label="Close unlink confirmation">
+              aria-label="${escapeHtml(notesText('connected.closeUnlink'))}">
 
               ${icon.close}
             </button>
@@ -1349,19 +1308,11 @@ function openConnectedNoteUnlinkConfirm({
               ">
 
               <strong>
-                The note will not be deleted.
+                ${escapeHtml(notesText('connected.notDeleted'))}
               </strong>
 
               <span>
-                Only the connection between
-                “${escapeHtml(
-                    noteTitle
-                )}” and
-                “${escapeHtml(
-                    contextName
-                )}” will be removed.
-                The note will remain available in
-                Notes and keep all its other links.
+                ${escapeHtml(notesText('connected.unlinkBody', { note: noteTitle, record: contextName }))}
               </span>
             </div>
           </div>
@@ -1371,14 +1322,14 @@ function openConnectedNoteUnlinkConfirm({
               class="button secondary"
               type="button"
               data-close>
-              Cancel
+              ${escapeHtml(i18nT('common:actions.cancel'))}
             </button>
 
             <button
               class="button danger"
               type="button"
               data-confirm-connected-note-unlink>
-              Unlink note
+              ${escapeHtml(notesText('connected.unlink'))}
             </button>
           </div>
         </div>
@@ -1413,7 +1364,8 @@ function openConnectedNoteUnlinkConfirm({
                 if (!unlinked)
                 {
                     showToast(
-                        'The note could not be unlinked.'
+                        notesText('toasts.unlinkFailed'),
+                        { translated: true }
                     );
 
                     return;
@@ -1429,7 +1381,8 @@ function openConnectedNoteUnlinkConfirm({
                 });
 
                 showToast(
-                    `Note unlinked from ${contextNoun}.`
+                    noteEntityText(contextType, 'unlinked'),
+                    { translated: true }
                 );
             }
         );
@@ -1572,7 +1525,7 @@ function renderNoteListRow(
 
           <label class="checkbox-row notes-row-checkbox">
             <input type="checkbox" data-note-bulk="${escapeHtml(note.id)}" ${notesBulkSelection.ids.has(note.id) ? 'checked' : ''}
-              aria-label="${escapeHtml(t('Select note') + ': ' + note.title)}">
+              aria-label="${escapeHtml(notesText('browser.selectNote', { title: noteDisplayTitle(note) }))}">
           </label>
 
           <button
@@ -1588,23 +1541,16 @@ function renderNoteListRow(
             }>
             <span
               class="notes-row-title"
+              data-user-content
               title="${escapeHtml(
-                    note.title
+                    noteDisplayTitle(note)
                 )}">
               ${escapeHtml(
-                    note.title
+                    noteDisplayTitle(note)
                 )}
             </span>
 
-            <span class="notes-row-excerpt">
-              ${escapeHtml(
-                    noteExcerpt(
-                        note,
-                        180
-                    )
-                || 'No note content'
-                )}
-            </span>
+            ${noteExcerptMarkup(note, 180, 'notes-row-excerpt')}
 
             <span class="notes-row-footer">
               <span class="notes-row-collections">
@@ -1634,16 +1580,11 @@ function renderNoteListRow(
                 note.id
             )}"
             aria-pressed="${note.favorite}"
-            aria-label="${escapeHtml(
-                note.favorite
-                    ? `Remove ${note.title} from favourites`
-                    : `Add ${note.title} to favourites`
-            )}"
-            title="${
-                note.favorite
-                    ? 'Remove from favourites'
-                    : 'Add to favourites'
-            }">
+            aria-label="${escapeHtml(notesText(
+                note.favorite ? 'actions.unfavoriteNamed' : 'actions.favoriteNamed',
+                { title: noteDisplayTitle(note) }
+            ))}"
+            title="${escapeHtml(notesText(note.favorite ? 'actions.unfavorite' : 'actions.favorite'))}">
             ${icon.star}
           </button>
 
@@ -1654,9 +1595,7 @@ function renderNoteListRow(
             data-note-menu="${escapeHtml(
                 note.id
             )}"
-            aria-label="${escapeHtml(
-                `More actions for ${note.title}`
-            )}">
+            aria-label="${escapeHtml(notesText('actions.moreFor', { title: noteDisplayTitle(note) }))}">
             ${icon.more}
           </button>
         </article>
@@ -1672,18 +1611,17 @@ function renderNotesBrowserEmpty()
         return `
           <div class="notes-empty">
             <div class="notes-empty-card">
-              <h2>No results</h2>
+              <h2>${escapeHtml(notesText('empty.noResults'))}</h2>
 
               <p>
-                Try a different search
-                term or clear the search.
+                ${escapeHtml(notesText('empty.noResultsBody'))}
               </p>
 
               <button
                 class="button secondary"
                 type="button"
                 id="notesClearSearch">
-                Clear search
+                ${escapeHtml(notesText('empty.clearSearch'))}
               </button>
             </div>
           </div>
@@ -1693,21 +1631,21 @@ function renderNotesBrowserEmpty()
     const copy =
         state.notesView === 'archived'
             ? [
-                'No archived notes',
-                'Archived notes will appear here.'
+                notesText('empty.noArchived'),
+                notesText('empty.noArchivedBody')
             ]
             : [
-                'No notes here',
-                'Create a note to start collecting research thoughts.'
+                notesText('empty.noNotes'),
+                notesText('empty.noNotesBody')
             ];
 
     return `
         <div class="notes-empty">
           <div class="notes-empty-card">
             ${icon.note}
-            <h2>${copy[0]}</h2>
-            <p>${copy[1]}</p>
-            ${state.notesView === 'archived' ? '' : `<button class="button primary" type="button" id="notesEmptyCreate">${icon.plus} ${escapeHtml(t('Add note'))}</button>`}
+            <h2>${escapeHtml(copy[0])}</h2>
+            <p>${escapeHtml(copy[1])}</p>
+            ${state.notesView === 'archived' ? '' : `<button class="button primary" type="button" id="notesEmptyCreate">${icon.plus} ${escapeHtml(notesText('actions.addNote'))}</button>`}
           </div>
         </div>
       `;
@@ -1729,15 +1667,16 @@ function renderNotesRightPanel(
         return `
           <aside
             class="notes-right-rail"
-            aria-label="Collapsed note editor">
+            aria-label="${escapeHtml(notesText('editor.collapsedLabel'))}"
+            data-i18n-migrated>
             <button
               class="notes-editor-restore"
               type="button"
               id="notesToggleRight"
               aria-expanded="false"
               aria-controls="notesRightPane"
-              aria-label="Show note editor"
-              title="Show note editor">
+              aria-label="${escapeHtml(notesText('editor.show'))}"
+              title="${escapeHtml(notesText('editor.show'))}">
               ${icon.doublechevronSidebar}
             </button>
           </aside>
@@ -1750,7 +1689,7 @@ function renderNotesRightPanel(
           id="notesResizer"
           role="separator"
           aria-orientation="vertical"
-          aria-label="Resize notes browser"
+          aria-label="${escapeHtml(notesText('browser.resize'))}"
           aria-valuemin="360"
           aria-valuemax="600"
           aria-valuenow="${Math.round(
@@ -1763,7 +1702,7 @@ function renderNotesRightPanel(
         <aside
           class="notes-right-pane"
           id="notesRightPane"
-          aria-label="Note editor">
+          aria-label="${escapeHtml(notesText('editor.label'))}">
           ${renderNoteEditorContent(
                 note
             )}
@@ -1857,9 +1796,7 @@ function renderNoteSummaryChips(
               item.count,
 
                 label:
-              item.count === 1
-                  ? item.config.singular
-                  : item.config.plural
+              noteEntityText(item.type, 'count', { count: item.count })
             }));
 
     const relatedCount =
@@ -1880,9 +1817,7 @@ function renderNoteSummaryChips(
             relatedCount,
 
             label:
-            relatedCount === 1
-                ? 'note'
-                : 'notes'
+            noteEntityText('related', 'count', { count: relatedCount })
         });
     }
 
@@ -1930,7 +1865,7 @@ function renderNoteSummaryChips(
     return `
         <div
           class="notes-summary-chips app-chip-row"
-          aria-label="Note connections">
+          aria-label="${escapeHtml(notesText('editor.connections'))}">
           ${items
                 .map(item => `
               <button
@@ -1944,10 +1879,7 @@ function renderNoteSummaryChips(
                 data-note-summary-section="${escapeHtml(
                     item.sectionKey
                 )}"
-                aria-label="Show ${item.count} ${escapeHtml(
-                    item.label
-                )}">
-                ${item.count}
+                aria-label="${escapeHtml(notesText('editor.showSection', { label: item.label }))}">
                 ${escapeHtml(
                     item.label
                 )}
@@ -1990,12 +1922,12 @@ function formatNoteInfoDate(
         )
     )
     {
-        return 'Unknown';
+        return notesText('dates.unknown');
     }
 
     return new Intl
         .DateTimeFormat(
-            undefined,
+            state.language === 'ru' ? 'ru-RU' : 'en-GB',
             {
                 dateStyle:
               'medium',
@@ -2050,15 +1982,15 @@ function renderNoteEditorContent(
 
     return `
         <article class="notes-editor-card">
-          <header class="notes-editor-header">
+          <header class="notes-editor-header" data-i18n-migrated>
             <div class="notes-editor-topline">
               <div class="notes-editor-navigation">
                 <button
                   class="notes-editor-back"
                   type="button"
                   id="notesBackToBrowser"
-                  aria-label="Back to notes"
-                  title="Back to notes">
+                  aria-label="${escapeHtml(notesText('editor.back'))}"
+                  title="${escapeHtml(notesText('editor.back'))}">
                   ${icon.arrow}
                 </button>
 
@@ -2068,8 +2000,8 @@ function renderNoteEditorContent(
                   id="notesToggleRight"
                   aria-expanded="true"
                   aria-controls="notesRightPane"
-                  aria-label="Collapse note editor"
-                  title="Collapse note editor">
+                  aria-label="${escapeHtml(notesText('editor.collapse'))}"
+                  title="${escapeHtml(notesText('editor.collapse'))}">
                   ${icon.doublechevronSidebar}
                 </button>
               </div>
@@ -2083,9 +2015,7 @@ function renderNoteEditorContent(
                   id="notesSaveStatus"
                   role="status"
                   aria-live="polite">
-                  ${escapeHtml(
-                        state.notesSaveStatus
-                    )}
+                  ${escapeHtml(notesSaveStatusLabel(state.notesSaveStatus))}
                 </span>
 
                 <button
@@ -2097,16 +2027,8 @@ function renderNoteEditorContent(
                   type="button"
                   id="notesFavoriteButton"
                   aria-pressed="${note.favorite}"
-                  aria-label="${
-                        note.favorite
-                            ? 'Remove from favourites'
-                            : 'Add to favourites'
-                    }"
-                  title="${
-                        note.favorite
-                            ? 'Remove from favourites'
-                            : 'Add to favourites'
-                    }">
+                  aria-label="${escapeHtml(notesText(note.favorite ? 'actions.unfavorite' : 'actions.favorite'))}"
+                  title="${escapeHtml(notesText(note.favorite ? 'actions.unfavorite' : 'actions.favorite'))}">
                   ${icon.star}
                 </button>
 
@@ -2115,8 +2037,8 @@ function renderNoteEditorContent(
                   type="button"
                   id="notesEditorMenuButton"
                   aria-haspopup="menu"
-                  aria-label="More note actions"
-                  title="More note actions">
+                  aria-label="${escapeHtml(notesText('editor.moreActions'))}"
+                  title="${escapeHtml(notesText('editor.moreActions'))}">
                   ${icon.more}
                 </button>
               </div>
@@ -2125,12 +2047,12 @@ function renderNoteEditorContent(
             <input
               class="notes-title-input"
               id="notesTitleInput"
-              data-source-value="${escapeHtml(note.title)}"
+              data-user-content
               value="${escapeHtml(
-                    localizedDataFieldValue(note.title)
+                    localizedBuiltInSampleField('note', note, 'title', { projectId: note.projectId })
                 )}"
-              placeholder="Untitled note"
-              aria-label="Note title">
+              placeholder="${escapeHtml(notesText('untitledNote'))}"
+              aria-label="${escapeHtml(notesText('editor.title'))}">
 
             ${renderNoteSummaryChips(
                 note
@@ -2139,11 +2061,11 @@ function renderNoteEditorContent(
 
           <div class="notes-editor-body">
             <div class="notes-editor-writing">
-              <div class="notes-rich-editor-shell">
+              <div class="notes-rich-editor-shell" data-i18n-migrated>
                 <span
                   class="notes-rich-editor-label"
                   id="notesBodyLabel">
-                  Note body
+                  ${escapeHtml(notesText('editor.body'))}
                 </span>
 
                 ${renderRichTextToolbar({
@@ -2151,7 +2073,7 @@ function renderNoteEditorContent(
                     'notesRichTextToolbar',
 
                     ariaLabel:
-                    'Note formatting',
+                    notesText('editor.formatting'),
                     historyControls: true
                 })}
 
@@ -2164,15 +2086,16 @@ function renderNoteEditorContent(
                   class="notes-body-input"
                   id="notesBodyInput"
                   data-source-value="${escapeHtml(note.body)}"
-                  aria-label="Note body"
-                  placeholder="Start writing…"
+                  data-user-content
+                  aria-label="${escapeHtml(notesText('editor.body'))}"
+                  placeholder="${escapeHtml(notesText('editor.bodyPlaceholder'))}"
                   hidden>${escapeHtml(
                         localizedNoteBodyText(note.body, note.projectId, note)
                     )}</textarea>
               </div>
             </div>
 
-            <div class="notes-editor-sections">
+            <div class="notes-editor-sections" data-i18n-migrated>
               ${renderNoteCollectionsSection(
                     note
                 )}
@@ -2222,11 +2145,12 @@ function renderNoteCollectionsSection(
 
                     <span
                       class="notes-collection-assignment-name"
+                      data-user-content
                       title="${escapeHtml(
-                            collection.name
+                            noteCollectionDisplayName(collection)
                         )}">
                       ${escapeHtml(
-                            collection.name
+                            noteCollectionDisplayName(collection)
                         )}
                     </span>
 
@@ -2236,10 +2160,10 @@ function renderNoteCollectionsSection(
                       data-note-remove-collection="${escapeHtml(
                             collection.id
                         )}"
-                      aria-label="Remove ${escapeHtml(
-                            collection.name
-                        )} from this note"
-                      title="Remove from this note">
+                      aria-label="${escapeHtml(notesText('collections.removeNamed', {
+                            name: noteCollectionDisplayName(collection)
+                        }))}"
+                      title="${escapeHtml(notesText('collections.remove'))}">
                       ${icon.close}
                     </button>
                   </div>
@@ -2249,7 +2173,7 @@ function renderNoteCollectionsSection(
           `
             : `
             <span class="notes-section-empty">
-              This note is not in a collection.
+              ${escapeHtml(notesText('collections.emptyNote'))}
             </span>
           `;
 
@@ -2258,25 +2182,21 @@ function renderNoteCollectionsSection(
           'collections',
 
         title:
-          'Collections',
+          notesText('nav.collections'),
 
         meta:
-          `${collections.length} ${
-              collections.length === 1
-                  ? 'collection'
-                  : 'collections'
-          }`,
+          notesText('collections.count', { count: collections.length }),
 
         action: `
           <button
             class="panel-action"
             type="button"
             id="notesManageCollections"
-            aria-label="Add to collection">
+            aria-label="${escapeHtml(notesText('collections.addTo'))}">
             <span class="panel-button-label">
               <span class="panel-button-icon" aria-hidden="true">${icon.plus}</span>
-              <span class="panel-button-text notes-collection-add-full">Add to collection</span>
-              <span class="panel-button-text notes-collection-add-short">Add</span>
+              <span class="panel-button-text notes-collection-add-full">${escapeHtml(notesText('collections.addTo'))}</span>
+              <span class="panel-button-text notes-collection-add-short">${escapeHtml(notesText('actions.addShort'))}</span>
             </span>
           </button>
         `,
@@ -2316,9 +2236,9 @@ function renderNoteChecklistSection(
                       data-note-checklist-toggle="${escapeHtml(
                             item.id
                         )}"
-                      aria-label="Complete ${escapeHtml(
-                            item.text
-                        )}"
+                      aria-label="${escapeHtml(notesText('checklist.complete', {
+                            text: noteChecklistItemDisplayText(note, item)
+                        }))}"
                       ${
                             item.done
                                 ? 'checked'
@@ -2332,11 +2252,11 @@ function renderNoteChecklistSection(
                       data-note-checklist-text="${escapeHtml(
                             item.id
                         )}"
-                      data-source-value="${escapeHtml(item.text)}"
+                      data-user-content
                       value="${escapeHtml(
-                            localizedDataFieldValue(item.text)
+                            noteChecklistItemDisplayText(note, item)
                         )}"
-                      aria-label="Checklist item">
+                      aria-label="${escapeHtml(notesText('checklist.item'))}">
 
                     <button
                       class="notes-checklist-delete"
@@ -2344,8 +2264,8 @@ function renderNoteChecklistSection(
                       data-note-checklist-delete="${escapeHtml(
                             item.id
                         )}"
-                      aria-label="Delete checklist item"
-                      title="Delete checklist item">
+                      aria-label="${escapeHtml(notesText('checklist.delete'))}"
+                      title="${escapeHtml(notesText('checklist.delete'))}">
                       ${icon.trash}
                     </button>
                   </div>
@@ -2355,7 +2275,7 @@ function renderNoteChecklistSection(
           `
             : `
             <span class="notes-section-empty">
-              No checklist items.
+              ${escapeHtml(notesText('checklist.empty'))}
             </span>
           `;
 
@@ -2364,14 +2284,12 @@ function renderNoteChecklistSection(
           'checklist',
 
         title:
-          'Checklist',
+          notesText('checklist.title'),
 
         meta:
           items.length
-              ? `${completed} of ${
-                  items.length
-              } complete`
-              : 'No items',
+              ? notesText('checklist.progress', { completed, count: items.length })
+              : notesText('checklist.noItems'),
 
         action: `
           <button
@@ -2380,7 +2298,7 @@ function renderNoteChecklistSection(
             id="notesAddChecklistItem">
             ${renderPanelButtonLabel(
                 icon.plus,
-                'Add item'
+                notesText('checklist.add')
             )}
           </button>
         `,
@@ -2428,11 +2346,8 @@ function eventRelationItemModel(
     }
 
     const ownerName =
-        personResourceDisplayName(
-            owner
-        )
-        || formatPersonFullName(owner)
-        || 'Unnamed person';
+        peopleDisplayPersonName(owner)
+        || noteEntityText('person', 'unnamed');
 
     const presentation =
         placeInspectorEventPresentation(
@@ -2445,16 +2360,14 @@ function eventRelationItemModel(
         || placeInspectorEventLabel(
             event
         )
-        || 'Event';
+        || noteEntityText('event', 'contextLabel');
 
     const eventDate =
         presentation.date
-        || 'Date unknown';
+        || notesText('events.dateUnknown');
 
     const eventPlace =
-        getPlaceEventDisplay(
-            event
-        );
+        peopleDisplayPlaceEvent('event', event, 'placeText', event.placeId, event.placeText);
 
     const datePlaceLabel =
         [
@@ -2487,33 +2400,21 @@ function eventRelationItemModel(
     )
     {
         relationshipLabel =
-            `With ${
-                personResourceDisplayName(
-                    relatedPeople[0]
-                )
-            || formatPersonFullName(relatedPeople[0])
-            || 'another person'
-            }`;
+            notesText('events.with', {
+                name: peopleDisplayPersonName(relatedPeople[0])
+                    || notesText('events.anotherPerson')
+            });
     }
     else if (
         relatedPeople.length > 1
     )
     {
-        const firstName =
-            personResourceDisplayName(
-                relatedPeople[0]
-            )
-          || formatPersonFullName(relatedPeople[0])
-          || 'another person';
-
         relationshipLabel =
-            `With ${firstName} + ${
-                relatedPeople.length - 1
-            } ${
-                relatedPeople.length === 2
-                    ? 'person'
-                    : 'people'
-            }`;
+            notesText('events.withMore', {
+                name: peopleDisplayPersonName(relatedPeople[0])
+                    || notesText('events.anotherPerson'),
+                count: relatedPeople.length - 1
+            });
     }
     else
     {
@@ -2599,7 +2500,8 @@ function renderEventRelationItem({
           <span
             class="
               notes-event-owner
-            ">
+            "
+            data-user-content>
 
             ${escapeHtml(
                 ownerName
@@ -2609,7 +2511,8 @@ function renderEventRelationItem({
           <strong
             class="
               notes-event-title
-            ">
+            "
+            data-i18n-legacy>
 
             ${escapeHtml(
                 eventTitle
@@ -2632,7 +2535,8 @@ function renderEventRelationItem({
                 <span
                   class="
                     notes-event-relationship
-                  ">
+                  "
+                  data-i18n-legacy>
 
                   ${escapeHtml(
                         relationshipLabel
@@ -2649,7 +2553,8 @@ function renderEventRelationItem({
           class="
             relation-row
             notes-event-item
-          ">
+          "
+          data-i18n-migrated>
 
           ${
                 readOnly
@@ -2671,11 +2576,7 @@ function renderEventRelationItem({
                   "
                   type="button"
                   ${openAttributes}
-                  aria-label="Open ${escapeHtml(
-                        eventTitle
-                    )} for ${escapeHtml(
-                        ownerName
-                    )}">
+                  aria-label="${escapeHtml(notesText('events.openFor', { title: eventTitle, name: ownerName }))}">
 
                   ${content}
                 </button>
@@ -2698,10 +2599,8 @@ function renderEventRelationItem({
                     "
                     type="button"
                     ${removeAttributes}
-                    aria-label="${escapeHtml(t('Unlink'))} ${escapeHtml(
-                        eventTitle
-                    )}"
-                    title="${escapeHtml(t('Unlink'))}">
+                    aria-label="${escapeHtml(notesText('actions.unlinkNamed', { name: eventTitle }))}"
+                    title="${escapeHtml(notesText('actions.unlink'))}">
 
                     ${icon.unlink}
                   </button>
@@ -2711,6 +2610,12 @@ function renderEventRelationItem({
             }
         </div>
       `;
+}
+
+// Wraps markup from an owner that still depends on the legacy DOM translator.
+function notesLegacyIsland(markup)
+{
+    return `<div class="notes-legacy-island" data-i18n-legacy>${markup}</div>`;
 }
 
 function renderNoteLinkedRecordRows(
@@ -2733,8 +2638,8 @@ function renderNoteLinkedRecordRows(
                 .map(person =>
                 {
                     const name =
-                        formatPersonFullName(person)
-                  || 'Unnamed person';
+                        peopleDisplayPersonName(person)
+                  || noteEntityText('person', 'unnamed');
 
                     return `
                   <div class="relation-row">
@@ -2746,9 +2651,7 @@ function renderNoteLinkedRecordRows(
                       data-note-linked-id="${escapeHtml(
                             person.id
                         )}"
-                      aria-label="Open profile for ${escapeHtml(
-                            name
-                        )}">
+                      aria-label="${escapeHtml(notesText('linked.openProfile', { name }))}">
 
                       ${renderPersonAvatar(
                             person,
@@ -2759,7 +2662,7 @@ function renderNoteLinkedRecordRows(
                         )}
 
                       <span class="relation-row-copy">
-                        <strong>
+                        <strong data-user-content>
                           ${escapeHtml(
                                 name
                             )}
@@ -2787,10 +2690,8 @@ function renderNoteLinkedRecordRows(
                         data-note-linked-id="${escapeHtml(
                             person.id
                         )}"
-                        aria-label="${escapeHtml(t('Unlink'))} ${escapeHtml(
-                            name
-                        )}"
-                        title="${escapeHtml(t('Unlink'))}">
+                        aria-label="${escapeHtml(notesText('actions.unlinkNamed', { name }))}"
+                        title="${escapeHtml(notesText('actions.unlink'))}">
 
                         ${icon.unlink}
                       </button>
@@ -2815,18 +2716,18 @@ function renderNoteLinkedRecordRows(
             ${records
                 .map(place =>
                 {
+                    const displayPlace = { ...place, name: placeLocalizedDisplayText(place) };
+
                     const primaryName =
                         placePrimaryName(
-                            place
+                            displayPlace
                         )
-                  || place.name
-                  || 'Unnamed place';
+                  || noteEntityText('place', 'unnamed');
 
                     const secondaryName =
                         placeSecondaryName(
-                            place
-                        )
-                  || 'No broader place recorded';
+                            displayPlace
+                        );
 
                     return `
                   <div
@@ -2846,7 +2747,7 @@ function renderNoteLinkedRecordRows(
                       data-note-linked-id="${escapeHtml(
                             place.id
                         )}"
-                      aria-label="${escapeHtml(t('Open place:') + ' ' + primaryName)}">
+                      aria-label="${escapeHtml(notesText('linked.openPlace', { name: primaryName }))}">
 
                       <span
                         class="notes-place-icon"
@@ -2857,17 +2758,15 @@ function renderNoteLinkedRecordRows(
 
                       <span class="notes-place-copy">
 
-                        <strong>
+                        <strong data-user-content>
                           ${escapeHtml(
                                 primaryName
                             )}
                         </strong>
 
-                        <span class="notes-place-secondary">
-                          ${escapeHtml(
-                                secondaryName
-                            )}
-                        </span>
+                        ${secondaryName
+                            ? `<span class="notes-place-secondary" data-user-content>${escapeHtml(secondaryName)}</span>`
+                            : `<span class="notes-place-secondary">${escapeHtml(notesText('linked.noBroaderPlace'))}</span>`}
 
                       </span>
                     </button>
@@ -2884,10 +2783,8 @@ function renderNoteLinkedRecordRows(
                         data-note-linked-id="${escapeHtml(
                             place.id
                         )}"
-                        aria-label="${escapeHtml(t('Unlink'))} ${escapeHtml(
-                            primaryName
-                        )}"
-                        title="${escapeHtml(t('Unlink'))}">
+                        aria-label="${escapeHtml(notesText('actions.unlinkNamed', { name: primaryName }))}"
+                        title="${escapeHtml(notesText('actions.unlink'))}">
 
                         ${icon.unlink}
                       </button>
@@ -2943,11 +2840,12 @@ function renderNoteLinkedRecordRows(
         `;
     }
 
+    // Archive-owned connected lists still use the legacy translator (#671).
     if (
         type === 'archiveFile'
     )
     {
-        return renderConnectedFileList({
+        return notesLegacyIsland(renderConnectedFileList({
             files:
             records,
 
@@ -2960,8 +2858,8 @@ function renderNoteLinkedRecordRows(
             noteId,
 
             emptyText:
-            'No files linked to this note.'
-        });
+            noteEntityText('archiveFile', 'empty')
+        }));
     }
 
     if (
@@ -2977,7 +2875,7 @@ function renderNoteLinkedRecordRows(
                 }
             );
 
-        return renderConnectedSourceList({
+        return notesLegacyIsland(renderConnectedSourceList({
             targetType:
             'note',
 
@@ -2996,8 +2894,8 @@ function renderNoteLinkedRecordRows(
             RIGHT_SIDEBAR_LIMITS.sources,
 
             emptyText:
-            'No sources linked to this note.'
-        });
+            noteEntityText('source', 'empty')
+        }));
     }
 
     return `
@@ -3016,7 +2914,7 @@ function renderNoteLinkedRecordRows(
                         record.id
                     )}">
 
-                  <strong>
+                  <strong data-user-content>
                     ${escapeHtml(
                         noteEntityLabel(
                             type,
@@ -3025,7 +2923,7 @@ function renderNoteLinkedRecordRows(
                     )}
                   </strong>
 
-                  <span>
+                  <span data-user-content>
                     ${escapeHtml(
                         noteEntityMeta(
                             type,
@@ -3049,10 +2947,8 @@ function renderNoteLinkedRecordRows(
                     data-note-linked-id="${escapeHtml(
                         record.id
                     )}"
-                    aria-label="Remove ${escapeHtml(
-                        config.singular
-                    )} link"
-                    title="Remove link">
+                    aria-label="${escapeHtml(noteEntityText(type, 'removeLink'))}"
+                    title="${escapeHtml(notesText('linked.removeLink'))}">
 
                     ${icon.close}
                   </button>
@@ -3097,9 +2993,7 @@ function renderNoteLinkedPhotoGrid(
                     title="${escapeHtml(
                         label
                     )}"
-                    aria-label="Open ${escapeHtml(
-                        label
-                    )} in Albums">
+                    aria-label="${escapeHtml(notesText('linked.openPhoto', { name: label }))}">
 
                     ${renderPhotoThumbnail(
                         photo,
@@ -3117,8 +3011,8 @@ function renderNoteLinkedPhotoGrid(
                     data-note-linked-id="${escapeHtml(
                         photo.id
                     )}"
-                    aria-label="${escapeHtml(t('Unlink'))} ${escapeHtml(label)}"
-                    title="${escapeHtml(t('Unlink'))}">
+                    aria-label="${escapeHtml(notesText('actions.unlinkNamed', { name: label }))}"
+                    title="${escapeHtml(notesText('actions.unlink'))}">
 
                     ${icon.unlink}
                   </button>
@@ -3152,15 +3046,11 @@ function renderNoteLinkedEntitySection(
         );
 
     const countLabel =
-        `${records.length} ${
-            records.length === 1
-                ? config.singular
-                : config.plural
-        }`;
+        noteEntityText(type, 'count', { count: records.length });
 
     const rows =
         type === 'source'
-            ? renderConnectedSourceList({
+            ? notesLegacyIsland(renderConnectedSourceList({
                 targetType:
                 'note',
 
@@ -3176,8 +3066,8 @@ function renderNoteLinkedEntitySection(
                 limit: RIGHT_SIDEBAR_LIMITS.sources,
 
                 emptyText:
-                'No sources linked to this note.'
-            })
+                noteEntityText('source', 'empty')
+            }))
             : records.length
                 ? (
                     type === 'photo'
@@ -3193,9 +3083,7 @@ function renderNoteLinkedEntitySection(
                 )
                 : `
               <span class="notes-section-empty">
-                No ${escapeHtml(
-                    config.plural
-                )} linked to this note.
+                ${escapeHtml(noteEntityText(type, 'empty'))}
               </span>
             `;
 
@@ -3204,7 +3092,7 @@ function renderNoteLinkedEntitySection(
           config.sectionKey,
 
         title:
-          config.title,
+          noteEntityText(type, 'title'),
 
         meta:
           countLabel,
@@ -3219,9 +3107,7 @@ function renderNoteLinkedEntitySection(
 
             ${renderPanelButtonLabel(
                 icon.plus,
-                type === 'person'
-                    ? 'Tag person'
-                    : `Add ${config.singular}`
+                noteEntityText(type, 'add')
             )}
           </button>
         `,
@@ -3271,16 +3157,7 @@ function renderRelatedNoteRelationItem({
     }
 
     const title =
-        note.title
-        || 'Untitled note';
-
-    const excerpt =
-        noteExcerpt(
-            note,
-            120
-        )
-        || 'No note content';
-
+        noteDisplayTitle(note);
     const metadata =
         relatedNotePermanentMetadata(
             note
@@ -3303,6 +3180,7 @@ function renderRelatedNoteRelationItem({
               class="
                 notes-related-title
               "
+              data-user-content
               title="${escapeHtml(title)}">
 
               ${escapeHtml(
@@ -3318,22 +3196,14 @@ function renderRelatedNoteRelationItem({
                       notes-related-archived-badge
                     ">
 
-                    Archived
+                    ${escapeHtml(notesText('related.archivedBadge'))}
                   </span>
                 `
                     : ''
             }
           </span>
 
-          <span
-            class="
-              notes-related-excerpt
-            ">
-
-            ${escapeHtml(
-                excerpt
-            )}
-          </span>
+          ${noteExcerptMarkup(note, 120, 'notes-related-excerpt')}
 
           <span
             class="
@@ -3353,7 +3223,8 @@ function renderRelatedNoteRelationItem({
           class="
             relation-row
             notes-related-item
-          ">
+          "
+          data-i18n-migrated>
 
           ${
                 readOnly
@@ -3375,9 +3246,7 @@ function renderRelatedNoteRelationItem({
                   "
                   type="button"
                   ${openAttributes}
-                  aria-label="Open ${escapeHtml(
-                        title
-                    )}">
+                  aria-label="${escapeHtml(notesText('related.open', { title }))}">
 
                   ${content}
                 </button>
@@ -3400,10 +3269,8 @@ function renderRelatedNoteRelationItem({
                     "
                     type="button"
                     ${removeAttributes}
-                    aria-label="${escapeHtml(t('Unlink'))} ${escapeHtml(
-                        title
-                    )}"
-                    title="${escapeHtml(t('Unlink'))}">
+                    aria-label="${escapeHtml(notesText('actions.unlinkNamed', { name: title }))}"
+                    title="${escapeHtml(notesText('actions.unlink'))}">
 
                     ${icon.unlink}
                   </button>
@@ -3485,7 +3352,7 @@ function renderNoteRelatedSection(
           `
             : `
             <span class="notes-section-empty">
-              No related notes.
+              ${escapeHtml(notesText('related.empty'))}
             </span>
           `;
 
@@ -3494,14 +3361,10 @@ function renderNoteRelatedSection(
           'related',
 
         title:
-          'Related notes',
+          notesText('related.title'),
 
         meta:
-          `${related.length} ${
-              related.length === 1
-                  ? 'note'
-                  : 'notes'
-          }`,
+          noteEntityText('related', 'count', { count: related.length }),
 
         action: `
           <button
@@ -3511,7 +3374,7 @@ function renderNoteRelatedSection(
 
             ${renderPanelButtonLabel(
                 icon.plus,
-                'Add note'
+                notesText('actions.addNote')
             )}
           </button>
         `,
@@ -3535,12 +3398,12 @@ function renderNoteInfoSection(
           'info',
 
         title:
-          'Note info',
+          notesText('info.title'),
 
         body: `
           <div class="notes-info-grid">
             <div class="notes-info-row">
-              <span>Created</span>
+              <span>${escapeHtml(notesText('info.created'))}</span>
               <strong>
                 ${escapeHtml(
                     formatNoteInfoDate(
@@ -3551,7 +3414,7 @@ function renderNoteInfoSection(
             </div>
 
             <div class="notes-info-row">
-              <span>Updated</span>
+              <span>${escapeHtml(notesText('info.updated'))}</span>
               <strong>
                 ${escapeHtml(
                     formatNoteInfoDate(
@@ -3562,7 +3425,7 @@ function renderNoteInfoSection(
             </div>
 
             <div class="notes-info-row">
-              <span>Words</span>
+              <span>${escapeHtml(notesText('info.words'))}</span>
               <strong>
                 ${noteBodyWordCount(
                     note
@@ -3571,7 +3434,7 @@ function renderNoteInfoSection(
             </div>
 
             <div class="notes-info-row">
-              <span>Characters</span>
+              <span>${escapeHtml(notesText('info.characters'))}</span>
               <strong>
                 ${body.length}
               </strong>

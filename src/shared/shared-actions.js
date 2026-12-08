@@ -3155,10 +3155,12 @@ function normalizeCentralNoteIdArray(
 function renderRichTextToolbar({
     id,
     className = '',
-    ariaLabel = 'Text formatting',
+    ariaLabel = i18nT('shared:richText.textFormatting'),
     historyControls = false
 } = {})
 {
+    const richTextLabel = key => escapeHtml(i18nT('shared:richText.' + key));
+
     const resolvedId =
         String(
             id || 'richTextToolbar'
@@ -3180,43 +3182,43 @@ function renderRichTextToolbar({
                 ariaLabel
             )}">
 
-          ${historyControls ? `<span class="ql-formats notes-history-controls"><button type="button" data-notes-history="undo" aria-label="${escapeHtml(t('Undo'))}" title="${escapeHtml(t('Undo'))}" disabled>${icon.undo}</button><button type="button" data-notes-history="redo" aria-label="${escapeHtml(t('Redo'))}" title="${escapeHtml(t('Redo'))}" disabled>${icon.redo}</button></span>` : ''}
+          ${historyControls ? `<span class="ql-formats notes-history-controls"><button type="button" data-notes-history="undo" aria-label="${richTextLabel('undo')}" title="${richTextLabel('undo')}" disabled>${icon.undo}</button><button type="button" data-notes-history="redo" aria-label="${richTextLabel('redo')}" title="${richTextLabel('redo')}" disabled>${icon.redo}</button></span>` : ''}
           <span class="ql-formats">
             <select
               class="ql-header"
-              aria-label="Text style"
-              title="Text style">
+              aria-label="${richTextLabel('textStyle')}"
+              title="${richTextLabel('textStyle')}">
               <option value="" selected>
-                Normal
+                ${richTextLabel('normal')}
               </option>
 
               <option value="2">
-                Heading 2
+                ${richTextLabel('heading2')}
               </option>
 
               <option value="3">
-                Heading 3
+                ${richTextLabel('heading3')}
               </option>
             </select>
 
             <select
               class="ql-size"
-              aria-label="Font size"
-              title="Font size">
+              aria-label="${richTextLabel('fontSize')}"
+              title="${richTextLabel('fontSize')}">
               <option value="small">
-                Small
+                ${richTextLabel('small')}
               </option>
 
               <option value="" selected>
-                Normal
+                ${richTextLabel('normal')}
               </option>
 
               <option value="large">
-                Large
+                ${richTextLabel('large')}
               </option>
 
               <option value="huge">
-                Huge
+                ${richTextLabel('huge')}
               </option>
             </select>
           </span>
@@ -3225,43 +3227,43 @@ function renderRichTextToolbar({
             <button
               class="ql-bold"
               type="button"
-              aria-label="Bold"
-              title="Bold">
+              aria-label="${richTextLabel('bold')}"
+              title="${richTextLabel('bold')}">
             </button>
 
             <button
               class="ql-italic"
               type="button"
-              aria-label="Italic"
-              title="Italic">
+              aria-label="${richTextLabel('italic')}"
+              title="${richTextLabel('italic')}">
             </button>
 
             <button
               class="ql-underline"
               type="button"
-              aria-label="Underline"
-              title="Underline">
+              aria-label="${richTextLabel('underline')}"
+              title="${richTextLabel('underline')}">
             </button>
 
             <button
               class="ql-strike"
               type="button"
-              aria-label="Strikethrough"
-              title="Strikethrough">
+              aria-label="${richTextLabel('strikethrough')}"
+              title="${richTextLabel('strikethrough')}">
             </button>
           </span>
 
           <span class="ql-formats">
             <select
               class="ql-color"
-              aria-label="Text color"
-              title="Text color">
+              aria-label="${richTextLabel('textColor')}"
+              title="${richTextLabel('textColor')}">
             </select>
 
             <select
               class="ql-background"
-              aria-label="Highlight color"
-              title="Highlight color">
+              aria-label="${richTextLabel('highlightColor')}"
+              title="${richTextLabel('highlightColor')}">
             </select>
           </span>
 
@@ -3270,40 +3272,40 @@ function renderRichTextToolbar({
               class="ql-list"
               type="button"
               value="bullet"
-              aria-label="Bulleted list"
-              title="Bulleted list">
+              aria-label="${richTextLabel('bulletedList')}"
+              title="${richTextLabel('bulletedList')}">
             </button>
 
             <button
               class="ql-list"
               type="button"
               value="ordered"
-              aria-label="Numbered list"
-              title="Numbered list">
+              aria-label="${richTextLabel('numberedList')}"
+              title="${richTextLabel('numberedList')}">
             </button>
 
             <button
               class="ql-indent"
               type="button"
               value="-1"
-              aria-label="Decrease indent"
-              title="Decrease indent">
+              aria-label="${richTextLabel('decreaseIndent')}"
+              title="${richTextLabel('decreaseIndent')}">
             </button>
 
             <button
               class="ql-indent"
               type="button"
               value="+1"
-              aria-label="Increase indent"
-              title="Increase indent">
+              aria-label="${richTextLabel('increaseIndent')}"
+              title="${richTextLabel('increaseIndent')}">
             </button>
           </span>
 
           <span class="ql-formats">
             <select
               class="ql-align"
-              aria-label="Alignment"
-              title="Alignment">
+              aria-label="${richTextLabel('alignment')}"
+              title="${richTextLabel('alignment')}">
             </select>
           </span>
 
@@ -3311,22 +3313,22 @@ function renderRichTextToolbar({
             <button
               class="ql-blockquote"
               type="button"
-              aria-label="Block quote"
-              title="Block quote">
+              aria-label="${richTextLabel('blockQuote')}"
+              title="${richTextLabel('blockQuote')}">
             </button>
 
             <button
               class="ql-link"
               type="button"
-              aria-label="Link"
-              title="Link">
+              aria-label="${richTextLabel('link')}"
+              title="${richTextLabel('link')}">
             </button>
 
             <button
               class="ql-clean"
               type="button"
-              aria-label="Clear formatting"
-              title="Clear formatting">
+              aria-label="${richTextLabel('clearFormatting')}"
+              title="${richTextLabel('clearFormatting')}">
             </button>
           </span>
         </div>

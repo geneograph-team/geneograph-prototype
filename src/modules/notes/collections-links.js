@@ -32,13 +32,15 @@ function openNoteCollectionsModal(
     const allCollections = () =>
         [...getProjectNoteCollections(projectId), ...pendingCollections];
 
+    const collectionDescription =
+        collection =>
+            localizedBuiltInSampleField('noteCollection', collection, 'description', { projectId });
+
     const collectionSearchText =
         collection =>
-            `
-            ${collection.name || ''}
-            ${collection.description || ''}
-          `
-                .trim()
+            [collection.name, noteCollectionDisplayName(collection), collection.description, collectionDescription(collection)]
+                .filter(Boolean)
+                .join(' ')
                 .toLowerCase();
 
     const visibleCollections = () =>
@@ -63,26 +65,8 @@ function openNoteCollectionsModal(
             );
     };
 
-    const collectionNoteCount =
-        collection =>
-            getNotesForCollection(
-                collection.id,
-                {
-                    projectId,
-                    includeArchived: true
-                }
-            ).length;
-
     const selectionLabel = () =>
-    {
-        return rpText(`${collectionDecisions.size} changes`, `Изменений: ${collectionDecisions.size}`);
-    };
-
-    const saveLabel = () =>
-    {
-        return t('Save changes');
-    };
-
+        notesText('collections.picker.changes', { count: collectionDecisions.size });
     const renderCollectionRow =
         collection =>
         {
@@ -96,7 +80,6 @@ function openNoteCollectionsModal(
                     collection.id
                 );
 
-            const noteCount = bulk ? 0 : collectionNoteCount(collection);
             const memberCount = membershipCount(collection.id);
             const partial = bulk && !collectionDecisions.has(collection.id) && memberCount > 0 && memberCount < notes.length;
 
@@ -124,49 +107,15 @@ function openNoteCollectionsModal(
               </span>
 
               <span class="album-picker-copy">
-                <strong>
+                <strong data-user-content>
                   ${escapeHtml(
-                        collection.name
-                    || 'Untitled collection'
+                        noteCollectionDisplayName(collection)
                     )}
                 </strong>
 
-                <span class="album-picker-description">
-                  ${escapeHtml(
-                        collection.description
-                    || 'No description'
-                    )}
-                </span>
-
-                <span class="album-picker-meta">
-                  <span>
-                    ${noteCount}
-                    ${
-                        noteCount === 1
-                            ? 'note'
-                            : 'notes'
-                    }
-                  </span>
-
-                  ${
-                        alreadyAssigned
-                            ? `
-                        <span
-                          aria-hidden="true">
-                          ·
-                        </span>
-
-                        <span
-                          class="
-                            album-picker-membership
-                            complete
-                          ">
-                          Already added
-                        </span>
-                      `
-                            : ''
-                    }
-                </span>
+                ${collectionDescription(collection)
+                    ? `<span class="album-picker-description" data-user-content>${escapeHtml(collectionDescription(collection))}</span>`
+                    : ''}
               </span>
 
               <input
@@ -185,19 +134,7 @@ function openNoteCollectionsModal(
                         ? 'disabled'
                         : ''
                 }
-                aria-label="${escapeHtml(
-                    alreadyAssigned
-                        ? `${
-                            collection.name
-                        } is already assigned`
-                        : `${
-                            selected
-                                ? 'Remove'
-                                : 'Add'
-                        } ${
-                            collection.name
-                        }`
-                )}">
+                aria-label="${escapeHtml(noteCollectionDisplayName(collection))}">
             </label>
           `;
         };
@@ -222,12 +159,11 @@ function openNoteCollectionsModal(
             <div class="album-picker-empty">
               <div class="album-picker-empty-card">
                 <strong>
-                  No collections match this search
+                  ${escapeHtml(notesText('collections.picker.noMatches'))}
                 </strong>
 
                 <p>
-                  Try another collection name
-                  or description.
+                  ${escapeHtml(notesText('collections.picker.noMatchesBody'))}
                 </p>
 
                 <div class="album-picker-empty-actions">
@@ -235,14 +171,14 @@ function openNoteCollectionsModal(
                     class="button secondary"
                     type="button"
                     data-note-collection-picker-clear-search>
-                    Clear search
+                    ${escapeHtml(notesText('empty.clearSearch'))}
                   </button>
 
                   <button
                     class="button primary"
                     type="button"
                     data-note-collection-picker-create>
-                    Create collection
+                    ${escapeHtml(notesText('collections.create'))}
                   </button>
                 </div>
               </div>
@@ -254,19 +190,18 @@ function openNoteCollectionsModal(
           <div class="album-picker-empty">
             <div class="album-picker-empty-card">
               <strong>
-                No collections yet
+                ${escapeHtml(notesText('nav.noCollections'))}
               </strong>
 
               <p>
-                Create a collection to organize
-                this note.
+                ${escapeHtml(notesText('collections.picker.emptyBody'))}
               </p>
 
               <button
                 class="button primary"
                 type="button"
                 data-note-collection-picker-create>
-                Create collection
+                ${escapeHtml(notesText('collections.create'))}
               </button>
             </div>
           </div>
@@ -283,16 +218,17 @@ function openNoteCollectionsModal(
           "
           role="dialog"
           aria-modal="true"
-          aria-labelledby="noteCollectionPickerTitle">
+          aria-labelledby="noteCollectionPickerTitle"
+          data-i18n-migrated>
 
           <div class="modal-header">
             <div>
               <h2 id="noteCollectionPickerTitle">
-                ${escapeHtml(t(bulk ? 'Manage collections' : 'Add to collection'))}
+                ${escapeHtml(notesText(bulk ? 'bulk.actions.collection' : 'collections.addTo'))}
               </h2>
 
-              <p>
-                ${escapeHtml(bulk ? notesBulkCountText(notes.length) : (note.title || 'Untitled note'))}
+              <p${bulk ? '' : ' data-user-content'}>
+                ${escapeHtml(bulk ? notesBulkCountText(notes.length) : noteDisplayTitle(note))}
               </p>
             </div>
 
@@ -300,7 +236,7 @@ function openNoteCollectionsModal(
               class="close-button"
               type="button"
               data-close
-              aria-label="Close add to collection dialog">
+              aria-label="${escapeHtml(notesText('collections.picker.close'))}">
               ${icon.close}
             </button>
           </div>
@@ -319,7 +255,7 @@ function openNoteCollectionsModal(
                 ">
 
                 <label for="noteCollectionPickerSearch">
-                  Find collections
+                  ${escapeHtml(notesText('collections.picker.find'))}
                 </label>
 
                 <div class="search-input">
@@ -329,7 +265,7 @@ function openNoteCollectionsModal(
                     id="noteCollectionPickerSearch"
                     type="search"
                     data-note-collection-picker-search
-                    placeholder="Search collections"
+                    placeholder="${escapeHtml(notesText('collections.picker.search'))}"
                     autocomplete="off">
                 </div>
               </div>
@@ -337,18 +273,6 @@ function openNoteCollectionsModal(
               <section class="album-picker-results-panel">
 
                 <div class="album-picker-results-head">
-
-                  <div class="album-picker-results-heading">
-                    <strong
-                      data-note-collection-picker-results-title>
-                      All collections
-                    </strong>
-
-                    <span
-                      data-note-collection-picker-results-meta>
-                    </span>
-                  </div>
-
                   <button
                     class="
                       button
@@ -359,7 +283,7 @@ function openNoteCollectionsModal(
                     data-note-collection-picker-create>
 
                     ${icon.plus}
-                    New collection
+                    ${escapeHtml(notesText('collections.picker.new'))}
                   </button>
                 </div>
 
@@ -381,12 +305,11 @@ function openNoteCollectionsModal(
 
               <div class="album-picker-create-copy">
                 <strong>
-                  Create a new collection
+                  ${escapeHtml(notesText('collections.picker.createTitle'))}
                 </strong>
 
                 <span>
-                  The new collection will be
-                  selected automatically.
+                  ${escapeHtml(notesText('collections.picker.createBody'))}
                 </span>
               </div>
 
@@ -394,7 +317,7 @@ function openNoteCollectionsModal(
 
                 <div class="field">
                   <label for="noteCollectionPickerName">
-                    Collection name
+                    ${escapeHtml(notesText('collections.nameLabel'))}
                   </label>
 
                   <input
@@ -409,14 +332,15 @@ function openNoteCollectionsModal(
                 <div class="field">
                   <label
                     for="noteCollectionPickerDescription">
-                    Description
+                    ${escapeHtml(notesText('collections.descriptionLabel'))}
                   </label>
 
                   <textarea
                     id="noteCollectionPickerDescription"
                     maxlength="500"
                     data-note-collection-picker-description
-                    placeholder="Optional description"></textarea>
+                    data-user-content
+                    placeholder="${escapeHtml(notesText('collections.descriptionPlaceholder'))}"></textarea>
                 </div>
               </div>
             </form>
@@ -469,16 +393,6 @@ function openNoteCollectionsModal(
             '[data-note-collection-picker-results]'
         );
 
-    const resultsTitle =
-        modal.querySelector(
-            '[data-note-collection-picker-results-title]'
-        );
-
-    const resultsMeta =
-        modal.querySelector(
-            '[data-note-collection-picker-results-meta]'
-        );
-
     const countElement =
         modal.querySelector(
             '[data-note-collection-picker-count]'
@@ -523,7 +437,7 @@ function openNoteCollectionsModal(
               class="button secondary"
               type="button"
               data-note-collection-picker-back>
-              ${escapeHtml(t('Cancel'))}
+              ${escapeHtml(i18nT('common:actions.cancel'))}
             </button>
 
             <button
@@ -540,7 +454,7 @@ function openNoteCollectionsModal(
                         : 'disabled'
                 }>
               ${escapeHtml(
-                    t('Create and select')
+                    notesText('collections.picker.createAndSelect')
                 )}
             </button>
           `;
@@ -549,16 +463,14 @@ function openNoteCollectionsModal(
         }
 
         countElement.textContent =
-            translateText(
-                selectionLabel()
-            );
+            selectionLabel();
 
         footerActions.innerHTML = `
           <button
             class="button secondary"
             type="button"
             data-note-collection-picker-cancel>
-            ${escapeHtml(t('Cancel'))}
+            ${escapeHtml(i18nT('common:actions.cancel'))}
           </button>
 
           <button
@@ -575,7 +487,7 @@ function openNoteCollectionsModal(
                     : 'disabled'
             }>
             ${escapeHtml(
-                saveLabel()
+                notesText('collections.saveChanges')
             )}
           </button>
         `;
@@ -583,50 +495,11 @@ function openNoteCollectionsModal(
 
     const refreshResults = () =>
     {
-        const collections =
-            visibleCollections();
-
-        const total =
-            allCollections().length;
-
-        const hasQuery =
-            Boolean(
-                query.trim()
-            );
-
-        if (resultsTitle)
-        {
-            resultsTitle.textContent =
-                t(
-                    hasQuery
-                        ? 'Search results'
-                        : 'All collections'
-                );
-        }
-
-        if (resultsMeta)
-        {
-            const source =
-                hasQuery
-                    ? `${collections.length} of ${total} collections`
-                    : `${total} ${
-                        total === 1
-                            ? 'collection'
-                            : 'collections'
-                    }`;
-
-            resultsMeta.textContent =
-                translateText(source);
-        }
-
         if (resultsHost)
         {
             resultsHost.innerHTML =
                 renderResults();
 
-            localizeUI(
-                resultsHost
-            );
             rpRefreshMembershipRows(resultsHost);
             if (bulk) resultsHost.querySelectorAll('[data-note-collection-picker-choice]').forEach(input =>
             {
@@ -635,8 +508,7 @@ function openNoteCollectionsModal(
                 const detail = document.createElement('span');
                 detail.className = 'album-picker-description';
                 const count = membershipCount(input.value);
-                detail.textContent = rpText(count + ' of ' + notes.length + ' selected notes assigned',
-                    'В коллекции: ' + count + ' из ' + notes.length + ' выбранных заметок');
+                detail.textContent = notesText('collections.picker.assigned', { count, total: notes.length });
                 row?.querySelector('.album-picker-copy')?.append(detail);
                 input.setAttribute('aria-label', (row?.querySelector('strong')?.textContent.trim() || '') + ': ' + detail.textContent);
             });
@@ -757,18 +629,15 @@ function openNoteCollectionsModal(
             const duplicate =
                 allCollections()
                     .some(collection =>
-                        String(
-                            collection.name || ''
-                        )
-                            .trim()
-                            .toLowerCase()
-                === name.toLowerCase()
+                        [collection.name, noteCollectionDisplayName(collection)]
+                            .some(value => String(value || '').trim().toLowerCase() === name.toLowerCase())
                     );
 
             if (duplicate)
             {
                 showToast(
-                    'A collection with this name already exists.'
+                    notesText('collections.duplicateName'),
+                    { translated: true }
                 );
 
                 nameInput?.focus();
@@ -958,7 +827,7 @@ function openNoteCollectionsModal(
                         markPrototypeSessionEdited(projectId, ['notes'], { placeReferences: false });
                     closeModal();
                     renderNotesPreservingInteraction({ focusSelector: '#notesBulk-collection' });
-                    showToast(rpText('Notes affected: ' + result.changed, 'Изменено заметок: ' + result.changed));
+                    showToast(notesText('bulk.affected', { count: result.changed }), { translated: true });
                     return;
                 }
                 const currentNote = currentNotes[0];
@@ -980,7 +849,7 @@ function openNoteCollectionsModal(
                 const added = [...collectionDecisions.values()].filter(Boolean).length;
                 const removed = collectionDecisions.size - added;
                 const message = rpLinkChangeMessage('collections', added, removed);
-                if (message) showToast(message);
+                if (message) showToast(message, { translated: true });
             }
         }
     );

@@ -1,5 +1,42 @@
 let runtimeIdSequence = 0;
 
+// Notes-owned interface text. Authored note content never passes through it.
+function notesText(key, options = undefined)
+{
+    return i18nT('notes:' + key, options);
+}
+
+// Display owners for Notes records: identity-checked sample translations of
+// unchanged built-in Whiskerfield fields, otherwise the stored value verbatim.
+function noteDisplayTitle(note)
+{
+    if (!note) return '';
+    return localizedBuiltInSampleField('note', note, 'title', { projectId: note.projectId })
+        || notesText('untitledNote');
+}
+
+function noteChecklistItemDisplayText(note, item)
+{
+    if (!note || !item) return '';
+    return localizedBuiltInSampleField('note', note, `checklist.${item.id}.text`, {
+        projectId: note.projectId,
+        currentValue: item.text
+    });
+}
+
+function noteCollectionDisplayName(collection)
+{
+    if (!collection) return '';
+    return localizedBuiltInSampleField('noteCollection', collection, 'name', { projectId: collection.projectId })
+        || notesText('collections.untitled');
+}
+
+// Interface noun forms for a linked record type (titles, counts, actions).
+function noteEntityText(type, key, options = undefined)
+{
+    return notesText(`entities.${type}.${key}`, options);
+}
+
 function createRuntimeId(
     prefix
 )
@@ -246,18 +283,6 @@ const NOTE_ENTITY_TYPES =
             chipTone:
             'people',
 
-            contextLabel:
-            'Person',
-
-            title:
-            'People',
-
-            singular:
-            'person',
-
-            plural:
-            'people',
-
             records:
             projectId =>
                 (
@@ -271,10 +296,8 @@ const NOTE_ENTITY_TYPES =
 
             label:
             record =>
-                personResourceDisplayName(
-                    record
-                )
-              || 'Unnamed person',
+                peopleDisplayPersonName(record)
+              || noteEntityText('person', 'unnamed'),
 
             meta:
             record =>
@@ -293,7 +316,7 @@ const NOTE_ENTITY_TYPES =
 
                 return (
                     dates
-                || 'Person record'
+                || noteEntityText('person', 'record')
                 );
             },
 
@@ -319,18 +342,6 @@ const NOTE_ENTITY_TYPES =
             chipTone:
             'places',
 
-            contextLabel:
-            'Place',
-
-            title:
-            'Places',
-
-            singular:
-            'place',
-
-            plural:
-            'places',
-
             records:
             projectId =>
                 (
@@ -343,14 +354,13 @@ const NOTE_ENTITY_TYPES =
 
             label:
             record =>
-                placeDisplayText(
+                placeLocalizedDisplayText(
                     record
                 )
-              || 'Unnamed place',
-
+              || noteEntityText('place', 'unnamed'),
             meta:
             () =>
-                'Place record',
+                noteEntityText('place', 'record'),
 
             open:
             record =>
@@ -384,18 +394,6 @@ const NOTE_ENTITY_TYPES =
             chipTone:
             'events',
 
-            contextLabel:
-            'Event',
-
-            title:
-            'Events',
-
-            singular:
-            'event',
-
-            plural:
-            'events',
-
             records:
             projectId =>
                 (
@@ -411,7 +409,7 @@ const NOTE_ENTITY_TYPES =
                 record.title
               || record.typeLabel
               || record.type
-              || 'Event',
+              || noteEntityText('event', 'contextLabel'),
 
             meta:
             record =>
@@ -420,15 +418,11 @@ const NOTE_ENTITY_TYPES =
                         record
                     ),
 
-                    record.placeId
-                        ? getPlaceDisplay(
-                            record.placeId
-                        )
-                        : record.placeText
+                    peopleDisplayPlaceEvent('event', record, 'placeText', record.placeId, record.placeText)
                 ]
                     .filter(Boolean)
                     .join(' · ')
-              || 'Event record',
+              || noteEntityText('event', 'record'),
 
             open:
             record =>
@@ -455,7 +449,8 @@ const NOTE_ENTITY_TYPES =
                 if (!owner)
                 {
                     showToast(
-                        'This event has no valid person owner.'
+                        notesText('toasts.eventNoOwner'),
+                        { translated: true }
                     );
 
                     return;
@@ -480,18 +475,6 @@ const NOTE_ENTITY_TYPES =
             chipTone:
             'photos',
 
-            contextLabel:
-            'Photo',
-
-            title:
-            'Photos',
-
-            singular:
-            'photo',
-
-            plural:
-            'photos',
-
             records:
             projectId =>
                 getProjectPhotos(
@@ -500,9 +483,8 @@ const NOTE_ENTITY_TYPES =
 
             label:
             record =>
-                record.title
-              || record.filename
-              || 'Untitled photo',
+                rpRecordPickerLabel('photo', record)
+              || noteEntityText('photo', 'unnamed'),
 
             meta:
             record =>
@@ -511,14 +493,11 @@ const NOTE_ENTITY_TYPES =
                         record
                     ),
 
-                    getPlaceDisplay(
-                        record.placeId
-                    )
-                || record.placeText
+                    peopleDisplayPlaceEvent('photo', record, 'placeText', record.placeId, record.placeText)
                 ]
                     .filter(Boolean)
                     .join(' · ')
-              || 'Photo',
+              || noteEntityText('photo', 'record'),
 
             open:
             record =>
@@ -542,18 +521,6 @@ const NOTE_ENTITY_TYPES =
             chipTone:
             'sources',
 
-            contextLabel:
-            'Source',
-
-            title:
-            'Sources',
-
-            singular:
-            'source',
-
-            plural:
-            'sources',
-
             records:
             projectId =>
                 (
@@ -566,7 +533,7 @@ const NOTE_ENTITY_TYPES =
 
             label:
             record =>
-                record.title
+                rpRecordPickerLabel('source', record)
               || record.name
               || record.citation
               || record.id,
@@ -579,7 +546,7 @@ const NOTE_ENTITY_TYPES =
                 ]
                     .filter(Boolean)
                     .join(' · ')
-              || 'Source record',
+              || noteEntityText('source', 'record'),
 
             open:
             record =>
@@ -613,18 +580,6 @@ const NOTE_ENTITY_TYPES =
             chipTone:
             'files',
 
-            contextLabel:
-            'File',
-
-            title:
-            'Archive',
-
-            singular:
-            'file',
-
-            plural:
-            'files',
-
             records:
             projectId =>
                 (
@@ -642,15 +597,14 @@ const NOTE_ENTITY_TYPES =
 
             label:
             record =>
-                record.name
-              || record.title
+                rpRecordPickerLabel('file', record)
               || record.id,
 
             meta:
             record =>
                 record.type
               || record.kind
-              || 'Archive file',
+              || noteEntityText('archiveFile', 'record'),
 
             open:
             record =>
@@ -1222,7 +1176,7 @@ function activeNotesContext()
           config.field,
 
         label:
-          config.contextLabel,
+          noteEntityText(context.type, 'contextLabel'),
 
         name:
           config.label(record),
@@ -1458,6 +1412,14 @@ function noteExcerpt(
     return `${clipped.trim()}…`;
 }
 
+// Excerpt span: authored text is protected; an empty note shows the localized placeholder.
+function noteExcerptMarkup(note, maxLength, className)
+{
+    const excerpt = noteExcerpt(note, maxLength);
+    return excerpt
+        ? `<span class="${className}" data-user-content>${escapeHtml(excerpt)}</span>`
+        : `<span class="${className}">${escapeHtml(notesText('noContent'))}</span>`;
+}
 function noteExternalEntityCount(
     note
 )
@@ -1494,7 +1456,7 @@ function formatNoteUpdatedAt(
         !Number.isFinite(timestamp)
     )
     {
-        return 'Unknown date';
+        return notesText('dates.unknownDate');
     }
 
     return new Intl.DateTimeFormat(
@@ -1794,9 +1756,9 @@ function plainTextFromQuill(
 // shared confirmation transaction rather than immediate native picking.
 function bindRichTextColorPickers(instance, toolbar)
 {
-    for (const [format, label, defaultColor, resetLabel] of [
-        ['color', 'Text color', '#000000', 'Default text color'],
-        ['background', 'Highlight color', '#FFFFFF', 'No highlight']
+    for (const [format, labelKey, defaultColor, resetKey] of [
+        ['color', 'textColor', '#000000', 'defaultTextColor'],
+        ['background', 'highlightColor', '#FFFFFF', 'noHighlight']
     ])
     {
         const picker = toolbar.querySelector('.ql-picker.ql-' + format);
@@ -1832,9 +1794,9 @@ function bindRichTextColorPickers(instance, toolbar)
                 return !current || (current.index === range.index && current.length === range.length);
             };
             openGeneoDraftColorPicker({
-                id: toolbar.id + '-' + format, label: t(label), defaultColor,
+                id: toolbar.id + '-' + format, label: i18nT('shared:richText.' + labelKey), defaultColor,
                 color: Array.isArray(value) ? value[0] : value,
-                palette, resetLabel, resetActive: !value, mixed: Array.isArray(value), editor: instance, isCurrent,
+                palette, resetLabel: i18nT('shared:richText.' + resetKey), resetActive: !value, mixed: Array.isArray(value), editor: instance, isCurrent,
                 onApply: next =>
                 {
                     if (!isCurrent()) return;
@@ -1861,18 +1823,25 @@ function bindRichTextColorPickers(instance, toolbar)
     }
 }
 
+// Caller labels are display text. Geneograph (#676) still passes English
+// labels, so they pass through the legacy translator until that slice migrates.
+function richTextCallerLabel(label)
+{
+    return typeof t === 'function' ? t(label) : label;
+}
+
 function createRichTextQuill({
     editorHost,
     toolbar,
     bounds,
     placeholder =
-        'Start writing…',
+        i18nT('shared:richText.startWriting'),
 
     toolbarLabel =
-        'Text formatting',
+        i18nT('shared:richText.textFormatting'),
 
     editorLabel =
-        'Rich text'
+        i18nT('shared:richText.richText')
 })
 {
     if (
@@ -1891,7 +1860,7 @@ function createRichTextQuill({
             {
                 theme: 'snow',
 
-                placeholder: t(placeholder),
+                placeholder: richTextCallerLabel(placeholder),
 
                 bounds,
 
@@ -1952,10 +1921,10 @@ function prepareRichTextAccessibility(
     toolbar,
     {
         toolbarLabel =
-            'Text formatting',
+            i18nT('shared:richText.textFormatting'),
 
         editorLabel =
-            'Rich text'
+            i18nT('shared:richText.richText')
     } = {}
 )
 {
@@ -1964,6 +1933,8 @@ function prepareRichTextAccessibility(
         return;
     }
 
+    const label = key => i18nT('shared:richText.' + key);
+
     toolbar.setAttribute(
         'role',
         'toolbar'
@@ -1971,63 +1942,63 @@ function prepareRichTextAccessibility(
 
     toolbar.setAttribute(
         'aria-label',
-        toolbarLabel
+        richTextCallerLabel(toolbarLabel)
     );
 
     const controlLabels = [
         [
             'button.ql-bold',
-            'Bold'
+            label('bold')
         ],
 
         [
             'button.ql-italic',
-            'Italic'
+            label('italic')
         ],
 
         [
             'button.ql-underline',
-            'Underline'
+            label('underline')
         ],
 
         [
             'button.ql-strike',
-            'Strikethrough'
+            label('strikethrough')
         ],
 
         [
             'button.ql-list[value="bullet"]',
-            'Bulleted list'
+            label('bulletedList')
         ],
 
         [
             'button.ql-list[value="ordered"]',
-            'Numbered list'
+            label('numberedList')
         ],
 
         [
             'button.ql-indent[value="-1"]',
-            'Decrease indent'
+            label('decreaseIndent')
         ],
 
         [
             'button.ql-indent[value="+1"]',
-            'Increase indent'
+            label('increaseIndent')
         ],
 
         [
             'button.ql-blockquote',
-            'Block quote'
+            label('blockQuote')
         ],
 
         [
             'button.ql-link',
-            'Link'
+            label('link')
         ],
 
         [
             'button.ql-clean',
-            'Clear formatting'
+            label('clearFormatting')
         ]
     ];
 
@@ -2060,27 +2031,27 @@ function prepareRichTextAccessibility(
     const pickerLabels = [
         [
             '.ql-picker.ql-header',
-            'Text style'
+            label('textStyle')
         ],
 
         [
             '.ql-picker.ql-size',
-            'Font size'
+            label('fontSize')
         ],
 
         [
             '.ql-picker.ql-color',
-            'Text color'
+            label('textColor')
         ],
 
         [
             '.ql-picker.ql-background',
-            'Highlight color'
+            label('highlightColor')
         ],
 
         [
             '.ql-picker.ql-align',
-            'Alignment'
+            label('alignment')
         ]
     ];
 
@@ -2116,9 +2087,9 @@ function prepareRichTextAccessibility(
     });
 
     const sizeLabels = {
-        small: 'Small',
-        large: 'Large',
-        huge: 'Huge'
+        small: label('small'),
+        large: label('large'),
+        huge: label('huge')
     };
 
     toolbar
@@ -2130,25 +2101,25 @@ function prepareRichTextAccessibility(
             const value =
                 item.dataset.value || '';
 
-            const label =
+            const text =
                 sizeLabels[value]
-            || 'Normal';
+            || label('normal');
 
             item.setAttribute(
                 'aria-label',
-                label
+                text
             );
 
             item.setAttribute(
                 'title',
-                label
+                text
             );
         });
 
     const alignmentLabels = {
-        center: 'Center',
-        right: 'Right',
-        justify: 'Justify'
+        center: label('center'),
+        right: label('right'),
+        justify: label('justify')
     };
 
     toolbar
@@ -2160,32 +2131,32 @@ function prepareRichTextAccessibility(
             const value =
                 item.dataset.value || '';
 
-            const label =
+            const text =
                 alignmentLabels[value]
-            || 'Left';
+            || label('left');
 
             item.setAttribute(
                 'aria-label',
-                label
+                text
             );
 
             item.setAttribute(
                 'title',
-                label
+                text
             );
         });
 
     [
         [
             '.ql-picker.ql-color',
-            'Text color',
-            'Default text color'
+            label('textColor'),
+            label('defaultTextColor')
         ],
 
         [
             '.ql-picker.ql-background',
-            'Highlight',
-            'No highlight'
+            label('highlight'),
+            label('noHighlight')
         ]
     ].forEach(([
         selector,
@@ -2202,26 +2173,26 @@ function prepareRichTextAccessibility(
                 const value =
                     item.dataset.value || '';
 
-                const label =
+                const text =
                     value
-                        ? `${prefix} ${value}`
+                        ? i18nT('shared:richText.colorNamed', { label: prefix, value })
                         : defaultLabel;
 
                 item.setAttribute(
                     'aria-label',
-                    label
+                    text
                 );
 
                 item.setAttribute(
                     'title',
-                    label
+                    text
                 );
             });
     });
 
     instance.root.setAttribute(
         'aria-label',
-        editorLabel
+        richTextCallerLabel(editorLabel)
     );
 
     instance.root.setAttribute(
@@ -2282,11 +2253,11 @@ function configureRichTextLinkControl(
             }
 
             input.placeholder =
-                'Paste or enter a URL';
+                i18nT('shared:richText.linkPlaceholder');
 
             input.setAttribute(
                 'aria-label',
-                'Link URL'
+                i18nT('shared:richText.linkUrl')
             );
 
             input.setAttribute(
@@ -2346,7 +2317,8 @@ function configureRichTextLinkControl(
             )
             {
                 showToast(
-                    'Select text before adding a link.'
+                    i18nT('shared:richText.selectTextForLink'),
+                    { translated: true }
                 );
 
                 return;
@@ -2539,7 +2511,8 @@ function bindNotesBodyFallback(
             true;
 
         showToast(
-            'Rich text is unavailable. Note opened in plain-text mode.'
+            notesText('toasts.plainTextFallback'),
+            { translated: true }
         );
     }
 }
@@ -2630,13 +2603,13 @@ function initializeNotesRichTextEditorWithDiagnosticsBody(
                 bounds: shell,
 
                 placeholder:
-              'Start writing…',
+              notesText('editor.bodyPlaceholder'),
 
                 toolbarLabel:
-              'Note formatting',
+              notesText('editor.formatting'),
 
                 editorLabel:
-              'Note body'
+              notesText('editor.body')
             });
 
         if (!instance)

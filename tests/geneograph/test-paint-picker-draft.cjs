@@ -78,6 +78,7 @@ let opened, content = { ops: [{ insert: 'abcdef' }] }, format = {}, selection = 
 let history = 0, applied = [], saved;
 const geneoPaintRuntime = {};
 const t = value => value;
+const i18nT = key => key;
 const closeGeneoPaintPopover = () => {};
 const openGeneoDraftColorPicker = options => { opened = options; };
 const makePicker = () => {

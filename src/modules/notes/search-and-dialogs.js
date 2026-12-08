@@ -58,15 +58,15 @@ function noteSearchText(
 {
     const collectionText =
         (projection ? projection.collections(note) : getCollectionsForNote(note.id, { projectId: note.projectId }))
-            .map(
+            .flatMap(
                 collection =>
-                    collection.name
+                    [collection.name, noteCollectionDisplayName(collection)]
             )
             .join(' ');
 
     const checklistText =
         (note.checklist || [])
-            .map(item => item.text)
+            .flatMap(item => [item.text, noteChecklistItemDisplayText(note, item)])
             .join(' ');
 
     const tagText =
@@ -86,14 +86,17 @@ function noteSearchText(
 
     const relatedText =
         (projection ? projection.related(note) : getRelatedNotes(note.id, { projectId: note.projectId, includeArchived: true }))
-            .map(related =>
-                related.title
+            .flatMap(related =>
+                [related.title, noteDisplayTitle(related)]
             )
             .join(' ');
 
+    // Search matches both the stored text and the text shown in the current language.
     return [
         note.title,
+        noteDisplayTitle(note),
         note.body,
+        localizedNoteBodyText(note.body, note.projectId, note),
         tagText,
         collectionText,
         checklistText,
@@ -226,7 +229,7 @@ function filteredNotesWithDiagnosticsBody()
                 name: {
                     type: 'text',
                     get: note =>
-                        note.title
+                        noteDisplayTitle(note)
                 },
 
                 updated: {
@@ -247,7 +250,7 @@ function filteredNotesWithDiagnosticsBody()
             },
 
             getFallback:
-            note => note.title
+            note => noteDisplayTitle(note)
         });
 
     return list;
@@ -282,29 +285,27 @@ function notesTitle()
         );
     }
 
-    return {
+    return notesText({
         all:
-          'All notes',
+          'views.all',
 
         favorites:
-          'Favourites',
+          'views.favorites',
 
         archived:
-          'Archived notes'
+          'views.archivedNotes'
     }[state.notesView]
-      || 'Notes';
+      || 'views.notes');
 }
 
 function collectionName(
     collectionId
 )
 {
-    return (
-        getNoteCollection(
-            collectionId
-        )?.name
-        || 'No collection'
-    );
+    const collection = getNoteCollection(collectionId);
+    return collection
+        ? noteCollectionDisplayName(collection)
+        : notesText('collections.noCollection');
 }
 
 function deleteNotesRecords(noteIds, projectId = currentProjectId())
@@ -372,7 +373,7 @@ function deleteNotePermanently(noteId, projectId = currentProjectId())
     if (!deleteNotesRecords([noteId], projectId)) return;
     closeModal();
     renderNotesPreservingInteraction();
-    showToast('Note deleted.');
+    showToast(notesText('toasts.noteDeleted'), { translated: true });
 }
 
 function openDeleteNoteModal(
@@ -397,18 +398,17 @@ function openDeleteNoteModal(
           class="modal"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="deleteNoteTitle">
+          aria-labelledby="deleteNoteTitle"
+          data-i18n-migrated>
 
           <div class="modal-header">
             <div>
               <h2 id="deleteNoteTitle">
-                Delete note?
+                ${escapeHtml(notesText('delete.title'))}
               </h2>
 
               <p>
-                This permanently removes
-                the note and cannot be
-                undone.
+                ${escapeHtml(notesText('delete.body'))}
               </p>
             </div>
 
@@ -416,7 +416,7 @@ function openDeleteNoteModal(
               class="close-button"
               type="button"
               data-close
-              aria-label="Close">
+              aria-label="${escapeHtml(i18nT('common:actions.close'))}">
 
               ${icon.close}
             </button>
@@ -425,15 +425,14 @@ function openDeleteNoteModal(
           <div class="modal-body">
             <div class="notes-confirmation-card">
 
-              <strong>
+              <strong data-user-content>
                 ${escapeHtml(
-                    note.title
+                    noteDisplayTitle(note)
                 )}
               </strong>
 
               <span>
-                Links to this note will
-                also be removed.
+                ${escapeHtml(notesText('delete.links'))}
               </span>
             </div>
           </div>
@@ -444,14 +443,14 @@ function openDeleteNoteModal(
               type="button"
               data-close
               data-modal-initial-focus>
-              Cancel
+              ${escapeHtml(i18nT('common:actions.cancel'))}
             </button>
 
             <button
               class="button danger"
               type="button"
               id="notesConfirmDelete">
-              Delete permanently
+              ${escapeHtml(notesText('actions.deletePermanently'))}
             </button>
           </div>
         </div>
@@ -502,44 +501,38 @@ function openNotesMenu(
     menu.id =
         'projectMenu';
 
+    menu.setAttribute('data-i18n-migrated', '');
+
     menu.innerHTML = `
         <button
           type="button"
           data-action="favorite">
-          ${
-                note.favorite
-                    ? 'Remove from favourites'
-                    : 'Add to favourites'
-            }
+          ${escapeHtml(notesText(note.favorite ? 'actions.unfavorite' : 'actions.favorite'))}
         </button>
 
         <button
           type="button"
           data-action="duplicate">
-          Duplicate
+          ${escapeHtml(notesText('actions.duplicate'))}
         </button>
 
         <button
           type="button"
           data-action="add-to-collection">
-          Add to collection
+          ${escapeHtml(notesText('collections.addTo'))}
         </button>
 
         <button
           type="button"
           data-action="archive">
-          ${
-                note.archived
-                    ? 'Unarchive'
-                    : 'Archive'
-            }
+          ${escapeHtml(notesText(note.archived ? 'actions.unarchive' : 'actions.archive'))}
         </button>
 
         <button
           type="button"
           class="danger"
           data-action="delete">
-          Delete
+          ${escapeHtml(notesText('actions.delete'))}
         </button>
       `;
 
@@ -603,9 +596,8 @@ function openNotesMenu(
                 touchNote(note, { recordActivity: false });
 
                 showToast(
-                    note.favorite
-                        ? 'Added to favourites.'
-                        : 'Removed from favourites.'
+                    notesText(note.favorite ? 'toasts.favoriteAdded' : 'toasts.favoriteRemoved'),
+                    { translated: true }
                 );
             }
 
@@ -625,9 +617,8 @@ function openNotesMenu(
                     null;
 
                 showToast(
-                    note.archived
-                        ? 'Archived.'
-                        : 'Unarchived.'
+                    notesText(note.archived ? 'toasts.archived' : 'toasts.unarchived'),
+                    { translated: true }
                 );
             }
 
@@ -638,7 +629,8 @@ function openNotesMenu(
                 );
 
                 showToast(
-                    'Note duplicated.'
+                    notesText('toasts.duplicated'),
+                    { translated: true }
                 );
             }
 
@@ -678,18 +670,20 @@ function openNotesCollectionMenu(
     menu.id =
         'projectMenu';
 
+    menu.setAttribute('data-i18n-migrated', '');
+
     menu.innerHTML = `
         <button
           type="button"
           data-action="edit">
-          Edit collection
+          ${escapeHtml(notesText('collections.edit'))}
         </button>
 
         <button
           type="button"
           data-action="delete"
           class="danger">
-          Delete collection
+          ${escapeHtml(notesText('collections.delete'))}
         </button>
       `;
 
@@ -752,16 +746,17 @@ function renderNotesCollectionModal({
           class="modal notes-collection-modal"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="${titleId}">
+          aria-labelledby="${titleId}"
+          data-i18n-migrated>
 
           <div class="modal-header">
             <div>
               <h2 id="${titleId}">
-                ${title}
+                ${escapeHtml(title)}
               </h2>
 
               <p>
-                ${intro}
+                ${escapeHtml(intro)}
               </p>
             </div>
 
@@ -769,7 +764,7 @@ function renderNotesCollectionModal({
               class="close-button"
               type="button"
               data-close
-              aria-label="Close">
+              aria-label="${escapeHtml(i18nT('common:actions.close'))}">
               ${icon.close}
             </button>
           </div>
@@ -781,7 +776,7 @@ function renderNotesCollectionModal({
             <div class="modal-body form-grid">
               <div class="field">
                 <label for="${nameId}">
-                  Collection name
+                  ${escapeHtml(notesText('collections.nameLabel'))}
                 </label>
 
                 <input
@@ -791,19 +786,21 @@ function renderNotesCollectionModal({
                   maxlength="120"
                   autocomplete="off"
                   value="${escapeHtml(name)}"
-                  placeholder="e.g. Pawford archive questions">
+                  data-user-content
+                  placeholder="${escapeHtml(notesText('collections.namePlaceholder'))}">
               </div>
 
               <div class="field">
                 <label for="${descriptionId}">
-                  Description
+                  ${escapeHtml(notesText('collections.descriptionLabel'))}
                 </label>
 
                 <textarea
                   id="${descriptionId}"
                   rows="4"
                   maxlength="500"
-                  placeholder="Optional description">${escapeHtml(
+                  data-user-content
+                  placeholder="${escapeHtml(notesText('collections.descriptionPlaceholder'))}">${escapeHtml(
                         description
                     )}</textarea>
               </div>
@@ -814,13 +811,13 @@ function renderNotesCollectionModal({
                 class="button secondary"
                 type="button"
                 data-close>
-                Cancel
+                ${escapeHtml(i18nT('common:actions.cancel'))}
               </button>
 
               <button
                 class="button primary"
                 type="submit">
-                ${submitLabel}
+                ${escapeHtml(submitLabel)}
               </button>
             </div>
           </form>
@@ -842,16 +839,22 @@ function openEditCollectionModal(
         return;
     }
 
+    // Sample names shown in translation keep their canonical values until changed.
+    const nameSession =
+        createLocalizedFieldSession('noteCollection', collection, 'name', { projectId: collection.projectId });
+    const descriptionSession =
+        createLocalizedFieldSession('noteCollection', collection, 'description', { projectId: collection.projectId });
+
     openModal(
         renderNotesCollectionModal({
             titleId:
             'editCollectionTitle',
 
             title:
-            'Edit collection',
+            notesText('collections.edit'),
 
             intro:
-            'Update the collection name and description. Notes inside stay in this collection.',
+            notesText('collections.editIntro'),
 
             formId:
             'notesEditCollectionForm',
@@ -863,13 +866,13 @@ function openEditCollectionModal(
             'notesEditCollectionDescription',
 
             name:
-            collection.name || '',
+            nameSession.displayedValue,
 
             description:
-            collection.description || '',
+            descriptionSession.displayedValue,
 
             submitLabel:
-            'Save changes'
+            notesText('collections.saveChanges')
         })
     );
 
@@ -894,20 +897,20 @@ function openEditCollectionModal(
         {
             event.preventDefault();
 
-            const name =
-                nameInput?.value.trim()
-            || '';
-
-            const description =
-                descriptionInput?.value.trim()
-            || '';
+            const clean = text => String(text ?? '').trim();
+            const resolvedName =
+                resolveLocalizedFieldSession(nameInput?.value, nameSession, { clean });
+            const resolvedDescription =
+                resolveLocalizedFieldSession(descriptionInput?.value, descriptionSession, { clean });
+            const name = resolvedName.value;
 
             if (!name)
             {
                 nameInput?.focus();
 
                 showToast(
-                    'Enter a collection name.'
+                    notesText('collections.nameRequired'),
+                    { translated: true }
                 );
 
                 return;
@@ -916,7 +919,9 @@ function openEditCollectionModal(
             const previousName = collection.name || '';
             collection.name = name;
             collection.description =
-                description;
+                resolvedDescription.value;
+            if (resolvedName.changed) markBuiltInSampleFieldAuthored(collection, 'name');
+            if (resolvedDescription.changed) markBuiltInSampleFieldAuthored(collection, 'description');
             if (previousName !== name && typeof recordProjectActivity === 'function')
             {
                 recordProjectActivity({
@@ -934,7 +939,8 @@ function openEditCollectionModal(
             renderNotes();
 
             showToast(
-                'Collection updated.'
+                notesText('toasts.collectionUpdated'),
+                { translated: true }
             );
         }
     );
@@ -972,28 +978,22 @@ function openDeleteCollectionModal(
             }
         );
 
-    const noteLabel =
-        affectedNotes.length === 1
-            ? 'note'
-            : 'notes';
-
     openModal(`
         <div
           class="modal"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="deleteCollectionTitle">
+          aria-labelledby="deleteCollectionTitle"
+          data-i18n-migrated>
 
           <div class="modal-header">
             <div>
               <h2 id="deleteCollectionTitle">
-                Delete collection?
+                ${escapeHtml(notesText('collections.deleteTitle'))}
               </h2>
 
               <p>
-                The collection will be removed.
-                Notes and their other collection
-                memberships will remain.
+                ${escapeHtml(notesText('collections.deleteBody'))}
               </p>
             </div>
 
@@ -1001,23 +1001,21 @@ function openDeleteCollectionModal(
               class="close-button"
               type="button"
               data-close
-              aria-label="Close">
+              aria-label="${escapeHtml(i18nT('common:actions.close'))}">
               ${icon.close}
             </button>
           </div>
 
           <div class="modal-body">
             <div class="notes-evidence-card">
-              <strong>
+              <strong data-user-content>
                 ${escapeHtml(
-                    collection.name
+                    noteCollectionDisplayName(collection)
                 )}
               </strong>
 
               <span>
-                ${affectedNotes.length}
-                ${noteLabel} will keep
-                their remaining collections.
+                ${escapeHtml(notesText('collections.deleteKeeps', { count: affectedNotes.length }))}
               </span>
             </div>
           </div>
@@ -1027,14 +1025,14 @@ function openDeleteCollectionModal(
               class="button secondary"
               type="button"
               data-close>
-              Cancel
+              ${escapeHtml(i18nT('common:actions.cancel'))}
             </button>
 
             <button
               class="button danger"
               type="button"
               id="notesConfirmDeleteCollection">
-              Delete collection
+              ${escapeHtml(notesText('collections.delete'))}
             </button>
           </div>
         </div>
@@ -1105,7 +1103,8 @@ function openDeleteCollectionModal(
                 renderNotes();
 
                 showToast(
-                    'Collection deleted. Notes kept.'
+                    notesText('toasts.collectionDeleted'),
+                    { translated: true }
                 );
             }
         );
@@ -1161,7 +1160,7 @@ function createCentralNote(
         contextType = '',
         contextId = '',
         collectionIds = null,
-        title = 'Untitled note',
+        title = '',
         projectId = currentProjectId(),
         inheritActiveContext = true,
         inheritActiveCollection = true,
@@ -1175,7 +1174,7 @@ function createCentralNote(
     const ownerProjectId = validProjectById(projectId)?.id || '';
     if (!ownerProjectId)
     {
-        showToast('Open a project before creating records.');
+        showToast(notesText('toasts.openProjectFirst'), { translated: true });
         return null;
     }
     const previousActiveModule =
@@ -1223,7 +1222,7 @@ function createCentralNote(
 
         title:
           String(title || '').trim()
-          || 'Untitled note',
+          || notesText('untitledNote'),
 
         body:
           '',
@@ -1406,7 +1405,8 @@ function createCentralNote(
         )
         {
             showToast(
-                'Note created.'
+                notesText('toasts.created'),
+                { translated: true }
             );
         }
     }
@@ -1422,10 +1422,10 @@ function openNewCollectionModal()
             'newCollectionTitle',
 
             title:
-            'Create collection',
+            notesText('collections.create'),
 
             intro:
-            'Collections keep related notes together.',
+            notesText('collections.createIntro'),
 
             formId:
             'notesCollectionForm',
@@ -1437,7 +1437,7 @@ function openNewCollectionModal()
             'notesCollectionDescription',
 
             submitLabel:
-            'Create collection'
+            notesText('collections.create')
         })
     );
 
@@ -1475,9 +1475,9 @@ function openNewCollectionModal()
                 nameInput?.focus();
 
                 showToast(
-                    'Enter a collection name.'
+                    notesText('collections.nameRequired'),
+                    { translated: true }
                 );
-
                 return;
             }
 
@@ -1517,7 +1517,8 @@ function openNewCollectionModal()
             renderNotes();
 
             showToast(
-                'Collection created.'
+                notesText('toasts.collectionCreated'),
+                { translated: true }
             );
         }
     );

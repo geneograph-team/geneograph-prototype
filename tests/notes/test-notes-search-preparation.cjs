@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
 
 const project = { id: 'p1' };
 const person = { id: 'ada', projectId: 'p1', name: 'Ada North' };
@@ -18,17 +19,18 @@ const sampleData = { people: [person, deleted, { id: 'foreign', projectId: 'p2',
     places: [place], notes: [note, related], noteCollections: [collection], sourceLinks: [], sources: [{ id: 'source', projectId: 'p1', title: 'Original source' }] };
 let prepared = 0;
 const state = { language: 'en' };
-const context = vm.createContext({
+const context = installI18n(vm.createContext({
     state, sampleData, icon: {}, currentProjectId: () => 'p1',
     validProjectById: id => id === project.id ? project : null,
     getPeople: id => sampleData.people.filter(person => person.projectId === id),
-    personResourceDisplayName: person => state.language === 'ru' ? 'РУ ' + person.name : person.name,
+    peopleDisplayPersonName: person => state.language === 'ru' ? 'РУ ' + person.name : person.name,
     personSearchHaystack: person => { prepared++; return person.name.toLowerCase(); },
-    formatGenealogyDateLabel: () => '', placeDisplayText: place => place.name,
+    formatGenealogyDateLabel: () => '', placeLocalizedDisplayText: place => place.name,
+    rpRecordPickerLabel: (kind, record) => record.title || record.name || '',
     sourceLinksForProject: () => sampleData.sourceLinks, sourceIdsForTarget: () => [],
     normalizeCentralNoteIdArray: ids => [...new Set(ids || [])],
     archiveUniqueIds: ids => [...new Set(ids || [])]
-});
+}));
 for (const file of ['core/project-read-model.js', 'shared/project-read-providers.js',
     'modules/notes/notes-model.js', 'modules/notes/search-and-dialogs.js'])
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src', file), 'utf8'), context, { filename: file });

@@ -1,0 +1,339 @@
+{
+  "entities": {
+    "person": {
+      "contextLabel": "Person",
+      "title": "People",
+      "add": "Tag person",
+      "empty": "No people linked to this note.",
+      "unnamed": "Unnamed person",
+      "record": "Person record",
+      "unlinkTitle": "Unlink note from person?",
+      "unlinked": "Note unlinked from person.",
+      "removeLink": "Remove person link",
+      "count_one": "{{count}} person",
+      "count_other": "{{count}} people"
+    },
+    "place": {
+      "contextLabel": "Place",
+      "title": "Places",
+      "add": "Add place",
+      "empty": "No places linked to this note.",
+      "unnamed": "Unnamed place",
+      "record": "Place record",
+      "unlinkTitle": "Unlink note from place?",
+      "unlinked": "Note unlinked from place.",
+      "removeLink": "Remove place link",
+      "count_one": "{{count}} place",
+      "count_other": "{{count}} places"
+    },
+    "event": {
+      "contextLabel": "Event",
+      "title": "Events",
+      "add": "Add event",
+      "empty": "No events linked to this note.",
+      "unnamed": "Untitled event",
+      "record": "Event record",
+      "unlinkTitle": "Unlink note from event?",
+      "unlinked": "Note unlinked from event.",
+      "removeLink": "Remove event link",
+      "count_one": "{{count}} event",
+      "count_other": "{{count}} events"
+    },
+    "photo": {
+      "contextLabel": "Photo",
+      "title": "Photos",
+      "add": "Add photo",
+      "empty": "No photos linked to this note.",
+      "unnamed": "Untitled photo",
+      "record": "Photo",
+      "unlinkTitle": "Unlink note from photo?",
+      "unlinked": "Note unlinked from photo.",
+      "removeLink": "Remove photo link",
+      "count_one": "{{count}} photo",
+      "count_other": "{{count}} photos"
+    },
+    "source": {
+      "contextLabel": "Source",
+      "title": "Sources",
+      "add": "Add source",
+      "empty": "No sources linked to this note.",
+      "unnamed": "Untitled source",
+      "record": "Source record",
+      "unlinkTitle": "Unlink note from source?",
+      "unlinked": "Note unlinked from source.",
+      "removeLink": "Remove source link",
+      "count_one": "{{count}} source",
+      "count_other": "{{count}} sources"
+    },
+    "archiveFile": {
+      "contextLabel": "File",
+      "title": "Archive",
+      "add": "Add file",
+      "empty": "No files linked to this note.",
+      "unnamed": "Untitled file",
+      "record": "Archive file",
+      "unlinkTitle": "Unlink note from file?",
+      "unlinked": "Note unlinked from file.",
+      "removeLink": "Remove file link",
+      "count_one": "{{count}} file",
+      "count_other": "{{count}} files"
+    },
+    "related": {
+      "count_one": "{{count}} note",
+      "count_other": "{{count}} notes"
+    }
+  },
+  "untitledNote": "Untitled note",
+  "collections": {
+    "untitled": "Untitled collection",
+    "create": "Create collection",
+    "none": "No collections",
+    "noneAssigned": "No collection assigned",
+    "noCollection": "No collection",
+    "removeNamed": "Remove {{name}} from this note",
+    "remove": "Remove from this note",
+    "emptyNote": "This note is not in a collection.",
+    "addTo": "Add to collection",
+    "count_one": "{{count}} collection",
+    "count_other": "{{count}} collections",
+    "edit": "Edit collection",
+    "delete": "Delete collection",
+    "nameLabel": "Collection name",
+    "namePlaceholder": "e.g. Pawford archive questions",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "Optional description",
+    "editIntro": "Update the collection name and description. Notes inside stay in this collection.",
+    "saveChanges": "Save changes",
+    "nameRequired": "Enter a collection name.",
+    "deleteTitle": "Delete collection?",
+    "deleteBody": "The collection will be removed. Notes and their other collection memberships will remain.",
+    "createIntro": "Collections keep related notes together.",
+    "deleteKeeps_one": "{{count}} note will keep its remaining collections.",
+    "deleteKeeps_other": "{{count}} notes will keep their remaining collections.",
+    "picker": {
+      "changes": "{{count}} changes",
+      "noMatches": "No collections match this search",
+      "noMatchesBody": "Try another collection name or description.",
+      "emptyBody": "Create a collection to organize this note.",
+      "close": "Close add to collection dialog",
+      "find": "Find collections",
+      "search": "Search collections",
+      "new": "New collection",
+      "createTitle": "Create a new collection",
+      "createBody": "The new collection will be selected automatically.",
+      "createAndSelect": "Create and select",
+      "assigned": "{{count}} of {{total}} selected notes assigned"
+    },
+    "duplicateName": "A collection with this name already exists."
+  },
+  "toasts": {
+    "eventNoOwner": "This event has no valid person owner.",
+    "noteNotFound": "Note not found.",
+    "noLongerLinked": "This note is no longer linked.",
+    "linkedRecordNotFound": "Linked record not found.",
+    "unlinkFailed": "The note could not be unlinked.",
+    "favoriteAdded": "Added to favourites.",
+    "favoriteRemoved": "Removed from favourites.",
+    "removedFromCollection": "Removed from collection.",
+    "linkRemoved": "Link removed.",
+    "relatedRemoved": "Relationship removed from both notes.",
+    "noteDeleted": "Note deleted.",
+    "archived": "Archived.",
+    "unarchived": "Unarchived.",
+    "duplicated": "Note duplicated.",
+    "collectionUpdated": "Collection updated.",
+    "collectionDeleted": "Collection deleted. Notes kept.",
+    "collectionCreated": "Collection created.",
+    "openProjectFirst": "Open a project before creating records.",
+    "created": "Note created.",
+    "plainTextFallback": "Rich text is unavailable. Note opened in plain-text mode."
+  },
+  "nav": {
+    "label": "Notes navigation",
+    "navigation": "Navigation",
+    "collections": "Collections",
+    "noCollections": "No collections yet",
+    "collectionActions": "Actions for {{name}}"
+  },
+  "views": {
+    "all": "All notes",
+    "favorites": "Favourites",
+    "archived": "Archived",
+    "archivedNotes": "Archived notes",
+    "notes": "Notes"
+  },
+  "tip": {
+    "title": "Tip of the day",
+    "body": "Link notes to people, places, sources and files to keep your research connected.",
+    "learnMore": "Learn more",
+    "toast": "Notes can link directly to people, places, events, photos, sources and files."
+  },
+  "filters": {
+    "activeContext": "Active Notes filter",
+    "contextLabel": "{{label}}:",
+    "removeContext": "Remove {{label}}: {{name}} filter",
+    "remove": "Remove filter",
+    "button": "Filter notes",
+    "buttonActive": "Filter notes, {{count}} active",
+    "short": "Filter",
+    "fields": {
+      "personId": "Person",
+      "placeId": "Place",
+      "sourceId": "Source",
+      "hasNotes": "Connected notes",
+      "hasPhotos": "Connected photos",
+      "hasFiles": "Connected files",
+      "hasEvents": "Connected events",
+      "noCollections": "No collections",
+      "searchPeople": "Search people",
+      "searchPlaces": "Search places",
+      "searchSources": "Search sources..."
+    },
+    "active": "Active note filters",
+    "removeNamed": "Remove {{label}} filter",
+    "popoverHint": "Narrow the current Notes view.",
+    "reset": "Reset",
+    "apply": "Apply filters"
+  },
+  "browser": {
+    "label": "Notes browser",
+    "search": "Search notes",
+    "searchPlaceholder": "Search notes...",
+    "sort": "Sort notes",
+    "closeSearch": "Close search",
+    "subtitle": "Capture, organize and connect research notes across your family history.",
+    "selectNote": "Select note: {{title}}",
+    "resize": "Resize notes browser"
+  },
+  "actions": {
+    "addNote": "Add note",
+    "addShort": "Add",
+    "favorite": "Add to favourites",
+    "unfavorite": "Remove from favourites",
+    "favoriteNamed": "Add {{title}} to favourites",
+    "unfavoriteNamed": "Remove {{title}} from favourites",
+    "moreFor": "More actions for {{title}}",
+    "unlink": "Unlink",
+    "unlinkNamed": "Unlink {{name}}",
+    "deletePermanently": "Delete permanently",
+    "duplicate": "Duplicate",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "delete": "Delete"
+  },
+  "dates": {
+    "updatedUnknown": "Updated date unknown",
+    "updatedToday": "Updated today",
+    "updatedYesterday": "Updated yesterday",
+    "updatedOn": "Updated {{date}}",
+    "unknown": "Unknown",
+    "unknownDate": "Unknown date"
+  },
+  "empty": {
+    "noResults": "No results",
+    "noResultsBody": "Try a different search term or clear the search.",
+    "clearSearch": "Clear search",
+    "noArchived": "No archived notes",
+    "noArchivedBody": "Archived notes will appear here.",
+    "noNotes": "No notes here",
+    "noNotesBody": "Create a note to start collecting research thoughts."
+  },
+  "noContent": "No note content",
+  "connected": {
+    "empty": "No connected notes.",
+    "thisItem": "this item",
+    "closeUnlink": "Close unlink confirmation",
+    "notDeleted": "The note will not be deleted.",
+    "unlinkBody": "Only the connection between “{{note}}” and “{{record}}” will be removed. The note will remain available in Notes and keep all its other links.",
+    "unlink": "Unlink note"
+  },
+  "editor": {
+    "collapsedLabel": "Collapsed note editor",
+    "show": "Show note editor",
+    "label": "Note editor",
+    "connections": "Note connections",
+    "showSection": "Show {{label}}",
+    "back": "Back to notes",
+    "collapse": "Collapse note editor",
+    "moreActions": "More note actions",
+    "title": "Note title",
+    "body": "Note body",
+    "formatting": "Note formatting",
+    "bodyPlaceholder": "Start writing…"
+  },
+  "checklist": {
+    "complete": "Complete {{text}}",
+    "item": "Checklist item",
+    "delete": "Delete checklist item",
+    "empty": "No checklist items.",
+    "title": "Checklist",
+    "progress": "{{completed}} of {{count}} complete",
+    "noItems": "No items",
+    "add": "Add item",
+    "newItem": "New checklist item"
+  },
+  "events": {
+    "with": "With {{name}}",
+    "anotherPerson": "another person",
+    "dateUnknown": "Date unknown",
+    "openFor": "Open {{title}} for {{name}}",
+    "withMore_one": "With {{name}} + {{count}} person",
+    "withMore_other": "With {{name}} + {{count}} people"
+  },
+  "linked": {
+    "openProfile": "Open profile for {{name}}",
+    "openPlace": "Open place: {{name}}",
+    "noBroaderPlace": "No broader place recorded",
+    "removeLink": "Remove link",
+    "openPhoto": "Open {{name}} in Albums"
+  },
+  "related": {
+    "archivedBadge": "Archived",
+    "open": "Open {{title}}",
+    "empty": "No related notes.",
+    "title": "Related notes"
+  },
+  "info": {
+    "title": "Note info",
+    "created": "Created",
+    "updated": "Updated",
+    "words": "Words",
+    "characters": "Characters"
+  },
+  "saveStatus": {
+    "saving": "Saving",
+    "saved": "Saved",
+    "error": "Error"
+  },
+  "duplicateTitle": "{{title}} copy",
+  "bulk": {
+    "unavailable": "The selected records are no longer available.",
+    "selected": "{{count}} selected",
+    "selectAll": "Select all notes",
+    "actions": {
+      "favorite": "Favourite",
+      "collection": "Manage collections",
+      "archive": "Archive",
+      "more": "More actions",
+      "clear": "Clear selection"
+    },
+    "choices": {
+      "favorite-add": "Add to favourites ({{count}})",
+      "favorite-remove": "Remove from favourites ({{count}})",
+      "archive-add": "Archive ({{count}})",
+      "archive-remove": "Unarchive ({{count}})",
+      "duplicate": "Duplicate ({{count}})",
+      "delete": "Delete permanently ({{count}})"
+    },
+    "affected": "Notes affected: {{count}}",
+    "deleteTitle": "Delete selected notes?",
+    "deleteCount": "Notes to delete: {{count}}",
+    "deleteBody": "Selected notes and their linked references will be permanently removed. This cannot be undone.",
+    "deleted": "Notes deleted: {{count}}"
+  },
+  "delete": {
+    "title": "Delete note?",
+    "body": "This permanently removes the note and cannot be undone.",
+    "links": "Links to this note will also be removed."
+  }
+}

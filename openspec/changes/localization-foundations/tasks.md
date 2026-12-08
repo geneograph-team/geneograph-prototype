@@ -28,4 +28,13 @@ Checkpoint 1 and checkpoint 2 founder QA passed 2026-12-08.
 - [x] Migrate the connect dialog, New relative popover, shared relationship list and person inspector chrome.
 - [x] Gate a derived spouse surname by the spouse record's provenance; cover authored wife with a seeded husband.
 - [x] Run the maintained suite, catalog check, build and bundle syntax check.
-- [ ] Founder QA (EN/RU): Family Tree toolbar, picker, canvas controls, placeholders, layout status, connect dialog, New relative popover, add-relative modal headings, relationship list, person inspector and sidebar timeline.
+- [x] Founder QA (EN/RU): Family Tree toolbar, picker, canvas controls, placeholders, layout status, connect dialog, New relative popover, add-relative modal headings, relationship list, person inspector and sidebar timeline.
+
+## Notes slice (#670)
+
+- [x] Add the `notes` namespace and `shared:richText.*`; migrate the sidebar, filters, list, editor header, sections, bulk bar, menus, modals, toasts and collection picker.
+- [x] Resolve note titles, checklist items and collection names/descriptions through record provenance; field sessions keep canonical text on no-op edits and mark real edits authored.
+- [x] Search matches stored and displayed text; duplicates copy canonical content with a localized suffix.
+- [x] Keep Archive file/source lists and Places event labels as `data-i18n-legacy` islands for #671/#673.
+- [x] Run the maintained suite, catalog check and build.
+- [ ] Founder QA (EN/RU): Notes sidebar and collections, filters, list rows and excerpts, editor header and save status, rich-text toolbar, checklist, linked records, related notes, bulk actions, collection picker and delete/unlink dialogs.

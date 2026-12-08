@@ -64,15 +64,7 @@ function openNotesLinkEntityModal(
             projectId:
             note.projectId,
 
-            title:
-            'Add sources',
-
-            subtitle:
-            `Connect existing sources to ${
-                note.title
-              || 'this note'
-            }.`,
-
+            // The shared picker titles itself and names the note as its subtitle.
             afterSave:
             renderNotesPreservingInteraction
         });
@@ -220,15 +212,9 @@ function openNotesRelatedModal()
         projectId:
           note.projectId,
 
-        title:
-          'Add related notes',
-
         subtitle: i18nT('shared:recordPicker.linkRelatedNotesToNamed', {
-            name: rpRecordPickerLabel('note', note) || i18nT('shared:recordPicker.untitledNote')
+            name: noteDisplayTitle(note)
         }),
-
-        helperText:
-          'The relationship will appear in both notes.',
 
         existingNoteIds,
 
@@ -242,12 +228,6 @@ function openNotesRelatedModal()
 
         includeArchived:
           true,
-
-        existingStatus:
-          'Already related',
-
-        existingMetaLabel:
-          'already related',
 
         getSuggestionScore:
           candidate =>

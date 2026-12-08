@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
 
 const files = [
     "src/core/project-read-model.js",
@@ -36,8 +37,10 @@ people[0].deleted = true;
 people.push({ id: 'foreign', projectId: 'p2', name: 'Foreign' });
 const sampleData = { people, notes: [a, b, c], places: [{ id: 'place', projectId: 'p1', name: 'Local' }, { id: 'foreign-place', projectId: 'p2', name: 'Foreign' }] };
 const getPeople = id => { peopleReads++; return people.filter(p => p.projectId === id); };
-const personResourceDisplayName = p => { labels++; return p.name; };
-const placeDisplayText = p => p.name;
+const peopleDisplayPersonName = p => { labels++; return p.name; };
+const placeLocalizedDisplayText = p => p.name;
+const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
+const rpRecordPickerLabel = (kind, record) => record.title || record.name || '';
 const normalizeCentralNoteIdArray = ids => [...new Set(ids || [])];
 const markPrototypeSessionEdited = (id, domains) => { commits++; invalidateProjectReadModel(id, domains); };
 const localizedNoteBodyText = value => value;
@@ -59,7 +62,7 @@ setProjectReadModelActive(active);
 touchNote(a, { bodyOnly: true });
 assert.equal(metadata.textContent, 'Updated today');
 assert.equal(metadata.title, 'Updated today');
-assert.equal(excerpt.textContent, a.body);
+assert.match(excerpt.outerHTML, /data-user-content>Changed text</);
 assert.equal(chips, 0);
 assert.equal(notesSaveStatusFor(a), 'Saving');
 assert.equal(status.textContent, 'Saving');
@@ -136,4 +139,4 @@ console.log('Notes date, save feedback, and link validation regressions passed.'
 console.log(JSON.stringify({ oldLabels, newLabels: labels, oldMs, indexedMs }));
 `;
 const sources = files.map(file => fs.readFileSync(path.join(__dirname, '../..', file), 'utf8'));
-vm.runInNewContext([fixture, ...sources, assertions].join('\n'), { assert, console });
+vm.runInContext([fixture, ...sources, assertions].join('\n'), installI18n(vm.createContext({ assert, console })));

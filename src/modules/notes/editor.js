@@ -151,7 +151,8 @@ function bindNotesSidebarControls(
             'click',
             () =>
                 showToast(
-                    'Notes can link directly to people, places, events, photos, sources and files.'
+                    notesText('tip.toast'),
+                    { translated: true }
                 )
         );
 }
@@ -211,9 +212,15 @@ function touchNote(
 
 
 // Notes edits are committed immediately; the timer is only visual feedback.
+// The status is a stable code ('Saving', 'Saved', 'Error'); the label is localized.
 function notesSaveStatusFor(note)
 {
     return note && touchNote.pendingSave?.note === note ? 'Saving' : 'Saved';
+}
+
+function notesSaveStatusLabel(status)
+{
+    return notesText(`saveStatus.${String(status || 'Saved').toLowerCase()}`);
 }
 
 function setNotesSaveStatus(
@@ -234,7 +241,7 @@ function setNotesSaveStatus(
     }
 
     element.textContent =
-        status;
+        notesSaveStatusLabel(status);
 
     element.classList.toggle(
         'saving',
@@ -307,20 +314,16 @@ function refreshNoteBrowserRow(
     if (title)
     {
         title.textContent =
-            note.title;
+            noteDisplayTitle(note);
 
         title.title =
-            note.title;
+            title.textContent;
     }
 
     if (excerpt)
     {
-        excerpt.textContent =
-            noteExcerpt(
-                note,
-                180
-            )
-          || 'No note content';
+        excerpt.outerHTML =
+            noteExcerptMarkup(note, 180, 'notes-row-excerpt');
     }
 
     if (metadata)
@@ -366,9 +369,12 @@ function refreshNoteBrowserRow(
 
         favorite.setAttribute(
             'aria-label',
-            note.favorite
-                ? `Remove ${note.title} from favourites`
-                : `Add ${note.title} to favourites`
+            notesText(note.favorite ? 'actions.unfavoriteNamed' : 'actions.favoriteNamed', { title: noteDisplayTitle(note) })
+        );
+
+        favorite.setAttribute(
+            'title',
+            notesText(note.favorite ? 'actions.unfavorite' : 'actions.favorite')
         );
     }
 
@@ -376,7 +382,7 @@ function refreshNoteBrowserRow(
     {
         menu.setAttribute(
             'aria-label',
-            `More actions for ${note.title}`
+            notesText('actions.moreFor', { title: noteDisplayTitle(note) })
         );
     }
 }
@@ -932,7 +938,7 @@ function duplicateCentralNote(
             ),
 
             title:
-            `${note.title} copy`,
+            notesText('duplicateTitle', { title: note.title }),
 
             bodyDelta:
             cloneRichTextDelta(
@@ -1119,26 +1125,30 @@ function resolveNotesBulkAction(action)
 
 function notesBulkUnavailable()
 {
-    showToast(rpText('The selected records are no longer available.', 'Выбранные записи больше недоступны.'));
+    showToast(notesText('bulk.unavailable'), { translated: true });
 }
 
 function notesBulkCountText(count)
 {
-    return rpText(count + ' selected', 'Выбрано: ' + count);
+    return notesText('bulk.selected', { count });
 }
 
 function renderNotesBulkBar()
 {
-    const button = (action, artwork, label, menu = false) => '<button type="button" class="control-icon-button notes-bulk-button" id="notesBulk-' +
-        action + '" data-notes-bulk-action="' + action + '" aria-label="' + escapeHtml(t(label)) +
-        '" title="' + escapeHtml(t(label)) + '"' + (menu ? ' aria-haspopup="menu" aria-expanded="false"' : '') + '>' + artwork + '</button>';
+    const button = (action, artwork, menu = false) =>
+    {
+        const label = escapeHtml(notesText('bulk.actions.' + action));
+        return '<button type="button" class="control-icon-button notes-bulk-button" id="notesBulk-' +
+            action + '" data-notes-bulk-action="' + action + '" aria-label="' + label +
+            '" title="' + label + '"' + (menu ? ' aria-haspopup="menu" aria-expanded="false"' : '') + '>' + artwork + '</button>';
+    };
     return '<div class="notes-bulk-bar" data-notes-bulk-bar' + (notesBulkSelection.ids.size ? '' : ' hidden') +
         '><label class="checkbox-row notes-bulk-checkbox"><input type="checkbox" data-notes-bulk-all aria-label="' +
-        escapeHtml(t('Select all notes')) + '"></label><span data-notes-bulk-count role="status">' +
+        escapeHtml(notesText('bulk.selectAll')) + '"></label><span data-notes-bulk-count role="status">' +
         escapeHtml(notesBulkCountText(notesBulkSelection.ids.size)) + '</span><div class="notes-bulk-actions">' +
-        button('favorite', icon.star, 'Favourite', true) + button('collection', icon.folder, 'Manage collections') +
-        button('archive', icon.archive, 'Archive', true) + button('more', icon.more, 'More actions', true) +
-        button('clear', icon.close, 'Clear selection') + '</div></div>';
+        button('favorite', icon.star, true) + button('collection', icon.folder) +
+        button('archive', icon.archive, true) + button('more', icon.more, true) +
+        button('clear', icon.close) + '</div></div>';
 }
 
 function syncNotesBulkControls(root = main)
@@ -1219,21 +1229,22 @@ function openNotesBulkAction(kind, anchor)
     closeMenu();
     if (kind === 'collection') return openNoteCollectionsModal(action.ids, action);
     const choices = kind === 'favorite' ? [
-        ['favorite-add', 'Add to favourites', notes.filter(note => !note.favorite).length],
-        ['favorite-remove', 'Remove from favourites', notes.filter(note => note.favorite).length]
+        ['favorite-add', notes.filter(note => !note.favorite).length],
+        ['favorite-remove', notes.filter(note => note.favorite).length]
     ] : kind === 'archive' ? [
-        ['archive-add', 'Archive', notes.filter(note => !note.archived).length],
-        ['archive-remove', 'Unarchive', notes.filter(note => note.archived).length]
+        ['archive-add', notes.filter(note => !note.archived).length],
+        ['archive-remove', notes.filter(note => note.archived).length]
     ] : [
-        ['duplicate', 'Duplicate', notes.length],
-        ['delete', 'Delete permanently', notes.length]
+        ['duplicate', notes.length],
+        ['delete', notes.length]
     ];
     const menu = document.createElement('div');
     menu.className = 'menu-popover app-action-menu';
     menu.id = 'projectMenu';
-    menu.innerHTML = choices.map(([key, label, applicable]) =>
+    menu.setAttribute('data-i18n-migrated', '');
+    menu.innerHTML = choices.map(([key, applicable]) =>
         '<button type="button" data-action="' + key + '"' + (key === 'delete' ? ' class="danger"' : '') +
-        (applicable ? '' : ' disabled') + '>' + escapeHtml(t(label)) + ' (' + applicable + ')</button>').join('');
+        (applicable ? '' : ' disabled') + '>' + escapeHtml(notesText('bulk.choices.' + key, { count: applicable })) + '</button>').join('');
     document.body.appendChild(menu);
     positionAnchoredActionMenu(menu, anchor);
     menu.addEventListener('click', event =>
@@ -1287,7 +1298,7 @@ function applyNotesBulkAction(action, operation)
         markPrototypeSessionEdited(action.projectId, domains, { placeReferences });
         renderNotesPreservingInteraction({ focusSelector: '#notesBulk-more' });
     }
-    showToast(rpText('Notes affected: ' + changed, 'Изменено заметок: ' + changed));
+    showToast(notesText('bulk.affected', { count: changed }), { translated: true });
 }
 
 function openNotesBulkDeleteConfirm(action)
@@ -1295,16 +1306,15 @@ function openNotesBulkDeleteConfirm(action)
     const notes = resolveNotesBulkAction(action);
     if (!notes) return notesBulkUnavailable();
     const count = notes.length;
-    openModal('<div class="modal" role="dialog" aria-modal="true" aria-labelledby="notesBulkDeleteTitle">' +
+    openModal('<div class="modal" role="dialog" aria-modal="true" aria-labelledby="notesBulkDeleteTitle" data-i18n-migrated>' +
         '<div class="modal-header"><div><h2 id="notesBulkDeleteTitle">' +
-        escapeHtml(rpText('Delete selected notes?', 'Удалить выбранные заметки?')) + '</h2><p>' +
-        escapeHtml(rpText('Notes to delete: ' + count, 'Заметок к удалению: ' + count)) + '</p></div>' +
-        '<button class="close-button" type="button" data-close aria-label="' + escapeHtml(t('Close')) + '">' + icon.close + '</button></div>' +
-        '<div class="modal-body"><p>' + escapeHtml(rpText('Selected notes and their linked references will be permanently removed. This cannot be undone.',
-            'Выбранные заметки и ссылки на них будут удалены без возможности восстановления.')) + '</p></div>' +
+        escapeHtml(notesText('bulk.deleteTitle')) + '</h2><p>' +
+        escapeHtml(notesText('bulk.deleteCount', { count })) + '</p></div>' +
+        '<button class="close-button" type="button" data-close aria-label="' + escapeHtml(i18nT('common:actions.close')) + '">' + icon.close + '</button></div>' +
+        '<div class="modal-body"><p>' + escapeHtml(notesText('bulk.deleteBody')) + '</p></div>' +
         '<div class="modal-footer"><button type="button" class="button secondary" data-close data-modal-initial-focus>' +
-        escapeHtml(t('Cancel')) + '</button><button type="button" class="button danger" data-notes-bulk-delete-confirm>' +
-        escapeHtml(t('Delete permanently')) + '</button></div></div>');
+        escapeHtml(i18nT('common:actions.cancel')) + '</button><button type="button" class="button danger" data-notes-bulk-delete-confirm>' +
+        escapeHtml(notesText('actions.deletePermanently')) + '</button></div></div>');
     modalBackdrop.querySelector('[data-notes-bulk-delete-confirm]')?.addEventListener('click', () =>
     {
         const current = resolveNotesBulkAction(action);
@@ -1312,7 +1322,7 @@ function openNotesBulkDeleteConfirm(action)
         const deleted = deleteNotesRecords(current.map(note => note.id), action.projectId);
         closeModal();
         renderNotesPreservingInteraction({ focusSelector: '#notesSearch' });
-        showToast(rpText('Notes deleted: ' + deleted, 'Удалено заметок: ' + deleted));
+        showToast(notesText('bulk.deleted', { count: deleted }), { translated: true });
     });
 }
 
@@ -1521,9 +1531,8 @@ function bindNotesBrowserControls()
                     renderNotesPreservingInteraction();
 
                     showToast(
-                        note.favorite
-                            ? 'Added to favourites.'
-                            : 'Removed from favourites.'
+                        notesText(note.favorite ? 'toasts.favoriteAdded' : 'toasts.favoriteRemoved'),
+                        { translated: true }
                     );
                 }
             );
@@ -1796,13 +1805,21 @@ function bindNoteEditorControls()
             '#notesTitleInput'
         );
 
+    // A sample title shown in translation keeps its canonical value until the
+    // text actually changes; typing the displayed text back restores it.
+    const titleSession =
+        createLocalizedFieldSession('note', note, 'title', { projectId: note.projectId });
+    const resolveTitle = value =>
+        resolveLocalizedFieldSession(value, titleSession, { clean: text => String(text ?? '').trim() });
+
     titleInput
         ?.addEventListener(
             'input',
             event =>
             {
-                note.title =
-                    event.target.value;
+                const resolved = resolveTitle(event.target.value);
+                if (note.title === resolved.value) return;
+                note.title = resolved.value;
                 touchNote(note);
             }
         );
@@ -1812,22 +1829,13 @@ function bindNoteEditorControls()
             'blur',
             event =>
             {
-                const title =
-                    collectLocalizedDataFieldValue(
-                        event.target,
-                        event.target.dataset.sourceValue
-                  || ''
-                    ).trim()
-              || 'Untitled note';
-
+                const resolved = resolveTitle(event.target.value);
+                const title = resolved.value || notesText('untitledNote');
+                if (resolved.changed) markBuiltInSampleFieldAuthored(note, 'title');
+                const changed = note.title !== title;
                 note.title = title;
-                event.target.value =
-                    localizedDataFieldValue(
-                        title
-                    );
-                event.target.dataset.sourceValue =
-                    title;
-                touchNote(note);
+                event.target.value = noteDisplayTitle(note);
+                if (changed) touchNote(note);
             }
         );
 
@@ -1844,9 +1852,8 @@ function bindNoteEditorControls()
                 touchNote(note, { recordActivity: false });
                 renderNotesPreservingInteraction();
                 showToast(
-                    note.favorite
-                        ? 'Added to favourites.'
-                        : 'Removed from favourites.'
+                    notesText(note.favorite ? 'toasts.favoriteAdded' : 'toasts.favoriteRemoved'),
+                    { translated: true }
                 );
             }
         );
@@ -1900,7 +1907,8 @@ function bindNoteEditorControls()
                     );
                     renderNotesPreservingInteraction();
                     showToast(
-                        'Removed from collection.'
+                        notesText('toasts.removedFromCollection'),
+                        { translated: true }
                     );
                 }
             );
@@ -1923,7 +1931,7 @@ function bindNoteEditorControls()
                     id:
                 itemId,
                     text:
-                'New checklist item',
+                notesText('checklist.newItem'),
                     done:
                 false
                 });
@@ -1979,6 +1987,12 @@ function bindNoteEditorControls()
         {
             const originalText =
                 input.value;
+            const itemId =
+                input.dataset.noteChecklistText;
+            // Checklist items keep their identity; a sample item shown in translation
+            // keeps its canonical text until the user actually changes it.
+            const textSession =
+                createLocalizedFieldSession('note', note, `checklist.${itemId}.text`, { projectId: note.projectId });
 
             input.addEventListener(
                 'change',
@@ -1988,8 +2002,7 @@ function bindNoteEditorControls()
                         note.checklist.find(
                             checklistItem =>
                                 checklistItem.id
-                    === input.dataset
-                        .noteChecklistText
+                    === itemId
                         );
 
                     if (!item)
@@ -1997,29 +2010,25 @@ function bindNoteEditorControls()
                         return;
                     }
 
-                    const text =
-                        collectLocalizedDataFieldValue(
-                            input,
-                            input.dataset.sourceValue
-                    || ''
-                        ).trim();
+                    const resolved =
+                        resolveLocalizedFieldSession(input.value, textSession, {
+                            clean: text => String(text ?? '').trim()
+                        });
 
-                    if (!text)
+                    if (!resolved.value)
                     {
                         input.value =
-                            item.text
+                            noteChecklistItemDisplayText(note, item)
                   || originalText;
                         return;
                     }
 
-                    item.text = text;
+                    if (resolved.changed) markBuiltInSampleFieldAuthored(note, `checklist.${itemId}.text`);
+                    const changed = item.text !== resolved.value;
+                    item.text = resolved.value;
                     input.value =
-                        localizedDataFieldValue(
-                            text
-                        );
-                    input.dataset.sourceValue =
-                        text;
-                    touchNote(note);
+                        noteChecklistItemDisplayText(note, item);
+                    if (changed) touchNote(note);
                 }
             );
 
@@ -2261,7 +2270,7 @@ function bindNoteEditorControls()
                     );
 
                     renderNotesPreservingInteraction();
-                    showToast('Link removed.');
+                    showToast(notesText('toasts.linkRemoved'), { translated: true });
                 };
 
                 if (type === 'photo')
@@ -2272,10 +2281,7 @@ function bindNoteEditorControls()
                     openPhotoUnlinkConfirm({
                         photo,
                         contextLabel:
-                  note.title
-                  || (state.language === 'ru'
-                      ? 'Заметка без названия'
-                      : 'Untitled note'),
+                  noteDisplayTitle(note),
                         onConfirm: unlink
                     });
 
@@ -2335,7 +2341,8 @@ function bindNoteEditorControls()
                     renderNotesPreservingInteraction();
 
                     showToast(
-                        'Relationship removed from both notes.'
+                        notesText('toasts.relatedRemoved'),
+                        { translated: true }
                     );
                 }
             );

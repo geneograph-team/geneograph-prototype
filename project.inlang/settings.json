@@ -13,7 +13,8 @@
       "shared": "./locales/{locale}/shared.json",
       "sample": "./locales/{locale}/sample.json",
       "people": "./locales/{locale}/people.json",
-      "tree": "./locales/{locale}/tree.json"
+      "tree": "./locales/{locale}/tree.json",
+      "notes": "./locales/{locale}/notes.json"
     }
   }
 }

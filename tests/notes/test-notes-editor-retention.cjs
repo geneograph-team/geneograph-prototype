@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
 
 const state = { language: 'en' };
 const note = { id: 'note', projectId: 'project', body: 'Body', bodyDelta: { ops: [{ insert: 'Body' }] }, bodyFormat: 'quill-delta-v1' };
@@ -24,10 +25,10 @@ const shell = { className: '', style: {} };
 current.set('.notes-shell', shell);
 replacement.set('.notes-shell', { className: 'new shell', style: { cssText: 'width: 100%' } });
 const main = { contains: node => node === editor, querySelector: key => current.get(key), innerHTML: '' };
-const context = vm.createContext({ main, state, notesRichTextRuntime: runtime, icon: {}, connectedSourceFilterOptions() {},
+const context = installI18n(vm.createContext({ main, state, notesRichTextRuntime: runtime, icon: {}, connectedSourceFilterOptions() {},
     replaceSharedSearchBranch: () => false,
     replaceSharedSearchMarkup: (root, markup) => { root.innerHTML = markup; },
-    document: { createElement: () => ({ content: { querySelector: key => replacement.get(key) } }) } });
+    document: { createElement: () => ({ content: { querySelector: key => replacement.get(key) } }) } }));
 for (const file of ['notes-model.js', 'browser.js'])
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/notes', file), 'utf8'), context, { filename: file });
 context.rememberNotesEditorContent(note);
@@ -52,7 +53,7 @@ assert.deepEqual(detached.map(call => call[0]), ['text-change', 'selection-chang
 const readRel = rel => fs.readFileSync(path.join(__dirname, '../../src', rel), 'utf8');
 const i18next = require(path.join(__dirname, '../../node_modules/i18next'));
 const resources = Object.fromEntries(['en', 'ru'].map(language => [language,
-    Object.fromEntries(['common', 'shared', 'sample'].map(namespace => [namespace,
+    Object.fromEntries(['common', 'shared', 'sample', 'notes'].map(namespace => [namespace,
         JSON.parse(fs.readFileSync(path.join(__dirname, '../../locales', language, namespace + '.json'), 'utf8'))]))
 ]));
 Object.assign(resources.en.sample.notes, {
@@ -404,4 +405,51 @@ locNotesCtx.notesRichTextRuntime.instance.history.undo();
 assert.equal(partialSeedNote.body, translated);
 assert.equal(locNotesCtx.isUnchangedBuiltInSampleField('note', partialSeedNote, 'body', 'p1'), false);
 
-console.log('Notes compatible editor, canonical format persistence and localized formatting choice passed.');
+// Notes titles, checklist items and collection names resolve through record provenance:
+// unchanged sample fields follow the UI language, authored text stays verbatim, and
+// editor sessions keep the canonical value until the person really changes it.
+{
+    const enSample = JSON.parse(fs.readFileSync(path.join(__dirname, '../../locales/en/sample.json'), 'utf8'));
+    const ruSample = JSON.parse(fs.readFileSync(path.join(__dirname, '../../locales/ru/sample.json'), 'utf8'));
+    const noteId = 'note-daisy-parentage', itemId = 'note-daisy-parentage-check-register', collectionId = 'note-col-pawford';
+    const enNote = enSample.notes[noteId], ruNote = ruSample.notes[noteId];
+    const item = { id: itemId, text: enNote.checklist[itemId].text, done: false };
+    const seedNote = { id: noteId, projectId: 'p1', title: enNote.title, body: '', checklist: [item] };
+    const collection = { id: collectionId, projectId: 'p1', ...enSample.noteCollections[collectionId] };
+    // Authored note in another project whose title collides with the sample/UI text.
+    const authored = { id: 'authored', projectId: 'p2', title: enNote.title, body: '', checklist: [{ id: itemId, text: item.text }] };
+    const titleState = { language: 'ru' };
+    const ctx = installI18n(vm.createContext({ console, Intl, state: titleState,
+        sampleData: { projects: [{ id: 'p1', meta: { builtInSample: true } }, { id: 'p2' }],
+            notes: [seedNote, authored], noteCollections: [collection] },
+        currentProjectId: () => 'p1', icon: {}, connectedSourceFilterOptions() {} }));
+    vm.runInContext(readRel('modules/notes/notes-model.js'), ctx, { filename: 'notes-model.js' });
+    ctx.registerBuiltInSampleFieldOriginals(ctx.sampleData);
+
+    assert.equal(ctx.noteDisplayTitle(seedNote), ruNote.title);
+    assert.equal(ctx.noteChecklistItemDisplayText(seedNote, item), ruNote.checklist[itemId].text);
+    assert.equal(ctx.noteCollectionDisplayName(collection), ruSample.noteCollections[collectionId].name);
+    assert.equal(ctx.noteDisplayTitle(authored), enNote.title);
+    assert.equal(ctx.noteChecklistItemDisplayText(authored, authored.checklist[0]), item.text);
+    assert.equal(ctx.noteDisplayTitle({ id: 'blank', projectId: 'p2', title: '' }), 'Заметка без названия');
+    titleState.language = 'en';
+    assert.equal(ctx.noteDisplayTitle(seedNote), enNote.title);
+    titleState.language = 'ru';
+
+    // No-op blur keeps the canonical title; a real edit (even to the English original) is authored.
+    const clean = text => String(text ?? '').trim();
+    const session = ctx.createLocalizedFieldSession('note', seedNote, 'title', { projectId: 'p1' });
+    assert.deepEqual({ ...ctx.resolveLocalizedFieldSession(' ' + ruNote.title + ' ', session, { clean }) },
+        { value: enNote.title, changed: false });
+    const edited = ctx.resolveLocalizedFieldSession(enNote.title, session, { clean });
+    assert.equal(edited.changed, true);
+    seedNote.title = edited.value;
+    ctx.markBuiltInSampleFieldAuthored(seedNote, 'title');
+    assert.equal(ctx.noteDisplayTitle(seedNote), enNote.title);
+    // Checklist edits are tracked per item, so other sample fields keep translating.
+    item.text = 'Мой пункт';
+    assert.equal(ctx.noteChecklistItemDisplayText(seedNote, item), 'Мой пункт');
+    assert.equal(ctx.noteCollectionDisplayName(collection), ruSample.noteCollections[collectionId].name);
+}
+
+console.log('Notes compatible editor, canonical format persistence and localized formatting choice, title, checklist and collection provenance passed.');
