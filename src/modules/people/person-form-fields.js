@@ -130,7 +130,7 @@ function bindPeopleFormRegionSessions(root, person)
     root.querySelectorAll('[data-place-input]').forEach(input =>
     {
         const placeId = input.dataset.placeId || '';
-        const place = placeId && typeof getPlace === 'function' ? getPlace(placeId) : null;
+        const place = placeId ? getPlace(placeId) : null;
         if (place)
         {
             bindPeopleFormControlSession(input, 'place', place, 'name', place.name || input.value);
@@ -156,7 +156,7 @@ function peopleReadPlaceInput(selector, root = document)
         resolved,
         selectedPlaceId: input?.dataset.placeId || '',
         coordinates,
-        projectId: input?.dataset.placeProjectId || (typeof currentProjectId === 'function' ? currentProjectId() : ''),
+        projectId: input?.dataset.placeProjectId || currentProjectId(),
         address: String(addressInput?.value ?? '').trim()
     };
 }
@@ -323,7 +323,7 @@ function renderPlaceCombobox({
         ? peopleText('facts.placeSearchPlaceholder')
         : placeholder;
 
-    const selectedPlace = selectedPlaceId && typeof getPlace === 'function' ? getPlace(selectedPlaceId) : null;
+    const selectedPlace = selectedPlaceId ? getPlace(selectedPlaceId) : null;
     const placeSession = selectedPlace
         ? createPeopleFormFieldSession('place', selectedPlace, 'name', value || selectedPlace.name || '')
         : (sampleOwner && sampleFieldPath

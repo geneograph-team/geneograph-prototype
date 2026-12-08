@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
 const read = file => fs.readFileSync(path.join(__dirname, '../..', file), 'utf8');
 const seed = read('src/shared/tree-seed-model.js');
 // Horizontal toolbar icon depicts ancestors on the right, matching presentation.
@@ -59,6 +60,7 @@ const context = vm.createContext({
     translateText: value => value.replace(/Edith|Whiskerfield|Purrington/g, match => translations[match]),
     escapeHtml: value => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 });
+installI18n(context, { provenance: false });
 vm.runInContext([
     read('src/core/icons.js'),
     read('src/modules/family-tree/tree-geometry.js'),
@@ -67,7 +69,7 @@ vm.runInContext([
     read('src/shared/portrait-thumbnails.js'),
     read('src/modules/family-tree/tree-portraits.js'),
     read('src/shared/genealogy-dates.js'),
-    nameHelpers.slice(0, nameHelpers.indexOf('// Shared interactive person search')),
+    nameHelpers,
     seed.slice(seed.indexOf('function cleanTreeNamePart'), seed.indexOf('function toTreePerson')),
     view.slice(view.indexOf('function treeConnectorPath('), view.indexOf('function renderTreeParentPlaceholder(')),
     view.slice(view.indexOf('const treeSampleNameFields')),

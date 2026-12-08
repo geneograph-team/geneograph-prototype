@@ -25,6 +25,7 @@ const context = vm.createContext({
     getPeople: id => people.filter(person => person.projectId === id),
     getPerson: id => { globalLookups++; return people.find(person => person.id === id); },
     formatPersonFullName: person => person.name,
+    personRecordLabel: (person, fallback = '') => person?.name || fallback,
     genealogyDateSortValue: event => { dateKeys++; return event.date?.first.year ?? Number.MAX_SAFE_INTEGER; },
     formatGenealogyDateLabel: event => String(event.date?.first.year || ''),
     translateText: s => s, t: s => s, escapeHtml: s => String(s), icon: { chevron: '' },

@@ -2452,7 +2452,7 @@ function eventRelationItemModel(
         || 'Date unknown';
 
     const eventPlace =
-        timelinePlaceLabel(
+        getPlaceEventDisplay(
             event
         );
 

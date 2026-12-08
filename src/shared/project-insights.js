@@ -334,15 +334,7 @@ function addCalendarMonthsJdn(baseJdn, months)
 
 function insightPersonLabel(person)
 {
-    if (!person) return '';
-    if (typeof formatPersonFullName === 'function')
-    {
-        const label = formatPersonFullName(person);
-        if (label) return label;
-    }
-    const n = person.names || {};
-    return [n.prefix, n.first, n.middle, n.last, n.suffix].map(v => String(v || '').trim()).filter(Boolean).join(' ')
-        || person.id || '';
+    return person ? personRecordLabel(person, person.id || '') : '';
 }
 
 function canonicalDateFingerprintPart(dateObj)
@@ -549,11 +541,6 @@ function insightPeopleText(key, options = undefined)
     return String(i18nT(`people:${key}`, options));
 }
 
-function resolveInsightPersonDisplayName(person, fallback = '')
-{
-    return person ? (peopleDisplayPersonName(person) || fallback || '') : (fallback || '');
-}
-
 // Event labels are record values: known built-in labels are localized, any other
 // (authored or imported) label is shown as stored.
 function resolveInsightEventLabel(rawLabel, lng = undefined)
@@ -613,7 +600,7 @@ function formatInsightFinding(finding)
     const liveName = (id, fallback = '') =>
     {
         const live = id ? getPerson(id) : null;
-        return live ? resolveInsightPersonDisplayName(live, fallback) : (lead.fallbackNames?.[id] || fallback || '');
+        return live ? peopleDisplayPersonName(live, { fallback }) : (lead.fallbackNames?.[id] || fallback || '');
     };
     const resolvedNames = leadIds.map(id => liveName(id)).filter(Boolean);
 
@@ -633,7 +620,7 @@ function formatInsightFinding(finding)
         if (!params) return null;
         const overrides = {};
         const person = params.personId ? getPerson(params.personId) : null;
-        if (person) overrides.name = resolveInsightPersonDisplayName(person, params.name || '');
+        if (person) overrides.name = peopleDisplayPersonName(person, { fallback: params.name || '' });
         const placeOwner = params.placeOwnerId && params.placeFieldPath ? getPerson(params.placeOwnerId) : null;
         if (placeOwner)
         {

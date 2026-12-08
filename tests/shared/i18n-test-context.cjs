@@ -31,12 +31,14 @@ function loadI18nResources()
 // Runs src/localization/i18n.js and sample-provenance.js inside the context. The
 // context supplies `state`, `sampleData` and `currentProjectId` as the app does;
 // records never registered by a seed script are treated as authored content.
-function installI18n(context)
+// Pass { provenance: false } when the suite supplies its own provenance doubles.
+function installI18n(context, { provenance = true } = {})
 {
     context.i18next = require(path.join(root, 'node_modules/i18next'));
     context.GENEO_I18N_RESOURCES = loadI18nResources();
     context.globalThis = context;
-    for (const file of ['src/localization/i18n.js', 'src/localization/sample-provenance.js'])
+    const files = provenance ? ['src/localization/i18n.js', 'src/localization/sample-provenance.js'] : ['src/localization/i18n.js'];
+    for (const file of files)
     {
         const filename = path.join(root, file);
         vm.runInContext(fs.readFileSync(filename, 'utf8'), context, { filename });

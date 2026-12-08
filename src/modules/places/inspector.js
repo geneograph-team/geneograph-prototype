@@ -51,17 +51,6 @@ function placeInspectorCountLabel(
     }`;
 }
 
-function placeInspectorPersonName(
-    person
-)
-{
-    return (
-        formatPersonFullName(person)
-        || person?.name
-        || 'Unnamed person'
-    );
-}
-
 function placeInspectorEventLabel(
     event
 )
@@ -243,9 +232,7 @@ function placeInspectorEventPresentation(event, personId, resolvePerson = getPer
                         child
                     )
                 } ${
-                    placeInspectorPersonName(
-                        child
-                    )
+                    personRecordLabel(child, 'Unnamed person')
                 }`
                 : String(
                     event.description || ''
@@ -286,9 +273,7 @@ function placeInspectorEventPresentation(event, personId, resolvePerson = getPer
                         : 'Spouses'
                 } ${
                     spouses
-                        .map(
-                            placeInspectorPersonName
-                        )
+                        .map(person => personRecordLabel(person, 'Unnamed person'))
                         .join(' and ')
                 }`
                 : ''
@@ -313,9 +298,7 @@ function placeInspectorEventPresentation(event, personId, resolvePerson = getPer
           relatedPeople.length
               ? `Related to ${
                   relatedPeople
-                      .map(
-                          placeInspectorPersonName
-                      )
+                      .map(person => personRecordLabel(person, 'Unnamed person'))
                       .join(', ')
               }`
               : ''
@@ -348,7 +331,7 @@ function placeInspectorEventGroups(events, resolvePerson = getPerson, trace = nu
     for (const group of sortedGroups)
     {
         group.events.sort(compareDates);
-        group.name = placeInspectorPersonName(group.person);
+        group.name = personRecordLabel(group.person, 'Unnamed person');
     }
     sortedGroups.sort((a, b) => compareDates(a.events[0], b.events[0]) || a.name.localeCompare(b.name));
     otherEvents.sort(compareDates);

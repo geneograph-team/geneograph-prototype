@@ -847,14 +847,7 @@ function treePaletteRowsMarkup(palette, preset, origins, originIds, peopleById)
 
 function treeSettingsPersonName(person)
 {
-    const name = formatPersonFullName(person);
-    if (!name) return t('Unnamed person');
-    if (person.meta?.placeholderRole === 'father'
-        && !['prefix', 'first', 'middle', 'last', 'suffix'].some(key => normalizeNameSegment(person.names?.[key])))
-        return t('Unknown father');
-    return typeof localizedBuiltInSampleField === 'function'
-        ? localizedBuiltInSampleField('person', person, 'fullName', { projectId: person.projectId })
-        : name;
+    return peopleDisplayPersonName(person, { fallback: t('Unnamed person') });
 }
 
 function openTreeSettingsModal()

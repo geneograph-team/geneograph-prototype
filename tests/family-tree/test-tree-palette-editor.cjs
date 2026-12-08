@@ -10,7 +10,8 @@ const context = vm.createContext({ assert, t: value => value,
     icon: { eye: 'eye', eyeOff: 'eye-off', undo: 'undo' },
     escapeHtml: value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'),
     treePersonHasSampleNames: () => false, translateText: value => value,
-    formatPersonFullName: person => person.name });
+    formatPersonFullName: person => person.name,
+    peopleDisplayPersonName: (person, { fallback = '' } = {}) => person.name || fallback });
 vm.runInContext(state.slice(state.indexOf('const TREE_PALETTE_DEFAULTS'), state.indexOf('function treeDisplaySettings'))
     + read('src/modules/family-tree/tree-branches.js')
     + state.slice(state.indexOf('function treePaletteRowsMarkup'), state.indexOf('function openTreeSettingsModal')), context);

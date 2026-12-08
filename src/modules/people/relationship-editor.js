@@ -3894,7 +3894,7 @@ function bindAddPersonSideCards(options = {}, editPerson = null)
         });
 }
 
-function unlinkPersonName(personOrId)
+function relationshipPersonName(personOrId)
 {
     const person = typeof personOrId === 'string' ? getPerson(personOrId) : personOrId;
     return peopleDisplayPersonName(person) || peopleText('relationships.unknownPerson');
@@ -4569,13 +4569,13 @@ function renderUnlinkRelationshipChildren(context)
 {
     if (context.kind !== 'partner' || !context.childrenIds.length) return '';
 
-    const personAName = unlinkPersonName(context.personAId);
-    const personBName = unlinkPersonName(context.personBId);
+    const personAName = relationshipPersonName(context.personAId);
+    const personBName = relationshipPersonName(context.personBId);
 
     return `<div class="unlink-relationship-children">
         <div class="unlink-relationship-children-title">${escapeHtml(peopleText('relationships.childrenThroughRelationship'))}</div>
         <ul class="unlink-relationship-child-list">
-          ${context.childrenIds.map(childId => `<li data-user-content>${escapeHtml(unlinkPersonName(childId))}</li>`).join('')}
+          ${context.childrenIds.map(childId => `<li data-user-content>${escapeHtml(relationshipPersonName(childId))}</li>`).join('')}
         </ul>
 
         <div class="unlink-relationship-options" role="radiogroup" aria-label="${escapeHtml(peopleText('relationships.chooseParentToKeepChildren'))}">
@@ -4595,17 +4595,17 @@ function unlinkRelationshipDescription(context)
 {
     if (context.kind === 'parent')
     {
-        return peopleText('relationships.unlinkParentBody', { parent: unlinkPersonName(context.parentId), child: unlinkPersonName(context.childId) });
+        return peopleText('relationships.unlinkParentBody', { parent: relationshipPersonName(context.parentId), child: relationshipPersonName(context.childId) });
     }
 
     if (context.kind === 'child')
     {
-        return peopleText('relationships.unlinkChildBody', { child: unlinkPersonName(context.childId), parent: unlinkPersonName(context.parentId) });
+        return peopleText('relationships.unlinkChildBody', { child: relationshipPersonName(context.childId), parent: relationshipPersonName(context.parentId) });
     }
 
     if (context.kind === 'partner')
     {
-        const base = peopleText('relationships.unlinkPartnerBody', { first: unlinkPersonName(context.personAId), second: unlinkPersonName(context.personBId) });
+        const base = peopleText('relationships.unlinkPartnerBody', { first: relationshipPersonName(context.personAId), second: relationshipPersonName(context.personBId) });
 
         if (context.childrenIds.length)
         {
@@ -4871,16 +4871,10 @@ function buildRelationshipEditContext(raw = {})
     };
 }
 
-function relationshipEditPersonName(personId)
-{
-    return peopleDisplayPersonName(getPerson(personId))
-        || peopleText('relationships.unknownPerson');
-}
-
 function treeParentalFamilyLabel(family, childId, parents)
 {
     return parents.filter(Boolean).map(id => {
-        const name = relationshipEditPersonName(id);
+        const name = relationshipPersonName(id);
         return name + ' · ' + peopleParentChildTypeLabel(parentChildRelationshipType(family, id, childId));
     }).join(' / ');
 }
@@ -4921,8 +4915,8 @@ function renderParentChildRelationshipEditFields(
         context.parentId,
         context.childId
     );
-    const parentName = relationshipEditPersonName(context.parentId);
-    const childName = relationshipEditPersonName(context.childId);
+    const parentName = relationshipPersonName(context.parentId);
+    const childName = relationshipPersonName(context.childId);
     const description = peopleText('relationships.parentChildPrompt', { parent: parentName, child: childName });
     const fieldLabel = state.language === 'ru'
         ? peopleText('relationships.parentChildRelationshipType')
@@ -5037,10 +5031,10 @@ function renderPartnerRelationshipEditFields(
 function renderRelationshipEditModal(context)
 {
     const personName =
-        relationshipEditPersonName(context.personId);
+        relationshipPersonName(context.personId);
 
     const relatedName =
-        relationshipEditPersonName(
+        relationshipPersonName(
             context.relatedPersonId
         );
 

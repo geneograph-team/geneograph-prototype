@@ -101,20 +101,11 @@ function projectPeopleForPlaceFilters()
             person.projectId === currentProjectId()
         )
         .sort((a, b) =>
-            placeFilterPersonName(a)
+            personRecordLabel(a, 'Unnamed person')
                 .localeCompare(
-                    placeFilterPersonName(b)
+                    personRecordLabel(b, 'Unnamed person')
                 )
         );
-}
-
-function placeFilterPersonName(person)
-{
-    return (
-        formatPersonFullName(person)
-        || person?.name
-        || 'Unnamed person'
-    );
 }
 
 function placeFilterPersonSurname(person)
@@ -259,7 +250,7 @@ function renderPlaceFilterFields(
             .map(person =>
                 placeFilterOption(
                     person.id,
-                    placeFilterPersonName(person),
+                    personRecordLabel(person, 'Unnamed person'),
                     normalized.personId
                 )
             )
@@ -568,7 +559,7 @@ function activePlaceFilterEntries(
             'personId',
             'Person',
             person
-                ? placeFilterPersonName(person)
+                ? personRecordLabel(person, 'Unnamed person')
                 : 'Unknown person'
         ]);
     }

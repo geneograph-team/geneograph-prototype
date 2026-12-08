@@ -30,6 +30,18 @@ function formatPersonFullName(person)
         .trim();
 }
 
+// Canonical record label: scan text, sorting and views not yet on the i18next
+// catalog. Display surfaces use peopleDisplayPersonName instead.
+function personRecordLabel(person, fallback = '')
+{
+    return formatPersonFullName(person) || normalizeNameSegment(person?.name) || fallback;
+}
+
+function getPersonDisplayName(personId)
+{
+    return personRecordLabel(getPerson(personId), 'Unknown');
+}
+
 // Shared interactive person search. Callers retain project/eligibility, ordering and limits.
 function normalizePersonSearch(value)
 {

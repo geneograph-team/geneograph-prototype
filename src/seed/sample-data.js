@@ -827,11 +827,6 @@ function getPerson(personId)
     return sampleData.people.find(person => person.id === personId) || null;
 }
 
-function getPersonDisplayName(personId)
-{
-    return formatPersonFullName(getPerson(personId)) || 'Unknown';
-}
-
 if (typeof registerBuiltInSampleFieldOriginals === 'function')
 {
     registerBuiltInSampleFieldOriginals(sampleData);

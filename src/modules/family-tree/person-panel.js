@@ -677,10 +677,8 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
                 type="button"
                 data-tree-view-profile="${escapeHtml(person.id)}"
                 data-i18n-migrated
-                aria-label="${escapeHtml(typeof peopleDisplayPersonName === 'function' && typeof peopleText === 'function'
-                    ? `${peopleText('directory.viewProfile')}: ${peopleDisplayPersonName(person) || person.name}`
-                    : `View ${person.name} profile`)}">
-                <span>${escapeHtml(typeof peopleText === 'function' ? peopleText('directory.viewProfile') : 'View profile')}</span>
+                aria-label="${escapeHtml(`${peopleText('directory.viewProfile')}: ${peopleDisplayPersonName(person, { fallback: person.name })}`)}">
+                <span>${escapeHtml(peopleText('directory.viewProfile'))}</span>
               </button>
             </div>
           </div>
@@ -693,11 +691,7 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
 
             <div class="tree-person-hero-copy">
               <h2 data-user-content>
-                ${escapeHtml(
-                    typeof peopleDisplayPersonName === 'function'
-                        ? (peopleDisplayPersonName(person) || person.name)
-                        : person.name
-                )}
+                ${escapeHtml(peopleDisplayPersonName(person, { fallback: person.name }))}
               </h2>
 
               ${renderFamilyTreeHeroLifeDetails(
@@ -845,9 +839,7 @@ function renderPersonInsightsSection(person)
                 const isContradiction = item.severity === 'contradiction';
                 const sevClass = isContradiction ? 'is-contradiction' : 'is-warning';
                 const sevLabel = isContradiction ? t('Contradiction') : t('Warning');
-                const formatted = typeof formatInsightFinding === 'function'
-                    ? formatInsightFinding(item)
-                    : { ruleTitle: t(item.ruleTitle), subtitle: (item.evidence || []).slice(0, 2).join(' · '), summary: item.summary };
+                const formatted = formatInsightFinding(item);
                 const rowSub = formatted.subtitle || formatted.summary;
                 return `<div class="person-insight-row" role="listitem">
                     <button
@@ -1289,12 +1281,6 @@ function timelineYear(event)
     return timelineYearFromValue(event) || '—';
 }
 
-function timelinePlaceLabel(event)
-{
-    return cleanEditFieldValue(getPlaceDisplay(event?.placeId))
-        || cleanEditFieldValue(event?.placeText);
-}
-
 function timelineEventIcon(event)
 {
     const map = {
@@ -1398,7 +1384,7 @@ function timelineEventDateLine(event)
 function timelineEventDatePlaceLines(event)
 {
     const date = timelineEventDateLine(event);
-    const place = timelinePlaceLabel(event);
+    const place = getPlaceEventDisplay(event);
 
     return [...date.split('\n'), place].filter(Boolean);
 }

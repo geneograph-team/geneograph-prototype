@@ -151,10 +151,7 @@ function peopleBirthPlaceFilterOptions()
                 count
             ]) =>
             {
-                const place =
-                    typeof getPlace === 'function'
-                        ? getPlace(placeId)
-                        : sampleData.places.find(item => item.id === placeId);
+                const place = getPlace(placeId);
                 const fallbackLabel = cleanEditFieldValue(getPlaceDisplay(placeId));
                 const displayLabel = peopleDisplayPlaceEvent(
                     'place',
@@ -582,7 +579,7 @@ function peopleDirectoryContext(projectId = currentProjectId())
             const id = event?.placeId;
             if (id && !placeLabels.has(id))
             {
-                const place = typeof getPlace === 'function' ? getPlace(id) : null;
+                const place = getPlace(id);
                 const label = place
                     ? cleanEditFieldValue(
                         localizedBuiltInSampleField('place', place, 'name', { projectId: place.projectId, currentValue: place.name || '' })

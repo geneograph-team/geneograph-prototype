@@ -1555,7 +1555,7 @@ function openEventLinkModal({
                 presentation.title,
                 presentation.date,
                 presentation.relationship,
-                timelinePlaceLabel(
+                getPlaceEventDisplay(
                     event
                 ),
                 event?.title,
@@ -1966,7 +1966,7 @@ function openEventLinkModal({
                 );
 
             const place =
-                timelinePlaceLabel(
+                getPlaceEventDisplay(
                     event
                 );
 

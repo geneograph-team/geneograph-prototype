@@ -105,14 +105,7 @@ function reviewCenterStatusInfo(snapshot)
 function reviewFindingMatchesQuery(finding, query)
 {
     if (!query) return true;
-    const formatted = typeof formatInsightFinding === 'function' ? formatInsightFinding(finding) : null;
-    if (formatted?.searchText) return formatted.searchText.includes(query);
-    return [
-        finding.ruleTitle,
-        finding.summary,
-        ...(finding.evidence || []),
-        ...(finding.affectedPersonIds || []).map(id => insightPersonLabel(getPerson(id)))
-    ].join(' ').toLowerCase().includes(query);
+    return formatInsightFinding(finding).searchText.includes(query);
 }
 
 function openReviewRulesModal(projectId = currentProjectId())
@@ -450,7 +443,7 @@ function renderPeopleReviewInspector(finding, projectId)
         </aside>`;
     }
 
-    const formatted = typeof formatInsightFinding === 'function' ? formatInsightFinding(finding) : null;
+    const formatted = formatInsightFinding(finding);
     const isDismissed = Boolean(finding.dismissal);
     const sevClass = finding.severity === 'contradiction' ? 'is-contradiction' : 'is-warning';
     const sevLabel = finding.severity === 'contradiction'
@@ -473,13 +466,13 @@ function renderPeopleReviewInspector(finding, projectId)
           ${toolbar}
           <div class="app-review-inspector-body">
             <div class="app-review-inspector-summary">
-              <h2>${escapeHtml(formatted ? formatted.ruleTitle : peopleText(`review.findings.rules.${finding.ruleId}.title`, { defaultValue: finding.ruleTitle }))}</h2>
-              <p data-user-content>${escapeHtml(formatted ? formatted.summary : finding.summary)}</p>
+              <h2>${escapeHtml(formatted.ruleTitle)}</h2>
+              <p data-user-content>${escapeHtml(formatted.summary)}</p>
             </div>
             <div class="app-review-inspector-section">
               <h3>${escapeHtml(peopleText('review.recordedEvidence'))}</h3>
               <ul class="people-review-evidence-list">
-                ${(formatted ? formatted.evidenceLines : finding.evidence).map(line => `<li data-user-content>${escapeHtml(line)}</li>`).join('')}
+                ${formatted.evidenceLines.map(line => `<li data-user-content>${escapeHtml(line)}</li>`).join('')}
               </ul>
             </div>
             ${renderDuplicateComparisonCard(finding)}
@@ -545,9 +538,7 @@ function renderPeopleReviewZeroState(snapshot, hasQueryOrFilter)
 
 function renderReviewFindingRow(item, selectedId, inDismissedGroup = false)
 {
-    const formatted = typeof formatInsightFinding === 'function'
-        ? formatInsightFinding(item)
-        : { leadTitle: item.summary, roleLabel: '', subtitle: (item.evidence || []).slice(0, 2).join(' · ') };
+    const formatted = formatInsightFinding(item);
     const isSelected = item.id === selectedId;
     const primary = renderReviewRowActionMarkup(item, inDismissedGroup);
     const sevBadge = inDismissedGroup

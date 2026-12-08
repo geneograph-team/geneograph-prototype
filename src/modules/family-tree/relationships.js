@@ -610,10 +610,7 @@ function connectedRelativeToast(personName, type)
 
 function connectPersonName(person)
 {
-    if (person?.meta?.placeholderRole === 'father'
-        && ![person.names?.first, person.names?.middle, person.names?.last].some(Boolean))
-        return t('Unknown father');
-    return formatPersonFullName(person) || person?.name || 'Unknown person';
+    return isUnnamedFatherPlaceholder(person) ? t('Unknown father') : personRecordLabel(person, 'Unknown person');
 }
 
 function connectPersonLifeLine(person)
