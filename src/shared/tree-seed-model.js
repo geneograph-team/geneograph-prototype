@@ -108,13 +108,13 @@ function activeTreeMarriages(
         });
 }
 
-function marriedSpouseSurnameForTree(
+function marriedSpouseForTree(
     person, context
 )
 {
     if (!person?.id)
     {
-        return '';
+        return null;
     }
 
     const marriage =
@@ -135,9 +135,15 @@ function marriedSpouseSurnameForTree(
                 )
             );
 
+    return marriage?.spouse || null;
+}
+
+function marriedSpouseSurnameForTree(
+    person, context
+)
+{
     return cleanTreeNamePart(
-        marriage
-            ?.spouse
+        marriedSpouseForTree(person, context)
             ?.names
             ?.last
     );
@@ -169,6 +175,7 @@ function treePersonCardNames(person, context)
         cleanTreeNamePart(
             names.last
         );
+    let spouseSurnameOwner = null;
 
     /*
       * This is a display fallback only. Never persist
@@ -179,9 +186,13 @@ function treePersonCardNames(person, context)
         && !effectiveSurname
     )
     {
-        effectiveSurname =
-            marriedSpouseSurnameForTree(
+        spouseSurnameOwner =
+            marriedSpouseForTree(
                 person, context
+            );
+        effectiveSurname =
+            cleanTreeNamePart(
+                spouseSurnameOwner?.names?.last
             );
     }
 
@@ -216,6 +227,7 @@ function treePersonCardNames(person, context)
     const name = format(middleName);
     const separateMaiden = shouldShowMaiden && Boolean(firstName || middleName || effectiveSurname);
     return { name, compactName: name,
+        ...(spouseSurnameOwner && effectiveSurname ? { spouseSurnameOwner } : {}),
         ...(separateMaiden ? { chartName: format(middleName, false), chartMaiden: maidenSurname } : {}) };
 }
 

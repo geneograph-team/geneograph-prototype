@@ -89,7 +89,7 @@ assert.match(field, /placeholder="Например, 14 февр. 1925"/);
 assert.match(field, /aria-label="Изменить сведения: /);
 assert.equal(JSON.stringify(date), dateSnapshot);
 
-const card = { id: 'silver', name: 'Silver Whiskerfield', compactName: 'Silver', first: 'Silver',
+const card = { id: 'silver', projectId: 'p1', name: 'Silver Whiskerfield', compactName: 'Silver', first: 'Silver',
     names: sampleData.people[0].names, layoutX: 0, layoutY: 0 };
 const cardSnapshot = JSON.stringify(card);
 const given = value =>
@@ -102,6 +102,8 @@ assert.equal(given(card), 'Сильвер');
 assert.equal(given({ ...card, id: 'luna', first: 'Luna', name: 'Luna Purrington',
     names: sampleData.people[1].names }), 'Луна');
 assert.equal(given({ ...card, first: '', compactName: 'Silver' }), 'Сильвер');
+assert.equal(given({ ...card, projectId: undefined }), 'Silver',
+    'projection without projectId must not localize even in sample project');
 assert.equal(given({ ...card, names: { first: 'Silver', last: 'Whiskerfield' } }), 'Silver',
     'detached card copy matching only by id and strings must not localize');
 assert.equal(given({ ...card, id: 'custom', first: 'Élodie', names: { first: 'Élodie' } }), 'Élodie');
@@ -111,8 +113,10 @@ assert.notEqual(treeSettingsPersonName(samplePerson), 'Silver Whiskerfield');
 assert.equal(treeSettingsPersonName({ ...samplePerson, id: 'custom' }), 'Silver Whiskerfield');
 assert.equal(treeSettingsPersonName({ ...samplePerson, projectId: 'p-user' }), 'Silver Whiskerfield');
 assert.equal(treeSettingsPersonName({ ...samplePerson, names: { first: 'Luna', last: 'Whiskerfield' } }), 'Luna Whiskerfield');
+assert.equal(given({ ...card, projectId: 'p-user' }), 'Silver');
 state.selectedProjectId = 'p-user';
-assert.equal(given(card), 'Silver');
+assert.equal(given({ ...card, projectId: undefined }), 'Silver');
+assert.equal(given({ ...card, projectId: 'p1' }), 'Сильвер');
 state.selectedProjectId = 'p1';
 assert.equal(given({ ...card, first: 'Luna', names: { first: 'Luna', last: 'Whiskerfield' } }), 'Luna');
 assert.match(renderTreePersonCard({ ...card, id: 'custom' }), /aria-label="Silver Whiskerfield/);

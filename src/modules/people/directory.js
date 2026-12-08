@@ -593,14 +593,8 @@ function peopleDirectoryContext(projectId = currentProjectId())
             const localizedMeta = state.language === 'ru' && typeof translateText === 'function'
                 ? [record.relation, record.living, sourceStatus].filter(Boolean).map(val => translateText(String(val)))
                 : [];
-            const birthPlaceRecord = state.language === 'ru' && person.birth?.placeId
-                ? (sampleData.places || []).find(place => place.id === person.birth.placeId)
-                : null;
-            const localizedBirthPlace = birthPlaceRecord && typeof localizedBuiltInSampleField === 'function'
-                ? localizedBuiltInSampleField('place', birthPlaceRecord, 'name', { projectId: birthPlaceRecord.projectId })
-                : '';
             record.personSearchText = personSearchHaystack(person, [record.name, record.birthPlace,
-                record.relation, record.living, sourceStatus, localizedBirthPlace, ...localizedMeta]);
+                record.relation, record.living, sourceStatus, ...localizedMeta]);
             return record;
         });
         return Object.freeze({ peopleById, records: Object.freeze(records.map(Object.freeze)), language: state.language });

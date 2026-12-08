@@ -1225,10 +1225,37 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     );
     realSilver.attributes.shift();
 
-    // Provenance hardening: reject projectId mismatches, detached copies, and forged currentValue; propagate authored markers across projections.
+    // Provenance hardening: reject missing project ownership, projectId mismatches, deleted/removed records, replaced nested objects, detached copies, and forged currentValue.
+    const projectionWithoutProject = { ...realSilver, projectId: undefined };
+    assert.equal(bundleCtx.isUnchangedBuiltInSampleField('person', projectionWithoutProject, 'names', null), false);
+    assert.equal(bundleCtx.localizedBuiltInSampleField('person', projectionWithoutProject, 'names.first'), 'Silver');
+
     const copiedToUserProject = { ...realDaisyNote, projectId: 'p-user' };
     assert.equal(bundleCtx.isUnchangedBuiltInSampleField('note', copiedToUserProject, 'body', 'p1'), false);
     assert.equal(bundleCtx.localizedBuiltInSampleField('note', copiedToUserProject, 'body', { projectId: 'p1' }), realDaisyNote.body);
+
+    const tempRemovedNote = realSampleData.notes.find(n => n.id === 'note-rupert-death');
+    const noteIdx = realSampleData.notes.indexOf(tempRemovedNote);
+    realSampleData.notes.splice(noteIdx, 1);
+    assert.equal(bundleCtx.isUnchangedBuiltInSampleField('note', tempRemovedNote, 'title', 'p1'), false);
+    assert.equal(bundleCtx.localizedBuiltInSampleField('note', tempRemovedNote, 'title', { projectId: 'p1' }), tempRemovedNote.title);
+    realSampleData.notes.splice(noteIdx, 0, tempRemovedNote);
+    tempRemovedNote.deleted = true;
+    assert.equal(bundleCtx.isUnchangedBuiltInSampleField('note', tempRemovedNote, 'title', 'p1'), false);
+    delete tempRemovedNote.deleted;
+
+    const origSilverAttr = realSilver.attributes[0];
+    realSilver.attributes[0] = { ...origSilverAttr };
+    assert.equal(
+        bundleCtx.isUnchangedBuiltInSampleField('person', realSilver, 'attributes.education-silver-pawford-tutoring.value', 'p1'),
+        false,
+        'replacing a nested fact object with an identical ID/value copy must revoke sample provenance'
+    );
+    assert.equal(
+        bundleCtx.localizedBuiltInSampleField('person', realSilver, 'attributes.education-silver-pawford-tutoring.value', { projectId: 'p1' }),
+        'Private tutoring'
+    );
+    realSilver.attributes[0] = origSilverAttr;
 
     const detachedForgedSilver = {
         id: 'silver',
@@ -1256,6 +1283,29 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     assert.equal(bundleCtx.isUnchangedBuiltInSampleField('person', lunaOccProjection, 'names', 'p1'), false);
     assert.equal(bundleCtx.localizedBuiltInSampleField('person', lunaOccProjection, 'names.first', { projectId: 'p1' }), 'Luna');
 
+    // Shared sample place alias search: linked seeded place resolves RU alias (Поуфорд) without blanket-translating free text or cross-project records.
+    const silverPlaceHaystack = bundleCtx.personSearchHaystack(realSilver, ['Pawford, North Yorkshire, England']);
+    assert.equal(bundleCtx.personSearchMatches(bundleCtx.personSearchTokens('поуфорд'), silverPlaceHaystack), true,
+        'personSearchHaystack must include sample place alias for linked seeded birth/death place');
+    const unseededFreePlacePerson = {
+        id: 'custom-place-p1', projectId: 'p1',
+        names: { first: 'Custom', last: 'Person' },
+        birth: { placeText: 'Pawford, North Yorkshire, England' }
+    };
+    const freePlaceHaystack = bundleCtx.personSearchHaystack(unseededFreePlacePerson, ['Pawford, North Yorkshire, England']);
+    assert.equal(bundleCtx.personSearchMatches(bundleCtx.personSearchTokens('поуфорд'), freePlaceHaystack), false,
+        'unseeded free-text place must not add Russian place alias');
+    const userProjectLinkedPlacePerson = {
+        id: 'custom-p-user', projectId: 'p-user',
+        names: { first: 'Custom', last: 'Person' },
+        birth: { placeId: 'place-pawford' }
+    };
+    assert.equal(
+        bundleCtx.personSearchMatches(bundleCtx.personSearchTokens('поуфорд'), bundleCtx.personSearchHaystack(userProjectLinkedPlacePerson, ['Pawford'])),
+        false,
+        'non-sample project person must not receive sample place alias'
+    );
+
     // Search haystack colliding additional strings must never blanket-translate in RU.
     const silverHaystackCollision = bundleCtx.personSearchHaystack(realSilver, ['Archive', 'Silver']);
     assert.equal(bundleCtx.personSearchMatches(bundleCtx.personSearchTokens('архив'), silverHaystackCollision), false);
@@ -1265,11 +1315,23 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     assert.equal(bundleCtx.personSearchMatches(bundleCtx.personSearchTokens('архив'), unseededHaystack), false);
     assert.equal(bundleCtx.personSearchMatches(bundleCtx.personSearchTokens('сильвер'), unseededHaystack), false);
 
-    // Picker labels preserve non-translatable technical archive filenames and localize UI event titles cleanly.
+    // Picker labels preserve non-translatable technical archive filenames, placeholder labels, and UI event titles cleanly.
     const archiveFile = realSampleData.archiveFiles.find(f => f.id === 'af1');
     assert.equal(bundleCtx.rpRecordPickerLabel('file', archiveFile), 'pawford_household_register_2004.png');
     assert.equal(bundleCtx.rpRecordPickerLabel('event', { id: 'event-silver-birth', projectId: 'p1', title: 'Birth' }), 'Рождение');
     assert.equal(bundleCtx.rpRecordPickerLabel('person', realSilver, 'first'), 'Сильвер');
+    bundleCtx.t = key => key === 'Unknown father' ? 'Неизвестный отец' : key;
+    assert.equal(
+        bundleCtx.rpRecordPickerLabel('person', { id: 'unk-f', projectId: 'p1', meta: { placeholderRole: 'father' }, names: {} }),
+        'Неизвестный отец'
+    );
+    bundleCtx.state.language = 'en';
+    bundleCtx.t = key => key;
+    assert.equal(
+        bundleCtx.rpRecordPickerLabel('person', { id: 'unk-f', projectId: 'p1', meta: { placeholderRole: 'father' }, names: {} }),
+        'Unknown father'
+    );
+    bundleCtx.state.language = 'ru';
 
     assert.equal(realSampleData.notes.length, 12, 'all 12 real Whiskerfield notes loaded');
     for (const realNote of realSampleData.notes)

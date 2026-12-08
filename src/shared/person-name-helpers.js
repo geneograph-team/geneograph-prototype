@@ -52,6 +52,14 @@ function personSearchHaystack(person, additional = [], { localizeSample = true }
         const full = formatPersonFullName(person);
         if (full) localized.push(localizedBuiltInSampleField('person', person, 'fullName', { projectId: person?.projectId }));
     }
+    if (localizeSample && typeof localizedBuiltInSamplePlaceAlias === 'function')
+    {
+        for (const placeId of [person?.birth?.placeId, person?.death?.placeId])
+        {
+            const alias = localizedBuiltInSamplePlaceAlias(placeId, person?.projectId);
+            if (alias) localized.push(alias);
+        }
+    }
     return normalizePersonSearch([...fields, ...localized].join(' '));
 }
 

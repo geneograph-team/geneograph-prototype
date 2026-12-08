@@ -659,19 +659,12 @@ function treePersonDisplayNames(person)
     const maiden = localizeSegment('maiden', rawMaiden);
     const suffix = localizeSegment('suffix', rawSuffix);
 
-    // Preserve female spouse-surname fallback computed by treePersonCardNames when names.last is empty.
-    if (!last && String(person.gender || '').toLocaleLowerCase() === 'female')
+    // Resolve derived spouse surname through its owning person record rather than string-parsing.
+    if (!last && person.spouseSurnameOwner)
     {
-        let fallbackBase = String(person.chartName || raw).trim();
-        if (rawPrefix && fallbackBase.startsWith(rawPrefix + ' '))
-            fallbackBase = fallbackBase.slice(rawPrefix.length).trim();
-        if (rawSuffix && fallbackBase.endsWith(' ' + rawSuffix))
-            fallbackBase = fallbackBase.slice(0, -rawSuffix.length).trim();
-        if (rawMaiden && !person.chartName && fallbackBase.includes(` (${rawMaiden})`))
-            fallbackBase = fallbackBase.replace(` (${rawMaiden})`, '').trim();
-        const canonicalCorePrefix = [rawFirst, rawMiddle].filter(Boolean).join(' ');
-        if (canonicalCorePrefix && fallbackBase.startsWith(canonicalCorePrefix + ' '))
-            last = fallbackBase.slice(canonicalCorePrefix.length).trim();
+        last = localizedBuiltInSampleField('person', person.spouseSurnameOwner, 'names.last', {
+            projectId: person.spouseSurnameOwner.projectId
+        }) || normalizeNameSegment(person.spouseSurnameOwner.names?.last);
     }
 
     const family = last || maiden;
