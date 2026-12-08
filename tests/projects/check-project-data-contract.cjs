@@ -42,6 +42,11 @@ const treePaletteSource = fs.readFileSync(path.join(__dirname, '../../src/core/s
 const treeToneSource = fs.readFileSync(path.join(__dirname, '../../src/modules/family-tree/tree-branches.js'), 'utf8');
 vm.runInContext(treePaletteSource.slice(treePaletteSource.indexOf('const TREE_PALETTE_DEFAULTS'), treePaletteSource.indexOf('function normalizeTreePalette'))
     + treeToneSource.slice(treeToneSource.indexOf('function treePaletteLinearRgb'), treeToneSource.indexOf('function applyTreePalette')), context);
+// Place display owners used by Geneograph person place labels.
+const placeDisplayStart = treePaletteSource.indexOf('function placeDisplayText(');
+const placeDisplayEnd = treePaletteSource.indexOf('function placeTextMatches(');
+assert.ok(placeDisplayStart >= 0 && placeDisplayEnd > placeDisplayStart, 'place display owners must stay in state-tree-core.js');
+vm.runInContext(treePaletteSource.slice(placeDisplayStart, placeDisplayEnd), context);
 for (const file of files) assert.ok(scriptOrder.has(file + '.js'), file + ' must be part of the app startup');
 files.sort((left, right) => scriptOrder.get(left + '.js') - scriptOrder.get(right + '.js'));
 
