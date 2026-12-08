@@ -1928,6 +1928,8 @@ const SAMPLE_KIND_CATALOG_SECTION = Object.freeze({
 const SAMPLE_PERSON_NAME_FIELDS = Object.freeze(['prefix', 'first', 'middle', 'last', 'maiden', 'suffix']);
 
 const builtInSampleFieldOriginals = new Map();
+const builtInSampleRecords = new Map();
+const builtInSampleRecordProjects = new Map();
 const authoredSampleFields = new WeakMap();
 
 function sampleCanonicalKind(kind)
@@ -1960,14 +1962,44 @@ function formatBuiltInSamplePersonFullName(person)
         .trim();
 }
 
-function readSampleRecordField(record, fieldPath)
+function readSampleRecordField(record, fieldPath, kind = '')
 {
-    if (!record || !fieldPath) return '';
+    if (!record || typeof record !== 'object' || !fieldPath) return '';
     if (fieldPath === 'fullName') return formatBuiltInSamplePersonFullName(record);
+    const parts = String(fieldPath).split('.');
+    const canonKind = sampleCanonicalKind(kind);
     let current = record;
-    for (const part of String(fieldPath).split('.'))
+    if ((canonKind === 'board' || !Object.prototype.hasOwnProperty.call(record, parts[0]))
+        && (parts[0] === 'people' || parts[0] === 'nodes' || parts[0] === 'assets')
+        && record.diagram && typeof record.diagram === 'object'
+        && Array.isArray(record.diagram[parts[0]]))
+    {
+        current = record.diagram;
+    }
+    for (const part of parts)
     {
         if (current == null || typeof current !== 'object') return '';
+        if (Array.isArray(current))
+        {
+            const byId = current.find(item => item && typeof item === 'object' && String(item.id || '') === part);
+            if (byId)
+            {
+                current = byId;
+                continue;
+            }
+            if (/^\d+$/.test(part))
+            {
+                const index = Number(part);
+                const entry = index >= 0 && index < current.length ? current[index] : undefined;
+                if (entry != null && typeof entry !== 'object')
+                {
+                    current = entry;
+                    continue;
+                }
+            }
+            return '';
+        }
+        if (!Object.prototype.hasOwnProperty.call(current, part)) return '';
         current = current[part];
     }
     return current == null || typeof current === 'object' ? '' : String(current);
@@ -1989,6 +2021,17 @@ function recordSampleFieldOriginal(kind, id, fieldPath, value)
         builtInSampleFieldOriginals.set(key, String(value ?? ''));
 }
 
+function registerBuiltInSampleRecordOwner(kind, record, projectId)
+{
+    if (!kind || !record || typeof record !== 'object' || !record.id || !projectId) return;
+    const recKey = `${sampleCanonicalKind(kind)}:${record.id}`;
+    if (!builtInSampleRecords.has(recKey))
+    {
+        builtInSampleRecords.set(recKey, record);
+        builtInSampleRecordProjects.set(recKey, String(projectId));
+    }
+}
+
 function registerBuiltInSampleFieldOriginals(
     data = typeof sampleData !== 'undefined' ? sampleData : null
 )
@@ -2004,38 +2047,45 @@ function registerBuiltInSampleFieldOriginals(
     data.projects.forEach(project =>
     {
         if (!project || !sampleProjectIds.has(project.id)) return;
+        registerBuiltInSampleRecordOwner('project', project, project.id);
         recordSampleFieldOriginal('project', project.id, 'name', project.name);
         recordSampleFieldOriginal('project', project.id, 'desc', project.desc);
     });
     (data.people || []).forEach(person =>
     {
         if (!owned(person)) return;
+        registerBuiltInSampleRecordOwner('person', person, person.projectId);
         for (const seg of [...SAMPLE_PERSON_NAME_FIELDS, 'display'])
             recordSampleFieldOriginal('person', person.id, `names.${seg}`, person.names?.[seg] ?? '');
         recordSampleFieldOriginal('person', person.id, 'fullName', formatBuiltInSamplePersonFullName(person));
-        (person.events || []).forEach((ev, idx) =>
+        (person.events || []).forEach(ev =>
         {
-            if (ev?.placeText) recordSampleFieldOriginal('person', person.id, `events.${idx}.placeText`, ev.placeText);
+            if (ev?.id && ev?.placeText)
+                recordSampleFieldOriginal('person', person.id, `events.${ev.id}.placeText`, ev.placeText);
         });
-        (person.attributes || []).forEach((attr, idx) =>
+        (person.attributes || []).forEach(attr =>
         {
+            if (!attr?.id) return;
             for (const key of ['value', 'institutionName', 'placeText', 'notes'])
             {
-                if (attr?.[key]) recordSampleFieldOriginal('person', person.id, `attributes.${idx}.${key}`, attr[key]);
+                if (attr[key]) recordSampleFieldOriginal('person', person.id, `attributes.${attr.id}.${key}`, attr[key]);
             }
         });
     });
     (data.families || []).forEach(family =>
     {
         if (!owned(family)) return;
-        (family.events || []).forEach((ev, idx) =>
+        registerBuiltInSampleRecordOwner('family', family, family.projectId);
+        (family.events || []).forEach(ev =>
         {
-            if (ev?.placeText) recordSampleFieldOriginal('family', family.id, `events.${idx}.placeText`, ev.placeText);
+            if (ev?.id && ev?.placeText)
+                recordSampleFieldOriginal('family', family.id, `events.${ev.id}.placeText`, ev.placeText);
         });
     });
     (data.places || []).forEach(place =>
     {
         if (!owned(place)) return;
+        registerBuiltInSampleRecordOwner('place', place, place.projectId);
         recordSampleFieldOriginal('place', place.id, 'name', place.name);
         (place.alternativeNames || []).forEach((alt, idx) =>
             recordSampleFieldOriginal('place', place.id, `alternativeNames.${idx}`, alt));
@@ -2043,6 +2093,7 @@ function registerBuiltInSampleFieldOriginals(
     (data.placeSavedFilters || []).forEach(filter =>
     {
         if (!owned(filter)) return;
+        registerBuiltInSampleRecordOwner('placeSavedFilter', filter, filter.projectId);
         recordSampleFieldOriginal('placeSavedFilter', filter.id, 'name', filter.name);
         recordSampleFieldOriginal('placeSavedFilter', filter.id, 'description', filter.description);
         if (filter.filters?.surname)
@@ -2051,6 +2102,7 @@ function registerBuiltInSampleFieldOriginals(
     (data.media || []).forEach(photo =>
     {
         if (!owned(photo)) return;
+        registerBuiltInSampleRecordOwner('photo', photo, photo.projectId);
         recordSampleFieldOriginal('photo', photo.id, 'title', photo.title);
         recordSampleFieldOriginal('photo', photo.id, 'caption', photo.caption);
         recordSampleFieldOriginal('photo', photo.id, 'placeText', photo.placeText);
@@ -2058,30 +2110,34 @@ function registerBuiltInSampleFieldOriginals(
     (data.albums || []).forEach(album =>
     {
         if (!owned(album)) return;
+        registerBuiltInSampleRecordOwner('album', album, album.projectId);
         recordSampleFieldOriginal('album', album.id, 'name', album.name);
         recordSampleFieldOriginal('album', album.id, 'description', album.description);
     });
     (data.archiveFolders || []).forEach(folder =>
     {
         if (!owned(folder)) return;
+        registerBuiltInSampleRecordOwner('archiveFolder', folder, folder.projectId);
         recordSampleFieldOriginal('archiveFolder', folder.id, 'name', folder.name);
     });
     (data.archiveFiles || []).forEach(file =>
     {
         if (!owned(file)) return;
-        recordSampleFieldOriginal('archiveFile', file.id, 'name', file.name);
-        recordSampleFieldOriginal('archiveFile', file.id, 'title', file.title);
+        registerBuiltInSampleRecordOwner('archiveFile', file, file.projectId);
+        if (file.title) recordSampleFieldOriginal('archiveFile', file.id, 'title', file.title);
         recordSampleFieldOriginal('archiveFile', file.id, 'description', file.description);
     });
     (data.sources || []).forEach(source =>
     {
         if (!owned(source)) return;
+        registerBuiltInSampleRecordOwner('source', source, source.projectId);
         for (const key of ['title', 'providedBy', 'reference', 'notes'])
             recordSampleFieldOriginal('source', source.id, key, source[key]);
     });
     (data.notes || []).forEach(note =>
     {
         if (!owned(note)) return;
+        registerBuiltInSampleRecordOwner('note', note, note.projectId);
         recordSampleFieldOriginal('note', note.id, 'title', note.title);
         recordSampleFieldOriginal('note', note.id, 'body', note.body);
         (note.checklist || []).forEach(item =>
@@ -2092,18 +2148,21 @@ function registerBuiltInSampleFieldOriginals(
     (data.noteCollections || []).forEach(collection =>
     {
         if (!owned(collection)) return;
+        registerBuiltInSampleRecordOwner('noteCollection', collection, collection.projectId);
         recordSampleFieldOriginal('noteCollection', collection.id, 'name', collection.name);
         recordSampleFieldOriginal('noteCollection', collection.id, 'description', collection.description);
     });
     (data.boardCollections || []).forEach(collection =>
     {
         if (!owned(collection)) return;
+        registerBuiltInSampleRecordOwner('boardCollection', collection, collection.projectId);
         recordSampleFieldOriginal('boardCollection', collection.id, 'name', collection.name);
         recordSampleFieldOriginal('boardCollection', collection.id, 'description', collection.description);
     });
     (data.boards || []).forEach(board =>
     {
         if (!owned(board)) return;
+        registerBuiltInSampleRecordOwner('board', board, board.projectId);
         recordSampleFieldOriginal('board', board.id, 'title', board.title);
         recordSampleFieldOriginal('board', board.id, 'description', board.description);
         (board.diagram?.people || []).forEach(bp =>
@@ -2128,6 +2187,28 @@ function registerBuiltInSampleFieldOriginals(
     });
 }
 
+function resolveAuthoritativeSampleOwner(canonKind, record, projectId = null)
+{
+    const recordId = sampleRecordId(canonKind, record);
+    if (!record || typeof record !== 'object' || !recordId) return null;
+    const recKey = `${canonKind}:${recordId}`;
+    const seedRef = builtInSampleRecords.get(recKey);
+    const expectedProjectId = builtInSampleRecordProjects.get(recKey);
+    if (!seedRef || !expectedProjectId || !isBuiltInSampleProject(expectedProjectId)) return null;
+    const recordProjectId = canonKind === 'project' ? record.id : record.projectId;
+    if (recordProjectId != null && recordProjectId !== '' && String(recordProjectId) !== expectedProjectId)
+        return null;
+    if (projectId != null && projectId !== '' && String(projectId) !== expectedProjectId)
+        return null;
+    if ((recordProjectId == null || recordProjectId === '') && (projectId == null || projectId === '')
+        && !isBuiltInSampleProject(null))
+        return null;
+    if (record === seedRef) return seedRef;
+    if (canonKind === 'person' && record.names && seedRef.names && record.names === seedRef.names)
+        return seedRef;
+    return null;
+}
+
 function isUnchangedBuiltInSampleField(
     kind,
     record,
@@ -2137,16 +2218,17 @@ function isUnchangedBuiltInSampleField(
 )
 {
     const canonKind = sampleCanonicalKind(kind);
-    const recordId = sampleRecordId(canonKind, record);
-    if (!record || !recordId || !fieldPath) return false;
-    const resolvedProjectId = projectId
-        || (canonKind === 'project' ? record.id : record.projectId)
-        || null;
-    if (!isBuiltInSampleProject(resolvedProjectId)) return false;
-    const authored = authoredSampleFields.get(record);
+    if (!fieldPath) return false;
+    const seedRef = resolveAuthoritativeSampleOwner(canonKind, record, projectId);
+    if (!seedRef) return false;
+    const recordId = String(seedRef.id || '');
+    const recordAuthored = authoredSampleFields.get(record);
+    const seedAuthored = authoredSampleFields.get(seedRef);
+    const isMarkedAuthored = path => Boolean(recordAuthored?.has(path) || seedAuthored?.has(path));
+
     if (canonKind === 'person' && fieldPath === 'names')
     {
-        if (authored && (authored.has('names') || SAMPLE_PERSON_NAME_FIELDS.some(seg => authored.has(`names.${seg}`))))
+        if (isMarkedAuthored('names') || SAMPLE_PERSON_NAME_FIELDS.some(seg => isMarkedAuthored(`names.${seg}`)))
             return false;
         return SAMPLE_PERSON_NAME_FIELDS.every(seg =>
         {
@@ -2157,17 +2239,19 @@ function isUnchangedBuiltInSampleField(
     }
     if (canonKind === 'person' && fieldPath === 'fullName')
     {
-        if (!isUnchangedBuiltInSampleField('person', record, 'names', resolvedProjectId)) return false;
-        if (authored?.has('fullName')) return false;
+        if (!isUnchangedBuiltInSampleField('person', record, 'names', projectId)) return false;
+        if (isMarkedAuthored('fullName')) return false;
         const key = `person:${recordId}:fullName`;
-        const val = currentValue !== undefined ? String(currentValue ?? '') : formatBuiltInSamplePersonFullName(record);
-        return builtInSampleFieldOriginals.has(key) && builtInSampleFieldOriginals.get(key) === val;
+        const actualFull = formatBuiltInSamplePersonFullName(record);
+        if (currentValue !== undefined && String(currentValue ?? '') !== actualFull) return false;
+        return builtInSampleFieldOriginals.has(key) && builtInSampleFieldOriginals.get(key) === actualFull;
     }
-    if (authored?.has(fieldPath)) return false;
+    if (isMarkedAuthored(fieldPath)) return false;
     const key = `${canonKind}:${recordId}:${fieldPath}`;
-    const val = currentValue !== undefined ? String(currentValue ?? '') : readSampleRecordField(record, fieldPath);
+    const actualVal = readSampleRecordField(record, fieldPath, canonKind);
+    if (currentValue !== undefined && String(currentValue ?? '') !== actualVal) return false;
     return builtInSampleFieldOriginals.has(key)
-        && builtInSampleFieldOriginals.get(key) === val;
+        && builtInSampleFieldOriginals.get(key) === actualVal;
 }
 
 function markBuiltInSampleFieldAuthored(
@@ -2176,13 +2260,21 @@ function markBuiltInSampleFieldAuthored(
 )
 {
     if (!record || typeof record !== 'object' || !fieldPath) return;
-    let fields = authoredSampleFields.get(record);
-    if (!fields)
+    const markTarget = target =>
     {
-        fields = new Set();
-        authoredSampleFields.set(record, fields);
-    }
-    fields.add(fieldPath);
+        let fields = authoredSampleFields.get(target);
+        if (!fields)
+        {
+            fields = new Set();
+            authoredSampleFields.set(target, fields);
+        }
+        fields.add(fieldPath);
+    };
+    markTarget(record);
+    const personId = sampleRecordId('person', record);
+    const personSeed = personId ? builtInSampleRecords.get(`person:${personId}`) : null;
+    if (personSeed && personSeed !== record && record.names && personSeed.names && record.names === personSeed.names)
+        markTarget(personSeed);
 }
 
 function localizedBuiltInSampleField(
@@ -2194,9 +2286,9 @@ function localizedBuiltInSampleField(
 {
     const source = currentValue !== undefined
         ? String(currentValue ?? '')
-        : readSampleRecordField(record, fieldPath);
+        : readSampleRecordField(record, fieldPath, kind);
     if (!source || (typeof state !== 'undefined' && state?.language === 'en')) return source;
-    if (!isUnchangedBuiltInSampleField(kind, record, fieldPath, projectId, source)) return source;
+    if (!isUnchangedBuiltInSampleField(kind, record, fieldPath, projectId, currentValue)) return source;
     const key = sampleFieldKey(kind, record, fieldPath);
     if (key && typeof geneoI18nInstance !== 'undefined' && geneoI18nInstance?.exists?.(key)
         && typeof i18nT === 'function')
@@ -2211,7 +2303,7 @@ function createLocalizedFieldSession(
     { projectId = null, multiline = false } = {}
 )
 {
-    const originalValue = String(record?.[fieldName] ?? '');
+    const originalValue = readSampleRecordField(record, fieldName, kind);
     const displayedValue = localizedBuiltInSampleField(kind, record, fieldName, { projectId, multiline });
     return {
         kind,

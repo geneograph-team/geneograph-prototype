@@ -853,8 +853,8 @@ function treeSettingsPersonName(person)
         && !['prefix', 'first', 'middle', 'last', 'suffix'].some(key => normalizeNameSegment(person.names?.[key])))
         return t('Unknown father');
     return typeof localizedBuiltInSampleField === 'function'
-        ? localizedBuiltInSampleField('person', person, 'fullName', { projectId: person.projectId, currentValue: name })
-        : (person.projectId === 'p1' && treePersonHasSampleNames(person) ? translateText(name) : name);
+        ? localizedBuiltInSampleField('person', person, 'fullName', { projectId: person.projectId })
+        : name;
 }
 
 function openTreeSettingsModal()

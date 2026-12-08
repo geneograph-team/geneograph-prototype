@@ -90,7 +90,7 @@ assert.match(field, /aria-label="Изменить сведения: /);
 assert.equal(JSON.stringify(date), dateSnapshot);
 
 const card = { id: 'silver', name: 'Silver Whiskerfield', compactName: 'Silver', first: 'Silver',
-    names: { first: 'Silver', last: 'Whiskerfield' }, layoutX: 0, layoutY: 0 };
+    names: sampleData.people[0].names, layoutX: 0, layoutY: 0 };
 const cardSnapshot = JSON.stringify(card);
 const given = value =>
 {
@@ -100,8 +100,10 @@ const given = value =>
 };
 assert.equal(given(card), 'Сильвер');
 assert.equal(given({ ...card, id: 'luna', first: 'Luna', name: 'Luna Purrington',
-    names: { first: 'Luna', last: 'Purrington' } }), 'Луна');
+    names: sampleData.people[1].names }), 'Луна');
 assert.equal(given({ ...card, first: '', compactName: 'Silver' }), 'Сильвер');
+assert.equal(given({ ...card, names: { first: 'Silver', last: 'Whiskerfield' } }), 'Silver',
+    'detached card copy matching only by id and strings must not localize');
 assert.equal(given({ ...card, id: 'custom', first: 'Élodie', names: { first: 'Élodie' } }), 'Élodie');
 assert.equal(given({ ...card, id: 'custom' }), 'Silver');
 const samplePerson = sampleData.people[0];

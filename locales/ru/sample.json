@@ -13,7 +13,7 @@
       },
       "fullName": "Сильвер Вискерфильд",
       "attributes": {
-        "0": {
+        "education-silver-pawford-tutoring": {
           "value": "Частное обучение",
           "institutionName": "Учебный кружок Поуфорда",
           "placeText": "Поуфорд, Северный Йоркшир, Англия",
@@ -30,7 +30,7 @@
       },
       "fullName": "Луна Мейбл Вискерфильд",
       "attributes": {
-        "0": {
+        "education-luna-meowbridge-school": {
           "value": "Школьное образование",
           "institutionName": "Школа Мяубриджа",
           "placeText": "Мяубридж, Северный Йоркшир, Англия",
@@ -67,7 +67,7 @@
       },
       "fullName": "Барнаби Вискерфильд",
       "attributes": {
-        "0": {
+        "occu-barnaby": {
           "value": "Архивный служащий",
           "notes": "Демонстрационный факт о работе хранится в центральной записи человека."
         }
@@ -156,7 +156,7 @@
       },
       "fullName": "Пёрл Софттейл",
       "events": {
-        "0": {
+        "pearl-bapm": {
           "placeText": "Олд-Кэттери, Северный Йоркшир, Англия"
         }
       }
@@ -215,21 +215,21 @@
   "families": {
     "rel-silver-luna-partner": {
       "events": {
-        "0": {
+        "rel-silver-luna-partner-marriage": {
           "placeText": "Мяубридж, Северный Йоркшир, Англия"
         }
       }
     },
     "rel-solomon-opal-partner": {
       "events": {
-        "0": {
+        "rel-solomon-opal-partner-marriage": {
           "placeText": "Олд-Кэттери, Северный Йоркшир, Англия"
         }
       }
     },
     "rel-tobias-marigold-partner": {
       "events": {
-        "0": {
+        "rel-tobias-marigold-partner-marriage": {
           "placeText": "Мяубридж, Северный Йоркшир, Англия"
         }
       }

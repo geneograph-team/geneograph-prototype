@@ -13,7 +13,7 @@
       },
       "fullName": "Silver Whiskerfield",
       "attributes": {
-        "0": {
+        "education-silver-pawford-tutoring": {
           "value": "Private tutoring",
           "institutionName": "Pawford tutoring circle",
           "placeText": "Pawford, North Yorkshire, England",
@@ -30,7 +30,7 @@
       },
       "fullName": "Luna Mabel Whiskerfield",
       "attributes": {
-        "0": {
+        "education-luna-meowbridge-school": {
           "value": "School education",
           "institutionName": "Meowbridge School",
           "placeText": "Meowbridge, North Yorkshire, England",
@@ -67,7 +67,7 @@
       },
       "fullName": "Barnaby Whiskerfield",
       "attributes": {
-        "0": {
+        "occu-barnaby": {
           "value": "Archive clerk",
           "notes": "Sample occupation fact kept on the centralized person record."
         }
@@ -156,7 +156,7 @@
       },
       "fullName": "Pearl Softtail",
       "events": {
-        "0": {
+        "pearl-bapm": {
           "placeText": "Old Cattery, North Yorkshire, England"
         }
       }
@@ -215,21 +215,21 @@
   "families": {
     "rel-silver-luna-partner": {
       "events": {
-        "0": {
+        "rel-silver-luna-partner-marriage": {
           "placeText": "Meowbridge, North Yorkshire, England"
         }
       }
     },
     "rel-solomon-opal-partner": {
       "events": {
-        "0": {
+        "rel-solomon-opal-partner-marriage": {
           "placeText": "Old Cattery, North Yorkshire, England"
         }
       }
     },
     "rel-tobias-marigold-partner": {
       "events": {
-        "0": {
+        "rel-tobias-marigold-partner-marriage": {
           "placeText": "Meowbridge, North Yorkshire, England"
         }
       }

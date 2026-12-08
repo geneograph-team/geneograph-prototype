@@ -68,7 +68,13 @@ const collidingInSample = {
     id: 'custom-luna', projectId: 'p1',
     names: { prefix: 'Dr.', first: 'Luna', middle: 'Mabel', last: 'Purrington', maiden: 'Whiskerfield', suffix: 'II' }
 };
-const metadata = ['Pawford, North Yorkshire, England', 'Daughter', 'Deceased', '25 sources linked'];
+const metadata = [
+    'Pawford, North Yorkshire, England',
+    'Поуфорд, Северный Йоркшир, Англия',
+    'Daughter', translateText('Daughter'),
+    'Deceased', translateText('Deceased'),
+    '25 sources linked', translateText('25 sources linked')
+];
 const snapshot = JSON.stringify(luna);
 const previous = [];
 replaceEmbeddedLocalization = slowEmbedded;
@@ -82,9 +88,15 @@ const actual = personSearchHaystack(luna, metadata);
 assert.equal(actual, previousHaystack);
 for (const query of ['Вискер лу пУРР', 'доч поуф 25', 'источ пурр', '25 sources Daughter'])
     assert.ok(personSearchMatches(personSearchTokens(query), actual), query);
-const customHaystack = personSearchHaystack(collidingInSample, metadata);
+const rawCollisionMeta = ['Archive', 'Silver'];
+const customHaystack = personSearchHaystack(collidingInSample, rawCollisionMeta);
 assert.ok(personSearchMatches(personSearchTokens('Ma Lu Pu Dr II'), customHaystack), 'canonical multi-segment match');
 assert.equal(personSearchMatches(personSearchTokens('луна'), customHaystack), false, 'unseeded colliding person in p1 must not get localized RU name alias');
+assert.equal(personSearchMatches(personSearchTokens('архив'), customHaystack), false, 'unseeded colliding additional string Archive must not translate to архив');
+assert.equal(personSearchMatches(personSearchTokens('сильвер'), customHaystack), false, 'unseeded colliding additional string Silver must not translate to сильвер');
+const lunaCollisionHaystack = personSearchHaystack(luna, rawCollisionMeta);
+assert.equal(personSearchMatches(personSearchTokens('архив'), lunaCollisionHaystack), false, 'additional Archive must not translate even on seeded person');
+assert.equal(personSearchMatches(personSearchTokens('сильвер'), lunaCollisionHaystack), false, 'additional Silver must not translate even on seeded person');
 
 let ruleTrials = 0;
 const originalReplace = RegExp.prototype[Symbol.replace];

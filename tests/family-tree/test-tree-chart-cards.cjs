@@ -23,20 +23,37 @@ const sidebar = read('src/modules/people/sidebar.js');
 const panelStyles = read('src/modules/family-tree/person-panel.css');
 const focusLocalization = read('src/localization/family-people.js');
 const sample = { id: 'sample', projectId: 'p1', gender: 'female', names: { first: 'Edith', last: 'Whiskerfield', maiden: 'Purrington' } };
-const translations = { Edith: 'Эдит', Whiskerfield: 'Вискерфильд', Purrington: 'Пуррингтон' };
+const sampleWithAffix = { id: 'sample-affix', projectId: 'p1', gender: 'female', names: { prefix: 'Lady', first: 'Edith', last: 'Whiskerfield', maiden: 'Purrington', suffix: 'II' } };
+const translations = { Lady: 'Леди', Edith: 'Эдит', Whiskerfield: 'Вискерфильд', Purrington: 'Пуррингтон', II: 'II' };
 const context = vm.createContext({
-    assert, styles, renderer, performance, sample, panelStyles, focusLocalization, sidebar,
+    assert, styles, renderer, performance, sample, sampleWithAffix, panelStyles, focusLocalization, sidebar,
     renderEditablePersonAvatar: () => '<span>Avatar</span>',
     renderFamilyTreeHeroLifeDetails: () => '<span>Life details</span>',
     renderLivingStatusChip: () => '<span>Living</span>',
     focusCalls: [], centerCalls: [], navigationCalls: [],
     window: { devicePixelRatio: 1 },
-    sampleData: { people: [sample] },
+    sampleData: { people: [sample, sampleWithAffix] },
     state: { language: 'en', selectedPersonId: '' },
     treeProjectViewState: () => ({ focusPersonId: 'other' }),
     normalizeLivingStatus: value => value || 'Unknown',
     t: value => value,
     isBuiltInSampleProject: projectId => projectId == null || projectId === 'p1',
+    isUnchangedBuiltInSampleField: (kind, rec, fieldPath, projId) =>
+        kind === 'person'
+        && ((rec === sample || rec?.names === sample.names) && rec?.names?.first === 'Edith'
+            || (rec === sampleWithAffix || rec?.names === sampleWithAffix.names) && rec?.names?.first === 'Edith'
+            || (rec?.id === 'sample-spouse-less' && rec?.names?.first === 'Edith'))
+        && fieldPath === 'names'
+        && (projId == null || projId === 'p1'),
+    localizedBuiltInSampleField: (kind, rec, fieldPath) =>
+    {
+        if (kind === 'person' && fieldPath.startsWith('names.'))
+        {
+            const raw = rec?.names?.[fieldPath.slice(6)] || '';
+            return context.state.language === 'ru' ? (translations[raw] || raw) : raw;
+        }
+        return rec?.names?.[fieldPath] || '';
+    },
     translateText: value => value.replace(/Edith|Whiskerfield|Purrington/g, match => translations[match]),
     escapeHtml: value => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 });
@@ -295,12 +312,41 @@ vm.runInContext(`
     assert.equal(treeCardInitials({ names: {} }).pair, '?');
     assert.equal(JSON.stringify(person), original);
     assert.equal(treePersonCardNames({ ...person, names: { ...person.names, maiden: person.names.last } }).chartMaiden, undefined);
-    const localized = treePersonDisplayNames({ ...sample, ...treePersonCardNames(sample), first: 'Edith' });
+    const sampleProjected = { ...sample, ...treePersonCardNames(sample), first: 'Edith' };
+    const enSampleNames = treePersonDisplayNames(sampleProjected);
+    assert.equal(enSampleNames.chartName, 'Edith Whiskerfield');
+    assert.equal(enSampleNames.chartMaiden, 'Purrington');
+    assert.equal(enSampleNames.displayName, 'Edith Whiskerfield (Purrington)');
+    const enAffix = treePersonDisplayNames({ ...sampleWithAffix, ...treePersonCardNames(sampleWithAffix), first: 'Edith' });
+    assert.equal(enAffix.chartName, 'Lady Edith Whiskerfield II');
+    assert.equal(enAffix.displayName, 'Lady Edith Whiskerfield (Purrington) II');
+    state.language = 'ru';
+    const localized = treePersonDisplayNames(sampleProjected);
     assert.equal(localized.chartName, 'Эдит Вискерфильд');
     assert.equal(localized.chartMaiden, 'Пуррингтон');
     assert.equal(localized.displayName, 'Эдит Вискерфильд (Пуррингтон)');
     assert.equal(localized.identityName, 'Эдит Вискерфильд');
     assert.equal(localized.initials.pair, 'ЭВ');
+    const ruAffix = treePersonDisplayNames({ ...sampleWithAffix, ...treePersonCardNames(sampleWithAffix), first: 'Edith' });
+    assert.equal(ruAffix.chartName, 'Леди Эдит Вискерфильд II');
+    assert.equal(ruAffix.displayName, 'Леди Эдит Вискерфильд (Пуррингтон) II');
+    // Spouse-surname projection policy (when names.last is empty) must survive in both EN and RU.
+    const spouseLessCard = {
+        id: 'sample-spouse-less', projectId: 'p1', gender: 'female',
+        names: { first: 'Edith', last: '', maiden: 'Purrington' },
+        first: 'Edith',
+        name: 'Edith Whiskerfield (Purrington)',
+        compactName: 'Edith Whiskerfield (Purrington)',
+        chartName: 'Edith Whiskerfield',
+        chartMaiden: 'Purrington'
+    };
+    state.language = 'en';
+    assert.equal(treePersonDisplayNames(spouseLessCard).displayName, 'Edith Whiskerfield (Purrington)');
+    assert.equal(treePersonDisplayNames(spouseLessCard).chartName, 'Edith Whiskerfield');
+    state.language = 'ru';
+    assert.equal(treePersonDisplayNames(spouseLessCard).displayName, 'Эдит Whiskerfield (Пуррингтон)');
+    assert.equal(treePersonDisplayNames(spouseLessCard).chartName, 'Эдит Whiskerfield');
+    state.language = 'en';
     assert.equal(treePersonDisplayNames({ id: 'custom', name: 'Only Name' }).chartName, 'Only Name');
     // Multiword First field keeps all words at full/short/compact, and shortens extra words at identity.
     const longFirst = { id: 'custom-long-first', gender: 'female', names: {

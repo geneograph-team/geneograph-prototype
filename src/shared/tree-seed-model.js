@@ -223,6 +223,7 @@ function toTreePerson(person, context)
 {
     return {
         id: person.id,
+        projectId: person.projectId,
         ...treePersonCardNames(person, context),
         first: cleanTreeNamePart(person.names?.first),
         names: person.names,

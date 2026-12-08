@@ -589,8 +589,18 @@ function peopleDirectoryContext(projectId = currentProjectId())
                 birthFact: person.birth,
                 sourceCount: sourceIdsByPerson.get(person.id)?.size || 0
             };
+            const sourceStatus = getPeopleSourceStatus(record);
+            const localizedMeta = state.language === 'ru' && typeof translateText === 'function'
+                ? [record.relation, record.living, sourceStatus].filter(Boolean).map(val => translateText(String(val)))
+                : [];
+            const birthPlaceRecord = state.language === 'ru' && person.birth?.placeId
+                ? (sampleData.places || []).find(place => place.id === person.birth.placeId)
+                : null;
+            const localizedBirthPlace = birthPlaceRecord && typeof localizedBuiltInSampleField === 'function'
+                ? localizedBuiltInSampleField('place', birthPlaceRecord, 'name', { projectId: birthPlaceRecord.projectId })
+                : '';
             record.personSearchText = personSearchHaystack(person, [record.name, record.birthPlace,
-                record.relation, record.living, getPeopleSourceStatus(record)]);
+                record.relation, record.living, sourceStatus, localizedBirthPlace, ...localizedMeta]);
             return record;
         });
         return Object.freeze({ peopleById, records: Object.freeze(records.map(Object.freeze)), language: state.language });
@@ -1099,9 +1109,20 @@ function peopleRecordsMatchingFilters(
             return false;
         }
 
-        if (tokens.length && !personSearchMatches(tokens, person.personSearchText || personSearchHaystack(person, [
-            person.name, person.birthPlace, person.relation, person.living, getPeopleSourceStatus(person)
-        ]))) return false;
+        if (tokens.length)
+        {
+            const haystack = person.personSearchText || (() =>
+            {
+                const sourceStatus = getPeopleSourceStatus(person);
+                const localizedMeta = state.language === 'ru' && typeof translateText === 'function'
+                    ? [person.relation, person.living, sourceStatus].filter(Boolean).map(val => translateText(String(val)))
+                    : [];
+                return personSearchHaystack(person, [
+                    person.name, person.birthPlace, person.relation, person.living, sourceStatus, ...localizedMeta
+                ]);
+            })();
+            if (!personSearchMatches(tokens, haystack)) return false;
+        }
 
         return true;
     });

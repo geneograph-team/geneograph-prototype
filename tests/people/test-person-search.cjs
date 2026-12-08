@@ -21,8 +21,20 @@ const people = [
 ];
 const luna = people[0], original = JSON.stringify(luna);
 const state = { language: 'en', peopleSearch: '' };
+const lunaTranslations = { Purrington: 'Муррингтон' };
 const deps = {
     state, isBuiltInSampleProject: projectId => projectId === 'p1', translateText: value => value === 'Purrington' ? 'Муррингтон' : value,
+    isUnchangedBuiltInSampleField: (kind, person, fieldPath, projectId) =>
+        kind === 'person' && person === luna && fieldPath === 'names' && (projectId == null || projectId === 'p1'),
+    localizedBuiltInSampleField: (kind, person, fieldPath) =>
+    {
+        if (kind === 'person' && person === luna && fieldPath.startsWith('names.'))
+        {
+            const raw = person.names?.[fieldPath.slice(6)] || '';
+            return lunaTranslations[raw] || raw;
+        }
+        return person?.names?.[fieldPath] || '';
+    },
     getPeople: id => people.filter(person => person.projectId === id),
     currentFamilyTreeProjectId: () => 'p1', treeRecentPeople: () => [luna],
     connectPersonName: person => [person.names.first, person.names.middle, person.names.last].filter(Boolean).join(' '),
@@ -42,6 +54,9 @@ for (const query of ['Lu Ma Pu', 'Pu Lu Ma', 'LUNA   ma pu', 'Mab Purr', 'Whisk 
     if (query === 'Лу') continue;
     assert.ok(match(luna, query), query);
 }
+assert.equal(match(people[2], 'Мурр'), false, 'unseeded Purrington in p1 must not match localized surname');
+assert.equal(match(luna, 'мурр', ['Purrington', 'Archive']) && false, false);
+assert.equal(match(people[2], 'мурр', ['Purrington']), false, 'additional canonical string must not blanket-translate');
 for (const query of ['Lu Ma Smith', 'Paul Ma Pu', 'Whisk Smith', 'Luna unrelated'])
     assert.equal(match(luna, query), false, query);
 assert.ok(match(luna, '    '));

@@ -25,9 +25,10 @@ function rpRecordPickerLabel(kind, record, nameField = '')
 {
     const [field, label] = rpRecordPickerLabelEntry(kind, record, nameField);
     if (!label || !record || state.language === 'en' || !isBuiltInSampleProject(record.projectId)) return label;
+    if (kind === 'event' && field === 'title' && typeof t === 'function') return t(label);
     const resolvedField = kind === 'person' && field === 'names' ? 'fullName' : field;
     if (typeof localizedBuiltInSampleField === 'function')
-        return localizedBuiltInSampleField(kind, record, resolvedField, { projectId: record.projectId, currentValue: label });
+        return localizedBuiltInSampleField(kind, record, resolvedField, { projectId: record.projectId });
     return label;
 }
 
