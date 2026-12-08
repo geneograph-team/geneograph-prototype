@@ -618,34 +618,17 @@ function renderProfileCardPanels(person, activeSection)
       `;
 }
 
-function profileConnectedPlaceEventLabel(
-    event
-)
+// Event titles display like the timeline: projected titles through the
+// catalog, sample titles through their owner, authored titles verbatim.
+function profileConnectedPlaceEventLabel(event, personId)
 {
-    return (
-        cleanEditFieldValue(
-            event?.title
-        )
-        || cleanEditFieldValue(
-            event?.type
-        )
-        || peopleText('profile.event')
-    );
+    return cleanEditFieldValue(event?.title ? timelineEventTitle(event, personId) : event?.type)
+        || peopleText('profile.event');
 }
 
-function profileConnectedPlaceMeta(
-    events
-)
+function profileConnectedPlaceMeta(events, personId)
 {
-    const labels = [
-        ...new Set(
-            events
-                .map(
-                    profileConnectedPlaceEventLabel
-                )
-                .filter(Boolean)
-        )
-    ];
+    const labels = [...new Set(events.map(event => profileConnectedPlaceEventLabel(event, personId)).filter(Boolean))];
 
     const visibleLabels =
         labels.slice(0, 2);
@@ -740,7 +723,8 @@ function getProfileConnectedPlaces(person, events = getEventsForPerson(person.id
 
             meta:
             profileConnectedPlaceMeta(
-                group.events
+                group.events,
+                person.id
             ),
 
             hasCoordinates:
@@ -775,7 +759,7 @@ let profileConnectedResizeObserver;
 function profileConnectedRecords(person, eventPlaces = getProfileConnectedPlaces(person))
 {
     const albums = getProjectAlbums(person.projectId);
-    const places = eventPlaces.map(item => ({ ...item, record: getPlace(item.id) }));
+    const places = eventPlaces.map(item => ({ ...item, record: getPlace(item.id), personId: person.id }));
     const knownPlaces = new Set(places.map(item => item.id));
     const placeFields = [person.birth, person.death, ...(person.attributes || []), ...(person.events || [])];
     for (const place of sampleData.places || [])
@@ -792,19 +776,19 @@ function profileConnectedRecords(person, eventPlaces = getProfileConnectedPlaces
     }
     return {
         photos: getPhotosForPerson(person.id).map(photo => ({
-            id: photo.id, record: photo, title: photo.title || photo.filename || peopleText('profile.photo'),
+            id: photo.id, record: photo, title: photoDisplayTitle(photo) || peopleText('profile.photo'),
             date: formatPhotoDate(photo),
-            albumNames: albums.filter(album => (photo.albumIds || []).includes(album.id)).map(album => album.name)
+            albumNames: albums.filter(album => (photo.albumIds || []).includes(album.id)).map(album => albumDisplayField(album, 'name'))
         })),
         archive: getArchiveFilesForPerson(person.id).map(file => ({
-            id: file.id, record: file, title: file.name, meta: connectedFileMeta(file)
+            id: file.id, record: file, title: archiveFileDisplayField(file, 'name'), meta: connectedFileMeta(file)
         })),
         notes: getNotesForPerson(person.id).map(note => ({
-            id: note.id, record: note, title: note.title, meta: formatProjectDate(note.updatedAt || note.createdAt, '')
+            id: note.id, record: note, title: noteDisplayTitle(note), meta: formatProjectDate(note.updatedAt || note.createdAt, '')
         })),
         places,
         sources: sourcesForTarget('person', person.id, person.projectId).map(source => ({
-            id: source.id, record: source, title: source.title, meta: connectedSourceDetailMeta(source)
+            id: source.id, record: source, title: archiveSourceDisplayTitle(source), meta: connectedSourceDetailMeta(source)
         }))
     };
 }
@@ -973,11 +957,12 @@ function renderProfileConnectedRecord(kind, item, full = false)
     const meta = paragraph(item.meta);
     if (kind === 'photos')
     {
+        const caption = photoDisplayField(record, 'caption');
         return `${renderPhotoThumbnail(record, { className: 'profile-connected-media', label: item.title })}
             <div class="profile-connected-media-details">
-                ${record.caption || item.date || item.albumNames.length ? `
+                ${caption || item.date || item.albumNames.length ? `
                 <dl class="archive-file-read-list archive-source-read-list profile-connected-photo-details">
-                    ${record.caption ? `<div class="archive-file-read-row"><dt>${escapeHtml(peopleText('common.description'))}</dt><dd data-user-content>${escapeHtml(record.caption)}</dd></div>` : ''}
+                    ${caption ? `<div class="archive-file-read-row"><dt>${escapeHtml(peopleText('common.description'))}</dt><dd data-user-content>${escapeHtml(caption)}</dd></div>` : ''}
                     ${item.date ? `<div class="archive-file-read-row"><dt>${escapeHtml(peopleText('common.date'))}</dt><dd>${escapeHtml(item.date)}</dd></div>` : ''}
                     ${item.albumNames.length ? `<div class="archive-file-read-row"><dt>${escapeHtml(peopleText('profile.albums'))}</dt><dd>${item.albumNames.map(name => `<span class="profile-connected-album" data-user-content>${escapeHtml(name)}</span>`).join('')}</dd></div>` : ''}
                 </dl>` : ''}
@@ -989,7 +974,7 @@ function renderProfileConnectedRecord(kind, item, full = false)
         const typeLabel = typeof archiveFileTypeLabel === 'function' ? archiveFileTypeLabel(record) : '';
         const details = `<div class="profile-connected-media-details">
             <p class="profile-connected-file-meta">${escapeHtml([record.size, typeLabel].filter(Boolean).join(' · '))}</p>
-            ${paragraph(record.description, true)}
+            ${paragraph(archiveFileDisplayField(record, 'description'), true)}
         </div>`;
         if (archiveCanViewFile(record) && !image)
         {
@@ -1006,13 +991,14 @@ function renderProfileConnectedRecord(kind, item, full = false)
     }
     if (kind === 'notes')
     {
-        const body = record.body || (record.bodyDelta?.ops || []).map(op => typeof op.insert === 'string' ? op.insert : '').join('');
+        const body = localizedNoteBodyText(record.body, record.projectId, record)
+            || (localizedNoteBodyDelta(record.bodyDelta, record.projectId, record)?.ops || []).map(op => typeof op.insert === 'string' ? op.insert : '').join('');
         return `<div class="profile-connected-note" data-profile-note-content data-user-content>${escapeHtml(body || peopleText('profile.noNoteContent'))}</div>${meta}`;
     }
     if (kind === 'places')
     {
         const point = placeLatLng(record);
-        const details = [placeSecondaryName(record), placeCountry(record)].filter(Boolean);
+        const details = [placeSecondaryName(placeDisplayRecord(record)), placeCountry(record)].filter(Boolean);
         const canLoadMap = point && placesMapAdapter.supportedProtocol();
         return `<div class="profile-connected-map-preview">
             <div class="profile-connected-map-fallback" data-profile-map-status>${icon.mapPin}
@@ -1024,11 +1010,11 @@ function renderProfileConnectedRecord(kind, item, full = false)
             ${paragraph(point?.join(', '))}
             ${paragraph([...new Set(details)].join(' · '), true)}
             ${paragraph(record.description || record.notes, true)}
-            ${full && item.events.length ? `<ul>${item.events.map(event => `<li>${escapeHtml([profileConnectedPlaceEventLabel(event), formatGenealogyDateLabel(event.date)].filter(Boolean).join(' · '))}</li>`).join('')}</ul>` : ''}
+            ${full && item.events.length ? `<ul>${item.events.map(event => `<li>${escapeHtml([profileConnectedPlaceEventLabel(event, item.personId), formatGenealogyDateLabel(event.date)].filter(Boolean).join(' · '))}</li>`).join('')}</ul>` : ''}
         </div>`;
     }
     const references = [
-        ...archiveFilesForSource(record.id).map(file => file.name),
+        ...archiveFilesForSource(record.id).map(file => archiveFileDisplayField(file, 'name')),
         ...sourceLinksForSource(record.id, null, record.projectId).map(link =>
         {
             const target = sourceTargetRecord(link.targetType, link.targetId, record.projectId);
