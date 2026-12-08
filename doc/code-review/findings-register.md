@@ -4,6 +4,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 **Unresolved findings:** 46 - 1 critical, 9 major, 16 minor, 20 nits (2 open, 43 fixed-pending-verification, 1 deferred). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
+**Localization close-out (2026-12-08, #691).** The localization migration is done (#667–#678) and the legacy engine is retired (#680). CR-017, CR-039, CR-040 and CR-045–CR-054 carry a close-out note; their status stays fixed-pending-verification until independent re-review. Index locations that pointed at the removed `runtime.js` now point at the current owners. Open and pending findings outside localization are tracked in the #309 sub-issues #692–#698.
+
 ## Status legend
 
 `open` - recorded, unclaimed. `claimed` - a fixing agent took it. `fixed-pending-verification` - fix reported, awaiting reviewer confirmation. `verified` - closed by the reviewer. `withdrawn` - the finding is not supported once the full rendered path is inspected; keep the evidence for traceability. `wontfix` - founder accepted the risk. `deferred` - valid, out of current scope. `superseded` - replaced.
@@ -28,7 +30,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-014 | Minor | Diagnostics | fixed-pending-verification | `src/modules/projects/gedcom-import.js:1711` | Mapping deadline reuses the parse budget and message |
 | CR-015 | Minor | Maintainability | open | `src/modules/projects/gedcom-import.js:4558` | Import dialog binder is 441 lines |
 | CR-016 | Minor | Test integrity | verified | `tests/projects/test-gedcom-matching-status.cjs:8` | Matching-status check fails to load after helper extraction |
-| CR-017 | Minor | Localization ownership | fixed-pending-verification | `src/localization/i18n.js`, `runtime.js` | Independent startup preference resolution and conflicting storage keys |
+| CR-017 | Minor | Localization ownership | fixed-pending-verification | `src/localization/i18n.js` | Independent startup preference resolution and conflicting storage keys |
 | CR-018 | Minor | Documentation | fixed-pending-verification | `doc/code-review/roadmap.md`, `doc/code-style.md` | Accepted Stage 0 and implemented i18next foundation not reflected in owning docs |
 | CR-019 | Nit | GEDCOM import | fixed-pending-verification | `src/modules/projects/gedcom-import.js` | Redundant attachment status clearing and visibility assignment |
 | CR-020 | Nit | Family Tree CSS | fixed-pending-verification | `src/modules/family-tree/tree-workspace.css:1461` | Retired canvas-status selectors |
@@ -59,8 +61,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-045 | Major | Localization boundary | fixed-pending-verification | `src/modules/projects/projects-view.js:643,942`, `src/shared/shared-actions.js:1297` | Project settings cover-only save committed localized sample text to canonical records; inline rename lacked sample-session provenance |
 | CR-046 | Major | Async/resource lifecycle | fixed-pending-verification | `src/modules/albums/person-photo.js:8,722` | Photo-picker `uploadToken` reset to `0` on reopen and skipped invalid/oversized selections |
 | CR-047 | Major | Popover lifecycle | fixed-pending-verification | `src/features/product-tour/product-tour.js:1030,1144` | Product Tour still referenced deleted `closePlacesFilterOnOutside` and `closeTopbarPopoverOnOutside` handlers |
-| CR-048 | Major | Localization boundary | fixed-pending-verification | `src/localization/runtime.js:1925`, `src/modules/notes/notes-model.js:2444,2631` | Notes fallback/Quill regressed localized sample editing and `localizedNoteBodyText` matched `RU_DATA` by project alone |
-| CR-049 | Critical | Initialization / seed provenance | fixed-pending-verification | `src/localization/runtime.js:2065`, `src/seed/seed-notes-records.js:861` | Eager `typeof sampleData` threw bundle TDZ `ReferenceError`; all 12 seeded notes lacked initial provenance |
+| CR-048 | Major | Localization boundary | fixed-pending-verification | `src/localization/sample-provenance.js` (`localizedNoteBodyText`), `src/modules/notes/notes-model.js` | Notes fallback/Quill regressed localized sample editing and `localizedNoteBodyText` matched `RU_DATA` by project alone |
+| CR-049 | Critical | Initialization / seed provenance | fixed-pending-verification | `src/localization/sample-provenance.js`, `src/seed/seed-notes-records.js` | Eager `typeof sampleData` threw bundle TDZ `ReferenceError`; all 12 seeded notes lacked initial provenance |
 | CR-050 | Major | Localization boundary / records | fixed-pending-verification | `src/core/state-tree-core.js` (`resolvePlaceInputValue`), `src/shared/date-and-place-fields.js` | Selecting a localized sample Place saved the localized text, which matched no canonical name and created a duplicate Place |
 | CR-051 | Major | Localization boundary | fixed-pending-verification | `src/shared/date-and-place-fields.js` (place combobox, geocoder results) | Place options, selections and geocoder results passed names through legacy `localizedDataFieldValue` value translation |
 | CR-052 | Minor | Localization boundary / search | fixed-pending-verification | `src/shared/person-name-helpers.js` (`personSearchHaystack`) | Sample search aliases covered only the composed full name, so a single localized name part did not match |
@@ -410,6 +412,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 **Acceptance checks.** Foundation test and localization catalog pass; switch EN/RU and reload with conflicting saved preferences, valid and invalid URL handoffs; confirm state, rendered language and persistence agree. Localization foundation change, not a feature migration.
 
+**Close-out (2026-12-08, #691).** Language startup, `applyLanguage`, `setLanguage` and `LANGUAGE_STORAGE_KEY` moved into `src/localization/i18n.js` when the legacy engine was retired (#680), so one file owns the preference. Status unchanged until independent re-review.
+
 ---
 
 ## CR-018 - Stale review and localization documentation
@@ -704,6 +708,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 **Fix evidence (2026-12-07).** Added explicit `sharedFilterOptionIsLocalizable` and `sharedFilterOptionDisplayLabel` helpers in [filter-fields.js](../../src/shared/filter-fields.js#L439-L487) (also preserving `option.localize` in `sharedFilterOptions`), updated `filter-interactions.js` option/token rendering and search filtering, marked sentinel UI options (`people/directory.js`, `albums/filters-avatar.js`, `state-tree-core.js`) and UI category fields (`archive/archive-navigation.js`), and added `data-user-content` on authored combobox options, selected tokens, and active filter chips (`people/directory.js`, `notes/browser.js`, `archive/archive-library.js`, `albums/filter-popovers.js`). Verified with `RU` surname `"Archive"` regression assertions in [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs). Browser QA pending.
 
+**Close-out (2026-12-08, #691).** The legacy translator was removed in #680, so option labels can no longer be value-translated; `sharedFilterOptionDisplayLabel` resolves sample labels through record provenance and shows authored labels as stored. Status unchanged until independent re-review.
+
 ---
 
 ## CR-040 - Toast helpers retranslate localized/authored text and lack migrated boundary
@@ -717,6 +723,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Evidence.** `showActionToast` and `showToast` ([shared-actions.js:2898-2995](../../src/shared/shared-actions.js#L2898-L2995)) unconditionally ran `translateAttributeValue(...)` over migrated `i18nT(...)` outputs and authored notification titles (`app-shell.js:1186`) while leaving `aria-label="Notification actions"` hardcoded.
 
 **Fix evidence (2026-12-07).** Added `{ translated = false }` support to `showActionToast` / `showToast` (and `action.translated`), marked `toast` with `data-i18n-migrated` and message spans with `data-user-content`, localized `aria-label` via `shared:toast.actionsLabel` in `locales/{en,ru}/shared.json`, and updated migrated `i18nT`/`localizedDataFieldValue` toast callers (`app-shell.js`, `entity-link-pickers.js`, `resource-picker-media.js`, `resource-picker-records.js`) to pass `{ translated: true }` while keeping legacy fallback for un-migrated modules. Verified in [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs).
+
+**Close-out (2026-12-08, #691).** #680 removed toast retranslation together with the `translated` option and `data-i18n-migrated` markers; toasts show display-ready text verbatim and the actions label stays `shared:toast.actionsLabel`. Status unchanged until independent re-review.
 
 ---
 
@@ -788,6 +796,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 **Fix evidence (2026-12-07).** Added seed-captured field provenance and explicit session helpers (`registerBuiltInSampleFieldOriginals`, `createLocalizedFieldSession`, pure `resolveLocalizedFieldSession`) in [runtime.js](../../src/localization/runtime.js) (initialized at seed points in [sample-data.js](../../src/seed/sample-data.js) and [seed-notes-records.js](../../src/seed/seed-notes-records.js)) and wired `getProjectSettingsDraft`, `projectSettingsHasUnsavedChanges`, `saveProjectSettings`, `openProjectNameOverlay` ([projects-view.js](../../src/modules/projects/projects-view.js)), and `openRenameProjectModal` ([shared-actions.js](../../src/shared/shared-actions.js)) so cover-only/unchanged saves preserve canonical records and `markBuiltInSampleFieldAuthored` runs only after validation and commit succeed (without dictionary reverse-lookup or `Tree -> History` replacement). Resolved via the `sample:` i18next namespace ([sample.json](../../locales/en/sample.json)) as part of the #555 sample localization foundation (2026-12-08). Verified in [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs), including invalid-name and failed-cover rejection cases. Independent re-review and browser QA pending.
 
+**Close-out (2026-12-08, #691).** The provenance helpers moved from `runtime.js` to `src/localization/sample-provenance.js`; `runtime.js` was removed in #680. Sample-project checks elsewhere go through `isBuiltInSampleProject` (`92c5579`). Status unchanged until independent re-review.
+
 ---
 
 ## CR-046 - Person-photo picker upload token repeated across reopen and skipped invalid selections
@@ -838,6 +848,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 **Stage 3 Slice 3.3 — People + shared Insights presentation (2026-12-08, `fixed-pending-verification`).** Registered `people` namespace (`locales/{en,ru}/people.json`, `GENEO_I18N_NAMESPACES`, `project.inlang/settings.json`), added identity-verified `peopleDisplayPersonName` / `peopleDisplayPersonSegment` / `peopleDisplayPlaceEvent` helpers (`src/shared/person-name-helpers.js`), and migrated `directory.js`, `controls.js`, `filter-popovers.js`, `profile.js` (leaving unmigrated Family Tree Slice 3.4 helpers outside `data-i18n-migrated`), `person-form-fields.js`, `person-repeatable-facts.js`, `person-editor.js`, `relationship-editor.js` (consolidating duplicate parent-edge validation into `validateParentEdge`), `review-center.js`, presentation-time `project-insights.js` formatting (keeping canonical scan strings intact), and approved hero/insights lines in `person-panel.js`. Replaced `localizedDataFieldValue`/`collectLocalizedDataFieldValue` and `localizeUI` calls in People with `createLocalizedFieldSession`/`resolveLocalizedFieldSession`, post-commit `markBuiltInSampleFieldAuthored`, `data-i18n-migrated`, and `data-user-content`. Verification completed via updated regression suites, catalog validation, global-load contract, and Rollup build; independent review and founder browser QA remain pending before Slice 3.4.
 
+**Close-out (2026-12-08, #691).** `localizedNoteBodyText`/`localizedNoteBodyDelta` live in `src/localization/sample-provenance.js`; `RU_DATA` was removed in #680, so note bodies localize only through `sample:` keys. Profile linked notes use the same owners (`3b95ddf`). Status unchanged until independent re-review.
+
 ---
 
 ## CR-049 - Bundled startup TDZ on sampleData and uncaptured 12 seeded sample notes
@@ -851,6 +863,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Evidence.** Eager `if (typeof sampleData !== 'undefined') registerBuiltInSampleFieldOriginals(sampleData);` at the bottom of `localization/runtime.js` preceded `seed/sample-data.js`'s `const sampleData` in Rollup's concatenated `app.js` bundle (`src/index.html:78-79`), throwing `ReferenceError: Cannot access 'sampleData' before initialization` at startup; additionally, `seed/sample-data.js` started `sampleData.notes = []` while `seed/seed-notes-records.js` (`src/index.html:185`) later populated the 12 canonical Whiskerfield notes with no post-load registration.
 
 **Fix evidence (2026-12-07).** Removed eager `sampleData` evaluation from [runtime.js](../../src/localization/runtime.js) and removed the lazy `builtInSampleFieldOriginals.size === 0` fallback inside `isUnchangedBuiltInSampleField`, keeping explicit registration after seed initialization in [sample-data.js](../../src/seed/sample-data.js) and adding post-population registration at the end of [seed-notes-records.js](../../src/seed/seed-notes-records.js). Verified via real concatenated bundle-order test covering all 12 seeded Whiskerfield notes in [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs) and built `bin/app.js` startup smoke verification. Independent re-review and founder browser QA pending.
+
+**Close-out (2026-12-08, #691).** Seed capture lives in `src/localization/sample-provenance.js` with explicit registration at each seed point; `runtime.js` was removed in #680. Occupation `company` capture was added in `9a0ac98`. Status unchanged until independent re-review.
 
 ---
 
@@ -866,6 +880,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 **Fix evidence (2026-12-08).** Added `placeLocalizedDisplayText` and `placeTextMatches` in [state-tree-core.js](../../src/core/state-tree-core.js); `findExactPlaceMatch` and `resolvePlaceInputValue` accept the localized display name and store the canonical name. The combobox clears a selection only when the text no longer matches that Place. People editors share `peopleReadPlaceInput` + `resolvePlaceAssignment`. Independent re-review and founder browser QA pending.
 
+**Close-out (2026-12-08, #691).** Owners unchanged; no legacy place translation remains after #680. Status unchanged until independent re-review.
+
 ---
 
 ## CR-051 - Place and geocoder names use legacy value translation
@@ -879,6 +895,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Evidence.** The place combobox and geocoder paths called `localizedDataFieldValue`/`collectLocalizedDataFieldValue`, which translate any value that matches dictionary text, including authored and geocoded names.
 
 **Fix evidence (2026-12-08).** Options and selections use the provenance-checked `placeLocalizedDisplayText`; geocoder names are inserted as returned. Date-label calls in the same file are unchanged and remain for the Slice 3.4 owner. Independent re-review and founder browser QA pending.
+
+**Close-out (2026-12-08, #691).** `localizedDataFieldValue`/`collectLocalizedDataFieldValue` were removed in #680 and date labels moved to catalog keys. Status unchanged until independent re-review.
 
 ---
 
@@ -894,6 +912,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 **Fix evidence (2026-12-08).** Aliases are added per name segment and for birth/death places through `localizedBuiltInSampleField`/`localizedBuiltInSamplePlaceAlias`, deduplicated against raw values. Covered by [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs) and [test-person-search.cjs](../../tests/people/test-person-search.cjs). Independent re-review and founder browser QA pending.
 
+**Close-out (2026-12-08, #691).** Search aliases use the shared owners only; no legacy path remains after #680. Status unchanged until independent re-review.
+
 ---
 
 ## CR-053 - Placeholder parent label is text-matched and not localized
@@ -908,6 +928,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 **Fix evidence (2026-12-08).** `isUnnamedFatherPlaceholder` uses `meta.placeholderRole` and empty name parts; the label comes from `people:editor.unknownFather` (EN/RU). Independent re-review and founder browser QA pending.
 
+**Close-out (2026-12-08, #691).** Unchanged by #680; shared pickers now name people through `peopleDisplayPersonName` (`1bb47eb`), which uses the same placeholder rule. Status unchanged until independent re-review.
+
 ---
 
 ## CR-054 - Insights canonical text depends on UI language
@@ -921,6 +943,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Evidence.** `resolveInsightEventLabel` ignored the identity translator and used `peopleText`, so `makeInsightFinding` stored Russian event labels in the canonical English summary when scanned in Russian. Presentation mapped English template text to keys through four lookup maps.
 
 **Fix evidence (2026-12-08).** Rules emit semantic `review.findings.templates.*` and `roles.*` keys. Stored summary/evidence render with `lng: 'en'`; presentation renders the same keys in the UI language; the English→key and title→rule maps are removed. Covered by [test-project-insights.cjs](../../tests/projects/test-project-insights.cjs). Independent re-review and founder browser QA pending.
+
+**Close-out (2026-12-08, #691).** Unchanged by #680. Status unchanged until independent re-review.
 
 ---
 

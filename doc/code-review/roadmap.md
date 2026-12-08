@@ -8,7 +8,7 @@ Risk-adjusted review and improvement queue under [#309](https://github.com/geneo
 | Owner | Reviewer (independent review role) |
 | Measurement head | `4466536` on `default` |
 | Baseline report | [2026-12-03 standards review](reviews/2026-12-03-baseline.md) |
-| Status | 2026-12-07: Stage 0 accepted at `99a17e4`; Stage 1 founder-accepted and PR #654 merged (independent reviewer verification pending; native logs not supplied for PR #654 merge); [Stage 2 shared mechanisms](reviews/2026-12-07-stage2-shared-mechanisms.md) local implementation complete and under verification (`CR-008`–`010`, `CR-038`–`043` fixed-pending-verification; `CR-044` deferred), awaiting independent verification and founder QA/acceptance; GEDCOM import reviewed |
+| Status | 2026-12-08: Stages 0–2 accepted. Stage 3 localization migration done: module slices #667–#678, legacy engine retired in #680 and the RU missing-translations audit #699. Close-out #691 reconciles this roadmap, the register and `doc/localization-architecture.md`. Remaining #309 work: #692–#698, then the final EN/RU QA pass #689. Localization findings stay fixed-pending-verification until independent re-review |
 
 This roadmap is a review queue. It does not authorize refactors, file moves, dependency changes or CI changes. A review records findings; the founder prioritizes, and a fixing agent implements.
 
@@ -62,6 +62,8 @@ Stages guide implementation priority, not a requirement to stop independent safe
 [#555](https://github.com/geneograph-team/geneograph-prototype/issues/555) owns the i18next foundation and Fink pilot. Assess every audited file or module for UI strings, messages, errors, tooltips, accessible names and legacy translation dependencies. Once the foundation is ready, migrate the owned UI in the corresponding authorized implementation slice; keep EN/RU parity, review translations in Fink/GitHub, prevent legacy retranslation and remove rules only after checking remaining consumers. Follow the [project-content boundary](../code-style.md#css-and-localization), including Family Tree cards and Geneograph objects. Pure algorithms/data files without messages are not applicable. Record complete, partial, or not applicable per owner; any deferral needs an explicit owner and follow-up. Module completion requires migration or founder-approved deferral; integrated closeout verifies legacy-engine retirement.
 
 **Simplification gate per slice.** Before a slice closes: callers use semantic keys directly (no English-text→key maps or double interpolation); sample values go through the provenance owner in `src/localization/sample-provenance.js`, never value translation; migrated owners drop `typeof` guards for functions that load earlier; partial-load tests install the real adapter with `tests/shared/i18n-test-context.cjs` instead of stubs; and the report gives before/after runtime line counts separately from catalogs, tests and docs.
+
+**Status (2026-12-08): done.** Every UI owner uses semantic i18next keys with EN/RU parity, and sample text displays only through the provenance owner in `src/localization/sample-provenance.js` and the shared display owners. The legacy engine (`t`, `translateText`, `RU_UI`/`RU_DATA`, `localizeUI`, the mutation observer and the migration markers) was removed in #680; `src/localization/` now holds only `i18n.js` and `sample-provenance.js`. Per-owner status is in the [migration ledger](../localization-architecture.md#5-migration-ledger--rollback-boundary). Publish stays deferred until it is reactivated; the Fink round-trip is reviewed separately under #679.
 
 ## Historical largest-file review leads (2026-12-06)
 
@@ -148,6 +150,7 @@ The module descriptions in Waves 1-4 retain historical baseline leads. Their sug
 - **Faster:** use matched representative measurements when changing hot paths; reuse #471 evidence rather than repeating an app-wide campaign.
 - **Checks:** existing catalog check, foundation/pilot validation, affected EN/RU and authored-content invariants.
 - **Exit:** each owner accounted for under [localization migration](#localization-migration), with legacy retirement at integrated closeout.
+- **Status (2026-12-08):** done. Owners migrated in #667–#678; the custom engine was retired in #680 (runtime −11,165 lines) instead of being decomposed.
 
 ## Wave 2 - High churn and high impact
 
@@ -298,25 +301,25 @@ Remediation completion additionally requires independently verified authorized f
 | Module | Coverage wave | Review status | Report | Score |
 | --- | --- | --- | --- | ---: |
 | Repository baseline | 0 | done; refresh pending | [2026-12-03](reviews/2026-12-03-baseline.md), [correction](reviews/2026-12-06-correction.md) | 76 |
-| Guard and measurement (0.1-0.4) | 0 | not started | - | - |
-| Core: state/shell | 1 | queued | - | - |
-| Core: validation/diagnostics | 1 | queued | - | - |
-| Shared: helpers/actions | 1 | queued | - | - |
-| Shared: media/pickers/controls | 1 | queued | - | - |
-| Localization runtime | 1 | queued | - | - |
-| Places: directory/map | 2 | queued | - | - |
-| Places: inspector/review | 2 | queued | - | - |
-| Family Tree | 2 | queued | - | - |
-| Geneograph: scene/render | 2 | queued | - | - |
-| Geneograph: editor/pickers | 2 | queued | - | - |
-| Geneograph: layout/sync/export | 2 | queued | - | - |
-| People | 2 | queued | - | - |
-| Archive | 3 | queued | - | - |
-| Albums | 3 | queued | - | - |
-| Notes | 3 | queued | - | - |
-| Projects (GEDCOM import) | 4 | reviewed; findings open | [2026-12-06](reviews/2026-12-06-gedcom-import.md) | 78 |
-| Product tour | 4 | queued | - | - |
-| Publish and Seed | 4 | queued | - | - |
+| Guard and measurement (0.1-0.4) | 0 | 0.1 done (`tests/shared/test-global-load-contract.cjs`, CR-009); 0.2–0.4 not started | - | - |
+| Core: state/shell | 1 | Stage 2 reviewed and accepted; localized (#680) | [2026-12-07](reviews/2026-12-07-stage2-shared-mechanisms.md) | - |
+| Core: validation/diagnostics | 1 | not reviewed; parentage rules owner shared with the relationship editor in #697 | - | - |
+| Shared: helpers/actions | 1 | Stage 2 reviewed and accepted; localized; escaping review in #693 | [2026-12-07](reviews/2026-12-07-stage2-shared-mechanisms.md) | - |
+| Shared: media/pickers/controls | 1 | Stage 2 reviewed and accepted; localized (#668, #680) | [2026-12-07](reviews/2026-12-07-stage2-shared-mechanisms.md) | - |
+| Localization runtime | 1 | done; legacy engine retired (#680) | [#309 Stage 3](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7516159456) | - |
+| Places: directory/map | 2 | Stage 3 reviewed; localized (#673); route picker and picker count scans in #694 | [#309 Stage 3](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7516159456) | - |
+| Places: inspector/review | 2 | Stage 3 reviewed; localized (#673) | [#309 Stage 3](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7516159456) | - |
+| Family Tree | 2 | Stage 3 reviewed; localized (#669) | [#309 Stage 3](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7516158900) | - |
+| Geneograph: scene/render | 2 | Stage 3 reviewed; localized (#675) | [#309 Stage 3](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7516159456) | - |
+| Geneograph: editor/pickers | 2 | Stage 3 reviewed; localized (#676); rollback and no-op saves in #692; split in #696 | [#309 Stage 3](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7516159456) | - |
+| Geneograph: layout/sync/export | 2 | Stage 3 reviewed; localized (#677); file links and async export in #692 | [#309 Stage 3](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7516159456) | - |
+| People | 2 | Stage 3 reviewed; localized (#667); relationship editor split in #697 | [#309 Stage 3](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7516158900) | - |
+| Archive | 3 | Stage 3 reviewed; localized (#671); delete scope in #692; source link scans in #694 | [#309 Stage 3](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7516159456) | - |
+| Albums | 3 | Stage 3 reviewed; localized (#672) | [#309 Stage 3](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7516159456) | - |
+| Notes | 3 | Stage 3 reviewed; localized (#670); related-note updates in #694 | [#309 Stage 3](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7516159456) | - |
+| Projects (GEDCOM import) | 4 | reviewed; localized (#674); CR-013 split in #695; settings invalidations in #694 | [2026-12-06](reviews/2026-12-06-gedcom-import.md), [#309 Stage 3](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7516159456) | 78 |
+| Product tour | 4 | localized (#678); tour vs unsaved edits in #692 | - | - |
+| Publish and Seed | 4 | Publish deferred until reactivated (only four `common:publish.*` strings migrated); Seed registers sample originals for provenance | - | - |
 
 Historical scope estimates are planning aids, not commitments. Track implementation and localization progress in the existing findings/linked issues and add per-owner status here as work is completed; all migration statuses are pending assessment until evidence exists. Stage priority supersedes the former largest-file order.
 
@@ -332,9 +335,8 @@ Historical scope estimates are planning aids, not commitments. Track implementat
 
 ## Next actions
 
-1. Stage 0 accepted: CR-016 verified, lightweight CR-009 guard evaluated and native baseline founder-confirmed. See #309 for evidence and limitations.
-2. Stage 1: PR #653 merged; PR #654 completes the bounded quick-win pass (CR-020–CR-037), including the final Product Tour and disabled Publish leftovers. Cumulative static review at `b2c5e2c` found no blocking defects; final two removals have targeted static verification. Run the native build, generated-script syntax, localization catalog and all 87 maintained regression scripts, perform affected browser QA and record founder acceptance before marking Stage 1 complete. Findings remain fixed-pending-verification. Larger retired modal/lifecycle candidates, shared CSS cascade and broader localization migration stay in their designated later scopes; no exhaustive dead-code proof or new rating claimed. Apply semantic localization keys within authorized UI slices; Fink is not a review gate.
-3. Review CR-010 by actual source-to-sink risk in the shared-mechanism scope. Obtain separate authorization for new tooling.
-4. Prioritize shared/module ownership reviews and structural work using current evidence, not the former largest-file queue.
-5. **Stage 3 slices 3.1 & 3.2 + `#555` sample localization foundation (pre-Slice 3.3):** Review findings `CR-045`–`CR-049` (including `bd144e1` PR #666 Notes formatting follow-up), the founder-approved `sample` i18next namespace (`locales/{en,ru}/sample.json`, `GENEO_I18N_NAMESPACES`, `project.inlang/settings.json`, `check-localization-catalog.cjs`), and the 5 independent-review fixes (`createLocalizedFieldSession` nested path resolution, stable ID-keyed `attributes`/`events`/`checklist`/board resolution, authoritative provenance ownership & projection-safe authored tracking, strict `personSearchHaystack` search boundary, and canonical `treePersonDisplayNames`/picker reconciliation) are implemented and locally verified (`fixed-pending-verification`). Legacy `RU_DATA` (452 keys across 17 blocks) stays only for unmigrated Stage 3 owners until their respective slices migrate and integrated closeout retires it. Independent re-review and founder EN/RU/browser QA remain pending before starting Slice 3.3 (People).
-6. **Stage 3 slice 3.3 — People + shared Insights presentation (Option A, 2026-12-08):** Added the `people` i18next namespace (`locales/{en,ru}/people.json`, `GENEO_I18N_NAMESPACES`, `project.inlang/settings.json`), sample display helpers in `src/shared/person-name-helpers.js`, and migrated `directory.js`, `controls.js`, `filter-popovers.js`, `profile.js` (isolating unmigrated Slice 3.4 helpers), `person-form-fields.js`, `person-repeatable-facts.js`, `person-editor.js`, `relationship-editor.js` (consolidating `validateParentEdge`), `review-center.js`, presentation-time `project-insights.js` formatting, and approved hero/insights lines in `person-panel.js` (`fixed-pending-verification`). Independent review and founder EN/RU/browser QA remain pending before Slice 3.4 (Family Tree).
+1. Stages 0–2 accepted (founder, 7 December 2026): PR #650–#654, #660 and #665 merged. Findings fixed in those stages stay fixed-pending-verification until a reviewer records verification evidence.
+2. Stage 3 localization done (8 December 2026): module slices #667–#678, legacy engine retired in #680, RU missing-translations audit #699 and close-out #691. Localization findings CR-039, CR-040 and CR-045–CR-054 await independent re-review.
+3. Remaining #309 work, in order: #692 data-loss paths, #693 HTML escaping of authored and imported text (CR-010), #694 measured removal of full-collection scans, #695 GEDCOM import split (CR-013, CR-015), #696 Geneograph editor, controls and pickers split, #697 relationship editor split with one parentage-rules owner shared with `validation.js`, #698 `foundation.css` cleanup (CR-008) with founder visual QA in both themes.
+4. Final EN/RU QA pass (#689) runs last and does not block closing the sub-issues above.
+5. Further Stage 4 work (GEDCOM mapper internals beyond the split, Tree layout algorithms, renderer scheduling, async lifecycles) gets its own sub-issue only with concrete evidence. New tooling, dependencies and CI changes need separate authorization.
