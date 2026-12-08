@@ -42,3 +42,8 @@ sampleData.boardCollections = [
     }
 ];
 
+if (typeof registerBuiltInSampleFieldOriginals === 'function')
+{
+    registerBuiltInSampleFieldOriginals(sampleData);
+}
+

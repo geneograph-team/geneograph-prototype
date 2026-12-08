@@ -21,30 +21,14 @@ function rpRecordPickerLabelEntry(kind, record, nameField = '')
     return field ? [field, record[field]] : ['', ''];
 }
 
-const rpRecordPickerSampleLabels = new Map(
-    Object.entries({
-        person: sampleData.people,
-        photo: sampleData.media,
-        file: sampleData.archiveFiles,
-        note: sampleData.notes,
-        source: sampleData.sources,
-        place: sampleData.places,
-        event: sampleData.events
-    }).flatMap(([kind, records]) => (records || [])
-        .filter(record => record.projectId === 'p1')
-        .flatMap(record => [
-            [`${kind}:${record.id}`, rpRecordPickerLabelEntry(kind, record)],
-            ...(kind === 'person' ? rpSamplePersonNameFields.map(field =>
-                [`person:${record.id}:${field}`, rpRecordPickerLabelEntry(kind, record, field)]) : [])
-        ])));
-
 function rpRecordPickerLabel(kind, record, nameField = '')
 {
     const [field, label] = rpRecordPickerLabelEntry(kind, record, nameField);
-    if (!label || state.language !== 'ru' || !isBuiltInSampleProject(record.projectId)) return label;
-    const original = rpRecordPickerSampleLabels.get(`${kind}:${record.id}${nameField ? ':' + nameField : ''}`);
-    return original?.[0] === field && original[1] === label
-        ? localizedDataFieldValue(label, record.projectId) : label;
+    if (!label || !record || state.language === 'en' || !isBuiltInSampleProject(record.projectId)) return label;
+    const resolvedField = kind === 'person' && field === 'names' ? 'fullName' : field;
+    if (typeof localizedBuiltInSampleField === 'function')
+        return localizedBuiltInSampleField(kind, record, resolvedField, { projectId: record.projectId, currentValue: label });
+    return label;
 }
 
 function rpRecordIds(values)

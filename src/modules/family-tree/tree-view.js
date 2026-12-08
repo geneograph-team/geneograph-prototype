@@ -603,17 +603,16 @@ function openTreeParentalFamilies(anchor, runtime)
     (picker.querySelector('[aria-current="true"]') || buttons[0])?.focus({ preventScroll: true });
 }
 
-// Only unmodified authored demo names are eligible for sample-data translation.
+// Only unmodified seeded sample names are eligible for sample-catalog translation.
 const treeSampleNameFields = ['prefix', 'first', 'middle', 'last', 'maiden', 'suffix'];
-const treeSampleNames = new Map(
-    (typeof sampleData === 'undefined' ? [] : sampleData.people || [])
-        .filter(person => person.projectId === 'p1')
-        .map(person => [person.id, { ...person.names }]));
 
 function treePersonHasSampleNames(person)
 {
-    if (!isBuiltInSampleProject(person.projectId)) return false;
-    const original = treeSampleNames.get(person.canonicalPersonId || person.id);
+    if (typeof isUnchangedBuiltInSampleField === 'function')
+        return isUnchangedBuiltInSampleField('person', person, 'names', person?.projectId);
+    if (!person || !isBuiltInSampleProject(person.projectId)) return false;
+    const original = (typeof sampleData === 'undefined' ? [] : sampleData.people || [])
+        .find(item => item.id === (person.canonicalPersonId || person.id))?.names;
     const names = person.names || {};
     return Boolean(original && treeSampleNameFields.every(key =>
         (original[key] || '') === (names[key] || '')));
@@ -623,15 +622,36 @@ function treePersonDisplayNames(person)
 {
     const names = person.names || {};
     const isSample = treePersonHasSampleNames(person);
-    const localize = value => isSample ? translateText(value) : value;
+    const useSampleCatalog = isSample && typeof localizedBuiltInSampleField === 'function';
+    const localizeSegment = (seg, value) =>
+    {
+        if (!value || !isSample) return value;
+        if (useSampleCatalog)
+            return localizedBuiltInSampleField('person', person, `names.${seg}`, { projectId: person.projectId, currentValue: value });
+        return translateText(value);
+    };
     const unnamed = !treeSampleNameFields.some(key => String(names[key] || '').trim());
     const raw = person.name || 'Unnamed person';
-    const displayName = unnamed && ['Unnamed person', 'Unknown father'].includes(raw) ? t(raw) : localize(raw);
+    const prefix = localizeSegment('prefix', normalizeNameSegment(names.prefix));
+    const given = localizeSegment('first', normalizeNameSegment(person.first || names.first));
+    const middle = localizeSegment('middle', normalizeNameSegment(names.middle));
+    const last = localizeSegment('last', normalizeNameSegment(names.last));
+    const maiden = localizeSegment('maiden', normalizeNameSegment(names.maiden));
+    const suffix = localizeSegment('suffix', normalizeNameSegment(names.suffix));
+    const family = last || maiden;
+    const composedChartName = [prefix, given, middle, last, suffix].filter(Boolean).join(' ');
+    const displayName = unnamed && ['Unnamed person', 'Unknown father'].includes(raw)
+        ? t(raw)
+        : (isSample && useSampleCatalog
+            ? (maiden && maiden !== last && composedChartName
+                ? `${composedChartName} (${maiden})`
+                : (composedChartName || localizedBuiltInSampleField('person', person, 'fullName', { projectId: person.projectId, currentValue: raw })))
+            : (isSample ? translateText(raw) : raw));
     const compactName = person.compactName && person.compactName !== raw
-        ? localize(person.compactName) : displayName;
-    const given = localize(normalizeNameSegment(person.first || names.first));
-    const middle = localize(normalizeNameSegment(names.middle));
-    const family = localize(normalizeNameSegment(names.last || names.maiden));
+        ? (isSample && useSampleCatalog
+            ? (composedChartName || displayName)
+            : (isSample ? translateText(person.compactName) : person.compactName))
+        : displayName;
     const shortenedGiven = typeof sceneShortenGivenAndMiddle === 'function'
         ? sceneShortenGivenAndMiddle(given, middle)
         : given;
@@ -639,9 +659,16 @@ function treePersonDisplayNames(person)
     return { displayName, compactName, givenName: given || compactName, identityName,
         identityGiven: shortenedGiven || given || compactName,
         identitySurname: shortenedGiven ? family : '',
-        initials: treeCardInitials(person, localize),
-        chartName: person.chartName ? localize(person.chartName) : displayName,
-        chartMaiden: person.chartMaiden ? localize(person.chartMaiden) : '' };
+        initials: treeCardInitials(person, value => isSample && !useSampleCatalog ? translateText(value)
+            : isSample && value === normalizeNameSegment(names.maiden) ? maiden
+            : isSample && value === normalizeNameSegment(names.last) ? last
+            : isSample && value === normalizeNameSegment(person.first || names.first) ? given
+            : value),
+        chartName: person.chartName
+            ? (isSample && useSampleCatalog ? (composedChartName || displayName)
+                : (isSample ? translateText(person.chartName) : person.chartName))
+            : displayName,
+        chartMaiden: person.chartMaiden ? maiden : '' };
 }
 
 function renderTreeFocusControl(control)

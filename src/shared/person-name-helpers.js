@@ -39,10 +39,35 @@ function personSearchHaystack(person, additional = [], { localizeSample = true }
     const fields = [formatPersonFullName(person), person?.name, names.display,
         names.prefix, names.first, names.middle, names.last, names.maiden, names.suffix,
         person?.profile?.alternativeNames, ...additional].filter(value => typeof value === 'string' || typeof value === 'number');
-    const includeSampleLocalized = localizeSample && typeof isBuiltInSampleProject === 'function'
-        && isBuiltInSampleProject(person?.projectId)
-        && typeof translateText === 'function';
-    const localized = includeSampleLocalized ? fields.map(value => translateText(String(value))) : [];
+    const localized = [];
+    if (localizeSample && typeof isUnchangedBuiltInSampleField === 'function'
+        && typeof localizedBuiltInSampleField === 'function')
+    {
+        if (isUnchangedBuiltInSampleField('person', person, 'names', person?.projectId))
+        {
+            for (const seg of ['prefix', 'first', 'middle', 'last', 'maiden', 'suffix', 'display'])
+            {
+                const raw = names[seg];
+                if (raw) localized.push(localizedBuiltInSampleField('person', person, `names.${seg}`, { projectId: person?.projectId, currentValue: raw }));
+            }
+            const full = formatPersonFullName(person);
+            if (full) localized.push(localizedBuiltInSampleField('person', person, 'fullName', { projectId: person?.projectId, currentValue: full }));
+        }
+        if (Array.isArray(additional) && additional.length && typeof translateText === 'function'
+            && typeof isBuiltInSampleProject === 'function' && isBuiltInSampleProject(person?.projectId))
+        {
+            for (const item of additional)
+            {
+                if (typeof item === 'string' || typeof item === 'number')
+                    localized.push(translateText(String(item)));
+            }
+        }
+    }
+    else if (localizeSample && typeof isBuiltInSampleProject === 'function'
+        && isBuiltInSampleProject(person?.projectId) && typeof translateText === 'function')
+    {
+        for (const value of fields) localized.push(translateText(String(value)));
+    }
     return normalizePersonSearch([...fields, ...localized].join(' '));
 }
 

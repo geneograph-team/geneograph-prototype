@@ -10,7 +10,8 @@
       "common": "./locales/{locale}/common.json",
       "settings": "./locales/{locale}/settings.json",
       "projects": "./locales/{locale}/projects.json",
-      "shared": "./locales/{locale}/shared.json"
+      "shared": "./locales/{locale}/shared.json",
+      "sample": "./locales/{locale}/sample.json"
     }
   }
 }

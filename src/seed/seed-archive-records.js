@@ -344,4 +344,9 @@ sampleData.archiveFiles = [
     }
 ];
 
+if (typeof registerBuiltInSampleFieldOriginals === 'function')
+{
+    registerBuiltInSampleFieldOriginals(sampleData);
+}
+
 

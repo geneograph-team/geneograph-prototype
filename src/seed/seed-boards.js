@@ -25,3 +25,8 @@ sampleData.boards = geneoSeedBoardEntries.map(entry =>
         diagram
     };
 });
+
+if (typeof registerBuiltInSampleFieldOriginals === 'function')
+{
+    registerBuiltInSampleFieldOriginals(sampleData);
+}

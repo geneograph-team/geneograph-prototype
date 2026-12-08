@@ -60,6 +60,12 @@ assert.equal(inlangSettings.baseLocale, 'en', 'Fink baseLocale must be en');
 assert.deepEqual(inlangSettings.locales, ['en', 'ru'], 'Fink locales must declare en and ru');
 const pathPatterns = inlangSettings['plugin.inlang.i18next']?.pathPattern;
 assert.ok(pathPatterns && typeof pathPatterns === 'object', 'plugin.inlang.i18next.pathPattern must map namespaces');
+const i18nSource = fs.readFileSync(path.join(root, 'src/localization/i18n.js'), 'utf8');
+const nsMatch = i18nSource.match(/const\s+GENEO_I18N_NAMESPACES\s*=\s*Object\.freeze\(\[([^\]]+)\]\)/);
+assert.ok(nsMatch, 'GENEO_I18N_NAMESPACES declaration must exist in src/localization/i18n.js');
+const registeredNamespaces = [...nsMatch[1].matchAll(/'([^']+)'/g)].map(match => match[1]);
+assert.deepEqual([...registeredNamespaces].sort(), Object.keys(pathPatterns).sort(),
+    'GENEO_I18N_NAMESPACES must match project.inlang pathPattern namespaces');
 
 const flattenJson = (obj, prefix = '') =>
 {
@@ -132,6 +138,15 @@ for (const [ns, pattern] of Object.entries(pathPatterns))
         {
             assert.equal(placeholders(enFlat[base]), placeholders(ruFlat[base]),
                 `Placeholder mismatch between EN and RU for ${ns}:${base}`);
+            if (ns === 'sample')
+            {
+                assert.ok(!/\s/.test(base), `Sample catalog key "${base}" must use stable identifier segments without spaces`);
+                if (base.startsWith('notes.') && base.endsWith('.body'))
+                {
+                    assert.equal(enFlat[base].split('\n').length, ruFlat[base].split('\n').length,
+                        `Line count mismatch between EN and RU for sample:${base}`);
+                }
+            }
         }
     }
 }

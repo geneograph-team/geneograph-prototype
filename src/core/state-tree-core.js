@@ -852,7 +852,9 @@ function treeSettingsPersonName(person)
     if (person.meta?.placeholderRole === 'father'
         && !['prefix', 'first', 'middle', 'last', 'suffix'].some(key => normalizeNameSegment(person.names?.[key])))
         return t('Unknown father');
-    return person.projectId === 'p1' && treePersonHasSampleNames(person) ? translateText(name) : name;
+    return typeof localizedBuiltInSampleField === 'function'
+        ? localizedBuiltInSampleField('person', person, 'fullName', { projectId: person.projectId, currentValue: name })
+        : (person.projectId === 'p1' && treePersonHasSampleNames(person) ? translateText(name) : name);
 }
 
 function openTreeSettingsModal()

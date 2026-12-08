@@ -5,11 +5,34 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const read = file => fs.readFileSync(path.join(__dirname, '../../src', file), 'utf8');
-const context = vm.createContext({ document: { title: 'GeneoGraph' }, state: { language: 'ru', selectedProjectId: 'p1' },
-    sampleData: { projects: [{ id: 'p1', meta: { builtInSample: true } }] }, assert });
+const i18next = require(path.join(__dirname, '../../node_modules/i18next'));
+const resources = Object.fromEntries(['en', 'ru'].map(lang => [
+    lang,
+    Object.fromEntries(['common', 'sample'].map(ns => [
+        ns,
+        JSON.parse(fs.readFileSync(path.join(__dirname, '../../locales', lang, `${ns}.json`), 'utf8'))
+    ]))
+]));
+const context = vm.createContext({
+    document: { title: 'GeneoGraph', documentElement: { lang: 'ru' } },
+    window: { location: { href: 'http://127.0.0.1/?lang=ru' } },
+    history: { state: null, replaceState() {} },
+    localStorage: { getItem: () => null, setItem() {} },
+    Intl, URL, URLSearchParams,
+    i18next,
+    GENEO_I18N_RESOURCES: resources,
+    state: { language: 'ru', selectedProjectId: 'p1' },
+    sampleData: {
+        projects: [{ id: 'p1', meta: { builtInSample: true } }],
+        people: [{ id: 'luna', projectId: 'p1', names: { first: 'Luna', last: 'Purrington', maiden: 'Whiskerfield' } }]
+    },
+    assert
+});
+context.globalThis = context;
 const scripts = [...read('index.html').matchAll(/src="(localization\/[^"]+\.js)"/g)].map(match => match[1]);
 for (const file of [...scripts, 'shared/person-name-helpers.js'])
     vm.runInContext(read(file), context, { filename: file });
+vm.runInContext('registerBuiltInSampleFieldOriginals(sampleData);', context);
 
 vm.runInContext(`
 const slowEmbedded = value =>
@@ -40,8 +63,11 @@ for (const value of [...examples, ...composite])
     assert.equal(replaceEmbeddedLocalization(value), slowEmbedded(value), value);
 
 const optimized = replaceEmbeddedLocalization;
-const luna = { names: { prefix: 'Dr.', first: 'Luna', middle: 'Mabel',
-    last: 'Purrington', maiden: 'Whiskerfield', suffix: 'II' } };
+const luna = sampleData.people[0];
+const collidingInSample = {
+    id: 'custom-luna', projectId: 'p1',
+    names: { prefix: 'Dr.', first: 'Luna', middle: 'Mabel', last: 'Purrington', maiden: 'Whiskerfield', suffix: 'II' }
+};
 const metadata = ['Pawford, North Yorkshire, England', 'Daughter', 'Deceased', '25 sources linked'];
 const snapshot = JSON.stringify(luna);
 const previous = [];
@@ -54,8 +80,11 @@ for (let index = 0; index < examples.length; index++)
     assert.equal(translateDynamicPhrase(examples[index]), previous[index], examples[index]);
 const actual = personSearchHaystack(luna, metadata);
 assert.equal(actual, previousHaystack);
-for (const query of ['Вискер лу пУРР', 'Ma Lu Pu Dr II', 'доч поуф 25', 'источ пурр', '25 sources Daughter'])
+for (const query of ['Вискер лу пУРР', 'доч поуф 25', 'источ пурр', '25 sources Daughter'])
     assert.ok(personSearchMatches(personSearchTokens(query), actual), query);
+const customHaystack = personSearchHaystack(collidingInSample, metadata);
+assert.ok(personSearchMatches(personSearchTokens('Ma Lu Pu Dr II'), customHaystack), 'canonical multi-segment match');
+assert.equal(personSearchMatches(personSearchTokens('луна'), customHaystack), false, 'unseeded colliding person in p1 must not get localized RU name alias');
 
 let ruleTrials = 0;
 const originalReplace = RegExp.prototype[Symbol.replace];

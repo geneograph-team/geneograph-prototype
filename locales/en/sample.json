@@ -1,0 +1,836 @@
+{
+  "projects": {
+    "p1": {
+      "name": "Whiskerfield Family Tree",
+      "desc": "Research into the Whiskerfield and Purrington family lines from Pawford, Meowbridge, Fishmarket Row, and Old Cattery."
+    }
+  },
+  "people": {
+    "silver": {
+      "names": {
+        "first": "Silver",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Silver Whiskerfield",
+      "attributes": {
+        "0": {
+          "value": "Private tutoring",
+          "institutionName": "Pawford tutoring circle",
+          "placeText": "Pawford, North Yorkshire, England",
+          "notes": "Started at Pawford tutoring circle"
+        }
+      }
+    },
+    "luna": {
+      "names": {
+        "first": "Luna",
+        "middle": "Mabel",
+        "last": "Whiskerfield",
+        "maiden": "Purrington"
+      },
+      "fullName": "Luna Mabel Whiskerfield",
+      "attributes": {
+        "0": {
+          "value": "School education",
+          "institutionName": "Meowbridge School",
+          "placeText": "Meowbridge, North Yorkshire, England",
+          "notes": "Studied in Meowbridge"
+        }
+      }
+    },
+    "oliver": {
+      "names": {
+        "first": "Oliver",
+        "middle": "Felix",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Oliver Felix Whiskerfield"
+    },
+    "mochi": {
+      "names": {
+        "first": "Mochi",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Mochi Whiskerfield"
+    },
+    "cleo": {
+      "names": {
+        "first": "Cleo",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Cleo Whiskerfield"
+    },
+    "barnaby": {
+      "names": {
+        "first": "Barnaby",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Barnaby Whiskerfield",
+      "attributes": {
+        "0": {
+          "value": "Archive clerk",
+          "notes": "Sample occupation fact kept on the centralized person record."
+        }
+      }
+    },
+    "daisy": {
+      "names": {
+        "first": "Daisy",
+        "last": "Whiskerfield",
+        "maiden": "Milkpaw"
+      },
+      "fullName": "Daisy Whiskerfield"
+    },
+    "rupert": {
+      "names": {
+        "first": "Rupert",
+        "last": "Purrington"
+      },
+      "fullName": "Rupert Purrington"
+    },
+    "mabel": {
+      "names": {
+        "first": "Mabel",
+        "last": "Purrington",
+        "maiden": "Softtail"
+      },
+      "fullName": "Mabel Purrington"
+    },
+    "archibald": {
+      "names": {
+        "first": "Archibald",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Archibald Whiskerfield"
+    },
+    "edith": {
+      "names": {
+        "first": "Edith",
+        "last": "Whiskerfield",
+        "maiden": "Mackerelton"
+      },
+      "fullName": "Edith Whiskerfield"
+    },
+    "percival": {
+      "names": {
+        "first": "Percival",
+        "last": "Milkpaw"
+      },
+      "fullName": "Percival Milkpaw"
+    },
+    "nora": {
+      "names": {
+        "first": "Nora",
+        "last": "Milkpaw",
+        "maiden": "Creamfur"
+      },
+      "fullName": "Nora Milkpaw"
+    },
+    "algernon": {
+      "names": {
+        "first": "Algernon",
+        "last": "Purrington"
+      },
+      "fullName": "Algernon Purrington"
+    },
+    "beatrice": {
+      "names": {
+        "first": "Beatrice",
+        "last": "Purrington",
+        "maiden": "Threadtail"
+      },
+      "fullName": "Beatrice Purrington"
+    },
+    "felix": {
+      "names": {
+        "first": "Felix",
+        "last": "Softtail"
+      },
+      "fullName": "Felix Softtail"
+    },
+    "pearl": {
+      "names": {
+        "first": "Pearl",
+        "last": "Softtail",
+        "maiden": "Velvetpaw"
+      },
+      "fullName": "Pearl Softtail",
+      "events": {
+        "0": {
+          "placeText": "Old Cattery, North Yorkshire, England"
+        }
+      }
+    },
+    "solomon": {
+      "names": {
+        "first": "Solomon",
+        "last": "Velvetpaw"
+      },
+      "fullName": "Solomon Velvetpaw"
+    },
+    "opal": {
+      "names": {
+        "first": "Opal",
+        "last": "Velvetpaw",
+        "maiden": "Silktail"
+      },
+      "fullName": "Opal Velvetpaw"
+    },
+    "horatio": {
+      "names": {
+        "first": "Horatio",
+        "last": "Threadtail"
+      },
+      "fullName": "Horatio Threadtail"
+    },
+    "clementine": {
+      "names": {
+        "first": "Clementine",
+        "last": "Purrington"
+      },
+      "fullName": "Clementine Purrington"
+    },
+    "augustus": {
+      "names": {
+        "first": "Augustus",
+        "last": "Whiskerfield"
+      },
+      "fullName": "Augustus Whiskerfield"
+    },
+    "tobias": {
+      "names": {
+        "first": "Tobias",
+        "last": "Creamfur"
+      },
+      "fullName": "Tobias Creamfur"
+    },
+    "marigold": {
+      "names": {
+        "first": "Marigold",
+        "last": "Butterpaws"
+      },
+      "fullName": "Marigold Butterpaws"
+    }
+  },
+  "families": {
+    "rel-silver-luna-partner": {
+      "events": {
+        "0": {
+          "placeText": "Meowbridge, North Yorkshire, England"
+        }
+      }
+    },
+    "rel-solomon-opal-partner": {
+      "events": {
+        "0": {
+          "placeText": "Old Cattery, North Yorkshire, England"
+        }
+      }
+    },
+    "rel-tobias-marigold-partner": {
+      "events": {
+        "0": {
+          "placeText": "Meowbridge, North Yorkshire, England"
+        }
+      }
+    }
+  },
+  "places": {
+    "place-pawford": {
+      "name": "Pawford, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "Pawford town"
+      }
+    },
+    "place-meowbridge": {
+      "name": "Meowbridge, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "Meow Bridge"
+      }
+    },
+    "place-fishmarket-row": {
+      "name": "Fishmarket Row, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "Fish Market Row"
+      }
+    },
+    "place-old-cattery": {
+      "name": "Old Cattery, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "The Old Cattery"
+      }
+    },
+    "place-unknown": {
+      "name": "Unidentified village near Pawford, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "Village near Pawford"
+      }
+    },
+    "place-pawford-garden": {
+      "name": "Whiskerfield family garden, Pawford, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "Pawford family garden"
+      }
+    },
+    "place-meowbridge-school": {
+      "name": "Meowbridge School, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "Meowbridge school"
+      }
+    },
+    "place-archive": {
+      "name": "Pawford County Archive, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "Pawford archive"
+      }
+    },
+    "place-residence": {
+      "name": "Whiskerfield residence near Pawford, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "Whiskerfield family house"
+      }
+    },
+    "place-cemetery": {
+      "name": "Pawford Cemetery, North Yorkshire, England",
+      "alternativeNames": {
+        "0": "Pawford burial ground"
+      }
+    }
+  },
+  "placeSavedFilters": {
+    "place-filter-whiskerfield": {
+      "name": "Whiskerfield places",
+      "description": "Places connected to members of the Whiskerfield family.",
+      "filters": {
+        "surname": "Whiskerfield"
+      }
+    },
+    "place-filter-silver": {
+      "name": "Silver's places",
+      "description": "Places connected to Silver Whiskerfield."
+    },
+    "place-filter-historic": {
+      "name": "Historic family places",
+      "description": "Places linked to events before 1900."
+    },
+    "place-filter-unmapped-review": {
+      "name": "Unmapped places",
+      "description": "Places that do not yet have coordinates."
+    }
+  },
+  "photos": {
+    "photo-silver-portrait": {
+      "title": "Silver portrait",
+      "caption": "Portrait of Silver Whiskerfield.",
+      "placeText": "Pawford"
+    },
+    "photo-family-table": {
+      "title": "Family table",
+      "caption": "Family table after a celebration.",
+      "placeText": "Meowbridge"
+    },
+    "photo-barnaby-portrait": {
+      "title": "Barnaby portrait",
+      "caption": "Barnaby Whiskerfield in Pawford.",
+      "placeText": "Pawford"
+    },
+    "photo-luna-portrait": {
+      "title": "Luna portrait",
+      "caption": "Portrait of Luna Purrington.",
+      "placeText": "Meowbridge"
+    },
+    "photo-grandparents-garden": {
+      "title": "Grandparents in the garden",
+      "caption": "Barnaby and Daisy in the family garden.",
+      "placeText": "Pawford garden"
+    },
+    "photo-daisy-school": {
+      "title": "Daisy school portrait",
+      "caption": "Early portrait of Daisy Milkpaw.",
+      "placeText": "Meowbridge school"
+    },
+    "photo-silver-luna-wedding": {
+      "title": "Silver and Luna",
+      "caption": "Silver and Luna at their wedding celebration.",
+      "placeText": "Meowbridge"
+    },
+    "photo-purrington-family": {
+      "title": "Purrington family visit",
+      "caption": "A Purrington family visit.",
+      "placeText": "Fishmarket Row"
+    },
+    "photo-oliver-portrait": {
+      "title": "Oliver portrait",
+      "caption": "Oliver Whiskerfield portrait.",
+      "placeText": "Pawford"
+    },
+    "photo-pearl-portrait": {
+      "title": "Pearl portrait",
+      "caption": "Portrait identified as Pearl Velvetpaw.",
+      "placeText": "Old Cattery"
+    },
+    "photo-young-family": {
+      "title": "Young Whiskerfield family",
+      "caption": "The young Whiskerfield household.",
+      "placeText": "Pawford"
+    },
+    "photo-unidentified-studio": {
+      "title": "Unidentified studio portrait",
+      "caption": "Unidentified portrait awaiting research.",
+      "placeText": "North quay studio"
+    },
+    "photo-archive-yard": {
+      "title": "Archive storage",
+      "caption": "View of the Pawford archive storage.",
+      "placeText": "Pawford"
+    },
+    "photo-archibald-workshop": {
+      "title": "Archibald at the workshop",
+      "caption": "Archibald Whiskerfield at his workshop.",
+      "placeText": "Pawford"
+    }
+  },
+  "albums": {
+    "al-family": {
+      "name": "Family photos",
+      "description": "Shared family portraits and gatherings."
+    },
+    "al-grandma": {
+      "name": "Family album",
+      "description": "Old portraits and scans from the family album."
+    },
+    "al-personal": {
+      "name": "Personal album",
+      "description": "Personal album of Silver Whiskerfield."
+    },
+    "al-portraits": {
+      "name": "Old portraits",
+      "description": "Identified and unidentified historical portraits."
+    },
+    "al-scans": {
+      "name": "Unsorted scans",
+      "description": "Recently added scans waiting for review."
+    }
+  },
+  "archiveFolders": {
+    "pawford": {
+      "name": "Family records"
+    },
+    "fond12": {
+      "name": "Births"
+    },
+    "certificates": {
+      "name": "Marriages"
+    },
+    "interviews": {
+      "name": "Correspondence"
+    },
+    "documents": {
+      "name": "Research trips"
+    },
+    "opis3": {
+      "name": "Pawford"
+    },
+    "delo44": {
+      "name": "Register extracts"
+    },
+    "delo45": {
+      "name": "Meowbridge"
+    },
+    "albums-origin": {
+      "name": "To identify"
+    },
+    "unsorted": {
+      "name": "Future research"
+    }
+  },
+  "archiveFiles": {
+    "af1": {
+      "description": "Sample register table with four family names on separate lines."
+    },
+    "af2": {
+      "description": "Unidentified studio portrait awaiting a person link and date."
+    },
+    "af3": {
+      "description": "Name index pointing to the household register page."
+    },
+    "af4": {
+      "description": "Sample family letter from Daisy to Luna about preserving photographs."
+    },
+    "af5": {
+      "description": "Sample marriage extract for Silver and Luna in Meowbridge."
+    },
+    "af7": {
+      "description": "Sample birth announcement for Silver Whiskerfield."
+    },
+    "af-birth-sample": {
+      "description": "Illustrative birth-record extract for Daisy Whiskerfield."
+    },
+    "af-letter-transcription": {
+      "description": "Transcription of Daisy’s letter to Luna."
+    },
+    "af-pawford-trip": {
+      "description": "Research notes from a visit to Pawford."
+    },
+    "af-household-csv": {
+      "description": "Searchable transcription of the household register index."
+    },
+    "af-marriage-packet": {
+      "description": "Research packet for Silver and Luna’s marriage."
+    }
+  },
+  "sources": {
+    "as1": {
+      "title": "Pawford County Archive — parish and household registers",
+      "providedBy": "Pawford County Archive",
+      "reference": "Register collection 12 / household series 3",
+      "notes": "County archive material used for Pawford household and parish research."
+    },
+    "as2": {
+      "title": "Pawford birth announcements, 1990–2000",
+      "providedBy": "Pawford County Archive",
+      "reference": "Birth notices collection, 1990–2000",
+      "notes": "Announcement extracts used to verify names and birth dates."
+    },
+    "as3": {
+      "title": "Meowbridge marriage certificate held in family documents",
+      "providedBy": "Whiskerfield family documents",
+      "reference": "Certificate folder, item 2",
+      "notes": "Original certificate scan retained by the family."
+    },
+    "as4": {
+      "title": "Interview with Luna Purrington, 2 April 2026",
+      "providedBy": "Luna Purrington",
+      "reference": "Audio interview 2026-04-02",
+      "notes": "Recorded family-history interview covering stories from 1940 to 1990."
+    },
+    "as5": {
+      "title": "Whiskerfield family reference collection",
+      "providedBy": "Silver Whiskerfield",
+      "reference": "Reference box A",
+      "notes": "Mixed family reference material, clippings, and album documentation."
+    },
+    "as6": {
+      "title": "Regional genealogy database — Pawford records",
+      "providedBy": "Regional genealogy database",
+      "reference": "Pawford record collection, 1900–1950",
+      "notes": "Online index and document extracts for the Pawford area."
+    }
+  },
+  "notes": {
+    "note-daisy-parentage": {
+      "title": "Daisy’s birth extract: name and place to verify",
+      "body": "What the extract says\nThe sample extract names Daisy Whiskerfield, gives 03 June 1949, and lists Pawford as her birthplace.\nThe extract does not identify Daisy’s parents.\nWhat the Tree says\nDaisy’s Tree profile records Milkpaw as her maiden name and leaves her birthplace unset. Percival Milkpaw and Nora Creamfur are already connected as her parents; Barnaby Whiskerfield is her husband.\nTo verify\nFind the full birth entry and check whether Whiskerfield is a later name on this extract.\nConfirm Pawford before adding it to Daisy’s birth fact.\nDo not use this extract alone to confirm her parents.",
+      "checklist": {
+        "note-daisy-parentage-check-register": {
+          "text": "Find the full birth entry"
+        },
+        "note-daisy-parentage-check-households": {
+          "text": "Check the surname shown on the birth extract"
+        },
+        "note-daisy-parentage-review-evidence": {
+          "text": "Confirm Pawford before updating the birth place"
+        }
+      }
+    },
+    "note-old-cattery-burial": {
+      "title": "Pearl’s Old Cattery burial: source to find",
+      "body": "Pearl Softtail (née Velvetpaw) died on 02 February 2011. Her Tree profile places her death and burial in Old Cattery.\nNo burial-index file is linked to this note. Find the original entry and check its date, recorded name, and plot reference before adding further details.\nThis archived note preserves the research trail without implying a connection to Daisy or the Pawford branch."
+    },
+    "note-meowbridge-transcription": {
+      "title": "Meowbridge marriage extract: field notes",
+      "body": "Visible on the extract\nBridegroom: Silver Whiskerfield. Bride: Luna Purrington.\nDate: 18 August 2023. Place: Meowbridge, North Yorkshire.\nLimits\nThe sample image does not show witnesses, a certificate number, or the original register page. Leave those details blank until another record supplies them.\nKeep this transcription linked to the scan; the separate marriage note tracks what the event establishes."
+    },
+    "note-pawford-household": {
+      "title": "Pawford register index, 2004",
+      "body": "Four separate entries\nThe sample page lists Barnaby, Daisy, Silver, and Luna with birth years, Pawford as locality, and separate PW/001–PW/004 references.\nIt is an index, not a household listing: it does not say they lived together, give an address, or state how they are related. Luna’s entry uses Purrington, which differs from her current Tree surname.\nNext step\nUse each reference to request the underlying record before treating the locality or name as a new fact.\nCompare the index scan with page 12 and note any transcription differences.",
+      "checklist": {
+        "note-pawford-household-transcribe": {
+          "text": "Transcribe all four index entries"
+        },
+        "note-pawford-household-address": {
+          "text": "Request the underlying records by reference"
+        },
+        "note-pawford-household-continuation": {
+          "text": "Compare names with the index on page 12"
+        }
+      }
+    },
+    "note-whiskerfield-album": {
+      "title": "Family photographs: identified and open",
+      "body": "Already identified\nThe garden photograph is tagged with Barnaby and Daisy; the family-table photograph is tagged with Silver, Luna, and Pearl. These identifications should be checked against the originals and their captions.\nStill open\nThe studio portrait in Archive has no identified person or date. Do not assign it to a relative just because it appears with family material.\nDaisy’s 2006 letter to Luna says she was sorting family photographs. Compare that context with album order and handwritten captions before proposing an identity."
+    },
+    "note-whiskerfield-surname": {
+      "title": "Names across the Pawford records",
+      "body": "The 2004 Pawford index lists Daisy as Whiskerfield and Luna as Purrington. Daisy’s Tree profile records Milkpaw as her maiden name; Luna’s records show Purrington before her marriage to Silver.\nA change of surname is not evidence of a spelling error. Keep each recorded form with its date and source, then compare it with the person’s life events.\nCheck whether Daisy’s birth extract was annotated or created after her marriage.\nKeep Luna’s Purrington name in the 2023 marriage transcription."
+    },
+    "note-rupert-death": {
+      "title": "Rupert’s death: record search",
+      "body": "Rupert Purrington is marked deceased in the Tree, but no death date or place is recorded. The Pawford online collection ends in 1950, before Rupert’s recorded birth in 1951, so it cannot supply his death entry.\nSearch an appropriate later death register. Compare full name, age, family members, and district before attaching a result or entering a date.",
+      "checklist": {
+        "note-rupert-death-check-index": {
+          "text": "Find a later death register"
+        },
+        "note-rupert-death-compare-residence": {
+          "text": "Compare residence and family details"
+        }
+      }
+    },
+    "note-purrington-surname": {
+      "title": "Purrington name in the marriage extract",
+      "body": "The 2023 marriage extract names the bride Luna Purrington. Her current Tree display name is Luna Mabel Whiskerfield, with Purrington recorded as her maiden name.\n\nPreserve the name exactly as it appears on the dated document. This archived note is a reminder to compare names in their own time, not to treat a later surname as a transcription correction."
+    },
+    "note-silver-luna-marriage": {
+      "title": "Silver and Luna marriage record notes",
+      "body": "What the extract supports\nSilver Whiskerfield and Luna Purrington married on 18 August 2023 in Meowbridge, North Yorkshire. The Tree’s marriage event uses that date and place.\nWhat it does not show\nThe sample extract has no witness names or certificate number. Do not add those details from memory or from the wedding photograph.\nThe scan documents the event; the wedding photograph provides separate visual context. The field-note transcription records the visible text."
+    },
+    "note-silver-profile-checklist": {
+      "title": "Silver’s profile: next checks",
+      "checklist": {
+        "note-silver-profile-residence": {
+          "text": "Confirm Silver’s Pawford birth announcement against the original notice"
+        },
+        "note-silver-profile-photos": {
+          "text": "Review names and dates on the linked photographs"
+        },
+        "note-silver-profile-events": {
+          "text": "Check the marriage event against its extract"
+        }
+      }
+    },
+    "note-luna-interview": {
+      "title": "Family interview with Luna",
+      "body": "Interview context\nThe source is an audio interview with Luna recorded on 02 April 2026. Luna can speak directly about her own photographs and the family album as she knew it.\nSecondhand stories\nAccounts of the older Whiskerfield generations came to Luna through relatives. Record who told each story and when; do not present it as Luna’s firsthand memory.\nFollow-up\nAsk who kept the album before Luna saw it.\nCompare the people she identifies with the tagged garden photograph and Daisy’s letter about sorting photographs.",
+      "checklist": {
+        "note-luna-interview-follow-up": {
+          "text": "Schedule a follow-up conversation"
+        },
+        "note-luna-interview-album": {
+          "text": "Prepare unidentified album photographs"
+        }
+      }
+    },
+    "note-pawford-archive-visit": {
+      "title": "Pawford archive visit checklist",
+      "body": "Use the four PW references from the 2004 Pawford index to request the underlying entries. The index alone does not establish an address or family relationship.\nRecord each full citation and adjacent page. Keep unsuccessful searches too, so the same shelf or register is not checked twice.",
+      "checklist": {
+        "note-pawford-archive-continuation": {
+          "text": "Request the four underlying PW entries"
+        },
+        "note-pawford-archive-households": {
+          "text": "Capture adjacent pages and full citations"
+        },
+        "note-pawford-archive-spellings": {
+          "text": "Compare the recorded names with Tree names"
+        },
+        "note-pawford-archive-images": {
+          "text": "Record image, folder, and shelf references"
+        }
+      }
+    }
+  },
+  "noteCollections": {
+    "note-col-pawford": {
+      "name": "Pawford research",
+      "description": "Records, places, and open questions connected to Pawford."
+    },
+    "note-col-whiskerfield": {
+      "name": "Whiskerfield family",
+      "description": "Family history, surname research, and household context."
+    },
+    "note-col-sources": {
+      "name": "Source analysis",
+      "description": "Transcriptions, extracts, and interpretation of research sources."
+    },
+    "note-col-interviews": {
+      "name": "Family interviews",
+      "description": "Interview preparation, recollections, and follow-up questions."
+    }
+  },
+  "boards": {
+    "gb1": {
+      "title": "Whiskerfield tree research",
+      "people": {
+        "geneo-person-mvwiy0tp-2-3a3e097d23": {
+          "names": {
+            "first": "Augustus",
+            "last": "Whiskerfield"
+          }
+        },
+        "geneo-person-mvwiy0tp-4-25eace6121": {
+          "names": {
+            "first": "Luna",
+            "middle": "Mabel",
+            "last": "Whiskerfield",
+            "maiden": "Purrington"
+          }
+        },
+        "geneo-person-mvwiy0tq-6-300952b957": {
+          "names": {
+            "first": "Silver",
+            "last": "Whiskerfield"
+          }
+        },
+        "geneo-person-mvwiy0tq-8-87762d5733": {
+          "names": {
+            "first": "Mochi",
+            "last": "Whiskerfield"
+          }
+        },
+        "geneo-person-mvwiy0tq-a-9ee7923da3": {
+          "names": {
+            "first": "Oliver",
+            "middle": "Felix",
+            "last": "Whiskerfield"
+          }
+        },
+        "geneo-person-mvwiy0tq-c-9411c89075": {
+          "names": {
+            "first": "Daisy",
+            "last": "Whiskerfield",
+            "maiden": "Milkpaw"
+          }
+        },
+        "geneo-person-mvwiy0tq-e-23f6916830": {
+          "names": {
+            "first": "Barnaby",
+            "last": "Whiskerfield"
+          }
+        },
+        "geneo-person-mvwiy0tq-g-00918494ca": {
+          "names": {
+            "first": "Cleo",
+            "last": "Whiskerfield"
+          }
+        },
+        "geneo-person-mvwiy0tq-i-dbb94f7861": {
+          "names": {
+            "first": "Edith",
+            "last": "Whiskerfield",
+            "maiden": "Mackerelton"
+          }
+        },
+        "geneo-person-mvwiy0tq-k-7bcdae714a": {
+          "names": {
+            "first": "Archibald",
+            "last": "Whiskerfield"
+          }
+        },
+        "geneo-person-mvwj0hil-m-839a470ad7": {
+          "names": {
+            "first": "Dave"
+          }
+        },
+        "geneo-person-mvwj1tbv-q-eac7be4359": {
+          "names": {
+            "first": "Andrew"
+          }
+        },
+        "geneo-person-mvwj1xlr-u-e320777958": {
+          "names": {
+            "first": "Unknown"
+          }
+        },
+        "geneo-person-mvwj7whd-1g-d0457b3e97": {
+          "names": {
+            "first": "Iris",
+            "last": "Whiskerfield"
+          }
+        },
+        "geneo-person-mvwjboqv-1l-3fa519e203": {
+          "names": {
+            "first": "Unknown",
+            "last": "Mackerelton"
+          }
+        },
+        "geneo-person-mvwjc15c-1n-81f2b49262": {
+          "names": {
+            "first": "Unknown",
+            "last": "Mackerelton"
+          }
+        },
+        "geneo-person-mvwjdxze-1t-8318e4dc74": {
+          "names": {
+            "first": "Fiona",
+            "last": "Mackerelton"
+          }
+        },
+        "geneo-person-mvwjfryx-22-07ed3745d3": {
+          "names": {
+            "first": "Unknown",
+            "last": "Mackerelton"
+          }
+        },
+        "geneo-person-mvwjgdav-25-5d899461fd": {
+          "names": {
+            "first": "Lisa",
+            "last": "Mackerelton"
+          }
+        },
+        "geneo-person-mvwjgew0-27-089e62c7bf": {
+          "names": {
+            "first": "Sandra",
+            "last": "Mackerelton"
+          }
+        }
+      },
+      "nodes": {
+        "geneo-node-mvwj0q27-o-5b2a484e50": {
+          "text": "According to Barnaby, Dave had 2 children, one named Andrew. They lived in Old Cattery."
+        },
+        "geneo-node-mvwj11ht-p-c4fe7130a9": {
+          "text": "Barnaby mentioned a relative named Dave, who could have been Archibald's brother"
+        },
+        "geneo-node-mvwj3wj8-y-0dea35f719": {
+          "text": "Potential Whiskerfield branch from Old Cattery"
+        },
+        "geneo-node-mvwjcmun-1p-bda2971d54": {
+          "text": "Edith had a half-sister named Fiona"
+        },
+        "geneo-node-mvwjeqz9-1z-2541b5a2c4": {
+          "text": "Fiona's branch"
+        },
+        "geneo-node-mvwjhet9-2c-40c8be672e": {
+          "text": "Photo from Barnaby's family album - potentially showing Mackerelton sisters, daughters of Fiona"
+        }
+      },
+      "assets": {
+        "geneo-asset-mvwjf4o0-20-a076afe91e": {
+          "displayName": "Mackerelton"
+        },
+        "geneo-asset-mvwjj15y-2i-fb68f2ac6a": {
+          "displayName": "Luna portrait"
+        },
+        "geneo-asset-mvwjj1bs-2j-d26396ee74": {
+          "displayName": "Silver portrait"
+        },
+        "geneo-asset-mvwjj1h6-2k-8934e8812a": {
+          "displayName": "Oliver portrait"
+        },
+        "geneo-asset-mvwjj1mx-2l-b3d6610667": {
+          "displayName": "Daisy school portrait"
+        },
+        "geneo-asset-mvwjj1sk-2m-8322025810": {
+          "displayName": "Barnaby portrait"
+        },
+        "geneo-asset-mvwjj1xx-2n-853628eef3": {
+          "displayName": "Archibald at the workshop"
+        }
+      }
+    }
+  },
+  "boardCollections": {
+    "board-col-research-theory": {
+      "name": "Research theory",
+      "description": "Boards for hypotheses, theories and unresolved research questions."
+    },
+    "board-col-tree-design": {
+      "name": "Tree design",
+      "description": "Visual family-tree layouts and structural explorations."
+    },
+    "board-col-publication": {
+      "name": "Publication",
+      "description": "Layouts and visual material prepared for publication."
+    }
+  }
+}

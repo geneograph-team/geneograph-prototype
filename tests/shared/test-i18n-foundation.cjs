@@ -236,36 +236,38 @@ assert.equal(vm.runInContext('localizationTextCache.size', sandbox), beforeSearc
 
 // 7. Record-picker captions: preserve authored values even inside the sample project.
 sandbox.sampleData.notes = [
-    { id: 'seed-note', projectId: 'p1', title: 'Silver Whiskerfield' },
+    { id: 'note-daisy-parentage', projectId: 'p1', title: 'Daisy’s birth extract: name and place to verify' },
     { id: 'user-note', projectId: 'p-user', title: 'Archive' }
 ];
 sandbox.sampleData.people = [
-    { id: 'seed-person', projectId: 'p1', names: { first: 'Silver', last: 'Whiskerfield' } }
+    { id: 'silver', projectId: 'p1', names: { first: 'Silver', last: 'Whiskerfield' } }
 ];
 sandbox.sampleData.places = [
-    { id: 'seed-place', projectId: 'p1', name: 'Pawford' }
+    { id: 'place-pawford', projectId: 'p1', name: 'Pawford, North Yorkshire, England' }
 ];
 sandbox.sampleData.sources = [
-    { id: 'seed-source', projectId: 'p1', title: 'Archive' }
+    { id: 'as1', projectId: 'p1', title: 'Pawford County Archive — parish and household registers' }
 ];
 sandbox.sampleData.media = [
-    { id: 'seed-photo', projectId: 'p1', title: 'Silver Whiskerfield', filename: 'original.jpg' }
+    { id: 'photo-silver-portrait', projectId: 'p1', title: 'Silver portrait', filename: 'original.jpg' }
 ];
+sandbox.registerBuiltInSampleFieldOriginals(sandbox.sampleData);
 vm.runInContext(fs.readFileSync(path.join(root, 'src/shared/resource-picker-records.js'), 'utf8'), sandbox);
 const seedNote = sandbox.sampleData.notes[0];
 const userNote = sandbox.sampleData.notes[1];
 const label = record => sandbox.rpRecordPickerLabel('note', record);
 sandbox.state.selectedProjectId = 'p1';
-assert.equal(label(seedNote), sampleSilver);
-assert.equal(label({ ...seedNote, id: 'new-note' }), 'Silver Whiskerfield');
+const localizedDaisyTitle = sandbox.i18nT('sample:notes.note-daisy-parentage.title');
+assert.equal(label(seedNote), localizedDaisyTitle);
+assert.equal(label({ ...seedNote, id: 'new-note', title: 'Silver Whiskerfield' }), 'Silver Whiskerfield');
 assert.equal(label({ ...seedNote, title: 'Archive' }), 'Archive');
-assert.equal(label({ ...seedNote, projectId: 'p-user' }), 'Silver Whiskerfield');
+assert.equal(label({ ...seedNote, projectId: 'p-user' }), seedNote.title);
 assert.equal(label(userNote), 'Archive');
 const seedPhoto = sandbox.sampleData.media[0];
-assert.equal(sandbox.rpRecordPickerLabel('photo', seedPhoto), sampleSilver);
+assert.equal(sandbox.rpRecordPickerLabel('photo', seedPhoto), sandbox.i18nT('sample:photos.photo-silver-portrait.title'));
 assert.equal(sandbox.rpRecordPickerLabel('photo', { ...seedPhoto, title: '', filename: seedPhoto.title }), seedPhoto.title);
 sandbox.sampleData.projects[0] = { id: 'p1' };
-assert.equal(label(seedNote), 'Silver Whiskerfield');
+assert.equal(label(seedNote), seedNote.title);
 sandbox.sampleData.projects[0] = originalProject;
 sandbox.state.selectedProjectId = 'p-user';
 sandbox.validProjectById = id => sandbox.sampleData.projects.find(project => project.id === id);
@@ -294,7 +296,7 @@ sandbox.setLanguage('en', false);
 assert.equal(sandbox.i18nT('shared:recordPicker.linkNotesToNamed', { name: label(userNote) }), 'Link existing notes to “Archive”.');
 assert.equal(sandbox.i18nT('shared:recordPicker.linkNotesToFiles', { count: 1 }), 'Link existing notes to 1 selected file.');
 assert.equal(sandbox.i18nT('shared:recordPicker.linkNotesToFiles', { count: 2 }), 'Link existing notes to 2 selected files.');
-assert.equal(label(seedNote), 'Silver Whiskerfield');
+assert.equal(label(seedNote), seedNote.title);
 
 // 8. CR-039: Shared filter option labels protect authored values (e.g. surname "Archive")
 // in Russian while localizing static UI options and tagged sentinel options.
@@ -324,13 +326,15 @@ assert.equal(filterLabel('person', [{ ...seedPerson, names: { first: 'Archive' }
 const seedSurname = sandbox.rpRecordPickerLabel('person', seedPerson, 'last');
 assert.equal(filterLabel('person', [seedPerson], 'Whiskerfield', 'last'), seedSurname);
 assert.equal(filterLabel('person', [seedPerson, { ...seedPerson, id: 'new-person' }], 'Whiskerfield', 'last'), 'Whiskerfield');
-assert.equal(filterLabel('place', [seedPlace], 'Pawford'), sandbox.rpRecordPickerLabel('place', seedPlace));
+assert.equal(filterLabel('place', [seedPlace], seedPlace.name), sandbox.rpRecordPickerLabel('place', seedPlace));
 assert.equal(filterLabel('place', [{ ...seedPlace, name: 'Archive' }], 'Archive'), 'Archive');
-assert.equal(filterLabel('source', [seedSource], 'Archive'), sandbox.translateText('Archive'));
-assert.equal(filterLabel('source', [{ ...seedSource, id: 'new-source' }], 'Archive'), 'Archive');
-assert.equal(filterLabel('source', [{ ...seedSource, projectId: 'p-user' }], 'Archive'), 'Archive');
+assert.equal(filterLabel('source', [seedSource], seedSource.title), sandbox.i18nT('sample:sources.as1.title'));
+assert.equal(filterLabel('source', [{ ...seedSource, id: 'new-source' }], seedSource.title), seedSource.title);
+assert.equal(filterLabel('source', [{ ...seedSource, id: 'fake-source', title: 'Archive' }], 'Archive'), 'Archive');
+assert.equal(filterLabel('source', [{ ...seedSource, projectId: 'p-user' }], seedSource.title), seedSource.title);
 assert.equal(filterLabel('source', [seedSource], 'Different field'), 'Different field');
-assert.ok(!sandbox.personSearchHaystack({ ...seedPerson, id: 'new-person' }, [], { localizeSample: false }).includes('сильвер'));
+assert.ok(!sandbox.personSearchHaystack({ ...seedPerson, id: 'new-person' }).includes('сильвер'));
+assert.ok(sandbox.personSearchHaystack(seedPerson).includes('сильвер'));
 sandbox.sampleData.projects[0] = { id: 'p1' };
 assert.equal(filterLabel('person', [seedPerson], 'Silver Whiskerfield'), 'Silver Whiskerfield');
 sandbox.sampleData.projects[0] = originalProject;
@@ -658,13 +662,13 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     assert.equal(sandbox.localizedNoteBodyText('Silver', 'p1'), 'Silver', 'bare RU_DATA key without note provenance never translates');
     const authoredP1Note = { id: 'note-user-created', projectId: 'p1', body: 'Silver' };
     assert.equal(sandbox.localizedNoteBodyText(authoredP1Note.body, 'p1', authoredP1Note), 'Silver', 'authored note colliding with RU_DATA never translates inside p1');
-    const seededSampleNote = { id: 'n-seeded-test', projectId: 'p1', body: 'Silver' };
+    const seededSampleNote = { id: 'note-rupert-death', projectId: 'p1', body: sandbox.i18nT('sample:notes.note-rupert-death.body', { lng: 'en' }) };
     sandbox.sampleData.notes = [seededSampleNote];
     sandbox.registerBuiltInSampleFieldOriginals(sandbox.sampleData);
-    assert.equal(sandbox.localizedNoteBodyText(seededSampleNote.body, 'p1', seededSampleNote), 'Сильвер', 'unchanged seeded sample note translates in RU');
+    assert.equal(sandbox.localizedNoteBodyText(seededSampleNote.body, 'p1', seededSampleNote), sandbox.i18nT('sample:notes.note-rupert-death.body', { lng: 'ru' }), 'unchanged seeded sample note translates in RU via sample namespace');
     const noteBodySession = sandbox.createLocalizedFieldSession('note', seededSampleNote, 'body', { projectId: 'p1', multiline: true });
-    const unchangedRes = sandbox.resolveLocalizedFieldSession('Сильвер', noteBodySession);
-    assert.equal(unchangedRes.value, 'Silver');
+    const unchangedRes = sandbox.resolveLocalizedFieldSession(sandbox.i18nT('sample:notes.note-rupert-death.body', { lng: 'ru' }), noteBodySession);
+    assert.equal(unchangedRes.value, seededSampleNote.body);
     assert.equal(unchangedRes.changed, false);
     const editedRes = sandbox.resolveLocalizedFieldSession('Авторский текст', noteBodySession);
     assert.equal(editedRes.value, 'Авторский текст');
@@ -1068,14 +1072,21 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         'src/localization/plurals.js',
         'src/localization/runtime.js',
         'src/seed/sample-data.js',
+        'src/seed/seed-geneograph-collections.js',
+        'src/seed/seed-archive-records.js',
         'src/seed/seed-notes-records.js'
     ];
     const concatenatedBundle = bundleScripts.map(rel => fs.readFileSync(path.join(root, rel), 'utf8')).join('\n');
     vm.runInContext(concatenatedBundle, bundleCtx, { filename: 'concatenated-app-seed.js' });
+    assert.ok(vm.runInContext('GENEO_I18N_NAMESPACES', bundleCtx).includes('sample'), 'sample namespace registered in i18n runtime');
     const realSampleData = vm.runInContext('sampleData', bundleCtx);
     const realSampleProject = realSampleData.projects.find(p => p.id === 'p1');
     assert.equal(bundleCtx.isUnchangedBuiltInSampleField('project', realSampleProject, 'name', 'p1'), true);
     assert.equal(bundleCtx.isUnchangedBuiltInSampleField('project', realSampleProject, 'desc', 'p1'), true);
+    assert.equal(bundleCtx.localizedBuiltInSampleField('project', realSampleProject, 'name', { projectId: 'p1' }), 'Семейное древо Вискерфильдов');
+    assert.equal(bundleCtx.localizedBuiltInSampleField('person', realSampleData.people.find(p => p.id === 'silver'), 'names.first', { projectId: 'p1' }), 'Сильвер');
+    assert.equal(bundleCtx.localizedBuiltInSampleField('archiveFolder', realSampleData.archiveFolders[0], 'name', { projectId: 'p1' }), bundleCtx.i18nT(`sample:archiveFolders.${realSampleData.archiveFolders[0].id}.name`));
+    assert.equal(bundleCtx.localizedBuiltInSampleField('boardCollection', realSampleData.boardCollections[0], 'name', { projectId: 'p1' }), 'Исследовательские гипотезы');
     assert.equal(realSampleData.notes.length, 12, 'all 12 real Whiskerfield notes loaded');
     for (const realNote of realSampleData.notes)
     {

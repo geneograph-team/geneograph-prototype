@@ -52,9 +52,21 @@ assert.deepEqual(detached.map(call => call[0]), ['text-change', 'selection-chang
 const readRel = rel => fs.readFileSync(path.join(__dirname, '../../src', rel), 'utf8');
 const i18next = require(path.join(__dirname, '../../node_modules/i18next'));
 const resources = Object.fromEntries(['en', 'ru'].map(language => [language,
-    Object.fromEntries(['common', 'shared'].map(namespace => [namespace,
+    Object.fromEntries(['common', 'shared', 'sample'].map(namespace => [namespace,
         JSON.parse(fs.readFileSync(path.join(__dirname, '../../locales', language, namespace + '.json'), 'utf8'))]))
 ]));
+Object.assign(resources.en.sample.notes, {
+    'n-sample-fallback': { body: 'Silver' },
+    'n-sample-rich': { body: 'Silver' },
+    'n-english-seed': { body: 'Silver' },
+    'n-partial-seed': { body: 'What the Tree says' }
+});
+Object.assign(resources.ru.sample.notes, {
+    'n-sample-fallback': { body: 'Сильвер' },
+    'n-sample-rich': { body: 'Сильвер' },
+    'n-english-seed': { body: 'Сильвер' },
+    'n-partial-seed': { body: 'Что указано в семейном дереве' }
+});
 const sampleFallbackNote = {
     id: 'n-sample-fallback',
     projectId: 'p1',

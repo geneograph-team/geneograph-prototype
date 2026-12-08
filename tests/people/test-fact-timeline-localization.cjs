@@ -46,6 +46,7 @@ for (const file of [...scripts, 'shared/genealogy-dates.js', 'shared/person-name
 const treeSettings = read('core/state-tree-core.js');
 vm.runInContext(treeSettings.slice(treeSettings.indexOf('function treeSettingsPersonName('),
     treeSettings.indexOf('function openTreeSettingsModal(')), context);
+vm.runInContext('registerBuiltInSampleFieldOriginals(sampleData);', context);
 
 vm.runInContext(`
 const imported = { id: 'imported-death', tag: 'FACT', type: 'Death of Spouse' };
