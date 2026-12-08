@@ -68,6 +68,7 @@
       "fullName": "Barnaby Whiskerfield",
       "attributes": {
         "occu-barnaby": {
+          "company": "Pawford records room",
           "value": "Archive clerk",
           "notes": "Sample occupation fact kept on the centralized person record."
         }
