@@ -38,50 +38,23 @@ function placesInspectorSectionIsOpen(
     );
 }
 
-function placeInspectorCountLabel(
-    count,
-    singular,
-    plural = `${singular}s`
-)
+// noun: people, events, photos, files, notes, sources, names or connectedEvents.
+function placeInspectorCountLabel(count, noun)
 {
-    return `${count} ${
-        count === 1
-            ? singular
-            : plural
-    }`;
+    return placesText(`inspector.counts.${noun}`, { count });
 }
 
-function placeInspectorEventLabel(
-    event
-)
+function placeInspectorPersonName(person)
 {
-    if (event?.title)
-    {
-        return translateText(event.title);
-    }
+    return peopleDisplayPersonName(person) || placesText('routePicker.unnamedPerson');
+}
 
-    if (event?.eventType)
-    {
-        return event.eventType;
-    }
-
-    if (event?.typeLabel)
-    {
-        return event.typeLabel;
-    }
-
-    if (
-        typeof placeEventTypeLabel
-          === 'function'
-    )
-    {
-        return placeEventTypeLabel(
-            event?.type
-        );
-    }
-
-    return event?.type
-        || 'Event';
+function placeInspectorEventLabel(event)
+{
+    const stored = event?.title || event?.eventType || event?.typeLabel;
+    if (stored) return projectedEventTitleText(stored);
+    if (event?.type && typeof placeEventTypeLabel === 'function') return placeEventTypeLabel(event.type);
+    return placesText('route.event');
 }
 
 function placeInspectorEventDateLabel(
@@ -94,7 +67,7 @@ function placeInspectorEventDateLabel(
         )
         || event?.dateLabel
         || event?.date?.dateLabel
-        || 'Date unknown';
+        || placesText('route.dateUnknown');
 
     /*
       * Use natural day formatting in the compact
@@ -183,125 +156,47 @@ function placeInspectorEventRelatedPeople(event, personId, resolvePerson = getPe
         .filter(Boolean);
 }
 
-function placeInspectorChildRoleLabel(
-    person
-)
+function placeInspectorChildRoleLabel(person)
 {
-    if (
-        person?.gender === 'female'
-    )
-    {
-        return 'Daughter';
-    }
-
-    if (
-        person?.gender === 'male'
-    )
-    {
-        return 'Son';
-    }
-
-    return 'Child';
+    const gender = person?.gender;
+    return placesText(`inspector.child.${gender === 'female' ? 'daughter' : gender === 'male' ? 'son' : 'child'}`);
 }
 
 function placeInspectorEventPresentation(event, personId, resolvePerson = getPerson)
 {
-    const date =
-        placeInspectorEventDateLabel(
-            event
-        );
-
-    if (
-        event?.type === 'childBirth'
-    )
+    const date = placeInspectorEventDateLabel(event);
+    if (event?.type === 'childBirth')
     {
-        const child =
-            (
-                event.relatedPersonIds
-            || []
-            )
-                .map(id =>
-                    resolvePerson(id)
-                )
-                .find(Boolean);
-
-        const relationship =
-            child
-                ? `${
-                    placeInspectorChildRoleLabel(
-                        child
-                    )
-                } ${
-                    personRecordLabel(child, 'Unnamed person')
-                }`
-                : String(
-                    event.description || ''
-                ).trim();
-
+        const child = (event.relatedPersonIds || []).map(id => resolvePerson(id)).find(Boolean);
         return {
-            title:
-            event.title
-            || 'Birth of child',
-
+            title: projectedEventTitleText(event.title || 'Birth of child'),
             date,
-
-            relationship
+            relationship: child
+                ? `${placeInspectorChildRoleLabel(child)} ${placeInspectorPersonName(child)}`
+                : String(event.description || '').trim()
         };
     }
-
-    if (
-        event?.type === 'marriage'
-    )
+    if (event?.type === 'marriage')
     {
-        const spouses =
-            placeInspectorEventRelatedPeople(
-                event,
-                personId, resolvePerson
-            );
-
+        const spouses = placeInspectorEventRelatedPeople(event, personId, resolvePerson);
         return {
-            title:
-            translateText(event.title || 'Marriage'),
-
+            title: projectedEventTitleText(event.title || 'Marriage'),
             date,
-
-            relationship:
-            spouses.length
-                ? `${
-                    spouses.length === 1
-                        ? 'Spouse'
-                        : 'Spouses'
-                } ${
-                    spouses
-                        .map(person => personRecordLabel(person, 'Unnamed person'))
-                        .join(' and ')
-                }`
+            relationship: spouses.length
+                ? placesText('inspector.spouses', {
+                    count: spouses.length,
+                    names: placesListText(spouses.map(placeInspectorPersonName))
+                })
                 : ''
         };
     }
-
-    const relatedPeople =
-        placeInspectorEventRelatedPeople(
-            event,
-            personId, resolvePerson
-        );
-
+    const relatedPeople = placeInspectorEventRelatedPeople(event, personId, resolvePerson);
     return {
-        title:
-          placeInspectorEventLabel(
-              event
-          ),
-
+        title: placeInspectorEventLabel(event),
         date,
-
-        relationship:
-          relatedPeople.length
-              ? `Related to ${
-                  relatedPeople
-                      .map(person => personRecordLabel(person, 'Unnamed person'))
-                      .join(', ')
-              }`
-              : ''
+        relationship: relatedPeople.length
+            ? placesText('inspector.relatedTo', { names: relatedPeople.map(placeInspectorPersonName).join(', ') })
+            : ''
     };
 }
 
@@ -331,7 +226,7 @@ function placeInspectorEventGroups(events, resolvePerson = getPerson, trace = nu
     for (const group of sortedGroups)
     {
         group.events.sort(compareDates);
-        group.name = personRecordLabel(group.person, 'Unnamed person');
+        group.name = placeInspectorPersonName(group.person);
     }
     sortedGroups.sort((a, b) => compareDates(a.events[0], b.events[0]) || a.name.localeCompare(b.name));
     otherEvents.sort(compareDates);
@@ -397,7 +292,7 @@ function renderPlaceInspectorEventRows(
             class="
               places-inspector-person-empty
             ">
-            No dated events recorded.
+            ${escapeHtml(placesText('inspector.noDatedEvents'))}
           </span>
         `;
     }
@@ -493,10 +388,7 @@ function renderPlaceInspectorEventRows(
                   class="
                     places-inspector-more-count
                   ">
-                  +${
-                        source.length
-                    - visibleEvents.length
-                    } more events
+                  ${escapeHtml(placesText('inspector.moreEvents', { count: source.length - visibleEvents.length }))}
                 </span>
               `
                     : ''
@@ -514,7 +406,7 @@ function renderPlaceInspectorEvents(events, place, trace)
             class="
               places-inspector-section-empty
             ">
-            No connected events.
+            ${escapeHtml(placesText('inspector.noEvents'))}
           </div>
         `;
     }
@@ -576,7 +468,7 @@ function renderPlaceInspectorEvents(events, place, trace)
               "
               type="button"
               data-place-events-toggle>
-              <span>${showAll ? 'Show less' : 'View all events'}</span>
+              <span>${escapeHtml(placesText(showAll ? 'inspector.showLess' : 'inspector.viewAllEvents'))}</span>
               <span class="panel-section-view-all-icon" aria-hidden="true">${icon.chevron}</span>
             </button>
           `
@@ -598,10 +490,7 @@ function renderPlaceInspectorEvents(events, place, trace)
                 .map(group =>
                 {
                     const eventCountLabel =
-                        placeInspectorCountLabel(
-                            group.events.length,
-                            'connected event'
-                        );
+                        placeInspectorCountLabel(group.events.length, 'connectedEvents');
 
                     return `
                 <button
@@ -614,11 +503,7 @@ function renderPlaceInspectorEvents(events, place, trace)
                             group.person.id
                         )
                     }"
-                  aria-label="Open ${
-                        escapeHtml(
-                            group.name
-                        )
-                    } profile">
+                  aria-label="${escapeHtml(placesText('inspector.openProfile', { name: group.name }))}">
 
                   ${renderPersonAvatar(
                         group.person,
@@ -685,9 +570,7 @@ function renderPlaceInspectorEvents(events, place, trace)
                     places-inspector-other-events
                   ">
 
-                  <strong>
-                    Other events
-                  </strong>
+                  <strong>${escapeHtml(placesText('inspector.otherEvents'))}</strong>
 
                   ${renderPlaceInspectorEventRows(
                         visibleOtherEvents,
@@ -704,198 +587,66 @@ function renderPlaceInspectorEvents(events, place, trace)
       `;
 }
 
-function renderPlaceInspectorPhotos(
-    photos
-)
+function renderPlaceInspectorPhotos(photos)
 {
     if (!photos.length)
-    {
-        return `
-          <div
-            class="
-              places-inspector-section-empty
-            ">
-            No connected photos.
-          </div>
-        `;
-    }
-
-    const visible =
-        photos.slice(
-            0,
-            RIGHT_SIDEBAR_LIMITS.photos
-        );
-
+        return `<div class="places-inspector-section-empty">${escapeHtml(placesText('inspector.noPhotos'))}</div>`;
+    const visible = photos.slice(0, RIGHT_SIDEBAR_LIMITS.photos);
     return `
         <div class="connected-photo-grid">
-          ${visible
-                .map(photo =>
-                {
-                    const label =
-                        photo.title
-                || photo.filename
-                || 'Photo';
-
-                    return `
-                <button
-                  class="connected-photo-button"
-                  type="button"
-                  data-place-connected-photo="${
-                        escapeHtml(photo.id)
-                    }"
-                  title="${
-                        escapeHtml(label)
-                    }"
-                  aria-label="Open ${
-                        escapeHtml(label)
-                    }">
-
-                  ${renderPhotoThumbnail(
-                        photo,
-                        { label }
-                    )}
-                </button>
-              `;
-                })
-                .join('')}
+          ${visible.map(photo =>
+    {
+        const label = photoDisplayTitle(photo) || placesText('inspector.photo');
+        return `<button class="connected-photo-button" type="button"
+                data-place-connected-photo="${escapeHtml(photo.id)}"
+                title="${escapeHtml(label)}"
+                aria-label="${escapeHtml(placesText('inspector.open', { name: label }))}">
+                ${renderPhotoThumbnail(photo, { label })}
+              </button>`;
+    }).join('')}
         </div>
-
-        <button
-          class="panel-section-view-all"
-          type="button"
-          data-place-view-all-photos>
-          <span>View all photos</span>
-          <span
-            class="panel-section-view-all-icon"
-            aria-hidden="true">
-            ${icon.chevron}
-          </span>
+        <button class="panel-section-view-all" type="button" data-place-view-all-photos>
+          <span>${escapeHtml(placesText('inspector.viewAllPhotos'))}</span>
+          <span class="panel-section-view-all-icon" aria-hidden="true">${icon.chevron}</span>
         </button>
       `;
 }
 
-function renderPlaceInspectorFiles(
-    files,
-    placeId =
-        ''
-)
+function renderPlaceInspectorFiles(files, placeId = '')
 {
+    const emptyText = placesText('inspector.noFiles');
     if (!files.length)
-    {
-        return `
-          <div
-            class="
-              places-inspector-section-empty
-            ">
-
-            No connected files.
-          </div>
-        `;
-    }
-
-    const visible =
-        files.slice(
-            0,
-            RIGHT_SIDEBAR_LIMITS
-                .files
-        );
-
+        return `<div class="places-inspector-section-empty">${escapeHtml(emptyText)}</div>`;
     return `
         ${renderConnectedFileList({
-            files:
-            visible,
-
-            contextType:
-            'place',
-
-            contextId:
-            placeId,
-
-            emptyText:
-            'No connected files.'
-        })}
-
-        <button
-          class="
-            panel-section-view-all
-          "
-          type="button"
-          data-place-view-all-files>
-
-          <span>
-            View all files
-          </span>
-
-          <span
-            class="
-              panel-section-view-all-icon
-            "
-            aria-hidden="true">
-
-            ${icon.chevron}
-          </span>
+        files: files.slice(0, RIGHT_SIDEBAR_LIMITS.files),
+        contextType: 'place',
+        contextId: placeId,
+        emptyText
+    })}
+        <button class="panel-section-view-all" type="button" data-place-view-all-files>
+          <span>${escapeHtml(placesText('inspector.viewAllFiles'))}</span>
+          <span class="panel-section-view-all-icon" aria-hidden="true">${icon.chevron}</span>
         </button>
       `;
 }
 
-function renderPlaceInspectorNotes(
-    notes
-)
+function renderPlaceInspectorNotes(notes)
 {
+    const emptyText = placesText('inspector.noNotes');
     if (!notes.length)
-    {
-        return `
-          <div
-            class="
-              places-inspector-section-empty
-            ">
-            No connected notes.
-          </div>
-        `;
-    }
-
-    const placeId =
-        state.selectedPlaceId
-        || '';
-
-    const list =
-        renderConnectedNoteList({
-            notes,
-
-            contextType:
-            'place',
-
-            contextId:
-            placeId,
-
-            limit:
-            RIGHT_SIDEBAR_LIMITS
-                .notes,
-
-            emptyText:
-            'No connected notes.'
-        });
-
+        return `<div class="places-inspector-section-empty">${escapeHtml(emptyText)}</div>`;
     return `
-        ${list}
-
-        <button
-          class="
-            panel-section-view-all
-          "
-          type="button"
-          data-place-view-all-notes>
-
-          <span>View all notes</span>
-
-          <span
-            class="
-              panel-section-view-all-icon
-            "
-            aria-hidden="true">
-
-            ${icon.chevron}
-          </span>
+        ${renderConnectedNoteList({
+        notes,
+        contextType: 'place',
+        contextId: state.selectedPlaceId || '',
+        limit: RIGHT_SIDEBAR_LIMITS.notes,
+        emptyText
+    })}
+        <button class="panel-section-view-all" type="button" data-place-view-all-notes>
+          <span>${escapeHtml(placesText('inspector.viewAllNotes'))}</span>
+          <span class="panel-section-view-all-icon" aria-hidden="true">${icon.chevron}</span>
         </button>
       `;
 }
@@ -1035,31 +786,32 @@ function renderPlacesDuplicateInspector(pair)
     const toggle = `<button class="people-collapse-button ${collapsed
         ? 'person-sidebar-restore-button albums-detail-restore sidebar-toggle-icon sidebar-toggle-icon-restore'
         : 'people-sidebar-toggle-icon albums-detail-collapse'}" type="button"
-        data-places-inspector-toggle aria-label="${escapeHtml(t(collapsed ? 'Expand place inspector' : 'Collapse place inspector'))}"
+        data-places-inspector-toggle aria-label="${escapeHtml(placesText(collapsed ? 'inspector.expand' : 'inspector.collapse'))}"
         aria-expanded="${!collapsed}">${icon.doublechevronSidebar}</button>`;
     if (collapsed) return toggle;
     const dismissed = Boolean(placeDuplicateDismissal(pair));
     const member = place => {
         const coordinates = normalizePlaceCoordinates(place);
         const position = coordinates ? `${coordinates.lat.toFixed(6)}, ${coordinates.lng.toFixed(6)}`
-            : t('No coordinates');
+            : placesText('directory.noCoordinates');
         const radiusLabel = formatPlaceRadius(place.approximateRadiusMeters);
         const radius = radiusLabel ? ` · ${radiusLabel}` : '';
-        const alternative = placeAlternativeNames(place)[0];
-        return `<section class="places-pair-inspector-member" aria-label="${escapeHtml(place.name)}">
-            <h3 data-i18n-skip>${escapeHtml(place.name)}</h3>
-            ${alternative ? `<p data-i18n-skip>${escapeHtml(alternative)}</p>` : ''}
+        const alternative = placeDisplayAlternativeNames(place)[0];
+        const name = placeLocalizedDisplayText(place);
+        return `<section class="places-pair-inspector-member" aria-label="${escapeHtml(name)}">
+            <h3 data-user-content>${escapeHtml(name)}</h3>
+            ${alternative ? `<p data-user-content>${escapeHtml(alternative)}</p>` : ''}
             <p>${escapeHtml(position + radius)}</p>
-            <p>${escapeHtml(t('Linked records'))}: ${placeReviewConnectionTotal(place)}</p>
+            <p>${escapeHtml(placesText('directory.linkedRecords'))}: ${placeReviewConnectionTotal(place)}</p>
             <button class="button secondary" type="button" data-place-pair-view-place="${escapeHtml(place.id)}"
-                aria-label="${escapeHtml(t('View Place'))}: ${escapeHtml(place.name)}">${escapeHtml(t('View Place'))}</button>
+                aria-label="${escapeHtml(placesText('inspector.viewPlace'))}: ${escapeHtml(name)}">${escapeHtml(placesText('inspector.viewPlace'))}</button>
         </section>`;
     };
     return `<div class="albums-detail-toolbar places-inspector-toolbar">${toggle}</div>
         <div class="places-pair-inspector">
-            <header><h2>${escapeHtml(t('Possible duplicate'))}</h2>
-                <span>${escapeHtml(dismissed ? placeReviewT('Dismissed') : t('Needs review'))}</span></header>
-            <p>${escapeHtml(pair.reasons.map(reason => t(reason)).join(' '))}</p>
+            <header><h2>${escapeHtml(placesText('directory.possibleDuplicate'))}</h2>
+                <span>${escapeHtml(placesText(dismissed ? 'review.dismissed' : 'directory.needsReview'))}</span></header>
+            <p>${escapeHtml(pair.reasons.map(placeDuplicateReasonText).join(' '))}</p>
             ${member(pair.left)}${member(pair.right)}
         </div>`;
 }
@@ -1078,12 +830,12 @@ function renderPlaceAttention({
         <div class="places-attention-header">
             <div class="places-attention-copy">
                 ${icon.warning}
-                <span><strong>${escapeHtml(title)}</strong>${issueCount > 1 ? `<small>${issueCount} issues</small>` : ''}</span>
+                <span><strong>${escapeHtml(title)}</strong>${issueCount > 1 ? `<small>${escapeHtml(placesText('inspector.issueCount', { count: issueCount }))}</small>` : ''}</span>
             </div>
             ${showOpenReview ? `<button class="places-attention-open" type="button"
                 data-place-review-view="${escapeHtml(place.id)}"
-                aria-label="${escapeHtml(t('Open review'))}: ${escapeHtml(placePrimaryName(place))}">
-                ${icon.openlink}<span>${escapeHtml(t('Open review'))}</span>
+                aria-label="${escapeHtml(placesText('inspector.openReview'))}: ${escapeHtml(placePrimaryName(placeDisplayRecord(place)))}">
+                ${icon.openlink}<span>${escapeHtml(placesText('inspector.openReview'))}</span>
             </button>` : ''}
         </div>
         <p class="places-attention-description">${escapeHtml(description)}</p>
@@ -1110,9 +862,9 @@ function renderPlacesInspector(
             "
             type="button"
             data-places-inspector-toggle
-            aria-label="Expand place inspector"
+            aria-label="${escapeHtml(placesText('inspector.expand'))}"
             aria-expanded="false"
-            title="Expand place inspector">
+            title="${escapeHtml(placesText('inspector.expand'))}">
             ${icon.doublechevronSidebar}
           </button>
         `;
@@ -1127,9 +879,9 @@ function renderPlacesInspector(
           "
           type="button"
           data-places-inspector-toggle
-          aria-label="Collapse place inspector"
+          aria-label="${escapeHtml(placesText('inspector.collapse'))}"
           aria-expanded="true"
-          title="Collapse place inspector">
+          title="${escapeHtml(placesText('inspector.collapse'))}">
           ${icon.doublechevronSidebar}
         </button>
       `;
@@ -1160,8 +912,8 @@ function renderPlacesInspector(
                   data-places-inspector-edit="${
                         escapeHtml(place.id)
                     }"
-                  aria-label="Edit place"
-                  title="Edit place">
+                  aria-label="${escapeHtml(placesText('inspector.editPlace'))}"
+                  title="${escapeHtml(placesText('inspector.editPlace'))}">
                   ${icon.edit}
                 </button>
 
@@ -1173,13 +925,9 @@ function renderPlacesInspector(
                   data-place-menu="${
                         escapeHtml(place.id)
                     }"
-                  aria-label="More actions for ${
-                        escapeHtml(
-                            placePrimaryName(place)
-                        )
-                    }"
+                  aria-label="${escapeHtml(placesText('inspector.moreActionsFor', { name: placePrimaryName(placeDisplayRecord(place)) }))}"
                   aria-haspopup="menu"
-                  title="More actions">
+                  title="${escapeHtml(placesText('inspector.moreActions'))}">
                   ${icon.more}
                 </button>
               `
@@ -1198,14 +946,8 @@ function renderPlacesInspector(
               places-inspector-empty
             ">
 
-            <strong>
-              No place selected
-            </strong>
-
-            <span>
-              Select a place to view
-              its information.
-            </span>
+            <strong>${escapeHtml(placesText('inspector.noPlaceSelected'))}</strong>
+            <span>${escapeHtml(placesText('inspector.selectPlaceToView'))}</span>
           </div>
         `;
     }
@@ -1236,10 +978,8 @@ function renderPlacesInspector(
             place.projectId
         );
 
-    const alternatives =
-        placeAlternativeNames(
-            place
-        );
+    const alternatives = placeDisplayAlternativeNames(place);
+    const displayPlace = placeDisplayRecord(place);
 
     const reviewIssues =
         getActivePlaceReviewIssues(place, owners);
@@ -1270,47 +1010,31 @@ function renderPlacesInspector(
             key: 'people',
             target: 'events',
             label:
-            placeInspectorCountLabel(
-                people.length,
-                'person',
-                'people'
-            )
+            placeInspectorCountLabel(people.length, 'people')
         },
         {
             key: 'events',
             target: 'events',
             label:
-            placeInspectorCountLabel(
-                events.length,
-                'event'
-            )
+            placeInspectorCountLabel(events.length, 'events')
         },
         {
             key: 'photos',
             target: 'photos',
             label:
-            placeInspectorCountLabel(
-                photos.length,
-                'photo'
-            )
+            placeInspectorCountLabel(photos.length, 'photos')
         },
         {
             key: 'files',
             target: 'files',
             label:
-            placeInspectorCountLabel(
-                files.length,
-                'file'
-            )
+            placeInspectorCountLabel(files.length, 'files')
         },
         {
             key: 'notes',
             target: 'notes',
             label:
-            placeInspectorCountLabel(
-                notes.length,
-                'note'
-            )
+            placeInspectorCountLabel(notes.length, 'notes')
         },
         {
             key:
@@ -1320,10 +1044,7 @@ function renderPlacesInspector(
             'sources',
 
             label:
-            placeInspectorCountLabel(
-                sources.length,
-                'source'
-            )
+            placeInspectorCountLabel(sources.length, 'sources')
         }
     ];
 
@@ -1336,9 +1057,7 @@ function renderPlacesInspector(
               ">
               ${alternatives
                     .map(name => `
-                  <span>
-                    ${escapeHtml(name)}
-                  </span>
+                  <span data-user-content>${escapeHtml(name)}</span>
                 `)
                     .join('')}
             </div>
@@ -1348,8 +1067,7 @@ function renderPlacesInspector(
               class="
                 places-inspector-section-empty
               ">
-              No historical or
-              alternative names recorded.
+              ${escapeHtml(placesText('inspector.noAlternativeNames'))}
             </div>
           `;
 
@@ -1366,22 +1084,12 @@ function renderPlacesInspector(
               places-inspector-summary
             ">
 
-            <h2>
-              ${escapeHtml(
-                    placePrimaryName(place)
-                )}
-            </h2>
-
-            <p>
-              ${escapeHtml(
-                    placeSecondaryName(place)
-                || 'No broader place recorded'
-                )}
-            </p>
+            <h2 data-user-content>${escapeHtml(placePrimaryName(displayPlace))}</h2>
+            <p>${escapeHtml(placeSecondaryName(displayPlace) || placesText('inspector.noBroaderPlace'))}</p>
 
             <div class="places-inspector-mobile-meta">
-              <span>${escapeHtml(t('Country'))}: ${escapeHtml(placeCountry(place) || 'Unknown')}</span>
-              <span>${escapeHtml(t('Updated'))}: ${escapeHtml(formatPlaceUpdatedAt(place.updatedAt))}</span>
+              <span>${escapeHtml(placesText('inspector.country'))}: ${escapeHtml(placeCountry(place) || placesText('inspector.unknown'))}</span>
+              <span>${escapeHtml(placesText('inspector.updated'))}: ${escapeHtml(formatPlaceUpdatedAt(place.updatedAt))}</span>
             </div>
 
             <div
@@ -1389,7 +1097,7 @@ function renderPlacesInspector(
                 places-inspector-tags
                 app-chip-row
               "
-              aria-label="Connected records">
+              aria-label="${escapeHtml(placesText('inspector.connectedRecords'))}">
 
               ${tags
                     .map(tag => `
@@ -1423,7 +1131,7 @@ function renderPlacesInspector(
                 place,
                 title: firstReviewIssue.title,
                 description: firstReviewIssue.description,
-                ariaLabel: `Needs review: ${firstReviewIssue.title}`,
+                ariaLabel: placesText('inspector.needsReviewLabel', { title: firstReviewIssue.title }),
                 issueCount: reviewIssues.length,
                 showOpenReview: state.placesView !== 'review',
                 actions: `
@@ -1431,20 +1139,20 @@ function renderPlacesInspector(
                         data-place-review-fix="${escapeHtml(place.id)}"
                         data-place-review-type="${escapeHtml(firstReviewIssue.type)}">
                         ${firstReviewIssue.type === 'unlinked' ? icon.trash : icon.mapPin}
-                        <span>${escapeHtml(t(firstReviewIssue.actionLabel))}</span>
+                        <span>${escapeHtml(firstReviewIssue.actionLabel)}</span>
                     </button>
                     <button class="places-attention-dismiss" type="button"
                         data-place-review-dismiss="${escapeHtml(place.id)}"
                         data-place-review-type="${escapeHtml(firstReviewIssue.type)}">
                         ${icon.close}
-                        <span>${escapeHtml(firstReviewIssue.type === 'unlinked' ? t('Keep') : placeReviewT('Dismiss'))}</span>
+                        <span>${escapeHtml(firstReviewIssue.type === 'unlinked' ? placesText('directory.keep') : placesText('review.dismiss'))}</span>
                     </button>`
             }) : ''}
             ${duplicatePairs.length ? renderPlaceAttention({
                 place,
-                title: t('Possible duplicates'),
+                title: placesText('directory.possibleDuplicates'),
                 description: duplicatePairs.map(pair =>
-                    pair.left.id === place.id ? pair.right.name : pair.left.name).join(', ')
+                    placeLocalizedDisplayText(pair.left.id === place.id ? pair.right : pair.left)).join(', ')
             }) : ''}
           </section>
 
@@ -1457,7 +1165,7 @@ function renderPlacesInspector(
               class="
                 places-inspector-coordinate-label
               ">
-              ${escapeHtml(t(approximate ? 'Representative center' : 'Coordinates'))}
+              ${escapeHtml(placesText(approximate ? 'inspector.representativeCenter' : 'inspector.coordinates'))}
             </span>
 
             <strong>
@@ -1466,7 +1174,7 @@ function renderPlacesInspector(
                         ? formatPlaceCoordinates(
                             place
                         )
-                        : t('Not on map')
+                        : placesText('inspector.notOnMap')
                 )}
             </strong>
 
@@ -1479,39 +1187,25 @@ function renderPlacesInspector(
                 data-places-edit-position="${
                     escapeHtml(place.id)
                 }"
-                aria-label="${
-                    hasCoordinates
-                        ? 'Edit position'
-                        : 'Add position'
-                }"
-                title="${
-                    hasCoordinates
-                        ? 'Edit position'
-                        : 'Add position'
-                }">
+                aria-label="${escapeHtml(placesText(hasCoordinates ? 'inspector.editPosition' : 'inspector.addPosition'))}"
+                title="${escapeHtml(placesText(hasCoordinates ? 'inspector.editPosition' : 'inspector.addPosition'))}">
 
                 ${icon.edit}
 
-                <span>
-                  ${
-                        hasCoordinates
-                            ? 'Edit'
-                            : 'Add'
-                    }
-                </span>
+                <span>${escapeHtml(placesText(hasCoordinates ? 'inspector.edit' : 'inspector.add'))}</span>
               </button>
             `}
           </div>
 
           ${provisionalMatch ? `<div class="places-inspector-approximate" role="note">
-            ${icon.info}<span>${escapeHtml(t('Automatically selected map position. Check if needed.'))}
+            ${icon.info}<span>${escapeHtml(placesText('inspector.automaticallySelectedMapPositionCheck'))}
               ${escapeHtml(gedcomMatchingDiagnosticDetail(provisionalMatch))}</span>
           </div>` : ''}
           ${approximate ? `<div class="places-inspector-approximate" role="note">
             ${icon.info}
-            <span><strong>${escapeHtml(t('Approximate location'))}</strong>
-              · ${escapeHtml(t('Radius'))}: ${escapeHtml(formatPlaceRadius(place.approximateRadiusMeters))}.
-              ${escapeHtml(t('The circle marks a possible location, not a boundary.'))}</span>
+            <span><strong>${escapeHtml(placesText('directory.approximateLocation'))}</strong>
+              · ${escapeHtml(placesText('inspector.radius'))}: ${escapeHtml(formatPlaceRadius(place.approximateRadiusMeters))}.
+              ${escapeHtml(placesText('inspector.theCircleMarksAPossible'))}</span>
           </div>` : ''}
 
           ${renderPlaceInspectorSection({
@@ -1519,13 +1213,8 @@ function renderPlacesInspector(
               'names',
 
                 title:
-              'Historical / alternative names',
-
-                countLabel:
-              placeInspectorCountLabel(
-                  alternatives.length,
-                  'name'
-              ),
+              placesText('inspector.sections.names'),
+                countLabel: placeInspectorCountLabel(alternatives.length, 'names'),
 
                 content:
               namesContent
@@ -1535,12 +1224,8 @@ function renderPlacesInspector(
                 key:
               'events',
                 title:
-              'Connected events',
-                countLabel:
-              placeInspectorCountLabel(
-                  events.length,
-                  'event'
-              ),
+              placesText('inspector.sections.events'),
+                countLabel: placeInspectorCountLabel(events.length, 'events'),
                 content:
               renderPlaceInspectorEvents(
                   events, place, typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Places')
@@ -1552,13 +1237,8 @@ function renderPlacesInspector(
               'photos',
 
                 title:
-              'Connected photos',
-
-                countLabel:
-              placeInspectorCountLabel(
-                  photos.length,
-                  'photo'
-              ),
+              placesText('inspector.sections.photos'),
+                countLabel: placeInspectorCountLabel(photos.length, 'photos'),
 
                 content:
               renderPlaceInspectorPhotos(
@@ -1571,13 +1251,8 @@ function renderPlacesInspector(
               'files',
 
                 title:
-              'Connected files',
-
-                countLabel:
-              placeInspectorCountLabel(
-                  files.length,
-                  'file'
-              ),
+              placesText('inspector.sections.files'),
+                countLabel: placeInspectorCountLabel(files.length, 'files'),
 
                 content:
               renderPlaceInspectorFiles(
@@ -1591,13 +1266,8 @@ function renderPlacesInspector(
               'notes',
 
                 title:
-              'Connected notes',
-
-                countLabel:
-              placeInspectorCountLabel(
-                  notes.length,
-                  'note'
-              ),
+              placesText('inspector.sections.notes'),
+                countLabel: placeInspectorCountLabel(notes.length, 'notes'),
 
                 content:
               renderPlaceInspectorNotes(
@@ -1609,13 +1279,8 @@ function renderPlacesInspector(
               'sources',
 
                 title:
-              'Connected sources',
-
-                countLabel:
-              placeInspectorCountLabel(
-                  sources.length,
-                  'source'
-              ),
+              placesText('inspector.sections.sources'),
+                countLabel: placeInspectorCountLabel(sources.length, 'sources'),
 
                 content:
               renderConnectedSourceList({
@@ -1632,8 +1297,7 @@ function renderPlacesInspector(
 
                   limit: RIGHT_SIDEBAR_LIMITS.sources,
 
-                  emptyText:
-                  'No sources linked to this place.'
+                  emptyText: placesText('inspector.noSources')
               })
             })}
         </div>
@@ -1793,7 +1457,7 @@ function bindPlacesInspectorControls(
             rerenderPlacesReviewAfterAction('', button.dataset.placeReviewType);
         }
         else renderPlaces();
-        showToast(t('Review item dismissed.'));
+        showToast(placesText('directory.reviewItemDismissed'));
     });
 
     root

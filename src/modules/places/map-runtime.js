@@ -15,18 +15,19 @@ function selectedPlaceFromList(list)
         || null;
 }
 
-function setPlacesMapStatus(title = '', message = '', { retry = false, list = false } = {})
+// Title and message are places: catalog keys.
+function setPlacesMapStatus(titleKey = '', messageKey = '', { retry = false, list = false } = {})
 {
     const status = document.querySelector('[data-places-map-status]');
     if (!status) return;
-    if (!title && !message)
+    if (!titleKey && !messageKey)
     {
         status.hidden = true;
         status.innerHTML = '';
         return;
     }
     status.hidden = false;
-    status.innerHTML = `<strong>${escapeHtml(t(title))}</strong><span>${escapeHtml(t(message))}</span>${list ? `<button class="button secondary" type="button" data-places-map-list>${escapeHtml(t('List view'))}</button>` : ''}${retry ? `<button class="button secondary" type="button" data-places-map-retry>${escapeHtml(t('Retry'))}</button>` : ''}`;
+    status.innerHTML = `<strong>${escapeHtml(placesText(titleKey))}</strong><span>${escapeHtml(placesText(messageKey))}</span>${list ? `<button class="button secondary" type="button" data-places-map-list>${escapeHtml(placesText('map.listView'))}</button>` : ''}${retry ? `<button class="button secondary" type="button" data-places-map-retry>${escapeHtml(placesText('map.retry'))}</button>` : ''}`;
     status.querySelector('[data-places-map-list]')?.addEventListener('click', () =>
     {
         state.placesViewMode = 'list';
@@ -62,7 +63,7 @@ function waitForPlacesMapReady()
     });
 }
 
-function failPlacesMap(message)
+function failPlacesMap(messageKey)
 {
     if (typeof appPerf !== 'undefined') appPerf.finish(placesMapRuntime.diagnosticTrace, 'failed');
     placesMapRuntime.diagnosticTrace = null;
@@ -78,7 +79,7 @@ function failPlacesMap(message)
     placesMapRuntime.status = 'unavailable';
     placesMapRuntime.tilesAvailable = false;
     resolvePlacesMapWaiters(false);
-    setPlacesMapStatus('Interactive map unavailable', message, {
+    setPlacesMapStatus('map.unavailableTitle', messageKey, {
         retry: placesMapAdapter.supportedProtocol(),
         list: true
     });
@@ -100,7 +101,7 @@ function formatMapCoordinatePair(latLng)
 {
     return latLng && validLatitude(latLng.lat) && validLongitude(latLng.lng)
         ? `${Number(latLng.lat).toFixed(5)}, ${Number(latLng.lng).toFixed(5)}`
-        : 'No point selected';
+        : placesText('map.noPointSelected');
 }
 
 function removePlacesDraftArea()
@@ -162,7 +163,7 @@ function renderPlacesDraftArea({ moveHandle = true } = {})
             {
                 className: 'places-radius-handle',
                 html: '<span class="places-radius-handle-dot" aria-hidden="true"></span>',
-                title: t('Drag or use arrow keys to resize approximate radius'),
+                title: placesText('map.dragOrUseArrowKeys'),
                 anchor: 'center',
                 draggable: true,
                 onDrag: updatePlacesDraftRadiusFromMarker
@@ -185,7 +186,7 @@ function createPlacesDraftMarker(latLng)
         {
             className: 'places-map-marker-icon draft',
             html: createPlaceDraftMarkerHtml(),
-            title: t('Draft place position'),
+            title: placesText('map.draftPlacePosition'),
             draggable: true,
             onDrag: coordinates => updatePlacesDraftCoordinates(coordinates, { moveMarker: false })
         }
@@ -288,7 +289,7 @@ function updatePlacesMapInstruction(message = '')
     if (!instruction) return;
 
     instruction.hidden = !message;
-    instruction.textContent = translateText(message);
+    instruction.textContent = message;
 }
 
 function setPlacesMapLocationMode(mode)
@@ -327,14 +328,13 @@ function syncPlacesMapEditingUi()
 
     let instruction = '';
     if (mode === 'add')
-        instruction = 'Click the map to place a new location, or use the map centre.';
+        instruction = placesText('map.instructions.add');
     else if (mode === 'move')
     {
         const place = getPlace(placesMapRuntime.editingPlaceId);
         if (place)
-            instruction = draft?.coordinates
-                ? `Drag the draft marker or click the map to reposition ${place.name}.`
-                : `Click the map to position ${place.name}, or use the map centre.`;
+            instruction = placesText(draft?.coordinates ? 'map.instructions.reposition' : 'map.instructions.position',
+                { name: placeLocalizedDisplayText(place) });
     }
     updatePlacesMapInstruction(instruction);
 
@@ -342,7 +342,7 @@ function syncPlacesMapEditingUi()
     {
         const point = placesMapRuntime.pendingLatLng;
         const output = main.querySelector('[data-places-coordinate-output]');
-        if (output) output.textContent = point ? formatMapCoordinatePair(point) : t('No point selected');
+        if (output) output.textContent = point ? formatMapCoordinatePair(point) : placesText('map.noPointSelected');
         const radius = main.querySelector('#placesMapRadiusInput');
         if (radius) radius.value = draft?.radiusText || '';
     }
@@ -381,7 +381,7 @@ function updatePlacesMapToolControls()
         {
             const showError = invalid && Boolean(String(draft?.radiusText || '').trim());
             radiusError.hidden = !showError;
-            radiusError.textContent = showError ? t(radiusState.message) : '';
+            radiusError.textContent = showError ? radiusState.message : '';
         }
     }
 
@@ -409,7 +409,7 @@ function updatePlacesMapToolControls()
         confirmButton.disabled =
             !pendingValid || !validRadius;
 
-        confirmButton.textContent = t('Use position');
+        confirmButton.textContent = placesText('directory.usePosition');
     }
 
     updatePlacesMapModeUi();
@@ -430,7 +430,7 @@ function resetPlacesMapEditingUi()
     showPlacesCoordinateBar(false);
     updatePlacesMapInstruction();
     const output = document.querySelector('[data-places-coordinate-output]');
-    if (output) output.textContent = t('No point selected');
+    if (output) output.textContent = placesText('map.noPointSelected');
     updatePlacesMapToolControls();
 }
 
@@ -468,9 +468,7 @@ function enterPlacesMapAddMode()
 {
     if (!placesMapRuntime.map)
     {
-        showToast(
-            'The map is not ready yet.'
-        );
+        showToast(placesText('map.notReady'), { translated: true });
 
         return;
     }
@@ -510,9 +508,7 @@ function enterPlacesMapMoveMode(
         || !place
     )
     {
-        showToast(
-            'The map is not ready yet.'
-        );
+        showToast(placesText('map.notReady'), { translated: true });
 
         return;
     }

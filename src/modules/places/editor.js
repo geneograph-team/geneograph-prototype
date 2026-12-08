@@ -1,7 +1,7 @@
 function formatPlaceUpdatedAt(value)
 {
     const timestamp = Date.parse(value || '');
-    return Number.isFinite(timestamp) ? new Intl.DateTimeFormat(state.language === 'ru' ? 'ru-RU' : 'en-GB', { dateStyle: 'medium' }).format(new Date(timestamp)) : 'Unknown';
+    return Number.isFinite(timestamp) ? new Intl.DateTimeFormat(state.language === 'ru' ? 'ru-RU' : 'en-GB', { dateStyle: 'medium' }).format(new Date(timestamp)) : placesText('editor.unknownDate');
 }
 
 function clonePlaceEditorCoordinates(value)
@@ -38,38 +38,33 @@ function storedPlaceCoordinateKey(coordinates)
     return JSON.stringify(placeEditorCoordinateTextFromStored(coordinates));
 }
 
-function parsePlaceEditorCoordinate(value, { label, minimum, maximum, example })
+function parsePlaceEditorCoordinate(value, { axis, minimum, maximum, example })
 {
     const raw = String(value ?? '').trim();
     if (!raw) return { empty: true, valid: false, value: null, formatted: '', message: '' };
-    const normalizedMinus = raw.replace(/\u2212/g, '-');
+    const label = placesText(`editor.${axis}`);
+    const normalizedMinus = raw.replace(/−/g, '-');
     const separatorCount = (normalizedMinus.match(/[.,]/g) || []).length;
     const normalized = separatorCount === 1 && normalizedMinus.includes(',')
         ? normalizedMinus.replace(',', '.')
         : normalizedMinus;
     if (separatorCount > 1 || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized))
-    {
-        return { empty: false, valid: false, value: null, formatted: '', message: t(`${label} must use decimal degrees, for example ${example}.`) };
-    }
+        return { empty: false, valid: false, value: null, formatted: '', message: placesText('editor.validation.decimal', { label, example }) };
     const number = Number(normalized);
     if (!Number.isFinite(number))
-    {
-        return { empty: false, valid: false, value: null, formatted: '', message: t(`${label} must be a valid number.`) };
-    }
+        return { empty: false, valid: false, value: null, formatted: '', message: placesText('editor.validation.number', { label }) };
     if (number < minimum || number > maximum)
-    {
-        return { empty: false, valid: false, value: null, formatted: '', message: t(`${label} must be between ${minimum} and ${maximum}.`) };
-    }
+        return { empty: false, valid: false, value: null, formatted: '', message: placesText('editor.validation.range', { label, minimum, maximum }) };
     return { empty: false, valid: true, value: number, formatted: number.toFixed(6), message: '' };
 }
 
 function readPlaceEditorCoordinateState(latitudeText, longitudeText)
 {
     const latitude = parsePlaceEditorCoordinate(latitudeText, {
-        label: 'Latitude', minimum: -90, maximum: 90, example: '53.959400'
+        axis: 'latitude', minimum: -90, maximum: 90, example: '53.959400'
     });
     const longitude = parsePlaceEditorCoordinate(longitudeText, {
-        label: 'Longitude', minimum: -180, maximum: 180, example: '-1.082000'
+        axis: 'longitude', minimum: -180, maximum: 180, example: '-1.082000'
     });
     const hasAnyValue = Boolean(String(latitudeText || '').trim() || String(longitudeText || '').trim());
     if (!hasAnyValue)
@@ -78,7 +73,7 @@ function readPlaceEditorCoordinateState(latitudeText, longitudeText)
     }
     if (latitude.empty || longitude.empty)
     {
-        return { valid: false, hasAnyValue: true, hasCoordinates: false, coordinates: null, latitude, longitude, message: 'Enter both latitude and longitude.' };
+        return { valid: false, hasAnyValue: true, hasCoordinates: false, coordinates: null, latitude, longitude, message: placesText('editor.validation.both') };
     }
     if (!latitude.valid || !longitude.valid)
     {
@@ -99,52 +94,46 @@ function readPlaceEditorRadiusState(text)
 {
     const raw = String(text ?? '').trim().replace(',', '.');
     if (!raw) return { valid: false, meters: null,
-        message: 'Enter an approximate radius in kilometres.' };
+        message: placesText('editor.validation.radiusRequired') };
     if (!/^(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$/.test(raw))
     {
-        return { valid: false, meters: null, message: 'Enter a positive radius, for example 2.5 km.' };
+        return { valid: false, meters: null, message: placesText('editor.validation.radiusPositive') };
     }
     const kilometres = Number(raw);
     if (!Number.isFinite(kilometres) || kilometres < 0.001 || kilometres > 1000)
     {
         return { valid: false, meters: null,
-            message: 'Radius must be between 0.001 and 1000 km.' };
+            message: placesText('editor.validation.radiusRange') };
     }
     const meters = Math.round(kilometres * 1000);
     return { valid: true, meters, formatted: String(Number((meters / 1000).toFixed(3))), message: '' };
 }
 
-// Only bundled demo records receive localized editable presentation.
-// Source values and the corresponding Place IDs stay canonical in storage.
-const PLACE_EDITOR_SAMPLE_IDS = new Set([
-    'place-pawford', 'place-meowbridge', 'place-fishmarket-row',
-    'place-old-cattery', 'place-unknown', 'place-pawford-garden',
-    'place-meowbridge-school', 'place-archive', 'place-residence',
-    'place-cemetery'
-]);
-
-function placeEditorIsBundledSample(draft)
+// [stored, displayed] pairs for the edited place's own name and alternative names:
+// an unchanged sample value shows its translation, everything else is shown as stored.
+function placeEditorDisplayPairs(draft)
 {
-    return draft?.mode === 'edit' && PLACE_EDITOR_SAMPLE_IDS.has(draft.placeId)
-        && getPlace(draft.placeId)?.projectId === 'p1';
+    const place = draft?.mode === 'edit' && draft.placeId ? getPlace(draft.placeId) : null;
+    if (!place) return [];
+    const field = path => localizedBuiltInSampleField('place', place, path, { projectId: place.projectId });
+    return [[place.name || '', field('name')],
+        ...placeAlternativeNames(place).map((name, index) => [name, field(`alternativeNames.${index}`) || name])]
+        .filter(([stored, displayed]) => stored && displayed);
 }
 
 function placeEditorDisplayedName(draft, value)
 {
     const source = String(value ?? '');
-    return state.language === 'ru' && placeEditorIsBundledSample(draft)
-        && Object.prototype.hasOwnProperty.call(RU_DATA_PLACES, source)
-        ? localizedDataFieldValue(source) : source;
+    return placeEditorDisplayPairs(draft).find(([stored]) => stored === source)?.[1] ?? source;
 }
 
+// Displayed text left unchanged maps back to the stored value it was shown for.
 function placeEditorCanonicalName(draft, value, originals)
 {
     const text = String(value ?? '');
-    if (!placeEditorIsBundledSample(draft)) return text;
-    const original = (originals || []).find(source =>
-        Object.prototype.hasOwnProperty.call(RU_DATA_PLACES, source)
-        && RU_DATA_PLACES[source] === text);
-    return original ?? text;
+    const match = placeEditorDisplayPairs(draft)
+        .find(([stored, displayed]) => displayed === text && (originals || []).includes(stored));
+    return match ? match[0] : text;
 }
 
 function placeEditorCanonicalAlternatives(draft, value)
@@ -263,10 +252,10 @@ function normalizePlaceEditorName(value)
 function validatePlaceEditorName(value)
 {
     const raw = String(value || '');
-    if (!raw.trim()) return { valid: false, value: '', message: 'Enter a place name.' };
+    if (!raw.trim()) return { valid: false, value: '', message: placesText('editor.validation.nameRequired') };
     if (/[\r\n\u0000-\u001f\u007f]/.test(raw))
     {
-        return { valid: false, value: raw.trim(), message: 'Place names cannot contain line breaks or control characters.' };
+        return { valid: false, value: raw.trim(), message: placesText('editor.validation.nameInvalid') };
     }
     return { valid: true, value: normalizePlaceEditorName(raw), message: '' };
 }
@@ -343,48 +332,50 @@ function renderPlaceEditorSuggestions({ open = true } = {})
     let html = '';
     if (existing.length)
     {
-        html += '<div class="place-editor-suggestion-group" role="presentation"><span>Existing places</span></div>';
+        html += `<div class="place-editor-suggestion-group" role="presentation"><span>${escapeHtml(placesText('editor.suggestions.existing'))}</span></div>`;
         existing.forEach(place =>
         {
             const option = { kind: 'existing', id: place.id, name: place.name };
             const index = suggestions.push(option) - 1;
-            html += `<button class="place-editor-suggestion" id="placeEditorOption${index}" type="button" role="option" aria-selected="false" data-place-editor-option="${index}"><span><strong>${escapeHtml(place.name)}</strong><small>Existing place${place.id === draft.placeId ? ' / Current place' : ''}</small></span><em>${placeHasCoordinates(place) ? 'On map' : 'Not on map'}</em></button>`;
+            const kind = placesText(place.id === draft.placeId ? 'editor.suggestions.currentPlace' : 'editor.suggestions.existingPlace');
+            html += `<button class="place-editor-suggestion" id="placeEditorOption${index}" type="button" role="option" aria-selected="false" data-place-editor-option="${index}"><span><strong data-user-content>${escapeHtml(placeLocalizedDisplayText(place))}</strong><small>${escapeHtml(kind)}</small></span><em>${escapeHtml(placesText(placeHasCoordinates(place) ? 'status.onMap' : 'status.notOnMap'))}</em></button>`;
         });
     }
-    html += '<div class="place-editor-suggestion-group" role="presentation"><span>Map results</span></div>';
+    const status = key => `<div class="place-editor-suggestion-status">${escapeHtml(placesText(`editor.suggestions.${key}`, { min: PLACE_EDITOR_GEOCODER_MIN_LENGTH }))}</div>`;
+    html += `<div class="place-editor-suggestion-group" role="presentation"><span>${escapeHtml(placesText('editor.suggestions.mapResults'))}</span></div>`;
     if (draft.externalState === 'loading')
     {
-        html += '<div class="place-editor-suggestion-status">Searching map results...</div>';
+        html += status('searching');
     }
     else if (draft.externalState === 'unavailable')
     {
-        html += `<div class="place-editor-suggestion-status"><span>${escapeHtml(draft.externalError || 'Map search is unavailable.')}</span><button type="button" data-place-editor-retry>Retry</button></div>`;
+        html += `<div class="place-editor-suggestion-status"><span>${escapeHtml(placesText('editor.suggestions.unavailable'))}</span><button type="button" data-place-editor-retry>${escapeHtml(placesText('map.retry'))}</button></div>`;
     }
     else if (draft.externalState === 'empty' && draft.externalQuery === entered)
     {
-        html += '<div class="place-editor-suggestion-status">No matching map results. You can still use the entered text.</div>';
+        html += status('noMatches');
     }
     else if (entered.length < PLACE_EDITOR_GEOCODER_MIN_LENGTH)
     {
-        html += `<div class="place-editor-suggestion-status">Type at least ${PLACE_EDITOR_GEOCODER_MIN_LENGTH} characters for map results.</div>`;
+        html += status('minLength');
     }
     else if (mapResults.length)
     {
         mapResults.forEach(result =>
         {
             const index = suggestions.push(result) - 1;
-            html += `<button class="place-editor-suggestion" id="placeEditorOption${index}" type="button" role="option" aria-selected="false" data-place-editor-option="${index}"><span><strong>${escapeHtml(result.primary)}</strong><small>${escapeHtml(result.context || result.name)}</small></span><em>${result.coordinates.lat.toFixed(5)}, ${result.coordinates.lng.toFixed(5)}</em></button>`;
+            html += `<button class="place-editor-suggestion" id="placeEditorOption${index}" type="button" role="option" aria-selected="false" data-place-editor-option="${index}"><span><strong data-user-content>${escapeHtml(result.primary)}</strong><small data-user-content>${escapeHtml(result.context || result.name)}</small></span><em>${result.coordinates.lat.toFixed(5)}, ${result.coordinates.lng.toFixed(5)}</em></button>`;
         });
     }
     else
     {
-        html += '<div class="place-editor-suggestion-status">Map results will appear here.</div>';
+        html += status('placeholder');
     }
     const manual = { kind: 'manual', id: 'manual', name: input.value };
     const manualIndex = suggestions.push(manual) - 1;
-    const manualLabel = t('Use “{name}” as entered').replace('{name}', () => manual.name);
-    html += `<div class="place-editor-suggestion-group" role="presentation"><span>${escapeHtml(t('Use entered text'))}</span></div>`;
-    html += `<button class="place-editor-suggestion manual" id="placeEditorOption${manualIndex}" type="button" role="option" aria-selected="false" data-place-editor-option="${manualIndex}">${icon.edit}<span><strong>${escapeHtml(manualLabel)}</strong><small>${escapeHtml(t('Keep a historical or custom place name'))}</small></span></button>`;
+    const manualLabel = placesText('editor.suggestions.useAsEntered', { name: manual.name });
+    html += `<div class="place-editor-suggestion-group" role="presentation"><span>${escapeHtml(placesText('editor.useEnteredText'))}</span></div>`;
+    html += `<button class="place-editor-suggestion manual" id="placeEditorOption${manualIndex}" type="button" role="option" aria-selected="false" data-place-editor-option="${manualIndex}">${icon.edit}<span><strong>${escapeHtml(manualLabel)}</strong><small>${escapeHtml(placesText('editor.keepAHistoricalOrCustom'))}</small></span></button>`;
     draft.renderedSuggestions = suggestions;
     draft.activeSuggestionIndex = Math.min(draft.activeSuggestionIndex, suggestions.length - 1);
     list.innerHTML = html + geneographGeocoder.attributionHtml();
@@ -444,7 +435,7 @@ async function searchPlaceEditorMapResults(query, { retry = false } = {})
         if (error.name === 'AbortError' || placeEditorDraft !== draft || controller.signal.aborted || draft.query.trim() !== normalizedQuery) return;
         draft.externalResults = [];
         draft.externalState = 'unavailable';
-        draft.externalError = 'Map search is unavailable. You can retry or use the entered text.';
+        draft.externalError = 'unavailable';
         draft.externalQuery = normalizedQuery;
     }
     finally
@@ -543,7 +534,7 @@ function renderPlaceEditorDuplicateWarning()
 
     const positionText = savedPosition.hasCoordinates
         ? `${savedPosition.coordinates.lat.toFixed(6)}, ${savedPosition.coordinates.lng.toFixed(6)}`
-        : t('No position set');
+        : placesText('editor.noPositionSet');
 
     const alternativeNames = placeAlternativeNames(place);
 
@@ -551,18 +542,16 @@ function renderPlaceEditorDuplicateWarning()
     host.innerHTML = `
         <div class="place-duplicate-heading">
           ${icon.warning}
-          <strong>${escapeHtml(t('Possible duplicate'))}</strong>
+          <strong>${escapeHtml(placesText('directory.possibleDuplicate'))}</strong>
           <button class="button ghost compact place-duplicate-dismiss" type="button"
             data-place-duplicate-ignore="${escapeHtml(place.id)}">
-            ${icon.close}<span>${escapeHtml(placeReviewT('Dismiss'))}</span>
+            ${icon.close}<span>${escapeHtml(placesText('review.dismiss'))}</span>
           </button>
         </div>
 
-        <div class="place-duplicate-name" data-i18n-skip>
-          ${escapeHtml(place.name)}
-        </div>
+        <div class="place-duplicate-name" data-user-content>${escapeHtml(placeLocalizedDisplayText(place))}</div>
 
-        <p>${escapeHtml(reasons.map(reason => t(reason)).join(' '))}</p>
+        <p>${escapeHtml(reasons.map(placeDuplicateReasonText).join(' '))}</p>
 
 
         <div
@@ -570,25 +559,25 @@ function renderPlaceEditorDuplicateWarning()
           id="placeDuplicateReview"
           hidden>
 
-          <strong>${escapeHtml(t('Saved place details'))}</strong>
+          <strong>${escapeHtml(placesText('editor.savedPlaceDetails'))}</strong>
 
           <dl>
             <div>
-              <dt>${escapeHtml(t('Place'))}</dt>
-              <dd data-i18n-skip>${escapeHtml(place.name)}</dd>
+              <dt>${escapeHtml(placesText('editor.place'))}</dt>
+              <dd data-user-content>${escapeHtml(placeLocalizedDisplayText(place))}</dd>
             </div>
 
             <div>
-              <dt>${escapeHtml(t('Map location'))}</dt>
+              <dt>${escapeHtml(placesText('editor.mapLocation'))}</dt>
               <dd>${escapeHtml(positionText)}</dd>
             </div>
 
             ${alternativeNames.length ? `
               <div>
-                <dt>${escapeHtml(t('Historical / alternative names'))}</dt>
+                <dt>${escapeHtml(placesText('editor.historicalAlternativeNames'))}</dt>
                 <dd>
-                  <ul data-i18n-skip>
-                    ${alternativeNames.map(name => `
+                  <ul data-user-content>
+                    ${placeDisplayAlternativeNames(place).map(name => `
                       <li>${escapeHtml(name)}</li>
                     `).join('')}
                   </ul>
@@ -602,20 +591,19 @@ function renderPlaceEditorDuplicateWarning()
           ${draft.mode === 'add' ? `
             <button class="button compact place-duplicate-use-existing" type="button"
               data-place-use-existing="${escapeHtml(place.id)}">
-              ${escapeHtml(t('Use existing place'))}
+              ${escapeHtml(placesText('editor.useExistingPlace'))}
             </button>
           ` : ''}
           <button class="button ghost compact place-duplicate-details" type="button"
             data-place-duplicate-details aria-expanded="false"
             aria-controls="placeDuplicateReview">
-            <span>${escapeHtml(t('Place details'))}</span>${icon.chevron}
+            <span>${escapeHtml(placesText('editor.placeDetails'))}</span>${icon.chevron}
           </button>
           ${draft.mode === 'edit' ? `<button class="button compact place-duplicate-merge" type="button"
-            data-place-review-merge="${escapeHtml(place.id)}">${escapeHtml(t('Merge'))}</button>` : ''}
+            data-place-review-merge="${escapeHtml(place.id)}">${escapeHtml(placesText('directory.merge'))}</button>` : ''}
         </div>
       `;
 
-    localizeUI(host, { suppressObserverReplay: true });
     return duplicate;
 }
 
@@ -681,14 +669,14 @@ function updatePlaceEditorCoordinateUi({ formatValues = false } = {})
     const error = root.querySelector('#placeCoordinateError');
     if (error)
     {
-        error.textContent = t(result.message
-            || (needsCenter ? 'Set a center position for the approximate area.' : ''));
+        error.textContent = result.message
+            || (needsCenter ? placesText('editor.validation.centerRequired') : '');
     }
     const radiusError = root.querySelector('#placeRadiusError');
     if (radiusError)
     {
         radiusError.textContent = approximate && !radiusState.valid
-            ? t(radiusState.message) : '';
+            ? radiusState.message : '';
     }
 
     const modeControls = root.querySelector('[data-place-location-mode]');
@@ -701,17 +689,15 @@ function updatePlaceEditorCoordinateUi({ formatValues = false } = {})
     const remove = root.querySelector('[data-place-remove-position]');
     if (remove) remove.hidden = !result.hasAnyValue;
     const choose = root.querySelector('[data-place-choose-map]');
-    if (choose) choose.textContent = t(
-        result.hasCoordinates ? 'Edit on map' : 'Choose on map'
-    );
+    if (choose) choose.textContent = placesText(result.hasCoordinates ? 'editor.editOnMap' : 'editor.chooseOnMap');
 
     const status = root.querySelector('[data-place-map-status]');
     if (status)
     {
-        status.textContent = t(result.hasCoordinates
-            ? approximate ? 'Approximate location' : 'Position set'
+        status.textContent = placesText(result.hasCoordinates
+            ? approximate ? 'directory.approximateLocation' : 'editor.positionSet'
             : result.hasAnyValue || needsCenter
-                ? 'Coordinates need attention' : 'No position set');
+                ? 'reviewIssues.invalidCoordinates.title' : 'editor.noPositionSet');
     }
     const summary = root.querySelector('[data-place-map-summary]');
     if (summary)
@@ -747,9 +733,7 @@ function updatePlaceEditorSelectionNotice()
     if (draft.selectedSuggestion?.kind === 'map')
     {
         notice.hidden = false;
-        notice.textContent = draft.mode === 'edit'
-            ? 'Map result selected. The draft name and map position were updated; review both before saving.'
-            : 'Map result selected. Review the draft name and map position before creating the place.';
+        notice.textContent = placesText(draft.mode === 'edit' ? 'editor.mapResultSelectedEdit' : 'editor.mapResultSelectedAdd');
     }
     else
     {
@@ -836,9 +820,7 @@ function useExistingPlaceFromEditor(
         completion?.onComplete
     )
     {
-        showToast(
-            'Existing place selected. No duplicate was created.'
-        );
+        showToast(placesText('toasts.existingSelected'), { translated: true });
 
         requestAnimationFrame(
             () =>
@@ -864,11 +846,7 @@ function useExistingPlaceFromEditor(
 
     renderPlaces();
 
-    showToast(
-        wasEditing
-            ? 'Existing place opened. The edited place was not changed.'
-            : 'Existing place selected. No duplicate was created.'
-    );
+    showToast(placesText(wasEditing ? 'toasts.existingOpened' : 'toasts.existingSelected'), { translated: true });
 }
 
 function setPlaceEditorNameError(message = '')
@@ -906,7 +884,7 @@ function commitPlaceEditorDraft()
     const existing = draft.placeId ? getPlace(draft.placeId) : null;
     if (draft.mode === 'edit' && !existing)
     {
-        setPlaceEditorNameError('This place is no longer available.');
+        setPlaceEditorNameError(placesText('editor.placeUnavailable'));
         return;
     }
     const projectId = existing?.projectId || requireActiveProjectId();
@@ -931,8 +909,18 @@ function commitPlaceEditorDraft()
         || coordinatesChanged
         || radiusChanged;
     if (existing && typeof invalidateGedcomPlaceMatch === 'function') invalidateGedcomPlaceMatch(existing);
+    const previousAlternatives = existing ? placeAlternativeNames(existing).slice() : [];
+    const nameChanged = Boolean(existing && existing.name !== draft.name);
     place.name = draft.name;
     place.alternativeNames = draft.alternativeNames.slice();
+    if (existing)
+    {
+        if (nameChanged) markBuiltInSampleFieldAuthored(place, 'name');
+        place.alternativeNames.forEach((name, index) =>
+        {
+            if (name !== previousAlternatives[index]) markBuiltInSampleFieldAuthored(place, `alternativeNames.${index}`);
+        });
+    }
     place.coordinates = clonePlaceEditorCoordinates(draft.coordinates);
     if (draft.approximateRadiusMeters !== null)
     {
@@ -980,11 +968,7 @@ function commitPlaceEditorDraft()
         force: true
     });
 
-    showToast(
-        existing
-            ? 'Place updated.'
-            : 'Place created.'
-    );
+    showToast(placesText(existing ? 'toasts.placeUpdated' : 'toasts.placeCreated'), { translated: true });
 
     if (
         completion?.onComplete
@@ -1027,22 +1011,23 @@ function renderPlaceEditorModal(draft)
           role="dialog"
           aria-modal="true"
           aria-labelledby="placeModalTitle"
+          data-i18n-migrated
           data-place-editor>
 
           <div class="modal-header">
             <div>
               <h2 id="placeModalTitle">
-                ${escapeHtml(t(draft.mode === 'edit' ? 'Edit place' : 'Add place'))}
+                ${escapeHtml(placesText(draft.mode === 'edit' ? 'menu.edit' : 'editor.addPlace'))}
               </h2>
               <p>
-                ${escapeHtml(t('Names and map position are saved together only when you confirm.'))}
+                ${escapeHtml(placesText('editor.namesAndMapPositionAre'))}
               </p>
             </div>
             <button
               class="close-button"
               type="button"
               data-close
-              aria-label="${escapeHtml(t('Close'))}">
+              aria-label="${escapeHtml(placesText('editor.close'))}">
               ${icon.close}
             </button>
           </div>
@@ -1051,17 +1036,18 @@ function renderPlaceEditorModal(draft)
             <div class="modal-body form-grid place-editor-body">
 
               <div class="field full place-editor-place-field">
-                <label for="placeNameInput">${escapeHtml(t('Place'))}</label>
+                <label for="placeNameInput">${escapeHtml(placesText('editor.place'))}</label>
 
                 <p class="place-editor-support" id="placeNameSupport">
-                  ${escapeHtml(t('Search existing places or map results, or enter a historical place name manually.'))}
+                  ${escapeHtml(placesText('editor.searchExistingPlacesOrMap'))}
                 </p>
 
                 <div class="place-editor-combobox" data-place-editor-combobox>
                   <input
                     id="placeNameInput"
                     value="${escapeHtml(placeEditorDisplayedName(draft, draft.name))}"
-                    placeholder="${escapeHtml(t('e.g. Pawford, North Yorkshire, England'))}"
+                    data-user-content
+                    placeholder="${escapeHtml(placesText('editor.eGPawfordNorthYorkshire'))}"
                     role="combobox"
                     aria-autocomplete="list"
                     aria-expanded="false"
@@ -1074,7 +1060,7 @@ function renderPlaceEditorModal(draft)
                     class="place-editor-suggestions"
                     id="placeEditorSuggestions"
                     role="listbox"
-                    aria-label="${escapeHtml(t('Place suggestions'))}"
+                    aria-label="${escapeHtml(placesText('editor.placeSuggestions'))}"
                     hidden>
                   </div>
                 </div>
@@ -1102,7 +1088,7 @@ function renderPlaceEditorModal(draft)
                 aria-labelledby="placeMapLocationHeading">
 
                 <h3 id="placeMapLocationHeading">
-                  ${escapeHtml(t('Map location'))}
+                  ${escapeHtml(placesText('editor.mapLocation'))}
                 </h3>
 
                 <div class="place-map-location-row">
@@ -1120,11 +1106,7 @@ function renderPlaceEditorModal(draft)
                       class="button secondary compact"
                       type="button"
                       data-place-choose-map>
-                      ${escapeHtml(t(
-                            coordinateState.hasCoordinates
-                                ? 'Edit on map'
-                                : 'Choose on map'
-                        ))}
+                      ${escapeHtml(placesText(coordinateState.hasCoordinates ? 'editor.editOnMap' : 'editor.chooseOnMap'))}
                     </button>
 
                     <button
@@ -1132,36 +1114,36 @@ function renderPlaceEditorModal(draft)
                       type="button"
                       data-place-remove-position
                       ${coordinateState.hasAnyValue ? '' : 'hidden'}>
-                      ${escapeHtml(t('Remove position'))}
+                      ${escapeHtml(placesText('editor.removePosition'))}
                     </button>
                   </div>
                 </div>
 
                 <fieldset class="place-location-mode" data-place-location-mode
                   ${coordinateState.hasAnyValue || draft.locationMode === 'approximate' ? '' : 'hidden'}>
-                  <legend>${escapeHtml(t('Position accuracy'))}</legend>
+                  <legend>${escapeHtml(placesText('directory.positionAccuracy'))}</legend>
                   <div class="place-location-mode-options">
                     <label>
                       <input type="radio" name="placeLocationMode" value="exact"
                         ${draft.locationMode !== 'approximate' ? 'checked' : ''}>
-                      ${escapeHtml(t('Exact point'))}
+                      ${escapeHtml(placesText('directory.exactPoint'))}
                     </label>
                     <label>
                       <input type="radio" name="placeLocationMode" value="approximate"
                         ${draft.locationMode === 'approximate' ? 'checked' : ''}>
-                      ${escapeHtml(t('Approximate area'))}
+                      ${escapeHtml(placesText('directory.approximateArea'))}
                     </label>
                   </div>
                 </fieldset>
 
                 <div class="place-approximate-radius"
                   data-place-radius-field ${draft.locationMode === 'approximate' ? '' : 'hidden'}>
-                  <label for="placeApproximateRadiusInput">${escapeHtml(t('Radius (km)'))}</label>
+                  <label for="placeApproximateRadiusInput">${escapeHtml(placesText('directory.radiusKm'))}</label>
                   <input id="placeApproximateRadiusInput" type="text"
                     inputmode="decimal" autocomplete="off" spellcheck="false"
                     maxlength="16" value="${escapeHtml(draft.radiusText)}"
                     placeholder="2.5" aria-describedby="placeRadiusHelp placeRadiusError">
-                  <p id="placeRadiusHelp">${escapeHtml(t('The circle marks a possible location, not a boundary.'))}</p>
+                  <p id="placeRadiusHelp">${escapeHtml(placesText('inspector.theCircleMarksAPossible'))}</p>
                   <span class="place-coordinate-error" id="placeRadiusError"
                     role="alert" aria-live="polite"></span>
                 </div>
@@ -1180,7 +1162,7 @@ function renderPlaceEditorModal(draft)
 
                   <summary>
                     <span class="places-editor-disclosure-summary-label">
-                      ${escapeHtml(t('Advanced coordinates'))}
+                      ${escapeHtml(placesText('editor.advancedCoordinates'))}
                     </span>
                     <span class="places-editor-disclosure-chevron" aria-hidden="true">
                       ${icon.chevron}
@@ -1188,12 +1170,12 @@ function renderPlaceEditorModal(draft)
                   </summary>
 
                   <p class="place-coordinate-help" id="placeCoordinateHelp">
-                    ${escapeHtml(t('Enter decimal degrees. Latitude must be between -90 and 90; longitude must be between -180 and 180.'))}
+                    ${escapeHtml(placesText('editor.enterDecimalDegreesLatitudeMust'))}
                   </p>
 
                   <div class="place-coordinate-fields">
                     <label for="placeLatitudeInput">
-                      ${escapeHtml(t('Latitude'))}
+                      ${escapeHtml(placesText('editor.latitude'))}
                       <input
                         id="placeLatitudeInput"
                         type="text"
@@ -1207,7 +1189,7 @@ function renderPlaceEditorModal(draft)
                     </label>
 
                     <label for="placeLongitudeInput">
-                      ${escapeHtml(t('Longitude'))}
+                      ${escapeHtml(placesText('editor.longitude'))}
                       <input
                         id="placeLongitudeInput"
                         type="text"
@@ -1224,8 +1206,8 @@ function renderPlaceEditorModal(draft)
                       class="place-coordinate-copy-button"
                       type="button"
                       data-place-copy-coordinates
-                      aria-label="${escapeHtml(t('Copy coordinates'))}"
-                      title="${escapeHtml(t('Copy coordinates'))}"
+                      aria-label="${escapeHtml(placesText('directory.copyCoordinates'))}"
+                      title="${escapeHtml(placesText('directory.copyCoordinates'))}"
                       ${coordinateState.hasCoordinates ? '' : 'disabled'}>
                       ${icon.copy}
                     </button>
@@ -1245,7 +1227,7 @@ function renderPlaceEditorModal(draft)
 
                 <summary>
                   <span class="places-editor-disclosure-summary-label">
-                    ${escapeHtml(t('Historical / alternative names'))}
+                    ${escapeHtml(placesText('editor.historicalAlternativeNames'))}
                     <span data-place-alternative-count>
                       ${alternativeCount ? ` · ${alternativeCount}` : ''}
                     </span>
@@ -1256,13 +1238,13 @@ function renderPlaceEditorModal(draft)
                 </summary>
 
                 <p class="place-editor-support">
-                  ${escapeHtml(t('Enter one full historical or alternative place name per line.'))}
+                  ${escapeHtml(placesText('editor.enterOneFullHistoricalOr'))}
                 </p>
 
                 <label for="placeAlternativeNamesInput">
-                  ${escapeHtml(t('Alternative names'))}
+                  ${escapeHtml(placesText('editor.alternativeNames'))}
                 </label>
-                <textarea id="placeAlternativeNamesInput">${escapeHtml(
+                <textarea id="placeAlternativeNamesInput" data-user-content>${escapeHtml(
                     draft.alternativeNames.map(name => placeEditorDisplayedName(draft, name)).join('\n')
                 )}</textarea>
               </details>
@@ -1271,10 +1253,10 @@ function renderPlaceEditorModal(draft)
 
             <div class="modal-footer">
               <button class="button secondary" type="button" data-close>
-                ${escapeHtml(t('Cancel'))}
+                ${escapeHtml(placesText('directory.cancel'))}
               </button>
               <button class="button primary" type="submit">
-                ${escapeHtml(t(draft.mode === 'edit' ? 'Save changes' : 'Create place'))}
+                ${escapeHtml(placesText(draft.mode === 'edit' ? 'editor.saveChanges' : 'editor.createPlace'))}
               </button>
             </div>
           </form>
@@ -1282,14 +1264,14 @@ function renderPlaceEditorModal(draft)
       `;
 }
 
-function showPlaceEditorMapFallback(message = 'Interactive mapping is unavailable. You can enter coordinates manually or save the place without a position.')
+function showPlaceEditorMapFallback(message = placesText('editor.mapFallback'))
 {
     const root = modalBackdrop.querySelector('[data-place-editor]');
     const status = root?.querySelector('[data-place-map-unavailable]');
     if (status)
     {
         status.hidden = false;
-        status.textContent = t(message);
+        status.textContent = message;
     }
     const details = root?.querySelector('[data-place-coordinate-details]');
     if (details) details.open = true;
@@ -1333,7 +1315,7 @@ async function startPlaceEditorMapSelection()
         if (status)
         {
             status.hidden = false;
-            status.textContent = t('Loading interactive map…');
+            status.textContent = placesText('editor.loadingInteractiveMap');
         }
         if (button) button.disabled = true;
         if (draft.reviewContext || !placesMapRuntime.host?.isConnected)
@@ -1570,7 +1552,7 @@ function bindPlaceEditor()
         {
             if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
             await navigator.clipboard.writeText(text);
-            showToast('Coordinates copied.');
+            showToast(placesText('toasts.coordinatesCopied'), { translated: true });
         }
         catch
         {
@@ -1637,7 +1619,7 @@ function bindPlaceEditor()
             syncPlaceEditorDraftFromModal();
             if (updatePlaceEditorDraftDirty(draft))
             {
-                showToast(t('Save or discard your changes before reviewing a merge.'));
+                showToast(placesText('editor.saveOrDiscardYourChanges'));
                 return;
             }
             const completion = placeEditorCompletion;
@@ -1763,19 +1745,26 @@ function openDeletePlaceModal(placeId, { returnToEditor = false, unlinkedOnly = 
     const projectId = place.projectId;
     if (unlinkedOnly && placeLiveReferenceCount(place))
     {
-        showToast(t('This place is now linked. It was not deleted.'));
+        showToast(placesText('editor.thisPlaceIsNowLinked'));
         renderPlaces();
         return;
     }
     const returnAttribute = returnToEditor && placeEditorDraft ? ' data-return-to-place-editor' : '';
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePlaceTitle" data-place-delete-confirm${returnAttribute}><div class="modal-header"><div><h2 id="deletePlaceTitle">Delete place permanently?</h2><p>This action cannot be undone.</p></div><button class="close-button" type="button" data-close aria-label="Close">${icon.close}</button></div><div class="modal-body place-delete-confirm"><strong>${escapeHtml(place.name)}</strong><ul><li>The place will no longer appear in calculated routes.</li><li>Structured links from connected records will be cleared.</li><li>Connected people, events, files, photos, and notes will remain.</li><li>Textual mentions may remain in free-text content.</li></ul></div><div class="modal-footer"><button class="button secondary" type="button" data-close>Cancel</button><button class="button danger" type="button" data-confirm-delete-place>Delete permanently</button></div></div>`);
+    const text = key => escapeHtml(placesText(`deletePlace.${key}`));
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePlaceTitle" data-place-delete-confirm${returnAttribute} data-i18n-migrated>
+        <div class="modal-header"><div><h2 id="deletePlaceTitle">${text('title')}</h2><p>${text('cannotUndo')}</p></div>
+          <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
+        <div class="modal-body place-delete-confirm"><strong data-user-content>${escapeHtml(placeLocalizedDisplayText(place))}</strong>
+          <ul><li>${text('routes')}</li><li>${text('links')}</li><li>${text('recordsRemain')}</li><li>${text('mentions')}</li></ul></div>
+        <div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+          <button class="button danger" type="button" data-confirm-delete-place>${text('confirm')}</button></div></div>`);
     modalBackdrop.querySelector('[data-confirm-delete-place]')?.addEventListener('click', () =>
     {
         if (!deleteSavedPlace(placeId, { unlinkedOnly, projectId }))
         {
             closeModal();
             if (currentProjectId() === projectId) renderPlaces();
-            showToast(t('This place is now linked or unavailable. It was not deleted.'));
+            showToast(placesText('editor.thisPlaceIsNowLinked2'));
             return;
         }
         resetPlaceEditorDraft();
@@ -1786,30 +1775,34 @@ function openDeletePlaceModal(placeId, { returnToEditor = false, unlinkedOnly = 
         if (state.placesView === 'review') rerenderPlacesReviewAfterAction('', 'unlinked');
         else renderPlaces();
 
-        showToast(
-            'Place deleted permanently.'
-        );
+        showToast(placesText('toasts.placeDeleted'), { translated: true });
     });
 }
 
 function placeMergeLocationLabel(place)
 {
     const coordinates = normalizePlaceCoordinates(place);
-    const position = coordinates ? `${coordinates.lat.toFixed(6)}, ${coordinates.lng.toFixed(6)}` : t('No position set');
+    const position = coordinates ? `${coordinates.lat.toFixed(6)}, ${coordinates.lng.toFixed(6)}` : placesText('editor.noPositionSet');
     return `${position}${placeHasRadiusValue(place) ? ` · ${formatPlaceRadius(place.approximateRadiusMeters)}` : ''}`;
 }
 
-function placeMergeFieldText(key, value)
+function placeMergeFieldText(key, value, places = [])
 {
+    // Values copied from either place show that place's displayed sample text.
+    const display = text => places.map(place => placeEditorDisplayedName({ mode: 'edit', placeId: place.id }, text))
+        .find(shown => shown !== text) ?? text;
+    if (key === 'name' && typeof value === 'string') return display(value);
+    if (key === 'alternativeNames' && Array.isArray(value))
+        return value.length ? value.map(display).join(', ') : placesText('editor.noValue');
     if (key === 'coordinates')
     {
         const point = normalizePlaceCoordinates({ coordinates: value });
-        return point ? `${point.lat.toFixed(6)}, ${point.lng.toFixed(6)}` : t('No position set');
+        return point ? `${point.lat.toFixed(6)}, ${point.lng.toFixed(6)}` : placesText('editor.noPositionSet');
     }
     if (key === 'approximateRadiusMeters')
-        return validPlaceRadiusMeters(value) ? formatPlaceRadius(value) : t('No value');
-    if (Array.isArray(value)) return value.length ? value.join(', ') : t('No value');
-    if (!placeMergeValuePresent(value)) return t('No value');
+        return validPlaceRadiusMeters(value) ? formatPlaceRadius(value) : placesText('editor.noValue');
+    if (Array.isArray(value)) return value.length ? value.join(', ') : placesText('editor.noValue');
+    if (!placeMergeValuePresent(value)) return placesText('editor.noValue');
     if (typeof value === 'object') return JSON.stringify(value);
     return String(value);
 }
@@ -1824,25 +1817,25 @@ function openPlaceMergeModal(leftId, rightId, { onComplete = null } = {})
     const placeCard = place => `<button class="place-merge-card" type="button"
         data-place-merge-survivor="${escapeHtml(place.id)}" aria-pressed="false">
         <span class="place-merge-card-status" data-place-merge-status></span>
-        <strong data-i18n-skip>${escapeHtml(place.name)}</strong>
+        <strong data-user-content>${escapeHtml(placeLocalizedDisplayText(place))}</strong>
         <small>${escapeHtml(placeMergeLocationLabel(place))}</small>
-        ${placeAlternativeNames(place).length ? `<small data-i18n-skip>${escapeHtml(placeAlternativeNames(place).join(', '))}</small>` : ''}
-        <small>${escapeHtml(t('Linked records'))}: ${placeReviewConnectionTotal(place)}</small>
+        ${placeAlternativeNames(place).length ? `<small data-user-content>${escapeHtml(placeDisplayAlternativeNames(place).join(', '))}</small>` : ''}
+        <small>${escapeHtml(placesText('directory.linkedRecords'))}: ${placeReviewConnectionTotal(place)}</small>
     </button>`;
 
-    openModal(`<div class="modal place-merge-modal" role="dialog" aria-modal="true" aria-labelledby="placeMergeTitle">
-        <div class="modal-header"><div><h2 id="placeMergeTitle">${escapeHtml(t('Merge places'))}</h2>
-        <p>${escapeHtml(t('Choose the Place to keep. The other Place will be removed permanently and its links redirected.'))}</p></div>
-        <button class="close-button" type="button" data-close aria-label="${escapeHtml(t('Close'))}">${icon.close}</button></div>
+    openModal(`<div class="modal place-merge-modal" role="dialog" aria-modal="true" aria-labelledby="placeMergeTitle" data-i18n-migrated>
+        <div class="modal-header"><div><h2 id="placeMergeTitle">${escapeHtml(placesText('editor.mergePlaces'))}</h2>
+        <p>${escapeHtml(placesText('editor.chooseThePlaceToKeep'))}</p></div>
+        <button class="close-button" type="button" data-close aria-label="${escapeHtml(placesText('editor.close'))}">${icon.close}</button></div>
         <div class="modal-body">
-            <div class="place-merge-pair" role="group" aria-label="${escapeHtml(t('Keep this place'))}">
+            <div class="place-merge-pair" role="group" aria-label="${escapeHtml(placesText('editor.keepThisPlace'))}">
                 ${placeCard(left)}${placeCard(right)}
             </div>
             <div class="place-merge-fields" data-place-merge-fields></div>
         </div>
         <div class="modal-footer">
-            <button class="button secondary" type="button" data-close>${escapeHtml(t('Cancel'))}</button>
-            <button class="button danger" type="button" data-place-merge-confirm disabled>${escapeHtml(t('Merge places'))}</button>
+            <button class="button secondary" type="button" data-close>${escapeHtml(placesText('directory.cancel'))}</button>
+            <button class="button danger" type="button" data-place-merge-confirm disabled>${escapeHtml(placesText('editor.mergePlaces'))}</button>
         </div></div>`);
 
     const root = modalBackdrop.querySelector('.place-merge-modal');
@@ -1851,8 +1844,8 @@ function openPlaceMergeModal(leftId, rightId, { onComplete = null } = {})
     const fieldKeys = ['name', 'alternativeNames', 'coordinates', 'approximateRadiusMeters',
         ...placeMergeEditableFieldKeys(left, right)];
     const fieldLabel = key => ({
-        name: 'Place', alternativeNames: 'Historical / alternative names',
-        coordinates: 'Map location', approximateRadiusMeters: 'Approximate radius'
+        name: placesText('editor.place'), alternativeNames: placesText('editor.historicalAlternativeNames'),
+        coordinates: placesText('editor.mapLocation'), approximateRadiusMeters: placesText('editor.approximateRadius')
     })[key] || key;
     const choicesFor = (keep, removed) =>
     {
@@ -1869,21 +1862,21 @@ function openPlaceMergeModal(leftId, rightId, { onComplete = null } = {})
             card.classList.toggle('is-selected', selected);
             card.setAttribute('aria-pressed', String(selected));
             card.querySelector('[data-place-merge-status]').textContent = !mergeDraft.keepId
-                ? t('Choose to keep')
-                : t(selected ? 'Selected to keep' : 'Will be merged');
+                ? placesText('editor.chooseToKeep')
+                : placesText(selected ? 'editor.selectedToKeep' : 'editor.willBeMerged');
         });
         const keep = mergeDraft.keepId && getPlace(mergeDraft.keepId);
         const removed = keep && getPlace(keep.id === leftId ? rightId : leftId);
         if (!keep || !removed)
         {
-            host.innerHTML = `<p class="place-merge-prompt">${escapeHtml(t('Select the Place to keep to review its fields.'))}</p>`;
+            host.innerHTML = `<p class="place-merge-prompt">${escapeHtml(placesText('editor.selectThePlaceToKeep'))}</p>`;
             confirm.disabled = true;
             return;
         }
         const fields = choicesFor(keep, removed);
         const result = placeMergeFieldResult(keep, removed, { locationChoice: 'keep', fieldChoices: fields });
         const invalid = !result;
-        host.innerHTML = `<h3>${escapeHtml(t('Fields to merge'))}</h3>
+        host.innerHTML = `<h3>${escapeHtml(placesText('editor.fieldsToMerge'))}</h3>
             ${fieldKeys.map(key =>
             {
                 const current = keep[key];
@@ -1893,16 +1886,16 @@ function openPlaceMergeModal(leftId, rightId, { onComplete = null } = {})
                 const different = JSON.stringify(current ?? null) !== JSON.stringify(incoming ?? null);
                 const autoFilled = !placeMergeValuePresent(current) && placeMergeValuePresent(incoming);
                 const value = result ? result[key] : copied || autoFilled ? incoming : current;
-                const copyLabel = `${t('Copy to surviving place')}: ${t(fieldLabel(key))}`;
-                const resetLabel = `${t('Keep original value')}: ${t(fieldLabel(key))}`;
+                const copyLabel = `${placesText('editor.copyToSurvivingPlace')}: ${fieldLabel(key)}`;
+                const resetLabel = `${placesText('editor.keepOriginalValue')}: ${fieldLabel(key)}`;
                 const canCopy = different && !(autoFilled && !copied)
                     && (key !== 'name' || placeMergeValuePresent(incoming));
                 const valueCell = (place, destination) => `<div class="place-merge-value ${destination ? `is-survivor ${copied || autoFilled ? 'is-updated' : ''}` : ''}"
-                    ${destination ? `data-place-merge-destination="${escapeHtml(key)}" aria-live="polite"` : ''} data-i18n-skip>
-                    ${escapeHtml(placeMergeFieldText(key, destination ? value : place[key]))}
+                    ${destination ? `data-place-merge-destination="${escapeHtml(key)}" aria-live="polite"` : ''} data-user-content>
+                    ${escapeHtml(placeMergeFieldText(key, destination ? value : place[key], [left, right]))}
                 </div>`;
                 return `<section class="place-merge-field" data-place-merge-field="${escapeHtml(key)}">
-                    <h4>${escapeHtml(t(fieldLabel(key)))}</h4>
+                    <h4>${escapeHtml(fieldLabel(key))}</h4>
                     <div class="place-merge-field-values">
                         ${valueCell(left, keepLeft)}
                         <div class="place-merge-transfer">
@@ -1918,7 +1911,7 @@ function openPlaceMergeModal(leftId, rightId, { onComplete = null } = {})
                     </div>
                 </section>`;
             }).join('')}
-            ${invalid ? `<p class="place-merge-error" role="alert">${escapeHtml(t('The chosen location and radius are incompatible. Adjust the arrows before merging.'))}</p>` : ''}`;
+            ${invalid ? `<p class="place-merge-error" role="alert">${escapeHtml(placesText('editor.theChosenLocationAndRadius'))}</p>` : ''}`;
         confirm.disabled = invalid;
     };
 
@@ -1953,21 +1946,21 @@ function openPlaceMergeModal(leftId, rightId, { onComplete = null } = {})
         if (!keep || !removed || !matchDuplicatePlaces(keep, removed)
             || keep.projectId !== currentProjectId())
         {
-            showToast(t('These places are no longer available for merging.'));
+            showToast(placesText('editor.thesePlacesAreNoLonger'));
             return;
         }
         const fields = choicesFor(keep, removed);
         if (!placeMergeFieldResult(keep, removed, { locationChoice: 'keep', fieldChoices: fields })
             || !mergeSavedPlaces(keepId, removeId, { locationChoice: 'keep', fieldChoices: fields }))
         {
-            showToast(t('These places could not be merged.'));
+            showToast(placesText('editor.thesePlacesCouldNotBe'));
             render();
             return;
         }
         closeModal({ force: true });
         if (state.activeModule === 'Places') renderPlaces();
         if (onComplete) requestAnimationFrame(() => onComplete(getPlace(keepId), { merged: true }));
-        showToast(t('Places merged.'));
+        showToast(placesText('editor.placesMerged'));
     });
     render();
 }

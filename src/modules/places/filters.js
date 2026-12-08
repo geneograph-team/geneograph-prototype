@@ -100,12 +100,7 @@ function projectPeopleForPlaceFilters()
         .filter(person =>
             person.projectId === currentProjectId()
         )
-        .sort((a, b) =>
-            personRecordLabel(a, 'Unnamed person')
-                .localeCompare(
-                    personRecordLabel(b, 'Unnamed person')
-                )
-        );
+        .sort((a, b) => placeFilterPersonLabel(a).localeCompare(placeFilterPersonLabel(b)));
 }
 
 function placeFilterPersonSurname(person)
@@ -145,42 +140,35 @@ function placeFilterCountries()
     );
 }
 
-const placeEventTypeLabels =
-    Object.freeze({
-        birth: 'Birth',
-        childBirth: 'Birth of child',
-        marriage: 'Marriage',
-        relationship: 'Relationship',
-        death: 'Death',
-        baptism: 'Baptism',
-        burial: 'Burial',
-        education: 'Education',
-        occupation: 'Occupation',
-        customFact: 'Other fact'
-    });
+const PLACE_EVENT_TYPES = Object.freeze(['birth', 'childBirth', 'marriage', 'relationship', 'death',
+    'baptism', 'burial', 'education', 'occupation', 'customFact']);
 
+function placeFilterPersonLabel(person)
+{
+    return peopleDisplayPersonName(person) || placesText('filters.unnamedPerson');
+}
+
+// Stored surname -> displayed surname (sample surnames show their translation).
+function placeFilterSurnameLabels()
+{
+    const labels = new Map();
+    for (const person of projectPeopleForPlaceFilters())
+    {
+        const surname = placeFilterPersonSurname(person);
+        if (!surname || labels.has(surname) || !person.names?.last) continue;
+        labels.set(surname, localizedBuiltInSampleField('person', person, 'names.last', { projectId: person.projectId }) || surname);
+    }
+    return labels;
+}
+
+// Display label for an event type; unknown custom types are shown as recorded.
 function placeEventTypeLabel(type)
 {
-    if (!type)
-    {
-        return 'Other event';
-    }
-
-    if (placeEventTypeLabels[type])
-    {
-        return placeEventTypeLabels[type];
-    }
-
+    if (!type) return placesText('eventTypes.other');
+    if (PLACE_EVENT_TYPES.includes(type)) return placesText(`eventTypes.${type}`);
     return String(type)
-        .replace(
-            /([a-z])([A-Z])/g,
-            '$1 $2'
-        )
-        .replace(
-            /^./,
-            character =>
-                character.toUpperCase()
-        );
+        .replace(/([a-z])([A-Z])/g, '$1 $2')
+        .replace(/^./, character => character.toUpperCase());
 }
 
 function placeFilterEventTypes()
@@ -218,23 +206,9 @@ function placeFilterEventTypes()
     );
 }
 
-function placeFilterOption(
-    value,
-    label,
-    selectedValue
-)
+function placeFilterOption(value, label, selectedValue, { authored = false } = {})
 {
-    return `
-        <option
-          value="${escapeHtml(value)}"
-          ${
-                value === selectedValue
-                    ? 'selected'
-                    : ''
-            }>
-          ${escapeHtml(label)}
-        </option>
-      `;
+    return `<option value="${escapeHtml(value)}"${value === selectedValue ? ' selected' : ''}${authored ? ' data-user-content' : ''}>${escapeHtml(label)}</option>`;
 }
 
 function renderPlaceFilterFields(
@@ -242,190 +216,48 @@ function renderPlaceFilterFields(
     prefix = 'place-filter'
 )
 {
-    const normalized =
-        placeFiltersWithDefaults(filters);
-
-    const peopleOptions =
-        projectPeopleForPlaceFilters()
-            .map(person =>
-                placeFilterOption(
-                    person.id,
-                    personRecordLabel(person, 'Unnamed person'),
-                    normalized.personId
-                )
-            )
-            .join('');
-
-    const surnameOptions =
-        placeFilterSurnames()
-            .map(surname =>
-                placeFilterOption(
-                    surname,
-                    surname,
-                    normalized.surname
-                )
-            )
-            .join('');
-
-    const eventTypeOptions =
-        placeFilterEventTypes()
-            .map(([type, label]) =>
-                placeFilterOption(
-                    type,
-                    label,
-                    normalized.eventType
-                )
-            )
-            .join('');
-
-    const countryOptions =
-        placeFilterCountries()
-            .map(country =>
-                placeFilterOption(
-                    country,
-                    placeCountryLabel(country),
-                    normalized.country
-                )
-            )
-            .join('');
-
-    return `
-        <div class="people-filter-field field full">
-          <label for="${prefix}-person">
-            Person
-          </label>
-
-          <select
-            id="${prefix}-person"
-            data-place-filter-input="personId">
-            ${placeFilterOption(
-                '',
-                'Any person',
-                normalized.personId
-            )}
-            ${peopleOptions}
+    const normalized = placeFiltersWithDefaults(filters);
+    const text = key => escapeHtml(placesText(`filters.${key}`));
+    const surnameLabels = placeFilterSurnameLabels();
+    const peopleOptions = projectPeopleForPlaceFilters()
+        .map(person => placeFilterOption(person.id, placeFilterPersonLabel(person), normalized.personId, { authored: true }))
+        .join('');
+    const surnameOptions = placeFilterSurnames()
+        .map(surname => placeFilterOption(surname, surnameLabels.get(surname) || surname, normalized.surname, { authored: true }))
+        .join('');
+    const eventTypeOptions = placeFilterEventTypes()
+        .map(([type, label]) => placeFilterOption(type, label, normalized.eventType))
+        .join('');
+    const countryOptions = placeFilterCountries()
+        .map(country => placeFilterOption(country, placeCountryLabel(country), normalized.country))
+        .join('');
+    const select = (id, key, input, anyLabel, value, options, full = false) => `<div class="people-filter-field field${full ? ' full' : ''}">
+          <label for="${prefix}-${id}">${text(key)}</label>
+          <select id="${prefix}-${id}" data-place-filter-input="${input}">
+            ${placeFilterOption('', placesText(`filters.${anyLabel}`), value)}
+            ${options}
           </select>
-        </div>
+        </div>`;
+    const year = (id, key, input) => `<div class="people-filter-field field">
+          <label for="${prefix}-${id}">${text(key)}</label>
+          <input id="${prefix}-${id}" type="text" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{1,4}"
+            placeholder="${text('anyYear')}" value="${escapeHtml(normalized[input])}" data-place-filter-input="${input}">
+        </div>`;
 
+    return `${select('person', 'person', 'personId', 'anyPerson', normalized.personId, peopleOptions, true)}
+        ${select('surname', 'surname', 'surname', 'anySurname', normalized.surname, surnameOptions)}
+        ${select('event-type', 'eventType', 'eventType', 'anyEvent', normalized.eventType, eventTypeOptions)}
+        ${year('year-from', 'yearFrom', 'yearFrom')}
+        ${year('year-to', 'yearTo', 'yearTo')}
+        ${select('country', 'country', 'country', 'anyCountry', normalized.country, countryOptions)}
         <div class="people-filter-field field">
-          <label for="${prefix}-surname">
-            Surname
-          </label>
-
-          <select
-            id="${prefix}-surname"
-            data-place-filter-input="surname">
-            ${placeFilterOption(
-                '',
-                'Any surname',
-                normalized.surname
-            )}
-            ${surnameOptions}
+          <label for="${prefix}-mapped">${text('mapStatus')}</label>
+          <select id="${prefix}-mapped" data-place-filter-input="mapped">
+            ${placeFilterOption('all', placesText('filters.allPlaces'), normalized.mapped)}
+            ${placeFilterOption('mapped', placesText('status.onMap'), normalized.mapped)}
+            ${placeFilterOption('unmapped', placesText('status.notOnMap'), normalized.mapped)}
           </select>
-        </div>
-
-        <div class="people-filter-field field">
-          <label for="${prefix}-event-type">
-            Event type
-          </label>
-
-          <select
-            id="${prefix}-event-type"
-            data-place-filter-input="eventType">
-            ${placeFilterOption(
-                '',
-                'Any event',
-                normalized.eventType
-            )}
-            ${eventTypeOptions}
-          </select>
-        </div>
-
-        <div class="people-filter-field field">
-          <label for="${prefix}-year-from">
-            Year from
-          </label>
-
-          <input
-            id="${prefix}-year-from"
-            type="text"
-            inputmode="numeric"
-            autocomplete="off"
-            maxlength="4"
-            pattern="[0-9]{1,4}"
-            placeholder="Any year"
-            value="${escapeHtml(
-                normalized.yearFrom
-            )}"
-            data-place-filter-input="yearFrom">
-        </div>
-
-        <div class="people-filter-field field">
-          <label for="${prefix}-year-to">
-            Year to
-          </label>
-
-          <input
-            id="${prefix}-year-to"
-            type="text"
-            inputmode="numeric"
-            autocomplete="off"
-            maxlength="4"
-            pattern="[0-9]{1,4}"
-            placeholder="Any year"
-            value="${escapeHtml(
-                normalized.yearTo
-            )}"
-            data-place-filter-input="yearTo">
-        </div>
-
-        <div class="people-filter-field field">
-          <label for="${prefix}-country">
-            Country
-          </label>
-
-          <select
-            id="${prefix}-country"
-            data-place-filter-input="country">
-            ${placeFilterOption(
-                '',
-                'Any country',
-                normalized.country
-            )}
-            ${countryOptions}
-          </select>
-        </div>
-
-        <div class="people-filter-field field">
-          <label for="${prefix}-mapped">
-            Map status
-          </label>
-
-          <select
-            id="${prefix}-mapped"
-            data-place-filter-input="mapped">
-
-            ${placeFilterOption(
-                'all',
-                'All places',
-                normalized.mapped
-            )}
-
-            ${placeFilterOption(
-                'mapped',
-                'On map',
-                normalized.mapped
-            )}
-
-            ${placeFilterOption(
-                'unmapped',
-                'Not on map',
-                normalized.mapped
-            )}
-          </select>
-        </div>
-
-      `;
+        </div>`;
 }
 
 function readPlaceFilterFields(root)
@@ -493,160 +325,46 @@ function resetPlaceFilterFields(root)
 
 function placeFilterYearError(filters)
 {
-    const normalized =
-        placeFiltersWithDefaults(filters);
-
-    const from =
-        normalized.yearFrom;
-
-    const to =
-        normalized.yearTo;
-
-    if (
-        from
-        && (
-            !/^\d{1,4}$/.test(from)
-          || Number(from) < 1
-          || Number(from) > 9999
-        )
-    )
-    {
-        return 'Enter a valid starting year.';
-    }
-
-    if (
-        to
-        && (
-            !/^\d{1,4}$/.test(to)
-          || Number(to) < 1
-          || Number(to) > 9999
-        )
-    )
-    {
-        return 'Enter a valid ending year.';
-    }
-
-    if (
-        from
-        && to
-        && Number(from) > Number(to)
-    )
-    {
-        return 'The starting year must not be later than the ending year.';
-    }
-
+    const normalized = placeFiltersWithDefaults(filters);
+    const from = normalized.yearFrom;
+    const to = normalized.yearTo;
+    const invalid = value => value && (!/^\d{1,4}$/.test(value) || Number(value) < 1 || Number(value) > 9999);
+    if (invalid(from)) return placesText('filters.invalidFrom');
+    if (invalid(to)) return placesText('filters.invalidTo');
+    if (from && to && Number(from) > Number(to)) return placesText('filters.fromAfterTo');
     return '';
 }
 
+// [key, label, value, authored] for each active filter, as displayed.
 function activePlaceFilterEntries(
     filters = state.placesFilters
 )
 {
-    const normalized =
-        placeFiltersWithDefaults(filters);
-
+    const normalized = placeFiltersWithDefaults(filters);
+    const label = key => placesText(`filters.chips.${key}`);
     const entries = [];
-
     if (normalized.personId)
     {
-        const person =
-            projectPeopleForPlaceFilters()
-                .find(item =>
-                    item.id === normalized.personId
-                );
-
-        entries.push([
-            'personId',
-            'Person',
-            person
-                ? personRecordLabel(person, 'Unnamed person')
-                : 'Unknown person'
-        ]);
+        const person = projectPeopleForPlaceFilters().find(item => item.id === normalized.personId);
+        entries.push(['personId', label('person'), person ? placeFilterPersonLabel(person) : placesText('filters.unknownPerson'), Boolean(person)]);
     }
-
     if (normalized.surname)
+        entries.push(['surname', label('surname'), placeFilterSurnameLabels().get(normalized.surname) || normalized.surname, true]);
+    if (normalized.yearFrom || normalized.yearTo)
     {
-        entries.push([
-            'surname',
-            'Surname',
-            normalized.surname
-        ]);
+        const value = normalized.yearFrom && normalized.yearTo
+            ? `${normalized.yearFrom}–${normalized.yearTo}`
+            : normalized.yearFrom
+                ? placesText('filters.fromYear', { year: normalized.yearFrom })
+                : placesText('filters.untilYear', { year: normalized.yearTo });
+        entries.push(['dateRange', label('date'), value, false]);
     }
-
-    if (
-        normalized.yearFrom
-        || normalized.yearTo
-    )
-    {
-        let value = '';
-
-        if (
-            normalized.yearFrom
-          && normalized.yearTo
-        )
-        {
-            value =
-                `${normalized.yearFrom}–${normalized.yearTo}`;
-        }
-        else if (normalized.yearFrom)
-        {
-            value =
-                `From ${normalized.yearFrom}`;
-        }
-        else
-        {
-            value =
-                `Until ${normalized.yearTo}`;
-        }
-
-        entries.push([
-            'dateRange',
-            'Date',
-            value
-        ]);
-    }
-
     if (normalized.eventType)
-    {
-        entries.push([
-            'eventType',
-            'Event',
-            placeEventTypeLabel(
-                normalized.eventType
-            )
-        ]);
-    }
-
+        entries.push(['eventType', label('event'), placeEventTypeLabel(normalized.eventType), false]);
     if (normalized.country)
-    {
-        entries.push([
-            'country',
-            'Country',
-            placeCountryLabel(normalized.country)
-        ]);
-    }
-
-    if (normalized.mapped === 'mapped')
-    {
-        entries.push([
-            'mapped',
-            'Map',
-            'On map'
-        ]);
-    }
-
-    if (
-        normalized.mapped
-          === 'unmapped'
-    )
-    {
-        entries.push([
-            'mapped',
-            'Map',
-            'Not on map'
-        ]);
-    }
-
+        entries.push(['country', label('country'), placeCountryLabel(normalized.country), false]);
+    if (normalized.mapped === 'mapped' || normalized.mapped === 'unmapped')
+        entries.push(['mapped', label('map'), placesText(normalized.mapped === 'mapped' ? 'status.onMap' : 'status.notOnMap'), false]);
     return entries;
 }
 
@@ -672,76 +390,22 @@ function activePlaceFilterCount(
 
 function renderPlacesActiveFilters()
 {
-    if (!hasActivePlaceFilters())
-    {
-        return '';
-    }
-
-    const chips =
-        activePlaceFilterEntries()
-            .map(([key, label, value]) => `
-            <span
-              class="
-                filter-chip
-                active-filter-chip
-              ">
-
-              <span
-                class="
-                  active-filter-chip-copy
-                ">
-                <strong>
-                  ${escapeHtml(label)}:
-                </strong>
-
-                ${escapeHtml(value)}
-              </span>
-
-              <button
-                class="
-                  active-filter-chip-remove
-                "
-                type="button"
-                data-places-remove-filter="${
-                    escapeHtml(key)
-                }"
-                aria-label="Remove ${
-                    escapeHtml(label)
-                } filter"
-                title="Remove filter">
-                ${icon.close}
-              </button>
-            </span>
-          `)
-            .join('');
-
-    return `
-        <div
-          class="
-            people-filterbar
-            places-filterbar
-          "
-          aria-label="Active Places filters">
-
+    if (!hasActivePlaceFilters()) return '';
+    const chips = activePlaceFilterEntries()
+        .map(([key, label, value, authored]) => `<span class="filter-chip active-filter-chip">
+              <span class="active-filter-chip-copy"><strong>${escapeHtml(label)}:</strong>
+                <span${authored ? ' data-user-content' : ''}>${escapeHtml(value)}</span></span>
+              <button class="active-filter-chip-remove" type="button" data-places-remove-filter="${escapeHtml(key)}"
+                aria-label="${escapeHtml(placesText('filters.removeNamed', { name: label }))}" title="${escapeHtml(placesText('filters.remove'))}">${icon.close}</button>
+            </span>`)
+        .join('');
+    return `<div class="people-filterbar places-filterbar" data-i18n-migrated aria-label="${escapeHtml(placesText('filters.active'))}">
           ${chips}
-
           <span class="active-filter-actions">
-            <button
-              class="text-action"
-              type="button"
-              id="placesClearFilters">
-              Clear all
-            </button>
-
-            <button
-              class="people-save-view"
-              type="button"
-              id="placesSaveFilter">
-              Save filter
-            </button>
+            <button class="text-action" type="button" id="placesClearFilters">${escapeHtml(placesText('filters.clearAll'))}</button>
+            <button class="people-save-view" type="button" id="placesSaveFilter">${escapeHtml(placesText('filters.saveFilter'))}</button>
           </span>
-        </div>
-      `;
+        </div>`;
 }
 
 function removePlaceFilter(key)
@@ -782,9 +446,7 @@ function clearPlaceFilters()
 
     state.placesSavedFilterId = '';
     renderPlaces();
-    showToast(
-        'Place filters cleared.'
-    );
+    showToast(placesText('toasts.filtersCleared'), { translated: true });
 }
 
 const PLACE_REVIEW_COORDINATE_ISSUE_TYPES = Object.freeze([
@@ -998,15 +660,15 @@ function matchDuplicatePlaces(left, right, a = left && preparePlaceDuplicateComp
                 || (nearby && similarity >= 0.72))) continue;
 
             const reasons = [
-                exact || incompleteExact ? 'The names match.' : '',
-                incompleteExact ? 'One place is missing geographic context. Verify before merging.' : '',
-                alias ? 'An alternative name matches.' : '',
-                !fullMatch && acrossScripts ? 'The names are similar after transliteration.' : '',
-                !fullMatch && !acrossScripts && strong ? 'The names are very similar.' : '',
-                !fullMatch && !acrossScripts && !strong ? 'The names are similar and the map positions are close.' : '',
-                corroborated && !fullMatch ? 'The geographic context is consistent.' : '',
-                close ? 'The map positions are very close.' : '',
-                nearby && !close && acrossScripts ? 'The map positions are close.' : ''
+                exact || incompleteExact ? 'namesMatch' : '',
+                incompleteExact ? 'missingContext' : '',
+                alias ? 'aliasMatches' : '',
+                !fullMatch && acrossScripts ? 'transliterated' : '',
+                !fullMatch && !acrossScripts && strong ? 'verySimilar' : '',
+                !fullMatch && !acrossScripts && !strong ? 'similarAndClose' : '',
+                corroborated && !fullMatch ? 'contextConsistent' : '',
+                close ? 'veryClose' : '',
+                nearby && !close && acrossScripts ? 'close' : ''
             ].filter(Boolean);
             const score = (exact ? 100 : 0) + (alias ? 80 : 0) + similarity * 20
                 + (close ? 30 : 0) + (corroborated ? 5 : 0);
@@ -1109,27 +771,18 @@ function getPlaceReviewIssues(place, owners = null)
     {
         issues.push({
             type: 'invalid_coordinates',
-            title: 'Coordinates need attention',
-            description: 'The saved coordinates or approximate radius are incomplete or outside the valid range.',
-            actionLabel: 'Fix coordinates'
+            title: placesText('reviewIssues.invalidCoordinates.title'),
+            description: placesText('reviewIssues.invalidCoordinates.description'),
+            actionLabel: placesText('reviewIssues.invalidCoordinates.action')
         });
     }
     else if (coordinateState.missing && connectionCount > 0)
     {
         issues.push({
             type: 'missing_coordinates',
-            title: 'No map position',
-
-            description:
-            connectionCount > 0
-                ? `This place is connected to ${connectionCount} ${
-                    connectionCount === 1
-                        ? 'record'
-                        : 'records'
-                } but has no map position.`
-                : 'This place has no map position.',
-
-            actionLabel: 'Add position'
+            title: placesText('reviewIssues.missingCoordinates.title'),
+            description: placesText('reviewIssues.missingCoordinates.description', { count: connectionCount }),
+            actionLabel: placesText('reviewIssues.missingCoordinates.action')
         });
     }
 
@@ -1137,9 +790,9 @@ function getPlaceReviewIssues(place, owners = null)
     {
         issues.push({
             type: 'unlinked',
-            title: 'No linked records',
-            description: 'This place is not linked to any project record.',
-            actionLabel: 'Delete place'
+            title: placesText('reviewIssues.unlinked.title'),
+            description: placesText('reviewIssues.unlinked.description'),
+            actionLabel: placesText('reviewIssues.unlinked.action')
         });
     }
     return issues;
@@ -1176,6 +829,17 @@ function placeReviewPlaceCount(projectId = currentProjectId(), owners = projectP
 }
 
 const PLACE_REVIEW_DEFAULT_MISSING_REASON = 'Exact position not identified';
+
+// The default reason is stored in English and shown in the current language.
+function placeReviewReasonDisplay(reason)
+{
+    return reason === PLACE_REVIEW_DEFAULT_MISSING_REASON ? placesText('review.defaultMissingReason') : reason;
+}
+
+function placeDuplicateReasonText(reason)
+{
+    return placesText(`duplicateReasons.${reason}`);
+}
 
 function placeReviewDismissalReason(issue)
 {
@@ -1361,7 +1025,7 @@ function selectPlaceWithDiagnosticsBody(
     main.querySelectorAll('.places-review-row-actions .mobile-item-details').forEach(button => button.remove());
     const selectedReviewRow = main.querySelector(`.places-review-list-row[data-place-id="${CSS.escape(place.id)}"]`);
     selectedReviewRow?.querySelector('.places-review-row-actions')?.insertAdjacentHTML('beforeend',
-        `<button class="mobile-item-details" type="button" data-mobile-open-details aria-label="${escapeHtml(t('Details'))}">${icon.info}<span>${escapeHtml(t('Details'))}</span></button>`);
+        `<button class="mobile-item-details" type="button" data-mobile-open-details aria-label="${escapeHtml(placesText('directory.details'))}">${icon.info}<span>${escapeHtml(placesText('directory.details'))}</span></button>`);
 
     sidebar
         .querySelectorAll(
@@ -1462,10 +1126,7 @@ function showPlaceOnMap(
             !placeHasCoordinates(place)
         )
         {
-            setPlacesMapStatus(
-                'This place is not on the map',
-                'Choose Edit position to add a map point.'
-            );
+            setPlacesMapStatus('map.notOnMapTitle', 'map.notOnMapMessage');
         }
         else if (placesMapReady())
         {

@@ -20,42 +20,18 @@ function currentPlacesRouteInitialPersonId()
     }) || '';
 }
 
-function placesRoutePopupCount(
-    count,
-    singular,
-    plural
-)
+// noun: stops, places or people.
+function placesRoutePopupCount(count, noun)
 {
-    return `${
-        count
-    } ${
-        t(
-            count === 1
-                ? singular
-                : plural
-        )
-    }`;
+    return placesText(`routePicker.counts.${noun}`, { count });
 }
 
-function placesRoutePopupStopSummary(
-    route
-)
+function placesRoutePopupStopSummary(route)
 {
-    return `${
-        placesRoutePopupCount(
-            route.stops.length,
-            'stop',
-            'stops'
-        )
-    } ${
-        t('across')
-    } ${
-        placesRoutePopupCount(
-            route.distinctPlaceCount,
-            'place',
-            'places'
-        )
-    }`;
+    return placesText('routePicker.stopSummary', {
+        stops: placesRoutePopupCount(route.stops.length, 'stops'),
+        places: placesRoutePopupCount(route.distinctPlaceCount, 'placesAcross')
+    });
 }
 
 function placesRoutePopupPersonLifeLine(
@@ -84,10 +60,10 @@ function placesRoutePopupPersonLifeLine(
 
     if (death)
     {
-        return `${t('Died')} ${death}`;
+        return `${placesText('routePicker.died')} ${death}`;
     }
 
-    return t('Dates unknown');
+    return placesText('routePicker.datesUnknown');
 }
 
 function placesRoutePopupSelectionMatches(
@@ -135,42 +111,21 @@ function placesRoutePopupOptions(
 
             return {
                 value: item.surname,
-                label: item.surname,
+                label: item.label || item.surname,
 
                 selectedMeta:
-              placesRoutePopupCount(
-                  item.count,
-                  'person',
-                  'people'
-              ),
+              placesRoutePopupCount(item.count, 'people'),
 
                 resultMeta:
               route.available
                   ? `${
-                      placesRoutePopupCount(
-                          item.count,
-                          'person',
-                          'people'
-                      )
+                      placesRoutePopupCount(item.count, 'people')
                   } · ${
-                      placesRoutePopupCount(
-                          route
-                              .distinctPlaceCount,
-                          'place',
-                          'places'
-                      )
+                      placesRoutePopupCount(route.distinctPlaceCount, 'places')
                   }`
                   : `${
-                      placesRoutePopupCount(
-                          item.count,
-                          'person',
-                          'people'
-                      )
-                  } · ${
-                      t(
-                          'Not enough mapped history'
-                      )
-                  }`,
+                      placesRoutePopupCount(item.count, 'people')
+                  } · ${placesText('routePicker.notEnoughHistory')}`,
 
                 person: null
             };
@@ -189,9 +144,8 @@ function placesRoutePopupOptions(
             value: person.id,
 
             label:
-            formatPersonFullName(person)
-            || person.name
-            || t('Unnamed person'),
+            peopleDisplayPersonName(person)
+            || placesText('routePicker.unnamedPerson'),
 
             selectedMeta:
             placesRoutePopupPersonLifeLine(
@@ -203,9 +157,7 @@ function placesRoutePopupOptions(
                 ? placesRoutePopupStopSummary(
                     route
                 )
-                : t(
-                    'Not enough mapped history'
-                ),
+                : placesText('routePicker.notEnoughHistory'),
 
             person
         };
@@ -236,25 +188,13 @@ function renderPlacesRoutePopupPicker({
         draft.mode === 'surname';
 
     const label =
-        t(
-            isSurname
-                ? 'Surname'
-                : 'Person'
-        );
+        placesText(isSurname ? 'routePicker.surname' : 'routePicker.person');
 
     const placeholder =
-        t(
-            isSurname
-                ? 'Search surnames...'
-                : 'Search people...'
-        );
+        placesText(isSurname ? 'routePicker.searchSurnames' : 'routePicker.searchPeople');
 
     const emptyLabel =
-        t(
-            isSurname
-                ? 'No matching surnames.'
-                : 'No matching people.'
-        );
+        placesText(isSurname ? 'routePicker.noMatchingSurnames' : 'routePicker.noMatchingPeople');
 
     return `
         <div
@@ -330,7 +270,7 @@ function renderPlacesRoutePopupPicker({
                         places-route-popup-change
                       ">
                       ${escapeHtml(
-                            t('Change')
+                            placesText('directory.change')
                         )}
                     </span>
                   </button>
@@ -507,11 +447,7 @@ function renderPlacesRoutePopupPreview(
               places-route-popup-hint
             ">
             ${escapeHtml(
-                t(
-                    route.mode === 'surname'
-                        ? 'Select a surname to preview its route.'
-                        : 'Select a person to preview their route.'
-                )
+                placesText(route.mode === 'surname' ? 'routePicker.selectSurname' : 'routePicker.selectPerson')
             )}
           </p>
         `;
@@ -522,11 +458,7 @@ function renderPlacesRoutePopupPreview(
 
     const metrics = [
         route.mode === 'surname'
-            ? placesRoutePopupCount(
-                route.peopleCount,
-                'person',
-                'people'
-            )
+            ? placesRoutePopupCount(route.peopleCount, 'people')
             : '',
 
         placesRoutePopupStopSummary(
@@ -568,11 +500,7 @@ function renderPlacesRoutePopupPreview(
 
             <strong>
               ${escapeHtml(
-                    t(
-                        route.available
-                            ? 'Route available'
-                            : 'Not enough mapped history'
-                    )
+                    placesText(route.available ? 'routePicker.routeAvailable' : 'routePicker.notEnoughHistory')
                 )}
             </strong>
 
@@ -592,16 +520,14 @@ function renderPlacesRoutePopupPreview(
                     : `
                   <span>
                     ${escapeHtml(
-                        t(
-                            'At least two dated, mapped places are needed.'
-                        )
+                        placesText('routePicker.needTwoPlaces')
                     )}
                   </span>
                 `
             }
 
             ${route.available && routeHasApproximateStops(route)
-                ? `<small>${escapeHtml(t('Approximate stops use representative centers; travel distances are not measured.'))}</small>`
+                ? `<small>${escapeHtml(placesText('routePicker.approximateStopsUseRepresentativeCenters'))}</small>`
                 : ''}
 
             ${route.excludedCount > 0
@@ -622,9 +548,7 @@ function renderPlacesRoutePopupPreview(
                     type="button"
                     data-route-review-unmapped>
                     ${escapeHtml(
-                        t(
-                            'Review unmapped places'
-                        )
+                        placesText('routePicker.reviewUnmapped')
                     )}
                   </button>
                 `
@@ -705,6 +629,7 @@ function openPlacesRouteMenu(
 
     popover.className =
         'menu-popover places-route-popover';
+    popover.dataset.i18nMigrated = '';
 
     popover.id =
         'projectMenu';
@@ -755,7 +680,7 @@ function openPlacesRouteMenu(
         return allOptions()
             .filter(option => tokens
                 ? !tokens.length || personSearchMatches(tokens, personSearchHaystack(option.person, [option.label]))
-                : !query || option.label.toLowerCase().includes(query))
+                : !query || [option.label, option.value].some(text => String(text).toLowerCase().includes(query)))
             .slice(
                 0,
                 draft.mode === 'person'
@@ -998,16 +923,14 @@ function openPlacesRouteMenu(
             <strong
               id="placesRoutePopoverTitle">
               ${escapeHtml(
-                    t('Calculate route')
+                    placesText('routePicker.calculateRoute')
                 )}
             </strong>
 
             <span
               id="placesRoutePopoverDescription">
               ${escapeHtml(
-                    t(
-                        'Choose a person or surname. Routes use dated events with mapped places.'
-                    )
+                    placesText('routePicker.description')
                 )}
             </span>
           </div>
@@ -1018,7 +941,7 @@ function openPlacesRouteMenu(
             "
             role="group"
             aria-label="${escapeHtml(
-                t('Route mode')
+                placesText('routePicker.routeMode')
             )}">
 
             <button
@@ -1033,7 +956,7 @@ function openPlacesRouteMenu(
                     draft.mode === 'person'
                 }">
               ${escapeHtml(
-                    t('Person')
+                    placesText('routePicker.person')
                 )}
             </button>
 
@@ -1049,7 +972,7 @@ function openPlacesRouteMenu(
                     draft.mode === 'surname'
                 }">
               ${escapeHtml(
-                    t('Surname')
+                    placesText('routePicker.surname')
                 )}
             </button>
           </div>
@@ -1088,9 +1011,7 @@ function openPlacesRouteMenu(
                     type="button"
                     data-route-clear>
                     ${escapeHtml(
-                        t(
-                            'Clear shown route'
-                        )
+                        placesText('routePicker.clearRoute')
                     )}
                   </button>
                 `
@@ -1111,11 +1032,7 @@ function openPlacesRouteMenu(
                         : ''
                 }>
               ${escapeHtml(
-                    t(
-                        routeShown
-                            ? 'Route shown'
-                            : 'Show route'
-                    )
+                    placesText(routeShown ? 'routePicker.routeShown' : 'routePicker.showRoute')
                 )}
             </button>
           </div>

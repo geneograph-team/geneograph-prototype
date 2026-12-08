@@ -1,3 +1,15 @@
+function placesText(key, options = undefined)
+{
+    return i18nT(`places:${key}`, options);
+}
+
+// Joins display names as a localized "A, B and C" list.
+function placesListText(items)
+{
+    const language = typeof state !== 'undefined' && state.language === 'ru' ? 'ru' : 'en';
+    return new Intl.ListFormat(language, { type: 'conjunction' }).format(items);
+}
+
 function normalizePlaceLookupText(value)
 {
     return cleanEditFieldValue(value)
@@ -85,8 +97,8 @@ function formatPlaceRadius(meters)
     if (!validPlaceRadiusMeters(meters)) return '';
     const radius = Number(meters);
     return radius >= 1000
-        ? `${Number((radius / 1000).toFixed(3))} ${t('km')}`
-        : `${Number(radius.toFixed(1))} ${t('m')}`;
+        ? `${Number((radius / 1000).toFixed(3))} ${placesText('common.km')}`
+        : `${Number(radius.toFixed(1))} ${placesText('common.m')}`;
 }
 
 function placeDistanceMeters(one, two)
@@ -147,7 +159,7 @@ function placeRadiusGeoJson(center, radiusMeters)
 function formatPlaceCoordinates(place)
 {
     const coordinates = normalizePlaceCoordinates(place);
-    return coordinates ? `${coordinates.lat.toFixed(6)}, ${coordinates.lng.toFixed(6)}` : 'No coordinates recorded';
+    return coordinates ? `${coordinates.lat.toFixed(6)}, ${coordinates.lng.toFixed(6)}` : placesText('inspector.noCoordinatesRecorded');
 }
 
 // ISO 3166-1 alpha-2 allowlist; do not treat arbitrary Intl region codes,
@@ -289,7 +301,7 @@ function placeContext(place)
 
 function placePrimaryName(place)
 {
-    return placeContext(place).primary || 'Unnamed place';
+    return placeContext(place).primary || placesText('common.unnamedPlace');
 }
 
 function placeSecondaryName(place)
@@ -307,7 +319,7 @@ function placeCountryId(place)
 
 function placeCountryLabel(id, language = typeof state !== 'undefined' && state.language === 'ru' ? 'ru' : 'en')
 {
-    if (!id || id === 'unknown') return typeof t === 'function' ? t('Other places') : 'Other places';
+    if (!id || id === 'unknown') return placesText('common.otherPlaces');
     if (PLACE_HISTORICAL_COUNTRIES[id]) return PLACE_HISTORICAL_COUNTRIES[id][language] || PLACE_HISTORICAL_COUNTRIES[id].en;
     if (!PLACE_COUNTRY_CODES.has(id)) return id;
     try { return new Intl.DisplayNames([language], { type: 'region' }).of(id); }
@@ -330,6 +342,19 @@ function placeCountry(place)
 function placeAlternativeNames(place)
 {
     return Array.isArray(place?.alternativeNames) ? place.alternativeNames : [];
+}
+
+// Alternative names as displayed: unchanged sample names show their translation.
+function placeDisplayAlternativeNames(place)
+{
+    return placeAlternativeNames(place).map((name, index) =>
+        localizedBuiltInSampleField('place', place, `alternativeNames.${index}`, { projectId: place.projectId }) || name);
+}
+
+// A copy of the place carrying its displayed name, for name-part helpers in views.
+function placeDisplayRecord(place)
+{
+    return place ? { ...place, name: placeLocalizedDisplayText(place) } : place;
 }
 
 function normalizePlaceAlternativeNames(values, canonicalName = '')

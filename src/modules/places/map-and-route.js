@@ -10,9 +10,13 @@ function openPlacesMapContextMenu(event)
     const menu = document.createElement('div');
     menu.className = 'menu-popover';
     menu.id = 'projectMenu';
+    menu.dataset.i18nMigrated = '';
     menu.style.left = `${Math.min(window.innerWidth - 230, Math.max(12, point.clientX))}px`;
     menu.style.top = `${Math.min(window.innerHeight - 210, Math.max(12, point.clientY))}px`;
-    menu.innerHTML = `<button type="button" data-action="add">Add place here</button><button type="button" data-action="move" ${selected ? '' : 'disabled'}>Move selected place here</button><button type="button" data-action="copy">Copy coordinates</button><button type="button" data-action="centre">Centre map here</button>`;
+    const item = (action, key, attributes = '') =>
+        `<button type="button" data-action="${action}" ${attributes}>${escapeHtml(placesText(`map.contextMenu.${key}`))}</button>`;
+    menu.innerHTML = item('add', 'addHere') + item('move', 'moveHere', selected ? '' : 'disabled')
+        + item('copy', 'copyCoordinates') + item('centre', 'centreHere');
     document.body.appendChild(menu);
     menu.addEventListener('click', clickEvent =>
     {
@@ -39,16 +43,16 @@ function createPlaceMapMarker(place)
     if (!latLng || !placesMapReady()) return null;
     const approximate = placeHasApproximateArea(place);
     const areaLabel = approximate
-        ? ' · ' + t('Approximate location') + ': ' + formatPlaceRadius(place.approximateRadiusMeters)
+        ? ' · ' + placesText('directory.approximateLocation') + ': ' + formatPlaceRadius(place.approximateRadiusMeters)
         : '';
     return placesMapAdapter.createMarker(placesMapRuntime.map, latLng, {
         className: 'places-map-marker-icon',
         html: createPlaceMarkerHtml(place.id === state.selectedPlaceId),
-        title: t('Select place') + ': ' + place.name + areaLabel,
+        title: placesText('route.selectPlace') + ': ' + placeLocalizedDisplayText(place) + areaLabel,
         selected: place.id === state.selectedPlaceId,
         onSelect: () => selectPlace(place.id, { source: 'map', focusMap: false }),
-        tooltipHtml: escapeHtml(place.name)
-            + (approximate ? '<br>' + escapeHtml(t('Approximate location') + ': '
+        tooltipHtml: escapeHtml(placeLocalizedDisplayText(place))
+            + (approximate ? '<br>' + escapeHtml(placesText('directory.approximateLocation') + ': '
                 + formatPlaceRadius(place.approximateRadiusMeters)) : '')
     });
 }
@@ -210,7 +214,7 @@ function mountPlacesMap(places)
     if (!host || state.activeModule !== 'Places' || state.placesViewMode === 'list') return;
     if (!placesMapAdapter.supportedProtocol())
     {
-        failPlacesMap('Interactive maps require a hosted page. Use List view and Advanced coordinates to manage places locally.');
+        failPlacesMap('map.requiresHostedPage');
         return;
     }
     if (placesMapRuntime.host === host
@@ -223,7 +227,7 @@ function mountPlacesMap(places)
         && placesMapRuntime.status === 'loading')
     {
         placesMapRuntime.currentPlaces = [...(places || [])];
-        setPlacesMapStatus('Loading vector map', 'Connecting to OpenFreeMap…', { list: true });
+        setPlacesMapStatus('map.loadingTitle', 'map.loadingMessage', { list: true });
         return;
     }
     destroyPlacesMap({ preserveWaiters: true });
@@ -233,7 +237,7 @@ function mountPlacesMap(places)
     placesMapRuntime.status = 'loading';
     placesMapRuntime.diagnosticTrace = typeof appPerf !== 'undefined' ? appPerf.begin('Places', 'mapInitialize', null, 'asynchronous') : null;
     const requestId = placesMapRuntime.requestId;
-    setPlacesMapStatus('Loading vector map', 'Connecting to OpenFreeMap…', { list: true });
+    setPlacesMapStatus('map.loadingTitle', 'map.loadingMessage', { list: true });
     placesMapAdapter.load()
         .then(() =>
         {
@@ -338,7 +342,7 @@ function mountPlacesMap(places)
                 ++placesMapRuntime.errorCount;
                 if (placesMapRuntime.errorCount >= PLACES_MAP_CONFIG.errorThreshold)
                 {
-                    failPlacesMap('The map could not load. Check your connection or WebGL2 support. Place editing remains available.');
+                    failPlacesMap('map.loadFailed');
                 }
             });
             if (typeof ResizeObserver !== 'undefined')
@@ -351,7 +355,7 @@ function mountPlacesMap(places)
                 if (requestId === placesMapRuntime.requestId
                     && !placesMapReady())
                 {
-                    failPlacesMap('The map could not load. Check your connection or WebGL2 support. Place editing remains available.');
+                    failPlacesMap('map.loadFailed');
                 }
             }, PLACES_MAP_CONFIG.loadTimeoutMs);
         })
@@ -359,7 +363,7 @@ function mountPlacesMap(places)
         {
             if (requestId !== placesMapRuntime.requestId) return;
             console.warn('GeneoGraph could not initialize MapLibre:', error);
-            failPlacesMap('The map could not load. Check your connection or WebGL2 support. Place editing remains available.');
+            failPlacesMap('map.loadFailed');
         });
 }
 
@@ -375,13 +379,13 @@ function handlePlacesMapThemeChange(event)
     try
     {
         placesMapRuntime.styleLoading = true;
-        setPlacesMapStatus('Loading vector map', 'Connecting to OpenFreeMap…', { list: true });
+        setPlacesMapStatus('map.loadingTitle', 'map.loadingMessage', { list: true });
         clearTimeout(placesMapRuntime.loadTimeout);
         placesMapRuntime.loadTimeout = setTimeout(() =>
         {
             if (placesMapRuntime.map === map)
             {
-                failPlacesMap('The map could not load. Check your connection or WebGL2 support. Place editing remains available.');
+                failPlacesMap('map.loadFailed');
             }
         }, PLACES_MAP_CONFIG.loadTimeoutMs);
         placesMapRuntime.mapTheme = theme;
@@ -390,7 +394,7 @@ function handlePlacesMapThemeChange(event)
     catch (error)
     {
         console.warn('GeneoGraph map theme update failed:', error);
-        failPlacesMap('The map could not load. Check your connection or WebGL2 support. Place editing remains available.');
+        failPlacesMap('map.loadFailed');
     }
 }
 
@@ -521,15 +525,20 @@ function placesMapPadding()
 function getProjectRouteSurnames(projectId = currentProjectId())
 {
     const counts = new Map();
+    const labels = new Map();
     getPeople(projectId)
         .filter(person => person && !person.deleted)
         .forEach(person =>
         {
             const surname = String(person?.names?.last || '').trim();
-            if (surname) counts.set(surname, (counts.get(surname) || 0) + 1);
+            if (!surname) return;
+            counts.set(surname, (counts.get(surname) || 0) + 1);
+            // The stored surname stays the route key; unchanged sample surnames display translated.
+            if (!labels.has(surname))
+                labels.set(surname, localizedBuiltInSampleField('person', person, 'names.last', { projectId: person.projectId }) || surname);
         });
     return [...counts.entries()]
-        .map(([surname, count]) => ({ surname, count }))
+        .map(([surname, count]) => ({ surname, count, label: labels.get(surname) }))
         .sort((a, b) => a.surname.localeCompare(b.surname, undefined, { sensitivity: 'base' }));
 }
 
@@ -612,7 +621,7 @@ function routeStopDateLabel(stop)
     const first = stop?.events?.[0]?.dateLabel || '';
     const last = stop?.events?.[stop.events.length - 1]?.dateLabel || '';
     if (first && last && first !== last) return `${first} - ${last}`;
-    return first || last || t('Date unknown');
+    return first || last || placesText('route.dateUnknown');
 }
 
 function collapseConsecutiveRouteStops(events)
@@ -640,7 +649,7 @@ function collapseConsecutiveRouteStops(events)
             firstSortValue: item.sortValue,
             lastSortValue: item.sortValue,
             breakBefore: Boolean(item.breakBefore),
-            dateLabel: item.dateLabel || t('Date unknown')
+            dateLabel: item.dateLabel || placesText('route.dateUnknown')
         });
     });
     return stops.map((stop, index) => ({ ...stop, sequence: index + 1 }));
@@ -688,7 +697,8 @@ function derivePlacesRoute(selection = {})
     return {
         mode,
         configured: validSubject,
-        subject: mode === 'person' ? (formatPersonFullName(person) || person?.name || '') : surname,
+        subject: mode === 'person' ? peopleDisplayPersonName(person)
+            : (getProjectRouteSurnames().find(item => item.surname === surname)?.label || surname),
         personId: person?.id || '',
         surname,
         people,
@@ -798,19 +808,20 @@ function renderPlacesRouteLayer()
     route.stops.forEach(stop =>
     {
         const eventContext = stop.events
-            .map(item => item.event?.title || item.event?.type || t('Event'))
+            .map(item => projectedEventTitleText(item.event?.title || item.event?.type) || placesText('route.event'))
             .join(', ');
         const approximate = placeHasApproximateArea(stop.place);
         const uncertainty = approximate
-            ? t('Approximate location') + ': '
+            ? placesText('directory.approximateLocation') + ': '
                 + formatPlaceRadius(stop.place.approximateRadiusMeters)
             : '';
-        const name = stop.sequence + ' of ' + route.stops.length + ': '
-            + stop.place.name + '; ' + stop.dateLabel + '; '
+        const placeName = placeLocalizedDisplayText(stop.place);
+        const name = placesText('route.stopPosition', { index: stop.sequence, total: route.stops.length }) + ': '
+            + placeName + '; ' + stop.dateLabel + '; '
             + route.subject + '; ' + eventContext
             + (uncertainty ? '; ' + uncertainty : '');
         const tooltip = '<strong>' + stop.sequence + '. '
-            + escapeHtml(stop.place.name) + '</strong><br>'
+            + escapeHtml(placeName) + '</strong><br>'
             + escapeHtml(stop.dateLabel)
             + (uncertainty ? '<br>' + escapeHtml(uncertainty) : '')
             + (eventContext ? '<br>' + escapeHtml(eventContext) : '');
@@ -840,11 +851,11 @@ function updatePlacesRouteControl()
     const active = Boolean(state.placesShowRoute && route.configured);
     button.classList.toggle('active', active);
     button.setAttribute('aria-label', route.configured
-        ? `${t('Route settings')}: ${route.subject}; ${t(route.available ? 'Active' : 'Needs attention')}`
-        : t('Route settings'));
+        ? `${placesText('route.routeSettings')}: ${route.subject}; ${placesText(route.available ? 'route.active' : 'route.needsAttention')}`
+        : placesText('route.routeSettings'));
     button.title = route.configured
-        ? `${route.subject} - ${t(route.available ? 'Active' : 'Needs attention')}`
-        : t('Route settings');
+        ? `${route.subject} - ${placesText(route.available ? 'route.active' : 'route.needsAttention')}`
+        : placesText('route.routeSettings');
 }
 
 function fitPlacesMap(places = placesMapRuntime.currentPlaces || [], { markUserMoved = true } = {})
@@ -876,7 +887,7 @@ function fitPlacesMap(places = placesMapRuntime.currentPlaces || [], { markUserM
             center: [PLACES_MAP_CONFIG.defaultCenter.lng, PLACES_MAP_CONFIG.defaultCenter.lat],
             zoom: PLACES_MAP_CONFIG.defaultZoom
         });
-        setPlacesMapStatus('No mapped places', 'Add coordinates to a place to show it on the map.');
+        setPlacesMapStatus('map.noMappedTitle', 'map.noMappedMessage');
     }
     state.placesMapView.lastFitKey = placesMapDataKey(mappedPlaces);
     state.placesMapView.userMoved = markUserMoved;
@@ -994,9 +1005,7 @@ function bindPlacesMapEditingControls()
                         .clipboard
                         .writeText(text);
 
-                    showToast(
-                        'Coordinates copied.'
-                    );
+                    showToast(placesText('toasts.coordinatesCopied'), { translated: true });
                 }
                 catch
                 {

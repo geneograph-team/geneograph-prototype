@@ -28,7 +28,10 @@ const context = vm.createContext({
     personRecordLabel: (person, fallback = '') => person?.name || fallback,
     genealogyDateSortValue: event => { dateKeys++; return event.date?.first.year ?? Number.MAX_SAFE_INTEGER; },
     formatGenealogyDateLabel: event => String(event.date?.first.year || ''),
-    translateText: s => s, t: s => s, escapeHtml: s => String(s), icon: { chevron: '' },
+    peopleDisplayPersonName: person => person?.name || '',
+    placesText: (key, options = {}) => [key, ...Object.values(options)].join(' '),
+    projectedEventTitleText: text => text, placesListText: items => items.join(', '),
+    escapeHtml: s => String(s), icon: { chevron: '' },
     renderPersonAvatar: () => ''
 });
 for (const file of ['core/project-read-model.js', 'shared/project-read-providers.js', 'modules/places/inspector.js'])
@@ -56,13 +59,13 @@ const cards = html => [...html.matchAll(/data-place-connected-person=/g)].length
 const collapsed = preview();
 assert.equal(cards(collapsed), 5);
 assert.equal(rows(collapsed), 16);
-assert.match(collapsed, /Related to Foreign/);
-assert.match(collapsed, /View all/);
+assert.match(collapsed, /inspector\.relatedTo Foreign/);
+assert.match(collapsed, /inspector\.viewAllEvents/);
 state.placesInspectorShowAllEvents = true;
 const expanded = preview();
 assert.equal(cards(expanded), 8);
 assert.equal(rows(expanded), 37);
-assert.match(expanded, /Show less/);
+assert.match(expanded, /inspector\.showLess/);
 state.placesInspectorShowAllEvents = false;
 assert.equal(preview(), collapsed);
 

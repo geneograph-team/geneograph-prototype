@@ -2511,8 +2511,7 @@ function renderEventRelationItem({
           <strong
             class="
               notes-event-title
-            "
-            data-i18n-legacy>
+            ">
 
             ${escapeHtml(
                 eventTitle
@@ -2535,8 +2534,7 @@ function renderEventRelationItem({
                 <span
                   class="
                     notes-event-relationship
-                  "
-                  data-i18n-legacy>
+                  ">
 
                   ${escapeHtml(
                         relationshipLabel

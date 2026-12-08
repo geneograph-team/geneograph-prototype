@@ -1981,9 +1981,7 @@ function openEventLinkModal({
                 );
 
             const targetText = elpSharedLabel(alreadyLinkedTarget, 'shared:linkModals.targets.thisItem');
-            const eventTitleText = event.title
-                ? presentation.title
-                : (typeof t === 'function' ? t(presentation.title) : presentation.title);
+            const eventTitleText = presentation.title;
             const ariaLabel =
                 alreadyLinked
                     ? i18nT('shared:linkModals.alreadyLinkedTo', { title: eventTitleText, target: targetText })
@@ -2014,7 +2012,7 @@ function openEventLinkModal({
               </span>
 
               <span class="notes-event-result-copy">
-                <strong ${event.title ? 'data-user-content' : ''}>
+                <strong data-user-content>
                   ${escapeHtml(
                         eventTitleText
                     )}
@@ -2043,7 +2041,7 @@ function openEventLinkModal({
                     presentation
                         .relationship
                         ? `
-                      <span class="notes-event-result-relationship" data-i18n-legacy>
+                      <span class="notes-event-result-relationship">
                         ${escapeHtml(
                             presentation
                                 .relationship

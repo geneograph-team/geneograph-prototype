@@ -682,17 +682,6 @@ const RU_UI_PLACES = Object.freeze({
     'Dismissed':
         'Скрытые',
 
-    // These contextual keys are used only by Places. Shared Dismiss / Restore
-    // translations must remain unchanged for other modules.
-    'Places review: Dismiss':
-        'Отклонить',
-
-    'Places review: Dismissed':
-        'Отклонённые',
-
-    'Places review: Restore':
-        'Вернуть на проверку',
-
     'Dismissed warnings can be restored or given an updated reason.':
         'Отклонённые предупреждения можно вернуть на проверку или изменить причину отклонения.',
 

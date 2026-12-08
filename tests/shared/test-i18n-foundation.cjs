@@ -1519,6 +1519,57 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         'new photos show their authored title');
     assert.equal(bundleCtx.photoDisplayTitle({ id: 'untitled', projectId: 'p1', title: '', filename: 'scan.jpg' }), 'scan.jpg');
 
+    // Places (#673): place names, alternative names and saved filters display seed text in RU,
+    // the editor maps an unchanged displayed name back to the stored one, and projected
+    // event titles resolve through the shared tree catalog.
+    const slice = (rel, from, to) =>
+    {
+        const src = archiveSlice(rel);
+        const start = src.indexOf(from);
+        return src.slice(start, to ? src.indexOf(to, start) : src.indexOf('\n}\n', start) + 3);
+    };
+    if (typeof bundleCtx.cleanEditFieldValue !== 'function') bundleCtx.cleanEditFieldValue = value => String(value ?? '').trim();
+    vm.runInContext([
+        slice('src/core/state-tree-core.js', 'function placeLocalizedDisplayText('),
+        slice('src/modules/places/place-record-helpers.js', 'function placeAlternativeNames(', 'function normalizePlaceAlternativeNames('),
+        slice('src/modules/places/editor.js', 'function placeEditorDisplayPairs(', 'function createPlaceEditorDraft('),
+        slice('src/modules/places/directory.js', 'function placeSavedFilterDisplayField('),
+        slice('src/shared/tree-seed-model.js', 'const PROJECTED_EVENT_TITLE_KEYS', 'function buildSampleEvents(')
+    ].join('\n'), bundleCtx, { filename: 'places-slice.js' });
+    const pawford = realSampleData.places.find(place => place.id === 'place-pawford');
+    bundleCtx.getPlace = id => realSampleData.places.find(place => place.id === id) || null;
+    const pawfordRu = bundleCtx.i18nT('sample:places.place-pawford.name');
+    const pawfordAltRu = bundleCtx.i18nT('sample:places.place-pawford.alternativeNames.0');
+    assert.notEqual(pawfordRu, pawford.name);
+    assert.equal(bundleCtx.placeLocalizedDisplayText(pawford), pawfordRu);
+    assert.equal(bundleCtx.placeDisplayRecord(pawford).name, pawfordRu);
+    assert.equal(bundleCtx.placeDisplayRecord(pawford).id, pawford.id, 'display copy keeps the canonical id');
+    assert.deepEqual([...bundleCtx.placeDisplayAlternativeNames(pawford)], [pawfordAltRu]);
+    const placeDraft = { mode: 'edit', placeId: pawford.id, original: { alternativeNames: [...pawford.alternativeNames] } };
+    assert.equal(bundleCtx.placeEditorDisplayedName(placeDraft, pawford.name), pawfordRu);
+    assert.equal(bundleCtx.placeEditorCanonicalName(placeDraft, pawfordRu, [pawford.name]), pawford.name,
+        'an unchanged displayed name saves the stored name');
+    assert.equal(bundleCtx.placeEditorCanonicalName(placeDraft, 'Pawford Town', [pawford.name]), 'Pawford Town');
+    assert.deepEqual([...bundleCtx.placeEditorCanonicalAlternatives(placeDraft, `${pawfordAltRu}\nOld Pawford`)],
+        [pawford.alternativeNames[0], 'Old Pawford']);
+    pawford.name = 'Pawford Town';
+    bundleCtx.markBuiltInSampleFieldAuthored(pawford, 'name');
+    assert.equal(bundleCtx.placeLocalizedDisplayText(pawford), 'Pawford Town', 'an edited place name is authored text');
+    assert.deepEqual([...bundleCtx.placeDisplayAlternativeNames(pawford)], [pawfordAltRu], 'alternative names stay localized');
+
+    const savedPlaceFilter = realSampleData.placeSavedFilters.find(filter => filter.id === 'place-filter-whiskerfield');
+    const savedFilterNameRu = bundleCtx.i18nT('sample:placeSavedFilters.place-filter-whiskerfield.name');
+    assert.equal(bundleCtx.placeSavedFilterDisplayField(savedPlaceFilter, 'name'), savedFilterNameRu);
+    const filterSession = bundleCtx.createLocalizedFieldSession('placeSavedFilter', savedPlaceFilter, 'name', { projectId: 'p1' });
+    assert.equal(bundleCtx.resolveLocalizedFieldSession(savedFilterNameRu, filterSession).value, savedPlaceFilter.name,
+        'an unchanged saved filter name keeps the stored text');
+    assert.equal(bundleCtx.placeSavedFilterDisplayField({ id: 'user-filter', projectId: 'p1', name: 'Whiskerfield places' }, 'name'),
+        'Whiskerfield places', 'new saved filters show their authored name');
+
+    assert.equal(bundleCtx.projectedEventTitleText('Marriage'), bundleCtx.i18nT('tree:timeline.titles.marriage'));
+    assert.notEqual(bundleCtx.projectedEventTitleText('Birth of daughter'), 'Birth of daughter');
+    assert.equal(bundleCtx.projectedEventTitleText('Graduation party'), 'Graduation party', 'authored event titles are not translated');
+
     console.log('i18next foundation, plurals, migrated subtree boundary, and authored-content invariants passed (1000 RU non-sample search haystacks).');
 })().catch(error =>
 {

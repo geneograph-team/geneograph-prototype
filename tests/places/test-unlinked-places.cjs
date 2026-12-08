@@ -12,7 +12,7 @@ const ctx = vm.createContext({
     rebuildSampleEventsAndPruneSourceLinks: () => [],
     invalidateProjectReadModel() {},
     updatePrototypeSessionUnloadGuard() {},
-    placesMapRuntime: {}, structuredClone, console
+    placesMapRuntime: {}, structuredClone, console, i18nT: key => key
 });
 for (const file of ['place-record-helpers.js', 'filters.js'])
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/places', file), 'utf8'), ctx, { filename: file });

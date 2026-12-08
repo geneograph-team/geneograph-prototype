@@ -236,24 +236,14 @@ function openPlacesFilterPopover(
         'role',
         'dialog'
     );
-    popover.setAttribute(
-        'aria-label',
-        'Filter places'
-    );
+    popover.setAttribute('aria-label', placesText('filters.title'));
     popover.innerHTML = `
-        <div
-          class="people-filter-popover-header">
-
-          <h3>Filter places</h3>
-
-          <p>
-            Refine places by people,
-            surnames, dates, event type,
-            country, map status, and review.
-          </p>
+        <div class="people-filter-popover-header" data-i18n-migrated>
+          <h3>${escapeHtml(placesText('filters.title'))}</h3>
+          <p>${escapeHtml(placesText('filters.intro'))}</p>
         </div>
 
-        <div class="people-filter-grid">
+        <div class="people-filter-grid" data-i18n-migrated>
           ${renderPlaceFilterFields(
                 filters,
                 'places-popover-filter'
@@ -267,20 +257,9 @@ function openPlacesFilterPopover(
           hidden>
         </p>
 
-        <div class="people-filter-footer">
-          <button
-            class="button secondary"
-            type="button"
-            data-place-filter-reset>
-            Reset
-          </button>
-
-          <button
-            class="button primary"
-            type="button"
-            data-place-filter-apply>
-            Apply filters
-          </button>
+        <div class="people-filter-footer" data-i18n-migrated>
+          <button class="button secondary" type="button" data-place-filter-reset>${escapeHtml(placesText('filters.reset'))}</button>
+          <button class="button primary" type="button" data-place-filter-apply>${escapeHtml(placesText('filters.apply'))}</button>
         </div>
       `;
 
@@ -450,44 +429,17 @@ function openPlaceActionsMenu(
 
     menu.id =
         'projectMenu';
+    menu.dataset.i18nMigrated = '';
 
     const hasCoordinates =
         placeHasCoordinates(
             place
         );
 
-    menu.innerHTML = `
-        <button
-          type="button"
-          data-action="map">
-          Show on map
-        </button>
-
-        <button
-          type="button"
-          data-action="edit">
-          Edit place
-        </button>
-
-        ${
-            hasCoordinates
-                ? `
-              <button
-                type="button"
-                data-action="copy-coordinates">
-                Copy coordinates
-              </button>
-            `
-                : ''
-        }
-
-        <button
-          class="danger"
-          type="button"
-          data-action="delete">
-          Delete place
-        </button>
-      `;
+    menu.innerHTML = `<button type="button" data-action="map">${escapeHtml(placesText('menu.showOnMap'))}</button>
+        <button type="button" data-action="edit">${escapeHtml(placesText('menu.edit'))}</button>
+        ${hasCoordinates ? `<button type="button" data-action="copy-coordinates">${escapeHtml(placesText('menu.copyCoordinates'))}</button>` : ''}
+        <button class="danger" type="button" data-action="delete">${escapeHtml(placesText('menu.delete'))}</button>`;
 
     document.body.appendChild(
         menu
@@ -562,9 +514,7 @@ function openPlaceActionsMenu(
                             coordinates
                         );
 
-                    showToast(
-                        'Coordinates copied.'
-                    );
+                    showToast(placesText('toasts.coordinatesCopied'), { translated: true });
                 }
                 catch
                 {

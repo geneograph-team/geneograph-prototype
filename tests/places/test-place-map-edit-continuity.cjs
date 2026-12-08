@@ -63,7 +63,7 @@ const context = vm.createContext({
     validLatitude: lat => Number.isFinite(lat) && Math.abs(lat) <= 90,
     validLongitude: lng => Number.isFinite(lng) && Math.abs(lng) <= 180,
     validPlaceRadiusMeters: meters => Number.isFinite(meters) && meters > 0,
-    t: s => s, translateText: s => s, closeMenu() {},
+    placesText: key => key, placeLocalizedDisplayText: place => place?.name || '', closeMenu() {},
     clonePlaceEditorCoordinates: value => value && { ...value },
     placeEditorCoordinateText: value => ({ lat: String(value.lat), lng: String(value.lng) }),
     requestAnimationFrame: callback => callback(),
@@ -98,7 +98,7 @@ const render = () =>
     assert.equal(draft.mapSession, original);
 };
 render();
-assert.equal(view.nodes.get(output).textContent, 'No point selected');
+assert.equal(view.nodes.get(output).textContent, 'map.noPointSelected');
 assert.equal(view.nodes.get(confirm).disabled, true);
 const marker = { remove() {} };
 const handle = { remove() {} };

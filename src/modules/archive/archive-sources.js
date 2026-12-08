@@ -408,8 +408,7 @@ function connectedSourceTargetLabel(
 
     if (targetType === 'event')
     {
-        // Event titles keep the legacy presentation owner until Places (#673).
-        return translateText(target.title || target.typeLabel || target.type || '') || noun;
+        return projectedEventTitleText(target.title || target.typeLabel || target.type || '') || noun;
     }
 
     if (targetType === 'note')
