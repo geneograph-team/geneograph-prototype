@@ -1045,7 +1045,7 @@ function renderPlaceReviewListRow(item, owners)
           <strong data-user-content>${placeName}</strong>
           ${placeSecondaryName(displayPlace) ? `<span data-user-content>${escapeHtml(placeSecondaryName(displayPlace))}</span>` : ''}
           <small>${escapeHtml(placesText('directory.linkedRecords'))}: ${linked}</small>
-          ${matching ? `<small>${escapeHtml(t(matching.label))}</small>${matching.detail ? `<small>${escapeHtml(matching.detail)}</small>` : ''}` : ''}
+          ${matching ? `<small>${escapeHtml(matching.label)}</small>${matching.detail ? `<small>${escapeHtml(matching.detail)}</small>` : ''}` : ''}
           ${reasonMarkup}
         </div>
         <div class="places-review-row-actions">${matching?.retry ? `<button class="button ghost places-review-quiet-button" type="button" data-place-review-retry="${placeId}">${escapeHtml(placesText('directory.retryLookup'))}</button>` : ''}${actions}${selected ? `<button class="mobile-item-details" type="button" data-mobile-open-details aria-label="${escapeHtml(placesText('directory.details'))}">${icon.info}<span>${escapeHtml(placesText('directory.details'))}</span></button>` : ''}</div>

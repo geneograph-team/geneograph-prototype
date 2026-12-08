@@ -2,7 +2,264 @@
   "gedcom": {
     "errors": {
       "parseTimeout": "The GEDCOM file took too long to parse.",
-      "mappingTimeout": "The GEDCOM file took too long to map."
+      "mappingTimeout": "The GEDCOM file took too long to map.",
+      "failed": "GEDCOM import failed. No project was created.",
+      "atLine": "{{message}} (Line {{line}})",
+      "fileSize": "Choose a nonempty GEDCOM file up to 64 MiB.",
+      "chooseGed": "Choose a .ged file.",
+      "invalidUtf8": "The GEDCOM file must use valid UTF-8 encoding.",
+      "tooManyLines": "The GEDCOM file contains too many lines.",
+      "lineTooLong": "A GEDCOM line is too long.",
+      "malformedLine": "Malformed GEDCOM line.",
+      "invalidHierarchy": "Invalid GEDCOM hierarchy.",
+      "tooManyRecords": "The GEDCOM file contains too many records.",
+      "duplicateId": "Duplicate GEDCOM record ID.",
+      "headerTrailer": "GEDCOM must contain one header and one final trailer.",
+      "headerIncomplete": "The GEDCOM header is incomplete or ambiguous.",
+      "unsupportedVersion": "Only GEDCOM version 5.5.1 is supported.",
+      "headerEncoding": "The GEDCOM header must declare UTF-8 encoding.",
+      "missingId": "A person or family record is missing its GEDCOM ID.",
+      "repeatedField": "A GEDCOM record repeats a field that must be unique.",
+      "brokenLink": "A GEDCOM link points to a missing or incompatible record.",
+      "duplicateChild": "A family contains a duplicate child link.",
+      "repeatedFamilyLink": "A person repeats a GEDCOM family link.",
+      "partnerConflict": "GEDCOM partner claims disagree about a family.",
+      "childConflict": "GEDCOM child claims disagree about a family.",
+      "noPeople": "The GEDCOM file contains no people.",
+      "validationFailed": "The GEDCOM records could not be validated."
+    },
+    "modal": {
+      "selectFile": "Select GEDCOM file",
+      "changeFile": "Change file",
+      "errorTitle": "Couldn't import GEDCOM",
+      "errorHint": "No project was created. Check the file and try again, or select another GEDCOM file.",
+      "reading": "Reading GEDCOM…",
+      "sessionNote": "Imported projects stay in this session. Reloading discards them and any edits.",
+      "submit": "Import to new project",
+      "done": "Done"
+    },
+    "summary": {
+      "label": "Import summary",
+      "people": "People",
+      "families": "Families",
+      "places": "Places",
+      "facts": "Facts",
+      "photos": "Photos",
+      "archiveFiles": "Imported Archive files",
+      "notes": "Notes",
+      "sources": "Sources"
+    },
+    "attachments": {
+      "title": "Attach referenced files",
+      "help": "Select the folder with the files for this GEDCOM.",
+      "selectFolder": "Select folder",
+      "changeFolder": "Change folder",
+      "selectedFolder": "Selected folder",
+      "removeFolder": "Remove selected folder",
+      "looking": "Looking for referenced files…",
+      "unreadableFolder": "The folder could not be read. Select another folder or continue without attachments.",
+      "skipped": "Attachments will be skipped.",
+      "verifyingPortraits": "Verifying portrait matches…",
+      "filesFound": "{{found}} of {{total}} files found",
+      "referencesMatched": "{{found}} of {{total}} file references matched",
+      "imported": "{{count}} attachments imported",
+      "readyToImport": "{{count}} attachments ready to import",
+      "portraitsMatched": "{{count}} portraits matched to originals",
+      "needAttention": "Attachments that need attention ({{count}})",
+      "statuses": {
+        "readyToImport": "Ready to import",
+        "imported": "Imported",
+        "importedPartially": "Imported with some links skipped",
+        "fallbackPortrait": "Imported fallback portrait",
+        "consolidatedPortrait": "Consolidated portrait crop",
+        "noSupportedRecord": "No supported record to link",
+        "downloadFailed": "Linked photo could not be downloaded",
+        "unsafePath": "Unsafe file path",
+        "notFound": "File not found",
+        "notSelected": "File not selected",
+        "ambiguous": "More than one file matches",
+        "unsupportedType": "Unsupported file type",
+        "unreadable": "File could not be read",
+        "fileLimit": "This attachment exceeds 20 MiB. Use a smaller file or import without it.",
+        "countLimit": "Attachments exceed the 500-file limit. Remove some files or import without them.",
+        "totalLimit": "Attachments exceed 200 MiB in total. Remove some files or import without them."
+      }
+    },
+    "download": {
+      "start": "Download linked photos",
+      "stop": "Stop",
+      "stopping": "Stopping…",
+      "resume": "Resume",
+      "retryFailed": "Retry failed",
+      "progressLabel": "Linked photo download progress",
+      "processed": "{{count}} references processed",
+      "ready": "{{count}} photos ready to import",
+      "failed": "{{count}} failed",
+      "remaining": "{{count}} remaining",
+      "skipsRemaining": "Importing now skips remaining photos",
+      "stoppingPhase": "Stopping photo download…",
+      "downloading": "Downloading linked photos…",
+      "updatingPreview": "Updating import preview…",
+      "stopped": "Photo download stopped",
+      "finishedWithIssues": "Linked photo download finished with issues",
+      "complete": "Linked photo download complete"
+    },
+    "matching": {
+      "status": {
+        "running": "Finding missing place coordinates…",
+        "completed": "Place coordinate matching complete.",
+        "stopped": "Place coordinate matching stopped.",
+        "quota": "Place coordinate lookup interrupted by provider quota",
+        "unavailable": "Place coordinate lookup unavailable"
+      },
+      "placesDescription": "Missing coordinates from your import are being looked up automatically. Places and map markers update as matches are found. You can keep working.",
+      "stop": "Stop lookup",
+      "settlementConfidence": "Settlement confidence: {{value}}",
+      "addressConfidence": "Address confidence: {{value}}",
+      "reasons": {
+        "inProgress": "Automatic coordinate lookup in progress.",
+        "empty": "No matching settlement found.",
+        "noExactName": "No matching settlement name found.",
+        "competingMatches": "Several possible settlements found.",
+        "adminUnverified": "Administrative context could not be verified.",
+        "countryMismatch": "Country context does not match.",
+        "quota": "Coordinate lookup reached the provider quota.",
+        "budget": "Not checked within the import lookup limit.",
+        "unavailable": "Coordinate lookup provider unavailable.",
+        "stopped": "Automatic coordinate lookup stopped.",
+        "missingCountry": "The provider did not identify the country.",
+        "settlementType": "The settlement type does not match.",
+        "invalidEvidence": "The provider returned an invalid position or settlement type.",
+        "historicalContext": "Historical place needs manual review.",
+        "sourceCoordinates": "Imported coordinates need manual review.",
+        "insufficientEvidence": "Not enough evidence for an automatic map position."
+      }
+    },
+    "outcomes": {
+      "clean": "Imported without warnings.",
+      "notImported": "{{items}} not imported",
+      "availableToDownload": "{{items}} available to download",
+      "notDownloaded": "{{items}} not downloaded",
+      "skipped": "{{items}} skipped",
+      "keptWithoutLinks": "{{items}} kept without links",
+      "leftUnasserted": "{{items}} left unasserted",
+      "remote": {
+        "familio": {
+          "reason": "Online photo downloads from Familio are not supported by this importer.",
+          "action": "You can retrieve the photographs from Familio and add them manually."
+        },
+        "photos": {
+          "reason": "Online photo downloads from this source are not supported by this importer.",
+          "action": "Download the photographs from the original service and add them manually."
+        },
+        "files": {
+          "reason": "Online downloads for these linked files are not supported by this importer.",
+          "action": "Download the files from the original service and add them manually."
+        }
+      },
+      "online": {
+        "availableReason": "Online photos are not downloaded automatically.",
+        "availableAction": "Use Download linked photos above, or import now without them.",
+        "notDownloadedReason": "These linked photographs were not downloaded before import.",
+        "notDownloadedAction": "You can add the missing photographs manually later."
+      },
+      "nameConflict": {
+        "reason": "Conflicting surname values were recorded, so ambiguous or existing values were not overwritten.",
+        "action": "Review affected people if you need to adjust recorded surnames."
+      },
+      "invalidCoordinates": {
+        "title": "Incomplete or invalid place coordinates skipped ({{count}})",
+        "reason": "The place records were imported without applying invalid coordinates."
+      },
+      "conflictingCoordinates": {
+        "title": "Conflicting place coordinates skipped ({{count}})",
+        "reason": "Conflicting coordinates in the file were left out so an unverified position would not be chosen."
+      },
+      "reviewPlaceCoordinates": "Review affected places in Places to set coordinates manually.",
+      "citations": {
+        "reason": "These citations did not point to a supported person or event, so they were preserved as standalone Sources.",
+        "action": "Review the imported Sources and link them where needed."
+      },
+      "datesAsText": {
+        "title": "Dates preserved as text ({{count}})",
+        "reason": "These dates could not be parsed into structured calendar fields, so the original text was kept."
+      },
+      "textFormat": {
+        "title": "Unsupported or incomplete text formatting simplified ({{count}})",
+        "reason": "Unsupported markup was converted to readable text while keeping the content."
+      },
+      "unsafeText": {
+        "title": "Unsafe or active imported content omitted ({{count}})",
+        "reason": "Active or unsafe markup was removed for security while keeping surrounding readable text."
+      },
+      "parentage": {
+        "reason": "Unsupported or ambiguous parentage qualifiers were left unasserted rather than guessing.",
+        "action": "Review affected relationships if needed."
+      },
+      "fieldValues": {
+        "reason": "These fields used values not supported by this importer; surrounding records were still imported."
+      },
+      "tags": {
+        "reason": "These exporter or custom tags are not supported by this importer; surrounding records were still imported."
+      },
+      "lookupReason": "Affected places remain without coordinates.",
+      "backupRecords": "This project exceeds the 50,000-record limit for project backups.",
+      "backupManifest": "This project exceeds the 32 MiB metadata limit for project backups.",
+      "lines": "Lines {{lines}}",
+      "technicalDetails": "Technical details",
+      "firstTagTypes": "Showing the first 25 tag types."
+    },
+    "defaults": {
+      "projectName": "Imported family tree",
+      "importedCollection": "Imported",
+      "photo": "Photo",
+      "untitledSource": "Untitled source",
+      "physicalDescription": "Physical description",
+      "factTypes": {
+        "graduation": "Graduation",
+        "christening": "Christening",
+        "nationalOrigin": "National origin",
+        "title": "Title",
+        "recordedChildCount": "Recorded child count",
+        "otherEvent": "Other event"
+      },
+      "familyNotes": {
+        "marriageBanns": "Marriage banns",
+        "marriageContract": "Marriage contract",
+        "marriageLicense": "Marriage license",
+        "marriageSettlement": "Marriage settlement",
+        "divorceFiling": "Divorce filing",
+        "census": "Census"
+      },
+      "sourceDetails": {
+        "classification": "Source classification: {{value}}",
+        "medium": "Source medium: {{value}}",
+        "page": "Page or reference: {{value}}",
+        "citedEvent": "Cited event: {{value}}",
+        "role": "Role: {{value}}",
+        "citationDate": "Citation date: {{value}}",
+        "quality": "Citation quality (GEDCOM): {{value}}"
+      }
+    },
+    "items": {
+      "photographs_one": "{{count}} photograph",
+      "photographs_other": "{{count}} photographs",
+      "onlineFiles_one": "{{count}} online file",
+      "onlineFiles_other": "{{count}} online files",
+      "references_one": "{{count}} reference",
+      "references_other": "{{count}} references",
+      "onlinePhotographs_one": "{{count}} online photograph",
+      "onlinePhotographs_other": "{{count}} online photographs",
+      "conflictingSurnames_one": "{{count}} conflicting surname",
+      "conflictingSurnames_other": "{{count}} conflicting surnames",
+      "sourceCitations_one": "{{count}} source citation",
+      "sourceCitations_other": "{{count}} source citations",
+      "parentageDetails_one": "{{count}} parentage detail",
+      "parentageDetails_other": "{{count}} parentage details",
+      "unsupportedFieldValues_one": "{{count}} unsupported field value",
+      "unsupportedFieldValues_other": "{{count}} unsupported field values",
+      "unsupportedTagOccurrences_one": "{{count}} unsupported GEDCOM tag occurrence",
+      "unsupportedTagOccurrences_other": "{{count}} unsupported GEDCOM tag occurrences"
     }
   },
   "comingLater": "Coming later",

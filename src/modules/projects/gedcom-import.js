@@ -8,13 +8,46 @@ const GEDCOM_IMPORT_LIMITS = Object.freeze({
     mappingMilliseconds: 5000
 });
 
+function gedcomText(key, options = undefined)
+{
+    return i18nT(`projects:gedcom.${key}`, options);
+}
+
+// Import failures keep their English diagnostic message; the catalog key shown to
+// the person is derived here (projects:gedcom.errors.*), once for every throw site.
+const GEDCOM_IMPORT_ERROR_KEYS = Object.freeze({
+    'Choose a nonempty GEDCOM file up to 64 MiB.': 'fileSize',
+    'Choose a .ged file.': 'chooseGed',
+    'The GEDCOM file must use valid UTF-8 encoding.': 'invalidUtf8',
+    'The GEDCOM file contains too many lines.': 'tooManyLines',
+    'A GEDCOM line is too long.': 'lineTooLong',
+    'Malformed GEDCOM line.': 'malformedLine',
+    'Invalid GEDCOM hierarchy.': 'invalidHierarchy',
+    'The GEDCOM file contains too many records.': 'tooManyRecords',
+    'Duplicate GEDCOM record ID.': 'duplicateId',
+    'GEDCOM must contain one header and one final trailer.': 'headerTrailer',
+    'The GEDCOM header is incomplete or ambiguous.': 'headerIncomplete',
+    'Only GEDCOM version 5.5.1 is supported.': 'unsupportedVersion',
+    'The GEDCOM header must declare UTF-8 encoding.': 'headerEncoding',
+    'A person or family record is missing its GEDCOM ID.': 'missingId',
+    'A GEDCOM record repeats a field that must be unique.': 'repeatedField',
+    'A GEDCOM link points to a missing or incompatible record.': 'brokenLink',
+    'A family contains a duplicate child link.': 'duplicateChild',
+    'A person repeats a GEDCOM family link.': 'repeatedFamilyLink',
+    'GEDCOM partner claims disagree about a family.': 'partnerConflict',
+    'GEDCOM child claims disagree about a family.': 'childConflict',
+    'The GEDCOM file contains no people.': 'noPeople',
+    'The GEDCOM records could not be validated.': 'validationFailed'
+});
+
 class GedcomImportError extends Error
 {
     constructor(message, line = null, localizationKey = null)
     {
         super(message);
         this.line = line;
-        this.localizationKey = localizationKey;
+        this.localizationKey = localizationKey
+            || (GEDCOM_IMPORT_ERROR_KEYS[message] ? `projects:gedcom.errors.${GEDCOM_IMPORT_ERROR_KEYS[message]}` : null);
     }
 }
 
@@ -723,7 +756,7 @@ async function gedcomVerifyImplicitPortraits(references, matches, current, { onP
         jobs.push({ key, reference, crop, stagedCandidates, signature });
     }
     if (!jobs.length || !current()) return;
-    onPhase?.(t('Verifying portrait matches…'));
+    onPhase?.(gedcomText('attachments.verifyingPortraits'));
     const clock = () => typeof performance !== 'undefined' && typeof performance.now === 'function'
         ? performance.now() : Date.now();
     const sharedCanvas = typeof document !== 'undefined' && typeof document.createElement === 'function'
@@ -2042,7 +2075,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
             {
                 const content = readRichText(description);
                 if (!content.body.trim()) continue;
-                addNote(description, content, t('Physical description')).linkedPersonIds.push(record.id);
+                addNote(description, content, gedcomText('defaults.physicalDescription')).linkedPersonIds.push(record.id);
             }
             if (hasBirth)
             {
@@ -2093,8 +2126,9 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
                 const value = fact.value.trim();
                 if (fact.tag === 'CHR' && !positiveEvent(fact)) continue;
                 if (fact.tag === 'NCHI' && !/^\d+$/.test(value)) continue;
-                const type = fact.tag === 'EVEN' ? read(fact, 'TYPE') :
-                    ({ GRAD: 'Graduation', CHR: 'Christening', NATI: 'National origin', TITL: 'Title', NCHI: 'Recorded child count' }[fact.tag] || '');
+                const generatedType = { GRAD: 'graduation', CHR: 'christening', NATI: 'nationalOrigin', TITL: 'title', NCHI: 'recordedChildCount' }[fact.tag];
+                const type = fact.tag === 'EVEN' ? read(fact, 'TYPE')
+                    : generatedType ? gedcomText(`defaults.factTypes.${generatedType}`) : '';
                 const dateNode = take(fact, 'DATE');
                 const place = readPlace(fact);
                 if (!value && !type && !dateNode && !place.placeId && !fact.children.some(child => child.tag === 'NOTE')) continue;
@@ -2114,7 +2148,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
                         attribute.type = type;
                         importedRelativeDeathIds.add(id);
                     }
-                    else attribute.type = t(type || 'Other event');
+                    else attribute.type = type || gedcomText('defaults.factTypes.otherEvent');
                 }
                 record.attributes.push(attribute);
                 if (tag !== 'RELI') eventOwners.set(fact, 'event-' + id);
@@ -2211,9 +2245,9 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
     }
 
     const familyNoteEvents = new Map([
-        ['MARB', 'Marriage banns'], ['MARC', 'Marriage contract'],
-        ['MARL', 'Marriage license'], ['MARS', 'Marriage settlement'], ['DIVF', 'Divorce filing'],
-        ['CENS', 'Census']
+        ['MARB', 'marriageBanns'], ['MARC', 'marriageContract'],
+        ['MARL', 'marriageLicense'], ['MARS', 'marriageSettlement'], ['DIVF', 'divorceFiling'],
+        ['CENS', 'census']
     ]);
     const parentageTypes = new Map([
         ['natural', 'Biological'], ['birth', 'Biological'], ['biological', 'Biological'],
@@ -2364,7 +2398,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
             checkDeadline();
             if (!positiveEvent(event)) continue;
             used.add(event);
-            const title = t(familyNoteEvents.get(event.tag));
+            const title = gedcomText(`defaults.familyNotes.${familyNoteEvents.get(event.tag)}`);
             const date = read(event, 'DATE');
             const { placeId, placeText } = readPlace(event);
             const type = read(event, 'TYPE');
@@ -2412,7 +2446,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
         }
     }
 
-    const sourceDetail = (label, value) => value ? t(label) + ': ' + value : '';
+    const sourceDetail = (labelKey, value) => value ? gedcomText(`defaults.sourceDetails.${labelKey}`, { value }) : '';
     const isValidWholeWww = (content, plainValue) =>
     {
         if (!plainValue) return false;
@@ -2426,7 +2460,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
         if (node.tag !== 'SOUR' || !node.xref) continue;
         used.add(node);
         const titleNode = take(node, 'TITL');
-        const title = (titleNode && readSourceText(titleNode).trim()) || t('Untitled source');
+        const title = (titleNode && readSourceText(titleNode).trim()) || gedcomText('defaults.untitledSource');
         const authorNode = take(node, 'AUTH');
         const author = authorNode ? readSourceText(authorNode).trim() : '';
         const classification = myHeritage ? read(node, '_TYPE') : '';
@@ -2459,8 +2493,8 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
         sourceDefinitions.set(node.xref, { record: {
             projectId, title, category,
             providedBy: author, reference: publication, url: definitionUrl, placeId: null, accessedDate: '',
-            notes: [...text, ...extraUrlNotes, sourceDetail('Source classification', classification),
-                sourceDetail('Source medium', medium)].filter(Boolean).join('\n\n'),
+            notes: [...text, ...extraUrlNotes, sourceDetail('classification', classification),
+                sourceDetail('medium', medium)].filter(Boolean).join('\n\n'),
             favorite: false, createdAt: importedAt, updatedAt: importedAt
         }, urlContents: definitionUrls, notes: importNotes(node, []) });
     }
@@ -2530,11 +2564,11 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
                     }
                 }
             };
-            evidence(take(citation, 'PAGE'), 'Page or reference', true);
+            evidence(take(citation, 'PAGE'), 'page', true);
             for (const context of citation.children.filter(child => child.tag === 'EVEN'))
             {
-                evidence(context, 'Cited event');
-                evidence(take(context, 'ROLE'), 'Role');
+                evidence(context, 'citedEvent');
+                evidence(take(context, 'ROLE'), 'role');
                 if (node.tag !== 'INDI' && node.tag !== 'FAM') continue;
                 const tags = context.value.trim().toUpperCase().split(/\s*,\s*/);
                 const candidates = node.children.filter(child => tags.includes(child.tag) && eventOwners.has(child));
@@ -2543,7 +2577,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
             for (const data of citation.children.filter(child => child.tag === 'DATA'))
             {
                 used.add(data);
-                evidence(take(data, 'DATE'), 'Citation date');
+                evidence(take(data, 'DATE'), 'citationDate');
                 for (const text of data.children.filter(child => child.tag === 'TEXT')) evidence(text, '', true);
                 collectWww(data);
             }
@@ -2551,7 +2585,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
             collectWww(citation);
             // Keep the exporter's literal quality value as evidence, not a
             // conclusion about whether the fact is true.
-            evidence(take(citation, 'QUAY'), 'Citation quality (GEDCOM)');
+            evidence(take(citation, 'QUAY'), 'quality');
             const researchNotes = importNotes(citation, personIds);
             for (const note of researchNotes)
                 for (const id of targets)
@@ -3040,7 +3074,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
     if (records.media.length)
     {
         const album = { id: projectId + '-album-imported', projectId,
-            name: t('Imported'), description: '', createdAt: importedAt };
+            name: gedcomText('defaults.importedCollection'), description: '', createdAt: importedAt };
         records.albums.push(album);
         for (const photo of records.media)
         {
@@ -3051,7 +3085,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
     if (records.notes.length)
     {
         const collection = { id: projectId + '-note-col-imported', projectId,
-            name: t('Imported'), description: '' };
+            name: gedcomText('defaults.importedCollection'), description: '' };
         records.noteCollections.push(collection);
         for (const note of records.notes)
         {
@@ -3077,7 +3111,7 @@ function mapGedcomImportWithDiagnosticsBody(parsed, project, matches = new Map()
         if (entry.status.startsWith('Imported') || entry.status === 'Consolidated portrait crop') onlinePhotos.delete(entry.name);
         else if (isOnlineEntry) onlineFailedCount++;
         if (entry.name.startsWith('https://sites-cf.mhcache.com/'))
-            entry.name = new URL(entry.name).pathname.split('/').at(-1) || t('Photo');
+            entry.name = new URL(entry.name).pathname.split('/').at(-1) || gedcomText('defaults.photo');
     }
     const remoteAttachments = [...remoteBuckets.values()].map(bucket => ({
         kind: bucket.kind,
@@ -4040,8 +4074,8 @@ function gedcomMatchingDiagnosticDetail(diagnostic)
     if (!detail) return '';
     const parts = [detail.name];
     const score = value => Number.isFinite(value) ? Math.round(value * 100) + '%' : '';
-    if (score(detail.cityConfidence)) parts.push(t('Settlement confidence') + ': ' + score(detail.cityConfidence));
-    if (score(detail.confidence)) parts.push(t('Address confidence') + ': ' + score(detail.confidence));
+    if (score(detail.cityConfidence)) parts.push(gedcomText('matching.settlementConfidence', { value: score(detail.cityConfidence) }));
+    if (score(detail.confidence)) parts.push(gedcomText('matching.addressConfidence', { value: score(detail.confidence) }));
     return parts.filter(Boolean).join(' · ');
 }
 
@@ -4060,25 +4094,25 @@ function gedcomPlaceReviewDiagnostic(place)
     const job = gedcomPlaceMatchingJobs.get(place.projectId);
     const diagnostic = report?.matchingDiagnostics?.find(item => item.id === place.id);
     if (job?.snapshots.has(place.id) && !job.invalidated.has(place.id))
-        return { label: 'Automatic coordinate lookup in progress.', retry: false };
+        return { label: gedcomText('matching.reasons.inProgress'), retry: false };
     if (!diagnostic || ['assigned','existing-coordinates','stale-place'].includes(diagnostic.reason)) return null;
     const reason = diagnostic.reason;
-    const label = ({
-        'empty': 'No matching settlement found.',
-        'no-exact-name': 'No matching settlement name found.',
-        'competing-matches': 'Several possible settlements found.',
-        'conflicting-or-missing-admin': 'Administrative context could not be verified.',
-        'conflicting-country': 'Country context does not match.',
-        'quota': 'Coordinate lookup reached the provider quota.',
-        'budget': 'Not checked within the import lookup limit.',
-        'unavailable': 'Coordinate lookup provider unavailable.',
-        'stopped': 'Automatic coordinate lookup stopped.',
-        'missing-country-evidence': 'The provider did not identify the country.',
-        'incompatible-settlement-type': 'The settlement type does not match.',
-        'missing-type-or-coordinate-evidence': 'The provider returned an invalid position or settlement type.',
-        'historical-context': 'Historical place needs manual review.',
-        'source-coordinate-review': 'Imported coordinates need manual review.'
-    })[reason] || 'Not enough evidence for an automatic map position.';
+    const label = gedcomText(`matching.reasons.${({
+        'empty': 'empty',
+        'no-exact-name': 'noExactName',
+        'competing-matches': 'competingMatches',
+        'conflicting-or-missing-admin': 'adminUnverified',
+        'conflicting-country': 'countryMismatch',
+        'quota': 'quota',
+        'budget': 'budget',
+        'unavailable': 'unavailable',
+        'stopped': 'stopped',
+        'missing-country-evidence': 'missingCountry',
+        'incompatible-settlement-type': 'settlementType',
+        'missing-type-or-coordinate-evidence': 'invalidEvidence',
+        'historical-context': 'historicalContext',
+        'source-coordinate-review': 'sourceCoordinates'
+    })[reason] || 'insufficientEvidence'}`);
     const retry = !job && !placeHasRadiusValue(place) && reason !== 'source-coordinate-review'
         && place.coordinates === null && !gedcomLookupContext(place).reason;
     return { label, retry, detail: gedcomMatchingDiagnosticDetail(diagnostic) };
@@ -4111,9 +4145,9 @@ function retryGedcomPlaceMatching(placeId)
 
 function gedcomMatchingStatusText(report)
 {
-    return ({ running: 'Finding missing place coordinates…', completed: 'Place coordinate matching complete.',
-        stopped: 'Place coordinate matching stopped.', quota: 'Place coordinate lookup interrupted by provider quota',
-        unavailable: 'Place coordinate lookup unavailable' })[report?.matchingState] || '';
+    const matchingState = report?.matchingState;
+    return ['running', 'completed', 'stopped', 'quota', 'unavailable'].includes(matchingState)
+        ? gedcomText(`matching.status.${matchingState}`) : '';
 }
 
 function renderGedcomMatchingStatus(projectId, { placement = 'result' } = {})
@@ -4130,11 +4164,11 @@ function renderGedcomMatchingStatus(projectId, { placement = 'result' } = {})
         + '<span class="gedcom-matching-spinner"></span>'
         + '<span class="gedcom-matching-complete">' + icon.check + '</span>'
         + '<span class="gedcom-matching-idle">' + icon.info + '</span></div>'
-        + '<div class="gedcom-matching-copy"><p role="status" tabindex="-1">' + escapeHtml(t(text)) + '</p>'
-        + (inPlaces ? '<p class="gedcom-matching-description">' + escapeHtml(t('Missing coordinates from your import are being looked up automatically. Places and map markers update as matches are found. You can keep working.')) + '</p>' : '')
+        + '<div class="gedcom-matching-copy"><p role="status" tabindex="-1">' + escapeHtml(text) + '</p>'
+        + (inPlaces ? '<p class="gedcom-matching-description">' + escapeHtml(gedcomText('matching.placesDescription')) + '</p>' : '')
         + geneographGeocoder.attributionHtml() + '</div>'
         + (report.matchingState === 'running' ? '<button class="button ghost gedcom-matching-stop" type="button" data-gedcom-stop-matching>'
-            + escapeHtml(t('Stop lookup')) + '</button>' : '') + '</div>';
+            + escapeHtml(gedcomText('matching.stop')) + '</button>' : '') + '</div>';
 }
 
 function bindGedcomMatchingStatus(root)
@@ -4178,7 +4212,7 @@ function updateGedcomMatchingStatus(projectId)
         const text = gedcomMatchingStatusText(report);
         root.dataset.matchingState = report?.matchingState || '';
         const status = root.querySelector('[role="status"]');
-        if (status && status.textContent !== t(text)) status.textContent = t(text);
+        if (status && status.textContent !== text) status.textContent = text;
         const stop = root.querySelector('[data-gedcom-stop-matching]');
         if (stop && report?.matchingState !== 'running')
         {
@@ -4189,17 +4223,10 @@ function updateGedcomMatchingStatus(projectId)
     }
 }
 
-function gedcomCountPhrase(count, singularEn, pluralEn, ruForms)
+// key: a projects:gedcom.items.* plural noun phrase.
+function gedcomCountPhrase(count, key)
 {
-    if (typeof state !== 'undefined' && state?.language === 'ru')
-    {
-        const rule = typeof RU_PLURAL_RULES_FORMATTER !== 'undefined'
-            ? RU_PLURAL_RULES_FORMATTER.select(count)
-            : (count % 10 === 1 && count % 100 !== 11 ? 'one'
-                : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? 'few' : 'many');
-        return count + ' ' + (ruForms[rule] || ruForms.many);
-    }
-    return count + ' ' + (count === 1 ? singularEn : pluralEn);
+    return gedcomText(`items.${key}`, { count });
 }
 
 function gedcomImportReport(draft)
@@ -4209,12 +4236,13 @@ function gedcomImportReport(draft)
         + Number(person.birth.state !== 'empty' || Boolean(person.birth.placeId))
         + Number(person.livingStatus === 'Deceased'), 0)
         + families.reduce((count, family) => count + family.events.length, 0);
-    const rows = [['People', people.length], ['Families', families.length],
-        ['Places', places.length], ['Facts', facts]];
-    if (draft.records.media.length) rows.push(['Photos', draft.records.media.length]);
-    if (draft.records.archiveFiles.length) rows.push(['Imported Archive files', draft.records.archiveFiles.length]);
-    if (draft.records.notes.length) rows.push(['Notes', draft.records.notes.length]);
-    if (draft.records.sources.length) rows.push(['Sources', draft.records.sources.length]);
+    // Row labels are projects:gedcom.summary.* keys, rendered by gedcomImportSummary.
+    const rows = [['people', people.length], ['families', families.length],
+        ['places', places.length], ['facts', facts]];
+    if (draft.records.media.length) rows.push(['photos', draft.records.media.length]);
+    if (draft.records.archiveFiles.length) rows.push(['archiveFiles', draft.records.archiveFiles.length]);
+    if (draft.records.notes.length) rows.push(['notes', draft.records.notes.length]);
+    if (draft.records.sources.length) rows.push(['sources', draft.records.sources.length]);
     const authored = Object.fromEntries(PROJECT_DRAFT_COLLECTIONS.filter(key => draft.records[key])
         .map(key => [key, draft.records[key]]));
     const authoredCount = Object.values(authored).reduce((count, records) => count + records.length, 0);
@@ -4235,7 +4263,7 @@ function gedcomImportReport(draft)
 
 function gedcomImportSummary(report)
 {
-    return '<dl class="gedcom-counts" tabindex="0" aria-label="' + escapeHtml(t('Import summary')) + '">' + report.rows.map(([label, value]) => '<div><dt>' + escapeHtml(t(label)) + '</dt><dd>' + value + '</dd></div>').join('')
+    return '<dl class="gedcom-counts" tabindex="0" aria-label="' + escapeHtml(gedcomText('summary.label')) + '">' + report.rows.map(([labelKey, value]) => '<div><dt>' + escapeHtml(gedcomText(`summary.${labelKey}`)) + '</dt><dd>' + value + '</dd></div>').join('')
         + '</dl>';
 }
 
@@ -4250,32 +4278,17 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
     {
         if (!remote.count) continue;
         const isPhoto = remote.kind === 'photo';
-        const itemsPhrase = isPhoto
-            ? gedcomCountPhrase(remote.count, 'photograph', 'photographs',
-                { one: 'фотография', few: 'фотографии', many: 'фотографий', other: 'фотографии' })
-            : gedcomCountPhrase(remote.count, 'online file', 'online files',
-                { one: 'онлайн-файл', few: 'онлайн-файла', many: 'онлайн-файлов', other: 'онлайн-файла' });
+        const itemsPhrase = gedcomCountPhrase(remote.count, isPhoto ? 'photographs' : 'onlineFiles');
         const refSuffix = remote.references > remote.count
-            ? ' (' + gedcomCountPhrase(remote.references, 'reference', 'references',
-                { one: 'упоминание', few: 'упоминания', many: 'упоминаний', other: 'упоминания' }) + ')'
+            ? ' (' + gedcomCountPhrase(remote.references, 'references') + ')'
             : '';
-        const isFamilio = remote.exporter === 'FAMILIO';
-        const reason = isFamilio && isPhoto
-            ? 'Online photo downloads from Familio are not supported by this importer.'
-            : isPhoto
-                ? 'Online photo downloads from this source are not supported by this importer.'
-                : 'Online downloads for these linked files are not supported by this importer.';
-        const action = isFamilio && isPhoto
-            ? 'You can retrieve the photographs from Familio and add them manually.'
-            : isPhoto
-                ? 'Download the photographs from the original service and add them manually.'
-                : 'Download the files from the original service and add them manually.';
+        const source = remote.exporter === 'FAMILIO' && isPhoto ? 'familio' : isPhoto ? 'photos' : 'files';
         pushOutcome({
             id: 'remote-' + remote.kind,
             severity: 'warning',
-            title: t('{items} not imported').replace('{items}', itemsPhrase) + refSuffix,
-            reason: t(reason),
-            action: t(action),
+            title: gedcomText('outcomes.notImported', { items: itemsPhrase }) + refSuffix,
+            reason: gedcomText(`outcomes.remote.${source}.reason`),
+            action: gedcomText(`outcomes.remote.${source}.action`),
             tags: remote.tags || []
         });
     }
@@ -4285,16 +4298,15 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
         (report.onlinePhotoCount || 0) - (report.unsupportedRemoteCount || 0) - (report.onlineFailedCount || 0));
     if (eligibleNotDownloaded > 0 && (phase === 'final' || !hasOnlineProgress))
     {
-        const itemsPhrase = gedcomCountPhrase(eligibleNotDownloaded, 'online photograph', 'online photographs',
-            { one: 'онлайн-фотография', few: 'онлайн-фотографии', many: 'онлайн-фотографий', other: 'онлайн-фотографии' });
+        const itemsPhrase = gedcomCountPhrase(eligibleNotDownloaded, 'onlinePhotographs');
         if (phase === 'preview')
         {
             pushOutcome({
                 id: 'online-available',
                 severity: 'info',
-                title: t('{items} available to download').replace('{items}', itemsPhrase),
-                reason: t('Online photos are not downloaded automatically.'),
-                action: t('Use Download linked photos above, or import now without them.'),
+                title: gedcomText('outcomes.availableToDownload', { items: itemsPhrase }),
+                reason: gedcomText('outcomes.online.availableReason'),
+                action: gedcomText('outcomes.online.availableAction'),
                 tags: report.onlinePhotoLines || []
             });
         }
@@ -4303,9 +4315,9 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
             pushOutcome({
                 id: 'online-not-downloaded',
                 severity: 'warning',
-                title: t('{items} not downloaded').replace('{items}', itemsPhrase),
-                reason: t('These linked photographs were not downloaded before import.'),
-                action: t('You can add the missing photographs manually later.'),
+                title: gedcomText('outcomes.notDownloaded', { items: itemsPhrase }),
+                reason: gedcomText('outcomes.online.notDownloadedReason'),
+                action: gedcomText('outcomes.online.notDownloadedAction'),
                 tags: report.onlinePhotoLines || []
             });
         }
@@ -4324,10 +4336,9 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
         pushOutcome({
             id: 'name-conflict',
             severity: 'warning',
-            title: t('{items} skipped').replace('{items}', gedcomCountPhrase(count, 'conflicting surname', 'conflicting surnames',
-                { one: 'противоречивая фамилия', few: 'противоречивые фамилии', many: 'противоречивых фамилий', other: 'противоречивых фамилий' })),
-            reason: t('Conflicting surname values were recorded, so ambiguous or existing values were not overwritten.'),
-            action: t('Review affected people if you need to adjust recorded surnames.'),
+            title: gedcomText('outcomes.skipped', { items: gedcomCountPhrase(count, 'conflictingSurnames') }),
+            reason: gedcomText('outcomes.nameConflict.reason'),
+            action: gedcomText('outcomes.nameConflict.action'),
             tags: nameConflicts
         });
     }
@@ -4338,9 +4349,9 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
         pushOutcome({
             id: 'place-coordinates-invalid',
             severity: 'warning',
-            title: t('Incomplete or invalid place coordinates skipped') + ' (' + totalCount(invalidCoords) + ')',
-            reason: t('The place records were imported without applying invalid coordinates.'),
-            action: t('Review affected places in Places to set coordinates manually.'),
+            title: gedcomText('outcomes.invalidCoordinates.title', { count: totalCount(invalidCoords) }),
+            reason: gedcomText('outcomes.invalidCoordinates.reason'),
+            action: gedcomText('outcomes.reviewPlaceCoordinates'),
             tags: invalidCoords
         });
     }
@@ -4351,9 +4362,9 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
         pushOutcome({
             id: 'place-coordinates-conflict',
             severity: 'warning',
-            title: t('Conflicting place coordinates skipped') + ' (' + totalCount(conflictCoords) + ')',
-            reason: t('Conflicting coordinates in the file were left out so an unverified position would not be chosen.'),
-            action: t('Review affected places in Places to set coordinates manually.'),
+            title: gedcomText('outcomes.conflictingCoordinates.title', { count: totalCount(conflictCoords) }),
+            reason: gedcomText('outcomes.conflictingCoordinates.reason'),
+            action: gedcomText('outcomes.reviewPlaceCoordinates'),
             tags: conflictCoords
         });
     }
@@ -4365,10 +4376,9 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
         pushOutcome({
             id: 'citation-target',
             severity: 'info',
-            title: t('{items} kept without links').replace('{items}', gedcomCountPhrase(count, 'source citation', 'source citations',
-                { one: 'ссылка на источник', few: 'ссылки на источник', many: 'ссылок на источник', other: 'ссылок на источник' })),
-            reason: t('These citations did not point to a supported person or event, so they were preserved as standalone Sources.'),
-            action: t('Review the imported Sources and link them where needed.'),
+            title: gedcomText('outcomes.keptWithoutLinks', { items: gedcomCountPhrase(count, 'sourceCitations') }),
+            reason: gedcomText('outcomes.citations.reason'),
+            action: gedcomText('outcomes.citations.action'),
             tags: citations
         });
     }
@@ -4380,8 +4390,8 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
         pushOutcome({
             id: 'date-text',
             severity: 'info',
-            title: t('Dates preserved as text') + ' (' + count + ')',
-            reason: t('These dates could not be parsed into structured calendar fields, so the original text was kept.'),
+            title: gedcomText('outcomes.datesAsText.title', { count }),
+            reason: gedcomText('outcomes.datesAsText.reason'),
             tags: datesAsText
         });
     }
@@ -4392,8 +4402,8 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
         pushOutcome({
             id: 'text-format',
             severity: 'info',
-            title: t('Unsupported or incomplete text formatting simplified') + ' (' + totalCount(formattedText) + ')',
-            reason: t('Unsupported markup was converted to readable text while keeping the content.'),
+            title: gedcomText('outcomes.textFormat.title', { count: totalCount(formattedText) }),
+            reason: gedcomText('outcomes.textFormat.reason'),
             tags: formattedText
         });
     }
@@ -4404,8 +4414,8 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
         pushOutcome({
             id: 'text-unsafe',
             severity: 'warning',
-            title: t('Unsafe or active imported content omitted') + ' (' + totalCount(unsafeText) + ')',
-            reason: t('Active or unsafe markup was removed for security while keeping surrounding readable text.'),
+            title: gedcomText('outcomes.unsafeText.title', { count: totalCount(unsafeText) }),
+            reason: gedcomText('outcomes.unsafeText.reason'),
             tags: unsafeText
         });
     }
@@ -4418,10 +4428,9 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
         pushOutcome({
             id: 'skipped-parentage',
             severity: 'warning',
-            title: t('{items} left unasserted').replace('{items}', gedcomCountPhrase(count, 'parentage detail', 'parentage details',
-                { one: 'сведение о родстве', few: 'сведения о родстве', many: 'сведений о родстве', other: 'сведений о родстве' })),
-            reason: t('Unsupported or ambiguous parentage qualifiers were left unasserted rather than guessing.'),
-            action: t('Review affected relationships if needed.'),
+            title: gedcomText('outcomes.leftUnasserted', { items: gedcomCountPhrase(count, 'parentageDetails') }),
+            reason: gedcomText('outcomes.parentage.reason'),
+            action: gedcomText('outcomes.parentage.action'),
             tags: parentageSkipped
         });
     }
@@ -4433,9 +4442,8 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
         pushOutcome({
             id: 'skipped-field-values',
             severity: 'warning',
-            title: t('{items} skipped').replace('{items}', gedcomCountPhrase(count, 'unsupported field value', 'unsupported field values',
-                { one: 'неподдерживаемое значение поля', few: 'неподдерживаемых значения полей', many: 'неподдерживаемых значений полей', other: 'неподдерживаемых значения полей' })),
-            reason: t('These fields used values not supported by this importer; surrounding records were still imported.'),
+            title: gedcomText('outcomes.skipped', { items: gedcomCountPhrase(count, 'unsupportedFieldValues') }),
+            reason: gedcomText('outcomes.fieldValues.reason'),
             tags: fieldValueSkipped
         });
     }
@@ -4447,18 +4455,17 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
         pushOutcome({
             id: 'skipped-tags',
             severity: 'warning',
-            title: t('{items} skipped').replace('{items}', gedcomCountPhrase(count, 'unsupported GEDCOM tag occurrence', 'unsupported GEDCOM tag occurrences',
-                { one: 'упоминание неподдерживаемого тега GEDCOM', few: 'упоминания неподдерживаемых тегов GEDCOM', many: 'упоминаний неподдерживаемых тегов GEDCOM', other: 'упоминаний неподдерживаемых тегов GEDCOM' })),
-            reason: t('These exporter or custom tags are not supported by this importer; surrounding records were still imported.'),
+            title: gedcomText('outcomes.skipped', { items: gedcomCountPhrase(count, 'unsupportedTagOccurrences') }),
+            reason: gedcomText('outcomes.tags.reason'),
             tags: otherSkipped
         });
     }
 
     // 4. Place lookup interruptions & backup size advisories.
     const matching = report.placeMatching;
-    for (const [label, count, id] of [
-        ['Place coordinate lookup interrupted by provider quota', matching?.quota, 'lookup-quota'],
-        ['Place coordinate lookup unavailable', matching?.unavailable, 'lookup-unavailable']
+    for (const [statusKey, count, id] of [
+        ['quota', matching?.quota, 'lookup-quota'],
+        ['unavailable', matching?.unavailable, 'lookup-unavailable']
     ])
     {
         if (count > 0)
@@ -4466,8 +4473,8 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
             pushOutcome({
                 id,
                 severity: 'warning',
-                title: t(label) + ' (' + count + ')',
-                reason: t('Affected places remain without coordinates.'),
+                title: gedcomText(`matching.status.${statusKey}`) + ' (' + count + ')',
+                reason: gedcomText('outcomes.lookupReason'),
                 tags: []
             });
         }
@@ -4478,7 +4485,7 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
         pushOutcome({
             id: 'backup-records',
             severity: 'warning',
-            title: t('This project exceeds the 50,000-record limit for project backups.'),
+            title: gedcomText('outcomes.backupRecords'),
             reason: '',
             tags: []
         });
@@ -4488,7 +4495,7 @@ function buildGedcomImportOutcomes(report, { phase = 'final', hasOnlineProgress 
         pushOutcome({
             id: 'backup-manifest',
             severity: 'warning',
-            title: t('This project exceeds the 32 MiB metadata limit for project backups.'),
+            title: gedcomText('outcomes.backupManifest'),
             reason: '',
             tags: []
         });
@@ -4505,8 +4512,35 @@ function gedcomHasAttachmentWarnings(report)
 function gedcomImportCleanNotice(report)
 {
     return !buildGedcomImportOutcomes(report, { phase: 'final' }).length && !gedcomHasAttachmentWarnings(report)
-        ? t('Imported without warnings.')
+        ? gedcomText('outcomes.clean')
         : '';
+}
+
+// Attachment statuses are canonical English values used by the import logic; they
+// display through projects:gedcom.attachments.statuses.*.
+const GEDCOM_ATTACHMENT_STATUS_KEYS = Object.freeze({
+    'Ready to import': 'readyToImport',
+    'Imported': 'imported',
+    'Imported with some links skipped': 'importedPartially',
+    'Imported fallback portrait': 'fallbackPortrait',
+    'Consolidated portrait crop': 'consolidatedPortrait',
+    'No supported record to link': 'noSupportedRecord',
+    'Linked photo could not be downloaded': 'downloadFailed',
+    'Unsafe file path': 'unsafePath',
+    'File not found': 'notFound',
+    'File not selected': 'notSelected',
+    'More than one file matches': 'ambiguous',
+    'Unsupported file type': 'unsupportedType',
+    'File could not be read': 'unreadable',
+    [GEDCOM_ATTACHMENT_FILE_LIMIT]: 'fileLimit',
+    [GEDCOM_ATTACHMENT_COUNT_LIMIT]: 'countLimit',
+    [GEDCOM_ATTACHMENT_TOTAL_LIMIT]: 'totalLimit'
+});
+
+function gedcomAttachmentStatusText(status)
+{
+    const key = GEDCOM_ATTACHMENT_STATUS_KEYS[status];
+    return key ? gedcomText(`attachments.statuses.${key}`) : String(status || '');
 }
 
 function gedcomImportWarnings(report, { phase = 'final', hasOnlineProgress = false } = {})
@@ -4518,12 +4552,12 @@ function gedcomImportWarnings(report, { phase = 'final', hasOnlineProgress = fal
     {
         const tagItems = (outcome.tags || []).slice(0, 25).map(item =>
             '<li><strong>' + escapeHtml(item.tag) + '</strong> × ' + item.count
-            + (item.lines?.length ? ' <small>(' + escapeHtml(t('Lines')) + ' ' + item.lines.join(', ') + ')</small>' : '')
+            + (item.lines?.length ? ' <small>(' + escapeHtml(gedcomText('outcomes.lines', { lines: item.lines.join(', ') })) + ')</small>' : '')
             + (item.samples?.length ? ' — ' + item.samples.map(sample =>
                 '<code class="gedcom-outcome-sample"><bdi data-user-content>' + escapeHtml(sample) + '</bdi></code>').join(', ') : '')
             + '</li>').join('');
-        const details = tagItems ? '<details class="gedcom-outcome-details"><summary>' + escapeHtml(t('Technical details')) + '</summary><ul>'
-            + tagItems + '</ul>' + ((outcome.tags?.length || 0) > 25 ? '<p>' + escapeHtml(t('Showing the first 25 tag types.')) + '</p>' : '') + '</details>' : '';
+        const details = tagItems ? '<details class="gedcom-outcome-details"><summary>' + escapeHtml(gedcomText('outcomes.technicalDetails')) + '</summary><ul>'
+            + tagItems + '</ul>' + ((outcome.tags?.length || 0) > 25 ? '<p>' + escapeHtml(gedcomText('outcomes.firstTagTypes')) + '</p>' : '') + '</details>' : '';
         return '<div class="gedcom-outcome-item" data-severity="' + escapeHtml(outcome.severity) + '">'
             + '<div class="gedcom-outcome-head"><strong>' + escapeHtml(outcome.title) + '</strong></div>'
             + (outcome.reason ? '<p class="gedcom-outcome-reason">' + escapeHtml(outcome.reason) + '</p>' : '')
@@ -4538,42 +4572,41 @@ function gedcomAttachmentSummary(report, committed = false, { hideSummaryLine = 
     if (!entries.length) return '';
     const found = entries.filter(item => item.found || item.status === 'Consolidated portrait crop').length;
     const incomplete = entries.filter(item => !['Imported', 'Consolidated portrait crop', 'Imported fallback portrait'].includes(item.status));
-    const progressLabel = found === distinctFilesFound ? '{found} of {total} files found'
-        : '{found} of {total} file references matched';
-    const progress = t(progressLabel).replace('{found}', found).replace('{total}', entries.length);
-    const countLabel = committed ? '{count} attachments imported' : '{count} attachments ready to import';
+    const progress = gedcomText(found === distinctFilesFound ? 'attachments.filesFound' : 'attachments.referencesMatched',
+        { found, total: entries.length });
     const consolidated = entries.filter(item => item.status === 'Consolidated portrait crop').length;
     const summaryParts = [progress];
-    if (attachmentCount > 0) summaryParts.push(t(countLabel).replace('{count}', attachmentCount));
-    if (consolidated > 0) summaryParts.push(t('{count} portraits matched to originals').replace('{count}', consolidated));
+    if (attachmentCount > 0) summaryParts.push(gedcomText(committed ? 'attachments.imported' : 'attachments.readyToImport', { count: attachmentCount }));
+    if (consolidated > 0) summaryParts.push(gedcomText('attachments.portraitsMatched', { count: consolidated }));
     const summaryLine = hideSummaryLine
         ? ''
         : '<p>' + escapeHtml(summaryParts.join(' · ')) + '</p>';
     return summaryLine
         + (incomplete.length ? '<details class="gedcom-attachment-warnings"><summary>'
-            + escapeHtml(t('Attachments that need attention')) + ' (' + incomplete.length + ')</summary><ul>'
+            + escapeHtml(gedcomText('attachments.needAttention', { count: incomplete.length })) + '</summary><ul>'
             + incomplete.map(item => '<li><bdi data-user-content>' + escapeHtml(item.name) + '</bdi> · '
                 + (item.extension ? escapeHtml(item.extension.toUpperCase()) + ' · ' : '')
-                + escapeHtml(t(item.status)) + '</li>').join('') + '</ul></details>' : '');
+                + escapeHtml(gedcomAttachmentStatusText(item.status)) + '</li>').join('') + '</ul></details>' : '');
 }
 
 function gedcomImportErrorDetail(failure)
 {
-    if (!(failure instanceof GedcomImportError)) return t('GEDCOM import failed. No project was created.');
+    if (!(failure instanceof GedcomImportError)) return gedcomText('errors.failed');
     const message = failure.localizationKey
         ? i18nT(failure.localizationKey, { defaultValue: failure.message })
-        : t(failure.message);
-    return message + (failure.line ? ' (' + t('Line') + ' ' + failure.line + ')' : '');
+        : failure.message;
+    return failure.line ? gedcomText('errors.atLine', { message, line: failure.line }) : message;
 }
 
 function openImportModal()
 {
-    openModal(`<div class="modal gedcom-import-modal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
-        <div class="modal-header"><h2 id="importTitle">${escapeHtml(t('Import GEDCOM'))}</h2>
-        <button class="close-button" type="button" data-close aria-label="${escapeHtml(t('Close'))}">${icon.close}</button></div>
+    const text = key => escapeHtml(gedcomText(key));
+    openModal(`<div class="modal gedcom-import-modal" role="dialog" aria-modal="true" aria-labelledby="importTitle" data-i18n-migrated>
+        <div class="modal-header"><h2 id="importTitle">${escapeHtml(i18nT('projects:library.importGedcom'))}</h2>
+        <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
         <form data-gedcom-import><div class="modal-body gedcom-import-body">
         <div class="gedcom-file-row gedcom-file-selector">
-            <button type="button" class="button secondary" data-gedcom-choose data-modal-initial-focus>${icon.import}<span>${escapeHtml(t('Select GEDCOM file'))}</span></button>
+            <button type="button" class="button secondary" data-gedcom-choose data-modal-initial-focus>${icon.import}<span>${text('modal.selectFile')}</span></button>
             <div class="gedcom-file-identity" hidden>
                 <span class="gedcom-file-name" data-gedcom-file-name data-user-content></span>
                 <span class="gedcom-file-version" data-gedcom-version hidden></span>
@@ -4581,33 +4614,33 @@ function openImportModal()
             <input id="gedcomFile" type="file" accept=".ged" hidden>
         </div>
         <div class="gedcom-error-panel" data-gedcom-error hidden role="alert" tabindex="-1">
-            <strong>${escapeHtml(t("Couldn't import GEDCOM"))}</strong>
-            <p data-gedcom-error-detail data-i18n-skip></p>
-            <p>${escapeHtml(t('No project was created. Check the file and try again, or select another GEDCOM file.'))}</p>
+            <strong>${text('modal.errorTitle')}</strong>
+            <p data-gedcom-error-detail></p>
+            <p>${text('modal.errorHint')}</p>
         </div>
-        <div class="field full" data-gedcom-name hidden><label for="gedcomProjectName">${escapeHtml(t('Project name'))}</label><input id="gedcomProjectName" maxlength="120" required disabled></div>
+        <div class="field full" data-gedcom-name hidden><label for="gedcomProjectName">${escapeHtml(i18nT('projects:fields.name'))}</label><input id="gedcomProjectName" maxlength="120" required disabled></div>
         <div class="gedcom-preview" data-gedcom-preview></div>
         <section class="gedcom-attachments" data-gedcom-attachments hidden aria-labelledby="gedcomAttachmentsTitle">
-            <h3 id="gedcomAttachmentsTitle">${escapeHtml(t('Attach referenced files'))}</h3>
+            <h3 id="gedcomAttachmentsTitle">${text('attachments.title')}</h3>
             <p data-gedcom-attachment-help hidden></p>
             <div class="gedcom-file-row" data-gedcom-local hidden>
-                <button type="button" class="button secondary" data-gedcom-folder-choose>${escapeHtml(t('Select folder'))}</button>
+                <button type="button" class="button secondary" data-gedcom-folder-choose>${text('attachments.selectFolder')}</button>
                 <span class="gedcom-file-name" data-gedcom-folder-name data-user-content hidden></span>
                 <button type="button" class="button secondary gedcom-folder-remove" data-gedcom-folder-remove hidden
-                    title="${escapeHtml(t('Remove selected folder'))}" aria-label="${escapeHtml(t('Remove selected folder'))}">${icon.trash}</button>
+                    title="${text('attachments.removeFolder')}" aria-label="${text('attachments.removeFolder')}">${icon.trash}</button>
                 <input type="file" webkitdirectory multiple data-gedcom-folder hidden>
             </div>
             <div class="gedcom-file-row" data-gedcom-online hidden>
-                <button type="button" class="button secondary" data-gedcom-download>${escapeHtml(t('Download linked photos'))}</button>
+                <button type="button" class="button secondary" data-gedcom-download>${text('download.start')}</button>
             </div>
             <div data-gedcom-attachment-status aria-live="polite"></div>
         </section>
         <div class="gedcom-preview" data-gedcom-warnings></div>
         </div><div class="modal-footer gedcom-import-footer">
-        <p class="gedcom-session-note">${escapeHtml(t('Imported projects stay in this session. Reloading discards them and any edits.'))}</p>
+        <p class="gedcom-session-note">${text('modal.sessionNote')}</p>
         <div class="gedcom-import-footer-actions">
-            <button class="button secondary" type="button" data-close>${escapeHtml(t('Cancel'))}</button>
-            <button class="button primary" type="submit" hidden disabled>${escapeHtml(t('Import to new project'))}</button>
+            <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+            <button class="button primary" type="submit" hidden disabled>${text('modal.submit')}</button>
         </div></div></form></div>`);
     const modal = modalBackdrop.querySelector('.gedcom-import-modal');
     const form = modalBackdrop.querySelector('[data-gedcom-import]');
@@ -4632,7 +4665,7 @@ function openImportModal()
     const onlineRow = find('[data-gedcom-online]');
     const download = find('[data-gedcom-download]');
     const downloadProgress = createUploadProgress(modal, null, null, {
-        container: onlineRow, lockModal: false, ariaLabel: t('Linked photo download progress')
+        container: onlineRow, lockModal: false, ariaLabel: gedcomText('download.progressLabel')
     });
     let parsed, project, references, onlineReferences;
     let matches = new Map();
@@ -4647,12 +4680,12 @@ function openImportModal()
     function gedcomPhotoDownloadDetail(summary, { stopped = false } = {})
     {
         const parts = [];
-        if (summary.processed > 0) parts.push(t('{count} references processed').replace('{count}', summary.processed));
-        if (summary.ready > 0) parts.push(t('{count} photos ready to import').replace('{count}', summary.ready));
-        if (summary.consolidated > 0) parts.push(t('{count} portraits matched to originals').replace('{count}', summary.consolidated));
-        if (summary.failed > 0) parts.push(t('{count} failed').replace('{count}', summary.failed));
-        if (summary.remaining > 0) parts.push(t('{count} remaining').replace('{count}', summary.remaining));
-        if (stopped && summary.remaining > 0) parts.push(t('Importing now skips remaining photos'));
+        if (summary.processed > 0) parts.push(gedcomText('download.processed', { count: summary.processed }));
+        if (summary.ready > 0) parts.push(gedcomText('download.ready', { count: summary.ready }));
+        if (summary.consolidated > 0) parts.push(gedcomText('attachments.portraitsMatched', { count: summary.consolidated }));
+        if (summary.failed > 0) parts.push(gedcomText('download.failed', { count: summary.failed }));
+        if (summary.remaining > 0) parts.push(gedcomText('download.remaining', { count: summary.remaining }));
+        if (stopped && summary.remaining > 0) parts.push(gedcomText('download.skipsRemaining'));
         return parts.join(' · ');
     }
     function cancelProgressFrame()
@@ -4679,7 +4712,7 @@ function openImportModal()
         if (downloading)
         {
             download.hidden = false;
-            download.textContent = stopping ? t('Stopping…') : t('Stop');
+            download.textContent = gedcomText(stopping ? 'download.stopping' : 'download.stop');
             download.disabled = stopping;
             return;
         }
@@ -4687,13 +4720,13 @@ function openImportModal()
         if (summary.remaining > 0)
         {
             download.hidden = false;
-            download.textContent = summary.processed > 0 ? t('Resume') : t('Download linked photos');
+            download.textContent = gedcomText(summary.processed > 0 ? 'download.resume' : 'download.start');
             download.disabled = false;
         }
         else if (summary.failed > 0)
         {
             download.hidden = false;
-            download.textContent = t('Retry failed');
+            download.textContent = gedcomText('download.retryFailed');
             download.disabled = false;
         }
         else
@@ -4755,7 +4788,7 @@ function openImportModal()
     {
         folderInput.value = '';
         matches = new Map();
-        folderChoose.textContent = t('Select folder');
+        folderChoose.textContent = gedcomText('attachments.selectFolder');
         folderRemove.hidden = folderName.hidden = true;
         folderName.textContent = folderName.title = '';
         attachmentHelp.hidden = !references?.size;
@@ -4771,13 +4804,13 @@ function openImportModal()
         delete onlineRow.dataset.hasProgress;
         downloadProgress.reset();
         download.hidden = false;
-        download.textContent = t('Download linked photos');
+        download.textContent = gedcomText('download.start');
         download.disabled = false;
         folderChoose.disabled = folderRemove.disabled = false;
         clearFolder();
         preview.replaceChildren();
         warnings.replaceChildren();
-        choose.querySelector('span').textContent = t('Change file');
+        choose.querySelector('span').textContent = gedcomText('modal.changeFile');
         fileName.textContent = fileName.title = file.name;
         version.hidden = true;
         fileName.parentElement.hidden = false;
@@ -4789,11 +4822,11 @@ function openImportModal()
             if (!/\.ged$/i.test(file.name)) throw new GedcomImportError('Choose a .ged file.');
             if (!file.size || file.size > GEDCOM_IMPORT_LIMITS.bytes)
                 throw new GedcomImportError('Choose a nonempty GEDCOM file up to 64 MiB.');
-            preview.textContent = t('Reading GEDCOM…');
+            preview.textContent = gedcomText('modal.reading');
             const bytes = await file.arrayBuffer();
             if (!isCurrent(request)) return;
             const candidate = parseGedcomImport(decodeGedcomImport(bytes));
-            name.value = file.name.replace(/\.ged$/i, '').trim().slice(0, 120) || t('Imported family tree');
+            name.value = file.name.replace(/\.ged$/i, '').trim().slice(0, 120) || gedcomText('defaults.projectName');
             project = gedcomDraftMetadata(name.value);
             references = gedcomAttachmentReferences(candidate);
             onlineReferences = gedcomAttachmentReferences(candidate, true);
@@ -4811,7 +4844,7 @@ function openImportModal()
             attachmentHelp.hidden = !references.size;
             attachmentStatus.replaceChildren();
             if (references.size)
-                attachmentHelp.textContent = t('Select the folder with the files for this GEDCOM.');
+                attachmentHelp.textContent = gedcomText('attachments.help');
             name.focus();
         }
         catch (failure)
@@ -4837,15 +4870,15 @@ function openImportModal()
         const request = ++revision;
         abortDownload();
         error.hidden = true;
-        folderChoose.textContent = t('Change folder');
+        folderChoose.textContent = gedcomText('attachments.changeFolder');
         const roots = new Set(files.map(file => file.webkitRelativePath?.split('/')[0] || ''));
         const root = roots.size === 1 ? roots.values().next().value : '';
-        folderName.textContent = folderName.title = root.trim() || t('Selected folder');
+        folderName.textContent = folderName.title = root.trim() || gedcomText('attachments.selectedFolder');
         folderRemove.hidden = folderName.hidden = false;
         attachmentHelp.hidden = true;
         submit.disabled = true;
         download.disabled = true;
-        attachmentStatus.textContent = t('Looking for referenced files…');
+        attachmentStatus.textContent = gedcomText('attachments.looking');
         try
         {
             const result = await matchGedcomAttachments(references, files, () => isCurrent(request), onlineMatches,
@@ -4859,7 +4892,7 @@ function openImportModal()
             if (!isCurrent(request)) return;
             matches = new Map();
             if (refreshAttachmentPreview())
-                attachmentStatus.textContent = t('The folder could not be read. Select another folder or continue without attachments.');
+                attachmentStatus.textContent = gedcomText('attachments.unreadableFolder');
         }
         finally
         {
@@ -4878,7 +4911,7 @@ function openImportModal()
         error.hidden = true;
         const refreshed = refreshAttachmentPreview();
         if (refreshed && !onlineMatches.size)
-            attachmentStatus.insertAdjacentHTML('afterbegin', '<p>' + escapeHtml(t('Attachments will be skipped.')) + '</p>');
+            attachmentStatus.insertAdjacentHTML('afterbegin', '<p>' + escapeHtml(gedcomText('attachments.skipped')) + '</p>');
         submit.disabled = false;
         syncDownloadButton();
         if (refreshed) folderChoose.focus();
@@ -4893,7 +4926,7 @@ function openImportModal()
             stopping = true;
             cancelProgressFrame();
             syncDownloadButton();
-            downloadProgress.setPhase(t('Stopping photo download…'), { announce: true });
+            downloadProgress.setPhase(gedcomText('download.stoppingPhase'), { announce: true });
             downloadController?.abort();
             return;
         }
@@ -4913,7 +4946,7 @@ function openImportModal()
         onlineRow.dataset.hasProgress = 'true';
         syncDownloadButton();
         const initialSummary = gedcomPhotoDownloadSummary(onlineReferences, onlineMatches);
-        downloadProgress.begin(t('Downloading linked photos…'), onlineReferences.size, gedcomPhotoDownloadDetail(initialSummary));
+        downloadProgress.begin(gedcomText('download.downloading'), onlineReferences.size, gedcomPhotoDownloadDetail(initialSummary));
         if (initialSummary.processed > 0)
             downloadProgress.update(initialSummary.processed, initialSummary.failed, true, gedcomPhotoDownloadDetail(initialSummary));
         const scheduleProgress = summary =>
@@ -4941,12 +4974,11 @@ function openImportModal()
             const wasStopped = controller.signal.aborted;
             onlineMatches = result;
             if (onlineMatches.size > 0)
-                downloadProgress.setPhase(t('Updating import preview…'), { indeterminate: true });
+                downloadProgress.setPhase(gedcomText('download.updatingPreview'), { indeterminate: true });
             refreshAttachmentPreview();
             const summary = gedcomPhotoDownloadSummary(onlineReferences, onlineMatches);
-            const finalPhase = wasStopped ? t('Photo download stopped')
-                : summary.failed > 0 ? t('Linked photo download finished with issues')
-                : t('Linked photo download complete');
+            const finalPhase = gedcomText(wasStopped ? 'download.stopped'
+                : summary.failed > 0 ? 'download.finishedWithIssues' : 'download.complete');
             downloadProgress.complete(finalPhase, gedcomPhotoDownloadDetail(summary, { stopped: wasStopped }), {
                 processed: summary.processed, total: summary.total,
                 state: wasStopped ? 'stopped' : summary.failed > 0 ? 'issues' : 'complete', announce: true
@@ -4957,7 +4989,7 @@ function openImportModal()
             cancelProgressFrame();
             if (!isCurrent(request)) return;
             const summary = gedcomPhotoDownloadSummary(onlineReferences, onlineMatches);
-            downloadProgress.complete(t('Linked photo could not be downloaded'), gedcomPhotoDownloadDetail(summary), {
+            downloadProgress.complete(gedcomText('attachments.statuses.downloadFailed'), gedcomPhotoDownloadDetail(summary), {
                 processed: summary.processed, total: summary.total, state: 'issues', announce: true
             });
         }
@@ -5024,15 +5056,15 @@ function showGedcomImportResult(report)
     const projectId = [...gedcomImportReports].find(([, value]) => value === report)?.[0];
     const matchingPanel = projectId ? renderGedcomMatchingStatus(projectId) : '';
     const cleanNotice = gedcomImportCleanNotice(report);
-    openModal('<div class="modal" role="dialog" aria-modal="true" aria-labelledby="gedcomResultTitle">'
-        + '<div class="modal-header"><h2 id="gedcomResultTitle">' + escapeHtml(t('GEDCOM imported')) + '</h2></div>'
+    openModal('<div class="modal" role="dialog" aria-modal="true" aria-labelledby="gedcomResultTitle" data-i18n-migrated>'
+        + '<div class="modal-header"><h2 id="gedcomResultTitle">' + escapeHtml(i18nT('projects:activity.gedcom.title')) + '</h2></div>'
         + '<div class="modal-body">' + gedcomImportSummary(report) + gedcomAttachmentSummary(report, true)
-        + '<p>' + escapeHtml(t('Imported projects stay in this session. Reloading discards them and any edits.')) + '</p>' + gedcomImportWarnings(report, { phase: 'final' })
+        + '<p>' + escapeHtml(gedcomText('modal.sessionNote')) + '</p>' + gedcomImportWarnings(report, { phase: 'final' })
         + matchingPanel
         + (!matchingPanel && (report.matchingState || report.placeMatching?.lookups) ? geneographGeocoder.attributionHtml() : '') + '</div>'
         + '<div class="modal-footer gedcom-result-footer">'
         + (cleanNotice ? '<p class="gedcom-outcome-clean">' + escapeHtml(cleanNotice) + '</p>' : '')
         + '<button class="button primary" type="button" data-close>'
-        + escapeHtml(t('Done')) + '</button></div></div>');
+        + escapeHtml(gedcomText('modal.done')) + '</button></div></div>');
     bindGedcomMatchingStatus(modalBackdrop);
 }

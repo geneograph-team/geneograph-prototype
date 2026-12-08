@@ -865,9 +865,9 @@ assert.equal(collectionDraft.records.notes.find(note => note.body === 'Shared no
 assert.equal(collectionDraft.records.people[0].primaryPhotoId, collectionDraft.records.media[0].id);
 const collectionsReport = context.gedcomImportReport(collectionDraft);
 assert.equal(collectionsReport.attachmentCount, 1);
-assert.equal(collectionsReport.rows.find(row => row[0] === 'Photos')[1], 1);
-assert.equal(collectionsReport.rows.find(row => row[0] === 'Notes')[1], 2);
-assert.ok(!collectionsReport.rows.some(row => ['Albums', 'Note collections'].includes(row[0])));
+assert.equal(collectionsReport.rows.find(row => row[0] === 'photos')[1], 1);
+assert.equal(collectionsReport.rows.find(row => row[0] === 'notes')[1], 2);
+assert.ok(!collectionsReport.rows.some(row => ['albums', 'noteCollections'].includes(row[0])));
 const missingCollectionDraft = context.mapGedcomImport(collectionInput, project, new Map(), collectionRefs);
 assertImportedCollections(missingCollectionDraft);
 assert.equal(missingCollectionDraft.records.albums.length, 0);
@@ -889,17 +889,15 @@ assert.equal(citationOnlyCollection.records.noteCollections.length, 0);
 
 function verifyImportedCollectionLocalization()
 {
-    const dictionarySource = fs.readFileSync(path.join(__dirname, '../../src/localization/shared-projects.js'), 'utf8');
-    const dictionary = vm.runInNewContext(dictionarySource + '\nRU_UI_PROJECTS;');
-    const previous = context.t;
+    // Generated collection names are written in the interface language at import.
+    const previous = context.state.language;
     try
     {
-        context.t = key => dictionary[key] || key;
+        context.state.language = 'ru';
         const draft = context.mapGedcomImport(collectionInput, project, collectionMatches, collectionRefs);
         assertImportedCollections(draft, 'Импортированные');
-        assert.equal(dictionary['Imported'], 'Импортированные');
     }
-    finally { context.t = previous; }
+    finally { context.state.language = previous; }
 }
 verifyImportedCollectionLocalization();
 
@@ -1001,10 +999,10 @@ async function verifyAttachments()
     assert.equal(report.attachmentCount, 2);
     assertImportedCollections(draft);
     assert.deepEqual(JSON.parse(JSON.stringify(report.rows)), [
-        ['People', 2], ['Facts', 1], ['Photos', 1], ['Imported Archive files', 1]
+        ['people', 2], ['facts', 1], ['photos', 1], ['archiveFiles', 1]
     ]);
     const emptyCounts = context.gedcomImportReport(map(file(['0 @I1@ INDI'])));
-    assert.deepEqual(JSON.parse(JSON.stringify(emptyCounts.rows)), [['People', 1]]);
+    assert.deepEqual(JSON.parse(JSON.stringify(emptyCounts.rows)), [['people', 1]]);
     assert.equal(draft.warnings.some(warning => ['OBJE', 'FILE'].includes(warning.tag)), false);
     assert.equal(draft.localAttachmentLines.file.count, 6);
     assert.equal(draft.remoteAttachments[0].count, 1);
@@ -1725,11 +1723,17 @@ async function verifyImportReportOutcomes()
     try
     {
         context.state.language = 'ru';
-        const forms = { one: 'фотография', few: 'фотографии', many: 'фотографий', other: 'фотографии' };
-        assert.equal(context.gedcomCountPhrase(1, 'photograph', 'photographs', forms), '1 фотография');
-        assert.equal(context.gedcomCountPhrase(3, 'photograph', 'photographs', forms), '3 фотографии');
-        assert.equal(context.gedcomCountPhrase(5, 'photograph', 'photographs', forms), '5 фотографий');
-        assert.equal(context.gedcomCountPhrase(21, 'photograph', 'photographs', forms), '21 фотография');
+        assert.equal(context.gedcomCountPhrase(1, 'photographs'), '1 фотография');
+        assert.equal(context.gedcomCountPhrase(3, 'photographs'), '3 фотографии');
+        assert.equal(context.gedcomCountPhrase(5, 'photographs'), '5 фотографий');
+        assert.equal(context.gedcomCountPhrase(21, 'photographs'), '21 фотография');
+        // Outcome titles, statuses and error details render from the catalog.
+        assert.equal(context.gedcomText('outcomes.skipped', { items: context.gedcomCountPhrase(2, 'conflictingSurnames') }),
+            'Пропущено: 2 противоречивые фамилии');
+        assert.equal(context.gedcomAttachmentStatusText('File not found'), 'Файл не найден');
+        assert.equal(context.gedcomAttachmentStatusText('Custom status'), 'Custom status');
+        assert.equal(vm.runInContext("gedcomImportErrorDetail(new GedcomImportError('Malformed GEDCOM line.', 7))", context),
+            'Некорректная строка GEDCOM. (строка 7)');
     }
     finally
     {
@@ -2147,8 +2151,8 @@ function verifyUrlOnlyNotes()
         const sharedTargets = new Set(linksFor(sharedSrc).map(l => l.targetType));
         assert.ok(sharedTargets.has('person') && sharedTargets.has('event'));
         const report = context.gedcomImportReport(allConverted);
-        assert.equal(report.rows.find(([label]) => label === 'Sources')[1], 3);
-        assert.equal(report.rows.some(([label]) => label === 'Notes'), false);
+        assert.equal(report.rows.find(([label]) => label === 'sources')[1], 3);
+        assert.equal(report.rows.some(([label]) => label === 'notes'), false);
     }
 
     const mixed = map(file([

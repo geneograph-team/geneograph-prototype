@@ -3,6 +3,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+// English projects catalog lookup with {{name}} interpolation (the module renders keys).
+const englishProjects = JSON.parse(fs.readFileSync(path.join(__dirname, '../../locales/en/projects.json'), 'utf8'));
+const englishProjectsText = (key, options = {}) => String(key.replace(/^projects:/, '').split('.')
+    .reduce((node, part) => node?.[part], englishProjects) ?? key).replace(/\{\{(\w+)\}\}/g, (_, name) => options[name]);
 const source = fs.readFileSync(path.join(__dirname, '../../src/modules/projects/gedcom-import.js'), 'utf8');
 // Evaluate the whole production module; extracted function boundaries drift.
 vm.runInNewContext(source + '\n' + `
@@ -13,7 +17,6 @@ function placeContextKey(value)
 {
     return String(value || '').normalize('NFKC').trim().toLowerCase();
 }
-const t = value => value;
 const escapeHtml = value => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 const icon = { check: '<svg></svg>', info: '<svg></svg>' };
 const geneographGeocoder = { attributionHtml: () => '<span class="provider-attribution"></span>' };
@@ -104,5 +107,5 @@ updateGedcomMatchingStatus('a&b');
 assert.equal(removed, false);
 assert.equal(activePanel.dataset.matchingState, 'running');
 assert.ok(renderGedcomMatchingStatus('a&b', { placement: 'places' }));
-`, { assert });
+`, { assert, i18nT: englishProjectsText });
 console.log('GEDCOM matching status presentation and transitions passed.');
