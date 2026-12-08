@@ -110,7 +110,7 @@ function renderPlacesSidebar(list, owners)
     sidebar.innerHTML = `
         <nav
           class="places-sidebar"
-          data-i18n-migrated
+
           aria-label="${escapeHtml(placesText('sidebar.navigationLabel'))}">
 
           <div class="places-sidebar-section">
@@ -426,7 +426,7 @@ function applyPlaceSavedFilter(
 
     if (!savedFilter)
     {
-        showToast(placesText('savedFilters.notFound'), { translated: true });
+        showToast(placesText('savedFilters.notFound'));
         return;
     }
 
@@ -503,7 +503,7 @@ function openPlaceSavedFilterModal({
     const existing = isEdit ? placeSavedFilterById(savedFilterId) : null;
     if (isEdit && !existing)
     {
-        showToast(placesText('savedFilters.notFound'), { translated: true });
+        showToast(placesText('savedFilters.notFound'));
         return;
     }
     const projectId = existing?.projectId || currentProjectId();
@@ -517,7 +517,7 @@ function openPlaceSavedFilterModal({
 
     openModal(`
         <div class="modal people-saved-view-modal places-saved-filter-modal" role="dialog" aria-modal="true"
-          aria-labelledby="placeSavedFilterModalTitle" data-i18n-migrated>
+          aria-labelledby="placeSavedFilterModalTitle">
           <div class="modal-header">
             <div>
               <h2 id="placeSavedFilterModalTitle">${text(isEdit ? 'editTitle' : 'createTitle')}</h2>
@@ -617,7 +617,7 @@ function openPlaceSavedFilterModal({
             if (wasActive) state.placesFilters = { ...submittedFilters };
             closeModal();
             renderPlaces();
-            showToast(placesText('savedFilters.updated'), { translated: true });
+            showToast(placesText('savedFilters.updated'));
             return;
         }
         const now = new Date().toISOString();
@@ -636,7 +636,7 @@ function openPlaceSavedFilterModal({
         state.placesFilters = { ...submittedFilters };
         closeModal();
         renderPlaces();
-        showToast(placesText('savedFilters.created'), { translated: true });
+        showToast(placesText('savedFilters.created'));
     });
 }
 
@@ -654,7 +654,7 @@ function openSaveCurrentPlaceFilterModal()
 {
     if (!hasActivePlaceFilters())
     {
-        showToast(placesText('savedFilters.addFiltersFirst'), { translated: true });
+        showToast(placesText('savedFilters.addFiltersFirst'));
 
         return;
     }
@@ -687,7 +687,6 @@ function openPlaceSavedFilterMenu(savedFilterId, anchor)
     const menu = document.createElement('div');
     menu.className = 'menu-popover app-action-menu';
     menu.id = 'projectMenu';
-    menu.dataset.i18nMigrated = '';
     menu.setAttribute('role', 'menu');
     menu.setAttribute('aria-label', placesText('savedFilters.actionsFor', { name: placeSavedFilterDisplayField(savedFilter, 'name') }));
     menu.innerHTML = `
@@ -712,11 +711,11 @@ function openDeletePlaceSavedFilterConfirm(savedFilterId)
     const savedFilter = placeSavedFilterById(savedFilterId);
     if (!savedFilter)
     {
-        showToast(placesText('savedFilters.notFound'), { translated: true });
+        showToast(placesText('savedFilters.notFound'));
         return;
     }
     openModal(`
-        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePlaceSavedFilterTitle" data-i18n-migrated>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePlaceSavedFilterTitle">
           <div class="modal-header">
             <div>
               <h2 id="deletePlaceSavedFilterTitle">${escapeHtml(placesText('savedFilters.deleteTitle'))}</h2>
@@ -747,7 +746,7 @@ function openDeletePlaceSavedFilterConfirm(savedFilterId)
         }
         closeModal();
         renderPlaces();
-        showToast(placesText('savedFilters.deleted'), { translated: true });
+        showToast(placesText('savedFilters.deleted'));
     });
 }
 
@@ -902,7 +901,7 @@ function renderPlacesInspectorAside(place, pair, owners)
 function renderPlacesInspectorAsideWithDiagnosticsBody(place, pair = null, owners)
 {
     return `<aside class="places-inspector ${state.placesInspectorCollapsed ? 'collapsed' : ''}" data-places-inspector
-        aria-label="${escapeHtml(placesText(pair ? 'directory.possibleDuplicate' : 'inspector.selectedPlace'))}" data-i18n-migrated>${pair
+        aria-label="${escapeHtml(placesText(pair ? 'directory.possibleDuplicate' : 'inspector.selectedPlace'))}">${pair
             ? renderPlacesDuplicateInspector(pair) : renderPlacesInspector(place, owners)}</aside>`;
 }
 
@@ -1144,7 +1143,7 @@ function renderPlacesNeedsReviewPage(owners = projectPlaceReferenceOwners(curren
           </p>`
         : '';
 
-    replaceSharedSearchMarkup(main, `<div class="${placesInspectorShellClasses()}" data-i18n-migrated>
+    replaceSharedSearchMarkup(main, `<div class="${placesInspectorShellClasses()}">
         <section class="places-main"><div class="places-review-shell">
           <header class="places-page-head places-review-head">
             <div class="places-title"><h1 class="app-page-title">${escapeHtml(placesText('directory.needsReview'))}</h1>
@@ -1353,7 +1352,7 @@ function bindPlacesNeedsReviewControls(root = main)
             rerenderPlacesReviewAfterAction(placeId, 'dismissed');
             main.querySelector(`[data-place-review-edit-reason="${CSS.escape(placeId)}"]`)
                 ?.focus({ preventScroll: true });
-            showToast(placesText('directory.reviewReasonSaved'), { translated: true });
+            showToast(placesText('directory.reviewReasonSaved'));
         });
         form.querySelector('[data-place-review-cancel-reason]')
             ?.addEventListener('click', cancel);
@@ -1410,7 +1409,7 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
         placesInspectorShellClasses();
 
     const markup = `
-        <div class="${shellClasses}" data-i18n-migrated>
+        <div class="${shellClasses}">
           <section class="places-main">
             <div class="places-page">
               <header class="places-page-head">

@@ -2269,6 +2269,6 @@ function geneoTreeImportCommitBody()
     geneoTreeImportDraft = null;
     closeModal();
     renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
-    showToast(geneoReviewDisplay('Reviewed changes applied.'), { translated: true });
+    showToast(geneoReviewDisplay('Reviewed changes applied.'));
     return true;
 }

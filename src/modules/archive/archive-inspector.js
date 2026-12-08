@@ -355,7 +355,7 @@ function renderArchiveInspectorCollapsed()
           class="
             archive-inspector-collapsed
           "
-          data-i18n-migrated
+
           aria-label="${escapeHtml(archiveText('inspector.collapsed'))}">
 
           <button
@@ -515,7 +515,7 @@ function renderArchiveInspectorShell({
             archive-inspector
             ${className}
           "
-          data-i18n-migrated
+
           aria-label="${escapeHtml(archiveText('inspector.label'))}">
 
           ${renderArchiveInspectorToolbar()}
@@ -1985,7 +1985,7 @@ function renderArchiveSourceDetails(
 
     return `
         <dl
-          data-i18n-migrated
+
           class="
             archive-file-read-list
             archive-source-read-list

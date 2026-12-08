@@ -112,7 +112,6 @@ function openTreePersonPicker(anchor)
     picker.className = 'menu-popover tree-person-picker';
     picker.setAttribute('role', 'dialog');
     picker.setAttribute('aria-label', i18nT('tree:toolbar.findPerson'));
-    picker.setAttribute('data-i18n-migrated', '');
     picker.innerHTML = `<div class="app-search-field tree-person-picker-search">${icon.search}<input type="search" placeholder="${escapeHtml(i18nT('tree:toolbar.findPerson'))}" aria-label="${escapeHtml(i18nT('tree:toolbar.findPerson'))}" aria-controls="treePersonPickerResults" aria-expanded="true" aria-autocomplete="list" role="combobox"></div><div class="tree-person-picker-results" id="treePersonPickerResults" role="listbox" aria-label="${escapeHtml(i18nT('tree:toolbar.searchResults'))}"></div>`;
     document.body.appendChild(picker);
     if (window.innerWidth <= 900) mountMobileChoiceSheet(picker, anchor, i18nT('tree:toolbar.findPerson'));
@@ -197,7 +196,7 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
         disposeTreeRenderer();
         main.innerHTML = `
           <div class="tree-shell tree-shell-empty">
-            <section class="tree-empty-state" aria-labelledby="treeEmptyTitle" data-i18n-migrated>
+            <section class="tree-empty-state" aria-labelledby="treeEmptyTitle">
               <div class="tree-empty-state-card">
                 <div class="tree-empty-state-icon" aria-hidden="true">${icon.tree}</div>
                 <h1 id="treeEmptyTitle">${escapeHtml(i18nT('tree:empty.title'))}</h1>
@@ -289,7 +288,7 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
               ${TREE_GEOMETRY.focusControlHeight}px;
           ">
           <div class="tree-workspace ${state.treeInspectorCollapsed ? 'inspector-collapsed' : ''} ${treeViewState.colorFill !== false ? 'has-color-fill' : ''}">
-          <div class="tree-toolbar" data-i18n-migrated>
+          <div class="tree-toolbar">
             <div class="tree-toolbar-left">
               <button class="tree-control tree-control-select" type="button" data-tree-person-picker aria-haspopup="dialog" aria-expanded="false" aria-label="${escapeHtml(i18nT('tree:toolbar.findPersonNamed', { name: selectedName }))}" title="${escapeHtml(selectedName)}">
                 <span class="tree-control-focus-icon" aria-hidden="true">${icon.profile}</span>
@@ -308,7 +307,7 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
             </div>
           </div>
 
-            <section class="tree-canvas" tabindex="0" data-i18n-migrated aria-label="${escapeHtml(i18nT('tree:canvas.label'))}">
+            <section class="tree-canvas" tabindex="0" aria-label="${escapeHtml(i18nT('tree:canvas.label'))}">
               <div class="tree-stage">
                 <svg class="tree-lines" aria-hidden="true"></svg>
                 <div data-tree-placeholders></div>
@@ -566,7 +565,6 @@ function openTreeParentalFamilies(anchor, runtime)
     picker.className = 'menu-popover tree-parental-picker';
     picker.setAttribute('role', 'dialog');
     picker.setAttribute('aria-label', i18nT('tree:parental.families'));
-    picker.setAttribute('data-i18n-migrated', '');
     const row = (id, label, active = false) => `<button class="tree-parental-choice" type="button"
         data-parental-family="${escapeHtml(id)}"${active ? ' aria-current="true"' : ''}>
         <span>${escapeHtml(label)}</span>${active ? icon.check : ''}</button>`;
@@ -731,7 +729,7 @@ function renderTreeFocusControl(control)
     const localizedName = treePersonDisplayNames(person).displayName;
     const accessibleLabel = i18nT('tree:card.focusBranch', { name: localizedName });
     const visibleLabel = i18nT('tree:card.focus');
-    return `<button class="tree-focus-control" type="button" style="left:${control.x}px;top:${control.y}px" data-tree-card-focus="${escapeHtml(person.id)}" data-i18n-skip aria-label="${escapeHtml(accessibleLabel)}">${icon.focus}<span>${visibleLabel}</span></button>`;
+    return `<button class="tree-focus-control" type="button" style="left:${control.x}px;top:${control.y}px" data-tree-card-focus="${escapeHtml(person.id)}" aria-label="${escapeHtml(accessibleLabel)}">${icon.focus}<span>${visibleLabel}</span></button>`;
 }
 
 function renderTreeNameWords(name, surname = false)
@@ -880,7 +878,7 @@ function renderTreePersonCard(person)
           data-tree-primary="${primary}"
           ${repeated && person.hasParents ? `data-tree-ancestry="${collapsed ? 'collapsed' : 'expanded'}"` : ''}
           tabindex="0"
-          aria-label="${escapeHtml([label, ...dates].join(', '))}" data-i18n-skip
+          aria-label="${escapeHtml([label, ...dates].join(', '))}"
           ${
                 focused && primary
                     ? 'aria-current="true"'
@@ -980,7 +978,7 @@ function renderTreeCardDateLines(person)
 {
     const dates = compact => treeCardDatePresentation(person.birthFact, person.deathFact, person.status, state.language, compact)
         .map(line => '<span>' + escapeHtml(line) + '</span>').join('');
-    return '<div class="tree-dates tree-dates-full" aria-hidden="true" data-i18n-skip>' + dates(false) + '</div>'
-        + '<div class="tree-dates tree-dates-compact" aria-hidden="true" data-i18n-skip>' + dates(true) + '</div>';
+    return '<div class="tree-dates tree-dates-full" aria-hidden="true">' + dates(false) + '</div>'
+        + '<div class="tree-dates tree-dates-compact" aria-hidden="true">' + dates(true) + '</div>';
 }
 

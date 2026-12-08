@@ -4601,7 +4601,7 @@ function gedcomImportErrorDetail(failure)
 function openImportModal()
 {
     const text = key => escapeHtml(gedcomText(key));
-    openModal(`<div class="modal gedcom-import-modal" role="dialog" aria-modal="true" aria-labelledby="importTitle" data-i18n-migrated>
+    openModal(`<div class="modal gedcom-import-modal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
         <div class="modal-header"><h2 id="importTitle">${escapeHtml(i18nT('projects:library.importGedcom'))}</h2>
         <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
         <form data-gedcom-import><div class="modal-body gedcom-import-body">
@@ -5056,7 +5056,7 @@ function showGedcomImportResult(report)
     const projectId = [...gedcomImportReports].find(([, value]) => value === report)?.[0];
     const matchingPanel = projectId ? renderGedcomMatchingStatus(projectId) : '';
     const cleanNotice = gedcomImportCleanNotice(report);
-    openModal('<div class="modal" role="dialog" aria-modal="true" aria-labelledby="gedcomResultTitle" data-i18n-migrated>'
+    openModal('<div class="modal" role="dialog" aria-modal="true" aria-labelledby="gedcomResultTitle">'
         + '<div class="modal-header"><h2 id="gedcomResultTitle">' + escapeHtml(i18nT('projects:activity.gedcom.title')) + '</h2></div>'
         + '<div class="modal-body">' + gedcomImportSummary(report) + gedcomAttachmentSummary(report, true)
         + '<p>' + escapeHtml(gedcomText('modal.sessionNote')) + '</p>' + gedcomImportWarnings(report, { phase: 'final' })

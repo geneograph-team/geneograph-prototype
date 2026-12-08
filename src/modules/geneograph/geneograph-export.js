@@ -86,7 +86,6 @@ function geneoPngBuildStage(nodes, bounds)
     stage.innerHTML = renderGeneographConnectors(null, { publish: false })
         + geneoOrderedBoardNodes(nodes).map(node => renderGeneographObject(node, { snapshot: true })).join('');
     // Scene objects render catalog text; keep the legacy engine out of the snapshot.
-    stage.setAttribute('data-i18n-migrated', '');
     geneoPngRemoveEditorContent(stage);
     return stage;
 }
@@ -821,7 +820,7 @@ function openGeneographVisualExport()
     const board = selectedGeneographBoard();
     if (!board || geneoPngExportRuntime.busy) return;
     openModal(`
-        <div class="modal geneo-visual-export-modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="geneoVisualExportTitle">
+        <div class="modal geneo-visual-export-modal" role="dialog" aria-modal="true" aria-labelledby="geneoVisualExportTitle">
             <div class="modal-header">
                 <h2 id="geneoVisualExportTitle">${escapeHtml(geneoText('export.title'))}</h2>
                 <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
@@ -1439,7 +1438,7 @@ async function runGeneographSvgExport({ suppressErrorToast = false } = {})
     const originalBoard = selectedGeneographBoard();
     if (!originalBoard) return { ok: false, messageKey: 'export.errors.noBoard' };
     geneoPngSetBusy(true);
-    showActionToast({ message: geneoText('export.preparingSvg'), duration: 600000, translated: true });
+    showActionToast({ message: geneoText('export.preparingSvg'), duration: 600000 });
     let host;
     let logoCanvas;
     try
@@ -1642,7 +1641,7 @@ async function runGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE, { su
     if (!originalBoard) return { ok: false, messageKey: 'export.errors.noBoard' };
 
     geneoPngSetBusy(true);
-    showActionToast({ message: geneoText('export.preparingPng'), duration: 600000, translated: true });
+    showActionToast({ message: geneoText('export.preparingPng'), duration: 600000 });
     let host = null;
     let capturedCanvas = null;
     let finalCanvas = null;

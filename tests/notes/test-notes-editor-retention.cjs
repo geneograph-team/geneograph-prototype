@@ -223,15 +223,6 @@ const locNotesCtx = vm.createContext({
 locNotesCtx.globalThis = locNotesCtx;
 for (const file of [
     'localization/i18n.js',
-    'localization/shared-projects.js',
-    'localization/family-people.js',
-    'localization/geneograph.js',
-    'localization/albums-archive.js',
-    'localization/notes-places-terms.js',
-    'localization/sample-data.js',
-    'localization/catalog.js',
-    'localization/plurals.js',
-    'localization/runtime.js',
     'localization/sample-provenance.js',
     'modules/notes/notes-model.js'
 ])

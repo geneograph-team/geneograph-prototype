@@ -10,7 +10,6 @@ function openPlacesMapContextMenu(event)
     const menu = document.createElement('div');
     menu.className = 'menu-popover';
     menu.id = 'projectMenu';
-    menu.dataset.i18nMigrated = '';
     menu.style.left = `${Math.min(window.innerWidth - 230, Math.max(12, point.clientX))}px`;
     menu.style.top = `${Math.min(window.innerHeight - 210, Math.max(12, point.clientY))}px`;
     const item = (action, key, attributes = '') =>
@@ -1005,7 +1004,7 @@ function bindPlacesMapEditingControls()
                         .clipboard
                         .writeText(text);
 
-                    showToast(placesText('toasts.coordinatesCopied'), { translated: true });
+                    showToast(placesText('toasts.coordinatesCopied'));
                 }
                 catch
                 {

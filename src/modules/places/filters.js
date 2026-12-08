@@ -399,7 +399,7 @@ function renderPlacesActiveFilters()
                 aria-label="${escapeHtml(placesText('filters.removeNamed', { name: label }))}" title="${escapeHtml(placesText('filters.remove'))}">${icon.close}</button>
             </span>`)
         .join('');
-    return `<div class="people-filterbar places-filterbar" data-i18n-migrated aria-label="${escapeHtml(placesText('filters.active'))}">
+    return `<div class="people-filterbar places-filterbar" aria-label="${escapeHtml(placesText('filters.active'))}">
           ${chips}
           <span class="active-filter-actions">
             <button class="text-action" type="button" id="placesClearFilters">${escapeHtml(placesText('filters.clearAll'))}</button>
@@ -446,7 +446,7 @@ function clearPlaceFilters()
 
     state.placesSavedFilterId = '';
     renderPlaces();
-    showToast(placesText('toasts.filtersCleared'), { translated: true });
+    showToast(placesText('toasts.filtersCleared'));
 }
 
 const PLACE_REVIEW_COORDINATE_ISSUE_TYPES = Object.freeze([

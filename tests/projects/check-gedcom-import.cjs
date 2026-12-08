@@ -12,7 +12,6 @@ const context = installI18n(vm.createContext({
     state: { language: 'en' },
     document: { documentElement: { lang: 'en' } },
     t: value => value,
-    translateText: value => value,
     escapeHtml: value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 }));

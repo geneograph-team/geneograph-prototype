@@ -238,12 +238,12 @@ function openPlacesFilterPopover(
     );
     popover.setAttribute('aria-label', placesText('filters.title'));
     popover.innerHTML = `
-        <div class="people-filter-popover-header" data-i18n-migrated>
+        <div class="people-filter-popover-header">
           <h3>${escapeHtml(placesText('filters.title'))}</h3>
           <p>${escapeHtml(placesText('filters.intro'))}</p>
         </div>
 
-        <div class="people-filter-grid" data-i18n-migrated>
+        <div class="people-filter-grid">
           ${renderPlaceFilterFields(
                 filters,
                 'places-popover-filter'
@@ -257,7 +257,7 @@ function openPlacesFilterPopover(
           hidden>
         </p>
 
-        <div class="people-filter-footer" data-i18n-migrated>
+        <div class="people-filter-footer">
           <button class="button secondary" type="button" data-place-filter-reset>${escapeHtml(placesText('filters.reset'))}</button>
           <button class="button primary" type="button" data-place-filter-apply>${escapeHtml(placesText('filters.apply'))}</button>
         </div>
@@ -429,7 +429,6 @@ function openPlaceActionsMenu(
 
     menu.id =
         'projectMenu';
-    menu.dataset.i18nMigrated = '';
 
     const hasCoordinates =
         placeHasCoordinates(
@@ -514,7 +513,7 @@ function openPlaceActionsMenu(
                             coordinates
                         );
 
-                    showToast(placesText('toasts.coordinatesCopied'), { translated: true });
+                    showToast(placesText('toasts.coordinatesCopied'));
                 }
                 catch
                 {

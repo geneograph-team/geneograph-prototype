@@ -238,21 +238,6 @@ assert.equal(captured, 1);
 assert.equal(sceneFlushes, 1, 'edge expansion flushes scene synchronously in same frame');
 `)(assert);
 
-// Scoped localizeUI skips global applyLanguage(); full-body localizeUI retains it.
-const l10nRuntime = fs.readFileSync(path.join(__dirname, '../../src/localization/runtime.js'), 'utf8');
-const localizeStart = l10nRuntime.indexOf('function localizeUI(');
-assert.ok(localizeStart >= 0);
-new Function('assert', l10nRuntime.slice(localizeStart) + `
-let applied = 0;
-const applyLanguage = () => { applied++; };
-const document = { body: { id: 'body' } };
-const state = { language: 'en' };
-localizeUI({ id: 'card' }, { suppressObserverReplay: true });
-assert.equal(applied, 0, 'scoped English localizeUI must not invoke global applyLanguage');
-localizeUI(document.body);
-assert.equal(applied, 1, 'document.body localizeUI still applies global language');
-`)(assert);
-
 // Live resize of a cropped image node updates .geneo-image-node-media crop style and class.
 new Function('assert', section(pointer, 'updateGeneographLiveGeometry', 'restoreGeneographMarqueeSelection') + `
 const classSet = new Set();
@@ -445,4 +430,4 @@ geneoPresentSceneCards(sceneObj, visible, new Set(['p1']), { x: 0, y: 0, k: 0.4 
 assert.equal(patchedCount, 2, 'pinned active selection still mounts native controls even when Pixi is unavailable');
 `)(assert);
 
-console.log('Geneograph scene stabilization: context loss, route gesture history, edge expansion, scoped localization, cropped image resize and connector endpoints passed.');
+console.log('Geneograph scene stabilization: context loss, route gesture history, edge expansion, cropped image resize and connector endpoints passed.');

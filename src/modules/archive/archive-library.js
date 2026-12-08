@@ -391,7 +391,7 @@ function renderArchiveSidebar()
     sidebar.innerHTML = `
           <nav
             class="archive-sidebar"
-            data-i18n-migrated
+
             aria-label="${escapeHtml(archiveText('nav.label'))}">
 
             <section class="archive-sidebar-section">
@@ -931,7 +931,7 @@ function renderArchiveMainWithDiagnosticsBody()
 
     const markup = archiveDiagnosticMeasure(trace, 'markupBuild', () => `
         <div
-          data-i18n-migrated
+
           class="
             archive-shell
             ${state.archiveFileLayout === 'images' && state.archiveView !== 'sources' ? 'archive-image-shell' : ''}
@@ -2661,7 +2661,7 @@ function openArchiveFilterPopover(
     );
 
     panel.innerHTML = `
-        <div class="shared-filter-panel-header" data-i18n-migrated>
+        <div class="shared-filter-panel-header">
           <div>
             <h3>
               ${escapeHtml(archiveText(sourcesView ? 'filters.titleSources' : 'filters.titleFiles'))}
@@ -2690,7 +2690,7 @@ function openArchiveFilterPopover(
             })}
         </div>
 
-        <div class="shared-filter-panel-footer" data-i18n-migrated>
+        <div class="shared-filter-panel-footer">
           <button
             class="text-action"
             type="button"

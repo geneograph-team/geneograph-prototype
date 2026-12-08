@@ -667,7 +667,7 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
                 class="text-action tree-person-hero-profile"
                 type="button"
                 data-tree-view-profile="${escapeHtml(person.id)}"
-                data-i18n-migrated
+
                 aria-label="${escapeHtml(`${peopleText('directory.viewProfile')}: ${peopleDisplayPersonName(person, { fallback: person.name })}`)}">
                 <span>${escapeHtml(peopleText('directory.viewProfile'))}</span>
               </button>
@@ -805,7 +805,7 @@ function renderPersonInsightsSection(person)
                     <button
                       class="person-insight-row-main"
                       type="button"
-                      data-i18n-migrated
+
                       data-person-insight-review="${escapeHtml(item.id)}"
                       aria-label="${escapeHtml(`${sevLabel}: ${formatted.ruleTitle}`)}">
                       <span class="person-insight-row-head">

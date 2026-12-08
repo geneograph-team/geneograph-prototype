@@ -820,7 +820,7 @@ function useExistingPlaceFromEditor(
         completion?.onComplete
     )
     {
-        showToast(placesText('toasts.existingSelected'), { translated: true });
+        showToast(placesText('toasts.existingSelected'));
 
         requestAnimationFrame(
             () =>
@@ -846,7 +846,7 @@ function useExistingPlaceFromEditor(
 
     renderPlaces();
 
-    showToast(placesText(wasEditing ? 'toasts.existingOpened' : 'toasts.existingSelected'), { translated: true });
+    showToast(placesText(wasEditing ? 'toasts.existingOpened' : 'toasts.existingSelected'));
 }
 
 function setPlaceEditorNameError(message = '')
@@ -968,7 +968,7 @@ function commitPlaceEditorDraft()
         force: true
     });
 
-    showToast(placesText(existing ? 'toasts.placeUpdated' : 'toasts.placeCreated'), { translated: true });
+    showToast(placesText(existing ? 'toasts.placeUpdated' : 'toasts.placeCreated'));
 
     if (
         completion?.onComplete
@@ -1011,7 +1011,7 @@ function renderPlaceEditorModal(draft)
           role="dialog"
           aria-modal="true"
           aria-labelledby="placeModalTitle"
-          data-i18n-migrated
+
           data-place-editor>
 
           <div class="modal-header">
@@ -1552,7 +1552,7 @@ function bindPlaceEditor()
         {
             if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
             await navigator.clipboard.writeText(text);
-            showToast(placesText('toasts.coordinatesCopied'), { translated: true });
+            showToast(placesText('toasts.coordinatesCopied'));
         }
         catch
         {
@@ -1751,7 +1751,7 @@ function openDeletePlaceModal(placeId, { returnToEditor = false, unlinkedOnly = 
     }
     const returnAttribute = returnToEditor && placeEditorDraft ? ' data-return-to-place-editor' : '';
     const text = key => escapeHtml(placesText(`deletePlace.${key}`));
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePlaceTitle" data-place-delete-confirm${returnAttribute} data-i18n-migrated>
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePlaceTitle" data-place-delete-confirm${returnAttribute}>
         <div class="modal-header"><div><h2 id="deletePlaceTitle">${text('title')}</h2><p>${text('cannotUndo')}</p></div>
           <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
         <div class="modal-body place-delete-confirm"><strong data-user-content>${escapeHtml(placeLocalizedDisplayText(place))}</strong>
@@ -1775,7 +1775,7 @@ function openDeletePlaceModal(placeId, { returnToEditor = false, unlinkedOnly = 
         if (state.placesView === 'review') rerenderPlacesReviewAfterAction('', 'unlinked');
         else renderPlaces();
 
-        showToast(placesText('toasts.placeDeleted'), { translated: true });
+        showToast(placesText('toasts.placeDeleted'));
     });
 }
 
@@ -1823,7 +1823,7 @@ function openPlaceMergeModal(leftId, rightId, { onComplete = null } = {})
         <small>${escapeHtml(placesText('directory.linkedRecords'))}: ${placeReviewConnectionTotal(place)}</small>
     </button>`;
 
-    openModal(`<div class="modal place-merge-modal" role="dialog" aria-modal="true" aria-labelledby="placeMergeTitle" data-i18n-migrated>
+    openModal(`<div class="modal place-merge-modal" role="dialog" aria-modal="true" aria-labelledby="placeMergeTitle">
         <div class="modal-header"><div><h2 id="placeMergeTitle">${escapeHtml(placesText('editor.mergePlaces'))}</h2>
         <p>${escapeHtml(placesText('editor.chooseThePlaceToKeep'))}</p></div>
         <button class="close-button" type="button" data-close aria-label="${escapeHtml(placesText('editor.close'))}">${icon.close}</button></div>

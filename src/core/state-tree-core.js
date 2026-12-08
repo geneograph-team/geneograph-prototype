@@ -798,7 +798,7 @@ function treeSettingsText(key, options = undefined)
 function treeSettingsPersonPreview(person, fallback = '')
 {
     if (!person) return escapeHtml(fallback || treeSettingsText('unknownPerson'));
-    return `<span class="tree-settings-person-preview">${renderPersonAvatar(person, 'tree-settings-person-avatar', { element: 'span' })}<strong data-i18n-skip>${escapeHtml(treeSettingsPersonName(person))}</strong></span>`;
+    return `<span class="tree-settings-person-preview">${renderPersonAvatar(person, 'tree-settings-person-avatar', { element: 'span' })}<strong>${escapeHtml(treeSettingsPersonName(person))}</strong></span>`;
 }
 
 function treePaletteRowsMarkup(palette, preset, origins, originIds, peopleById)
@@ -826,7 +826,7 @@ function treePaletteRowsMarkup(palette, preset, origins, originIds, peopleById)
                 ${isBranch ? `<span class="tree-palette-slot-status ${enabled ? '' : 'inactive'}" role="img" aria-label="${escapeHtml(status)}" title="${escapeHtml(status)}">${enabled ? icon.eye : icon.eyeOff}</span>` : ''}
                 <div class="tree-palette-label">
                     <strong>${escapeHtml(label)}</strong>
-                    ${isBranch ? `<small>${escapeHtml(roles)} · <span data-i18n-skip>${escapeHtml(originName)}</span></small>` : ''}
+                    ${isBranch ? `<small>${escapeHtml(roles)} · <span>${escapeHtml(originName)}</span></small>` : ''}
                 </div>
             </div>
             ${cells}
@@ -1862,102 +1862,6 @@ const geneoRichTextRuntime = {
     syncing: false,
     fallbackActive: false
 };
-
-const localizationObserver =
-    new MutationObserver(
-        records =>
-        {
-            if (
-                state.language !== 'ru'
-            )
-            {
-                return;
-            }
-
-            records.forEach(record =>
-            {
-                if (
-                    localizationMutationIsHandled(
-                        record.target
-                    )
-                )
-                {
-                    return;
-                }
-                const targetEl = record.target?.nodeType === Node.TEXT_NODE
-                    ? record.target.parentElement
-                    : record.target;
-                if (targetEl?.closest?.('[data-i18n-skip], [data-user-content]')
-                    || (typeof isInsideMigratedI18nSubtree === 'function' && isInsideMigratedI18nSubtree(targetEl)))
-                {
-                    return;
-                }
-
-                if (
-                    record.type
-                === 'childList'
-                )
-                {
-                    record.addedNodes
-                        .forEach(node =>
-                        {
-                            if (
-                                node.nodeType
-                      === Node.ELEMENT_NODE
-                    || node.nodeType
-                      === Node.TEXT_NODE
-                    || node.nodeType
-                      === Node.DOCUMENT_FRAGMENT_NODE
-                            )
-                            {
-                                localizeUI(node);
-                            }
-                        });
-
-                    return;
-                }
-
-                if (
-                    record.type
-                === 'characterData'
-                )
-                {
-                    localizeTextNode(
-                        record.target
-                    );
-
-                    return;
-                }
-
-                if (
-                    record.type
-                === 'attributes'
-              && record.target
-                instanceof Element
-              && record.attributeName
-                )
-                {
-                    localizeElementAttribute(
-                        record.target,
-                        record.attributeName
-                    );
-                }
-            });
-        }
-    );
-
-localizationObserver.observe(
-    document.body,
-    {
-        childList: true,
-        subtree: true,
-        characterData: true,
-        attributes: true,
-        attributeFilter: [
-            ...LOCALIZABLE_DOM_ATTRIBUTES
-        ]
-    }
-);
 
 sampleData.notifications = [
     {

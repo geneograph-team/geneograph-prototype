@@ -473,7 +473,7 @@ function openArchiveSourcesForTarget({
 
     if (!target)
     {
-        showToast(archiveText('toasts.connectedRecordUnavailable'), { translated: true });
+        showToast(archiveText('toasts.connectedRecordUnavailable'));
 
         return;
     }
@@ -906,7 +906,7 @@ function openConnectedSource(
 
     if (!source)
     {
-        showToast(archiveText('toasts.sourceUnavailable'), { translated: true });
+        showToast(archiveText('toasts.sourceUnavailable'));
 
         return;
     }
@@ -984,7 +984,7 @@ function renderConnectedSourceList({
         validSources.slice(0, limit);
 
     const footer = `
-        <div class="panel-section-footer" data-i18n-migrated>
+        <div class="panel-section-footer">
           <button
             class="panel-section-view-all"
             type="button"
@@ -1151,7 +1151,7 @@ function renderConnectedSourceList({
     return `
         <div
           class="relationship-list connected-source-list"
-          data-i18n-migrated
+
           data-connected-source-list>
           ${sourceItems}
         </div>
@@ -1180,7 +1180,7 @@ function openConnectedSourceUnlinkConfirm({
 
     if (!source || !target)
     {
-        showToast(archiveText('toasts.sourceOrRecordUnavailable'), { translated: true });
+        showToast(archiveText('toasts.sourceOrRecordUnavailable'));
         return;
     }
 
@@ -1191,7 +1191,7 @@ function openConnectedSourceUnlinkConfirm({
 
     openModal(`
         <div
-          data-i18n-migrated
+
           class="modal"
           role="dialog"
           aria-modal="true"
@@ -1264,7 +1264,7 @@ function openConnectedSourceUnlinkConfirm({
 
         if (!currentSource || !currentTarget)
         {
-            showToast(archiveText('toasts.sourceOrRecordUnavailable'), { translated: true });
+            showToast(archiveText('toasts.sourceOrRecordUnavailable'));
             return;
         }
 
@@ -1281,7 +1281,7 @@ function openConnectedSourceUnlinkConfirm({
         if (!removed)
         {
             confirmButton.disabled = false;
-            showToast(archiveText('toasts.sourceLinkNotRemoved'), { translated: true });
+            showToast(archiveText('toasts.sourceLinkNotRemoved'));
             return;
         }
 
@@ -1297,7 +1297,7 @@ function openConnectedSourceUnlinkConfirm({
             });
         }
 
-        showToast(archiveText('toasts.sourceUnlinked'), { translated: true });
+        showToast(archiveText('toasts.sourceUnlinked'));
     });
 }
 

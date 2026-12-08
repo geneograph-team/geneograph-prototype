@@ -227,7 +227,6 @@ function openMobileSurface(kind)
         const close = document.createElement('button');
         close.id = 'mobileDetailsClose';
         close.type = 'button';
-        close.setAttribute('data-i18n-migrated', '');
         close.setAttribute('aria-label', i18nT('common:modules.closeDetails'));
         close.innerHTML = `${icon.close}<span>${escapeHtml(i18nT('common:actions.close'))}</span>`;
         close.addEventListener('click', () => closeMobileSurface());
@@ -243,7 +242,7 @@ function openMobileSurface(kind)
         sidebar.setAttribute('aria-modal', 'true');
         const moduleName = appShellModuleLabel(state.activeModule);
         sidebar.setAttribute('aria-label', `${moduleName} ${i18nT('common:modules.navigation')}`);
-        sidebar.insertAdjacentHTML('afterbegin', `<div class="mobile-drawer-heading" id="mobileSectionsHeader" data-i18n-migrated><strong>${escapeHtml(moduleName)}</strong><button type="button" data-mobile-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>`);
+        sidebar.insertAdjacentHTML('afterbegin', `<div class="mobile-drawer-heading" id="mobileSectionsHeader"><strong>${escapeHtml(moduleName)}</strong><button type="button" data-mobile-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>`);
         sidebar.querySelector('[data-mobile-close]')?.addEventListener('click', () => closeMobileSurface());
         sidebar.querySelector('[data-mobile-close]')?.focus();
     }
@@ -252,7 +251,6 @@ function openMobileSurface(kind)
         const drawer = document.createElement('div');
         drawer.id = 'mobileModuleDrawer';
         drawer.className = 'mobile-module-drawer';
-        drawer.setAttribute('data-i18n-migrated', '');
         drawer.setAttribute('role', 'dialog');
         drawer.setAttribute('aria-modal', 'true');
         drawer.setAttribute('aria-label', i18nT('common:modules.modules'));
@@ -917,7 +915,6 @@ function renderTopbar()
         && !(state.activeModule === 'People' && state.peopleView === 'profile')
         && !(state.activeModule === 'Geneograph' && state.geneoView !== 'board');
     const signedLabel = state.userSignedIn ? 'SW' : 'IN';
-    topbar.setAttribute('data-i18n-migrated', '');
     const currentModuleLabel = appShellModuleLabel(state.activeModule);
     topbar.innerHTML = `
         ${showModules ? `<button class="mobile-menu-trigger" type="button" data-mobile-menu aria-label="${escapeHtml(i18nT('common:modules.modules'))}" title="${escapeHtml(i18nT('common:modules.modules'))}" aria-haspopup="dialog" aria-expanded="false">${icon.menu}</button>` : ''}
@@ -1008,7 +1005,6 @@ function openTopbarPopover(type, anchor)
     const popover = document.createElement('div');
     popover.className = `topbar-popover ${type === 'notifications' ? 'wide' : ''}`;
     popover.id = 'topbarPopover';
-    popover.setAttribute('data-i18n-migrated', '');
     popover.setAttribute('role', 'dialog');
     popover.setAttribute('aria-label', i18nT(type === 'help' ? 'common:helpPopover.ariaLabel' : type === 'notifications' ? 'common:notificationsPopover.ariaLabel' : 'common:profilePopover.ariaLabel'));
     popover.innerHTML = html;
@@ -1146,9 +1142,9 @@ function bindTopbarPopover(popover, type)
     popover.querySelectorAll('[data-notification-id]').forEach(button => button.addEventListener('click', () => activateTopbarNotification(button.dataset.notificationId)));
     popover.querySelector('[data-notifications-read]')?.addEventListener('click', () =>
     {
-        state.unreadNotifications = 0; closeTopbarPopover(); renderTopbar(); showToast(i18nT('common:notificationsPopover.markedReadToast'), { translated: true });
+        state.unreadNotifications = 0; closeTopbarPopover(); renderTopbar(); showToast(i18nT('common:notificationsPopover.markedReadToast'));
     });
-    popover.querySelector('[data-notifications-all]')?.addEventListener('click', () => showToast(i18nT('common:notificationsPopover.centerPlaceholderToast'), { translated: true }));
+    popover.querySelector('[data-notifications-all]')?.addEventListener('click', () => showToast(i18nT('common:notificationsPopover.centerPlaceholderToast')));
     popover.querySelectorAll('[data-profile-action]').forEach(button => button.addEventListener('click', () => handleProfileAction(button.dataset.profileAction)));
 }
 
@@ -1193,7 +1189,7 @@ function handleProfileAction(action)
         state.userSignedIn = false;
         closeTopbarPopover();
         renderTopbar();
-        showToast(i18nT('common:profilePopover.signedOutToast'), { translated: true });
+        showToast(i18nT('common:profilePopover.signedOutToast'));
         return;
     }
     if (action === 'sign-in')
@@ -1201,7 +1197,7 @@ function handleProfileAction(action)
         state.userSignedIn = true;
         closeTopbarPopover();
         renderTopbar();
-        showToast(i18nT('common:profilePopover.signedInToast'), { translated: true });
+        showToast(i18nT('common:profilePopover.signedInToast'));
         return;
     }
     if (action === 'account-settings')
@@ -1210,7 +1206,7 @@ function handleProfileAction(action)
         openGlobalSettingsModal('general');
         return;
     }
-    showToast(i18nT(action === 'account' ? 'common:profilePopover.myAccountPlaceholderToast' : 'common:profilePopover.accountPlaceholderToast'), { translated: true });
+    showToast(i18nT(action === 'account' ? 'common:profilePopover.myAccountPlaceholderToast' : 'common:profilePopover.accountPlaceholderToast'));
 }
 
 function normalizeGlobalSettingsSection(section)
@@ -1224,7 +1220,7 @@ function openGlobalSettingsModal(section = state.globalSettingsSection)
     if (modalBackdrop.classList.contains('open')) closeModal();
     state.globalSettingsSection = normalizeGlobalSettingsSection(section);
     const closeLabel = escapeHtml(i18nT('common:actions.close'));
-    openModal(`<div class="modal global-settings-modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="globalSettingsTitle"><div class="modal-header"><div><h2 id="globalSettingsTitle">${escapeHtml(i18nT('settings:modal.title'))}</h2><p>${escapeHtml(i18nT('settings:modal.subtitle'))}</p></div><button class="close-button" type="button" data-close aria-label="${closeLabel}">${icon.close}</button></div><div class="modal-body"><div class="global-settings-layout"><nav class="global-settings-nav" aria-label="${escapeHtml(i18nT('settings:modal.navAriaLabel'))}">${renderGlobalSettingsNav()}</nav><section class="global-settings-panel" aria-labelledby="globalSettingsPanelTitle" tabindex="0">${renderGlobalSettingsPanel(state.globalSettingsSection)}</section></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${closeLabel}</button></div></div>`);
+    openModal(`<div class="modal global-settings-modal" role="dialog" aria-modal="true" aria-labelledby="globalSettingsTitle"><div class="modal-header"><div><h2 id="globalSettingsTitle">${escapeHtml(i18nT('settings:modal.title'))}</h2><p>${escapeHtml(i18nT('settings:modal.subtitle'))}</p></div><button class="close-button" type="button" data-close aria-label="${closeLabel}">${icon.close}</button></div><div class="modal-body"><div class="global-settings-layout"><nav class="global-settings-nav" aria-label="${escapeHtml(i18nT('settings:modal.navAriaLabel'))}">${renderGlobalSettingsNav()}</nav><section class="global-settings-panel" aria-labelledby="globalSettingsPanelTitle" tabindex="0">${renderGlobalSettingsPanel(state.globalSettingsSection)}</section></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${closeLabel}</button></div></div>`);
     modalBackdrop.querySelectorAll('[data-global-settings-section]').forEach(button =>
         button.addEventListener('click', () => selectGlobalSettingsSection(button.dataset.globalSettingsSection)));
     bindGlobalSettingsPanel(modalBackdrop);
@@ -1263,7 +1259,7 @@ function bindGlobalSettingsPanel(root)
         render();
         openGlobalSettingsModal(state.globalSettingsSection);
         modalBackdrop.querySelector('#globalLanguageSelect')?.focus({ preventScroll: true });
-        showToast(i18nT('settings:general.regional.languageUpdatedToast'), { translated: true });
+        showToast(i18nT('settings:general.regional.languageUpdatedToast'));
     });
     root.querySelector('[data-global-settings-tour]')?.addEventListener('click', () =>
     {
@@ -1314,7 +1310,7 @@ async function copyPrototypeBuildInfo(root)
     {
         if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
         await navigator.clipboard.writeText(value);
-        showToast(i18nT('settings:about.versionCopiedToast'), { translated: true });
+        showToast(i18nT('settings:about.versionCopiedToast'));
     }
     catch
     {
@@ -1324,7 +1320,7 @@ async function copyPrototypeBuildInfo(root)
         field.value = value;
         field.focus();
         field.select();
-        showToast(i18nT('settings:about.versionCopyManualToast'), { translated: true });
+        showToast(i18nT('settings:about.versionCopyManualToast'));
     }
 }
 
@@ -1533,7 +1529,7 @@ function bindDiagnosticsSettings(root)
     none.addEventListener('click', () => selectModules([]));
     const confirm = (titleKey, messageKey, actionKey, onConfirm) =>
     {
-        openNestedModal('<section class="modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="diagnosticsConfirmTitle">'
+        openNestedModal('<section class="modal" role="dialog" aria-modal="true" aria-labelledby="diagnosticsConfirmTitle">'
             + '<header class="modal-header"><h2 id="diagnosticsConfirmTitle">' + escapeHtml(i18nT(titleKey)) + '</h2></header>'
             + '<div class="modal-body"><p>' + escapeHtml(i18nT(messageKey)) + '</p></div>'
             + '<footer class="modal-footer"><button type="button" class="button secondary" data-close>' + escapeHtml(i18nT('common:actions.cancel'))
@@ -1580,7 +1576,7 @@ function bindDiagnosticsSettings(root)
     });
     exportButton.addEventListener('click', () =>
     {
-        if (!appPerf.download()) showToast(i18nT('settings:diagnostics.exportFailedToast'), { translated: true });
+        if (!appPerf.download()) showToast(i18nT('settings:diagnostics.exportFailedToast'));
         update();
     });
     update();

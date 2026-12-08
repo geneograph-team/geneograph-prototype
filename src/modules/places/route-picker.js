@@ -629,7 +629,6 @@ function openPlacesRouteMenu(
 
     popover.className =
         'menu-popover places-route-popover';
-    popover.dataset.i18nMigrated = '';
 
     popover.id =
         'projectMenu';

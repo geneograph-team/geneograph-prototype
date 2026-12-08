@@ -374,7 +374,6 @@ assert.deepEqual(snapshot(), resetEdited);
 assert.equal(context.peopleColumnsCustomized(), true);
 assertTable();
 context.openPeopleColumnsModal();
-assert.match(activeModal.markup, /data-i18n-migrated/, 'Columns modal must opt out of blanket localizeUI');
 activeModal.inputByKey.get('birthPlace').toggleTo(true);
 activeModal.applyBtn.click();
 assert.equal(context.peopleColumnsCustomized(), false);

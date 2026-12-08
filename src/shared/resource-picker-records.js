@@ -69,7 +69,7 @@ function rpCreateNoteForm(session, projectId)
 {
     const label = key => escapeHtml(i18nT(key));
     session.openForm(`
-        <div class="modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="rpNoteCreateTitle">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rpNoteCreateTitle">
           <form data-rp-note-form>
             <div class="modal-header"><h2 id="rpNoteCreateTitle">${label('shared:recordPicker.createNote')}</h2>
               <button type="button" class="close-button" data-close aria-label="${label('common:actions.close')}">${icon.close}</button></div>
@@ -185,7 +185,7 @@ function rpOpenNotePicker(options = {})
 
             const message = rpLinkChangeMessage('notes', added, removed);
 
-            if (message) showToast(message, { translated: true });
+            if (message) showToast(message);
         }
 
     };
@@ -268,7 +268,7 @@ function rpOpenSourcePicker(options = {})
 
             const message = rpLinkChangeMessage('sources', added, removed);
 
-            if (message) showToast(message, { translated: true });
+            if (message) showToast(message);
         }
     };
     return openResourcePicker(adapter, options);
@@ -373,7 +373,7 @@ function rpOpenPlacePicker(options = {})
             const changes = session?.getChanges?.();
             const message = rpLinkChangeMessage('places', changes?.addedIds?.length || 0,
                 changes?.removedIds?.length || 0);
-            if (message) showToast(message, { translated: true });
+            if (message) showToast(message);
         }
     };
     const session = openResourcePicker(adapter, options);

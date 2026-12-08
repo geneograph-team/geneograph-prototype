@@ -57,18 +57,9 @@ const sandbox = vm.createContext({
 });
 sandbox.globalThis = sandbox;
 
-// Load i18n foundation + legacy catalog/runtime + person-name-helpers in real script order.
+// Load i18n foundation, sample provenance and person-name-helpers in real script order.
 const scripts = [
     'src/localization/i18n.js',
-    'src/localization/shared-projects.js',
-    'src/localization/family-people.js',
-    'src/localization/geneograph.js',
-    'src/localization/albums-archive.js',
-    'src/localization/notes-places-terms.js',
-    'src/localization/sample-data.js',
-    'src/localization/catalog.js',
-    'src/localization/plurals.js',
-    'src/localization/runtime.js',
     'src/localization/sample-provenance.js',
     'src/shared/person-name-helpers.js'
 ];
@@ -157,83 +148,38 @@ assert.equal(sandbox.i18nT('common:counts.item', { count: 2, lng: 'pl' }), '2 el
 assert.equal(sandbox.i18nT('common:counts.item', { count: 5, lng: 'pl' }), '5 elementów');
 assert.equal(sandbox.i18nT('common:counts.item', { count: 22, lng: 'pl' }), '22 elementy');
 
-// 4. Migrated subtree boundary: skips [data-i18n-migrated], allows nested [data-i18n-legacy].
-const makeEl = (attrs = {}, parent = null) =>
-{
-    const el = {
-        attrs, parent,
-        contains(other)
-        {
-            let cur = other;
-            while (cur) { if (cur === this) return true; cur = cur.parent; }
-            return false;
-        },
-        closest(selector)
-        {
-            const keys = selector.split(',').map(s => s.trim().replace(/^\[|\]$/g, ''));
-            let cur = this;
-            while (cur)
-            {
-                if (keys.some(k => k in cur.attrs)) return cur;
-                cur = cur.parent;
-            }
-            return null;
-        }
-    };
-    return el;
-};
-const modal = makeEl({ 'data-i18n-migrated': '' });
-const migratedChild = makeEl({}, modal);
-const legacyIsland = makeEl({ 'data-i18n-legacy': '' }, modal);
-const legacyIslandChild = makeEl({}, legacyIsland);
-const outside = makeEl({});
-assert.equal(sandbox.isInsideMigratedI18nSubtree(migratedChild), true, 'migrated subtree is skipped by legacy walker');
-assert.equal(sandbox.isInsideMigratedI18nSubtree(legacyIslandChild), false, 'nested legacy island inside migrated modal still translates');
-assert.equal(sandbox.isInsideMigratedI18nSubtree(outside), false, 'unmigrated UI outside boundary still translates');
-
 // 5. Non-negotiable authored-content boundary invariants.
 sandbox.setLanguage('ru', false);
 // Inside built-in Whiskerfield (p1, meta.builtInSample === true): sample data localizes.
 sandbox.state.selectedProjectId = 'p1';
 assert.equal(sandbox.isBuiltInSampleProject(), true);
-const sampleSilver = sandbox.localizedDataFieldValue('Silver Whiskerfield');
-assert.notEqual(sampleSilver, 'Silver Whiskerfield', 'built-in Whiskerfield sample localizes in RU');
 
 // A project ID alone cannot authorize sample translations, even with an active p1.
 const originalProject = sandbox.sampleData.projects[0];
 sandbox.sampleData.projects[0] = { id: 'p1', name: 'Whiskerfield Family Tree' };
 assert.equal(sandbox.isBuiltInSampleProject(), false);
-assert.equal(sandbox.localizedDataFieldValue('Silver Whiskerfield'), 'Silver Whiskerfield');
-assert.equal(sandbox.translateText('Silver Whiskerfield'), 'Silver Whiskerfield');
 sandbox.sampleData.projects = [sandbox.sampleData.projects[1]];
 assert.equal(sandbox.isBuiltInSampleProject('p1'), false);
 sandbox.sampleData.projects.unshift(originalProject);
 assert.equal(sandbox.isBuiltInSampleProject(), true);
-assert.equal(sandbox.localizedDataFieldValue('Silver Whiskerfield'), sampleSilver);
 
 // Outside Whiskerfield (user project p-user): NEVER translate authored/imported research content!
 sandbox.state.selectedProjectId = 'p-user';
 assert.equal(sandbox.isBuiltInSampleProject(), false);
-assert.equal(sandbox.localizedDataFieldValue('Silver Whiskerfield'), 'Silver Whiskerfield', 'non-sample person name is never translated');
-assert.equal(sandbox.localizedDataFieldValue('Pawford'), 'Pawford', 'non-sample place matching sample name is never translated');
-assert.equal(sandbox.localizedDataFieldValue('Archive'), 'Archive', 'non-sample authored value matching UI key is never translated');
 assert.equal(sandbox.localizedNoteBodyText('Silver Whiskerfield\nArchive'), 'Silver Whiskerfield\nArchive', 'non-sample note body is never translated');
-assert.equal(sandbox.translateText('Silver Whiskerfield'), 'Silver Whiskerfield', 'RU_DATA does not leak into non-sample translateText');
 
 const nonSamplePerson = { projectId: 'p-user', names: { first: 'Silver', last: 'Whiskerfield' } };
 const haystack = sandbox.personSearchHaystack(nonSamplePerson);
 assert.ok(haystack.includes('silver whiskerfield'), 'non-sample search preserves canonical name');
 assert.ok(!haystack.includes('сильвер'), 'non-sample search does not leak Whiskerfield RU translation');
 
-// 6. Verify non-sample search results and absence of legacy translation cache growth.
+// 6. Verify non-sample search results.
 // Performance comparisons use the existing matched Diagnostics protocol, not a time gate.
-const beforeSearchCache = vm.runInContext('localizationTextCache.size', sandbox);
 for (let i = 0; i < 1000; i++)
 {
     const haystack = sandbox.personSearchHaystack({ projectId: 'p-user', names: { first: 'Person' + i, last: 'Surname' + i } });
     assert.equal(haystack, `person${i} surname${i} person${i} surname${i}`);
 }
-assert.equal(vm.runInContext('localizationTextCache.size', sandbox), beforeSearchCache);
 
 // 7. Record-picker captions: preserve authored values even inside the sample project.
 sandbox.sampleData.notes = [
@@ -321,7 +267,7 @@ const seedSource = sandbox.sampleData.sources[0];
 const filterLabel = (recordKind, records, label, nameField) => sandbox.sharedFilterOptionLabel({
     getOptions: () => [{ value: 'sample', label, recordKind, records, nameField }]
 }, 'sample');
-assert.equal(filterLabel('person', [seedPerson], 'Silver Whiskerfield'), sampleSilver);
+assert.equal(filterLabel('person', [seedPerson], 'Silver Whiskerfield'), 'Сильвер Вискерфильд');
 assert.equal(filterLabel('person', [{ ...seedPerson, id: 'new-person' }], 'Silver Whiskerfield'), 'Silver Whiskerfield');
 assert.equal(filterLabel('person', [{ ...seedPerson, names: { first: 'Archive' } }], 'Archive'), 'Archive');
 const seedSurname = sandbox.rpRecordPickerLabel('person', seedPerson, 'last');
@@ -543,7 +489,6 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         Intl,
         URLSearchParams,
         i18nT: sandbox.i18nT,
-        translateAttributeValue: s => (s === 'Archive' ? 'Архив' : s),
         t: s => s,
         icon: { check: '' },
         main: { removeAttribute() {}, setAttribute() {} },
@@ -634,18 +579,16 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     actionCtx.handleModalKeydown(makeEscape());
     assert.equal(closeModalCalls, 1);
 
-    // Test CR-040: Toast translated boundary, escaping, localized actions aria-label, click and timer replacement.
+    // Test CR-040: Toast escaping, localized actions aria-label, click and timer replacement.
     let actionClicked = 0;
     actionCtx.showActionToast({
         message: 'Archive',
-        translated: true,
         actions: [{ label: 'Archive', onClick: () => { actionClicked++; } }]
     });
-    assert.equal(toastEl.attrs['data-i18n-migrated'], '');
     assert.ok(toastEl.innerHTML.includes('data-user-content') && toastEl.innerHTML.includes('Archive'));
-    assert.ok(!toastEl.innerHTML.includes('Архив'), 'translated: true toast message bypasses legacy translation');
+    assert.ok(!toastEl.innerHTML.includes('Архив'), 'toast message is shown verbatim');
     assert.ok(toastEl.innerHTML.includes('aria-label="Действия уведомления"'), 'toast actions aria-label uses i18nT');
-    assert.equal(toastActionsEl.children[0].textContent, 'Archive', 'translated: true skips action label retranslation');
+    assert.equal(toastActionsEl.children[0].textContent, 'Archive', 'action labels are shown verbatim');
     toastActionsEl.children[0].listeners.click[0]();
     assert.equal(actionClicked, 1);
 
@@ -660,10 +603,10 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     // Stage 3 Slice 3.1 + 3.2 + Review Remediation:
     sandbox.setLanguage('ru', false);
     sandbox.state.selectedProjectId = 'p1';
-    assert.equal(sandbox.localizedNoteBodyText('Archive', 'p1'), 'Archive', 'RU_UI key must not translate matching sample note line');
-    assert.equal(sandbox.localizedNoteBodyText('Silver', 'p1'), 'Silver', 'bare RU_DATA key without note provenance never translates');
+    assert.equal(sandbox.localizedNoteBodyText('Archive', 'p1'), 'Archive', 'UI-like text must not translate a matching sample note line');
+    assert.equal(sandbox.localizedNoteBodyText('Silver', 'p1'), 'Silver', 'sample-like text without note provenance never translates');
     const authoredP1Note = { id: 'note-user-created', projectId: 'p1', body: 'Silver' };
-    assert.equal(sandbox.localizedNoteBodyText(authoredP1Note.body, 'p1', authoredP1Note), 'Silver', 'authored note colliding with RU_DATA never translates inside p1');
+    assert.equal(sandbox.localizedNoteBodyText(authoredP1Note.body, 'p1', authoredP1Note), 'Silver', 'authored note colliding with sample text never translates inside p1');
     const seededSampleNote = { id: 'note-rupert-death', projectId: 'p1', body: sandbox.i18nT('sample:notes.note-rupert-death.body', { lng: 'en' }) };
     sandbox.sampleData.notes = [seededSampleNote];
     sandbox.registerBuiltInSampleFieldOriginals(sandbox.sampleData);
@@ -751,7 +694,6 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         bindProjectActionModalReturnFocus() {},
         bindPopoverDismissLifecycle() {},
         abortPopoverDismissLifecycle() {},
-        localizeUI() {},
         showToast() {},
         icon: { close: 'x' },
         escapeHtml: sandbox.escapeHtml,
@@ -1074,16 +1016,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     bundleCtx.globalThis = bundleCtx;
     const bundleScripts = [
         'src/localization/i18n.js',
-        'src/localization/shared-projects.js',
-        'src/localization/family-people.js',
-        'src/localization/geneograph.js',
-        'src/localization/albums-archive.js',
-        'src/localization/notes-places-terms.js',
-        'src/localization/sample-data.js',
-        'src/localization/catalog.js',
-        'src/localization/plurals.js',
-        'src/localization/runtime.js',
-        'src/localization/sample-provenance.js',
+                                            'src/localization/sample-provenance.js',
         'src/assets/boards/whiskerfield-tree-research.js',
         'src/seed/sample-data.js',
         'src/seed/seed-geneograph-collections.js',
@@ -1616,7 +1549,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     assert.notEqual(bundleCtx.projectedEventTitleText('Birth of daughter'), 'Birth of daughter');
     assert.equal(bundleCtx.projectedEventTitleText('Graduation party'), 'Graduation party', 'authored event titles are not translated');
 
-    console.log('i18next foundation, plurals, migrated subtree boundary, and authored-content invariants passed (1000 RU non-sample search haystacks).');
+    console.log('i18next foundation, plurals and authored-content invariants passed (1000 RU non-sample search haystacks).');
 })().catch(error =>
 {
     console.error(error);

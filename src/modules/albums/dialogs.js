@@ -13,7 +13,7 @@ function renderAlbumFormFields(nameId, descriptionId, { name = '', description =
 
 function renderAlbumFormModal({ titleId, title, subtitle, formId, fields, submitLabel })
 {
-    return `<div class="modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="${titleId}">
+    return `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="${titleId}">
         <div class="modal-header">
           <div><h2 id="${titleId}">${escapeHtml(title)}</h2><p data-user-content>${escapeHtml(subtitle)}</p></div>
           <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
@@ -71,7 +71,7 @@ function openNewAlbumModal()
         state.activeAlbumId = album.id;
         closeModal();
         renderAlbums();
-        showToast(albumsText('toasts.albumCreated'), { translated: true });
+        showToast(albumsText('toasts.albumCreated'));
     });
 }
 
@@ -128,7 +128,7 @@ function openEditAlbumModal()
         markPrototypeSessionEdited();
         closeModal();
         renderAlbums();
-        showToast(albumsText('toasts.albumUpdated'), { translated: true });
+        showToast(albumsText('toasts.albumUpdated'));
     });
 }
 
@@ -136,7 +136,7 @@ function openDeleteAlbumConfirm(albumId)
 {
     const album = getProjectAlbums().find(item => item.id === albumId);
     if (!album) return;
-    openModal(`<div class="modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="deleteAlbumTitle"><div class="modal-header"><div><h2 id="deleteAlbumTitle">${escapeHtml(albumsText('deleteAlbum.title'))}</h2><p data-user-content>${escapeHtml(albumDisplayField(album, 'name'))}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><p>${escapeHtml(albumsText('deleteAlbum.body'))}</p></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button danger" type="button" data-confirm-album-delete>${escapeHtml(albumsText('menu.deleteAlbum'))}</button></div></div>`);
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteAlbumTitle"><div class="modal-header"><div><h2 id="deleteAlbumTitle">${escapeHtml(albumsText('deleteAlbum.title'))}</h2><p data-user-content>${escapeHtml(albumDisplayField(album, 'name'))}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><p>${escapeHtml(albumsText('deleteAlbum.body'))}</p></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button danger" type="button" data-confirm-album-delete>${escapeHtml(albumsText('menu.deleteAlbum'))}</button></div></div>`);
     modalBackdrop.querySelector('[data-confirm-album-delete]')?.addEventListener('click', () =>
     {
         const albumIndex = sampleData.albums.findIndex(item => item.id === album.id);
@@ -165,7 +165,7 @@ function openDeleteAlbumConfirm(albumId)
             photo.updatedAt = now;
         });
         state.albumsView = 'all'; state.activeAlbumId = null; closeModal(); renderAlbums();
-        showToast(albumsText('toasts.albumDeleted'), { translated: true });
+        showToast(albumsText('toasts.albumDeleted'));
     });
 }
 
@@ -391,7 +391,7 @@ function openAddPhotosModal()
                     state.selectedPhotoId = createdPhotos[0].id;
                     renderAlbums();
                 }
-                showToast(albumsText('toasts.photosAdded', { count: createdPhotos.length }), { translated: true });
+                showToast(albumsText('toasts.photosAdded', { count: createdPhotos.length }));
             }
         }
         finally
@@ -538,7 +538,7 @@ function openAddPhotosModal()
         const maxMegabytes = Math.round(PHOTO_UPLOAD_MAX_BYTES / (1024 * 1024));
         const photoCount = uploadDrafts.length;
         openModal(`<div class="modal person-photo-picker-modal person-photos-adder-modal rp-upload-staging ${photoCount ? 'has-items' : ''}"
-            data-albums-photo-upload data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="albumsPhotoUploadTitle">
+            data-albums-photo-upload role="dialog" aria-modal="true" aria-labelledby="albumsPhotoUploadTitle">
             <div class="modal-header">
               <div>
                 <h2 id="albumsPhotoUploadTitle">${escapeHtml(albumsText('toolbar.addPhotos'))}</h2>
@@ -671,7 +671,7 @@ function openAddToAlbumModal()
           </div></div>`;
     };
 
-    openModal(`<div class="modal photo-people-modal album-picker-modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="addToAlbumTitle">
+    openModal(`<div class="modal photo-people-modal album-picker-modal" role="dialog" aria-modal="true" aria-labelledby="addToAlbumTitle">
           <div class="modal-header">
             <div>
               <h2 id="addToAlbumTitle">${escapeHtml(albumsText('selection.addToAlbum'))}</h2>
@@ -892,7 +892,7 @@ function openAddToAlbumModal()
             if (!albumDecisions.size) return;
             if (!applyAlbumPickerMembership(projectId, photoIds, albumDecisions))
             {
-                showToast(albumsText('toasts.recordsUnavailable'), { translated: true });
+                showToast(albumsText('toasts.recordsUnavailable'));
                 return;
             }
             state.selectedPhotoIds = [];
@@ -960,7 +960,7 @@ function openRemovePhotoFromAlbumConfirm(photoId, albumId)
     if (!photo || !album) return;
     const name = albumDisplayField(album, 'name');
     const leavesCurrentView = state.albumsView === 'album' && state.activeAlbumId === album.id;
-    openModal(`<div class="modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="removePhotoAlbumTitle">
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="removePhotoAlbumTitle">
           <div class="modal-header">
             <div><h2 id="removePhotoAlbumTitle">${escapeHtml(albumsText('removeFromAlbum.title'))}</h2><p data-user-content>${escapeHtml(name)}</p></div>
             <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
@@ -981,7 +981,7 @@ function openRemovePhotoFromAlbumConfirm(photoId, albumId)
         if (!removePhotoFromAlbum(photo.id, album.id)) return;
         ensureSelectedAlbumPhoto();
         renderAlbums();
-        showToast(albumsText('toasts.removedFromAlbum', { name }), { translated: true });
+        showToast(albumsText('toasts.removedFromAlbum', { name }));
     });
 }
 
@@ -1004,6 +1004,6 @@ function removeSelectedFromCurrentAlbum()
     state.selectedPhotoIds = [];
     ensureSelectedAlbumPhoto();
     renderAlbums();
-    showToast(albumsText('toasts.removedFromThisAlbum', { count: changed }), { translated: true });
+    showToast(albumsText('toasts.removedFromThisAlbum', { count: changed }));
 }
 

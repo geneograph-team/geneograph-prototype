@@ -373,7 +373,7 @@ function deleteNotePermanently(noteId, projectId = currentProjectId())
     if (!deleteNotesRecords([noteId], projectId)) return;
     closeModal();
     renderNotesPreservingInteraction();
-    showToast(notesText('toasts.noteDeleted'), { translated: true });
+    showToast(notesText('toasts.noteDeleted'));
 }
 
 function openDeleteNoteModal(
@@ -399,7 +399,7 @@ function openDeleteNoteModal(
           role="dialog"
           aria-modal="true"
           aria-labelledby="deleteNoteTitle"
-          data-i18n-migrated>
+>
 
           <div class="modal-header">
             <div>
@@ -501,7 +501,6 @@ function openNotesMenu(
     menu.id =
         'projectMenu';
 
-    menu.setAttribute('data-i18n-migrated', '');
 
     menu.innerHTML = `
         <button
@@ -596,8 +595,7 @@ function openNotesMenu(
                 touchNote(note, { recordActivity: false });
 
                 showToast(
-                    notesText(note.favorite ? 'toasts.favoriteAdded' : 'toasts.favoriteRemoved'),
-                    { translated: true }
+                    notesText(note.favorite ? 'toasts.favoriteAdded' : 'toasts.favoriteRemoved')
                 );
             }
 
@@ -617,8 +615,7 @@ function openNotesMenu(
                     null;
 
                 showToast(
-                    notesText(note.archived ? 'toasts.archived' : 'toasts.unarchived'),
-                    { translated: true }
+                    notesText(note.archived ? 'toasts.archived' : 'toasts.unarchived')
                 );
             }
 
@@ -629,8 +626,7 @@ function openNotesMenu(
                 );
 
                 showToast(
-                    notesText('toasts.duplicated'),
-                    { translated: true }
+                    notesText('toasts.duplicated')
                 );
             }
 
@@ -670,7 +666,6 @@ function openNotesCollectionMenu(
     menu.id =
         'projectMenu';
 
-    menu.setAttribute('data-i18n-migrated', '');
 
     menu.innerHTML = `
         <button
@@ -747,7 +742,7 @@ function renderNotesCollectionModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby="${titleId}"
-          data-i18n-migrated>
+>
 
           <div class="modal-header">
             <div>
@@ -909,8 +904,7 @@ function openEditCollectionModal(
                 nameInput?.focus();
 
                 showToast(
-                    notesText('collections.nameRequired'),
-                    { translated: true }
+                    notesText('collections.nameRequired')
                 );
 
                 return;
@@ -939,8 +933,7 @@ function openEditCollectionModal(
             renderNotes();
 
             showToast(
-                notesText('toasts.collectionUpdated'),
-                { translated: true }
+                notesText('toasts.collectionUpdated')
             );
         }
     );
@@ -984,7 +977,7 @@ function openDeleteCollectionModal(
           role="dialog"
           aria-modal="true"
           aria-labelledby="deleteCollectionTitle"
-          data-i18n-migrated>
+>
 
           <div class="modal-header">
             <div>
@@ -1103,8 +1096,7 @@ function openDeleteCollectionModal(
                 renderNotes();
 
                 showToast(
-                    notesText('toasts.collectionDeleted'),
-                    { translated: true }
+                    notesText('toasts.collectionDeleted')
                 );
             }
         );
@@ -1174,7 +1166,7 @@ function createCentralNote(
     const ownerProjectId = validProjectById(projectId)?.id || '';
     if (!ownerProjectId)
     {
-        showToast(notesText('toasts.openProjectFirst'), { translated: true });
+        showToast(notesText('toasts.openProjectFirst'));
         return null;
     }
     const previousActiveModule =
@@ -1405,8 +1397,7 @@ function createCentralNote(
         )
         {
             showToast(
-                notesText('toasts.created'),
-                { translated: true }
+                notesText('toasts.created')
             );
         }
     }
@@ -1475,8 +1466,7 @@ function openNewCollectionModal()
                 nameInput?.focus();
 
                 showToast(
-                    notesText('collections.nameRequired'),
-                    { translated: true }
+                    notesText('collections.nameRequired')
                 );
                 return;
             }
@@ -1517,8 +1507,7 @@ function openNewCollectionModal()
             renderNotes();
 
             showToast(
-                notesText('toasts.collectionCreated'),
-                { translated: true }
+                notesText('toasts.collectionCreated')
             );
         }
     );

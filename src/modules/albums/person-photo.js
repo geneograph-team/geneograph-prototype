@@ -333,7 +333,7 @@ function renderPersonPhotoSharedChooseModal(person)
     const pickerText = key => i18nT(`shared:picker.${key}`);
     const uploadLabel = i18nT('shared:mediaPicker.uploadPhotos');
     openModal(`<section class="modal resource-picker person-photo-shared-modal ${upload ? `rp-upload-staging ${picker.uploadDraft ? 'has-items' : ''}` : ''}"
-      data-resource-picker="photos" data-person-photo-picker data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="personPhotoPickerTitle">
+      data-resource-picker="photos" data-person-photo-picker role="dialog" aria-modal="true" aria-labelledby="personPhotoPickerTitle">
       ${renderPersonPhotoPickerHeader(person)}
       <div class="rp-toolbar">
         <button class="button secondary" type="button" data-person-photo-tab="project">${icon.folder}<span>${escapeHtml(pickerText('browse'))}</span></button>
@@ -430,7 +430,7 @@ function renderPersonPhotoPickerModal()
         return;
     }
     const stepLabel = albumsText('personPhoto.adjustPhoto');
-    openModal(`<div class="modal person-photo-picker-modal" data-person-photo-picker data-i18n-migrated
+    openModal(`<div class="modal person-photo-picker-modal" data-person-photo-picker
         role="dialog" aria-modal="true" aria-labelledby="personPhotoPickerTitle">
         ${renderPersonPhotoPickerHeader(person)}
         <div class="modal-body person-photo-picker-body">
@@ -1046,7 +1046,7 @@ function applyPersonPrimaryPhoto({ personId, existingPhotoId = '', uploadDraft =
     resetPersonPhotoPickerState();
     closeModal({ force: true });
     renderAfterPersonPrimaryPhotoChange();
-    showToast(albumsText('toasts.profilePhotoUpdated', { name }), { translated: true });
+    showToast(albumsText('toasts.profilePhotoUpdated', { name }));
     return true;
 }
 
@@ -1073,7 +1073,7 @@ function removeCurrentPersonPhoto()
     resetPersonPhotoPickerState();
     closeModal({ force: true });
     renderAfterPersonPrimaryPhotoChange();
-    showToast(albumsText('toasts.profilePhotoRemoved', { name }), { translated: true });
+    showToast(albumsText('toasts.profilePhotoRemoved', { name }));
 }
 
 function bindPersonPhotoPickerModal()
@@ -1216,7 +1216,7 @@ function openPersonPhotoAdjuster(
 
     if (!isValidRelationship)
     {
-        showToast(albumsText('toasts.photoUnavailableForPerson'), { translated: true });
+        showToast(albumsText('toasts.photoUnavailableForPerson'));
 
         return false;
     }
@@ -1248,7 +1248,7 @@ function openPersonPhotoAdjuster(
     {
         resetPersonPhotoPickerState();
 
-        showToast(albumsText('toasts.photoCouldNotPrepare'), { translated: true });
+        showToast(albumsText('toasts.photoCouldNotPrepare'));
 
         return false;
     }

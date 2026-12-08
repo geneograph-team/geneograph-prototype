@@ -15,7 +15,6 @@ function openAddPersonDiscardConfirm()
     const overlay = document.createElement('div');
     overlay.id = 'addPersonDiscardOverlay';
     overlay.className = 'add-person-mini-backdrop';
-    overlay.dataset.i18nMigrated = 'true';
     overlay.innerHTML = `<div class="add-person-mini-card" role="alertdialog" aria-modal="true" aria-labelledby="addPersonDiscardTitle">
         <div class="add-person-mini-head"><div><h3 id="addPersonDiscardTitle">${escapeHtml(peopleText('editor.discardTitle'))}</h3>
         <p>${escapeHtml(peopleText('editor.discardBody'))}</p></div></div>
@@ -112,7 +111,7 @@ function openAddPersonModal(options = {})
     const formDisplayValue = (seg, fallback) => createPeopleFormFieldSession('person', editPerson, `names.${seg}`, fallback).displayedValue;
     const nameSampleAttr = seg => isEditMode && editPerson ? ` data-sample-field="names.${seg}"` : '';
 
-    openModal(`<div class="modal add-person-modal" role="dialog" aria-modal="true" aria-labelledby="addPersonTitle" data-i18n-migrated>
+    openModal(`<div class="modal add-person-modal" role="dialog" aria-modal="true" aria-labelledby="addPersonTitle">
         <div class="modal-header add-person-header"><div class="add-person-icon">${icon.people}</div><div><h2 id="addPersonTitle">${escapeHtml(modalTitle)}</h2><p${isEditMode ? ' data-user-content' : ''}>${escapeHtml(modalSubtitle)}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button></div>
         <div class="modal-body add-person-grid">
           <div class="form-grid">
@@ -409,7 +408,7 @@ function commitAddPersonPossibleMatchAction(options = {})
     if (options.managerReturn) options.managerReturn.relatedPersonId = selectedPerson.id;
     refreshAfterPossibleMatchConnection(connectionIntent.anchorPersonId);
 
-    showToast(connectedRelativeToast(personDisplayName(selectedPerson), connectionIntent.relationshipType), { translated: true });
+    showToast(connectedRelativeToast(personDisplayName(selectedPerson), connectionIntent.relationshipType));
 }
 
 function readAddPersonModalControlResult(selector)
@@ -585,7 +584,7 @@ function confirmRemoveAddPersonFact(
         'true';
 
     backdrop.innerHTML = `
-        <div class="add-person-fact-confirm-card" role="dialog" aria-modal="true" aria-labelledby="removeFactTitle" data-i18n-migrated>
+        <div class="add-person-fact-confirm-card" role="dialog" aria-modal="true" aria-labelledby="removeFactTitle">
           <div class="add-person-fact-confirm-header">
             <h3 id="removeFactTitle">${escapeHtml(peopleText('facts.removeFactTitle', { fact: definition.label }))}</h3>
             <button class="close-button" type="button" data-cancel-remove-fact aria-label="${escapeHtml(peopleText('facts.cancelRemoveFact'))}">${icon.close}</button>

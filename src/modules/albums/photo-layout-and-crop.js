@@ -397,7 +397,7 @@ function setPersonPrimaryPhoto(personId, photoId, crop = null, { rerender = true
         });
     }
     if (rerender) render();
-    if (notify) showToast(albumsText('toasts.primaryPhotoUpdated'), { translated: true });
+    if (notify) showToast(albumsText('toasts.primaryPhotoUpdated'));
     return true;
 }
 

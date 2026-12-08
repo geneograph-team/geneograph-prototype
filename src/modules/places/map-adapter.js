@@ -101,7 +101,11 @@ const placesMapAdapter = (function ()
             maxPitch: 0,
             dragRotate: false,
             pitchWithRotate: false,
-            attributionControl: true
+            attributionControl: true,
+            locale: {
+                'Map.Title': i18nT('places:map.canvasTitle'),
+                'AttributionControl.ToggleAttribution': i18nT('places:map.toggleAttribution')
+            }
         });
         return map;
     }

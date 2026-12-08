@@ -103,13 +103,9 @@ function createActivityTestContext(language = 'en')
         },
         icon,
         t: value => value,
-        translateText: value => value,
-        translateAttributeValue: value => value,
-        localizedDataFieldValue: value => value,
         escapeHtml: value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
             .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'),
         formatProjectDate: value => String(value || '').slice(0, 10),
-        localizeUI() {},
         bindToasts() {},
         resolveProjectContinuation: () => null,
         filteredProjects: () => [],
@@ -600,7 +596,7 @@ function createActivityTestContext(language = 'en')
         assert.equal(group.items[0].label, 'Person updated');
         assert.equal(context.formatActivityGroupCopy(group).title, expectedTitle);
         const startup = context.renderStartupRecentActivityCard();
-        assert.ok(startup.includes('data-i18n-skip aria-label="' + expectedTitle + ', Project created, Person updated"'));
+        assert.ok(startup.includes('aria-label="' + expectedTitle + ', Project created, Person updated"'));
         for (const mode of ['overview', 'activity'])
         {
             const markup = context.renderActivityRows(4, { mode });
@@ -623,7 +619,6 @@ function createActivityTestContext(language = 'en')
         state: { language: 'en', projectOpen: false, currentProjectId: 'p1', activeModule: 'Projects' },
         document: { documentElement: { lang: 'en' } },
         t: value => value,
-        translateText: value => value,
         escapeHtml: value => String(value),
         gedcomImportReports: new Map(),
         sampleData: {

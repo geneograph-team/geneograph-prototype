@@ -235,7 +235,7 @@ function saveAlbumsPhotoEditBody()
     const draft = collectAlbumsPhotoEditDraft();
     if (!draft)
     {
-        showToast(albumsText('detail.checkDate'), { translated: true });
+        showToast(albumsText('detail.checkDate'));
         return;
     }
 
@@ -279,12 +279,12 @@ function saveAlbumsPhotoEditBody()
     resetAlbumsPhotoEditState();
     renderAlbumsPreserveViewport({ reuseGrid: true, refreshPhotoId: photo.id });
     requestAnimationFrame(() => main.querySelector('#albumsEditPhoto')?.focus({ preventScroll: true }));
-    showToast(albumsText('detail.photoUpdated'), { translated: true });
+    showToast(albumsText('detail.photoUpdated'));
 }
 
 function albumsDiscardModal(id, titleKey, bodyKey, confirmAttr)
 {
-    openModal(`<div class="modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="${id}">
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="${id}">
         <div class="modal-header"><div><h2 id="${id}">${escapeHtml(albumsText(titleKey))}</h2><p>${escapeHtml(albumsText(bodyKey))}</p></div>
           <button class="close-button" type="button" data-close aria-label="${escapeHtml(albumsText('dialogs.close'))}">${icon.close}</button></div>
         <div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(albumsText('detail.continueEditing'))}</button>
@@ -359,7 +359,7 @@ function saveAlbumsPhotoRename()
     if (!photo || !resolved.value)
     {
         input?.focus();
-        showToast(albumsText('detail.enterName'), { translated: true });
+        showToast(albumsText('detail.enterName'));
         return;
     }
     const previousTitle = photo.title || '';
@@ -382,7 +382,7 @@ function saveAlbumsPhotoRename()
     state.albumsNameEditingId = '';
     renderAlbums();
     requestAnimationFrame(() => main.querySelector('#albumsRenamePhoto')?.focus({ preventScroll: true }));
-    showToast(albumsText('detail.photoUpdated'), { translated: true });
+    showToast(albumsText('detail.photoUpdated'));
 }
 
 function knownPersonDateLabel(value)
@@ -556,7 +556,7 @@ function renderAlbumsPhotoAlbums(photo, readOnly)
 function renderConnectedNotesFooter({ contextType, contextId, count })
 {
     if (!contextId || !count) return '';
-    return `<div class="panel-section-footer" data-i18n-migrated>
+    return `<div class="panel-section-footer">
           <button class="panel-section-view-all" type="button" data-connected-notes-view-all
             data-notes-context-type="${escapeHtml(contextType)}" data-notes-context-id="${escapeHtml(contextId)}">
             <span>${escapeHtml(notesText('connected.viewAll', { count }))}</span>
@@ -772,7 +772,7 @@ function renderAlbumsPhotoMetadata(photo)
 
 function renderAlbumsDetailCollapsed()
 {
-    return `<aside class="albums-detail collapsed" data-i18n-migrated aria-label="${escapeHtml(albumsText('detail.collapsedLabel'))}">
+    return `<aside class="albums-detail collapsed" aria-label="${escapeHtml(albumsText('detail.collapsedLabel'))}">
           <button class="people-collapse-button person-sidebar-restore-button albums-detail-restore sidebar-toggle-icon sidebar-toggle-icon-restore"
             type="button" data-albums-detail-toggle aria-label="${escapeHtml(albumsText('detail.show'))}">${icon.doublechevronSidebar}</button>
         </aside>`;
@@ -802,7 +802,7 @@ function renderAlbumsDetailPaneWithDiagnosticsBody()
     const action = (id, iconHtml, key) => editing ? ''
         : `<button class="panel-action" type="button" id="${id}">${renderPanelButtonLabel(iconHtml, albumsText(key))}</button>`;
 
-    return `<aside class="albums-detail ${editing ? 'is-editing' : ''}" data-i18n-migrated aria-label="${escapeHtml(albumsText('detail.label'))}"
+    return `<aside class="albums-detail ${editing ? 'is-editing' : ''}" aria-label="${escapeHtml(albumsText('detail.label'))}"
           ${editing ? 'data-albums-photo-edit-root' : ''}>
           ${renderAlbumsPhotoToolbar(photo, editing)}
           ${renderAlbumsPhotoHero(photo, editing)}

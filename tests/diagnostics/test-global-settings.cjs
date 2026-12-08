@@ -40,7 +40,7 @@ const context = vm.createContext({
     t: value => value, escapeHtml: value => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;'),
     geneographLandingUrl: value => 'https://geneograph.com/' + (value || ''),
     diagnosticsSettingsMarkup: () => '<h3 id="globalSettingsPanelTitle">Diagnostics</h3>',
-    bindDiagnosticsSettings: () => {}, localizeUI: () => {}
+    bindDiagnosticsSettings: () => {}
 });
 vm.runInContext(i18n + settings + '\n' + [
     "const general = renderGlobalSettingsPanel('general');",

@@ -10,8 +10,7 @@ const fixtures = approvedTreeCases();
 const context = vm.createContext(
 {
     performance,
-    t: value => value,
-    translateText: value => value
+    t: value => value
 });
 const source = path.join(__dirname, '../../src/modules/family-tree/tree-elk-model.js');
 vm.runInContext(fs.readFileSync(source, 'utf8'), context);

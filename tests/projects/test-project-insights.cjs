@@ -44,8 +44,6 @@ function createInsightsContext()
         },
         icon: new Proxy({}, { get: (_t, p) => `<svg data-icon="${String(p)}"></svg>` }),
         t: value => value,
-        translateText: value => value,
-        localizedDataFieldValue: value => value,
         escapeHtml: value => String(value ?? ''),
         formatProjectDate: value => String(value || '').slice(0, 10),
         timelineYearFromValue: date => date?.first?.year ? String(date.first.year) : '',
@@ -57,7 +55,6 @@ function createInsightsContext()
             const person = (context.sampleData.people || []).find(p => p && p.id === id);
             return person ? `${person.given || ''} ${person.surname || ''}`.trim() : 'Unknown';
         },
-        localizeUI() {},
         bindSearchInput(root, selector, stateKey, rerender)
         {
             root.querySelector(selector)?.addEventListener('input', event =>

@@ -98,7 +98,7 @@ function renderPeopleProfile(person, centralPerson, context)
                     'profile-hero-photo'
                 )}
 
-              <div class="profile-hero-copy" data-i18n-migrated>
+              <div class="profile-hero-copy">
                 <h1 data-user-content>
                   ${renderProfileHeroName(person, centralPerson)}
                 </h1>
@@ -130,7 +130,7 @@ function renderPeopleProfile(person, centralPerson, context)
                     app-chip
                     app-chip--photos
                   "
-                  data-i18n-migrated>
+>
                   ${escapeHtml(peopleText('profile.photosCount', { count: connected.photos.length }))}
                 </span>
 
@@ -139,7 +139,7 @@ function renderPeopleProfile(person, centralPerson, context)
                     app-chip
                     app-chip--files
                   "
-                  data-i18n-migrated>
+>
                   ${escapeHtml(peopleText('profile.filesCount', { count: connected.archive.length }))}
                 </span>
 
@@ -148,7 +148,7 @@ function renderPeopleProfile(person, centralPerson, context)
                     app-chip
                     app-chip--notes
                   "
-                  data-i18n-migrated>
+>
                   ${escapeHtml(peopleText('profile.notesCount', { count: connected.notes.length }))}
                 </span>
 
@@ -157,7 +157,7 @@ function renderPeopleProfile(person, centralPerson, context)
                     app-chip
                     app-chip--places
                   "
-                  data-i18n-migrated>
+>
                   ${escapeHtml(peopleText('profile.placesCount', { count: placeCount }))}
                 </span>
 
@@ -166,7 +166,7 @@ function renderPeopleProfile(person, centralPerson, context)
                     app-chip
                     app-chip--events
                   "
-                  data-i18n-migrated>
+>
                   ${escapeHtml(peopleText('profile.eventsCount', { count: eventCount }))}
                 </span>
 
@@ -175,13 +175,13 @@ function renderPeopleProfile(person, centralPerson, context)
                     app-chip
                     app-chip--sources
                   "
-                  data-i18n-migrated>
+>
                   ${escapeHtml(peopleText('profile.sourcesCount', { count: sourceCount }))}
                 </span>
               </div>
             </div>
 
-            <div class="profile-hero-actions" data-i18n-migrated>
+            <div class="profile-hero-actions">
               <button class="button primary" type="button" id="profileEditButton">
                 ${icon.edit}
                 ${escapeHtml(peopleText('profile.editProfile'))}
@@ -301,7 +301,7 @@ function renderProfileCard(person)
     const activeSection = normalizeProfileCardSection(state.peopleProfileEditTab);
 
     return `
-        <article class="profile-card profile-full-card" data-profile-card-root data-i18n-migrated>
+        <article class="profile-card profile-full-card" data-profile-card-root>
           <h3>
             <span class="section-title">${icon.people} ${escapeHtml(peopleText('directory.profile'))}</span>
             <button class="panel-action profile-connected-action" type="button" data-profile-add-fact>
@@ -835,7 +835,7 @@ function profileConnectedSelection(person, records)
 
 function renderProfileConnectedCube(person, records)
 {
-    return `<section class="profile-connected-cube profile-connected-card" data-profile-connected-explorer data-i18n-migrated>
+    return `<section class="profile-connected-cube profile-connected-card" data-profile-connected-explorer>
         <h3 class="profile-connected-head"><span class="profile-connected-title"><span class="profile-connected-icon">${icon.link}</span>${escapeHtml(peopleText('profile.connectedRecords'))}</span></h3>
         <div data-profile-connected-content>${renderProfileConnectedContent(person, records)}</div>
     </section>`;
@@ -1141,7 +1141,7 @@ function openProfileConnectedViewer(person, explorer)
     const records = profileConnectedRecords(person)[category];
     if (!records?.length) return;
     const scrollTop = main.scrollTop;
-    openModal(`<div class="modal profile-connected-viewer" role="dialog" aria-modal="true" aria-labelledby="profile-connected-viewer-title" data-i18n-migrated>
+    openModal(`<div class="modal profile-connected-viewer" role="dialog" aria-modal="true" aria-labelledby="profile-connected-viewer-title">
         <div class="modal-header"><h2 id="profile-connected-viewer-title" data-user-content></h2>
             <button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button>
         </div>
@@ -1289,7 +1289,7 @@ function renderProfileCompactTimeline(person, events)
           class="profile-compact-timeline profile-connected-card"
           aria-label="${escapeHtml(peopleText('profile.timeline'))}">
 
-          <h3 class="profile-connected-head profile-timeline-head" data-i18n-migrated>
+          <h3 class="profile-connected-head profile-timeline-head">
             <span class="profile-connected-title">
               <span class="profile-connected-icon">
                 ${icon.clock}
@@ -1314,7 +1314,7 @@ function renderProfileFamilyHub(person, familyIndex)
           class="profile-side-card profile-family-hub"
           aria-label="${escapeHtml(peopleText('profile.familyRelationships'))}">
 
-          <h3 class="profile-family-head" data-i18n-migrated>
+          <h3 class="profile-family-head">
             <span class="section-title profile-family-title">
               <span
                 class="profile-family-title-icon"

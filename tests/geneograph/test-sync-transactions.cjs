@@ -9,7 +9,6 @@ const { installI18n } = require('../shared/i18n-test-context.cjs');
 const context = installI18n(vm.createContext({
     window: { GENEO_SEED_BOARD_ASSETS: [], addEventListener() {} },
     t: text => text,
-    translateText: text => text,
     // Canonical place reads; the owner lives in state-tree-core, outside this file set.
     placeLocalizedDisplayText: place => place?.name || '',
     state: { language: 'en', geneoBoardViewports: {} },

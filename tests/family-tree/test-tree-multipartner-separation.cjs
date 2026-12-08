@@ -9,8 +9,7 @@ const ELK = require('elkjs/lib/elk.bundled.js');
 
 const context = vm.createContext({
     performance,
-    t: value => value,
-    translateText: value => value
+    t: value => value
 });
 for (const file of ['tree-elk-model.js', 'tree-geometry.js', 'tree-elk-layout.js'])
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/family-tree', file), 'utf8'), context);

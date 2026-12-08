@@ -117,7 +117,7 @@ function openReviewRulesModal(projectId = currentProjectId())
     const warningRules = PROJECT_INSIGHT_RULES.filter(r => r.toggleable);
 
     openModal(`
-        <div class="modal people-review-rules-modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="reviewRulesModalTitle">
+        <div class="modal people-review-rules-modal" role="dialog" aria-modal="true" aria-labelledby="reviewRulesModalTitle">
           <div class="modal-header">
             <div>
               <h2 id="reviewRulesModalTitle">${escapeHtml(peopleText('review.rulesTitle'))}</h2>
@@ -179,7 +179,6 @@ function openReviewFilterPopover(anchor, projectId)
     const popover = document.createElement('div');
     popover.className = 'shared-filter-panel people-filter-popover people-review-filter-popover';
     popover.id = 'peopleReviewFilterPopover';
-    popover.setAttribute('data-i18n-migrated', '');
     popover.setAttribute('role', 'dialog');
     popover.setAttribute('aria-label', peopleText('review.filterTitle'));
     popover.innerHTML = `
@@ -372,7 +371,6 @@ function openReviewPersonActionsMenu(personId, finding, primaryAction, anchor)
     const menu = document.createElement('div');
     menu.className = 'menu-popover app-action-menu people-review-action-menu';
     menu.id = 'projectMenu';
-    menu.setAttribute('data-i18n-migrated', '');
     menu.dataset.personId = personId;
     menu.setAttribute('role', 'menu');
     menu.setAttribute('aria-label', `${peopleText('common.actionsFor')} ${name}`);
@@ -421,7 +419,7 @@ function renderPeopleReviewInspector(finding, projectId)
     const collapsed = Boolean(state.peopleReviewInspectorCollapsed);
     if (collapsed)
     {
-        return `<aside class="app-review-inspector people-review-inspector collapsed" data-i18n-migrated aria-label="${escapeHtml(peopleText('review.collapsedDetails'))}">
+        return `<aside class="app-review-inspector people-review-inspector collapsed" aria-label="${escapeHtml(peopleText('review.collapsedDetails'))}">
             <button class="people-collapse-button people-sidebar-toggle-icon people-sidebar-toggle-restore" type="button" id="restoreReviewInspector" data-review-inspector-toggle aria-label="${escapeHtml(peopleText('review.showDetailsSidebar'))}" title="${escapeHtml(peopleText('review.showDetailsSidebar'))}">
               ${icon.doublechevronSidebar}
             </button>
@@ -435,7 +433,7 @@ function renderPeopleReviewInspector(finding, projectId)
 
     if (!finding)
     {
-        return `<aside class="app-review-inspector people-review-inspector" data-i18n-migrated aria-label="${escapeHtml(peopleText('review.findingDetails'))}">
+        return `<aside class="app-review-inspector people-review-inspector" aria-label="${escapeHtml(peopleText('review.findingDetails'))}">
             <div class="app-review-inspector-toolbar">${collapseBtn}</div>
             <div class="app-review-inspector-body">
               <p class="panel-muted">${escapeHtml(peopleText('review.selectFindingPrompt'))}</p>
@@ -462,7 +460,7 @@ function renderPeopleReviewInspector(finding, projectId)
     </div>`;
 
     return `
-        <aside class="app-review-inspector people-review-inspector" data-i18n-migrated aria-label="${escapeHtml(peopleText('review.findingDetails'))}">
+        <aside class="app-review-inspector people-review-inspector" aria-label="${escapeHtml(peopleText('review.findingDetails'))}">
           ${toolbar}
           <div class="app-review-inspector-body">
             <div class="app-review-inspector-summary">
@@ -760,7 +758,7 @@ function renderPeopleReviewCenter(perfTrace = null)
     }
 
     const markup = `
-        <div class="app-review-shell ${state.peopleReviewInspectorCollapsed ? 'inspector-collapsed' : ''}" data-i18n-migrated>
+        <div class="app-review-shell ${state.peopleReviewInspectorCollapsed ? 'inspector-collapsed' : ''}">
           <section class="app-review-main" aria-label="${escapeHtml(peopleText('review.title'))}">
             <header class="app-review-head">
               <div class="app-review-title-wrap">

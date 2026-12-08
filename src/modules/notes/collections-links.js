@@ -219,7 +219,7 @@ function openNoteCollectionsModal(
           role="dialog"
           aria-modal="true"
           aria-labelledby="noteCollectionPickerTitle"
-          data-i18n-migrated>
+>
 
           <div class="modal-header">
             <div>
@@ -636,8 +636,7 @@ function openNoteCollectionsModal(
             if (duplicate)
             {
                 showToast(
-                    notesText('collections.duplicateName'),
-                    { translated: true }
+                    notesText('collections.duplicateName')
                 );
 
                 nameInput?.focus();
@@ -827,7 +826,7 @@ function openNoteCollectionsModal(
                         markPrototypeSessionEdited(projectId, ['notes'], { placeReferences: false });
                     closeModal();
                     renderNotesPreservingInteraction({ focusSelector: '#notesBulk-collection' });
-                    showToast(notesText('bulk.affected', { count: result.changed }), { translated: true });
+                    showToast(notesText('bulk.affected', { count: result.changed }));
                     return;
                 }
                 const currentNote = currentNotes[0];
@@ -849,7 +848,7 @@ function openNoteCollectionsModal(
                 const added = [...collectionDecisions.values()].filter(Boolean).length;
                 const removed = collectionDecisions.size - added;
                 const message = rpLinkChangeMessage('collections', added, removed);
-                if (message) showToast(message, { translated: true });
+                if (message) showToast(message);
             }
         }
     );

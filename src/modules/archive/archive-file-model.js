@@ -955,7 +955,7 @@ function saveArchiveFileEdit()
 
     if (!draft)
     {
-        showToast(archiveText('toasts.checkDate'), { translated: true });
+        showToast(archiveText('toasts.checkDate'));
 
         return;
     }
@@ -1004,7 +1004,7 @@ function saveArchiveFileEdit()
     resetArchiveFileEditState();
     renderArchive();
     requestAnimationFrame(() => main.querySelector('#archiveEditFile')?.focus({ preventScroll: true }));
-    showToast(archiveText('toasts.fileUpdated'), { translated: true });
+    showToast(archiveText('toasts.fileUpdated'));
 }
 
 function runAfterArchiveFileEditGuard(
@@ -1016,7 +1016,7 @@ function runAfterArchiveFileEditGuard(
         const value = main.querySelector('#archiveFileNameInput')?.value.trim() || '';
         if (value !== state.archiveFileNameOriginal)
         {
-            openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="archiveDiscardFileNameTitle" data-i18n-migrated><div class="modal-header"><h2 id="archiveDiscardFileNameTitle">${escapeHtml(archiveText('discard.title'))}</h2></div><div class="modal-body"><p>${escapeHtml(archiveText('discard.fileName'))}</p></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(archiveText('discard.continueEditing'))}</button><button class="button danger" type="button" data-discard-file-name>${escapeHtml(archiveText('discard.discard'))}</button></div></div>`);
+            openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="archiveDiscardFileNameTitle"><div class="modal-header"><h2 id="archiveDiscardFileNameTitle">${escapeHtml(archiveText('discard.title'))}</h2></div><div class="modal-body"><p>${escapeHtml(archiveText('discard.fileName'))}</p></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(archiveText('discard.continueEditing'))}</button><button class="button danger" type="button" data-discard-file-name>${escapeHtml(archiveText('discard.discard'))}</button></div></div>`);
             modalBackdrop.querySelector('[data-discard-file-name]')?.addEventListener('click', () =>
             {
                 closeModal();
@@ -1055,7 +1055,7 @@ function runAfterArchiveFileEditGuard(
           class="modal"
           role="dialog"
           aria-modal="true"
-          data-i18n-migrated
+
           aria-labelledby="discardArchiveFileEditTitle">
 
           <div class="modal-header">
@@ -1139,7 +1139,7 @@ function saveArchiveFileRename()
     if (!file || !name)
     {
         input?.focus();
-        showToast(archiveText('toasts.enterFileName'), { translated: true });
+        showToast(archiveText('toasts.enterFileName'));
         return;
     }
     const previousName = file.name || '';
@@ -1162,6 +1162,6 @@ function saveArchiveFileRename()
     state.archiveFileNameOriginal = '';
     renderArchiveMain();
     requestAnimationFrame(() => main.querySelector('#archiveRenameFile')?.focus({ preventScroll: true }));
-    showToast(archiveText('toasts.fileRenamed'), { translated: true });
+    showToast(archiveText('toasts.fileRenamed'));
 }
 

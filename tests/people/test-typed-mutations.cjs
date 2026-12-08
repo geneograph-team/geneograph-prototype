@@ -22,7 +22,6 @@ const context = vm.createContext({
     getPerson: id => sampleData.people.find(person => person.id === id),
     getPhoto: () => null,
     updatePrototypeSessionUnloadGuard: () => { edited++; },
-    localizedDataFieldValue: value => value,
     cleanEditFieldValue: value => String(value ?? '').trim(),
     t: value => value
 });

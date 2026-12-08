@@ -572,7 +572,7 @@ function bindAddPersonRelationshipBlock()
                 || !familyId
                     )
                     {
-                        showToast(peopleText('relationships.missingInfo'), { translated: true });
+                        showToast(peopleText('relationships.missingInfo'));
 
                         return;
                     }
@@ -3178,12 +3178,12 @@ function commitAddPersonModalCreate(options = {})
         }
         else
         {
-            showToast(connectionResult?.message || peopleText('editor.createdButNotConnected'), { translated: true });
+            showToast(connectionResult?.message || peopleText('editor.createdButNotConnected'));
         }
     }
     else
     {
-        showToast(peopleText('editor.personCreated'), { translated: true });
+        showToast(peopleText('editor.personCreated'));
     }
 
     if (createAnother)
@@ -3423,7 +3423,7 @@ function renderAddPersonPossibleMatchesCard(options = {}, editPerson = null)
     if (!draft.hasSignal || !Object.values(draft.names || {})
         .some(value => value.trim().length >= 3))
     {
-        return `<div class="modal-side-card" data-add-person-possible-matches data-i18n-migrated>
+        return `<div class="modal-side-card" data-add-person-possible-matches>
           ${cardHeading}
           <div class="add-person-match-empty">${escapeHtml(peopleText('relationships.enterNameToCheck'))}</div>
         </div>`;
@@ -3431,7 +3431,7 @@ function renderAddPersonPossibleMatchesCard(options = {}, editPerson = null)
 
     if (!matches.length)
     {
-        return `<div class="modal-side-card" data-add-person-possible-matches data-i18n-migrated>
+        return `<div class="modal-side-card" data-add-person-possible-matches>
           ${cardHeading}
           <div class="add-person-match-empty">${escapeHtml(peopleText('relationships.noConvincingMatches'))}</div>
         </div>`;
@@ -3444,7 +3444,7 @@ function renderAddPersonPossibleMatchesCard(options = {}, editPerson = null)
         addPersonPossibleMatchState.selectedPersonId = '';
     }
 
-    return `<div class="modal-side-card" data-add-person-possible-matches data-i18n-migrated>
+    return `<div class="modal-side-card" data-add-person-possible-matches>
         ${cardHeading}
         <div class="add-person-match-list">
           ${matches.map(renderAddPersonPossibleMatchRow).join('')}
@@ -3610,7 +3610,7 @@ function renderAddPersonAttachmentSideCard()
         </button>`;
     };
 
-    return `<div class="modal-side-card" data-i18n-migrated>
+    return `<div class="modal-side-card">
         <h3>${escapeHtml(peopleText('relationships.attachToThisPerson'))}</h3>
 
         ${row({
@@ -3685,7 +3685,7 @@ function openAddPersonPossibleMatch(personId)
         render();
     }
 
-    showToast(peopleText('editor.openedPossibleMatch', { name: personDisplayName(person) }), { translated: true });
+    showToast(peopleText('editor.openedPossibleMatch', { name: personDisplayName(person) }));
 }
 
 function bindAddPersonPossibleMatchRows(options = {}, editPerson = null)
@@ -3832,7 +3832,7 @@ function bindAddPersonSideCards(options = {}, editPerson = null)
                       note.id
                   ]);
 
-                  showToast(peopleText('relationships.noteCreatedAndSelected'), { translated: true });
+                  showToast(peopleText('relationships.noteCreatedAndSelected'));
               },
 
                 onSave:
@@ -4335,7 +4335,7 @@ function openManageRelationshipsDiscardConfirm(onDiscard, { message = '' } = {})
     const overlay = document.createElement('div');
     overlay.id = 'manageRelationshipsDiscardOverlay';
     overlay.className = 'add-person-mini-backdrop';
-    overlay.innerHTML = `<div class="add-person-mini-card" data-i18n-migrated role="alertdialog" aria-modal="true" aria-labelledby="manageRelationshipsDiscardTitle">
+    overlay.innerHTML = `<div class="add-person-mini-card" role="alertdialog" aria-modal="true" aria-labelledby="manageRelationshipsDiscardTitle">
         <div class="add-person-mini-head"><h3 id="manageRelationshipsDiscardTitle">${escapeHtml(peopleText('editor.discardTitle'))}</h3><p>${escapeHtml(bodyMessage)}</p></div>
         <div class="add-person-mini-footer"><button class="button secondary" type="button" data-manage-continue-editing>${escapeHtml(peopleText('editor.continueEditing'))}</button><button class="button danger" type="button" data-manage-discard>${escapeHtml(peopleText('editor.discardChanges'))}</button></div>
       </div>`;
@@ -4391,7 +4391,6 @@ function openManageRelativeMenu(anchor, managerReturn)
     const menu = document.createElement('div');
     menu.id = 'projectMenu';
     menu.className = 'menu-popover manage-relative-menu';
-    menu.setAttribute('data-i18n-migrated', '');
     menu.setAttribute('role', 'menu');
     menu.setAttribute('aria-label', addRelativeLabel);
     menu.innerHTML = ['parent', 'partner', 'child', 'sibling'].map(type => `<button type="button" role="menuitem" data-manage-relative="${type}">${icon.people}<span>${escapeHtml(peopleText(`relationships.${type}`, { defaultValue: capitalize(type) }))}</span></button>`).join('');
@@ -4489,7 +4488,7 @@ function openManageRelationshipsModal(personId, sidebarContext = 'tree', returnS
         : `<p class="panel-muted">${escapeHtml(noImmediateText)}</p>`;
 
     const emptyContent = `<div class="manage-relationships-empty"><h3>${escapeHtml(peopleText('relationships.noRelativesAdded'))}</h3><p>${escapeHtml(peopleText('relationships.addRelativeHint'))}</p><div class="manage-relationships-empty-actions"><button class="button primary" type="button" data-manage-add-relative aria-haspopup="menu" aria-expanded="false">${icon.plus}<span>${escapeHtml(peopleText('relationships.addRelative'))}</span></button><button class="button secondary" type="button" data-manage-connect-existing>${icon.link}<span>${escapeHtml(peopleText('relationships.connectExistingPerson'))}</span></button></div></div>`;
-    openModal(`<div class="modal manage-relationships-modal ${items.length ? '' : 'is-empty'}" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="manageRelationshipsTitle">
+    openModal(`<div class="modal manage-relationships-modal ${items.length ? '' : 'is-empty'}" role="dialog" aria-modal="true" aria-labelledby="manageRelationshipsTitle">
         <div class="modal-header"><div><h2 id="manageRelationshipsTitle">${escapeHtml(peopleText('relationships.manageRelationships'))}</h2><p data-user-content>${escapeHtml(personDisplayLabel)}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button></div>
         <div class="modal-body manage-relationships-body">${items.length ? `<nav class="manage-relationships-rail" aria-label="${escapeHtml(peopleText('relationships.title'))}">${personList}</nav><section class="manage-relationships-detail" aria-label="${escapeHtml(peopleText('relationships.details'))}">${details}</section>` : emptyContent}</div>
         <div class="modal-footer manage-relationships-footer"><button class="button secondary" type="button" data-close>${escapeHtml(peopleText('common.done'))}</button>${selected && selected.kind !== 'sibling' ? `<button class="button primary" type="button" data-manage-save disabled>${escapeHtml(peopleText('relationships.saveRelationship'))}</button>` : ''}</div>
@@ -4608,7 +4607,7 @@ function renderUnlinkRelationshipModal(context)
 {
     const needsChildDecision = context.kind === 'partner' && context.childrenIds.length > 0;
 
-    return `<div class="modal unlink-relationship-modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="unlinkRelationshipTitle">
+    return `<div class="modal unlink-relationship-modal" role="dialog" aria-modal="true" aria-labelledby="unlinkRelationshipTitle">
         <div class="modal-header">
           <div>
             <h2 id="unlinkRelationshipTitle">${escapeHtml(peopleText('relationships.removeConfirmTitle'))}</h2>
@@ -4724,7 +4723,7 @@ function bindUnlinkRelationshipModal(context)
 
         if (!result?.ok)
         {
-            showToast(result?.message || peopleText('relationships.couldNotUnlink'), { translated: true });
+            showToast(result?.message || peopleText('relationships.couldNotUnlink'));
             return;
         }
 
@@ -5027,7 +5026,7 @@ function renderRelationshipEditModal(context)
     return `
         <div
           class="modal relationship-edit-modal"
-          data-i18n-migrated
+
           role="dialog"
           aria-modal="true"
           aria-labelledby="relationshipEditTitle">

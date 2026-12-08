@@ -11,7 +11,6 @@ function makeContext(extra = {})
     return installI18n(vm.createContext({
         window: { GENEO_SEED_BOARD_ASSETS: [], addEventListener() {} },
         t: text => text,
-        translateText: text => text,
         // Canonical place reads; the owner lives in state-tree-core, outside this file set.
         placeLocalizedDisplayText: place => place?.name || '',
         state: { language: 'en', geneoBoardViewports: {} },
@@ -323,13 +322,11 @@ assert.equal(serialize([
 
 // 2. Incremental DOM rendering preservation (mock DOM proving search input identity and skipped regions)
 {
-    const localizeCalls = [];
     const context = loadSyncContext({
         icon: new Proxy({}, { get: () => '<span></span>' }),
         escapeHtml: value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])),
         renderPersonAvatar: () => '<span class="gr-avatar-content"></span>',
-        geneoPersonAvatarModel: person => person,
-        localizeUI: (root, opts) => { localizeCalls.push({ root, opts }); }
+        geneoPersonAvatarModel: person => person
     });
     vm.runInContext(`
 class MiniClassList
@@ -675,7 +672,6 @@ assert.equal(modal.querySelector('[data-gr-next]').disabled, true);
 `, context);
     // The review modal renders catalog text under a migrated root; incremental
     // renders no longer run the legacy localization engine.
-    assert.equal(localizeCalls.length, 0);
 }
 
 console.log('Sync optimization parity, project isolation, lazy sibling IDs, Apply/Rollback and incremental DOM checks passed.');

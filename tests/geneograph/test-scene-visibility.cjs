@@ -86,7 +86,7 @@ const ctx = vm.createContext({
     getComputedStyle: () => ({ getPropertyValue: () => 'green' }),
     geneoNodeEffectiveVisible: () => true,
     renderGeneographObject: node => node.id,
-    localizeUI() {}, bindGeneographCanvasObjects() {}, bindGeneographConnectorGroups() {},
+    bindGeneographCanvasObjects() {}, bindGeneographConnectorGroups() {},
     syncGeneographAutoPersonCardHeights() {}, syncGeneographAutoPlaceSizes() {},
     syncGeneographPersonCardTextFit(root, zoom, nodes) { fitted.push(...nodes.map(node => node.dataset.geneoNode)); },
     selectedGeneographDiagram: () => diagram,
@@ -326,7 +326,6 @@ updated.querySelectorAll = () => [];
 Object.defineProperty(updated, 'nextElementSibling', { get: () => distant });
 const bound = [];
 ctx.document.createElementNS = () => ({ firstElementChild: updated });
-ctx.localizeUI = () => {};
 ctx.bindGeneographConnectorGroups = group => bound.push(group);
 ctx.liveSvg = {
     querySelectorAll: () => groups,

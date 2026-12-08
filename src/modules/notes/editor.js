@@ -151,8 +151,7 @@ function bindNotesSidebarControls(
             'click',
             () =>
                 showToast(
-                    notesText('tip.toast'),
-                    { translated: true }
+                    notesText('tip.toast')
                 )
         );
 }
@@ -1125,7 +1124,7 @@ function resolveNotesBulkAction(action)
 
 function notesBulkUnavailable()
 {
-    showToast(notesText('bulk.unavailable'), { translated: true });
+    showToast(notesText('bulk.unavailable'));
 }
 
 function notesBulkCountText(count)
@@ -1241,7 +1240,6 @@ function openNotesBulkAction(kind, anchor)
     const menu = document.createElement('div');
     menu.className = 'menu-popover app-action-menu';
     menu.id = 'projectMenu';
-    menu.setAttribute('data-i18n-migrated', '');
     menu.innerHTML = choices.map(([key, applicable]) =>
         '<button type="button" data-action="' + key + '"' + (key === 'delete' ? ' class="danger"' : '') +
         (applicable ? '' : ' disabled') + '>' + escapeHtml(notesText('bulk.choices.' + key, { count: applicable })) + '</button>').join('');
@@ -1298,7 +1296,7 @@ function applyNotesBulkAction(action, operation)
         markPrototypeSessionEdited(action.projectId, domains, { placeReferences });
         renderNotesPreservingInteraction({ focusSelector: '#notesBulk-more' });
     }
-    showToast(notesText('bulk.affected', { count: changed }), { translated: true });
+    showToast(notesText('bulk.affected', { count: changed }));
 }
 
 function openNotesBulkDeleteConfirm(action)
@@ -1306,7 +1304,7 @@ function openNotesBulkDeleteConfirm(action)
     const notes = resolveNotesBulkAction(action);
     if (!notes) return notesBulkUnavailable();
     const count = notes.length;
-    openModal('<div class="modal" role="dialog" aria-modal="true" aria-labelledby="notesBulkDeleteTitle" data-i18n-migrated>' +
+    openModal('<div class="modal" role="dialog" aria-modal="true" aria-labelledby="notesBulkDeleteTitle">' +
         '<div class="modal-header"><div><h2 id="notesBulkDeleteTitle">' +
         escapeHtml(notesText('bulk.deleteTitle')) + '</h2><p>' +
         escapeHtml(notesText('bulk.deleteCount', { count })) + '</p></div>' +
@@ -1322,7 +1320,7 @@ function openNotesBulkDeleteConfirm(action)
         const deleted = deleteNotesRecords(current.map(note => note.id), action.projectId);
         closeModal();
         renderNotesPreservingInteraction({ focusSelector: '#notesSearch' });
-        showToast(notesText('bulk.deleted', { count: deleted }), { translated: true });
+        showToast(notesText('bulk.deleted', { count: deleted }));
     });
 }
 
@@ -1531,8 +1529,7 @@ function bindNotesBrowserControls()
                     renderNotesPreservingInteraction();
 
                     showToast(
-                        notesText(note.favorite ? 'toasts.favoriteAdded' : 'toasts.favoriteRemoved'),
-                        { translated: true }
+                        notesText(note.favorite ? 'toasts.favoriteAdded' : 'toasts.favoriteRemoved')
                     );
                 }
             );
@@ -1852,8 +1849,7 @@ function bindNoteEditorControls()
                 touchNote(note, { recordActivity: false });
                 renderNotesPreservingInteraction();
                 showToast(
-                    notesText(note.favorite ? 'toasts.favoriteAdded' : 'toasts.favoriteRemoved'),
-                    { translated: true }
+                    notesText(note.favorite ? 'toasts.favoriteAdded' : 'toasts.favoriteRemoved')
                 );
             }
         );
@@ -1907,8 +1903,7 @@ function bindNoteEditorControls()
                     );
                     renderNotesPreservingInteraction();
                     showToast(
-                        notesText('toasts.removedFromCollection'),
-                        { translated: true }
+                        notesText('toasts.removedFromCollection')
                     );
                 }
             );
@@ -2270,7 +2265,7 @@ function bindNoteEditorControls()
                     );
 
                     renderNotesPreservingInteraction();
-                    showToast(notesText('toasts.linkRemoved'), { translated: true });
+                    showToast(notesText('toasts.linkRemoved'));
                 };
 
                 if (type === 'photo')
@@ -2341,8 +2336,7 @@ function bindNoteEditorControls()
                     renderNotesPreservingInteraction();
 
                     showToast(
-                        notesText('toasts.relatedRemoved'),
-                        { translated: true }
+                        notesText('toasts.relatedRemoved')
                     );
                 }
             );

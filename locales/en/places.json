@@ -295,7 +295,9 @@
       "moveHere": "Move selected place here",
       "copyCoordinates": "Copy coordinates",
       "centreHere": "Centre map here"
-    }
+    },
+    "canvasTitle": "Map",
+    "toggleAttribution": "Toggle attribution"
   },
   "common": {
     "km": "km",

@@ -31,7 +31,7 @@ function renderGeneographHomeWithDiagnosticsBody()
           class="
             geneo-sidebar
           "
-          data-i18n-migrated
+
           aria-label="${escapeHtml(geneoText('library.navigationLabel'))}">
 
           <div data-geneo-tour-target="library-navigation">
@@ -116,7 +116,7 @@ function renderGeneographHomeWithDiagnosticsBody()
                 "
                 type="button"
                 data-toast="${escapeHtml(geneoText('library.learningCenterLater'))}"
-                data-toast-translated>
+>
 
                 <span
                   class="
@@ -145,7 +145,7 @@ function renderGeneographHomeWithDiagnosticsBody()
           class="
             geneo-home-page
           "
-          data-i18n-migrated>
+>
 
           ${renderArchivePageHead({
                 title:
@@ -1007,7 +1007,7 @@ function renderGeneographCollectionChooser({
           class="
             geneo-collection-chooser
           "
-          data-i18n-migrated
+
           aria-labelledby="geneoCollectionChooserLabel">
 
           <div
@@ -1553,7 +1553,7 @@ function renderGeneographCollectionModal({
             modal
             geneo-collection-modal
           "
-          data-i18n-migrated
+
           role="dialog"
           aria-modal="true"
           aria-labelledby="${escapeHtml(
@@ -1934,7 +1934,7 @@ function openDeleteGeneographCollectionModal(
     openModal(`
         <div
           class="modal"
-          data-i18n-migrated
+
           role="dialog"
           aria-modal="true"
           aria-labelledby="deleteGeneographCollectionTitle">
@@ -2091,7 +2091,6 @@ function openGeneographCollectionMenu(
     menu.id =
         'projectMenu';
 
-    menu.setAttribute('data-i18n-migrated', '');
 
     menu.innerHTML = `
         <button
@@ -2570,7 +2569,7 @@ function openDeleteGeneographBoardConfirm(boardId)
     openModal(`
         <div
           class="modal"
-          data-i18n-migrated
+
           role="dialog"
           aria-modal="true"
           aria-labelledby="deleteGeneographBoardTitle">
@@ -2676,7 +2675,6 @@ function openGeneographBoardMenu(
     menu.id =
         'projectMenu';
 
-    menu.setAttribute('data-i18n-migrated', '');
 
     menu.innerHTML = `
         <button

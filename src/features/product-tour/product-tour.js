@@ -1357,8 +1357,7 @@ function geneoTourClose({ completed = false, offerRestore = true } = {})
             message: tourText('closed'),
             actions: [{ label: tourText('resume'),
                 onClick: () => geneoTourResume({ index, history, origin, token }) }],
-            duration: 9000,
-            translated: true
+            duration: 9000
         });
     }
 }
@@ -1635,7 +1634,6 @@ function geneoTourRenderOverlay(target = null)
     const root = document.createElement('div');
     root.className = `geneo-tour${centered ? ' is-centered' : ''}${index < 0 ? ' is-welcome' : ''}${index >= geneoTourSteps.length ? ' is-finish' : ''}${projectIntro ? ' is-project-intro' : ''}${geneoTourSteps[index]?.id === 'tour-navigation-intro' ? ' is-navigation-intro' : ''}${geneoTourSteps[index]?.id === 'places-routes' ? ' is-places-routes' : ''}${geneoTourSteps[index]?.id === 'places-filters' ? ' is-places-filters' : ''}${geneoTourSteps[index]?.id === 'places-add-map' ? ' is-places-add-map' : ''}${geneoTourSteps[index]?.id === 'places-add-modal' ? ' is-places-add-modal' : ''}${['tree-quick-edit-modal', 'geneograph-create-modal', 'albums-tag-person-modal', 'albums-add-to-album', 'archive-folder-modal', 'notes-add-events', 'places-add-modal', 'places-add-coordinates', 'places-add-create'].includes(geneoTourSteps[index]?.id) ? ' is-modal-stop' : ''}`;
     root.dataset.geneoTour = '';
-    root.setAttribute('data-i18n-migrated', '');
     root.innerHTML = `
         <div class="geneo-tour-scrim" data-geneo-tour-scrim></div>
         <div class="geneo-tour-scrim" data-geneo-tour-scrim></div>

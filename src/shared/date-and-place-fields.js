@@ -170,7 +170,7 @@ function renderGenealogyDateField(
               data-genealogy-date-details="${escapeHtml(
                     fieldId
                 )}"
-              data-i18n-skip
+
               aria-label="${escapeHtml(editDetailsLabel)}"
               aria-expanded="false">
 

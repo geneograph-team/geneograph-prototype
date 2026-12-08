@@ -44,7 +44,6 @@ const context = vm.createContext({
     getPhoto: () => null,
     getFamily: id => sampleData.families.find(family => family.id === id),
     updatePrototypeSessionUnloadGuard: () => {},
-    localizedDataFieldValue: value => value,
     cleanEditFieldValue: value => String(value ?? '').trim(),
     renderGenealogyDateField: (id, label, date) =>
         `<div data-date-box="${id}" data-date="${date?.originalText || date?.dateLabel || ''}">${label}</div>`,

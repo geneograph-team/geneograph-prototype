@@ -59,7 +59,6 @@ function openGenealogyDateEditor(anchor, fieldId)
         if (draft && !draft.invalid) for (const key of ['day', 'month', 'year']) parts[`${key}${suffix}`] = draft[key] ? String(draft[key]).padStart(key === 'year' ? 4 : 2, '0') : '';
     const popover = document.createElement('div');
     popover.className = 'genealogy-date-popover';
-    popover.setAttribute('data-i18n-migrated', '');
     popover.setAttribute('role', 'dialog');
     popover.setAttribute('aria-label', i18nT('shared:dates.dateDetails', { defaultValue: 'Date details' }));
     const componentMonthOptions = selected => `<option value="">${escapeHtml(i18nT('shared:dates.month', { defaultValue: 'Month' }))}</option>${GENEALOGY_MONTHS.map(([value, english, , russian]) => `<option value="${value}" ${value === selected ? 'selected' : ''}>${value} ${state.language === 'ru' ? russian : english}</option>`).join('')}`;

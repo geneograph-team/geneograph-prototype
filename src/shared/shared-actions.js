@@ -525,7 +525,7 @@ function openProjectCoverPhotoPicker(projectId, { onSelect, nested = false, sele
     };
 
     const text = key => escapeHtml(i18nT(`projects:${key}`));
-    (nested ? openNestedModal : openModal)(`<div class="modal project-cover-photo-modal" role="dialog" aria-modal="true" aria-labelledby="coverPhotoPickerTitle" data-i18n-migrated>
+    (nested ? openNestedModal : openModal)(`<div class="modal project-cover-photo-modal" role="dialog" aria-modal="true" aria-labelledby="coverPhotoPickerTitle">
         <div class="modal-header"><div><h2 id="coverPhotoPickerTitle">${text('coverPicker.title')}</h2><p>${text('coverPicker.description')}</p></div>
             <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
         <div class="project-cover-photo-body">
@@ -692,6 +692,8 @@ function projectModuleIcon(moduleName)
     if (moduleName === 'Publish') return icon.export;
     return icon.home;
 }
+
+const PROJECT_CONTINUATION_STORAGE_KEY = 'geneograph.projectContinuation';
 
 function normalizeProjectContinuation(value)
 {
@@ -1270,7 +1272,7 @@ function openRenameProjectModal(projectId, anchor = null)
     if (!project) return;
     const text = key => escapeHtml(i18nT(`projects:${key}`));
     const nameSession = createLocalizedFieldSession('project', project, 'name', { projectId: project.id });
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="renameProjectTitle" data-i18n-migrated>
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="renameProjectTitle">
         <div class="modal-header"><div><h2 id="renameProjectTitle">${text('rename.title')}</h2><p>${text('rename.description')}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
         <form id="renameProjectForm">
           <div class="modal-body form-grid"><div class="field"><label for="renameProjectName">${text('fields.name')}</label><input id="renameProjectName"
@@ -1304,7 +1306,7 @@ function openRenameProjectModal(projectId, anchor = null)
         if (resolvedName.changed) markBuiltInSampleFieldAuthored(project, 'name');
         closeModal();
         renderStartup();
-        showToast(i18nT('projects:toasts.renamed'), { translated: true });
+        showToast(i18nT('projects:toasts.renamed'));
     });
 }
 
@@ -1345,7 +1347,7 @@ function openProjectCoverModal(
           role="dialog"
           aria-modal="true"
           aria-labelledby="projectCoverTitle"
-          data-i18n-migrated>
+>
 
           <div class="modal-header">
             <div>
@@ -1595,7 +1597,7 @@ function openProjectCoverModal(
                 closeModal();
                 renderStartup();
 
-                showToast(i18nT('projects:toasts.coverUpdated'), { translated: true });
+                showToast(i18nT('projects:toasts.coverUpdated'));
             }
         );
 }
@@ -1606,7 +1608,7 @@ function openDeleteProjectConfirm(projectId, anchor = null)
     if (!project) return;
     const text = key => escapeHtml(i18nT(`projects:${key}`));
     const name = localizedBuiltInSampleField('project', project, 'name', { projectId: project.id }) || project.name;
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteProjectTitle" data-i18n-migrated>
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteProjectTitle">
         <div class="modal-header"><div><h2 id="deleteProjectTitle">${text('delete.title')}</h2><p>${escapeHtml(i18nT('projects:delete.description', { project: name }))}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
         <div class="modal-body">
           <p class="project-delete-warning">${text('delete.warning')}</p>
@@ -1663,7 +1665,7 @@ function deleteProject(projectId)
 
     state.selectedProjectId = '';
     render();
-    showToast(i18nT('projects:toasts.deleted'), { translated: true });
+    showToast(i18nT('projects:toasts.deleted'));
     return true;
 }
 
@@ -1673,7 +1675,6 @@ function openProjectMenu(id, anchor)
     const menu = document.createElement('div');
     menu.className = 'menu-popover app-action-menu project-action-menu';
     menu.id = 'projectMenu';
-    menu.dataset.i18nMigrated = '';
     menu.innerHTML = `<button type="button" data-action="rename">${escapeHtml(i18nT('projects:menu.rename'))}</button><button type="button" data-action="cover">${escapeHtml(i18nT('projects:menu.updateCover'))}</button><button type="button" class="danger" data-action="delete">${escapeHtml(i18nT('projects:menu.delete'))}</button>`;
     document.body.appendChild(menu);
     positionAnchoredActionMenu(menu, anchor);
@@ -2155,7 +2156,7 @@ function openCreateModal()
 {
     const text = key => escapeHtml(i18nT(`projects:${key}`));
     openModal(`
-        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="createTitle" data-i18n-migrated>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="createTitle">
           <div class="modal-header"><div><h2 id="createTitle">${text('create.title')}</h2><p>${text('create.description')}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
             <form id="createForm"><div class="modal-body form-grid">
               <div class="field">
@@ -2198,7 +2199,7 @@ function openCreateModal()
 
         closeModal({ force: true });
         activateProject(project.id, { moduleName: 'Projects' });
-        showToast(i18nT('projects:toasts.created'), { translated: true });
+        showToast(i18nT('projects:toasts.created'));
     });
 
     nameInput?.addEventListener('input', () =>
@@ -2910,14 +2911,13 @@ function closeModal(options = {})
     );
 }
 
-// data-toast-translated marks a toast message already rendered from the catalog.
 function bindToasts(root)
 {
     root.querySelectorAll('[data-toast]').forEach(button =>
     {
         button.addEventListener('click', () =>
         {
-            showToast(button.dataset.toast, { translated: Object.hasOwn(button.dataset, 'toastTranslated') });
+            showToast(button.dataset.toast);
         });
     });
 }
@@ -2939,8 +2939,7 @@ function hideToast()
 function showActionToast({
     message,
     actions = [],
-    duration = 6200,
-    translated = false
+    duration = 6200
 } = {})
 {
     clearTimeout(
@@ -2957,10 +2956,6 @@ function showActionToast({
             }
         );
 
-    toast.setAttribute(
-        'data-i18n-migrated',
-        ''
-    );
 
     toast.innerHTML = `
         <span

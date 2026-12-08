@@ -449,8 +449,7 @@ const NOTE_ENTITY_TYPES =
                 if (!owner)
                 {
                     showToast(
-                        notesText('toasts.eventNoOwner'),
-                        { translated: true }
+                        notesText('toasts.eventNoOwner')
                     );
 
                     return;
@@ -2310,8 +2309,7 @@ function configureRichTextLinkControl(
             )
             {
                 showToast(
-                    i18nT('shared:richText.selectTextForLink'),
-                    { translated: true }
+                    i18nT('shared:richText.selectTextForLink')
                 );
 
                 return;
@@ -2504,8 +2502,7 @@ function bindNotesBodyFallback(
             true;
 
         showToast(
-            notesText('toasts.plainTextFallback'),
-            { translated: true }
+            notesText('toasts.plainTextFallback')
         );
     }
 }
@@ -2766,7 +2763,7 @@ function initializeNotesRichTextEditorWithDiagnosticsBody(
                     && richTextDeltasEqual(instance.getContents(), nextDelta);
 
                 let adopt = false;
-                openModal(`<div class="modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="notesLocalizedFormattingTitle">
+                openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="notesLocalizedFormattingTitle">
                     <div class="modal-header"><h2 id="notesLocalizedFormattingTitle">${escapeHtml(i18nT('shared:localizedNoteFormatting.title'))}</h2></div>
                     <div class="modal-body"><p>${escapeHtml(i18nT('shared:localizedNoteFormatting.message'))}</p></div>
                     <div class="modal-footer">

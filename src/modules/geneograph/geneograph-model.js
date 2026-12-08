@@ -5,7 +5,7 @@ function geneoText(key, options)
 
 function geneoToast(key, options)
 {
-    showToast(geneoText(key, options), { translated: true });
+    showToast(geneoText(key, options));
 }
 
 // Display text for a field of an object a board owns (people, nodes, assets).

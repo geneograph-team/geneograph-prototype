@@ -169,7 +169,7 @@ function openArchiveCreateFolderModal(
             archive-create-folder-modal
             resource-picker
           "
-          data-i18n-migrated
+
           role="dialog"
           aria-modal="true"
           aria-labelledby="archiveNewFolderTitle">
@@ -549,7 +549,7 @@ function openArchiveCreateFolderModal(
 
             renderArchive();
 
-            showToast(archiveText('toasts.folderCreated'), { translated: true });
+            showToast(archiveText('toasts.folderCreated'));
         }
     );
 
@@ -663,7 +663,7 @@ function openArchiveSourceModal(
     modalOpener(`
         <div
           class="modal archive-source-modal"
-          data-i18n-migrated
+
           role="dialog"
           aria-modal="true"
           aria-labelledby="archiveSourceModalTitle">
@@ -925,7 +925,7 @@ function openArchiveSourceModal(
 
             if (!projectId || projectId !== currentProjectId())
             {
-                showToast(archiveText('toasts.connectedRecordUnavailable'), { translated: true });
+                showToast(archiveText('toasts.connectedRecordUnavailable'));
                 return;
             }
 
@@ -1006,7 +1006,7 @@ function openArchiveSourceModal(
             if (locationInput.text && !storedAt.placeId)
             {
                 form.querySelector('#archiveSourceLocation')?.focus();
-                showToast(archiveText('toasts.placeUnavailable'), { translated: true });
+                showToast(archiveText('toasts.placeUnavailable'));
                 return;
             }
             target.placeId = storedAt.placeId;
@@ -1098,7 +1098,7 @@ function openArchiveSourceModal(
             closeModal();
             renderArchive();
 
-            showToast(archiveText(editing ? 'toasts.sourceUpdated' : 'toasts.sourceCreated'), { translated: true });
+            showToast(archiveText(editing ? 'toasts.sourceUpdated' : 'toasts.sourceCreated'));
         }
     );
 }
@@ -1156,7 +1156,7 @@ function openArchiveRenameItemModal(
     openModal(`
         <div
           class="modal"
-          data-i18n-migrated
+
           role="dialog"
           aria-modal="true"
           aria-labelledby="archiveRenameItemTitle">
@@ -1313,7 +1313,7 @@ function openArchiveRenameItemModal(
             closeModal();
             renderArchive();
 
-            showToast(archiveText(itemType === 'file' ? 'toasts.fileRenamed' : 'toasts.folderRenamed'), { translated: true });
+            showToast(archiveText(itemType === 'file' ? 'toasts.fileRenamed' : 'toasts.folderRenamed'));
         }
     );
 

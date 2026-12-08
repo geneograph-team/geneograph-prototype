@@ -204,7 +204,7 @@ function renderGeneographEditorSidebar(board, { listOnly = false } = {})
         sidebar.querySelector('[data-geneo-item-filter-trigger]')?.classList?.toggle('active', Boolean(filterActive));
         return;
     }
-    sidebar.innerHTML = `<nav class="geneo-sidebar geneo-board-panel" aria-label="${escapeHtml(geneoText('sidebar.boardNavigation'))}" data-i18n-migrated>
+    sidebar.innerHTML = `<nav class="geneo-sidebar geneo-board-panel" aria-label="${escapeHtml(geneoText('sidebar.boardNavigation'))}">
         <section class="geneo-sidebar-section navigation"><div class="side-section-title">${escapeHtml(i18nT('common:modules.navigation'))}</div><div class="side-nav">${renderGeneoAllBoardsNavigationButton({ editor: true })}</div></section>
         <section class="geneo-sidebar-section geneo-layers"><div class="side-section-title">${escapeHtml(geneoText('sidebar.boardItems'))}</div><div class="geneo-sidebar-section-body"><div class="geneo-layer-tools"><input class="geneo-object-search" id="geneoLayerSearch" type="search" aria-label="${escapeHtml(geneoText('sidebar.searchBoardItems'))}" placeholder="${escapeHtml(geneoText('sidebar.searchBoardItems'))}" value="${escapeHtml(state.geneoLayerSearch)}"><button class="geneo-item-filter-trigger ${filterActive ? 'active' : ''}" type="button" data-geneo-item-filter-trigger aria-label="${escapeHtml(geneoText('sidebar.filterItems'))}" title="${escapeHtml(geneoText('sidebar.filterItems'))}" aria-expanded="${Boolean(state.geneoItemFilterOpen)}" aria-controls="geneoItemFilterMenu">${icon.filter}</button><div id="geneoItemFilterMenu">${renderGeneoItemFilterMenu()}</div></div><div class="geneo-layer-list">${listInnerMarkup}</div></div></section>
       </nav>`;
@@ -2304,7 +2304,7 @@ function renderGeneoPaintPopover(reference)
     const hsv = geneoRgbToHsv(geneoHexToRgb(paint.color));
     geneoPaintRuntime.hsv = hsv;
     const disabled = !paint.enabled;
-    return `<div class="geneo-paint-popover" id="geneoPaintPopover" data-i18n-migrated role="dialog" aria-modal="false" aria-labelledby="geneoPaintPopoverTitle" ${geneoPaintDataAttributes(target)}>
+    return `<div class="geneo-paint-popover" id="geneoPaintPopover" role="dialog" aria-modal="false" aria-labelledby="geneoPaintPopoverTitle" ${geneoPaintDataAttributes(target)}>
         <div class="geneo-paint-popover-header"><strong id="geneoPaintPopoverTitle">${escapeHtml(target.label)}</strong><button type="button" data-geneo-paint-close aria-label="${escapeHtml(geneoText('paint.closePicker', { label: target.label }))}">${icon.close}</button></div>
         <div class="geneo-paint-popover-body">
           ${target.paletteOnly ? '' : `<div class="geneo-paint-sv" tabindex="0" role="slider" aria-label="${escapeHtml(geneoText('paint.saturationOf', { label: target.label }))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(hsv.v)}" aria-valuetext="${escapeHtml(geneoText('paint.saturationValue', { saturation: Math.round(hsv.s), brightness: Math.round(hsv.v) }))}" data-geneo-paint-sv style="--geneo-hue:${Math.round(hsv.h)}"><span style="left:${hsv.s}%;top:${100 - hsv.v}%" ${target.mixed?.color ? 'hidden' : ''} aria-hidden="true"></span></div>

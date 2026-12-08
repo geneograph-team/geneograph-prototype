@@ -16,7 +16,6 @@ function openGeneographExportMenu(anchor)
     menu.className = 'menu-popover geneo-export-menu';
     menu.setAttribute('role', 'menu');
     menu.setAttribute('aria-label', geneoText('boardFiles.menu.label'));
-    menu.setAttribute('data-i18n-migrated', '');
     menu.innerHTML = `
         <button type="button" role="menuitem" data-geneo-export-file>${icon.export}<span>${escapeHtml(geneoText('boardFiles.menu.editableFile'))}</span></button>
         <button type="button" role="menuitem" data-geneo-export-png>${icon.image}<span>${escapeHtml(geneoText('boardFiles.menu.boardImage'))}</span></button>
@@ -52,7 +51,7 @@ function geneoBoardFileError(code)
 
 function geneoBoardFileErrorToast(error, fallbackKey)
 {
-    if (error?.name === 'GeneoBoardFileError') showToast(error.message, { translated: true });
+    if (error?.name === 'GeneoBoardFileError') showToast(error.message);
     else geneoToast(fallbackKey);
 }
 

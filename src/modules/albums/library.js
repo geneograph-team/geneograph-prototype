@@ -1146,7 +1146,7 @@ function renderAlbumsWithDiagnosticsBody({ reuseGrid = false, refreshPhotoId = '
         : state.albumsDetailCollapsed ? renderAlbumsDetailCollapsed() : renderAlbumsDetailPane());
 
     const nextMainMarkup = `
-        <div class="${shellClasses}" data-i18n-migrated>
+        <div class="${shellClasses}">
           <section class="albums-main" tabindex="-1" data-albums-scroll-key="${escapeHtml(scrollKey)}">
             ${mainMarkup}
           </section>
@@ -1203,7 +1203,7 @@ function renderAlbumsSidebar()
     const viewLink = (view, iconHtml, key) => `<button class="side-link ${state.albumsView === view ? 'active' : ''}" type="button" data-albums-view="${view}">
                 ${iconHtml}<span>${escapeHtml(albumsText(key))}</span>
               </button>`;
-    return `<nav class="albums-sidebar" data-i18n-migrated aria-label="${escapeHtml(albumsText('nav.label'))}">
+    return `<nav class="albums-sidebar" aria-label="${escapeHtml(albumsText('nav.label'))}">
           <div data-albums-tour-target="navigation">
             <div class="side-section-title">${escapeHtml(albumsText('nav.navigation'))}</div>
             <div class="side-nav">

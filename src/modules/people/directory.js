@@ -812,7 +812,7 @@ function renderPeopleHeroLifeSummary(
         <div
           class="profile-hero-life"
           role="list"
-          data-i18n-migrated>
+>
 
           ${items
                 .map(item => `
@@ -1984,7 +1984,7 @@ function renderPeopleWithDiagnosticsBody()
                     : ''
             }
           "
-          data-i18n-migrated>
+>
 
           <section
             class="people-content"
@@ -2056,7 +2056,7 @@ function renderPeopleSidebarInner(profileAvailable = peopleProjectHasPeople())
         </div>`;
     }).join('');
 
-    return `<div data-i18n-migrated>
+    return `<div>
           <div class="side-section-title">${escapeHtml(peopleText('directory.navigation'))}</div>
 
           <div class="side-nav">
@@ -2103,7 +2103,7 @@ function renderPeopleSidebarInner(profileAvailable = peopleProjectHasPeople())
           </div>
         </div>
 
-        <div data-i18n-migrated>
+        <div>
           <div class="side-section-title with-add">
             <span>${escapeHtml(peopleText('directory.savedFilters'))}</span>
 

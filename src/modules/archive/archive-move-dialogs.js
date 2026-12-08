@@ -1207,7 +1207,7 @@ function openArchiveMoveModal({
             archive-move-modal
             resource-picker
           "
-          data-i18n-migrated
+
           role="dialog"
           aria-modal="true"
           aria-labelledby="archiveMoveTitle">
@@ -1660,9 +1660,6 @@ function openArchiveMoveModal({
             renderArchive();
 
             showActionToast({
-                translated:
-              true,
-
                 message:
               movedMessage,
 
@@ -1714,7 +1711,7 @@ function openArchiveMoveModal({
 
                       renderArchive();
 
-                      showToast(archiveText('toasts.moveUndone'), { translated: true });
+                      showToast(archiveText('toasts.moveUndone'));
                   }
                     },
 

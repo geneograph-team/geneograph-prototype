@@ -146,7 +146,6 @@ function addPersonFactCardHtml() { return '<div>Burial place</div>'; }
 bindGenealogyDateFields = () => calls.push('dates');
 bindPlaceComboboxes = () => calls.push('places');
 bindNameAffixComboboxes = () => calls.push('names');
-localizeUI = () => { calls.push('localize'); };
 updateAddPersonFactSummary = () => {};
 updateDeceasedOnlyFactButtons = () => {};
 focusAddPersonFactCard = node => { assert.equal(node, inserted); calls.push('focus'); };

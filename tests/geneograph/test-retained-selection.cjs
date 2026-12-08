@@ -104,7 +104,7 @@ const context = vm.createContext({
     getGeneographNode: id => ({ id }), getGeneographConnection: () => link,
     renderGeneographResizeHandles: node => node.id + '-handles',
     renderGeneographInspector() { lastInspectorSelection = [...nodes, ...connections]; return 'inspector'; },
-    localizeUI() {}, bindGeneographEditor(root) { boundInspector = root; context.bindGeneographConnectionInspectorContext(root); },
+    bindGeneographEditor(root) { boundInspector = root; context.bindGeneographConnectionInspectorContext(root); },
     geneoLayerDrag: null, openGeneographObjectContextMenu(...args) { menus.push(args); },
     renderGeneographEditorPreserveScroll() { fullRenders++; },
     renderGeneographEditorSidebar() {}, bindGeneographSidebarControls() {},

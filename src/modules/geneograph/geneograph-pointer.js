@@ -340,7 +340,6 @@ function openGeneographObjectContextMenu(nodeId, clientX, clientY, surface = 'ca
     menu.id = 'projectMenu';
     menu.className = 'menu-popover geneo-object-context-menu';
     menu.setAttribute('role', 'menu');
-    menu.setAttribute('data-i18n-migrated', '');
     menu.setAttribute('aria-label', geneoText(isConnection ? 'objectMenu.connectionActions' : 'objectMenu.objectActions'));
     menu.style.visibility = 'hidden';
     menu.innerHTML = groups.map(group => `<div class="geneo-context-group" role="group" ${group.label ? `aria-label="${escapeHtml(geneoText('objectMenu.groups.' + group.label))}"` : ''}>${group.label ? `<div class="geneo-context-heading">${escapeHtml(geneoText('objectMenu.groups.' + group.label))}</div>` : ''}${group.actions.map(([action, label, glyph]) => `<button type="button" role="menuitem" data-geneo-object-action="${action}" class="${action === 'delete' ? 'danger' : ''}" ${['forward', 'front', 'backward', 'back'].includes(action) && !geneoLayerOrderPlan(action).length ? 'disabled' : ''}><span class="geneo-context-icon ${action}">${glyph || ''}</span><span>${escapeHtml(geneoText('objectMenu.actions.' + label))}</span></button>`).join('')}</div>`).join('');

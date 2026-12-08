@@ -39,7 +39,7 @@ function renderProjectsLogoLockup()
         <div class="logo-lockup">
           <div class="large-logo">${icon.logo}</div>
           <div class="logo-text">
-            <strong data-i18n-skip>GeneoGraph</strong>
+            <strong>GeneoGraph</strong>
             <span>${escapeHtml(projectsText('sidebar.tagline'))}</span>
           </div>
         </div>`;
@@ -59,7 +59,7 @@ function renderStartupWithDiagnosticsBody()
     const continuation = resolveProjectContinuation();
     const text = key => escapeHtml(projectsText(key));
     sidebar.innerHTML = `
-        <div class="projects-startup-sidebar" data-i18n-migrated>
+        <div class="projects-startup-sidebar">
         ${renderProjectsLogoLockup()}
         <div class="button-stack">
           <button class="button primary full" type="button" id="createProject">${icon.plus} ${text('library.createTree')}</button>
@@ -70,7 +70,7 @@ function renderStartupWithDiagnosticsBody()
         <div class="tip-card">
           <div class="tip-title">${icon.tip} ${text('library.tipTitle')}</div>
           <p>${text('library.tip')}</p>
-          <button class="text-action tip-link" type="button" data-toast="${text('library.learningCenterUnavailable')}" data-toast-translated>
+          <button class="text-action tip-link" type="button" data-toast="${text('library.learningCenterUnavailable')}">
             <span class="tip-link-text">${text('library.learnMore')}</span>
             <span class="tip-link-icon" aria-hidden="true">${icon.openlink}</span>
           </button>
@@ -82,7 +82,7 @@ function renderStartupWithDiagnosticsBody()
     bindToasts(sidebar);
 
     replaceSharedSearchMarkup(main, `
-        <div class="page-grid startup-page" data-i18n-migrated>
+        <div class="page-grid startup-page">
           <section class="main-column">
             <div class="header-row">
               <div class="title"><h1 class="app-page-title">${text('library.welcome')}</h1><p>${text('library.welcomeSubtitle')}</p></div>
@@ -228,7 +228,6 @@ function openProjectNameOverlay(
             )
         }px`;
 
-    popover.dataset.i18nMigrated = '';
     popover.innerHTML = `
         <h3>${escapeHtml(projectsText('nameEditor.title'))}</h3>
 
@@ -286,7 +285,7 @@ function openProjectNameOverlay(
 
         if (!value)
         {
-            showToast(projectsText('toasts.nameEmpty'), { translated: true });
+            showToast(projectsText('toasts.nameEmpty'));
             return;
         }
 
@@ -303,7 +302,7 @@ function openProjectNameOverlay(
         closeProjectNameOverlay();
         renderOpenProject();
 
-        showToast(projectsText('toasts.nameUpdated'), { translated: true });
+        showToast(projectsText('toasts.nameUpdated'));
     };
 
     popover
@@ -414,7 +413,7 @@ function renderOpenProjectWithDiagnosticsBody()
             .filter(source => source.projectId === project.id)
             .length;
     sidebar.innerHTML = `
-        <div class="projects-open-sidebar" data-i18n-migrated>
+        <div class="projects-open-sidebar">
         ${renderProjectsLogoLockup()}
         <nav class="project-library-nav" aria-label="${text('sidebar.navigation')}">
           <div class="side-section-title">${text('sidebar.navigation')}</div>
@@ -453,7 +452,7 @@ function renderOpenProjectWithDiagnosticsBody()
 
     if (state.openSide === 'settings')
     {
-        main.innerHTML = `<div class="project-settings-view" data-i18n-migrated>${renderProjectSettings(project)}</div>`;
+        main.innerHTML = `<div class="project-settings-view">${renderProjectSettings(project)}</div>`;
         bindProjectSettingsControls();
         bindToasts(main);
         return;
@@ -462,13 +461,13 @@ function renderOpenProjectWithDiagnosticsBody()
     projectSettingsDraft = null;
 
     main.innerHTML = state.openSide === 'settings' ? `
-        <div class="page-grid open-project-page project-settings-page-grid" data-i18n-migrated>
+        <div class="page-grid open-project-page project-settings-page-grid">
           <section class="main-column project-settings-main">
             ${renderOpenProjectBody()}
           </section>
         </div>
       ` : `
-        <div class="page-grid open-project-page project-wide-hero-page" data-i18n-migrated>
+        <div class="page-grid open-project-page project-wide-hero-page">
           <section class="main-column">
             <div class="project-hero${projectCoverImageSource(project) ? ' has-image-cover' : ''}"
               ${projectCoverImageSource(project) ? `style="${projectHeroCoverStyleAttribute(project)}"` : ''}>
@@ -490,34 +489,34 @@ function renderOpenProjectWithDiagnosticsBody()
                       app-chip-row
                       app-chip-row--on-accent
                     ">
-                    <button data-i18n-skip class="app-chip app-chip--people" type="button" data-open-project-module="People">
+                    <button class="app-chip app-chip--people" type="button" data-open-project-module="People">
                       ${escapeHtml(renderProjectOverviewCount(getProjectPeopleCount(project.id), 'people'))}
                     </button>
 
-                    <button data-i18n-skip class="app-chip app-chip--photos" type="button" data-open-project-module="Albums">
+                    <button class="app-chip app-chip--photos" type="button" data-open-project-module="Albums">
                       ${escapeHtml(renderProjectOverviewCount(projectPhotoCount, 'photos'))}
                     </button>
 
-                    <button data-i18n-skip class="app-chip app-chip--files" type="button" data-open-project-module="Archive" data-open-project-archive-view="files">
+                    <button class="app-chip app-chip--files" type="button" data-open-project-module="Archive" data-open-project-archive-view="files">
                       ${escapeHtml(renderProjectOverviewCount(projectFileCount, 'files'))}
                     </button>
 
-                    <button data-i18n-skip class="app-chip app-chip--notes" type="button" data-open-project-module="Notes">
+                    <button class="app-chip app-chip--notes" type="button" data-open-project-module="Notes">
                       ${escapeHtml(renderProjectOverviewCount(projectNoteCount, 'notes'))}
                     </button>
 
-                    <button data-i18n-skip class="app-chip app-chip--places" type="button" data-open-project-module="Places">
+                    <button class="app-chip app-chip--places" type="button" data-open-project-module="Places">
                       ${escapeHtml(renderProjectOverviewCount(projectPlaceCount, 'places'))}
                     </button>
 
-                    <button data-i18n-skip class="app-chip app-chip--sources" type="button" data-open-project-module="Archive" data-open-project-archive-view="sources">
+                    <button class="app-chip app-chip--sources" type="button" data-open-project-module="Archive" data-open-project-archive-view="sources">
                       ${escapeHtml(renderProjectOverviewCount(projectSourceCount, 'sources'))}
                     </button>
                   </div>
                 </div>
                 <div class="project-hero-actions" aria-label="${text('hero.actions')}">
                   <button class="project-hero-action-button" type="button" disabled>${icon.import}<span>${text('library.importGedcom')}</span></button>
-                  <button class="project-hero-action-button" type="button" data-toast="${text('hero.exportPlaceholder')}" data-toast-translated>${icon.export}<span>${text('hero.export')}</span></button>
+                  <button class="project-hero-action-button" type="button" data-toast="${text('hero.exportPlaceholder')}">${icon.export}<span>${text('hero.export')}</span></button>
                   <button class="project-hero-action-button danger" type="button" id="deleteProject">${icon.trash}<span>${text('hero.delete')}</span></button>
                 </div>
               </div>
@@ -674,7 +673,7 @@ function runAfterProjectSettingsGuard(commit)
         return;
     }
     const text = key => escapeHtml(projectsText(key));
-    openModal(`<div class="modal project-settings-discard-modal" role="dialog" aria-modal="true" aria-labelledby="projectSettingsDiscardTitle" data-i18n-migrated>
+    openModal(`<div class="modal project-settings-discard-modal" role="dialog" aria-modal="true" aria-labelledby="projectSettingsDiscardTitle">
         <div class="modal-header"><h2 id="projectSettingsDiscardTitle">${text('settings.unsaved.title')}</h2></div>
         <div class="modal-body"><p>${text('settings.unsaved.message')}</p></div>
         <div class="modal-footer">
@@ -809,7 +808,7 @@ function bindProjectSettingsControls()
         control.addEventListener('input', updateProjectSettingsDirtyState));
     updateProjectSettingsDirtyState();
     main.querySelector('#moveProjectLocation')?.addEventListener('click', openMoveProjectModal);
-    main.querySelector('#createProjectBackup')?.addEventListener('click', () => showToast(projectsText('settings.location.backupUnavailable'), { translated: true }));
+    main.querySelector('#createProjectBackup')?.addEventListener('click', () => showToast(projectsText('settings.location.backupUnavailable')));
     const coverPreview = main.querySelector('#projectCoverPreview');
     bindProjectCoverPositioner(coverPreview, {
         getSource: () => projectSettingsCoverSource(projectSettingsDraft),
@@ -885,7 +884,7 @@ function saveProjectSettings()
 
     if (!name)
     {
-        showToast(projectsText('toasts.nameEmpty'), { translated: true });
+        showToast(projectsText('toasts.nameEmpty'));
         nameControl?.focus();
         return false;
     }
@@ -894,7 +893,7 @@ function saveProjectSettings()
     {
         if (!commitProjectCoverSelection(project.id, draft.coverSelection))
         {
-            showToast(projectsText('toasts.chooseCoverPhoto'), { translated: true });
+            showToast(projectsText('toasts.chooseCoverPhoto'));
             main.querySelector('[data-cover-photo]')?.focus();
             return false;
         }
@@ -914,7 +913,7 @@ function saveProjectSettings()
     updateProjectSettingsDirtyState();
     renderOpenProject();
 
-    showToast(projectsText('toasts.settingsSaved'), { translated: true });
+    showToast(projectsText('toasts.settingsSaved'));
     return true;
 }
 
@@ -924,7 +923,7 @@ function openMoveProjectModal()
     if (!project) return;
     const { safeTitle, path: currentPath } = projectExamplePath(project);
     const text = key => escapeHtml(projectsText(key));
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="moveProjectTitle" data-i18n-migrated>
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="moveProjectTitle">
         <div class="modal-header"><div><h2 id="moveProjectTitle">${text('move.title')}</h2><p>${text('settings.location.moveUnavailable')}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
         <div class="modal-body form-grid">
           <div class="field"><label>${text('move.current')}</label><input value="${escapeHtml(currentPath)}" disabled></div>
@@ -962,7 +961,7 @@ function renderProjectCollection(
             : 'project-list';
 
     return `
-        <div class="${cls}" data-i18n-migrated>
+        <div class="${cls}">
           ${list
                 .map(renderProjectCard)
                 .join('')}
@@ -1038,7 +1037,7 @@ function renderStartupRecentActivityCard()
     if (!groups.length)
     {
         return `
-            <div class="right-card" data-i18n-migrated>
+            <div class="right-card">
               <h2>${escapeHtml(projectsText('activity.title'))}</h2>
               <div class="project-activity-empty compact">
                 <strong>${escapeHtml(projectsText('activity.empty'))}</strong>
@@ -1049,7 +1048,7 @@ function renderStartupRecentActivityCard()
     }
 
     return `
-        <div class="right-card" data-i18n-migrated>
+        <div class="right-card">
           <h2>${escapeHtml(projectsText('activity.title'))}</h2>
 
           <div
@@ -1119,7 +1118,7 @@ function renderStartupRecentActivityCard()
                     "
                     type="button"
                     data-startup-activity-key="${escapeHtml(lookupKey)}"
-                    data-i18n-skip aria-label="${escapeHtml(ariaLabel)}">
+ aria-label="${escapeHtml(ariaLabel)}">
 
                     <span
                       class="
@@ -1375,7 +1374,7 @@ function renderOpenProjectOfflineCard(project)
         <div class="offline-card-titlebar"><h2>${text('sync.title')}</h2><span class="project-settings-coming-later">${text('comingLater')}</span></div>
         <div class="offline-card-body">
           ${renderProjectCloudSyncStatus()}
-        <button class="offline-card-learn text-action project-overview-link" type="button" data-toast="${text('sync.helpPlaceholder')}" data-toast-translated>
+        <button class="offline-card-learn text-action project-overview-link" type="button" data-toast="${text('sync.helpPlaceholder')}">
           <span class="project-overview-link-text">${text('sync.learnMore')}</span>
           <span class="project-overview-link-icon" aria-hidden="true">${icon.openlink}</span>
         </button>

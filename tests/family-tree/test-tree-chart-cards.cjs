@@ -22,7 +22,7 @@ const renderer = read('src/modules/family-tree/tree-renderer.js');
 const panel = read('src/modules/family-tree/person-panel.js');
 const sidebar = read('src/modules/people/sidebar.js');
 const panelStyles = read('src/modules/family-tree/person-panel.css');
-const focusLocalization = read('src/localization/family-people.js');
+const focusLocalization = ['locales/en/people.json', 'locales/en/tree.json', 'locales/ru/tree.json'].map(read).join('\n');
 const sample = { id: 'sample', projectId: 'p1', gender: 'female', names: { first: 'Edith', last: 'Whiskerfield', maiden: 'Purrington' } };
 const sampleHusband = { id: 'sample-husband', projectId: 'p1', gender: 'male', names: { first: 'Archibald', last: 'Whiskerfield' } };
 const sampleWithAffix = { id: 'sample-affix', projectId: 'p1', gender: 'female', names: { prefix: 'Lady', first: 'Edith', last: 'Whiskerfield', maiden: 'Purrington', suffix: 'II' } };
@@ -57,7 +57,6 @@ const context = vm.createContext({
         }
         return rec?.names?.[fieldPath] || '';
     },
-    translateText: value => value.replace(/Edith|Whiskerfield|Purrington/g, match => translations[match]),
     escapeHtml: value => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 });
 installI18n(context, { provenance: false });
@@ -717,7 +716,7 @@ vm.runInContext(`
         assert.ok(markup.includes('title="Show in Family Tree"'));
         assert.ok(markup.includes('type="button"'));
     }
-    assert.ok(focusLocalization.includes("'Show in Family Tree'"));
+    assert.ok(focusLocalization.includes('"Show in Family Tree"'));
     let focusClick, centerClick;
     const bindHero = new Function('setTreeFocusPerson', 'centerTreeOnPerson', 'showPersonInFamilyTree',
         bindTreePersonHeroFocus.toString() + '; return bindTreePersonHeroFocus;')(
@@ -826,9 +825,9 @@ vm.runInContext(`
     assert.ok(panelStyles.includes('--tree-hero-focus-size: 30px;'));
     assert.ok(panelStyles.includes('--tree-hero-focus-size: 44px;'));
     assert.ok(panelStyles.includes('@media (any-pointer: coarse)'));
-    assert.ok(focusLocalization.includes("'Focused':"));
-    assert.ok(focusLocalization.includes("'В фокусе'"));
-    assert.ok(focusLocalization.includes("'Focus on this person':"));
-    assert.ok(focusLocalization.includes("'Focused — center on screen':"));
+    assert.ok(focusLocalization.includes('"focused": "Focused"'));
+    assert.ok(focusLocalization.includes('"focused": "В фокусе"'));
+    assert.ok(focusLocalization.includes('"focusPerson": "Focus on this person"'));
+    assert.ok(focusLocalization.includes('"focusedCenter": "Focused — center on screen"'));
 `, context);
 console.log('Chart card geometry, projected semantic tiers, identity, dates, square portrait demand and action visibility contract passed.');

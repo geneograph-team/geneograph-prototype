@@ -308,7 +308,7 @@ function renderGeneographPlacePickerModal({
     return `
         <div
           class="modal resource-picker geneo-place-modal"
-          data-i18n-migrated
+
           data-resource-picker="places"
           role="dialog"
           aria-modal="true"
@@ -1916,7 +1916,7 @@ function geneoValidateRelativeConfiguration(relative, config, person = null)
     if (section?.tagName === 'DETAILS') section.open = true;
     const error = section?.querySelector('[data-geneo-relative-error]');
     if (error) { error.hidden = false; error.textContent = message; }
-    else showToast(message, { translated: true });
+    else showToast(message);
     section?.querySelector('select')?.focus();
     return false;
 }
@@ -2128,7 +2128,6 @@ function openGeneographRelativePopover(
         'relative-popover geneo-relative-popover';
 
     popover.id = 'relativePopover';
-    popover.setAttribute('data-i18n-migrated', '');
 
     popover.setAttribute(
         'role',
@@ -2689,7 +2688,7 @@ function renderGeneographPersonModal(
                 : geneoText('personDialog.addDescription');
     const birth = person?.birth || { ...emptyGenealogyDate('Exact date'), placeId: null, placeText: '' };
     const death = person?.death || { ...emptyGenealogyDate('Exact date'), placeId: null, placeText: '' };
-    return `<div class="modal add-person-modal geneo-person-modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="geneoPersonModalTitle">
+    return `<div class="modal add-person-modal geneo-person-modal" role="dialog" aria-modal="true" aria-labelledby="geneoPersonModalTitle">
         <div class="modal-header add-person-header">
           <div class="add-person-icon" aria-hidden="true">
             ${icon.people}
@@ -3191,8 +3190,7 @@ function commitGeneographPersonPossibleMatchDraft(
     )
     {
         showToast(
-            i18nT('people:editor.selectPossibleMatchFirst'),
-            { translated: true }
+            i18nT('people:editor.selectPossibleMatchFirst')
         );
         return;
     }
@@ -3260,8 +3258,7 @@ function commitGeneographPersonPossibleMatchDraft(
         {
             showToast(
                 validation.reason
-            || geneoText('connect.reasons.cannotCreate'),
-                { translated: true }
+            || geneoText('connect.reasons.cannotCreate')
             );
             return;
         }
@@ -3366,8 +3363,7 @@ function commitGeneographPersonPossibleMatchDraft(
     if (relative)
     {
         showToast(
-            connectedRelativeToast(name, relative.type),
-            { translated: true }
+            connectedRelativeToast(name, relative.type)
         );
         return;
     }
@@ -4513,7 +4509,7 @@ function renderGeneographAddImageModal({ focusSelector = '' } = {})
     const view = picker.addView;
 
     openModal(`<section class="modal resource-picker geneo-image-add-modal ${view === 'upload' ? `rp-upload-staging ${picker.uploadDrafts.length ? 'has-items' : ''}` : ''}" data-resource-picker="photos"
-      data-geneo-image-picker data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="geneoImagePickerTitle">
+      data-geneo-image-picker role="dialog" aria-modal="true" aria-labelledby="geneoImagePickerTitle">
       <header class="modal-header"><div><h2 id="geneoImagePickerTitle">${avatarMode ? escapeHtml(geneoText('pickers.changePhotoForName', { name: geneoPersonDisplayName(boardPerson) })) : escapeHtml(replacing ? geneoText('inspector.replaceImage') : geneoText('pickers.addImages'))}</h2>
         <p>${avatarMode ? escapeHtml(geneoText('pickers.thisPhotoWillAppearOnlyOn')) : escapeHtml(replacing ? geneoText('imagePicker.replaceDescription')
             : geneoText('pickers.selectProjectPhotosUploadNewImages'))}</p></div>
@@ -4593,7 +4589,7 @@ function renderGeneographImagePickerModal({
             ${picker.mode === 'add' && picker.uploadDrafts.length ? 'has-items' : ''}
           "
           data-geneo-image-picker
-          data-i18n-migrated
+
           role="dialog"
           aria-modal="true"
           aria-labelledby="geneoImagePickerTitle">
@@ -5389,7 +5385,7 @@ function applyGeneographImagePickerSelection()
         });
     }
 
-    showToast(message, { translated: true });
+    showToast(message);
 }
 
 function bindGeneographImagePickerModal()
@@ -5602,7 +5598,6 @@ function bindGeneographAddImageModal()
         const panel = document.createElement('section');
         panel.className = 'rp-filter-panel';
         panel.setAttribute('role', 'dialog');
-        panel.setAttribute('data-i18n-migrated', '');
         panel.setAttribute('aria-label', i18nT('shared:picker.filters'));
         panel.innerHTML = `<h3>${i18nT('shared:picker.filters')}</h3>${rpPhotoFilterFieldsMarkup(geneoImagePickerProjectId(), picker.filters, { tagged: picker.mode === 'avatar' })}
           <div class="rp-filter-actions"><button class="button secondary" type="button" data-geneo-clear-filters>${i18nT('shared:picker.clearFilters')}</button>
@@ -5742,7 +5737,7 @@ function renderGeneographAvatarAdjustModal()
     const region = normalizeFaceRegion(picker.avatarRegion, FACE_REGION_MIN) || { ...FACE_REGION_DEFAULT };
     picker.avatarRegion = region;
     const preview = () => renderPersonPhotoRegionMedia(photo, region);
-    openModal(`<div class="modal person-photo-picker-modal geneo-avatar-picker-modal" data-geneo-image-picker data-geneo-avatar-adjust data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="geneoAvatarAdjustTitle">
+    openModal(`<div class="modal person-photo-picker-modal geneo-avatar-picker-modal" data-geneo-image-picker data-geneo-avatar-adjust role="dialog" aria-modal="true" aria-labelledby="geneoAvatarAdjustTitle">
       <div class="modal-header"><div><h2 id="geneoAvatarAdjustTitle">${escapeHtml(geneoText('pickers.changePhotoForName', { name: geneoPersonDisplayName(person) }))}</h2><p>${escapeHtml(geneoText('pickers.thisPhotoWillAppearOnlyOn'))}</p></div>
         <button class="close-button" type="button" data-geneo-avatar-cancel aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
       <div class="modal-body person-photo-picker-body">

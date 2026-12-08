@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const ELK = require('elkjs/lib/elk.bundled.js');
 const { installI18n } = require('../shared/i18n-test-context.cjs');
 
-const context = vm.createContext({ performance, document: { addEventListener() {} }, t: value => value, translateText: value => value,
+const context = vm.createContext({ performance, document: { addEventListener() {} }, t: value => value,
     escapeHtml: value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
     clampNumber: (value, min, max) => Math.min(max, Math.max(min, value)) });

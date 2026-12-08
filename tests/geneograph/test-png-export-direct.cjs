@@ -265,7 +265,6 @@ async function runTest()
             return '<svg class="geneo-connections"></svg>';
         },
         renderGeneographObject: node => `<article class="geneo-node">${node.id}</article>`,
-        localizeUI() {},
         syncGeneographPersonCardTextFit() {},
         getComputedStyle: () => ({ getPropertyValue: () => '#2b7a58' }),
         htmlToImage: {

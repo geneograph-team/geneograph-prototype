@@ -22,7 +22,7 @@ function openGeneographBoardChooser(personIds)
         ? geneoText('transfer.descriptionOne', { name: personDisplayName(getPerson(ids[0])) })
         : geneoText('transfer.descriptionMany', { count: ids.length });
     const tx = key => escapeHtml(geneoText(key));
-    openModal(`<div class="modal geneo-transfer-modal geneo-board-chooser-modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="geneoBoardChooserTitle">
+    openModal(`<div class="modal geneo-transfer-modal geneo-board-chooser-modal" role="dialog" aria-modal="true" aria-labelledby="geneoBoardChooserTitle">
         <div class="modal-header"><div><h2 id="geneoBoardChooserTitle">${tx('transfer.chooseBoard')}</h2><p>${escapeHtml(description)}</p></div><button class="close-button" type="button" data-close aria-label="${tx('library.close')}">${icon.close}</button></div>
         <div class="geneo-transfer-body"><div class="geneo-transfer-search"><label for="geneoBoardSearch">${tx('transfer.searchBoards')}</label><div class="search-input">${icon.search}<input id="geneoBoardSearch" type="search" autocomplete="off" placeholder="${tx('transfer.searchBoards')}" data-geneo-board-search></div></div>
           <label class="geneo-transfer-check"><input type="checkbox" data-geneo-include-archived> ${tx('transfer.includeArchived')}</label><div class="geneo-transfer-list" role="radiogroup" aria-label="${tx('transfer.boards')}" data-geneo-board-list></div>

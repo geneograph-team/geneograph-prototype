@@ -25,7 +25,7 @@ function renderAlbumsActiveFilterbar()
               aria-label="${escapeHtml(sharedFilterRemoveValueLabel(label))}" title="${escapeHtml(albumsText('filters.remove'))}">${icon.close}</button>
           </span>`).join('');
 
-    return `<div class="albums-active-filterbar" data-i18n-migrated aria-label="${escapeHtml(albumsText('filters.active'))}">
+    return `<div class="albums-active-filterbar" aria-label="${escapeHtml(albumsText('filters.active'))}">
           ${chipMarkup}
           <span class="active-filter-actions">
             <button class="text-action" type="button" id="albumsClearFilters">${escapeHtml(albumsText('filters.clearAll'))}</button>
@@ -98,7 +98,7 @@ function openAlbumsFilterPopover(
     );
 
     popover.setAttribute('aria-label', albumsText('filters.title'));
-    popover.innerHTML = `<div class="shared-filter-panel-header" data-i18n-migrated>
+    popover.innerHTML = `<div class="shared-filter-panel-header">
           <div>
             <h3>${escapeHtml(albumsText('filters.title'))}</h3>
             <p>${escapeHtml(albumsText('filters.intro'))}</p>
@@ -107,7 +107,7 @@ function openAlbumsFilterPopover(
             aria-label="${escapeHtml(i18nT('common:actions.close'))}" data-albums-filter-close>${icon.close}</button>
         </div>
         <div class="shared-filter-panel-body">${renderAlbumsFilterFields(filters, 'albums-popover-filter')}</div>
-        <div class="shared-filter-panel-footer" data-i18n-migrated>
+        <div class="shared-filter-panel-footer">
           <button class="text-action" type="button" data-albums-filter-reset>${escapeHtml(albumsText('filters.clear'))}</button>
           <div class="shared-filter-panel-actions">
             <button class="button secondary" type="button" data-albums-filter-cancel>${escapeHtml(i18nT('common:actions.cancel'))}</button>

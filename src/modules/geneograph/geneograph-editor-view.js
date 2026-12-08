@@ -226,7 +226,7 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
         diagram.canvas.alwaysShowSockets ? 'show-sockets' : ''
     ].filter(Boolean).join(' ');
     geneoCanvasRuntime.suppressEdgeExpansion = true;
-    const markup = () => `<section class="geneo-editor" data-i18n-migrated>
+    const markup = () => `<section class="geneo-editor">
       <div
         class="geneo-editor-toolbar"
         role="toolbar"
@@ -2250,8 +2250,7 @@ function activateGeneographPlacementToolWithDiagnosticsBody(
             : geneoText('create.' + (type === 'panel' ? 'panelHint' : type === 'sticky' ? 'stickyHint' : 'textHint'));
 
     showToast(
-        instruction,
-        { translated: true }
+        instruction
     );
 }
 

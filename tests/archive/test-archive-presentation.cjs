@@ -63,7 +63,7 @@ const context = vm.createContext({
     archiveDiagnosticMeasure: (_trace, _stage, fn) => fn(),
     archiveDiagnosticMounted() {},
     renderArchiveInspector: () => '<aside>Inspector</aside>',
-    bindArchiveControls() { binds++; }, localizeUI() {},
+    bindArchiveControls() { binds++; },
     appNavigationObserve() { navigation++; },
     renderArchiveMain() { full++; },
     archiveDiagnosticRun: (_kind, fn) => fn(),

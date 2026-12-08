@@ -1509,7 +1509,7 @@ function renderConnectedFileList({
     {
         return `
           <div
-            data-i18n-migrated
+
             class="
               connected-file-empty
             ">
@@ -1549,7 +1549,7 @@ function renderConnectedFileList({
 
     return `
         <div
-          data-i18n-migrated
+
           class="
             connected-file-list
           ">
@@ -1682,7 +1682,7 @@ function openConnectedFileUnlinkConfirm({
         })
     )
     {
-        showToast(archiveText('toasts.fileNoLongerLinked'), { translated: true });
+        showToast(archiveText('toasts.fileNoLongerLinked'));
 
         return;
     }
@@ -1694,7 +1694,7 @@ function openConnectedFileUnlinkConfirm({
 
     if (!contextRecord)
     {
-        showToast(archiveText('toasts.linkedRecordNotFound'), { translated: true });
+        showToast(archiveText('toasts.linkedRecordNotFound'));
 
         return;
     }
@@ -1717,7 +1717,7 @@ function openConnectedFileUnlinkConfirm({
           "
           role="dialog"
           aria-modal="true"
-          data-i18n-migrated
+
           aria-labelledby="connectedFileUnlinkTitle">
 
           <div class="modal-header">
@@ -1822,7 +1822,7 @@ function openConnectedFileUnlinkConfirm({
 
                 if (!unlinked)
                 {
-                    showToast(archiveText('toasts.fileNotUnlinked'), { translated: true });
+                    showToast(archiveText('toasts.fileNotUnlinked'));
 
                     return;
                 }
@@ -1846,7 +1846,7 @@ function openConnectedFileUnlinkConfirm({
                     render();
                 }
 
-                showToast(archiveText(`connectedFiles.unlinked.${contextType}`), { translated: true });
+                showToast(archiveText(`connectedFiles.unlinked.${contextType}`));
             }
         );
 }

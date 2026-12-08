@@ -26,7 +26,7 @@ function openPeopleColumnsModal()
         </label>`).join('')}</div>
     </fieldset>`).join('');
 
-    openModal(`<div class="modal people-columns-modal" role="dialog" aria-modal="true" aria-labelledby="peopleColumnsTitle" data-i18n-migrated>
+    openModal(`<div class="modal people-columns-modal" role="dialog" aria-modal="true" aria-labelledby="peopleColumnsTitle">
         <header class="modal-header">
             <div><h2 id="peopleColumnsTitle">${escapeHtml(peopleText('filters.columnsTitle'))}</h2>
             <p>${escapeHtml(peopleText('filters.columnsHelp'))}</p></div>
@@ -138,7 +138,6 @@ function openPeopleFilterPopover(
         'aria-label',
         peopleText('filters.filterPeopleTitle')
     );
-    popover.dataset.i18nMigrated = 'true';
 
     popover.innerHTML = `
         <div
@@ -520,7 +519,7 @@ function openPeopleSavedViewModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby="peopleSavedViewModalTitle"
-          data-i18n-migrated>
+>
 
           <div class="modal-header">
             <div>
@@ -877,7 +876,6 @@ function openPeopleSavedViewMenu(viewId, anchor)
 
     menu.className = 'menu-popover app-action-menu';
     menu.id = 'projectMenu';
-    menu.dataset.i18nMigrated = 'true';
     menu.setAttribute('role', 'menu');
     menu.setAttribute('aria-label', `${peopleText('common.actionsFor')} ${viewName}`);
 
@@ -953,7 +951,7 @@ function openDeletePeopleFilterConfirm(viewId)
           role="dialog"
           aria-modal="true"
           aria-labelledby="deletePeopleFilterTitle"
-          data-i18n-migrated>
+>
 
           <div class="modal-header">
             <div>
@@ -1100,7 +1098,6 @@ function openPeopleActionsMenu(
 
     menu.id = 'projectMenu';
     menu.dataset.personId = personId;
-    menu.dataset.i18nMigrated = 'true';
 
     menu.setAttribute(
         'role',

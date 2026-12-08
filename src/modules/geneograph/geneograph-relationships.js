@@ -210,7 +210,7 @@ function commitGeneographConnection(source, target)
     {
         geneoConnectionToolRuntime.offerVisual = geneoConnectionToolRuntime.purpose !== 'visual'
             && Boolean(source.nodeId && target.nodeId && source.nodeId !== target.nodeId);
-        showToast(result.reason, { translated: true }); return false;
+        showToast(result.reason); return false;
     }
     const diagram = selectedGeneographDiagram();
     const duplicate = geneoConnectionCandidateExists(source, target, result.kind);
@@ -236,7 +236,7 @@ function openGeneoMakeVisualConfirmation(connection)
     const parents = (family?.partnerIds || []).map(id => selectedGeneographDiagram().nodes.find(node => node.type === 'person' && node.personId === id)).filter(Boolean);
     const needsParent = Boolean(connection.source.familyId || connection.target.familyId);
     if (needsParent && !parents.length) { geneoToast('makeVisual.needsParent'); return; }
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="geneoVisualTitle" data-i18n-migrated><div class="modal-header"><h2 id="geneoVisualTitle">${escapeHtml(geneoText('makeVisual.title'))}</h2><button type="button" class="close-button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><p>${escapeHtml(geneoText('makeVisual.body'))}</p>${connection.kind === 'family-partner' && family?.children.length ? `<p>${escapeHtml(geneoText('makeVisual.sharedChildren'))}</p>` : ''}${needsParent ? `<div class="field"><label for="geneoVisualParent">${escapeHtml(geneoText('makeVisual.connectFrom'))}</label><select id="geneoVisualParent">${parents.map(node => `<option value="${escapeHtml(node.id)}" data-user-content>${escapeHtml(geneoNodeTitle(node))}</option>`).join('')}</select></div>` : ''}</div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button primary" type="button" data-geneo-confirm-visual>${escapeHtml(geneoText('makeVisual.confirm'))}</button></div></div>`);
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="geneoVisualTitle"><div class="modal-header"><h2 id="geneoVisualTitle">${escapeHtml(geneoText('makeVisual.title'))}</h2><button type="button" class="close-button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><p>${escapeHtml(geneoText('makeVisual.body'))}</p>${connection.kind === 'family-partner' && family?.children.length ? `<p>${escapeHtml(geneoText('makeVisual.sharedChildren'))}</p>` : ''}${needsParent ? `<div class="field"><label for="geneoVisualParent">${escapeHtml(geneoText('makeVisual.connectFrom'))}</label><select id="geneoVisualParent">${parents.map(node => `<option value="${escapeHtml(node.id)}" data-user-content>${escapeHtml(geneoNodeTitle(node))}</option>`).join('')}</select></div>` : ''}</div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button primary" type="button" data-geneo-confirm-visual>${escapeHtml(geneoText('makeVisual.confirm'))}</button></div></div>`);
     modalBackdrop.querySelector('[data-geneo-confirm-visual]')?.addEventListener('click', () =>
     {
         if (selectedGeneographBoard()?.id !== boardId || geneoSnapshot() !== snapshot)

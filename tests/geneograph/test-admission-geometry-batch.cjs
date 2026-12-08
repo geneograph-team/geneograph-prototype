@@ -20,7 +20,7 @@ const document = {createElement: () => ({content:{}, set innerHTML(value) {
 let indexes = 0, connectors = 0;
 const geneoNodeEffectiveVisible = () => true;
 const renderGeneographObject = node => node.id;
-const localizeUI = () => {}, bindGeneographCanvasObjects = () => {};
+const bindGeneographCanvasObjects = () => {};
 const syncGeneographAutoPersonCardHeights = (nodes, changed) => changed(nodes);
 const syncGeneographPersonCardTextFit = () => {}, syncGeneographAutoPlaceSizes = () => {};
 const geneoUpdateSceneGeometry = nodes => { indexes += nodes.length; };

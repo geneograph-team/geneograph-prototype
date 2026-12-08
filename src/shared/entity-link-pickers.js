@@ -41,7 +41,6 @@ function openSinglePersonPickerWithDiagnosticsBody({ parent, anchor, subtitle, c
 {
     const dialog = document.createElement('dialog');
     dialog.className = 'modal photo-people-modal notes-people-modal single-person-picker';
-    dialog.setAttribute('data-i18n-migrated', '');
     dialog.setAttribute('aria-labelledby', 'singlePersonPickerTitle');
     dialog.innerHTML = `<header class="modal-header"><div><h2 id="singlePersonPickerTitle">${escapeHtml(i18nT('shared:linkModals.selectPerson'))}</h2>
         <p data-user-content>${escapeHtml(subtitle)}</p></div><button type="button" class="close-button" data-single-person-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></header>
@@ -617,7 +616,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
             notes-people-modal
             ${imageArea ? 'archive-person-area-modal' : ''}
           "
-          data-i18n-migrated
+
           role="dialog"
           aria-modal="true"
           aria-labelledby="notesPeopleTitle">
@@ -950,7 +949,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
                 const removed = [...initialSelectedIds].filter(id => !selectedIds.has(id)).length;
                 const message = rpLinkChangeMessage('people', added, removed)
                     || (areaChanged() ? i18nT('shared:links.connectionsUpdated') : '');
-                if (message) showToast(message, { translated: true });
+                if (message) showToast(message);
             }
         }
     );
@@ -1021,8 +1020,7 @@ function openNotesPeopleModal()
               if (!currentNote)
               {
                   showToast(
-                      i18nT('shared:linkModals.noteUnavailable'),
-                      { translated: true }
+                      i18nT('shared:linkModals.noteUnavailable')
                   );
 
                   return false;
@@ -1148,8 +1146,7 @@ function openArchiveFilesPeopleModal(
                   if (!currentFile)
                   {
                       showToast(
-                          i18nT('shared:linkModals.fileUnavailable'),
-                          { translated: true }
+                          i18nT('shared:linkModals.fileUnavailable')
                       );
 
                       return false;
@@ -1182,8 +1179,7 @@ function openArchiveFilesPeopleModal(
               if (!result.ok)
               {
                   showToast(
-                      i18nT('shared:linkModals.noPeopleLinked'),
-                      { translated: true }
+                      i18nT('shared:linkModals.noPeopleLinked')
                   );
 
                   return false;
@@ -2225,7 +2221,7 @@ function openEventLinkModal({
                     : 'is-showing-people'
             }
           "
-          data-i18n-migrated
+
           role="dialog"
           aria-modal="true"
           aria-labelledby="notesEventsTitle">
@@ -2661,7 +2657,7 @@ function openEventLinkModal({
                 afterSave();
 
                 const message = rpLinkedCountMessage('events', nextIds.length);
-                if (message) showToast(message, { translated: true });
+                if (message) showToast(message);
             }
         }
     );
@@ -2751,8 +2747,7 @@ function openNotesEventsModal()
               if (!currentNote)
               {
                   showToast(
-                      i18nT('shared:linkModals.noteUnavailable'),
-                      { translated: true }
+                      i18nT('shared:linkModals.noteUnavailable')
                   );
 
                   return false;
@@ -2890,8 +2885,7 @@ function openArchiveFilesEventsModal(
                   if (!currentFile)
                   {
                       showToast(
-                          i18nT('shared:linkModals.fileUnavailable'),
-                          { translated: true }
+                          i18nT('shared:linkModals.fileUnavailable')
                       );
 
                       return false;
@@ -2925,8 +2919,7 @@ function openArchiveFilesEventsModal(
               if (!result.ok)
               {
                   showToast(
-                      i18nT('shared:linkModals.noEventsLinked'),
-                      { translated: true }
+                      i18nT('shared:linkModals.noEventsLinked')
                   );
 
                   return false;

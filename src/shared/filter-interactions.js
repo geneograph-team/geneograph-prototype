@@ -568,7 +568,7 @@ function bindSharedFilterFields(
                     data-shared-filter-remove="${
                         escapeHtml(value)
                     }"
-                    data-i18n-skip
+
                     aria-label="${
                         escapeHtml(
                             sharedFilterRemoveValueLabel(

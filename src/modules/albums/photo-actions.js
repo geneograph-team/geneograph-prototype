@@ -167,7 +167,7 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
             albums-lightbox-modal
             ${archiveMode ? 'archive-unified-image-modal' : ''}
           "
-          data-i18n-migrated
+
           role="dialog"
           aria-modal="true"
           aria-labelledby="
@@ -636,7 +636,6 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
         const overlay = document.createElement('div');
         overlay.id = 'photoPeoplePreviewRemovalOverlay';
         overlay.className = 'add-person-mini-backdrop';
-        overlay.dataset.i18nMigrated = '';
         overlay.innerHTML = `<div class="add-person-mini-card" role="alertdialog" aria-modal="true" aria-labelledby="photoPeoplePreviewRemovalTitle">
             <div class="add-person-mini-head"><h3 id="photoPeoplePreviewRemovalTitle">${escapeHtml(albumsText('lightbox.removeTagTitle'))}</h3></div>
             <div class="add-person-mini-body"><p>${escapeHtml(albumsText('lightbox.removeTagQuestion', { name: personName(person) }))}</p>
@@ -654,7 +653,7 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
                 selectedIds.delete(personId);
                 if (!savePeople([...selectedIds])) {
                     selectedIds.add(personId);
-                    showToast(albumsText('toasts.linkNotSaved'), { translated: true });
+                    showToast(albumsText('toasts.linkNotSaved'));
                     refresh();
                     return;
                 }
@@ -835,7 +834,7 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
                 selectedIds.add(personId);
                 if (!savePeople([...selectedIds])) {
                     selectedIds.delete(personId);
-                    showToast(albumsText('toasts.linkNotSaved'), { translated: true });
+                    showToast(albumsText('toasts.linkNotSaved'));
                     return;
                 }
                 activeRegionPersonId = personId;
@@ -1012,7 +1011,7 @@ function openPhotoUnlinkConfirm({
 {
     if (!photo || typeof onConfirm !== 'function') return;
     const photoLabel = photoDisplayTitle(photo) || photo.name || albumsText('photo.untitled');
-    modalOpener(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="photoUnlinkTitle" data-i18n-migrated>
+    modalOpener(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="photoUnlinkTitle">
         <div class="modal-header">
           <div>
             <h2 id="photoUnlinkTitle">${escapeHtml(albumsText('unlink.title'))}</h2>
@@ -1085,7 +1084,7 @@ function removePhotoPersonTag(photoId, personId)
             if (!removed) return;
 
             renderAfterPersonConnectedResourcesChanged();
-            showToast(albumsText('toasts.personTagRemoved'), { translated: true });
+            showToast(albumsText('toasts.personTagRemoved'));
         }
     });
 }
@@ -1270,7 +1269,7 @@ function deletePhotosPermanently(
                 });
                 if (!asset?.src)
                 {
-                    showToast(albumsText('toasts.linkedPhotoUnavailable'), { translated: true });
+                    showToast(albumsText('toasts.linkedPhotoUnavailable'));
                     return;
                 }
                 assetsByPhoto.set(photo.id, asset);
@@ -1549,7 +1548,7 @@ function deletePhotosPermanently(
     ensureSelectedAlbumPhoto();
     renderAlbums();
 
-    showToast(albumsText('toasts.photosDeleted', { count: photos.length }), { translated: true });
+    showToast(albumsText('toasts.photosDeleted', { count: photos.length }));
 }
 
 function openDeletePhotoConfirm(photoIds)
@@ -1562,7 +1561,7 @@ function openDeletePhotoConfirm(photoIds)
         ? `<strong data-user-content>${escapeHtml(photoDisplayTitle(photos[0]) || albumsText('photo.untitled'))}</strong>`
         : `<strong>${escapeHtml(albumsText('deletePhotos.selected', { count }))}</strong>`;
 
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePhotoTitle" data-i18n-migrated>
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePhotoTitle">
         <div class="modal-header">
           <div>
             <h2 id="deletePhotoTitle">${escapeHtml(albumsText('deletePhotos.title', { count }))}</h2>
@@ -1686,7 +1685,6 @@ function mountAlbumsActionMenu(
     menu.className =
         `menu-popover app-action-menu ${className}`.trim();
     menu.id = 'projectMenu';
-    menu.dataset.i18nMigrated = '';
     menu.setAttribute('role', 'menu');
 
     menu.innerHTML = markup;
@@ -1762,7 +1760,7 @@ function openAlbumsInspectorMenu(
                 action === 'save-copy'
             )
             {
-                showToast(albumsText('toasts.saveCopyUnavailable'), { translated: true });
+                showToast(albumsText('toasts.saveCopyUnavailable'));
 
                 return;
             }
@@ -1809,7 +1807,7 @@ function clearPersonPrimaryPhoto(
     person.primaryPhotoCrop = null;
 
     renderAlbums();
-    showToast(albumsText('toasts.primaryPhotoRemoved'), { translated: true });
+    showToast(albumsText('toasts.primaryPhotoRemoved'));
 }
 
 function openAlbumsPhotoPersonMenu(

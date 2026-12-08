@@ -197,7 +197,7 @@ function renderRepeatableFactReadOnly(person, tag, preferredId = profileFactReco
         profileFactRecordIds.delete(tag);
         const [heading, action] = emptyTextMap[tag] || [peopleText('profile.notRecorded'), peopleText('profile.addFact')];
         const glyph = addPersonFactDefinition(repeatableFactKind(tag)).icon;
-        return `<div class="profile-fact-empty" data-i18n-migrated>
+        return `<div class="profile-fact-empty">
             <span class="profile-fact-empty-icon" aria-hidden="true">${glyph}</span>
             <h4>${escapeHtml(heading)}</h4>
             <button class="button primary" type="button" data-profile-new-fact="${tag}">${icon.plus}${escapeHtml(action)}</button>
@@ -246,7 +246,7 @@ function renderRepeatableFactReadOnly(person, tag, preferredId = profileFactReco
         <button type="button" class="control-icon-button" data-profile-fact-step="1"
             data-profile-fact-id="${escapeHtml(records[index + 1]?.id || '')}" aria-label="${escapeHtml(peopleText('facts.nextFact'))}" ${index === records.length - 1 ? 'disabled' : ''}>${icon.chevron}</button>
     </div>` : '';
-    return `<section class="profile-info-block repeatable-fact-summary" data-profile-fact-tag="${tag}" data-i18n-migrated>
+    return `<section class="profile-info-block repeatable-fact-summary" data-profile-fact-tag="${tag}">
         <header class="profile-fact-heading">
             <h4 ${tag === 'FACT' ? `data-user-content tabindex="0" title="${title}"` : ''}>${title}</h4>
             ${navigation}

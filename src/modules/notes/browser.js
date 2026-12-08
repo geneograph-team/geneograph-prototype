@@ -247,7 +247,7 @@ function renderNotesSidebar()
         <nav
           class="notes-sidebar"
           aria-label="${escapeHtml(notesText('nav.label'))}"
-          data-i18n-migrated>
+>
 
           <div data-notes-tour-target="navigation">
             <div class="side-section-title">
@@ -348,7 +348,7 @@ function renderNotesContextFilterBar()
         <div
           class="resource-person-filterbar"
           aria-label="${escapeHtml(notesText('filters.activeContext'))}"
-          data-i18n-migrated>
+>
 
           <span
             class="
@@ -402,7 +402,7 @@ function renderNotesBrowserPane(
           class="notes-browser-pane${notesBulkSelection.ids.size ? ' has-bulk-selection' : ''}"
           aria-label="${escapeHtml(notesText('browser.label'))}">
 
-          <header class="notes-browser-header" data-i18n-migrated>
+          <header class="notes-browser-header">
             <div class="notes-browser-top">
               <div class="notes-browser-title">
                 <h1 class="app-page-title"${state.notesView === 'collection' ? ' data-user-content' : ''}>
@@ -522,7 +522,7 @@ function renderNotesBrowserPane(
             ${renderNotesBulkBar()}
           </header>
 
-          <div class="notes-browser-scroll" data-i18n-migrated>
+          <div class="notes-browser-scroll">
             ${
                 list.length
                     ? renderNotesListView(
@@ -935,7 +935,7 @@ function openNotesFilterMenu(anchor)
     menu.className = 'notes-filter-popover';
     menu.id = 'projectMenu';
     menu.innerHTML = `
-        <div class="notes-filter-popover-head" data-i18n-migrated>
+        <div class="notes-filter-popover-head">
           <strong>${escapeHtml(notesText('filters.button'))}</strong>
           <span>${escapeHtml(notesText('filters.popoverHint'))}</span>
         </div>
@@ -946,7 +946,7 @@ function openNotesFilterMenu(anchor)
               prefix: 'notes-popover-filter'
           })}
         </div>
-        <div class="notes-filter-popover-footer" data-i18n-migrated>
+        <div class="notes-filter-popover-footer">
           <button class="button secondary" type="button" data-notes-filter-reset>${escapeHtml(notesText('filters.reset'))}</button>
           <button class="button primary" type="button" data-notes-filter-apply>${escapeHtml(notesText('filters.apply'))}</button>
         </div>
@@ -1049,7 +1049,7 @@ function renderConnectedNoteList({
         );
 
     return `
-        <div class="relationship-list notes-related-list connected-note-list" data-i18n-migrated>
+        <div class="relationship-list notes-related-list connected-note-list">
           ${visible.map(note => renderRelatedNoteRelationItem({
               note,
               openAttributes: `
@@ -1200,8 +1200,7 @@ function openConnectedNoteUnlinkConfirm({
     if (!note)
     {
         showToast(
-            notesText('toasts.noteNotFound'),
-            { translated: true }
+            notesText('toasts.noteNotFound')
         );
 
         return;
@@ -1227,8 +1226,7 @@ function openConnectedNoteUnlinkConfirm({
     )
     {
         showToast(
-            notesText('toasts.noLongerLinked'),
-            { translated: true }
+            notesText('toasts.noLongerLinked')
         );
 
         return;
@@ -1244,8 +1242,7 @@ function openConnectedNoteUnlinkConfirm({
     if (!contextRecord)
     {
         showToast(
-            notesText('toasts.linkedRecordNotFound'),
-            { translated: true }
+            notesText('toasts.linkedRecordNotFound')
         );
 
         return;
@@ -1268,7 +1265,7 @@ function openConnectedNoteUnlinkConfirm({
           role="dialog"
           aria-modal="true"
           aria-labelledby="connectedNoteUnlinkTitle"
-          data-i18n-migrated>
+>
 
           <div class="modal-header">
             <div>
@@ -1362,8 +1359,7 @@ function openConnectedNoteUnlinkConfirm({
                 if (!unlinked)
                 {
                     showToast(
-                        notesText('toasts.unlinkFailed'),
-                        { translated: true }
+                        notesText('toasts.unlinkFailed')
                     );
 
                     return;
@@ -1379,8 +1375,7 @@ function openConnectedNoteUnlinkConfirm({
                 });
 
                 showToast(
-                    noteEntityText(contextType, 'unlinked'),
-                    { translated: true }
+                    noteEntityText(contextType, 'unlinked')
                 );
             }
         );
@@ -1666,7 +1661,7 @@ function renderNotesRightPanel(
           <aside
             class="notes-right-rail"
             aria-label="${escapeHtml(notesText('editor.collapsedLabel'))}"
-            data-i18n-migrated>
+>
             <button
               class="notes-editor-restore"
               type="button"
@@ -1980,7 +1975,7 @@ function renderNoteEditorContent(
 
     return `
         <article class="notes-editor-card">
-          <header class="notes-editor-header" data-i18n-migrated>
+          <header class="notes-editor-header">
             <div class="notes-editor-topline">
               <div class="notes-editor-navigation">
                 <button
@@ -2059,7 +2054,7 @@ function renderNoteEditorContent(
 
           <div class="notes-editor-body">
             <div class="notes-editor-writing">
-              <div class="notes-rich-editor-shell" data-i18n-migrated>
+              <div class="notes-rich-editor-shell">
                 <span
                   class="notes-rich-editor-label"
                   id="notesBodyLabel">
@@ -2093,7 +2088,7 @@ function renderNoteEditorContent(
               </div>
             </div>
 
-            <div class="notes-editor-sections" data-i18n-migrated>
+            <div class="notes-editor-sections">
               ${renderNoteCollectionsSection(
                     note
                 )}
@@ -2550,7 +2545,7 @@ function renderEventRelationItem({
             relation-row
             notes-event-item
           "
-          data-i18n-migrated>
+>
 
           ${
                 readOnly
@@ -3214,7 +3209,7 @@ function renderRelatedNoteRelationItem({
             relation-row
             notes-related-item
           "
-          data-i18n-migrated>
+>
 
           ${
                 readOnly

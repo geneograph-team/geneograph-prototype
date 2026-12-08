@@ -10,47 +10,18 @@ const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'src/index.html'), 'utf8');
 const files = [...html.matchAll(/<script src="(localization\/[^"]+\.js)" defer><\/script>/g)]
     .map(match => match[1]);
-const i18nIndex = files.indexOf('localization/i18n.js');
-const catalogIndex = files.indexOf('localization/catalog.js');
-
-assert.ok(i18nIndex >= 0, 'i18next adapter (localization/i18n.js) must be loaded in index.html');
-assert.ok(catalogIndex >= 0, 'Localization catalog must be loaded in index.html');
-assert.ok(i18nIndex < files.indexOf('localization/runtime.js'),
-    'i18next adapter must load before localization/runtime.js');
-assert.ok(files.includes('localization/shared-projects.js'), 'Shared dictionary missing');
-assert.ok(files.includes('localization/notes-places-terms.js'), 'Places dictionary missing');
-assert.ok(catalogIndex < files.indexOf('localization/runtime.js'),
-    'Localization catalog must load before its runtime');
+assert.deepEqual(files, ['localization/i18n.js', 'localization/sample-provenance.js'],
+    'index.html must load the i18next adapter, then sample provenance, and no legacy localization runtime');
 
 const sandbox = vm.createContext({});
-for (const filename of files.slice(0, catalogIndex + 1))
+for (const filename of files)
 {
-    if (filename === 'localization/i18n.js') continue;
-    // Execute all legacy dictionaries with shared global lexical bindings, just as
-    // classic deferred scripts do in the browser.
+    // Execute with shared global lexical bindings, just as classic deferred scripts do in the browser.
     const source = fs.readFileSync(path.join(root, 'src', filename), 'utf8');
     vm.runInContext(source, sandbox, { filename });
 }
-
-const counters = vm.runInContext('({'
-    + 'ui: Object.keys(RU_UI).length,'
-    + 'data: Object.keys(RU_DATA).length,'
-    + 'exact: Object.keys(RU_EXACT).length,'
-    + "draft: RU_UI['Draft place position'],"
-    + "ready: RU_EXACT['Draft place position']"
-    + '})', sandbox);
-assert.ok(counters.ui > 1000, 'RU_UI should contain populated translations');
-assert.ok(counters.data > 100, 'RU_DATA should contain populated translations');
-assert.equal(counters.exact, counters.ui + counters.data,
-    'RU_EXACT should contain every UI and data translation without collisions');
-assert.equal(counters.draft, 'Черновая позиция места');
-assert.equal(counters.ready, counters.draft);
-
-// Ensure the duplicate-key guard itself still rejects overlapping blocks.
-assert.throws(() => vm.runInContext(
-    "buildLocalizationMap('test', { a: { test: 'one' }, b: { test: 'two' } })",
-    sandbox
-), /Duplicate localization key "test"/);
+assert.equal(vm.runInContext("i18nNormalizeLanguage('ru-RU')", sandbox), 'ru');
+assert.equal(vm.runInContext("i18nNormalizeLanguage('de')", sandbox), 'en');
 
 // Validate Phase 1 i18next JSON catalogs & Fink project.inlang/settings.json alignment (#555).
 const inlangSettingsPath = path.join(root, 'project.inlang/settings.json');
@@ -151,4 +122,4 @@ for (const [ns, pattern] of Object.entries(pathPatterns))
     }
 }
 
-console.log('Localization startup, duplicate-key, and i18next JSON catalog parity checks passed.');
+console.log('Localization startup and i18next JSON catalog parity checks passed.');

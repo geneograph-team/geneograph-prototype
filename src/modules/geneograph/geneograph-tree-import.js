@@ -205,7 +205,6 @@ function geneoReviewConfirmUnlink(modal, draft, person)
 {
     const dialog = document.createElement('dialog');
     dialog.className = 'modal unlink-relationship-modal gr-unlink-confirm';
-    dialog.setAttribute('data-i18n-migrated', '');
     dialog.setAttribute('aria-labelledby', 'grUnlinkTitle');
     dialog.setAttribute('aria-describedby', 'grUnlinkDescription');
     dialog.innerHTML = `<div class="modal-header"><div><h2 id="grUnlinkTitle">${escapeHtml(geneoReviewDisplay('Unlink from Family Tree?'))}</h2>
@@ -727,7 +726,7 @@ function openGeneographTreeImportBody(options)
     const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('Geneograph');
     const prepare = () => geneoReviewDraft(board, startId);
     geneoTreeImportDraft = trace ? appPerf.phase(trace, 'input', prepare) : prepare();
-    openModal(`<div class="modal geneo-family-review" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="geneoReviewTitle">
+    openModal(`<div class="modal geneo-family-review" role="dialog" aria-modal="true" aria-labelledby="geneoReviewTitle">
         <header class="modal-header"><h2 id="geneoReviewTitle">${escapeHtml(geneoReviewDisplay('Sync board and Family Tree'))}</h2><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></header>
         <div class="gr-body" data-gr-body></div>
         <div class="gr-changes" id="grSelectedChanges" data-gr-changes role="region" aria-label="${escapeHtml(geneoReviewDisplay('Selected changes'))}" hidden></div>

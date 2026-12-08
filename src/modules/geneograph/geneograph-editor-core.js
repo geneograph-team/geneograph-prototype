@@ -1994,7 +1994,7 @@ function openGeneographBoardDetailsModal({
             modal
             geneo-board-create-modal
           "
-          data-i18n-migrated
+
           role="dialog"
           aria-modal="true"
           aria-labelledby="geneographBoardDetailsTitle">
@@ -2373,7 +2373,7 @@ function openGeneographSettingsModal()
     openModal(`
         <div
           class="modal geneo-board-settings-modal"
-          data-i18n-migrated
+
           role="dialog"
           aria-modal="true"
           aria-labelledby="boardSettingsTitle">

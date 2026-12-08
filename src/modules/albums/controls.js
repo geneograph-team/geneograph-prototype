@@ -29,7 +29,6 @@ function openAlbumSidebarMenu(albumId, anchor)
     closeMenu();
     const menu = document.createElement('div');
     menu.className = 'menu-popover app-action-menu'; menu.id = 'projectMenu';
-    menu.dataset.i18nMigrated = '';
     menu.innerHTML = `<button type="button" data-album-action="open">${escapeHtml(albumsText('menu.openAlbum'))}</button><button type="button" data-album-action="edit">${escapeHtml(albumsText('menu.editAlbum'))}</button><button class="danger" type="button" data-album-action="delete">${escapeHtml(albumsText('menu.deleteAlbum'))}</button>`;
     document.body.appendChild(menu);
     positionAnchoredActionMenu(menu, anchor);

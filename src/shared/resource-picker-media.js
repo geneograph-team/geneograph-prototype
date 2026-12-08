@@ -26,7 +26,7 @@
 
         const message = rpLinkChangeMessage(kind, added, removed);
 
-        if (message) showToast(message, { translated: true });
+        if (message) showToast(message);
     }
 
 
@@ -99,7 +99,7 @@
     {
         const title = i18nT('shared:mediaPicker.uploadPhotos');
         const maxMb = Math.round(PHOTO_UPLOAD_MAX_BYTES / 1048576);
-        return session.openForm(`<form class="modal rp-upload-staging" data-i18n-migrated data-rp-photo-upload>
+        return session.openForm(`<form class="modal rp-upload-staging" data-rp-photo-upload>
             <div class="modal-header"><h2>${escapeHtml(title)}</h2><button type="button" class="close-button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
             <div class="modal-body">
                 <div class="upload-dropzone" data-rp-upload-dropzone tabindex="0" role="button" aria-label="${escapeHtml(title)}">

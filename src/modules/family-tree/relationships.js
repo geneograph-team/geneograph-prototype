@@ -422,7 +422,7 @@ function renderRelationships(personId, relationshipGroups = getRelationshipGroup
     }
 
     return `
-        <div class="relationship-list" data-i18n-migrated>
+        <div class="relationship-list">
           ${groups.join('')}
         </div>
       `;
@@ -849,7 +849,7 @@ function renderConnectPersonModalHtml()
     const resultTitle = i18nT(connectPersonModalState.query ? 'tree:toolbar.searchResults'
         : relationshipType ? 'tree:connect.suggestedMatches' : 'tree:connect.peopleInProject');
 
-    return `<div class="modal connect-person-modal" role="dialog" aria-modal="true" aria-labelledby="connectPersonTitle" data-i18n-migrated>
+    return `<div class="modal connect-person-modal" role="dialog" aria-modal="true" aria-labelledby="connectPersonTitle">
         <div class="modal-header connect-person-header">
           <div class="connect-person-header-icon" aria-hidden="true">${icon.link}</div>
           <div>
@@ -1050,7 +1050,7 @@ function bindConnectPersonModalControls()
 
         if (!validation.ok)
         {
-            showToast(validation.message || peopleText('relationships.cannotCreateRelationship'), { translated: true });
+            showToast(validation.message || peopleText('relationships.cannotCreateRelationship'));
             refreshConnectPersonModal();
             return;
         }
@@ -1066,7 +1066,7 @@ function bindConnectPersonModalControls()
 
         if (!result.ok)
         {
-            showToast(result.message || peopleText('relationships.couldNotConnect'), { translated: true });
+            showToast(result.message || peopleText('relationships.couldNotConnect'));
             refreshConnectPersonModal();
             return;
         }
@@ -1091,11 +1091,11 @@ function bindConnectPersonModalControls()
 
         if (result.warning?.message)
         {
-            showToast(`${successMessage} ${peopleText('relationships.existingParentLinksKept')}`, { translated: true });
+            showToast(`${successMessage} ${peopleText('relationships.existingParentLinksKept')}`);
         }
         else
         {
-            showToast(successMessage, { translated: true });
+            showToast(successMessage);
         }
     });
 }
@@ -1154,7 +1154,6 @@ function openRelativePopover(
     popover.id = 'relativePopover';
     popover.dataset.personId = anchorPersonId;
 
-    popover.setAttribute('data-i18n-migrated', '');
     const label = key => escapeHtml(i18nT(`tree:relative.${key}`));
     const choice = (rel, female, iconHtml) => `<button class="relative-choice${female ? ' female' : ''}" data-rel="${rel}">${iconHtml}${label(rel === 'partner' ? 'partnerSpouse' : rel)}</button>`;
     const gender = female => `<span class="gender-icon">${female ? icon.female : icon.male}</span>`;

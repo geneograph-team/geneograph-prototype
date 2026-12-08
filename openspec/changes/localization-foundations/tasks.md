@@ -111,3 +111,12 @@ Checkpoint 1 and checkpoint 2 founder QA passed 2026-12-08.
 - [x] Confirm the catalogs use only formats the inlang i18next plugin round-trips (nested keys, v4 plural suffixes, plain `{{placeholders}}`, no format options or `$t()` nesting).
 - [ ] Founder: on a non-default branch in Fink, edit `common:nav.backTo` (interpolation), the `people:directory.peopleCount` plural forms and `sample:projects.p1.name`, for EN and RU; open the PR from that branch without merging.
 - [ ] Verify the PR diff keeps key order, plural suffixes and `{{placeholders}}`, and run `node scripts/check-localization-catalog.cjs` on the branch; record the evidence in #555.
+
+## Legacy engine retirement (#680)
+
+- [x] Move the last legacy callers to keys or display owners: shared filter fields and schema labels, sort menus, genealogy date types and validation, resource and entity link pickers, Tree Settings, notifications and the profile name, kinship labels, living status chips, person-panel photo titles, project activity sample labels, MapLibre canvas labels and literal toasts; convert Publish's four strings and leave the rest of Publish deferred.
+- [x] Audit Russian rendering in the browser with the legacy translators instrumented (each module, its menus and dialogs, and detail panels) until no translation is attributed to the engine.
+- [x] Prove by consumer scan that nothing in `src/` or `scripts/` references the legacy globals, then delete the nine legacy dictionary and runtime files, the mutation observer, the `data-i18n-migrated`/`data-i18n-skip`/`data-toast-translated` markers and the `translated` toast option; move language startup into `i18n.js` and the continuation key into `shared-actions.js`.
+- [x] Update the catalog check to assert the two remaining localization scripts and the tests that sliced or stubbed the legacy engine; run the maintained suite, catalog, global-load and build checks.
+- [x] Compare EN/RU cold and warm module switches against the pre-deletion build (same browser, sample project, one run each).
+- [ ] Founder QA (EN/RU): every module, its menus, filters, sort, pickers and dialogs; Tree Settings; notifications and profile popovers; date validation messages; kinship and living labels; toasts; language switch from Settings; authored records named like UI words (for example a person named "Archive") stay as typed.

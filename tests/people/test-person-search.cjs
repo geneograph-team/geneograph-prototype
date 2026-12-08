@@ -23,7 +23,7 @@ const luna = people[0], original = JSON.stringify(luna);
 const state = { language: 'en', peopleSearch: '' };
 const lunaTranslations = { Purrington: 'Муррингтон' };
 const deps = {
-    state, localizedBuiltInSamplePlaceAlias: () => '', isBuiltInSampleProject: projectId => projectId === 'p1', translateText: value => value === 'Purrington' ? 'Муррингтон' : value,
+    state, localizedBuiltInSamplePlaceAlias: () => '', isBuiltInSampleProject: projectId => projectId === 'p1',
     isUnchangedBuiltInSampleField: (kind, person, fieldPath, projectId) =>
         kind === 'person' && person === luna && fieldPath === 'names' && (projectId == null || projectId === 'p1'),
     localizedBuiltInSampleField: (kind, person, fieldPath) =>

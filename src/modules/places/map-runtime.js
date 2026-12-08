@@ -468,7 +468,7 @@ function enterPlacesMapAddMode()
 {
     if (!placesMapRuntime.map)
     {
-        showToast(placesText('map.notReady'), { translated: true });
+        showToast(placesText('map.notReady'));
 
         return;
     }
@@ -508,7 +508,7 @@ function enterPlacesMapMoveMode(
         || !place
     )
     {
-        showToast(placesText('map.notReady'), { translated: true });
+        showToast(placesText('map.notReady'));
 
         return;
     }
