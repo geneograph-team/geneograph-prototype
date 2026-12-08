@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
 
 const read = name => fs.readFileSync(path.join(__dirname, '../../src', name), 'utf8');
 
@@ -59,7 +60,8 @@ const context = vm.createContext({
     collectAddPersonAdditionalFacts: () => ({ activeFactIds: [] }),
     collectAddPersonRelationshipBlock: () => ({ relationships: [] }),
     collectGenealogyDateField: () => context.emptyGenealogyDate(),
-    resolvePlaceInputSelector: () => ({ placeId: null, placeText: '', address: '' }),
+    resolvePlaceAssignment: () => ({ placeId: null, placeText: '', address: '' }),
+    placeLocalizedDisplayText: place => String(place?.name ?? ''),
     clearNamedPersonPlaceholderRole: () => {},
     normalizeLivingStatus: value => value || 'Unknown',
     savePersonRelationshipBlock: () => {},
@@ -70,6 +72,7 @@ const context = vm.createContext({
     recordProjectActivity: () => {},
     notifyProjectInsightsDirty: () => {}
 });
+installI18n(context);
 
 for (const file of [
     'core/project-read-model.js',

@@ -10,23 +10,23 @@ function openDeletePeopleConfirm(personIds)
     const validIds = validPeople.map(person => person.id);
     const count = validPeople.length;
     const visibleNames = validPeople.slice(0, 5)
-        .map(person => `<li data-user-content>${escapeHtml(peopleDisplayPersonName(person, { fallback: peopleText('directory.unnamedPerson', 'Unnamed person') }) || peopleText('directory.unnamedPerson', 'Unnamed person'))}</li>`)
+        .map(person => `<li data-user-content>${escapeHtml(peopleDisplayPersonName(person, { fallback: peopleText('directory.unnamedPerson') }) || peopleText('directory.unnamedPerson'))}</li>`)
         .join('');
     const remaining = count - 5;
 
     const heading = count === 1
-        ? peopleText('directory.deleteThisPerson', 'Delete this person?')
-        : peopleText('directory.deleteSelectedPeople', 'Delete selected people?');
-    const selectedLabel = peopleText('directory.peopleCount', `${count} ${count === 1 ? 'person' : 'people'}`, { count });
-    const selectedCount = `${peopleText('directory.selected', 'Selected')}: ${selectedLabel}`;
+        ? peopleText('directory.deleteThisPerson')
+        : peopleText('directory.deleteSelectedPeople');
+    const selectedLabel = peopleText('directory.peopleCount', { count });
+    const selectedCount = `${peopleText('directory.selected')}: ${selectedLabel}`;
     const warning = count === 1
-        ? peopleText('directory.deleteSingleWarning', 'This person and their family connections will be removed from the project.')
-        : peopleText('directory.deleteMultipleWarning', 'The selected people and their family connections will be removed from the project.');
+        ? peopleText('directory.deleteSingleWarning')
+        : peopleText('directory.deleteMultipleWarning');
     const remainingLabel = remaining > 0
-        ? peopleText('directory.andMore', `And ${remaining} more ${remaining === 1 ? 'person' : 'people'}.`, { count: remaining })
+        ? peopleText('directory.andMore', { count: remaining })
         : '';
 
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePeopleTitle" data-i18n-migrated><div class="modal-header"><div><h2 id="deletePeopleTitle">${escapeHtml(heading)}</h2><p>${escapeHtml(selectedCount)}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close', 'Close'))}">${icon.close}</button></div><div class="modal-body"><div class="people-delete-confirm-copy"><p>${escapeHtml(warning)}</p><ul>${visibleNames}</ul>${remaining > 0 ? `<p class="people-delete-remaining">${escapeHtml(remainingLabel)}</p>` : ''}<p>${escapeHtml(peopleText('directory.deleteConfirmBody', 'Linked photos, Archive files, notes, and other research materials will remain in the project.'))}</p></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(peopleText('common.cancel', 'Cancel'))}</button><button class="button danger" type="button" data-confirm-delete-people>${escapeHtml(count === 1 ? peopleText('directory.deletePerson', 'Delete person') : peopleText('directory.deletePeople', 'Delete people'))}</button></div></div>`);
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deletePeopleTitle" data-i18n-migrated><div class="modal-header"><div><h2 id="deletePeopleTitle">${escapeHtml(heading)}</h2><p>${escapeHtml(selectedCount)}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button></div><div class="modal-body"><div class="people-delete-confirm-copy"><p>${escapeHtml(warning)}</p><ul>${visibleNames}</ul>${remaining > 0 ? `<p class="people-delete-remaining">${escapeHtml(remainingLabel)}</p>` : ''}<p>${escapeHtml(peopleText('directory.deleteConfirmBody'))}</p></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(peopleText('common.cancel'))}</button><button class="button danger" type="button" data-confirm-delete-people>${escapeHtml(count === 1 ? peopleText('directory.deletePerson') : peopleText('directory.deletePeople'))}</button></div></div>`);
 
     modalBackdrop.querySelector('[data-confirm-delete-people]')
         ?.addEventListener('click', () => deletePeopleRecords(validIds));
@@ -232,8 +232,8 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
     closeModal();
     render();
     showToast(validIds.length === 1
-        ? peopleText('directory.personDeleted', 'Person deleted.')
-        : peopleText('directory.peopleDeleted', `${validIds.length} people deleted.`, { count: validIds.length }));
+        ? peopleText('directory.personDeleted')
+        : peopleText('directory.peopleDeleted', { count: validIds.length }));
 }
 function bindPeopleToolbarControls(root = main)
 {
@@ -316,7 +316,7 @@ function refreshPeopleSelectionControls()
     const summary = slot?.querySelector('.people-bulk-summary');
     if (selectedIds.size && summary)
     {
-        summary.textContent = peopleText('directory.selectedCount', `${selectedIds.size} selected`, { count: selectedIds.size });
+        summary.textContent = peopleText('directory.selectedCount', { count: selectedIds.size });
     }
     else if (slot && Boolean(summary) !== Boolean(selectedIds.size))
     {

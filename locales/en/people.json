@@ -277,6 +277,7 @@
     "factsCount_other": "{{count}} facts"
   },
   "editor": {
+    "unknownFather": "Unknown father",
     "addPerson": "Add person",
     "editPerson": "Edit person",
     "discardTitle": "Discard changes?",

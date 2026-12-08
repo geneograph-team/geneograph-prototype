@@ -61,6 +61,8 @@ Stages guide implementation priority, not a requirement to stop independent safe
 
 [#555](https://github.com/geneograph-team/geneograph-prototype/issues/555) owns the i18next foundation and Fink pilot. Assess every audited file or module for UI strings, messages, errors, tooltips, accessible names and legacy translation dependencies. Once the foundation is ready, migrate the owned UI in the corresponding authorized implementation slice; keep EN/RU parity, review translations in Fink/GitHub, prevent legacy retranslation and remove rules only after checking remaining consumers. Follow the [project-content boundary](../code-style.md#css-and-localization), including Family Tree cards and Geneograph objects. Pure algorithms/data files without messages are not applicable. Record complete, partial, or not applicable per owner; any deferral needs an explicit owner and follow-up. Module completion requires migration or founder-approved deferral; integrated closeout verifies legacy-engine retirement.
 
+**Simplification gate per slice.** Before a slice closes: callers use semantic keys directly (no English-text→key maps or double interpolation); sample values go through the provenance owner in `src/localization/sample-provenance.js`, never value translation; migrated owners drop `typeof` guards for functions that load earlier; partial-load tests install the real adapter with `tests/shared/i18n-test-context.cjs` instead of stubs; and the report gives before/after runtime line counts separately from catalogs, tests and docs.
+
 ## Historical largest-file review leads (2026-12-06)
 
 The former largest-file track is superseded by the staged risk-adjusted roadmap. Preserve its leads and completed GEDCOM review without treating size as an instruction to split.

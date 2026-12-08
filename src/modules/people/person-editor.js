@@ -17,10 +17,10 @@ function openAddPersonDiscardConfirm()
     overlay.className = 'add-person-mini-backdrop';
     overlay.dataset.i18nMigrated = 'true';
     overlay.innerHTML = `<div class="add-person-mini-card" role="alertdialog" aria-modal="true" aria-labelledby="addPersonDiscardTitle">
-        <div class="add-person-mini-head"><div><h3 id="addPersonDiscardTitle">${escapeHtml(peopleText('editor.discardTitle', 'Discard changes?'))}</h3>
-        <p>${escapeHtml(peopleText('editor.discardBody', 'Unsaved changes to this person will be lost.'))}</p></div></div>
-        <div class="add-person-mini-footer"><button class="button secondary" type="button" data-add-person-continue-editing>${escapeHtml(peopleText('editor.continueEditing', 'Continue editing'))}</button>
-        <button class="button danger" type="button" data-add-person-discard>${escapeHtml(peopleText('editor.discardChanges', 'Discard changes'))}</button></div></div>`;
+        <div class="add-person-mini-head"><div><h3 id="addPersonDiscardTitle">${escapeHtml(peopleText('editor.discardTitle'))}</h3>
+        <p>${escapeHtml(peopleText('editor.discardBody'))}</p></div></div>
+        <div class="add-person-mini-footer"><button class="button secondary" type="button" data-add-person-continue-editing>${escapeHtml(peopleText('editor.continueEditing'))}</button>
+        <button class="button danger" type="button" data-add-person-discard>${escapeHtml(peopleText('editor.discardChanges'))}</button></div></div>`;
     const returnFocus = document.activeElement;
     document.body.appendChild(overlay);
     overlay.querySelector('[data-add-person-continue-editing]').addEventListener('click', () =>
@@ -86,57 +86,55 @@ function openAddPersonModal(title, subtitle, options = {})
     const initialStatus = options.livingStatus
         || (isEditMode ? editValues.livingStatus : statusSuggested ? 'Deceased' : 'Living');
     const statusLabel = status => status === 'Living'
-        ? peopleText('common.living', 'Living')
+        ? peopleText('common.living')
         : status === 'Deceased'
-            ? peopleText('common.deceased', 'Deceased')
-            : peopleText('common.unknown', 'Unknown');
+            ? peopleText('common.deceased')
+            : peopleText('common.unknown');
     const modalTitle = title === 'Edit person'
-        ? peopleText('editor.editPerson', 'Edit person')
+        ? peopleText('editor.editPerson')
         : title === 'Add person'
-            ? peopleText('editor.addPerson', 'Add person')
+            ? peopleText('editor.addPerson')
             : title;
     const modalSubtitle = isEditMode && editPerson
         ? (peopleDisplayPersonName(editPerson) || subtitle)
         : subtitle;
-    const formDisplayValue = (seg, fallback) => typeof createPeopleFormFieldSession === 'function'
-        ? createPeopleFormFieldSession('person', editPerson, `names.${seg}`, fallback).displayedValue
-        : fallback;
+    const formDisplayValue = (seg, fallback) => createPeopleFormFieldSession('person', editPerson, `names.${seg}`, fallback).displayedValue;
     const nameSampleAttr = seg => isEditMode && editPerson ? ` data-sample-field="names.${seg}"` : '';
 
     openModal(`<div class="modal add-person-modal" role="dialog" aria-modal="true" aria-labelledby="addPersonTitle" data-i18n-migrated>
-        <div class="modal-header add-person-header"><div class="add-person-icon">${icon.people}</div><div><h2 id="addPersonTitle">${escapeHtml(modalTitle)}</h2><p${isEditMode ? ' data-user-content' : ''}>${escapeHtml(modalSubtitle)}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close', 'Close'))}">${icon.close}</button></div>
+        <div class="modal-header add-person-header"><div class="add-person-icon">${icon.people}</div><div><h2 id="addPersonTitle">${escapeHtml(modalTitle)}</h2><p${isEditMode ? ' data-user-content' : ''}>${escapeHtml(modalSubtitle)}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button></div>
         <div class="modal-body add-person-grid">
           <div class="form-grid">
-            <section><h3 class="form-section-title">${escapeHtml(peopleText('editor.identity', 'Identity'))}</h3><div class="two-col-form add-person-demographics">
+            <section><h3 class="form-section-title">${escapeHtml(peopleText('editor.identity'))}</h3><div class="two-col-form add-person-demographics">
               <div class="field add-person-select-field">
-                <label for="addPersonGender">${escapeHtml(peopleText('common.gender', 'Gender'))}</label>
+                <label for="addPersonGender">${escapeHtml(peopleText('common.gender'))}</label>
                 <select class="compact-select add-person-select" id="addPersonGender">
-                  <option value="Male" ${initialGender === 'Male' ? 'selected' : ''}>${escapeHtml(peopleText('common.male', 'Male'))}</option>
-                  <option value="Female" ${initialGender === 'Female' ? 'selected' : ''}>${escapeHtml(peopleText('common.female', 'Female'))}</option>
-                  <option value="Unknown" ${initialGender === 'Unknown' ? 'selected' : ''}>${escapeHtml(peopleText('common.unknown', 'Unknown'))}</option>
+                  <option value="Male" ${initialGender === 'Male' ? 'selected' : ''}>${escapeHtml(peopleText('common.male'))}</option>
+                  <option value="Female" ${initialGender === 'Female' ? 'selected' : ''}>${escapeHtml(peopleText('common.female'))}</option>
+                  <option value="Unknown" ${initialGender === 'Unknown' ? 'selected' : ''}>${escapeHtml(peopleText('common.unknown'))}</option>
                 </select>
                 <span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>
               </div>
-              <div class="field add-person-status-field"><label>${escapeHtml(peopleText('editor.livingStatus', 'Living status'))}</label><button class="add-person-status-button" type="button" id="addPersonStatusButton" aria-haspopup="listbox" aria-expanded="false"><span class="add-person-status-current"><span class="add-person-status-dot ${statusDotClass(initialStatus)}"></span><span id="addPersonStatusLabel">${escapeHtml(statusLabel(initialStatus))}</span></span><span class="add-person-status-chevron" aria-hidden="true">${icon.chevron}</span></button><input type="hidden" id="addPersonLivingStatus" value="${initialStatus}"><div class="add-person-status-menu" id="addPersonStatusMenu" role="listbox" hidden>${['Living','Deceased','Unknown'].map(status => `<button class="add-person-status-option ${status === initialStatus ? 'active' : ''}" type="button" role="option" aria-selected="${status === initialStatus ? 'true' : 'false'}" data-status-value="${status}"><span><span class="add-person-status-dot ${statusDotClass(status)}"></span>${escapeHtml(statusLabel(status))}</span><span data-status-check>${status === initialStatus ? icon.check : ''}</span></button>`).join('')}</div></div>
+              <div class="field add-person-status-field"><label>${escapeHtml(peopleText('editor.livingStatus'))}</label><button class="add-person-status-button" type="button" id="addPersonStatusButton" aria-haspopup="listbox" aria-expanded="false"><span class="add-person-status-current"><span class="add-person-status-dot ${statusDotClass(initialStatus)}"></span><span id="addPersonStatusLabel">${escapeHtml(statusLabel(initialStatus))}</span></span><span class="add-person-status-chevron" aria-hidden="true">${icon.chevron}</span></button><input type="hidden" id="addPersonLivingStatus" value="${initialStatus}"><div class="add-person-status-menu" id="addPersonStatusMenu" role="listbox" hidden>${['Living','Deceased','Unknown'].map(status => `<button class="add-person-status-option ${status === initialStatus ? 'active' : ''}" type="button" role="option" aria-selected="${status === initialStatus ? 'true' : 'false'}" data-status-value="${status}"><span><span class="add-person-status-dot ${statusDotClass(status)}"></span>${escapeHtml(statusLabel(status))}</span><span data-status-check>${status === initialStatus ? icon.check : ''}</span></button>`).join('')}</div></div>
             </div><div class="two-col-form add-person-name-fields">
               <div class="field">
-                <label for="addPersonFirstName">${escapeHtml(peopleText('editor.firstName', 'First name'))}</label>
-                <input id="addPersonFirstName"${nameSampleAttr('first')} value="${escapeHtml(formDisplayValue('first', editValues.firstName))}" placeholder="${escapeHtml(peopleText('editor.firstNamePlaceholder', 'e.g. Silver'))}"${options.factTarget ? '' : ' data-modal-initial-focus'}>
+                <label for="addPersonFirstName">${escapeHtml(peopleText('editor.firstName'))}</label>
+                <input id="addPersonFirstName"${nameSampleAttr('first')} value="${escapeHtml(formDisplayValue('first', editValues.firstName))}" placeholder="${escapeHtml(peopleText('editor.firstNamePlaceholder'))}"${options.factTarget ? '' : ' data-modal-initial-focus'}>
               </div>
 
               <div class="field">
-                <label for="addPersonMiddleName">${escapeHtml(peopleText('editor.middleNamePatronym', 'Middle name / Patronym'))}</label>
-                <input id="addPersonMiddleName"${nameSampleAttr('middle')} value="${escapeHtml(formDisplayValue('middle', editValues.middleName))}" placeholder="${escapeHtml(peopleText('editor.middleNamePlaceholder', 'e.g. Purrington'))}">
+                <label for="addPersonMiddleName">${escapeHtml(peopleText('editor.middleNamePatronym'))}</label>
+                <input id="addPersonMiddleName"${nameSampleAttr('middle')} value="${escapeHtml(formDisplayValue('middle', editValues.middleName))}" placeholder="${escapeHtml(peopleText('editor.middleNamePlaceholder'))}">
               </div>
 
               <div class="field">
-                <label for="addPersonLastName">${escapeHtml(peopleText('editor.lastName', 'Last name'))}</label>
-                <input id="addPersonLastName"${nameSampleAttr('last')} value="${escapeHtml(formDisplayValue('last', editValues.lastName))}" placeholder="${escapeHtml(peopleText('editor.lastNamePlaceholder', 'e.g. Whiskerfield'))}">
+                <label for="addPersonLastName">${escapeHtml(peopleText('editor.lastName'))}</label>
+                <input id="addPersonLastName"${nameSampleAttr('last')} value="${escapeHtml(formDisplayValue('last', editValues.lastName))}" placeholder="${escapeHtml(peopleText('editor.lastNamePlaceholder'))}">
               </div>
 
               <div class="field add-person-conditional-field" id="maidenNameField">
-                <label for="addPersonMaidenName">${escapeHtml(peopleText('editor.maidenName', 'Maiden name'))}</label>
-                <input id="addPersonMaidenName"${nameSampleAttr('maiden')} value="${escapeHtml(formDisplayValue('maiden', editValues.maidenName))}" placeholder="${escapeHtml(peopleText('editor.maidenNamePlaceholder', 'e.g. Milkpaw'))}">
+                <label for="addPersonMaidenName">${escapeHtml(peopleText('editor.maidenName'))}</label>
+                <input id="addPersonMaidenName"${nameSampleAttr('maiden')} value="${escapeHtml(formDisplayValue('maiden', editValues.maidenName))}" placeholder="${escapeHtml(peopleText('editor.maidenNamePlaceholder'))}">
               </div>
             </div></section>
           ${!isEditMode && connectionIntent.shouldConnect && connectionIntent.relationshipType === 'parent'
@@ -146,45 +144,45 @@ function openAddPersonModal(title, subtitle, options = {})
               <span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>
             </div>` : ''}
           <section>
-            <h3 class="form-section-title">${escapeHtml(peopleText('editor.lifeEvents', 'Life events'))}</h3>
+            <h3 class="form-section-title">${escapeHtml(peopleText('editor.lifeEvents'))}</h3>
             <div class="add-person-life-grid">
               <div class="add-person-life-event-block">
-                ${renderGenealogyDateField('addPersonBirth', peopleText('profile.birthDate', 'Birth date'), editPerson?.birth || emptyGenealogyDate('Exact date'), {
+                ${renderGenealogyDateField('addPersonBirth', peopleText('profile.birthDate'), editPerson?.birth || emptyGenealogyDate('Exact date'), {
                     inputId: 'addPersonBirthDate',
                     typeId: 'addPersonBirthDateType',
-                    placeholder: peopleText('editor.birthDatePlaceholder', 'e.g. 14 Feb 1915'),
+                    placeholder: peopleText('editor.birthDatePlaceholder'),
                     defaultDateType: 'Exact date',
                     className: 'genealogy-date-inline-range'
                 })}
 
               ${renderPlaceCombobox({
                     id: 'addPersonBirthPlace',
-                    label: peopleText('common.birthPlace', 'Birth place'),
+                    label: peopleText('common.birthPlace'),
                     value: editValues.birthPlace,
                     selectedPlaceId: editPerson?.birth?.placeId || '',
                     addressValue: editPerson?.birth?.address || '',
-                    placeholder: peopleText('editor.birthPlacePlaceholder', 'e.g. Pawford, England'),
+                    placeholder: peopleText('editor.birthPlacePlaceholder'),
                     sampleOwnerKind: 'person',
                     sampleOwner: editPerson,
                     sampleFieldPath: editPerson ? 'birth.placeText' : ''
                 })}
 
               <div class="add-person-life-event-block add-person-death-fields" id="deathFieldsGroup">
-                ${renderGenealogyDateField('addPersonDeath', peopleText('profile.deathDate', 'Death date'), editPerson?.death || emptyGenealogyDate('Exact date'), {
+                ${renderGenealogyDateField('addPersonDeath', peopleText('profile.deathDate'), editPerson?.death || emptyGenealogyDate('Exact date'), {
                     inputId: 'addPersonDeathDate',
                     typeId: 'addPersonDeathDateType',
-                    placeholder: peopleText('editor.deathDatePlaceholder', 'e.g. 14 Feb 1925'),
+                    placeholder: peopleText('editor.deathDatePlaceholder'),
                     defaultDateType: 'Exact date',
                     className: 'genealogy-date-inline-range'
                 })}
 
                 ${renderPlaceCombobox({
                     id: 'addPersonDeathPlace',
-                    label: peopleText('common.deathPlace', 'Death place'),
+                    label: peopleText('common.deathPlace'),
                     value: editValues.deathPlace,
                     selectedPlaceId: editPerson?.death?.placeId || '',
                     addressValue: editPerson?.death?.address || '',
-                    placeholder: peopleText('editor.deathPlacePlaceholder', 'e.g. Meowbridge, England'),
+                    placeholder: peopleText('editor.deathPlacePlaceholder'),
                     sampleOwnerKind: 'person',
                     sampleOwner: editPerson,
                     sampleFieldPath: editPerson ? 'death.placeText' : ''
@@ -201,7 +199,7 @@ function openAddPersonModal(title, subtitle, options = {})
         ? `<section class="add-person-family-connection" data-add-person-family-connection>
               <div class="add-person-facts-section">
                 <button class="add-person-facts-header" type="button" data-add-person-family-toggle aria-expanded="false" aria-controls="addPersonFamilyBody">
-                  <span class="add-person-facts-header-main"><span class="add-person-facts-chevron" aria-hidden="true">${icon.chevron}</span><span>${escapeHtml(peopleText('editor.familyConnection', 'Family connection'))}</span></span>
+                  <span class="add-person-facts-header-main"><span class="add-person-facts-chevron" aria-hidden="true">${icon.chevron}</span><span>${escapeHtml(peopleText('editor.familyConnection'))}</span></span>
                 </button>
                 <div class="add-person-facts-body add-person-family-body" id="addPersonFamilyBody" data-add-person-family-body hidden>
                   <div class="field add-person-select-field">
@@ -230,17 +228,17 @@ function openAddPersonModal(title, subtitle, options = {})
               <label class="checkbox-row add-person-repeat">
                 <input type="checkbox" id="addPersonCreateAnother">
                 <span>
-                  ${escapeHtml(peopleText('editor.createAndAddAnother', 'Create and add another'))}<br>
-                  <span class="panel-muted">${escapeHtml(peopleText('editor.addAndReopen', 'Add person and reopen this window'))}</span>
+                  ${escapeHtml(peopleText('editor.createAndAddAnother'))}<br>
+                  <span class="panel-muted">${escapeHtml(peopleText('editor.addAndReopen'))}</span>
                 </span>
               </label>
             ` : ''}
           </div>
 
           <div class="add-person-footer-actions">
-            <button class="button secondary" type="button" data-close>${escapeHtml(peopleText('common.cancel', 'Cancel'))}</button>
+            <button class="button secondary" type="button" data-close>${escapeHtml(peopleText('common.cancel'))}</button>
             <button class="button primary" type="button" ${isEditMode ? 'data-save-edit-person' : 'data-create-person'}>
-              ${escapeHtml(isEditMode ? peopleText('editor.saveChanges', 'Save changes') : peopleText('editor.create', 'Create'))}
+              ${escapeHtml(isEditMode ? peopleText('editor.saveChanges') : peopleText('editor.create'))}
             </button>
           </div>
         </div>
@@ -342,7 +340,7 @@ function commitAddPersonPossibleMatchAction(options = {})
 
     if (!selectedPerson)
     {
-        showToast(peopleText('editor.selectPossibleMatchFirst', 'Select a possible match first.'));
+        showToast(peopleText('editor.selectPossibleMatchFirst'));
         return;
     }
     if (selectedPerson.projectId !== currentProjectId() || selectedPerson.deleted
@@ -351,7 +349,7 @@ function commitAddPersonPossibleMatchAction(options = {})
     {
         addPersonPossibleMatchState.selectedPersonId = '';
         refreshAddPersonPossibleMatchesCard(options);
-        showToast(peopleText('editor.selectedMatchUnavailable', 'The selected match is no longer available. Review the suggestions.'));
+        showToast(peopleText('editor.selectedMatchUnavailable'));
         return;
     }
 
@@ -367,7 +365,7 @@ function commitAddPersonPossibleMatchAction(options = {})
 
     if (relationshipValues.invalid)
     {
-        showToast(relationshipValues.message || peopleText('editor.checkRelationshipBeforeConnecting', 'Check the relationship details before connecting.'));
+        showToast(relationshipValues.message || peopleText('editor.checkRelationshipBeforeConnecting'));
         return;
     }
 
@@ -390,7 +388,7 @@ function commitAddPersonPossibleMatchAction(options = {})
 
     if (!result.ok)
     {
-        showToast(result.message || peopleText('editor.couldNotConnectMatch', 'Could not connect the selected match.'));
+        showToast(result.message || peopleText('editor.couldNotConnectMatch'));
         return;
     }
 
@@ -412,15 +410,7 @@ function readAddPersonModalControlResult(selector)
     {
         return { value: '', changed: false, session: null };
     }
-    if (typeof readPeopleFormControl === 'function')
-    {
-        return readPeopleFormControl(control);
-    }
-    return {
-        value: String(control.value ?? '').trim(),
-        changed: false,
-        session: null
-    };
+    return readPeopleFormControl(control);
 }
 
 function readAddPersonModalValue(selector)
@@ -483,7 +473,7 @@ function updateDeceasedOnlyFactButtons()
     if (!section) return;
 
     const isDeceased = modalBackdrop.querySelector('#addPersonLivingStatus')?.value === 'Deceased';
-    const message = peopleText('editor.deceasedRequired', 'The person must be deceased.');
+    const message = peopleText('editor.deceasedRequired');
 
     section.querySelectorAll('[data-add-person-add-fact]').forEach(button =>
     {
@@ -541,7 +531,7 @@ function addPersonFactToModal(factId, personId = '')
     bindGenealogyDateFields(insertedFact);
     bindPlaceComboboxes(insertedFact);
     bindNameAffixComboboxes(insertedFact);
-    if (typeof bindPeopleFormRegionSessions === 'function' && person)
+    if (person)
     {
         bindPeopleFormRegionSessions(insertedFact, person);
     }
@@ -586,17 +576,17 @@ function confirmRemoveAddPersonFact(
     backdrop.innerHTML = `
         <div class="add-person-fact-confirm-card" role="dialog" aria-modal="true" aria-labelledby="removeFactTitle" data-i18n-migrated>
           <div class="add-person-fact-confirm-header">
-            <h3 id="removeFactTitle">${escapeHtml(peopleText('facts.removeFactTitle', `Remove ${definition.label}?`, { fact: definition.label }))}</h3>
-            <button class="close-button" type="button" data-cancel-remove-fact aria-label="${escapeHtml(peopleText('facts.cancelRemoveFact', 'Cancel removing fact'))}">${icon.close}</button>
+            <h3 id="removeFactTitle">${escapeHtml(peopleText('facts.removeFactTitle', { fact: definition.label }))}</h3>
+            <button class="close-button" type="button" data-cancel-remove-fact aria-label="${escapeHtml(peopleText('facts.cancelRemoveFact'))}">${icon.close}</button>
           </div>
 
           <div class="add-person-fact-confirm-body">
-            ${escapeHtml(peopleText('facts.removeFactBody', `Removing this fact will clear the saved ${definition.label.toLowerCase()} data when you save the person.`, { fact: definition.label.toLowerCase() }))}
+            ${escapeHtml(peopleText('facts.removeFactBody', { fact: definition.label.toLowerCase() }))}
           </div>
 
           <div class="add-person-fact-confirm-actions">
-            <button class="button secondary" type="button" data-cancel-remove-fact>${escapeHtml(peopleText('common.cancel', 'Cancel'))}</button>
-            <button class="button primary" type="button" data-confirm-remove-fact>${escapeHtml(peopleText('facts.removeFact', 'Remove fact'))}</button>
+            <button class="button secondary" type="button" data-cancel-remove-fact>${escapeHtml(peopleText('common.cancel'))}</button>
+            <button class="button primary" type="button" data-confirm-remove-fact>${escapeHtml(peopleText('facts.removeFact'))}</button>
           </div>
         </div>
       `;
@@ -759,10 +749,8 @@ function collectAddPersonAdditionalFacts(personId = '')
     if (hasFact('burialPlace'))
     {
         facts.burialDate = collectGenealogyDateField('addPersonBurial');
-        if (!facts.burialDate) return { invalid: true, message: peopleText('facts.checkBurialDate', 'Check the burial date before saving.') };
-        facts.burialPlace = typeof peopleReadPlaceInput === 'function'
-            ? peopleReadPlaceInput('#addPersonFactBurialPlace', modalBackdrop)
-            : readPlaceInputValue('#addPersonFactBurialPlace', modalBackdrop);
+        if (!facts.burialDate) return { invalid: true, message: peopleText('facts.checkBurialDate') };
+        facts.burialPlace = peopleReadPlaceInput('#addPersonFactBurialPlace', modalBackdrop);
         if (facts.burialPlace.resolved?.changed && facts.burialPlace.resolved.session)
             authoredSessions.push(facts.burialPlace.resolved);
     }
@@ -777,10 +765,8 @@ function collectAddPersonAdditionalFacts(personId = '')
     if (hasFact('baptism'))
     {
         const baptismDate = collectGenealogyDateField('addPersonFactBaptism');
-        if (!baptismDate) return { invalid: true, message: peopleText('facts.checkBaptismDate', 'Check the baptism date before saving.') };
-        const baptismPlace = typeof peopleReadPlaceInput === 'function'
-            ? peopleReadPlaceInput('#addPersonFactBaptismPlace', modalBackdrop)
-            : readPlaceInputValue('#addPersonFactBaptismPlace', modalBackdrop);
+        if (!baptismDate) return { invalid: true, message: peopleText('facts.checkBaptismDate') };
+        const baptismPlace = peopleReadPlaceInput('#addPersonFactBaptismPlace', modalBackdrop);
         if (baptismPlace.resolved?.changed && baptismPlace.resolved.session)
             authoredSessions.push(baptismPlace.resolved);
         facts.baptism = {
@@ -898,7 +884,7 @@ function saveEditPersonModalValues(personId, initialRelationships = [])
     if (!person)
     {
         closeModal();
-        showToast(peopleText('common.personRecordWasNotFound', 'Person record was not found.'));
+        showToast(peopleText('common.personRecordWasNotFound'));
         return;
     }
 
@@ -907,25 +893,25 @@ function saveEditPersonModalValues(personId, initialRelationships = [])
     const additionalFacts = collectAddPersonAdditionalFacts(personId);
     if (additionalFacts.invalid)
     {
-        showToast(additionalFacts.message || peopleText('editor.checkAdditionalFactsBeforeSaving', 'Check the additional facts before saving.'));
+        showToast(additionalFacts.message || peopleText('editor.checkAdditionalFactsBeforeSaving'));
         return;
     }
 
     const relationshipValues = collectAddPersonRelationshipBlock();
     if (relationshipValues.invalid)
     {
-        showToast(relationshipValues.message || peopleText('editor.checkRelationshipBeforeSaving', 'Check the relationship details before saving.'));
+        showToast(relationshipValues.message || peopleText('editor.checkRelationshipBeforeSaving'));
         return;
     }
 
     const birthDate = collectGenealogyDateField('addPersonBirth');
     if (!birthDate)
     {
-        showToast(peopleText('editor.checkBirthDate', 'Check the birth date before saving.'));
+        showToast(peopleText('editor.checkBirthDate'));
         return;
     }
     const deathDate = livingStatus === 'Deceased' ? collectGenealogyDateField('addPersonDeath') : null;
-    if (livingStatus === 'Deceased' && !deathDate) return showToast(peopleText('editor.checkDeathDate', 'Check the death date before saving.'));
+    if (livingStatus === 'Deceased' && !deathDate) return showToast(peopleText('editor.checkDeathDate'));
 
     const changes = new Map();
     const placeCount = sampleData.places.length;
@@ -938,18 +924,10 @@ function saveEditPersonModalValues(personId, initialRelationships = [])
         person.attributes,
         person.events
     ]);
-    const birthPlaceInput = typeof peopleReadPlaceInput === 'function'
-        ? peopleReadPlaceInput('#addPersonBirthPlace', modalBackdrop)
-        : null;
-    const deathPlaceInput = typeof peopleReadPlaceInput === 'function'
-        ? peopleReadPlaceInput('#addPersonDeathPlace', modalBackdrop)
-        : null;
-    const birthPlace = birthPlaceInput
-        ? resolvePlaceAssignment(birthPlaceInput, person.birth?.placeId || '')
-        : resolvePlaceInputSelector('#addPersonBirthPlace');
-    const deathPlace = deathPlaceInput
-        ? resolvePlaceAssignment(deathPlaceInput, person.death?.placeId || '')
-        : resolvePlaceInputSelector('#addPersonDeathPlace');
+    const birthPlaceInput = peopleReadPlaceInput('#addPersonBirthPlace', modalBackdrop);
+    const deathPlaceInput = peopleReadPlaceInput('#addPersonDeathPlace', modalBackdrop);
+    const birthPlace = resolvePlaceAssignment(birthPlaceInput, person.birth?.placeId || '');
+    const deathPlace = resolvePlaceAssignment(deathPlaceInput, person.death?.placeId || '');
 
     const readFieldResult = selector =>
     {
@@ -1013,18 +991,15 @@ function saveEditPersonModalValues(personId, initialRelationships = [])
     if (deathRestriction) person.death.importedRestriction = deathRestriction;
 
     applyAddPersonAdditionalFacts(person, additionalFacts);
-    if (typeof commitPeopleSampleFieldAuthored === 'function')
-    {
-        commitPeopleSampleFieldAuthored([
-            firstRes,
-            lastRes,
-            middleRes,
-            maidenRes,
-            birthPlaceInput?.resolved,
-            deathPlaceInput?.resolved,
-            ...(additionalFacts.authoredSessions || [])
-        ]);
-    }
+    commitPeopleSampleFieldAuthored([
+        firstRes,
+        lastRes,
+        middleRes,
+        maidenRes,
+        birthPlaceInput.resolved,
+        deathPlaceInput.resolved,
+        ...(additionalFacts.authoredSessions || [])
+    ]);
     const initialById = new Map(initialRelationships.map(values => [values.relationshipId, JSON.stringify(values)]));
     const changedRelationships = relationshipValues.relationships.filter(values =>
         initialById.get(values.relationshipId) !== JSON.stringify(values));
@@ -1081,7 +1056,7 @@ function saveEditPersonModalValues(personId, initialRelationships = [])
     {
         render();
     }
-    showToast(peopleText('editor.personUpdated', 'Person updated.'));
+    showToast(peopleText('editor.personUpdated'));
 }
 
 function openEditPersonModal(personId)
@@ -1090,11 +1065,11 @@ function openEditPersonModal(personId)
 
     if (!person)
     {
-        showToast(peopleText('common.personRecordWasNotFound', 'Person record was not found.'));
+        showToast(peopleText('common.personRecordWasNotFound'));
         return;
     }
 
-    openAddPersonModal(peopleText('editor.editPerson', 'Edit person'), peopleDisplayPersonName(person), {
+    openAddPersonModal(peopleText('editor.editPerson'), peopleDisplayPersonName(person), {
         mode: 'edit',
         personId
     });
@@ -1147,7 +1122,7 @@ function bindAddPersonModalControls(personId = '')
     bindGenealogyDateFields(modalBackdrop);
     bindPlaceComboboxes(modalBackdrop);
     bindNameAffixComboboxes(modalBackdrop);
-    if (typeof bindPeopleFormRegionSessions === 'function' && personId)
+    if (personId)
     {
         const targetPerson = getPerson(personId);
         if (targetPerson) bindPeopleFormRegionSessions(modalBackdrop, targetPerson);
@@ -1172,10 +1147,10 @@ function bindAddPersonModalControls(personId = '')
         const status = button.dataset.statusValue;
         modalBackdrop.querySelector('#addPersonLivingStatus').value = status;
         modalBackdrop.querySelector('#addPersonStatusLabel').textContent = status === 'Living'
-            ? peopleText('common.living', 'Living')
+            ? peopleText('common.living')
             : status === 'Deceased'
-                ? peopleText('common.deceased', 'Deceased')
-                : peopleText('common.unknown', 'Unknown');
+                ? peopleText('common.deceased')
+                : peopleText('common.unknown');
         const dot = modalBackdrop.querySelector('.add-person-status-current .add-person-status-dot');
         if (dot) dot.className = `add-person-status-dot ${statusDotClass(status)}`;
         statusMenu.hidden = true;

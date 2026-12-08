@@ -8,10 +8,10 @@ function repeatableFactKind(tag)
 function repeatableFactLabel(tag)
 {
     return tag === 'EDUC'
-        ? peopleText('facts.education', 'Education')
+        ? peopleText('facts.education')
         : tag === 'OCCU'
-            ? peopleText('facts.occupation', 'Occupation')
-            : peopleText('facts.customFact', 'Custom fact');
+            ? peopleText('facts.occupation')
+            : peopleText('facts.customFact');
 }
 
 function renderRepeatableFactEntry(tag, record = null, ownerPerson = null)
@@ -21,9 +21,7 @@ function renderRepeatableFactEntry(tag, record = null, ownerPerson = null)
     const recordId = record?.id || '';
     const text = (key, label, multiline = false, placeholder = '') =>
     {
-        const displayVal = typeof createPeopleFormFieldSession === 'function'
-            ? createPeopleFormFieldSession('person', ownerPerson, recordId ? `attributes.${recordId}.${key}` : '', value[key] || '').displayedValue
-            : (value[key] || '');
+        const displayVal = createPeopleFormFieldSession('person', ownerPerson, recordId ? `attributes.${recordId}.${key}` : '', value[key] || '').displayedValue;
         const sampleAttr = recordId ? ` data-sample-field="attributes.${escapeHtml(recordId)}.${key}"` : '';
         return `<div class="field ${multiline ? 'full' : ''}"><label for="${prefix}-${key}">${escapeHtml(label)}</label>${multiline
             ? `<textarea id="${prefix}-${key}" data-repeat-field="${key}"${sampleAttr}>${escapeHtml(displayVal)}</textarea>`
@@ -32,23 +30,23 @@ function renderRepeatableFactEntry(tag, record = null, ownerPerson = null)
     const date = (key, label) => renderGenealogyDateField(`${prefix}-${key}`, label, value[key] || emptyGenealogyDate('Exact date'), { className: 'genealogy-date-inline-range', defaultDateType: 'Exact date' });
     const place = renderPlaceCombobox({
         id: `${prefix}-place`,
-        label: peopleText('common.place', 'Place'),
+        label: peopleText('common.place'),
         value: editPlaceValue(value.placeId, value.placeText),
         selectedPlaceId: value.placeId || '',
         addressValue: value.address || '',
-        placeholder: peopleText('facts.placeSearchPlaceholder', 'Search or type a place'),
+        placeholder: peopleText('facts.placeSearchPlaceholder'),
         className: 'full',
         sampleOwnerKind: 'person',
         sampleOwner: ownerPerson,
         sampleFieldPath: recordId ? `attributes.${recordId}.placeText` : ''
     });
-    const dates = `<div class="add-person-fact-date-row repeatable-fact-dates full"><div class="profile-edit-date-cell">${date('fromDate', peopleText('facts.startDate', 'Start date'))}</div><div class="profile-edit-date-cell">${date('toDate', peopleText('facts.endDate', 'End date'))}</div></div>`;
+    const dates = `<div class="add-person-fact-date-row repeatable-fact-dates full"><div class="profile-edit-date-cell">${date('fromDate', peopleText('facts.startDate'))}</div><div class="profile-edit-date-cell">${date('toDate', peopleText('facts.endDate'))}</div></div>`;
     const fields = tag === 'FACT' ? renderCustomFactFields(prefix, value, ownerPerson)
         : `${tag === 'EDUC'
-            ? `${text('institutionName', peopleText('facts.institutionName', 'Institution name'), false, peopleText('facts.institutionPlaceholder', 'e.g. Pawford Grammar School'))}<div class="field"><label for="${prefix}-institutionType">${escapeHtml(peopleText('facts.institutionType', 'Institution type'))}</label><div class="common-select-shell"><select class="compact-select common-select" id="${prefix}-institutionType" data-repeat-field="institutionType">${educationInstitutionTypeOptions(value.institutionType || '')}</select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></div></div>${text('value', peopleText('facts.educationOrCredential', 'Education or credential'), false, peopleText('facts.credentialPlaceholder', 'e.g. Secondary education, BA, apprenticeship'))}`
-            : `${text('company', peopleText('facts.companyName', 'Company name'), false, peopleText('facts.companyPlaceholder', 'e.g. Pawford School'))}${text('value', peopleText('facts.occupation', 'Occupation'), false, peopleText('facts.occupationPlaceholder', 'e.g. Teacher'))}`}
-          ${tag === 'EDUC' ? dates + place : place + dates}${text('notes', peopleText('facts.notes', 'Notes'), true)}`;
-    const removeLabel = peopleText('facts.removeFact', 'Remove fact');
+            ? `${text('institutionName', peopleText('facts.institutionName'), false, peopleText('facts.institutionPlaceholder'))}<div class="field"><label for="${prefix}-institutionType">${escapeHtml(peopleText('facts.institutionType'))}</label><div class="common-select-shell"><select class="compact-select common-select" id="${prefix}-institutionType" data-repeat-field="institutionType">${educationInstitutionTypeOptions(value.institutionType || '')}</select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></div></div>${text('value', peopleText('facts.educationOrCredential'), false, peopleText('facts.credentialPlaceholder'))}`
+            : `${text('company', peopleText('facts.companyName'), false, peopleText('facts.companyPlaceholder'))}${text('value', peopleText('facts.occupation'), false, peopleText('facts.occupationPlaceholder'))}`}
+          ${tag === 'EDUC' ? dates + place : place + dates}${text('notes', peopleText('facts.notes'), true)}`;
+    const removeLabel = peopleText('facts.removeFact');
     const title = `<div class="add-person-fact-card-title"><span class="fact-button-icon" aria-hidden="true">${addPersonFactDefinition(repeatableFactKind(tag)).icon}</span><span>${escapeHtml(repeatableFactLabel(tag))}</span></div>`;
     return `<section class="repeatable-fact-entry add-person-fact-card" data-repeat-entry data-repeat-id="${escapeHtml(record?.id || '')}" data-repeat-prefix="${prefix}" data-repeat-tag="${tag}">
         <div class="repeatable-fact-entry-head add-person-fact-card-header">
@@ -104,9 +102,7 @@ function collectRepeatableFacts(root, tag)
     const rows = [];
     const authoredSessions = [];
     const lists = [...root.querySelectorAll('[data-repeat-list]')].filter(list => !tag || list.dataset.repeatList === tag);
-    const readInput = input => (typeof readPeopleFormControl === 'function'
-        ? readPeopleFormControl(input)
-        : { value: String(input?.value ?? '').trim(), changed: false, session: null });
+    const readInput = input => (readPeopleFormControl(input));
     for (const list of lists) for (const entry of list.querySelectorAll('[data-repeat-entry]'))
     {
         const prefix = entry.dataset.repeatPrefix;
@@ -134,9 +130,7 @@ function collectRepeatableFacts(root, tag)
         };
         const date = id => blankDate(id) ? null : collectGenealogyDateField(id);
         const placeId = recordTag === 'FACT' ? `${prefix}Place` : `${prefix}-place`;
-        const place = typeof peopleReadPlaceInput === 'function'
-            ? peopleReadPlaceInput(`#${placeId}`, entry)
-            : readPlaceInputValue(`#${placeId}`, entry);
+        const place = peopleReadPlaceInput(`#${placeId}`, entry);
         if (place.resolved?.changed && place.resolved.session) entryAuthored.push(place.resolved);
         const values = recordTag === 'FACT'
             ? { type: customRead('Type'), value: customRead('Value'), notes: customRead('Notes'), date: date(`${prefix}Date`), place }
@@ -148,10 +142,10 @@ function collectRepeatableFacts(root, tag)
         const dateContent = recordTag === 'FACT' ? !blankDate(`${prefix}Date`) : !blankDate(`${prefix}-fromDate`) || !blankDate(`${prefix}-toDate`);
         if (!entry.dataset.repeatId && !textContent && !dateContent) continue;
         let error = '';
-        if (recordTag === 'FACT' && !values.type) error = peopleText('facts.enterFactName', 'Enter a fact name.');
+        if (recordTag === 'FACT' && !values.type) error = peopleText('facts.enterFactName');
         if (recordTag === 'FACT' ? dateContent && !values.date
-            : (!blankDate(`${prefix}-fromDate`) && !values.fromDate) || (!blankDate(`${prefix}-toDate`) && !values.toDate)) error = peopleText('facts.checkFactDates', 'Check the fact dates before saving.');
-        if (recordTag !== 'FACT' && values.fromDate && values.toDate && genealogyDateDefinitelyAfter(values.fromDate, values.toDate)) error = peopleText('facts.endDateBeforeStart', 'The end date is earlier than the start date.');
+            : (!blankDate(`${prefix}-fromDate`) && !values.fromDate) || (!blankDate(`${prefix}-toDate`) && !values.toDate)) error = peopleText('facts.checkFactDates');
+        if (recordTag !== 'FACT' && values.fromDate && values.toDate && genealogyDateDefinitelyAfter(values.fromDate, values.toDate)) error = peopleText('facts.endDateBeforeStart');
         if (error)
         {
             const body = entry.closest('[data-add-person-facts-body]');
@@ -183,10 +177,7 @@ function applyRepeatableFacts(person, draft)
         const resolved = resolvePlaceAssignment(place, record.placeId);
         Object.assign(record, values, { placeId: resolved.placeId, placeText: resolved.placeText, address: resolved.address });
     });
-    if (typeof commitPeopleSampleFieldAuthored === 'function')
-    {
-        commitPeopleSampleFieldAuthored(draft.authoredSessions);
-    }
+    commitPeopleSampleFieldAuthored(draft.authoredSessions);
 }
 
 let profileFactPersonId = null;
@@ -196,15 +187,15 @@ function renderRepeatableFactReadOnly(person, tag, preferredId = profileFactReco
 {
     const owner = getPerson(person?.id) || person;
     const emptyTextMap = {
-        EDUC: [peopleText('facts.noEducationRecorded', 'No education recorded'), peopleText('facts.addEducation', 'Add education')],
-        OCCU: [peopleText('facts.noOccupationsRecorded', 'No occupations recorded'), peopleText('facts.addOccupation', 'Add occupation')],
-        FACT: [peopleText('facts.noCustomFactsRecorded', 'No custom facts recorded'), peopleText('facts.addCustomFact', 'Add custom fact')]
+        EDUC: [peopleText('facts.noEducationRecorded'), peopleText('facts.addEducation')],
+        OCCU: [peopleText('facts.noOccupationsRecorded'), peopleText('facts.addOccupation')],
+        FACT: [peopleText('facts.noCustomFactsRecorded'), peopleText('facts.addCustomFact')]
     };
     const records = (owner?.attributes || []).filter(record => record.tag === tag);
     if (!records.length)
     {
         profileFactRecordIds.delete(tag);
-        const [heading, action] = emptyTextMap[tag] || [peopleText('profile.notRecorded', 'Not recorded'), peopleText('profile.addFact', 'Add fact')];
+        const [heading, action] = emptyTextMap[tag] || [peopleText('profile.notRecorded'), peopleText('profile.addFact')];
         const glyph = addPersonFactDefinition(repeatableFactKind(tag)).icon;
         return `<div class="profile-fact-empty" data-i18n-migrated>
             <span class="profile-fact-empty-icon" aria-hidden="true">${glyph}</span>
@@ -215,9 +206,7 @@ function renderRepeatableFactReadOnly(person, tag, preferredId = profileFactReco
     const index = Math.max(0, records.findIndex(record => record.id === preferredId));
     const record = records[index];
     profileFactRecordIds.set(tag, record.id);
-    const readSampleAttr = (key, raw) => typeof createPeopleFormFieldSession === 'function'
-        ? createPeopleFormFieldSession('person', owner, record.id ? `attributes.${record.id}.${key}` : '', raw || '').displayedValue
-        : (raw || '');
+    const readSampleAttr = (key, raw) => createPeopleFormFieldSession('person', owner, record.id ? `attributes.${record.id}.${key}` : '', raw || '').displayedValue;
     const instTypeRaw = educationInstitutionTypeLabel(record);
     const instTypeDisplay = !instTypeRaw || instTypeRaw === 'Unknown'
         ? ''
@@ -225,16 +214,16 @@ function renderRepeatableFactReadOnly(person, tag, preferredId = profileFactReco
 
     const fields = tag === 'EDUC'
         ? [
-            [peopleText('facts.institutionName', 'Institution name'), readSampleAttr('institutionName', educationInstitutionLabel(record)), true],
-            [peopleText('facts.institutionType', 'Institution type'), instTypeDisplay, false],
-            [peopleText('facts.educationOrCredential', 'Education or credential'), readSampleAttr('value', educationValueLabel(record)), true]
+            [peopleText('facts.institutionName'), readSampleAttr('institutionName', educationInstitutionLabel(record)), true],
+            [peopleText('facts.institutionType'), instTypeDisplay, false],
+            [peopleText('facts.educationOrCredential'), readSampleAttr('value', educationValueLabel(record)), true]
         ]
         : tag === 'OCCU'
             ? [
-                [peopleText('facts.occupation', 'Occupation'), readSampleAttr('value', record.value), true],
-                [peopleText('facts.companyName', 'Company name'), readSampleAttr('company', record.company), true]
+                [peopleText('facts.occupation'), readSampleAttr('value', record.value), true],
+                [peopleText('facts.companyName'), readSampleAttr('company', record.company), true]
             ]
-            : [[peopleText('facts.factDetails', 'Fact details'), readSampleAttr('value', record.value), true]];
+            : [[peopleText('facts.factDetails'), readSampleAttr('value', record.value), true]];
     const placeDisplay = peopleDisplayPlaceEvent(
         'person',
         owner,
@@ -242,20 +231,20 @@ function renderRepeatableFactReadOnly(person, tag, preferredId = profileFactReco
         record.placeId,
         editPlaceValue(record.placeId, record.placeText)
     );
-    fields.push([peopleText('common.place', 'Place'), placeDisplay, true], [peopleText('facts.address', 'Address'), record.address, true]);
-    if (tag === 'FACT') fields.push([peopleText('facts.dateOrPeriod', 'Date or period'), formatGenealogyDateLabel(record.date), false]);
-    else fields.push([peopleText('facts.startDate', 'Start date'), formatGenealogyDateLabel(record.fromDate), false], [peopleText('facts.endDate', 'End date'), formatGenealogyDateLabel(record.toDate), false]);
-    fields.push([peopleText('facts.notes', 'Notes'), readSampleAttr('notes', record.notes), true, true]);
+    fields.push([peopleText('common.place'), placeDisplay, true], [peopleText('facts.address'), record.address, true]);
+    if (tag === 'FACT') fields.push([peopleText('facts.dateOrPeriod'), formatGenealogyDateLabel(record.date), false]);
+    else fields.push([peopleText('facts.startDate'), formatGenealogyDateLabel(record.fromDate), false], [peopleText('facts.endDate'), formatGenealogyDateLabel(record.toDate), false]);
+    fields.push([peopleText('facts.notes'), readSampleAttr('notes', record.notes), true, true]);
 
     const rawCustomTitle = tag === 'FACT' ? readSampleAttr('type', record.type) : '';
-    const title = escapeHtml(tag === 'FACT' ? (rawCustomTitle || peopleText('facts.customFact', 'Custom fact')) : repeatableFactLabel(tag));
-    const counter = peopleText('common.ofTotal', `${index + 1} of ${records.length}`, { current: index + 1, total: records.length });
+    const title = escapeHtml(tag === 'FACT' ? (rawCustomTitle || peopleText('facts.customFact')) : repeatableFactLabel(tag));
+    const counter = peopleText('common.ofTotal', { current: index + 1, total: records.length });
     const navigation = records.length > 1 ? `<div class="profile-fact-navigation">
         <button type="button" class="control-icon-button" data-profile-fact-step="-1"
-            data-profile-fact-id="${escapeHtml(records[index - 1]?.id || '')}" aria-label="${escapeHtml(peopleText('facts.previousFact', 'Previous fact'))}" ${index === 0 ? 'disabled' : ''}>${icon.chevron}</button>
+            data-profile-fact-id="${escapeHtml(records[index - 1]?.id || '')}" aria-label="${escapeHtml(peopleText('facts.previousFact'))}" ${index === 0 ? 'disabled' : ''}>${icon.chevron}</button>
         <span role="status">${escapeHtml(counter)}</span>
         <button type="button" class="control-icon-button" data-profile-fact-step="1"
-            data-profile-fact-id="${escapeHtml(records[index + 1]?.id || '')}" aria-label="${escapeHtml(peopleText('facts.nextFact', 'Next fact'))}" ${index === records.length - 1 ? 'disabled' : ''}>${icon.chevron}</button>
+            data-profile-fact-id="${escapeHtml(records[index + 1]?.id || '')}" aria-label="${escapeHtml(peopleText('facts.nextFact'))}" ${index === records.length - 1 ? 'disabled' : ''}>${icon.chevron}</button>
     </div>` : '';
     return `<section class="profile-info-block repeatable-fact-summary" data-profile-fact-tag="${tag}" data-i18n-migrated>
         <header class="profile-fact-heading">

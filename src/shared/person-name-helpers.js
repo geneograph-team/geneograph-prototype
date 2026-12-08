@@ -7,11 +7,20 @@ function normalizeNameSegment(value)
     return String(value == null ? '' : value).trim();
 }
 
+// A generated father placeholder (explicit meta role, no recorded name), never
+// inferred from name text.
+function isUnnamedFatherPlaceholder(person)
+{
+    const n = person?.names || {};
+    return person?.meta?.placeholderRole === 'father'
+        && ![n.prefix, n.first, n.middle, n.last, n.suffix].some(value => normalizeNameSegment(value));
+}
+
+// Canonical (language-independent) full name; used for search and scan text.
 function formatPersonFullName(person)
 {
     const n = person?.names || {};
-    if (person?.meta?.placeholderRole === 'father'
-        && ![n.prefix, n.first, n.middle, n.last, n.suffix].some(value => normalizeNameSegment(value)))
+    if (isUnnamedFatherPlaceholder(person))
         return 'Unknown father';
     return [n.prefix, n.first, n.middle, n.last, n.suffix]
         .map(normalizeNameSegment)
@@ -40,27 +49,21 @@ function personSearchHaystack(person, additional = [], { localizeSample = true }
         names.prefix, names.first, names.middle, names.last, names.maiden, names.suffix,
         person?.profile?.alternativeNames, ...additional].filter(value => typeof value === 'string' || typeof value === 'number');
     const localized = [];
-    if (localizeSample && typeof isUnchangedBuiltInSampleField === 'function'
-        && typeof localizedBuiltInSampleField === 'function'
-        && isUnchangedBuiltInSampleField('person', person, 'names', person?.projectId))
+    if (localizeSample && person)
     {
+        // Each unchanged sample name segment contributes its own alias, so an edited
+        // first name keeps the localized surname searchable (and vice versa).
         for (const seg of ['prefix', 'first', 'middle', 'last', 'maiden', 'suffix', 'display'])
         {
-            const raw = names[seg];
-            if (raw) localized.push(localizedBuiltInSampleField('person', person, `names.${seg}`, { projectId: person?.projectId }));
+            if (names[seg]) localized.push(localizedBuiltInSampleField('person', person, `names.${seg}`, { projectId: person.projectId }));
         }
-        const full = formatPersonFullName(person);
-        if (full) localized.push(localizedBuiltInSampleField('person', person, 'fullName', { projectId: person?.projectId }));
+        localized.push(localizedBuiltInSampleField('person', person, 'fullName', { projectId: person.projectId }));
+        if (isUnnamedFatherPlaceholder(person)) localized.push(peopleText('editor.unknownFather'));
+        for (const placeId of [person.birth?.placeId, person.death?.placeId])
+            localized.push(localizedBuiltInSamplePlaceAlias(placeId, person.projectId));
     }
-    if (localizeSample && typeof localizedBuiltInSamplePlaceAlias === 'function')
-    {
-        for (const placeId of [person?.birth?.placeId, person?.death?.placeId])
-        {
-            const alias = localizedBuiltInSamplePlaceAlias(placeId, person?.projectId);
-            if (alias) localized.push(alias);
-        }
-    }
-    return normalizePersonSearch([...fields, ...localized].join(' '));
+    const raw = new Set(fields.map(value => String(value)));
+    return normalizePersonSearch([...fields, ...localized.filter(value => value && !raw.has(value))].join(' '));
 }
 
 function personSearchMatches(tokens, haystack)
@@ -105,15 +108,14 @@ function renderNameAffixCombobox({ id, label, value = '', displayValue = undefin
 {
     const listId = `${id}List`;
     const placeholder = kind === 'prefix'
-        ? (typeof i18nT === 'function' ? i18nT('shared:nameAffixes.prefixPlaceholder', { defaultValue: 'e.g. Dr., Sir, Lady' }) : 'e.g. Dr., Sir, Lady')
-        : (typeof i18nT === 'function' ? i18nT('shared:nameAffixes.suffixPlaceholder', { defaultValue: 'e.g. Jr., III, PhD' }) : 'e.g. Jr., III, PhD');
-    const renderedValue = displayValue !== undefined ? String(displayValue ?? '') : localizedDataFieldValue(value);
-    const sourceAttr = displayValue === undefined ? ` data-source-value="${escapeHtml(value)}"` : '';
+        ? i18nT('shared:nameAffixes.prefixPlaceholder')
+        : i18nT('shared:nameAffixes.suffixPlaceholder');
+    const renderedValue = String(displayValue ?? value ?? '');
     return `<div class="field ${escapeHtml(className)} place-combobox-field name-affix-combobox-field" data-name-affix-combobox data-name-affix-kind="${escapeHtml(kind)}">
         <label for="${escapeHtml(id)}">${escapeHtml(label)}</label>
         <div class="place-combobox-shell">
           <input
-            id="${escapeHtml(id)}"${sourceAttr}
+            id="${escapeHtml(id)}"
             value="${escapeHtml(renderedValue)}"
             placeholder="${escapeHtml(placeholder)}"
             data-user-content
@@ -289,102 +291,45 @@ function bindNameAffixComboboxes(root = document)
 }
 // ---------- end name affix ----------
 
-function peopleText(key, defaultValue = '', options = null)
+// People namespace lookup. English text lives only in locales/en/people.json;
+// callers with dynamic keys pass an explicit { defaultValue }.
+function peopleText(key, options = undefined)
 {
-    if (typeof i18nT === 'function')
-    {
-        const translated = i18nT(`people:${key}`, { defaultValue, ...(options || {}) });
-        if (translated !== undefined && translated !== null && translated !== `people:${key}`)
-        {
-            return String(translated);
-        }
-    }
-    let text = typeof t === 'function' ? t(defaultValue) : String(defaultValue ?? '');
-    if (options && typeof options === 'object')
-    {
-        for (const [paramKey, val] of Object.entries(options))
-        {
-            if (paramKey === 'defaultValue') continue;
-            text = text
-                .replaceAll(`{{${paramKey}}}`, String(val ?? ''))
-                .replaceAll(`{${paramKey}}`, String(val ?? ''));
-        }
-    }
-    return text;
+    return String(i18nT(`people:${key}`, options));
 }
 
 function peopleDisplayPersonSegment(person, segment, rawValue = null)
 {
-    const fallback = rawValue !== null && rawValue !== undefined
-        ? String(rawValue)
-        : String(person?.names?.[segment] || '');
-    if (!fallback || !person || typeof localizedBuiltInSampleField !== 'function')
-    {
-        return fallback;
-    }
-    return localizedBuiltInSampleField('person', person, `names.${segment}`, {
-        projectId: person.projectId,
-        currentValue: fallback
-    });
+    const raw = String(rawValue ?? person?.names?.[segment] ?? '');
+    return raw && person
+        ? localizedBuiltInSampleField('person', person, `names.${segment}`, { projectId: person.projectId, currentValue: raw })
+        : raw;
 }
 
-function peopleDisplayPersonName(person, options = {})
+// Display name for a person record: unchanged built-in sample name segments are
+// localized one by one; authored segments stay verbatim. A nameless generated
+// father placeholder uses its interface label.
+function peopleDisplayPersonName(person, { fallback = '' } = {})
 {
     if (!person) return '';
-    const rawNames = person.names || {};
-    const displayNames = typeof localizedBuiltInSampleField === 'function'
-        ? {
-            ...rawNames,
-            first: peopleDisplayPersonSegment(person, 'first', rawNames.first || ''),
-            middle: peopleDisplayPersonSegment(person, 'middle', rawNames.middle || ''),
-            last: peopleDisplayPersonSegment(person, 'last', rawNames.last || ''),
-            maiden: peopleDisplayPersonSegment(person, 'maiden', rawNames.maiden || ''),
-            prefix: peopleDisplayPersonSegment(person, 'prefix', rawNames.prefix || ''),
-            suffix: peopleDisplayPersonSegment(person, 'suffix', rawNames.suffix || '')
-        }
-        : rawNames;
-    if (typeof formatPersonFullName === 'function')
-    {
-        return formatPersonFullName({ ...person, names: displayNames }, options);
-    }
-    const parts = [
-        options?.includeAffixes ? displayNames.prefix : '',
-        displayNames.first || '',
-        options?.includeMiddle ? displayNames.middle : '',
-        displayNames.last || (!options?.includeMaiden ? displayNames.maiden : ''),
-        options?.includeMaiden && displayNames.maiden && displayNames.last ? `(${displayNames.maiden})` : '',
-        options?.includeAffixes ? displayNames.suffix : ''
-    ].filter(Boolean);
-    return parts.join(' ').trim() || String(options?.fallback || '');
+    if (isUnnamedFatherPlaceholder(person)) return peopleText('editor.unknownFather');
+    const names = person.names || {};
+    const displayNames = { ...names };
+    for (const seg of ['prefix', 'first', 'middle', 'last', 'maiden', 'suffix'])
+        displayNames[seg] = peopleDisplayPersonSegment(person, seg, names[seg] || '');
+    return formatPersonFullName({ ...person, names: displayNames }) || fallback;
 }
 
+// Display text for a place reference: the linked place record when present,
+// otherwise the owner's identity-checked free-text field.
 function peopleDisplayPlaceEvent(ownerKind, ownerRecord, fieldPath, placeId = '', rawText = '')
 {
-    if (placeId && typeof getPlace === 'function')
-    {
-        const place = getPlace(placeId);
-        if (place)
-        {
-            const rawName = String(place.name || '');
-            return typeof localizedBuiltInSampleField === 'function'
-                ? localizedBuiltInSampleField('place', place, 'name', { projectId: place.projectId, currentValue: rawName })
-                : rawName;
-        }
-    }
-    const fallback = String(rawText || '');
-    if (!fallback) return '';
-    if (ownerRecord && fieldPath && typeof localizedBuiltInSampleField === 'function')
-    {
-        return localizedBuiltInSampleField(ownerKind, ownerRecord, fieldPath, {
-            projectId: ownerRecord?.projectId,
-            currentValue: fallback
-        });
-    }
-    if (placeId && typeof localizedBuiltInSamplePlaceAlias === 'function')
-    {
-        return localizedBuiltInSamplePlaceAlias(placeId, ownerRecord?.projectId) || fallback;
-    }
-    return fallback;
+    const place = placeId ? getPlace(placeId) : null;
+    if (place) return placeLocalizedDisplayText(place);
+    const raw = String(rawText || '');
+    if (raw && ownerRecord && fieldPath)
+        return localizedBuiltInSampleField(ownerKind, ownerRecord, fieldPath, { projectId: ownerRecord.projectId, currentValue: raw });
+    return raw;
 }
 
 

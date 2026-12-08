@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
 
 const read = name => fs.readFileSync(path.join(__dirname, '../../src', name), 'utf8');
 const sharedActions = read('shared/shared-actions.js');
@@ -219,6 +220,7 @@ const context = vm.createContext({
     renderPersonAvatar: () => '<span class="avatar">SW</span>',
     peopleSelectedIdSet: () => new Set(state.peopleSelectedIds)
 });
+installI18n(context);
 
 vm.runInContext(popoverLifecycleSource, context, { filename: 'shared/shared-actions.js#popoverDismissLifecycle' });
 for (const file of ['shared/person-name-helpers.js', 'modules/people/directory.js', 'modules/people/filter-popovers.js'])

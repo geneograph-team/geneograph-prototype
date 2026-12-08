@@ -678,9 +678,9 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
                 data-tree-view-profile="${escapeHtml(person.id)}"
                 data-i18n-migrated
                 aria-label="${escapeHtml(typeof peopleDisplayPersonName === 'function' && typeof peopleText === 'function'
-                    ? `${peopleText('directory.viewProfile', 'View profile')}: ${peopleDisplayPersonName(person) || person.name}`
+                    ? `${peopleText('directory.viewProfile')}: ${peopleDisplayPersonName(person) || person.name}`
                     : `View ${person.name} profile`)}">
-                <span>${escapeHtml(typeof peopleText === 'function' ? peopleText('directory.viewProfile', 'View profile') : 'View profile')}</span>
+                <span>${escapeHtml(typeof peopleText === 'function' ? peopleText('directory.viewProfile') : 'View profile')}</span>
               </button>
             </div>
           </div>

@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
 const read = name => fs.readFileSync(path.join(__dirname, '../../src', name), 'utf8');
 
 const sampleData = {
@@ -25,6 +26,7 @@ const context = vm.createContext({
     cleanEditFieldValue: value => String(value ?? '').trim(),
     t: value => value
 });
+installI18n(context);
 const files = new Set([
     'core/project-read-model.js', 'shared/project-read-providers.js', 'shared/genealogy-dates.js',
     'shared/person-name-helpers.js', 'shared/relationships.js', 'shared/tree-seed-model.js',
@@ -174,7 +176,10 @@ const readAddPersonModalValue = selector => ({
 const collectAddPersonAdditionalFacts = () => ({ invalid: invalidForm });
 const collectAddPersonRelationshipBlock = () => ({ relationships: [] });
 const collectGenealogyDateField = () => emptyGenealogyDate();
-const resolvePlaceInputSelector = () => ({ placeId: place.id, placeText: place.name, address: '' });
+const peopleReadPlaceInput = () => ({ text: place.name, selectedPlaceId: place.id, resolved: { changed: false } });
+const resolvePlaceAssignment = () => ({ placeId: place.id, placeText: place.name, address: '' });
+const modalBackdrop = { querySelector: () => null };
+const commitPeopleSampleFieldAuthored = () => {};
 const clearNamedPersonPlaceholderRole = () => {};
 const normalizeLivingStatus = value => value;
 applyAddPersonAdditionalFacts = () => {};

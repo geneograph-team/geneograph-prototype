@@ -2,7 +2,7 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Unresolved findings:** 41 - 1 critical, 7 major, 13 minor, 20 nits (2 open, 38 fixed-pending-verification, 1 deferred). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Unresolved findings:** 46 - 1 critical, 9 major, 16 minor, 20 nits (2 open, 43 fixed-pending-verification, 1 deferred). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
 ## Status legend
 
@@ -61,6 +61,11 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-047 | Major | Popover lifecycle | fixed-pending-verification | `src/features/product-tour/product-tour.js:1030,1144` | Product Tour still referenced deleted `closePlacesFilterOnOutside` and `closeTopbarPopoverOnOutside` handlers |
 | CR-048 | Major | Localization boundary | fixed-pending-verification | `src/localization/runtime.js:1925`, `src/modules/notes/notes-model.js:2444,2631` | Notes fallback/Quill regressed localized sample editing and `localizedNoteBodyText` matched `RU_DATA` by project alone |
 | CR-049 | Critical | Initialization / seed provenance | fixed-pending-verification | `src/localization/runtime.js:2065`, `src/seed/seed-notes-records.js:861` | Eager `typeof sampleData` threw bundle TDZ `ReferenceError`; all 12 seeded notes lacked initial provenance |
+| CR-050 | Major | Localization boundary / records | fixed-pending-verification | `src/core/state-tree-core.js` (`resolvePlaceInputValue`), `src/shared/date-and-place-fields.js` | Selecting a localized sample Place saved the localized text, which matched no canonical name and created a duplicate Place |
+| CR-051 | Major | Localization boundary | fixed-pending-verification | `src/shared/date-and-place-fields.js` (place combobox, geocoder results) | Place options, selections and geocoder results passed names through legacy `localizedDataFieldValue` value translation |
+| CR-052 | Minor | Localization boundary / search | fixed-pending-verification | `src/shared/person-name-helpers.js` (`personSearchHaystack`) | Sample search aliases covered only the composed full name, so a single localized name part did not match |
+| CR-053 | Minor | Localization boundary | fixed-pending-verification | `src/shared/person-name-helpers.js`, `locales/*/people.json` | "Unknown father" placeholder was matched by English name text and stayed English in Russian |
+| CR-054 | Minor | Localization boundary / Insights | fixed-pending-verification | `src/shared/project-insights.js` (`resolveInsightEventLabel`, `makeInsightFinding`) | Canonical finding summaries localized event labels in the current UI language; presentation relied on English-text→key maps |
 
 ---
 
@@ -846,6 +851,76 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Evidence.** Eager `if (typeof sampleData !== 'undefined') registerBuiltInSampleFieldOriginals(sampleData);` at the bottom of `localization/runtime.js` preceded `seed/sample-data.js`'s `const sampleData` in Rollup's concatenated `app.js` bundle (`src/index.html:78-79`), throwing `ReferenceError: Cannot access 'sampleData' before initialization` at startup; additionally, `seed/sample-data.js` started `sampleData.notes = []` while `seed/seed-notes-records.js` (`src/index.html:185`) later populated the 12 canonical Whiskerfield notes with no post-load registration.
 
 **Fix evidence (2026-12-07).** Removed eager `sampleData` evaluation from [runtime.js](../../src/localization/runtime.js) and removed the lazy `builtInSampleFieldOriginals.size === 0` fallback inside `isUnchangedBuiltInSampleField`, keeping explicit registration after seed initialization in [sample-data.js](../../src/seed/sample-data.js) and adding post-population registration at the end of [seed-notes-records.js](../../src/seed/seed-notes-records.js). Verified via real concatenated bundle-order test covering all 12 seeded Whiskerfield notes in [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs) and built `bin/app.js` startup smoke verification. Independent re-review and founder browser QA pending.
+
+---
+
+## CR-050 - Selecting a localized sample Place creates a duplicate
+
+- **Severity:** Major
+- **Area:** Localization boundary / records
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-08
+- **Found in:** [#309 Slice 3.3 review](https://github.com/geneograph-team/geneograph-prototype/issues/309) (`ecbdff2`)
+
+**Evidence.** Place resolution compared the field text only with canonical names. A Russian user who picked a localized Whiskerfield Place saved the localized text, which matched no Place, so a new Place was created.
+
+**Fix evidence (2026-12-08).** Added `placeLocalizedDisplayText` and `placeTextMatches` in [state-tree-core.js](../../src/core/state-tree-core.js); `findExactPlaceMatch` and `resolvePlaceInputValue` accept the localized display name and store the canonical name. The combobox clears a selection only when the text no longer matches that Place. People editors share `peopleReadPlaceInput` + `resolvePlaceAssignment`. Independent re-review and founder browser QA pending.
+
+---
+
+## CR-051 - Place and geocoder names use legacy value translation
+
+- **Severity:** Major
+- **Area:** Localization boundary
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-08
+- **Found in:** [#309 Slice 3.3 review](https://github.com/geneograph-team/geneograph-prototype/issues/309) (`ecbdff2`)
+
+**Evidence.** The place combobox and geocoder paths called `localizedDataFieldValue`/`collectLocalizedDataFieldValue`, which translate any value that matches dictionary text, including authored and geocoded names.
+
+**Fix evidence (2026-12-08).** Options and selections use the provenance-checked `placeLocalizedDisplayText`; geocoder names are inserted as returned. Date-label calls in the same file are unchanged and remain for the Slice 3.4 owner. Independent re-review and founder browser QA pending.
+
+---
+
+## CR-052 - Sample search aliases cover only the full name
+
+- **Severity:** Minor
+- **Area:** Localization boundary / search
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-08
+- **Found in:** [#309 Slice 3.3 review](https://github.com/geneograph-team/geneograph-prototype/issues/309) (`ecbdff2`)
+
+**Evidence.** `personSearchHaystack` added one localized full-name alias, so partial localized searches failed on prefix, middle or surname parts.
+
+**Fix evidence (2026-12-08).** Aliases are added per name segment and for birth/death places through `localizedBuiltInSampleField`/`localizedBuiltInSamplePlaceAlias`, deduplicated against raw values. Covered by [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs) and [test-person-search.cjs](../../tests/people/test-person-search.cjs). Independent re-review and founder browser QA pending.
+
+---
+
+## CR-053 - Placeholder parent label is text-matched and not localized
+
+- **Severity:** Minor
+- **Area:** Localization boundary
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-08
+- **Found in:** [#309 Slice 3.3 review](https://github.com/geneograph-team/geneograph-prototype/issues/309) (`ecbdff2`)
+
+**Evidence.** The placeholder father was recognized by the literal English name and rendered in English in both languages.
+
+**Fix evidence (2026-12-08).** `isUnnamedFatherPlaceholder` uses `meta.placeholderRole` and empty name parts; the label comes from `people:editor.unknownFather` (EN/RU). Independent re-review and founder browser QA pending.
+
+---
+
+## CR-054 - Insights canonical text depends on UI language
+
+- **Severity:** Minor
+- **Area:** Localization boundary / Insights
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-08
+- **Found in:** [#309 Slice 3.3 review](https://github.com/geneograph-team/geneograph-prototype/issues/309) (`ecbdff2`)
+
+**Evidence.** `resolveInsightEventLabel` ignored the identity translator and used `peopleText`, so `makeInsightFinding` stored Russian event labels in the canonical English summary when scanned in Russian. Presentation mapped English template text to keys through four lookup maps.
+
+**Fix evidence (2026-12-08).** Rules emit semantic `review.findings.templates.*` and `roles.*` keys. Stored summary/evidence render with `lng: 'en'`; presentation renders the same keys in the UI language; the English→key and title→rule maps are removed. Covered by [test-project-insights.cjs](../../tests/projects/test-project-insights.cjs). Independent re-review and founder browser QA pending.
 
 ---
 

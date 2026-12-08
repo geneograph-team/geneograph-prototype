@@ -231,6 +231,7 @@ for (const file of [
     'localization/catalog.js',
     'localization/plurals.js',
     'localization/runtime.js',
+    'localization/sample-provenance.js',
     'modules/notes/notes-model.js'
 ])
     vm.runInContext(readRel(file), locNotesCtx, { filename: file });

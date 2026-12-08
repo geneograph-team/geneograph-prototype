@@ -4,8 +4,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
 
-const context = vm.createContext({
+const context = installI18n(vm.createContext({
     TextDecoder, TextEncoder, Blob, File, URL, Response, AbortController, AbortSignal, performance, structuredClone,
     setTimeout, clearTimeout,
     state: { language: 'en' },
@@ -14,7 +15,7 @@ const context = vm.createContext({
     translateText: value => value,
     escapeHtml: value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;')
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-});
+}));
 for (const file of [
     'shared/genealogy-dates', 'shared/person-name-helpers', 'modules/places/place-record-helpers',
     'shared/relationships', 'modules/family-tree/relationships', 'shared/tree-seed-model',

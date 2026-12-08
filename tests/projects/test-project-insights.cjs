@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
 
 function readSrc(relPath)
 {
@@ -93,6 +94,7 @@ function createInsightsContext()
         notifications: []
     };
 
+    installI18n(context);
     const load = relPath => vm.runInContext(readSrc(relPath), context, { filename: path.join(__dirname, '../../src', relPath) });
     for (const file of [
         'shared/genealogy-dates.js',
@@ -622,20 +624,15 @@ function makePerson(id, overrides = {}, context = null)
     // Presentation-time EN/RU localization & bilingual search
     const ruFinding = stressSnap.activeFindings.find(f => f.summaryTemplate);
     assert.ok(ruFinding, 'Findings must carry structured summaryTemplate');
-    const prevT = context.t;
-    context.t = key => ({
-        'Birth: {date}': 'Рождение: {date}',
-        'Death: {date}': 'Смерть: {date}',
-        '{person}: death ({death}) precedes birth ({birth}).': '{person}: смерть ({death}) указана раньше рождения ({birth}).'
-    }[key] || key);
+    context.state.language = 'ru';
     const sampleDeathBeforeBirth = context.makeInsightFinding({
         projectId: 'p1',
         ruleId: 'death-before-birth',
         targetKey: 'person:p_loc',
         targetRefs: { personIds: ['p_loc'], familyIds: [], eventIds: [] },
         affectedPersonIds: ['p_loc'],
-        summaryTemplate: { key: '{person}: death ({death}) precedes birth ({birth}).', params: { person: 'Анна Петрова', death: '1890', birth: '1900' } },
-        evidenceTemplates: [{ key: 'Birth: {date}', params: { date: '1900' } }, { key: 'Death: {date}', params: { date: '1890' } }],
+        summaryTemplate: { key: 'deathBeforeBirthSummary', params: { person: 'Анна Петрова', death: '1890', birth: '1900' } },
+        evidenceTemplates: [{ key: 'birthDate', params: { date: '1900' } }, { key: 'deathDate', params: { date: '1890' } }],
         rowLead: { personIds: ['p_loc'], fallbackNames: { p_loc: 'Анна Петрова' } },
         fingerprintFacts: ['1900', '1890']
     });
@@ -643,7 +640,8 @@ function makePerson(id, overrides = {}, context = null)
     assert.ok(ruFormatted.summary.includes('указана раньше рождения') && ruFormatted.summary.includes('Анна Петрова'));
     assert.equal(context.reviewFindingMatchesQuery(sampleDeathBeforeBirth, 'раньше рождения'), true, 'Search must match localized text');
     assert.equal(context.reviewFindingMatchesQuery(sampleDeathBeforeBirth, 'precedes birth'), true, 'Search must match English/raw text');
-    context.t = prevT;
+    assert.equal(sampleDeathBeforeBirth.summary, 'Анна Петрова: death (1890) precedes birth (1900).', 'Stored summary stays canonical English');
+    context.state.language = 'en';
 
     // Truthful freshness states before first completed scan & error state
     context.sampleData.projects.push({ id: 'p-fresh', name: 'Fresh', createdAt: '2026-01-01T00:00:00Z', modifiedAt: '2026-01-01T00:00:00Z', status: 'Local project', cover: 'paper', desc: '' });

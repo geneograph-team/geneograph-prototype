@@ -19,25 +19,25 @@ function openPeopleColumnsModal()
         'Record metadata': 'recordMetadata'
     };
     const groupMarkup = peopleColumnGroups.map(([heading, definitions]) => `<fieldset class="people-columns-group">
-        <legend>${escapeHtml(peopleText(`directory.columnGroups.${columnGroupKeyMap[heading] || ''}`, heading))}</legend>
+        <legend>${escapeHtml(peopleText(`directory.columnGroups.${columnGroupKeyMap[heading] || ''}`, { defaultValue: heading }))}</legend>
         <div class="people-columns-list">${definitions.map(([key, label]) => `<label class="people-columns-option">
             <input type="checkbox" data-people-column="${key}">
-            <span>${escapeHtml(peopleText(`directory.columnHeaders.${key}`, label))}</span>
+            <span>${escapeHtml(peopleText(`directory.columnHeaders.${key}`, { defaultValue: label }))}</span>
         </label>`).join('')}</div>
     </fieldset>`).join('');
 
     openModal(`<div class="modal people-columns-modal" role="dialog" aria-modal="true" aria-labelledby="peopleColumnsTitle" data-i18n-migrated>
         <header class="modal-header">
-            <div><h2 id="peopleColumnsTitle">${escapeHtml(peopleText('filters.columnsTitle', 'Columns'))}</h2>
-            <p>${escapeHtml(peopleText('filters.columnsHelp', 'Column choices stay fixed until you change them. Reset uses the current table width.'))}</p></div>
-            <button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close', 'Close'))}">${icon.close}</button>
+            <div><h2 id="peopleColumnsTitle">${escapeHtml(peopleText('filters.columnsTitle'))}</h2>
+            <p>${escapeHtml(peopleText('filters.columnsHelp'))}</p></div>
+            <button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button>
         </header>
         <div class="modal-body people-columns-body">${groupMarkup}</div>
         <footer class="modal-footer people-columns-footer">
-            <button class="button secondary" type="button" data-people-columns-reset>${escapeHtml(peopleText('filters.resetDefaults', 'Reset to defaults'))}</button>
+            <button class="button secondary" type="button" data-people-columns-reset>${escapeHtml(peopleText('filters.resetDefaults'))}</button>
             <div class="people-columns-submit">
-                <button class="button secondary" type="button" data-close>${escapeHtml(peopleText('common.cancel', 'Cancel'))}</button>
-                <button class="button primary" type="button" data-people-columns-apply>${escapeHtml(peopleText('filters.applyColumns', 'Apply columns'))}</button>
+                <button class="button secondary" type="button" data-close>${escapeHtml(peopleText('common.cancel'))}</button>
+                <button class="button primary" type="button" data-people-columns-apply>${escapeHtml(peopleText('filters.applyColumns'))}</button>
             </div>
         </footer>
     </div>`);
@@ -136,10 +136,7 @@ function openPeopleFilterPopover(
 
     popover.setAttribute(
         'aria-label',
-        peopleText(
-            'filters.filterPeopleTitle',
-            'Filter people'
-        )
+        peopleText('filters.filterPeopleTitle')
     );
     popover.dataset.i18nMigrated = 'true';
 
@@ -150,9 +147,9 @@ function openPeopleFilterPopover(
           ">
 
           <div>
-            <h3>${escapeHtml(peopleText('filters.filterPeopleTitle', 'Filter people'))}</h3>
+            <h3>${escapeHtml(peopleText('filters.filterPeopleTitle'))}</h3>
             <p>
-              ${escapeHtml(peopleText('filters.chooseOneOrMore', 'Choose one or more values.'))}
+              ${escapeHtml(peopleText('filters.chooseOneOrMore'))}
             </p>
           </div>
 
@@ -161,7 +158,7 @@ function openPeopleFilterPopover(
               control-icon-button shared-filter-panel-close
             "
             type="button"
-            aria-label="${escapeHtml(peopleText('common.close', 'Close'))}"
+            aria-label="${escapeHtml(peopleText('common.close'))}"
             data-people-filter-close>
 
             ${icon.close}
@@ -188,7 +185,7 @@ function openPeopleFilterPopover(
             class="text-action"
             type="button"
             data-people-filter-reset>
-            ${escapeHtml(peopleText('common.clearFilters', 'Clear filters'))}
+            ${escapeHtml(peopleText('common.clearFilters'))}
           </button>
 
           <div
@@ -200,7 +197,7 @@ function openPeopleFilterPopover(
               class="button secondary"
               type="button"
               data-people-filter-cancel>
-              ${escapeHtml(peopleText('common.cancel', 'Cancel'))}
+              ${escapeHtml(peopleText('common.cancel'))}
             </button>
 
             <button
@@ -403,7 +400,7 @@ function clearPeopleFilters()
     renderPeople();
 
     showToast(
-        peopleText('filters.filtersCleared', 'People filters cleared.')
+        peopleText('filters.filtersCleared')
     );
 }
 
@@ -495,7 +492,7 @@ function openPeopleSavedViewModal({
 
     if (isEdit && !existingView)
     {
-        showToast(peopleText('filters.savedFilterNotFound', 'Saved filter not found.'));
+        showToast(peopleText('filters.savedFilterNotFound'));
         return;
     }
 
@@ -507,15 +504,15 @@ function openPeopleSavedViewModal({
     );
 
     const title = isEdit
-        ? peopleText('filters.editFilter', 'Edit filter')
-        : peopleText('filters.createFilterTitle', 'Create filter');
+        ? peopleText('filters.editFilter')
+        : peopleText('filters.createFilterTitle');
     const subtitle = isEdit
-        ? peopleText('filters.editFilterSubtitle', 'Update the name, description, or filter conditions.')
-        : peopleText('filters.createFilterSubtitle', 'Create a reusable filter for the People directory.');
+        ? peopleText('filters.editFilterSubtitle')
+        : peopleText('filters.createFilterSubtitle');
 
     const submitLabel = isEdit
-        ? peopleText('filters.saveChanges', 'Save changes')
-        : peopleText('filters.createFilterTitle', 'Create filter');
+        ? peopleText('filters.saveChanges')
+        : peopleText('filters.createFilterTitle');
 
     openModal(`
         <div
@@ -535,7 +532,7 @@ function openPeopleSavedViewModal({
               class="close-button"
               type="button"
               data-close
-              aria-label="${escapeHtml(peopleText('common.close', 'Close'))}">
+              aria-label="${escapeHtml(peopleText('common.close'))}">
               ${icon.close}
             </button>
           </div>
@@ -544,20 +541,20 @@ function openPeopleSavedViewModal({
             <div class="modal-body people-saved-view-body">
               <div class="people-saved-view-identity">
                 <div class="field">
-                  <label for="peopleSavedViewName">${escapeHtml(peopleText('common.name', 'Name'))}</label>
+                  <label for="peopleSavedViewName">${escapeHtml(peopleText('common.name'))}</label>
                   <input
                     id="peopleSavedViewName"
                     required
                     maxlength="80"
                     value="${escapeHtml(name)}"
-                    placeholder="${escapeHtml(peopleText('filters.savedFilterNamePlaceholder', 'e.g. Meowbridge relatives'))}">
+                    placeholder="${escapeHtml(peopleText('filters.savedFilterNamePlaceholder'))}">
                 </div>
 
                 <div class="field">
-                  <label for="peopleSavedViewDescription">${escapeHtml(peopleText('common.description', 'Description'))}</label>
+                  <label for="peopleSavedViewDescription">${escapeHtml(peopleText('common.description'))}</label>
                   <textarea
                     id="peopleSavedViewDescription"
-                    placeholder="${escapeHtml(peopleText('filters.savedFilterDescPlaceholder', 'Optional description'))}">${escapeHtml(description)}</textarea>
+                    placeholder="${escapeHtml(peopleText('filters.savedFilterDescPlaceholder'))}">${escapeHtml(description)}</textarea>
                 </div>
               </div>
 
@@ -567,15 +564,15 @@ function openPeopleSavedViewModal({
 
                 <div class="people-saved-view-section-header">
                   <div>
-                    <h3 id="peopleSavedViewFiltersTitle">${escapeHtml(peopleText('common.filters', 'Filters'))}</h3>
-                    <p>${escapeHtml(peopleText('filters.requireFilterCondition', 'Choose at least one condition for this saved filter.'))}</p>
+                    <h3 id="peopleSavedViewFiltersTitle">${escapeHtml(peopleText('common.filters'))}</h3>
+                    <p>${escapeHtml(peopleText('filters.requireFilterCondition'))}</p>
                   </div>
 
                   <button
                     class="text-action people-saved-view-clear"
                     type="button"
                     data-people-saved-view-clear>
-                    ${escapeHtml(peopleText('common.clearFilters', 'Clear filters'))}
+                    ${escapeHtml(peopleText('common.clearFilters'))}
                   </button>
                 </div>
 
@@ -598,7 +595,7 @@ function openPeopleSavedViewModal({
                 class="button secondary"
                 type="button"
                 data-close>
-                ${escapeHtml(peopleText('common.cancel', 'Cancel'))}
+                ${escapeHtml(peopleText('common.cancel'))}
               </button>
 
               <button
@@ -708,7 +705,7 @@ function openPeopleSavedViewModal({
             )
             {
                 setPeopleSavedViewModalError(
-                    peopleText('filters.chooseAtLeastOneOption', 'Choose at least one filter option.'),
+                    peopleText('filters.chooseAtLeastOneOption'),
                     [
                         '[data-shared-filter-input]',
                         '[data-shared-filter-year-mode]',
@@ -732,7 +729,7 @@ function openPeopleSavedViewModal({
             if (duplicate)
             {
                 setPeopleSavedViewModalError(
-                    peopleText('filters.duplicateFilterName', 'A saved filter with this name already exists.'),
+                    peopleText('filters.duplicateFilterName'),
                     '#peopleSavedViewName'
                 );
 
@@ -772,7 +769,7 @@ function openPeopleSavedViewModal({
                 closeModal();
                 renderPeople();
                 showToast(
-                    peopleText('filters.filterUpdated', 'Filter updated.')
+                    peopleText('filters.filterUpdated')
                 );
 
                 return;
@@ -818,7 +815,7 @@ function openPeopleSavedViewModal({
             closeModal();
             renderPeople();
             showToast(
-                peopleText('filters.filterCreated', 'Filter created.')
+                peopleText('filters.filterCreated')
             );
         }
     );
@@ -847,7 +844,7 @@ function openSavePeopleViewModal()
 {
     if (!hasActivePeopleFilters())
     {
-        showToast(peopleText('filters.requireFilterBeforeSave', 'Add filters before saving a filter.'));
+        showToast(peopleText('filters.requireFilterBeforeSave'));
         return;
     }
 
@@ -882,14 +879,14 @@ function openPeopleSavedViewMenu(viewId, anchor)
     menu.id = 'projectMenu';
     menu.dataset.i18nMigrated = 'true';
     menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', `${peopleText('common.actionsFor', 'Actions for')} ${viewName}`);
+    menu.setAttribute('aria-label', `${peopleText('common.actionsFor')} ${viewName}`);
 
     menu.innerHTML = `
         <button
           type="button"
           role="menuitem"
           data-people-saved-view-action="edit">
-          ${escapeHtml(peopleText('filters.editFilter', 'Edit filter'))}
+          ${escapeHtml(peopleText('filters.editFilter'))}
         </button>
 
         <button
@@ -897,7 +894,7 @@ function openPeopleSavedViewMenu(viewId, anchor)
           type="button"
           role="menuitem"
           data-people-saved-view-action="delete">
-          ${escapeHtml(peopleText('filters.deleteFilter', 'Delete filter'))}
+          ${escapeHtml(peopleText('filters.deleteFilter'))}
         </button>
       `;
 
@@ -944,7 +941,7 @@ function openDeletePeopleFilterConfirm(viewId)
     const view = peopleProjectSavedViews().find(item => item.id === viewId);
     if (!view)
     {
-        showToast(peopleText('filters.savedFilterNotFound', 'Saved filter not found.'));
+        showToast(peopleText('filters.savedFilterNotFound'));
         return;
     }
 
@@ -960,15 +957,15 @@ function openDeletePeopleFilterConfirm(viewId)
 
           <div class="modal-header">
             <div>
-              <h2 id="deletePeopleFilterTitle">${escapeHtml(peopleText('filters.deleteFilterTitle', 'Delete filter?'))}</h2>
-              <p>${escapeHtml(peopleText('filters.deleteFilterBody', 'This action cannot be undone.'))}</p>
+              <h2 id="deletePeopleFilterTitle">${escapeHtml(peopleText('filters.deleteFilterTitle'))}</h2>
+              <p>${escapeHtml(peopleText('filters.deleteFilterBody'))}</p>
             </div>
 
             <button
               class="close-button"
               type="button"
               data-close
-              aria-label="${escapeHtml(peopleText('common.close', 'Close'))}">
+              aria-label="${escapeHtml(peopleText('common.close'))}">
               ${icon.close}
             </button>
           </div>
@@ -976,7 +973,7 @@ function openDeletePeopleFilterConfirm(viewId)
           <div class="modal-body">
             <div class="people-filter-delete-copy">
               <strong data-user-content>${escapeHtml(viewName)}</strong>
-              ${escapeHtml(peopleText('filters.willBeRemovedFromSavedFilters', 'will be removed from Saved filters.'))}
+              ${escapeHtml(peopleText('filters.willBeRemovedFromSavedFilters'))}
             </div>
           </div>
 
@@ -985,14 +982,14 @@ function openDeletePeopleFilterConfirm(viewId)
               class="button secondary"
               type="button"
               data-close>
-              ${escapeHtml(peopleText('common.cancel', 'Cancel'))}
+              ${escapeHtml(peopleText('common.cancel'))}
             </button>
 
             <button
               class="button danger"
               type="button"
               id="confirmDeletePeopleFilter">
-              ${escapeHtml(peopleText('filters.deleteFilter', 'Delete filter'))}
+              ${escapeHtml(peopleText('filters.deleteFilter'))}
             </button>
           </div>
         </div>
@@ -1012,7 +1009,7 @@ function deletePeopleSavedView(viewId)
     if (index < 0)
     {
         closeModal();
-        showToast(peopleText('filters.savedFilterNotFound', 'Saved filter not found.'));
+        showToast(peopleText('filters.savedFilterNotFound'));
         return;
     }
 
@@ -1034,7 +1031,7 @@ function deletePeopleSavedView(viewId)
 
     closeModal();
     renderPeople();
-    showToast(peopleText('filters.filterDeleted', 'Filter deleted.'));
+    showToast(peopleText('filters.filterDeleted'));
 }
 
 function applyPeopleSavedView(
@@ -1110,10 +1107,10 @@ function openPeopleActionsMenu(
         'menu'
     );
 
-    const personLabel = peopleDisplayPersonName(person) || peopleText('common.person', 'Person').toLowerCase();
+    const personLabel = peopleDisplayPersonName(person) || peopleText('common.person').toLowerCase();
     menu.setAttribute(
         'aria-label',
-        `${peopleText('common.actionsFor', 'Actions for')} ${personLabel}`
+        `${peopleText('common.actionsFor')} ${personLabel}`
     );
 
     menu.innerHTML = `
@@ -1123,7 +1120,7 @@ function openPeopleActionsMenu(
               type="button"
               role="menuitem"
               data-people-action="profile">
-              ${escapeHtml(peopleText('review.openProfile', 'Open profile'))}
+              ${escapeHtml(peopleText('review.openProfile'))}
             </button>
           `
             : ''}
@@ -1132,25 +1129,25 @@ function openPeopleActionsMenu(
           type="button"
           role="menuitem"
           data-people-action="tree">
-          ${escapeHtml(peopleText('profile.showInTree', 'Show in Family Tree'))}
+          ${escapeHtml(peopleText('profile.showInTree'))}
         </button>
 
         ${includeDefaultPerson ? `
         <button type="button" role="menuitem" data-people-action="default-person" ${isDefaultPerson ? 'disabled' : ''}>
-          ${escapeHtml(isDefaultPerson ? peopleText('filters.defaultPerson', 'Default person') : peopleText('filters.setAsDefaultPerson', 'Set as default person'))}
+          ${escapeHtml(isDefaultPerson ? peopleText('filters.defaultPerson') : peopleText('filters.setAsDefaultPerson'))}
         </button>` : ''}
         <button
           type="button"
           role="menuitem"
           data-people-action="board">
-          ${escapeHtml(peopleText('filters.addToGeneographBoard', 'Add to Geneograph board'))}
+          ${escapeHtml(peopleText('filters.addToGeneographBoard'))}
         </button>
 
         <button
           type="button"
           role="menuitem"
           data-people-action="relationships">
-          ${escapeHtml(peopleText('relationships.manageRelationships', 'Manage relationships'))}
+          ${escapeHtml(peopleText('relationships.manageRelationships'))}
         </button>
 
         <button
@@ -1158,7 +1155,7 @@ function openPeopleActionsMenu(
           role="menuitem"
           class="danger"
           data-people-action="delete">
-          ${escapeHtml(peopleText('directory.deletePerson', 'Delete person'))}
+          ${escapeHtml(peopleText('directory.deletePerson'))}
         </button>
       `;
 
@@ -1207,7 +1204,7 @@ function openPeopleActionsMenu(
                     || treeDefaultPersonId(project.id) === selected.id) return;
                 project.defaultPersonId = selected.id;
                 touchProjectModified(project, ['projects']);
-                showToast(peopleText('filters.defaultPersonUpdated', 'Default person updated'));
+                showToast(peopleText('filters.defaultPersonUpdated'));
             }
 
             if (action === 'board')

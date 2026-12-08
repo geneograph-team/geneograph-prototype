@@ -36,7 +36,9 @@ const context = vm.createContext({
     getPerson: id => ({ husband: { gender: 'male' }, wife: { gender: 'female' },
         'burial-person': { events: [{ id: 'burial', date: {} }] } })[id],
     normalizeLivingStatus: value => value || 'Unknown',
-    treeProjectViewState: () => ({ focusPersonId: '' })
+    treeProjectViewState: () => ({ focusPersonId: '' }),
+    // Form session binding is owned by person-form-fields.js and covered by the People editor suites.
+    bindPeopleFormRegionSessions: () => {}
 });
 const scripts = [...read('index.html').matchAll(/src="(localization\/[^"]+\.js)"/g)].map(match => match[1]);
 for (const file of [...scripts, 'shared/genealogy-dates.js', 'shared/person-name-helpers.js',

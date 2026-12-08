@@ -1461,6 +1461,22 @@ function placeDisplayText(place)
     return cleanEditFieldValue(place?.name);
 }
 
+// Display text for a place record: the identity-checked sample translation of an
+// unchanged built-in Whiskerfield place name, otherwise the canonical name verbatim.
+function placeLocalizedDisplayText(place)
+{
+    return place ? cleanEditFieldValue(localizedBuiltInSampleField('place', place, 'name', { projectId: place.projectId })) : '';
+}
+
+// True when text names this place by its canonical name or its localized sample name.
+function placeTextMatches(place, text)
+{
+    const normalized = normalizePlaceLookupText(text);
+    return Boolean(place && normalized)
+        && [placeDisplayText(place), placeLocalizedDisplayText(place)]
+            .some(value => normalizePlaceLookupText(value) === normalized);
+}
+
 function findExactPlaceMatch(text, projectId = currentProjectId())
 {
     const normalized = normalizePlaceLookupText(text);
@@ -1472,6 +1488,7 @@ function findExactPlaceMatch(text, projectId = currentProjectId())
 
         const values = [
             place.name,
+            placeLocalizedDisplayText(place),
             placePrimaryName(place),
             placeSecondaryName(place),
             ...placeAlternativeNames(place)
@@ -1549,26 +1566,17 @@ function resolvePlaceInputValue(text, selectedPlaceId = '', address = '', option
         };
     }
 
+    // A selected or exactly matching place links by ID. Text shown as the place's
+    // (possibly localized sample) name records the canonical name, never the translation.
     const selectedPlace = selectedPlaceId ? getPlace(selectedPlaceId) : null;
-    if (
-        selectedPlace && selectedPlace.projectId === projectId &&
-        normalizePlaceLookupText(placeText) === normalizePlaceLookupText(placeDisplayText(selectedPlace))
-    )
+    const linked = selectedPlace && selectedPlace.projectId === projectId && placeTextMatches(selectedPlace, placeText)
+        ? selectedPlace
+        : findExactPlaceMatch(placeText, projectId);
+    if (linked)
     {
         return {
-            placeId: selectedPlace.id,
-            placeText,
-            address: normalizedAddress,
-            created: false
-        };
-    }
-
-    const exact = findExactPlaceMatch(placeText, projectId);
-    if (exact)
-    {
-        return {
-            placeId: exact.id,
-            placeText,
+            placeId: linked.id,
+            placeText: placeTextMatches(linked, placeText) ? placeDisplayText(linked) : placeText,
             address: normalizedAddress,
             created: false
         };
@@ -1585,26 +1593,6 @@ function resolvePlaceInputValue(text, selectedPlaceId = '', address = '', option
         address: normalizedAddress,
         created: Boolean(created)
     };
-}
-
-function resolvePlaceInputSelector(selector, root = modalBackdrop)
-{
-    const input = root?.querySelector(selector);
-    const addressInput = input?.closest('[data-place-combobox]')?.querySelector('[data-place-address]');
-    const value = collectLocalizedDataFieldValue(
-        input,
-        input?.dataset.sourceValue || ''
-    );
-    const address = collectLocalizedDataFieldValue(
-        addressInput,
-        addressInput?.dataset.sourceValue || ''
-    );
-    let coordinates = null;
-    try { coordinates = JSON.parse(input?.dataset.placeCoordinates || 'null'); } catch (_) {}
-    return resolvePlaceInputValue(value, input?.dataset.placeId || '', address, {
-        projectId: input?.dataset.placeProjectId || currentProjectId(),
-        coordinates
-    });
 }
 
 function readPlaceInputValue(selector, root = document)

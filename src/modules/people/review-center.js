@@ -95,11 +95,11 @@ function openPeopleReviewCenter({
 
 function reviewCenterStatusInfo(snapshot)
 {
-    if (!snapshot) return { label: peopleText('review.checkingRecords', 'Checking project records...'), tone: 'updating' };
-    if (snapshot.status === 'error') return { label: peopleText('review.checkFailed', 'Review check failed'), tone: 'error' };
-    if (!snapshot.hasCompletedScan) return { label: peopleText('review.checkingRecords', 'Checking project records...'), tone: 'updating' };
-    if (snapshot.status === 'stale') return { label: peopleText('review.updatingResults', 'Updating results...'), tone: 'updating' };
-    return { label: peopleText('review.upToDate', 'Up to date'), tone: 'current' };
+    if (!snapshot) return { label: peopleText('review.checkingRecords'), tone: 'updating' };
+    if (snapshot.status === 'error') return { label: peopleText('review.checkFailed'), tone: 'error' };
+    if (!snapshot.hasCompletedScan) return { label: peopleText('review.checkingRecords'), tone: 'updating' };
+    if (snapshot.status === 'stale') return { label: peopleText('review.updatingResults'), tone: 'updating' };
+    return { label: peopleText('review.upToDate'), tone: 'current' };
 }
 
 function reviewFindingMatchesQuery(finding, query)
@@ -127,22 +127,22 @@ function openReviewRulesModal(projectId = currentProjectId())
         <div class="modal people-review-rules-modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="reviewRulesModalTitle">
           <div class="modal-header">
             <div>
-              <h2 id="reviewRulesModalTitle">${escapeHtml(peopleText('review.rulesTitle', 'Review rules'))}</h2>
-              <p>${escapeHtml(peopleText('review.rulesDesc', 'Choose which advisory warnings are active in this project. Contradictions remain enabled.'))}</p>
+              <h2 id="reviewRulesModalTitle">${escapeHtml(peopleText('review.rulesTitle'))}</h2>
+              <p>${escapeHtml(peopleText('review.rulesDesc'))}</p>
             </div>
-            <button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close', 'Close'))}">${icon.close}</button>
+            <button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button>
           </div>
           <div class="modal-body">
             <div class="people-rules-section">
-              <h3>${escapeHtml(peopleText('review.warningsToggleable', 'Warnings (toggleable per project)'))}</h3>
+              <h3>${escapeHtml(peopleText('review.warningsToggleable'))}</h3>
               <div class="people-rules-list">
                 ${warningRules.map(rule =>
                 {
                     const checked = !disabled.has(rule.id);
                     return `<label class="people-rule-toggle-row">
                       <span class="people-rule-toggle-copy">
-                        <strong>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.title`, rule.title))}</strong>
-                        <span>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.description`, rule.description))}</span>
+                        <strong>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.title`, { defaultValue: rule.title }))}</strong>
+                        <span>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.description`, { defaultValue: rule.description }))}</span>
                       </span>
                       <input type="checkbox" data-review-rule-toggle="${escapeHtml(rule.id)}" ${checked ? 'checked' : ''}>
                     </label>`;
@@ -150,14 +150,14 @@ function openReviewRulesModal(projectId = currentProjectId())
               </div>
             </div>
             <div class="people-rules-section">
-              <h3>${escapeHtml(peopleText('review.contradictionsAlways', 'Contradictions (always active)'))}</h3>
+              <h3>${escapeHtml(peopleText('review.contradictionsAlways'))}</h3>
               <ul class="people-rules-readonly-list">
-                ${contradictionRules.map(rule => `<li><strong>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.title`, rule.title))}</strong><span>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.description`, rule.description))}</span></li>`).join('')}
+                ${contradictionRules.map(rule => `<li><strong>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.title`, { defaultValue: rule.title }))}</strong><span>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.description`, { defaultValue: rule.description }))}</span></li>`).join('')}
               </ul>
             </div>
           </div>
           <div class="modal-footer">
-            <button class="button primary" type="button" data-close>${escapeHtml(peopleText('common.done', 'Done'))}</button>
+            <button class="button primary" type="button" data-close>${escapeHtml(peopleText('common.done'))}</button>
           </div>
         </div>
     `);
@@ -188,34 +188,34 @@ function openReviewFilterPopover(anchor, projectId)
     popover.id = 'peopleReviewFilterPopover';
     popover.setAttribute('data-i18n-migrated', '');
     popover.setAttribute('role', 'dialog');
-    popover.setAttribute('aria-label', peopleText('review.filterTitle', 'Filter review findings'));
+    popover.setAttribute('aria-label', peopleText('review.filterTitle'));
     popover.innerHTML = `
         <div class="shared-filter-panel-header">
           <div>
-            <h3>${escapeHtml(peopleText('common.filters', 'Filters'))}</h3>
-            <p>${escapeHtml(peopleText('review.filterDesc', 'Refine review items by severity or dismissal status.'))}</p>
+            <h3>${escapeHtml(peopleText('common.filters'))}</h3>
+            <p>${escapeHtml(peopleText('review.filterDesc'))}</p>
           </div>
-          <button class="control-icon-button shared-filter-panel-close" type="button" aria-label="${escapeHtml(peopleText('common.close', 'Close'))}" data-review-filter-close>
+          <button class="control-icon-button shared-filter-panel-close" type="button" aria-label="${escapeHtml(peopleText('common.close'))}" data-review-filter-close>
             ${icon.close}
           </button>
         </div>
         <div class="people-filter-grid">
           <label class="app-review-filter-field">
-            <span>${escapeHtml(peopleText('review.severity', 'Severity'))}</span>
-            <select class="select" data-review-filter-severity aria-label="${escapeHtml(peopleText('review.filterBySeverity', 'Filter by severity'))}">
-              <option value="all" ${peopleReviewUiState.severity === 'all' ? 'selected' : ''}>${escapeHtml(peopleText('review.allSeverities', 'All severities'))}</option>
-              <option value="contradiction" ${peopleReviewUiState.severity === 'contradiction' ? 'selected' : ''}>${escapeHtml(peopleText('review.contradictions', 'Contradictions'))}</option>
-              <option value="warning" ${peopleReviewUiState.severity === 'warning' ? 'selected' : ''}>${escapeHtml(peopleText('review.warnings', 'Warnings'))}</option>
+            <span>${escapeHtml(peopleText('review.severity'))}</span>
+            <select class="select" data-review-filter-severity aria-label="${escapeHtml(peopleText('review.filterBySeverity'))}">
+              <option value="all" ${peopleReviewUiState.severity === 'all' ? 'selected' : ''}>${escapeHtml(peopleText('review.allSeverities'))}</option>
+              <option value="contradiction" ${peopleReviewUiState.severity === 'contradiction' ? 'selected' : ''}>${escapeHtml(peopleText('review.contradictions'))}</option>
+              <option value="warning" ${peopleReviewUiState.severity === 'warning' ? 'selected' : ''}>${escapeHtml(peopleText('review.warnings'))}</option>
             </select>
           </label>
           <label class="app-review-filter-checkbox">
             <input type="checkbox" data-review-filter-dismissed ${peopleReviewUiState.showDismissed ? 'checked' : ''}>
-            <span>${escapeHtml(peopleText('review.showDismissed', 'Show dismissed'))}</span>
+            <span>${escapeHtml(peopleText('review.showDismissed'))}</span>
           </label>
         </div>
         <div class="people-filter-footer">
-          <button class="button secondary" type="button" data-review-filter-reset>${escapeHtml(peopleText('common.reset', 'Reset'))}</button>
-          <button class="button primary" type="button" data-review-filter-done>${escapeHtml(peopleText('common.done', 'Done'))}</button>
+          <button class="button secondary" type="button" data-review-filter-reset>${escapeHtml(peopleText('common.reset'))}</button>
+          <button class="button primary" type="button" data-review-filter-done>${escapeHtml(peopleText('common.done'))}</button>
         </div>
     `;
     document.body.appendChild(popover);
@@ -281,13 +281,13 @@ function reviewPrimaryActionForFinding(finding)
 {
     if (!finding) return null;
     if (finding.ruleId === 'potential-duplicate-people')
-        return { kind: 'compare', label: peopleText('review.compare', 'Compare'), targetId: finding.id };
+        return { kind: 'compare', label: peopleText('review.compare'), targetId: finding.id };
     const firstFamilyId = finding.targetRefs?.familyIds?.[0] || '';
     const liveIds = (finding.affectedPersonIds || []).filter(id => getPerson(id));
     if (firstFamilyId && liveIds.length)
-        return { kind: 'rel', label: peopleText('relationships.manageRelationships', 'Manage relationships'), targetId: liveIds[0] };
+        return { kind: 'rel', label: peopleText('relationships.manageRelationships'), targetId: liveIds[0] };
     if (liveIds.length)
-        return { kind: 'edit', label: peopleText('profile.editPerson', 'Edit person'), targetId: liveIds[0] };
+        return { kind: 'edit', label: peopleText('profile.editPerson'), targetId: liveIds[0] };
     return null;
 }
 
@@ -306,13 +306,13 @@ function renderDuplicateComparisonCard(finding)
         ? (peopleDisplayPlaceEvent('person', rightLive, 'birth.placeText', rightLive.birth?.placeId, cmp.rightBirthPlace || '') || cmp.rightBirthPlace || '—')
         : (cmp.rightBirthPlace || '—');
     const rows = [
-        [peopleText('common.birth', 'Birth'), cmp.leftBirth || '—', cmp.rightBirth || '—'],
-        [peopleText('common.death', 'Death'), cmp.leftDeath || '—', cmp.rightDeath || '—'],
-        [peopleText('common.birthplace', 'Birthplace'), leftBirthPlace, rightBirthPlace]
+        [peopleText('common.birth'), cmp.leftBirth || '—', cmp.rightBirth || '—'],
+        [peopleText('common.death'), cmp.leftDeath || '—', cmp.rightDeath || '—'],
+        [peopleText('common.birthplace'), leftBirthPlace, rightBirthPlace]
     ];
     return `
         <div class="people-review-compare-card">
-          <h3>${escapeHtml(peopleText('review.sideBySideComparison', 'Side-by-side comparison'))}</h3>
+          <h3>${escapeHtml(peopleText('review.sideBySideComparison'))}</h3>
           <table class="people-review-compare-table">
             <thead>
               <tr>
@@ -331,7 +331,7 @@ function renderDuplicateComparisonCard(finding)
 
 function renderPeopleReviewPersonCard(person, finding, primaryAction)
 {
-    const name = peopleDisplayPersonName(person) || peopleText('directory.unnamedPerson', 'Unnamed person');
+    const name = peopleDisplayPersonName(person) || peopleText('directory.unnamedPerson');
     const birth = typeof timelineYearFromValue === 'function' ? timelineYearFromValue(person.birth) : '';
     const death = typeof timelineYearFromValue === 'function' ? timelineYearFromValue(person.death) : '';
     const lifespan = [birth, death].filter(Boolean).join(' – ');
@@ -348,7 +348,7 @@ function renderPeopleReviewPersonCard(person, finding, primaryAction)
             data-review-person-menu="${escapeHtml(person.id)}"
             aria-haspopup="menu"
             aria-expanded="false"
-            aria-label="${escapeHtml(`${peopleText('common.actionsFor', 'Actions for')} ${name}`)}">
+            aria-label="${escapeHtml(`${peopleText('common.actionsFor')} ${name}`)}">
             ${icon.more}
           </button>
         </div>
@@ -374,7 +374,7 @@ function openReviewPersonActionsMenu(personId, finding, primaryAction, anchor)
     const hasFamily = Boolean(finding?.targetRefs?.familyIds?.length);
     const skipEdit = primaryAction?.kind === 'edit' && primaryAction.targetId === person.id;
     const skipRel = primaryAction?.kind === 'rel' && primaryAction.targetId === person.id;
-    const name = peopleDisplayPersonName(person) || peopleText('directory.unnamedPerson', 'Unnamed person');
+    const name = peopleDisplayPersonName(person) || peopleText('directory.unnamedPerson');
 
     const menu = document.createElement('div');
     menu.className = 'menu-popover app-action-menu people-review-action-menu';
@@ -382,12 +382,12 @@ function openReviewPersonActionsMenu(personId, finding, primaryAction, anchor)
     menu.setAttribute('data-i18n-migrated', '');
     menu.dataset.personId = personId;
     menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', `${peopleText('common.actionsFor', 'Actions for')} ${name}`);
+    menu.setAttribute('aria-label', `${peopleText('common.actionsFor')} ${name}`);
     menu.innerHTML = `
-        ${skipEdit ? '' : `<button type="button" role="menuitem" data-review-menu-action="edit">${escapeHtml(peopleText('profile.editPerson', 'Edit person'))}</button>`}
-        ${hasFamily && !skipRel ? `<button type="button" role="menuitem" data-review-menu-action="rel">${escapeHtml(peopleText('relationships.manageRelationships', 'Manage relationships'))}</button>` : ''}
-        <button type="button" role="menuitem" data-review-menu-action="profile">${escapeHtml(peopleText('review.openProfile', 'Open profile'))}</button>
-        <button type="button" role="menuitem" data-review-menu-action="tree">${escapeHtml(peopleText('review.showInFamilyTree', 'Show in Family Tree'))}</button>
+        ${skipEdit ? '' : `<button type="button" role="menuitem" data-review-menu-action="edit">${escapeHtml(peopleText('profile.editPerson'))}</button>`}
+        ${hasFamily && !skipRel ? `<button type="button" role="menuitem" data-review-menu-action="rel">${escapeHtml(peopleText('relationships.manageRelationships'))}</button>` : ''}
+        <button type="button" role="menuitem" data-review-menu-action="profile">${escapeHtml(peopleText('review.openProfile'))}</button>
+        <button type="button" role="menuitem" data-review-menu-action="tree">${escapeHtml(peopleText('review.showInFamilyTree'))}</button>
     `;
 
     document.body.appendChild(menu);
@@ -428,24 +428,24 @@ function renderPeopleReviewInspector(finding, projectId)
     const collapsed = Boolean(state.peopleReviewInspectorCollapsed);
     if (collapsed)
     {
-        return `<aside class="app-review-inspector people-review-inspector collapsed" data-i18n-migrated aria-label="${escapeHtml(peopleText('review.collapsedDetails', 'Collapsed review details'))}">
-            <button class="people-collapse-button people-sidebar-toggle-icon people-sidebar-toggle-restore" type="button" id="restoreReviewInspector" data-review-inspector-toggle aria-label="${escapeHtml(peopleText('review.showDetailsSidebar', 'Show details sidebar'))}" title="${escapeHtml(peopleText('review.showDetailsSidebar', 'Show details sidebar'))}">
+        return `<aside class="app-review-inspector people-review-inspector collapsed" data-i18n-migrated aria-label="${escapeHtml(peopleText('review.collapsedDetails'))}">
+            <button class="people-collapse-button people-sidebar-toggle-icon people-sidebar-toggle-restore" type="button" id="restoreReviewInspector" data-review-inspector-toggle aria-label="${escapeHtml(peopleText('review.showDetailsSidebar'))}" title="${escapeHtml(peopleText('review.showDetailsSidebar'))}">
               ${icon.doublechevronSidebar}
             </button>
         </aside>`;
     }
 
     const collapseBtn = `
-        <button class="people-collapse-button people-sidebar-toggle-icon" type="button" id="collapseReviewInspector" data-review-inspector-toggle aria-label="${escapeHtml(peopleText('review.hideDetailsSidebar', 'Hide details sidebar'))}" title="${escapeHtml(peopleText('review.hideDetailsSidebar', 'Hide details sidebar'))}">
+        <button class="people-collapse-button people-sidebar-toggle-icon" type="button" id="collapseReviewInspector" data-review-inspector-toggle aria-label="${escapeHtml(peopleText('review.hideDetailsSidebar'))}" title="${escapeHtml(peopleText('review.hideDetailsSidebar'))}">
           ${icon.doublechevronSidebar}
         </button>`;
 
     if (!finding)
     {
-        return `<aside class="app-review-inspector people-review-inspector" data-i18n-migrated aria-label="${escapeHtml(peopleText('review.findingDetails', 'Finding details'))}">
+        return `<aside class="app-review-inspector people-review-inspector" data-i18n-migrated aria-label="${escapeHtml(peopleText('review.findingDetails'))}">
             <div class="app-review-inspector-toolbar">${collapseBtn}</div>
             <div class="app-review-inspector-body">
-              <p class="panel-muted">${escapeHtml(peopleText('review.selectFindingPrompt', 'Select a finding to inspect recorded evidence and actions.'))}</p>
+              <p class="panel-muted">${escapeHtml(peopleText('review.selectFindingPrompt'))}</p>
             </div>
         </aside>`;
     }
@@ -454,8 +454,8 @@ function renderPeopleReviewInspector(finding, projectId)
     const isDismissed = Boolean(finding.dismissal);
     const sevClass = finding.severity === 'contradiction' ? 'is-contradiction' : 'is-warning';
     const sevLabel = finding.severity === 'contradiction'
-        ? peopleText('review.contradiction', 'Contradiction')
-        : peopleText('review.warning', 'Warning');
+        ? peopleText('review.contradiction')
+        : peopleText('review.warning');
     const affectedPeople = (finding.affectedPersonIds || []).map(id => getPerson(id)).filter(Boolean);
     const action = isDismissed ? null : reviewPrimaryActionForFinding(finding);
     const primaryAction = action?.kind === 'compare' ? null : action;
@@ -469,15 +469,15 @@ function renderPeopleReviewInspector(finding, projectId)
     </div>`;
 
     return `
-        <aside class="app-review-inspector people-review-inspector" data-i18n-migrated aria-label="${escapeHtml(peopleText('review.findingDetails', 'Finding details'))}">
+        <aside class="app-review-inspector people-review-inspector" data-i18n-migrated aria-label="${escapeHtml(peopleText('review.findingDetails'))}">
           ${toolbar}
           <div class="app-review-inspector-body">
             <div class="app-review-inspector-summary">
-              <h2>${escapeHtml(formatted ? formatted.ruleTitle : peopleText(`review.findings.rules.${finding.ruleId}.title`, finding.ruleTitle))}</h2>
+              <h2>${escapeHtml(formatted ? formatted.ruleTitle : peopleText(`review.findings.rules.${finding.ruleId}.title`, { defaultValue: finding.ruleTitle }))}</h2>
               <p data-user-content>${escapeHtml(formatted ? formatted.summary : finding.summary)}</p>
             </div>
             <div class="app-review-inspector-section">
-              <h3>${escapeHtml(peopleText('review.recordedEvidence', 'Recorded evidence'))}</h3>
+              <h3>${escapeHtml(peopleText('review.recordedEvidence'))}</h3>
               <ul class="people-review-evidence-list">
                 ${(formatted ? formatted.evidenceLines : finding.evidence).map(line => `<li data-user-content>${escapeHtml(line)}</li>`).join('')}
               </ul>
@@ -485,15 +485,15 @@ function renderPeopleReviewInspector(finding, projectId)
             ${renderDuplicateComparisonCard(finding)}
             ${primaryAction ? `<div class="people-review-primary-action">${renderReviewActionMarkup(primaryAction, 'primary')}</div>` : ''}
             <div class="app-review-inspector-section">
-              <h3>${escapeHtml(peopleText('review.openRelatedRecords', 'Open related records'))}</h3>
+              <h3>${escapeHtml(peopleText('review.openRelatedRecords'))}</h3>
               <div class="people-review-target-cards">
                 ${affectedPeople.map(person => renderPeopleReviewPersonCard(person, finding, primaryAction)).join('')}
               </div>
             </div>
             <div class="app-review-inspector-footer">
               ${isDismissed
-                  ? `<button class="button secondary" type="button" data-review-restore="${escapeHtml(finding.dismissal?.id || finding.id)}">${escapeHtml(peopleText('review.restoreFinding', 'Restore finding'))}</button>`
-                  : `<button class="button ghost app-review-quiet-button" type="button" data-review-dismiss="${escapeHtml(finding.id)}">${escapeHtml(peopleText('review.dismissFinding', 'Dismiss finding'))}</button>`}
+                  ? `<button class="button secondary" type="button" data-review-restore="${escapeHtml(finding.dismissal?.id || finding.id)}">${escapeHtml(peopleText('review.restoreFinding'))}</button>`
+                  : `<button class="button ghost app-review-quiet-button" type="button" data-review-dismiss="${escapeHtml(finding.id)}">${escapeHtml(peopleText('review.dismissFinding'))}</button>`}
             </div>
           </div>
         </aside>
@@ -505,41 +505,41 @@ function renderPeopleReviewZeroState(snapshot, hasQueryOrFilter)
     if (snapshot?.status === 'error')
     {
         return `<div class="app-review-empty-state is-error" role="status">
-            <strong>${escapeHtml(peopleText('review.checkErrorTitle', 'Could not finish checking project records'))}</strong>
-            <p>${escapeHtml(snapshot.error || peopleText('review.checkErrorDesc', 'Try refreshing the review check.'))}</p>
-            <button class="button secondary" type="button" data-review-refresh>${escapeHtml(peopleText('common.retry', 'Retry'))}</button>
+            <strong>${escapeHtml(peopleText('review.checkErrorTitle'))}</strong>
+            <p>${escapeHtml(snapshot.error || peopleText('review.checkErrorDesc'))}</p>
+            <button class="button secondary" type="button" data-review-refresh>${escapeHtml(peopleText('common.retry'))}</button>
         </div>`;
     }
     if (!snapshot || !snapshot.hasCompletedScan)
     {
         return `<div class="app-review-empty-state" role="status">
-            <strong>${escapeHtml(peopleText('review.checkingRecords', 'Checking project records...'))}</strong>
-            <p>${escapeHtml(peopleText('review.evaluatingDesc', 'Evaluating recorded dates, biological links, and potential duplicates.'))}</p>
+            <strong>${escapeHtml(peopleText('review.checkingRecords'))}</strong>
+            <p>${escapeHtml(peopleText('review.evaluatingDesc'))}</p>
         </div>`;
     }
     if (hasQueryOrFilter)
     {
         return `<div class="app-review-empty-state" role="status">
-            <strong>${escapeHtml(peopleText('review.noMatchingItems', 'No matching review items'))}</strong>
-            <p>${escapeHtml(peopleText('review.noMatchingItemsDesc', 'Try clearing your search or filters.'))}</p>
-            <button class="button secondary" type="button" data-review-clear-filters>${escapeHtml(peopleText('directory.clearSearchAndFilters', 'Clear search and filters'))}</button>
+            <strong>${escapeHtml(peopleText('review.noMatchingItems'))}</strong>
+            <p>${escapeHtml(peopleText('review.noMatchingItemsDesc'))}</p>
+            <button class="button secondary" type="button" data-review-clear-filters>${escapeHtml(peopleText('directory.clearSearchAndFilters'))}</button>
         </div>`;
     }
     if (snapshot.status !== 'current')
     {
         return `<div class="app-review-empty-state" role="status">
-            <strong>${escapeHtml(peopleText('review.updatingResults', 'Updating results...'))}</strong>
-            <p>${escapeHtml(peopleText('review.evaluatingDesc', 'Evaluating recorded dates, biological links, and potential duplicates.'))}</p>
+            <strong>${escapeHtml(peopleText('review.updatingResults'))}</strong>
+            <p>${escapeHtml(peopleText('review.evaluatingDesc'))}</p>
         </div>`;
     }
     const disabledCount = snapshot.counts?.disabledRules || 0;
     const dismissedCount = snapshot.counts?.dismissed || 0;
     const qualifiers = [];
-    if (disabledCount > 0) qualifiers.push(peopleText('review.disabledRulesCount', '{{count}} warning rule(s) disabled', { count: disabledCount }));
-    if (dismissedCount > 0) qualifiers.push(peopleText('review.dismissedCount', '{{count}} dismissed', { count: dismissedCount }));
+    if (disabledCount > 0) qualifiers.push(peopleText('review.disabledRulesCount', { count: disabledCount }));
+    if (dismissedCount > 0) qualifiers.push(peopleText('review.dismissedCount', { count: dismissedCount }));
     return `<div class="app-review-empty-state is-positive" role="status">
-        <strong>${escapeHtml(peopleText('review.noInconsistencies', 'No inconsistencies detected'))}</strong>
-        <p>${escapeHtml(peopleText('review.noInconsistenciesDesc', 'Checked all enabled rules against recorded dates and explicit biological links.'))}${qualifiers.length ? ` (${escapeHtml(qualifiers.join(' · '))})` : ''}</p>
+        <strong>${escapeHtml(peopleText('review.noInconsistencies'))}</strong>
+        <p>${escapeHtml(peopleText('review.noInconsistenciesDesc'))}${qualifiers.length ? ` (${escapeHtml(qualifiers.join(' · '))})` : ''}</p>
     </div>`;
 }
 
@@ -551,7 +551,7 @@ function renderReviewFindingRow(item, selectedId, inDismissedGroup = false)
     const isSelected = item.id === selectedId;
     const primary = renderReviewRowActionMarkup(item, inDismissedGroup);
     const sevBadge = inDismissedGroup
-        ? `<span class="app-review-severity ${item.severity === 'contradiction' ? 'is-contradiction' : 'is-warning'}">${escapeHtml(item.severity === 'contradiction' ? peopleText('review.contradiction', 'Contradiction') : peopleText('review.warning', 'Warning'))}</span>`
+        ? `<span class="app-review-severity ${item.severity === 'contradiction' ? 'is-contradiction' : 'is-warning'}">${escapeHtml(item.severity === 'contradiction' ? peopleText('review.contradiction') : peopleText('review.warning'))}</span>`
         : '';
     return `<div class="app-review-list-row ${isSelected ? 'active' : ''}" role="listitem" tabindex="0" data-review-select="${escapeHtml(item.id)}" ${isSelected ? 'aria-current="true"' : ''}>
         <div class="app-review-row-info">
@@ -565,9 +565,9 @@ function renderReviewFindingRow(item, selectedId, inDismissedGroup = false)
         <div class="app-review-row-actions">
           ${primary ? `<span class="people-review-queue-primary">${primary}</span>` : ''}
           ${inDismissedGroup
-              ? `<button class="button secondary small" type="button" data-review-restore="${escapeHtml(item.dismissal?.id || item.id)}">${escapeHtml(peopleText('review.restore', 'Restore'))}</button>`
-              : `<button class="button ghost small app-review-quiet-button" type="button" data-review-dismiss="${escapeHtml(item.id)}">${escapeHtml(peopleText('review.dismiss', 'Dismiss'))}</button>`}
-          ${isSelected ? `<button class="mobile-item-details" type="button" data-mobile-open-details aria-label="${escapeHtml(peopleText('review.details', 'Details'))}">${icon.info}<span>${escapeHtml(peopleText('review.details', 'Details'))}</span></button>` : ''}
+              ? `<button class="button secondary small" type="button" data-review-restore="${escapeHtml(item.dismissal?.id || item.id)}">${escapeHtml(peopleText('review.restore'))}</button>`
+              : `<button class="button ghost small app-review-quiet-button" type="button" data-review-dismiss="${escapeHtml(item.id)}">${escapeHtml(peopleText('review.dismiss'))}</button>`}
+          ${isSelected ? `<button class="mobile-item-details" type="button" data-mobile-open-details aria-label="${escapeHtml(peopleText('review.details'))}">${icon.info}<span>${escapeHtml(peopleText('review.details'))}</span></button>` : ''}
         </div>
     </div>`;
 }
@@ -630,7 +630,7 @@ function selectPeopleReviewFinding(findingId, { openMobileDetails = false } = {}
         {
             row.querySelector('.app-review-row-actions')?.insertAdjacentHTML(
                 'beforeend',
-                `<button class="mobile-item-details" type="button" data-mobile-open-details aria-label="${escapeHtml(peopleText('review.details', 'Details'))}">${icon.info}<span>${escapeHtml(peopleText('review.details', 'Details'))}</span></button>`
+                `<button class="mobile-item-details" type="button" data-mobile-open-details aria-label="${escapeHtml(peopleText('review.details'))}">${icon.info}<span>${escapeHtml(peopleText('review.details'))}</span></button>`
             );
         }
     });
@@ -687,13 +687,13 @@ function renderPeopleReviewCenter(perfTrace = null)
         return `
             <details class="app-review-group" data-review-group="${escapeHtml(rule.id)}" ${isOpen ? 'open' : ''}>
               <summary>
-                <strong>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.title`, rule.title))}</strong>
+                <strong>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.title`, { defaultValue: rule.title }))}</strong>
                 <span class="app-review-group-count ${badgeClass}">${items.length}</span>
               </summary>
               <div class="places-review-group-body">
                 <p class="app-review-group-description">
                   ${icon.info}
-                  <span>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.description`, rule.description))}</span>
+                  <span>${escapeHtml(peopleText(`review.findings.rules.${rule.id}.description`, { defaultValue: rule.description }))}</span>
                 </p>
                 <div role="list">
                   ${items.map(item => renderReviewFindingRow(item, selectedFinding?.id, false)).join('')}
@@ -713,17 +713,17 @@ function renderPeopleReviewCenter(perfTrace = null)
         dismissedGroupHtml = `
             <details class="app-review-group" data-review-group="__dismissed__" ${isOpen ? 'open' : ''}>
               <summary>
-                <strong>${escapeHtml(peopleText('review.dismissed', 'Dismissed'))}</strong>
+                <strong>${escapeHtml(peopleText('review.dismissed'))}</strong>
                 <span class="app-review-group-count">${filteredDismissed.length}</span>
               </summary>
               <div class="places-review-group-body">
                 <p class="app-review-group-description">
                   ${icon.info}
-                  <span>${escapeHtml(peopleText('review.dismissedNote', 'Dismissed findings stay hidden from active counts unless their underlying facts change.'))}</span>
+                  <span>${escapeHtml(peopleText('review.dismissedNote'))}</span>
                 </p>
                 ${filteredDismissed.length
                     ? `<div role="list">${filteredDismissed.map(item => renderReviewFindingRow(item, selectedFinding?.id, true)).join('')}</div>`
-                    : `<p class="places-review-group-empty">${escapeHtml(peopleText('review.noDismissedMatch', 'No dismissed findings match the current filter.'))}</p>`}
+                    : `<p class="places-review-group-empty">${escapeHtml(peopleText('review.noDismissedMatch'))}</p>`}
               </div>
             </details>
         `;
@@ -737,62 +737,62 @@ function renderPeopleReviewCenter(perfTrace = null)
     const resultCountLabel = !snapshot || !snapshot.hasCompletedScan
         ? ''
         : hasFilter
-            ? peopleText('review.showingActiveOfTotal', 'Showing {{shown}} of {{total}} active', { shown: filteredActive.length, total: totalActiveCount })
-                + (peopleReviewUiState.showDismissed ? ` · ${peopleText('review.dismissedCount', '{{count}} dismissed', { count: filteredDismissed.length })}` : '')
-            : peopleText('review.activeCount', '{{count}} active', { count: totalActiveCount })
-                + (totalDismissedCount > 0 ? ` · ${peopleText('review.dismissedCount', '{{count}} dismissed', { count: totalDismissedCount })}` : '');
+            ? peopleText('review.showingActiveOfTotal', { shown: filteredActive.length, total: totalActiveCount })
+                + (peopleReviewUiState.showDismissed ? ` · ${peopleText('review.dismissedCount', { count: filteredDismissed.length })}` : '')
+            : peopleText('review.activeCount', { count: totalActiveCount })
+                + (totalDismissedCount > 0 ? ` · ${peopleText('review.dismissedCount', { count: totalDismissedCount })}` : '');
 
     const chips = [];
     const renderChip = (key, label) => `<span class="filter-chip active-filter-chip">
         <span class="active-filter-chip-copy">${escapeHtml(label)}</span>
         <button class="active-filter-chip-remove" type="button" data-review-clear-chip="${key}"
-          aria-label="${escapeHtml(peopleText('review.removeFilter', 'Remove filter'))}: ${escapeHtml(label)}"
-          title="${escapeHtml(peopleText('review.removeFilter', 'Remove filter'))}">${icon.close}</button>
+          aria-label="${escapeHtml(peopleText('review.removeFilter'))}: ${escapeHtml(label)}"
+          title="${escapeHtml(peopleText('review.removeFilter'))}">${icon.close}</button>
     </span>`;
     if (peopleReviewUiState.severity !== 'all')
     {
         chips.push(renderChip('severity', peopleReviewUiState.severity === 'contradiction'
-            ? peopleText('review.contradictions', 'Contradictions')
-            : peopleText('review.warnings', 'Warnings')));
+            ? peopleText('review.contradictions')
+            : peopleText('review.warnings')));
     }
     if (peopleReviewUiState.ruleId !== 'all')
     {
         const ruleObj = PROJECT_INSIGHT_RULE_MAP.get(peopleReviewUiState.ruleId);
         const ruleTitle = ruleObj
-            ? peopleText(`review.findings.rules.${ruleObj.id}.title`, ruleObj.title)
+            ? peopleText(`review.findings.rules.${ruleObj.id}.title`, { defaultValue: ruleObj.title })
             : peopleReviewUiState.ruleId;
         chips.push(renderChip('ruleId', ruleTitle));
     }
     if (peopleReviewUiState.showDismissed)
     {
-        chips.push(renderChip('showDismissed', peopleText('review.showDismissed', 'Show dismissed')));
+        chips.push(renderChip('showDismissed', peopleText('review.showDismissed')));
     }
 
     const markup = `
         <div class="app-review-shell ${state.peopleReviewInspectorCollapsed ? 'inspector-collapsed' : ''}" data-i18n-migrated>
-          <section class="app-review-main" aria-label="${escapeHtml(peopleText('review.title', 'Review center'))}">
+          <section class="app-review-main" aria-label="${escapeHtml(peopleText('review.title'))}">
             <header class="app-review-head">
               <div class="app-review-title-wrap">
-                <h1 class="app-page-title">${escapeHtml(peopleText('review.title', 'Review center'))}</h1>
+                <h1 class="app-page-title">${escapeHtml(peopleText('review.title'))}</h1>
                 <p class="app-review-title-meta">
-                  <span>${escapeHtml(peopleText('review.subtitle', 'People and relationships that may need your attention.'))}</span>
+                  <span>${escapeHtml(peopleText('review.subtitle'))}</span>
                   <span class="app-review-freshness is-${statusInfo.tone}">${escapeHtml(statusInfo.label)}</span>
                 </p>
               </div>
               <div class="app-review-head-actions">
                 <button class="button secondary" type="button" data-review-refresh ${snapshot?.status === 'scanning' ? 'disabled' : ''}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M20 10a8 8 0 1 0-.8 7"/></svg><span>${escapeHtml(peopleText('common.refresh', 'Refresh'))}</span>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M20 10a8 8 0 1 0-.8 7"/></svg><span>${escapeHtml(peopleText('common.refresh'))}</span>
                 </button>
                 <button class="button secondary" type="button" data-review-open-rules>
-                  <span>${escapeHtml(peopleText('review.rulesTitle', 'Review rules'))}</span>
+                  <span>${escapeHtml(peopleText('review.rulesTitle'))}</span>
                 </button>
               </div>
             </header>
 
             <div class="app-review-controls">
               <div class="app-review-controls-left">
-                <label class="app-search-field" aria-label="${escapeHtml(peopleText('review.searchFindings', 'Search findings'))}">
-                  ${icon.search}<input id="peopleReviewSearch" type="search" placeholder="${escapeHtml(peopleText('review.searchPlaceholder', 'Search review items...'))}" value="${escapeHtml(peopleReviewUiState.search)}">
+                <label class="app-search-field" aria-label="${escapeHtml(peopleText('review.searchFindings'))}">
+                  ${icon.search}<input id="peopleReviewSearch" type="search" placeholder="${escapeHtml(peopleText('review.searchPlaceholder'))}" value="${escapeHtml(peopleReviewUiState.search)}">
                 </label>
                 <button
                   class="people-filter-button ${filterBadgeCount > 0 ? 'active' : ''}"
@@ -801,7 +801,7 @@ function renderPeopleReviewCenter(perfTrace = null)
                   aria-haspopup="dialog"
                   aria-expanded="false">
                   <span class="people-filter-icon" aria-hidden="true">${filterBadgeCount > 0 ? icon.filterclear : icon.filter}</span>
-                  <span>${escapeHtml(peopleText('common.filters', 'Filters'))}</span>
+                  <span>${escapeHtml(peopleText('common.filters'))}</span>
                   ${filterBadgeCount > 0 ? `<span class="people-filter-count">${filterBadgeCount}</span>` : ''}
                 </button>
               </div>
@@ -811,17 +811,17 @@ function renderPeopleReviewCenter(perfTrace = null)
             ${chips.length ? `<div class="people-filterbar app-review-active-filters">
               ${chips.join('')}
               <span class="active-filter-actions">
-                <button class="text-action" type="button" data-review-clear-filters>${escapeHtml(peopleText('common.clearFilters', 'Clear filters'))}</button>
+                <button class="text-action" type="button" data-review-clear-filters>${escapeHtml(peopleText('common.clearFilters'))}</button>
               </span>
             </div>` : ''}
 
             ${(snapshot?.counts?.disabledRules || 0) > 0 ? `<div class="app-review-banner" role="status">
-              <span>${escapeHtml(peopleText('review.someRulesDisabled', 'Some warning rules are disabled for this project.'))}</span>
-              <button class="link" type="button" data-review-open-rules>${escapeHtml(peopleText('review.manageRules', 'Manage rules'))}</button>
+              <span>${escapeHtml(peopleText('review.someRulesDisabled'))}</span>
+              <button class="link" type="button" data-review-open-rules>${escapeHtml(peopleText('review.manageRules'))}</button>
             </div>` : ''}
 
             <div class="app-review-content">
-              <div class="app-review-list-panel" role="region" aria-label="${escapeHtml(peopleText('review.consistencyFindings', 'Consistency findings'))}">
+              <div class="app-review-list-panel" role="region" aria-label="${escapeHtml(peopleText('review.consistencyFindings'))}">
                 ${listBodyHtml}
               </div>
             </div>

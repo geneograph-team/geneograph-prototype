@@ -5,8 +5,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
 
-const context = vm.createContext({
+const context = installI18n(vm.createContext({
     console, performance, structuredClone, TextDecoder, TextEncoder, Blob, File, URL, Response, AbortSignal,
     state: { language: 'en' }, prototypeSessionEditRevision: 0,
     geneoThemeColor: dark => dark,
@@ -20,7 +21,7 @@ const context = vm.createContext({
     sourceIdsForTarget: () => [], timelineYearFromValue: date => date?.first?.year || '',
     treeDefaultPersonId: projectId => projectId === 'p1' ? 'silver' : 'p-family-tree-stress-person-1',
     cleanEditFieldValue: value => String(value ?? ''), currentProjectId: () => null
-});
+}));
 for (const file of [
     'seed/sample-data', 'shared/genealogy-dates', 'shared/person-name-helpers', 'modules/places/place-record-helpers',
     'core/project-read-model', 'shared/relationships', 'shared/project-read-providers', 'modules/family-tree/relationships', 'shared/tree-seed-model',

@@ -530,15 +530,10 @@ function insightDatesCompatibleForDuplicate(leftInterval, rightInterval)
 
 // ---------- Presentation-Time Localization & Formatting ----------
 
-const INSIGHT_RULE_ID_FROM_TITLE = Object.freeze(
-    Object.fromEntries(PROJECT_INSIGHT_RULES.map(rule => [rule.title, rule.id]))
-);
-
-const INSIGHT_ROLE_KEY_MAP = Object.freeze({
-    'Biological parent → Child': 'biologicalParentChild',
-    'Biological mother → Child': 'biologicalMotherChild',
-    'Biological father → Child': 'biologicalFatherChild'
-});
+// Findings carry semantic catalog keys (review.findings.templates.* and
+// review.findings.roles.*) with raw parameters. The stored summary/evidence and
+// the English search text render the same keys with lng 'en', so canonical scan
+// output stays stable whatever the UI language is.
 
 const INSIGHT_EVENT_LABEL_KEY_MAP = Object.freeze({
     'Baptism': 'baptism',
@@ -549,127 +544,43 @@ const INSIGHT_EVENT_LABEL_KEY_MAP = Object.freeze({
     'Engagement': 'engagement'
 });
 
-const INSIGHT_TEMPLATE_KEY_MAP = Object.freeze({
-    '{person}: death ({death}) precedes birth ({birth}).': 'deathBeforeBirthSummary',
-    'Death {death} · Birth {birth}': 'deathBeforeBirthSubtitle',
-    'Birth: {date}': 'birthDate',
-    'Death: {date}': 'deathDate',
-    '{person}: recorded lifespan exceeds 110 years (minimum {age} years).': 'longLifespanSummary',
-    'Birth {birth} · Death {death} · Min {age} yrs': 'longLifespanSubtitle',
-    'Minimum age: {age} years': 'minimumAgeYears',
-    '{person}: {eventLabel} ({event}) occurs before birth.': 'lifeEventBeforeBirthSummary',
-    '{person}: {eventLabel} ({event}) occurs after death.': 'lifeEventAfterDeathSummary',
-    '{eventLabel} {event} · Birth {date}': 'lifeEventBeforeBirthSubtitle',
-    '{eventLabel} {event} · Death {date}': 'lifeEventAfterDeathSubtitle',
-    '{label}: {value}': 'labelValue',
-    '{person}: marriage ({event}) occurs before birth.': 'marriageBeforeBirthSummary',
-    '{person}: marriage ({event}) occurs after death.': 'marriageAfterDeathSummary',
-    'Marriage {event} · Birth {date}': 'marriageBeforeBirthSubtitle',
-    'Marriage {event} · Death {date}': 'marriageAfterDeathSubtitle',
-    'Marriage: {date}': 'marriageDate',
-    '{person}: marriage ({event}) recorded under age 14 (maximum {age} years).': 'youngMarriageSummary',
-    'Marriage {event} · Max {age} yrs': 'youngMarriageSubtitle',
-    'Maximum age: {age} years': 'maximumAgeYears',
-    'Biological parent {parent} ({parentBirth}) is born after child {child} ({childBirth}).': 'parentBornAfterChildSummary',
-    'Parent birth: {date}': 'parentBirthDate',
-    'Child birth: {date}': 'childBirthDate',
-    'Parent birth {parentBirth} · Child birth {childBirth}': 'parentBirthChildBirthSubtitle',
-    'Biological mother {mother} died ({motherDeath}) before {child}’s birth ({childBirth}).': 'motherDeceasedBeforeChildbirthSummary',
-    'Mother death: {date}': 'motherDeathDate',
-    'Mother death {motherDeath} · Child birth {childBirth}': 'motherDeathChildBirthSubtitle',
-    'Biological mother {parent} age at {child}’s birth is under 14 (max {age} years).': 'unusualMotherYoungSummary',
-    'Biological father {parent} age at {child}’s birth is under 14 (max {age} years).': 'unusualFatherYoungSummary',
-    'Biological mother {parent} age at {child}’s birth is over {bound} (min {age} years).': 'unusualMotherOldSummary',
-    'Biological father {parent} age at {child}’s birth is over {bound} (min {age} years).': 'unusualFatherOldSummary',
-    'Maximum age at childbirth: {age} years': 'maxAgeAtChildbirth',
-    'Minimum age at childbirth: {age} years': 'minAgeAtChildbirth',
-    'Max age {age} yrs · Child birth {childBirth}': 'maxAgeChildBirthSubtitle',
-    'Min age {age} yrs · Child birth {childBirth}': 'minAgeChildBirthSubtitle',
-    '{child} ({childBirth}) is recorded as born at least 9 calendar months after father {father}’s death ({fatherDeath}).': 'posthumousPaternitySummary',
-    'Father death: {date}': 'fatherDeathDate',
-    'Father death {fatherDeath} · Child birth {childBirth}': 'fatherDeathChildBirthSubtitle',
-    'Exact name match': 'exactNameMatch',
-    'Similar spelling': 'similarSpelling',
-    'Birth dates compatible ({left} / {right})': 'birthDatesCompatible',
-    'Death dates compatible ({left} / {right})': 'deathDatesCompatible',
-    'Shared recorded parent ({name})': 'sharedRecordedParent',
-    'Shared partner ({name})': 'sharedPartner',
-    'Matching birthplace ({place})': 'matchingBirthplace',
-    'Matching death place ({place})': 'matchingDeathPlace',
-    '{left} and {right} may represent the same person.': 'potentialDuplicateSummary'
-});
+function insightPeopleText(key, options = undefined)
+{
+    return String(i18nT(`people:${key}`, options));
+}
 
 function resolveInsightPersonDisplayName(person, fallback = '')
 {
-    if (!person) return fallback || '';
-    if (typeof peopleDisplayPersonName === 'function')
-    {
-        return peopleDisplayPersonName(person) || fallback || '';
-    }
-    return insightPersonLabel(person) || fallback || '';
+    return person ? (peopleDisplayPersonName(person) || fallback || '') : (fallback || '');
 }
 
-function resolveInsightEventLabel(rawLabel, translate)
+// Event labels are record values: known built-in labels are localized, any other
+// (authored or imported) label is shown as stored.
+function resolveInsightEventLabel(rawLabel, lng = undefined)
 {
     const value = String(rawLabel ?? '');
-    if (typeof peopleText === 'function')
-    {
-        const exactKey = INSIGHT_EVENT_LABEL_KEY_MAP[value];
-        if (exactKey) return peopleText(`review.findings.eventLabels.${exactKey}`, value);
-        if (value === 'Education start' || value === 'Occupation start')
-        {
-            const base = value.startsWith('Education')
-                ? peopleText('facts.education', 'Education')
-                : peopleText('facts.occupation', 'Occupation');
-            return peopleText('review.findings.eventLabels.startSuffix', '{{label}} start', { label: base });
-        }
-        if (value === 'Education end' || value === 'Occupation end')
-        {
-            const base = value.startsWith('Education')
-                ? peopleText('facts.education', 'Education')
-                : peopleText('facts.occupation', 'Occupation');
-            return peopleText('review.findings.eventLabels.endSuffix', '{{label}} end', { label: base });
-        }
-        return value;
-    }
-    return translate(value);
+    const exactKey = INSIGHT_EVENT_LABEL_KEY_MAP[value];
+    if (exactKey) return insightPeopleText(`review.findings.eventLabels.${exactKey}`, { lng });
+    const range = /^(Education|Occupation) (start|end)$/.exec(value);
+    if (!range) return value;
+    const label = insightPeopleText(range[1] === 'Education' ? 'facts.education' : 'facts.occupation', { lng });
+    return insightPeopleText(`review.findings.eventLabels.${range[2]}Suffix`, { label, lng });
 }
 
-function resolveInsightTemplateText(template, translateFn = null, localizedOverrides = null)
+function resolveInsightTemplateText(template, { lng = undefined, overrides = null } = {})
 {
-    if (!template || !template.key) return '';
-    const usePeopleCatalog = typeof translateFn !== 'function' && typeof peopleText === 'function';
-    const translate = typeof translateFn === 'function'
-        ? translateFn
-        : (typeof t === 'function' ? t : (v => v));
-    const params = { ...(template.params || {}) };
-    const resolvedParams = {};
-    for (const [key, val] of Object.entries(params))
+    if (!template?.key) return '';
+    const params = {};
+    for (const [name, value] of Object.entries(template.params || {}))
     {
-        if (key.endsWith('Key'))
-        {
-            const target = key.slice(0, -3);
-            resolvedParams[target] = resolveInsightEventLabel(val, translate);
-        }
-        else
-        {
-            resolvedParams[key] = val;
-        }
+        if (name.endsWith('Key')) params[name.slice(0, -3)] = resolveInsightEventLabel(value, lng);
+        else params[name] = value;
     }
-    if (localizedOverrides && typeof localizedOverrides === 'object')
-    {
-        Object.assign(resolvedParams, localizedOverrides);
-    }
-    const mappedTemplateKey = usePeopleCatalog ? INSIGHT_TEMPLATE_KEY_MAP[template.key] : '';
-    let out = mappedTemplateKey
-        ? peopleText(`review.findings.templates.${mappedTemplateKey}`, template.key, resolvedParams)
-        : translate(template.key);
-    for (const [target, val] of Object.entries(resolvedParams))
-    {
-        out = out.replaceAll(`{${target}}`, String(val ?? ''));
-    }
-    return out;
+    if (overrides) Object.assign(params, overrides);
+    return insightPeopleText(`review.findings.templates.${template.key}`, { ...params, lng });
 }
+
+const INSIGHT_SUMMARY_NAME_SLOTS = Object.freeze({ person: 0, parent: 0, mother: 0, father: 0, left: 0, child: 1, right: 1 });
 
 function formatInsightFinding(finding)
 {
@@ -686,123 +597,66 @@ function formatInsightFinding(finding)
             searchText: ''
         };
     }
-    const usePeopleCatalog = typeof peopleText === 'function';
-    const translate = typeof t === 'function' ? t : (v => v);
     const rule = PROJECT_INSIGHT_RULE_MAP.get(finding.ruleId);
-    const ruleIdForKey = rule?.id || INSIGHT_RULE_ID_FROM_TITLE[finding.ruleTitle] || '';
     const rawRuleTitle = finding.ruleTitle || rule?.title || '';
-    const rawRuleDesc = rule?.description || '';
-    const ruleTitle = usePeopleCatalog && ruleIdForKey
-        ? peopleText(`review.findings.rules.${ruleIdForKey}.title`, rawRuleTitle)
-        : translate(rawRuleTitle);
-    const ruleDescription = usePeopleCatalog && ruleIdForKey
-        ? peopleText(`review.findings.rules.${ruleIdForKey}.description`, rawRuleDesc)
-        : translate(rawRuleDesc);
+    const ruleTitle = rule
+        ? insightPeopleText(`review.findings.rules.${rule.id}.title`, { defaultValue: rawRuleTitle })
+        : rawRuleTitle;
+    const ruleDescription = rule
+        ? insightPeopleText(`review.findings.rules.${rule.id}.description`, { defaultValue: rule.description || '' })
+        : '';
 
     const lead = finding.rowLead || {};
     const leadIds = Array.isArray(lead.personIds) && lead.personIds.length
         ? lead.personIds
         : (finding.affectedPersonIds || []);
-    const livePersonNameAt = (index, fallback = '') =>
+    const liveName = (id, fallback = '') =>
     {
-        const id = leadIds[index];
-        const live = id && typeof getPerson === 'function' ? getPerson(id) : null;
+        const live = id ? getPerson(id) : null;
         return live ? resolveInsightPersonDisplayName(live, fallback) : (lead.fallbackNames?.[id] || fallback || '');
     };
-    const resolvedNames = leadIds.map(id =>
-    {
-        const live = typeof getPerson === 'function' ? getPerson(id) : null;
-        return live ? resolveInsightPersonDisplayName(live) : (lead.fallbackNames?.[id] || '');
-    }).filter(Boolean);
+    const resolvedNames = leadIds.map(id => liveName(id)).filter(Boolean);
 
     const summaryParams = finding.summaryTemplate?.params || {};
     const summaryOverrides = {};
-    if (Object.prototype.hasOwnProperty.call(summaryParams, 'person'))
+    for (const [name, slot] of Object.entries(INSIGHT_SUMMARY_NAME_SLOTS))
     {
-        summaryOverrides.person = livePersonNameAt(0, summaryParams.person);
+        if (Object.prototype.hasOwnProperty.call(summaryParams, name))
+            summaryOverrides[name] = liveName(leadIds[slot], summaryParams[name]);
     }
-    if (Object.prototype.hasOwnProperty.call(summaryParams, 'parent'))
-    {
-        summaryOverrides.parent = livePersonNameAt(0, summaryParams.parent);
-    }
-    if (Object.prototype.hasOwnProperty.call(summaryParams, 'mother'))
-    {
-        summaryOverrides.mother = livePersonNameAt(0, summaryParams.mother);
-    }
-    if (Object.prototype.hasOwnProperty.call(summaryParams, 'father'))
-    {
-        summaryOverrides.father = livePersonNameAt(0, summaryParams.father);
-    }
-    if (Object.prototype.hasOwnProperty.call(summaryParams, 'child'))
-    {
-        summaryOverrides.child = livePersonNameAt(1, summaryParams.child);
-    }
-    if (Object.prototype.hasOwnProperty.call(summaryParams, 'left'))
-    {
-        summaryOverrides.left = livePersonNameAt(0, summaryParams.left);
-    }
-    if (Object.prototype.hasOwnProperty.call(summaryParams, 'right'))
-    {
-        summaryOverrides.right = livePersonNameAt(1, summaryParams.right);
-    }
-
     const summary = finding.summaryTemplate
-        ? resolveInsightTemplateText(finding.summaryTemplate, null, summaryOverrides)
+        ? resolveInsightTemplateText(finding.summaryTemplate, { overrides: summaryOverrides })
         : (finding.summary || '');
-    const resolveEvidenceOverrides = tpl =>
+
+    const evidenceOverrides = params =>
     {
-        const p = tpl?.params;
-        if (!p) return null;
+        if (!params) return null;
         const overrides = {};
-        if (p.personId && typeof getPerson === 'function')
+        const person = params.personId ? getPerson(params.personId) : null;
+        if (person) overrides.name = resolveInsightPersonDisplayName(person, params.name || '');
+        const placeOwner = params.placeOwnerId && params.placeFieldPath ? getPerson(params.placeOwnerId) : null;
+        if (placeOwner)
         {
-            const live = getPerson(p.personId);
-            if (live) overrides.name = resolveInsightPersonDisplayName(live, p.name || '');
-        }
-        if (p.placeOwnerId && p.placeFieldPath && typeof getPerson === 'function'
-            && typeof peopleDisplayPlaceEvent === 'function')
-        {
-            const liveOwner = getPerson(p.placeOwnerId);
-            if (liveOwner)
-            {
-                overrides.place = peopleDisplayPlaceEvent(
-                    'person',
-                    liveOwner,
-                    p.placeFieldPath,
-                    p.placeId || '',
-                    p.place || ''
-                ) || p.place || '';
-            }
+            overrides.place = peopleDisplayPlaceEvent('person', placeOwner, params.placeFieldPath, params.placeId || '', params.place || '')
+                || params.place || '';
         }
         return overrides;
     };
     const evidenceLines = Array.isArray(finding.evidenceTemplates)
         ? finding.evidenceTemplates
-            .map(tpl => resolveInsightTemplateText(tpl, null, resolveEvidenceOverrides(tpl)))
+            .map(tpl => resolveInsightTemplateText(tpl, { overrides: evidenceOverrides(tpl.params) }))
             .filter(Boolean)
         : (finding.evidence || []);
 
     const leadTitle = resolvedNames.length
         ? resolvedNames.join(lead.isPair ? ' ↔ ' : ' · ')
         : summary;
-    const roleKeyShort = lead.roleKey ? INSIGHT_ROLE_KEY_MAP[lead.roleKey] : '';
-    const roleLabel = lead.roleKey
-        ? (usePeopleCatalog && roleKeyShort
-            ? peopleText(`review.findings.roles.${roleKeyShort}`, lead.roleKey)
-            : translate(lead.roleKey))
-        : '';
+    const roleLabel = lead.roleKey ? insightPeopleText(`review.findings.roles.${lead.roleKey}`) : '';
     const subtitle = lead.subtitleTemplate
-        ? resolveInsightTemplateText(lead.subtitleTemplate, null)
+        ? resolveInsightTemplateText(lead.subtitleTemplate)
         : evidenceLines.slice(0, 2).join(' · ');
 
-    const rawEnglish = [
-        finding.ruleTitle || rule?.title || '',
-        finding.summaryTemplate ? resolveInsightTemplateText(finding.summaryTemplate, v => v) : (finding.summary || ''),
-        ...(Array.isArray(finding.evidenceTemplates)
-            ? finding.evidenceTemplates.map(tpl => resolveInsightTemplateText(tpl, v => v))
-            : (finding.evidence || []))
-    ].join(' ');
-
+    // finding.summary/evidence hold the canonical English rendering (makeInsightFinding).
     const searchText = [
         ruleTitle,
         leadTitle,
@@ -810,7 +664,9 @@ function formatInsightFinding(finding)
         subtitle,
         summary,
         ...evidenceLines,
-        rawEnglish
+        rawRuleTitle,
+        finding.summary || '',
+        ...(finding.evidence || [])
     ].filter(Boolean).join(' ').toLowerCase();
 
     return {
@@ -847,10 +703,10 @@ function makeInsightFinding({
 {
     const rule = PROJECT_INSIGHT_RULE_MAP.get(ruleId);
     const renderedSummary = summaryTemplate
-        ? resolveInsightTemplateText(summaryTemplate, v => v)
+        ? resolveInsightTemplateText(summaryTemplate, { lng: 'en' })
         : summary;
     const renderedEvidence = Array.isArray(evidenceTemplates)
-        ? evidenceTemplates.map(tpl => resolveInsightTemplateText(tpl, v => v)).filter(Boolean)
+        ? evidenceTemplates.map(tpl => resolveInsightTemplateText(tpl, { lng: 'en' })).filter(Boolean)
         : (evidence || []).filter(Boolean);
     return {
         id: `${ruleId}|${targetKey}`,
@@ -891,18 +747,18 @@ function evaluatePersonInsightRules(projectId, person, birthInterval, deathInter
             primaryPersonId: person.id,
             title: 'Death recorded before birth',
             summaryTemplate: {
-                key: '{person}: death ({death}) precedes birth ({birth}).',
+                key: 'deathBeforeBirthSummary',
                 params: { person: personLabel, death: deathInterval.display, birth: birthInterval.display }
             },
             evidenceTemplates: [
-                { key: 'Birth: {date}', params: { date: birthInterval.display } },
-                { key: 'Death: {date}', params: { date: deathInterval.display } }
+                { key: 'birthDate', params: { date: birthInterval.display } },
+                { key: 'deathDate', params: { date: deathInterval.display } }
             ],
             rowLead: {
                 personIds: [person.id],
                 fallbackNames: { [person.id]: personLabel },
                 subtitleTemplate: {
-                    key: 'Death {death} · Birth {birth}',
+                    key: 'deathBeforeBirthSubtitle',
                     params: { death: deathInterval.display, birth: birthInterval.display }
                 }
             },
@@ -928,19 +784,19 @@ function evaluatePersonInsightRules(projectId, person, birthInterval, deathInter
                 primaryPersonId: person.id,
                 title: 'Unusually long lifespan',
                 summaryTemplate: {
-                    key: '{person}: recorded lifespan exceeds 110 years (minimum {age} years).',
+                    key: 'longLifespanSummary',
                     params: { person: personLabel, age: String(minAge) }
                 },
                 evidenceTemplates: [
-                    { key: 'Birth: {date}', params: { date: birthInterval.display } },
-                    { key: 'Death: {date}', params: { date: deathInterval.display } },
-                    { key: 'Minimum age: {age} years', params: { age: String(minAge) } }
+                    { key: 'birthDate', params: { date: birthInterval.display } },
+                    { key: 'deathDate', params: { date: deathInterval.display } },
+                    { key: 'minimumAgeYears', params: { age: String(minAge) } }
                 ],
                 rowLead: {
                     personIds: [person.id],
                     fallbackNames: { [person.id]: personLabel },
                     subtitleTemplate: {
-                        key: 'Birth {birth} · Death {death} · Min {age} yrs',
+                        key: 'longLifespanSubtitle',
                         params: { birth: birthInterval.display, death: deathInterval.display, age: String(minAge) }
                     }
                 },
@@ -995,18 +851,18 @@ function evaluatePersonInsightRules(projectId, person, birthInterval, deathInter
                 primaryPersonId: person.id,
                 title: 'Life event outside lifespan',
                 summaryTemplate: {
-                    key: beforeBirth ? '{person}: {eventLabel} ({event}) occurs before birth.' : '{person}: {eventLabel} ({event}) occurs after death.',
+                    key: beforeBirth ? 'lifeEventBeforeBirthSummary' : 'lifeEventAfterDeathSummary',
                     params: { person: personLabel, eventLabelKey: candidate.label, event: evInterval.display }
                 },
                 evidenceTemplates: [
-                    { key: '{label}: {value}', params: { labelKey: candidate.label, value: evInterval.display } },
-                    { key: beforeBirth ? 'Birth: {date}' : 'Death: {date}', params: { date: beforeBirth ? birthInterval.display : deathInterval.display } }
+                    { key: 'labelValue', params: { labelKey: candidate.label, value: evInterval.display } },
+                    { key: beforeBirth ? 'birthDate' : 'deathDate', params: { date: beforeBirth ? birthInterval.display : deathInterval.display } }
                 ],
                 rowLead: {
                     personIds: [person.id],
                     fallbackNames: { [person.id]: personLabel },
                     subtitleTemplate: {
-                        key: beforeBirth ? '{eventLabel} {event} · Birth {date}' : '{eventLabel} {event} · Death {date}',
+                        key: beforeBirth ? 'lifeEventBeforeBirthSubtitle' : 'lifeEventAfterDeathSubtitle',
                         params: {
                             eventLabelKey: candidate.label,
                             event: evInterval.display,
@@ -1060,18 +916,18 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                         primaryPersonId: pid,
                         title: 'Marriage outside participant lifespan',
                         summaryTemplate: {
-                            key: beforeBirth ? '{person}: marriage ({event}) occurs before birth.' : '{person}: marriage ({event}) occurs after death.',
+                            key: beforeBirth ? 'marriageBeforeBirthSummary' : 'marriageAfterDeathSummary',
                             params: { person: personLabel, event: evInterval.display }
                         },
                         evidenceTemplates: [
-                            { key: 'Marriage: {date}', params: { date: evInterval.display } },
-                            { key: beforeBirth ? 'Birth: {date}' : 'Death: {date}', params: { date: beforeBirth ? birth.display : death.display } }
+                            { key: 'marriageDate', params: { date: evInterval.display } },
+                            { key: beforeBirth ? 'birthDate' : 'deathDate', params: { date: beforeBirth ? birth.display : death.display } }
                         ],
                         rowLead: {
                             personIds: [pid],
                             fallbackNames: { [pid]: personLabel },
                             subtitleTemplate: {
-                                key: beforeBirth ? 'Marriage {event} · Birth {date}' : 'Marriage {event} · Death {date}',
+                                key: beforeBirth ? 'marriageBeforeBirthSubtitle' : 'marriageAfterDeathSubtitle',
                                 params: { event: evInterval.display, date: beforeBirth ? birth.display : death.display }
                             }
                         },
@@ -1096,19 +952,19 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                             primaryPersonId: pid,
                             title: 'Unusually young marriage age',
                             summaryTemplate: {
-                                key: '{person}: marriage ({event}) recorded under age 14 (maximum {age} years).',
+                                key: 'youngMarriageSummary',
                                 params: { person: personLabel, event: evInterval.display, age: String(maxAge) }
                             },
                             evidenceTemplates: [
-                                { key: 'Birth: {date}', params: { date: birth.display } },
-                                { key: 'Marriage: {date}', params: { date: evInterval.display } },
-                                { key: 'Maximum age: {age} years', params: { age: String(maxAge) } }
+                                { key: 'birthDate', params: { date: birth.display } },
+                                { key: 'marriageDate', params: { date: evInterval.display } },
+                                { key: 'maximumAgeYears', params: { age: String(maxAge) } }
                             ],
                             rowLead: {
                                 personIds: [pid],
                                 fallbackNames: { [pid]: personLabel },
                                 subtitleTemplate: {
-                                    key: 'Marriage {event} · Max {age} yrs',
+                                    key: 'youngMarriageSubtitle',
                                     params: { event: evInterval.display, age: String(maxAge) }
                                 }
                             },
@@ -1142,18 +998,18 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                     primaryPersonId: pid,
                     title: 'Life event outside lifespan',
                     summaryTemplate: {
-                        key: beforeBirth ? '{person}: {eventLabel} ({event}) occurs before birth.' : '{person}: {eventLabel} ({event}) occurs after death.',
+                        key: beforeBirth ? 'lifeEventBeforeBirthSummary' : 'lifeEventAfterDeathSummary',
                         params: { person: personLabel, eventLabelKey: label, event: evInterval.display }
                     },
                     evidenceTemplates: [
-                        { key: '{label}: {value}', params: { labelKey: label, value: evInterval.display } },
-                        { key: beforeBirth ? 'Birth: {date}' : 'Death: {date}', params: { date: beforeBirth ? birth.display : death.display } }
+                        { key: 'labelValue', params: { labelKey: label, value: evInterval.display } },
+                        { key: beforeBirth ? 'birthDate' : 'deathDate', params: { date: beforeBirth ? birth.display : death.display } }
                     ],
                     rowLead: {
                         personIds: [pid],
                         fallbackNames: { [pid]: personLabel },
                         subtitleTemplate: {
-                            key: beforeBirth ? '{eventLabel} {event} · Birth {date}' : '{eventLabel} {event} · Death {date}',
+                            key: beforeBirth ? 'lifeEventBeforeBirthSubtitle' : 'lifeEventAfterDeathSubtitle',
                             params: {
                                 eventLabelKey: label,
                                 event: evInterval.display,
@@ -1202,7 +1058,7 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                     primaryPersonId: parentId,
                     title: 'Biological parent born after child',
                     summaryTemplate: {
-                        key: 'Biological parent {parent} ({parentBirth}) is born after child {child} ({childBirth}).',
+                        key: 'parentBornAfterChildSummary',
                         params: {
                             parent: parentLabel,
                             parentBirth: parentBirth.display,
@@ -1211,15 +1067,15 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                         }
                     },
                     evidenceTemplates: [
-                        { key: 'Parent birth: {date}', params: { date: parentBirth.display } },
-                        { key: 'Child birth: {date}', params: { date: childBirth.display } }
+                        { key: 'parentBirthDate', params: { date: parentBirth.display } },
+                        { key: 'childBirthDate', params: { date: childBirth.display } }
                     ],
                     rowLead: {
                         personIds: [parentId, childId],
                         fallbackNames: { [parentId]: parentLabel, [childId]: childLabel },
-                        roleKey: 'Biological parent → Child',
+                        roleKey: 'biologicalParentChild',
                         subtitleTemplate: {
-                            key: 'Parent birth {parentBirth} · Child birth {childBirth}',
+                            key: 'parentBirthChildBirthSubtitle',
                             params: { parentBirth: parentBirth.display, childBirth: childBirth.display }
                         }
                     },
@@ -1242,7 +1098,7 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                     primaryPersonId: parentId,
                     title: 'Biological mother deceased before childbirth',
                     summaryTemplate: {
-                        key: 'Biological mother {mother} died ({motherDeath}) before {child}’s birth ({childBirth}).',
+                        key: 'motherDeceasedBeforeChildbirthSummary',
                         params: {
                             mother: parentLabel,
                             motherDeath: parentDeath.display,
@@ -1251,15 +1107,15 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                         }
                     },
                     evidenceTemplates: [
-                        { key: 'Mother death: {date}', params: { date: parentDeath.display } },
-                        { key: 'Child birth: {date}', params: { date: childBirth.display } }
+                        { key: 'motherDeathDate', params: { date: parentDeath.display } },
+                        { key: 'childBirthDate', params: { date: childBirth.display } }
                     ],
                     rowLead: {
                         personIds: [parentId, childId],
                         fallbackNames: { [parentId]: parentLabel, [childId]: childLabel },
-                        roleKey: 'Biological mother → Child',
+                        roleKey: 'biologicalMotherChild',
                         subtitleTemplate: {
-                            key: 'Mother death {motherDeath} · Child birth {childBirth}',
+                            key: 'motherDeathChildBirthSubtitle',
                             params: { motherDeath: parentDeath.display, childBirth: childBirth.display }
                         }
                     },
@@ -1281,11 +1137,11 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                 {
                     const summaryKey = tooYoung
                         ? (role === 'mother'
-                            ? 'Biological mother {parent} age at {child}’s birth is under 14 (max {age} years).'
-                            : 'Biological father {parent} age at {child}’s birth is under 14 (max {age} years).')
+                            ? 'unusualMotherYoungSummary'
+                            : 'unusualFatherYoungSummary')
                         : (role === 'mother'
-                            ? 'Biological mother {parent} age at {child}’s birth is over {bound} (min {age} years).'
-                            : 'Biological father {parent} age at {child}’s birth is over {bound} (min {age} years).');
+                            ? 'unusualMotherOldSummary'
+                            : 'unusualFatherOldSummary');
                     out.push(makeInsightFinding({
                         projectId,
                         ruleId: 'unusual-biological-parent-age',
@@ -1304,19 +1160,19 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                             }
                         },
                         evidenceTemplates: [
-                            { key: 'Parent birth: {date}', params: { date: parentBirth.display } },
-                            { key: 'Child birth: {date}', params: { date: childBirth.display } },
+                            { key: 'parentBirthDate', params: { date: parentBirth.display } },
+                            { key: 'childBirthDate', params: { date: childBirth.display } },
                             {
-                                key: tooYoung ? 'Maximum age at childbirth: {age} years' : 'Minimum age at childbirth: {age} years',
+                                key: tooYoung ? 'maxAgeAtChildbirth' : 'minAgeAtChildbirth',
                                 params: { age: String(tooYoung ? maxAge : minAge) }
                             }
                         ],
                         rowLead: {
                             personIds: [parentId, childId],
                             fallbackNames: { [parentId]: parentLabel, [childId]: childLabel },
-                            roleKey: role === 'mother' ? 'Biological mother → Child' : 'Biological father → Child',
+                            roleKey: role === 'mother' ? 'biologicalMotherChild' : 'biologicalFatherChild',
                             subtitleTemplate: {
-                                key: tooYoung ? 'Max age {age} yrs · Child birth {childBirth}' : 'Min age {age} yrs · Child birth {childBirth}',
+                                key: tooYoung ? 'maxAgeChildBirthSubtitle' : 'minAgeChildBirthSubtitle',
                                 params: { age: String(tooYoung ? maxAge : minAge), childBirth: childBirth.display }
                             }
                         },
@@ -1344,7 +1200,7 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                         primaryPersonId: parentId,
                         title: 'Possible posthumous paternity inconsistency',
                         summaryTemplate: {
-                            key: '{child} ({childBirth}) is recorded as born at least 9 calendar months after father {father}’s death ({fatherDeath}).',
+                            key: 'posthumousPaternitySummary',
                             params: {
                                 child: childLabel,
                                 childBirth: childBirth.display,
@@ -1353,15 +1209,15 @@ function evaluateFamilyInsightRules(projectId, family, peopleById, intervalsById
                             }
                         },
                         evidenceTemplates: [
-                            { key: 'Father death: {date}', params: { date: parentDeath.display } },
-                            { key: 'Child birth: {date}', params: { date: childBirth.display } }
+                            { key: 'fatherDeathDate', params: { date: parentDeath.display } },
+                            { key: 'childBirthDate', params: { date: childBirth.display } }
                         ],
                         rowLead: {
                             personIds: [parentId, childId],
                             fallbackNames: { [parentId]: parentLabel, [childId]: childLabel },
-                            roleKey: 'Biological father → Child',
+                            roleKey: 'biologicalFatherChild',
                             subtitleTemplate: {
-                                key: 'Father death {fatherDeath} · Child birth {childBirth}',
+                                key: 'fatherDeathChildBirthSubtitle',
                                 params: { fatherDeath: parentDeath.display, childBirth: childBirth.display }
                             }
                         },
@@ -1411,15 +1267,15 @@ function evaluateDuplicatePair(projectId, personA, personB, ctx)
     let supportingSignals = 0;
 
     if (givenSim === 3 && surnameSim === 3)
-        evidenceTemplates.push({ key: 'Exact name match', params: {} });
+        evidenceTemplates.push({ key: 'exactNameMatch', params: {} });
     else
-        evidenceTemplates.push({ key: 'Similar spelling', params: {} });
+        evidenceTemplates.push({ key: 'similarSpelling', params: {} });
 
     if (birthCheck.status === 'match')
     {
         strongSignals += 1;
         evidenceTemplates.push({
-            key: 'Birth dates compatible ({left} / {right})',
+            key: 'birthDatesCompatible',
             params: { left: intA.birth.display, right: intB.birth.display }
         });
     }
@@ -1427,7 +1283,7 @@ function evaluateDuplicatePair(projectId, personA, personB, ctx)
     {
         strongSignals += 1;
         evidenceTemplates.push({
-            key: 'Death dates compatible ({left} / {right})',
+            key: 'deathDatesCompatible',
             params: { left: intA.death.display, right: intB.death.display }
         });
     }
@@ -1444,7 +1300,7 @@ function evaluateDuplicatePair(projectId, personA, personB, ctx)
         strongSignals += 1;
         const pName = insightPersonLabel(ctx.peopleById.get(sharedParentIds[0]));
         evidenceTemplates.push({
-            key: 'Shared recorded parent ({name})',
+            key: 'sharedRecordedParent',
             params: { name: pName, personId: sharedParentIds[0] }
         });
     }
@@ -1461,7 +1317,7 @@ function evaluateDuplicatePair(projectId, personA, personB, ctx)
         supportingSignals += 1;
         const pName = insightPersonLabel(ctx.peopleById.get(sharedPartnerIds[0]));
         evidenceTemplates.push({
-            key: 'Shared partner ({name})',
+            key: 'sharedPartner',
             params: { name: pName, personId: sharedPartnerIds[0] }
         });
     }
@@ -1476,7 +1332,7 @@ function evaluateDuplicatePair(projectId, personA, personB, ctx)
     {
         supportingSignals += 1;
         evidenceTemplates.push({
-            key: 'Matching birthplace ({place})',
+            key: 'matchingBirthplace',
             params: {
                 place: birthPlaceA,
                 placeOwnerId: personA.id,
@@ -1489,7 +1345,7 @@ function evaluateDuplicatePair(projectId, personA, personB, ctx)
     {
         supportingSignals += 1;
         evidenceTemplates.push({
-            key: 'Matching death place ({place})',
+            key: 'matchingDeathPlace',
             params: {
                 place: deathPlaceA,
                 placeOwnerId: personA.id,
@@ -1518,7 +1374,7 @@ function evaluateDuplicatePair(projectId, personA, personB, ctx)
         primaryPersonId: sortedIds[0],
         title: 'Potential duplicate people',
         summaryTemplate: {
-            key: '{left} and {right} may represent the same person.',
+            key: 'potentialDuplicateSummary',
             params: { left: leftLabel, right: rightLabel }
         },
         evidenceTemplates,

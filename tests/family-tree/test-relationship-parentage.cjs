@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
 const files = [
     "src/shared/person-name-helpers.js",
     "src/shared/relationships.js",
@@ -13,7 +14,8 @@ const source = files.map(file => fs.readFileSync(path.join(__dirname, '../..', f
 const bootstrap = fs.readFileSync('src/core/bootstrap.js', 'utf8').split('function prototypeSessionBeforeUnload')[0];
 const treeCore = fs.readFileSync('src/core/state-tree-core.js', 'utf8');
 const treePreferences = treeCore.slice(treeCore.indexOf('function treeParentalFamilyCandidates'), treeCore.indexOf('function buildFamilyTreeProjection'));
-vm.runInNewContext(bootstrap + '\n' + source + '\n' + treePreferences + '\n' + "const state = { language: 'en' };\nlet sampleData = { people: [], families: [] };\nfunction currentProjectId() { return 'p'; }\nfunction getPerson(id) { return sampleData.people.find(p => p.id === id); }\nfunction t(s) { return s; }\nfunction translateText(s) { return s; }\nfunction rebuildSampleEventsAndPruneSourceLinks() {}\nfunction invalidateProjectReadModel() {}\nfunction invalidateLinkedPlaceDismissals() {}\nfunction updatePrototypeSessionUnloadGuard() {}\nfunction formatPersonFullName(p) { return p?.id || ''; }\nfunction localizedDataFieldValue(s) { return s; }\nfunction showToast(s) { lastToast = s; }\nlet lastToast = '';\nlet modalBackdrop = { querySelector: () => ({ value: 'Biological' }) };\nfunction assert(condition, message) { if (!condition) throw Error(message); }\nfunction reset()\n{\n    sampleData = { people: ['a','b','c','d','e','f','g'].map(id => ({\n        id, projectId: 'p', gender: ({ a: 'male', b: 'female', e: 'male', f: 'female' })[id] || 'unknown'\n    })), families: [] };\n}\n" + `
+const context = installI18n(vm.createContext({ console }));
+vm.runInContext(bootstrap + '\n' + source + '\n' + treePreferences + '\n' + "const state = { language: 'en' };\nlet sampleData = { people: [], families: [] };\nfunction currentProjectId() { return 'p'; }\nfunction getPerson(id) { return sampleData.people.find(p => p.id === id); }\nfunction t(s) { return s; }\nfunction translateText(s) { return s; }\nfunction rebuildSampleEventsAndPruneSourceLinks() {}\nfunction invalidateProjectReadModel() {}\nfunction invalidateLinkedPlaceDismissals() {}\nfunction updatePrototypeSessionUnloadGuard() {}\nfunction commitPeopleSampleFieldAuthored() {}\nfunction formatPersonFullName(p) { return p?.id || ''; }\nfunction localizedDataFieldValue(s) { return s; }\nfunction showToast(s) { lastToast = s; }\nlet lastToast = '';\nlet modalBackdrop = { querySelector: () => ({ value: 'Biological' }) };\nfunction assert(condition, message) { if (!condition) throw Error(message); }\nfunction reset()\n{\n    sampleData = { people: ['a','b','c','d','e','f','g'].map(id => ({\n        id, projectId: 'p', gender: ({ a: 'male', b: 'female', e: 'male', f: 'female' })[id] || 'unknown'\n    })), families: [] };\n}\n" + `
 function fam(id, a, b, children, types, roles = ['HUSB', 'WIFE'], extra = {})
 {
     const family = { id, projectId: 'p', partnerAId: a, partnerBId: b,
@@ -515,5 +517,5 @@ assert(validateParentEdge('a', 'c', { allowExisting: true }).ok === true, 'valid
 assert(validateParentEdge('d', 'a').ok === false, 'validateParentEdge rejects cycle on new or retained edge');
 assert(validateParentEdge('d', 'a', { allowExisting: true }).ok === false, 'validateParentEdge rejects cycle even when allowExisting=true');
 
-`);
+`, context);
 console.log('Parentage inheritance, roles, conflicts, reciprocal links and branch attribution passed.');

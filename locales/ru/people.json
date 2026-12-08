@@ -309,6 +309,7 @@
     "factsCount_other": "{{count}} фактов"
   },
   "editor": {
+    "unknownFather": "Неизвестный отец",
     "addPerson": "Добавить человека",
     "editPerson": "Изменить человека",
     "discardTitle": "Отменить изменения?",

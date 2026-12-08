@@ -131,7 +131,7 @@ function renderPeopleProfile(person, centralPerson, context)
                     app-chip--photos
                   "
                   data-i18n-migrated>
-                  ${escapeHtml(peopleText('profile.photosCount', `${connected.photos.length} ${connected.photos.length === 1 ? 'photo' : 'photos'}`, { count: connected.photos.length }))}
+                  ${escapeHtml(peopleText('profile.photosCount', { count: connected.photos.length }))}
                 </span>
 
                 <span
@@ -140,7 +140,7 @@ function renderPeopleProfile(person, centralPerson, context)
                     app-chip--files
                   "
                   data-i18n-migrated>
-                  ${escapeHtml(peopleText('profile.filesCount', `${connected.archive.length} ${connected.archive.length === 1 ? 'file' : 'files'}`, { count: connected.archive.length }))}
+                  ${escapeHtml(peopleText('profile.filesCount', { count: connected.archive.length }))}
                 </span>
 
                 <span
@@ -149,7 +149,7 @@ function renderPeopleProfile(person, centralPerson, context)
                     app-chip--notes
                   "
                   data-i18n-migrated>
-                  ${escapeHtml(peopleText('profile.notesCount', `${connected.notes.length} ${connected.notes.length === 1 ? 'note' : 'notes'}`, { count: connected.notes.length }))}
+                  ${escapeHtml(peopleText('profile.notesCount', { count: connected.notes.length }))}
                 </span>
 
                 <span
@@ -158,7 +158,7 @@ function renderPeopleProfile(person, centralPerson, context)
                     app-chip--places
                   "
                   data-i18n-migrated>
-                  ${escapeHtml(peopleText('profile.placesCount', `${placeCount} ${placeCount === 1 ? 'place' : 'places'}`, { count: placeCount }))}
+                  ${escapeHtml(peopleText('profile.placesCount', { count: placeCount }))}
                 </span>
 
                 <span
@@ -167,7 +167,7 @@ function renderPeopleProfile(person, centralPerson, context)
                     app-chip--events
                   "
                   data-i18n-migrated>
-                  ${escapeHtml(peopleText('profile.eventsCount', `${eventCount} ${eventCount === 1 ? 'event' : 'events'}`, { count: eventCount }))}
+                  ${escapeHtml(peopleText('profile.eventsCount', { count: eventCount }))}
                 </span>
 
                 <span
@@ -176,7 +176,7 @@ function renderPeopleProfile(person, centralPerson, context)
                     app-chip--sources
                   "
                   data-i18n-migrated>
-                  ${escapeHtml(peopleText('profile.sourcesCount', `${sourceCount} ${sourceCount === 1 ? 'source' : 'sources'}`, { count: sourceCount }))}
+                  ${escapeHtml(peopleText('profile.sourcesCount', { count: sourceCount }))}
                 </span>
               </div>
             </div>
@@ -184,15 +184,15 @@ function renderPeopleProfile(person, centralPerson, context)
             <div class="profile-hero-actions" data-i18n-migrated>
               <button class="button primary" type="button" id="profileEditButton">
                 ${icon.edit}
-                ${escapeHtml(peopleText('profile.editProfile', 'Edit profile'))}
+                ${escapeHtml(peopleText('profile.editProfile'))}
               </button>
 
               <button
                 class="button secondary control-icon-button profile-hero-more-actions"
                 type="button"
                 id="profileMoreActions"
-                aria-label="${escapeHtml(peopleText('profile.moreActions', 'More actions'))}"
-                title="${escapeHtml(peopleText('profile.moreActions', 'More actions'))}"
+                aria-label="${escapeHtml(peopleText('profile.moreActions'))}"
+                title="${escapeHtml(peopleText('profile.moreActions'))}"
                 aria-haspopup="menu"
                 aria-expanded="false">
 
@@ -271,10 +271,10 @@ function renderProfileStatusValue(status)
 {
     const safeStatus = status || 'Unknown';
     const label = safeStatus === 'Living'
-        ? peopleText('common.living', 'Living')
+        ? peopleText('common.living')
         : safeStatus === 'Deceased'
-            ? peopleText('common.deceased', 'Deceased')
-            : peopleText('common.unknown', 'Unknown');
+            ? peopleText('common.deceased')
+            : peopleText('common.unknown');
 
     return `
         <span class="profile-status-inline">
@@ -303,9 +303,9 @@ function renderProfileCard(person)
     return `
         <article class="profile-card profile-full-card" data-profile-card-root data-i18n-migrated>
           <h3>
-            <span class="section-title">${icon.people} ${escapeHtml(peopleText('directory.profile', 'Profile'))}</span>
+            <span class="section-title">${icon.people} ${escapeHtml(peopleText('directory.profile'))}</span>
             <button class="panel-action profile-connected-action" type="button" data-profile-add-fact>
-              ${icon.plus}<span>${escapeHtml(peopleText('profile.addFact', 'Add fact'))}</span>
+              ${icon.plus}<span>${escapeHtml(peopleText('profile.addFact'))}</span>
             </button>
           </h3>
           <div class="profile-card-body">
@@ -398,13 +398,13 @@ function renderProfileReadOnlyPanelContent(
     const religionDisplay = religion === DEFAULT_RELIGION
         ? ''
         : isStandardReligion
-            ? peopleText(`facts.religions.${religion.toLowerCase()}`, religion)
+            ? peopleText(`facts.religions.${religion.toLowerCase()}`, { defaultValue: religion })
             : religion;
     const additionalRows = [
-        [peopleText('facts.alternativeNames', 'Alternative names'), details.alternativeNames, { fullValue: true, userContent: true }],
-        [peopleText('facts.religion', 'Religion'), religionDisplay, isStandardReligion ? {} : { fullValue: true, userContent: true }],
-        [peopleText('profile.baptismDate', 'Baptism date'), profileDetailDateLabel(details.baptismDate, '')],
-        [peopleText('facts.baptismPlace', 'Baptism place'), baptismPlaceDisplay, { fullValue: true, userContent: true }]
+        [peopleText('facts.alternativeNames'), details.alternativeNames, { fullValue: true, userContent: true }],
+        [peopleText('facts.religion'), religionDisplay, isStandardReligion ? {} : { fullValue: true, userContent: true }],
+        [peopleText('profile.baptismDate'), profileDetailDateLabel(details.baptismDate, '')],
+        [peopleText('facts.baptismPlace'), baptismPlaceDisplay, { fullValue: true, userContent: true }]
     ].filter(([, value]) => value);
 
     const firstDisplay = peopleDisplayPersonSegment(centralPerson, 'first', name.first) || '-';
@@ -414,10 +414,10 @@ function renderProfileReadOnlyPanelContent(
     const prefixDisplay = peopleDisplayPersonSegment(centralPerson, 'prefix', details.prefix) || '-';
     const suffixDisplay = peopleDisplayPersonSegment(centralPerson, 'suffix', details.suffix) || '-';
     const genderLabel = isFemale
-        ? peopleText('common.female', 'Female')
+        ? peopleText('common.female')
         : person.gender === 'male'
-            ? peopleText('common.male', 'Male')
-            : peopleText('common.unknown', 'Unknown');
+            ? peopleText('common.male')
+            : peopleText('common.unknown');
 
     return `
         <div
@@ -428,83 +428,83 @@ function renderProfileReadOnlyPanelContent(
           ">
 
           <section class="profile-info-block">
-            <h4>${escapeHtml(peopleText('profile.identity', 'Identity'))}</h4>
+            <h4>${escapeHtml(peopleText('profile.identity'))}</h4>
             ${renderProfileInfoRow(
-                peopleText('common.gender', 'Gender'),
+                peopleText('common.gender'),
                 genderLabel
             )}
             ${renderProfileInfoRow(
-                peopleText('editor.firstName', 'First name'),
+                peopleText('editor.firstName'),
                 firstDisplay, { fullValue: true, userContent: true }
             )}
 
             ${renderProfileInfoRow(
-                peopleText('editor.lastName', 'Last name'),
+                peopleText('editor.lastName'),
                 lastDisplay, { fullValue: true, userContent: true }
             )}
 
             ${renderProfileInfoRow(
-                peopleText('profile.patronym', 'Patronym'),
+                peopleText('profile.patronym'),
                 patronymDisplay, { fullValue: true, userContent: true }
             )}
 
             ${isFemale
                 ? renderProfileInfoRow(
-                    peopleText('editor.maidenName', 'Maiden name'),
+                    peopleText('editor.maidenName'),
                     maidenDisplay, { fullValue: true, userContent: true }
                 )
                 : ''}
 
             ${renderProfileInfoRow(
-                peopleText('facts.prefix', 'Prefix'),
+                peopleText('facts.prefix'),
                 prefixDisplay, { fullValue: true, userContent: true }
             )}
 
             ${renderProfileInfoRow(
-                peopleText('facts.suffix', 'Suffix'),
+                peopleText('facts.suffix'),
                 suffixDisplay, { fullValue: true, userContent: true }
             )}
           </section>
 
           <section class="profile-info-block">
-            <h4>${escapeHtml(peopleText('profile.vitalRecords', 'Vital records'))}</h4>
+            <h4>${escapeHtml(peopleText('profile.vitalRecords'))}</h4>
 
             ${renderProfileInfoRowRaw(
-                peopleText('profile.livingStatus', 'Living status'),
+                peopleText('profile.livingStatus'),
                 renderProfileStatusValue(
                     person.living || 'Unknown'
                 )
             )}
             
             ${renderProfileInfoRow(
-                peopleText('profile.birthDate', 'Birth date'),
+                peopleText('profile.birthDate'),
                 birthLabel || '-'
             )}
 
             ${renderProfileInfoRow(
-                peopleText('common.birthPlace', 'Birth place'),
+                peopleText('common.birthPlace'),
                 birthPlaceDisplay || '-', { fullValue: true, userContent: true }
             )}
 
             ${isDeceased
                 ? `
                 ${renderProfileInfoRow(
-                    peopleText('profile.deathDate', 'Death date'),
+                    peopleText('profile.deathDate'),
                     deathLabel || '-'
                 )}
 
                 ${renderProfileInfoRow(
-                    peopleText('common.deathPlace', 'Death place'),
+                    peopleText('common.deathPlace'),
                     deathPlaceDisplay || '-', { fullValue: true, userContent: true }
                 )}
 
                 ${renderProfileInfoRow(
-                    peopleText('profile.deathReason', 'Death reason'),
+                    peopleText('profile.deathReason'),
                     details.deathReason || '-', { fullValue: true, userContent: true }
                 )}
 
                 ${renderProfileInfoRow(
-                    peopleText('facts.burialPlace', 'Burial place'),
+                    peopleText('facts.burialPlace'),
                     burialPlaceDisplay || '-', { fullValue: true, userContent: true }
                 )}
               `
@@ -512,10 +512,10 @@ function renderProfileReadOnlyPanelContent(
           </section>
 
           <section class="profile-info-block">
-            <h4>${escapeHtml(peopleText('profile.additionalInformation', 'Additional information'))}</h4>
+            <h4>${escapeHtml(peopleText('profile.additionalInformation'))}</h4>
             ${additionalRows.length
                 ? additionalRows.map(([label, value, options]) => renderProfileInfoRow(label, value, options)).join('')
-                : `<p class="panel-muted">${escapeHtml(peopleText('profile.notRecorded', 'Not recorded'))}</p>`}
+                : `<p class="panel-muted">${escapeHtml(peopleText('profile.notRecorded'))}</p>`}
           </section>
         </div>
       `;
@@ -536,7 +536,7 @@ function renderProfileCardTabs(activeSection)
         <div
           class="profile-card-tabs"
           role="tablist"
-          aria-label="${escapeHtml(peopleText('profile.cardSectionsLabel', 'Profile card sections'))}">
+          aria-label="${escapeHtml(peopleText('profile.cardSectionsLabel'))}">
 
           ${PROFILE_CARD_SECTIONS.map(section =>
             {
@@ -566,7 +566,7 @@ function renderProfileCardTabs(activeSection)
                 data-profile-card-tab="${
                     escapeHtml(section.id)
                 }">
-                ${escapeHtml(peopleText(`profile.${sectionKeyMap[section.id] || 'mainInformation'}`, section.label))}
+                ${escapeHtml(peopleText(`profile.${sectionKeyMap[section.id] || 'mainInformation'}`, { defaultValue: section.label }))}
               </button>
             `;
             }).join('')}
@@ -629,7 +629,7 @@ function profileConnectedPlaceEventLabel(
         || cleanEditFieldValue(
             event?.type
         )
-        || peopleText('profile.event', 'Event')
+        || peopleText('profile.event')
     );
 }
 
@@ -658,12 +658,12 @@ function profileConnectedPlaceMeta(
         visibleLabels.join(' · '),
 
         remainingCount > 0
-            ? `+${remainingCount} ${peopleText('common.more', 'more')}`
+            ? `+${remainingCount} ${peopleText('common.more')}`
             : ''
     ]
         .filter(Boolean)
         .join(' · ')
-        || peopleText('profile.linkedEvent', 'Linked event');
+        || peopleText('profile.linkedEvent');
 }
 
 function getProfileConnectedPlaces(person, events = getEventsForPerson(person.id))
@@ -736,7 +736,7 @@ function getProfileConnectedPlaces(person, events = getEventsForPerson(person.id
                 group.place?.id || '',
                 group.place?.name || placeDisplayText(group.place)
             )
-            || peopleText('common.unnamedPlace', 'Unnamed place'),
+            || peopleText('common.unnamedPlace'),
 
             meta:
             profileConnectedPlaceMeta(
@@ -785,14 +785,14 @@ function profileConnectedRecords(person, eventPlaces = getProfileConnectedPlaces
         places.push({
             id: place.id,
             record: place,
-            title: peopleDisplayPlaceEvent('place', place, 'name', place.id, place.name || placeDisplayText(place)) || peopleText('common.unnamedPlace', 'Unnamed place'),
+            title: peopleDisplayPlaceEvent('place', place, 'name', place.id, place.name || placeDisplayText(place)) || peopleText('common.unnamedPlace'),
             meta: placeCountry(place),
             events: []
         });
     }
     return {
         photos: getPhotosForPerson(person.id).map(photo => ({
-            id: photo.id, record: photo, title: photo.title || photo.filename || peopleText('profile.photo', 'Photo'),
+            id: photo.id, record: photo, title: photo.title || photo.filename || peopleText('profile.photo'),
             date: formatPhotoDate(photo),
             albumNames: albums.filter(album => (photo.albumIds || []).includes(album.id)).map(album => album.name)
         })),
@@ -836,7 +836,7 @@ function profileConnectedSelection(person, records)
 function renderProfileConnectedCube(person, records)
 {
     return `<section class="profile-connected-cube profile-connected-card" data-profile-connected-explorer data-i18n-migrated>
-        <h3 class="profile-connected-head"><span class="profile-connected-title"><span class="profile-connected-icon">${icon.link}</span>${escapeHtml(peopleText('profile.connectedRecords', 'Connected records'))}</span></h3>
+        <h3 class="profile-connected-head"><span class="profile-connected-title"><span class="profile-connected-icon">${icon.link}</span>${escapeHtml(peopleText('profile.connectedRecords'))}</span></h3>
         <div data-profile-connected-content>${renderProfileConnectedContent(person, records)}</div>
     </section>`;
 }
@@ -860,9 +860,9 @@ function renderProfileConnectedContent(person, records = profileConnectedRecords
     if (!view.kind)
     {
         return `<div class="profile-connected-empty">
-            <p>${escapeHtml(peopleText('profile.noConnectedRecords', 'No connected records'))}</p>
+            <p>${escapeHtml(peopleText('profile.noConnectedRecords'))}</p>
             <div>${profileConnectedCategories.slice(0, 3).map(([, , , label, action]) =>
-                `<button class="button secondary" type="button" data-profile-resource-action="${action}">${icon.plus}${escapeHtml(peopleText(addActionKeyMap[label] || '', label))}</button>`).join('')}</div>
+                `<button class="button secondary" type="button" data-profile-resource-action="${action}">${icon.plus}${escapeHtml(peopleText(addActionKeyMap[label] || '', { defaultValue: label }))}</button>`).join('')}</div>
         </div>`;
     }
     const selected = records[view.kind][view.index];
@@ -874,9 +874,9 @@ function renderProfileConnectedContent(person, records = profileConnectedRecords
             return `<section class="profile-connected-category">
                 <div class="profile-connected-category-head">
                     <button type="button" class="panel-action" data-profile-category="${key}" aria-expanded="${expanded}" aria-controls="profile-connected-${key}">
-                        ${icon.chevron}${escapeHtml(peopleText(categoryKeyMap[key] || '', label))}<span>${records[key].length}</span>
+                        ${icon.chevron}${escapeHtml(peopleText(categoryKeyMap[key] || '', { defaultValue: label }))}<span>${records[key].length}</span>
                     </button>
-                    ${expanded && action ? `<button type="button" class="panel-action" data-profile-resource-action="${action}" aria-label="${escapeHtml(peopleText(addActionKeyMap[addLabel] || '', addLabel))}">${renderPanelButtonLabel(icon.plus, peopleText('common.add', 'Add'))}</button>` : ''}
+                    ${expanded && action ? `<button type="button" class="panel-action" data-profile-resource-action="${action}" aria-label="${escapeHtml(peopleText(addActionKeyMap[addLabel] || '', { defaultValue: addLabel }))}">${renderPanelButtonLabel(icon.plus, peopleText('common.add'))}</button>` : ''}
                 </div>
                 <div id="profile-connected-${key}" ${expanded ? '' : 'hidden'}>
                 <div class="profile-connected-records${key === 'photos' ? ' is-photo-grid' : ''}">
@@ -887,18 +887,18 @@ function renderProfileConnectedContent(person, records = profileConnectedRecords
                         <span class="profile-connected-record-copy"><strong data-user-content>${escapeHtml(item.title)}</strong>${key !== 'photos' && item.meta ? `<small>${escapeHtml(item.meta)}</small>` : ''}</span>
                     </button>`).join('') : ''}
                 </div>
-                ${expanded && limit < records[key].length ? `<button class="panel-action" type="button" data-profile-more-records="${key}">${escapeHtml(peopleText('common.showMore', 'Show more'))}</button>` : ''}
+                ${expanded && limit < records[key].length ? `<button class="panel-action" type="button" data-profile-more-records="${key}">${escapeHtml(peopleText('common.showMore'))}</button>` : ''}
                 </div>
             </section>`;
         }).join('')}</div>
-        <section class="profile-connected-preview" aria-label="${escapeHtml(peopleText('profile.preview', 'Preview'))}">
+        <section class="profile-connected-preview" aria-label="${escapeHtml(peopleText('profile.preview'))}">
             <div class="profile-connected-preview-head">
                 <h4 data-user-content title="${escapeHtml(selected.title)}">${escapeHtml(selected.title)}</h4>
                 <div class="profile-connected-preview-actions">
-                    ${view.kind !== 'places' ? `<button type="button" class="control-icon-button" data-profile-view-record aria-label="${escapeHtml(peopleText('profile.openFullView', 'Open full view'))}" title="${escapeHtml(peopleText('profile.openFullView', 'Open full view'))}">${icon.expand}</button>` : ''}
-                    <button type="button" class="control-icon-button" data-profile-edit-record aria-label="${escapeHtml(peopleText('common.edit', 'Edit'))}" title="${escapeHtml(peopleText('common.edit', 'Edit'))}">${icon.edit}</button>
-                    ${view.kind === 'places' ? `<button type="button" class="panel-action" data-profile-view-place>${renderPanelButtonLabel(icon.mapPin, peopleText('profile.showOnMap', 'Show on map'))}</button>` : ''}
-                    ${view.kind !== 'places' ? `<button type="button" class="control-icon-button" data-profile-unlink-record aria-label="${escapeHtml(peopleText('profile.unlinkFromPerson', 'Unlink from person'))}" title="${escapeHtml(peopleText('profile.unlinkFromPerson', 'Unlink from person'))}">${icon.unlink}</button>` : ''}
+                    ${view.kind !== 'places' ? `<button type="button" class="control-icon-button" data-profile-view-record aria-label="${escapeHtml(peopleText('profile.openFullView'))}" title="${escapeHtml(peopleText('profile.openFullView'))}">${icon.expand}</button>` : ''}
+                    <button type="button" class="control-icon-button" data-profile-edit-record aria-label="${escapeHtml(peopleText('common.edit'))}" title="${escapeHtml(peopleText('common.edit'))}">${icon.edit}</button>
+                    ${view.kind === 'places' ? `<button type="button" class="panel-action" data-profile-view-place>${renderPanelButtonLabel(icon.mapPin, peopleText('profile.showOnMap'))}</button>` : ''}
+                    ${view.kind !== 'places' ? `<button type="button" class="control-icon-button" data-profile-unlink-record aria-label="${escapeHtml(peopleText('profile.unlinkFromPerson'))}" title="${escapeHtml(peopleText('profile.unlinkFromPerson'))}">${icon.unlink}</button>` : ''}
                 </div>
             </div>
             <div class="profile-connected-preview-body">
@@ -913,7 +913,7 @@ function openProfileConnectedRecordEditor(person, kind, recordId)
     const item = profileConnectedRecords(person)[kind]?.find(record => record.id === recordId);
     if (!item?.record || item.record.projectId !== person.projectId)
     {
-        showToast(peopleText('profile.connectedRecordUnavailable', 'The connected record is no longer available.'));
+        showToast(peopleText('profile.connectedRecordUnavailable'));
         return;
     }
 
@@ -977,9 +977,9 @@ function renderProfileConnectedRecord(kind, item, full = false)
             <div class="profile-connected-media-details">
                 ${record.caption || item.date || item.albumNames.length ? `
                 <dl class="archive-file-read-list archive-source-read-list profile-connected-photo-details">
-                    ${record.caption ? `<div class="archive-file-read-row"><dt>${escapeHtml(peopleText('common.description', 'Description'))}</dt><dd data-user-content>${escapeHtml(record.caption)}</dd></div>` : ''}
-                    ${item.date ? `<div class="archive-file-read-row"><dt>${escapeHtml(peopleText('common.date', 'Date'))}</dt><dd>${escapeHtml(item.date)}</dd></div>` : ''}
-                    ${item.albumNames.length ? `<div class="archive-file-read-row"><dt>${escapeHtml(peopleText('profile.albums', 'Albums'))}</dt><dd>${item.albumNames.map(name => `<span class="profile-connected-album" data-user-content>${escapeHtml(name)}</span>`).join('')}</dd></div>` : ''}
+                    ${record.caption ? `<div class="archive-file-read-row"><dt>${escapeHtml(peopleText('common.description'))}</dt><dd data-user-content>${escapeHtml(record.caption)}</dd></div>` : ''}
+                    ${item.date ? `<div class="archive-file-read-row"><dt>${escapeHtml(peopleText('common.date'))}</dt><dd>${escapeHtml(item.date)}</dd></div>` : ''}
+                    ${item.albumNames.length ? `<div class="archive-file-read-row"><dt>${escapeHtml(peopleText('profile.albums'))}</dt><dd>${item.albumNames.map(name => `<span class="profile-connected-album" data-user-content>${escapeHtml(name)}</span>`).join('')}</dd></div>` : ''}
                 </dl>` : ''}
             </div>`;
     }
@@ -995,7 +995,7 @@ function renderProfileConnectedRecord(kind, item, full = false)
         if (archiveCanViewFile(record) && !image)
         {
             return `<div data-document-tools hidden></div>
-                <div class="archive-document-body" data-document-body>${paragraph(peopleText('common.loadingDocument', 'Loading document…'))}</div>
+                <div class="archive-document-body" data-document-body>${paragraph(peopleText('common.loadingDocument'))}</div>
                 ${details}`;
         }
         const badge = renderProfileArchiveBadge(record);
@@ -1003,12 +1003,12 @@ function renderProfileConnectedRecord(kind, item, full = false)
             ? `<div class="profile-connected-file-media">${renderPhotoThumbnail({ src: image }, { className: 'profile-connected-media', label: item.title })}${badge}</div>`
             : badge;
         return `${media}
-            ${details}${!image ? paragraph(peopleText('profile.noInAppViewer', 'No in-app viewer is available for this file.')) : ''}`;
+            ${details}${!image ? paragraph(peopleText('profile.noInAppViewer')) : ''}`;
     }
     if (kind === 'notes')
     {
         const body = record.body || (record.bodyDelta?.ops || []).map(op => typeof op.insert === 'string' ? op.insert : '').join('');
-        return `<div class="profile-connected-note" data-profile-note-content data-user-content>${escapeHtml(body || peopleText('profile.noNoteContent', 'No note content'))}</div>${meta}`;
+        return `<div class="profile-connected-note" data-profile-note-content data-user-content>${escapeHtml(body || peopleText('profile.noNoteContent'))}</div>${meta}`;
     }
     if (kind === 'places')
     {
@@ -1017,7 +1017,7 @@ function renderProfileConnectedRecord(kind, item, full = false)
         const canLoadMap = point && placesMapAdapter.supportedProtocol();
         return `<div class="profile-connected-map-preview">
             <div class="profile-connected-map-fallback" data-profile-map-status>${icon.mapPin}
-                <span>${escapeHtml(canLoadMap ? peopleText('profile.loadingMap', 'Loading map…') : point ? peopleText('profile.mapPreviewUnavailable', 'Map preview unavailable') : peopleText('profile.noCoordinates', 'No coordinates'))}</span>
+                <span>${escapeHtml(canLoadMap ? peopleText('profile.loadingMap') : point ? peopleText('profile.mapPreviewUnavailable') : peopleText('profile.noCoordinates'))}</span>
             </div>
             ${canLoadMap ? '<div class="profile-connected-map" data-profile-place-map></div>' : ''}
         </div>
@@ -1037,7 +1037,7 @@ function renderProfileConnectedRecord(kind, item, full = false)
         }).filter(Boolean)
     ];
     return `${renderArchiveSourceDetails(record, localizedSourceCategoryLabel(record.category), { allowPlaceNavigation: false })}
-        ${full && references.length ? `<h4>${escapeHtml(peopleText('profile.references', 'References'))}</h4><ul>${[...new Set(references)].map(reference => `<li data-user-content>${escapeHtml(reference)}</li>`).join('')}</ul>` : ''}`;
+        ${full && references.length ? `<h4>${escapeHtml(peopleText('profile.references'))}</h4><ul>${[...new Set(references)].map(reference => `<li data-user-content>${escapeHtml(reference)}</li>`).join('')}</ul>` : ''}`;
 }
 
 function renderProfileArchiveBadge(file)
@@ -1064,7 +1064,7 @@ async function mountProfileConnectedMap(host, place)
     {
         cleanup();
         host.hidden = true;
-        if (status) status.querySelector('span').textContent = peopleText('profile.mapPreviewUnavailable', 'Map preview unavailable');
+        if (status) status.querySelector('span').textContent = peopleText('profile.mapPreviewUnavailable');
     };
     try
     {
@@ -1144,13 +1144,13 @@ function openProfileConnectedViewer(person, explorer)
     const scrollTop = main.scrollTop;
     openModal(`<div class="modal profile-connected-viewer" role="dialog" aria-modal="true" aria-labelledby="profile-connected-viewer-title" data-i18n-migrated>
         <div class="modal-header"><h2 id="profile-connected-viewer-title" data-user-content></h2>
-            <button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close', 'Close'))}">${icon.close}</button>
+            <button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button>
         </div>
         <div class="modal-body" data-profile-viewer-body></div>
         <div class="modal-footer">
-            <button class="button secondary" type="button" data-profile-viewer-step="-1">${escapeHtml(peopleText('profile.previousRecord', 'Previous record'))}</button>
+            <button class="button secondary" type="button" data-profile-viewer-step="-1">${escapeHtml(peopleText('profile.previousRecord'))}</button>
             <span data-profile-viewer-count role="status"></span>
-            <button class="button secondary" type="button" data-profile-viewer-step="1">${escapeHtml(peopleText('profile.nextRecord', 'Next record'))}</button>
+            <button class="button secondary" type="button" data-profile-viewer-step="1">${escapeHtml(peopleText('profile.nextRecord'))}</button>
         </div>
     </div>`);
     const modal = modalBackdrop.querySelector('.profile-connected-viewer');
@@ -1169,7 +1169,7 @@ function openProfileConnectedViewer(person, explorer)
         previous.disabled = index === 0;
         next.disabled = index === records.length - 1;
         modal.querySelector('[data-profile-viewer-count]').textContent =
-            peopleText('common.ofTotal', `${index + 1} of ${records.length}`, { current: index + 1, total: records.length });
+            peopleText('common.ofTotal', { current: index + 1, total: records.length });
         mountProfileConnectedContent(content, category, item);
     };
     [previous, next].forEach(button => button.addEventListener('click', () =>
@@ -1249,7 +1249,7 @@ function bindProfileConnectedExplorer(person)
             if (profileResourceAction === 'add-note') openPersonNotesModal(person.id, 'profile');
             if (profileResourceAction === 'add-sources') openSourcesForTargetModal({
                 targetType: 'person', targetId: person.id, projectId: person.projectId,
-                title: peopleText('profile.addSources', 'Add sources'), subtitle: peopleDisplayPersonName(person) || person.name,
+                title: peopleText('profile.addSources'), subtitle: peopleDisplayPersonName(person) || person.name,
                 afterSave: renderAfterPersonConnectedResourcesChanged
             });
             return;
@@ -1288,7 +1288,7 @@ function renderProfileCompactTimeline(person, events)
     return `
         <section
           class="profile-compact-timeline profile-connected-card"
-          aria-label="${escapeHtml(peopleText('profile.timeline', 'Timeline'))}">
+          aria-label="${escapeHtml(peopleText('profile.timeline'))}">
 
           <h3 class="profile-connected-head profile-timeline-head" data-i18n-migrated>
             <span class="profile-connected-title">
@@ -1296,7 +1296,7 @@ function renderProfileCompactTimeline(person, events)
                 ${icon.clock}
               </span>
 
-              <span>${escapeHtml(peopleText('profile.timeline', 'Timeline'))}</span>
+              <span>${escapeHtml(peopleText('profile.timeline'))}</span>
             </span>
 
           </h3>
@@ -1313,7 +1313,7 @@ function renderProfileFamilyHub(person, familyIndex)
     return `
         <section
           class="profile-side-card profile-family-hub"
-          aria-label="${escapeHtml(peopleText('profile.familyRelationships', 'Family relationships'))}">
+          aria-label="${escapeHtml(peopleText('profile.familyRelationships'))}">
 
           <h3 class="profile-family-head" data-i18n-migrated>
             <span class="section-title profile-family-title">
@@ -1323,11 +1323,11 @@ function renderProfileFamilyHub(person, familyIndex)
                 ${icon.peoplegroup}
               </span>
 
-              <span>${escapeHtml(peopleText('common.family', 'Family'))}</span>
+              <span>${escapeHtml(peopleText('common.family'))}</span>
             </span>
 
             <button class="panel-action profile-connected-action" type="button" data-profile-add-relative aria-haspopup="dialog" aria-expanded="false">
-              ${icon.plus}<span>${escapeHtml(peopleText('profile.addRelative', 'Add relative'))}</span>
+              ${icon.plus}<span>${escapeHtml(peopleText('profile.addRelative'))}</span>
             </button>
           </h3>
 

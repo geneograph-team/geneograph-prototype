@@ -542,8 +542,7 @@ function bindPlaceComboboxes(root = document)
         {
             const nq = normalizePlaceLookupText(q);
             if (!nq) return 1;
-            const candidates = [place.name, placePrimaryName(place), placeSecondaryName(place), placeCountry(place), ...placeAlternativeNames(place)]
-                .flatMap(value => [value, localizedDataFieldValue(value)]);
+            const candidates = [place.name, placeLocalizedDisplayText(place), placePrimaryName(place), placeSecondaryName(place), placeCountry(place), ...placeAlternativeNames(place)];
             for (const c of candidates)
             {
                 if (!c) continue;
@@ -575,9 +574,7 @@ function bindPlaceComboboxes(root = document)
             }
             if (trimmed)
             {
-                const nq = normalizePlaceLookupText(trimmed);
-                const hasExact = pool.some(p => [placeDisplayText(p), localizedDataFieldValue(placeDisplayText(p))].some(value => normalizePlaceLookupText(value) === nq));
-                if (!hasExact) opts.push({ type: 'create', text: trimmed });
+                if (!pool.some(p => placeTextMatches(p, trimmed))) opts.push({ type: 'create', text: trimmed });
             }
             return opts;
         }
@@ -623,8 +620,10 @@ function bindPlaceComboboxes(root = document)
                     return `${heading}<div class="place-combobox-option${active}" id="${list.id}Option${i}" role="option" aria-selected="${i === activeIndex}" data-place-opt="${i}"><div class="place-combobox-copy"><strong data-user-content>${escapeHtml(result.primary)}</strong><span data-user-content>${escapeHtml(result.context || result.name)}</span></div></div>`;
                 }
                 const p = opt.place;
-                const primary = placePrimaryName(p) || i18nT('shared:placeCombobox.fallbackPlace', { defaultValue: 'Place' });
-                const secondary = placeSecondaryName(p);
+                const localizedName = placeLocalizedDisplayText(p);
+                const isLocalized = localizedName !== placeDisplayText(p);
+                const primary = (isLocalized ? localizedName : placePrimaryName(p)) || i18nT('shared:placeCombobox.fallbackPlace', { defaultValue: 'Place' });
+                const secondary = isLocalized ? '' : placeSecondaryName(p);
                 return `${heading}<div class="place-combobox-option${active}" id="${list.id}Option${i}" role="option" aria-selected="${i === activeIndex}" data-place-opt="${i}" data-place-id="${escapeHtml(p.id)}">
               <div class="place-combobox-copy"><strong data-user-content>${escapeHtml(primary)}</strong>${secondary ? `<span data-user-content>${escapeHtml(secondary)}</span>` : ''}</div>
             </div>`;
@@ -741,14 +740,15 @@ function bindPlaceComboboxes(root = document)
             {
                 const source = placeDisplayText(opt.place) || opt.place.name || '';
                 input.dataset.sourceValue = source;
-                input.value = localizedDataFieldValue(source);
+                input.value = placeLocalizedDisplayText(opt.place) || source;
                 input.dataset.placeId = opt.place.id;
                 delete input.dataset.placeCoordinates;
             }
             else if (opt.type === 'map')
             {
+                // Geocoder names are external authored values: never translated.
                 input.dataset.sourceValue = opt.result.name;
-                input.value = localizedDataFieldValue(opt.result.name);
+                input.value = opt.result.name;
                 input.dataset.placeId = '';
                 input.dataset.placeCoordinates = JSON.stringify(opt.result.coordinates);
             }
@@ -780,16 +780,9 @@ function bindPlaceComboboxes(root = document)
         input.addEventListener('input', () =>
         {
             // if typed text no longer matches selected place display, clear selection
-            if (input.dataset.placeId)
+            if (input.dataset.placeId && !placeTextMatches(getPlace(input.dataset.placeId), input.value))
             {
-                const sel = getPlace(input.dataset.placeId);
-                const selectedDisplay = sel
-                    ? localizedDataFieldValue(placeDisplayText(sel))
-                    : '';
-                if (!sel || normalizePlaceLookupText(input.value) !== normalizePlaceLookupText(selectedDisplay))
-                {
-                    input.dataset.placeId = '';
-                }
+                input.dataset.placeId = '';
             }
             if (input.dataset.placeCoordinates && normalizePlaceLookupText(input.value) !== normalizePlaceLookupText(input.dataset.sourceValue || '')) delete input.dataset.placeCoordinates;
             if (!choosingOption) scheduleMapSearch(input.value);

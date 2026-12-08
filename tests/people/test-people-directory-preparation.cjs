@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
 
 const projects = [{ id: 'p1', defaultPersonId: 'silver' }, { id: 'p2', defaultPersonId: 'foreign' }, { id: 'empty' }];
 const sampleData = { projects, people: [], sourceLinks: [] };
@@ -62,6 +63,7 @@ const context = vm.createContext({
     renderPeopleProfile(_row, person) { counts.profile++; assert.equal(person.projectId, activeProject); },
     bindPeopleControls(rows) { displayedRows = Array.from(rows, row => row.id); }
 });
+installI18n(context);
 for (const file of [
     'shared/genealogy-dates', 'shared/person-name-helpers', 'shared/filter-fields', 'shared/inspector-sort',
     'core/project-read-model', 'shared/project-read-providers', 'shared/tree-seed-model', 'modules/people/directory'

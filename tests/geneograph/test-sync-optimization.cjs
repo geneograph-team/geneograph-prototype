@@ -4,10 +4,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
 
 function makeContext(extra = {})
 {
-    return vm.createContext({
+    return installI18n(vm.createContext({
         window: { GENEO_SEED_BOARD_ASSETS: [], addEventListener() {} },
         t: text => text,
         translateText: text => text,
@@ -20,7 +21,7 @@ function makeContext(extra = {})
         structuredClone,
         console,
         ...extra
-    });
+    }));
 }
 
 const files = [

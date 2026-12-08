@@ -59,7 +59,7 @@ const PEOPLE_PARENT_CHILD_TYPE_KEYS = Object.freeze({
 function peopleParentChildTypeLabel(value)
 {
     const key = PEOPLE_PARENT_CHILD_TYPE_KEYS[value];
-    return key ? peopleText(`relationships.parentChildTypes.${key}`, value) : value;
+    return key ? peopleText(`relationships.parentChildTypes.${key}`, { defaultValue: value }) : value;
 }
 
 const PEOPLE_CONNECT_REASON_KEYS = Object.freeze({
@@ -83,19 +83,19 @@ const PEOPLE_UNKNOWN_SIBLING_HELP_KEYS = Object.freeze({
 function partnerRelationshipTypeLabel(value)
 {
     const key = PARTNER_RELATIONSHIP_TYPE_KEYS[value];
-    return key ? peopleText(`relationships.types.${key}`, value) : value;
+    return key ? peopleText(`relationships.types.${key}`, { defaultValue: value }) : value;
 }
 
 function partnerMarriageTypeLabel(value)
 {
     const key = PARTNER_MARRIAGE_TYPE_KEYS[value];
-    return key ? peopleText(`relationships.marriageTypes.${key}`, value) : value;
+    return key ? peopleText(`relationships.marriageTypes.${key}`, { defaultValue: value }) : value;
 }
 
 function partnerRelationshipDateLabel(label)
 {
     const key = PARTNER_DATE_LABEL_KEYS[label];
-    return key ? peopleText(`relationships.dateLabels.${key}`, label) : label;
+    return key ? peopleText(`relationships.dateLabels.${key}`, { defaultValue: label }) : label;
 }
 
 function addPersonRelationshipTypeOptions(selected = 'Married')
@@ -172,7 +172,7 @@ function renderPartnerRelationshipDateFields({ prefix, relationshipType, family 
 
     return `<div class="partner-relationship-start" data-partner-relationship-start>
         ${renderGenealogyDateField(`${prefix}StartDate`, partnerRelationshipDateLabel(definition.startLabel), startEvent?.date || emptyGenealogyDate('Exact date'), {
-            inputId: `${prefix}StartDateInput`, typeId: `${prefix}StartDateType`, placeholder: peopleText('facts.datePlaceholder', 'e.g. 14 Feb 1915'), defaultDateType: 'Exact date', className: 'full genealogy-date-inline-range'
+            inputId: `${prefix}StartDateInput`, typeId: `${prefix}StartDateType`, placeholder: peopleText('facts.datePlaceholder'), defaultDateType: 'Exact date', className: 'full genealogy-date-inline-range'
         })}
         ${renderPlaceCombobox({
             id: `${prefix}StartPlace`,
@@ -180,7 +180,7 @@ function renderPartnerRelationshipDateFields({ prefix, relationshipType, family 
             value: startPlace,
             selectedPlaceId: startEvent?.placeId || '',
             addressValue: startEvent?.address || '',
-            placeholder: peopleText('editor.deathPlacePlaceholder', 'e.g. Meowbridge, England'),
+            placeholder: peopleText('editor.deathPlacePlaceholder'),
             className: 'full',
             inputAttrs: 'data-partner-relationship-start-place',
             sampleOwnerKind: 'family',
@@ -190,7 +190,7 @@ function renderPartnerRelationshipDateFields({ prefix, relationshipType, family 
       </div>
       <div class="partner-relationship-end" data-partner-relationship-end ${definition.hasEnd ? '' : 'hidden'}>
         ${renderGenealogyDateField(`${prefix}EndDate`, partnerRelationshipDateLabel(definition.endLabel || 'To'), endEvent?.date || emptyGenealogyDate('Exact date'), {
-            inputId: `${prefix}EndDateInput`, typeId: `${prefix}EndDateType`, placeholder: peopleText('relationships.marriageDatePlaceholder', 'e.g. 12 Jun 2025'), defaultDateType: 'Exact date', className: 'full genealogy-date-inline-range'
+            inputId: `${prefix}EndDateInput`, typeId: `${prefix}EndDateType`, placeholder: peopleText('relationships.marriageDatePlaceholder'), defaultDateType: 'Exact date', className: 'full genealogy-date-inline-range'
         })}
         ${renderPlaceCombobox({
             id: `${prefix}EndPlace`,
@@ -198,7 +198,7 @@ function renderPartnerRelationshipDateFields({ prefix, relationshipType, family 
             value: endPlace,
             selectedPlaceId: endEvent?.placeId || '',
             addressValue: endEvent?.address || '',
-            placeholder: peopleText('editor.birthPlacePlaceholder', 'e.g. Pawford, England'),
+            placeholder: peopleText('editor.birthPlacePlaceholder'),
             className: 'full',
             inputAttrs: 'data-partner-relationship-end-place',
             sampleOwnerKind: 'family',
@@ -232,8 +232,8 @@ function renderAddPersonRelationshipCard({
             : 'Partner';
     const partnerName = peopleDisplayPersonName(partner)
         || (mode === 'addPartner'
-            ? peopleText('relationships.selectedPerson', 'Selected person')
-            : peopleText('relationships.unknownPerson', 'Unknown person'));
+            ? peopleText('relationships.selectedPerson')
+            : peopleText('relationships.unknownPerson'));
     const fieldPrefix = `addPersonRelationship${index}`;
     const startEvent = partnerRelationshipStartEvent(relationship, relationshipType);
     const marriageType = startEvent?.typeLabel || 'Civil';
@@ -243,7 +243,7 @@ function renderAddPersonRelationshipCard({
     return `<div class="add-person-relationship-card" data-add-person-relationship-card data-relationship-id="${escapeHtml(relationship?.id || '')}" data-partner-id="${escapeHtml(partner?.id || '')}" data-relationship-index="${index}">
         <div class="add-person-relationship-grid">
           <div class="field add-person-select-field add-person-relationship-type-field">
-            <label for="${fieldPrefix}Type">${escapeHtml(peopleText('relationships.relationshipType', 'Relationship type'))}</label>
+            <label for="${fieldPrefix}Type">${escapeHtml(peopleText('relationships.relationshipType'))}</label>
             <select class="compact-select add-person-select" id="${fieldPrefix}Type" data-add-person-relationship-type>
               ${addPersonRelationshipTypeOptions(relationshipType)}
             </select>
@@ -251,7 +251,7 @@ function renderAddPersonRelationshipCard({
           </div>
 
           <div class="field add-person-relationship-partner-field">
-            <label>${escapeHtml(peopleText('common.person', 'Person'))}</label>
+            <label>${escapeHtml(peopleText('common.person'))}</label>
             <div class="add-person-relationship-partner-shell">
               <div class="add-person-relationship-partner">
                 ${renderPersonAvatar(
@@ -264,7 +264,7 @@ function renderAddPersonRelationshipCard({
                 <button
                   class="add-person-relationship-partner-unlink"
                   type="button"
-                  aria-label="${escapeHtml(peopleText('relationships.unlinkNamed', `Unlink ${partnerName}`, { name: partnerName }))}"
+                  aria-label="${escapeHtml(peopleText('relationships.unlinkNamed', { name: partnerName }))}"
                   data-add-person-unlink-partner
                   data-person-id="${escapeHtml(personId)}"
                   data-partner-id="${escapeHtml(partner?.id || '')}"
@@ -278,7 +278,7 @@ function renderAddPersonRelationshipCard({
           ${renderPartnerRelationshipDateFields({ prefix: fieldPrefix, relationshipType, family: relationship })}
 
           <div class="field add-person-select-field add-person-marriage-type-field" data-add-person-marriage-type-field ${showMarriageType ? '' : 'hidden'}>
-            <label for="${fieldPrefix}MarriageType">${escapeHtml(peopleText('relationships.marriageType', 'Marriage type'))}</label>
+            <label for="${fieldPrefix}MarriageType">${escapeHtml(peopleText('relationships.marriageType'))}</label>
             <select class="compact-select add-person-select" id="${fieldPrefix}MarriageType" data-add-person-marriage-type>
               ${addPersonMarriageTypeOptions(marriageType)}
             </select>
@@ -332,7 +332,7 @@ function renderAddPersonRelationshipBlock(options = {}, editPerson = null)
           <button class="add-person-relationship-header" type="button" data-add-person-relationship-toggle aria-expanded="true">
             <span class="add-person-relationship-header-main">
               <span class="add-person-relationship-chevron" aria-hidden="true">${icon.chevron}</span>
-              <span>${escapeHtml(peopleText('relationships.relationship', 'Relationship'))}</span>
+              <span>${escapeHtml(peopleText('relationships.relationship'))}</span>
             </span>
           </button>
 
@@ -487,7 +487,7 @@ function bindAddPersonRelationshipBlock()
     modalBackdrop?.querySelectorAll('[data-add-person-relationship-card]').forEach(card =>
     {
         const familyId = card.dataset.relationshipId;
-        if (familyId && typeof bindPeopleFormRegionSessions === 'function')
+        if (familyId)
         {
             const family = centralFamilyRecords().find(rel => rel.id === familyId);
             if (family) bindPeopleFormRegionSessions(card, family);
@@ -624,7 +624,7 @@ function collectAddPersonRelationshipBlock()
         {
             return {
                 invalid: true,
-                message: peopleText('relationships.checkRelationshipDates', 'Check the relationship dates before saving.')
+                message: peopleText('relationships.checkRelationshipDates')
             };
         }
 
@@ -632,17 +632,13 @@ function collectAddPersonRelationshipBlock()
         {
             return {
                 invalid: true,
-                message: peopleText('relationships.endDateAfterStart', 'The relationship end date must be after or equal to the start date.')
+                message: peopleText('relationships.endDateAfterStart')
             };
         }
 
-        const startPlace = typeof peopleReadPlaceInput === 'function'
-            ? peopleReadPlaceInput('[data-partner-relationship-start-place]', card)
-            : readPlaceInputValue('[data-partner-relationship-start-place]', card);
+        const startPlace = peopleReadPlaceInput('[data-partner-relationship-start-place]', card);
         const endPlace = definition.hasEnd
-            ? (typeof peopleReadPlaceInput === 'function'
-                ? peopleReadPlaceInput('[data-partner-relationship-end-place]', card)
-                : readPlaceInputValue('[data-partner-relationship-end-place]', card))
+            ? (peopleReadPlaceInput('[data-partner-relationship-end-place]', card))
             : { text: '', selectedPlaceId: '' };
 
         relationships.push({
@@ -759,10 +755,7 @@ function savePersonRelationshipBlock(personId, collected, changes)
 
         upsertPartnerRelationshipEvents(relationship, values);
         relationship.updatedAt = new Date().toISOString();
-        if (typeof commitPeopleSampleFieldAuthored === 'function')
-        {
-            commitPeopleSampleFieldAuthored([values.startPlace?.resolved, values.endPlace?.resolved]);
-        }
+        commitPeopleSampleFieldAuthored([values.startPlace?.resolved, values.endPlace?.resolved]);
         if (changes) recordProjectMutation(changes, relationship.projectId, 'families');
     });
 }
@@ -794,19 +787,13 @@ function createPersonFromAddPersonModal(options = {}, additionalFacts = {}, date
     const livingStatus = normalizeLivingStatus(readAddPersonModalValue('#addPersonLivingStatus'));
     const birthDate = dates.birth;
     const deathDate = livingStatus === 'Deceased' ? dates.death : emptyGenealogyDate('Exact date');
-    const birthPlaceInput = typeof peopleReadPlaceInput === 'function'
-        ? peopleReadPlaceInput('#addPersonBirthPlace', modalBackdrop)
-        : null;
-    const deathPlaceInput = livingStatus === 'Deceased' && typeof peopleReadPlaceInput === 'function'
+    const birthPlaceInput = peopleReadPlaceInput('#addPersonBirthPlace', modalBackdrop);
+    const deathPlaceInput = livingStatus === 'Deceased'
         ? peopleReadPlaceInput('#addPersonDeathPlace', modalBackdrop)
         : null;
-    const birthPlace = birthPlaceInput
-        ? resolvePlaceAssignment(birthPlaceInput, '')
-        : resolvePlaceInputSelector('#addPersonBirthPlace');
-    const deathPlace = livingStatus === 'Deceased'
-        ? (deathPlaceInput
-            ? resolvePlaceAssignment(deathPlaceInput, '')
-            : resolvePlaceInputSelector('#addPersonDeathPlace'))
+    const birthPlace = resolvePlaceAssignment(birthPlaceInput, '');
+    const deathPlace = deathPlaceInput
+        ? resolvePlaceAssignment(deathPlaceInput, '')
         : { placeId: null, placeText: '', address: '', created: false };
     const now =
         new Date().toISOString();
@@ -984,8 +971,8 @@ function validateParentEdge(parentId, childId, { allowExisting = false } = {})
     {
         return {
             ok: false,
-            title: peopleText('relationships.missingPerson', 'Missing person'),
-            message: peopleText('relationships.selectPersonToConnect', 'Select a person to connect.')
+            title: peopleText('relationships.missingPerson'),
+            message: peopleText('relationships.selectPersonToConnect')
         };
     }
 
@@ -995,8 +982,8 @@ function validateParentEdge(parentId, childId, { allowExisting = false } = {})
     {
         return {
             ok: false,
-            title: peopleText('common.personNotFound', 'Person not found'),
-            message: peopleText('common.personRecordNotFound', 'Person record not found.')
+            title: peopleText('common.personNotFound'),
+            message: peopleText('common.personRecordNotFound')
         };
     }
 
@@ -1004,8 +991,8 @@ function validateParentEdge(parentId, childId, { allowExisting = false } = {})
     {
         return {
             ok: false,
-            title: peopleText('relationships.invalidRelationship', 'Invalid relationship'),
-            message: peopleText('relationships.cannotConnectToSelf', 'A person cannot be connected to themselves.')
+            title: peopleText('relationships.invalidRelationship'),
+            message: peopleText('relationships.cannotConnectToSelf')
         };
     }
 
@@ -1015,8 +1002,8 @@ function validateParentEdge(parentId, childId, { allowExisting = false } = {})
         const childName = personDisplayName(childId);
         return {
             ok: false,
-            title: peopleText('relationships.alreadyConnected', 'Already connected'),
-            message: peopleText('relationships.alreadyParentOf', `${parentName} is already connected as a parent of ${childName}.`, { parent: parentName, child: childName })
+            title: peopleText('relationships.alreadyConnected'),
+            message: peopleText('relationships.alreadyParentOf', { parent: parentName, child: childName })
         };
     }
 
@@ -1026,8 +1013,8 @@ function validateParentEdge(parentId, childId, { allowExisting = false } = {})
         const childName = personDisplayName(childId);
         return {
             ok: false,
-            title: peopleText('relationships.relationshipLoop', 'Relationship loop'),
-            message: peopleText('relationships.descendantCycle', `${parentName} is already a descendant of ${childName}. Connecting them as a parent would create a cycle.`, { parent: parentName, child: childName })
+            title: peopleText('relationships.relationshipLoop'),
+            message: peopleText('relationships.descendantCycle', { parent: parentName, child: childName })
         };
     }
 
@@ -1037,8 +1024,8 @@ function validateParentEdge(parentId, childId, { allowExisting = false } = {})
         const childName = personDisplayName(childId);
         return {
             ok: false,
-            title: peopleText('relationships.relationshipLoop', 'Relationship loop'),
-            message: peopleText('relationships.ancestorCycle', `${childName} is already an ancestor of ${parentName}. Connecting them as a child would create a cycle.`, { parent: parentName, child: childName })
+            title: peopleText('relationships.relationshipLoop'),
+            message: peopleText('relationships.ancestorCycle', { parent: parentName, child: childName })
         };
     }
 
@@ -1153,8 +1140,8 @@ function parentFamilyDisplayLabel(family)
         .filter(Boolean);
 
     return names.length > 1
-        ? `${names[0]} ${peopleText('common.and', 'and')} ${names[1]}`
-        : names[0] || peopleText('common.family', 'Family');
+        ? `${names[0]} ${peopleText('common.and')} ${names[1]}`
+        : names[0] || peopleText('common.family');
 }
 
 const UNKNOWN_FATHER_FAMILY_CHOICE = '__unknown_father__';
@@ -1179,7 +1166,7 @@ function siblingParentSelectionHelp(selection)
     const raw = unknownSiblingParentChoice(selection)?.help
         || 'The siblings will share the selected parent or parents.';
     const key = PEOPLE_UNKNOWN_SIBLING_HELP_KEYS[raw] || 'siblingsShareSelectedHelp';
-    return peopleText(`relationships.${key}`, raw);
+    return peopleText(`relationships.${key}`, { defaultValue: raw });
 }
 
 function updateSiblingParentSelectionHelp(select)
@@ -1203,7 +1190,7 @@ function parentFamilyChoices(anchorPersonId, relationshipType, otherPersonId = '
         if (!sourcePersonId)
             return UNKNOWN_SIBLING_PARENT_OPTIONS.map(option => ({
                 value: option.value,
-                label: peopleText(`relationships.${PEOPLE_UNKNOWN_SIBLING_LABEL_KEYS[option.label] || 'createUnknownParents'}`, option.label),
+                label: peopleText(`relationships.${PEOPLE_UNKNOWN_SIBLING_LABEL_KEYS[option.label] || 'createUnknownParents'}`, { defaultValue: option.label }),
                 family: null, parentIds: [], sourcePersonId: ''
             }));
         return parentFamiliesForPerson(sourcePersonId).flatMap(family =>
@@ -1213,14 +1200,14 @@ function parentFamilyChoices(anchorPersonId, relationshipType, otherPersonId = '
             return [
                 ...(parents.length === 2 ? [{
                     value: family.id,
-                    label: `${peopleText('relationships.bothParents', 'Both parents')} — ${parentFamilyDisplayLabel(family)}`,
+                    label: `${peopleText('relationships.bothParents')} — ${parentFamilyDisplayLabel(family)}`,
                     family,
                     parentIds: parents,
                     sourcePersonId
                 }] : []),
                 ...parents.map(parentId => ({
                     value: `${family.id}::${parentId}`,
-                    label: `${peopleText('relationships.onlyParent', 'Only')} ${personDisplayName(parentId)}`,
+                    label: `${peopleText('relationships.onlyParent')} ${personDisplayName(parentId)}`,
                     family,
                     parentIds: [parentId],
                     sourcePersonId
@@ -1240,7 +1227,7 @@ function parentFamilyChoices(anchorPersonId, relationshipType, otherPersonId = '
         .map(family => ({
             value: family.id,
             label: type === 'parent'
-                ? `${peopleText('relationships.bothParents', 'Both parents')} — ${parentFamilyDisplayLabel(family)}`
+                ? `${peopleText('relationships.bothParents')} — ${parentFamilyDisplayLabel(family)}`
                 : parentFamilyDisplayLabel(family),
             family
         }));
@@ -1249,7 +1236,7 @@ function parentFamilyChoices(anchorPersonId, relationshipType, otherPersonId = '
         ...existing,
         {
             value: SINGLE_PARENT_FAMILY_CHOICE,
-            label: peopleText('relationships.onlyNamed', `${personDisplayName(parentId)} only`, { name: personDisplayName(parentId) }),
+            label: peopleText('relationships.onlyNamed', { name: personDisplayName(parentId) }),
             family: null
         }
     ];
@@ -1324,12 +1311,12 @@ function validateParentFamilySelection({
     {
         return {
             ok: false,
-            title: peopleText('relationships.selectParentFamily', 'Select a parent family'),
+            title: peopleText('relationships.selectParentFamily'),
             message: type === 'sibling'
-                ? peopleText('relationships.chooseSharedParentFamily', 'Choose the parent family the siblings share.')
+                ? peopleText('relationships.chooseSharedParentFamily')
                 : type === 'parent'
-                    ? peopleText('relationships.chooseParentAloneOrPartner', 'Choose whether to connect this parent alone or with a partner.')
-                    : peopleText('relationships.chooseChildFamily', 'Choose the family this child will be added to.')
+                    ? peopleText('relationships.chooseParentAloneOrPartner')
+                    : peopleText('relationships.chooseChildFamily')
         };
     }
 
@@ -1337,10 +1324,10 @@ function validateParentFamilySelection({
     {
         return {
             ok: false,
-            title: peopleText('relationships.parentFamilyUnavailable', 'Parent family unavailable'),
+            title: peopleText('relationships.parentFamilyUnavailable'),
             message: type === 'sibling'
-                ? peopleText('relationships.selectedParentsUnavailable', 'The selected parents are no longer available. Choose another option.')
-                : peopleText('relationships.selectedParentFamilyUnavailable', 'The selected parent family is no longer available.')
+                ? peopleText('relationships.selectedParentsUnavailable')
+                : peopleText('relationships.selectedParentFamilyUnavailable')
         };
     }
 
@@ -1391,8 +1378,8 @@ function renderParentFamilySelector({
         `${controlId}Heading`;
 
     const selectionLabel = showHeading
-        ? (isSibling ? peopleText('relationships.sharedParents', 'Shared parent(s)') : peopleText('relationships.parents', 'Parents'))
-        : (isSibling ? peopleText('relationships.chooseSharedParents', 'Choose shared parents') : peopleText('relationships.parents', 'Parents'));
+        ? (isSibling ? peopleText('relationships.sharedParents') : peopleText('relationships.parents'))
+        : (isSibling ? peopleText('relationships.chooseSharedParents') : peopleText('relationships.parents'));
 
     return `
         <section
@@ -1403,7 +1390,7 @@ function renderParentFamilySelector({
           ${showHeading ? `<h3
             class="form-section-title"
             id="${escapeHtml(headingId)}">
-            ${escapeHtml(isSibling ? peopleText('relationships.sharedParents', 'Shared parent(s)') : peopleText('relationships.parents', 'Parents'))}
+            ${escapeHtml(isSibling ? peopleText('relationships.sharedParents') : peopleText('relationships.parents'))}
           </h3>` : ''}
 
           <div class="field">
@@ -1432,7 +1419,7 @@ function renderParentFamilySelector({
                 ${
                     selected
                         ? ''
-                        : `<option value="">${escapeHtml(isSibling ? peopleText('relationships.chooseSharedParents', 'Choose shared parents') : peopleText('relationships.chooseParents', 'Choose parents'))}</option>`
+                        : `<option value="">${escapeHtml(isSibling ? peopleText('relationships.chooseSharedParents') : peopleText('relationships.chooseParents'))}</option>`
                 }
 
                 ${
@@ -1452,7 +1439,7 @@ function renderParentFamilySelector({
                             .join('')
                         : `
                         <option value="">
-                          ${escapeHtml(peopleText('relationships.noParentFamilyAvailable', 'No parent family available'))}
+                          ${escapeHtml(peopleText('relationships.noParentFamilyAvailable'))}
                         </option>
                       `
                 }
@@ -1471,13 +1458,13 @@ function renderParentFamilySelector({
                 ? escapeHtml(siblingParentSelectionHelp(selected))
                 : escapeHtml(!selected
                     ? type === 'parent'
-                        ? peopleText('relationships.chooseParentAloneOrPartner', 'Choose whether to connect this parent alone or with a partner.')
-                        : peopleText('relationships.chooseRecordedChildParents', 'Choose who will be recorded as this child’s parents.')
+                        ? peopleText('relationships.chooseParentAloneOrPartner')
+                        : peopleText('relationships.chooseRecordedChildParents')
                     : selected === SINGLE_PARENT_FAMILY_CHOICE
-                        ? peopleText('relationships.onlySelectedParentRecorded', 'Only the selected person will be recorded as a parent.')
+                        ? peopleText('relationships.onlySelectedParentRecorded')
                         : reconcilesExistingParent
-                            ? peopleText('relationships.bothFamilyParentsRecordedKeepExisting', 'Both people in the selected family will be recorded as parents of this child. The existing parent’s relationship type will be kept.')
-                            : peopleText('relationships.bothFamilyParentsRecorded', 'Both people in the selected family will be recorded as parents of this child.'))}
+                            ? peopleText('relationships.bothFamilyParentsRecordedKeepExisting')
+                            : peopleText('relationships.bothFamilyParentsRecorded'))}
             </span>
           </div>
         </section>
@@ -1531,15 +1518,15 @@ function partnerChildrenAddLabel(
 
     if (role === 'father')
     {
-        return peopleText('relationships.addPartnerAsFather', 'Add new partner as the children\'s father');
+        return peopleText('relationships.addPartnerAsFather');
     }
 
     if (role === 'mother')
     {
-        return peopleText('relationships.addPartnerAsMother', 'Add new partner as the children\'s mother');
+        return peopleText('relationships.addPartnerAsMother');
     }
 
-    return peopleText('relationships.addPartnerAsParent', 'Add new partner as the children\'s parent');
+    return peopleText('relationships.addPartnerAsParent');
 }
 
 function renderPartnerChildrenSelector({
@@ -1567,7 +1554,7 @@ function renderPartnerChildrenSelector({
 
     return `<div class="connect-partner-children-selector" data-partner-children-selector>
         <div class="field">
-          <label for="${escapeHtml(controlId)}">${escapeHtml(peopleText('relationships.existingChildren', 'Existing children'))}</label>
+          <label for="${escapeHtml(controlId)}">${escapeHtml(peopleText('relationships.existingChildren'))}</label>
 
           <div class="add-person-select-field">
             <select
@@ -1583,7 +1570,7 @@ function renderPartnerChildrenSelector({
               <option
                 value="${PARTNER_CHILDREN_KEEP_SINGLE}"
                 ${selectedMode === PARTNER_CHILDREN_KEEP_SINGLE ? 'selected' : ''}>
-                ${escapeHtml(peopleText('relationships.keepSingleParentChildren', 'Keep the children with the single parent only'))}
+                ${escapeHtml(peopleText('relationships.keepSingleParentChildren'))}
               </option>
             </select>
 
@@ -1593,7 +1580,7 @@ function renderPartnerChildrenSelector({
           </div>
 
           <span class="field-help">
-            ${escapeHtml(peopleText('relationships.chooseNewPartnerParent', 'Choose whether the new partner becomes a parent of the existing children.'))}
+            ${escapeHtml(peopleText('relationships.chooseNewPartnerParent'))}
           </span>
         </div>
       </div>`;
@@ -1655,8 +1642,8 @@ function biologicalParentageError()
 {
     return {
         ok: false,
-        title: peopleText('relationships.biologicalParentUnavailable', 'Biological parent unavailable'),
-        message: peopleText('relationships.biologicalParentUnavailableDesc', 'This person already has two biological parents or a biological parent of the same gender. Choose another relationship type.')
+        title: peopleText('relationships.biologicalParentUnavailable'),
+        message: peopleText('relationships.biologicalParentUnavailableDesc')
     };
 }
 
@@ -2840,8 +2827,8 @@ function createdPersonConnectionToast(relationshipType)
     };
     const match = keys[relationshipType];
     return match
-        ? peopleText(match[0], match[1])
-        : peopleText('relationships.createdAndConnectedFallback', 'Person created and connected as relative.');
+        ? peopleText(match[0], { defaultValue: match[1] })
+        : peopleText('relationships.createdAndConnectedFallback');
 }
 
 function applyPartnerDetailsToCreatedConnection(connectionResult, relationshipValues)
@@ -3029,7 +3016,7 @@ function commitAddPersonModalCreate(title, subtitle, options = {})
 
     if (additionalFacts.invalid)
     {
-        showToast(additionalFacts.message || peopleText('relationships.checkAdditionalFactsBeforeCreating', 'Check the additional facts before creating.'));
+        showToast(additionalFacts.message || peopleText('relationships.checkAdditionalFactsBeforeCreating'));
         return null;
     }
 
@@ -3045,7 +3032,7 @@ function commitAddPersonModalCreate(title, subtitle, options = {})
     const birthDate = collectGenealogyDateField('addPersonBirth');
     if (!birthDate)
     {
-        showToast(peopleText('editor.checkBirthDate', 'Check the birth date before saving.'));
+        showToast(peopleText('editor.checkBirthDate'));
         modalBackdrop.querySelector('#addPersonBirthDate')?.focus({ preventScroll: true });
         return null;
     }
@@ -3055,7 +3042,7 @@ function commitAddPersonModalCreate(title, subtitle, options = {})
         ? collectGenealogyDateField('addPersonDeath') : emptyGenealogyDate('Exact date');
     if (!deathDate)
     {
-        showToast(peopleText('editor.checkDeathDate', 'Check the death date before saving.'));
+        showToast(peopleText('editor.checkDeathDate'));
         modalBackdrop.querySelector('#addPersonDeathDate')?.focus({ preventScroll: true });
         return null;
     }
@@ -3064,7 +3051,7 @@ function commitAddPersonModalCreate(title, subtitle, options = {})
 
     if (relationshipValues.invalid)
     {
-        showToast(relationshipValues.message || peopleText('relationships.checkRelationshipBeforeCreating', 'Check the relationship details before creating.'));
+        showToast(relationshipValues.message || peopleText('relationships.checkRelationshipBeforeCreating'));
         return null;
     }
 
@@ -3122,7 +3109,7 @@ function commitAddPersonModalCreate(title, subtitle, options = {})
             const index = sampleData.people.indexOf(newPerson);
             if (index >= 0) sampleData.people.splice(index, 1);
             sampleData.places.splice(placesBeforeCreate);
-            showToast(connectionResult.message || peopleText('relationships.cannotCreateRelationship', 'This relationship cannot be created.'));
+            showToast(connectionResult.message || peopleText('relationships.cannotCreateRelationship'));
             return null;
         }
     }
@@ -3245,7 +3232,7 @@ function addPersonDraftMatchEvent(fieldId, placeSelector)
     );
     const place = modalBackdrop?.querySelector(placeSelector);
     const placeValue = place
-        ? (typeof readPeopleFormControl === 'function' ? readPeopleFormControl(place).value : String(place.value ?? '').trim())
+        ? (readPeopleFormControl(place).value)
         : '';
     return {
         ...(parsed.valid ? parsed.value : emptyGenealogyDate(type)),
@@ -3386,8 +3373,8 @@ function renderAddPersonPossibleMatchRow(
 
     const displayName = person?.meta?.placeholderRole === 'father'
         && ![person.names?.first, person.names?.middle, person.names?.last].some(Boolean)
-        ? peopleText('editor.unknownFather', 'Unknown father')
-        : (peopleDisplayPersonName(person) || peopleText('relationships.unknownPerson', 'Unknown person'));
+        ? peopleText('editor.unknownFather')
+        : (peopleDisplayPersonName(person) || peopleText('relationships.unknownPerson'));
 
     return `<button
         class="match-row is-possible-duplicate ${selected ? 'is-selected' : ''}"
@@ -3407,12 +3394,12 @@ function renderAddPersonMatchEvidence(item)
 {
     const evidence = new Set((item.reasons || []).map(reason =>
         reason.kind === 'name'
-            ? peopleText('relationships.namesAgree', 'Names agree')
+            ? peopleText('relationships.namesAgree')
             : reason.kind === 'date'
-                ? peopleText('relationships.datesCompatible', 'Dates compatible')
+                ? peopleText('relationships.datesCompatible')
                 : reason.kind === 'place'
-                    ? peopleText('relationships.placesAgree', 'Places agree')
-                    : peopleText('relationships.familyConnection', 'Family connection')));
+                    ? peopleText('relationships.placesAgree')
+                    : peopleText('relationships.familyConnection')));
     return evidence.size
         ? '<div class="panel-muted add-person-match-evidence">' + [...evidence]
             .map(label => escapeHtml(label)).join(' · ') + '</div>'
@@ -3423,8 +3410,8 @@ function addPersonPossibleMatchActionLabel(options = {})
 {
     const connectionIntent = addPersonCreateConnectionIntent(options);
     return connectionIntent.shouldConnect
-        ? peopleText('relationships.connectSelected', 'Connect selected')
-        : peopleText('relationships.openSelected', 'Open selected');
+        ? peopleText('relationships.connectSelected')
+        : peopleText('relationships.openSelected');
 }
 
 function renderAddPersonPossibleMatchesCard(options = {}, editPerson = null)
@@ -3433,14 +3420,14 @@ function renderAddPersonPossibleMatchesCard(options = {}, editPerson = null)
     const draft = collectAddPersonDraftForMatching();
     const selectedPerson = getPerson(addPersonPossibleMatchState.selectedPersonId);
     const actionLabel = addPersonPossibleMatchActionLabel(options);
-    const cardHeading = `<h3>${escapeHtml(peopleText('relationships.possibleMatches', 'Possible matches'))}<br><span class="panel-muted">${escapeHtml(peopleText('relationships.similarPeopleInProject', 'Similar people in this project'))}</span></h3>`;
+    const cardHeading = `<h3>${escapeHtml(peopleText('relationships.possibleMatches'))}<br><span class="panel-muted">${escapeHtml(peopleText('relationships.similarPeopleInProject'))}</span></h3>`;
 
     if (!draft.hasSignal || !Object.values(draft.names || {})
         .some(value => value.trim().length >= 3))
     {
         return `<div class="modal-side-card" data-add-person-possible-matches data-i18n-migrated>
           ${cardHeading}
-          <div class="add-person-match-empty">${escapeHtml(peopleText('relationships.enterNameToCheck', 'Enter a name to check for existing people.'))}</div>
+          <div class="add-person-match-empty">${escapeHtml(peopleText('relationships.enterNameToCheck'))}</div>
         </div>`;
     }
 
@@ -3448,7 +3435,7 @@ function renderAddPersonPossibleMatchesCard(options = {}, editPerson = null)
     {
         return `<div class="modal-side-card" data-add-person-possible-matches data-i18n-migrated>
           ${cardHeading}
-          <div class="add-person-match-empty">${escapeHtml(peopleText('relationships.noConvincingMatches', 'No convincing matches yet. Add another name or corroborating details.'))}</div>
+          <div class="add-person-match-empty">${escapeHtml(peopleText('relationships.noConvincingMatches'))}</div>
         </div>`;
     }
 
@@ -3548,7 +3535,7 @@ function refreshAddPersonAttachmentCounts()
 
             if (element)
             {
-                element.textContent = peopleText('directory.selectedCount', '{{count}} selected', { count });
+                element.textContent = peopleText('directory.selectedCount', { count });
             }
         }
     );
@@ -3619,18 +3606,18 @@ function renderAddPersonAttachmentSideCard()
 
             <span
               data-add-person-attachment-count="${escapeHtml(type)}">
-              ${escapeHtml(peopleText('directory.selectedCount', '{{count}} selected', { count }))}
+              ${escapeHtml(peopleText('directory.selectedCount', { count }))}
             </span>
           </div>
         </button>`;
     };
 
     return `<div class="modal-side-card" data-i18n-migrated>
-        <h3>${escapeHtml(peopleText('relationships.attachToThisPerson', 'Attach to this person'))}</h3>
+        <h3>${escapeHtml(peopleText('relationships.attachToThisPerson'))}</h3>
 
         ${row({
             type: 'photo',
-            title: peopleText('relationships.addPhotos', 'Add photos'),
+            title: peopleText('relationships.addPhotos'),
             iconHtml: icon.image,
             extraClass: 'photo',
             attribute: 'data-add-person-photos'
@@ -3638,7 +3625,7 @@ function renderAddPersonAttachmentSideCard()
 
         ${row({
             type: 'file',
-            title: peopleText('relationships.addFile', 'Add file'),
+            title: peopleText('relationships.addFile'),
             iconHtml: icon.file,
             extraClass: 'file',
             attribute: 'data-add-person-files'
@@ -3646,7 +3633,7 @@ function renderAddPersonAttachmentSideCard()
 
         ${row({
             type: 'note',
-            title: peopleText('relationships.addNote', 'Add note'),
+            title: peopleText('relationships.addNote'),
             iconHtml: icon.note,
             extraClass: 'note',
             attribute: 'data-add-person-note'
@@ -3910,7 +3897,7 @@ function bindAddPersonSideCards(options = {}, editPerson = null)
 function unlinkPersonName(personOrId)
 {
     const person = typeof personOrId === 'string' ? getPerson(personOrId) : personOrId;
-    return peopleDisplayPersonName(person) || peopleText('relationships.unknownPerson', 'Unknown person');
+    return peopleDisplayPersonName(person) || peopleText('relationships.unknownPerson');
 }
 
 function unlinkFamilyPartnerAId(family)
@@ -4358,13 +4345,13 @@ function buildUnlinkRelationshipContext(raw = {})
 function openManageRelationshipsDiscardConfirm(onDiscard, { message = '' } = {})
 {
     if (document.getElementById('manageRelationshipsDiscardOverlay')) return;
-    const bodyMessage = message || peopleText('relationships.unsavedRelationshipBody', 'Unsaved relationship changes will be lost.');
+    const bodyMessage = message || peopleText('relationships.unsavedRelationshipBody');
     const overlay = document.createElement('div');
     overlay.id = 'manageRelationshipsDiscardOverlay';
     overlay.className = 'add-person-mini-backdrop';
     overlay.innerHTML = `<div class="add-person-mini-card" data-i18n-migrated role="alertdialog" aria-modal="true" aria-labelledby="manageRelationshipsDiscardTitle">
-        <div class="add-person-mini-head"><h3 id="manageRelationshipsDiscardTitle">${escapeHtml(peopleText('editor.discardTitle', 'Discard changes?'))}</h3><p>${escapeHtml(bodyMessage)}</p></div>
-        <div class="add-person-mini-footer"><button class="button secondary" type="button" data-manage-continue-editing>${escapeHtml(peopleText('editor.continueEditing', 'Continue editing'))}</button><button class="button danger" type="button" data-manage-discard>${escapeHtml(peopleText('editor.discardChanges', 'Discard changes'))}</button></div>
+        <div class="add-person-mini-head"><h3 id="manageRelationshipsDiscardTitle">${escapeHtml(peopleText('editor.discardTitle'))}</h3><p>${escapeHtml(bodyMessage)}</p></div>
+        <div class="add-person-mini-footer"><button class="button secondary" type="button" data-manage-continue-editing>${escapeHtml(peopleText('editor.continueEditing'))}</button><button class="button danger" type="button" data-manage-discard>${escapeHtml(peopleText('editor.discardChanges'))}</button></div>
       </div>`;
     const returnFocus = document.activeElement;
     document.body.appendChild(overlay);
@@ -4414,14 +4401,14 @@ function openManageRelativeMenu(anchor, managerReturn)
 {
     if (closeGeneoOpenMenuOnTrigger(anchor)) return;
     closeMenu();
-    const addRelativeLabel = peopleText('relationships.addRelative', 'Add relative');
+    const addRelativeLabel = peopleText('relationships.addRelative');
     const menu = document.createElement('div');
     menu.id = 'projectMenu';
     menu.className = 'menu-popover manage-relative-menu';
     menu.setAttribute('data-i18n-migrated', '');
     menu.setAttribute('role', 'menu');
     menu.setAttribute('aria-label', addRelativeLabel);
-    menu.innerHTML = ['parent', 'partner', 'child', 'sibling'].map(type => `<button type="button" role="menuitem" data-manage-relative="${type}">${icon.people}<span>${escapeHtml(peopleText(`relationships.${type}`, capitalize(type)))}</span></button>`).join('');
+    menu.innerHTML = ['parent', 'partner', 'child', 'sibling'].map(type => `<button type="button" role="menuitem" data-manage-relative="${type}">${icon.people}<span>${escapeHtml(peopleText(`relationships.${type}`, { defaultValue: capitalize(type) }))}</span></button>`).join('');
     document.body.appendChild(menu);
     const rect = anchor.getBoundingClientRect();
     menu.style.left = `${Math.max(12, Math.min(rect.left, innerWidth - menu.offsetWidth - 12))}px`;
@@ -4456,11 +4443,11 @@ function openManageRelationshipsModal(personId, sidebarContext = 'tree', returnS
     const person = getPerson(personId);
     if (!person || person.projectId !== currentProjectId())
     {
-        showToast(peopleText('common.personRecordNotFound', 'Person record not found.'));
+        showToast(peopleText('common.personRecordNotFound'));
         return;
     }
 
-    const unnamedLabel = peopleText('directory.unnamedPerson', 'Unnamed person');
+    const unnamedLabel = peopleText('directory.unnamedPerson');
     const personDisplayLabel = peopleDisplayPersonName(person) || unnamedLabel;
     const groupTitleKey = {
         Parents: 'parents',
@@ -4483,13 +4470,13 @@ function openManageRelationshipsModal(personId, sidebarContext = 'tree', returnS
     const sharedParents = selected?.kind === 'sibling'
         ? getParents(selected.person.id).filter(parent => getParents(personId).some(own => own.id === parent.id))
         : [];
-    const noImmediateText = peopleText('relationships.noImmediateRelationships', 'No immediate relationships recorded for this person.');
+    const noImmediateText = peopleText('relationships.noImmediateRelationships');
     const personList = groups.length ? groups.map(group => `<section class="manage-relationships-group">
-        <h3>${escapeHtml(peopleText(`relationships.${groupTitleKey[group.title] || 'parents'}`, group.title))}<span>${group.items.length}</span></h3>
+        <h3>${escapeHtml(peopleText(`relationships.${groupTitleKey[group.title] || 'parents'}`, { defaultValue: group.title }))}<span>${group.items.length}</span></h3>
         ${group.items.map(item => {
             const itemName = peopleDisplayPersonName(item.person) || unnamedLabel;
             const itemMeta = item.kind === 'sibling'
-                ? peopleText('relationships.sharedParentConnection', 'Shared parent connection')
+                ? peopleText('relationships.sharedParentConnection')
                 : translateText(item.meta || '');
             return `<button type="button" class="manage-relationships-choice ${keyFor(item) === selectedKey ? 'is-selected' : ''}" data-manage-select="${escapeHtml(keyFor(item))}" aria-current="${keyFor(item) === selectedKey ? 'true' : 'false'}">
             ${renderPersonAvatar(item.person, 'small-avatar', { element: 'span', decorative: true })}
@@ -4499,27 +4486,27 @@ function openManageRelationshipsModal(personId, sidebarContext = 'tree', returnS
       </section>`).join('') : `<p class="panel-muted">${escapeHtml(noImmediateText)}</p>`;
     const selectedName = selected ? (peopleDisplayPersonName(selected.person) || unnamedLabel) : '';
     const selectedKindLabel = selected
-        ? peopleText(`relationships.${selected.kind}`, capitalize(selected.kind))
+        ? peopleText(`relationships.${selected.kind}`, { defaultValue: capitalize(selected.kind) })
         : '';
-    const unlinkLabel = peopleText('common.unlink', 'Unlink');
+    const unlinkLabel = peopleText('common.unlink');
     const details = selected ? `<div class="manage-relationships-detail-head">
         ${renderPersonAvatar(selected.person, 'small-avatar', { element: 'span', decorative: true })}
         <div class="manage-relationships-identity"><h3 data-user-content>${escapeHtml(selectedName)}</h3><span>${escapeHtml(selectedKindLabel)}</span></div>
-        ${selected.kind === 'sibling' ? '' : `<button class="manage-relationships-unlink" type="button" data-manage-unlink aria-label="${escapeHtml(peopleText('relationships.unlinkNamed', 'Unlink {{name}}', { name: selectedName }))}" title="${escapeHtml(unlinkLabel)}">${icon.unlink}<span>${escapeHtml(unlinkLabel)}</span></button>`}
+        ${selected.kind === 'sibling' ? '' : `<button class="manage-relationships-unlink" type="button" data-manage-unlink aria-label="${escapeHtml(peopleText('relationships.unlinkNamed', { name: selectedName }))}" title="${escapeHtml(unlinkLabel)}">${icon.unlink}<span>${escapeHtml(unlinkLabel)}</span></button>`}
       </div>
       ${selected.kind === 'sibling' ? `<div class="manage-relationships-sibling">
-          <p>${escapeHtml(peopleText('relationships.siblingsNote', 'Siblings share at least one parent. Review a parent connection below to change this.'))}</p>
+          <p>${escapeHtml(peopleText('relationships.siblingsNote'))}</p>
           <div class="manage-relationships-parent-actions">${sharedParents.map(parent => `<button class="button secondary" type="button" data-manage-parent-link="${escapeHtml(parent.id)}">${icon.people}<span data-user-content>${escapeHtml(peopleDisplayPersonName(parent) || unnamedLabel)}</span>${icon.chevron}</button>`).join('')}</div>
-          <p class="panel-muted">${escapeHtml(peopleText('relationships.changingParentAffectsSiblings', 'Changing a parent connection may also affect other siblings.'))}</p>
-        </div>` : `<div class="manage-relationships-fields form-grid">${editContext?.ok ? selected.kind === 'partner' ? renderPartnerRelationshipEditFields(editContext) : renderParentChildRelationshipEditFields(editContext) + renderTreeParentalPreferenceFields(editContext) : `<p class="panel-muted">${escapeHtml(peopleText('relationships.recordNotFound', 'Relationship record not found.'))}</p>`}</div>
+          <p class="panel-muted">${escapeHtml(peopleText('relationships.changingParentAffectsSiblings'))}</p>
+        </div>` : `<div class="manage-relationships-fields form-grid">${editContext?.ok ? selected.kind === 'partner' ? renderPartnerRelationshipEditFields(editContext) : renderParentChildRelationshipEditFields(editContext) + renderTreeParentalPreferenceFields(editContext) : `<p class="panel-muted">${escapeHtml(peopleText('relationships.recordNotFound'))}</p>`}</div>
         `}`
         : `<p class="panel-muted">${escapeHtml(noImmediateText)}</p>`;
 
-    const emptyContent = `<div class="manage-relationships-empty"><h3>${escapeHtml(peopleText('relationships.noRelativesAdded', 'No relatives added yet'))}</h3><p>${escapeHtml(peopleText('relationships.addRelativeHint', 'Add a new relative or connect someone already in this project.'))}</p><div class="manage-relationships-empty-actions"><button class="button primary" type="button" data-manage-add-relative aria-haspopup="menu" aria-expanded="false">${icon.plus}<span>${escapeHtml(peopleText('relationships.addRelative', 'Add relative'))}</span></button><button class="button secondary" type="button" data-manage-connect-existing>${icon.link}<span>${escapeHtml(peopleText('relationships.connectExistingPerson', 'Connect existing person'))}</span></button></div></div>`;
+    const emptyContent = `<div class="manage-relationships-empty"><h3>${escapeHtml(peopleText('relationships.noRelativesAdded'))}</h3><p>${escapeHtml(peopleText('relationships.addRelativeHint'))}</p><div class="manage-relationships-empty-actions"><button class="button primary" type="button" data-manage-add-relative aria-haspopup="menu" aria-expanded="false">${icon.plus}<span>${escapeHtml(peopleText('relationships.addRelative'))}</span></button><button class="button secondary" type="button" data-manage-connect-existing>${icon.link}<span>${escapeHtml(peopleText('relationships.connectExistingPerson'))}</span></button></div></div>`;
     openModal(`<div class="modal manage-relationships-modal ${items.length ? '' : 'is-empty'}" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="manageRelationshipsTitle">
-        <div class="modal-header"><div><h2 id="manageRelationshipsTitle">${escapeHtml(peopleText('relationships.manageRelationships', 'Manage relationships'))}</h2><p data-user-content>${escapeHtml(personDisplayLabel)}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close', 'Close'))}">${icon.close}</button></div>
-        <div class="modal-body manage-relationships-body">${items.length ? `<nav class="manage-relationships-rail" aria-label="${escapeHtml(peopleText('relationships.title', 'Relationships'))}">${personList}</nav><section class="manage-relationships-detail" aria-label="${escapeHtml(peopleText('relationships.details', 'Relationship details'))}">${details}</section>` : emptyContent}</div>
-        <div class="modal-footer manage-relationships-footer"><button class="button secondary" type="button" data-close>${escapeHtml(peopleText('common.done', 'Done'))}</button>${selected && selected.kind !== 'sibling' ? `<button class="button primary" type="button" data-manage-save disabled>${escapeHtml(peopleText('relationships.saveRelationship', 'Save relationship'))}</button>` : ''}</div>
+        <div class="modal-header"><div><h2 id="manageRelationshipsTitle">${escapeHtml(peopleText('relationships.manageRelationships'))}</h2><p data-user-content>${escapeHtml(personDisplayLabel)}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button></div>
+        <div class="modal-body manage-relationships-body">${items.length ? `<nav class="manage-relationships-rail" aria-label="${escapeHtml(peopleText('relationships.title'))}">${personList}</nav><section class="manage-relationships-detail" aria-label="${escapeHtml(peopleText('relationships.details'))}">${details}</section>` : emptyContent}</div>
+        <div class="modal-footer manage-relationships-footer"><button class="button secondary" type="button" data-close>${escapeHtml(peopleText('common.done'))}</button>${selected && selected.kind !== 'sibling' ? `<button class="button primary" type="button" data-manage-save disabled>${escapeHtml(peopleText('relationships.saveRelationship'))}</button>` : ''}</div>
       </div>`);
 
     const modal = modalBackdrop.querySelector('.manage-relationships-modal');
@@ -4572,7 +4559,7 @@ function openManageRelationshipsModal(personId, sidebarContext = 'tree', returnS
             modalBackdrop.beforeClose = null;
             refreshAfterRelationshipChange(personId, sidebarContext);
             openManageRelationshipsModal(personId, sidebarContext, currentState());
-            showToast(peopleText('relationships.relationshipUpdated', 'Relationship updated.'));
+            showToast(peopleText('relationships.relationshipUpdated'));
         }
     });
     if (returnState.focusSelection) requestAnimationFrame(() => modalBackdrop.querySelector(`[data-manage-select="${CSS.escape(selectedKey)}"]`)?.focus({ preventScroll: true }));
@@ -4586,19 +4573,19 @@ function renderUnlinkRelationshipChildren(context)
     const personBName = unlinkPersonName(context.personBId);
 
     return `<div class="unlink-relationship-children">
-        <div class="unlink-relationship-children-title">${escapeHtml(peopleText('relationships.childrenThroughRelationship', 'Children connected through this relationship'))}</div>
+        <div class="unlink-relationship-children-title">${escapeHtml(peopleText('relationships.childrenThroughRelationship'))}</div>
         <ul class="unlink-relationship-child-list">
           ${context.childrenIds.map(childId => `<li data-user-content>${escapeHtml(unlinkPersonName(childId))}</li>`).join('')}
         </ul>
 
-        <div class="unlink-relationship-options" role="radiogroup" aria-label="${escapeHtml(peopleText('relationships.chooseParentToKeepChildren', 'Choose parent to keep children'))}">
+        <div class="unlink-relationship-options" role="radiogroup" aria-label="${escapeHtml(peopleText('relationships.chooseParentToKeepChildren'))}">
           <label class="unlink-relationship-option">
             <input type="radio" name="unlinkKeepChildrenWith" value="${escapeHtml(context.personAId)}">
-            <span data-user-content>${escapeHtml(peopleText('relationships.keepChildrenWithPerson', 'Keep children with {{name}}', { name: personAName }))}</span>
+            <span data-user-content>${escapeHtml(peopleText('relationships.keepChildrenWithPerson', { name: personAName }))}</span>
           </label>
           <label class="unlink-relationship-option">
             <input type="radio" name="unlinkKeepChildrenWith" value="${escapeHtml(context.personBId)}">
-            <span data-user-content>${escapeHtml(peopleText('relationships.keepChildrenWithPerson', 'Keep children with {{name}}', { name: personBName }))}</span>
+            <span data-user-content>${escapeHtml(peopleText('relationships.keepChildrenWithPerson', { name: personBName }))}</span>
           </label>
         </div>
       </div>`;
@@ -4608,39 +4595,27 @@ function unlinkRelationshipDescription(context)
 {
     if (context.kind === 'parent')
     {
-        return peopleText(
-            'relationships.unlinkParentBody',
-            'This will remove {{parent}} as {{child}}’s parent. Neither person will be deleted.',
-            { parent: unlinkPersonName(context.parentId), child: unlinkPersonName(context.childId) }
-        );
+        return peopleText('relationships.unlinkParentBody', { parent: unlinkPersonName(context.parentId), child: unlinkPersonName(context.childId) });
     }
 
     if (context.kind === 'child')
     {
-        return peopleText(
-            'relationships.unlinkChildBody',
-            'This will remove {{child}} as {{parent}}’s child. Neither person will be deleted.',
-            { child: unlinkPersonName(context.childId), parent: unlinkPersonName(context.parentId) }
-        );
+        return peopleText('relationships.unlinkChildBody', { child: unlinkPersonName(context.childId), parent: unlinkPersonName(context.parentId) });
     }
 
     if (context.kind === 'partner')
     {
-        const base = peopleText(
-            'relationships.unlinkPartnerBody',
-            'This will remove the partner relationship between {{first}} and {{second}}. Neither person will be deleted.',
-            { first: unlinkPersonName(context.personAId), second: unlinkPersonName(context.personBId) }
-        );
+        const base = peopleText('relationships.unlinkPartnerBody', { first: unlinkPersonName(context.personAId), second: unlinkPersonName(context.personBId) });
 
         if (context.childrenIds.length)
         {
-            return `${base} ${peopleText('relationships.unlinkPartnerChildrenNote', 'Choose which parent should keep the children after unlinking.')}`;
+            return `${base} ${peopleText('relationships.unlinkPartnerChildrenNote')}`;
         }
 
         return base;
     }
 
-    return peopleText('relationships.unlinkDefaultBody', 'This will remove the selected relationship. No person will be deleted.');
+    return peopleText('relationships.unlinkDefaultBody');
 }
 
 function renderUnlinkRelationshipModal(context)
@@ -4650,14 +4625,14 @@ function renderUnlinkRelationshipModal(context)
     return `<div class="modal unlink-relationship-modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="unlinkRelationshipTitle">
         <div class="modal-header">
           <div>
-            <h2 id="unlinkRelationshipTitle">${escapeHtml(peopleText('relationships.removeConfirmTitle', 'Remove relationship?'))}</h2>
-            <p>${escapeHtml(peopleText('relationships.removeConfirmBody', 'This changes the relationship only. People records will remain in the project.'))}</p>
+            <h2 id="unlinkRelationshipTitle">${escapeHtml(peopleText('relationships.removeConfirmTitle'))}</h2>
+            <p>${escapeHtml(peopleText('relationships.removeConfirmBody'))}</p>
           </div>
           <button
             class="close-button"
             type="button"
             data-close
-            aria-label="${escapeHtml(peopleText('common.close', 'Close'))}">
+            aria-label="${escapeHtml(peopleText('common.close'))}">
             ${icon.close}
           </button>
         </div>
@@ -4671,9 +4646,9 @@ function renderUnlinkRelationshipModal(context)
         </div>
 
         <div class="modal-footer">
-          <button class="button secondary" type="button" data-close>${escapeHtml(peopleText('common.cancel', 'Cancel'))}</button>
+          <button class="button secondary" type="button" data-close>${escapeHtml(peopleText('common.cancel'))}</button>
           <button class="button danger" type="button" data-confirm-unlink-relationship ${needsChildDecision ? 'disabled' : ''}>
-            ${escapeHtml(peopleText('relationships.removeRelationship', 'Unlink relationship'))}
+            ${escapeHtml(peopleText('relationships.removeRelationship'))}
           </button>
         </div>
       </div>`;
@@ -4685,7 +4660,7 @@ function openUnlinkRelationshipModal(rawContext = {})
 
     if (!context.ok)
     {
-        showToast(context.message || peopleText('relationships.cannotUnlink', 'Relationship cannot be unlinked.'));
+        showToast(context.message || peopleText('relationships.cannotUnlink'));
         return;
     }
 
@@ -4736,7 +4711,7 @@ function bindUnlinkRelationshipModal(context)
                 || getPerson(context.relatedPersonId)?.projectId !== currentProjectId()
                 || family?.projectId !== currentProjectId())
             {
-                showToast(peopleText('relationships.recordNotFound', 'Relationship record not found.'));
+                showToast(peopleText('relationships.recordNotFound'));
                 openManageRelationshipsModal(context.personId, context.sidebarContext, context.managerReturn);
                 return;
             }
@@ -4899,7 +4874,7 @@ function buildRelationshipEditContext(raw = {})
 function relationshipEditPersonName(personId)
 {
     return peopleDisplayPersonName(getPerson(personId))
-        || peopleText('relationships.unknownPerson', 'Unknown person');
+        || peopleText('relationships.unknownPerson');
 }
 
 function treeParentalFamilyLabel(family, childId, parents)
@@ -4929,11 +4904,11 @@ function renderTreeParentalPreferenceFields(context)
     const label = treeParentalFamilyLabel(context.family, context.childId,
         [familyPartnerAId(context.family), familyPartnerBId(context.family)]);
     return `<fieldset class="manage-parental-family">
-        <legend>${escapeHtml(peopleText('relationships.parentalFamily', 'Parental family'))}</legend>
+        <legend>${escapeHtml(peopleText('relationships.parentalFamily'))}</legend>
         <span class="field-help" data-user-content>${escapeHtml(label)}</span>
-        ${saved && !selected ? `<span class="field-help">${escapeHtml(peopleText('relationships.anotherParentalFamilyPreferred', 'Another parental family is preferred.'))}</span>` : ''}
-        <label><input type="radio" name="relationshipEditParentalPreference" value="automatic" ${saved ? '' : 'checked'}> ${escapeHtml(peopleText('relationships.automatic', 'Automatic'))}</label>
-        <label><input type="radio" name="relationshipEditParentalPreference" value="preferred" ${selected ? 'checked' : ''}> ${escapeHtml(peopleText('relationships.showFamilyByDefault', 'Show this family by default'))}</label>
+        ${saved && !selected ? `<span class="field-help">${escapeHtml(peopleText('relationships.anotherParentalFamilyPreferred'))}</span>` : ''}
+        <label><input type="radio" name="relationshipEditParentalPreference" value="automatic" ${saved ? '' : 'checked'}> ${escapeHtml(peopleText('relationships.automatic'))}</label>
+        <label><input type="radio" name="relationshipEditParentalPreference" value="preferred" ${selected ? 'checked' : ''}> ${escapeHtml(peopleText('relationships.showFamilyByDefault'))}</label>
     </fieldset>`;
 }
 
@@ -4948,14 +4923,10 @@ function renderParentChildRelationshipEditFields(
     );
     const parentName = relationshipEditPersonName(context.parentId);
     const childName = relationshipEditPersonName(context.childId);
-    const description = peopleText(
-        'relationships.parentChildPrompt',
-        'Choose how to describe {{parent}}\'s relationship to {{child}}. They will stay connected in the Family Tree.',
-        { parent: parentName, child: childName }
-    );
+    const description = peopleText('relationships.parentChildPrompt', { parent: parentName, child: childName });
     const fieldLabel = state.language === 'ru'
-        ? peopleText('relationships.parentChildRelationshipType', 'Parent-child relationship type')
-        : peopleText('relationships.relationshipType', 'Relationship type');
+        ? peopleText('relationships.parentChildRelationshipType')
+        : peopleText('relationships.relationshipType');
 
     return `
         <div class="field add-person-select-field">
@@ -5011,7 +4982,7 @@ function renderPartnerRelationshipEditFields(
     return `
         <div class="field add-person-select-field">
           <label for="relationshipEditType">
-            ${escapeHtml(peopleText('relationships.relationshipType', 'Relationship type'))}
+            ${escapeHtml(peopleText('relationships.relationshipType'))}
           </label>
 
           <select
@@ -5043,7 +5014,7 @@ function renderPartnerRelationshipEditFields(
           ${showMarriageType ? '' : 'hidden'}>
 
           <label for="relationshipEditMarriageType">
-            ${escapeHtml(peopleText('relationships.marriageType', 'Marriage type'))}
+            ${escapeHtml(peopleText('relationships.marriageType'))}
           </label>
 
           <select
@@ -5084,11 +5055,11 @@ function renderRelationshipEditModal(context)
           <div class="modal-header">
             <div>
               <h2 id="relationshipEditTitle">
-                ${escapeHtml(peopleText('relationships.editRelationship', 'Edit relationship'))}
+                ${escapeHtml(peopleText('relationships.editRelationship'))}
               </h2>
 
               <p data-user-content>
-                ${escapeHtml(peopleText('relationships.personAndRelated', '{{first}} and {{second}}', { first: personName, second: relatedName }))}
+                ${escapeHtml(peopleText('relationships.personAndRelated', { first: personName, second: relatedName }))}
               </p>
             </div>
 
@@ -5096,7 +5067,7 @@ function renderRelationshipEditModal(context)
               class="close-button"
               type="button"
               data-close
-              aria-label="${escapeHtml(peopleText('common.close', 'Close'))}">
+              aria-label="${escapeHtml(peopleText('common.close'))}">
               ${icon.close}
             </button>
           </div>
@@ -5116,14 +5087,14 @@ function renderRelationshipEditModal(context)
               class="button secondary"
               type="button"
               data-close>
-              ${escapeHtml(peopleText('common.cancel', 'Cancel'))}
+              ${escapeHtml(peopleText('common.cancel'))}
             </button>
 
             <button
               class="button primary"
               type="button"
               data-save-relationship-edit>
-              ${escapeHtml(peopleText('relationships.saveRelationship', 'Save relationship'))}
+              ${escapeHtml(peopleText('relationships.saveRelationship'))}
             </button>
           </div>
         </div>
@@ -5163,7 +5134,7 @@ function bindPartnerRelationshipEditFields(root = modalBackdrop, family = null)
     bindGenealogyDateFields(root);
     bindPlaceComboboxes(root);
     bindNameAffixComboboxes(root);
-    if (family && typeof bindPeopleFormRegionSessions === 'function')
+    if (family)
     {
         bindPeopleFormRegionSessions(root, family);
     }
@@ -5181,12 +5152,12 @@ function saveRelationshipEdit(context)
         || getPerson(context.personId)?.projectId !== currentProjectId()
         || getPerson(context.relatedPersonId)?.projectId !== currentProjectId())
     {
-        showToast(peopleText('relationships.recordNotFound', 'Relationship record not found.'));
+        showToast(peopleText('relationships.recordNotFound'));
         return false;
     }
     if (!relationshipEditFieldsValid(latest))
     {
-        showToast(peopleText('relationships.checkBeforeSaving', 'Check the relationship details before saving.'));
+        showToast(peopleText('relationships.checkBeforeSaving'));
         return false;
     }
 
@@ -5196,13 +5167,9 @@ function saveRelationshipEdit(context)
     {
         const relationshipType = modalBackdrop.querySelector('#relationshipEditType').value;
         const definition = partnerRelationshipDefinition(relationshipType);
-        const startPlace = typeof peopleReadPlaceInput === 'function'
-            ? peopleReadPlaceInput('#relationshipEditStartPlace', modalBackdrop)
-            : readPlaceInputValue('#relationshipEditStartPlace', modalBackdrop);
+        const startPlace = peopleReadPlaceInput('#relationshipEditStartPlace', modalBackdrop);
         const endPlace = definition.hasEnd
-            ? (typeof peopleReadPlaceInput === 'function'
-                ? peopleReadPlaceInput('#relationshipEditEndPlace', modalBackdrop)
-                : readPlaceInputValue('#relationshipEditEndPlace', modalBackdrop))
+            ? (peopleReadPlaceInput('#relationshipEditEndPlace', modalBackdrop))
             : { text: '', selectedPlaceId: '' };
         authoredSessions.push(startPlace?.resolved, endPlace?.resolved);
         upsertPartnerRelationshipEvents(family, {
@@ -5242,7 +5209,7 @@ function saveRelationshipEdit(context)
             const next = replacement ? relationshipTreeParentalCandidates(family.projectId, latest.childId, replacement) : candidates;
             if (choice === 'preferred' && (next.eligible.length < 2 || !next.eligible.some(candidate => candidate.id === family.id)))
             {
-                showToast(peopleText('relationships.checkBeforeSaving', 'Check the relationship details before saving.'));
+                showToast(peopleText('relationships.checkBeforeSaving'));
                 return false;
             }
             const saved = new Map(Object.entries(view.preferredParentalFamilies));
@@ -5257,10 +5224,7 @@ function saveRelationshipEdit(context)
     }
     family.updatedAt = new Date().toISOString();
     commitFamilyMutation(family.projectId, (sampleData.places?.length || 0) !== placeCount, [context.personId, context.relatedPersonId]);
-    if (typeof commitPeopleSampleFieldAuthored === 'function')
-    {
-        commitPeopleSampleFieldAuthored(authoredSessions);
-    }
+    commitPeopleSampleFieldAuthored(authoredSessions);
     return true;
 }
 
@@ -5280,7 +5244,7 @@ function bindRelationshipEditModal(context)
                 context.sidebarContext
             );
 
-            showToast(peopleText('relationships.relationshipUpdated', 'Relationship updated.'));
+            showToast(peopleText('relationships.relationshipUpdated'));
         });
 }
 
@@ -5295,7 +5259,7 @@ function openRelationshipEditModal(
     {
         showToast(
             context.message
-          || peopleText('relationships.cannotEditRelationship', 'Relationship cannot be edited.')
+          || peopleText('relationships.cannotEditRelationship')
         );
         return;
     }

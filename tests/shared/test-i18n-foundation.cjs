@@ -69,6 +69,7 @@ const scripts = [
     'src/localization/catalog.js',
     'src/localization/plurals.js',
     'src/localization/runtime.js',
+    'src/localization/sample-provenance.js',
     'src/shared/person-name-helpers.js'
 ];
 for (const rel of scripts)
@@ -1074,6 +1075,7 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         'src/localization/catalog.js',
         'src/localization/plurals.js',
         'src/localization/runtime.js',
+        'src/localization/sample-provenance.js',
         'src/assets/boards/whiskerfield-tree-research.js',
         'src/seed/sample-data.js',
         'src/seed/seed-geneograph-collections.js',
