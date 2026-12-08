@@ -816,7 +816,7 @@ function renderGeneoCardDefaultAppearance()
       ${genders.map(gender => {
         const appearance = diagram.cardAppearanceDefaults[gender];
         return `<div class="geneo-card-default-group" role="group" aria-label="${escapeHtml(geneoGenderLabel(gender))}">
-          ${colored ? `<h3>${escapeHtml(capitalize(gender))}</h3>` : ''}
+          ${colored ? `<h3>${escapeHtml(geneoGenderLabel(gender))}</h3>` : ''}
           ${renderGeneoPersonAppearanceControls({
               scope: 'card-default', id: gender, appearance,
               radius: appearance.cornerRadius
@@ -1567,23 +1567,26 @@ function renderGeneographPersonInspectorContent(
 {
     const birthPlace =
         geneoPersonPlaceLabel(
-            person?.birth
+            person?.birth,
+            person,
+            'birth'
         );
 
     const deathPlace =
         person?.livingStatus
         === 'Deceased'
             ? geneoPersonPlaceLabel(
-                person?.death
+                person?.death,
+                person,
+                'death'
             )
             : '';
 
     const maiden =
         person?.gender === 'female'
-            ? String(
-                person?.names?.maiden
-              || ''
-            ).trim()
+            ? geneoPersonDisplayNames(
+                person || {}
+            ).maiden
             : '';
 
     const details = [

@@ -238,12 +238,12 @@ function geneoDetailsCardDescriptor(node, person, paint, diagram, settings, info
     }
 
     const factsRows = [];
-    const placeFn = vital => geneoPersonPlaceLabel(vital);
+    const placeFn = key => geneoPersonPlaceLabel(person[key], person, key);
     const compactDates = !full || settings.dateFormat === 'years';
     const birthDate = settings.fields.dates ? geneoFormatDetailsEventDate(person.birth, compactDates) : '';
-    const birthPlace = full && settings.fields.birthPlace ? placeFn(person.birth) : '';
+    const birthPlace = full && settings.fields.birthPlace ? placeFn('birth') : '';
     const rawDeathDate = settings.fields.dates ? geneoFormatDetailsEventDate(person.death, compactDates) : '';
-    const rawDeathPlace = full && settings.fields.deathPlace ? placeFn(person.death) : '';
+    const rawDeathPlace = full && settings.fields.deathPlace ? placeFn('death') : '';
     const livingStatus = typeof normalizeLivingStatus === 'function' ? normalizeLivingStatus(person.livingStatus) : (person.livingStatus || 'Unknown');
     const allowDeath = livingStatus !== 'Living' || Boolean(rawDeathDate || rawDeathPlace);
     const deathDate = allowDeath ? rawDeathDate : '';

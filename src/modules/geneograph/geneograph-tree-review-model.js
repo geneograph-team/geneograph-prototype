@@ -275,7 +275,7 @@ function geneoReviewFactText(person, key)
     if (geneoReviewFactEmpty(value)) return geneoReviewDisplay('Empty');
     if (value?.state === 'unknown' || value?.dateType === 'Unknown') return geneoReviewDisplay('Unknown');
     if (key.endsWith('.date')) return formatGenealogyDateLabel(person[key.split('.')[0]]) || geneoReviewDisplay('Empty');
-    if (key.endsWith('.place')) return geneoPersonPlaceLabel(person[key.split('.')[0]]) || geneoReviewDisplay('Empty');
+    if (key.endsWith('.place')) return geneoPersonPlaceLabel(person[key.split('.')[0]], person, key.split('.')[0]) || geneoReviewDisplay('Empty');
     if (key === 'gender') return ['male', 'female', 'unknown'].includes(value) ? geneoGenderLabel(value) : String(value);
     if (key === 'livingStatus') return geneoLivingStatusLabel(value);
     return String(value);

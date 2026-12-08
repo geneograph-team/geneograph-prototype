@@ -923,7 +923,9 @@ function geneoPersonHasRecordedDeath(
             person?.death
         )
         || geneoPersonPlaceLabel(
-            person?.death
+            person?.death,
+            person,
+            'death'
         )
     );
 }
@@ -1027,7 +1029,9 @@ function geneoPersonCardViewModel(
         detailedStyle
         && fields.birthPlace
             ? geneoPersonPlaceLabel(
-                person.birth
+                person.birth,
+                person,
+                'birth'
             )
             : '';
 
@@ -1036,7 +1040,9 @@ function geneoPersonCardViewModel(
         && fields.deathPlace
         && deceased
             ? geneoPersonPlaceLabel(
-                person.death
+                person.death,
+                person,
+                'death'
             )
             : '';
 
@@ -1952,10 +1958,15 @@ function geneoPersonLifeDates(person)
     return geneoText('person.datesUnknown');
 }
 
-function geneoPersonPlaceLabel(vital)
+// Displayed place of a board person's vital: the linked place through its
+// display owner, otherwise the free text through the board's sample
+// provenance when the person and vital key are known.
+function geneoPersonPlaceLabel(vital, person = null, vitalKey = '')
 {
     const place = vital?.placeId ? getPlace(vital.placeId) : null;
-    return (place ? placeLocalizedDisplayText(place) : '') || String(vital?.placeText || '').trim();
+    if (place) return placeLocalizedDisplayText(place);
+    const text = String(vital?.placeText || '').trim();
+    return person && vitalKey ? geneoBoardSampleText('people', person, `${vitalKey}.placeText`, text).trim() : text;
 }
 
 function getGeneographFamily(familyId)
