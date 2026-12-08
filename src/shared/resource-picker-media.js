@@ -262,7 +262,7 @@
             name: photo => photoDisplayTitle(photo) || i18nT('shared:mediaPicker.untitledPhoto'),
             searchPeople: photo => getPhotoPeople(photo),
             searchText: photo => [photo.title, photoDisplayField(photo, 'title'), photo.filename, photo.caption,
-                photoDisplayField(photo, 'caption'), photo.placeText, formatPhotoDate(photo), ...getPhotoPeople(photo).map(personResourceDisplayName)].join(' '),
+                photoDisplayField(photo, 'caption'), photo.placeText, formatPhotoDate(photo), ...getPhotoPeople(photo).map(person => peopleDisplayPersonName(person))].join(' '),
             scopes: () => [
                 { id: 'all', label: i18nT('shared:mediaPicker.allPhotos') },
                 { id: 'unfiled', label: i18nT('shared:mediaPicker.unfiled') },
@@ -303,7 +303,7 @@
         const existing = options.existingPhotoIds || (person ? getPhotosForPerson(person.id).map(photo => photo.id) : []);
         return rpOpenPhotoResourcePicker({
             ...options, projectId, existingPhotoIds: existing,
-            subtitle: options.subtitle || options.subjectLabel || (person ? personResourceDisplayName(person) : ''),
+            subtitle: options.subtitle || options.subjectLabel || peopleDisplayPersonName(person),
             validate: session =>
             {
                 if (person && getPerson(person.id)?.projectId !== projectId) return i18nT('shared:mediaPicker.personUnavailable');
@@ -325,7 +325,7 @@
                 {
                     const accepted = await new Promise(resolve => openPhotoUnlinkConfirm({
                         photo: getPhoto(current.primaryPhotoId, { projectId }),
-                        contextLabel: personResourceDisplayName(current), primaryPhoto: true,
+                        contextLabel: peopleDisplayPersonName(current), primaryPhoto: true,
                         modalOpener: openNestedModal,
                         onConfirm: () => resolve(true), onCancel: () => resolve(false)
                     }));

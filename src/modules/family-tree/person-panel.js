@@ -1,14 +1,5 @@
 const CONNECTED_NOTES_PREVIEW_LIMIT = 3;
 
-function personResourceDisplayName(person)
-{
-    return (
-        formatPersonFullName(person)
-        || person?.name
-        || 'Person'
-    );
-}
-
 function getArchiveFilesForPerson(
     personId,
     {

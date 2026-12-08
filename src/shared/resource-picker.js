@@ -247,7 +247,7 @@ function rpPhotoFilterFieldsMarkup(projectId, filters = {}, { tagged = false } =
         <div class="field rp-photo-person-field"><label for="rpPhotoPersonFilter">${escapeHtml(i18nT('shared:mediaPicker.person'))}</label>
           <div class="rp-photo-person-combobox" data-photo-person-combobox data-project-id="${escapeHtml(projectId)}">
             <input id="rpPhotoPersonFilter" class="input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rpPhotoPersonOptions" autocomplete="off" data-photo-person-search
-              placeholder="${escapeHtml(i18nT('shared:mediaPicker.searchPeople'))}" value="${escapeHtml(selected ? personResourceDisplayName(selected) : '')}">
+              placeholder="${escapeHtml(i18nT('shared:mediaPicker.searchPeople'))}" value="${escapeHtml(peopleDisplayPersonName(selected))}">
             <div class="rp-photo-person-options" data-photo-person-popup hidden>
               <div id="rpPhotoPersonOptions" role="listbox"></div>
               <div data-photo-person-pages></div>
@@ -288,7 +288,7 @@ function rpBindPhotoFilterFields(root, filters, onChange)
         {
             const collator = new Intl.Collator(state.language === 'ru' ? 'ru' : 'en', { numeric: true });
             const entries = projectPeopleIndex(context).eligible.map(person => ({
-                id: person.id, name: personResourceDisplayName(person), person
+                id: person.id, name: peopleDisplayPersonName(person, { fallback: i18nT('shared:linkModals.unnamedPerson') }), person
             })).sort((a, b) => collator.compare(a.name, b.name));
             return { entries, search: new Map() };
         }, [state.language]);
