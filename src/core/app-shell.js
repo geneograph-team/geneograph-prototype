@@ -700,11 +700,6 @@ function renderApplicationShell()
         renderPublish();
         return;
     }
-    if (state.activeModule !== 'Projects')
-    {
-        renderModulePlaceholder();
-        return;
-    }
     if (state.projectOpen) renderOpenProject();
     else renderStartup();
 }

@@ -144,17 +144,6 @@ function marriedSpouseForTree(
     return marriage?.spouse || null;
 }
 
-function marriedSpouseSurnameForTree(
-    person, context
-)
-{
-    return cleanTreeNamePart(
-        marriedSpouseForTree(person, context)
-            ?.names
-            ?.last
-    );
-}
-
 // Family Tree card name segments. `segment(owner, key)` resolves one name
 // segment of its owning record: canonical by default, localized for display
 // (treePersonDisplayNames). A woman without her own surname shows her spouse's
