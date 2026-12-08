@@ -345,4 +345,12 @@ function peopleDisplayPlaceEvent(ownerKind, ownerRecord, fieldPath, placeId = ''
     return raw;
 }
 
+// Displayed birth or death place of a person: the linked place through its
+// display owner, otherwise the free text through the person's provenance.
+function personEventPlaceDisplay(person, eventKey)
+{
+    const event = person?.[eventKey];
+    return cleanEditFieldValue(peopleDisplayPlaceEvent('person', person, `${eventKey}.placeText`, event?.placeId, event?.placeText));
+}
+
 

@@ -73,7 +73,7 @@ function archiveEventLabel(event)
 function archiveEventMeta(event)
 {
     const date = event ? formatGenealogyDateLabel(event) : '';
-    const place = getPlaceDisplay(event?.placeId) || event?.placeText || '';
+    const place = event ? timelineEventPlaceDisplay(event) : '';
     return [date, place].filter(Boolean).join(' · ')
         || timelineEventField(event, 'description') || archiveText('entities.event.meta');
 }

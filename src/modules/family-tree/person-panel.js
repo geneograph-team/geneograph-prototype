@@ -1327,12 +1327,17 @@ function timelineEventDateLine(event)
 function timelineEventDatePlaceLines(event)
 {
     const date = timelineEventDateLine(event);
-    const owner = timelineEventFieldOwner(event, 'placeText');
-    const place = owner
-        ? peopleDisplayPlaceEvent(owner.kind, owner.record, owner.path, event.placeId, event.placeText)
-        : getPlaceEventDisplay(event);
+    return [...date.split('\n'), timelineEventPlaceDisplay(event)].filter(Boolean);
+}
 
-    return [...date.split('\n'), place].filter(Boolean);
+// Displayed place of a projected event: the linked place through its display
+// owner, otherwise the free text through the owning record's provenance.
+function timelineEventPlaceDisplay(event)
+{
+    const owner = timelineEventFieldOwner(event, 'placeText');
+    return cleanEditFieldValue(owner
+        ? peopleDisplayPlaceEvent(owner.kind, owner.record, owner.path, event.placeId, event.placeText)
+        : peopleDisplayPlaceEvent('', null, '', event?.placeId, event?.placeText));
 }
 
 function timelineDetailLines(...values)

@@ -1555,6 +1555,9 @@ function openEventLinkModal({
                 getPlaceEventDisplay(
                     event
                 ),
+                timelineEventPlaceDisplay(
+                    event
+                ),
                 event?.title,
                 event?.type,
                 event?.typeLabel,
@@ -1963,7 +1966,7 @@ function openEventLinkModal({
                 );
 
             const place =
-                getPlaceEventDisplay(
+                timelineEventPlaceDisplay(
                     event
                 );
 

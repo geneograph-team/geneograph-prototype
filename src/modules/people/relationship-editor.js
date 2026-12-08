@@ -3319,17 +3319,7 @@ function findAddPersonPossibleMatches(options = {}, editPerson = null, { fresh =
 
 function addPersonPossibleMatchPlace(person)
 {
-    const birthRaw = getPlaceEventDisplay(person?.birth);
-    if (birthRaw)
-    {
-        return peopleDisplayPlaceEvent('person', person, 'birth.placeText', person?.birth?.placeId, birthRaw);
-    }
-    const deathRaw = getPlaceEventDisplay(person?.death);
-    if (deathRaw)
-    {
-        return peopleDisplayPlaceEvent('person', person, 'death.placeText', person?.death?.placeId, deathRaw);
-    }
-    return '';
+    return personEventPlaceDisplay(person, 'birth') || personEventPlaceDisplay(person, 'death');
 }
 
 function addPersonPossibleMatchMeta(person)

@@ -568,15 +568,7 @@ function connectPersonLifeLine(person)
 
 function connectPersonPlaceLine(person)
 {
-    return (
-        getPlaceEventDisplay(
-            person?.birth
-        )
-        || getPlaceEventDisplay(
-            person?.death
-        )
-        || ''
-    );
+    return personEventPlaceDisplay(person, 'birth') || personEventPlaceDisplay(person, 'death');
 }
 
 function connectPersonSearchText(person)
