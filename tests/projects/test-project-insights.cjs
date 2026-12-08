@@ -823,6 +823,31 @@ function makePerson(id, overrides = {}, context = null)
     assert.match(personRedesigned, /data-person-insight-menu=/, 'Person Insights must render single ⋯ overlay trigger per row');
     assert.doesNotMatch(personRedesigned, /person-insight-item/, 'Person Insights must not render stacked bordered cards');
 
+    // Authored colliding names & Review Center formatting in Russian mode preserve authored text cleanly
+    const collidingPerson = {
+        id: 'st-archive',
+        projectId: 'p-stale',
+        gender: 'female',
+        names: { first: 'Archive', last: 'Silver' },
+        birth: dExact(1900),
+        death: dExact(1885)
+    };
+    context.sampleData.people.push(collidingPerson);
+    context.notifyProjectInsightsDirty('p-stale', { personIds: ['st-archive'] });
+    context.invalidateProjectReadModel('p-stale', ['people']);
+    const collidingDone = await waitForCurrent('p-stale');
+    const collidingFinding = collidingDone.activeFindings.find(f => f.primaryPersonId === 'st-archive');
+    assert.ok(collidingFinding, 'colliding Archive Silver contradiction must be detected');
+    context.state.language = 'ru';
+    context.t = key => key === 'Death' ? 'Смерть' : key === 'Birth' ? 'Рождение' : key;
+    const formattedCollision = context.formatInsightFinding(collidingFinding);
+    assert.equal(formattedCollision.leadTitle, 'Archive Silver', 'leadTitle must preserve colliding authored names');
+    assert.ok(formattedCollision.summary.includes('Archive Silver'), 'summary must preserve colliding authored names');
+    assert.ok(!formattedCollision.summary.includes('Архив') && !formattedCollision.summary.includes('Сильвер'),
+        'summary must never translate colliding authored names');
+    assert.ok(formattedCollision.searchText.includes('archive silver'));
+    context.state.language = 'en';
+
     console.log('test-project-insights: ALL PASS');
 })().catch(error =>
 {

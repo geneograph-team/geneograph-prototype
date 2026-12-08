@@ -63,6 +63,118 @@ function religionFieldOptions(selectedValue)
         : [selected, ...RELIGION_VALUES];
 }
 
+const peopleLocalizedControlSessions = new WeakMap();
+
+function createPeopleFormFieldSession(kind, record, fieldPath, rawValue = '')
+{
+    const fallback = rawValue == null ? '' : String(rawValue);
+    if (record && fieldPath && typeof createLocalizedFieldSession === 'function')
+    {
+        return createLocalizedFieldSession(kind, record, fieldPath, { projectId: record.projectId });
+    }
+    return {
+        kind,
+        record: record || null,
+        fieldName: fieldPath || '',
+        originalValue: fallback,
+        displayedValue: fallback,
+        isLocalizedSample: false
+    };
+}
+
+function bindPeopleFormControlSession(control, kind, record, fieldPath, rawValue = '')
+{
+    if (!control) return null;
+    const session = createPeopleFormFieldSession(kind, record, fieldPath, rawValue);
+    peopleLocalizedControlSessions.set(control, session);
+    return session;
+}
+
+function readPeopleFormControl(control, fallbackClean = value => String(value ?? '').trim())
+{
+    if (!control)
+    {
+        return { value: '', changed: false, session: null };
+    }
+    const session = peopleLocalizedControlSessions.get(control) || null;
+    const clean = typeof fallbackClean === 'function' ? fallbackClean : value => String(value ?? '').trim();
+    if (session && typeof resolveLocalizedFieldSession === 'function')
+    {
+        const resolved = resolveLocalizedFieldSession(control.value, session, { clean });
+        return { ...resolved, session };
+    }
+    if (!session && typeof collectLocalizedDataFieldValue === 'function' && control.hasAttribute('data-source-value'))
+    {
+        const collected = clean(collectLocalizedDataFieldValue(control, control.dataset.sourceValue ?? control.value));
+        return { value: collected, changed: true, session: null };
+    }
+    const nextValue = clean(control.value ?? '');
+    return {
+        value: nextValue,
+        changed: !session || nextValue !== clean(session.originalValue ?? ''),
+        session
+    };
+}
+
+function commitPeopleSampleFieldAuthored(resolvedList)
+{
+    if (typeof markBuiltInSampleFieldAuthored !== 'function' || !Array.isArray(resolvedList)) return;
+    for (const item of resolvedList)
+    {
+        if (item?.changed && item.session?.kind && item.session.kind !== 'place'
+            && item.session?.record && item.session?.fieldName)
+        {
+            markBuiltInSampleFieldAuthored(item.session.record, item.session.fieldName);
+        }
+    }
+}
+
+function bindPeopleFormRegionSessions(root, person)
+{
+    if (!root || !person) return;
+    root.querySelectorAll('[data-sample-field]').forEach(control =>
+    {
+        const fieldPath = control.dataset.sampleField;
+        const kind = control.dataset.sampleKind || 'person';
+        if (fieldPath)
+        {
+            bindPeopleFormControlSession(control, kind, person, fieldPath, control.value);
+        }
+    });
+    root.querySelectorAll('[data-place-input]').forEach(input =>
+    {
+        const placeId = input.dataset.placeId || '';
+        const place = placeId && typeof getPlace === 'function' ? getPlace(placeId) : null;
+        if (place)
+        {
+            bindPeopleFormControlSession(input, 'place', place, 'name', place.name || input.value);
+            return;
+        }
+        const fieldPath = input.dataset.sampleField;
+        if (fieldPath)
+        {
+            bindPeopleFormControlSession(input, input.dataset.sampleKind || 'person', person, fieldPath, input.value);
+        }
+    });
+}
+
+function peopleReadPlaceInput(selector, root = document)
+{
+    const input = root?.querySelector(selector);
+    const resolved = readPeopleFormControl(input, value => String(value ?? '').trim());
+    const addressInput = input?.closest('[data-place-combobox]')?.querySelector('[data-place-address]');
+    let coordinates = null;
+    try { coordinates = JSON.parse(input?.dataset.placeCoordinates || 'null'); } catch (_) {}
+    return {
+        text: resolved.value,
+        resolved,
+        selectedPlaceId: input?.dataset.placeId || '',
+        coordinates,
+        projectId: input?.dataset.placeProjectId || (typeof currentProjectId === 'function' ? currentProjectId() : ''),
+        address: String(addressInput?.value ?? '').trim()
+    };
+}
+
 function renderReligionField({
     id,
     value = DEFAULT_RELIGION,
@@ -74,6 +186,7 @@ function renderReligionField({
 
     const selected = normalizeReligionValue(value);
     const options = religionFieldOptions(selected);
+    const fieldLabel = label === 'Religion' ? peopleText('facts.religion', label) : label;
 
     const fieldClass = [
         'field',
@@ -83,7 +196,7 @@ function renderReligionField({
     return `
         <div class="${escapeHtml(fieldClass)}">
           <label for="${escapeHtml(id)}">
-            ${escapeHtml(label)}
+            ${escapeHtml(fieldLabel)}
           </label>
 
           <div class="common-select-shell">
@@ -91,13 +204,19 @@ function renderReligionField({
               class="compact-select common-select"
               id="${escapeHtml(id)}">
 
-              ${options.map(option => `
+              ${options.map(option =>
+              {
+                  const optionLabel = RELIGION_VALUES.includes(option)
+                      ? peopleText(`facts.religions.${option.toLowerCase()}`, option)
+                      : option;
+                  return `
                 <option
                   value="${escapeHtml(option)}"
                   ${option === selected ? 'selected' : ''}>
-                  ${escapeHtml(option)}
+                  ${escapeHtml(optionLabel)}
                 </option>
-              `).join('')}
+              `;
+              }).join('')}
             </select>
 
             <span
@@ -188,7 +307,10 @@ function renderPlaceCombobox({
     placeholder = 'Search or type a place',
     className = '',
     inputAttrs = '',
-    createOptionLabel = 'Create place from entered text'
+    createOptionLabel = 'Create place from entered text',
+    sampleOwnerKind = '',
+    sampleOwner = null,
+    sampleFieldPath = ''
 } = {})
 {
     const listId =
@@ -204,25 +326,43 @@ function renderPlaceCombobox({
 
     const addressAction =
         hasAddress
-            ? '- Remove address'
-            : '+ Add address';
+            ? peopleText('facts.removeAddress', '- Remove address')
+            : peopleText('facts.addAddress', '+ Add address');
 
-    return `<div class="field place-combobox-field ${escapeHtml(className)}" data-place-combobox data-place-create-label="${escapeHtml(createOptionLabel)}">
+    const resolvedCreateLabel = createOptionLabel === 'Create place from entered text'
+        ? peopleText('facts.createPlaceFromText', createOptionLabel)
+        : createOptionLabel;
+
+    const resolvedPlaceholder = placeholder === 'Search or type a place'
+        ? peopleText('facts.placeSearchPlaceholder', placeholder)
+        : placeholder;
+
+    const selectedPlace = selectedPlaceId && typeof getPlace === 'function' ? getPlace(selectedPlaceId) : null;
+    const placeSession = selectedPlace
+        ? createPeopleFormFieldSession('place', selectedPlace, 'name', value || selectedPlace.name || '')
+        : (sampleOwner && sampleFieldPath
+            ? createPeopleFormFieldSession(sampleOwnerKind || 'person', sampleOwner, sampleFieldPath, value)
+            : null);
+    const renderedValue = placeSession ? placeSession.displayedValue : String(value ?? '');
+    const sampleAttrs = sampleOwner && sampleFieldPath
+        ? ` data-sample-kind="${escapeHtml(sampleOwnerKind || 'person')}" data-sample-field="${escapeHtml(sampleFieldPath)}"`
+        : '';
+
+    return `<div class="field place-combobox-field ${escapeHtml(className)}" data-place-combobox data-place-create-label="${escapeHtml(resolvedCreateLabel)}">
         <label for="${escapeHtml(id)}">${escapeHtml(label)}</label>
 
         <div class="place-combobox-shell">
           <input
             id="${escapeHtml(id)}"
-            value="${escapeHtml(localizedDataFieldValue(value))}"
-            data-source-value="${escapeHtml(value)}"
-            placeholder="${escapeHtml(placeholder)}"
+            value="${escapeHtml(renderedValue)}"
+            placeholder="${escapeHtml(resolvedPlaceholder)}"
             autocomplete="off"
             role="combobox"
             aria-autocomplete="list"
             aria-expanded="false"
             aria-controls="${escapeHtml(listId)}"
             data-place-input
-            data-place-id="${escapeHtml(selectedPlaceId || '')}"
+            data-place-id="${escapeHtml(selectedPlaceId || '')}"${sampleAttrs}
             ${inputAttrs}>
 
           <div
@@ -246,7 +386,7 @@ function renderPlaceCombobox({
               aria-controls="${escapeHtml(addressFieldsId)}">
 
               <span data-place-address-toggle-label>
-                ${escapeHtml(t(addressAction))}
+                ${escapeHtml(addressAction)}
               </span>
             </button>
 
@@ -257,19 +397,37 @@ function renderPlaceCombobox({
               ${hasAddress ? '' : 'hidden'}>
 
               <label for="${escapeHtml(id)}Address">
-                Address
+                ${escapeHtml(peopleText('facts.address', 'Address'))}
               </label>
 
               <input
                 id="${escapeHtml(id)}Address"
                 data-place-address
-                data-source-value="${escapeHtml(addressValue)}"
-                value="${escapeHtml(localizedDataFieldValue(addressValue))}"
-                placeholder="Street, house, parish, or site details">
+                value="${escapeHtml(addressValue)}"
+                placeholder="${escapeHtml(peopleText('facts.placeDetailPlaceholder', 'Street, house, parish, or site details'))}">
             </div>
           </div>
         ` : ''}
       </div>`;
+}
+
+function peopleInstitutionTypeLabel(value)
+{
+    const keyMap = {
+        Unknown: 'unknown',
+        School: 'school',
+        University: 'university',
+        College: 'college',
+        Seminary: 'seminary',
+        Apprenticeship: 'apprenticeship',
+        'Private tutoring': 'privateTutoring',
+        'Military academy': 'militaryAcademy',
+        'Religious instruction': 'religiousInstruction',
+        'Home education': 'homeEducation',
+        Other: 'other'
+    };
+    const key = keyMap[value];
+    return key ? peopleText(`facts.institutionTypes.${key}`, value) : value;
 }
 
 function educationInstitutionTypeOptions(selected = '')
@@ -291,9 +449,9 @@ function educationInstitutionTypeOptions(selected = '')
     const current = String(selected || '').trim();
     if (current && !options.includes(current)) options.push(current);
 
-    return `<option value="" disabled ${current ? '' : 'selected'}>${escapeHtml(t('Select institution type'))}</option>`
+    return `<option value="" disabled ${current ? '' : 'selected'}>${escapeHtml(peopleText('facts.selectInstitutionType', 'Select institution type'))}</option>`
         + options
-            .map(value => `<option value="${escapeHtml(value)}" ${value === current ? 'selected' : ''}>${escapeHtml(t(value))}</option>`)
+            .map(value => `<option value="${escapeHtml(value)}" ${value === current ? 'selected' : ''}>${escapeHtml(peopleInstitutionTypeLabel(value))}</option>`)
             .join('');
 }
 
@@ -335,21 +493,28 @@ function educationTimelineDescription(attribute)
 
 function renderCustomFactFields(
     idPrefix,
-    fact = null
+    fact = null,
+    ownerPerson = null
 )
 {
-    const type =
-        cleanEditFieldValue(fact?.type);
+    const factId = fact?.id || '';
+    const type = createPeopleFormFieldSession(
+        'person', ownerPerson, factId ? `attributes.${factId}.type` : '', cleanEditFieldValue(fact?.type)
+    ).displayedValue;
 
-    const value =
-        cleanEditFieldValue(fact?.value);
+    const value = createPeopleFormFieldSession(
+        'person', ownerPerson, factId ? `attributes.${factId}.value` : '', cleanEditFieldValue(fact?.value)
+    ).displayedValue;
 
-    const notes =
-        cleanEditFieldValue(fact?.notes);
+    const notes = createPeopleFormFieldSession(
+        'person', ownerPerson, factId ? `attributes.${factId}.notes` : '', cleanEditFieldValue(fact?.notes)
+    ).displayedValue;
 
     const date =
         fact?.date
           || emptyGenealogyDate('Exact date');
+
+    const sampleAttr = prop => factId ? ` data-sample-field="attributes.${escapeHtml(factId)}.${prop}"` : '';
 
     return `
         <div
@@ -357,13 +522,13 @@ function renderCustomFactFields(
           data-custom-fact-field="type">
 
           <label for="${escapeHtml(idPrefix)}Type">
-            ${escapeHtml(t('Fact name'))} <span class="custom-fact-required" aria-hidden="true">*</span>
+            ${escapeHtml(peopleText('facts.factName', 'Fact name'))} <span class="custom-fact-required" aria-hidden="true">*</span>
           </label>
 
           <input
             id="${escapeHtml(idPrefix)}Type"
-            value="${escapeHtml(type)}"
-            placeholder="e.g. Skill, membership, physical description"
+            value="${escapeHtml(type)}"${sampleAttr('type')}
+            placeholder="${escapeHtml(peopleText('facts.customFactPlaceholder', 'e.g. Skill, membership, physical description'))}"
             aria-required="true"
             aria-describedby="
               ${escapeHtml(idPrefix)}TypeHelp
@@ -373,7 +538,7 @@ function renderCustomFactFields(
           <div
             class="custom-fact-help"
             id="${escapeHtml(idPrefix)}TypeHelp">
-            *Required. Use a short category that describes the fact.
+            ${escapeHtml(peopleText('facts.factRequiredHelp', '*Required. Use a short category that describes the fact.'))}
           </div>
 
           <div
@@ -388,13 +553,13 @@ function renderCustomFactFields(
           data-custom-fact-field="content">
 
           <label for="${escapeHtml(idPrefix)}Value">
-            Fact details
+            ${escapeHtml(peopleText('facts.factDetails', 'Fact details'))}
           </label>
 
           <input
             id="${escapeHtml(idPrefix)}Value"
-            value="${escapeHtml(value)}"
-            placeholder="e. g. Woodworking, served in the army, etc."
+            value="${escapeHtml(value)}"${sampleAttr('value')}
+            placeholder="${escapeHtml(peopleText('facts.additionalFactPlaceholder', 'e. g. Woodworking, served in the army, etc.'))}"
             aria-describedby="${escapeHtml(idPrefix)}ContentError">
 
           <div
@@ -406,13 +571,13 @@ function renderCustomFactFields(
 
         ${renderGenealogyDateField(
             `${idPrefix}Date`,
-            'Date or period',
+            peopleText('facts.dateOrPeriod', 'Date or period'),
             date,
             {
                 inputId: `${idPrefix}DateInput`,
                 typeId: `${idPrefix}DateType`,
                 defaultDateType: 'Exact date',
-                placeholder: 'e.g. 14 Feb 1915',
+                placeholder: peopleText('facts.datePlaceholder', 'e.g. 14 Feb 1915'),
                 className:
               'full genealogy-date-inline-range'
             }
@@ -420,7 +585,7 @@ function renderCustomFactFields(
 
         ${renderPlaceCombobox({
             id: `${idPrefix}Place`,
-            label: 'Place',
+            label: peopleText('common.place', 'Place'),
             value: editPlaceValue(
                 fact?.placeId,
                 fact?.placeText
@@ -428,35 +593,37 @@ function renderCustomFactFields(
             selectedPlaceId:
             fact?.placeId || '',
             addressValue: fact?.address || '',
-            placeholder:
-            'Search or type a place',
-            className: 'full'
+            placeholder: peopleText('facts.placeSearchPlaceholder', 'Search or type a place'),
+            className: 'full',
+            sampleOwnerKind: 'person',
+            sampleOwner: ownerPerson,
+            sampleFieldPath: factId ? `attributes.${factId}.placeText` : ''
         })}
 
         <div class="field full">
           <label for="${escapeHtml(idPrefix)}Notes">
-            Notes
+            ${escapeHtml(peopleText('facts.notes', 'Notes'))}
           </label>
 
           <textarea
-            id="${escapeHtml(idPrefix)}Notes"
-            placeholder="Research context or additional details">${escapeHtml(notes)}</textarea>
+            id="${escapeHtml(idPrefix)}Notes"${sampleAttr('notes')}
+            placeholder="${escapeHtml(peopleText('facts.researchContext', 'Research context or additional details'))}">${escapeHtml(notes)}</textarea>
         </div>`;
 }
 
 function addPersonFactDefinitions()
 {
     return [
-        { id: 'prefix', label: 'Prefix', icon: icon.info || icon.plus },
-        { id: 'suffix', label: 'Suffix', icon: icon.info || icon.plus },
-        { id: 'causeOfDeath', label: 'Cause of death', icon: icon.death || icon.plus },
-        { id: 'burialPlace', label: 'Burial place', icon: icon.mapPin || icon.plus },
-        { id: 'education', label: 'Education', icon: icon.education || icon.plus },
-        { id: 'occupation', label: 'Occupation', icon: icon.work || icon.placeholder || icon.plus },
-        { id: 'religion', label: 'Religion', icon: icon.religion || icon.plus },
-        { id: 'baptism', label: 'Baptism', icon: icon.baptism || icon.plus },
-        { id: 'customFact', label: 'Custom fact', icon: icon.info || icon.plus },
-        { id: 'alternativeNames', label: 'Alternative names', icon: icon.people || icon.plus }
+        { id: 'prefix', label: peopleText('facts.prefix', 'Prefix'), icon: icon.info || icon.plus },
+        { id: 'suffix', label: peopleText('facts.suffix', 'Suffix'), icon: icon.info || icon.plus },
+        { id: 'causeOfDeath', label: peopleText('facts.causeOfDeath', 'Cause of death'), icon: icon.death || icon.plus },
+        { id: 'burialPlace', label: peopleText('facts.burialPlace', 'Burial place'), icon: icon.mapPin || icon.plus },
+        { id: 'education', label: peopleText('facts.education', 'Education'), icon: icon.education || icon.plus },
+        { id: 'occupation', label: peopleText('facts.occupation', 'Occupation'), icon: icon.work || icon.placeholder || icon.plus },
+        { id: 'religion', label: peopleText('facts.religion', 'Religion'), icon: icon.religion || icon.plus },
+        { id: 'baptism', label: peopleText('facts.baptism', 'Baptism'), icon: icon.baptism || icon.plus },
+        { id: 'customFact', label: peopleText('facts.customFact', 'Custom fact'), icon: icon.info || icon.plus },
+        { id: 'alternativeNames', label: peopleText('facts.alternativeNames', 'Alternative names'), icon: icon.people || icon.plus }
     ];
 }
 
@@ -494,7 +661,7 @@ function addPersonFactCardHtml(factId, person = null)
     if (REPEATABLE_PERSON_FACTS[factId]) return renderRepeatableFactList(person, REPEATABLE_PERSON_FACTS[factId]);
     const definition = addPersonFactDefinition(factId) || {
         id: factId,
-        label: 'Additional fact',
+        label: peopleText('facts.additionalFact', 'Additional fact'),
         icon: icon.info
     };
     const centralPerson = person;
@@ -503,31 +670,54 @@ function addPersonFactCardHtml(factId, person = null)
     const baptism = centralPerson ? personEventByTag(centralPerson, 'BAPM') : null;
     const prefixValue = cleanEditFieldValue(centralPerson?.names?.prefix || details.prefix);
     const suffixValue = cleanEditFieldValue(centralPerson?.names?.suffix || details.suffix);
-    const header = `<div class="add-person-fact-card-header"><div class="add-person-fact-card-title"><span class="fact-button-icon" aria-hidden="true">${definition.icon}</span><span>${escapeHtml(definition.label)}</span></div><button class="add-person-fact-remove" type="button" data-add-person-remove-fact="${escapeHtml(factId)}" aria-label="${escapeHtml(t('Remove fact'))}" title="${escapeHtml(t('Remove fact'))}">${icon.trash}</button></div>`;
+    const removeLabel = peopleText('facts.removeFact', 'Remove fact');
+    const header = `<div class="add-person-fact-card-header"><div class="add-person-fact-card-title"><span class="fact-button-icon" aria-hidden="true">${definition.icon}</span><span>${escapeHtml(definition.label)}</span></div><button class="add-person-fact-remove" type="button" data-add-person-remove-fact="${escapeHtml(factId)}" aria-label="${escapeHtml(removeLabel)}" title="${escapeHtml(removeLabel)}">${icon.trash}</button></div>`;
     const fieldWrap = content => `<div class="add-person-fact-card" data-add-person-fact-card="${escapeHtml(factId)}">${header}<div class="add-person-fact-grid">${content}</div></div>`;
     if (factId === 'prefix')
     {
-        return fieldWrap(renderNameAffixCombobox({ id: 'addPersonFactPrefix', label: 'Prefix', value: prefixValue, kind: 'prefix', className: 'full' }));
+        const prefixDisplay = createPeopleFormFieldSession('person', centralPerson, 'names.prefix', prefixValue).displayedValue;
+        return fieldWrap(renderNameAffixCombobox({
+            id: 'addPersonFactPrefix',
+            label: peopleText('facts.prefix', 'Prefix'),
+            value: prefixValue,
+            displayValue: prefixDisplay,
+            kind: 'prefix',
+            className: 'full',
+            inputAttrs: centralPerson ? 'data-sample-field="names.prefix"' : ''
+        }));
     }
     if (factId === 'suffix')
     {
-        return fieldWrap(renderNameAffixCombobox({ id: 'addPersonFactSuffix', label: 'Suffix', value: suffixValue, kind: 'suffix', className: 'full' }));
+        const suffixDisplay = createPeopleFormFieldSession('person', centralPerson, 'names.suffix', suffixValue).displayedValue;
+        return fieldWrap(renderNameAffixCombobox({
+            id: 'addPersonFactSuffix',
+            label: peopleText('facts.suffix', 'Suffix'),
+            value: suffixValue,
+            displayValue: suffixDisplay,
+            kind: 'suffix',
+            className: 'full',
+            inputAttrs: centralPerson ? 'data-sample-field="names.suffix"' : ''
+        }));
     }
     if (factId === 'causeOfDeath')
     {
-        return fieldWrap(`<div class="field full"><label for="addPersonFactCauseOfDeath">Cause of death</label><input id="addPersonFactCauseOfDeath" value="${escapeHtml(cleanEditFieldValue(death.cause))}" placeholder="Cause or reason"></div>`);
+        const causeDisplay = createPeopleFormFieldSession('person', centralPerson, 'death.cause', cleanEditFieldValue(death.cause)).displayedValue;
+        return fieldWrap(`<div class="field full"><label for="addPersonFactCauseOfDeath">${escapeHtml(peopleText('facts.causeOfDeath', 'Cause of death'))}</label><input id="addPersonFactCauseOfDeath"${centralPerson ? ' data-sample-field="death.cause"' : ''} value="${escapeHtml(causeDisplay)}" placeholder="${escapeHtml(peopleText('facts.causeOrReason', 'Cause or reason'))}"></div>`);
     }
     if (factId === 'burialPlace')
     {
         const burial = resolvePersonBurialRecord(centralPerson);
-        return fieldWrap(renderGenealogyDateField('addPersonBurial', 'Burial date', burial.date, { className: 'full genealogy-date-inline-range' }) + renderPlaceCombobox({
+        return fieldWrap(renderGenealogyDateField('addPersonBurial', peopleText('facts.burialDate', 'Burial date'), burial.date, { className: 'full genealogy-date-inline-range' }) + renderPlaceCombobox({
             id: 'addPersonFactBurialPlace',
-            label: 'Burial place',
+            label: peopleText('facts.burialPlace', 'Burial place'),
             value: editPlaceValue(burial.placeId, burial.placeText),
             selectedPlaceId: burial.placeId || '',
             addressValue: burial.address || '',
-            placeholder: 'e.g. Old Cattery, England',
-            className: 'full'
+            placeholder: peopleText('facts.baptismPlacePlaceholder', 'e.g. Old Cattery, England'),
+            className: 'full',
+            sampleOwnerKind: 'person',
+            sampleOwner: centralPerson,
+            sampleFieldPath: burial.eventId ? `events.${burial.eventId}.placeText` : ''
         }));
     }
     if (factId === 'religion')
@@ -542,24 +732,28 @@ function addPersonFactCardHtml(factId, person = null)
     }
     if (factId === 'baptism')
     {
-        return fieldWrap(`${renderGenealogyDateField('addPersonFactBaptism', 'Baptism date', details.baptismDate, {
+        return fieldWrap(`${renderGenealogyDateField('addPersonFactBaptism', peopleText('facts.baptismDate', 'Baptism date'), details.baptismDate, {
             inputId: 'addPersonFactBaptismDate',
             typeId: 'addPersonFactBaptismDateType',
             className: 'full genealogy-date-inline-range',
             defaultDateType: 'Exact date',
-            placeholder: 'e.g. 14 Feb 1915'
+            placeholder: peopleText('facts.datePlaceholder', 'e.g. 14 Feb 1915')
         })}
           ${renderPlaceCombobox({
             id: 'addPersonFactBaptismPlace',
-            label: 'Baptism place',
+            label: peopleText('facts.baptismPlace', 'Baptism place'),
             value: editPlaceValue(baptism?.placeId, baptism?.placeText || details.baptismPlace),
             selectedPlaceId: baptism?.placeId || '',
             addressValue: baptism?.address || '',
-            placeholder: 'Search or type a place',
-            className: 'full'
+            placeholder: peopleText('facts.placeSearchPlaceholder', 'Search or type a place'),
+            className: 'full',
+            sampleOwnerKind: 'person',
+            sampleOwner: centralPerson,
+            sampleFieldPath: baptism?.id ? `events.${baptism.id}.placeText` : ''
         })}`);
     }
-    return fieldWrap(`<div class="field full"><label for="addPersonFactAlternativeNames">Alternative names</label><input id="addPersonFactAlternativeNames" value="${escapeHtml(details.alternativeNames || '')}" placeholder="Nickname, spelling variant, or former name"></div>`);
+    const altDisplay = createPeopleFormFieldSession('person', centralPerson, 'profile.alternativeNames', details.alternativeNames || '').displayedValue;
+    return fieldWrap(`<div class="field full"><label for="addPersonFactAlternativeNames">${escapeHtml(peopleText('facts.alternativeNames', 'Alternative names'))}</label><input id="addPersonFactAlternativeNames"${centralPerson ? ' data-sample-field="profile.alternativeNames"' : ''} value="${escapeHtml(altDisplay)}" placeholder="${escapeHtml(peopleText('facts.nicknameHint', 'Nickname, spelling variant, or former name'))}"></div>`);
 }
 
 function formatAddPersonFactSummary(count)
@@ -571,11 +765,9 @@ function formatAddPersonFactSummary(count)
             ? Math.max(0, Math.trunc(numericCount))
             : 0;
 
-    return translateText(
-        normalizedCount
-            ? `${normalizedCount} added`
-            : 'Optional'
-    );
+    return normalizedCount
+        ? peopleText('facts.addedCount', `${normalizedCount} added`, { count: normalizedCount })
+        : peopleText('facts.optional', 'Optional');
 }
 
 function renderAddPersonAdditionalFacts(person = null)
@@ -583,13 +775,17 @@ function renderAddPersonAdditionalFacts(person = null)
     const activeFacts = addPersonAddedFactsFromPerson(person);
     const expanded = activeFacts.length > 0;
     const definitions = addPersonFactDefinitions();
-    const repeatableActions = { education: 'Add education', occupation: 'Add occupation', customFact: 'Add custom fact' };
+    const repeatableActions = {
+        education: peopleText('facts.addEducation', 'Add education'),
+        occupation: peopleText('facts.addOccupation', 'Add occupation'),
+        customFact: peopleText('facts.addCustomFact', 'Add custom fact')
+    };
     const countFor = factId => person?.attributes?.filter(record => record.tag === REPEATABLE_PERSON_FACTS[factId]).length || 0;
     const addedCount = activeFacts.reduce((total, factId) => total + (REPEATABLE_PERSON_FACTS[factId] ? countFor(factId) : 1), 0);
     return `<section class="add-person-additional-section">
         <div class="add-person-facts-section" data-add-person-facts>
           <button class="add-person-facts-header" type="button" data-add-person-facts-toggle aria-expanded="${expanded ? 'true' : 'false'}">
-            <span class="add-person-facts-header-main"><span class="add-person-facts-chevron" aria-hidden="true">${icon.chevron}</span><span>Additional facts</span></span>
+            <span class="add-person-facts-header-main"><span class="add-person-facts-chevron" aria-hidden="true">${icon.chevron}</span><span>${escapeHtml(peopleText('facts.additionalFacts', 'Additional facts'))}</span></span>
             <span class="add-person-facts-meta" data-add-person-facts-count>${escapeHtml(formatAddPersonFactSummary(addedCount))}</span>
           </button>
           <div class="add-person-facts-body" data-add-person-facts-body ${expanded ? '' : 'hidden'}>
@@ -601,11 +797,11 @@ function renderAddPersonAdditionalFacts(person = null)
                 const id = escapeHtml(fact.id);
                 const button = `<button class="fact-button${added ? ' is-added' : ''}" type="button" data-add-person-add-fact="${id}">
                     <span class="fact-button-icon" aria-hidden="true">${fact.icon}</span>
-                    <span data-fact-label>${escapeHtml(t(fact.label))}</span>
+                    <span data-fact-label>${escapeHtml(fact.label)}</span>
                     ${repeatable ? `<span class="fact-button-count" data-fact-entry-count>${count}</span>` : ''}
                 </button>`;
                 if (!repeatable) return button;
-                const action = escapeHtml(t(repeatableActions[fact.id]));
+                const action = escapeHtml(repeatableActions[fact.id]);
                 return `<div class="fact-button-repeatable">${button}
                     <button class="fact-button fact-button-plus" type="button" data-add-person-repeat-fact="${id}" aria-label="${action}" title="${action}" ${count ? '' : 'hidden'}>${icon.plus}</button>
                 </div>`;

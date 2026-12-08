@@ -676,8 +676,11 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
                 class="text-action tree-person-hero-profile"
                 type="button"
                 data-tree-view-profile="${escapeHtml(person.id)}"
-                aria-label="View ${escapeHtml(person.name)} profile">
-                <span>View profile</span>
+                data-i18n-migrated
+                aria-label="${escapeHtml(typeof peopleDisplayPersonName === 'function' && typeof peopleText === 'function'
+                    ? `${peopleText('directory.viewProfile', 'View profile')}: ${peopleDisplayPersonName(person) || person.name}`
+                    : `View ${person.name} profile`)}">
+                <span>${escapeHtml(typeof peopleText === 'function' ? peopleText('directory.viewProfile', 'View profile') : 'View profile')}</span>
               </button>
             </div>
           </div>
@@ -689,9 +692,11 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
             )}
 
             <div class="tree-person-hero-copy">
-              <h2>
+              <h2 data-user-content>
                 ${escapeHtml(
-                    person.name
+                    typeof peopleDisplayPersonName === 'function'
+                        ? (peopleDisplayPersonName(person) || person.name)
+                        : person.name
                 )}
               </h2>
 
@@ -848,13 +853,14 @@ function renderPersonInsightsSection(person)
                     <button
                       class="person-insight-row-main"
                       type="button"
+                      data-i18n-migrated
                       data-person-insight-review="${escapeHtml(item.id)}"
                       aria-label="${escapeHtml(`${sevLabel}: ${formatted.ruleTitle}`)}">
                       <span class="person-insight-row-head">
                         <span class="person-insight-icon ${sevClass}" title="${escapeHtml(sevLabel)}" aria-hidden="true">${icon.warning || ''}</span>
                         <strong>${escapeHtml(formatted.ruleTitle)}</strong>
                       </span>
-                      ${rowSub ? `<span class="person-insight-row-evidence">${escapeHtml(rowSub)}</span>` : ''}
+                      ${rowSub ? `<span class="person-insight-row-evidence" data-user-content>${escapeHtml(rowSub)}</span>` : ''}
                     </button>
                     <button
                       class="more-button person-insight-more"

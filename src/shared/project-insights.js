@@ -530,25 +530,143 @@ function insightDatesCompatibleForDuplicate(leftInterval, rightInterval)
 
 // ---------- Presentation-Time Localization & Formatting ----------
 
-function resolveInsightTemplateText(template, translateFn = null)
+const INSIGHT_RULE_ID_FROM_TITLE = Object.freeze(
+    Object.fromEntries(PROJECT_INSIGHT_RULES.map(rule => [rule.title, rule.id]))
+);
+
+const INSIGHT_ROLE_KEY_MAP = Object.freeze({
+    'Biological parent → Child': 'biologicalParentChild',
+    'Biological mother → Child': 'biologicalMotherChild',
+    'Biological father → Child': 'biologicalFatherChild'
+});
+
+const INSIGHT_EVENT_LABEL_KEY_MAP = Object.freeze({
+    'Baptism': 'baptism',
+    'Christening': 'christening',
+    'Graduation': 'graduation',
+    'Divorce': 'divorce',
+    'Annulment': 'annulment',
+    'Engagement': 'engagement'
+});
+
+const INSIGHT_TEMPLATE_KEY_MAP = Object.freeze({
+    '{person}: death ({death}) precedes birth ({birth}).': 'deathBeforeBirthSummary',
+    'Death {death} · Birth {birth}': 'deathBeforeBirthSubtitle',
+    'Birth: {date}': 'birthDate',
+    'Death: {date}': 'deathDate',
+    '{person}: recorded lifespan exceeds 110 years (minimum {age} years).': 'longLifespanSummary',
+    'Birth {birth} · Death {death} · Min {age} yrs': 'longLifespanSubtitle',
+    'Minimum age: {age} years': 'minimumAgeYears',
+    '{person}: {eventLabel} ({event}) occurs before birth.': 'lifeEventBeforeBirthSummary',
+    '{person}: {eventLabel} ({event}) occurs after death.': 'lifeEventAfterDeathSummary',
+    '{eventLabel} {event} · Birth {date}': 'lifeEventBeforeBirthSubtitle',
+    '{eventLabel} {event} · Death {date}': 'lifeEventAfterDeathSubtitle',
+    '{label}: {value}': 'labelValue',
+    '{person}: marriage ({event}) occurs before birth.': 'marriageBeforeBirthSummary',
+    '{person}: marriage ({event}) occurs after death.': 'marriageAfterDeathSummary',
+    'Marriage {event} · Birth {date}': 'marriageBeforeBirthSubtitle',
+    'Marriage {event} · Death {date}': 'marriageAfterDeathSubtitle',
+    'Marriage: {date}': 'marriageDate',
+    '{person}: marriage ({event}) recorded under age 14 (maximum {age} years).': 'youngMarriageSummary',
+    'Marriage {event} · Max {age} yrs': 'youngMarriageSubtitle',
+    'Maximum age: {age} years': 'maximumAgeYears',
+    'Biological parent {parent} ({parentBirth}) is born after child {child} ({childBirth}).': 'parentBornAfterChildSummary',
+    'Parent birth: {date}': 'parentBirthDate',
+    'Child birth: {date}': 'childBirthDate',
+    'Parent birth {parentBirth} · Child birth {childBirth}': 'parentBirthChildBirthSubtitle',
+    'Biological mother {mother} died ({motherDeath}) before {child}’s birth ({childBirth}).': 'motherDeceasedBeforeChildbirthSummary',
+    'Mother death: {date}': 'motherDeathDate',
+    'Mother death {motherDeath} · Child birth {childBirth}': 'motherDeathChildBirthSubtitle',
+    'Biological mother {parent} age at {child}’s birth is under 14 (max {age} years).': 'unusualMotherYoungSummary',
+    'Biological father {parent} age at {child}’s birth is under 14 (max {age} years).': 'unusualFatherYoungSummary',
+    'Biological mother {parent} age at {child}’s birth is over {bound} (min {age} years).': 'unusualMotherOldSummary',
+    'Biological father {parent} age at {child}’s birth is over {bound} (min {age} years).': 'unusualFatherOldSummary',
+    'Maximum age at childbirth: {age} years': 'maxAgeAtChildbirth',
+    'Minimum age at childbirth: {age} years': 'minAgeAtChildbirth',
+    'Max age {age} yrs · Child birth {childBirth}': 'maxAgeChildBirthSubtitle',
+    'Min age {age} yrs · Child birth {childBirth}': 'minAgeChildBirthSubtitle',
+    '{child} ({childBirth}) is recorded as born at least 9 calendar months after father {father}’s death ({fatherDeath}).': 'posthumousPaternitySummary',
+    'Father death: {date}': 'fatherDeathDate',
+    'Father death {fatherDeath} · Child birth {childBirth}': 'fatherDeathChildBirthSubtitle',
+    'Exact name match': 'exactNameMatch',
+    'Similar spelling': 'similarSpelling',
+    'Birth dates compatible ({left} / {right})': 'birthDatesCompatible',
+    'Death dates compatible ({left} / {right})': 'deathDatesCompatible',
+    'Shared recorded parent ({name})': 'sharedRecordedParent',
+    'Shared partner ({name})': 'sharedPartner',
+    'Matching birthplace ({place})': 'matchingBirthplace',
+    'Matching death place ({place})': 'matchingDeathPlace',
+    '{left} and {right} may represent the same person.': 'potentialDuplicateSummary'
+});
+
+function resolveInsightPersonDisplayName(person, fallback = '')
+{
+    if (!person) return fallback || '';
+    if (typeof peopleDisplayPersonName === 'function')
+    {
+        return peopleDisplayPersonName(person) || fallback || '';
+    }
+    return insightPersonLabel(person) || fallback || '';
+}
+
+function resolveInsightEventLabel(rawLabel, translate)
+{
+    const value = String(rawLabel ?? '');
+    if (typeof peopleText === 'function')
+    {
+        const exactKey = INSIGHT_EVENT_LABEL_KEY_MAP[value];
+        if (exactKey) return peopleText(`review.findings.eventLabels.${exactKey}`, value);
+        if (value === 'Education start' || value === 'Occupation start')
+        {
+            const base = value.startsWith('Education')
+                ? peopleText('facts.education', 'Education')
+                : peopleText('facts.occupation', 'Occupation');
+            return peopleText('review.findings.eventLabels.startSuffix', '{{label}} start', { label: base });
+        }
+        if (value === 'Education end' || value === 'Occupation end')
+        {
+            const base = value.startsWith('Education')
+                ? peopleText('facts.education', 'Education')
+                : peopleText('facts.occupation', 'Occupation');
+            return peopleText('review.findings.eventLabels.endSuffix', '{{label}} end', { label: base });
+        }
+        return value;
+    }
+    return translate(value);
+}
+
+function resolveInsightTemplateText(template, translateFn = null, localizedOverrides = null)
 {
     if (!template || !template.key) return '';
+    const usePeopleCatalog = typeof translateFn !== 'function' && typeof peopleText === 'function';
     const translate = typeof translateFn === 'function'
         ? translateFn
         : (typeof t === 'function' ? t : (v => v));
-    let out = translate(template.key);
-    const params = template.params || {};
+    const params = { ...(template.params || {}) };
+    const resolvedParams = {};
     for (const [key, val] of Object.entries(params))
     {
         if (key.endsWith('Key'))
         {
             const target = key.slice(0, -3);
-            out = out.replaceAll(`{${target}}`, translate(String(val ?? '')));
+            resolvedParams[target] = resolveInsightEventLabel(val, translate);
         }
         else
         {
-            out = out.replaceAll(`{${key}}`, String(val ?? ''));
+            resolvedParams[key] = val;
         }
+    }
+    if (localizedOverrides && typeof localizedOverrides === 'object')
+    {
+        Object.assign(resolvedParams, localizedOverrides);
+    }
+    const mappedTemplateKey = usePeopleCatalog ? INSIGHT_TEMPLATE_KEY_MAP[template.key] : '';
+    let out = mappedTemplateKey
+        ? peopleText(`review.findings.templates.${mappedTemplateKey}`, template.key, resolvedParams)
+        : translate(template.key);
+    for (const [target, val] of Object.entries(resolvedParams))
+    {
+        out = out.replaceAll(`{${target}}`, String(val ?? ''));
     }
     return out;
 }
@@ -568,32 +686,113 @@ function formatInsightFinding(finding)
             searchText: ''
         };
     }
+    const usePeopleCatalog = typeof peopleText === 'function';
     const translate = typeof t === 'function' ? t : (v => v);
     const rule = PROJECT_INSIGHT_RULE_MAP.get(finding.ruleId);
-    const ruleTitle = translate(finding.ruleTitle || rule?.title || '');
-    const ruleDescription = translate(rule?.description || '');
-    const summary = finding.summaryTemplate
-        ? resolveInsightTemplateText(finding.summaryTemplate, translate)
-        : (finding.summary || '');
-    const evidenceLines = Array.isArray(finding.evidenceTemplates)
-        ? finding.evidenceTemplates.map(tpl => resolveInsightTemplateText(tpl, translate)).filter(Boolean)
-        : (finding.evidence || []);
+    const ruleIdForKey = rule?.id || INSIGHT_RULE_ID_FROM_TITLE[finding.ruleTitle] || '';
+    const rawRuleTitle = finding.ruleTitle || rule?.title || '';
+    const rawRuleDesc = rule?.description || '';
+    const ruleTitle = usePeopleCatalog && ruleIdForKey
+        ? peopleText(`review.findings.rules.${ruleIdForKey}.title`, rawRuleTitle)
+        : translate(rawRuleTitle);
+    const ruleDescription = usePeopleCatalog && ruleIdForKey
+        ? peopleText(`review.findings.rules.${ruleIdForKey}.description`, rawRuleDesc)
+        : translate(rawRuleDesc);
 
     const lead = finding.rowLead || {};
     const leadIds = Array.isArray(lead.personIds) && lead.personIds.length
         ? lead.personIds
         : (finding.affectedPersonIds || []);
+    const livePersonNameAt = (index, fallback = '') =>
+    {
+        const id = leadIds[index];
+        const live = id && typeof getPerson === 'function' ? getPerson(id) : null;
+        return live ? resolveInsightPersonDisplayName(live, fallback) : (lead.fallbackNames?.[id] || fallback || '');
+    };
     const resolvedNames = leadIds.map(id =>
     {
         const live = typeof getPerson === 'function' ? getPerson(id) : null;
-        return live ? insightPersonLabel(live) : (lead.fallbackNames?.[id] || '');
+        return live ? resolveInsightPersonDisplayName(live) : (lead.fallbackNames?.[id] || '');
     }).filter(Boolean);
+
+    const summaryParams = finding.summaryTemplate?.params || {};
+    const summaryOverrides = {};
+    if (Object.prototype.hasOwnProperty.call(summaryParams, 'person'))
+    {
+        summaryOverrides.person = livePersonNameAt(0, summaryParams.person);
+    }
+    if (Object.prototype.hasOwnProperty.call(summaryParams, 'parent'))
+    {
+        summaryOverrides.parent = livePersonNameAt(0, summaryParams.parent);
+    }
+    if (Object.prototype.hasOwnProperty.call(summaryParams, 'mother'))
+    {
+        summaryOverrides.mother = livePersonNameAt(0, summaryParams.mother);
+    }
+    if (Object.prototype.hasOwnProperty.call(summaryParams, 'father'))
+    {
+        summaryOverrides.father = livePersonNameAt(0, summaryParams.father);
+    }
+    if (Object.prototype.hasOwnProperty.call(summaryParams, 'child'))
+    {
+        summaryOverrides.child = livePersonNameAt(1, summaryParams.child);
+    }
+    if (Object.prototype.hasOwnProperty.call(summaryParams, 'left'))
+    {
+        summaryOverrides.left = livePersonNameAt(0, summaryParams.left);
+    }
+    if (Object.prototype.hasOwnProperty.call(summaryParams, 'right'))
+    {
+        summaryOverrides.right = livePersonNameAt(1, summaryParams.right);
+    }
+
+    const summary = finding.summaryTemplate
+        ? resolveInsightTemplateText(finding.summaryTemplate, null, summaryOverrides)
+        : (finding.summary || '');
+    const resolveEvidenceOverrides = tpl =>
+    {
+        const p = tpl?.params;
+        if (!p) return null;
+        const overrides = {};
+        if (p.personId && typeof getPerson === 'function')
+        {
+            const live = getPerson(p.personId);
+            if (live) overrides.name = resolveInsightPersonDisplayName(live, p.name || '');
+        }
+        if (p.placeOwnerId && p.placeFieldPath && typeof getPerson === 'function'
+            && typeof peopleDisplayPlaceEvent === 'function')
+        {
+            const liveOwner = getPerson(p.placeOwnerId);
+            if (liveOwner)
+            {
+                overrides.place = peopleDisplayPlaceEvent(
+                    'person',
+                    liveOwner,
+                    p.placeFieldPath,
+                    p.placeId || '',
+                    p.place || ''
+                ) || p.place || '';
+            }
+        }
+        return overrides;
+    };
+    const evidenceLines = Array.isArray(finding.evidenceTemplates)
+        ? finding.evidenceTemplates
+            .map(tpl => resolveInsightTemplateText(tpl, null, resolveEvidenceOverrides(tpl)))
+            .filter(Boolean)
+        : (finding.evidence || []);
+
     const leadTitle = resolvedNames.length
         ? resolvedNames.join(lead.isPair ? ' ↔ ' : ' · ')
         : summary;
-    const roleLabel = lead.roleKey ? translate(lead.roleKey) : '';
+    const roleKeyShort = lead.roleKey ? INSIGHT_ROLE_KEY_MAP[lead.roleKey] : '';
+    const roleLabel = lead.roleKey
+        ? (usePeopleCatalog && roleKeyShort
+            ? peopleText(`review.findings.roles.${roleKeyShort}`, lead.roleKey)
+            : translate(lead.roleKey))
+        : '';
     const subtitle = lead.subtitleTemplate
-        ? resolveInsightTemplateText(lead.subtitleTemplate, translate)
+        ? resolveInsightTemplateText(lead.subtitleTemplate, null)
         : evidenceLines.slice(0, 2).join(' · ');
 
     const rawEnglish = [
@@ -1244,7 +1443,10 @@ function evaluateDuplicatePair(projectId, personA, personB, ctx)
     {
         strongSignals += 1;
         const pName = insightPersonLabel(ctx.peopleById.get(sharedParentIds[0]));
-        evidenceTemplates.push({ key: 'Shared recorded parent ({name})', params: { name: pName } });
+        evidenceTemplates.push({
+            key: 'Shared recorded parent ({name})',
+            params: { name: pName, personId: sharedParentIds[0] }
+        });
     }
 
     const partnersA = ctx.partnersByPerson.get(personA.id);
@@ -1258,7 +1460,10 @@ function evaluateDuplicatePair(projectId, personA, personB, ctx)
     {
         supportingSignals += 1;
         const pName = insightPersonLabel(ctx.peopleById.get(sharedPartnerIds[0]));
-        evidenceTemplates.push({ key: 'Shared partner ({name})', params: { name: pName } });
+        evidenceTemplates.push({
+            key: 'Shared partner ({name})',
+            params: { name: pName, personId: sharedPartnerIds[0] }
+        });
     }
 
     const birthPlaceA = insightNormalizedPlaceKey(personA.birth, ctx.placesById);
@@ -1270,12 +1475,28 @@ function evaluateDuplicatePair(projectId, personA, personB, ctx)
     if (sharedBirthPlace)
     {
         supportingSignals += 1;
-        evidenceTemplates.push({ key: 'Matching birthplace ({place})', params: { place: birthPlaceA } });
+        evidenceTemplates.push({
+            key: 'Matching birthplace ({place})',
+            params: {
+                place: birthPlaceA,
+                placeOwnerId: personA.id,
+                placeFieldPath: 'birth.placeText',
+                placeId: personA.birth?.placeId || ''
+            }
+        });
     }
     else if (sharedDeathPlace)
     {
         supportingSignals += 1;
-        evidenceTemplates.push({ key: 'Matching death place ({place})', params: { place: deathPlaceA } });
+        evidenceTemplates.push({
+            key: 'Matching death place ({place})',
+            params: {
+                place: deathPlaceA,
+                placeOwnerId: personA.id,
+                placeFieldPath: 'death.placeText',
+                placeId: personA.death?.placeId || ''
+            }
+        });
     }
 
     const qualified = strongSignals >= 1 || (supportingSignals >= 2 && givenSim >= 2 && surnameSim >= 2)

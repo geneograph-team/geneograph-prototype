@@ -28,21 +28,22 @@ function normalizeProfileCardSection(value)
 
 function renderProfileHeroName(person, centralPerson)
 {
-    const names = centralPerson?.names;
+    const owner = centralPerson || person;
+    const names = owner?.names;
     const maiden = normalizeNameSegment(
-        names?.maiden
+        peopleDisplayPersonSegment(owner, 'maiden', names?.maiden)
     );
 
     if (!maiden)
     {
-        return escapeHtml(person.name);
+        return escapeHtml(peopleDisplayPersonName(owner) || person.name);
     }
 
     const mainName = [
-        names.prefix,
-        names.first,
-        names.middle,
-        names.last
+        peopleDisplayPersonSegment(owner, 'prefix', names.prefix),
+        peopleDisplayPersonSegment(owner, 'first', names.first),
+        peopleDisplayPersonSegment(owner, 'middle', names.middle),
+        peopleDisplayPersonSegment(owner, 'last', names.last)
     ]
         .map(normalizeNameSegment)
         .filter(Boolean)
@@ -50,7 +51,7 @@ function renderProfileHeroName(person, centralPerson)
         .replace(/\s+/g, ' ');
 
     const suffix = normalizeNameSegment(
-        names.suffix
+        peopleDisplayPersonSegment(owner, 'suffix', names.suffix)
     );
 
     return [
@@ -97,8 +98,8 @@ function renderPeopleProfile(person, centralPerson, context)
                     'profile-hero-photo'
                 )}
 
-              <div class="profile-hero-copy">
-                <h1>
+              <div class="profile-hero-copy" data-i18n-migrated>
+                <h1 data-user-content>
                   ${renderProfileHeroName(person, centralPerson)}
                 </h1>
               </div>
@@ -128,88 +129,70 @@ function renderPeopleProfile(person, centralPerson, context)
                   class="
                     app-chip
                     app-chip--photos
-                  ">
-
-                  ${connected.photos.length}
-                  ${
-                        connected.photos.length === 1
-                            ? 'photo'
-                            : 'photos'
-                    }
+                  "
+                  data-i18n-migrated>
+                  ${escapeHtml(peopleText('profile.photosCount', `${connected.photos.length} ${connected.photos.length === 1 ? 'photo' : 'photos'}`, { count: connected.photos.length }))}
                 </span>
 
                 <span
                   class="
                     app-chip
                     app-chip--files
-                  ">
-
-                  ${connected.archive.length}
-                  ${
-                        connected.archive.length === 1
-                            ? 'file'
-                            : 'files'
-                    }
+                  "
+                  data-i18n-migrated>
+                  ${escapeHtml(peopleText('profile.filesCount', `${connected.archive.length} ${connected.archive.length === 1 ? 'file' : 'files'}`, { count: connected.archive.length }))}
                 </span>
 
                 <span
                   class="
                     app-chip
                     app-chip--notes
-                  ">
-
-                  ${connected.notes.length}
-                  ${
-                        connected.notes.length === 1
-                            ? 'note'
-                            : 'notes'
-                    }
+                  "
+                  data-i18n-migrated>
+                  ${escapeHtml(peopleText('profile.notesCount', `${connected.notes.length} ${connected.notes.length === 1 ? 'note' : 'notes'}`, { count: connected.notes.length }))}
                 </span>
 
                 <span
                   class="
                     app-chip
                     app-chip--places
-                  ">
-
-                  ${placeCount}
-                  ${placeCount === 1 ? 'place' : 'places'}
+                  "
+                  data-i18n-migrated>
+                  ${escapeHtml(peopleText('profile.placesCount', `${placeCount} ${placeCount === 1 ? 'place' : 'places'}`, { count: placeCount }))}
                 </span>
 
                 <span
                   class="
                     app-chip
                     app-chip--events
-                  ">
-
-                  ${eventCount}
-                  ${eventCount === 1 ? 'event' : 'events'}
+                  "
+                  data-i18n-migrated>
+                  ${escapeHtml(peopleText('profile.eventsCount', `${eventCount} ${eventCount === 1 ? 'event' : 'events'}`, { count: eventCount }))}
                 </span>
 
                 <span
                   class="
                     app-chip
                     app-chip--sources
-                  ">
-
-                  ${sourceCount}
-                  ${sourceCount === 1 ? 'source' : 'sources'}
+                  "
+                  data-i18n-migrated>
+                  ${escapeHtml(peopleText('profile.sourcesCount', `${sourceCount} ${sourceCount === 1 ? 'source' : 'sources'}`, { count: sourceCount }))}
                 </span>
               </div>
             </div>
 
-            <div class="profile-hero-actions">
+            <div class="profile-hero-actions" data-i18n-migrated>
               <button class="button primary" type="button" id="profileEditButton">
                 ${icon.edit}
-                Edit profile
+                ${escapeHtml(peopleText('profile.editProfile', 'Edit profile'))}
               </button>
 
               <button
                 class="button secondary control-icon-button profile-hero-more-actions"
                 type="button"
                 id="profileMoreActions"
-                aria-label="More actions"
-                title="More actions"
+                aria-label="${escapeHtml(peopleText('profile.moreActions', 'More actions'))}"
+                title="${escapeHtml(peopleText('profile.moreActions', 'More actions'))}"
                 aria-haspopup="menu"
                 aria-expanded="false">
 
@@ -287,6 +270,11 @@ function renderProfileInfoRowRaw(label, html)
 function renderProfileStatusValue(status)
 {
     const safeStatus = status || 'Unknown';
+    const label = safeStatus === 'Living'
+        ? peopleText('common.living', 'Living')
+        : safeStatus === 'Deceased'
+            ? peopleText('common.deceased', 'Deceased')
+            : peopleText('common.unknown', 'Unknown');
 
     return `
         <span class="profile-status-inline">
@@ -298,7 +286,7 @@ function renderProfileStatusValue(status)
             aria-hidden="true">
           </span>
 
-          ${escapeHtml(safeStatus)}
+          ${escapeHtml(label)}
         </span>
       `;
 }
@@ -313,11 +301,11 @@ function renderProfileCard(person)
     const activeSection = normalizeProfileCardSection(state.peopleProfileEditTab);
 
     return `
-        <article class="profile-card profile-full-card" data-profile-card-root>
+        <article class="profile-card profile-full-card" data-profile-card-root data-i18n-migrated>
           <h3>
-            <span class="section-title">${icon.people} Profile</span>
+            <span class="section-title">${icon.people} ${escapeHtml(peopleText('directory.profile', 'Profile'))}</span>
             <button class="panel-action profile-connected-action" type="button" data-profile-add-fact>
-              ${icon.plus}<span>${escapeHtml(t('Add fact'))}</span>
+              ${icon.plus}<span>${escapeHtml(peopleText('profile.addFact', 'Add fact'))}</span>
             </button>
           </h3>
           <div class="profile-card-body">
@@ -357,8 +345,43 @@ function renderProfileReadOnlyPanelContent(
             centralPerson?.death || person.death
         );
 
-    const deathPlaceLabel =
-        cleanEditFieldValue(person.deathPlace);
+    const birthPlaceDisplay = peopleDisplayPlaceEvent(
+        'person',
+        centralPerson || person,
+        'birth.placeText',
+        centralPerson?.birth?.placeId || person.birthPlaceId,
+        person.birthPlace || ''
+    );
+
+    const deathPlaceDisplay = peopleDisplayPlaceEvent(
+        'person',
+        centralPerson || person,
+        'death.placeText',
+        centralPerson?.death?.placeId,
+        cleanEditFieldValue(person.deathPlace)
+    );
+
+    const bapm = personEventByTag(centralPerson, 'BAPM');
+    const baptismPlaceDisplay = bapm
+        ? peopleDisplayPlaceEvent(
+            'person',
+            centralPerson,
+            bapm.id ? `events.${bapm.id}.placeText` : '',
+            bapm.placeId,
+            cleanEditFieldValue(details.baptismPlace)
+        )
+        : cleanEditFieldValue(details.baptismPlace);
+
+    const buri = personEventByTag(centralPerson, 'BURI');
+    const burialPlaceDisplay = buri && (buri.placeId || buri.placeText)
+        ? (peopleDisplayPlaceEvent(
+            'person',
+            centralPerson,
+            buri.id ? `events.${buri.id}.placeText` : '',
+            buri.placeId,
+            cleanEditFieldValue(details.burialPlace)
+        ) || cleanEditFieldValue(details.burialPlace))
+        : cleanEditFieldValue(details.burialPlace);
 
     if (activeSection === 'education' || activeSection === 'work')
     {
@@ -371,12 +394,30 @@ function renderProfileReadOnlyPanelContent(
     }
 
     const religion = normalizeReligionValue(details.religion);
+    const isStandardReligion = RELIGION_VALUES.includes(religion);
+    const religionDisplay = religion === DEFAULT_RELIGION
+        ? ''
+        : isStandardReligion
+            ? peopleText(`facts.religions.${religion.toLowerCase()}`, religion)
+            : religion;
     const additionalRows = [
-        ['Alternative names', details.alternativeNames, { fullValue: true, userContent: true }],
-        ['Religion', religion === DEFAULT_RELIGION ? '' : religion],
-        ['Baptism date', profileDetailDateLabel(details.baptismDate, '')],
-        ['Baptism place', cleanEditFieldValue(details.baptismPlace), { fullValue: true }]
+        [peopleText('facts.alternativeNames', 'Alternative names'), details.alternativeNames, { fullValue: true, userContent: true }],
+        [peopleText('facts.religion', 'Religion'), religionDisplay, isStandardReligion ? {} : { fullValue: true, userContent: true }],
+        [peopleText('profile.baptismDate', 'Baptism date'), profileDetailDateLabel(details.baptismDate, '')],
+        [peopleText('facts.baptismPlace', 'Baptism place'), baptismPlaceDisplay, { fullValue: true, userContent: true }]
     ].filter(([, value]) => value);
+
+    const firstDisplay = peopleDisplayPersonSegment(centralPerson, 'first', name.first) || '-';
+    const lastDisplay = peopleDisplayPersonSegment(centralPerson, 'last', name.surname) || '-';
+    const patronymDisplay = peopleDisplayPersonSegment(centralPerson, 'middle', name.patronym) || '-';
+    const maidenDisplay = peopleDisplayPersonSegment(centralPerson, 'maiden', details.maidenName) || '-';
+    const prefixDisplay = peopleDisplayPersonSegment(centralPerson, 'prefix', details.prefix) || '-';
+    const suffixDisplay = peopleDisplayPersonSegment(centralPerson, 'suffix', details.suffix) || '-';
+    const genderLabel = isFemale
+        ? peopleText('common.female', 'Female')
+        : person.gender === 'male'
+            ? peopleText('common.male', 'Male')
+            : peopleText('common.unknown', 'Unknown');
 
     return `
         <div
@@ -387,98 +428,94 @@ function renderProfileReadOnlyPanelContent(
           ">
 
           <section class="profile-info-block">
-            <h4>${escapeHtml(t('Identity'))}</h4>
+            <h4>${escapeHtml(peopleText('profile.identity', 'Identity'))}</h4>
             ${renderProfileInfoRow(
-                'Gender',
-                isFemale
-                    ? 'Female'
-                    : person.gender === 'male'
-                        ? 'Male'
-                        : 'Unknown'
+                peopleText('common.gender', 'Gender'),
+                genderLabel
             )}
             ${renderProfileInfoRow(
-                'First name',
-                name.first || '-', { fullValue: true }
+                peopleText('editor.firstName', 'First name'),
+                firstDisplay, { fullValue: true, userContent: true }
             )}
 
             ${renderProfileInfoRow(
-                'Last name',
-                name.surname || '-', { fullValue: true }
+                peopleText('editor.lastName', 'Last name'),
+                lastDisplay, { fullValue: true, userContent: true }
             )}
 
             ${renderProfileInfoRow(
-                'Patronym',
-                name.patronym || '-', { fullValue: true }
+                peopleText('profile.patronym', 'Patronym'),
+                patronymDisplay, { fullValue: true, userContent: true }
             )}
 
             ${isFemale
                 ? renderProfileInfoRow(
-                    'Maiden name',
-                    details.maidenName || '-', { fullValue: true }
+                    peopleText('editor.maidenName', 'Maiden name'),
+                    maidenDisplay, { fullValue: true, userContent: true }
                 )
                 : ''}
 
             ${renderProfileInfoRow(
-                'Prefix',
-                details.prefix || '-', { fullValue: true }
+                peopleText('facts.prefix', 'Prefix'),
+                prefixDisplay, { fullValue: true, userContent: true }
             )}
 
             ${renderProfileInfoRow(
-                'Suffix',
-                details.suffix || '-', { fullValue: true }
+                peopleText('facts.suffix', 'Suffix'),
+                suffixDisplay, { fullValue: true, userContent: true }
             )}
           </section>
 
           <section class="profile-info-block">
-            <h4>${escapeHtml(t('Vital records'))}</h4>
+            <h4>${escapeHtml(peopleText('profile.vitalRecords', 'Vital records'))}</h4>
 
             ${renderProfileInfoRowRaw(
-                'Living status',
+                peopleText('profile.livingStatus', 'Living status'),
                 renderProfileStatusValue(
                     person.living || 'Unknown'
                 )
             )}
             
             ${renderProfileInfoRow(
-                'Birth date',
+                peopleText('profile.birthDate', 'Birth date'),
                 birthLabel || '-'
             )}
 
             ${renderProfileInfoRow(
-                'Birth place',
-                person.birthPlace || '-', { fullValue: true }
+                peopleText('common.birthPlace', 'Birth place'),
+                birthPlaceDisplay || '-', { fullValue: true, userContent: true }
             )}
 
             ${isDeceased
                 ? `
                 ${renderProfileInfoRow(
-                    'Death date',
+                    peopleText('profile.deathDate', 'Death date'),
                     deathLabel || '-'
                 )}
 
                 ${renderProfileInfoRow(
-                    'Death place',
-                    deathPlaceLabel || '-', { fullValue: true }
+                    peopleText('common.deathPlace', 'Death place'),
+                    deathPlaceDisplay || '-', { fullValue: true, userContent: true }
                 )}
 
                 ${renderProfileInfoRow(
-                    'Death reason',
-                    details.deathReason || '-'
+                    peopleText('profile.deathReason', 'Death reason'),
+                    details.deathReason || '-', { fullValue: true, userContent: true }
                 )}
 
                 ${renderProfileInfoRow(
-                    'Burial place',
-                    details.burialPlace || '-', { fullValue: true }
+                    peopleText('facts.burialPlace', 'Burial place'),
+                    burialPlaceDisplay || '-', { fullValue: true, userContent: true }
                 )}
               `
                 : ''}
           </section>
 
           <section class="profile-info-block">
-            <h4>${escapeHtml(t('Additional information'))}</h4>
+            <h4>${escapeHtml(peopleText('profile.additionalInformation', 'Additional information'))}</h4>
             ${additionalRows.length
                 ? additionalRows.map(([label, value, options]) => renderProfileInfoRow(label, value, options)).join('')
-                : `<p class="panel-muted">${escapeHtml(t('Not recorded'))}</p>`}
+                : `<p class="panel-muted">${escapeHtml(peopleText('profile.notRecorded', 'Not recorded'))}</p>`}
           </section>
         </div>
       `;
@@ -488,12 +525,18 @@ function renderProfileCardTabs(activeSection)
 {
     const active =
         normalizeProfileCardSection(activeSection);
+    const sectionKeyMap = {
+        main: 'mainInformation',
+        education: 'education',
+        work: 'work',
+        other: 'other'
+    };
 
     return `
         <div
           class="profile-card-tabs"
           role="tablist"
-          aria-label="Profile card sections">
+          aria-label="${escapeHtml(peopleText('profile.cardSectionsLabel', 'Profile card sections'))}">
 
           ${PROFILE_CARD_SECTIONS.map(section =>
             {
@@ -523,7 +566,7 @@ function renderProfileCardTabs(activeSection)
                 data-profile-card-tab="${
                     escapeHtml(section.id)
                 }">
-                ${escapeHtml(section.label)}
+                ${escapeHtml(peopleText(`profile.${sectionKeyMap[section.id] || 'mainInformation'}`, section.label))}
               </button>
             `;
             }).join('')}
@@ -586,7 +629,7 @@ function profileConnectedPlaceEventLabel(
         || cleanEditFieldValue(
             event?.type
         )
-        || t('Event')
+        || peopleText('profile.event', 'Event')
     );
 }
 
@@ -615,12 +658,12 @@ function profileConnectedPlaceMeta(
         visibleLabels.join(' · '),
 
         remainingCount > 0
-            ? `+${remainingCount} ${t('more')}`
+            ? `+${remainingCount} ${peopleText('common.more', 'more')}`
             : ''
     ]
         .filter(Boolean)
         .join(' · ')
-        || t('Linked event');
+        || peopleText('profile.linkedEvent', 'Linked event');
 }
 
 function getProfileConnectedPlaces(person, events = getEventsForPerson(person.id))
@@ -686,10 +729,14 @@ function getProfileConnectedPlaces(person, events = getEventsForPerson(person.id
             events: group.events,
 
             title:
-            placeDisplayText(
-                group.place
+            peopleDisplayPlaceEvent(
+                'place',
+                group.place,
+                'name',
+                group.place?.id || '',
+                group.place?.name || placeDisplayText(group.place)
             )
-            || t('Unnamed place'),
+            || peopleText('common.unnamedPlace', 'Unnamed place'),
 
             meta:
             profileConnectedPlaceMeta(
@@ -735,11 +782,17 @@ function profileConnectedRecords(person, eventPlaces = getProfileConnectedPlaces
     {
         if (place.projectId !== person.projectId || knownPlaces.has(place.id)) continue;
         if (!placeFields.some(field => recordHasPlaceReference(field, place.id))) continue;
-        places.push({ id: place.id, record: place, title: placeDisplayText(place) || t('Unnamed place'), meta: placeCountry(place), events: [] });
+        places.push({
+            id: place.id,
+            record: place,
+            title: peopleDisplayPlaceEvent('place', place, 'name', place.id, place.name || placeDisplayText(place)) || peopleText('common.unnamedPlace', 'Unnamed place'),
+            meta: placeCountry(place),
+            events: []
+        });
     }
     return {
         photos: getPhotosForPerson(person.id).map(photo => ({
-            id: photo.id, record: photo, title: photo.title || photo.filename || t('Photo'),
+            id: photo.id, record: photo, title: photo.title || photo.filename || peopleText('profile.photo', 'Photo'),
             date: formatPhotoDate(photo),
             albumNames: albums.filter(album => (photo.albumIds || []).includes(album.id)).map(album => album.name)
         })),
@@ -782,8 +835,8 @@ function profileConnectedSelection(person, records)
 
 function renderProfileConnectedCube(person, records)
 {
-    return `<section class="profile-connected-cube profile-connected-card" data-profile-connected-explorer>
-        <h3 class="profile-connected-head"><span class="profile-connected-title"><span class="profile-connected-icon">${icon.link}</span>${escapeHtml(t('Connected records'))}</span></h3>
+    return `<section class="profile-connected-cube profile-connected-card" data-profile-connected-explorer data-i18n-migrated>
+        <h3 class="profile-connected-head"><span class="profile-connected-title"><span class="profile-connected-icon">${icon.link}</span>${escapeHtml(peopleText('profile.connectedRecords', 'Connected records'))}</span></h3>
         <div data-profile-connected-content>${renderProfileConnectedContent(person, records)}</div>
     </section>`;
 }
@@ -791,12 +844,25 @@ function renderProfileConnectedCube(person, records)
 function renderProfileConnectedContent(person, records = profileConnectedRecords(person))
 {
     const view = profileConnectedSelection(person, records);
+    const categoryKeyMap = {
+        photos: 'profile.photos',
+        archive: 'profile.archive',
+        notes: 'profile.notes',
+        places: 'profile.places',
+        sources: 'common.sources'
+    };
+    const addActionKeyMap = {
+        'Add photos': 'relationships.addPhotos',
+        'Add files': 'profile.addFiles',
+        'Add note': 'relationships.addNote',
+        'Add sources': 'profile.addSources'
+    };
     if (!view.kind)
     {
         return `<div class="profile-connected-empty">
-            <p>${escapeHtml(t('No connected records'))}</p>
+            <p>${escapeHtml(peopleText('profile.noConnectedRecords', 'No connected records'))}</p>
             <div>${profileConnectedCategories.slice(0, 3).map(([, , , label, action]) =>
-                `<button class="button secondary" type="button" data-profile-resource-action="${action}">${icon.plus}${escapeHtml(t(label))}</button>`).join('')}</div>
+                `<button class="button secondary" type="button" data-profile-resource-action="${action}">${icon.plus}${escapeHtml(peopleText(addActionKeyMap[label] || '', label))}</button>`).join('')}</div>
         </div>`;
     }
     const selected = records[view.kind][view.index];
@@ -808,9 +874,9 @@ function renderProfileConnectedContent(person, records = profileConnectedRecords
             return `<section class="profile-connected-category">
                 <div class="profile-connected-category-head">
                     <button type="button" class="panel-action" data-profile-category="${key}" aria-expanded="${expanded}" aria-controls="profile-connected-${key}">
-                        ${icon.chevron}${escapeHtml(t(label))}<span>${records[key].length}</span>
+                        ${icon.chevron}${escapeHtml(peopleText(categoryKeyMap[key] || '', label))}<span>${records[key].length}</span>
                     </button>
-                    ${expanded && action ? `<button type="button" class="panel-action" data-profile-resource-action="${action}" aria-label="${escapeHtml(t(addLabel))}">${renderPanelButtonLabel(icon.plus, 'Add')}</button>` : ''}
+                    ${expanded && action ? `<button type="button" class="panel-action" data-profile-resource-action="${action}" aria-label="${escapeHtml(peopleText(addActionKeyMap[addLabel] || '', addLabel))}">${renderPanelButtonLabel(icon.plus, peopleText('common.add', 'Add'))}</button>` : ''}
                 </div>
                 <div id="profile-connected-${key}" ${expanded ? '' : 'hidden'}>
                 <div class="profile-connected-records${key === 'photos' ? ' is-photo-grid' : ''}">
@@ -818,21 +884,21 @@ function renderProfileConnectedContent(person, records = profileConnectedRecords
                     `<button type="button" class="profile-connected-record" data-profile-record-kind="${key}" data-profile-record-id="${escapeHtml(item.id)}"
                         aria-pressed="${view.kind === key && view.id === item.id}" title="${escapeHtml(item.title)}">
                         <span class="profile-connected-record-icon">${key === 'photos' ? renderPhotoThumbnail(item.record) : renderProfileConnectedIcon(key, item.record, glyph)}</span>
-                        <span class="profile-connected-record-copy"><strong>${escapeHtml(item.title)}</strong>${key !== 'photos' && item.meta ? `<small>${escapeHtml(item.meta)}</small>` : ''}</span>
+                        <span class="profile-connected-record-copy"><strong data-user-content>${escapeHtml(item.title)}</strong>${key !== 'photos' && item.meta ? `<small>${escapeHtml(item.meta)}</small>` : ''}</span>
                     </button>`).join('') : ''}
                 </div>
-                ${expanded && limit < records[key].length ? `<button class="panel-action" type="button" data-profile-more-records="${key}">${escapeHtml(t('Show more'))}</button>` : ''}
+                ${expanded && limit < records[key].length ? `<button class="panel-action" type="button" data-profile-more-records="${key}">${escapeHtml(peopleText('common.showMore', 'Show more'))}</button>` : ''}
                 </div>
             </section>`;
         }).join('')}</div>
-        <section class="profile-connected-preview" aria-label="${escapeHtml(t('Preview'))}">
+        <section class="profile-connected-preview" aria-label="${escapeHtml(peopleText('profile.preview', 'Preview'))}">
             <div class="profile-connected-preview-head">
                 <h4 data-user-content title="${escapeHtml(selected.title)}">${escapeHtml(selected.title)}</h4>
                 <div class="profile-connected-preview-actions">
-                    ${view.kind !== 'places' ? `<button type="button" class="control-icon-button" data-profile-view-record aria-label="${escapeHtml(t('Open full view'))}" title="${escapeHtml(t('Open full view'))}">${icon.expand}</button>` : ''}
-                    <button type="button" class="control-icon-button" data-profile-edit-record aria-label="${escapeHtml(t('Edit'))}" title="${escapeHtml(t('Edit'))}">${icon.edit}</button>
-                    ${view.kind === 'places' ? `<button type="button" class="panel-action" data-profile-view-place>${renderPanelButtonLabel(icon.mapPin, 'Show on map')}</button>` : ''}
-                    ${view.kind !== 'places' ? `<button type="button" class="control-icon-button" data-profile-unlink-record aria-label="${escapeHtml(t('Unlink from person'))}" title="${escapeHtml(t('Unlink from person'))}">${icon.unlink}</button>` : ''}
+                    ${view.kind !== 'places' ? `<button type="button" class="control-icon-button" data-profile-view-record aria-label="${escapeHtml(peopleText('profile.openFullView', 'Open full view'))}" title="${escapeHtml(peopleText('profile.openFullView', 'Open full view'))}">${icon.expand}</button>` : ''}
+                    <button type="button" class="control-icon-button" data-profile-edit-record aria-label="${escapeHtml(peopleText('common.edit', 'Edit'))}" title="${escapeHtml(peopleText('common.edit', 'Edit'))}">${icon.edit}</button>
+                    ${view.kind === 'places' ? `<button type="button" class="panel-action" data-profile-view-place>${renderPanelButtonLabel(icon.mapPin, peopleText('profile.showOnMap', 'Show on map'))}</button>` : ''}
+                    ${view.kind !== 'places' ? `<button type="button" class="control-icon-button" data-profile-unlink-record aria-label="${escapeHtml(peopleText('profile.unlinkFromPerson', 'Unlink from person'))}" title="${escapeHtml(peopleText('profile.unlinkFromPerson', 'Unlink from person'))}">${icon.unlink}</button>` : ''}
                 </div>
             </div>
             <div class="profile-connected-preview-body">
@@ -847,7 +913,7 @@ function openProfileConnectedRecordEditor(person, kind, recordId)
     const item = profileConnectedRecords(person)[kind]?.find(record => record.id === recordId);
     if (!item?.record || item.record.projectId !== person.projectId)
     {
-        showToast(t('The connected record is no longer available.'));
+        showToast(peopleText('profile.connectedRecordUnavailable', 'The connected record is no longer available.'));
         return;
     }
 
@@ -903,7 +969,7 @@ function renderProfileConnectedIcon(kind, record, glyph)
 function renderProfileConnectedRecord(kind, item, full = false)
 {
     const record = item.record;
-    const paragraph = text => text ? `<p>${escapeHtml(text)}</p>` : '';
+    const paragraph = (text, userContent = false) => text ? `<p${userContent ? ' data-user-content' : ''}>${escapeHtml(text)}</p>` : '';
     const meta = paragraph(item.meta);
     if (kind === 'photos')
     {
@@ -911,23 +977,25 @@ function renderProfileConnectedRecord(kind, item, full = false)
             <div class="profile-connected-media-details">
                 ${record.caption || item.date || item.albumNames.length ? `
                 <dl class="archive-file-read-list archive-source-read-list profile-connected-photo-details">
-                    ${record.caption ? `<div class="archive-file-read-row"><dt>${escapeHtml(t('Description'))}</dt><dd data-user-content>${escapeHtml(record.caption)}</dd></div>` : ''}
-                    ${item.date ? `<div class="archive-file-read-row"><dt>${escapeHtml(t('Date'))}</dt><dd>${escapeHtml(item.date)}</dd></div>` : ''}
-                    ${item.albumNames.length ? `<div class="archive-file-read-row"><dt>${escapeHtml(t('Albums'))}</dt><dd>${item.albumNames.map(name => `<span class="profile-connected-album" data-user-content>${escapeHtml(name)}</span>`).join('')}</dd></div>` : ''}
+                    ${record.caption ? `<div class="archive-file-read-row"><dt>${escapeHtml(peopleText('common.description', 'Description'))}</dt><dd data-user-content>${escapeHtml(record.caption)}</dd></div>` : ''}
+                    ${item.date ? `<div class="archive-file-read-row"><dt>${escapeHtml(peopleText('common.date', 'Date'))}</dt><dd>${escapeHtml(item.date)}</dd></div>` : ''}
+                    ${item.albumNames.length ? `<div class="archive-file-read-row"><dt>${escapeHtml(peopleText('profile.albums', 'Albums'))}</dt><dd>${item.albumNames.map(name => `<span class="profile-connected-album" data-user-content>${escapeHtml(name)}</span>`).join('')}</dd></div>` : ''}
                 </dl>` : ''}
             </div>`;
     }
     if (kind === 'archive')
     {
         const image = archiveImageExtensions.has(archiveDocumentExtension(record.name)) && archiveImageSource(record);
+        const typeLabel = typeof archiveFileTypeLabel === 'function' ? archiveFileTypeLabel(record) : '';
+        const localizedType = typeLabel && typeof t === 'function' ? t(typeLabel) : typeLabel;
         const details = `<div class="profile-connected-media-details">
-            <p class="profile-connected-file-meta">${escapeHtml([record.size, t(archiveFileTypeLabel(record))].filter(Boolean).join(' · '))}</p>
-            ${paragraph(record.description)}
+            <p class="profile-connected-file-meta">${escapeHtml([record.size, localizedType].filter(Boolean).join(' · '))}</p>
+            ${paragraph(record.description, true)}
         </div>`;
         if (archiveCanViewFile(record) && !image)
         {
             return `<div data-document-tools hidden></div>
-                <div class="archive-document-body" data-document-body>${paragraph(t('Loading document…'))}</div>
+                <div class="archive-document-body" data-document-body>${paragraph(peopleText('common.loadingDocument', 'Loading document…'))}</div>
                 ${details}`;
         }
         const badge = renderProfileArchiveBadge(record);
@@ -935,12 +1003,12 @@ function renderProfileConnectedRecord(kind, item, full = false)
             ? `<div class="profile-connected-file-media">${renderPhotoThumbnail({ src: image }, { className: 'profile-connected-media', label: item.title })}${badge}</div>`
             : badge;
         return `${media}
-            ${details}${!image ? paragraph(archiveDocumentLabel('No in-app viewer is available for this file.', 'Этот файл пока нельзя открыть в приложении.')) : ''}`;
+            ${details}${!image ? paragraph(peopleText('profile.noInAppViewer', 'No in-app viewer is available for this file.')) : ''}`;
     }
     if (kind === 'notes')
     {
         const body = record.body || (record.bodyDelta?.ops || []).map(op => typeof op.insert === 'string' ? op.insert : '').join('');
-        return `<div class="profile-connected-note" data-profile-note-content data-user-content>${escapeHtml(body || t('No note content'))}</div>${meta}`;
+        return `<div class="profile-connected-note" data-profile-note-content data-user-content>${escapeHtml(body || peopleText('profile.noNoteContent', 'No note content'))}</div>${meta}`;
     }
     if (kind === 'places')
     {
@@ -949,14 +1017,14 @@ function renderProfileConnectedRecord(kind, item, full = false)
         const canLoadMap = point && placesMapAdapter.supportedProtocol();
         return `<div class="profile-connected-map-preview">
             <div class="profile-connected-map-fallback" data-profile-map-status>${icon.mapPin}
-                <span>${escapeHtml(t(canLoadMap ? 'Loading map…' : point ? 'Map preview unavailable' : 'No coordinates'))}</span>
+                <span>${escapeHtml(canLoadMap ? peopleText('profile.loadingMap', 'Loading map…') : point ? peopleText('profile.mapPreviewUnavailable', 'Map preview unavailable') : peopleText('profile.noCoordinates', 'No coordinates'))}</span>
             </div>
             ${canLoadMap ? '<div class="profile-connected-map" data-profile-place-map></div>' : ''}
         </div>
         <div class="profile-connected-media-details">
             ${paragraph(point?.join(', '))}
-            ${paragraph([...new Set(details)].join(' · '))}
-            ${paragraph(record.description || record.notes)}
+            ${paragraph([...new Set(details)].join(' · '), true)}
+            ${paragraph(record.description || record.notes, true)}
             ${full && item.events.length ? `<ul>${item.events.map(event => `<li>${escapeHtml([profileConnectedPlaceEventLabel(event), formatGenealogyDateLabel(event.date)].filter(Boolean).join(' · '))}</li>`).join('')}</ul>` : ''}
         </div>`;
     }
@@ -965,11 +1033,11 @@ function renderProfileConnectedRecord(kind, item, full = false)
         ...sourceLinksForSource(record.id, null, record.projectId).map(link =>
         {
             const target = sourceTargetRecord(link.targetType, link.targetId, record.projectId);
-            return formatPersonFullName(target) || target?.title || target?.name;
+            return target?.names ? peopleDisplayPersonName(target) : (target?.title || target?.name);
         }).filter(Boolean)
     ];
     return `${renderArchiveSourceDetails(record, localizedSourceCategoryLabel(record.category), { allowPlaceNavigation: false })}
-        ${full && references.length ? `<h4>${escapeHtml(t('References'))}</h4><ul>${[...new Set(references)].map(reference => `<li>${escapeHtml(reference)}</li>`).join('')}</ul>` : ''}`;
+        ${full && references.length ? `<h4>${escapeHtml(peopleText('profile.references', 'References'))}</h4><ul>${[...new Set(references)].map(reference => `<li data-user-content>${escapeHtml(reference)}</li>`).join('')}</ul>` : ''}`;
 }
 
 function renderProfileArchiveBadge(file)
@@ -996,7 +1064,7 @@ async function mountProfileConnectedMap(host, place)
     {
         cleanup();
         host.hidden = true;
-        if (status) status.querySelector('span').textContent = t('Map preview unavailable');
+        if (status) status.querySelector('span').textContent = peopleText('profile.mapPreviewUnavailable', 'Map preview unavailable');
     };
     try
     {
@@ -1074,15 +1142,15 @@ function openProfileConnectedViewer(person, explorer)
     const records = profileConnectedRecords(person)[category];
     if (!records?.length) return;
     const scrollTop = main.scrollTop;
-    openModal(`<div class="modal profile-connected-viewer" role="dialog" aria-modal="true" aria-labelledby="profile-connected-viewer-title">
+    openModal(`<div class="modal profile-connected-viewer" role="dialog" aria-modal="true" aria-labelledby="profile-connected-viewer-title" data-i18n-migrated>
         <div class="modal-header"><h2 id="profile-connected-viewer-title" data-user-content></h2>
-            <button class="close-button" type="button" data-close aria-label="${escapeHtml(t('Close'))}">${icon.close}</button>
+            <button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close', 'Close'))}">${icon.close}</button>
         </div>
         <div class="modal-body" data-profile-viewer-body></div>
         <div class="modal-footer">
-            <button class="button secondary" type="button" data-profile-viewer-step="-1">${escapeHtml(t('Previous record'))}</button>
+            <button class="button secondary" type="button" data-profile-viewer-step="-1">${escapeHtml(peopleText('profile.previousRecord', 'Previous record'))}</button>
             <span data-profile-viewer-count role="status"></span>
-            <button class="button secondary" type="button" data-profile-viewer-step="1">${escapeHtml(t('Next record'))}</button>
+            <button class="button secondary" type="button" data-profile-viewer-step="1">${escapeHtml(peopleText('profile.nextRecord', 'Next record'))}</button>
         </div>
     </div>`);
     const modal = modalBackdrop.querySelector('.profile-connected-viewer');
@@ -1101,8 +1169,7 @@ function openProfileConnectedViewer(person, explorer)
         previous.disabled = index === 0;
         next.disabled = index === records.length - 1;
         modal.querySelector('[data-profile-viewer-count]').textContent =
-            t('{current} of {total}').replace('{current}', index + 1).replace('{total}', records.length);
-        localizeUI(content);
+            peopleText('common.ofTotal', `${index + 1} of ${records.length}`, { current: index + 1, total: records.length });
         mountProfileConnectedContent(content, category, item);
     };
     [previous, next].forEach(button => button.addEventListener('click', () =>
@@ -1120,7 +1187,6 @@ function openProfileConnectedViewer(person, explorer)
         view.id = records[index].id;
         view.expanded.add(category);
         explorer.querySelector('[data-profile-connected-content]').innerHTML = renderProfileConnectedContent(person);
-        localizeUI(explorer);
         mountProfileConnectedPreview(explorer);
         explorer.querySelector('[data-profile-view-record]')?.focus({ preventScroll: true });
         main.scrollTop = scrollTop;
@@ -1183,7 +1249,7 @@ function bindProfileConnectedExplorer(person)
             if (profileResourceAction === 'add-note') openPersonNotesModal(person.id, 'profile');
             if (profileResourceAction === 'add-sources') openSourcesForTargetModal({
                 targetType: 'person', targetId: person.id, projectId: person.projectId,
-                title: 'Add sources', subtitle: formatPersonFullName(person) || person.name,
+                title: peopleText('profile.addSources', 'Add sources'), subtitle: peopleDisplayPersonName(person) || person.name,
                 afterSave: renderAfterPersonConnectedResourcesChanged
             });
             return;
@@ -1209,7 +1275,6 @@ function bindProfileConnectedExplorer(person)
         }
         else return;
         explorer.querySelector('[data-profile-connected-content]').innerHTML = renderProfileConnectedContent(person);
-        localizeUI(explorer);
         mountProfileConnectedPreview(explorer);
         explorer.querySelector(focus)?.focus({ preventScroll: true });
     });
@@ -1223,15 +1288,15 @@ function renderProfileCompactTimeline(person, events)
     return `
         <section
           class="profile-compact-timeline profile-connected-card"
-          aria-label="Timeline">
+          aria-label="${escapeHtml(peopleText('profile.timeline', 'Timeline'))}">
 
-          <h3 class="profile-connected-head profile-timeline-head">
+          <h3 class="profile-connected-head profile-timeline-head" data-i18n-migrated>
             <span class="profile-connected-title">
               <span class="profile-connected-icon">
                 ${icon.clock}
               </span>
 
-              <span>Timeline</span>
+              <span>${escapeHtml(peopleText('profile.timeline', 'Timeline'))}</span>
             </span>
 
           </h3>
@@ -1248,9 +1313,9 @@ function renderProfileFamilyHub(person, familyIndex)
     return `
         <section
           class="profile-side-card profile-family-hub"
-          aria-label="Family relationships">
+          aria-label="${escapeHtml(peopleText('profile.familyRelationships', 'Family relationships'))}">
 
-          <h3 class="profile-family-head">
+          <h3 class="profile-family-head" data-i18n-migrated>
             <span class="section-title profile-family-title">
               <span
                 class="profile-family-title-icon"
@@ -1258,11 +1323,11 @@ function renderProfileFamilyHub(person, familyIndex)
                 ${icon.peoplegroup}
               </span>
 
-              <span>Family</span>
+              <span>${escapeHtml(peopleText('common.family', 'Family'))}</span>
             </span>
 
             <button class="panel-action profile-connected-action" type="button" data-profile-add-relative aria-haspopup="dialog" aria-expanded="false">
-              ${icon.plus}<span>${escapeHtml(t('Add relative'))}</span>
+              ${icon.plus}<span>${escapeHtml(peopleText('profile.addRelative', 'Add relative'))}</span>
             </button>
           </h3>
 
@@ -1510,7 +1575,6 @@ function bindPeopleProfileControls(person)
         const direction = step.dataset.profileFactStep;
         const hadFocus = document.activeElement === step;
         panel.innerHTML = renderRepeatableFactReadOnly(person, tag, step.dataset.profileFactId);
-        localizeUI(panel);
         if (hadFocus)
         {
             const nextFocus = panel.querySelector(`[data-profile-fact-step="${direction}"]:enabled`)

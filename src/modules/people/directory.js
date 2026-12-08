@@ -152,27 +152,33 @@ function peopleBirthPlaceFilterOptions()
             ]) =>
             {
                 const place =
-                    sampleData.places
-                        .find(item =>
-                            item.id === placeId
-                        );
+                    typeof getPlace === 'function'
+                        ? getPlace(placeId)
+                        : sampleData.places.find(item => item.id === placeId);
+                const fallbackLabel = cleanEditFieldValue(getPlaceDisplay(placeId));
+                const displayLabel = peopleDisplayPlaceEvent(
+                    'place',
+                    place,
+                    'name',
+                    placeId,
+                    place?.name || fallbackLabel
+                ) || fallbackLabel;
 
                 return {
                     value:
                 placeId,
 
                     label:
-                getPlaceDisplay(
-                    placeId
-                ),
-                    recordKind: 'place', records: [place],
+                displayLabel,
+                    recordKind: 'place', records: place ? [place] : [],
 
                     keywords:
                 [
+                    fallbackLabel,
                     ...(place
                         ?.alternativeNames
                     || [])
-                ],
+                ].filter(Boolean),
 
                     count
                 };
@@ -210,8 +216,8 @@ function peopleBirthPlaceFilterOptions()
     return options.sort(
         (left, right) =>
             collator.compare(
-                left.localize ? translateText(left.label) : left.label,
-                right.localize ? translateText(right.label) : right.label
+                left.localize ? peopleText('filters.unknownBirthPlace', left.label) : left.label,
+                right.localize ? peopleText('filters.unknownBirthPlace', right.label) : right.label
             )
     );
 }
@@ -543,7 +549,14 @@ function peopleSavedViewText(view, field)
 {
     const value = view?.[field] || '';
     const original = field === 'name' ? view?.sampleName : view?.sampleDescription;
-    return original && value === original ? translateText(value) : value;
+    const isSampleOwner = view?.projectId === 'p1'
+        && (typeof isBuiltInSampleProject !== 'function' || isBuiltInSampleProject(view.projectId));
+    if (isSampleOwner && original && value === original)
+    {
+        const group = field === 'name' ? 'builtInViewNames' : 'builtInViewDescriptions';
+        return peopleText(`filters.${group}.${view.id}`, value);
+    }
+    return value;
 }
 
 function peopleProjectSavedViews()
@@ -567,7 +580,18 @@ function peopleDirectoryContext(projectId = currentProjectId())
         const placeLabel = event =>
         {
             const id = event?.placeId;
-            if (id && !placeLabels.has(id)) placeLabels.set(id, cleanEditFieldValue(getPlaceDisplay(id)));
+            if (id && !placeLabels.has(id))
+            {
+                const place = typeof getPlace === 'function' ? getPlace(id) : null;
+                const label = place
+                    ? cleanEditFieldValue(
+                        typeof localizedBuiltInSampleField === 'function'
+                            ? localizedBuiltInSampleField('place', place, 'name', { projectId: place.projectId, currentValue: place.name || '' })
+                            : (place.name || '')
+                    )
+                    : cleanEditFieldValue(getPlaceDisplay(id));
+                placeLabels.set(id, label);
+            }
             return placeLabels.get(id) || cleanEditFieldValue(event?.placeText);
         };
 
@@ -584,17 +608,41 @@ function peopleDirectoryContext(projectId = currentProjectId())
 
         const records = people.eligible.map(person =>
         {
+            const baseRecord = toPeopleQueryRecord(person, labels, placeLabel);
+            const displayName = peopleDisplayPersonName(person) || baseRecord.name;
+            const displayBirthPlace = person.birth?.placeId
+                ? baseRecord.birthPlace
+                : peopleDisplayPlaceEvent('person', person, 'birth.placeText', '', baseRecord.birthPlace);
             const record = {
-                ...toPeopleQueryRecord(person, labels, placeLabel),
+                ...baseRecord,
+                name: displayName,
+                first: peopleDisplayPersonSegment(person, 'first', person.names?.first || '') || baseRecord.first,
+                birthPlace: displayBirthPlace,
                 birthFact: person.birth,
                 sourceCount: sourceIdsByPerson.get(person.id)?.size || 0
             };
             const sourceStatus = getPeopleSourceStatus(record);
-            const localizedMeta = state.language === 'ru' && typeof translateText === 'function'
-                ? [record.relation, record.living, sourceStatus].filter(Boolean).map(val => translateText(String(val)))
-                : [];
-            record.personSearchText = personSearchHaystack(person, [record.name, record.birthPlace,
-                record.relation, record.living, sourceStatus, ...localizedMeta]);
+            const localizedLiving = record.living === 'Living'
+                ? peopleText('common.living', 'Living')
+                : record.living === 'Deceased'
+                    ? peopleText('common.deceased', 'Deceased')
+                    : record.living === 'Unknown'
+                        ? peopleText('common.unknown', 'Unknown')
+                        : '';
+            const localizedRelation = typeof translateText === 'function' && record.relation
+                ? translateText(String(record.relation))
+                : record.relation;
+            const localizedMeta = [localizedRelation, localizedLiving, sourceStatus].filter(Boolean);
+            record.personSearchText = personSearchHaystack(person, [
+                baseRecord.name,
+                displayName,
+                baseRecord.birthPlace,
+                displayBirthPlace,
+                record.relation,
+                record.living,
+                sourceStatus,
+                ...localizedMeta
+            ]);
             return record;
         });
         return Object.freeze({ peopleById, records: Object.freeze(records.map(Object.freeze)), language: state.language });
@@ -731,27 +779,26 @@ function peopleHeroLifeSummaryItems(
     const showsDeath =
         livingStatus !== 'Living';
 
-    const birthPlace =
-        options.includeBirthPlace
-            ? person?.birthPlace || ''
-            : '';
-
-    const deathPlace =
-        options.includeDeathPlace
-            ? person?.deathPlace || ''
-            : '';
-
     const central = person?.id ? getPerson(person.id) : null;
+    const birthPlace = options.includeBirthPlace
+        ? peopleDisplayPlaceEvent('person', central || person, 'birth.placeText', central?.birth?.placeId || person?.birthPlaceId, person?.birthPlace || '')
+        : '';
+
+    const deathPlace = options.includeDeathPlace
+        ? peopleDisplayPlaceEvent('person', central || person, 'death.placeText', central?.death?.placeId || '', person?.deathPlace || '')
+        : '';
+
     const currentAge = isLiving ? genealogyAgeRange(central?.birth || person?.birth) : null;
 
     const items = [
         {
-            label: 'Birth',
+            kind: 'birth',
+            label: peopleText('common.birth', 'Birth'),
             value:
-            birth || 'Unknown',
+            birth || peopleText('common.unknown', 'Unknown'),
             detail:
             currentAge !== null
-                ? `Age: ${currentAge}`
+                ? peopleText('directory.ageDetail', `Age: ${currentAge}`, { age: currentAge })
                 : '',
             place:
             birthPlace
@@ -763,12 +810,13 @@ function peopleHeroLifeSummaryItems(
         const ageAtDeath = genealogyAgeRange(central?.birth || person?.birth, central?.death || person?.death);
 
         items.push({
-            label: 'Death',
+            kind: 'death',
+            label: peopleText('common.death', 'Death'),
             value:
-            death || 'Unknown',
+            death || peopleText('common.unknown', 'Unknown'),
             detail:
             ageAtDeath !== null
-                ? `Age: ${ageAtDeath}`
+                ? peopleText('directory.ageDetail', `Age: ${ageAtDeath}`, { age: ageAtDeath })
                 : '',
             place:
             deathPlace
@@ -792,7 +840,8 @@ function renderPeopleHeroLifeSummary(
     return `
         <div
           class="profile-hero-life"
-          role="list">
+          role="list"
+          data-i18n-migrated>
 
           ${items
                 .map(item => `
@@ -803,7 +852,7 @@ function renderPeopleHeroLifeSummary(
                 ${options.showEventIcons
                     ? `
                   <span class="profile-hero-life-icon" aria-hidden="true">
-                    ${item.label === 'Birth' ? icon.birth : icon.death}
+                    ${item.kind === 'birth' ? icon.birth : icon.death}
                   </span>
                 `
                     : ''}
@@ -829,7 +878,7 @@ function renderPeopleHeroLifeSummary(
 
                   ${item.place
                     ? `
-                    <span class="profile-hero-life-place">
+                    <span class="profile-hero-life-place" data-user-content>
                       ${escapeHtml(item.place)}
                     </span>
                   `
@@ -925,11 +974,7 @@ function getPeopleSourceStatus(
             person
         );
 
-    return `${count} ${
-        count === 1
-            ? 'source'
-            : 'sources'
-    } linked`;
+    return peopleText('directory.sourcesLinked', `${count} ${count === 1 ? 'source' : 'sources'} linked`, { count });
 }
 
 function hasActivePeopleFilters(
@@ -1141,22 +1186,7 @@ function peopleFilterApplyLabel(
             filters
         );
 
-    if (
-        state.language === 'ru'
-    )
-    {
-        return `Показать ${
-            translateCountPhrase(
-                `${count} people`
-            )
-        }`;
-    }
-
-    return `Show ${count} ${
-        count === 1
-            ? 'person'
-            : 'people'
-    }`;
+    return peopleText('directory.showPeople', `Show ${count} ${count === 1 ? 'person' : 'people'}`, { count });
 }
 
 function filteredPeople(records)
@@ -1437,7 +1467,7 @@ function renderPeoplePagination(
     return `
         <nav
           class="pagination"
-          aria-label="People pages">
+          aria-label="${escapeHtml(peopleText('directory.pagesLabel', 'People pages'))}">
 
           <button
             class="
@@ -1448,7 +1478,7 @@ function renderPeoplePagination(
             data-people-page="${
                 pagination.currentPage - 1
             }"
-            aria-label="Previous page"
+            aria-label="${escapeHtml(peopleText('directory.previousPage', 'Previous page'))}"
             ${
                 pagination.currentPage === 1
                     ? 'disabled'
@@ -1496,9 +1526,7 @@ function renderPeoplePagination(
                   data-people-page="${
                         token
                     }"
-                  aria-label="
-                    Go to page ${token}
-                  "
+                  aria-label="${escapeHtml(peopleText('directory.goToPage', `Go to page ${token}`, { page: token }))}"
                   ${
                         active
                             ? 'aria-current="page"'
@@ -1516,7 +1544,7 @@ function renderPeoplePagination(
             data-people-page="${
                 pagination.currentPage + 1
             }"
-            aria-label="Next page"
+            aria-label="${escapeHtml(peopleText('directory.nextPage', 'Next page'))}"
             ${
                 pagination.currentPage
                 === pagination.totalPages
@@ -1542,10 +1570,11 @@ function renderPeopleTableFooter(
             }`
             : '0';
 
-    const peopleNoun =
-        pagination.totalCount === 1
-            ? 'person'
-            : 'people';
+    const summaryText = peopleText(
+        'directory.showingRange',
+        `Showing ${rangeLabel} of ${pagination.totalCount} ${pagination.totalCount === 1 ? 'person' : 'people'}`,
+        { range: rangeLabel, count: pagination.totalCount }
+    );
 
     return `
         <div
@@ -1559,9 +1588,7 @@ function renderPeopleTableFooter(
               people-table-footer-summary
             "
             aria-live="polite">
-            Showing ${rangeLabel}
-            of ${pagination.totalCount}
-            ${peopleNoun}
+            ${escapeHtml(summaryText)}
           </span>
 
           ${renderPeoplePagination(
@@ -1572,7 +1599,7 @@ function renderPeopleTableFooter(
             for="peopleRowsPerPage">
 
             <span class="people-rows-per-page-label">
-              Rows per page
+              ${escapeHtml(peopleText('directory.rowsPerPage', 'Rows per page'))}
             </span>
 
             <span
@@ -1587,7 +1614,7 @@ function renderPeopleTableFooter(
                   people-rows-select
                 "
                 id="peopleRowsPerPage"
-                aria-label="Rows per page">
+                aria-label="${escapeHtml(peopleText('directory.rowsPerPage', 'Rows per page'))}">
 
                 ${PEOPLE_ROWS_PER_PAGE_OPTIONS
                     .map(option => `
@@ -1697,11 +1724,22 @@ function renderPeopleActiveFilters()
         return '';
     }
 
+    const filterLabelMap = {
+        surnames: peopleText('common.surname', 'Surname'),
+        birthPlaceIds: peopleText('common.birthPlace', 'Birth place'),
+        birthYear: peopleText('common.birthYear', 'Birth year'),
+        living: peopleText('filters.livingStatus', 'Living status'),
+        sourceLinks: peopleText('common.sources', 'Sources')
+    };
+
     const chips = activePeopleFilterEntries()
-        .map(([key, label, value]) => `
+        .map(([key, label, value]) =>
+        {
+            const displayLabel = filterLabelMap[key] || label;
+            return `
           <span class="filter-chip active-filter-chip">
             <span class="active-filter-chip-copy">
-              <strong>${escapeHtml(label)}:</strong>
+              <strong>${escapeHtml(displayLabel)}:</strong>
               ${['surnames', 'birthPlaceIds'].includes(key)
                     ? `<span data-user-content>${escapeHtml(value)}</span>`
                     : escapeHtml(value)}
@@ -1711,18 +1749,19 @@ function renderPeopleActiveFilters()
               class="active-filter-chip-remove"
               type="button"
               data-people-remove-filter="${escapeHtml(key)}"
-              aria-label="Remove ${escapeHtml(label)} filter"
-              title="Remove filter">
+              aria-label="${escapeHtml(peopleText('directory.removeNamedFilter', `Remove ${displayLabel} filter`, { label: displayLabel }))}"
+              title="${escapeHtml(peopleText('directory.removeFilter', 'Remove filter'))}">
               ${icon.close}
             </button>
           </span>
-        `)
+        `;
+        })
         .join('');
 
     return `
         <div
           class="people-filterbar"
-          aria-label="Active People filters">
+          aria-label="${escapeHtml(peopleText('directory.activeFiltersLabel', 'Active People filters'))}">
           ${chips}
 
           <span class="active-filter-actions">
@@ -1730,14 +1769,14 @@ function renderPeopleActiveFilters()
               class="text-action"
               type="button"
               id="peopleClearFilters">
-              Clear all
+              ${escapeHtml(peopleText('directory.clearAll', 'Clear all'))}
             </button>
 
             <button
               class="people-save-view"
               type="button"
               id="peopleSaveView">
-              Save filter
+              ${escapeHtml(peopleText('directory.saveFilter', 'Save filter'))}
             </button>
           </span>
         </div>
@@ -1756,17 +1795,17 @@ function renderPeopleNormalToolbar()
 
     return `
         <div class="people-toolbar people-normal-toolbar ${peopleMobileSearchOpen ? 'mobile-search-open' : ''}">
-          <button class="people-mobile-search-trigger" type="button" data-people-mobile-search aria-label="${escapeHtml(t('Search people'))}" title="${escapeHtml(t('Search people'))}">${icon.search}</button>
+          <button class="people-mobile-search-trigger" type="button" data-people-mobile-search aria-label="${escapeHtml(peopleText('directory.searchLabel', 'Search people'))}" title="${escapeHtml(peopleText('directory.searchLabel', 'Search people'))}">${icon.search}</button>
           <label class="app-search-field people-search-field">
             ${icon.search}
 
             <input
               id="peopleSearch"
               type="search"
-              placeholder="Search people..."
+              placeholder="${escapeHtml(peopleText('directory.searchPlaceholder', 'Search people...'))}"
               value="${escapeHtml(state.peopleSearch)}">
           </label>
-          <button class="people-mobile-search-close" type="button" data-people-mobile-search-close aria-label="${escapeHtml(t('Close'))}" title="${escapeHtml(t('Close'))}">${icon.close}</button>
+          <button class="people-mobile-search-close" type="button" data-people-mobile-search-close aria-label="${escapeHtml(peopleText('common.close', 'Close'))}" title="${escapeHtml(peopleText('common.close', 'Close'))}">${icon.close}</button>
 
           <button
             class="button secondary people-columns-button ${
@@ -1777,10 +1816,10 @@ function renderPeopleNormalToolbar()
             type="button"
             id="peopleColumnsButton"
             aria-haspopup="dialog"
-            aria-label="Columns"
-            title="Columns">
+            aria-label="${escapeHtml(peopleText('directory.columns', 'Columns'))}"
+            title="${escapeHtml(peopleText('directory.columns', 'Columns'))}">
             ${icon.grid}
-            <span>Columns</span>
+            <span>${escapeHtml(peopleText('directory.columns', 'Columns'))}</span>
           </button>
 
           <button
@@ -1793,11 +1832,11 @@ function renderPeopleNormalToolbar()
             id="peopleFilterButton"
             aria-haspopup="dialog"
             aria-expanded="false"
-            aria-label="${
+            aria-label="${escapeHtml(
                 hasActiveFilters
-                    ? `Filters, ${activeFilterCount} active`
-                    : 'Open people filters'
-            }">
+                    ? peopleText('directory.filtersActiveCount', `Filters, ${activeFilterCount} active`, { count: activeFilterCount })
+                    : peopleText('directory.openPeopleFilters', 'Open people filters')
+            )}">
             <span
               class="people-filter-icon"
               aria-hidden="true">
@@ -1808,7 +1847,7 @@ function renderPeopleNormalToolbar()
                 }
             </span>
 
-            <span>Filters</span>
+            <span>${escapeHtml(peopleText('common.filters', 'Filters'))}</span>
 
             ${
                 hasActiveFilters
@@ -1824,18 +1863,18 @@ function renderPeopleNormalToolbar()
                 id: 'peopleSort',
                 field: state.peopleSort,
                 direction: state.peopleSortDirection,
-                ariaLabel: 'Sort people',
+                ariaLabel: peopleText('directory.sortPeople', 'Sort people'),
                 options: APP_SORT_OPTIONS.people
             })}
           <button
             class="button primary"
             type="button"
             id="addPeoplePerson"
-            aria-label="Add person"
-            title="Add person">
+            aria-label="${escapeHtml(peopleText('directory.addPerson', 'Add person'))}"
+            title="${escapeHtml(peopleText('directory.addPerson', 'Add person'))}">
             ${icon.plus}
-            <span class="people-add-person-full">Add person</span>
-            <span class="people-add-person-compact">${escapeHtml(t('Add'))}</span>
+            <span class="people-add-person-full">${escapeHtml(peopleText('directory.addPerson', 'Add person'))}</span>
+            <span class="people-add-person-compact">${escapeHtml(peopleText('common.add', 'Add'))}</span>
           </button>
         </div>
       `;
@@ -1844,12 +1883,12 @@ function renderPeopleNormalToolbar()
 function renderPeopleBulkToolbar()
 {
     const count = peopleSelectedRecords().length;
-    return `<div class="people-bulk-toolbar" aria-label="Bulk actions for selected people">
-        <strong class="people-bulk-summary">${count} selected</strong>
+    return `<div class="people-bulk-toolbar" aria-label="${escapeHtml(peopleText('directory.bulkActionsLabel', 'Bulk actions for selected people'))}">
+        <strong class="people-bulk-summary">${escapeHtml(peopleText('directory.selectedCount', `${count} selected`, { count }))}</strong>
         <div class="people-bulk-actions">
-          <button class="button secondary" type="button" data-people-bulk-add-board>${icon.whiteboard} ${escapeHtml(t('Add to canvas'))}</button>
-          <button class="button danger" type="button" data-people-bulk-delete>${icon.trash} Delete selected</button>
-          <button class="button secondary" type="button" data-people-bulk-clear>Clear</button>
+          <button class="button secondary" type="button" data-people-bulk-add-board>${icon.whiteboard} ${escapeHtml(peopleText('directory.addToCanvas', 'Add to canvas'))}</button>
+          <button class="button danger" type="button" data-people-bulk-delete>${icon.trash} ${escapeHtml(peopleText('directory.deleteSelected', 'Delete selected'))}</button>
+          <button class="button secondary" type="button" data-people-bulk-clear>${escapeHtml(peopleText('common.clear', 'Clear'))}</button>
         </div>
       </div>`;
 }
@@ -1893,7 +1932,14 @@ function renderPeopleWithDiagnosticsBody()
         {
             clearPeopleSelection();
             renderPeopleSidebar(true);
-            renderPeopleProfile(toPeopleDisplayRecord(person), person, context);
+            const displayQuery = toPeopleDisplayRecord(person);
+            renderPeopleProfile({
+                ...displayQuery,
+                name: peopleDisplayPersonName(person) || displayQuery.name,
+                first: peopleDisplayPersonSegment(person, 'first', person.names?.first || '') || displayQuery.first,
+                birthPlace: peopleDisplayPlaceEvent('person', person, 'birth.placeText', person.birth?.placeId, displayQuery.birthPlace),
+                deathPlace: peopleDisplayPlaceEvent('person', person, 'death.placeText', person.death?.placeId, displayQuery.deathPlace)
+            }, person, context);
             return;
         }
         state.peopleView = 'directory';
@@ -1936,7 +1982,15 @@ function renderPeopleWithDiagnosticsBody()
     const detailStarted = perfTrace ? appPerf.now() : 0;
     const visibleRows = filteredRows
         .slice(pagination.startIndex, pagination.endIndex)
-        .map(record => toPeopleDisplayRecord(peopleById.get(record.id), record));
+        .map(record =>
+        {
+            const central = peopleById.get(record.id);
+            const display = toPeopleDisplayRecord(central, record);
+            return {
+                ...display,
+                deathPlace: peopleDisplayPlaceEvent('person', central, 'death.placeText', central?.death?.placeId, display.deathPlace)
+            };
+        });
     if (perfTrace)
     {
         appPerf.span(perfTrace, 'detail', appPerf.now() - detailStarted);
@@ -1956,11 +2010,12 @@ function renderPeopleWithDiagnosticsBody()
                     ? 'preview-collapsed'
                     : ''
             }
-          ">
+          "
+          data-i18n-migrated>
 
           <section
             class="people-content"
-            aria-label="People directory">
+            aria-label="${escapeHtml(peopleText('directory.title', 'People directory'))}">
 
             ${renderPeopleDirectoryControls()}
 
@@ -1970,7 +2025,7 @@ function renderPeopleWithDiagnosticsBody()
                     visibleRows, peopleById
                 )}
               ${renderPeopleMobileList(visibleRows)}
-              ${!filteredRows.length ? `<section class="people-directory-empty" aria-labelledby="peopleEmptyTitle">${!hasProjectPeople ? `<div class="tree-empty-state-card"><div class="tree-empty-state-icon" aria-hidden="true">${icon.tree}</div><h1 id="peopleEmptyTitle">${escapeHtml(t('Start your family tree'))}</h1><p>${escapeHtml(t('Add the first person to begin building this project\'s family tree.'))}</p><button class="button primary" type="button" data-people-add-first>${icon.plus}${escapeHtml(t('Add first person'))}</button></div>` : `<div><h2 id="peopleEmptyTitle">${escapeHtml(t('No matches found'))}</h2><button class="button secondary" type="button" data-people-clear-empty>${escapeHtml(t('Clear search and filters'))}</button></div>`}</section>` : ''}
+              ${!filteredRows.length ? `<section class="people-directory-empty" aria-labelledby="peopleEmptyTitle">${!hasProjectPeople ? `<div class="tree-empty-state-card"><div class="tree-empty-state-icon" aria-hidden="true">${icon.tree}</div><h1 id="peopleEmptyTitle">${escapeHtml(peopleText('directory.startTreeTitle', 'Start your family tree'))}</h1><p>${escapeHtml(peopleText('directory.startTreeBody', "Add the first person to begin building this project's family tree."))}</p><button class="button primary" type="button" data-people-add-first>${icon.plus}${escapeHtml(peopleText('directory.addFirstPerson', 'Add first person'))}</button></div>` : `<div><h2 id="peopleEmptyTitle">${escapeHtml(peopleText('directory.noMatches', 'No matches found'))}</h2><button class="button secondary" type="button" data-people-clear-empty>${escapeHtml(peopleText('directory.clearSearchAndFilters', 'Clear search and filters'))}</button></div>`}</section>` : ''}
             </div>
 
             ${renderPeopleTableFooter(
@@ -2005,30 +2060,31 @@ function renderPeopleSidebarInner(profileAvailable = peopleProjectHasPeople())
     const savedViewsMarkup = peopleProjectSavedViews().map(view =>
     {
         const isActive = state.peopleSavedViewId === view.id;
+        const viewLabel = peopleSavedViewText(view, 'name');
 
         return `<div class="people-saved-filter-row ${isActive ? 'active' : ''}">
           <button
             class="people-saved-filter-main"
             type="button"
             data-saved-view="${escapeHtml(view.id)}"
-            title="${escapeHtml(view.name)}">
+            title="${escapeHtml(viewLabel)}">
             ${icon.folder}
-            <span class="people-saved-filter-name">${escapeHtml(view.name)}</span>
+            <span class="people-saved-filter-name" data-user-content>${escapeHtml(viewLabel)}</span>
           </button>
 
           <button
             class="more-button people-saved-filter-more"
             type="button"
             data-saved-view-menu="${escapeHtml(view.id)}"
-            aria-label="Actions for ${escapeHtml(view.name)}"
+            aria-label="${escapeHtml(`${peopleText('common.actionsFor', 'Actions for')} ${viewLabel}`)}"
             aria-haspopup="menu">
             ${icon.more}
           </button>
         </div>`;
     }).join('');
 
-    return `<div>
-          <div class="side-section-title">Navigation</div>
+    return `<div data-i18n-migrated>
+          <div class="side-section-title">${escapeHtml(peopleText('directory.navigation', 'Navigation'))}</div>
 
           <div class="side-nav">
             <button
@@ -2036,7 +2092,7 @@ function renderPeopleSidebarInner(profileAvailable = peopleProjectHasPeople())
               type="button"
               data-people-side="people">
               ${icon.peoplegroup}
-              <span>People</span>
+              <span>${escapeHtml(peopleText('common.people', 'People'))}</span>
             </button>
 
             <button
@@ -2045,7 +2101,7 @@ function renderPeopleSidebarInner(profileAvailable = peopleProjectHasPeople())
               data-open-profile
               ${profileAvailable ? '' : 'disabled'}>
               ${icon.profile}
-              <span>Profile</span>
+              <span>${escapeHtml(peopleText('directory.profile', 'Profile'))}</span>
             </button>
 
             ${(() =>
@@ -2061,7 +2117,7 @@ function renderPeopleSidebarInner(profileAvailable = peopleProjectHasPeople())
               type="button"
               data-people-side="review">
               ${icon.search}
-              <span>Review center</span>
+              <span>${escapeHtml(peopleText('directory.reviewCenter', 'Review center'))}</span>
               <span class="side-nav-review-count" data-people-review-badge ${badgeText ? '' : 'hidden'}>${escapeHtml(badgeText)}</span>
             </button>`;
             })()}
@@ -2071,26 +2127,26 @@ function renderPeopleSidebarInner(profileAvailable = peopleProjectHasPeople())
               type="button"
               data-placeholder-view="Statistics">
               ${icon.grid}
-              <span>Statistics</span>
+              <span>${escapeHtml(peopleText('directory.statistics', 'Statistics'))}</span>
             </button>
           </div>
         </div>
 
-        <div>
+        <div data-i18n-migrated>
           <div class="side-section-title with-add">
-            <span>Saved filters</span>
+            <span>${escapeHtml(peopleText('directory.savedFilters', 'Saved filters'))}</span>
 
             <button
               class="side-add-button"
               type="button"
               id="peopleSidebarSaveView"
-              aria-label="Create saved filter">
+              aria-label="${escapeHtml(peopleText('directory.createSavedFilter', 'Create saved filter'))}">
               ${icon.plus}
             </button>
           </div>
 
           <div class="side-nav">
-            ${savedViewsMarkup || `<p class="places-sidebar-empty">No saved filters</p>`}
+            ${savedViewsMarkup || `<p class="places-sidebar-empty">${escapeHtml(peopleText('directory.noSavedFilters', 'No saved filters'))}</p>`}
           </div>
         </div>`;
 }
@@ -2099,24 +2155,84 @@ function peopleTableColumnValue(key, row, person, familyIndex)
 {
     switch (key)
     {
-        case 'gender': return t(row.gender === 'female' ? 'Female' : row.gender === 'male' ? 'Male' : 'Unknown');
-        case 'middle': return person?.names?.middle;
-        case 'maiden': return person?.names?.maiden;
+        case 'living':
+            return row.living === 'Living'
+                ? peopleText('common.living', 'Living')
+                : row.living === 'Deceased'
+                    ? peopleText('common.deceased', 'Deceased')
+                    : row.living === 'Unknown'
+                        ? peopleText('common.unknown', 'Unknown')
+                        : row.living;
+        case 'gender':
+            return peopleText(
+                row.gender === 'female' ? 'common.female' : row.gender === 'male' ? 'common.male' : 'common.unknown',
+                row.gender === 'female' ? 'Female' : row.gender === 'male' ? 'Male' : 'Unknown'
+            );
+        case 'middle': return peopleDisplayPersonSegment(person, 'middle', person?.names?.middle || '');
+        case 'maiden': return peopleDisplayPersonSegment(person, 'maiden', person?.names?.maiden || '');
         case 'religion': return personAttributeByTag(person, 'RELI')?.value;
         case 'age':
             if (row.living === 'Deceased') return genealogyAgeRange(person?.birth, person?.death || null);
             return row.living === 'Living' ? genealogyAgeRange(person?.birth) : null;
         case 'baptismDate': return formatGenealogyDateLabel(personEventByTag(person, 'BAPM')?.date);
-        case 'baptismPlace': return getPlaceEventDisplay(personEventByTag(person, 'BAPM'));
-        case 'burialPlace': return formatPersonBurialPlaceValue(person);
+        case 'baptismPlace':
+        {
+            const bapm = personEventByTag(person, 'BAPM');
+            return bapm
+                ? peopleDisplayPlaceEvent(
+                    'person',
+                    person,
+                    bapm.id ? `events.${bapm.id}.placeText` : '',
+                    bapm.placeId,
+                    cleanEditFieldValue(bapm.placeText)
+                )
+                : '';
+        }
+        case 'burialPlace':
+        {
+            const burial = typeof resolvePersonBurialRecord === 'function' ? resolvePersonBurialRecord(person) : null;
+            if (burial?.ambiguous)
+            {
+                return [...new Set((burial.displayPlaces || [])
+                    .map(item =>
+                    {
+                        const raw = typeof editPlaceValue === 'function'
+                            ? editPlaceValue(item.placeId, item.placeText)
+                            : (item.placeText || '');
+                        return peopleDisplayPlaceEvent(
+                            'person',
+                            person,
+                            item.id ? `events.${item.id}.placeText` : '',
+                            item.placeId,
+                            raw
+                        );
+                    })
+                    .filter(Boolean))].join('; ');
+            }
+            const buri = personEventByTag(person, 'BURI');
+            const rawBurial = formatPersonBurialPlaceValue(person);
+            return buri && (buri.placeId || buri.placeText)
+                ? (peopleDisplayPlaceEvent(
+                    'person',
+                    person,
+                    buri.id ? `events.${buri.id}.placeText` : '',
+                    buri.placeId,
+                    rawBurial
+                ) || rawBurial)
+                : rawBurial;
+        }
         case 'causeOfDeath': return person?.death?.cause;
-        case 'relationship': return row.relation;
+        case 'relationship': return typeof translateText === 'function' ? translateText(row.relation) : row.relation;
         case 'children': return getChildren(row.id, familyIndex).length;
         case 'created': return formatProjectDate(row.createdAt, '');
         case 'updated': return formatProjectDate(row.updatedAt, row.updated || '');
         default: return row[key];
     }
 }
+
+const PEOPLE_USER_CONTENT_COLUMNS = new Set([
+    'birthPlace', 'deathPlace', 'middle', 'maiden', 'religion', 'baptismPlace', 'burialPlace', 'causeOfDeath'
+]);
 
 function renderPeopleTable(rows, peopleById)
 {
@@ -2125,11 +2241,14 @@ function renderPeopleTable(rows, peopleById)
     const familyIndex = columns.children && rows.length ? projectFamilyIndex(acquireProjectReadModel(currentProjectId())) : null;
     const selectedIds = peopleSelectedIdSet();
     const headers = [
-        `<th class="people-select-column"><input class="people-select-checkbox" type="checkbox" data-people-select-visible aria-label="${escapeHtml(t('Select all visible people'))}" ${rows.length ? '' : 'disabled'}></th>`,
-        '<th>Name</th>',
+        `<th class="people-select-column"><input class="people-select-checkbox" type="checkbox" data-people-select-visible aria-label="${escapeHtml(peopleText('directory.selectAllVisible', 'Select all visible people'))}" ${rows.length ? '' : 'disabled'}></th>`,
+        `<th>${escapeHtml(peopleText('common.name', 'Name'))}</th>`,
         ...enabledColumns.map(([key, label, width]) =>
-            `<th data-people-table-column="${key}" style="width:${width}px" title="${escapeHtml(t(label))}">${escapeHtml(t(label))}</th>`),
-        `<th class="people-actions-column"><span class="sr-only">${escapeHtml(t('Actions'))}</span></th>`
+        {
+            const headerLabel = peopleText(`directory.columnHeaders.${key}`, label);
+            return `<th data-people-table-column="${key}" style="width:${width}px" title="${escapeHtml(headerLabel)}">${escapeHtml(headerLabel)}</th>`;
+        }),
+        `<th class="people-actions-column"><span class="sr-only">${escapeHtml(peopleText('common.actions', 'Actions'))}</span></th>`
     ].join('');
     return `<table class="people-table" style="min-width:${peopleTableMinimumWidth(columns)}px"><thead><tr>${headers}</tr></thead><tbody>
         ${rows.map(person =>
@@ -2137,6 +2256,7 @@ function renderPeopleTable(rows, peopleById)
             const isPreviewed = person.id === state.selectedPeopleId;
             const isSelected = selectedIds.has(person.id);
             const central = peopleById.get(person.id);
+            const relationText = typeof translateText === 'function' ? translateText(person.relation) : person.relation;
             const rowClasses = [isPreviewed ? 'is-previewed' : '', isSelected ? 'is-selected' : ''].filter(Boolean).join(' ');
             return `
             <tr
@@ -2153,7 +2273,7 @@ function renderPeopleTable(rows, peopleById)
                 }
               tabindex="0">
             <td class="people-select-column">
-            <input class="people-select-checkbox" type="checkbox" data-people-select-id="${escapeHtml(person.id)}" aria-label="Select ${escapeHtml(person.name)}" ${isSelected ? 'checked' : ''}></td>
+            <input class="people-select-checkbox" type="checkbox" data-people-select-id="${escapeHtml(person.id)}" aria-label="${escapeHtml(`${peopleText('directory.select', 'Select')} ${person.name}`)}" ${isSelected ? 'checked' : ''}></td>
             <td>
               <div class="person-cell">
                 ${renderPersonAvatar(
@@ -2162,12 +2282,12 @@ function renderPeopleTable(rows, peopleById)
                 )}
 
                 <div class="person-cell-copy">
-                  <strong title="${escapeHtml(person.name)}">
+                  <strong data-user-content title="${escapeHtml(person.name)}">
                     ${escapeHtml(person.name)}
                   </strong>
 
-                  <span title="${escapeHtml(person.relation)}">
-                    ${escapeHtml(person.relation)}
+                  <span title="${escapeHtml(relationText)}">
+                    ${escapeHtml(relationText)}
                   </span>
                 </div>
               </div>
@@ -2176,9 +2296,10 @@ function renderPeopleTable(rows, peopleById)
             {
                 const value = peopleTableColumnValue(key, person, central, familyIndex);
                 const display = escapeHtml(value === '' || value == null ? '—' : String(value));
-                return `<td data-people-table-column="${key}" title="${display}">${display}</td>`;
+                const userContentAttr = PEOPLE_USER_CONTENT_COLUMNS.has(key) ? ' data-user-content' : '';
+                return `<td data-people-table-column="${key}"${userContentAttr} title="${display}">${display}</td>`;
             }).join('')}
-            <td class="people-actions-column"><button class="more-button people-row-action" type="button" aria-label="Actions for ${escapeHtml(person.name)}" aria-haspopup="menu" aria-expanded="false" data-people-row-menu="${escapeHtml(person.id)}">${icon.more}</button></td></tr>`;
+            <td class="people-actions-column"><button class="more-button people-row-action" type="button" aria-label="${escapeHtml(`${peopleText('common.actionsFor', 'Actions for')} ${person.name}`)}" aria-haspopup="menu" aria-expanded="false" data-people-row-menu="${escapeHtml(person.id)}">${icon.more}</button></td></tr>`;
         }).join('')}
       </tbody></table>`;
 }
@@ -2186,19 +2307,30 @@ function renderPeopleTable(rows, peopleById)
 function renderPeopleMobileList(rows)
 {
     const selectedIds = peopleSelectedIdSet();
-    return `<div class="people-mobile-list" aria-label="${escapeHtml(t('People'))}">
-        <label class="people-mobile-select-all"><input class="people-select-checkbox" type="checkbox" data-people-select-visible aria-label="${escapeHtml(t('Select all visible people'))}"><span>${escapeHtml(t('Select all visible people'))}</span></label>
-        ${rows.map(person => `<article class="people-mobile-row ${person.id === state.selectedPeopleId ? 'is-previewed' : ''} ${selectedIds.has(person.id) ? 'is-selected' : ''}" data-people-row="${escapeHtml(person.id)}" tabindex="0" ${person.id === state.selectedPeopleId ? 'aria-current="true"' : ''}>
-            <input class="people-select-checkbox" type="checkbox" data-people-select-id="${escapeHtml(person.id)}" aria-label="${escapeHtml(t('Select'))} ${escapeHtml(person.name)}" ${selectedIds.has(person.id) ? 'checked' : ''}>
+    return `<div class="people-mobile-list" aria-label="${escapeHtml(peopleText('common.people', 'People'))}">
+        <label class="people-mobile-select-all"><input class="people-select-checkbox" type="checkbox" data-people-select-visible aria-label="${escapeHtml(peopleText('directory.selectAllVisible', 'Select all visible people'))}"><span>${escapeHtml(peopleText('directory.selectAllVisible', 'Select all visible people'))}</span></label>
+        ${rows.map(person =>
+        {
+            const relationText = typeof translateText === 'function' ? translateText(person.relation) : person.relation;
+            const livingText = person.living === 'Living'
+                ? peopleText('common.living', 'Living')
+                : person.living === 'Deceased'
+                    ? peopleText('common.deceased', 'Deceased')
+                    : person.living === 'Unknown'
+                        ? peopleText('common.unknown', 'Unknown')
+                        : person.living;
+            return `<article class="people-mobile-row ${person.id === state.selectedPeopleId ? 'is-previewed' : ''} ${selectedIds.has(person.id) ? 'is-selected' : ''}" data-people-row="${escapeHtml(person.id)}" tabindex="0" ${person.id === state.selectedPeopleId ? 'aria-current="true"' : ''}>
+            <input class="people-select-checkbox" type="checkbox" data-people-select-id="${escapeHtml(person.id)}" aria-label="${escapeHtml(`${peopleText('directory.select', 'Select')} ${person.name}`)}" ${selectedIds.has(person.id) ? 'checked' : ''}>
             ${renderPersonAvatar(person, 'small-avatar')}
             <div class="people-mobile-copy">
-                <strong>${escapeHtml(person.name)}</strong>
-                <span>${escapeHtml([person.relation, person.living].filter(Boolean).join(' · '))}</span>
+                <strong data-user-content>${escapeHtml(person.name)}</strong>
+                <span>${escapeHtml([relationText, livingText].filter(Boolean).join(' · '))}</span>
                 <small>${escapeHtml([person.birth, person.death].filter(Boolean).join(' – '))}</small>
             </div>
-            <button class="more-button people-row-action" type="button" data-people-row-menu="${escapeHtml(person.id)}" aria-label="${escapeHtml(t('Actions for'))} ${escapeHtml(person.name)}" aria-haspopup="menu">${icon.more}</button>
-            <button class="people-mobile-profile" type="button" data-people-open-profile="${escapeHtml(person.id)}">${escapeHtml(t('View profile'))}${icon.chevron}</button>
-        </article>`).join('')}
+            <button class="more-button people-row-action" type="button" data-people-row-menu="${escapeHtml(person.id)}" aria-label="${escapeHtml(`${peopleText('common.actionsFor', 'Actions for')} ${person.name}`)}" aria-haspopup="menu">${icon.more}</button>
+            <button class="people-mobile-profile" type="button" data-people-open-profile="${escapeHtml(person.id)}">${escapeHtml(peopleText('directory.viewProfile', 'View profile'))}${icon.chevron}</button>
+        </article>`;
+        }).join('')}
     </div>`;
 }
 

@@ -182,5 +182,19 @@ state.peopleView = 'profile';
 renderPeople();
 assert.equal(state.peopleView, 'directory');
 assert.deepEqual(displayedRows, []);
+const collidingAuthor = {
+    id: 'custom-archive', projectId: 'p1',
+    names: { first: 'Archive', last: 'Silver' },
+    birth: birth(1910), livingStatus: 'Deceased',
+    updatedAt: '2026-11-26T00:00:00Z'
+};
+sampleData.people.push(collidingAuthor);
+activeProject = 'p1';
+context.setProjectReadModelActive('p1');
+const ruPrepared = peopleDirectoryContext();
+const archiveRow = ruPrepared.records.find(row => row.id === 'custom-archive');
+assert.equal(archiveRow.first, 'Archive');
+assert.equal(archiveRow.surname, 'Silver');
+assert.equal(archiveRow.name, 'Archive Silver');
 console.log('People directory query parity, bounded page preparation, direct Profile and cache invalidation passed.');
 

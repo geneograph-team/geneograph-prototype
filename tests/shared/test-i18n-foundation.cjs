@@ -1362,6 +1362,44 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     assert.equal(bundleCtx.isUnchangedBuiltInSampleField('note', nonSeedNote, 'body', 'p1'), false);
     assert.equal(bundleCtx.localizedNoteBodyText(nonSeedNote.body, 'p1', nonSeedNote), realDaisyNote.body);
 
+    // Stage 3 Slice 3.3: people i18next namespace registration, RU plurals, templates, and field sessions
+    assert.equal(
+        vm.runInContext("Array.isArray(GENEO_I18N_NAMESPACES) && GENEO_I18N_NAMESPACES.includes('people')", bundleCtx),
+        true,
+        'people namespace must be registered'
+    );
+    bundleCtx.state.language = 'ru';
+    assert.equal(bundleCtx.i18nT('people:directory.peopleCount', { count: 1 }), '1 человек');
+    assert.equal(bundleCtx.i18nT('people:directory.peopleCount', { count: 2 }), '2 человека');
+    assert.equal(bundleCtx.i18nT('people:directory.peopleCount', { count: 5 }), '5 человек');
+    assert.equal(
+        bundleCtx.i18nT('people:review.findings.templates.deathBeforeBirthSummary', {
+            person: 'Сильвер',
+            death: '1900',
+            birth: '1920'
+        }),
+        'Сильвер: смерть (1900) указана раньше рождения (1920).'
+    );
+    bundleCtx.state.language = 'en';
+    assert.equal(bundleCtx.i18nT('people:directory.peopleCount', { count: 2 }), '2 people');
+    bundleCtx.state.language = 'ru';
+
+    const silverSession = bundleCtx.createLocalizedFieldSession('person', realSilver, 'names.first', { projectId: 'p1' });
+    assert.equal(silverSession.displayedValue, 'Сильвер');
+    assert.equal(silverSession.isLocalizedSample, true);
+    const unchangedResolve = bundleCtx.resolveLocalizedFieldSession('Сильвер', silverSession);
+    assert.equal(unchangedResolve.value, 'Silver');
+    assert.equal(unchangedResolve.changed, false);
+    assert.equal(bundleCtx.isUnchangedBuiltInSampleField('person', realSilver, 'names.first', 'p1'), true,
+        'no-op resolved session must preserve sample provenance');
+    const authoredSilverResolve = bundleCtx.resolveLocalizedFieldSession('Archive', silverSession);
+    assert.equal(authoredSilverResolve.value, 'Archive');
+    assert.equal(authoredSilverResolve.changed, true);
+    // Before commit, provenance remains true; commit marks authored.
+    assert.equal(bundleCtx.isUnchangedBuiltInSampleField('person', realSilver, 'names.first', 'p1'), true);
+    bundleCtx.markBuiltInSampleFieldAuthored(realSilver, 'names.first');
+    assert.equal(bundleCtx.isUnchangedBuiltInSampleField('person', realSilver, 'names.first', 'p1'), false);
+
     console.log('i18next foundation, plurals, migrated subtree boundary, and authored-content invariants passed (1000 RU non-sample search haystacks).');
 })().catch(error =>
 {

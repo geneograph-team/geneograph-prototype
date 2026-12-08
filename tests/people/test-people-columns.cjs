@@ -221,7 +221,7 @@ const context = vm.createContext({
 });
 
 vm.runInContext(popoverLifecycleSource, context, { filename: 'shared/shared-actions.js#popoverDismissLifecycle' });
-for (const file of ['modules/people/directory.js', 'modules/people/filter-popovers.js'])
+for (const file of ['shared/person-name-helpers.js', 'modules/people/directory.js', 'modules/people/filter-popovers.js'])
 {
     vm.runInContext(read(file), context, { filename: file });
 }
@@ -370,6 +370,7 @@ assert.deepEqual(snapshot(), resetEdited);
 assert.equal(context.peopleColumnsCustomized(), true);
 assertTable();
 context.openPeopleColumnsModal();
+assert.match(activeModal.markup, /data-i18n-migrated/, 'Columns modal must opt out of blanket localizeUI');
 activeModal.inputByKey.get('birthPlace').toggleTo(true);
 activeModal.applyBtn.click();
 assert.equal(context.peopleColumnsCustomized(), false);

@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const files = [
+    "src/shared/person-name-helpers.js",
     "src/shared/relationships.js",
     "src/modules/family-tree/relationships.js",
     "src/modules/people/relationship-editor.js",
@@ -503,6 +504,16 @@ assert(JSON.stringify(sampleData) === before && view.preferredParentalFamilies.c
 choice = 'automatic';
 assert(saveRelationshipEdit(joinedContext), 'clear mapped choice from eligible household');
 assert(!view.preferredParentalFamilies.c && JSON.stringify(sampleData) === before, 'clear setting without changing evidence');
+
+// Consolidated validateParentEdge contract (new edge vs retained edge duplicate semantics)
+resetAll();
+fam('edge-fam', 'a', '', ['c'], { 'a|c': 'Biological' });
+fam('edge-cycle', 'c', '', ['d'], { 'c|d': 'Biological' });
+assert(validateParentEdge('a', 'a').ok === false, 'validateParentEdge rejects self link');
+assert(validateParentEdge('a', 'c').ok === false, 'validateParentEdge rejects duplicate new parent edge');
+assert(validateParentEdge('a', 'c', { allowExisting: true }).ok === true, 'validateParentEdge permits retained edge when allowExisting=true');
+assert(validateParentEdge('d', 'a').ok === false, 'validateParentEdge rejects cycle on new or retained edge');
+assert(validateParentEdge('d', 'a', { allowExisting: true }).ok === false, 'validateParentEdge rejects cycle even when allowExisting=true');
 
 `);
 console.log('Parentage inheritance, roles, conflicts, reciprocal links and branch attribution passed.');

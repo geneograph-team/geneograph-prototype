@@ -11,7 +11,8 @@
       "settings": "./locales/{locale}/settings.json",
       "projects": "./locales/{locale}/projects.json",
       "shared": "./locales/{locale}/shared.json",
-      "sample": "./locales/{locale}/sample.json"
+      "sample": "./locales/{locale}/sample.json",
+      "people": "./locales/{locale}/people.json"
     }
   }
 }

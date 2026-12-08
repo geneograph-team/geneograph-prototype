@@ -101,19 +101,20 @@ function nameAffixSuggestionList(kind)
     return kind === 'prefix' ? PREFIX_SUGGESTIONS : SUFFIX_SUGGESTIONS;
 }
 
-function renderNameAffixCombobox({ id, label, value = '', kind = 'prefix', className = 'full', inputAttrs = '' } = {})
+function renderNameAffixCombobox({ id, label, value = '', displayValue = undefined, kind = 'prefix', className = 'full', inputAttrs = '' } = {})
 {
     const listId = `${id}List`;
     const placeholder = kind === 'prefix'
         ? (typeof i18nT === 'function' ? i18nT('shared:nameAffixes.prefixPlaceholder', { defaultValue: 'e.g. Dr., Sir, Lady' }) : 'e.g. Dr., Sir, Lady')
         : (typeof i18nT === 'function' ? i18nT('shared:nameAffixes.suffixPlaceholder', { defaultValue: 'e.g. Jr., III, PhD' }) : 'e.g. Jr., III, PhD');
+    const renderedValue = displayValue !== undefined ? String(displayValue ?? '') : localizedDataFieldValue(value);
+    const sourceAttr = displayValue === undefined ? ` data-source-value="${escapeHtml(value)}"` : '';
     return `<div class="field ${escapeHtml(className)} place-combobox-field name-affix-combobox-field" data-name-affix-combobox data-name-affix-kind="${escapeHtml(kind)}">
         <label for="${escapeHtml(id)}">${escapeHtml(label)}</label>
         <div class="place-combobox-shell">
           <input
-            id="${escapeHtml(id)}"
-            data-source-value="${escapeHtml(value)}"
-            value="${escapeHtml(localizedDataFieldValue(value))}"
+            id="${escapeHtml(id)}"${sourceAttr}
+            value="${escapeHtml(renderedValue)}"
             placeholder="${escapeHtml(placeholder)}"
             data-user-content
             role="combobox"
@@ -287,4 +288,103 @@ function bindNameAffixComboboxes(root = document)
     });
 }
 // ---------- end name affix ----------
+
+function peopleText(key, defaultValue = '', options = null)
+{
+    if (typeof i18nT === 'function')
+    {
+        const translated = i18nT(`people:${key}`, { defaultValue, ...(options || {}) });
+        if (translated !== undefined && translated !== null && translated !== `people:${key}`)
+        {
+            return String(translated);
+        }
+    }
+    let text = typeof t === 'function' ? t(defaultValue) : String(defaultValue ?? '');
+    if (options && typeof options === 'object')
+    {
+        for (const [paramKey, val] of Object.entries(options))
+        {
+            if (paramKey === 'defaultValue') continue;
+            text = text
+                .replaceAll(`{{${paramKey}}}`, String(val ?? ''))
+                .replaceAll(`{${paramKey}}`, String(val ?? ''));
+        }
+    }
+    return text;
+}
+
+function peopleDisplayPersonSegment(person, segment, rawValue = null)
+{
+    const fallback = rawValue !== null && rawValue !== undefined
+        ? String(rawValue)
+        : String(person?.names?.[segment] || '');
+    if (!fallback || !person || typeof localizedBuiltInSampleField !== 'function')
+    {
+        return fallback;
+    }
+    return localizedBuiltInSampleField('person', person, `names.${segment}`, {
+        projectId: person.projectId,
+        currentValue: fallback
+    });
+}
+
+function peopleDisplayPersonName(person, options = {})
+{
+    if (!person) return '';
+    const rawNames = person.names || {};
+    const displayNames = typeof localizedBuiltInSampleField === 'function'
+        ? {
+            ...rawNames,
+            first: peopleDisplayPersonSegment(person, 'first', rawNames.first || ''),
+            middle: peopleDisplayPersonSegment(person, 'middle', rawNames.middle || ''),
+            last: peopleDisplayPersonSegment(person, 'last', rawNames.last || ''),
+            maiden: peopleDisplayPersonSegment(person, 'maiden', rawNames.maiden || ''),
+            prefix: peopleDisplayPersonSegment(person, 'prefix', rawNames.prefix || ''),
+            suffix: peopleDisplayPersonSegment(person, 'suffix', rawNames.suffix || '')
+        }
+        : rawNames;
+    if (typeof formatPersonFullName === 'function')
+    {
+        return formatPersonFullName({ ...person, names: displayNames }, options);
+    }
+    const parts = [
+        options?.includeAffixes ? displayNames.prefix : '',
+        displayNames.first || '',
+        options?.includeMiddle ? displayNames.middle : '',
+        displayNames.last || (!options?.includeMaiden ? displayNames.maiden : ''),
+        options?.includeMaiden && displayNames.maiden && displayNames.last ? `(${displayNames.maiden})` : '',
+        options?.includeAffixes ? displayNames.suffix : ''
+    ].filter(Boolean);
+    return parts.join(' ').trim() || String(options?.fallback || '');
+}
+
+function peopleDisplayPlaceEvent(ownerKind, ownerRecord, fieldPath, placeId = '', rawText = '')
+{
+    if (placeId && typeof getPlace === 'function')
+    {
+        const place = getPlace(placeId);
+        if (place)
+        {
+            const rawName = String(place.name || '');
+            return typeof localizedBuiltInSampleField === 'function'
+                ? localizedBuiltInSampleField('place', place, 'name', { projectId: place.projectId, currentValue: rawName })
+                : rawName;
+        }
+    }
+    const fallback = String(rawText || '');
+    if (!fallback) return '';
+    if (ownerRecord && fieldPath && typeof localizedBuiltInSampleField === 'function')
+    {
+        return localizedBuiltInSampleField(ownerKind, ownerRecord, fieldPath, {
+            projectId: ownerRecord?.projectId,
+            currentValue: fallback
+        });
+    }
+    if (placeId && typeof localizedBuiltInSamplePlaceAlias === 'function')
+    {
+        return localizedBuiltInSamplePlaceAlias(placeId, ownerRecord?.projectId) || fallback;
+    }
+    return fallback;
+}
+
 

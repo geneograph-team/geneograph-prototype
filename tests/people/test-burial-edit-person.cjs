@@ -120,7 +120,7 @@ assert.equal(cardHtml.includes('Old Cemetery, Northside'), true);
 assert.equal(cardHtml.includes('id="addPersonFactBurialPlace"'), true);
 assert.equal(cardHtml.includes('data-place-id="place-1"'), true);
 assert.equal(cardHtml.includes('data-place-address'), true);
-assert.equal(cardHtml.includes('data-source-value="Plot 4"'), true);
+assert.equal(cardHtml.includes('value="Plot 4"'), true);
 assert.equal(/burial[^"]*note/i.test(cardHtml), false);
 
 // 2. Unrelated Edit Person save (changing only first name) preserves BURI event id, address, and evidence links without writing death.burial*
@@ -306,6 +306,40 @@ assert.equal(undatedEvidence.events[0].id, 'buri-undated');
 collectAddPersonAdditionalFacts = () => ({ activeFactIds: [], targetEventId: '' });
 saveEditPersonModalValues(undatedEvidence.id);
 assert.equal(undatedEvidence.events.filter(e => e.gedcomTag === 'BURI').length, 0);
+
+// Sample field sessions & authored collision protection in person-form-fields
+const sessionOwner = {
+    id: 'session-author',
+    projectId: 'p1',
+    names: { first: 'Archive', last: 'Silver' },
+    birth: emptyGenealogyDate(),
+    death: emptyGenealogyDate()
+};
+const placeMarkup = renderPlaceCombobox({
+    id: 'testCollisionPlace',
+    label: 'Birth place',
+    value: 'Archive',
+    addressValue: 'Silver Street',
+    sampleOwnerKind: 'person',
+    sampleOwner: sessionOwner,
+    sampleFieldPath: 'birth.placeText'
+});
+assert.ok(placeMarkup.includes('value="Archive"'), 'renderPlaceCombobox must preserve colliding value without data-source-value mangling');
+assert.ok(!placeMarkup.includes('data-source-value='), 'renderPlaceCombobox must use sample field sessions instead of legacy data-source-value');
+const nameSession = createPeopleFormFieldSession('person', sessionOwner, 'names.first', 'Archive');
+const boundNameControl = { value: 'Archive' };
+bindPeopleFormControlSession(boundNameControl, 'person', sessionOwner, 'names.first', 'Archive');
+const resolvedUnchanged = readPeopleFormControl(boundNameControl, cleanEditFieldValue);
+assert.equal(resolvedUnchanged.value, 'Archive');
+assert.equal(resolvedUnchanged.changed, false);
+let markedCalls = 0;
+markBuiltInSampleFieldAuthored = () => { markedCalls += 1; };
+commitPeopleSampleFieldAuthored([{ changed: false, session: { ...nameSession, record: sessionOwner, fieldName: 'names.first' } }]);
+assert.equal(markedCalls, 0, 'unchanged save must not mark sample field as authored');
+commitPeopleSampleFieldAuthored([{ changed: true, session: { kind: 'place', record: { id: 'place-1' }, fieldName: 'name' } }]);
+assert.equal(markedCalls, 0, 'editing person place text must not mark place record authored');
+commitPeopleSampleFieldAuthored([{ changed: true, session: { ...nameSession, record: sessionOwner, fieldName: 'names.first' } }]);
+assert.equal(markedCalls, 1, 'intentional person field edit must mark sample field authored after commit');
 `, context);
 
 console.log('Edit Person, Timeline, Profile, and Directory burial consistency passed.');
