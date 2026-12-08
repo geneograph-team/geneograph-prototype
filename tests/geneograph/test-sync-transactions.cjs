@@ -230,6 +230,24 @@ assert.deepEqual(sampleData.sourceLinks, linksBefore);
 assert.equal(sampleData.sourceLinks[0], linksBefore[0]);
 
 `, context);
+// Board copies of sample Tree people follow the Tree person's localized name
+// until their stored name diverges; stored data and matching stay canonical.
+vm.runInContext(`
+const linkedBoard = sampleData.boards.find(board => board.projectId === 'p1');
+const rupertCopy = createGeneographLinkedBoardPerson(getPerson('rupert'), 'p1');
+state.language = 'ru';
+const ruName = geneoPersonDisplayName(rupertCopy, linkedBoard);
+assert.equal(ruName, personDisplayName('rupert'));
+assert.notEqual(ruName, 'Rupert Purrington');
+assert.equal(rupertCopy.names.first, 'Rupert');
+assert.equal(geneoPersonCanonicalName(rupertCopy), 'Rupert Purrington');
+const editedCopy = { ...rupertCopy, names: { ...rupertCopy.names, first: 'Rupi' } };
+assert.equal(geneoPersonDisplayNames(editedCopy, linkedBoard).first, 'Rupi');
+assert.equal(geneoPersonDisplayNames(editedCopy, linkedBoard).last, geneoPersonDisplayNames(rupertCopy, linkedBoard).last);
+assert.equal(geneoPersonDisplayName({ ...rupertCopy, treePersonId: '' }, linkedBoard), 'Rupert Purrington');
+state.language = 'en';
+assert.equal(geneoPersonDisplayName(rupertCopy, linkedBoard), 'Rupert Purrington');
+`, context);
 // Editor toolbar mode buttons render their visible label from the caller's label.
 const editorCoreSource = fs.readFileSync(path.join(sourceDirectory, 'modules/geneograph/geneograph-editor-core.js'), 'utf8');
 const toolContext = vm.createContext({ state: { geneoTool: 'select' }, escapeHtml: String });

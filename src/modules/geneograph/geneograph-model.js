@@ -1931,9 +1931,31 @@ function normalizeGeneographPersonVital(value, projectId)
 function geneoPersonDisplayNames(person, board = selectedGeneographBoard())
 {
     const names = normalizeGeneographPersonNames(person || {});
+    const treePerson = geneoLinkedSampleTreePerson(person, board);
     for (const segment of Object.keys(names))
-        names[segment] = geneoBoardSampleText('people', person, 'names.' + segment, names[segment], board).trim();
+    {
+        const stored = names[segment];
+        const display = geneoBoardSampleText('people', person, 'names.' + segment, stored, board).trim();
+        // A board copy of a sample Tree person shows the Tree person's localized
+        // name while its segment still equals the Tree person's stored value.
+        names[segment] = treePerson && stored && display === stored
+            && stored === String(treePerson.names?.[segment] ?? '').trim()
+            ? String(localizedBuiltInSampleField('person', treePerson, 'names.' + segment,
+                { projectId: treePerson.projectId }) || stored).trim()
+            : display;
+    }
     return names;
+}
+
+function geneoLinkedSampleTreePerson(person, board = selectedGeneographBoard())
+{
+    const projectId = board?.projectId;
+    if (!person?.treePersonId || !projectId || typeof localizedBuiltInSampleField !== 'function'
+        || (typeof state !== 'undefined' && state.language === 'en')
+        || typeof isBuiltInSampleProject !== 'function' || !isBuiltInSampleProject(projectId)
+        || typeof acquireProjectReadModel !== 'function') return null;
+    const treePerson = projectPeopleIndex(acquireProjectReadModel(projectId)).eligibleById.get(person.treePersonId);
+    return treePerson?.projectId === projectId ? treePerson : null;
 }
 
 function geneoPersonDisplayName(person, board = selectedGeneographBoard())
