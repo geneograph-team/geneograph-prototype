@@ -155,86 +155,52 @@ function marriedSpouseSurnameForTree(
     );
 }
 
+// Family Tree card name segments. `segment(owner, key)` resolves one name
+// segment of its owning record: canonical by default, localized for display
+// (treePersonDisplayNames). A woman without her own surname shows her spouse's
+// as a display fallback only; it is never persisted. A maiden surname is shown
+// only when it differs from the displayed surname.
+function treeCardNameSegments(person, { context, spouseSurnameOwner, segment = (owner, key) => owner?.names?.[key] } = {})
+{
+    const names = {};
+    for (const key of ['prefix', 'first', 'middle', 'last', 'maiden', 'suffix'])
+        names[key] = cleanTreeNamePart(segment(person, key));
+    const isFemale = String(person?.gender || '').toLocaleLowerCase() === 'female';
+    let surnameOwner = null;
+    let surname = names.last;
+    if (isFemale && !surname)
+    {
+        surnameOwner = spouseSurnameOwner === undefined ? marriedSpouseForTree(person, context) : spouseSurnameOwner;
+        surname = surnameOwner ? cleanTreeNamePart(segment(surnameOwner, 'last')) : '';
+    }
+    const maiden = isFemale && names.maiden
+        && comparableTreeSurname(names.maiden) !== comparableTreeSurname(surname) ? names.maiden : '';
+    return { names, surname, maiden, spouseSurnameOwner: surname ? surnameOwner : null };
+}
+
+// Card name text from resolved segments: the full name with a distinct maiden
+// surname in parentheses, and the chart name with the maiden surname apart.
+function treeCardNameText(person, { names, surname, maiden })
+{
+    const cardNames = { ...names, last: surname };
+    const hasCore = Boolean(names.first || names.middle || surname);
+    return {
+        name: composePersonDisplayName(cardNames, { maiden }),
+        chartName: composePersonDisplayName(cardNames),
+        chartMaiden: hasCore ? maiden : '',
+        unnamedText: isUnnamedFatherPlaceholder(person) ? 'Unknown father' : 'Unnamed person'
+    };
+}
+
+// Canonical Family Tree card names, stored on the Tree read-model person.
 function treePersonCardNames(person, context)
 {
-    const names =
-        person?.names
-        || {};
-
-    const firstName =
-        cleanTreeNamePart(
-            names.first
-        );
-
-    const middleName =
-        cleanTreeNamePart(
-            names.middle
-        );
-
-    const isFemale =
-        String(
-            person?.gender || ''
-        ).toLocaleLowerCase()
-          === 'female';
-
-    let effectiveSurname =
-        cleanTreeNamePart(
-            names.last
-        );
-    let spouseSurnameOwner = null;
-
-    /*
-      * This is a display fallback only. Never persist
-      * the spouse's surname to the person's record.
-      */
-    if (
-        isFemale
-        && !effectiveSurname
-    )
-    {
-        spouseSurnameOwner =
-            marriedSpouseForTree(
-                person, context
-            );
-        effectiveSurname =
-            cleanTreeNamePart(
-                spouseSurnameOwner?.names?.last
-            );
-    }
-
-    const maidenSurname =
-        isFemale
-            ? cleanTreeNamePart(
-                names.maiden
-            )
-            : '';
-
-    const shouldShowMaiden =
-        Boolean(
-            maidenSurname
-          && comparableTreeSurname(
-              maidenSurname
-          ) !== comparableTreeSurname(
-              effectiveSurname
-          )
-        );
-
-    const format = (middle, includeMaiden = true) =>
-    {
-        const core = [firstName, middle, effectiveSurname].filter(Boolean).join(' ');
-        if (!core)
-            return formatPersonFullName({ ...person, names: { ...names, middle } }) || 'Unnamed person';
-        return [
-            cleanTreeNamePart(names.prefix),
-            includeMaiden && shouldShowMaiden ? `${core} (${maidenSurname})` : core,
-            cleanTreeNamePart(names.suffix)
-        ].filter(Boolean).join(' ');
-    };
-    const name = format(middleName);
-    const separateMaiden = shouldShowMaiden && Boolean(firstName || middleName || effectiveSurname);
+    const segments = treeCardNameSegments(person, { context });
+    const text = treeCardNameText(person, segments);
+    const name = text.name || text.unnamedText;
     return { name, compactName: name,
-        ...(spouseSurnameOwner && effectiveSurname ? { spouseSurnameOwner } : {}),
-        ...(separateMaiden ? { chartName: format(middleName, false), chartMaiden: maidenSurname } : {}) };
+        ...(segments.spouseSurnameOwner ? { spouseSurnameOwner: segments.spouseSurnameOwner } : {}),
+        ...(text.chartMaiden ? { chartName: text.chartName, chartMaiden: text.chartMaiden } : {}) };
 }
 
 function toTreePerson(person, context)

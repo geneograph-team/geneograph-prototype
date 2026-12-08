@@ -623,102 +623,40 @@ function treePersonHasSampleNames(person)
         && isUnchangedBuiltInSampleField('person', person, 'names', person?.projectId);
 }
 
+// Display names for a Tree read-model person, from the same card segments as
+// treePersonCardNames. Sample segments follow the language through their
+// owning record (a derived spouse surname follows the spouse's provenance);
+// authored segments stay verbatim.
 function treePersonDisplayNames(person)
 {
-    const names = person.names || {};
-    // Gate each field by its own record: a derived spouse surname follows the
-    // spouse's provenance even when the displayed person's names are authored.
-    const derivesSampleSurname = !normalizeNameSegment(names.last) && Boolean(person.spouseSurnameOwner)
-        && treePersonHasSampleNames(person.spouseSurnameOwner);
-    const isSample = treePersonHasSampleNames(person) || derivesSampleSurname;
-    const rawPrefix = normalizeNameSegment(names.prefix);
-    const rawFirst = normalizeNameSegment(person.first || names.first);
-    const rawMiddle = normalizeNameSegment(names.middle);
-    const rawLast = normalizeNameSegment(names.last);
-    const rawMaiden = normalizeNameSegment(names.maiden);
-    const rawSuffix = normalizeNameSegment(names.suffix);
-    const unnamed = !treeSampleNameFields.some(key => String(names[key] || '').trim());
+    const localize = typeof state !== 'undefined' && Boolean(state?.language) && state.language !== 'en'
+        && typeof localizedBuiltInSampleField === 'function';
+    const segment = (owner, key) => localize && treePersonHasSampleNames(owner)
+        ? peopleDisplayPersonSegment(owner, key) : owner?.names?.[key];
+    const segments = treeCardNameSegments(person, { segment, spouseSurnameOwner: person.spouseSurnameOwner || null });
+    const text = treeCardNameText(person, segments);
+    const { names } = segments;
+    const unnamed = !treeSampleNameFields.some(key => String(person.names?.[key] || '').trim());
     const raw = person.name || 'Unnamed person';
     // Generated fallback names are UI text, not stored person names.
     const unnamedLabel = !unnamed ? ''
         : raw === 'Unnamed person' ? peopleText('directory.unnamedPerson')
         : raw === 'Unknown father' ? peopleText('editor.unknownFather') : '';
-    const localizeRu = isSample
-        && typeof state !== 'undefined' && state?.language === 'ru'
-        && typeof localizedBuiltInSampleField === 'function';
-
-    if (!localizeRu)
-    {
-        const displayName = unnamedLabel || raw;
-        const compactName = person.compactName && person.compactName !== raw ? person.compactName : displayName;
-        const family = rawLast || rawMaiden;
-        const shortenedGiven = typeof sceneShortenGivenAndMiddle === 'function'
-            ? sceneShortenGivenAndMiddle(rawFirst, rawMiddle)
-            : rawFirst;
-        const identityName = shortenedGiven ? [shortenedGiven, family].filter(Boolean).join(' ') : compactName;
-        return {
-            displayName,
-            compactName,
-            givenName: rawFirst || compactName,
-            identityName,
-            identityGiven: shortenedGiven || rawFirst || compactName,
-            identitySurname: shortenedGiven ? family : '',
-            initials: treeCardInitials(person, value => value),
-            chartName: person.chartName || displayName,
-            chartMaiden: person.chartMaiden || ''
-        };
-    }
-
-    const localizeSegment = (seg, value) =>
-        value ? localizedBuiltInSampleField('person', person, `names.${seg}`, { projectId: person.projectId }) : '';
-    const prefix = localizeSegment('prefix', rawPrefix);
-    const given = localizeSegment('first', rawFirst);
-    const middle = localizeSegment('middle', rawMiddle);
-    let last = localizeSegment('last', rawLast);
-    const maiden = localizeSegment('maiden', rawMaiden);
-    const suffix = localizeSegment('suffix', rawSuffix);
-
-    // Resolve derived spouse surname through its owning person record rather than string-parsing.
-    if (!last && person.spouseSurnameOwner)
-    {
-        last = localizedBuiltInSampleField('person', person.spouseSurnameOwner, 'names.last', {
-            projectId: person.spouseSurnameOwner.projectId
-        }) || normalizeNameSegment(person.spouseSurnameOwner.names?.last);
-    }
-
-    const family = last || maiden;
-    const core = [given, middle, last].filter(Boolean).join(' ');
-    const isFemale = String(person.gender || '').toLocaleLowerCase() === 'female';
-    const shouldShowMaiden = Boolean(
-        maiden && (person.chartMaiden || (isFemale && maiden.toLocaleLowerCase() !== last.toLocaleLowerCase()))
-    );
-    const composedChartName = core
-        ? [prefix, core, suffix].filter(Boolean).join(' ')
-        : '';
-    const composedDisplayName = core
-        ? [prefix, shouldShowMaiden ? `${core} (${maiden})` : core, suffix].filter(Boolean).join(' ')
-        : '';
-    const displayName = unnamedLabel
-        || (composedDisplayName || localizedBuiltInSampleField('person', person, 'fullName', { projectId: person.projectId }) || raw);
-    const compactName = displayName;
+    const displayName = unnamedLabel || text.name || raw;
+    const family = segments.surname || names.maiden;
     const shortenedGiven = typeof sceneShortenGivenAndMiddle === 'function'
-        ? sceneShortenGivenAndMiddle(given, middle)
-        : given;
-    const identityName = shortenedGiven ? [shortenedGiven, family].filter(Boolean).join(' ') : compactName;
+        ? sceneShortenGivenAndMiddle(names.first, names.middle)
+        : names.first;
     return {
         displayName,
-        compactName,
-        givenName: given || compactName,
-        identityName,
-        identityGiven: shortenedGiven || given || compactName,
+        compactName: displayName,
+        givenName: names.first || displayName,
+        identityName: shortenedGiven ? [shortenedGiven, family].filter(Boolean).join(' ') : displayName,
+        identityGiven: shortenedGiven || names.first || displayName,
         identitySurname: shortenedGiven ? family : '',
-        initials: treeCardInitials(person, value =>
-            value === rawMaiden ? maiden
-                : value === rawLast ? last
-                    : value === rawFirst ? given
-                        : value),
-        chartName: person.chartName ? (composedChartName || displayName) : displayName,
-        chartMaiden: person.chartMaiden ? maiden : ''
+        initials: treeCardInitials({ names }),
+        chartName: text.chartMaiden ? text.chartName : displayName,
+        chartMaiden: text.chartMaiden
     };
 }
 
@@ -959,10 +897,10 @@ function treeNameInitial(value)
     return treeInitialSegmenter?.segment(text)[Symbol.iterator]().next().value?.segment || Array.from(text)[0] || '';
 }
 
-function treeCardInitials(person, localize = value => value)
+function treeCardInitials(person)
 {
     const names = person.names || {};
-    const initial = value => treeNameInitial(localize(normalizeNameSegment(value)));
+    const initial = value => treeNameInitial(normalizeNameSegment(value));
     const given = initial(names.first || person.first);
     const family = initial(names.last || names.maiden);
     const single = given || family || initial(names.middle || names.prefix || names.suffix) || '?';

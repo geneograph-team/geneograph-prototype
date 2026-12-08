@@ -279,50 +279,13 @@ function geneoEmptyPersonCardOverrides(
     };
 }
 
-function geneoPersonCardDisplayName(
-    person,
-    format = 'full'
-)
+// Card name formats map to the shared person name policies.
+const GENEO_NAME_FORMAT_POLICY = { 'first-last': 'card', 'surname-first': 'sort' };
+
+function geneoPersonCardDisplayName(person, format = 'full')
 {
-    const names =
-        geneoPersonDisplayNames(
-            person || {}
-        );
-
-    let parts = [];
-
-    if (format === 'first-last')
-    {
-        parts = [
-            names.first,
-            names.last
-        ];
-    }
-    else if (
-        format === 'surname-first'
-    )
-    {
-        parts = [
-            names.last,
-            names.first,
-            names.middle
-        ];
-    }
-    else
-    {
-        parts = [
-            names.first,
-            names.middle,
-            names.last
-        ];
-    }
-
-    return (
-        parts
-            .filter(Boolean)
-            .join(' ')
-        || geneoText('person.unknown')
-    );
+    return composePersonDisplayName(geneoPersonDisplayNames(person || {}),
+        { policy: GENEO_NAME_FORMAT_POLICY[format] || 'full' }) || geneoText('person.unknown');
 }
 
 function geneoPersonCardVitalDateLabel(
@@ -1963,8 +1926,7 @@ function geneoPersonDisplayName(person, board = selectedGeneographBoard())
     const stored = normalizeGeneographPersonNames(person || {});
     if (stored.first === 'Unknown father' && !stored.middle && !stored.last && !stored.maiden)
         return geneoText('person.unknownFather');
-    const names = geneoPersonDisplayNames(person, board);
-    return [names.first, names.middle, names.last].filter(Boolean).join(' ') || geneoText('person.unknown');
+    return composePersonDisplayName(geneoPersonDisplayNames(person, board)) || geneoText('person.unknown');
 }
 
 function geneoPersonCanonicalName(person)

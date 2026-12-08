@@ -313,6 +313,13 @@ vm.runInContext(`
     assert.equal(treePersonDisplayNames({ id: 'maiden', names: { first: 'Anna', maiden: 'Smith' }, name: 'Anna (Smith)' }).identityName, 'Anna Smith');
     assert.equal(treeCardInitials({ names: { first: 'Élodie', last: 'Öberg' } }).pair, 'ÉÖ');
     assert.equal(treeCardInitials({ names: {} }).pair, '?');
+    // Shared name policies used by Tree, People and Geneograph card names.
+    const policyNames = { prefix: 'Lady', first: ' Edith ', middle: 'Mabel', last: 'Whiskerfield', suffix: 'II' };
+    assert.equal(composePersonDisplayName(policyNames), 'Lady Edith Mabel Whiskerfield II');
+    assert.equal(composePersonDisplayName(policyNames, { maiden: 'Purrington' }), 'Lady Edith Mabel Whiskerfield (Purrington) II');
+    assert.equal(composePersonDisplayName(policyNames, { policy: 'card' }), 'Edith Whiskerfield');
+    assert.equal(composePersonDisplayName(policyNames, { policy: 'sort' }), 'Whiskerfield Edith Mabel');
+    assert.equal(composePersonDisplayName({ maiden: 'Purrington' }, { maiden: 'Purrington' }), '');
     assert.equal(JSON.stringify(person), original);
     assert.equal(treePersonCardNames({ ...person, names: { ...person.names, maiden: person.names.last } }).chartMaiden, undefined);
     const sampleProjected = { ...sample, ...treePersonCardNames(sample), first: 'Edith' };

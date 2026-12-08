@@ -16,18 +16,29 @@ function isUnnamedFatherPlaceholder(person)
         && ![n.prefix, n.first, n.middle, n.last, n.suffix].some(value => normalizeNameSegment(value));
 }
 
+// Composes resolved name segments by display policy: 'full' is prefix, given,
+// middle, surname and suffix, with an optional distinct maiden surname in
+// parentheses after the surname; 'card' is given and surname; 'sort' is
+// surname, given and middle. Callers resolve the segments (canonical or
+// display) first, so every module shares one composition.
+function composePersonDisplayName(names, { policy = 'full', maiden = '' } = {})
+{
+    const part = key => normalizeNameSegment(names?.[key]).replace(/\s+/g, ' ');
+    const core = (policy === 'card' ? [part('first'), part('last')]
+        : policy === 'sort' ? [part('last'), part('first'), part('middle')]
+        : [part('first'), part('middle'), part('last')]).filter(Boolean).join(' ');
+    if (policy !== 'full') return core;
+    const maidenText = normalizeNameSegment(maiden).replace(/\s+/g, ' ');
+    return [part('prefix'), core && maidenText ? `${core} (${maidenText})` : core, part('suffix')]
+        .filter(Boolean).join(' ');
+}
+
 // Canonical (language-independent) full name; used for search and scan text.
 function formatPersonFullName(person)
 {
-    const n = person?.names || {};
     if (isUnnamedFatherPlaceholder(person))
         return 'Unknown father';
-    return [n.prefix, n.first, n.middle, n.last, n.suffix]
-        .map(normalizeNameSegment)
-        .filter(Boolean)
-        .join(' ')
-        .replace(/\s+/g, ' ')
-        .trim();
+    return composePersonDisplayName(person?.names);
 }
 
 // Canonical record label: scan text, sorting and views not yet on the i18next
@@ -320,17 +331,18 @@ function peopleDisplayPersonSegment(person, segment, rawValue = null)
 }
 
 // Display name for a person record: unchanged built-in sample name segments are
-// localized one by one; authored segments stay verbatim. A nameless generated
-// father placeholder uses its interface label.
-function peopleDisplayPersonName(person, { fallback = '' } = {})
+// localized one by one; authored segments stay verbatim. `policy` selects the
+// composition (see composePersonDisplayName). A nameless generated father
+// placeholder uses its interface label.
+function peopleDisplayPersonName(person, { fallback = '', policy = 'full' } = {})
 {
     if (!person) return '';
     if (isUnnamedFatherPlaceholder(person)) return peopleText('editor.unknownFather');
     const names = person.names || {};
-    const displayNames = { ...names };
-    for (const seg of ['prefix', 'first', 'middle', 'last', 'maiden', 'suffix'])
+    const displayNames = {};
+    for (const seg of ['prefix', 'first', 'middle', 'last', 'suffix'])
         displayNames[seg] = peopleDisplayPersonSegment(person, seg, names[seg] || '');
-    return formatPersonFullName({ ...person, names: displayNames }) || fallback;
+    return composePersonDisplayName(displayNames, { policy }) || fallback;
 }
 
 // Display text for a place reference: the linked place record when present,
