@@ -383,8 +383,7 @@ function bindTreeRenderer(runtime)
             if (!target) return;
             setTreeFocusPerson(target.id);
             const role = button.dataset.addRelative;
-            openAddPersonModal('Add ' + role, 'Create a new person and add as ' + target.name.split(' ')[0] + "'s " + role,
-                { relativeType: role, personId: target.id });
+            openAddPersonModal({ relativeType: role, personId: target.id });
         }
         else if (button.dataset.zoom === 'fit') fitTreeViewport();
         else if (button.dataset.zoom) zoomTreeViewport(button.dataset.zoom === 'in' ? 1.15 : 1 / 1.15);

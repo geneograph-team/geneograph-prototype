@@ -572,9 +572,7 @@ function bindAddPersonRelationshipBlock()
                 || !familyId
                     )
                     {
-                        showToast(
-                            'Relationship information is missing.'
-                        );
+                        showToast(peopleText('relationships.missingInfo'), { translated: true });
 
                         return;
                     }
@@ -1044,8 +1042,8 @@ function validatePartnerConnection(personAId, personBId)
     {
         return {
             ok: false,
-            title: 'Missing person',
-            message: 'Select a person to connect.'
+            title: peopleText('relationships.missingPerson'),
+            message: peopleText('relationships.selectPersonToConnect')
         };
     }
 
@@ -1055,8 +1053,8 @@ function validatePartnerConnection(personAId, personBId)
     {
         return {
             ok: false,
-            title: 'Person not found',
-            message: 'Person record not found.'
+            title: peopleText('common.personNotFound'),
+            message: peopleText('common.personRecordNotFound')
         };
     }
 
@@ -1064,8 +1062,8 @@ function validatePartnerConnection(personAId, personBId)
     {
         return {
             ok: false,
-            title: 'Invalid relationship',
-            message: 'A person cannot be connected to themselves.'
+            title: peopleText('relationships.invalidRelationship'),
+            message: peopleText('relationships.cannotConnectToSelf')
         };
     }
 
@@ -1073,12 +1071,18 @@ function validatePartnerConnection(personAId, personBId)
     {
         return {
             ok: false,
-            title: 'Already connected',
-            message: connectRelativeText('{first} and {second} are already connected as partners.', { first: personDisplayName(personAId), second: personDisplayName(personBId) })
+            title: peopleText('relationships.alreadyConnected'),
+            message: peopleText('relationships.alreadyPartners', { first: personDisplayName(personAId), second: personDisplayName(personBId) })
         };
     }
 
     return { ok: true };
+}
+
+function additionalParentWarningText(childId, parentCount)
+{
+    return peopleText(parentCount === 1 ? 'relationships.additionalParentWarningSingle' : 'relationships.additionalParentWarning',
+        { person: personDisplayName(childId) });
 }
 
 function parentWarningForConnection(parentId, childId)
@@ -1092,10 +1096,8 @@ function parentWarningForConnection(parentId, childId)
 
     return {
         severity: 'warning',
-        title: 'Warning!',
-        message: connectRelativeText(existingParents.length === 1
-            ? '{person} already has a recorded parent. The selected person will be connected as an additional parent.'
-            : '{person} already has recorded parents. The selected person will be connected as an additional parent.', { person: personDisplayName(childId) })
+        title: peopleText('relationships.warningTitle'),
+        message: additionalParentWarningText(childId, existingParents.length)
     };
 }
 
@@ -1813,8 +1815,8 @@ function planParentChildFamilyConnection({
     {
         return {
             ok: false,
-            title: 'Parent family unavailable',
-            message: 'The selected parent family is no longer available.'
+            title: peopleText('relationships.parentFamilyUnavailable'),
+            message: peopleText('relationships.selectedParentFamilyUnavailable')
         };
     }
 
@@ -1826,8 +1828,8 @@ function planParentChildFamilyConnection({
     {
         return {
             ok: false,
-            title: 'Person not found',
-            message: 'Person record not found.'
+            title: peopleText('common.personNotFound'),
+            message: peopleText('common.personRecordNotFound')
         };
     }
 
@@ -1835,8 +1837,8 @@ function planParentChildFamilyConnection({
     {
         return {
             ok: false,
-            title: 'Invalid relationship',
-            message: 'A person cannot be connected to themselves.'
+            title: peopleText('relationships.invalidRelationship'),
+            message: peopleText('relationships.cannotConnectToSelf')
         };
     }
 
@@ -1849,8 +1851,8 @@ function planParentChildFamilyConnection({
     {
         return {
             ok: false,
-            title: 'Already connected',
-            message: connectRelativeText('{first} and {second} are already connected as parents of {child}.', {
+            title: peopleText('relationships.alreadyConnected'),
+            message: peopleText('relationships.alreadyParentsOf', {
                 first: personDisplayName(parentId),
                 second: personDisplayName(otherParentId),
                 child: personDisplayName(childId)
@@ -1889,8 +1891,8 @@ function planParentChildFamilyConnection({
     {
         return {
             ok: false,
-            title: 'Cannot combine parent families',
-            message: connectRelativeText('{parent} is already connected to {child} in multiple families. Review existing parent links before using this family.', {
+            title: peopleText('relationships.cannotCombineParentFamilies'),
+            message: peopleText('relationships.parentInMultipleFamilies', {
                 parent: personDisplayName(retainedParentId),
                 child: personDisplayName(childId)
             })
@@ -1902,8 +1904,8 @@ function planParentChildFamilyConnection({
     {
         return {
             ok: false,
-            title: 'Cannot combine parent families',
-            message: connectRelativeText('{parent} is already connected to {child} with another parent in a separate family. Review existing parent links or connect only the new parent.', {
+            title: peopleText('relationships.cannotCombineParentFamilies'),
+            message: peopleText('relationships.parentInSeparateFamily', {
                 parent: personDisplayName(retainedParentId),
                 child: personDisplayName(childId)
             })
@@ -1920,8 +1922,8 @@ function planParentChildFamilyConnection({
     {
         return {
             ok: false,
-            title: 'Cannot move child from existing family',
-            message: connectRelativeText('{parent}’s existing family for {child} has recorded events, notes, or linked evidence that cannot be moved automatically. Review it or connect only the new parent.', {
+            title: peopleText('relationships.cannotMoveChild'),
+            message: peopleText('relationships.existingFamilyCannotMove', {
                 parent: personDisplayName(retainedParentId),
                 child: personDisplayName(childId)
             })
@@ -2113,8 +2115,8 @@ function planPartnerAttachment(family, existingParentId, newParentId)
 {
     const draft = { ...family };
     if (!assignParentToFamily(draft, newParentId))
-        return { ok: false, title: 'Family cannot accept another parent',
-            message: 'The selected family already has two recorded parents.' };
+        return { ok: false, title: peopleText('relationships.familyCannotAcceptParent'),
+            message: peopleText('relationships.familyHasTwoParents') };
 
     const targetRole = familyPartnerRole(draft, newParentId, { explicitOnly: true });
     const movesByFamily = new Map();
@@ -2392,8 +2394,8 @@ function validateSiblingConnection(anchorPersonId, siblingPersonId, familyId, de
     {
         return {
             ok: false,
-            title: 'Invalid relationship',
-            message: 'A person cannot be connected as their own sibling.'
+            title: peopleText('relationships.invalidRelationship'),
+            message: peopleText('relationships.cannotBeOwnSibling')
         };
     }
 
@@ -2401,22 +2403,22 @@ function validateSiblingConnection(anchorPersonId, siblingPersonId, familyId, de
     const sibling = getPerson(siblingPersonId);
     if (!anchor || !sibling || anchor.projectId !== sibling.projectId
         || anchor.projectId !== currentProjectId())
-        return { ok: false, title: 'Person not found', message: 'Person record not found.' };
+        return { ok: false, title: peopleText('common.personNotFound'), message: peopleText('common.personRecordNotFound') };
 
     if (collectAncestorIds(anchorPersonId).has(siblingPersonId)
         || collectDescendantIds(anchorPersonId).has(siblingPersonId))
-        return { ok: false, title: 'Relationship loop',
-            message: 'An ancestor or descendant cannot also be added as a sibling.' };
+        return { ok: false, title: peopleText('relationships.relationshipLoop'),
+            message: peopleText('relationships.siblingLoop') };
 
     const anchorParents = parentIdsForPerson(anchorPersonId);
     const siblingParents = parentIdsForPerson(siblingPersonId);
     if (anchorParents.length && siblingParents.length)
     {
         if (anchorParents.some(id => siblingParents.includes(id)))
-            return { ok: false, title: 'Already connected',
-                message: 'These people already share a recorded parent.' };
-        return { ok: false, title: 'Different parents',
-            message: 'Both people have different recorded parents. Review their parents before connecting them as siblings.' };
+            return { ok: false, title: peopleText('relationships.alreadyConnected'),
+                message: peopleText('relationships.alreadyShareParent') };
+        return { ok: false, title: peopleText('relationships.differentParents'),
+            message: peopleText('relationships.differentRecordedParents') };
     }
 
     const selectionValidation = validateParentFamilySelection({
@@ -2440,8 +2442,8 @@ function validateSiblingConnection(anchorPersonId, siblingPersonId, familyId, de
     {
         return {
             ok: false,
-            title: 'Parent family unavailable',
-            message: 'The selected parent family does not contain the reference person.'
+            title: peopleText('relationships.parentFamilyUnavailable'),
+            message: peopleText('relationships.parentFamilyMissingReference')
         };
     }
 
@@ -2449,8 +2451,8 @@ function validateSiblingConnection(anchorPersonId, siblingPersonId, familyId, de
     {
         return {
             ok: false,
-            title: 'Already connected',
-            message: connectRelativeText('{first} and {second} are already siblings in this family.', { first: personDisplayName(anchorPersonId), second: personDisplayName(siblingPersonId) })
+            title: peopleText('relationships.alreadyConnected'),
+            message: peopleText('relationships.alreadySiblingsInFamily', { first: personDisplayName(anchorPersonId), second: personDisplayName(siblingPersonId) })
         };
     }
 
@@ -2539,7 +2541,7 @@ function connectParentToChild(parentId, childId, explicitRole = '', detailType =
     const warning = parentWarningForConnection(parentId, childId);
     if (!family) family = createParentChildFamily(parentId, childId, explicitRole);
     else if (!assignParentToFamily(family, parentId, explicitRole))
-        return { ok: false, title: 'Parent family unavailable', message: 'The selected parent family is no longer available.' };
+        return { ok: false, title: peopleText('relationships.parentFamilyUnavailable'), message: peopleText('relationships.selectedParentFamilyUnavailable') };
     for (const edge of edges)
         setParentChildRelationshipType(family, edge.parentId, edge.childId, edge.type);
     family.updatedAt = new Date().toISOString();
@@ -2583,7 +2585,7 @@ function connectPartners(personAId, personBId, options = {})
         : null;
 
     if (existingChildrenFamilyId && !existingChildrenFamily)
-        return { ok: false, title: 'Family not found', message: 'The selected family is no longer available.' };
+        return { ok: false, title: peopleText('relationships.familyNotFound'), message: peopleText('relationships.selectedFamilyUnavailable') };
 
     if (existingChildrenFamily)
     {
@@ -2945,7 +2947,7 @@ function validateAddPersonCreateIdentity(options = {}, additionalFacts = {})
 
     return {
         ok: false,
-        message: 'Add a name or at least one identifying fact before creating a person.'
+        message: peopleText('editor.identifyingFactRequired')
     };
 }
 
@@ -3010,7 +3012,7 @@ function applyAddPersonAttachmentDrafts(personId, changes = null)
     }
 }
 
-function commitAddPersonModalCreate(title, subtitle, options = {})
+function commitAddPersonModalCreate(options = {})
 {
     const createAnother = modalBackdrop.querySelector('#addPersonCreateAnother')?.checked;
     const additionalFacts = collectAddPersonAdditionalFacts('');
@@ -3176,12 +3178,12 @@ function commitAddPersonModalCreate(title, subtitle, options = {})
         }
         else
         {
-            showToast(connectionResult?.message || 'Person created, but could not connect the relationship.');
+            showToast(connectionResult?.message || peopleText('editor.createdButNotConnected'), { translated: true });
         }
     }
     else
     {
-        showToast('Person created.');
+        showToast(peopleText('editor.personCreated'), { translated: true });
     }
 
     if (createAnother)
@@ -3190,7 +3192,7 @@ function commitAddPersonModalCreate(title, subtitle, options = {})
         {
             if (connectionIntent.shouldConnect)
             {
-                openAddPersonModal(title, subtitle, {
+                openAddPersonModal({
                     ...options,
                     personId: connectionIntent.anchorPersonId,
                     connectToPersonId: connectionIntent.anchorPersonId,
@@ -3201,7 +3203,7 @@ function commitAddPersonModalCreate(title, subtitle, options = {})
             }
             else
             {
-                openAddPersonModal('Add person', 'Create a new person in this project');
+                openAddPersonModal();
             }
         });
     }
@@ -3683,7 +3685,7 @@ function openAddPersonPossibleMatch(personId)
         render();
     }
 
-    showToast(`Opened possible match: ${connectPersonName(person)}.`);
+    showToast(peopleText('editor.openedPossibleMatch', { name: personDisplayName(person) }), { translated: true });
 }
 
 function bindAddPersonPossibleMatchRows(options = {}, editPerson = null)
@@ -3830,9 +3832,7 @@ function bindAddPersonSideCards(options = {}, editPerson = null)
                       note.id
                   ]);
 
-                  showToast(
-                      'Note created and selected.'
-                  );
+                  showToast(peopleText('relationships.noteCreatedAndSelected'), { translated: true });
               },
 
                 onSave:
@@ -4043,21 +4043,21 @@ function unlinkParentChildRelationship({ parentId, childId, familyId = '' } = {}
 {
     if (!parentId || !childId)
     {
-        return { ok: false, message: 'Relationship information is missing.' };
+        return { ok: false, message: peopleText('relationships.missingInfo') };
     }
 
     const family = unlinkFindCentralFamilyForParentChild(parentId, childId, familyId);
 
     if (!family)
     {
-        return { ok: false, message: 'Relationship record not found.' };
+        return { ok: false, message: peopleText('relationships.recordNotFound') };
     }
 
     const children = unlinkFamilyChildrenIds(family);
 
     if (!children.includes(childId))
     {
-        return { ok: false, message: 'This parent-child relationship has already been removed.' };
+        return { ok: false, message: peopleText('relationships.parentChildAlreadyRemoved') };
     }
 
     const otherParentId =
@@ -4114,7 +4114,7 @@ function unlinkParentChildRelationship({ parentId, childId, familyId = '' } = {}
 
     return {
         ok: true,
-        message: 'Relationship unlinked.'
+        message: peopleText('relationships.relationshipUnlinked')
     };
 }
 
@@ -4122,14 +4122,14 @@ function unlinkPartnerRelationship({ personAId, personBId, familyId = '', keepCh
 {
     if (!personAId || !personBId)
     {
-        return { ok: false, message: 'Relationship information is missing.' };
+        return { ok: false, message: peopleText('relationships.missingInfo') };
     }
 
     const family = unlinkFindCentralPartnerFamily(personAId, personBId, familyId);
 
     if (!family)
     {
-        return { ok: false, message: 'Relationship record not found.' };
+        return { ok: false, message: peopleText('relationships.recordNotFound') };
     }
 
     const childIds = unlinkFamilyChildrenIds(family);
@@ -4138,7 +4138,7 @@ function unlinkPartnerRelationship({ personAId, personBId, familyId = '', keepCh
     {
         if (![personAId, personBId].includes(keepChildrenWithParentId))
         {
-            return { ok: false, message: 'Choose which parent should keep the children.' };
+            return { ok: false, message: peopleText('relationships.chooseParentToKeep') };
         }
         const retainedTypes = childIds.map(childId => ({
             childId,
@@ -4172,7 +4172,7 @@ function unlinkPartnerRelationship({ personAId, personBId, familyId = '', keepCh
 
     return {
         ok: true,
-        message: 'Relationship unlinked.'
+        message: peopleText('relationships.relationshipUnlinked')
     };
 }
 
@@ -4258,14 +4258,14 @@ function buildUnlinkRelationshipContext(raw = {})
 
     if (!personId || !relatedPersonId)
     {
-        return { ok: false, message: 'Relationship information is missing.' };
+        return { ok: false, message: peopleText('relationships.missingInfo') };
     }
 
     if (kind === 'sibling')
     {
         return {
             ok: false,
-            message: 'Sibling relationships come from shared parents. Remove or edit parent-child links instead.'
+            message: peopleText('relationships.siblingFromSharedParents')
         };
     }
 
@@ -4324,7 +4324,7 @@ function buildUnlinkRelationshipContext(raw = {})
 
     return {
         ok: false,
-        message: 'Unsupported relationship type.'
+        message: peopleText('relationships.unsupportedRelationshipType')
     };
 }
 
@@ -4406,7 +4406,7 @@ function openManageRelativeMenu(anchor, managerReturn)
         const type = event.target.closest('[data-manage-relative]')?.dataset.manageRelative;
         if (!type) return;
         closeMenu();
-        openAddPersonModal(`Add ${type}`, '', { relativeType: type, personId: managerReturn.personId,
+        openAddPersonModal({ relativeType: type, personId: managerReturn.personId,
             connectToPersonId: managerReturn.personId, connectAfterCreate: true, connectRelationshipType: type, managerReturn });
     });
     menu.addEventListener('keydown', event =>
@@ -4724,7 +4724,7 @@ function bindUnlinkRelationshipModal(context)
 
         if (!result?.ok)
         {
-            showToast(result?.message || 'Relationship could not be unlinked.');
+            showToast(result?.message || peopleText('relationships.couldNotUnlink'), { translated: true });
             return;
         }
 
@@ -4765,7 +4765,7 @@ function buildRelationshipEditContext(raw = {})
     {
         return {
             ok: false,
-            message: 'Relationship information is missing.'
+            message: peopleText('relationships.missingInfo')
         };
     }
 
@@ -4853,7 +4853,7 @@ function buildRelationshipEditContext(raw = {})
 
     return {
         ok: false,
-        message: 'Unsupported relationship type.'
+        message: peopleText('relationships.unsupportedRelationshipType')
     };
 }
 

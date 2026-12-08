@@ -179,11 +179,9 @@ function renderPersonPhotoUnlinkButton(
     const photoLabel =
         photo.title
         || photo.filename
-        || 'Photo';
+        || peopleText('profile.photo');
 
-    const personLabel =
-        formatPersonFullName(getPerson(personId))
-        || 'this person';
+    const personLabel = personDisplayName(personId);
 
     return `
         <button
@@ -198,12 +196,8 @@ function renderPersonPhotoUnlinkButton(
           data-person-photo-unlink-person="${escapeHtml(
                 personId
             )}"
-          aria-label="Unlink ${escapeHtml(
-                photoLabel
-            )} from ${escapeHtml(
-                personLabel
-            )}"
-          title="Unlink photo">
+          aria-label="${escapeHtml(i18nT('tree:inspector.unlinkPhotoFrom', { photo: photoLabel, person: personLabel }))}"
+          title="${escapeHtml(i18nT('tree:inspector.unlinkPhoto'))}">
 
           ${icon.unlink}
         </button>
@@ -217,9 +211,7 @@ function renderFamilyPhotos(person, linkedPhotos)
     if (!photos.length)
     {
         return `
-          <div class="panel-muted">
-            No photos linked to this person.
-          </div>
+          <div class="panel-muted">${escapeHtml(i18nT('tree:inspector.noPhotos'))}</div>
         `;
     }
 
@@ -231,7 +223,7 @@ function renderFamilyPhotos(person, linkedPhotos)
                     const label =
                         photo.title
                 || photo.filename
-                || 'Photo';
+                || peopleText('profile.photo');
 
                     return `
                 <div
@@ -249,9 +241,7 @@ function renderFamilyPhotos(person, linkedPhotos)
                     title="${escapeHtml(
                         label
                     )}"
-                    aria-label="Open ${escapeHtml(
-                        label
-                    )}">
+                    aria-label="${escapeHtml(i18nT('tree:inspector.openNamed', { name: label }))}">
 
                     ${renderPhotoThumbnail(
                         photo,
@@ -278,9 +268,7 @@ function renderFamilyArchiveItems(person, linkedFiles)
     if (!files.length)
     {
         return `
-          <div class="panel-muted">
-            No archive files linked to this person.
-          </div>
+          <div class="panel-muted">${escapeHtml(i18nT('tree:inspector.noFiles'))}</div>
         `;
     }
 
@@ -295,7 +283,7 @@ function renderFamilyArchiveItems(person, linkedFiles)
           || '',
 
         emptyText:
-          'No archive files linked to this person.'
+          i18nT('tree:inspector.noFiles')
     });
 }
 
@@ -304,9 +292,7 @@ function renderFamilyNotes(person, notes)
     if (!notes.length)
     {
         return `
-          <div class="panel-muted">
-            No notes linked to this person.
-          </div>
+          <div class="panel-muted">${escapeHtml(i18nT('tree:inspector.noNotes'))}</div>
         `;
     }
 
@@ -324,7 +310,7 @@ function renderFamilyNotes(person, notes)
               .notes,
 
         emptyText:
-          'No notes linked to this person.'
+          i18nT('tree:inspector.noNotes')
     });
 }
 
@@ -592,7 +578,7 @@ function openFamilyArchiveItem(
 function cleanFamilyTreeHeroDate(value)
 {
     const clean = cleanGenealogyDateText(value);
-    return clean && !/placeholder/i.test(clean) ? clean : 'Unknown date';
+    return clean && !/placeholder/i.test(clean) ? clean : i18nT('tree:inspector.unknownDate');
 }
 
 function cleanFamilyTreeHeroPlace(value)
@@ -604,7 +590,7 @@ function cleanFamilyTreeHeroPlace(value)
 
 function familyTreeHeroAgeSuffix(age)
 {
-    return age !== null && age !== undefined ? ` (${age} years)` : '';
+    return age !== null && age !== undefined ? ' ' + i18nT('tree:inspector.ageSuffix', { age }) : '';
 }
 
 function renderFamilyTreeHeroLifeDetails(person)
@@ -617,7 +603,7 @@ function renderFamilyTreeHeroLifeDetails(person)
     const deathAge = status === 'Deceased' ? genealogyAgeRange(central?.birth || person.birth, central?.death || person.death) : null;
     const rows = [
         {
-            label: 'Born',
+            label: i18nT('tree:inspector.born'),
             date: `${cleanFamilyTreeHeroDate(person.birth)}${familyTreeHeroAgeSuffix(birthAge)}`,
             place: cleanFamilyTreeHeroPlace(person.place)
         }
@@ -626,7 +612,7 @@ function renderFamilyTreeHeroLifeDetails(person)
     if (status === 'Deceased')
     {
         rows.push({
-            label: 'Deceased',
+            label: i18nT('tree:inspector.deceased'),
             date: `${cleanFamilyTreeHeroDate(person.death)}${familyTreeHeroAgeSuffix(deathAge)}`,
             place: cleanFamilyTreeHeroPlace(person.deathPlace)
         });
@@ -638,11 +624,14 @@ function renderFamilyTreeHeroLifeDetails(person)
 function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }, context = 'tree')
 {
     const status = person.status || person.living;
+    const photoCountLabel = peopleText('profile.photosCount', { count: photoCount });
+    const fileCountLabel = peopleText('profile.filesCount', { count: fileCount });
+    const noteCountLabel = peopleText('profile.notesCount', { count: noteCount });
 
     const viewState = treeProjectViewState();
     const isFocusPerson = viewState.focusPersonId === person.id;
-    const focusLabel = context === 'people' ? 'Show in Family Tree'
-        : isFocusPerson ? 'Focused — center on screen' : 'Focus on this person';
+    const focusLabel = context === 'people' ? peopleText('review.showInFamilyTree')
+        : i18nT(isFocusPerson ? 'tree:inspector.focusedCenter' : 'tree:inspector.focusPerson');
 
     return `
         <div
@@ -661,14 +650,14 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
                 "
                 type="button"
                 id="collapseInspector"
-                aria-label="Collapse person sidebar">
+                aria-label="${escapeHtml(i18nT('tree:inspector.collapseSidebar'))}">
 
                 ${icon.doublechevronSidebar}
               </button>
 
               ${isFocusPerson
-                    ? `<button class="tree-focus-status" type="button" data-tree-hero-center="${escapeHtml(person.id)}" aria-label="${escapeHtml(t(focusLabel))}" title="${escapeHtml(t(focusLabel))}"><span class="tree-hero-focus-icon" aria-hidden="true">${icon.focus}</span><span>${escapeHtml(t('Focused'))}</span></button>`
-                    : `<button class="tree-focus-button" type="button" data-tree-hero-focus="${escapeHtml(person.id)}" aria-label="${escapeHtml(t(focusLabel))}" title="${escapeHtml(t(focusLabel))}"><span class="tree-hero-focus-icon" aria-hidden="true">${icon.focus}</span></button>`}
+                    ? `<button class="tree-focus-status" type="button" data-tree-hero-center="${escapeHtml(person.id)}" aria-label="${escapeHtml(focusLabel)}" title="${escapeHtml(focusLabel)}"><span class="tree-hero-focus-icon" aria-hidden="true">${icon.focus}</span><span>${escapeHtml(i18nT('tree:inspector.focused'))}</span></button>`
+                    : `<button class="tree-focus-button" type="button" data-tree-hero-focus="${escapeHtml(person.id)}" aria-label="${escapeHtml(focusLabel)}" title="${escapeHtml(focusLabel)}"><span class="tree-hero-focus-icon" aria-hidden="true">${icon.focus}</span></button>`}
             </div>
 
             <div class="tree-person-hero-actions">
@@ -719,17 +708,8 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
               type="button"
               data-person-chip-section="photos"
               aria-controls="section-photos"
-              aria-label="Show ${photoCount} ${
-                    photoCount === 1
-                        ? 'photo'
-                        : 'photos'
-                }">
-
-              ${
-                    state.language === 'ru'
-                        ? `${photoCount} фото`
-                        : `${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}`
-                }
+              aria-label="${escapeHtml(i18nT('tree:inspector.showNamed', { label: photoCountLabel }))}">
+              ${escapeHtml(photoCountLabel)}
             </button>
 
             <button
@@ -740,18 +720,8 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
               type="button"
               data-person-chip-section="archive"
               aria-controls="section-archive"
-              aria-label="Show ${fileCount} ${
-                    fileCount === 1
-                        ? 'file'
-                        : 'files'
-                }">
-
-              ${fileCount}
-              ${
-                    fileCount === 1
-                        ? 'file'
-                        : 'files'
-                }
+              aria-label="${escapeHtml(i18nT('tree:inspector.showNamed', { label: fileCountLabel }))}">
+              ${escapeHtml(fileCountLabel)}
             </button>
 
             <button
@@ -762,18 +732,8 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
               type="button"
               data-person-chip-section="notes"
               aria-controls="section-notes"
-              aria-label="Show ${noteCount} ${
-                    noteCount === 1
-                        ? 'note'
-                        : 'notes'
-                }">
-
-              ${noteCount}
-              ${
-                    noteCount === 1
-                        ? 'note'
-                        : 'notes'
-                }
+              aria-label="${escapeHtml(i18nT('tree:inspector.showNamed', { label: noteCountLabel }))}">
+              ${escapeHtml(noteCountLabel)}
             </button>
           </div>
         </div>
@@ -789,56 +749,54 @@ function personSidebarTreePerson(personOrId)
 function renderPersonInsightsSection(person)
 {
     if (!person?.id || typeof getPersonInsights !== 'function')
-        return renderInspectorSection('insights', 'Insights', t('No issues'), `<div class="panel-muted">${escapeHtml(t('No inconsistencies detected for this person.'))}</div>`);
+        return renderInspectorSection('insights', i18nT('tree:inspector.insights'), i18nT('tree:inspector.noIssues'), `<div class="panel-muted">${escapeHtml(i18nT('tree:inspector.noInconsistencies'))}</div>`);
 
     const projectId = person.projectId || currentProjectId();
     const { status, hasCompletedScan, items, counts } = getPersonInsights(projectId, person.id);
     const meta = status === 'error'
-        ? t('Check failed')
+        ? i18nT('tree:inspector.checkFailed')
         : !hasCompletedScan
-            ? t('Checking...')
+            ? i18nT('tree:inspector.checking')
             : status === 'stale' && !items.length
-                ? t('Updating...')
+                ? i18nT('tree:inspector.updating')
                 : counts.active > 0
-                    ? (state.language === 'ru'
-                        ? `${counts.active} ${counts.active === 1 ? 'проблема' : counts.active < 5 ? 'проблемы' : 'проблем'}`
-                        : `${counts.active} ${counts.active === 1 ? 'issue' : 'issues'}`)
-                    : t('No issues');
+                    ? i18nT('tree:inspector.issueCount', { count: counts.active })
+                    : i18nT('tree:inspector.noIssues');
 
     let body = '';
     if (status === 'error')
     {
         body = `<div class="person-insights-empty">
-            <div class="panel-muted">${escapeHtml(t('Could not finish checking project records.'))}</div>
-            <button class="link" type="button" data-person-insight-review="${escapeHtml(person.id)}">${escapeHtml(t('Open in Review center'))}</button>
+            <div class="panel-muted">${escapeHtml(i18nT('tree:inspector.couldNotCheck'))}</div>
+            <button class="link" type="button" data-person-insight-review="${escapeHtml(person.id)}">${escapeHtml(peopleText('review.openInReviewCenter'))}</button>
         </div>`;
     }
     else if (!hasCompletedScan)
     {
-        body = `<div class="panel-muted">${escapeHtml(t('Checking project records...'))}</div>`;
+        body = `<div class="panel-muted">${escapeHtml(peopleText('review.checkingRecords'))}</div>`;
     }
     else if (!items.length && status !== 'current')
     {
-        body = `<div class="panel-muted">${escapeHtml(t('Updating results...'))}</div>`;
+        body = `<div class="panel-muted">${escapeHtml(peopleText('review.updatingResults'))}</div>`;
     }
     else if (!items.length)
     {
         const qualifiers = [];
-        if (counts.dismissed > 0) qualifiers.push(t('{count} dismissed').replace('{count}', String(counts.dismissed)));
-        if (counts.disabledRules > 0) qualifiers.push(t('{count} rules disabled').replace('{count}', String(counts.disabledRules)));
+        if (counts.dismissed > 0) qualifiers.push(peopleText('review.dismissedCount', { count: counts.dismissed }));
+        if (counts.disabledRules > 0) qualifiers.push(i18nT('tree:inspector.rulesDisabled', { count: counts.disabledRules }));
         body = `<div class="person-insights-positive">
-            <p class="panel-muted">${escapeHtml(t('No inconsistencies detected for this person.'))}${qualifiers.length ? ` (${escapeHtml(qualifiers.join(' · '))})` : ''}</p>
-            ${counts.dismissed > 0 ? `<button class="link" type="button" data-person-insight-review-dismissed="${escapeHtml(person.id)}">${escapeHtml(t('View dismissed in Review center'))}</button>` : ''}
+            <p class="panel-muted">${escapeHtml(i18nT('tree:inspector.noInconsistencies'))}${qualifiers.length ? ` (${escapeHtml(qualifiers.join(' · '))})` : ''}</p>
+            ${counts.dismissed > 0 ? `<button class="link" type="button" data-person-insight-review-dismissed="${escapeHtml(person.id)}">${escapeHtml(i18nT('tree:inspector.viewDismissed'))}</button>` : ''}
         </div>`;
     }
     else
     {
-        body = `${status === 'stale' ? `<p class="panel-muted person-insights-stale-note">${escapeHtml(t('Updating results...'))}</p>` : ''}<div class="person-insights-list" role="list">
+        body = `${status === 'stale' ? `<p class="panel-muted person-insights-stale-note">${escapeHtml(peopleText('review.updatingResults'))}</p>` : ''}<div class="person-insights-list" role="list">
             ${items.map(item =>
             {
                 const isContradiction = item.severity === 'contradiction';
                 const sevClass = isContradiction ? 'is-contradiction' : 'is-warning';
-                const sevLabel = isContradiction ? t('Contradiction') : t('Warning');
+                const sevLabel = peopleText(isContradiction ? 'review.contradiction' : 'review.warning');
                 const formatted = formatInsightFinding(item);
                 const rowSub = formatted.subtitle || formatted.summary;
                 return `<div class="person-insight-row" role="listitem">
@@ -860,13 +818,13 @@ function renderPersonInsightsSection(person)
                       data-person-insight-menu="${escapeHtml(item.id)}"
                       aria-haspopup="menu"
                       aria-expanded="false"
-                      aria-label="${escapeHtml(`${t('Actions for')} ${formatted.ruleTitle}`)}">${icon.more}</button>
+                      aria-label="${escapeHtml(i18nT('tree:inspector.actionsFor', { title: formatted.ruleTitle }))}">${icon.more}</button>
                 </div>`;
             }).join('')}
         </div>`;
     }
 
-    return renderInspectorSection('insights', 'Insights', meta, body);
+    return renderInspectorSection('insights', i18nT('tree:inspector.insights'), meta, body);
 }
 
 function syncPersonSidebarInsightsSection(context = 'tree')
@@ -884,7 +842,6 @@ function syncPersonSidebarInsightsSection(context = 'tree')
     if (!nextSection) return;
     existingSection.replaceWith(nextSection);
     if (typeof bindPersonSidebarInsights === 'function') bindPersonSidebarInsights(root, context);
-    localizeUI(nextSection);
 }
 
 
@@ -922,10 +879,8 @@ function renderPersonSidebar(
                 }
             "
             ${contextAttribute}
-            aria-label="Selected person details">
-            <div class="panel-muted">
-              Select a person to view details.
-            </div>
+            aria-label="${escapeHtml(i18nT('tree:inspector.selectedPersonDetails'))}">
+            <div class="panel-muted">${escapeHtml(i18nT('tree:inspector.selectPersonPrompt'))}</div>
           </aside>
         `;
     }
@@ -939,12 +894,12 @@ function renderPersonSidebar(
           <aside
             class="tree-inspector tree-inspector-collapsed"
             ${contextAttribute}
-            aria-label="Collapsed person inspector">
+            aria-label="${escapeHtml(i18nT('tree:inspector.collapsedInspector'))}">
             <button
               class="inspector-restore person-sidebar-restore-button sidebar-toggle-icon sidebar-toggle-icon-restore"
               type="button"
               id="restoreInspector"
-              aria-label="Show person sidebar">
+              aria-label="${escapeHtml(i18nT('tree:inspector.showSidebar'))}">
               ${icon.doublechevronSidebar}
             </button>
           </aside>
@@ -965,7 +920,7 @@ function renderPersonSidebar(
               collapsed
             "
             ${contextAttribute}
-            aria-label="Selected person sidebar collapsed">
+            aria-label="${escapeHtml(i18nT('tree:inspector.collapsedSidebar'))}">
 
             <button
               class="
@@ -976,7 +931,7 @@ function renderPersonSidebar(
               "
               type="button"
               id="restoreInspector"
-              aria-label="Show person sidebar">
+              aria-label="${escapeHtml(i18nT('tree:inspector.showSidebar'))}">
               ${icon.doublechevronSidebar}
             </button>
           </aside>
@@ -985,16 +940,16 @@ function renderPersonSidebar(
 
     const actionsContent = `<div class="panel-actions">
         <button class="button primary" type="button" id="quickEdit">
-          ${renderPanelButtonLabel(icon.edit, 'Quick edit')}
+          ${renderPanelButtonLabel(icon.edit, i18nT('tree:inspector.quickEdit'))}
         </button>
         <button class="button secondary" type="button" id="familyMoreActions" aria-haspopup="menu" aria-expanded="false">
-          ${renderPanelButtonLabel(icon.more, 'More actions')}
+          ${renderPanelButtonLabel(icon.more, peopleText('profile.moreActions'))}
         </button>
         <button class="button secondary" type="button" id="addRelative">
-          ${renderPanelButtonLabel(icon.addperson, 'Add relative')}
+          ${renderPanelButtonLabel(icon.addperson, peopleText('profile.addRelative'))}
         </button>
         <button class="button secondary" type="button" id="connectRelative">
-          ${renderPanelButtonLabel(icon.link, 'Connect relative')}
+          ${renderPanelButtonLabel(icon.link, i18nT('tree:inspector.connectRelative'))}
         </button>
       </div>`;
 
@@ -1047,10 +1002,10 @@ function renderPersonSidebar(
                 showAllWhenEmpty: true,
 
                 emptyText:
-                'No sources linked to this person.'
+                i18nT('tree:inspector.noSources')
             })
             : renderInspectorSectionEmpty(
-                'No sources linked to this person.'
+                i18nT('tree:inspector.noSources')
             );
     const contextClass = isPeopleContext ? ' people-person-sidebar' : '';
 
@@ -1058,13 +1013,13 @@ function renderPersonSidebar(
         <aside
           class="tree-inspector family-person-pane${contextClass}"
           ${contextAttribute}
-          aria-label="Selected person details">
+          aria-label="${escapeHtml(i18nT('tree:inspector.selectedPersonDetails'))}">
         ${renderFamilyTreePersonHero(person, { photoCount, fileCount: archiveCount, noteCount }, context)}
         <div class="family-person-actions">${actionsContent}</div>
         ${renderPersonInsightsSection(centralPerson || person)}
         ${renderInspectorSection(
             'timeline',
-            'Timeline',
+            peopleText('profile.timeline'),
             '',
             timelineContent,
             `<button
@@ -1073,25 +1028,23 @@ function renderPersonSidebar(
             data-person-add-fact>
             ${renderPanelButtonLabel(
                 icon.plus,
-                'Add fact'
+                peopleText('profile.addFact')
             )}
           </button>`,
             { inlineAction: true }
         )}
         ${renderInspectorSection(
             'relationships',
-            'Relationships',
-            translateCountPhrase(`${relationshipsCount} ${relationshipsCount === 1 ? 'connection' : 'connections'}`),
+            peopleText('relationships.title'),
+            i18nT('tree:inspector.connectionsCount', { count: relationshipsCount }),
             relationshipsContent,
-            `<button class="panel-action" type="button" data-manage-relationships="${escapeHtml(person.id)}" aria-label="${escapeHtml(t('Edit'))}" title="${escapeHtml(t('Edit'))}">${renderPanelButtonLabel(icon.edit, 'Edit')}</button>`,
+            `<button class="panel-action" type="button" data-manage-relationships="${escapeHtml(person.id)}" aria-label="${escapeHtml(peopleText('common.edit'))}" title="${escapeHtml(peopleText('common.edit'))}">${renderPanelButtonLabel(icon.edit, peopleText('common.edit'))}</button>`,
             { inlineAction: true }
         )}
         ${renderInspectorSection(
             'photos',
-            'Photos',
-            state.language === 'ru'
-                ? `${photoCount} фото`
-                : `${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}`,
+            peopleText('profile.photos'),
+            peopleText('profile.photosCount', { count: photoCount }),
             photosContent,
             `
             <button
@@ -1102,7 +1055,7 @@ function renderPersonSidebar(
                 }">
               ${renderPanelButtonLabel(
                     icon.plus,
-                    'Add photos'
+                    peopleText('relationships.addPhotos')
                 )}
             </button>
           `,
@@ -1120,12 +1073,8 @@ function renderPersonSidebar(
 
         ${renderInspectorSection(
             'archive',
-            'Archive',
-            `${archiveCount} ${
-                archiveCount === 1
-                    ? 'file'
-                    : 'files'
-            }`,
+            peopleText('profile.archive'),
+            peopleText('profile.filesCount', { count: archiveCount }),
             archiveContent,
             `
             <button
@@ -1137,7 +1086,7 @@ function renderPersonSidebar(
 
               ${renderPanelButtonLabel(
                     icon.plus,
-                    'Add file'
+                    peopleText('relationships.addFile')
                 )}
             </button>
           `,
@@ -1156,12 +1105,8 @@ function renderPersonSidebar(
 
         ${renderInspectorSection(
             'notes',
-            'Notes',
-            `${noteCount} ${
-                noteCount === 1
-                    ? 'note'
-                    : 'notes'
-            }`,
+            peopleText('profile.notes'),
+            peopleText('profile.notesCount', { count: noteCount }),
             notesContent,
             `
             <button
@@ -1172,7 +1117,7 @@ function renderPersonSidebar(
                 )}">
               ${renderPanelButtonLabel(
                     icon.plus,
-                    'Add note'
+                    peopleText('relationships.addNote')
                 )}
             </button>
           `,
@@ -1190,12 +1135,8 @@ function renderPersonSidebar(
         )}
         ${renderInspectorSection(
             'sources',
-            'Sources',
-            `${sourceCount} ${
-                sourceCount === 1
-                    ? 'source'
-                    : 'sources'
-            }`,
+            peopleText('common.sources'),
+            peopleText('profile.sourcesCount', { count: sourceCount }),
             sourcesContent,
             centralPerson
                 ? `
@@ -1208,7 +1149,7 @@ function renderPersonSidebar(
 
                 ${renderPanelButtonLabel(
                     icon.plus,
-                    'Add source'
+                    i18nT('tree:inspector.addSource')
                 )}
               </button>
             `
@@ -1250,7 +1191,7 @@ function renderFamilyTreeTimeline(personId, events = getFamilyTreeTimelineEvents
 
     if (!events.length)
     {
-        return `<div class="panel-muted">No timeline events recorded for this person.</div>`;
+        return `<div class="panel-muted">${escapeHtml(i18nT('tree:inspector.noTimeline'))}</div>`;
     }
 
     return `<div class="timeline">
@@ -1333,7 +1274,7 @@ function timelineAgeAtEvent(event, personId)
 function timelineAgeLabel(event, personId)
 {
     const age = timelineAgeAtEvent(event, personId);
-    return age === null ? '' : `Age: ${age}`;
+    return age === null ? '' : peopleText('directory.ageDetail', { age });
 }
 
 function timelineDateBlockHtml(event, personId)
@@ -1347,7 +1288,7 @@ function timelineDateBlockHtml(event, personId)
         {
             return `<span class="timeline-date-range">
             <span>${escapeHtml(fromYear)}</span>
-            <span class="timeline-date-separator">to</span>
+            <span class="timeline-date-separator">${escapeHtml(i18nT('tree:inspector.rangeTo'))}</span>
             <span>${escapeHtml(toYear)}</span>
           </span>`;
         }
@@ -1432,7 +1373,7 @@ function timelineEventDetail(event, personId)
     {
         const otherNames = timelineOtherPersonNames(event, personId);
         const withLine = otherNames.length
-            ? `With ${otherNames.join(' and ')}`
+            ? i18nT('tree:inspector.withPeople', { names: otherNames.join(` ${peopleText('common.and')} `) })
             : event.description;
 
         return timelineDetailLines(withLine, datePlaceLines);
@@ -1464,13 +1405,6 @@ function timelineEvidenceFiles(event)
         && (file.linkedEventIds || []).includes(event.id));
 }
 
-function timelineEvidenceCount(count, singular, plural, ruForms)
-{
-    if (state.language !== 'ru') return `${count} ${count === 1 ? singular : plural}`;
-    const form = count % 10 === 1 && count % 100 !== 11 ? 0
-        : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? 1 : 2;
-    return `${count} ${ruForms[form]}`;
-}
 
 function timelineEventTitle(event, personId)
 {
@@ -1530,7 +1464,7 @@ function renderTimelineItem(
                 event,
                 personId
             )}
-            ${event.editTarget ? `<button type="button" class="panel-action timeline-edit-fact" data-timeline-edit-fact="${escapeHtml(event.id)}" data-timeline-person="${escapeHtml(personId)}" aria-label="${escapeHtml(`${t(event.type === 'childBirth' ? "Edit child's birth" : 'Edit fact')}: ${getPersonDisplayName(event.editTarget.personId)}`)}" ${expanded ? '' : 'hidden'}>${icon.edit}${escapeHtml(t('Edit'))}</button>` : ''}
+            ${event.editTarget ? `<button type="button" class="panel-action timeline-edit-fact" data-timeline-edit-fact="${escapeHtml(event.id)}" data-timeline-person="${escapeHtml(personId)}" aria-label="${escapeHtml(i18nT(event.type === 'childBirth' ? 'tree:inspector.editChildBirthFor' : 'tree:inspector.editFactFor', { name: personDisplayName(event.editTarget.personId) }))}" ${expanded ? '' : 'hidden'}>${icon.edit}${escapeHtml(peopleText('common.edit'))}</button>` : ''}
           </div>
 
           <div
@@ -1571,13 +1505,13 @@ function renderTimelineItem(
                 )}
             </span>
 
-            ${files.length || sources.length ? `<span class="timeline-evidence-summary">${files.length ? timelineEvidenceCount(files.length, 'file', 'files', ['файл', 'файла', 'файлов']) : ''}${files.length && sources.length ? ' · ' : ''}${sources.length ? timelineEvidenceCount(sources.length, 'citation', 'citations', ['источник', 'источника', 'источников']) : ''}</span>` : ''}
+            ${files.length || sources.length ? `<span class="timeline-evidence-summary">${files.length ? escapeHtml(i18nT('tree:inspector.evidenceFilesCount', { count: files.length })) : ''}${files.length && sources.length ? ' · ' : ''}${sources.length ? escapeHtml(i18nT('tree:inspector.citationsCount', { count: sources.length })) : ''}</span>` : ''}
           </div>
             <div id="${panelId}" class="timeline-evidence" ${expanded ? '' : 'hidden'}>
-              <div class="timeline-evidence-heading"><strong>Evidence files</strong><button type="button" class="panel-action" data-event-add-file="${escapeHtml(event.id)}" data-event-project="${escapeHtml(event.projectId)}">${icon.plus} Add file</button></div>
-              ${files.length ? files.map(file => `<div class="timeline-evidence-row"><span class="timeline-evidence-file-icon" aria-hidden="true">${icon.file}</span>${archiveCanViewFile(file) ? `<button type="button" class="text-action timeline-evidence-name" data-user-content data-event-open-file="${escapeHtml(file.id)}" title="${escapeHtml(file.name)}" aria-label="${escapeHtml(file.name)}">${escapeHtml(file.name)}</button>` : `<span class="timeline-evidence-name" data-user-content tabindex="0" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</span>`}<button type="button" class="relation-action-button" data-event-unlink-file="${escapeHtml(file.id)}" data-event-id="${escapeHtml(event.id)}" aria-label="Unlink ${escapeHtml(file.name)}" title="${escapeHtml(state.language === 'ru' ? 'Убрать связь' : 'Unlink file')}">${icon.close}</button></div>`).join('') : '<span class="timeline-evidence-empty">No files linked</span>'}
-              <div class="timeline-evidence-heading"><strong>Citations</strong><button type="button" class="panel-action" data-event-manage-sources="${escapeHtml(event.id)}" data-event-source-project="${escapeHtml(event.projectId)}">${icon.plus} Add source</button></div>
-              ${sources.length ? sources.map(source => `<div class="timeline-evidence-row"><span class="timeline-evidence-file-icon" aria-hidden="true">${icon.archive}</span><span class="timeline-evidence-name" data-user-content tabindex="0" title="${escapeHtml(source.title || 'Untitled source')}">${escapeHtml(source.title || 'Untitled source')}</span><button type="button" class="relation-action-button" data-event-unlink-source="${escapeHtml(source.id)}" data-event-id="${escapeHtml(event.id)}" data-event-project="${escapeHtml(event.projectId)}" aria-label="Unlink ${escapeHtml(source.title || 'source')}" title="${escapeHtml(state.language === 'ru' ? 'Убрать связь' : 'Unlink source')}">${icon.close}</button></div>`).join('') : '<span class="timeline-evidence-empty">No citations linked</span>'}
+              <div class="timeline-evidence-heading"><strong>${escapeHtml(i18nT('tree:inspector.evidenceFiles'))}</strong><button type="button" class="panel-action" data-event-add-file="${escapeHtml(event.id)}" data-event-project="${escapeHtml(event.projectId)}" data-event-person="${escapeHtml(personId)}">${icon.plus} ${escapeHtml(peopleText('relationships.addFile'))}</button></div>
+              ${files.length ? files.map(file => `<div class="timeline-evidence-row"><span class="timeline-evidence-file-icon" aria-hidden="true">${icon.file}</span>${archiveCanViewFile(file) ? `<button type="button" class="text-action timeline-evidence-name" data-user-content data-event-open-file="${escapeHtml(file.id)}" title="${escapeHtml(file.name)}" aria-label="${escapeHtml(file.name)}">${escapeHtml(file.name)}</button>` : `<span class="timeline-evidence-name" data-user-content tabindex="0" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</span>`}<button type="button" class="relation-action-button" data-event-unlink-file="${escapeHtml(file.id)}" data-event-id="${escapeHtml(event.id)}" aria-label="${escapeHtml(peopleText('relationships.unlinkNamed', { name: file.name }))}" title="${escapeHtml(i18nT('tree:inspector.unlinkFile'))}">${icon.close}</button></div>`).join('') : `<span class="timeline-evidence-empty">${escapeHtml(i18nT('tree:inspector.noFilesLinked'))}</span>`}
+              <div class="timeline-evidence-heading"><strong>${escapeHtml(i18nT('tree:inspector.citations'))}</strong><button type="button" class="panel-action" data-event-manage-sources="${escapeHtml(event.id)}" data-event-source-project="${escapeHtml(event.projectId)}">${icon.plus} ${escapeHtml(i18nT('tree:inspector.addSource'))}</button></div>
+              ${sources.length ? sources.map(source => `<div class="timeline-evidence-row"><span class="timeline-evidence-file-icon" aria-hidden="true">${icon.archive}</span><span class="timeline-evidence-name" data-user-content tabindex="0" title="${escapeHtml(source.title || i18nT('shared:recordPicker.untitledSource'))}">${escapeHtml(source.title || i18nT('shared:recordPicker.untitledSource'))}</span><button type="button" class="relation-action-button" data-event-unlink-source="${escapeHtml(source.id)}" data-event-id="${escapeHtml(event.id)}" data-event-project="${escapeHtml(event.projectId)}" aria-label="${escapeHtml(peopleText('relationships.unlinkNamed', { name: source.title || i18nT('shared:recordPicker.untitledSource') }))}" title="${escapeHtml(i18nT('tree:inspector.unlinkSource'))}">${icon.close}</button></div>`).join('') : `<span class="timeline-evidence-empty">${escapeHtml(i18nT('tree:inspector.noCitationsLinked'))}</span>`}
             </div>
         </div>
       `;
@@ -1618,8 +1552,7 @@ function bindTimelineSourceControls(
             const event = sourceTargetRecord('event', eventId, projectId);
             if (!event) return showToast('The event is no longer available.');
             openConnectedFilesModal({ projectId, title: 'Add evidence file',
-                subtitle: t('Connect Archive files to {event}.')
-                    .replace('{event}', translateText(event.title || t('Event'))),
+                subtitle: i18nT('tree:inspector.connectFilesToEvent', { event: timelineEventTitle(event, button.dataset.eventPerson) || peopleText('profile.event') }),
                 existingFileIds: timelineEvidenceFiles(event).map(file => file.id),
                 onSave: (ids, context) => archiveSetConnectionsAtomically(context.changes.decisions.map(({ id, linked }) => ({ ownerType: 'file', ownerId: id, entityType: 'event', entityId: eventId, shouldLink: linked }))),
                 afterSave } );

@@ -271,7 +271,7 @@ function bindPeopleToolbarControls(root = main)
     {
         button.addEventListener('click', () => removePeopleFilter(button.dataset.peopleRemoveFilter));
     });
-    root.querySelector('#addPeoplePerson')?.addEventListener('click', () => openAddPersonModal('Add person', 'Create a new person in this project'));
+    root.querySelector('#addPeoplePerson')?.addEventListener('click', () => openAddPersonModal());
     root.querySelector('[data-people-bulk-add-board]')?.addEventListener('click', () => openGeneographBoardChooser(state.peopleSelectedIds));
     root.querySelector('[data-people-bulk-delete]')?.addEventListener('click', () => openDeletePeopleConfirm(state.peopleSelectedIds));
     root.querySelector('[data-people-bulk-clear]')?.addEventListener('click', () =>
@@ -585,7 +585,7 @@ function bindPeopleControls(
     rows
 )
 {
-    main.querySelector('[data-people-add-first]')?.addEventListener('click', () => openAddPersonModal('Add person', 'Create a new person in this project'));
+    main.querySelector('[data-people-add-first]')?.addEventListener('click', () => openAddPersonModal());
     main.querySelector('[data-people-clear-empty]')?.addEventListener('click', () =>
     {
         state.peopleSearch = '';

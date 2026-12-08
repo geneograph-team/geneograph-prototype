@@ -360,6 +360,22 @@ vm.runInContext(`
     };
     assert.equal(treePersonDisplayNames(authoredSpouseCard).displayName, 'Edith'.replace('Edith', 'Эдит') + ' Smith (Пуррингтон)');
     assert.equal(treePersonDisplayNames(authoredSpouseCard).chartName, 'Эдит Smith');
+    // Authored wife with a seeded husband: her own names stay authored, the derived surname follows his record.
+    const authoredWifeCard = {
+        id: 'authored-wife', projectId: 'p1', gender: 'female',
+        names: { first: 'Mary', last: '', maiden: 'Jones' },
+        first: 'Mary',
+        name: 'Mary Whiskerfield (Jones)',
+        compactName: 'Mary Whiskerfield (Jones)',
+        chartName: 'Mary Whiskerfield',
+        chartMaiden: 'Jones',
+        spouseSurnameOwner: sampleHusband
+    };
+    assert.equal(treePersonDisplayNames(authoredWifeCard).displayName, 'Mary Вискерфильд (Jones)');
+    assert.equal(treePersonDisplayNames(authoredWifeCard).chartName, 'Mary Вискерфильд');
+    state.language = 'en';
+    assert.equal(treePersonDisplayNames(authoredWifeCard).displayName, 'Mary Whiskerfield (Jones)');
+    state.language = 'ru';
     state.language = 'en';
     assert.equal(treePersonDisplayNames({ id: 'custom', name: 'Only Name' }).chartName, 'Only Name');
     // Multiword First field keeps all words at full/short/compact, and shortens extra words at identity.

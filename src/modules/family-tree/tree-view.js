@@ -212,7 +212,7 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
         `;
         main.querySelector('[data-tree-add-first-person]')?.addEventListener('click', () =>
         {
-            openAddPersonModal('Add person', 'Create a new person in this project');
+            openAddPersonModal();
         });
         return;
     }
@@ -628,7 +628,11 @@ function treePersonHasSampleNames(person)
 function treePersonDisplayNames(person)
 {
     const names = person.names || {};
-    const isSample = treePersonHasSampleNames(person);
+    // Gate each field by its own record: a derived spouse surname follows the
+    // spouse's provenance even when the displayed person's names are authored.
+    const derivesSampleSurname = !normalizeNameSegment(names.last) && Boolean(person.spouseSurnameOwner)
+        && treePersonHasSampleNames(person.spouseSurnameOwner);
+    const isSample = treePersonHasSampleNames(person) || derivesSampleSurname;
     const rawPrefix = normalizeNameSegment(names.prefix);
     const rawFirst = normalizeNameSegment(person.first || names.first);
     const rawMiddle = normalizeNameSegment(names.middle);

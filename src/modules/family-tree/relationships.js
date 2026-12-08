@@ -35,9 +35,7 @@ function treeChildConnectorClass(family, childId)
 
 function parentChildRelationshipTypeFieldLabel()
 {
-    return state.language === 'ru'
-        ? t('Parent-child relationship type')
-        : t('Relationship type');
+    return peopleText('relationships.parentChildTypeField');
 }
 
 function parentChildRelationshipTypeOptions(
@@ -52,7 +50,7 @@ function parentChildRelationshipTypeOptions(
           <option
             value="${escapeHtml(value)}"
             ${value === active ? 'selected' : ''}>
-            ${escapeHtml(translateText(value))}
+            ${escapeHtml(peopleParentChildTypeLabel(value))}
           </option>
         `)
         .join('');
@@ -118,47 +116,20 @@ function relationGender(person)
 
 function parentRelationLabel(person)
 {
-    if (relationGender(person) === 'male')
-    {
-        return 'Father';
-    }
-
-    if (relationGender(person) === 'female')
-    {
-        return 'Mother';
-    }
-
-    return 'Parent';
+    const role = { male: 'father', female: 'mother' }[relationGender(person)] || 'parent';
+    return peopleText(`relationships.relationLabels.${role}`);
 }
 
 function siblingRelationLabel(person)
 {
-    if (relationGender(person) === 'male')
-    {
-        return 'Brother';
-    }
-
-    if (relationGender(person) === 'female')
-    {
-        return 'Sister';
-    }
-
-    return 'Sibling';
+    const role = { male: 'brother', female: 'sister' }[relationGender(person)] || 'sibling';
+    return peopleText(`relationships.relationLabels.${role}`);
 }
 
 function childRelationLabel(person)
 {
-    if (relationGender(person) === 'male')
-    {
-        return 'Son';
-    }
-
-    if (relationGender(person) === 'female')
-    {
-        return 'Daughter';
-    }
-
-    return 'Child';
+    const role = { male: 'son', female: 'daughter' }[relationGender(person)] || 'child';
+    return peopleText(`relationships.relationLabels.${role}`);
 }
 
 function relationMeta(
@@ -172,7 +143,7 @@ function relationMeta(
         qualifier
     ].filter(Boolean).join(' · ');
 
-    const birth = relationBirthMeta(person);
+    const birth = formatGenealogyDateLabel(person?.birth) || relationBirthMeta(person);
 
     return [
         relationshipLabel,
@@ -197,9 +168,9 @@ function partnerRelationshipDateSummary(family)
         rangeLabel: startLabel && endLabel
             ? `${startLabel} – ${endLabel}`
             : startLabel
-                ? (definition.hasEnd ? `From ${startLabel}` : startLabel)
+                ? (definition.hasEnd ? peopleText('relationships.fromDate', { date: startLabel }) : startLabel)
                 : endLabel
-                    ? `To ${endLabel}`
+                    ? peopleText('relationships.toDate', { date: endLabel })
                     : ''
     };
 }
@@ -207,7 +178,7 @@ function partnerRelationshipDateSummary(family)
 function partnerRelationshipMeta(family)
 {
     const type = familyRelationshipType(family);
-    const displayType = type === 'Unknown relationship' ? 'Partner' : type;
+    const displayType = type === 'Unknown relationship' ? peopleText('relationships.partner') : partnerRelationshipTypeLabel(type);
     const date = partnerRelationshipDateSummary(family).rangeLabel;
     return [displayType, date].filter(Boolean).join(' · ');
 }
@@ -224,7 +195,7 @@ function getRelationshipGroups(personId, index)
 
     return [
         {
-            title: 'Parents',
+            title: peopleText('relationships.parents'),
             items: parents.map(parent =>
             {
                 const family =
@@ -248,7 +219,7 @@ function getRelationshipGroups(personId, index)
                     meta: relationMeta(
                         parentRelationLabel(parent),
                         parent,
-                        type === 'Biological' ? '' : type
+                        type === 'Biological' ? '' : peopleParentChildTypeLabel(type)
                     ),
                     canEdit: true,
                     canUnlink: true
@@ -256,7 +227,7 @@ function getRelationshipGroups(personId, index)
             })
         },
         {
-            title: 'Siblings',
+            title: peopleText('relationships.siblings'),
             items: siblings.map(sibling => ({
                 kind: 'sibling',
                 person: sibling,
@@ -272,7 +243,7 @@ function getRelationshipGroups(personId, index)
             }))
         },
         {
-            title: 'Partners',
+            title: peopleText('relationships.partners'),
             items: partnerRelationships
                 .map(relationship =>
                 {
@@ -294,7 +265,7 @@ function getRelationshipGroups(personId, index)
                 .filter(Boolean)
         },
         {
-            title: 'Children',
+            title: peopleText('relationships.children'),
             items: children.map(child =>
             {
                 const family =
@@ -318,7 +289,7 @@ function getRelationshipGroups(personId, index)
                     meta: relationMeta(
                         childRelationLabel(child),
                         child,
-                        type === 'Biological' ? '' : type
+                        type === 'Biological' ? '' : peopleParentChildTypeLabel(type)
                     ),
                     canEdit: true,
                     canUnlink: true
@@ -334,8 +305,7 @@ function renderRelation(item)
 
     if (!person) return '';
 
-    const name =
-        formatPersonFullName(person) || 'Unnamed person';
+    const name = personDisplayName(person);
     const metaId = item.kind === 'partner' && item.meta
         ? `relation-meta-${item.personId}-${item.familyId}`
         : '';
@@ -345,14 +315,14 @@ function renderRelation(item)
             ? `
             <div
               class="relation-actions"
-              aria-label="Relationship actions">
+              aria-label="${escapeHtml(peopleText('relationships.relationshipActions'))}">
 
               ${item.canEdit
                     ? `
                   <button
                     class="relation-action-button"
                     type="button"
-                    aria-label="Edit relationship with ${escapeHtml(name)}"
+                    aria-label="${escapeHtml(peopleText('relationships.editRelationshipWith', { name }))}"
                     data-edit-relationship>
                     ${icon.edit}
                   </button>
@@ -364,8 +334,8 @@ function renderRelation(item)
                   <button
                     class="relation-action-button danger"
                     type="button"
-                    aria-label="Unlink ${escapeHtml(name)}"
-                    title="Unlink relationship"
+                    aria-label="${escapeHtml(peopleText('relationships.unlinkNamed', { name }))}"
+                    title="${escapeHtml(peopleText('relationships.unlinkRelationship'))}"
                     data-unlink-relationship>
                     ${icon.unlink}
                   </button>
@@ -388,7 +358,7 @@ function renderRelation(item)
             class="relation-row-main"
             type="button"
             data-select-relationship-person="${escapeHtml(person.id)}"
-            aria-label="Select ${escapeHtml(name)}"
+            aria-label="${escapeHtml(peopleText('relationships.selectNamed', { name }))}"
             ${metaId ? `aria-describedby="${escapeHtml(metaId)}"` : ''}>
 
             ${renderPersonAvatar(
@@ -401,7 +371,7 @@ function renderRelation(item)
             )}
 
             <span class="relation-row-copy">
-              <strong>${escapeHtml(name)}</strong>
+              <strong data-user-content>${escapeHtml(name)}</strong>
               <span ${metaId ? `id="${escapeHtml(metaId)}"` : ''}>${escapeHtml(item.meta)}</span>
             </span>
           </button>
@@ -447,14 +417,12 @@ function renderRelationships(personId, relationshipGroups = getRelationshipGroup
     if (!groups.length)
     {
         return `
-          <div class="panel-muted">
-            No immediate relationships recorded for this person.
-          </div>
+          <div class="panel-muted">${escapeHtml(peopleText('relationships.noImmediateRelationships'))}</div>
         `;
     }
 
     return `
-        <div class="relationship-list">
+        <div class="relationship-list" data-i18n-migrated>
           ${groups.join('')}
         </div>
       `;
@@ -569,48 +537,20 @@ function normalizeConnectRelationshipType(type)
 
 function connectRelationshipLabel(type)
 {
-    const map = {
-        parent: 'Parent',
-        child: 'Child',
-        sibling: 'Sibling',
-        partner: 'Partner'
-    };
-
-    return map[normalizeConnectRelationshipType(type)] || 'Parent';
-}
-
-function connectRelationshipSentence(type)
-{
-    const map = {
-        parent: 'parent',
-        child: 'child',
-        sibling: 'sibling',
-        partner: 'partner'
-    };
-
-    return map[normalizeConnectRelationshipType(type)] || 'parent';
-}
-
-function connectRelativeText(key, values = {})
-{
-    return t(key).replace(/\{(\w+)\}/g, (match, name) =>
-        Object.prototype.hasOwnProperty.call(values, name) ? translateText(String(values[name])) : match);
+    return peopleText(`relationships.${normalizeConnectRelationshipType(type) || 'parent'}`);
 }
 
 function connectedRelativeToast(personName, type)
 {
-    const messages = {
-        parent: '{person} connected as parent.',
-        child: '{person} connected as child.',
-        sibling: '{person} connected as sibling.',
-        partner: '{person} connected as partner.'
-    };
-    return connectRelativeText(messages[normalizeConnectRelationshipType(type)], { person: personName });
+    return peopleText(`relationships.connectedAs.${normalizeConnectRelationshipType(type) || 'parent'}`,
+        { person: personName });
 }
 
+// Canonical label for matching and sorting; display uses personDisplayName.
 function connectPersonName(person)
 {
-    return isUnnamedFatherPlaceholder(person) ? t('Unknown father') : personRecordLabel(person, 'Unknown person');
+    return isUnnamedFatherPlaceholder(person) ? peopleText('editor.unknownFather')
+        : personRecordLabel(person) || peopleText('relationships.unknownPerson');
 }
 
 function connectPersonLifeLine(person)
@@ -620,9 +560,9 @@ function connectPersonLifeLine(person)
 
     if (birth && death) return `${birth} - ${death}`;
     if (birth) return birth;
-    if (death) return connectRelativeText('Died {date}', { date: death });
+    if (death) return i18nT('tree:connect.died', { date: death });
 
-    return t('Dates unknown');
+    return i18nT('tree:connect.datesUnknown');
 }
 
 function connectPersonPlaceLine(person)
@@ -736,8 +676,8 @@ function connectPersonSelectedValidation()
     if (connectPersonModalState.relationshipType === 'parent'
         && !connectPersonModalState.parentFamilySelection)
     {
-        return { ok: false, title: 'Select a parent family',
-            message: t('Choose whether to connect this parent alone or with a partner.') };
+        return { ok: false, title: peopleText('relationships.selectParentFamily'),
+            message: peopleText('relationships.chooseParentAloneOrPartner') };
     }
 
     return validateRelationshipConnection({
@@ -798,7 +738,7 @@ function renderConnectPersonDetailSelector()
         ? addPersonRelationshipTypeOptions(value)
         : parentChildRelationshipTypeOptions(value);
     return `<div class="field add-person-select-field connect-person-detail-field">
-      <label for="connectPersonDetailType">${escapeHtml(type === 'partner' ? t('Relationship type') : parentChildRelationshipTypeFieldLabel())}</label>
+      <label for="connectPersonDetailType">${escapeHtml(type === 'partner' ? peopleText('relationships.relationshipType') : parentChildRelationshipTypeFieldLabel())}</label>
       <select class="compact-select add-person-select" id="connectPersonDetailType" data-connect-detail-type>${options}</select>
       <span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>
     </div>`;
@@ -817,10 +757,8 @@ function connectPersonActiveWarning()
     {
         return {
             severity: 'warning',
-            title: 'Warning!',
-            message: connectRelativeText(getParents(anchor.id).length === 1
-                ? '{person} already has a recorded parent. The selected person will be connected as an additional parent.'
-                : '{person} already has recorded parents. The selected person will be connected as an additional parent.', { person: connectPersonName(anchor) })
+            title: peopleText('relationships.warningTitle'),
+            message: additionalParentWarningText(anchor.id, getParents(anchor.id).length)
         };
     }
 
@@ -843,8 +781,8 @@ function connectPersonNoticeHtml(notice)
     const isBlocking = notice.severity === 'blocking';
 
     return `<div class="connect-person-warning ${isBlocking ? 'is-blocking' : ''}" data-connect-warning>
-        <div class="connect-person-warning-title">${icon.warning}<span>${escapeHtml(t(notice.title || 'Warning!'))}</span></div>
-        <p>${escapeHtml(t(notice.message || ''))}</p>
+        <div class="connect-person-warning-title">${icon.warning}<span>${escapeHtml(notice.title || peopleText('relationships.warningTitle'))}</span></div>
+        <p>${escapeHtml(notice.message || '')}</p>
       </div>`;
 }
 
@@ -857,8 +795,8 @@ function connectPersonWarningHtml()
     {
         return connectPersonNoticeHtml({
             severity: 'blocking',
-            title: validation.title || 'Cannot connect',
-            message: validation.message || 'This relationship cannot be created.'
+            title: validation.title || peopleText('relationships.cannotConnect'),
+            message: validation.message || peopleText('relationships.cannotCreateRelationship')
         });
     }
 
@@ -870,14 +808,13 @@ function renderConnectPersonResult(person, connectedTypes = null)
     const selected = person.id === connectPersonModalState.selectedPersonId;
     const place = connectPersonPlaceLine(person);
     const connectedLabel = connectedTypes?.size
-        ? `${t('Already connected as')}: ${[...connectedTypes]
-            .map(type => t(connectRelationshipLabel(type))).join(', ')}`
+        ? i18nT('tree:connect.alreadyConnectedAs', { types: [...connectedTypes].map(connectRelationshipLabel).join(', ') })
         : '';
 
     return `<button class="connect-person-result ${selected ? 'is-selected' : ''}" type="button" data-connect-person-result="${escapeHtml(person.id)}" aria-pressed="${selected ? 'true' : 'false'}">
         ${renderPersonAvatar(person, 'connect-person-avatar')}
         <span class="connect-person-result-copy">
-          <strong>${escapeHtml(connectPersonName(person))}</strong>
+          <strong data-user-content>${escapeHtml(personDisplayName(person))}</strong>
           <span>${escapeHtml(connectPersonLifeLine(person))}</span>
           ${place ? `<span>${escapeHtml(place)}</span>` : ''}
           ${connectedLabel ? `<span class="connect-person-related-status">${escapeHtml(connectedLabel)}</span>` : ''}
@@ -892,9 +829,7 @@ function renderConnectPersonResults()
 
     if (!candidates.length)
     {
-        return `<div class="connect-person-empty">
-          No matching people found. Try another name or create a new person.
-        </div>`;
+        return `<div class="connect-person-empty">${escapeHtml(i18nT('tree:connect.noMatches'))}</div>`;
     }
 
     return `<div class="connect-person-results">
@@ -905,31 +840,31 @@ function renderConnectPersonResults()
 function renderConnectPersonModalHtml()
 {
     const anchor = getPerson(connectPersonModalState.anchorPersonId);
-    const anchorName = connectPersonName(anchor);
+    const anchorName = personDisplayName(anchor);
     const relationshipType = connectPersonModalState.relationshipType;
     const selectedPerson = getPerson(connectPersonModalState.selectedPersonId);
     const selectedValidation = connectPersonSelectedValidation();
     const connectDisabled = !relationshipType || !selectedPerson || !selectedValidation.ok;
-    const resultTitle = connectPersonModalState.query ? 'Search results'
-        : relationshipType ? 'Suggested matches' : 'People in this project';
+    const resultTitle = i18nT(connectPersonModalState.query ? 'tree:toolbar.searchResults'
+        : relationshipType ? 'tree:connect.suggestedMatches' : 'tree:connect.peopleInProject');
 
-    return `<div class="modal connect-person-modal" role="dialog" aria-modal="true" aria-labelledby="connectPersonTitle">
+    return `<div class="modal connect-person-modal" role="dialog" aria-modal="true" aria-labelledby="connectPersonTitle" data-i18n-migrated>
         <div class="modal-header connect-person-header">
           <div class="connect-person-header-icon" aria-hidden="true">${icon.link}</div>
           <div>
-            <h2 id="connectPersonTitle">Connect existing person</h2>
-            <p>${escapeHtml(connectRelativeText('Find a person in this project and connect them to {person}.', { person: anchorName }))}</p>
+            <h2 id="connectPersonTitle">${escapeHtml(peopleText('relationships.connectExistingPerson'))}</h2>
+            <p>${escapeHtml(i18nT('tree:connect.subtitle', { person: anchorName }))}</p>
           </div>
-          <button class="close-button" type="button" data-close aria-label="Close">${icon.close}</button>
+          <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
         </div>
 
         <div class="connect-person-layout">
           <aside class="connect-person-left">
             <div class="field add-person-select-field">
-              <label for="connectPersonRelationship">Select relationship</label>
+              <label for="connectPersonRelationship">${escapeHtml(i18nT('tree:connect.selectRelationship'))}</label>
               <select class="compact-select add-person-select" id="connectPersonRelationship" data-connect-relationship>
-                <option value="" ${!relationshipType ? 'selected' : ''}>Select relationship</option>
-                ${['parent', 'child', 'sibling', 'partner'].map(value => `<option value="${value}" ${value === relationshipType ? 'selected' : ''}>${connectRelationshipLabel(value)}</option>`).join('')}
+                <option value="" ${!relationshipType ? 'selected' : ''}>${escapeHtml(i18nT('tree:connect.selectRelationship'))}</option>
+                ${['parent', 'child', 'sibling', 'partner'].map(value => `<option value="${value}" ${value === relationshipType ? 'selected' : ''}>${escapeHtml(connectRelationshipLabel(value))}</option>`).join('')}
               </select>
               <span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>
             </div>
@@ -967,10 +902,10 @@ function renderConnectPersonModalHtml()
 
           <section class="connect-person-main">
             <div class="field">
-              <label for="connectPersonSearch">${escapeHtml(t(resultTitle))}</label>
+              <label for="connectPersonSearch">${escapeHtml(resultTitle)}</label>
               <div class="connect-person-search-shell">
                 ${icon.search}
-                <input id="connectPersonSearch" data-connect-search value="${escapeHtml(connectPersonModalState.query)}" placeholder="Search people..." autocomplete="off">
+                <input id="connectPersonSearch" data-connect-search value="${escapeHtml(connectPersonModalState.query)}" placeholder="${escapeHtml(i18nT('tree:connect.searchPlaceholder'))}" autocomplete="off">
               </div>
             </div>
 
@@ -981,8 +916,8 @@ function renderConnectPersonModalHtml()
             <button class="connect-person-create" type="button" data-connect-create-new ${relationshipType ? '' : 'disabled'}>
               <span class="connect-person-create-icon" aria-hidden="true">${icon.addperson}</span>
               <span class="connect-person-create-copy">
-                <strong>Can’t find the person?</strong>
-                <span>${escapeHtml(t(relationshipType ? { parent: 'Create and connect a new parent.', child: 'Create and connect a new child.', sibling: 'Create and connect a new sibling.', partner: 'Create and connect a new partner.' }[normalizeConnectRelationshipType(relationshipType)] : 'Select a relationship to create and connect a person.'))}</span>
+                <strong>${escapeHtml(i18nT('tree:connect.cantFind'))}</strong>
+                <span>${escapeHtml(i18nT(relationshipType ? `tree:connect.createNew.${normalizeConnectRelationshipType(relationshipType)}` : 'tree:connect.createNeedsRelationship'))}</span>
               </span>
               <span class="connect-person-create-chevron" aria-hidden="true">${icon.chevron}</span>
             </button>
@@ -990,8 +925,8 @@ function renderConnectPersonModalHtml()
         </div>
 
         <div class="modal-footer connect-person-footer">
-          <button class="button secondary" type="button" data-close>Cancel</button>
-          <button class="button primary" type="button" id="connectPersonConfirm" ${connectDisabled ? 'disabled' : ''}>Connect</button>
+          <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+          <button class="button primary" type="button" id="connectPersonConfirm" ${connectDisabled ? 'disabled' : ''}>${escapeHtml(i18nT('tree:connect.connect'))}</button>
         </div>
       </div>`;
 }
@@ -1014,8 +949,6 @@ function refreshConnectPersonModal()
         input.focus({ preventScroll: true });
         input.setSelectionRange(selectionStart, selectionStart);
     }
-
-    localizeUI(modalBackdrop);
 }
 
 function bindConnectPersonModalControls()
@@ -1088,19 +1021,9 @@ function bindConnectPersonModalControls()
         if (!connectPersonModalState.relationshipType) return;
         const anchor = getPerson(connectPersonModalState.anchorPersonId);
         const relationshipType = normalizeConnectRelationshipType(connectPersonModalState.relationshipType);
-        const label = connectRelationshipSentence(relationshipType);
-
         closeModal({ skipAfterClose: true });
 
-        const descriptions = {
-            parent: 'Create a new person and connect them as a parent of {person}.',
-            child: 'Create a new person and connect them as a child of {person}.',
-            sibling: 'Create a new person and connect them as a sibling of {person}.',
-            partner: 'Create a new person and connect them as a partner of {person}.'
-        };
         openAddPersonModal(
-            `Add ${label}`,
-            connectRelativeText(descriptions[relationshipType], { person: connectPersonName(anchor) }),
             {
                 relativeType: relationshipType,
                 connectRelationshipType: relationshipType,
@@ -1126,7 +1049,7 @@ function bindConnectPersonModalControls()
 
         if (!validation.ok)
         {
-            showToast(validation.message || 'This relationship cannot be created.');
+            showToast(validation.message || peopleText('relationships.cannotCreateRelationship'), { translated: true });
             refreshConnectPersonModal();
             return;
         }
@@ -1142,12 +1065,12 @@ function bindConnectPersonModalControls()
 
         if (!result.ok)
         {
-            showToast(result.message || 'Could not connect these people.');
+            showToast(result.message || peopleText('relationships.couldNotConnect'), { translated: true });
             refreshConnectPersonModal();
             return;
         }
 
-        const successMessage = connectedRelativeToast(connectPersonName(selected), connectPersonModalState.relationshipType);
+        const successMessage = connectedRelativeToast(personDisplayName(selected), connectPersonModalState.relationshipType);
         if (connectPersonModalState.managerReturn) connectPersonModalState.managerReturn.relatedPersonId = selected.id;
 
         closeModal();
@@ -1167,11 +1090,11 @@ function bindConnectPersonModalControls()
 
         if (result.warning?.message)
         {
-            showToast(`${successMessage} ${t('Existing parent links were kept.')}`);
+            showToast(`${successMessage} ${peopleText('relationships.existingParentLinksKept')}`, { translated: true });
         }
         else
         {
-            showToast(successMessage);
+            showToast(successMessage, { translated: true });
         }
     });
 }
@@ -1230,15 +1153,19 @@ function openRelativePopover(
     popover.id = 'relativePopover';
     popover.dataset.personId = anchorPersonId;
 
-    popover.innerHTML = `<div class="relative-popover-body"><h2>New relative</h2><p>to ${escapeHtml(person.name)}</p>
-        <div class="relative-group">Parents</div><div class="relative-grid"><button class="relative-choice" data-rel="father"><span class="gender-icon">${icon.male}</span>Father</button><button class="relative-choice female" data-rel="mother"><span class="gender-icon">${icon.female}</span>Mother</button></div>
-        <div class="relative-group">Partner</div><div class="relative-grid" style="grid-template-columns:1fr"><button class="relative-choice" data-rel="partner"><span class="relative-choice-icon marriage-icon">${icon.marriage}</span>Partner / Spouse</button></div>
-        <div class="relative-group">Children</div><div class="relative-grid"><button class="relative-choice" data-rel="son"><span class="gender-icon">${icon.male}</span>Son</button><button class="relative-choice female" data-rel="daughter"><span class="gender-icon">${icon.female}</span>Daughter</button></div>
-        <div class="relative-group">Siblings</div><div class="relative-grid"><button class="relative-choice" data-rel="brother"><span class="gender-icon">${icon.male}</span>Brother</button><button class="relative-choice female" data-rel="sister"><span class="gender-icon">${icon.female}</span>Sister</button></div>
-        <button class="connect-choice" type="button" data-connect-existing><span class="connect-choice-main"><span class="connect-choice-icon">${icon.link}</span><span class="connect-choice-copy"><strong>Connect existing person</strong><span>Link someone already in this tree</span></span></span><span class="connect-choice-chevron" aria-hidden="true">${icon.chevron}</span></button></div>`;
+    popover.setAttribute('data-i18n-migrated', '');
+    const label = key => escapeHtml(i18nT(`tree:relative.${key}`));
+    const choice = (rel, female, iconHtml) => `<button class="relative-choice${female ? ' female' : ''}" data-rel="${rel}">${iconHtml}${label(rel === 'partner' ? 'partnerSpouse' : rel)}</button>`;
+    const gender = female => `<span class="gender-icon">${female ? icon.female : icon.male}</span>`;
+    popover.innerHTML = `<div class="relative-popover-body"><h2>${label('newRelative')}</h2><p data-user-content>${escapeHtml(i18nT('tree:relative.toPerson', { person: personDisplayName(person) }))}</p>
+        <div class="relative-group">${label('parents')}</div><div class="relative-grid">${choice('father', false, gender(false))}${choice('mother', true, gender(true))}</div>
+        <div class="relative-group">${label('partner')}</div><div class="relative-grid" style="grid-template-columns:1fr">${choice('partner', false, `<span class="relative-choice-icon marriage-icon">${icon.marriage}</span>`)}</div>
+        <div class="relative-group">${label('children')}</div><div class="relative-grid">${choice('son', false, gender(false))}${choice('daughter', true, gender(true))}</div>
+        <div class="relative-group">${label('siblings')}</div><div class="relative-grid">${choice('brother', false, gender(false))}${choice('sister', true, gender(true))}</div>
+        <button class="connect-choice" type="button" data-connect-existing><span class="connect-choice-main"><span class="connect-choice-icon">${icon.link}</span><span class="connect-choice-copy"><strong>${escapeHtml(peopleText('relationships.connectExistingPerson'))}</strong><span>${label('linkExisting')}</span></span></span><span class="connect-choice-chevron" aria-hidden="true">${icon.chevron}</span></button></div>`;
 
     document.body.appendChild(popover);
-    if (window.innerWidth <= 900) mountMobileChoiceSheet(popover, anchor, t('New relative'));
+    if (window.innerWidth <= 900) mountMobileChoiceSheet(popover, anchor, i18nT('tree:relative.newRelative'));
     else positionRelativePopover(popover, anchor);
 
     popover.querySelectorAll('[data-rel]').forEach(button =>
@@ -1248,7 +1175,7 @@ function openRelativePopover(
             const rel = button.dataset.rel;
             closeMenu();
             if (focusTreeBranch) setTreeFocusPerson(person.id);
-            openAddPersonModal(`Add ${rel}`, `Create a new person and add as ${person.name.split(' ')[0]}'s ${rel}`, {
+            openAddPersonModal({
                 relativeType: rel,
                 connectRelationshipType: addPersonConnectionTypeFromRelativeType(rel),
                 connectAfterCreate: Boolean(addPersonConnectionTypeFromRelativeType(rel)),

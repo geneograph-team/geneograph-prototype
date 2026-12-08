@@ -11,9 +11,20 @@
 
 ## Verification
 
-Checkpoint 1 founder QA passed 2026-12-08.
+Checkpoint 1 and checkpoint 2 founder QA passed 2026-12-08.
 
 - [x] Founder QA (EN/RU): select and retype localized Whiskerfield places in Add/Edit Person, Burial and Baptism; confirm no new Place is created and edited names save as authored.
 - [x] Founder QA (EN/RU): search People by partial Russian and English sample name parts; placeholder parent shows "Unknown father"/"Неизвестный отец".
 - [x] Founder QA (EN/RU): Review Center findings, role labels, evidence and search in both languages; switching language does not change stored finding text.
-- [ ] Founder QA (EN/RU): Tree settings person preview, Tree inspector hero and "View profile", Places filters/inspector person names, timeline and Notes/link-picker place labels, Review Center search.
+- [x] Founder QA (EN/RU): Tree settings person preview, Tree inspector hero and "View profile", Places filters/inspector person names, timeline and Notes/link-picker place labels, Review Center search.
+
+## Family Tree slice (#669)
+
+- [x] Add the `tree` namespace; migrate toolbar, canvas, empty state, placeholders, parental picker, branch labels and layout status; remount the tree shell on language change.
+- [x] Cache ELK diagnostics as canonical subject IDs and reason keys; render names and reasons at display time.
+- [x] Return localized relationship validation and unlink messages from `relationship-editor.js`; consumers stop re-translating; remove `connectRelativeText`.
+- [x] Let `openAddPersonModal(options)` own its localized title and subtitle for every entry point.
+- [x] Migrate the connect dialog, New relative popover, shared relationship list and person inspector chrome.
+- [x] Gate a derived spouse surname by the spouse record's provenance; cover authored wife with a seeded husband.
+- [x] Run the maintained suite, catalog check, build and bundle syntax check.
+- [ ] Founder QA (EN/RU): Family Tree toolbar, picker, canvas controls, placeholders, layout status, connect dialog, New relative popover, add-relative modal headings, relationship list and person inspector.

@@ -171,26 +171,10 @@ function renderPersonPanelViewAll({
         return '';
     }
 
-    const nouns = {
-        photos:
-            count === 1
-                ? 'photo'
-                : 'photos',
-
-        archive:
-            count === 1
-                ? 'file'
-                : 'files',
-
-        notes:
-            count === 1
-                ? 'note'
-                : 'notes'
-    };
-
-    const noun =
-        nouns[resource]
-          || 'items';
+    const countKey = { photos: 'photosCount', archive: 'filesCount', notes: 'notesCount' }[resource];
+    const label = i18nT('tree:inspector.viewAll', {
+        label: countKey ? peopleText(`profile.${countKey}`, { count }) : String(count)
+    });
 
     return `
           <button
@@ -203,10 +187,7 @@ function renderPersonPanelViewAll({
                 escapeHtml(personId)
             }">
 
-            <span>
-              View all ${count}
-              ${escapeHtml(noun)}
-            </span>
+            <span>${escapeHtml(label)}</span>
 
             <span
               class="

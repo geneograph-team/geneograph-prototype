@@ -36,7 +36,25 @@ function openAddPersonDiscardConfirm()
     overlay.querySelector('[data-add-person-continue-editing]').focus();
 }
 
-function openAddPersonModal(title, subtitle, options = {})
+const ADD_PERSON_RELATIVE_TYPES = new Set(['father', 'mother', 'parent', 'son', 'daughter', 'child',
+    'brother', 'sister', 'sibling', 'partner', 'spouse']);
+
+// The modal owns its heading so every entry point (Tree, People, Connect,
+// Manage relationships) shows the same localized title and subtitle.
+function addPersonModalHeading(options, editPerson)
+{
+    if (editPerson)
+        return { title: peopleText('editor.editPerson'), subtitle: peopleDisplayPersonName(editPerson) };
+    const relativeType = String(options.relativeType || '').toLowerCase();
+    const anchor = ADD_PERSON_RELATIVE_TYPES.has(relativeType) ? getPerson(options.personId) : null;
+    if (!anchor) return { title: peopleText('editor.addPerson'), subtitle: peopleText('editor.addPersonSubtitle') };
+    return {
+        title: peopleText(`editor.addRelative.${relativeType}`),
+        subtitle: peopleText(`editor.addRelativeSubtitle.${relativeType}`, { name: personDisplayName(anchor) })
+    };
+}
+
+function openAddPersonModal(options = {})
 {
     const isEditMode = options.mode === 'edit';
     const editPerson = isEditMode ? getPerson(options.personId) : null;
@@ -90,14 +108,7 @@ function openAddPersonModal(title, subtitle, options = {})
         : status === 'Deceased'
             ? peopleText('common.deceased')
             : peopleText('common.unknown');
-    const modalTitle = title === 'Edit person'
-        ? peopleText('editor.editPerson')
-        : title === 'Add person'
-            ? peopleText('editor.addPerson')
-            : title;
-    const modalSubtitle = isEditMode && editPerson
-        ? (peopleDisplayPersonName(editPerson) || subtitle)
-        : subtitle;
+    const { title: modalTitle, subtitle: modalSubtitle } = addPersonModalHeading(options, editPerson);
     const formDisplayValue = (seg, fallback) => createPeopleFormFieldSession('person', editPerson, `names.${seg}`, fallback).displayedValue;
     const nameSampleAttr = seg => isEditMode && editPerson ? ` data-sample-field="names.${seg}"` : '';
 
@@ -280,7 +291,7 @@ function openAddPersonModal(title, subtitle, options = {})
             if (button.disabled) return;
 
             button.disabled = true;
-            const result = commitAddPersonModalCreate(title, subtitle, options);
+            const result = commitAddPersonModalCreate(options);
 
             if (!result?.ok && modalBackdrop.contains(button))
             {
@@ -398,7 +409,7 @@ function commitAddPersonPossibleMatchAction(options = {})
     if (options.managerReturn) options.managerReturn.relatedPersonId = selectedPerson.id;
     refreshAfterPossibleMatchConnection(connectionIntent.anchorPersonId);
 
-    showToast(connectedRelativeToast(connectPersonName(selectedPerson), connectionIntent.relationshipType));
+    showToast(connectedRelativeToast(personDisplayName(selectedPerson), connectionIntent.relationshipType), { translated: true });
 }
 
 function readAddPersonModalControlResult(selector)
@@ -1066,10 +1077,7 @@ function openEditPersonModal(personId)
         return;
     }
 
-    openAddPersonModal(peopleText('editor.editPerson'), peopleDisplayPersonName(person), {
-        mode: 'edit',
-        personId
-    });
+    openAddPersonModal({ mode: 'edit', personId });
 }
 
 function setAddPersonFamilyExpanded(expanded)
