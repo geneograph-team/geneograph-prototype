@@ -229,4 +229,10 @@ assert.deepEqual(sampleData.sourceLinks, linksBefore);
 assert.equal(sampleData.sourceLinks[0], linksBefore[0]);
 
 `, context);
+// Editor toolbar mode buttons render their visible label from the caller's label.
+const editorCoreSource = fs.readFileSync(path.join(sourceDirectory, 'modules/geneograph/geneograph-editor-core.js'), 'utf8');
+const toolContext = vm.createContext({ state: { geneoTool: 'select' }, escapeHtml: String });
+vm.runInContext(editorCoreSource.slice(editorCoreSource.indexOf('function renderGeneoModeTool('),
+    editorCoreSource.indexOf('function activateGeneographConnectionTool(')), toolContext);
+assert.match(toolContext.renderGeneoModeTool('select', '', 'Select'), /geneo-tool-label">\s*Select\s*</);
 console.log('Sync automatic and explicit transfers, both field directions, preview and navigation parity, Cancel, stale rejection, rollback and exactly-once Apply passed.');

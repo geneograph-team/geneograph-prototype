@@ -29,7 +29,7 @@ function renderGeneoModeTool(
           </span>
 
           <span class="geneo-tool-label">
-            ${escapeHtml(localizedLabel)}
+            ${escapeHtml(label)}
           </span>
         </button>
       `;
