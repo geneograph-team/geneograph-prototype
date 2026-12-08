@@ -104,3 +104,10 @@ Checkpoint 1 and checkpoint 2 founder QA passed 2026-12-08.
 - [x] Remove `RU_TOUR_CARD_COPY` and the tour-only legacy `RU_UI_TOUR` entries; display module names through `appShellModuleLabel`.
 - [x] Run the maintained suite, catalog check and build.
 - [ ] Founder QA (EN/RU): welcome and finish cards, every module's steps (titles, bodies, progress, Back/Next and Continue-to labels), Browse modules map and Return to tour, Skip tour, Tour closed toast and Resume tour, Places map fallback text when the map is unavailable, and switching language while the tour is open.
+
+## Fink round-trip evidence (#679, closes #555)
+
+- [x] Confirm `project.inlang/settings.json` covers every registered namespace; `check-localization-catalog.cjs` enforces the match with `GENEO_I18N_NAMESPACES` (now including `tour`).
+- [x] Confirm the catalogs use only formats the inlang i18next plugin round-trips (nested keys, v4 plural suffixes, plain `{{placeholders}}`, no format options or `$t()` nesting).
+- [ ] Founder: on a non-default branch in Fink, edit `common:nav.backTo` (interpolation), the `people:directory.peopleCount` plural forms and `sample:projects.p1.name`, for EN and RU; open the PR from that branch without merging.
+- [ ] Verify the PR diff keeps key order, plural suffixes and `{{placeholders}}`, and run `node scripts/check-localization-catalog.cjs` on the branch; record the evidence in #555.
