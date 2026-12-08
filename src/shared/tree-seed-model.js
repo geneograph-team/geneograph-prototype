@@ -3,16 +3,22 @@
 // scoped to the actual imported record and is released with it.
 const importedRelativeDeathFactTypes = new WeakMap();
 
+// Localized "Death of <relative>" title, or null when the role has no catalog entry.
+function localizedRelativeDeathTitle(role)
+{
+    const key = 'tree:timeline.deathOf.' + String(role || '').toLowerCase()
+        .replace(/[- ]+(\w)/g, (_, letter) => letter.toUpperCase());
+    return geneoI18nInstance?.exists?.(key) ? i18nT(key) : null;
+}
+
 function importedRelativeDeathFactTitle(record)
 {
     if (!record || importedRelativeDeathFactTypes.get(record) !== record.type) return null;
     const match = /^Death of (.+)$/i.exec(record.type || '');
     if (!match) return null;
-    const key = 'Death of ' + match[1].toLowerCase();
-    const localized = t(key);
     // English uses the original source capitalization; no spouse identity
     // is encoded by MyHeritage's generic EVEN/TYPE event.
-    return state.language === 'ru' && localized !== key ? localized : record.type;
+    return state.language === 'en' ? record.type : localizedRelativeDeathTitle(match[1]) ?? record.type;
 }
 
 function cleanTreeNamePart(value)

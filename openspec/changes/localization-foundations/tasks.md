@@ -6,6 +6,7 @@
 - [x] Thin `peopleText`, share `readPeopleFormControl`, and remove load-order `typeof` guards in migrated People owners.
 - [x] Emit semantic Insights template and role keys; render canonical English with `lng: 'en'`; remove the English→key maps (CR-054).
 - [x] Load the real i18next adapter and provenance in partial-load regression suites (`tests/shared/i18n-test-context.cjs`).
+- [x] Localize sidebar timeline titles, details, places and imported "Death of …" facts through the owning record's provenance; retire the legacy `'Death of …'` dictionary entries.
 - [x] Run the maintained suite, catalog check, build and bundle syntax check.
 - [x] Consolidate display owners: `personRecordLabel` (canonical) and `peopleDisplayPersonName` (localized) replace the Places, Insights, relationship-editor and seed person-label copies; `getPlaceEventDisplay` replaces `timelinePlaceLabel`; remove display-owner `typeof` guards and dead fallbacks.
 
@@ -27,4 +28,4 @@ Checkpoint 1 and checkpoint 2 founder QA passed 2026-12-08.
 - [x] Migrate the connect dialog, New relative popover, shared relationship list and person inspector chrome.
 - [x] Gate a derived spouse surname by the spouse record's provenance; cover authored wife with a seeded husband.
 - [x] Run the maintained suite, catalog check, build and bundle syntax check.
-- [ ] Founder QA (EN/RU): Family Tree toolbar, picker, canvas controls, placeholders, layout status, connect dialog, New relative popover, add-relative modal headings, relationship list and person inspector.
+- [ ] Founder QA (EN/RU): Family Tree toolbar, picker, canvas controls, placeholders, layout status, connect dialog, New relative popover, add-relative modal headings, relationship list, person inspector and sidebar timeline.

@@ -604,8 +604,10 @@ function renderFamilyTreeHeroLifeDetails(person)
     const rows = [
         {
             label: i18nT('tree:inspector.born'),
-            date: `${cleanFamilyTreeHeroDate(person.birth)}${familyTreeHeroAgeSuffix(birthAge)}`,
-            place: cleanFamilyTreeHeroPlace(person.place)
+            date: `${cleanFamilyTreeHeroDate(central ? formatGenealogyDateLabel(central.birth) : person.birth)}${familyTreeHeroAgeSuffix(birthAge)}`,
+            place: cleanFamilyTreeHeroPlace(central
+                ? peopleDisplayPlaceEvent('person', central, 'birth.placeText', central.birth?.placeId, central.birth?.placeText || '')
+                : person.place) || cleanFamilyTreeHeroPlace(person.place)
         }
     ];
 
@@ -613,12 +615,14 @@ function renderFamilyTreeHeroLifeDetails(person)
     {
         rows.push({
             label: i18nT('tree:inspector.deceased'),
-            date: `${cleanFamilyTreeHeroDate(person.death)}${familyTreeHeroAgeSuffix(deathAge)}`,
-            place: cleanFamilyTreeHeroPlace(person.deathPlace)
+            date: `${cleanFamilyTreeHeroDate(central ? formatGenealogyDateLabel(central.death) : person.death)}${familyTreeHeroAgeSuffix(deathAge)}`,
+            place: cleanFamilyTreeHeroPlace(central
+                ? peopleDisplayPlaceEvent('person', central, 'death.placeText', central.death?.placeId, central.death?.placeText || '')
+                : person.deathPlace) || cleanFamilyTreeHeroPlace(person.deathPlace)
         });
     }
 
-    return `<div class="tree-person-life">${rows.map(row => `<div class="tree-person-life-line"><div><strong>${escapeHtml(row.label)}:</strong> ${escapeHtml(row.date)}</div>${row.place ? `<div class="tree-person-life-place">${escapeHtml(row.place)}</div>` : ''}</div>`).join('')}</div>`;
+    return `<div class="tree-person-life">${rows.map(row => `<div class="tree-person-life-line"><div><strong>${escapeHtml(row.label)}:</strong> ${escapeHtml(row.date)}</div>${row.place ? `<div class="tree-person-life-place" data-user-content>${escapeHtml(row.place)}</div>` : ''}</div>`).join('')}</div>`;
 }
 
 function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }, context = 'tree')
@@ -1325,7 +1329,10 @@ function timelineEventDateLine(event)
 function timelineEventDatePlaceLines(event)
 {
     const date = timelineEventDateLine(event);
-    const place = getPlaceEventDisplay(event);
+    const owner = timelineEventFieldOwner(event, 'placeText');
+    const place = owner
+        ? peopleDisplayPlaceEvent(owner.kind, owner.record, owner.path, event.placeId, event.placeText)
+        : getPlaceEventDisplay(event);
 
     return [...date.split('\n'), place].filter(Boolean);
 }
@@ -1340,11 +1347,47 @@ function timelineDetailLines(...values)
         .join('<br>');
 }
 
+// Projected timeline events copy fields from their owning record; resolve each
+// displayed field through that record so seeded text localizes and authored text stays as typed.
+const TIMELINE_ATTRIBUTE_FIELDS = Object.freeze({
+    institutionName: 'institutionName', educationValue: 'value', occupation: 'value', company: 'company',
+    description: 'value', notes: 'notes', placeText: 'placeText', title: 'type'
+});
+
+function timelineEventFieldOwner(event, key)
+{
+    const target = event?.editTarget;
+    if (!target) return null;
+    if (target.kind === 'attribute' && TIMELINE_ATTRIBUTE_FIELDS[key])
+        return { kind: 'person', record: getPerson(target.personId), path: `attributes.${target.recordId}.${TIMELINE_ATTRIBUTE_FIELDS[key]}` };
+    if (key !== 'placeText') return null;
+    if (target.kind === 'birth' || target.kind === 'death')
+        return { kind: 'person', record: getPerson(target.personId), path: `${target.kind}.placeText` };
+    if (target.kind === 'event')
+        return { kind: 'person', record: getPerson(target.personId), path: `events.${target.recordId}.placeText` };
+    if (target.kind === 'relationship' && event.familyId)
+    {
+        const family = centralFamilyRecords().find(item => item.id === event.familyId);
+        const familyEventId = String(event.id || '').slice(`event-${event.familyId}-`.length);
+        return family ? { kind: 'family', record: family, path: `events.${familyEventId}.placeText` } : null;
+    }
+    return null;
+}
+
+function timelineEventField(event, key)
+{
+    const raw = event?.[key] ?? '';
+    const owner = raw ? timelineEventFieldOwner(event, key) : null;
+    return owner?.record
+        ? localizedBuiltInSampleField(owner.kind, owner.record, owner.path, { projectId: owner.record.projectId, currentValue: raw })
+        : raw;
+}
+
 function timelineOtherPersonNames(event, personId)
 {
     return (event.personIds || [])
         .filter(id => id && id !== personId)
-        .map(getPersonDisplayName)
+        .map(personDisplayName)
         .filter(Boolean);
 }
 
@@ -1354,8 +1397,8 @@ function timelineEventDetail(event, personId)
     const factDetail = (...details) =>
     {
         const primary = details.map(cleanEditFieldValue).filter(Boolean);
-        const note = String(event.notes || '');
-        const description = String(event.description || '').trim();
+        const note = String(timelineEventField(event, 'notes') || '');
+        const description = String(timelineEventField(event, 'description') || '').trim();
         return [
             timelineDetailLines(primary),
             note.trim() && note.trim() !== description && !primary.includes(note.trim())
@@ -1366,7 +1409,8 @@ function timelineEventDetail(event, personId)
 
     if (event.type === 'childBirth')
     {
-        return timelineDetailLines(event.description, datePlaceLines);
+        const childId = event.relatedPersonIds?.[0];
+        return timelineDetailLines(childId ? personDisplayName(childId) : event.description, datePlaceLines);
     }
 
     if (event.type === 'marriage' || event.type === 'relationship')
@@ -1381,16 +1425,16 @@ function timelineEventDetail(event, personId)
 
     if (event.type === 'education')
     {
-        return factDetail(event.institutionName, event.educationValue);
+        return factDetail(timelineEventField(event, 'institutionName'), timelineEventField(event, 'educationValue'));
     }
 
     if (event.type === 'occupation')
     {
-        return factDetail(event.occupation, event.company);
+        return factDetail(timelineEventField(event, 'occupation'), timelineEventField(event, 'company'));
     }
     if (event.type === 'customFact')
     {
-        return factDetail(event.description);
+        return factDetail(timelineEventField(event, 'description'));
     }
 
     return timelineDetailLines(datePlaceLines);
@@ -1406,21 +1450,30 @@ function timelineEvidenceFiles(event)
 }
 
 
+// Canonical English titles generated by the timeline projection (tree-seed-model.js).
+const TIMELINE_GENERATED_TITLE_KEYS = Object.freeze({
+    Birth: 'birth', Death: 'death', Marriage: 'marriage', Education: 'education', Occupation: 'occupation',
+    Baptism: 'baptism', Burial: 'burial', 'Birth of son': 'birthOfSon', 'Birth of daughter': 'birthOfDaughter',
+    'Birth of child': 'birthOfChild', Annulment: 'annulment', Divorce: 'divorce', Engagement: 'engagement',
+    Partnership: 'partnership', Relationship: 'relationship', Separation: 'separation'
+});
+
 function timelineEventTitle(event, personId)
 {
     const title = event.title || '';
-    // Localize complete generated titles, never user-authored custom facts.
+    // Custom facts keep their authored type; seeded and imported types resolve through their owner.
     if (event.type === 'customFact')
     {
         const target = event.editTarget;
         const record = target?.kind === 'attribute'
             ? getPerson(target.personId)?.attributes?.find(attribute => attribute.id === target.recordId)
             : null;
-        return (record?.type === title ? importedRelativeDeathFactTitle(record) : null) ?? title;
+        return (record?.type === title ? importedRelativeDeathFactTitle(record) : null) ?? timelineEventField(event, 'title');
     }
-    if (state.language !== 'ru') return title;
+    const generatedKey = TIMELINE_GENERATED_TITLE_KEYS[title];
+    if (generatedKey) return i18nT(`tree:timeline.titles.${generatedKey}`);
     const relative = /^Death of (.+)$/i.exec(title);
-    if (!relative) return translateText(title);
+    if (!relative || state.language === 'en') return title;
 
     let role = relative[1].toLowerCase();
     if (role === 'spouse')
@@ -1436,9 +1489,7 @@ function timelineEventTitle(event, personId)
         if (gender === 'female') role = 'wife';
     }
 
-    const key = 'Death of ' + role;
-    const localized = t(key);
-    return localized === key ? translateText(title) : localized;
+    return localizedRelativeDeathTitle(role) ?? title;
 }
 
 function renderTimelineItem(
@@ -1495,7 +1546,7 @@ function renderTimelineItem(
               <span class="timeline-evidence-chevron" aria-hidden="true">${icon.chevron}</span>
             </button>
 
-            <span>
+            <span data-user-content>
               ${String(
                     timelineEventDetail(
                         event,
