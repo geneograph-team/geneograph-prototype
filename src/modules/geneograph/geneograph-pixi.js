@@ -1132,7 +1132,7 @@ var GeneoPixiRenderer = (function (global)
         const innerHeight = Math.max(1, (node.height || 0) - pad * 2);
         const raw = String(descriptor.textContent || '').trim();
         const empty = !raw;
-        let display = empty ? (descriptor.emptyTextPlaceholder || 'Double-click to edit')
+        let display = empty ? (descriptor.emptyTextPlaceholder || geneoText('scene.doubleClickToEdit'))
             : String(descriptor.textContent || '').replace(/\r?\n$/, '');
         if (!empty && descriptor.textDetail === 'short') display = clampShortText(display);
         const fontSize = Math.max(8, descriptor.fontSize || (isText ? 18 : 15));
@@ -1213,7 +1213,7 @@ var GeneoPixiRenderer = (function (global)
         if (showLabel)
         {
             const label = buildCardName(node, {
-                nameText: descriptor.imageUnavailableLabel || 'Image unavailable',
+                nameText: descriptor.imageUnavailableLabel || geneoText('scene.imageUnavailable'),
                 nameFont: '12px',
                 weight: 500,
                 nameX: node.x + cx,
@@ -1834,7 +1834,7 @@ var GeneoPixiRenderer = (function (global)
                     if (detail === 'marker') desc = { ...desc, overviewDetail: true, personInfo: null };
                     if (['thumbnail', 'identity', 'compact'].includes(detail) && desc.personInfo && !desc.personInfo.chartRows)
                     {
-                        const name = person?.names || {};
+                        const name = person ? geneoPersonDisplayNames(person) : {};
                         const first = name.first?.trim();
                         const last = (name.last || name.maiden)?.trim();
                         const nameText = detail !== 'thumbnail' && first && last
@@ -1849,7 +1849,7 @@ var GeneoPixiRenderer = (function (global)
                         desc = { ...desc, overviewDetail: true, personInfo: { ...desc.personInfo, showPhoto: false, initials: '',
                             nameText: desc.personInfo.chart && (scene.chartLabelInitials?.has(entry.key))
                                 ? desc.personInfo.labelInitials || desc.personInfo.nameText
-                                : person?.names?.first?.trim() || desc.personInfo.nameText,
+                                : (person ? geneoPersonDisplayNames(person).first : '') || desc.personInfo.nameText,
                             nameFont: Math.min(width * .26, height * .32) + 'px',
                             nameX: x + width / 2, nameY: y + height / 2,
                             align: 'center', available: width * .88 } };

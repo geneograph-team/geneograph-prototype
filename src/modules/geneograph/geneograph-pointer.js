@@ -1793,7 +1793,7 @@ function endGeneographObjectDragBody(event)
     {
         geneoDrawPanPending = false;
         const board = selectedGeneographBoard();
-        if (board) board.diagram = JSON.parse(stateBefore.beforeSnapshot);
+        if (board) geneoReplaceBoardDiagram(board, JSON.parse(stateBefore.beforeSnapshot));
         if (!stateBefore.deferredHistory && Number.isInteger(stateBefore.undoLength))
         {
             geneoHistoryRuntime.undo.length = stateBefore.undoLength;

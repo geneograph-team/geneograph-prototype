@@ -24,6 +24,7 @@ const context = vm.createContext({
     getPeople: id => people.filter(person => person.projectId === id),
     normalizeGeneographPersonNames: person => person.names,
     geneoPersonDisplayName: person => [person.names.first, person.names.last].join(' '),
+    geneoPersonCanonicalName: person => [person.names.first, person.names.last].join(' '),
     connectPersonName: person => person ? [person.names.first, person.names.last].join(' ') : '',
     emptyGenealogyDate: () => ({}),
     normalizeGenealogyDateInput: ({ year }) => ({ state: year ? 'known' : 'empty', first: { year } }),

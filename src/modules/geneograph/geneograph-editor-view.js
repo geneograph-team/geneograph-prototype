@@ -1124,8 +1124,8 @@ function geneographRichTextDisplayHtml(
 )
 {
     const text =
-        String(
-            node?.text || ''
+        geneoNodeDisplayText(
+            node
         );
 
     if (!text)
@@ -1133,16 +1133,15 @@ function geneographRichTextDisplayHtml(
         return `
           <span
             class="geneo-rich-text-placeholder">
-            Double-click to edit
+            ${escapeHtml(geneoText('scene.doubleClickToEdit'))}
           </span>
         `;
     }
 
     return renderRichTextDeltaHtml(
-        node.textFormat
-          === 'quill-delta-v1'
-            ? node.textDelta
-            : null,
+        geneoNodeDisplayDelta(
+            node
+        ),
 
         text
     );
@@ -1262,9 +1261,9 @@ function renderGeneographRichTextToolbar(
           'geneo-rich-text-toolbar',
 
         ariaLabel:
-          node.type === 'sticky'
-              ? 'Sticky note formatting'
-              : 'Text formatting'
+          geneoText(node.type === 'sticky'
+              ? 'richText.stickyFormatting'
+              : 'richText.textFormatting')
     });
 }
 

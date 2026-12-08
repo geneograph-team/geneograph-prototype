@@ -1,3 +1,48 @@
+function geneoText(key, options)
+{
+    return i18nT('geneograph:' + key, options);
+}
+
+// Display text for a field of an object a board owns (people, nodes, assets).
+// Built-in sample boards show catalog text while the field is unchanged;
+// everything else is authored text and displays as stored.
+function geneoBoardSampleText(collection, item, fieldPath, value, board = selectedGeneographBoard())
+{
+    const text = String(value ?? '');
+    if (!text || !item?.id || !board || typeof localizedBuiltInSampleField !== 'function'
+        || (typeof state !== 'undefined' && state.language === 'en')) return text;
+    return localizedBuiltInSampleField('board', board, `${collection}.${item.id}.${fieldPath}`,
+        { projectId: board.projectId, currentValue: text });
+}
+
+// Text and sticky node content as displayed on the board.
+function geneoNodeDisplayText(node, board = selectedGeneographBoard())
+{
+    return geneoBoardSampleText('nodes', node, 'text', node?.text, board);
+}
+
+function geneoNodeDisplayDelta(node, board = selectedGeneographBoard())
+{
+    const delta = node?.textFormat === 'quill-delta-v1' ? node.textDelta : null;
+    if (!delta || !Array.isArray(delta.ops)) return delta || null;
+    const text = geneoNodeDisplayText(node, board);
+    return text === String(node.text || '') ? delta : localizedRichTextDelta(delta, text);
+}
+
+// Every whole-diagram replacement (normalization, undo/redo, cancelled gestures
+// and failed transactions) goes through here so sample provenance follows it.
+function geneoReplaceBoardDiagram(board, diagram)
+{
+    board.diagram = diagram;
+    if (typeof rebindBuiltInSampleBoardObjects === 'function') rebindBuiltInSampleBoardObjects(board);
+}
+
+function geneoLivingStatusLabel(status)
+{
+    const key = { Living: 'living', Deceased: 'deceased', Unknown: 'unknown' }[status];
+    return key ? i18nT('people:common.' + key) : String(status || '');
+}
+
 function renderGeneograph()
 {
     appNavigationObserve();
@@ -222,7 +267,7 @@ function geneoPersonCardDisplayName(
 )
 {
     const names =
-        normalizeGeneographPersonNames(
+        geneoPersonDisplayNames(
             person || {}
         );
 
@@ -258,7 +303,7 @@ function geneoPersonCardDisplayName(
         parts
             .filter(Boolean)
             .join(' ')
-        || 'Unknown'
+        || geneoText('person.unknown')
     );
 }
 
@@ -926,7 +971,7 @@ function geneoPersonCardViewModel(
             person: null,
             settings,
             fields,
-            displayName: 'Unknown',
+            displayName: geneoText('person.unknown'),
             maidenName: '',
             showPhoto:
             Boolean(fields.photo),
@@ -944,16 +989,17 @@ function geneoPersonCardViewModel(
             settings.nameFormat
         );
 
+    const displayNames =
+        geneoPersonDisplayNames(
+            person
+        );
+
     const surname =
-        String(
-            person.names?.last || ''
-        ).trim();
+        displayNames.last;
 
     const rawMaidenName =
         person.gender === 'female'
-            ? String(
-                person.names?.maiden || ''
-            ).trim()
+            ? displayNames.maiden
             : '';
 
     const maidenName =
@@ -1056,9 +1102,9 @@ function geneoPersonCardViewModel(
         ? birthDate && deathDate
             ? `${birthDate} – ${deathDate}`
             : birthDate
-                ? `${state.language === 'ru' ? 'Род.' : 'Born'} ${birthDate}`
+                ? geneoText('person.bornOn', { date: birthDate })
                 : deathDate
-                    ? `${state.language === 'ru' ? 'Ум.' : 'Died'} ${deathDate}`
+                    ? geneoText('person.diedOn', { date: deathDate })
                     : ''
         : '';
 
@@ -1093,7 +1139,8 @@ function geneoPersonCardViewModel(
         structuredLife,
         birthEvent,
         deathEvent,
-        displayStatus
+        displayStatus,
+        displayStatusLabel: displayStatus ? geneoLivingStatusLabel(displayStatus) : ''
     };
 }
 
@@ -1861,16 +1908,34 @@ function normalizeGeneographPersonVital(value, projectId)
     };
 }
 
-function geneoPersonDisplayName(person)
+// Board people display through sample provenance; comparisons and matching use
+// geneoPersonCanonicalName.
+function geneoPersonDisplayNames(person, board = selectedGeneographBoard())
 {
-    const names = normalizeGeneographPersonNames(person);
-    if (names.first === 'Unknown father' && !names.middle && !names.last && !names.maiden) return t('Unknown father');
+    const names = normalizeGeneographPersonNames(person || {});
+    for (const segment of Object.keys(names))
+        names[segment] = geneoBoardSampleText('people', person, 'names.' + segment, names[segment], board).trim();
+    return names;
+}
+
+function geneoPersonDisplayName(person, board = selectedGeneographBoard())
+{
+    const stored = normalizeGeneographPersonNames(person || {});
+    if (stored.first === 'Unknown father' && !stored.middle && !stored.last && !stored.maiden)
+        return geneoText('person.unknownFather');
+    const names = geneoPersonDisplayNames(person, board);
+    return [names.first, names.middle, names.last].filter(Boolean).join(' ') || geneoText('person.unknown');
+}
+
+function geneoPersonCanonicalName(person)
+{
+    const names = normalizeGeneographPersonNames(person || {});
     return [names.first, names.middle, names.last].filter(Boolean).join(' ') || 'Unknown';
 }
 
 function geneoPersonInitials(person)
 {
-    const names = normalizeGeneographPersonNames(person);
+    const names = geneoPersonDisplayNames(person);
     const parts = [names.first, names.last].filter(Boolean);
     return (parts.map(value => value[0]).join('').slice(0, 2) || 'U').toUpperCase();
 }
@@ -1880,14 +1945,15 @@ function geneoPersonLifeDates(person)
     const birth = formatGenealogyDateLabel(person?.birth);
     const death = person?.livingStatus === 'Deceased' ? formatGenealogyDateLabel(person?.death) : '';
     if (birth && death) return `${birth} - ${death}`;
-    if (birth) return `Born ${birth}`;
-    if (death) return `Died ${death}`;
-    return 'Dates unknown';
+    if (birth) return geneoText('person.bornOn', { date: birth });
+    if (death) return geneoText('person.diedOn', { date: death });
+    return geneoText('person.datesUnknown');
 }
 
 function geneoPersonPlaceLabel(vital)
 {
-    return getPlaceDisplay(vital?.placeId) || String(vital?.placeText || '').trim();
+    const place = vital?.placeId ? getPlace(vital.placeId) : null;
+    return (place ? placeLocalizedDisplayText(place) : '') || String(vital?.placeText || '').trim();
 }
 
 function getGeneographFamily(familyId)

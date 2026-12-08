@@ -12,6 +12,8 @@ function makeContext(extra = {})
         window: { GENEO_SEED_BOARD_ASSETS: [], addEventListener() {} },
         t: text => text,
         translateText: text => text,
+        // Canonical place reads; the owner lives in state-tree-core, outside this file set.
+        placeLocalizedDisplayText: place => place?.name || '',
         state: { language: 'en', geneoBoardViewports: {} },
         document: { documentElement: { lang: 'en' } },
         geneoThemeColor: dark => dark,

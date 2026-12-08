@@ -4424,7 +4424,7 @@ function ensureGeneographKeyboardBinding()
             if (typeof appPerf !== 'undefined') appPerf.geneoGestureEnd?.('canceled');
             geneoPointerState = null;
             const board = selectedGeneographBoard();
-            if (board) board.diagram = JSON.parse(drag.beforeSnapshot);
+            if (board) geneoReplaceBoardDiagram(board, JSON.parse(drag.beforeSnapshot));
             if (!drag.deferredHistory)
             {
                 geneoHistoryRuntime.undo.length = drag.undoLength;

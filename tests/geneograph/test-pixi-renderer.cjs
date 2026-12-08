@@ -311,6 +311,14 @@ const runtime = {
     sceneVisibility: null
 };
 
+// Board display owners return stored text in these English-only renderer harnesses.
+const geneoDisplayOwnerStubs = {
+    geneoText: key => key,
+    geneoBoardSampleText: (_collection, _item, _field, value) => String(value ?? ''),
+    geneoNodeDisplayText: node => String(node?.text || ''),
+    geneoPersonDisplayNames: person => ({ first: '', middle: '', last: '', maiden: '', ...(person?.names || {}) })
+};
+
 const ctx = vm.createContext({
     URLSearchParams,
     Path2D: undefined,
@@ -419,6 +427,7 @@ const ctx = vm.createContext({
     geneoEffectiveNodeShadow: node => node.id !== 'n3',
     geneoNodeCornerRadius: () => 6,
     normalizeGeneographShapeKind: kind => kind || 'rectangle',
+    ...geneoDisplayOwnerStubs,
     geneoNodeTitle: node => node.title || node.id,
     selectedGeneographDiagram: () => runtime.sceneVisibility?.diagram,
     selectedGeneographBoard: () => runtime.sceneVisibility?.board,
@@ -881,6 +890,7 @@ function runRealAppearancePixiRegressionTests()
         geneoDrawingWorldPoints: () => [],
         geneoNodeCornerRadius: () => 8,
         normalizeGeneographShapeKind: kind => kind || 'rectangle',
+        ...geneoDisplayOwnerStubs,
         geneoNodeTitle: node => node.title || node.id,
         geneoThemeColor: (dark, light) => (realTheme === 'light' ? light : dark),
         geneoSemanticColor: token => (token === '--tree-canvas-surface' ? (realTheme === 'light' ? '#F1F2F3' : '#0B0F0E') : '#798A80'),
@@ -1326,6 +1336,7 @@ async function runImageLifecyclePixiRegressionTests()
         geneoDrawingWorldPoints: () => [],
         geneoNodeCornerRadius: node => node?.radius ?? 0,
         normalizeGeneographShapeKind: kind => kind || 'rectangle',
+        ...geneoDisplayOwnerStubs,
         geneoNodeTitle: node => node.title || node.id,
         geneoNumber: (v, fallback, min = -Infinity, max = Infinity) =>
             Math.min(max, Math.max(min, Number.isFinite(Number(v)) ? Number(v) : fallback)),
@@ -1832,6 +1843,7 @@ async function runMsdfTypographyRegressionTests()
         geneoDrawingWorldPoints: () => [],
         geneoNodeCornerRadius: () => 8,
         normalizeGeneographShapeKind: () => 'rectangle',
+        ...geneoDisplayOwnerStubs,
         geneoNodeTitle: node => node.title || node.id,
         geneoNumber: (v, fallback) => (Number.isFinite(Number(v)) ? Number(v) : fallback),
         geneoResolveVisibleNodeAppearance: () => ({
@@ -2085,6 +2097,7 @@ async function runWebgl2GracefulFailureTests()
             geneoDrawingWorldPoints: () => [],
             geneoNodeCornerRadius: () => 6,
             normalizeGeneographShapeKind: kind => kind || 'rectangle',
+            ...geneoDisplayOwnerStubs,
             geneoNodeTitle: n => n.id,
             geneoNumber: v => Number(v) || 0,
             geneoResolveVisibleNodeAppearance: () => ({ fill: { color: '#ffffff', enabled: true }, stroke: { color: '#cccccc', enabled: true }, text: { color: '#111111', enabled: true }, strokeWidth: 1, strokePattern: 'solid' }),
@@ -2259,6 +2272,7 @@ async function runUndoRedoRetentionRegressionTests()
         geneoDrawingWorldPoints: () => [],
         geneoNodeCornerRadius: n => n?.radius ?? 0,
         normalizeGeneographShapeKind: k => k || 'rectangle',
+        ...geneoDisplayOwnerStubs,
         geneoNodeTitle: n => n.title || n.id,
         geneoNumber: (v, f) => Number.isFinite(v) ? v : f,
         geneoResolveVisibleNodeAppearance: () => ({ fill: { color: '#ffffff', enabled: true }, stroke: { color: '#ccc', enabled: true }, text: { color: '#111', enabled: true }, strokeWidth: 1, strokePattern: 'solid' }),

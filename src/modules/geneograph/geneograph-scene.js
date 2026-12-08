@@ -175,7 +175,7 @@ function geneoDetailsCardDescriptor(node, person, paint, diagram, settings, info
     const lineHeight = 1.3;
     const dividerGap = 10;
     const eventGap = 8;
-    const names = normalizeGeneographPersonNames(person);
+    const names = geneoPersonDisplayNames(person);
     const compactName = names.first || names.middle || names.last
         ? [names.first, names.middle, names.last].filter(Boolean).join(' ')
         : info.nameText;
@@ -238,8 +238,7 @@ function geneoDetailsCardDescriptor(node, person, paint, diagram, settings, info
     }
 
     const factsRows = [];
-    const labelFn = key => typeof t === 'function' ? t(key) : key;
-    const placeFn = vital => typeof geneoPersonPlaceLabel === 'function' ? geneoPersonPlaceLabel(vital) : String(vital?.place || '').trim();
+    const placeFn = vital => geneoPersonPlaceLabel(vital);
     const compactDates = !full || settings.dateFormat === 'years';
     const birthDate = settings.fields.dates ? geneoFormatDetailsEventDate(person.birth, compactDates) : '';
     const birthPlace = full && settings.fields.birthPlace ? placeFn(person.birth) : '';
@@ -250,8 +249,8 @@ function geneoDetailsCardDescriptor(node, person, paint, diagram, settings, info
     const deathDate = allowDeath ? rawDeathDate : '';
     const deathPlace = allowDeath ? rawDeathPlace : '';
     const events = [];
-    if (birthDate || birthPlace) events.push({ label: labelFn('Birth'), date: birthDate, place: birthPlace });
-    if (deathDate || deathPlace) events.push({ label: labelFn('Death'), date: deathDate, place: deathPlace });
+    if (birthDate || birthPlace) events.push({ label: i18nT('people:common.birth'), date: birthDate, place: birthPlace });
+    if (deathDate || deathPlace) events.push({ label: i18nT('people:common.death'), date: deathDate, place: deathPlace });
 
     const sepGap = Math.max(4, Math.round(detailSize * 0.25));
     for (const [evIndex, ev] of events.entries())
@@ -536,7 +535,7 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
         return geneoDetailsCardDescriptor(node, person, paint, diagram, settings, info, metrics);
     const full = detail === 'full', dated = ['full', 'short', 'compact'].includes(detail);
     const overview = ['label', 'marker'].includes(detail);
-    const names = normalizeGeneographPersonNames(person);
+    const names = geneoPersonDisplayNames(person);
     const given = names.first || info.nameText;
     const family = names.last || names.maiden;
     const maiden = settings.fields.maidenName && person.gender === 'female' && names.maiden
@@ -908,7 +907,6 @@ function geneoPersonDetailLines(node, diagram, person, detail)
 {
     const model = geneoPersonCardViewModel(node, diagram, person);
     const full = detail === 'full';
-    const ru = state.language === 'ru';
     const eventLine = (event, label) =>
     {
         const value = [event?.date, full ? event?.place : ''].filter(Boolean).join(' · ');
@@ -916,10 +914,10 @@ function geneoPersonDetailLines(node, diagram, person, detail)
     };
     const lines = [
         full && model.maidenName ? '(' + model.maidenName + ')' : '',
-        model.structuredLife ? eventLine(model.birthEvent, ru ? 'род.' : 'Born:')
+        model.structuredLife ? eventLine(model.birthEvent, geneoText('card.bornShort'))
             : (model.settings.style === 'portrait' ? model.portraitLifeSpan : model.lifeSpan),
-        model.structuredLife ? eventLine(model.deathEvent, ru ? 'ум.' : 'Died:') : '',
-        full ? model.displayStatus : ''
+        model.structuredLife ? eventLine(model.deathEvent, geneoText('card.diedShort')) : '',
+        full ? model.displayStatusLabel : ''
     ];
     return lines.filter(Boolean);
 }
@@ -951,19 +949,19 @@ function geneoCardPaintDescriptor(node, person, diagram, preview = false, detail
         shape: node.type === 'shape' ? normalizeGeneographShapeKind(node.shapeKind) : 'rectangle',
         drawingPoints: isDrawing ? geneoDrawingWorldPoints(node) : null,
         textColor: geneoPaintCssColor(paint.text),
-        placeName: node.type === 'place' ? resolveGeneographPlace(node).name : null,
+        placeName: node.type === 'place' ? resolveGeneographPlace(node).displayName : null,
         fontSize: paint.fontSize,
         imageDetail: node.type === 'image' ? detail : null,
         imageOpacity: node.type === 'image' ? geneoNumber(node.appearance?.imageOpacity, 100, 0, 100) / 100 : null,
-        titleLine: node.type === 'panel' ? String(node.title ?? '').trim()
+        titleLine: node.type === 'panel' ? geneoBoardSampleText('nodes', node, 'title', String(node.title ?? '').trim())
             : !isDrawing && node.type !== 'shape' && node.type !== 'person' ? geneoNodeTitle(node).split('\n')[0] : '',
-        textContent: (node.type === 'text' || node.type === 'sticky') ? String(node.text || '') : '',
+        textContent: (node.type === 'text' || node.type === 'sticky') ? geneoNodeDisplayText(node) : '',
         textDetail: (node.type === 'text' || node.type === 'sticky') ? detail : null,
         emptyTextPlaceholder: (node.type === 'text' || node.type === 'sticky')
-            ? (typeof t === 'function' ? t('Double-click to edit') : 'Double-click to edit')
+            ? geneoText('scene.doubleClickToEdit')
             : '',
         imageUnavailableLabel: node.type === 'image'
-            ? (typeof t === 'function' ? t('Image unavailable') : 'Image unavailable')
+            ? geneoText('scene.imageUnavailable')
             : '',
         // Keep the indicator independent of semantic text/portrait content.
         personLinkStatus: personInfo?.linkStatus || null,
@@ -1253,7 +1251,6 @@ function geneoPatchLiveConnectorGroups(svg, entries, previous = [])
                 }
                 else svg.insertBefore(replacement, next);
                 group = replacement;
-                localizeUI(group, { suppressObserverReplay: true });
                 bindGeneographConnectorGroups(group);
             }
         }
@@ -1308,7 +1305,7 @@ function geneoInstallSceneKeyboardProxy(scene)
         const entry = items[(index + offset + items.length) % items.length];
         current = entry;
         button.textContent = entry.node ? geneoNodeTitle(entry.node)
-            : entry.edge.connection ? geneoConnectionLabel(entry.edge.connection) : t('Select family connections');
+            : entry.edge.connection ? geneoConnectionLabel(entry.edge.connection) : geneoText('scene.selectFamilyConnections');
     };
     button.addEventListener('focus', () => refresh(entries()));
     button.addEventListener('keydown', event =>
@@ -1366,9 +1363,7 @@ function geneoUpdateSceneGraphicsStatus(scene, status)
         if (host.appendChild) host.appendChild(scene.graphicsStatus);
         else host.prepend(scene.graphicsStatus);
     }
-    const message = t(failed
-        ? 'Graphics acceleration is unavailable. Check your browser graphics settings.'
-        : 'Graphics acceleration was interrupted. The board will recover when it returns.');
+    const message = geneoText(failed ? 'scene.graphicsUnavailable' : 'scene.graphicsInterrupted');
     if (scene.graphicsStatus.textContent !== message) scene.graphicsStatus.textContent = message;
 }
 
@@ -2058,8 +2053,6 @@ function geneoPresentSceneCards(scene, visible, pinned, camera, nativeOnly = new
             appPerf.count(trace, 'sceneHtmlCardsMounted', 1, true);
             appPerf.count(trace, pinned.has(key) ? 'sceneHtmlOverlayMounts' : 'sceneHtmlFallbackMounts', 1, true);
         }
-        if (state.language === 'ru')
-            measure('localization', () => localizeUI(card, { suppressObserverReplay: true }));
         measure('binding', () => bindGeneographCanvasObjects(card));
         patchedNodes.push(node);
         patchedCards.push(card);
@@ -2189,8 +2182,6 @@ function geneoPresentSceneConnectorGroups(scene, visible, pinned, camera)
         svg.insertBefore(group, reference);
         list.splice(low, 0, { key, group, entry });
         scene.paths.set(key, group);
-        if (group.querySelector?.('[data-i18n], [data-i18n-aria-label], [data-i18n-title]'))
-            localizeUI(group, { suppressObserverReplay: true });
         bindGeneographConnectorGroups(group);
     };
     for (const key of pinned)

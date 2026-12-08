@@ -2,12 +2,13 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
 
 const source = fs.readFileSync('src/modules/geneograph/geneograph-scene.js', 'utf8');
 const read = (a, b) => source.slice(source.indexOf(a), source.indexOf(b));
 const jobs = [];
 let decoded = [];
-const context = vm.createContext({
+const context = installI18n(vm.createContext({
     assert,
     Image: class { decode() { return new Promise(resolve => decoded.push(resolve)); } },
     createPortraitThumbnailCache: () => ({ subscribe(key, request, ready)
@@ -24,7 +25,7 @@ const context = vm.createContext({
     geneoPersonAvatarModel: person => ({ embeddedPhoto: person, hasBoardPhoto: true, photoRegion: { x: .1 } }),
     normalizePersonPhotoCrop: () => null,
     geneoPersonCardEffectiveSettings: () => ({}), geneoPersonCardPhotoBaseSize: () => 128
-});
+}), { provenance: false });
 vm.runInContext(fs.readFileSync('src/shared/scene-presentation.js', 'utf8') + '\n' + read('const GENEO_PERSON_DETAIL_STAGES', 'function geneoDrawFallbackPerson')
     + read('function geneoBoardImagePreviewRequest', 'function geneoPresentSceneCards'), context);
 
@@ -84,6 +85,7 @@ assert.deepEqual(cardDates({ first: { year: 1868, month: 7, day: 24 } }, null, '
 vm.runInContext(read('let geneoChartMeasureContext;', 'function geneoFallbackPersonDescriptor'), context);
 context.state = { language: 'en' };
 context.normalizeGeneographPersonNames = person => ({ first: '', middle: '', last: '', maiden: '', ...person.names });
+context.geneoPersonDisplayNames = context.normalizeGeneographPersonNames;
 context.geneoPersonCardPhotoBaseSize = () => 112;
 const chartNode = { x: 100, y: 50, width: 400, height: 160 };
 const chartSettings = { nameFontSize: 18, detailsFontSize: 16, photoAlignment: 'left',

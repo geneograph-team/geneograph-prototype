@@ -12,6 +12,7 @@ assert.ok(start >= 0 && end > start);
 new Function('assert', presentation + '\n' + source.slice(start, end) + `
 const state = { language: 'en' };
 const normalizeGeneographPersonNames = person => ({ first: '', middle: '', last: '', maiden: '', ...(person?.names || {}) });
+const geneoPersonDisplayNames = normalizeGeneographPersonNames;
 const calls = [];
 const context = new Proxy({getLineDash: () => []}, {
     get(target, name) {

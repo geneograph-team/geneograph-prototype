@@ -234,12 +234,8 @@ function geneoConnectionEndpointNames(reference)
 
 function geneoConnectionKindLabel(connection)
 {
-    return t({
-        'family-partner': 'Partners',
-        'family-child': 'Parent-child relationship',
-        'family-sibling': 'Siblings',
-        visual: 'Visual connection'
-    }[connection.kind] || 'Visual connection');
+    const kind = ['family-partner', 'family-child', 'family-sibling'].includes(connection?.kind) ? connection.kind : 'visual';
+    return geneoText('itemFilter.types.' + kind);
 }
 
 function geneoDefaultConnectionLabel(connection)
@@ -248,7 +244,7 @@ function geneoDefaultConnectionLabel(connection)
     const target = geneoConnectionEndpointNames(connection.target);
     if (!source.length || !target.length) return geneoConnectionKindLabel(connection);
     if (connection.kind === 'family-child')
-        return `${target.join(' & ')} · ${t(source.length === 1 ? 'Parent' : 'Parents')}: ${source.join(' & ')}`;
+        return geneoText('connections.childOfParents', { count: source.length, child: target.join(' & '), parents: source.join(' & ') });
     return `${source.join(' & ')} - ${target.join(' & ')}`;
 }
 

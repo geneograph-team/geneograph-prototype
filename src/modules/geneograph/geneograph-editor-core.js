@@ -3072,7 +3072,16 @@ function geneoImageRecordName(record)
         || record?.displayName
         || record?.filename
         || ''
-    ).trim() || 'Image';
+    ).trim() || geneoText('node.image');
+}
+
+// Project photos display through the Albums owner; board uploads through board provenance.
+function geneoImageRecordDisplayName(record, board, projectPhoto)
+{
+    const shown = projectPhoto ? photoDisplayTitle(record)
+        : record?.title ? record.title
+            : geneoBoardSampleText('assets', record, 'displayName', record?.displayName, board);
+    return String(shown || record?.filename || '').trim() || geneoText('node.image');
 }
 
 function normalizeGeneographImageRef(node)
@@ -3106,6 +3115,11 @@ function geneoShapeLabel(value)
 {
     const kind = normalizeGeneographShapeKind(value);
     return GENEO_SHAPE_KINDS.find(shape => shape.id === kind)?.label || 'Rectangle';
+}
+
+function geneoShapeDisplayLabel(value)
+{
+    return geneoText('shapes.' + normalizeGeneographShapeKind(value));
 }
 
 function normalizeGeneographDrawingPoints(value)
@@ -3156,7 +3170,7 @@ function normalizeGeneographPlaceRef(node, projectId = selectedGeneographBoard()
 function resolveGeneographPlace(node, board = selectedGeneographBoard())
 {
     const ref = normalizeGeneographPlaceRef(node, board?.projectId || '');
-    if (!ref) return { ref: null, place: null, linked: false, name: 'Place' };
+    if (!ref) return { ref: null, place: null, linked: false, name: 'Place', displayName: geneoText('node.place') };
     if (ref.scope === 'project')
     {
         const place = getPlace(ref.id);
@@ -3166,7 +3180,8 @@ function resolveGeneographPlace(node, board = selectedGeneographBoard())
                 ref,
                 place,
                 linked: true,
-                name: placePrimaryName(place) || place.name || ref.fallbackName || 'Place'
+                name: placePrimaryName(place) || place.name || ref.fallbackName || 'Place',
+                displayName: placePrimaryName(placeDisplayRecord(place))
             };
         }
     }
@@ -3174,7 +3189,8 @@ function resolveGeneographPlace(node, board = selectedGeneographBoard())
         ref,
         place: null,
         linked: false,
-        name: ref.name || ref.fallbackName || 'Place'
+        name: ref.name || ref.fallbackName || 'Place',
+        displayName: ref.name || ref.fallbackName || geneoText('node.place')
     };
 }
 
@@ -3249,9 +3265,9 @@ function resolveGeneographImageSource(
             ref: null,
             available: false,
             photo: null,
-            displayName: 'Image',
+            displayName: geneoText('node.image'),
             filename: '',
-            sourceLabel: 'No source'
+            sourceLabel: geneoText('image.noSource')
         };
     }
 
@@ -3267,9 +3283,9 @@ function resolveGeneographImageSource(
                 ref,
                 available: false,
                 photo: null,
-                displayName: 'Image',
+                displayName: geneoText('node.image'),
                 filename: '',
-                sourceLabel: 'Project photo'
+                sourceLabel: geneoText('image.projectPhoto')
             };
         }
 
@@ -3277,9 +3293,9 @@ function resolveGeneographImageSource(
             ref,
             available: Boolean(photo.src),
             photo,
-            displayName: geneoImageRecordName(photo),
+            displayName: geneoImageRecordDisplayName(photo, board, true),
             filename: String(photo.filename || photo.title || '').trim(),
-            sourceLabel: 'Project photo',
+            sourceLabel: geneoText('image.projectPhoto'),
             width: Number(photo.width) || 0,
             height: Number(photo.height) || 0,
             sizeBytes: Number(photo.sizeBytes) || 0
@@ -3294,9 +3310,9 @@ function resolveGeneographImageSource(
             ref,
             available: false,
             photo: null,
-            displayName: 'Image',
+            displayName: geneoText('node.image'),
             filename: '',
-            sourceLabel: 'Board upload'
+            sourceLabel: geneoText('image.boardUpload')
         };
     }
 
@@ -3304,9 +3320,9 @@ function resolveGeneographImageSource(
         ref,
         available: Boolean(asset.src),
         photo: asset,
-        displayName: geneoImageRecordName(asset),
+        displayName: geneoImageRecordDisplayName(asset, board, false),
         filename: String(asset.filename || '').trim(),
-        sourceLabel: 'Board upload',
+        sourceLabel: geneoText('image.boardUpload'),
         width: Number(asset.width) || 0,
         height: Number(asset.height) || 0,
         sizeBytes: Number(asset.sizeBytes) || 0
@@ -3316,7 +3332,7 @@ function resolveGeneographImageSource(
 function geneoImageSourceName(node)
 {
     const source = resolveGeneographImageSource(node);
-    return source.available ? source.displayName : 'Image';
+    return source.available ? source.displayName : geneoText('node.image');
 }
 
 function pruneGeneographBoardAssets(
@@ -3775,7 +3791,7 @@ function normalizeGeneographBoardRecord(board)
                 }
             });
         });
-        board.diagram = diagram;
+        geneoReplaceBoardDiagram(board, diagram);
     return board;
 }
 
@@ -4140,7 +4156,7 @@ function geneoRestoreSnapshot(
     {
         const parsed = JSON.parse(snapshot);
         if (parsed?.geneoReviewHistory) return geneoReviewRestoreHistory(parsed);
-        board.diagram = parsed;
+        geneoReplaceBoardDiagram(board, parsed);
 
         state.geneoLayerRename = null;
 
@@ -4412,55 +4428,17 @@ function reconcileGeneographPanelMembership(panelId)
 
 function geneoDefaultNodeTitle(node)
 {
-    if (!node) return 'Canvas';
-
-    if (node.type === 'person')
-    {
-        return geneoPersonDisplayName(
-            getGeneographPerson(node.personId)
-        );
-    }
-
-    if (node.type === 'image')
-    {
-        return geneoImageSourceName(node);
-    }
-
-    if (node.type === 'panel')
-    {
-        return node.title || 'Panel';
-    }
-
-    if (node.type === 'shape')
-    {
-        return geneoShapeLabel(node.shapeKind);
-    }
-
-    if (node.type === 'place')
-    {
-        return resolveGeneographPlace(node).name;
-    }
-
-    if (node.type === 'drawing')
-    {
-        return 'Pencil stroke';
-    }
-
-    /*
-      * Sticky content is independent from its layer
-      * identity. Users can provide a custom layer name
-      * through the Layer section.
-      */
-    if (node.type === 'sticky')
-    {
-        return 'Sticky note';
-    }
-
-    return (
-        String(node.text || 'Text')
-            .split(/\r?\n/)[0]
-        || 'Untitled'
-    );
+    if (!node) return geneoText('node.canvas');
+    if (node.type === 'person') return geneoPersonDisplayName(getGeneographPerson(node.personId));
+    if (node.type === 'image') return geneoImageSourceName(node);
+    if (node.type === 'panel') return geneoBoardSampleText('nodes', node, 'title', node.title).trim() || geneoText('node.panel');
+    if (node.type === 'shape') return geneoShapeDisplayLabel(node.shapeKind);
+    if (node.type === 'place') return resolveGeneographPlace(node).displayName;
+    if (node.type === 'drawing') return geneoText('node.drawing');
+    // Sticky content is independent from its layer identity. Users can provide
+    // a custom layer name through the Layer section.
+    if (node.type === 'sticky') return geneoText('node.sticky');
+    return geneoNodeDisplayText(node).split(/\r?\n/)[0] || geneoText('node.text');
 }
 
 function geneoNodeTitle(node)

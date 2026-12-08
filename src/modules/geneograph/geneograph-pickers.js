@@ -3163,7 +3163,7 @@ function geneoPersonFormTransaction(action)
     try { return action(); }
     catch (error)
     {
-        if (board && snapshot) board.diagram = JSON.parse(snapshot);
+        if (board && snapshot) geneoReplaceBoardDiagram(board, JSON.parse(snapshot));
         geneoHistoryRuntime.undo = undo;
         geneoHistoryRuntime.redo = redo;
         console.error('GeneoGraph board person transaction failed:', error);

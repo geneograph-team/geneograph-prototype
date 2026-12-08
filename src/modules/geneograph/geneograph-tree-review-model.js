@@ -207,7 +207,7 @@ function geneoTreeImportMatches(person, projectId, draft = geneoTreeImportDraft,
 function geneoTreeImportMatchesWithDiagnosticsBody(person, projectId, draft = geneoTreeImportDraft, { evaluateEligibility = true, eligibleOnly = false } = {})
 {
     const names = normalizeGeneographPersonNames(person);
-    const name = geneoPersonDisplayName(person).toLocaleLowerCase();
+    const name = geneoPersonCanonicalName(person).toLocaleLowerCase();
     const graph = draft ? (draft.matchGraph ||= geneoReviewGraph(draft.diagram)) : new Map();
     const read = acquireProjectReadModel(projectId);
     const people = projectPeopleIndex(read);

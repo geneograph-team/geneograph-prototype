@@ -1144,6 +1144,42 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         'Макрельтон'
     );
 
+    // Undo and cancelled gestures replace the board's nested objects; rebinding the
+    // seed board keeps unchanged sample text localized while edits stay authored.
+    const originalGb1Diagram = realBoardGb1.diagram;
+    const gb1NodePath = 'nodes.geneo-node-mvwj0q27-o-5b2a484e50.text';
+    const gb1NodeText = () => bundleCtx.localizedBuiltInSampleField('board', realBoardGb1, gb1NodePath, { projectId: 'p1' });
+    realBoardGb1.diagram = JSON.parse(JSON.stringify(originalGb1Diagram));
+    assert.equal(gb1NodeText(), 'According to Barnaby, Dave had 2 children, one named Andrew. They lived in Old Cattery.');
+    bundleCtx.rebindBuiltInSampleBoardObjects({ ...realBoardGb1 });
+    assert.equal(gb1NodeText(), 'According to Barnaby, Dave had 2 children, one named Andrew. They lived in Old Cattery.');
+    bundleCtx.rebindBuiltInSampleBoardObjects(realBoardGb1);
+    assert.equal(gb1NodeText(), 'По словам Барнаби, у Дейва было двое детей, одного из них звали Эндрю. Они жили в Олд-Кэттери.');
+    realBoardGb1.diagram.nodes.find(node => node.id === 'geneo-node-mvwj0q27-o-5b2a484e50').text = 'Edited research note';
+    assert.equal(gb1NodeText(), 'Edited research note');
+    realBoardGb1.diagram = originalGb1Diagram;
+    bundleCtx.rebindBuiltInSampleBoardObjects(realBoardGb1);
+    assert.equal(gb1NodeText(), 'По словам Барнаби, у Дейва было двое детей, одного из них звали Эндрю. Они жили в Олд-Кэттери.');
+
+    // Geneograph display owners read the same board provenance; matching keeps the stored name.
+    const geneoModelSrc = fs.readFileSync(path.join(root, 'src/modules/geneograph/geneograph-model.js'), 'utf8');
+    const geneoModelSlice = (from, to) => geneoModelSrc.slice(geneoModelSrc.indexOf(from), geneoModelSrc.indexOf(to));
+    vm.runInContext(geneoModelSlice('function geneoText(', 'function renderGeneograph(')
+        + geneoModelSlice('function normalizeGeneographPersonNames(', 'function normalizeGeneographPersonVital(')
+        + geneoModelSlice('// Board people display through', 'function geneoPersonInitials(')
+        + '\nvar selectedGeneographBoard = () => sampleData.boards.find(board => board.id === "gb1");', bundleCtx);
+    const gb1Person = id => realBoardGb1.diagram.people.find(person => person.id === id);
+    const gb1Node = id => realBoardGb1.diagram.nodes.find(node => node.id === id);
+    assert.equal(bundleCtx.geneoPersonDisplayName(gb1Person('geneo-person-mvwiy0tp-2-3a3e097d23')), 'Августус Вискерфильд');
+    assert.equal(bundleCtx.geneoPersonCanonicalName(gb1Person('geneo-person-mvwiy0tp-2-3a3e097d23')), 'Augustus Whiskerfield');
+    assert.equal(bundleCtx.geneoPersonDisplayName(gb1Person('geneo-person-mvwj0hil-m-839a470ad7')), 'Дейв Вискерфильд?');
+    assert.equal(bundleCtx.geneoNodeDisplayText(gb1Node('geneo-node-mvwja71b-1k-7de2adfa14')), 'Усыновление');
+    const gb1StickyDelta = bundleCtx.geneoNodeDisplayDelta(gb1Node('geneo-node-mvwj0q27-o-5b2a484e50'));
+    assert.equal(gb1StickyDelta.ops.map(op => op.insert).join(''),
+        'По словам Барнаби, у Дейва было двое детей, одного из них звали Эндрю. Они жили в Олд-Кэттери.\n');
+    assert.equal(bundleCtx.geneoLivingStatusLabel('Deceased'), loadJsonResources().ru.people.common.deceased);
+    assert.equal(bundleCtx.geneoPersonDisplayName({ id: 'board-only', names: { first: 'Unknown father' } }), 'Неизвестный отец');
+
     // Exhaustive resolution check: every EN/RU sample catalog leaf resolves via readSampleRecordField without currentValue.
     const enSampleCat = loadJsonResources().en.sample;
     const ruSampleCat = loadJsonResources().ru.sample;

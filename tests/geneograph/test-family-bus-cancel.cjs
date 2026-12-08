@@ -18,6 +18,7 @@ const selectedGeneographBoard = () => board;
 const geneoEffectiveCanvasTool = () => 'select';
 const geneoFamilyChildBusGroups = () => ({buses:[{connectionIds:['c'], railY:10, lowerBound:0, upperBound:100}]});
 const geneoSnapshot = () => JSON.stringify(board.diagram);
+const geneoReplaceBoardDiagram = (target, diagram) => { target.diagram = diagram; };
 const geneoPushHistory = () => { geneoHistoryRuntime.undo.push(geneoSnapshot()); geneoHistoryRuntime.redo = []; };
 const geneoPushHistorySnapshot = snapshot => { geneoHistoryRuntime.undo.push(snapshot); geneoHistoryRuntime.redo = []; };
 const setGeneographSelection = () => {};

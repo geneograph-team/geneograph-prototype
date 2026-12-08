@@ -19,6 +19,7 @@ const geneoEffectiveCanvasTool = () => 'select';
 const geneoSelectedNodeIdSet = () => new Set(['n']);
 const geneoNodeEffectiveLocked = () => false;
 const geneoSnapshot = () => JSON.stringify(board.diagram);
+const geneoReplaceBoardDiagram = (target, diagram) => { target.diagram = diagram; };
 const geneoPointerToCanvas = () => ({x:0,y:0});
 const selectedGeneographNodes = () => board.diagram.nodes;
 const selectedGeneographConnections = () => [];

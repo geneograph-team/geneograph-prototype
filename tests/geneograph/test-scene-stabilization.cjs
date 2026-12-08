@@ -3,6 +3,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+// Catalog keys stand in for localized Geneograph copy in extracted functions.
+globalThis.geneoText = key => key;
 const read = name => fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph', name), 'utf8');
 const section = require('./source-section.cjs');
 
@@ -90,6 +92,7 @@ const getGeneographNode = () => movedNode;
 const geneoContainingPanelForNode = () => null;
 const selectedGeneographBoard = () => board;
 const geneoSnapshot = () => JSON.stringify(board.diagram);
+const geneoReplaceBoardDiagram = (target, diagram) => { target.diagram = diagram; };
 const geneoPushHistorySnapshot = snapshot => {
     geneoHistoryRuntime.undo.push(snapshot);
     geneoHistoryRuntime.undo.shift();

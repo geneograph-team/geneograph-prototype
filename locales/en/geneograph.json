@@ -1,0 +1,121 @@
+{
+  "person": {
+    "unknown": "Unknown",
+    "unknownFather": "Unknown father",
+    "bornOn": "Born {{date}}",
+    "diedOn": "Died {{date}}",
+    "datesUnknown": "Dates unknown"
+  },
+  "card": {
+    "bornShort": "Born:",
+    "diedShort": "Died:",
+    "addRelative": "Add relative",
+    "addRelativeTo": "Add relative to {{name}}",
+    "editPersonDetails": "Edit person details",
+    "maidenSurname": "Maiden surname: {{name}}",
+    "changeAvatar": "Change avatar",
+    "addAvatar": "Add avatar"
+  },
+  "link": {
+    "linked": "Linked to Family Tree",
+    "needsAttention": "Link needs attention",
+    "boardOnly": "Board only"
+  },
+  "node": {
+    "canvas": "Canvas",
+    "image": "Image",
+    "panel": "Panel",
+    "place": "Place",
+    "drawing": "Pencil stroke",
+    "sticky": "Sticky note",
+    "text": "Text"
+  },
+  "shapes": {
+    "rectangle": "Rectangle",
+    "ellipse": "Ellipse",
+    "diamond": "Diamond",
+    "triangle": "Triangle",
+    "hexagon": "Hexagon"
+  },
+  "image": {
+    "noSource": "No source",
+    "projectPhoto": "Project photo",
+    "boardUpload": "Board upload"
+  },
+  "scene": {
+    "boardConnections": "Board connections",
+    "selectFamilyConnections": "Select family connections",
+    "moveFamilyRail": "Move family rail",
+    "connectChildToFamily": "Connect child to this family",
+    "doubleClickToEdit": "Double-click to edit",
+    "imageUnavailable": "Image unavailable",
+    "stickyContent": "Sticky note content",
+    "textContent": "Text block content",
+    "graphicsUnavailable": "Graphics acceleration is unavailable. Check your browser graphics settings.",
+    "graphicsInterrupted": "Graphics acceleration was interrupted. The board will recover when it returns."
+  },
+  "richText": {
+    "stickyFormatting": "Sticky note formatting",
+    "textFormatting": "Text formatting"
+  },
+  "ports": {
+    "top": "Connect from top",
+    "right": "Connect from right",
+    "bottom": "Connect from bottom",
+    "left": "Connect from left"
+  },
+  "resize": {
+    "n": "Resize from top edge: {{name}}",
+    "e": "Resize from right edge: {{name}}",
+    "s": "Resize from bottom edge: {{name}}",
+    "w": "Resize from left edge: {{name}}",
+    "nw": "Resize from top left corner: {{name}}",
+    "ne": "Resize from top right corner: {{name}}",
+    "se": "Resize from bottom right corner: {{name}}",
+    "sw": "Resize from bottom left corner: {{name}}"
+  },
+  "crop": {
+    "resize": {
+      "nw": "Resize photo from top left",
+      "ne": "Resize photo from top right",
+      "se": "Resize photo from bottom right",
+      "sw": "Resize photo from bottom left",
+      "n": "Resize photo from top edge",
+      "e": "Resize photo from right edge",
+      "s": "Resize photo from bottom edge",
+      "w": "Resize photo from left edge"
+    },
+    "reset": "Reset",
+    "fit": "Fit",
+    "apply": "Apply"
+  },
+  "itemFilter": {
+    "itemType": "Item type",
+    "connections": "Connections",
+    "showItems": "Show items",
+    "clear": "Clear filters",
+    "status": {
+      "all": "All items",
+      "hidden": "Hidden items",
+      "selected": "Selected items"
+    },
+    "types": {
+      "person": "People",
+      "image": "Images",
+      "place": "Places",
+      "sticky": "Sticky notes",
+      "text": "Text",
+      "shape": "Shapes",
+      "drawing": "Drawings",
+      "panel": "Panels",
+      "family-partner": "Partners",
+      "family-child": "Parent-child relationship",
+      "family-sibling": "Siblings",
+      "visual": "Visual connection"
+    }
+  },
+  "connections": {
+    "childOfParents_one": "{{child}} · Parent: {{parents}}",
+    "childOfParents_other": "{{child}} · Parents: {{parents}}"
+  }
+}

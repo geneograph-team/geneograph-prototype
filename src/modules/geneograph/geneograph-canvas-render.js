@@ -73,7 +73,7 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
     const connectionById = previousByKey ? new Map(diagram.connections.map(connection => [connection.id, connection])) : null;
     const affectedKeys = previousByKey ? new Set() : null;
     const entries = [];
-    const markup = `<svg class="geneo-connections" viewBox="${bounds.left} ${bounds.top} ${bounds.width} ${bounds.height}" style="--geneo-connection-hit-width:${14 / Math.max(.03, state.geneoZoom / 100)}px;--geneo-segment-hit-width:${18 / Math.max(.03, state.geneoZoom / 100)}px" aria-label="Board connections">
+    const markup = `<svg class="geneo-connections" viewBox="${bounds.left} ${bounds.top} ${bounds.width} ${bounds.height}" style="--geneo-connection-hit-width:${14 / Math.max(.03, state.geneoZoom / 100)}px;--geneo-segment-hit-width:${18 / Math.max(.03, state.geneoZoom / 100)}px" aria-label="${escapeHtml(geneoText('scene.boardConnections'))}">
         ${buses.map(bus =>
         {
             const busKey = 'bus:' + bus.connectionIds.join(',');
@@ -108,8 +108,8 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
             const dash = geneoConnectionDashArray(bus.style.pattern, bus.style.width);
             if (paint.enabled) entry.stroke = { path: busPath, color: geneoPaintCssColor(paint), width: bus.style.width, dash };
             return entry.markup = `<g class="geneo-connection geneo-family-bus ${selected ? 'selected' : ''} ${paint.enabled ? '' : 'no-stroke'}" data-geneo-family-bus-group="${escapeHtml(bus.connectionIds.join(','))}">
-              <path class="geneo-family-bus-hit" d="${trunkPath}" data-geneo-family-bus="${escapeHtml(bus.connectionIds.join(','))}" role="button" tabindex="0" aria-label="${escapeHtml(t('Select family connections'))}"></path>
-              <path class="geneo-family-bus-hit geneo-family-bus-rail-hit" d="${railPath}" data-geneo-family-bus="${escapeHtml(bus.connectionIds.join(','))}" data-geneo-family-bus-rail role="button" tabindex="0" aria-label="${escapeHtml(t('Move family rail'))}"></path>
+              <path class="geneo-family-bus-hit" d="${trunkPath}" data-geneo-family-bus="${escapeHtml(bus.connectionIds.join(','))}" role="button" tabindex="0" aria-label="${escapeHtml(geneoText('scene.selectFamilyConnections'))}"></path>
+              <path class="geneo-family-bus-hit geneo-family-bus-rail-hit" d="${railPath}" data-geneo-family-bus="${escapeHtml(bus.connectionIds.join(','))}" data-geneo-family-bus-rail role="button" tabindex="0" aria-label="${escapeHtml(geneoText('scene.moveFamilyRail'))}"></path>
               <path class="geneo-connection-line" d="${busPath}" stroke="${escapeHtml(geneoPaintCssColor(paint))}" stroke-width="${bus.style.width}" stroke-linecap="round" ${dash ? `stroke-dasharray="${dash}"` : ''}></path>
               <path class="geneo-connection-selection-guide" d="${busPath}"></path>
             </g>`;
@@ -223,7 +223,7 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
             ${dateMarkup}
             ${waypoints}
 
-            ${familyJunction ? `<circle class="geneo-family-junction" cx="${familyJunction.x}" cy="${familyJunction.y}" r="7" data-geneo-family-junction="${escapeHtml(connection.familyId)}" tabindex="0"><title>${escapeHtml(t('Connect child to this family'))}</title></circle>` : ''}
+            ${familyJunction ? `<circle class="geneo-family-junction" cx="${familyJunction.x}" cy="${familyJunction.y}" r="7" data-geneo-family-junction="${escapeHtml(connection.familyId)}" tabindex="0"><title>${escapeHtml(geneoText('scene.connectChildToFamily'))}</title></circle>` : ''}
           </g>`;
         }).filter(() => !publish).join('')}
         ${state.geneoConnectionDraft ? (() => { const style = geneoConnectionToolStyle(); const dash = geneoConnectionDashArray(style.pattern, style.width); const color = geneoPaintCssColor(style.line); const marker = `<defs><marker id="geneo-preview-arrow" viewBox="0 0 8 8" markerWidth="5" markerHeight="5" refX="8" refY="4" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="${escapeHtml(color)}"></path></marker></defs>`; return `${marker}<path class="geneo-connection-preview" data-geneo-connection-preview d="${previewPath}" style="stroke:${escapeHtml(color)};stroke-width:${style.width};stroke-dasharray:${dash || 'none'}" ${['start', 'both'].includes(style.arrows) ? 'marker-start="url(#geneo-preview-arrow)"' : ''} ${['end', 'both'].includes(style.arrows) ? 'marker-end="url(#geneo-preview-arrow)"' : ''}></path>`; })() : ''}
@@ -283,7 +283,7 @@ function geneoPersonAvatarModel(person)
           || treePerson?.projectId
           || '',
         names: {
-            ...normalizeGeneographPersonNames(person),
+            ...geneoPersonDisplayNames(person, board),
             display: displayName,
             initials:
             geneoPersonInitials(person)
@@ -329,12 +329,12 @@ function geneoPersonCardLifeSpan(
 
     if (birth)
     {
-        return `Born ${birth}`;
+        return geneoText('person.bornOn', { date: birth });
     }
 
     if (death)
     {
-        return `Died ${death}`;
+        return geneoText('person.diedOn', { date: death });
     }
 
     return '';
@@ -357,10 +357,6 @@ function renderGeneographPersonLifeEvent(
         return '';
     }
 
-    const fullLabel =
-        shortLabel && state.language === 'ru'
-            ? label === 'Born' ? 'Рождение' : 'Смерть'
-            : label;
 
     return `
         <div class="geneo-person-life-event">
@@ -368,7 +364,7 @@ function renderGeneographPersonLifeEvent(
             class="geneo-person-life-event-kind">
             ${
                 shortLabel
-                    ? `<abbr data-i18n-skip title="${escapeHtml(fullLabel)}" aria-label="${escapeHtml(fullLabel)}">${escapeHtml(shortLabel)}</abbr>`
+                    ? `<abbr title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${escapeHtml(shortLabel)}</abbr>`
                     : escapeHtml(label)
             }
           </span>
@@ -433,10 +429,10 @@ function renderGeneographPersonAddRelativeAction(node)
           class="geneo-person-add-relative"
           type="button"
           data-geneo-add-relative="${escapeHtml(node.id)}"
-          aria-label="${escapeHtml(`Add relative to ${displayName}`)}"
+          aria-label="${escapeHtml(geneoText('card.addRelativeTo', { name: displayName }))}"
           aria-haspopup="dialog"
           aria-expanded="false"
-          title="Add relative">
+          title="${escapeHtml(geneoText('card.addRelative'))}">
           ${icon.plus}
         </button>
       `;
@@ -449,8 +445,8 @@ function renderGeneographPersonEditAction(node)
           class="geneo-person-edit-action"
           type="button"
           data-geneo-edit-person-node="${escapeHtml(node.id)}"
-          aria-label="Edit person details"
-          title="Edit person details">
+          aria-label="${escapeHtml(geneoText('card.editPersonDetails'))}"
+          title="${escapeHtml(geneoText('card.editPersonDetails'))}">
           ${icon.edit}
         </button>
       `;
@@ -460,7 +456,7 @@ function renderGeneographAvatarAction(node, person, location = 'card')
 {
     const avatar = geneoPersonAvatarModel(person);
     const hasPhoto = Boolean(avatar.embeddedPhoto || getPhoto(avatar.primaryPhotoId, { projectId: avatar.projectId }));
-    const label = t(hasPhoto ? 'Change avatar' : 'Add avatar');
+    const label = geneoText(hasPhoto ? 'card.changeAvatar' : 'card.addAvatar');
     return `<button class="person-photo-edit-button geneo-avatar-action ${location === 'inspector' ? 'in-inspector' : ''}" type="button" data-geneo-avatar-person="${escapeHtml(person.id)}" data-geneo-avatar-node="${escapeHtml(node.id)}" data-geneo-avatar-location="${location}" aria-label="${escapeHtml(`${label}: ${geneoPersonDisplayName(person)}`)}" title="${escapeHtml(label)}">${icon.camera}</button>`;
 }
 
@@ -579,7 +575,7 @@ function renderGeneographPersonNode(
             + avatar + '<div class="geneo-chart-rows" aria-hidden="true">' + geneoChartNativeRows(chartInfo, node) + '</div></div>';
     }
 
-    const names = normalizeGeneographPersonNames(person);
+    const names = geneoPersonDisplayNames(person);
     const given = names.first || model.displayName;
     const compactName = names.first && names.last ? names.first + ' ' + Array.from(names.last)[0] + '.' : given;
     const years = model.settings.fields.dates ? [geneoPersonCardVitalDateLabel(person.birth, 'years'),
@@ -589,7 +585,7 @@ function renderGeneographPersonNode(
     const compactLife =
         [
             model.lifeSpan,
-            ...(['chart', 'compact', 'portrait'].includes(model.settings.style) ? [] : [model.displayStatus])
+            ...(['chart', 'compact', 'portrait'].includes(model.settings.style) ? [] : [model.displayStatusLabel])
         ]
             .filter(Boolean)
             .join(' · ');
@@ -606,7 +602,7 @@ function renderGeneographPersonNode(
                 )}
               ">
               ${escapeHtml(
-                    model.displayStatus
+                    model.displayStatusLabel
                 )}
             </span>
           `
@@ -629,18 +625,18 @@ function renderGeneographPersonNode(
                   <div
                     class="geneo-person-life-events">
                     ${renderGeneographPersonLifeEvent(
-                        'Born',
+                        i18nT('people:common.birth'),
                         model.birthEvent,
                         model.settings.style === 'standard'
-                            ? state.language === 'ru' ? 'род.' : 'Born:'
+                            ? geneoText('card.bornShort')
                             : ''
                     )}
 
                     ${renderGeneographPersonLifeEvent(
-                        'Died',
+                        i18nT('people:common.death'),
                         model.deathEvent,
                         model.settings.style === 'standard'
-                            ? state.language === 'ru' ? 'ум.' : 'Died:'
+                            ? geneoText('card.diedShort')
                             : ''
                     )}
                   </div>
@@ -697,7 +693,7 @@ function renderGeneographPersonNode(
                     <span
                       class="geneo-person-maiden"
                       title="${escapeHtml(
-                            `Maiden surname: ${model.maidenName}`
+                            geneoText('card.maidenSurname', { name: model.maidenName })
                         )}">
                       (${escapeHtml(
                             model.maidenName
@@ -824,7 +820,7 @@ function renderGeneographDrawingContent(node)
 function renderGeneographPlaceContent(node)
 {
     const resolved = resolveGeneographPlace(node);
-    return `<div class="geneo-place-node-content" title="${escapeHtml(resolved.name)}"><span class="geneo-place-node-icon" aria-hidden="true">${icon.mapPin}</span><span class="geneo-place-node-name">${escapeHtml(resolved.name)}</span></div>`;
+    return `<div class="geneo-place-node-content" title="${escapeHtml(resolved.displayName)}"><span class="geneo-place-node-icon" aria-hidden="true">${icon.mapPin}</span><span class="geneo-place-node-name">${escapeHtml(resolved.displayName)}</span></div>`;
 }
 
 function renderGeneographNodeContent(
@@ -872,14 +868,14 @@ function renderGeneographNodeContent(
                             label:
                         layerName
                         }
-                    ) + `<span class="geneo-image-missing-placeholder geneo-image-load-fallback">${icon.image}<small>${escapeHtml(t('Image unavailable'))}</small></span>`
+                    ) + `<span class="geneo-image-missing-placeholder geneo-image-load-fallback">${icon.image}<small>${escapeHtml(geneoText('scene.imageUnavailable'))}</small></span>`
                     : `
                    <span
                      class="geneo-image-missing-placeholder">
                     ${icon.image}
 
                     <small>
-                       ${escapeHtml(t('Image unavailable'))}
+                       ${escapeHtml(geneoText('scene.imageUnavailable'))}
                     </small>
                   </span>
                 `
@@ -941,9 +937,9 @@ function renderGeneographNodeContent(
                 class="geneo-rich-text-fallback"
                 data-geneo-rich-text-fallback
                 aria-label="${escapeHtml(
-                    node.type === 'sticky'
-                        ? 'Sticky note content'
-                        : 'Text block content'
+                    geneoText(node.type === 'sticky'
+                        ? 'scene.stickyContent'
+                        : 'scene.textContent')
                 )}"
                 hidden>${escapeHtml(
                     node.text || ''
@@ -990,7 +986,7 @@ function renderGeneographNodeContent(
           <span
             class="geneo-panel-title">
             ${escapeHtml(
-                panelTitle
+                geneoBoardSampleText('nodes', node, 'title', panelTitle)
             )}
           </span>
         `
@@ -1039,7 +1035,7 @@ function renderGeneographPorts(
             data-geneo-port-node="${escapeHtml(
                 node.id
             )}"
-            aria-label="Connect from ${port}">
+            aria-label="${escapeHtml(geneoText('ports.' + port))}">
           </button>
         `)
         .join('');
@@ -1097,17 +1093,7 @@ function renderGeneographResizeHandles(
                 node.id
             )}"
             aria-label="${escapeHtml(
-                `${t(({
-                        n: 'Resize from top edge',
-                        e: 'Resize from right edge',
-                        s: 'Resize from bottom edge',
-                        w: 'Resize from left edge',
-                        nw: 'Resize from top left corner',
-                        ne: 'Resize from top right corner',
-                        se: 'Resize from bottom right corner',
-                        sw: 'Resize from bottom left corner'
-                    })[handle]
-                )}: ${geneoNodeTitle(node)}`
+                geneoText('resize.' + handle, { name: geneoNodeTitle(node) })
             )}">
             ${handle.length === 1 ? '<span aria-hidden="true"></span><span aria-hidden="true"></span>' : ''}
           </button>
@@ -1330,7 +1316,7 @@ function renderGeneographObject(node, { snapshot = false } = {})
           tabindex="0"
           aria-label="${escapeHtml(
                 geneoNodeTitle(node)
-            )}${boardPerson && personSettings?.fields.linkIndicator ? `, ${personLinked ? 'Linked to Family Tree' : boardPerson.treePersonId ? 'Link needs attention' : 'Board only'}` : ''}">
+            )}${boardPerson && personSettings?.fields.linkIndicator ? `, ${geneoText(personLinked ? 'link.linked' : boardPerson.treePersonId ? 'link.needsAttention' : 'link.boardOnly')}` : ''}">
           <div
             class="geneo-node-content">
             ${renderGeneographNodeContent(
@@ -1346,16 +1332,16 @@ function renderGeneographObject(node, { snapshot = false } = {})
                     const cropStyle = geneoImageCropStyle(node, source, crop);
                     return `<div class="geneo-image-crop-preview" style="${cropStyle}" aria-hidden="true"><img src="${escapeHtml(source.photo.src || '')}" alt=""></div>
                     <div class="geneo-image-crop-bounds" style="${cropStyle}">
-                      ${[['nw', 'top left'], ['ne', 'top right'], ['se', 'bottom right'], ['sw', 'bottom left']]
-                        .map(([corner, position]) => `<button class="geneo-image-crop-handle ${corner}" type="button" data-geneo-image-crop-handle="${corner}" aria-label="${escapeHtml(t(`Resize photo from ${position}`))}" title="${escapeHtml(t(`Resize photo from ${position}`))}"></button>`).join('')}
-                      ${[['n', 'top'], ['e', 'right'], ['s', 'bottom'], ['w', 'left']]
-                        .map(([edge, position]) => `<button class="geneo-image-crop-edge ${edge}" type="button" data-geneo-image-crop-handle="${edge}" aria-label="${escapeHtml(t(`Resize photo from ${position} edge`))}" title="${escapeHtml(t(`Resize photo from ${position} edge`))}"></button>`).join('')}
+                      ${['nw', 'ne', 'se', 'sw']
+                        .map(corner => `<button class="geneo-image-crop-handle ${corner}" type="button" data-geneo-image-crop-handle="${corner}" aria-label="${escapeHtml(geneoText('crop.resize.' + corner))}" title="${escapeHtml(geneoText('crop.resize.' + corner))}"></button>`).join('')}
+                      ${['n', 'e', 's', 'w']
+                        .map(edge => `<button class="geneo-image-crop-edge ${edge}" type="button" data-geneo-image-crop-handle="${edge}" aria-label="${escapeHtml(geneoText('crop.resize.' + edge))}" title="${escapeHtml(geneoText('crop.resize.' + edge))}"></button>`).join('')}
                     </div>
                     <div class="geneo-image-crop-toolbar" data-geneo-image-crop-toolbar>
-                      <button type="button" data-geneo-image-crop-reset>${escapeHtml(t('Reset'))}</button>
-                      <button type="button" data-geneo-image-crop-fit>${escapeHtml(t('Fit'))}</button>
-                      <button type="button" data-geneo-image-crop-cancel>${escapeHtml(t('Cancel'))}</button>
-                      <button type="button" data-geneo-image-crop-apply>${escapeHtml(t('Apply'))}</button>
+                      <button type="button" data-geneo-image-crop-reset>${escapeHtml(geneoText('crop.reset'))}</button>
+                      <button type="button" data-geneo-image-crop-fit>${escapeHtml(geneoText('crop.fit'))}</button>
+                      <button type="button" data-geneo-image-crop-cancel>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+                      <button type="button" data-geneo-image-crop-apply>${escapeHtml(geneoText('crop.apply'))}</button>
                     </div>`; })() : ''}
 
           ${
@@ -1386,13 +1372,9 @@ function renderGeneographObject(node, { snapshot = false } = {})
       `;
 }
 
-const GENEO_ITEM_FILTER_TYPES = [
-    ['person', 'People'], ['image', 'Images'], ['place', 'Places'],
-    ['sticky', 'Sticky notes'], ['text', 'Text'], ['shape', 'Shapes'],
-    ['drawing', 'Drawings'], ['panel', 'Panels'],
-    ['family-partner', 'Partners'], ['family-child', 'Parent-child relationship'],
-    ['family-sibling', 'Siblings'], ['visual', 'Visual connection']
-];
+// Node types, then connection kinds (from index 8); labels come from itemFilter.types.*.
+const GENEO_ITEM_FILTER_TYPES = ['person', 'image', 'place', 'sticky', 'text', 'shape', 'drawing', 'panel',
+    'family-partner', 'family-child', 'family-sibling', 'visual'];
 
 function geneoItemFilterMatches(type, visible, selected)
 {
@@ -1406,13 +1388,13 @@ function renderGeneoItemFilterMenu()
 {
     const filter = state.geneoItemFilter || { types: [], status: 'all' };
     return `<div class="geneo-item-filter-menu" data-geneo-item-filter-menu ${state.geneoItemFilterOpen ? '' : 'hidden'}>
-        <div class="geneo-item-filter-heading">${escapeHtml(t('Item type'))}</div>
-        ${GENEO_ITEM_FILTER_TYPES.map(([value, label], index) => `${index === 8 ? `<div class="geneo-item-filter-heading">${escapeHtml(t('Connections'))}</div>` : ''}
-            <label><input type="checkbox" data-geneo-item-filter-type="${value}" ${filter.types.includes(value) ? 'checked' : ''}><span>${escapeHtml(t(label))}</span></label>`).join('')}
-        <div class="geneo-item-filter-heading">${escapeHtml(t('Show items'))}</div>
-        ${[['all', 'All items'], ['hidden', 'Hidden items'], ['selected', 'Selected items']]
-            .map(([value, label]) => `<label><input type="radio" name="geneoItemStatus" data-geneo-item-filter-status="${value}" ${filter.status === value ? 'checked' : ''}><span>${escapeHtml(t(label))}</span></label>`).join('')}
-        <button class="geneo-item-filter-clear" type="button" data-geneo-item-filter-clear>${escapeHtml(t('Clear filters'))}</button>
+        <div class="geneo-item-filter-heading">${escapeHtml(geneoText('itemFilter.itemType'))}</div>
+        ${GENEO_ITEM_FILTER_TYPES.map((value, index) => `${index === 8 ? `<div class="geneo-item-filter-heading">${escapeHtml(geneoText('itemFilter.connections'))}</div>` : ''}
+            <label><input type="checkbox" data-geneo-item-filter-type="${value}" ${filter.types.includes(value) ? 'checked' : ''}><span>${escapeHtml(geneoText('itemFilter.types.' + value))}</span></label>`).join('')}
+        <div class="geneo-item-filter-heading">${escapeHtml(geneoText('itemFilter.showItems'))}</div>
+        ${['all', 'hidden', 'selected']
+            .map(value => `<label><input type="radio" name="geneoItemStatus" data-geneo-item-filter-status="${value}" ${filter.status === value ? 'checked' : ''}><span>${escapeHtml(geneoText('itemFilter.status.' + value))}</span></label>`).join('')}
+        <button class="geneo-item-filter-clear" type="button" data-geneo-item-filter-clear>${escapeHtml(geneoText('itemFilter.clear'))}</button>
       </div>`;
 }
 

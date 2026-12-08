@@ -718,7 +718,8 @@
         },
         "geneo-person-mvwj0hil-m-839a470ad7": {
           "names": {
-            "first": "Dave"
+            "first": "Dave",
+            "last": "Whiskerfield?"
           }
         },
         "geneo-person-mvwj1tbv-q-eac7be4359": {
@@ -792,6 +793,9 @@
         },
         "geneo-node-mvwjhet9-2c-40c8be672e": {
           "text": "Photo from Barnaby's family album - potentially showing Mackerelton sisters, daughters of Fiona"
+        },
+        "geneo-node-mvwja71b-1k-7de2adfa14": {
+          "text": "Adopted"
         }
       },
       "assets": {

@@ -362,7 +362,7 @@ function importGeneographBoardPayload(payload, projectId = currentProjectId())
     {
         const linked = person.treePersonId ? getPerson(person.treePersonId) : null;
         if (!linked || linked.projectId !== projectId
-            || formatPersonFullName(linked) !== geneoPersonDisplayName(person))
+            || formatPersonFullName(linked) !== geneoPersonCanonicalName(person))
         {
             person.treePersonId = null;
             person.syncState = 'local';

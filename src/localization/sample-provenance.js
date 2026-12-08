@@ -176,6 +176,22 @@ function registerBuiltInSampleNestedOwner(kind, recordId, collectionName, item)
         builtInSampleNestedObjects.set(nestedKey, item);
 }
 
+// Restoring a board from its own history snapshot creates new nested objects
+// with the same IDs. Re-associate them with the seed board so unchanged sample
+// text stays localized; field values are still compared with the originals.
+function rebindBuiltInSampleBoardObjects(board)
+{
+    if (!board?.id || builtInSampleRecords.get(`board:${board.id}`) !== board) return;
+    for (const collection of ['people', 'nodes', 'assets'])
+    {
+        for (const item of Array.isArray(board.diagram?.[collection]) ? board.diagram[collection] : [])
+        {
+            const key = `board:${board.id}:${collection}:${item?.id}`;
+            if (item?.id && builtInSampleNestedObjects.has(key)) builtInSampleNestedObjects.set(key, item);
+        }
+    }
+}
+
 function registerBuiltInSampleFieldOriginals(
     data = typeof sampleData !== 'undefined' ? sampleData : null
 )
@@ -634,9 +650,14 @@ function localizedNoteBodyDelta(delta, projectId = null, note = null)
     const translatedBody = localizedBuiltInSampleField('note', note, 'body', {
         projectId: projectId || note.projectId
     });
-    if (translatedBody === String(note.body ?? '')) return delta;
+    return translatedBody === String(note.body ?? '') ? delta : localizedRichTextDelta(delta, translatedBody);
+}
+
+// Applies a stored Delta's line formatting to translated text with the same line count.
+function localizedRichTextDelta(delta, translatedText)
+{
     const lines = splitRichTextDeltaLines(delta);
-    const translatedLines = translatedBody.split('\n');
+    const translatedLines = String(translatedText ?? '').split('\n');
     if (lines.length !== translatedLines.length) return delta;
     const mappedLines = lines.map((line, index) =>
         // A partially formatted original line stays in its original language
