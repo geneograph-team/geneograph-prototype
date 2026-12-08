@@ -251,6 +251,12 @@
       "brotherInLaw": "Death of brother-in-law",
       "sisterInLaw": "Death of sister-in-law",
       "siblingInLaw": "Death of sibling-in-law"
+    },
+    "range": {
+      "start": "Start: {{date}}",
+      "end": "End: {{date}}",
+      "from": "From {{date}}",
+      "until": "Until {{date}}"
     }
   },
   "settings": {

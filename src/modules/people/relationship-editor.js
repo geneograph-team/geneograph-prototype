@@ -4893,9 +4893,7 @@ function renderParentChildRelationshipEditFields(
     const parentName = personDisplayName(context.parentId);
     const childName = personDisplayName(context.childId);
     const description = peopleText('relationships.parentChildPrompt', { parent: parentName, child: childName });
-    const fieldLabel = state.language === 'ru'
-        ? peopleText('relationships.parentChildRelationshipType')
-        : peopleText('relationships.relationshipType');
+    const fieldLabel = parentChildRelationshipTypeFieldLabel();
 
     return `
         <div class="field add-person-select-field">

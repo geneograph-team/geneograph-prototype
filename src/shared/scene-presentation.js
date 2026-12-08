@@ -67,18 +67,7 @@ function scenePersonCardDates(birth, death, status, language, compact = false)
         const date = normalizeGenealogyDateInput(input);
         if (date.state !== 'known')
             return { text: date.state === 'unparsed' ? date.originalText : '', detailed: false };
-        if (compact)
-        {
-            const compactPart = part => part.year
-                || dateLabelFromParts(null, part.month, part.day, language, { padDay: false });
-            const year = compactPart(date.first);
-            const qualifier = (language === 'ru'
-                ? { 'About / Circa': 'ок.', Calculated: 'выч.', Before: 'до', After: 'после' }
-                : { 'About / Circa': 'c.', Calculated: 'calc.', Before: 'bef.', After: 'aft.' })[date.dateType];
-            if (date.dateType === 'Between')
-                return { text: (language === 'ru' ? 'между ' : 'bet. ') + year + ' – ' + compactPart(date.second), detailed: false };
-            return { text: qualifier ? qualifier + ' ' + year : String(year), detailed: false };
-        }
+        if (compact) return { text: sceneCompactDateText(date, language), detailed: false };
         return { text: genealogyDateDisplay(date, language, { padDay: false }),
             detailed: Boolean(date.first.month || date.second?.month || date.dateType === 'Between') };
     };
@@ -89,9 +78,24 @@ function scenePersonCardDates(birth, death, status, language, compact = false)
     if (end.text) return ['? – ' + end.text];
     if (start.text) return [start.text + (living === 'Living' ? '' : ' – ?')];
     if (living === 'Living') return [];
-    return [language === 'ru'
-        ? (living === 'Deceased' ? 'Умер(ла)' : 'Неизвестно')
-        : (living === 'Deceased' ? 'Deceased' : 'Unknown')];
+    return [i18nT(living === 'Deceased' ? 'shared:dates.cardStatus.deceased' : 'shared:dates.cardStatus.unknown', { lng: language })];
+}
+
+const SCENE_COMPACT_DATE_QUALIFIERS = Object.freeze({
+    'About / Circa': 'about', Calculated: 'calculated', Before: 'before', After: 'after'
+});
+
+// Compact card date for a known date: the year (or day and month) with a
+// short qualifier, or a between range. Shared by Family Tree and Geneograph.
+function sceneCompactDateText(date, language)
+{
+    const compactPart = part => part.year
+        || dateLabelFromParts(null, part.month, part.day, language, { padDay: false });
+    const year = compactPart(date.first);
+    if (date.dateType === 'Between')
+        return i18nT('shared:dates.compact.between', { lng: language, first: year, second: compactPart(date.second) });
+    const qualifier = SCENE_COMPACT_DATE_QUALIFIERS[date.dateType];
+    return qualifier ? i18nT(`shared:dates.compact.${qualifier}`, { lng: language, year }) : String(year);
 }
 
 const SCENE_CHART_CARD_GEOMETRY = Object.freeze({

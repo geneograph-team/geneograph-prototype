@@ -332,6 +332,26 @@
       "secondDateRequired": "Between dates need a valid second date.",
       "secondDateOrder": "The second date must be after or equal to the first date.",
       "firstDateRequired": "Enter the first date."
+    },
+    "compact": {
+      "about": "c. {{year}}",
+      "calculated": "calc. {{year}}",
+      "before": "bef. {{year}}",
+      "after": "aft. {{year}}",
+      "between": "bet. {{first}} – {{second}}"
+    },
+    "cardStatus": {
+      "deceased": "Deceased",
+      "unknown": "Unknown"
+    },
+    "weekdaysShort": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
     }
   },
   "localizedNoteFormatting": {

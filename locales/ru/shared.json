@@ -370,6 +370,26 @@
       "secondDateRequired": "Для диапазона укажите допустимую вторую дату.",
       "secondDateOrder": "Вторая дата должна быть не раньше первой.",
       "firstDateRequired": "Введите первую дату."
+    },
+    "compact": {
+      "about": "ок. {{year}}",
+      "calculated": "выч. {{year}}",
+      "before": "до {{year}}",
+      "after": "после {{year}}",
+      "between": "между {{first}} – {{second}}"
+    },
+    "cardStatus": {
+      "deceased": "Умер(ла)",
+      "unknown": "Неизвестно"
+    },
+    "weekdaysShort": {
+      "mon": "Пн",
+      "tue": "Вт",
+      "wed": "Ср",
+      "thu": "Чт",
+      "fri": "Пт",
+      "sat": "Сб",
+      "sun": "Вс"
     }
   },
   "localizedNoteFormatting": {

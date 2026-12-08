@@ -378,12 +378,12 @@ function timelineDateRangeLabel(fromDate, toDate)
     const to = formatGenealogyDateLabel(toDate);
 
     const qualified = date => date && !['Exact date', 'Exact', ''].includes(date.type || date.dateType || 'Exact date');
-    const ru = state.language === 'ru';
     if (qualified(fromDate) || qualified(toDate))
-        return [from && `${ru ? 'Начало' : 'Start'}: ${from}`, to && `${ru ? 'Окончание' : 'End'}: ${to}`].filter(Boolean).join('\n');
+        return [from && i18nT('tree:timeline.range.start', { date: from }), to && i18nT('tree:timeline.range.end', { date: to })]
+            .filter(Boolean).join('\n');
     if (from && to) return `${from} — ${to}`;
-    if (from) return `${ru ? 'С' : 'From'} ${from}`;
-    if (to) return `${ru ? 'До' : 'Until'} ${to}`;
+    if (from) return i18nT('tree:timeline.range.from', { date: from });
+    if (to) return i18nT('tree:timeline.range.until', { date: to });
 
     return '';
 }

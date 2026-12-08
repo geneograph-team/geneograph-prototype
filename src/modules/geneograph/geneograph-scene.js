@@ -150,18 +150,7 @@ function geneoFormatDetailsEventDate(vital, compact = false)
     const date = normalizeGenealogyDateInput(vital);
     if (date.state !== 'known') return date.state === 'unparsed' ? date.originalText : '';
     const language = typeof state !== 'undefined' ? state.language : 'en';
-    if (compact)
-    {
-        const compactPart = part => part.year
-            || (typeof dateLabelFromParts === 'function' ? dateLabelFromParts(null, part.month, part.day, language, { padDay: false }) : '');
-        const year = compactPart(date.first);
-        const qualifier = (language === 'ru'
-            ? { 'About / Circa': 'ок.', Calculated: 'выч.', Before: 'до', After: 'после' }
-            : { 'About / Circa': 'c.', Calculated: 'calc.', Before: 'bef.', After: 'aft.' })[date.dateType];
-        if (date.dateType === 'Between')
-            return (language === 'ru' ? 'между ' : 'bet. ') + year + ' – ' + compactPart(date.second);
-        return qualifier ? qualifier + ' ' + year : String(year);
-    }
+    if (compact) return sceneCompactDateText(date, language);
     return typeof genealogyDateDisplay === 'function' ? genealogyDateDisplay(date, language, { padDay: false }) : '';
 }
 
