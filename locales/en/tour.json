@@ -1,0 +1,479 @@
+{
+  "actions": {
+    "exploreOnMyOwn": "Explore on my own",
+    "start": "Start tour",
+    "restart": "Start again",
+    "exploreDemo": "Explore the demo",
+    "back": "Back",
+    "next": "Next",
+    "finish": "Finish tour"
+  },
+  "browseModules": "Browse modules",
+  "browseModulesCurrent": "Browse modules: {{module}}",
+  "returnToTour": "Return to tour",
+  "progress": "{{current}} of {{total}}",
+  "continueTo": "Continue to {{module}}",
+  "skip": "Skip tour",
+  "fallback": "This part of the sample is unavailable. Continue to the next stop.",
+  "closed": "Tour closed.",
+  "resume": "Resume tour",
+  "places": {
+    "mapUnavailable": "Interactive mapping is unavailable here. Use the place editor to enter coordinates manually.",
+    "mapLoading": "Loading interactive map…",
+    "createUnavailable": "Create place saves a new record. Map placement was unavailable, so the tour will not create one; manual coordinates remain available."
+  },
+  "steps": {
+    "welcome": {
+      "title": "Explore a family story",
+      "body": "Follow a sample family through eight connected modules. You can skip to any module by clicking on the module name at the top of the tour card."
+    },
+    "finish": {
+      "title": "Explore on your own",
+      "body": "The tour is complete. Now explore the demo at your own pace and try the features you’ve just seen."
+    },
+    "tour-navigation-intro": {
+      "title": "Navigate the tour",
+      "body": "Spotlights show app controls you can try after leaving the tour. Use Back and Next to move through the tour, or choose Browse modules to jump to a section. If you close the tour, open Help and choose Take the tour to start again."
+    },
+    "projects-welcome": {
+      "title": "Welcome to Projects",
+      "body": "Projects bring your family tree, photographs, records, and notes into one workspace. This is where each family-history research begins."
+    },
+    "projects-actions": {
+      "title": "Create or open a project",
+      "body": "Create family tree starts a blank project. Import GEDCOM previews a local file and creates a separate project."
+    },
+    "projects-continue": {
+      "title": "Continue your work",
+      "body": "Return to the last project and section you opened."
+    },
+    "projects-card": {
+      "title": "Open the sample project",
+      "body": "The Whiskerfield Family Tree card introduces the sample project. Open it to explore the research inside."
+    },
+    "projects-hero": {
+      "title": "Your project at a glance",
+      "body": "The project overview shows its name, description, status, dates, and main actions."
+    },
+    "projects-tags": {
+      "title": "Research in numbers",
+      "body": "These counts show the people, photos, files, and notes in the project."
+    },
+    "projects-back": {
+      "title": "All projects",
+      "body": "All projects in Navigation returns to the project library. Your changes save automatically."
+    },
+    "projects-tabs": {
+      "title": "Move between modules",
+      "body": "The top tabs open the project's connected modules. The tour continues in Family Tree."
+    },
+    "tree-welcome": {
+      "title": "Welcome to Family Tree",
+      "body": "See family members across generations, discover how people are related, and explore different branches of the tree."
+    },
+    "tree-person-card": {
+      "title": "Meet a person in the tree",
+      "body": "The card shows a photo, name, and key life dates. Select a card to learn more about that person."
+    },
+    "tree-focus-switch": {
+      "title": "Explore another branch",
+      "body": "Focus on a different person to see their branch of the tree."
+    },
+    "tree-navigation": {
+      "title": "Find a person",
+      "body": "Open the person picker to revisit recent people or search everyone in this project."
+    },
+    "tree-sidebar": {
+      "title": "More about this person",
+      "body": "The right panel gives you more information about the selected person without taking you away from the tree."
+    },
+    "tree-sidebar-hero": {
+      "title": "Person at a glance",
+      "body": "The top of the panel shows the person's photo, name, life details, and a link to their full profile."
+    },
+    "tree-sidebar-actions": {
+      "title": "Edit this person",
+      "body": "Quick edit, add a relative, or connect someone already in the project as a new relative."
+    },
+    "tree-quick-edit-button": {
+      "title": "Quick edit",
+      "body": "Quick edit opens the edit window without leaving the tree."
+    },
+    "tree-quick-edit-modal": {
+      "title": "Edit person details",
+      "body": "Update names and life events in this window. Changes take effect when you save."
+    },
+    "tree-add-relative": {
+      "title": "Add or connect a relative",
+      "body": "Choose a relationship, then add a new person or connect someone already in the project."
+    },
+    "tree-sections-overview": {
+      "title": "Explore related details",
+      "body": "Expand these sections for insights, events, relationships, photos, files, notes, sources, and record details."
+    },
+    "tree-timeline": {
+      "title": "Follow the timeline",
+      "body": "Dated events in the Timeline section trace this person's life in order."
+    },
+    "tree-relationships": {
+      "title": "Explore relationships",
+      "body": "See selected person's parents, partner, and children here. You can edit relative connections, or unlink people without deleting their records."
+    },
+    "tree-relationship-actions": {
+      "title": "Edit or unlink a connection",
+      "body": "Hover over a relative to reveal Edit and Unlink. Edit changes the relationship. Unlink removes the connection without deleting either person."
+    },
+    "tree-to-people": {
+      "title": "Explore everyone in the project",
+      "body": "Open People to browse the full people list, or jump straight to the selected person’s profile from the right panel."
+    },
+    "people-welcome": {
+      "title": "Welcome to People",
+      "body": "This is where the people in your project come together, along with the relationships and details that shape their stories."
+    },
+    "people-navigation": {
+      "title": "Navigation",
+      "body": "Use People to browse the directory, or Profile to see the selected person in greater detail."
+    },
+    "people-table": {
+      "title": "Browse the directory",
+      "body": "Search and sort everyone in the project alongside key life details."
+    },
+    "people-columns": {
+      "title": "Choose your columns",
+      "body": "Show the details you need and hide columns that are less useful right now."
+    },
+    "people-filters": {
+      "title": "Filter the directory",
+      "body": "Find people by name, date, place, and other details."
+    },
+    "people-save-filter": {
+      "title": "Save a filter",
+      "body": "This surname filter is just an example. Save filter keeps a useful selection for later."
+    },
+    "people-saved-filters": {
+      "title": "Open saved filters",
+      "body": "Find your saved filters in the left panel. Open or edit them there."
+    },
+    "people-to-profile": {
+      "title": "Open a full profile",
+      "body": "Click Profile on the left or View profile in the right panel to explore the selected person."
+    },
+    "people-profile-welcome": {
+      "title": "Inside a profile",
+      "body": "A profile brings a person's life details and connected research together."
+    },
+    "people-profile-hero": {
+      "title": "Profile overview",
+      "body": "The top section shows the person’s photo, name, key life details, and available actions."
+    },
+    "people-profile-card": {
+      "title": "Explore profile details",
+      "body": "Four tabs organize the person’s main information into clear sections."
+    },
+    "people-connected": {
+      "title": "Explore related research",
+      "body": "Find photos, archive files, places, notes, and sources connected to this person."
+    },
+    "people-to-geneograph": {
+      "title": "Continue to Geneograph",
+      "body": "Next, see how your research comes together in a visual workspace."
+    },
+    "geneograph-welcome": {
+      "title": "Welcome to Geneograph",
+      "body": "Use visual boards to explore family relationships, connect evidence, and work through research ideas."
+    },
+    "geneograph-navigation": {
+      "title": "Board navigation",
+      "body": "Use the navigation menu to view all boards, favourites, boards not in collection, or archived boards."
+    },
+    "geneograph-collections": {
+      "title": "Organize boards",
+      "body": "Create collections to group related boards without changing what is on them."
+    },
+    "geneograph-create-actions": {
+      "title": "Create a board",
+      "body": "Create a new board here, or import an editable .ggboard file to continue working on a saved board."
+    },
+    "geneograph-create-modal": {
+      "title": "Set up a board",
+      "body": "Give the board a name, add an optional description, and choose its collections."
+    },
+    "geneograph-card": {
+      "title": "Open the sample board",
+      "body": "This card shows the sample board and its details. Open it to explore the editor."
+    },
+    "geneograph-editor-welcome": {
+      "title": "Explore the board editor",
+      "body": "Build out your board by arranging people, connections, and research materials however you need."
+    },
+    "geneograph-all-boards": {
+      "title": "Return to all boards",
+      "body": "All Boards opens the board library. Your edits save automatically."
+    },
+    "geneograph-layers": {
+      "title": "Find and manage items",
+      "body": "Search objects and connections together. Use the filter to narrow the list, or locate an item on the canvas."
+    },
+    "geneograph-objects": {
+      "title": "See items on the canvas",
+      "body": "Here you can see a few items already placed on the canvas, including a panel and person cards."
+    },
+    "geneograph-topbar": {
+      "title": "Board toolbar",
+      "body": "The toolbar helps you navigate the board and add the different kinds of items you need."
+    },
+    "geneograph-modes": {
+      "title": "Select, move, or draw",
+      "body": "Switch between selecting objects, moving around the canvas, and drawing with the pencil."
+    },
+    "geneograph-connect": {
+      "title": "Connect objects",
+      "body": "Draw a solid or dashed line between objects to connect them."
+    },
+    "geneograph-person": {
+      "title": "Add a person",
+      "body": "People are central to family charts. Add a person to the canvas and connect them to other objects or people."
+    },
+    "geneograph-other-objects": {
+      "title": "Add visual context",
+      "body": "Use supporting elements to organize the board and make relationships and ideas easier to follow."
+    },
+    "geneograph-sockets-intro": {
+      "title": "Understand connections",
+      "body": "Each object has four connection sockets: top, right, bottom, and left. Lines attach to these points so objects stay connected as you arrange the board."
+    },
+    "geneograph-sockets-partners": {
+      "title": "Connect partners",
+      "body": "Use the left and right sockets to connect partners. The sockets determine how the relationship is recorded, so using different connection points creates a different type of relationship."
+    },
+    "geneograph-sockets-children": {
+      "title": "Connect parents and children",
+      "body": "Connect from a person’s bottom socket to another person’s top socket to create a parent-child relationship. The person at the top becomes the parent. The same rule applies when connecting from a couple’s socket."
+    },
+    "geneograph-sockets-context": {
+      "title": "Connect research context",
+      "body": "Images, notes and other objects can connect through any of their sockets."
+    },
+    "geneograph-current-board": {
+      "title": "Board details",
+      "body": "The board name appears here. Use Edit board to change its name, description, or collections."
+    },
+    "geneograph-inspector": {
+      "title": "Adjust the canvas and objects",
+      "body": "Use this panel to change canvas settings. When you select an object, the panel switches to settings for that object."
+    },
+    "geneograph-export": {
+      "title": "Export your board",
+      "body": "Save a copy you can keep editing, or save a picture to share. The demo loses changes when you reload, so save again after editing."
+    },
+    "geneograph-to-albums": {
+      "title": "Continue to Albums",
+      "body": "Next, see how photos become part of your family research."
+    },
+    "albums-welcome": {
+      "title": "Welcome to Albums",
+      "body": "Explore project photos, organize them into albums, and add the details that make each image meaningful."
+    },
+    "albums-photos": {
+      "title": "Inspect photos",
+      "body": "Select a photo to view the image and its details."
+    },
+    "albums-navigation": {
+      "title": "Browse your photos",
+      "body": "Use the navigation panel to switch between all photos, favourites, and photos not yet added to an album."
+    },
+    "albums-albums": {
+      "title": "Organize with albums",
+      "body": "Open an existing album, or create a new one with the plus button."
+    },
+    "albums-filters": {
+      "title": "Filter photos",
+      "body": "Use filters to narrow the photo list and find the images you need faster."
+    },
+    "albums-summary": {
+      "title": "Explore photo details",
+      "body": "Use the right panel to view the selected photo and learn more about it."
+    },
+    "albums-connections": {
+      "title": "People in this photo",
+      "body": "See who is tagged in the photo. Hover over a name to highlight that person in the preview."
+    },
+    "albums-tag-person-modal": {
+      "title": "Tag people in a photo",
+      "body": "Choose a person to tag them immediately. You can mark their area directly in the photo preview."
+    },
+    "albums-add-to-album-action": {
+      "title": "Albums for this photo",
+      "body": "See which albums include the photo, add it to another album, or remove it from one."
+    },
+    "albums-add-to-album": {
+      "title": "Choose an album",
+      "body": "Add photo to an existing album or create a new one."
+    },
+    "albums-to-archive": {
+      "title": "Continue to Archive",
+      "body": "Next, move to Archive to explore the files and sources behind your research."
+    },
+    "archive-welcome": {
+      "title": "Welcome to Archive",
+      "body": "Organize your research files in one place and connect each file to the people it belongs to."
+    },
+    "archive-navigation": {
+      "title": "Browse Archive",
+      "body": "Use the left navigation to open all files, favourites, or sources."
+    },
+    "archive-folders": {
+      "title": "Organize with folders",
+      "body": "Build your own folder structure and use the folder tree to move through it."
+    },
+    "archive-location": {
+      "title": "Move between folders",
+      "body": "The path shows your current folder. Use Back, Forward, Up, or the path to navigate."
+    },
+    "archive-table": {
+      "title": "Explore folder contents",
+      "body": "The main area shows folders and files in your current location. Open folders and select files to explore your archive."
+    },
+    "archive-filters": {
+      "title": "Filter your files",
+      "body": "Use filters to narrow the file list and find the materials you need faster."
+    },
+    "archive-folder-actions": {
+      "title": "Create a folder",
+      "body": "Choose New folder in the toolbar or sidebar. In the folder inspector, choose New subfolder to create a folder inside the selected one."
+    },
+    "archive-folder-modal": {
+      "title": "Choose a name and location",
+      "body": "Enter a name and choose the parent folder. The folder appears after you confirm."
+    },
+    "archive-inspector": {
+      "title": "File details",
+      "body": "Select a file to view its details in the right panel."
+    },
+    "archive-file-actions": {
+      "title": "Connected items",
+      "body": "Below Details, review or update the people, notes, sources, and places linked to this file."
+    },
+    "archive-to-notes": {
+      "title": "Continue to Notes",
+      "body": "Next, see how you can record thoughts and questions as your research develops."
+    },
+    "notes-welcome": {
+      "title": "Welcome to Notes",
+      "body": "Use notes to develop your research, record your thoughts, and connect ideas with related records."
+    },
+    "notes-navigation": {
+      "title": "Note navigation",
+      "body": "Switch between all notes, favourites, and archived notes from the navigation panel."
+    },
+    "notes-collections": {
+      "title": "Create note collections",
+      "body": "Group related notes by topic or any structure that works for you."
+    },
+    "notes-list-example": {
+      "title": "Preview notes in the list",
+      "body": "Each note card shows its title along with a short preview, so you can quickly see what the note is about."
+    },
+    "notes-filters": {
+      "title": "Filter your notes",
+      "body": "Use filters to narrow the note list and find the information you need faster."
+    },
+    "notes-editor-overview": {
+      "title": "Edit the note",
+      "body": "Use the right panel to work with the note text and review its related information."
+    },
+    "notes-rich-text": {
+      "title": "Format your note",
+      "body": "Use the editor to write your note, then add headings, lists, or emphasis to make important information easier to follow."
+    },
+    "notes-sections": {
+      "title": "Connect the note to your research",
+      "body": "This area brings together the records and research related to the note, so you can see how it fits into the wider project."
+    },
+    "notes-checklist": {
+      "title": "Plan next steps",
+      "body": "Add simple to-do items to the note and mark them complete as you work."
+    },
+    "notes-add-actions": {
+      "title": "Connect an event",
+      "body": "Link the note to a related event so the research stays connected to the right part of the family story."
+    },
+    "notes-add-events": {
+      "title": "Choose an event",
+      "body": "Find the event this note refers to and select it to create the connection."
+    },
+    "notes-to-places": {
+      "title": "Continue to Places",
+      "body": "Next, see how the places in your research connect to people and events."
+    },
+    "places-welcome": {
+      "title": "Welcome to Places",
+      "body": "Explore the places in your project on a map or in a list, and see how they connect to people and events."
+    },
+    "places-navigation": {
+      "title": "Place navigation",
+      "body": "Switch between all project places and those records that need your attention."
+    },
+    "places-countries": {
+      "title": "Browse recorded places",
+      "body": "Places are grouped by country. Expand or collapse each group to browse the locations recorded there."
+    },
+    "places-map": {
+      "title": "Explore places on the map",
+      "body": "See where your family story unfolded and open a location to view its details."
+    },
+    "places-routes": {
+      "title": "Explore routes",
+      "body": "Trace a person or surname through dated events tied to mapped places."
+    },
+    "places-list": {
+      "title": "Switch to the list",
+      "body": "Map and List show the same places. Use the list view to see the same places in a more structured format and review their details more easily."
+    },
+    "places-filters": {
+      "title": "Filter your places",
+      "body": "Use filters to narrow the list and find the places you need faster."
+    },
+    "places-save-filter": {
+      "title": "Save a filtered view",
+      "body": "Use Save filter to keep the current filtered list for quick access later."
+    },
+    "places-saved-filters": {
+      "title": "Open saved filters",
+      "body": "Your saved filters appear in the navigation panel, ready to open whenever you need them."
+    },
+    "places-add-button": {
+      "title": "Add a new place",
+      "body": "Create a new place record and add it to your project."
+    },
+    "places-add-modal": {
+      "title": "Find or enter a place",
+      "body": "Start typing a place name to search existing locations. Select a match, or enter your own place name if needed."
+    },
+    "places-add-coordinates": {
+      "title": "Set the map location",
+      "body": "Choose the position on the map, or enter the coordinates manually for a precise location."
+    },
+    "places-add-map": {
+      "title": "Place the marker",
+      "body": "Click the map to set or move the marker, then choose Use position to return to the Add place window with the coordinates filled in."
+    },
+    "places-add-create": {
+      "title": "Create the place",
+      "body": "Back in the Add place window, review the details and choose Create place to save the new location."
+    },
+    "places-inspector": {
+      "title": "Place details",
+      "body": "Use the right panel to review the place information and make changes when needed."
+    },
+    "places-actions": {
+      "title": "Manage the place",
+      "body": "Edit the place details, or open More actions for useful options related to this location."
+    },
+    "places-outro": {
+      "title": "Take the tour again",
+      "body": "Open Help and choose Take the tour to restart the tour or jump directly to any module you want to revisit."
+    }
+  }
+}

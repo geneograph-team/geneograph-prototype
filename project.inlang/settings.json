@@ -18,7 +18,8 @@
       "archive": "./locales/{locale}/archive.json",
       "albums": "./locales/{locale}/albums.json",
       "places": "./locales/{locale}/places.json",
-      "geneograph": "./locales/{locale}/geneograph.json"
+      "geneograph": "./locales/{locale}/geneograph.json",
+      "tour": "./locales/{locale}/tour.json"
     }
   }
 }

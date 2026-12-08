@@ -2,117 +2,117 @@ const GENEO_TOUR_STORAGE_KEY = 'geneograph.productTour';
 const GENEO_TOUR_VERSION = 2;
 const GENEO_TOUR_PROJECT_ID = 'p1';
 const geneoTourSteps = [
-    { id: 'tour-navigation-intro', module: 'Projects', projectView: 'library', presentation: 'centered', title: 'Navigate the tour', body: 'Spotlights show app controls you can try after leaving the tour. Use Back and Next to move through the tour, or choose Browse modules to jump to a section. If you close the tour, open Help and choose Take the tour to start again.' },
-    { id: 'projects-welcome', module: 'Projects', projectView: 'library', presentation: 'centered', title: "Welcome to Projects", body: "Projects bring your family tree, photographs, records, and notes into one workspace. This is where each family-history research begins." },
-    { id: 'projects-actions', module: 'Projects', projectView: 'library', title: "Create or open a project", body: "Create family tree starts a blank project. Import GEDCOM previews a local file and creates a separate project." },
-    { id: 'projects-continue', module: 'Projects', projectView: 'library', title: "Continue your work", body: "Return to the last project and section you opened." },
-    { id: 'projects-card', module: 'Projects', projectView: 'library', title: "Open the sample project", body: "The Whiskerfield Family Tree card introduces the sample project. Open it to explore the research inside." },
-    { id: 'projects-hero', module: 'Projects', projectView: 'overview', title: "Your project at a glance", body: "The project overview shows its name, description, status, dates, and main actions." },
-    { id: 'projects-tags', module: 'Projects', projectView: 'overview', title: "Research in numbers", body: "These counts show the people, photos, files, and notes in the project." },
-    { id: 'projects-back', module: 'Projects', projectView: 'overview', title: "All projects", body: "All projects in Navigation returns to the project library. Your changes save automatically." },
-    { id: 'projects-tabs', module: 'Projects', projectView: 'overview', title: "Move between modules", body: "The top tabs open the project's connected modules. The tour continues in Family Tree." },
-    { id: 'tree-welcome', module: 'Family Tree', presentation: 'centered', title: "Welcome to Family Tree", body: "See family members across generations, discover how people are related, and explore different branches of the tree." },
-    { id: 'tree-person-card', module: 'Family Tree', title: "Meet a person in the tree", body: "The card shows a photo, name, and key life dates. Select a card to learn more about that person." },
-    { id: 'tree-focus-switch', module: 'Family Tree', title: "Explore another branch", body: "Focus on a different person to see their branch of the tree." },
-    { id: 'tree-navigation', module: 'Family Tree', title: "Find a person", body: "Open the person picker to revisit recent people or search everyone in this project." },
-    { id: 'tree-sidebar', module: 'Family Tree', title: "More about this person", body: "The right panel gives you more information about the selected person without taking you away from the tree." },
-    { id: 'tree-sidebar-hero', module: 'Family Tree', title: "Person at a glance", body: "The top of the panel shows the person's photo, name, life details, and a link to their full profile." },
-    { id: 'tree-sidebar-actions', module: 'Family Tree', title: "Edit this person", body: "Quick edit, add a relative, or connect someone already in the project as a new relative." },
-    { id: 'tree-quick-edit-button', module: 'Family Tree', title: "Quick edit", body: "Quick edit opens the edit window without leaving the tree." },
-    { id: 'tree-quick-edit-modal', module: 'Family Tree', title: "Edit person details", body: "Update names and life events in this window. Changes take effect when you save." },
-    { id: 'tree-add-relative', module: 'Family Tree', title: "Add or connect a relative", body: "Choose a relationship, then add a new person or connect someone already in the project." },
-    { id: 'tree-sections-overview', module: 'Family Tree', title: "Explore related details", body: "Expand these sections for insights, events, relationships, photos, files, notes, sources, and record details." },
-    { id: 'tree-timeline', module: 'Family Tree', title: "Follow the timeline", body: "Dated events in the Timeline section trace this person's life in order." },
-    { id: 'tree-relationships', module: 'Family Tree', title: "Explore relationships", body: "See selected person's parents, partner, and children here. You can edit relative connections, or unlink people without deleting their records." },
-    { id: 'tree-relationship-actions', module: 'Family Tree', title: "Edit or unlink a connection", body: "Hover over a relative to reveal Edit and Unlink. Edit changes the relationship. Unlink removes the connection without deleting either person." },
-    { id: 'tree-to-people', module: 'Family Tree', title: "Explore everyone in the project", body: "Open People to browse the full people list, or jump straight to the selected person’s profile from the right panel." },
-    { id: 'people-welcome', module: 'People', presentation: 'centered', title: "Welcome to People", body: "This is where the people in your project come together, along with the relationships and details that shape their stories." },
-    { id: 'people-navigation', module: 'People', title: "Navigation", body: "Use People to browse the directory, or Profile to see the selected person in greater detail." },
-    { id: 'people-table', module: 'People', title: "Browse the directory", body: "Search and sort everyone in the project alongside key life details." },
-    { id: 'people-columns', module: 'People', title: "Choose your columns", body: "Show the details you need and hide columns that are less useful right now." },
-    { id: 'people-filters', module: 'People', title: "Filter the directory", body: "Find people by name, date, place, and other details." },
-    { id: 'people-save-filter', module: 'People', title: "Save a filter", body: "This surname filter is just an example. Save filter keeps a useful selection for later." },
-    { id: 'people-saved-filters', module: 'People', title: "Open saved filters", body: "Find your saved filters in the left panel. Open or edit them there." },
-    { id: 'people-to-profile', module: 'People', title: "Open a full profile", body: "Click Profile on the left or View profile in the right panel to explore the selected person." },
-    { id: 'people-profile-welcome', module: 'People', presentation: 'centered', title: "Inside a profile", body: "A profile brings a person's life details and connected research together." },
-    { id: 'people-profile-hero', module: 'People', title: "Profile overview", body: "The top section shows the person’s photo, name, key life details, and available actions." },
-    { id: 'people-profile-card', module: 'People', title: "Explore profile details", body: "Four tabs organize the person’s main information into clear sections." },
-    { id: 'people-connected', module: 'People', title: "Explore related research", body: "Find photos, archive files, places, notes, and sources connected to this person." },
-    { id: 'people-to-geneograph', module: 'People', title: "Continue to Geneograph", body: "Next, see how your research comes together in a visual workspace." },
-    { id: 'geneograph-welcome', module: 'Geneograph', presentation: 'centered', title: "Welcome to Geneograph", body: "Use visual boards to explore family relationships, connect evidence, and work through research ideas." },
-    { id: 'geneograph-navigation', module: 'Geneograph', title: "Board navigation", body: "Use the navigation menu to view all boards, favourites, boards not in collection, or archived boards." },
-    { id: 'geneograph-collections', module: 'Geneograph', title: "Organize boards", body: "Create collections to group related boards without changing what is on them." },
-    { id: 'geneograph-create-actions', module: 'Geneograph', title: "Create a board", body: "Create a new board here, or import an editable .ggboard file to continue working on a saved board." },
-    { id: 'geneograph-create-modal', module: 'Geneograph', title: "Set up a board", body: "Give the board a name, add an optional description, and choose its collections." },
-    { id: 'geneograph-card', module: 'Geneograph', title: "Open the sample board", body: "This card shows the sample board and its details. Open it to explore the editor." },
-    { id: 'geneograph-editor-welcome', module: 'Geneograph', presentation: 'centered', title: "Explore the board editor", body: "Build out your board by arranging people, connections, and research materials however you need." },
-    { id: 'geneograph-all-boards', module: 'Geneograph', title: "Return to all boards", body: "All Boards opens the board library. Your edits save automatically." },
-    { id: 'geneograph-layers', module: 'Geneograph', title: "Find and manage items", body: "Search objects and connections together. Use the filter to narrow the list, or locate an item on the canvas." },
-    { id: 'geneograph-objects', module: 'Geneograph', title: "See items on the canvas", body: "Here you can see a few items already placed on the canvas, including a panel and person cards." },
-    { id: 'geneograph-topbar', module: 'Geneograph', title: "Board toolbar", body: "The toolbar helps you navigate the board and add the different kinds of items you need." },
-    { id: 'geneograph-modes', module: 'Geneograph', title: "Select, move, or draw", body: "Switch between selecting objects, moving around the canvas, and drawing with the pencil." },
-    { id: 'geneograph-connect', module: 'Geneograph', title: "Connect objects", body: "Draw a solid or dashed line between objects to connect them." },
-    { id: 'geneograph-person', module: 'Geneograph', title: "Add a person", body: "People are central to family charts. Add a person to the canvas and connect them to other objects or people." },
-    { id: 'geneograph-other-objects', module: 'Geneograph', title: "Add visual context", body: "Use supporting elements to organize the board and make relationships and ideas easier to follow." },
-    { id: 'geneograph-sockets-intro', module: 'Geneograph', title: "Understand connections", body: "Each object has four connection sockets: top, right, bottom, and left. Lines attach to these points so objects stay connected as you arrange the board." },
-    { id: 'geneograph-sockets-partners', module: 'Geneograph', title: "Connect partners", body: "Use the left and right sockets to connect partners. The sockets determine how the relationship is recorded, so using different connection points creates a different type of relationship." },
-    { id: 'geneograph-sockets-children', module: 'Geneograph', title: "Connect parents and children", body: "Connect from a person’s bottom socket to another person’s top socket to create a parent-child relationship. The person at the top becomes the parent. The same rule applies when connecting from a couple’s socket." },
-    { id: 'geneograph-sockets-context', module: 'Geneograph', title: "Connect research context", body: "Images, notes and other objects can connect through any of their sockets." },
-    { id: 'geneograph-current-board', module: 'Geneograph', title: "Board details", body: "The board name appears here. Use Edit board to change its name, description, or collections." },
-    { id: 'geneograph-inspector', module: 'Geneograph', title: "Adjust the canvas and objects", body: "Use this panel to change canvas settings. When you select an object, the panel switches to settings for that object." },
-    { id: 'geneograph-export', module: 'Geneograph', title: "Export your board", body: "Save a copy you can keep editing, or save a picture to share. The demo loses changes when you reload, so save again after editing." },
-    { id: 'geneograph-to-albums', module: 'Geneograph', title: "Continue to Albums", body: "Next, see how photos become part of your family research." },
-    { id: 'albums-welcome', module: 'Albums', presentation: 'centered', title: "Welcome to Albums", body: "Explore project photos, organize them into albums, and add the details that make each image meaningful." },
-    { id: 'albums-photos', module: 'Albums', title: "Inspect photos", body: "Select a photo to view the image and its details." },
-    { id: 'albums-navigation', module: 'Albums', title: "Browse your photos", body: "Use the navigation panel to switch between all photos, favourites, and photos not yet added to an album." },
-    { id: 'albums-albums', module: 'Albums', title: "Organize with albums", body: "Open an existing album, or create a new one with the plus button." },
-    { id: 'albums-filters', module: 'Albums', title: "Filter photos", body: "Use filters to narrow the photo list and find the images you need faster." },
-    { id: 'albums-summary', module: 'Albums', title: "Explore photo details", body: "Use the right panel to view the selected photo and learn more about it." },
-    { id: 'albums-connections', module: 'Albums', title: "People in this photo", body: "See who is tagged in the photo. Hover over a name to highlight that person in the preview." },
-    { id: 'albums-tag-person-modal', module: 'Albums', title: "Tag people in a photo", body: "Choose a person to tag them immediately. You can mark their area directly in the photo preview." },
-    { id: 'albums-add-to-album-action', module: 'Albums', title: "Albums for this photo", body: "See which albums include the photo, add it to another album, or remove it from one." },
-    { id: 'albums-add-to-album', module: 'Albums', title: "Choose an album", body: "Add photo to an existing album or create a new one." },
-    { id: 'albums-to-archive', module: 'Albums', title: "Continue to Archive", body: "Next, move to Archive to explore the files and sources behind your research." },
-    { id: 'archive-welcome', module: 'Archive', presentation: 'centered', title: "Welcome to Archive", body: "Organize your research files in one place and connect each file to the people it belongs to." },
-    { id: 'archive-navigation', module: 'Archive', title: "Browse Archive", body: "Use the left navigation to open all files, favourites, or sources." },
-    { id: 'archive-folders', module: 'Archive', title: "Organize with folders", body: "Build your own folder structure and use the folder tree to move through it." },
-    { id: 'archive-location', module: 'Archive', title: "Move between folders", body: "The path shows your current folder. Use Back, Forward, Up, or the path to navigate." },
-    { id: 'archive-table', module: 'Archive', title: "Explore folder contents", body: "The main area shows folders and files in your current location. Open folders and select files to explore your archive." },
-    { id: 'archive-filters', module: 'Archive', title: "Filter your files", body: "Use filters to narrow the file list and find the materials you need faster." },
-    { id: 'archive-folder-actions', module: 'Archive', title: "Create a folder", body: "Choose New folder in the toolbar or sidebar. In the folder inspector, choose New subfolder to create a folder inside the selected one." },
-    { id: 'archive-folder-modal', module: 'Archive', title: "Choose a name and location", body: "Enter a name and choose the parent folder. The folder appears after you confirm." },
-    { id: 'archive-inspector', module: 'Archive', title: "File details", body: "Select a file to view its details in the right panel." },
-    { id: 'archive-file-actions', module: 'Archive', title: "Connected items", body: "Below Details, review or update the people, notes, sources, and places linked to this file." },
-    { id: 'archive-to-notes', module: 'Archive', title: "Continue to Notes", body: "Next, see how you can record thoughts and questions as your research develops." },
-    { id: 'notes-welcome', module: 'Notes', presentation: 'centered', title: "Welcome to Notes", body: "Use notes to develop your research, record your thoughts, and connect ideas with related records." },
-    { id: 'notes-navigation', module: 'Notes', title: "Note navigation", body: "Switch between all notes, favourites, and archived notes from the navigation panel." },
-    { id: 'notes-collections', module: 'Notes', title: "Create note collections", body: "Group related notes by topic or any structure that works for you." },
-    { id: 'notes-list-example', module: 'Notes', title: "Preview notes in the list", body: "Each note card shows its title along with a short preview, so you can quickly see what the note is about." },
-    { id: 'notes-filters', module: 'Notes', title: "Filter your notes", body: "Use filters to narrow the note list and find the information you need faster." },
-    { id: 'notes-editor-overview', module: 'Notes', title: "Edit the note", body: "Use the right panel to work with the note text and review its related information." },
-    { id: 'notes-rich-text', module: 'Notes', title: "Format your note", body: "Use the editor to write your note, then add headings, lists, or emphasis to make important information easier to follow." },
-    { id: 'notes-sections', module: 'Notes', title: "Connect the note to your research", body: "This area brings together the records and research related to the note, so you can see how it fits into the wider project." },
-    { id: 'notes-checklist', module: 'Notes', title: "Plan next steps", body: "Add simple to-do items to the note and mark them complete as you work." },
-    { id: 'notes-add-actions', module: 'Notes', title: "Connect an event", body: "Link the note to a related event so the research stays connected to the right part of the family story." },
-    { id: 'notes-add-events', module: 'Notes', title: "Choose an event", body: "Find the event this note refers to and select it to create the connection." },
-    { id: 'notes-to-places', module: 'Notes', title: "Continue to Places", body: "Next, see how the places in your research connect to people and events." },
-    { id: 'places-welcome', module: 'Places', presentation: 'centered', title: "Welcome to Places", body: "Explore the places in your project on a map or in a list, and see how they connect to people and events." },
-    { id: 'places-navigation', module: 'Places', title: "Place navigation", body: "Switch between all project places and those records that need your attention." },
-    { id: 'places-countries', module: 'Places', title: "Browse recorded places", body: "Places are grouped by country. Expand or collapse each group to browse the locations recorded there." },
-    { id: 'places-map', module: 'Places', title: "Explore places on the map", body: "See where your family story unfolded and open a location to view its details." },
-    { id: 'places-routes', module: 'Places', title: "Explore routes", body: "Trace a person or surname through dated events tied to mapped places." },
-    { id: 'places-list', module: 'Places', title: "Switch to the list", body: "Map and List show the same places. Use the list view to see the same places in a more structured format and review their details more easily." },
-    { id: 'places-filters', module: 'Places', title: "Filter your places", body: "Use filters to narrow the list and find the places you need faster." },
-    { id: 'places-save-filter', module: 'Places', title: "Save a filtered view", body: "Use Save filter to keep the current filtered list for quick access later." },
-    { id: 'places-saved-filters', module: 'Places', title: "Open saved filters", body: "Your saved filters appear in the navigation panel, ready to open whenever you need them." },
-    { id: 'places-add-button', module: 'Places', title: "Add a new place", body: "Create a new place record and add it to your project." },
-    { id: 'places-add-modal', module: 'Places', title: "Find or enter a place", body: "Start typing a place name to search existing locations. Select a match, or enter your own place name if needed." },
-    { id: 'places-add-coordinates', module: 'Places', title: "Set the map location", body: "Choose the position on the map, or enter the coordinates manually for a precise location." },
-    { id: 'places-add-map', module: 'Places', title: "Place the marker", body: "Click the map to set or move the marker, then choose Use position to return to the Add place window with the coordinates filled in." },
-    { id: 'places-add-create', module: 'Places', title: "Create the place", body: "Back in the Add place window, review the details and choose Create place to save the new location." },
-    { id: 'places-inspector', module: 'Places', title: "Place details", body: "Use the right panel to review the place information and make changes when needed." },
-    { id: 'places-actions', module: 'Places', title: "Manage the place", body: "Edit the place details, or open More actions for useful options related to this location." },
-    { id: 'places-outro', module: 'Places', title: "Take the tour again", body: "Open Help and choose Take the tour to restart the tour or jump directly to any module you want to revisit." }
+    { id: 'tour-navigation-intro', module: 'Projects', projectView: 'library', presentation: 'centered' },
+    { id: 'projects-welcome', module: 'Projects', projectView: 'library', presentation: 'centered' },
+    { id: 'projects-actions', module: 'Projects', projectView: 'library' },
+    { id: 'projects-continue', module: 'Projects', projectView: 'library' },
+    { id: 'projects-card', module: 'Projects', projectView: 'library' },
+    { id: 'projects-hero', module: 'Projects', projectView: 'overview' },
+    { id: 'projects-tags', module: 'Projects', projectView: 'overview' },
+    { id: 'projects-back', module: 'Projects', projectView: 'overview' },
+    { id: 'projects-tabs', module: 'Projects', projectView: 'overview' },
+    { id: 'tree-welcome', module: 'Family Tree', presentation: 'centered' },
+    { id: 'tree-person-card', module: 'Family Tree' },
+    { id: 'tree-focus-switch', module: 'Family Tree' },
+    { id: 'tree-navigation', module: 'Family Tree' },
+    { id: 'tree-sidebar', module: 'Family Tree' },
+    { id: 'tree-sidebar-hero', module: 'Family Tree' },
+    { id: 'tree-sidebar-actions', module: 'Family Tree' },
+    { id: 'tree-quick-edit-button', module: 'Family Tree' },
+    { id: 'tree-quick-edit-modal', module: 'Family Tree' },
+    { id: 'tree-add-relative', module: 'Family Tree' },
+    { id: 'tree-sections-overview', module: 'Family Tree' },
+    { id: 'tree-timeline', module: 'Family Tree' },
+    { id: 'tree-relationships', module: 'Family Tree' },
+    { id: 'tree-relationship-actions', module: 'Family Tree' },
+    { id: 'tree-to-people', module: 'Family Tree' },
+    { id: 'people-welcome', module: 'People', presentation: 'centered' },
+    { id: 'people-navigation', module: 'People' },
+    { id: 'people-table', module: 'People' },
+    { id: 'people-columns', module: 'People' },
+    { id: 'people-filters', module: 'People' },
+    { id: 'people-save-filter', module: 'People' },
+    { id: 'people-saved-filters', module: 'People' },
+    { id: 'people-to-profile', module: 'People' },
+    { id: 'people-profile-welcome', module: 'People', presentation: 'centered' },
+    { id: 'people-profile-hero', module: 'People' },
+    { id: 'people-profile-card', module: 'People' },
+    { id: 'people-connected', module: 'People' },
+    { id: 'people-to-geneograph', module: 'People' },
+    { id: 'geneograph-welcome', module: 'Geneograph', presentation: 'centered' },
+    { id: 'geneograph-navigation', module: 'Geneograph' },
+    { id: 'geneograph-collections', module: 'Geneograph' },
+    { id: 'geneograph-create-actions', module: 'Geneograph' },
+    { id: 'geneograph-create-modal', module: 'Geneograph' },
+    { id: 'geneograph-card', module: 'Geneograph' },
+    { id: 'geneograph-editor-welcome', module: 'Geneograph', presentation: 'centered' },
+    { id: 'geneograph-all-boards', module: 'Geneograph' },
+    { id: 'geneograph-layers', module: 'Geneograph' },
+    { id: 'geneograph-objects', module: 'Geneograph' },
+    { id: 'geneograph-topbar', module: 'Geneograph' },
+    { id: 'geneograph-modes', module: 'Geneograph' },
+    { id: 'geneograph-connect', module: 'Geneograph' },
+    { id: 'geneograph-person', module: 'Geneograph' },
+    { id: 'geneograph-other-objects', module: 'Geneograph' },
+    { id: 'geneograph-sockets-intro', module: 'Geneograph' },
+    { id: 'geneograph-sockets-partners', module: 'Geneograph' },
+    { id: 'geneograph-sockets-children', module: 'Geneograph' },
+    { id: 'geneograph-sockets-context', module: 'Geneograph' },
+    { id: 'geneograph-current-board', module: 'Geneograph' },
+    { id: 'geneograph-inspector', module: 'Geneograph' },
+    { id: 'geneograph-export', module: 'Geneograph' },
+    { id: 'geneograph-to-albums', module: 'Geneograph' },
+    { id: 'albums-welcome', module: 'Albums', presentation: 'centered' },
+    { id: 'albums-photos', module: 'Albums' },
+    { id: 'albums-navigation', module: 'Albums' },
+    { id: 'albums-albums', module: 'Albums' },
+    { id: 'albums-filters', module: 'Albums' },
+    { id: 'albums-summary', module: 'Albums' },
+    { id: 'albums-connections', module: 'Albums' },
+    { id: 'albums-tag-person-modal', module: 'Albums' },
+    { id: 'albums-add-to-album-action', module: 'Albums' },
+    { id: 'albums-add-to-album', module: 'Albums' },
+    { id: 'albums-to-archive', module: 'Albums' },
+    { id: 'archive-welcome', module: 'Archive', presentation: 'centered' },
+    { id: 'archive-navigation', module: 'Archive' },
+    { id: 'archive-folders', module: 'Archive' },
+    { id: 'archive-location', module: 'Archive' },
+    { id: 'archive-table', module: 'Archive' },
+    { id: 'archive-filters', module: 'Archive' },
+    { id: 'archive-folder-actions', module: 'Archive' },
+    { id: 'archive-folder-modal', module: 'Archive' },
+    { id: 'archive-inspector', module: 'Archive' },
+    { id: 'archive-file-actions', module: 'Archive' },
+    { id: 'archive-to-notes', module: 'Archive' },
+    { id: 'notes-welcome', module: 'Notes', presentation: 'centered' },
+    { id: 'notes-navigation', module: 'Notes' },
+    { id: 'notes-collections', module: 'Notes' },
+    { id: 'notes-list-example', module: 'Notes' },
+    { id: 'notes-filters', module: 'Notes' },
+    { id: 'notes-editor-overview', module: 'Notes' },
+    { id: 'notes-rich-text', module: 'Notes' },
+    { id: 'notes-sections', module: 'Notes' },
+    { id: 'notes-checklist', module: 'Notes' },
+    { id: 'notes-add-actions', module: 'Notes' },
+    { id: 'notes-add-events', module: 'Notes' },
+    { id: 'notes-to-places', module: 'Notes' },
+    { id: 'places-welcome', module: 'Places', presentation: 'centered' },
+    { id: 'places-navigation', module: 'Places' },
+    { id: 'places-countries', module: 'Places' },
+    { id: 'places-map', module: 'Places' },
+    { id: 'places-routes', module: 'Places' },
+    { id: 'places-list', module: 'Places' },
+    { id: 'places-filters', module: 'Places' },
+    { id: 'places-save-filter', module: 'Places' },
+    { id: 'places-saved-filters', module: 'Places' },
+    { id: 'places-add-button', module: 'Places' },
+    { id: 'places-add-modal', module: 'Places' },
+    { id: 'places-add-coordinates', module: 'Places' },
+    { id: 'places-add-map', module: 'Places' },
+    { id: 'places-add-create', module: 'Places' },
+    { id: 'places-inspector', module: 'Places' },
+    { id: 'places-actions', module: 'Places' },
+    { id: 'places-outro', module: 'Places' }
 ];
 const geneoTourModules = ['Projects', 'Family Tree', 'People', 'Geneograph', 'Albums', 'Archive', 'Notes', 'Places'];
 const geneoTourModuleIconNames = {
@@ -1354,10 +1354,11 @@ function geneoTourClose({ completed = false, offerRestore = true } = {})
     {
         const token = geneoTourRuntime.token;
         showActionToast({
-            message: t('Tour closed.'),
-            actions: [{ label: t('Resume tour'),
+            message: tourText('closed'),
+            actions: [{ label: tourText('resume'),
                 onClick: () => geneoTourResume({ index, history, origin, token }) }],
-            duration: 9000
+            duration: 9000,
+            translated: true
         });
     }
 }
@@ -1394,25 +1395,25 @@ function geneoTourOnKeydown(event)
     event.stopPropagation();
 }
 
+function tourText(key, options)
+{
+    return i18nT('tour:' + key, options);
+}
+
+// Step copy lives in the tour catalog under steps.<step id>; the welcome and
+// finish cards use steps.welcome and steps.finish.
 function geneoTourCardCopy()
 {
     const index = geneoTourRuntime.index;
     const step = geneoTourSteps[index];
     const copyId = index < 0 ? 'welcome' : index >= geneoTourSteps.length ? 'finish' : step.id;
-    const russian = state.language === 'ru' ? RU_TOUR_CARD_COPY[copyId] : null;
-    const title = russian?.title || (index < 0 ? 'Explore a family story'
-        : index >= geneoTourSteps.length ? 'Explore on your own' : step.title);
-    let body = russian?.body || (index < 0
-        ? 'Follow a sample family through eight connected modules. You can skip to any module by clicking on the module name at the top of the tour card.'
-        : index >= geneoTourSteps.length
-            ? 'The tour is complete. Now explore the demo at your own pace and try the features you’ve just seen.'
-            : step.body);
+    const title = tourText(`steps.${copyId}.title`);
+    let body = tourText(`steps.${copyId}.body`);
     if (step?.id === 'places-add-map' && placesMapRuntime.mode !== 'add')
-        body = t(!placesMapAdapter.supportedProtocol() || placesMapRuntime.status === 'unavailable'
-            ? 'Interactive mapping is unavailable here. Use the place editor to enter coordinates manually.'
-            : 'Loading interactive map…');
+        body = tourText(!placesMapAdapter.supportedProtocol() || placesMapRuntime.status === 'unavailable'
+            ? 'places.mapUnavailable' : 'places.mapLoading');
     if (step?.id === 'places-add-create' && (!placesMapReady()))
-        body = t('Create place saves a new record. Map placement was unavailable, so the tour will not create one; manual coordinates remain available.');
+        body = tourText('places.createUnavailable');
     return { title, body };
 }
 
@@ -1459,17 +1460,17 @@ function geneoTourRefreshCopy()
     if (moduleName)
     {
         const currentModule = geneoTourSteps[geneoTourRuntime.index].module;
-        moduleName.textContent = geneoTourRuntime.index === 0 ? t('Browse modules') : t(currentModule);
+        moduleName.textContent = geneoTourRuntime.index === 0 ? tourText('browseModules') : appShellModuleLabel(currentModule);
         const browse = root.querySelector('[data-geneo-tour-action="browse-modules"]');
         browse.setAttribute('aria-label', geneoTourRuntime.index === 0
-            ? t('Browse modules') : `${t('Browse modules')}: ${t(currentModule)}`);
-        browse.title = t('Browse modules');
-        root.querySelector('[data-geneo-tour-map-title]').textContent = t('Browse modules');
-        root.querySelector('[data-geneo-tour-map-return]').textContent = t('Return to tour');
+            ? tourText('browseModules') : tourText('browseModulesCurrent', { module: appShellModuleLabel(currentModule) }));
+        browse.title = tourText('browseModules');
+        root.querySelector('[data-geneo-tour-map-title]').textContent = tourText('browseModules');
+        root.querySelector('[data-geneo-tour-map-return]').textContent = tourText('returnToTour');
         root.querySelectorAll('[data-geneo-tour-module]').forEach(button =>
         {
             const isCurrent = button.dataset.geneoTourModule === currentModule;
-            button.querySelector('.geneo-tour-map-name').textContent = t(button.dataset.geneoTourModule);
+            button.querySelector('.geneo-tour-map-name').textContent = appShellModuleLabel(button.dataset.geneoTourModule);
             button.classList.toggle('is-current', isCurrent);
             if (isCurrent) button.setAttribute('aria-current', 'step');
             else button.removeAttribute('aria-current');
@@ -1481,8 +1482,7 @@ function geneoTourRefreshCopy()
         const step = geneoTourSteps[geneoTourRuntime.index];
         const moduleSteps = geneoTourSteps.filter(candidate => candidate.module === step.module);
         const current = moduleSteps.indexOf(step) + 1;
-        progress.textContent = t('{current} of {total}')
-            .replace('{current}', current).replace('{total}', moduleSteps.length);
+        progress.textContent = tourText('progress', { current, total: moduleSteps.length });
         root.querySelector('.geneo-tour-progress-fill').style.width = (current / moduleSteps.length * 100) + '%';
     }
     root.querySelectorAll('[data-geneo-tour-label]').forEach(button =>
@@ -1491,10 +1491,10 @@ function geneoTourRefreshCopy()
         const currentModule = geneoTourSteps[geneoTourRuntime.index]?.module;
         const crossesModule = button.dataset.geneoTourAction === 'next'
             && nextModule && nextModule !== currentModule;
-        button.querySelector('[data-geneo-tour-action-text]').textContent = t(button.dataset.geneoTourLabel);
+        button.querySelector('[data-geneo-tour-action-text]').textContent = tourText(`actions.${button.dataset.geneoTourLabel}`);
         if (crossesModule)
         {
-            const destination = t('Continue to {module}').replace('{module}', t(nextModule));
+            const destination = tourText('continueTo', { module: appShellModuleLabel(nextModule) });
             button.setAttribute('aria-label', destination);
             button.title = destination;
         }
@@ -1504,7 +1504,7 @@ function geneoTourRefreshCopy()
             button.removeAttribute('title');
         }
     });
-    root.querySelector('.geneo-tour-close').setAttribute('aria-label', t('Skip tour'));
+    root.querySelector('.geneo-tour-close').setAttribute('aria-label', tourText('skip'));
     geneoTourQueuePosition();
 }
 
@@ -1628,13 +1628,14 @@ function geneoTourRenderOverlay(target = null)
     const centered = outerScreen || projectIntro;
     const actions = outerScreen
         ? index < 0
-            ? [['dismiss', 'Explore on my own'], ['start', 'Start tour']]
-            : [['restart', 'Start again'], ['finish', 'Explore the demo']]
-        : [['back', 'Back'], ['next', index === geneoTourSteps.length - 1 ? 'Finish tour' : 'Next']];
+            ? [['dismiss', 'exploreOnMyOwn'], ['start', 'start']]
+            : [['restart', 'restart'], ['finish', 'exploreDemo']]
+        : [['back', 'back'], ['next', index === geneoTourSteps.length - 1 ? 'finish' : 'next']];
     const arrow = '<span class="geneo-tour-arrow" aria-hidden="true">' + icon.arrow + '</span>';
     const root = document.createElement('div');
     root.className = `geneo-tour${centered ? ' is-centered' : ''}${index < 0 ? ' is-welcome' : ''}${index >= geneoTourSteps.length ? ' is-finish' : ''}${projectIntro ? ' is-project-intro' : ''}${geneoTourSteps[index]?.id === 'tour-navigation-intro' ? ' is-navigation-intro' : ''}${geneoTourSteps[index]?.id === 'places-routes' ? ' is-places-routes' : ''}${geneoTourSteps[index]?.id === 'places-filters' ? ' is-places-filters' : ''}${geneoTourSteps[index]?.id === 'places-add-map' ? ' is-places-add-map' : ''}${geneoTourSteps[index]?.id === 'places-add-modal' ? ' is-places-add-modal' : ''}${['tree-quick-edit-modal', 'geneograph-create-modal', 'albums-tag-person-modal', 'albums-add-to-album', 'archive-folder-modal', 'notes-add-events', 'places-add-modal', 'places-add-coordinates', 'places-add-create'].includes(geneoTourSteps[index]?.id) ? ' is-modal-stop' : ''}`;
     root.dataset.geneoTour = '';
+    root.setAttribute('data-i18n-migrated', '');
     root.innerHTML = `
         <div class="geneo-tour-scrim" data-geneo-tour-scrim></div>
         <div class="geneo-tour-scrim" data-geneo-tour-scrim></div>
@@ -1649,14 +1650,14 @@ function geneoTourRenderOverlay(target = null)
                 ${outerScreen ? '' : `<div class="geneo-tour-chapter"><button class="geneo-tour-browse" type="button" data-geneo-tour-action="browse-modules">${icon.grid}<span data-geneo-tour-module-name aria-live="polite"></span><span class="geneo-tour-browse-chevron" aria-hidden="true">${icon.chevron}</span></button></div>`}
                 ${outerScreen ? '' : '<h2 class="geneo-tour-map-title" id="geneoTourMapTitle" data-geneo-tour-map-title></h2>'}
                 ${outerScreen ? '' : '<div class="geneo-tour-progress"><span class="geneo-tour-progress-track" aria-hidden="true"><span class="geneo-tour-progress-fill"></span></span><span data-geneo-tour-progress></span></div>'}
-                <button class="geneo-tour-close" type="button" aria-label="${escapeHtml(t('Skip tour'))}" data-geneo-tour-action="skip">${icon.close}</button>
+                <button class="geneo-tour-close" type="button" aria-label="${escapeHtml(tourText('skip'))}" data-geneo-tour-action="skip">${icon.close}</button>
             </div>
             <div data-geneo-tour-step-view>
                 ${index < 0 ? `<div class="geneo-tour-welcome"><span class="geneo-tour-brand">${icon.logo}<strong>GeneoGraph</strong></span><div class="geneo-tour-cover" aria-hidden="true">${GENEO_TOUR_COVER_SVG}</div></div>` : ''}
                 <h2 id="geneoTourTitle" data-geneo-tour-title></h2>
                 <p id="geneoTourBody" data-geneo-tour-body></p>
-                <p class="geneo-tour-fallback" data-geneo-tour-fallback hidden>${escapeHtml(t('This part of the sample is unavailable. Continue to the next stop.'))}</p>
-                <div class="geneo-tour-actions">${actions.map(([action, label]) => `<button class="geneo-tour-action${['next', 'start', 'finish'].includes(action) ? ' is-primary' : ''}" type="button" data-geneo-tour-action="${action}" data-geneo-tour-label="${escapeHtml(label)}">${action === 'back' ? arrow : ''}<span data-geneo-tour-action-text></span>${label === 'Next' ? arrow : ''}</button>`).join('')}</div>
+                <p class="geneo-tour-fallback" data-geneo-tour-fallback hidden>${escapeHtml(tourText('fallback'))}</p>
+                <div class="geneo-tour-actions">${actions.map(([action, label]) => `<button class="geneo-tour-action${['next', 'start', 'finish'].includes(action) ? ' is-primary' : ''}" type="button" data-geneo-tour-action="${action}" data-geneo-tour-label="${escapeHtml(label)}">${action === 'back' ? arrow : ''}<span data-geneo-tour-action-text></span>${label === 'next' ? arrow : ''}</button>`).join('')}</div>
             </div>
             ${outerScreen ? '' : `<div class="geneo-tour-map" data-geneo-tour-map-view hidden><div class="geneo-tour-map-list">${geneoTourModules.map(module => `<button type="button" data-geneo-tour-module="${escapeHtml(module)}"><span class="geneo-tour-map-icon" aria-hidden="true">${icon[geneoTourModuleIconNames[module]]}</span><span class="geneo-tour-map-name"></span><span class="geneo-tour-map-current" aria-hidden="true">${icon.check}</span></button>`).join('')}</div><button class="geneo-tour-map-return" type="button" data-geneo-tour-action="return-to-tour" data-geneo-tour-map-return></button></div>`}
         </section>`;

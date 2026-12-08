@@ -96,3 +96,10 @@ Checkpoint 1 and checkpoint 2 founder QA passed 2026-12-08.
 - [x] Give board file errors stable codes and export results a `messageKey`, so no caller compares English messages.
 - [x] Update the sync, board layout, PNG export, scene visibility, activity and i18n foundation tests; run the maintained suite, catalog check and build.
 - [ ] Founder QA (EN/RU): library sidebar and home (views, counts, empty states, search by translated title), collection chooser, create and edit collection (unchanged sample name stays localized; edited name stays as typed), board and collection menus, delete board and collection dialogs, board details and settings dialogs, add people to a board from Tree (status counts, toasts), sync review (rail statuses, filters, field labels, relationship values, errors and refresh, Apply toast), unlink dialog, export menu, `.ggboard` export and import (success, cancel and invalid-file toasts), image export dialog (size, warnings, errors), and switching language with each dialog open.
+
+## Product tour slice (#678)
+
+- [x] Add the `tour` namespace with step titles and bodies keyed by step id, the welcome and finish cards, action labels, module map, progress, Continue-to labels, Places map fallbacks and the Tour closed toast; mark the overlay `data-i18n-migrated`.
+- [x] Remove `RU_TOUR_CARD_COPY` and the tour-only legacy `RU_UI_TOUR` entries; display module names through `appShellModuleLabel`.
+- [x] Run the maintained suite, catalog check and build.
+- [ ] Founder QA (EN/RU): welcome and finish cards, every module's steps (titles, bodies, progress, Back/Next and Continue-to labels), Browse modules map and Return to tour, Skip tour, Tour closed toast and Resume tour, Places map fallback text when the map is unavailable, and switching language while the tour is open.
