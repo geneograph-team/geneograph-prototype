@@ -115,6 +115,14 @@ function commitPeopleSampleFieldAuthored(resolvedList)
     }
 }
 
+// Controls render the displayed text, so a session starts from the stored value;
+// the control value is only used for a field the record does not hold yet.
+function peopleStoredControlValue(record, kind, fieldPath, control)
+{
+    const stored = readSampleRecordField(record, fieldPath, kind);
+    return stored === '' || stored == null ? control.value : String(stored);
+}
+
 function bindPeopleFormRegionSessions(root, person)
 {
     if (!root || !person) return;
@@ -124,7 +132,7 @@ function bindPeopleFormRegionSessions(root, person)
         const kind = control.dataset.sampleKind || 'person';
         if (fieldPath)
         {
-            bindPeopleFormControlSession(control, kind, person, fieldPath, control.value);
+            bindPeopleFormControlSession(control, kind, person, fieldPath, peopleStoredControlValue(person, kind, fieldPath, control));
         }
     });
     root.querySelectorAll('[data-place-input]').forEach(input =>
@@ -139,7 +147,8 @@ function bindPeopleFormRegionSessions(root, person)
         const fieldPath = input.dataset.sampleField;
         if (fieldPath)
         {
-            bindPeopleFormControlSession(input, input.dataset.sampleKind || 'person', person, fieldPath, input.value);
+            const kind = input.dataset.sampleKind || 'person';
+            bindPeopleFormControlSession(input, kind, person, fieldPath, peopleStoredControlValue(person, kind, fieldPath, input));
         }
     });
 }

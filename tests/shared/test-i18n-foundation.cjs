@@ -1402,6 +1402,22 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     bundleCtx.markBuiltInSampleFieldAuthored(realSilver, 'names.first');
     assert.equal(bundleCtx.isUnchangedBuiltInSampleField('person', realSilver, 'names.first', 'p1'), false);
 
+    // People form controls render the displayed sample text; binding their sessions must
+    // still restore the stored English on an unchanged save in RU.
+    const peopleFormSrc = fs.readFileSync(path.join(root, 'src/modules/people/person-form-fields.js'), 'utf8');
+    vm.runInContext(peopleFormSrc.slice(peopleFormSrc.indexOf('const peopleLocalizedControlSessions'),
+        peopleFormSrc.indexOf('function peopleReadPlaceInput(')), bundleCtx, { filename: 'people-form-sessions.js' });
+    const pearlFirstRu = bundleCtx.localizedBuiltInSampleField('person', realPearl, 'names.first', { projectId: 'p1' });
+    assert.notEqual(pearlFirstRu, realPearl.names.first);
+    const pearlControl = { dataset: { sampleField: 'names.first' }, value: pearlFirstRu };
+    const pearlRoot = { querySelectorAll: selector => selector === '[data-sample-field]' ? [pearlControl] : [] };
+    bundleCtx.bindPeopleFormRegionSessions(pearlRoot, realPearl);
+    const pearlUnchanged = bundleCtx.readPeopleFormControl(pearlControl);
+    assert.equal(pearlUnchanged.value, realPearl.names.first, 'unchanged RU People form field keeps the stored English');
+    assert.equal(pearlUnchanged.changed, false);
+    pearlControl.value = 'Perla';
+    assert.deepEqual([bundleCtx.readPeopleFormControl(pearlControl).value, bundleCtx.readPeopleFormControl(pearlControl).changed], ['Perla', true]);
+
     // Archive (#671): folder paths and source fields show seed text in RU, keep the stored
     // English for search, and stop translating once the user edits them.
     const archiveSlice = (rel, from, to) =>
