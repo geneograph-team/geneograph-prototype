@@ -4092,7 +4092,7 @@ function renderGeneographImageCandidate(photo)
     const replacing =
         ['replace', 'avatar'].includes(state.geneoImagePicker.mode);
 
-    const title = geneoImageRecordName(photo);
+    const title = geneoImageRecordDisplayName(photo, null, true);
 
     const metadata = [
         photo.width && photo.height
@@ -4354,7 +4354,7 @@ function renderGeneographImageUploadPanel()
               ${albums.length ? `<select data-geneo-image-album aria-label="${escapeHtml(geneoText('imagePicker.chooseAlbum'))}"
                 ${picker.addUploadsToAlbum ? '' : 'hidden disabled'}>
                 <option value="">${escapeHtml(geneoText('imagePicker.chooseAlbum'))}</option>
-                ${albums.map(album => `<option value="${escapeHtml(album.id)}" ${picker.uploadAlbumId === album.id ? 'selected' : ''}>${escapeHtml(album.title || album.name || '')}</option>`).join('')}
+                ${albums.map(album => `<option value="${escapeHtml(album.id)}" ${picker.uploadAlbumId === album.id ? 'selected' : ''}>${escapeHtml(albumDisplayField(album, 'name'))}</option>`).join('')}
               </select>` : `<p>${escapeHtml(geneoText('imagePicker.createAlbumFirst'))}</p>`}
             </div>` : ''}
           </div>`;
@@ -4448,7 +4448,7 @@ function renderGeneographAddImageResults()
         ? String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))
         : picker.imageSort === 'date'
             ? String(formatPhotoDate(b)).localeCompare(String(formatPhotoDate(a)))
-            : geneoImageRecordName(a).localeCompare(geneoImageRecordName(b), state.language === 'ru' ? 'ru' : 'en'));
+            : geneoImageRecordDisplayName(a, null, true).localeCompare(geneoImageRecordDisplayName(b, null, true), state.language === 'ru' ? 'ru' : 'en'));
 
     if (!photos.length)
     {
@@ -4475,7 +4475,7 @@ function renderGeneographAddImageResults()
 
     return `<div class="rp-results rp-photo-grid">${photos.map(photo =>
     {
-        const title = geneoImageRecordName(photo);
+        const title = geneoImageRecordDisplayName(photo, null, true);
         const checked = selected.has(photo.id);
         const meta = picker.mode === 'avatar' && photo.id === getGeneographPerson(picker.personId)?.photoId
             ? geneoText('pickers.currentPhoto') : '';
@@ -4483,7 +4483,7 @@ function renderGeneographAddImageResults()
           ${single ? `<button type="button" class="rp-record-select" data-geneo-image-candidate="${escapeHtml(photo.id)}" aria-pressed="${checked}" aria-label="${escapeHtml(geneoText('imagePicker.use', { name: title }))}">` : '<label class="rp-record-select">'}
             <div class="rp-thumbnail">${renderPhotoThumbnail(photo, { label: title })}</div>
             <span class="rp-record-copy"><span class="rp-record-title"><strong title="${escapeHtml(title)}">${escapeHtml(title)}</strong></span>
-              ${photo.caption ? `<span class="rp-description">${escapeHtml(photo.caption)}</span>` : ''}
+              ${photoDisplayField(photo, 'caption') ? `<span class="rp-description">${escapeHtml(photoDisplayField(photo, 'caption'))}</span>` : ''}
               ${meta ? `<small title="${escapeHtml(meta)}">${escapeHtml(meta)}</small>` : ''}
             </span>
             ${single ? `<span class="rp-selection-mark" data-geneo-image-candidate-check aria-hidden="true">${icon.check}</span>` : `<input type="checkbox"
@@ -4529,12 +4529,12 @@ function renderGeneographAddImageModal({ focusSelector = '' } = {})
       </div>
       <nav class="rp-path" aria-label="${escapeHtml(i18nT('shared:picker.location'))}">
         <span class="rp-path-icon" aria-hidden="true">${icon.folder}</span>
-        <span aria-current="page">${view === 'upload' ? escapeHtml(i18nT('shared:mediaPicker.uploadPhotos')) : view === 'browse' ? escapeHtml(i18nT('shared:picker.browse')) : view === 'selected' ? escapeHtml(i18nT('people:directory.selected')) : escapeHtml(scope?.title || scope?.name || (i18nT('shared:mediaPicker.allPhotos')))}</span>
+        <span aria-current="page">${view === 'upload' ? escapeHtml(i18nT('shared:mediaPicker.uploadPhotos')) : view === 'browse' ? escapeHtml(i18nT('shared:picker.browse')) : view === 'selected' ? escapeHtml(i18nT('people:directory.selected')) : escapeHtml((scope && albumDisplayField(scope, 'name')) || i18nT('shared:mediaPicker.allPhotos'))}</span>
       </nav>
       <div class="rp-content" tabindex="-1">
         ${view === 'upload' ? renderGeneographImageUploadPanel()
             : view === 'browse' ? `<div class="rp-scopes"><button type="button" class="rp-scope" data-geneo-image-scope="">${icon.folder}<span>${escapeHtml(i18nT('shared:mediaPicker.allPhotos'))}</span>${icon.chevron}</button>
-                ${albums.map(album => `<button type="button" class="rp-scope" data-geneo-image-scope="${escapeHtml(album.id)}">${icon.folder}<span>${escapeHtml(album.title || album.name || '')}</span>${icon.chevron}</button>`).join('')}</div>`
+                ${albums.map(album => `<button type="button" class="rp-scope" data-geneo-image-scope="${escapeHtml(album.id)}">${icon.folder}<span>${escapeHtml(albumDisplayField(album, 'name'))}</span>${icon.chevron}</button>`).join('')}</div>`
             : `<div data-geneo-image-project-results>${renderGeneographAddImageResults()}</div>
                 ${view === 'selected' && picker.uploadDrafts.length && (!single || picker.sourceTab === 'upload') ? `<section class="geneo-image-selected-uploads">
                   <h3>${escapeHtml(geneoText('imagePicker.uploadedImages'))}</h3>

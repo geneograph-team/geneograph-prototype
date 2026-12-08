@@ -3037,16 +3037,6 @@ function geneoFilenameStem(filename)
         || 'Image';
 }
 
-function geneoImageRecordName(record)
-{
-    return String(
-        record?.title
-        || record?.displayName
-        || record?.filename
-        || ''
-    ).trim() || geneoText('node.image');
-}
-
 // Project photos display through the Albums owner; board uploads through board provenance.
 function geneoImageRecordDisplayName(record, board, projectPhoto)
 {
