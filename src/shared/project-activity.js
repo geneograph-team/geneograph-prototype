@@ -171,7 +171,11 @@ function resolveActivityLiveRecord(projectId, targetType, targetId)
     {
         const person = byProject(sampleData.people);
         if (!person) return { available: false, name: '' };
-        return { available: true, ...projectActivityPersonLabelInfo(person) };
+        // A provenance-checked sample translation from the shared display owner wins
+        // over the legacy whole-label dictionary lookup below.
+        const info = projectActivityPersonLabelInfo(person);
+        const displayName = info.labelKey ? '' : peopleDisplayPersonName(person);
+        return { available: true, ...info, displayName: displayName !== info.name ? displayName : '' };
     }
     if (targetType === 'photo')
     {
@@ -425,8 +429,8 @@ function groupProjectActivity(events = (typeof sampleData !== 'undefined' ? samp
         const rawLabel = live.name || event.labelSnapshot;
         const labelKey = live.available ? live.labelKey : event.labelSnapshotKey;
         const label = labelKey ? t(labelKey)
-            : rawLabel ? projectActivityDisplayLabel(rawLabel,
-                rawLabel === event.labelSnapshot ? event.provenance : 'session') : t('Untitled item');
+            : live.displayName || (rawLabel ? projectActivityDisplayLabel(rawLabel,
+                rawLabel === event.labelSnapshot ? event.provenance : 'session') : t('Untitled item'));
         const child = {
             targetId: event.targetId || '',
             targetType,

@@ -552,6 +552,12 @@ function createActivityTestContext(language = 'en')
         provenance: 'sample', occurredAt: '2026-05-01T12:00:00Z' });
     context.state.language = 'ru';
     assert.equal(context.groupProjectActivity()[0].items[0].label, 'Сильвер Вискерфильд');
+    // A live person localized by the shared display owner (seed provenance) is shown
+    // localized even when the legacy whole-label dictionary has no entry.
+    const ownerDisplay = context.peopleDisplayPersonName;
+    context.peopleDisplayPersonName = person => person.id === 'silver' ? 'Сильвер (владелец)' : ownerDisplay(person);
+    assert.equal(context.groupProjectActivity()[0].items[0].label, 'Сильвер (владелец)');
+    context.peopleDisplayPersonName = ownerDisplay;
     context.sampleData.people[0].names = { first: 'Luna', last: 'Purrington' };
     context.sampleData.projects[0].name = 'Silver Whiskerfield';
     assert.equal(context.groupProjectActivity()[0].items[0].label, 'Luna Purrington');
