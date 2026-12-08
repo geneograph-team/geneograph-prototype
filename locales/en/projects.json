@@ -4,5 +4,398 @@
       "parseTimeout": "The GEDCOM file took too long to parse.",
       "mappingTimeout": "The GEDCOM file took too long to map."
     }
+  },
+  "comingLater": "Coming later",
+  "status": {
+    "localProject": "Local project"
+  },
+  "fields": {
+    "name": "Project name",
+    "description": "Project description"
+  },
+  "sidebar": {
+    "tagline": "Family history workspace",
+    "navigation": "Navigation",
+    "project": "Project",
+    "overview": "Project overview",
+    "settings": "Project settings"
+  },
+  "library": {
+    "createTree": "Create family tree",
+    "importGedcom": "Import GEDCOM",
+    "openProject": "Open project",
+    "fileImportUnavailable": "File import is unavailable in this prototype.",
+    "tipTitle": "Tip of the day",
+    "tip": "Start a project to keep your family history and research together.",
+    "learnMore": "Learn more",
+    "learningCenterUnavailable": "Learning center is outside this prototype.",
+    "welcome": "Welcome back!",
+    "welcomeSubtitle": "Here you can create, open, and manage your family-history projects.",
+    "search": "Search projects",
+    "searchPlaceholder": "Search projects...",
+    "sort": "Sort projects",
+    "gridView": "Grid view",
+    "listView": "List view",
+    "searchResults": "Search results",
+    "allProjects": "All projects",
+    "visibleOfTotal": "{{visible}} of {{total}}",
+    "projectCount_one": "{{count}} project",
+    "projectCount_other": "{{count}} projects",
+    "emptyTitle": "No projects yet",
+    "emptyLine1": "Create a project",
+    "emptyLine2": "to begin your family-history workspace.",
+    "noMatches": "No projects match “{{query}}”",
+    "noMatchesHint": "Try another project name or clear the search.",
+    "clearSearch": "Clear search",
+    "createTreeHint": "Your family history and research, together.",
+    "chooseFile": "Choose file..."
+  },
+  "continue": {
+    "label": "Continue where you left off",
+    "action": "Continue"
+  },
+  "card": {
+    "open": "Open",
+    "openProject": "Open {{name}}",
+    "moreActions": "More actions for {{name}}"
+  },
+  "dates": {
+    "created": "Created {{date}}",
+    "modified": "Modified {{date}}",
+    "lastModified": "Last modified {{date}}",
+    "lastOpened": "Last opened {{date}}",
+    "unknown": "Unknown"
+  },
+  "nameEditor": {
+    "title": "Edit project name"
+  },
+  "hero": {
+    "actions": "Project actions",
+    "export": "Export project",
+    "exportPlaceholder": "Export project options will be defined in the Publish module.",
+    "delete": "Delete project"
+  },
+  "overview": {
+    "counts": {
+      "people_one": "{{count}} person",
+      "people_other": "{{count}} people",
+      "photos_one": "{{count}} photo",
+      "photos_other": "{{count}} photos",
+      "files_one": "{{count}} file",
+      "files_other": "{{count}} files",
+      "notes_one": "{{count}} note",
+      "notes_other": "{{count}} notes",
+      "places_one": "{{count}} place",
+      "places_other": "{{count}} places",
+      "sources_one": "{{count}} source",
+      "sources_other": "{{count}} sources"
+    },
+    "shortcuts": {
+      "familyTree": "Structured relationship canvas",
+      "people": "Browse and clean records",
+      "geneograph": "Visual research boards",
+      "albums": "Photos and albums",
+      "archive": "Files and sources",
+      "notes": "Capture research notes"
+    },
+    "importIntoProject": "Import GEDCOM into this project",
+    "comingSoon": "Coming soon"
+  },
+  "sync": {
+    "title": "Sync status",
+    "localTitle": "All files are stored locally",
+    "localMessage": "Your projects, photos, archive files, notes, and boards stay on this device.",
+    "enableHint": "Enable cloud sync to protect your files.",
+    "offlineTitle": "Offline project",
+    "offlineMessage": "Cloud sync is not available yet. This project has no cloud backup.",
+    "helpPlaceholder": "Cloud backup help is a placeholder for a later flow.",
+    "learnMore": "Learn more about cloud backup"
+  },
+  "insights": {
+    "title": "Project insights",
+    "review": {
+      "title": "Genealogical review",
+      "failedTitle": "Consistency check failed",
+      "failed": "Open Review center to retry.",
+      "checking": "Checking project records...",
+      "updating": "Updating results...",
+      "contradictionsTitle": "Contradictions",
+      "contradictions_one": "{{count}} contradiction requires review.",
+      "contradictions_other": "{{count}} contradictions require review.",
+      "warningsTitle": "Warnings",
+      "warnings_one": "{{count}} warning needs review.",
+      "warnings_other": "{{count}} warnings need review.",
+      "clearTitle": "No inconsistencies detected",
+      "clear": "No contradictions or warnings found across enabled rules.",
+      "clearWithQualifiers": "Enabled checks clear ({{qualifiers}}).",
+      "dismissed_one": "{{count}} dismissed",
+      "dismissed_other": "{{count}} dismissed",
+      "rulesDisabled_one": "{{count}} rule disabled",
+      "rulesDisabled_other": "{{count}} rules disabled"
+    },
+    "places": {
+      "title": "Place cleanup",
+      "needReview_one": "{{count}} place needs review.",
+      "needReview_other": "{{count}} places need review.",
+      "clearTitle": "No places needing review",
+      "clear": "All project places look consistent."
+    },
+    "photos": {
+      "title": "Unsorted photos",
+      "unsorted_one": "{{count}} photo is not assigned to an album.",
+      "unsorted_other": "{{count}} photos are not assigned to an album.",
+      "clearTitle": "No unsorted photos",
+      "clear": "All project photos are organized in albums."
+    }
+  },
+  "settings": {
+    "identity": {
+      "title": "Project identity"
+    },
+    "location": {
+      "title": "Project location",
+      "sampleProject": "Sample project",
+      "examplePath": "Example path only. Projects are not saved to folders in this demo.",
+      "lastBackup": "Last local backup",
+      "noBackup": "Not created yet",
+      "viewFolder": "View in folder",
+      "viewFolderUnavailable": "Opening a project folder is not available yet.",
+      "moveDemo": "Move project (demo)",
+      "moveUnavailable": "Project files cannot be moved in this demo. The path below is an example only.",
+      "createBackup": "Create local backup",
+      "backupUnavailable": "Creating a local backup is not available yet."
+    },
+    "cloud": {
+      "title": "Cloud sync"
+    },
+    "privacy": {
+      "title": "Data and privacy",
+      "livingProtection": "Living-person protection",
+      "on": "On",
+      "off": "Off",
+      "publishLiving": "Publish living people",
+      "hideByDefault": "Hide by default",
+      "anonymizeNames": "Anonymize names",
+      "includeWithWarning": "Include with warning",
+      "privateNotes": "Private notes in exports",
+      "excludeByDefault": "Exclude by default",
+      "dateFormat": "Date format"
+    },
+    "reset": "Reset changes",
+    "save": "Save changes",
+    "unsaved": {
+      "title": "Unsaved project settings",
+      "message": "Save your project settings before leaving?",
+      "keepEditing": "Keep editing",
+      "discard": "Discard and leave",
+      "save": "Save and leave"
+    }
+  },
+  "cover": {
+    "title": "Cover image",
+    "style": "Cover style",
+    "styles": {
+      "paper": "Archival paper",
+      "tree": "Family tree",
+      "goldenTree": "Ancestry",
+      "photo": "Photo"
+    },
+    "resetPosition": "Reset position",
+    "positionHint": "Drag to position cover; use arrow keys to adjust",
+    "modalDescription": "Choose the cover shown on this project card.",
+    "tooLarge": "This image is too large for a project cover (maximum 40 megapixels or 12,000 pixels per side).",
+    "cannotDisplay": "This image could not be displayed as a cover. Choose another photo.",
+    "invalidFile": "Choose a JPEG, PNG, or WebP image under 20 MB."
+  },
+  "coverPicker": {
+    "title": "Choose cover photo",
+    "description": "Select a project photo or upload a new image.",
+    "search": "Search photos",
+    "upload": "Upload new photo",
+    "addToAlbums": "Add to Albums",
+    "use": "Use photo",
+    "noMatches": "No matching photos.",
+    "empty": "No project photos yet. Use Upload new photo above to choose one."
+  },
+  "move": {
+    "title": "Move project",
+    "current": "Current location",
+    "new": "New location",
+    "note": "Moving a project would relocate the local project package and keep existing people, sources, photos, archive files, notes, boards, and settings together."
+  },
+  "menu": {
+    "rename": "Rename",
+    "updateCover": "Update cover",
+    "delete": "Delete"
+  },
+  "rename": {
+    "title": "Rename project",
+    "description": "Update the project name shown throughout GeneoGraph."
+  },
+  "delete": {
+    "title": "Delete project?",
+    "description": "Delete {{project}} and all people, relationships, media, and research records owned by this project.",
+    "warning": "This action cannot be undone."
+  },
+  "create": {
+    "title": "New project",
+    "description": "Start a new GeneoGraph project for a family line or research case.",
+    "namePlaceholder": "e.g. Whiskerfield Family History",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "Family line, location, archive focus, or research goal",
+    "submit": "Create project",
+    "nameRequired": "Project name is required."
+  },
+  "toasts": {
+    "nameEmpty": "Project name cannot be empty.",
+    "nameUpdated": "Project name updated.",
+    "settingsSaved": "Project settings saved.",
+    "chooseCoverPhoto": "Choose a cover photo before saving.",
+    "renamed": "Project renamed.",
+    "coverUpdated": "Project cover updated.",
+    "created": "Project created.",
+    "deleted": "Project deleted."
+  },
+  "activity": {
+    "title": "Recent activity",
+    "viewAll": "View all",
+    "empty": "No project activity yet",
+    "emptyHint": "Activity will appear as you add and edit project records.",
+    "deleted": "Deleted",
+    "unavailable": "Unavailable",
+    "showing": "Showing {{shown}} of {{total}}",
+    "showMore": "Show more",
+    "labels": {
+      "unknownFather": "Unknown father",
+      "unnamedPerson": "Unnamed person",
+      "untitledNote": "Untitled note",
+      "untitledItem": "Untitled item"
+    },
+    "gedcom": {
+      "title": "GEDCOM imported",
+      "imported": "Imported {{items}}",
+      "viewReport": "View GEDCOM import report"
+    },
+    "sync": {
+      "treeToBoard": "Tree synced to board",
+      "boardToTree": "Board synced to Tree",
+      "both": "Tree and Geneograph synced",
+      "open": "Open synced view"
+    },
+    "boardImport": {
+      "fallback": "Imported board"
+    },
+    "verbs": {
+      "added": "Added: {{items}}",
+      "created": "Created: {{items}}",
+      "updated": "Updated: {{items}}",
+      "renamed": "Renamed: {{items}}",
+      "linked": "Linked: {{items}}",
+      "unlinked": "Unlinked: {{items}}",
+      "merged": "Merged: {{items}}",
+      "duplicated": "Duplicated: {{items}}",
+      "imported": "Imported: {{items}}",
+      "deleted": "Deleted: {{items}}"
+    },
+    "titles": {
+      "projectUpdated": "Project updated",
+      "project": {
+        "created": "Project created",
+        "renamed": "Project renamed"
+      },
+      "person": {
+        "added": "Person added",
+        "updated": "Person updated",
+        "deleted": "Person deleted"
+      },
+      "photo": {
+        "added": "Photo added",
+        "updated": "Photo updated",
+        "linked": "Photo linked",
+        "unlinked": "Photo unlinked",
+        "deleted": "Photo deleted"
+      },
+      "album": {
+        "created": "Album created",
+        "renamed": "Album renamed",
+        "deleted": "Album deleted"
+      },
+      "archiveFile": {
+        "added": "Archive file added",
+        "updated": "Archive file updated",
+        "linked": "Archive file linked",
+        "unlinked": "Archive file unlinked",
+        "deleted": "Archive file deleted"
+      },
+      "archiveFolder": {
+        "created": "Archive folder created",
+        "renamed": "Archive folder renamed",
+        "deleted": "Archive folder deleted"
+      },
+      "source": {
+        "created": "Source created",
+        "updated": "Source updated",
+        "linked": "Source linked",
+        "unlinked": "Source unlinked",
+        "deleted": "Source deleted"
+      },
+      "note": {
+        "created": "Note created",
+        "updated": "Note updated",
+        "linked": "Note linked",
+        "unlinked": "Note unlinked",
+        "deleted": "Note deleted"
+      },
+      "noteCollection": {
+        "created": "Note collection created",
+        "renamed": "Note collection renamed",
+        "deleted": "Note collection deleted"
+      },
+      "place": {
+        "added": "Place added",
+        "updated": "Place updated",
+        "merged": "Place merged",
+        "deleted": "Place deleted"
+      },
+      "board": {
+        "created": "Board created",
+        "updated": "Board updated",
+        "imported": "Board imported",
+        "duplicated": "Board duplicated",
+        "renamed": "Board renamed",
+        "deleted": "Board deleted"
+      },
+      "boardCollection": {
+        "created": "Board collection created",
+        "renamed": "Board collection renamed",
+        "deleted": "Board collection deleted"
+      }
+    },
+    "units": {
+      "project_one": "{{count}} project",
+      "project_other": "{{count}} projects",
+      "person_one": "{{count}} person",
+      "person_other": "{{count}} people",
+      "photo_one": "{{count}} photo",
+      "photo_other": "{{count}} photos",
+      "album_one": "{{count}} album",
+      "album_other": "{{count}} albums",
+      "archiveFile_one": "{{count}} archive file",
+      "archiveFile_other": "{{count}} archive files",
+      "archiveFolder_one": "{{count}} archive folder",
+      "archiveFolder_other": "{{count}} archive folders",
+      "source_one": "{{count}} source",
+      "source_other": "{{count}} sources",
+      "note_one": "{{count}} note",
+      "note_other": "{{count}} notes",
+      "noteCollection_one": "{{count}} note collection",
+      "noteCollection_other": "{{count}} note collections",
+      "place_one": "{{count}} place",
+      "place_other": "{{count}} places",
+      "board_one": "{{count}} board",
+      "board_other": "{{count}} boards",
+      "boardCollection_one": "{{count}} board collection",
+      "boardCollection_other": "{{count}} board collections"
+    }
   }
 }

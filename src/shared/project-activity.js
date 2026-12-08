@@ -35,34 +35,18 @@ const PROJECT_ACTIVITY_CATEGORY_META = Object.freeze({
     'board-collection': Object.freeze({ module: 'Geneograph', tone: 'boards', iconKey: 'whiteboard' })
 });
 
-const PROJECT_ACTIVITY_RU_UNITS = Object.freeze({
-    project: Object.freeze({ one: 'проект', few: 'проекта', many: 'проектов', other: 'проекта' }),
-    person: Object.freeze({ one: 'человек', few: 'человека', many: 'человек', other: 'человека' }),
-    photo: Object.freeze({ one: 'фотография', few: 'фотографии', many: 'фотографий', other: 'фотографии' }),
-    album: Object.freeze({ one: 'альбом', few: 'альбома', many: 'альбомов', other: 'альбома' }),
-    'archive-file': Object.freeze({ one: 'файл архива', few: 'файла архива', many: 'файлов архива', other: 'файла архива' }),
-    'archive-folder': Object.freeze({ one: 'папка архива', few: 'папки архива', many: 'папок архива', other: 'папки архива' }),
-    source: Object.freeze({ one: 'источник', few: 'источника', many: 'источников', other: 'источника' }),
-    note: Object.freeze({ one: 'заметка', few: 'заметки', many: 'заметок', other: 'заметки' }),
-    'note-collection': Object.freeze({ one: 'коллекция заметок', few: 'коллекции заметок', many: 'коллекций заметок', other: 'коллекции заметок' }),
-    place: Object.freeze({ one: 'место', few: 'места', many: 'мест', other: 'места' }),
-    board: Object.freeze({ one: 'холст', few: 'холста', many: 'холстов', other: 'холста' }),
-    'board-collection': Object.freeze({ one: 'коллекция холстов', few: 'коллекции холстов', many: 'коллекций холстов', other: 'коллекции холстов' })
+// Interface keys (projects:activity.*) for categories and for generated labels stored
+// on activity events as labelSnapshotKey; the stored English values stay canonical.
+const PROJECT_ACTIVITY_CATEGORY_KEYS = Object.freeze({
+    project: 'project', person: 'person', photo: 'photo', album: 'album',
+    'archive-file': 'archiveFile', 'archive-folder': 'archiveFolder', source: 'source',
+    note: 'note', 'note-collection': 'noteCollection', place: 'place',
+    board: 'board', 'board-collection': 'boardCollection'
 });
-
-const PROJECT_ACTIVITY_EN_UNITS = Object.freeze({
-    project: ['project', 'projects'],
-    person: ['person', 'people'],
-    photo: ['photo', 'photos'],
-    album: ['album', 'albums'],
-    'archive-file': ['archive file', 'archive files'],
-    'archive-folder': ['archive folder', 'archive folders'],
-    source: ['source', 'sources'],
-    note: ['note', 'notes'],
-    'note-collection': ['note collection', 'note collections'],
-    place: ['place', 'places'],
-    board: ['board', 'boards'],
-    'board-collection': ['board collection', 'board collections']
+const PROJECT_ACTIVITY_LABEL_KEYS = Object.freeze({
+    'Unknown father': 'unknownFather',
+    'Unnamed person': 'unnamedPerson',
+    'Untitled note': 'untitledNote'
 });
 
 // Capture the authored sample project labels before session edits.
@@ -127,17 +111,14 @@ function projectActivityPersonLabelInfo(person)
 
 function projectActivityCategoryLabel(category, count)
 {
-    if (typeof state !== 'undefined' && state?.language === 'ru')
-    {
-        const forms = PROJECT_ACTIVITY_RU_UNITS[category] || PROJECT_ACTIVITY_RU_UNITS.person;
-        const rule = typeof RU_PLURAL_RULES_FORMATTER !== 'undefined'
-            ? RU_PLURAL_RULES_FORMATTER.select(count)
-            : (count % 10 === 1 && count % 100 !== 11 ? 'one'
-                : count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? 'few' : 'many');
-        return count + ' ' + (forms[rule] || forms.many);
-    }
-    const [singular, plural] = PROJECT_ACTIVITY_EN_UNITS[category] || ['item', 'items'];
-    return count + ' ' + (count === 1 ? singular : plural);
+    const key = PROJECT_ACTIVITY_CATEGORY_KEYS[category] || 'person';
+    return i18nT(`projects:activity.units.${key}`, { count });
+}
+
+function projectActivityGeneratedLabel(labelKey)
+{
+    const key = PROJECT_ACTIVITY_LABEL_KEYS[labelKey];
+    return key ? i18nT(`projects:activity.labels.${key}`) : String(labelKey || '');
 }
 
 function projectActivityDisplayLabel(label, provenance)
@@ -152,8 +133,22 @@ function projectActivityDisplayLabel(label, provenance)
 
 function projectActivityProjectName(projectId, name)
 {
+    const project = typeof sampleData === 'undefined' ? null
+        : (sampleData.projects || []).find(item => item && item.id === projectId);
+    // A live project's unchanged built-in name follows the interface language.
+    if (project && project.name === name && typeof localizedBuiltInSampleField === 'function')
+        return localizedBuiltInSampleField('project', project, 'name', { projectId }) || name;
     return projectActivityDisplayLabel(name,
         projectActivitySampleProjectNames.get(projectId) === name ? 'sample' : 'session');
+}
+
+// The shared display owner's text for a stored value when it differs (a provenance-checked
+// sample translation); empty otherwise. Boards keep the legacy label path until Geneograph.
+function projectActivityOwnerDisplay(storedValue, display)
+{
+    if (!storedValue) return '';
+    const value = display();
+    return value && value !== storedValue ? value : '';
 }
 
 function resolveActivityLiveRecord(projectId, targetType, targetId)
@@ -165,7 +160,9 @@ function resolveActivityLiveRecord(projectId, targetType, targetId)
     if (targetType === 'project')
     {
         const project = (sampleData.projects || []).find(item => item && item.id === targetId);
-        return project ? { available: true, name: project.name || project.id } : { available: false, name: '' };
+        return project ? { available: true, name: project.name || project.id,
+            displayName: projectActivityOwnerDisplay(project.name, () => localizedBuiltInSampleField('project', project, 'name', { projectId: project.id })) }
+            : { available: false, name: '' };
     }
     if (targetType === 'person')
     {
@@ -180,44 +177,52 @@ function resolveActivityLiveRecord(projectId, targetType, targetId)
     if (targetType === 'photo')
     {
         const photo = byProject(sampleData.media);
-        return photo ? { available: true, name: photo.title || photo.filename || photo.id } : { available: false, name: '' };
+        return photo ? { available: true, name: photo.title || photo.filename || photo.id,
+            displayName: projectActivityOwnerDisplay(photo.title, () => photoDisplayTitle(photo)) } : { available: false, name: '' };
     }
     if (targetType === 'album')
     {
         const album = byProject(sampleData.albums);
-        return album ? { available: true, name: album.name || album.title || album.id } : { available: false, name: '' };
+        return album ? { available: true, name: album.name || album.title || album.id,
+            displayName: projectActivityOwnerDisplay(album.name, () => albumDisplayField(album, 'name')) } : { available: false, name: '' };
     }
     if (targetType === 'archive-file')
     {
         const file = (sampleData.archiveFiles || []).find(item =>
             item && !item.deleted && item.id === targetId && item.projectId === projectId);
-        return file ? { available: true, name: file.name || file.title || file.id } : { available: false, name: '' };
+        return file ? { available: true, name: file.name || file.title || file.id,
+            displayName: projectActivityOwnerDisplay(file.name, () => archiveFileDisplayField(file, 'name')) } : { available: false, name: '' };
     }
     if (targetType === 'archive-folder')
     {
         const folder = byProject(sampleData.archiveFolders);
-        return folder ? { available: true, name: folder.name || folder.title || folder.id } : { available: false, name: '' };
+        return folder ? { available: true, name: folder.name || folder.title || folder.id,
+            displayName: projectActivityOwnerDisplay(folder.name, () => archiveFolderDisplayName(folder)) } : { available: false, name: '' };
     }
     if (targetType === 'source')
     {
         const source = byProject(sampleData.sources);
-        return source ? { available: true, name: source.title || source.name || source.citation || source.id } : { available: false, name: '' };
+        return source ? { available: true, name: source.title || source.name || source.citation || source.id,
+            displayName: projectActivityOwnerDisplay(source.title, () => archiveSourceDisplayTitle(source)) } : { available: false, name: '' };
     }
     if (targetType === 'note')
     {
         const note = byProject(sampleData.notes);
         return note ? { available: true, name: note.title || 'Untitled note',
-            labelKey: note.title ? '' : 'Untitled note' } : { available: false, name: '' };
+            labelKey: note.title ? '' : 'Untitled note',
+            displayName: projectActivityOwnerDisplay(note.title, () => noteDisplayTitle(note)) } : { available: false, name: '' };
     }
     if (targetType === 'note-collection')
     {
         const collection = byProject(sampleData.noteCollections);
-        return collection ? { available: true, name: collection.name || collection.id } : { available: false, name: '' };
+        return collection ? { available: true, name: collection.name || collection.id,
+            displayName: projectActivityOwnerDisplay(collection.name, () => noteCollectionDisplayName(collection)) } : { available: false, name: '' };
     }
     if (targetType === 'place')
     {
         const place = byProject(sampleData.places);
-        return place ? { available: true, name: place.name || place.id } : { available: false, name: '' };
+        return place ? { available: true, name: place.name || place.id,
+            displayName: projectActivityOwnerDisplay(place.name, () => placeLocalizedDisplayText(place)) } : { available: false, name: '' };
     }
     if (targetType === 'board')
     {
@@ -428,9 +433,9 @@ function groupProjectActivity(events = (typeof sampleData !== 'undefined' ? samp
         const available = !isDeletedAction && live.available;
         const rawLabel = live.name || event.labelSnapshot;
         const labelKey = live.available ? live.labelKey : event.labelSnapshotKey;
-        const label = labelKey ? t(labelKey)
+        const label = labelKey ? projectActivityGeneratedLabel(labelKey)
             : live.displayName || (rawLabel ? projectActivityDisplayLabel(rawLabel,
-                rawLabel === event.labelSnapshot ? event.provenance : 'session') : t('Untitled item'));
+                rawLabel === event.labelSnapshot ? event.provenance : 'session') : i18nT('projects:activity.labels.untitledItem'));
         const child = {
             targetId: event.targetId || '',
             targetType,
@@ -475,38 +480,17 @@ function projectActivityTone(category, specialType = '')
 
 function formatActivitySingleTitle(category, action)
 {
-    const titles = {
-        project: { created: 'Project created', renamed: 'Project renamed' },
-        person: { added: 'Person added', updated: 'Person updated', deleted: 'Person deleted' },
-        photo: { added: 'Photo added', updated: 'Photo updated', linked: 'Photo linked', unlinked: 'Photo unlinked', deleted: 'Photo deleted' },
-        album: { created: 'Album created', renamed: 'Album renamed', deleted: 'Album deleted' },
-        'archive-file': { added: 'Archive file added', updated: 'Archive file updated', linked: 'Archive file linked', unlinked: 'Archive file unlinked', deleted: 'Archive file deleted' },
-        'archive-folder': { created: 'Archive folder created', renamed: 'Archive folder renamed', deleted: 'Archive folder deleted' },
-        source: { created: 'Source created', updated: 'Source updated', linked: 'Source linked', unlinked: 'Source unlinked', deleted: 'Source deleted' },
-        note: { created: 'Note created', updated: 'Note updated', linked: 'Note linked', unlinked: 'Note unlinked', deleted: 'Note deleted' },
-        'note-collection': { created: 'Note collection created', renamed: 'Note collection renamed', deleted: 'Note collection deleted' },
-        place: { added: 'Place added', updated: 'Place updated', merged: 'Place merged', deleted: 'Place deleted' },
-        board: { created: 'Board created', updated: 'Board updated', imported: 'Board imported', duplicated: 'Board duplicated', renamed: 'Board renamed', deleted: 'Board deleted' },
-        'board-collection': { created: 'Board collection created', renamed: 'Board collection renamed', deleted: 'Board collection deleted' }
-    };
-    return t(titles[category]?.[action] || 'Project updated');
+    const key = PROJECT_ACTIVITY_CATEGORY_KEYS[category];
+    return key && PROJECT_ACTIVITY_CATALOG[category]?.includes(action)
+        ? i18nT(`projects:activity.titles.${key}.${action}`)
+        : i18nT('projects:activity.titles.projectUpdated');
 }
 
-function formatActivityActionVerb(action)
+const PROJECT_ACTIVITY_VERBS = Object.freeze(['added', 'created', 'updated', 'renamed', 'linked', 'unlinked', 'merged', 'duplicated', 'imported', 'deleted']);
+
+function formatActivityActionVerb(action, items)
 {
-    const verbs = {
-        added: 'Added: {items}',
-        created: 'Created: {items}',
-        updated: 'Updated: {items}',
-        renamed: 'Renamed: {items}',
-        linked: 'Linked: {items}',
-        unlinked: 'Unlinked: {items}',
-        merged: 'Merged: {items}',
-        duplicated: 'Duplicated: {items}',
-        imported: 'Imported: {items}',
-        deleted: 'Deleted: {items}'
-    };
-    return verbs[action] || 'Updated: {items}';
+    return i18nT(`projects:activity.verbs.${PROJECT_ACTIVITY_VERBS.includes(action) ? action : 'updated'}`, { items });
 }
 
 function formatActivityGroupCopy(group)
@@ -520,11 +504,11 @@ function formatActivityGroupCopy(group)
         {
             const count = group.meta?.peopleCount;
             const summary = Number.isFinite(count)
-                ? t('Imported {count}').replace('{count}', projectActivityCategoryLabel('person', count))
-                : t('View GEDCOM import report');
+                ? i18nT('projects:activity.gedcom.imported', { items: projectActivityCategoryLabel('person', count) })
+                : i18nT('projects:activity.gedcom.viewReport');
             return {
-                title: t('GEDCOM imported'),
-                detail: group.available ? summary : `${summary} · ${t('Unavailable')}`,
+                title: i18nT('projects:activity.gedcom.title'),
+                detail: group.available ? summary : `${summary} · ${i18nT('projects:activity.unavailable')}`,
                 module: group.module,
                 tone,
                 iconSvg,
@@ -536,13 +520,13 @@ function formatActivityGroupCopy(group)
         if (group.specialType === 'tree-geneograph-sync')
         {
             const dir = group.meta?.direction;
-            const title = dir === 'tree-to-board' ? t('Tree synced to board')
-                : dir === 'board-to-tree' ? t('Board synced to Tree')
-                : t('Tree and Geneograph synced');
-            const detail = group.label || t('Open synced view');
+            const title = i18nT(dir === 'tree-to-board' ? 'projects:activity.sync.treeToBoard'
+                : dir === 'board-to-tree' ? 'projects:activity.sync.boardToTree'
+                : 'projects:activity.sync.both');
+            const detail = group.label || i18nT('projects:activity.sync.open');
             return {
                 title,
-                detail: group.available ? detail : `${detail} · ${t('Deleted')}`,
+                detail: group.available ? detail : `${detail} · ${i18nT('projects:activity.deleted')}`,
                 module: group.module,
                 tone,
                 iconSvg,
@@ -553,10 +537,10 @@ function formatActivityGroupCopy(group)
         }
         if (group.specialType === 'ggboard-import')
         {
-            const detail = group.label || t('Imported board');
+            const detail = group.label || i18nT('projects:activity.boardImport.fallback');
             return {
-                title: t('Board imported'),
-                detail: group.available ? detail : `${detail} · ${t('Deleted')}`,
+                title: i18nT('projects:activity.titles.board.imported'),
+                detail: group.available ? detail : `${detail} · ${i18nT('projects:activity.deleted')}`,
                 module: group.module,
                 tone,
                 iconSvg,
@@ -572,7 +556,8 @@ function formatActivityGroupCopy(group)
         const single = group.items[0];
         const title = formatActivitySingleTitle(group.category, group.action);
         const label = single?.label || '';
-        const detail = single?.available ? label : (label ? `${label} · ${t('Deleted')}` : t('Deleted'));
+        const deleted = i18nT('projects:activity.deleted');
+        const detail = single?.available ? label : (label ? `${label} · ${deleted}` : deleted);
         return {
             title,
             detail,
@@ -586,7 +571,7 @@ function formatActivityGroupCopy(group)
     }
 
     const itemsPhrase = projectActivityCategoryLabel(group.category, group.count);
-    const title = t(formatActivityActionVerb(group.action)).replace('{items}', itemsPhrase);
+    const title = formatActivityActionVerb(group.action, itemsPhrase);
     const previewNames = group.items.slice(0, 2).map(item => item.label).filter(Boolean).join(', ');
     const moreCount = group.count - 2;
     const detail = moreCount > 0 ? `${previewNames} +${moreCount}` : previewNames;

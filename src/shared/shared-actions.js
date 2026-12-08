@@ -88,40 +88,20 @@ function projectCreatedTimestamp(project)
     return Number.isFinite(timestamp) ? timestamp : Number.NEGATIVE_INFINITY;
 }
 
-function formatProjectCreated(
-    project,
-    prefix = 'Created'
-)
+// labelKey: created, modified or lastModified (projects:dates.*).
+function formatProjectDateLabel(timestamp, labelKey)
 {
-    const timestamp =
-        projectCreatedTimestamp(
-            project
-        );
-
-    return `${t(prefix)} ${
-        formatProjectDate(
-            timestamp,
-            t('Unknown')
-        )
-    }`;
+    return i18nT(`projects:dates.${labelKey}`, { date: formatProjectDate(timestamp, i18nT('projects:dates.unknown')) });
 }
 
-function formatProjectModified(
-    project,
-    prefix = 'Modified'
-)
+function formatProjectCreated(project, labelKey = 'created')
 {
-    const timestamp =
-        projectModifiedTimestamp(
-            project
-        );
+    return formatProjectDateLabel(projectCreatedTimestamp(project), labelKey);
+}
 
-    return `${t(prefix)} ${
-        formatProjectDate(
-            timestamp,
-            t('Unknown')
-        )
-    }`;
+function formatProjectModified(project, labelKey = 'modified')
+{
+    return formatProjectDateLabel(projectModifiedTimestamp(project), labelKey);
 }
 
 function touchProjectModified(project, domains)
@@ -276,9 +256,7 @@ async function prepareProjectCoverImage(source)
 
 function projectCoverValidationMessage(error)
 {
-    return t(error?.message === 'cover-too-large'
-        ? 'This image is too large for a project cover (maximum 40 megapixels or 12,000 pixels per side).'
-        : 'This image could not be displayed as a cover. Choose another photo.');
+    return i18nT(error?.message === 'cover-too-large' ? 'projects:cover.tooLarge' : 'projects:cover.cannotDisplay');
 }
 
 function projectHeroPreviewStyleAttribute(coverStyle, source, position)
@@ -532,10 +510,10 @@ function openProjectCoverPhotoPicker(projectId, { onSelect, nested = false, sele
     const renderGrid = () =>
     {
         const matches = photos().filter(photo =>
-            `${localizedDataFieldValue(photo.title || '')} ${photo.title || ''} ${photo.filename || ''}`
+            `${photoDisplayTitle(photo)} ${photo.title || ''} ${photo.filename || ''}`
                 .toLocaleLowerCase().includes(query.toLocaleLowerCase()));
         return matches.length ? matches.map(photo => {
-            const title = localizedDataFieldValue(photo.title || photo.filename);
+            const title = photoDisplayTitle(photo);
             return `
             <button type="button" class="project-cover-photo-item" data-cover-photo-id="${escapeHtml(photo.id)}"
                 aria-pressed="${String(chosen.photoId === photo.id && !chosen.uploadDraft)}"
@@ -543,32 +521,33 @@ function openProjectCoverPhotoPicker(projectId, { onSelect, nested = false, sele
                 ${renderPhotoThumbnail(photo, { label: title })}
                 <span>${escapeHtml(title)}</span>
             </button>`;
-        }).join('') : `<p class="project-cover-photo-empty">${escapeHtml(t(query ? 'No matching photos.' : 'No project photos yet. Use Upload new photo above to choose one.'))}</p>`;
+        }).join('') : `<p class="project-cover-photo-empty">${escapeHtml(i18nT(query ? 'projects:coverPicker.noMatches' : 'projects:coverPicker.empty'))}</p>`;
     };
 
-    (nested ? openNestedModal : openModal)(`<div class="modal project-cover-photo-modal" role="dialog" aria-modal="true" aria-labelledby="coverPhotoPickerTitle">
-        <div class="modal-header"><div><h2 id="coverPhotoPickerTitle">Choose cover photo</h2><p>Select a project photo or upload a new image.</p></div>
-            <button class="close-button" type="button" data-close aria-label="Close">${icon.close}</button></div>
+    const text = key => escapeHtml(i18nT(`projects:${key}`));
+    (nested ? openNestedModal : openModal)(`<div class="modal project-cover-photo-modal" role="dialog" aria-modal="true" aria-labelledby="coverPhotoPickerTitle" data-i18n-migrated>
+        <div class="modal-header"><div><h2 id="coverPhotoPickerTitle">${text('coverPicker.title')}</h2><p>${text('coverPicker.description')}</p></div>
+            <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
         <div class="project-cover-photo-body">
             <div class="project-cover-photo-preview-pane">
                 <div class="project-cover-photo-preview-wrap">
-                    <div class="project-cover-preview project-cover-photo-preview" data-cover-photo-preview role="group" aria-label="Drag to position cover; use arrow keys to adjust"></div>
-                    <button class="project-cover-reset" type="button" data-cover-photo-reset hidden>Reset position</button>
+                    <div class="project-cover-preview project-cover-photo-preview" data-cover-photo-preview role="group" aria-label="${text('cover.positionHint')}"></div>
+                    <button class="project-cover-reset" type="button" data-cover-photo-reset hidden>${text('cover.resetPosition')}</button>
                 </div>
             </div>
             <div class="project-cover-photo-library">
                 <div class="project-cover-photo-toolbar">
-                    <div class="app-search-field project-cover-photo-search">${icon.search}<input id="coverPhotoSearch" data-cover-photo-search type="search" placeholder="Search photos" aria-label="Search photos" autocomplete="off"></div>
-                    <button type="button" class="button secondary project-cover-photo-upload" data-cover-photo-upload>${icon.plus} Upload new photo</button>
+                    <div class="app-search-field project-cover-photo-search">${icon.search}<input id="coverPhotoSearch" data-cover-photo-search type="search" placeholder="${text('coverPicker.search')}" aria-label="${text('coverPicker.search')}" autocomplete="off"></div>
+                    <button type="button" class="button secondary project-cover-photo-upload" data-cover-photo-upload>${icon.plus} ${text('coverPicker.upload')}</button>
                 </div>
                 <div class="project-cover-photo-grid" data-cover-photo-grid>${renderGrid()}</div>
                 <input data-cover-photo-file type="file" accept="image/jpeg,image/png,image/webp" hidden>
-                <label class="project-cover-photo-albums" data-cover-photo-albums hidden><input type="checkbox" data-cover-photo-add-albums> Add to Albums</label>
+                <label class="project-cover-photo-albums" data-cover-photo-albums hidden><input type="checkbox" data-cover-photo-add-albums> ${text('coverPicker.addToAlbums')}</label>
                 <p class="project-cover-photo-error" data-cover-photo-error role="alert" hidden></p>
             </div>
         </div>
-        <div class="modal-footer"><button class="button secondary" type="button" data-close>Cancel</button>
-            <button class="button primary" type="button" data-cover-photo-confirm>Use photo</button></div>
+        <div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+            <button class="button primary" type="button" data-cover-photo-confirm>${text('coverPicker.use')}</button></div>
     </div>`);
 
     const modal = modalBackdrop.querySelector('.project-cover-photo-modal');
@@ -674,7 +653,7 @@ function openProjectCoverPhotoPicker(projectId, { onSelect, nested = false, sele
             verifiedSource = previousSource;
             error.textContent = !PHOTO_UPLOAD_ALLOWED_TYPES.includes(file.type)
                 || file.size > PHOTO_UPLOAD_MAX_BYTES
-                ? t('Choose a JPEG, PNG, or WebP image under 20 MB.')
+                ? i18nT('projects:cover.invalidFile')
                 : projectCoverValidationMessage(_error);
             error.hidden = false;
             refresh();
@@ -697,7 +676,7 @@ function openProjectCoverPhotoPicker(projectId, { onSelect, nested = false, sele
 function formatProjectCount(count)
 {
     const value = Number.isFinite(Number(count)) ? Number(count) : 0;
-    return `${value} ${value === 1 ? 'project' : 'projects'}`;
+    return i18nT('projects:library.projectCount', { count: value });
 }
 
 function projectModuleIcon(moduleName)
@@ -801,18 +780,9 @@ function resolveProjectContinuation()
     return { ...normalized, project, icon: projectModuleIcon(normalized.module) };
 }
 
-function formatContinuationOpenedAt(
-    value
-)
+function formatContinuationOpenedAt(value)
 {
-    return `${
-        t('Last opened')
-    } ${
-        formatProjectDate(
-            value,
-            t('Unknown')
-        )
-    }`;
+    return formatProjectDateLabel(value, 'lastOpened');
 }
 
 function resetProjectModuleState(projectId)
@@ -1298,14 +1268,15 @@ function openRenameProjectModal(projectId, anchor = null)
 {
     const project = sampleData.projects.find(item => item.id === projectId);
     if (!project) return;
+    const text = key => escapeHtml(i18nT(`projects:${key}`));
     const nameSession = createLocalizedFieldSession('project', project, 'name', { projectId: project.id });
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="renameProjectTitle">
-        <div class="modal-header"><div><h2 id="renameProjectTitle">Rename project</h2><p>Update the project name shown throughout GeneoGraph.</p></div><button class="close-button" type="button" data-close aria-label="Close">${icon.close}</button></div>
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="renameProjectTitle" data-i18n-migrated>
+        <div class="modal-header"><div><h2 id="renameProjectTitle">${text('rename.title')}</h2><p>${text('rename.description')}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
         <form id="renameProjectForm">
-          <div class="modal-body form-grid"><div class="field"><label for="renameProjectName">Project name</label><input id="renameProjectName" 
+          <div class="modal-body form-grid"><div class="field"><label for="renameProjectName">${text('fields.name')}</label><input id="renameProjectName"
             value="${escapeHtml(nameSession.displayedValue)}"
              autocomplete="off" required></div></div>
-          <div class="modal-footer"><button class="button secondary" type="button" data-close>Cancel</button><button class="button primary" type="submit">Save changes</button></div>
+          <div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button primary" type="submit">${text('settings.save')}</button></div>
         </form>
       </div>`);
     bindProjectActionModalReturnFocus(anchor);
@@ -1324,7 +1295,7 @@ function openRenameProjectModal(projectId, anchor = null)
         const name = resolvedName.value;
         if (!name)
         {
-            input?.setCustomValidity('Project name cannot be empty.');
+            input?.setCustomValidity(i18nT('projects:toasts.nameEmpty'));
             input?.reportValidity();
             return;
         }
@@ -1333,7 +1304,7 @@ function openRenameProjectModal(projectId, anchor = null)
         if (resolvedName.changed) markBuiltInSampleFieldAuthored(project, 'name');
         closeModal();
         renderStartup();
-        showToast('Project renamed.');
+        showToast(i18nT('projects:toasts.renamed'), { translated: true });
     });
 }
 
@@ -1367,30 +1338,26 @@ function openProjectCoverModal(
             selectedPosition
         );
 
+    const text = key => escapeHtml(i18nT(`projects:${key}`));
     openModal(`
         <div
           class="modal"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="projectCoverTitle">
+          aria-labelledby="projectCoverTitle"
+          data-i18n-migrated>
 
           <div class="modal-header">
             <div>
-              <h2 id="projectCoverTitle">
-                Update cover
-              </h2>
-
-              <p>
-                Choose the cover shown
-                on this project card.
-              </p>
+              <h2 id="projectCoverTitle">${text('menu.updateCover')}</h2>
+              <p>${text('cover.modalDescription')}</p>
             </div>
 
             <button
               class="close-button"
               type="button"
               data-close
-              aria-label="Close">
+              aria-label="${escapeHtml(i18nT('common:actions.close'))}">
               ${icon.close}
             </button>
           </div>
@@ -1409,11 +1376,7 @@ function openProjectCoverModal(
                     initialPreviewStyle
                 }"
               role="group"
-              aria-label="${
-                    escapeHtml(
-                        'Drag to position cover; use arrow keys to adjust'
-                    )
-                }">
+              aria-label="${text('cover.positionHint')}">
               
             </div>
 
@@ -1422,7 +1385,7 @@ function openProjectCoverModal(
             <div
               class="project-cover-options"
               role="group"
-              aria-label="Cover style">
+              aria-label="${text('cover.style')}">
               <button
                 class="project-cover-option ${
                     selectedCover === 'paper'
@@ -1436,7 +1399,7 @@ function openProjectCoverModal(
                         ? 'true'
                         : 'false'
                 }">
-                Archival paper
+                ${text('cover.styles.paper')}
               </button>
 
               <button
@@ -1452,7 +1415,7 @@ function openProjectCoverModal(
                         ? 'true'
                         : 'false'
                 }">
-                Family tree
+                ${text('cover.styles.tree')}
               </button>
 
               <button
@@ -1460,7 +1423,7 @@ function openProjectCoverModal(
                 type="button"
                 data-project-cover-choice="golden-tree"
                 aria-pressed="${selectedCover === 'golden-tree'}">
-                Ancestry
+                ${text('cover.styles.goldenTree')}
               </button>
 
               <button
@@ -1476,25 +1439,25 @@ function openProjectCoverModal(
                         ? 'true'
                         : 'false'
                 }">
-                Photo
+                ${text('cover.styles.photo')}
               </button>
             </div>
           </div>
 
           <div class="modal-footer">
-            <button class="project-cover-reset project-cover-modal-reset" type="button" data-project-cover-reset hidden>Reset position</button>
+            <button class="project-cover-reset project-cover-modal-reset" type="button" data-project-cover-reset hidden>${text('cover.resetPosition')}</button>
             <button
               class="button secondary"
               type="button"
               data-close>
-              Cancel
+              ${escapeHtml(i18nT('common:actions.cancel'))}
             </button>
 
             <button
               class="button primary"
               type="button"
               data-save-project-cover>
-              Save changes
+              ${text('settings.save')}
             </button>
           </div>
         </div>
@@ -1632,9 +1595,7 @@ function openProjectCoverModal(
                 closeModal();
                 renderStartup();
 
-                showToast(
-                    'Project cover updated.'
-                );
+                showToast(i18nT('projects:toasts.coverUpdated'), { translated: true });
             }
         );
 }
@@ -1643,14 +1604,14 @@ function openDeleteProjectConfirm(projectId, anchor = null)
 {
     const project = sampleData.projects.find(item => item.id === projectId);
     if (!project) return;
-    const description = t('Delete {project} and all people, relationships, media, and research records owned by this project.')
-        .replace('{project}', escapeHtml(localizedBuiltInSampleField('project', project, 'name', { projectId: project.id })));
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteProjectTitle">
-        <div class="modal-header"><div><h2 id="deleteProjectTitle">Delete project?</h2><p data-i18n-skip>${description}</p></div><button class="close-button" type="button" data-close aria-label="Close">${icon.close}</button></div>
+    const text = key => escapeHtml(i18nT(`projects:${key}`));
+    const name = localizedBuiltInSampleField('project', project, 'name', { projectId: project.id }) || project.name;
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteProjectTitle" data-i18n-migrated>
+        <div class="modal-header"><div><h2 id="deleteProjectTitle">${text('delete.title')}</h2><p>${escapeHtml(i18nT('projects:delete.description', { project: name }))}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
         <div class="modal-body">
-          <p class="project-delete-warning">This action cannot be undone.</p>
+          <p class="project-delete-warning">${text('delete.warning')}</p>
         </div>
-        <div class="modal-footer"><button class="button secondary" type="button" data-close>Cancel</button><button class="button danger" type="button" data-confirm-project-delete>Delete project</button></div>
+        <div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button danger" type="button" data-confirm-project-delete>${text('hero.delete')}</button></div>
       </div>`);
     bindProjectActionModalReturnFocus(anchor);
     modalBackdrop.querySelector('[data-confirm-project-delete]')?.addEventListener('click', () => deleteProject(project.id));
@@ -1702,7 +1663,7 @@ function deleteProject(projectId)
 
     state.selectedProjectId = '';
     render();
-    showToast('Project deleted.');
+    showToast(i18nT('projects:toasts.deleted'), { translated: true });
     return true;
 }
 
@@ -1712,7 +1673,8 @@ function openProjectMenu(id, anchor)
     const menu = document.createElement('div');
     menu.className = 'menu-popover app-action-menu project-action-menu';
     menu.id = 'projectMenu';
-    menu.innerHTML = `<button type="button" data-action="rename">${escapeHtml(t('Rename'))}</button><button type="button" data-action="cover">${escapeHtml(t('Update cover'))}</button><button type="button" class="danger" data-action="delete">${escapeHtml(t('Delete'))}</button>`;
+    menu.dataset.i18nMigrated = '';
+    menu.innerHTML = `<button type="button" data-action="rename">${escapeHtml(i18nT('projects:menu.rename'))}</button><button type="button" data-action="cover">${escapeHtml(i18nT('projects:menu.updateCover'))}</button><button type="button" class="danger" data-action="delete">${escapeHtml(i18nT('projects:menu.delete'))}</button>`;
     document.body.appendChild(menu);
     positionAnchoredActionMenu(menu, anchor);
     menu.addEventListener('click', e =>
@@ -1726,6 +1688,7 @@ function openProjectMenu(id, anchor)
     });
     bindMenuLifecycle(anchor);
 }
+
 let menuLifecycleController = null;
 let menuLifecycleAnchor = null;
 let lastInteractionWasKeyboard = false;
@@ -2191,22 +2154,23 @@ function createBlankProject({ name, description = '' })
 
 function openCreateModal()
 {
+    const text = key => escapeHtml(i18nT(`projects:${key}`));
     openModal(`
-        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="createTitle">
-          <div class="modal-header"><div><h2 id="createTitle">New project</h2><p>Start a new GeneoGraph project for a family line or research case.</p></div><button class="close-button" type="button" data-close>${icon.close}</button></div>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="createTitle" data-i18n-migrated>
+          <div class="modal-header"><div><h2 id="createTitle">${text('create.title')}</h2><p>${text('create.description')}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
             <form id="createForm"><div class="modal-body form-grid">
               <div class="field">
-                <label for="projectName">Project name</label>
-                <input id="projectName" required placeholder="e.g. Whiskerfield Family History">
+                <label for="projectName">${text('fields.name')}</label>
+                <input id="projectName" required placeholder="${text('create.namePlaceholder')}">
               </div>
 
               <div class="field">
-                <label for="projectDesc">Description</label>
-                <textarea id="projectDesc" placeholder="Family line, location, archive focus, or research goal"></textarea>
+                <label for="projectDesc">${text('create.descriptionLabel')}</label>
+                <textarea id="projectDesc" placeholder="${text('create.descriptionPlaceholder')}"></textarea>
               </div>
 
             </div><div class="modal-footer">
-                <button class="button secondary" type="button" data-close>Cancel</button><button class="button primary" type="submit">Create project</button></div></form>
+                <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button primary" type="submit">${text('create.submit')}</button></div></form>
         </div>`);
     document.getElementById('projectName')?.focus({ preventScroll: true });
     const createForm = document.getElementById('createForm');
@@ -2221,7 +2185,7 @@ function openCreateModal()
         nameInput?.setCustomValidity('');
         if (!name)
         {
-            nameInput?.setCustomValidity(t('Project name is required.'));
+            nameInput?.setCustomValidity(i18nT('projects:create.nameRequired'));
             nameInput?.reportValidity();
             nameInput?.focus({ preventScroll: true });
             return;
@@ -2235,7 +2199,7 @@ function openCreateModal()
 
         closeModal({ force: true });
         activateProject(project.id, { moduleName: 'Projects' });
-        showToast('Project created.');
+        showToast(i18nT('projects:toasts.created'), { translated: true });
     });
 
     nameInput?.addEventListener('input', () =>
@@ -2954,27 +2918,16 @@ function closeModal(options = {})
     );
 }
 
-function bindToasts(
-    root
-)
+// data-toast-translated marks a toast message already rendered from the catalog.
+function bindToasts(root)
 {
-    root
-        .querySelectorAll(
-            '[data-toast]'
-        )
-        .forEach(button =>
+    root.querySelectorAll('[data-toast]').forEach(button =>
+    {
+        button.addEventListener('click', () =>
         {
-            button.addEventListener(
-                'click',
-                () =>
-                {
-                    showToast(
-                        button.dataset
-                            .toast
-                    );
-                }
-            );
+            showToast(button.dataset.toast, { translated: Object.hasOwn(button.dataset, 'toastTranslated') });
         });
+    });
 }
 
 function hideToast()

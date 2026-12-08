@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { loadI18nResources } = require('../shared/i18n-test-context.cjs');
 
 function readSrc(relPath)
 {
@@ -144,6 +145,16 @@ function createActivityTestContext(language = 'en')
         personDisplayName: id => typeof id === 'string'
             ? ([context.sampleData.people.find(p => p.id === id)?.names?.first, context.sampleData.people.find(p => p.id === id)?.names?.last].filter(Boolean).join(' ') || 'Unknown person')
             : 'Unknown person',
+        // Shared display owners: stored values (provenance-checked sample text is covered by their suites).
+        photoDisplayTitle: photo => photo.title || photo.filename || '',
+        albumDisplayField: (album, field) => album[field] || '',
+        archiveFileDisplayField: (file, field) => file[field] || '',
+        archiveFolderDisplayName: folder => folder.name || '',
+        archiveSourceDisplayTitle: source => source.title || '',
+        noteDisplayTitle: note => note.title || '',
+        noteCollectionDisplayName: collection => collection.name || '',
+        placeLocalizedDisplayText: place => place.name || '',
+        appShellModuleLabel: moduleName => moduleName,
         render() {}
     });
 
@@ -204,6 +215,10 @@ function createActivityTestContext(language = 'en')
 
     const load = relPath => vm.runInContext(readSrc(relPath), context, { filename: path.join(__dirname, '../../src', relPath) });
     const localizationScripts = [...readSrc('index.html').matchAll(/<script src="(localization\/[^"]+\.js)" defer><\/script>/g)];
+    // index.html loads the i18next adapter with the localization scripts; supply its library and catalogs.
+    context.i18next = require(path.join(__dirname, '../../node_modules/i18next'));
+    context.GENEO_I18N_RESOURCES = loadI18nResources();
+    context.globalThis = context;
     for (const [, file] of localizationScripts) load(file);
     return { context, calls, load };
 }
@@ -492,9 +507,10 @@ function createActivityTestContext(language = 'en')
                 if (!available) assert.match(copy.detail, /Недоступно|Удалено/);
                 if (meta.peopleCount) assert.match(copy.detail, /Импортировано 757 человек/);
             }
-    assert.equal(context.t('Untitled item'), 'Без названия');
-    assert.equal(context.t('Deleted'), 'Удалено');
-    assert.equal(context.t('Unknown father'), 'Неизвестный отец');
+    assert.equal(context.i18nT('projects:activity.labels.untitledItem'), 'Без названия');
+    assert.equal(context.i18nT('projects:activity.deleted'), 'Удалено');
+    assert.equal(context.projectActivityGeneratedLabel('Unknown father'), 'Неизвестный отец');
+    assert.equal(context.projectActivityGeneratedLabel('Untitled note'), 'Заметка без названия');
     assert.match(context.renderActivityRows(), /В проекте пока нет действий/);
     assert.match(context.renderStartupRecentActivityCard(), /В проекте пока нет действий/);
 
@@ -512,10 +528,17 @@ function createActivityTestContext(language = 'en')
         for (const [index, count] of counts.entries())
         {
             context.state.language = 'ru';
-            assert.equal(context.renderProjectOverviewCount(count, singular, plural), count + ' ' + ru[ruFormIndices[index]]);
+            assert.equal(context.renderProjectOverviewCount(count, plural), count + ' ' + ru[ruFormIndices[index]]);
             context.state.language = 'en';
-            assert.equal(context.renderProjectOverviewCount(count, singular, plural), count + ' ' + (count === 1 ? singular : plural));
+            assert.equal(context.renderProjectOverviewCount(count, plural), count + ' ' + (count === 1 ? singular : plural));
         }
+    // Hints card: plural-aware Review, Places and Albums copy in both languages.
+    context.state.language = 'ru';
+    assert.equal(context.i18nT('projects:insights.review.rulesDisabled', { count: 2 }), '2 правила отключены');
+    assert.equal(context.i18nT('projects:insights.photos.unsorted', { count: 5 }), '5 фотографий не добавлены ни в один альбом.');
+    assert.equal(context.i18nT('projects:insights.review.clearWithQualifiers', { qualifiers: '1 отклонено' }), 'Включённые проверки пройдены (1 отклонено).');
+    context.state.language = 'en';
+    assert.equal(context.i18nT('projects:insights.places.needReview', { count: 1 }), '1 place needs review.');
 
     // Generated unnamed-record labels translate, while identical authored names do not.
     context.state.language = 'ru';

@@ -806,20 +806,9 @@ function getProjectPeopleCount(
     ).length;
 }
 
-function formatProjectPeopleCount(
-    projectId
-)
+function formatProjectPeopleCount(projectId)
 {
-    const count =
-        getProjectPeopleCount(
-            projectId
-        );
-
-    return `${count} ${
-        count === 1
-            ? 'person'
-            : 'people'
-    }`;
+    return i18nT('projects:overview.counts.people', { count: getProjectPeopleCount(projectId) });
 }
 
 function getPerson(personId)

@@ -4,5 +4,448 @@
       "parseTimeout": "Превышено время разбора файла GEDCOM.",
       "mappingTimeout": "Превышено время преобразования записей GEDCOM."
     }
+  },
+  "comingLater": "Будет доступно позже",
+  "status": {
+    "localProject": "Локальный проект"
+  },
+  "fields": {
+    "name": "Название проекта",
+    "description": "Описание проекта"
+  },
+  "sidebar": {
+    "tagline": "Ваша семейная история",
+    "navigation": "Навигация",
+    "project": "Проект",
+    "overview": "Обзор проекта",
+    "settings": "Настройки проекта"
+  },
+  "library": {
+    "createTree": "Создать древо",
+    "importGedcom": "Импорт GEDCOM",
+    "openProject": "Открыть проект",
+    "fileImportUnavailable": "Импорт файлов недоступен в этом прототипе.",
+    "tipTitle": "Совет дня",
+    "tip": "Создайте проект, чтобы хранить семейную историю и исследования вместе.",
+    "learnMore": "Подробнее",
+    "learningCenterUnavailable": "Учебный центр не входит в этот прототип.",
+    "welcome": "С возвращением!",
+    "welcomeSubtitle": "Здесь можно создавать, открывать и управлять проектами по истории семьи.",
+    "search": "Поиск проектов",
+    "searchPlaceholder": "Поиск проектов...",
+    "sort": "Сортировка проектов",
+    "gridView": "Плитка",
+    "listView": "Список",
+    "searchResults": "Результаты поиска",
+    "allProjects": "Все проекты",
+    "emptyTitle": "Проектов пока нет",
+    "emptyLine1": "Создайте проект",
+    "emptyLine2": "чтобы начать работу с семейной историей.",
+    "noMatchesHint": "Попробуйте другое название проекта или очистите поиск.",
+    "clearSearch": "Очистить поиск",
+    "createTreeHint": "Семейная история и исследования в одном месте.",
+    "chooseFile": "Выбрать файл...",
+    "visibleOfTotal": "{{visible}} из {{total}}",
+    "projectCount_one": "{{count}} проект",
+    "projectCount_other": "{{count}} проекта",
+    "noMatches": "Нет проектов по запросу «{{query}}»",
+    "projectCount_few": "{{count}} проекта",
+    "projectCount_many": "{{count}} проектов"
+  },
+  "continue": {
+    "label": "Продолжить с последнего места",
+    "action": "Продолжить"
+  },
+  "card": {
+    "open": "Открыть",
+    "openProject": "Открыть {{name}}",
+    "moreActions": "Другие действия для {{name}}"
+  },
+  "dates": {
+    "unknown": "Неизвестно",
+    "created": "Создано {{date}}",
+    "modified": "Изменено {{date}}",
+    "lastModified": "Последнее изменение {{date}}",
+    "lastOpened": "Последнее открытие {{date}}"
+  },
+  "nameEditor": {
+    "title": "Изменить название проекта"
+  },
+  "hero": {
+    "actions": "Действия с проектом",
+    "export": "Экспорт проекта",
+    "exportPlaceholder": "Параметры экспорта проекта будут доступны в модуле «Публикация».",
+    "delete": "Удалить проект"
+  },
+  "overview": {
+    "shortcuts": {
+      "familyTree": "Структурированная схема родственных связей",
+      "people": "Просмотр и уточнение записей",
+      "geneograph": "Визуальные доски для исследований",
+      "albums": "Фотографии и альбомы",
+      "archive": "Файлы и источники",
+      "notes": "Сохраняйте исследовательские заметки"
+    },
+    "importIntoProject": "Импорт GEDCOM в этот проект",
+    "comingSoon": "Скоро появится",
+    "counts": {
+      "people_one": "{{count}} человек",
+      "people_other": "{{count}} человека",
+      "photos_one": "{{count}} фотография",
+      "photos_other": "{{count}} фотографии",
+      "files_one": "{{count}} файл",
+      "files_other": "{{count}} файла",
+      "notes_one": "{{count}} заметка",
+      "notes_other": "{{count}} заметки",
+      "places_one": "{{count}} место",
+      "places_other": "{{count}} места",
+      "sources_one": "{{count}} источник",
+      "sources_other": "{{count}} источника",
+      "people_few": "{{count}} человека",
+      "people_many": "{{count}} человек",
+      "photos_few": "{{count}} фотографии",
+      "photos_many": "{{count}} фотографий",
+      "files_few": "{{count}} файла",
+      "files_many": "{{count}} файлов",
+      "notes_few": "{{count}} заметки",
+      "notes_many": "{{count}} заметок",
+      "places_few": "{{count}} места",
+      "places_many": "{{count}} мест",
+      "sources_few": "{{count}} источника",
+      "sources_many": "{{count}} источников"
+    }
+  },
+  "sync": {
+    "title": "Синхронизация",
+    "localTitle": "Все файлы хранятся локально",
+    "localMessage": "Все проекты, фото и файлы хранятся на этом устройстве.",
+    "enableHint": "Включите облачную синхронизацию для дополнительной защиты файлов.",
+    "offlineTitle": "Синхронизация отключена",
+    "offlineMessage": "Облачная синхронизация пока недоступна. Резервной копии проекта в облаке нет.",
+    "helpPlaceholder": "Справка по облачному резервному копированию пока является заглушкой.",
+    "learnMore": "Подробнее об облачном копировании"
+  },
+  "insights": {
+    "title": "Подсказки по проекту",
+    "review": {
+      "title": "Генеалогическая проверка",
+      "failedTitle": "Ошибка проверки согласованности",
+      "failed": "Откройте Центр проверки для повтора.",
+      "checking": "Проверка записей проекта...",
+      "updating": "Обновление результатов...",
+      "contradictionsTitle": "Противоречия",
+      "warningsTitle": "Предупреждения",
+      "clearTitle": "Противоречий и предупреждений не найдено",
+      "contradictions_one": "{{count}} противоречие требует проверки.",
+      "contradictions_other": "{{count}} противоречия требуют проверки.",
+      "warnings_one": "{{count}} предупреждение требует проверки.",
+      "warnings_other": "{{count}} предупреждения требуют проверки.",
+      "clear": "Противоречий и предупреждений по включённым правилам не найдено.",
+      "clearWithQualifiers": "Включённые проверки пройдены ({{qualifiers}}).",
+      "dismissed_one": "{{count}} отклонено",
+      "dismissed_other": "{{count}} отклонено",
+      "rulesDisabled_one": "{{count}} правило отключено",
+      "rulesDisabled_other": "{{count}} правила отключены",
+      "contradictions_few": "{{count}} противоречия требуют проверки.",
+      "contradictions_many": "{{count}} противоречий требуют проверки.",
+      "warnings_few": "{{count}} предупреждения требуют проверки.",
+      "warnings_many": "{{count}} предупреждений требуют проверки.",
+      "dismissed_few": "{{count}} отклонено",
+      "dismissed_many": "{{count}} отклонено",
+      "rulesDisabled_few": "{{count}} правила отключены",
+      "rulesDisabled_many": "{{count}} правил отключено"
+    },
+    "places": {
+      "title": "Уточнение мест",
+      "clearTitle": "Нет мест, требующих проверки",
+      "clear": "Все места проекта согласованы.",
+      "needReview_one": "{{count}} место требует проверки.",
+      "needReview_other": "{{count}} места требуют проверки.",
+      "needReview_few": "{{count}} места требуют проверки.",
+      "needReview_many": "{{count}} мест требуют проверки."
+    },
+    "photos": {
+      "title": "Неразобранные фотографии",
+      "clearTitle": "Нет неразобранных фотографий",
+      "clear": "Все фотографии распределены по альбомам.",
+      "unsorted_one": "{{count}} фотография не добавлена ни в один альбом.",
+      "unsorted_other": "{{count}} фотографии не добавлены ни в один альбом.",
+      "unsorted_few": "{{count}} фотографии не добавлены ни в один альбом.",
+      "unsorted_many": "{{count}} фотографий не добавлены ни в один альбом."
+    }
+  },
+  "settings": {
+    "identity": {
+      "title": "Сведения о проекте"
+    },
+    "location": {
+      "title": "Расположение проекта",
+      "sampleProject": "Пример проекта",
+      "examplePath": "Это пример пути. В демоверсии файлы проектов не сохраняются в папки.",
+      "lastBackup": "Последняя локальная резервная копия",
+      "noBackup": "Ещё не создана",
+      "viewFolder": "Показать в папке",
+      "viewFolderUnavailable": "Открытие папки проекта пока недоступно.",
+      "moveDemo": "Переместить проект (демо)",
+      "moveUnavailable": "В этой демонстрации нельзя перемещать файлы проекта. Путь ниже приведён только для примера.",
+      "createBackup": "Создать локальную резервную копию",
+      "backupUnavailable": "Создание локальной резервной копии пока недоступно."
+    },
+    "cloud": {
+      "title": "Облачная синхронизация"
+    },
+    "privacy": {
+      "title": "Данные и конфиденциальность",
+      "livingProtection": "Защита данных живущих людей",
+      "on": "Включено",
+      "off": "Выключено",
+      "publishLiving": "Публикация данных живущих людей",
+      "hideByDefault": "Скрывать по умолчанию",
+      "anonymizeNames": "Анонимизировать имена",
+      "includeWithWarning": "Включать с предупреждением",
+      "privateNotes": "Личные заметки при экспорте",
+      "excludeByDefault": "Исключать по умолчанию",
+      "dateFormat": "Формат даты"
+    },
+    "reset": "Сбросить изменения",
+    "save": "Сохранить изменения",
+    "unsaved": {
+      "title": "Несохранённые настройки проекта",
+      "message": "Сохранить изменения в настройках проекта перед выходом?",
+      "keepEditing": "Продолжить редактирование",
+      "discard": "Не сохранять и выйти",
+      "save": "Сохранить и выйти"
+    }
+  },
+  "cover": {
+    "title": "Обложка",
+    "style": "Стиль обложки",
+    "styles": {
+      "paper": "Архивная бумага",
+      "tree": "Семейное древо",
+      "goldenTree": "Родословная",
+      "photo": "Фотография"
+    },
+    "resetPosition": "Сбросить положение",
+    "positionHint": "Перетащите обложку или используйте клавиши со стрелками для настройки положения",
+    "modalDescription": "Выберите обложку для карточки проекта.",
+    "tooLarge": "Изображение слишком большое для обложки проекта (не более 40 мегапикселей и 12 000 пикселей по стороне).",
+    "cannotDisplay": "Это изображение не удалось использовать для обложки. Выберите другое фото.",
+    "invalidFile": "Выберите изображение JPEG, PNG или WebP размером до 20 МБ."
+  },
+  "coverPicker": {
+    "title": "Выбрать фото обложки",
+    "description": "Выберите фото проекта или загрузите новое изображение.",
+    "search": "Поиск фотографий",
+    "upload": "Загрузить фото",
+    "addToAlbums": "Добавить в альбомы",
+    "use": "Использовать фото",
+    "noMatches": "Фотографии не найдены.",
+    "empty": "В проекте пока нет фотографий. Нажмите «Загрузить фото» выше, чтобы выбрать снимок."
+  },
+  "move": {
+    "title": "Переместить проект",
+    "current": "Текущее расположение",
+    "new": "Новое расположение",
+    "note": "При перемещении пакет проекта будет перенесён в новое место вместе со всеми людьми, источниками, фотографиями, архивными файлами, заметками, холстами и настройками."
+  },
+  "menu": {
+    "rename": "Переименовать",
+    "updateCover": "Изменить обложку",
+    "delete": "Удалить"
+  },
+  "rename": {
+    "title": "Переименовать проект",
+    "description": "Измените название проекта, отображаемое во всех разделах GeneoGraph."
+  },
+  "delete": {
+    "title": "Удалить проект?",
+    "warning": "Это действие невозможно отменить.",
+    "description": "Удалить проект {{project}} и все принадлежащие ему записи о людях, родственных связях, медиафайлах и исследованиях."
+  },
+  "create": {
+    "title": "Новый проект",
+    "description": "Создайте новый проект GeneoGraph для семейной линии или исследовательской задачи.",
+    "namePlaceholder": "Например, История семьи Вискерфильдов",
+    "descriptionLabel": "Описание",
+    "descriptionPlaceholder": "Семейная линия, место, архивное направление или цель исследования",
+    "submit": "Создать проект",
+    "nameRequired": "Укажите название проекта."
+  },
+  "toasts": {
+    "nameEmpty": "Название проекта не может быть пустым.",
+    "nameUpdated": "Название проекта обновлено.",
+    "settingsSaved": "Настройки проекта сохранены.",
+    "chooseCoverPhoto": "Перед сохранением выберите фотографию для обложки.",
+    "renamed": "Проект переименован.",
+    "coverUpdated": "Обложка проекта обновлена.",
+    "created": "Проект создан.",
+    "deleted": "Проект удалён."
+  },
+  "activity": {
+    "title": "Недавние действия",
+    "viewAll": "Показать все",
+    "empty": "В проекте пока нет действий",
+    "emptyHint": "Действия появятся после добавления и изменения записей проекта.",
+    "deleted": "Удалено",
+    "unavailable": "Недоступно",
+    "showMore": "Показать ещё",
+    "labels": {
+      "unknownFather": "Неизвестный отец",
+      "unnamedPerson": "Человек без имени",
+      "untitledNote": "Заметка без названия",
+      "untitledItem": "Без названия"
+    },
+    "gedcom": {
+      "title": "GEDCOM импортирован",
+      "viewReport": "Открыть отчёт об импорте GEDCOM",
+      "imported": "Импортировано {{items}}"
+    },
+    "sync": {
+      "treeToBoard": "Древо синхронизировано с холстом",
+      "boardToTree": "Холст синхронизирован с Древом",
+      "both": "Древо и Geneograph синхронизированы",
+      "open": "Открыть синхронизированный холст"
+    },
+    "boardImport": {
+      "fallback": "Импортированный холст"
+    },
+    "titles": {
+      "projectUpdated": "Проект обновлён",
+      "project": {
+        "created": "Проект создан",
+        "renamed": "Проект переименован"
+      },
+      "person": {
+        "added": "Человек добавлен",
+        "updated": "Данные человека обновлены",
+        "deleted": "Человек удалён"
+      },
+      "photo": {
+        "added": "Фотография добавлена",
+        "updated": "Фотография обновлена",
+        "linked": "Фотография связана",
+        "unlinked": "Связь с фотографией удалена",
+        "deleted": "Фотография удалена"
+      },
+      "album": {
+        "created": "Альбом создан",
+        "renamed": "Альбом переименован",
+        "deleted": "Альбом удалён"
+      },
+      "archiveFile": {
+        "added": "Файл архива добавлен",
+        "updated": "Файл архива обновлён",
+        "linked": "Архивный файл привязан",
+        "unlinked": "Связь с файлом архива удалена",
+        "deleted": "Файл архива удалён"
+      },
+      "archiveFolder": {
+        "created": "Папка архива создана",
+        "renamed": "Папка архива переименована",
+        "deleted": "Папка архива удалена"
+      },
+      "source": {
+        "created": "Источник создан",
+        "updated": "Источник обновлён",
+        "linked": "Источник связан",
+        "unlinked": "Связь с источником удалена",
+        "deleted": "Источник удалён"
+      },
+      "note": {
+        "created": "Заметка создана",
+        "updated": "Заметка обновлена",
+        "linked": "Заметка связана",
+        "unlinked": "Связь с заметкой удалена",
+        "deleted": "Заметка удалена"
+      },
+      "noteCollection": {
+        "created": "Коллекция заметок создана",
+        "renamed": "Коллекция заметок переименована",
+        "deleted": "Коллекция заметок удалена"
+      },
+      "place": {
+        "added": "Место добавлено",
+        "updated": "Место обновлено",
+        "merged": "Места объединены",
+        "deleted": "Место удалено"
+      },
+      "board": {
+        "created": "Холст создан",
+        "updated": "Холст обновлён",
+        "imported": "Холст импортирован",
+        "duplicated": "Холст дублирован",
+        "renamed": "Холст переименован",
+        "deleted": "Холст удалён"
+      },
+      "boardCollection": {
+        "created": "Коллекция холстов создана",
+        "renamed": "Коллекция холстов переименована",
+        "deleted": "Коллекция холстов удалена"
+      }
+    },
+    "units": {
+      "project_one": "{{count}} проект",
+      "project_other": "{{count}} проекта",
+      "person_one": "{{count}} человек",
+      "person_other": "{{count}} человека",
+      "photo_one": "{{count}} фотография",
+      "photo_other": "{{count}} фотографии",
+      "album_one": "{{count}} альбом",
+      "album_other": "{{count}} альбома",
+      "archiveFile_one": "{{count}} файл архива",
+      "archiveFile_other": "{{count}} файла архива",
+      "archiveFolder_one": "{{count}} папка архива",
+      "archiveFolder_other": "{{count}} папки архива",
+      "source_one": "{{count}} источник",
+      "source_other": "{{count}} источника",
+      "note_one": "{{count}} заметка",
+      "note_other": "{{count}} заметки",
+      "noteCollection_one": "{{count}} коллекция заметок",
+      "noteCollection_other": "{{count}} коллекции заметок",
+      "place_one": "{{count}} место",
+      "place_other": "{{count}} места",
+      "board_one": "{{count}} холст",
+      "board_other": "{{count}} холста",
+      "boardCollection_one": "{{count}} коллекция холстов",
+      "boardCollection_other": "{{count}} коллекции холстов",
+      "project_few": "{{count}} проекта",
+      "project_many": "{{count}} проектов",
+      "person_few": "{{count}} человека",
+      "person_many": "{{count}} человек",
+      "photo_few": "{{count}} фотографии",
+      "photo_many": "{{count}} фотографий",
+      "album_few": "{{count}} альбома",
+      "album_many": "{{count}} альбомов",
+      "archiveFile_few": "{{count}} файла архива",
+      "archiveFile_many": "{{count}} файлов архива",
+      "archiveFolder_few": "{{count}} папки архива",
+      "archiveFolder_many": "{{count}} папок архива",
+      "source_few": "{{count}} источника",
+      "source_many": "{{count}} источников",
+      "note_few": "{{count}} заметки",
+      "note_many": "{{count}} заметок",
+      "noteCollection_few": "{{count}} коллекции заметок",
+      "noteCollection_many": "{{count}} коллекций заметок",
+      "place_few": "{{count}} места",
+      "place_many": "{{count}} мест",
+      "board_few": "{{count}} холста",
+      "board_many": "{{count}} холстов",
+      "boardCollection_few": "{{count}} коллекции холстов",
+      "boardCollection_many": "{{count}} коллекций холстов"
+    },
+    "showing": "Показано {{shown}} из {{total}}",
+    "verbs": {
+      "added": "Добавлено: {{items}}",
+      "created": "Создано: {{items}}",
+      "updated": "Обновлено: {{items}}",
+      "renamed": "Переименовано: {{items}}",
+      "linked": "Связано: {{items}}",
+      "unlinked": "Отвязано: {{items}}",
+      "merged": "Объединено: {{items}}",
+      "duplicated": "Дублировано: {{items}}",
+      "imported": "Импортировано: {{items}}",
+      "deleted": "Удалено: {{items}}"
+    }
   }
 }

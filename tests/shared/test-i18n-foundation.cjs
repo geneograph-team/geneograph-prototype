@@ -765,6 +765,7 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
             createTreeWalker: () => ({ nextNode: () => false }),
             createElement: () => ({
                 style: {},
+                dataset: {},
                 className: '',
                 id: '',
                 innerHTML: '',
@@ -790,7 +791,8 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     for (const rel of scripts)
         vm.runInContext(fs.readFileSync(path.join(root, rel), 'utf8'), projCtx, { filename: rel });
     vm.runInContext(
-        projSrc.slice(projSrc.indexOf('function openProjectNameOverlay('), projSrc.indexOf('function renderProjectOverviewCount('))
+        projSrc.slice(projSrc.indexOf('function projectsText('), projSrc.indexOf('function renderProjectsLogoLockup('))
+        + '\n' + projSrc.slice(projSrc.indexOf('function openProjectNameOverlay('), projSrc.indexOf('function renderProjectOverviewCount('))
         + '\n' + projSrc.slice(projSrc.indexOf('let projectSettingsDraft = null;'), projSrc.indexOf('function openMoveProjectModal(')),
         projCtx,
         { filename: 'projects-view-settings.js' }
@@ -814,6 +816,11 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     assert.equal(p1.name, 'Whiskerfield Family Tree', 'cover-only save preserves canonical project name');
     assert.equal(p1.desc, 'Sample description', 'cover-only save preserves canonical project description');
     assert.equal(projCtx.isUnchangedBuiltInSampleField('project', p1, 'name', 'p1'), true);
+    // Projects display: sample name through provenance, generated status by key, authored values verbatim.
+    assert.equal(projCtx.projectDisplayField(p1, 'name'), 'Семейное древо Вискерфильдов');
+    assert.equal(projCtx.projectDisplayField(projCtx.sampleData.projects[1], 'name'), projCtx.sampleData.projects[1].name);
+    assert.equal(projCtx.projectStatusLabel('Local project'), 'Локальный проект');
+    assert.equal(projCtx.projectStatusLabel('Archive copy'), 'Archive copy');
 
     // Inline overlay on non-sample project preserves Tree verbatim (no Tree->History), and preserves localized p1 on unchanged save.
     const authoredProj = projCtx.sampleData.projects[1];
