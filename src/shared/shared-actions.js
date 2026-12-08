@@ -2730,14 +2730,14 @@ function openPersonPhotoDiscardConfirm()
         <div class="add-person-mini-card" role="alertdialog" aria-modal="true" aria-labelledby="personPhotoDiscardTitle">
           <div class="add-person-mini-head">
             <div>
-              <h3 id="personPhotoDiscardTitle">Discard photo changes?</h3>
-              <p>Your selected photo and crop adjustments will not be saved.</p>
+              <h3 id="personPhotoDiscardTitle">${escapeHtml(peopleText('editor.photoDiscardTitle'))}</h3>
+              <p>${escapeHtml(peopleText('editor.photoDiscardBody'))}</p>
             </div>
           </div>
 
           <div class="add-person-mini-footer">
-            <button class="button secondary" type="button" data-person-photo-continue-editing>Continue editing</button>
-            <button class="button danger" type="button" data-person-photo-discard>Discard changes</button>
+            <button class="button secondary" type="button" data-person-photo-continue-editing>${escapeHtml(peopleText('editor.continueEditing'))}</button>
+            <button class="button danger" type="button" data-person-photo-discard>${escapeHtml(peopleText('editor.discardChanges'))}</button>
           </div>
         </div>
       `;

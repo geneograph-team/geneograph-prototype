@@ -284,6 +284,8 @@
     "discardBody": "Unsaved changes to this person will be lost.",
     "continueEditing": "Continue editing",
     "discardChanges": "Discard changes",
+    "photoDiscardTitle": "Discard photo changes?",
+    "photoDiscardBody": "Your selected photo and crop adjustments will not be saved.",
     "identity": "Identity",
     "firstName": "First name",
     "middleNamePatronym": "Middle name / Patronym",
