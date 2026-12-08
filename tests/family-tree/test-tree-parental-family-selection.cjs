@@ -4,11 +4,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const ELK = require('elkjs/lib/elk.bundled.js');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
 
 const context = vm.createContext({ performance, document: { addEventListener() {} }, t: value => value, translateText: value => value,
     escapeHtml: value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
     clampNumber: (value, min, max) => Math.min(max, Math.max(min, value)) });
+installI18n(context, { provenance: false });
 for (const file of ['shared/relationships.js', 'modules/family-tree/relationships.js', 'core/state-tree-core.js',
     'modules/family-tree/tree-geometry.js', 'modules/family-tree/tree-elk-model.js',
     'modules/family-tree/tree-elk-layout.js', 'modules/family-tree/tree-renderer.js', 'modules/family-tree/tree-view.js'])

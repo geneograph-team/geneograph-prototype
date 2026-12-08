@@ -464,10 +464,10 @@ function updateTreeInspector(runtime, selected)
 {
     runtime.workspace.classList.toggle('inspector-collapsed', state.treeInspectorCollapsed);
     const button = runtime.shell.querySelector('[data-tree-person-picker]');
-    const name = selected?.name || '';
-    button.querySelector('.tree-control-name').textContent = translateText(name);
-    button.setAttribute('aria-label', t('Find person') + ': ' + translateText(name));
-    button.title = translateText(name);
+    const name = selected ? treePersonDisplayNames(selected).displayName : '';
+    button.querySelector('.tree-control-name').textContent = name;
+    button.setAttribute('aria-label', i18nT('tree:toolbar.findPersonNamed', { name }));
+    button.title = name;
     const previous = runtime.workspace.querySelector('.tree-inspector');
     const template = document.createElement('template');
     template.innerHTML = renderPersonSidebar(selected?.id, 'tree', selected).trim();

@@ -25,7 +25,7 @@ function updateTreeFullscreenButton()
     if (!button) return;
     const active = treeFullscreenRuntime.requested
         && document.fullscreenElement === document.documentElement;
-    const label = t(active ? 'Exit full screen' : 'Enter full screen');
+    const label = i18nT(active ? 'tree:canvas.exitFullScreen' : 'tree:canvas.enterFullScreen');
     button.setAttribute('aria-label', label);
     button.setAttribute('title', label);
     button.setAttribute('aria-pressed', String(active));
@@ -111,10 +111,11 @@ function openTreePersonPicker(anchor)
     picker.id = 'projectMenu';
     picker.className = 'menu-popover tree-person-picker';
     picker.setAttribute('role', 'dialog');
-    picker.setAttribute('aria-label', t('Find person'));
-    picker.innerHTML = `<div class="app-search-field tree-person-picker-search">${icon.search}<input type="search" placeholder="${escapeHtml(t('Find person'))}" aria-label="${escapeHtml(t('Find person'))}" aria-controls="treePersonPickerResults" aria-expanded="true" aria-autocomplete="list" role="combobox"></div><div class="tree-person-picker-results" id="treePersonPickerResults" role="listbox" aria-label="${escapeHtml(t('Search results'))}"></div>`;
+    picker.setAttribute('aria-label', i18nT('tree:toolbar.findPerson'));
+    picker.setAttribute('data-i18n-migrated', '');
+    picker.innerHTML = `<div class="app-search-field tree-person-picker-search">${icon.search}<input type="search" placeholder="${escapeHtml(i18nT('tree:toolbar.findPerson'))}" aria-label="${escapeHtml(i18nT('tree:toolbar.findPerson'))}" aria-controls="treePersonPickerResults" aria-expanded="true" aria-autocomplete="list" role="combobox"></div><div class="tree-person-picker-results" id="treePersonPickerResults" role="listbox" aria-label="${escapeHtml(i18nT('tree:toolbar.searchResults'))}"></div>`;
     document.body.appendChild(picker);
-    if (window.innerWidth <= 900) mountMobileChoiceSheet(picker, anchor, t('Find person'));
+    if (window.innerWidth <= 900) mountMobileChoiceSheet(picker, anchor, i18nT('tree:toolbar.findPerson'));
     else
     {
         const rect = anchor.getBoundingClientRect();
@@ -133,10 +134,9 @@ function openTreePersonPicker(anchor)
         results = treePersonPickerResults(query);
         activeIndex = -1;
         input.removeAttribute('aria-activedescendant');
-        const rows = results.map((person, index) => `<button id="treePersonPickerOption${index}" class="tree-recent-person" type="button" role="option" aria-selected="false" data-tree-picker-person="${escapeHtml(person.id)}">${renderPersonAvatar(person, 'small-avatar')}<span><strong>${escapeHtml(connectPersonName(person))}</strong><small>${escapeHtml(connectPersonLifeLine(person))}</small></span>${person.id === state.selectedPersonId ? `<span class="tree-recent-current" aria-label="${escapeHtml(t('Selected'))}">${icon.check}</span>` : ''}</button>`).join('');
-        list.innerHTML = `<div class="tree-recent-people-head">${escapeHtml(t(query ? 'Search results' : 'Recently selected people'))}</div>`
-            + (rows || `<div class="tree-recent-people-empty" role="status">${escapeHtml(t(query ? 'No matching people.' : 'No recently selected people'))}</div>`);
-        localizeUI(list, { suppressObserverReplay: true });
+        const rows = results.map((person, index) => `<button id="treePersonPickerOption${index}" class="tree-recent-person" type="button" role="option" aria-selected="false" data-tree-picker-person="${escapeHtml(person.id)}">${renderPersonAvatar(person, 'small-avatar')}<span><strong data-user-content>${escapeHtml(treePersonDisplayNames(person).displayName)}</strong><small>${escapeHtml(connectPersonLifeLine(person))}</small></span>${person.id === state.selectedPersonId ? `<span class="tree-recent-current" aria-label="${escapeHtml(i18nT('tree:toolbar.selected'))}">${icon.check}</span>` : ''}</button>`).join('');
+        list.innerHTML = `<div class="tree-recent-people-head">${escapeHtml(i18nT(query ? 'tree:toolbar.searchResults' : 'tree:toolbar.recentPeople'))}</div>`
+            + (rows || `<div class="tree-recent-people-empty" role="status">${escapeHtml(i18nT(query ? 'tree:toolbar.noMatchingPeople' : 'tree:toolbar.noRecentPeople'))}</div>`);
     };
     const choose = personId =>
     {
@@ -197,14 +197,14 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
         disposeTreeRenderer();
         main.innerHTML = `
           <div class="tree-shell tree-shell-empty">
-            <section class="tree-empty-state" aria-labelledby="treeEmptyTitle">
+            <section class="tree-empty-state" aria-labelledby="treeEmptyTitle" data-i18n-migrated>
               <div class="tree-empty-state-card">
                 <div class="tree-empty-state-icon" aria-hidden="true">${icon.tree}</div>
-                <h1 id="treeEmptyTitle">${escapeHtml(t('Start your family tree'))}</h1>
-                <p>${escapeHtml(t('Add the first person to begin building this project\'s family tree.'))}</p>
+                <h1 id="treeEmptyTitle">${escapeHtml(i18nT('tree:empty.title'))}</h1>
+                <p>${escapeHtml(i18nT('tree:empty.body'))}</p>
                 <button class="button primary" type="button" data-tree-add-first-person>
                   ${icon.plus}
-                  ${escapeHtml(t('Add first person'))}
+                  ${escapeHtml(i18nT('tree:empty.addFirstPerson'))}
                 </button>
               </div>
             </section>
@@ -231,8 +231,7 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
     const projection = readyProjection || treePerf.measure(trace, 'people', () => hydrateTreeProjection(topology, context));
     treePerf.count(trace, 'visiblePeople', projection.people.length);
     treePerf.count(trace, 'visibleFamilies', projection.families.length);
-    const familyPeopleCountLabel =
-        translateCountPhrase(formatProjectPeopleCount(treeProjectId));
+    const familyPeopleCountLabel = i18nT('tree:toolbar.peopleCount', { count: getProjectPeopleCount(treeProjectId) });
 
     if (!projection.people.some(person => person.id === state.selectedPersonId))
     {
@@ -250,6 +249,8 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
     }
 
     const treeLayout = treeElkLayoutForProjection(treeProjectId, projection, treeViewState, trace);
+    const selectedName = selected ? treePersonDisplayNames(selected).displayName : '';
+    const fullscreenLabel = i18nT(treeFullscreenRuntime.requested ? 'tree:canvas.exitFullScreen' : 'tree:canvas.enterFullScreen');
     const shellMarkup = () => `
         <div
           class="tree-shell"
@@ -288,26 +289,26 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
               ${TREE_GEOMETRY.focusControlHeight}px;
           ">
           <div class="tree-workspace ${state.treeInspectorCollapsed ? 'inspector-collapsed' : ''} ${treeViewState.colorFill !== false ? 'has-color-fill' : ''}">
-          <div class="tree-toolbar">
+          <div class="tree-toolbar" data-i18n-migrated>
             <div class="tree-toolbar-left">
-              <button class="tree-control tree-control-select" type="button" data-tree-person-picker aria-haspopup="dialog" aria-expanded="false" aria-label="${escapeHtml(t('Find person'))}: ${escapeHtml(selected?.name || '')}" title="${escapeHtml(selected?.name || '')}">
+              <button class="tree-control tree-control-select" type="button" data-tree-person-picker aria-haspopup="dialog" aria-expanded="false" aria-label="${escapeHtml(i18nT('tree:toolbar.findPersonNamed', { name: selectedName }))}" title="${escapeHtml(selectedName)}">
                 <span class="tree-control-focus-icon" aria-hidden="true">${icon.profile}</span>
-                <span class="tree-control-copy"><strong class="tree-control-name">${escapeHtml(selected?.name || '')}</strong><small class="tree-control-find">${icon.search}${escapeHtml(t('Find person'))}</small></span>
+                <span class="tree-control-copy"><strong class="tree-control-name" data-user-content>${escapeHtml(selectedName)}</strong><small class="tree-control-find">${icon.search}${escapeHtml(i18nT('tree:toolbar.findPerson'))}</small></span>
                 <span class="tree-control-chevron" aria-hidden="true">${icon.chevron}</span>
               </button>
-              <div class="view-modes" role="tablist" aria-label="${escapeHtml(t('Tree view mode'))}">
+              <div class="view-modes" role="tablist" aria-label="${escapeHtml(i18nT('tree:toolbar.viewMode'))}">
                 ${['vertical', 'horizontal', 'fan'].map((mode, index) =>
-                    `<button class="view-mode" type="button" role="tab" data-tree-view="${mode}" ${mode === 'fan' ? 'disabled' : ''}>${[icon.tree, icon.pedigreeView, icon.fanView][index]}<span>${escapeHtml(t(['Vertical', 'Horizontal', 'Fan'][index]))}</span></button>`).join('')}
+                    `<button class="view-mode" type="button" role="tab" data-tree-view="${mode}" ${mode === 'fan' ? 'disabled' : ''}>${[icon.tree, icon.pedigreeView, icon.fanView][index]}<span>${escapeHtml(i18nT(`tree:toolbar.${mode}`))}</span></button>`).join('')}
               </div>
             </div>
             <div class="tree-toolbar-right">
-              <label class="tree-view-mobile">${icon.tree}<select data-tree-orientation aria-label="${escapeHtml(t('Tree view mode'))}"><option value="vertical">${escapeHtml(t('Vertical'))}</option><option value="horizontal">${escapeHtml(t('Horizontal'))}</option><option disabled>${escapeHtml(t('Fan'))}</option></select>${icon.chevron}</label>
-              <span class="tree-people-status" role="status" aria-label="${escapeHtml(t('People in project'))}: ${escapeHtml(familyPeopleCountLabel)}" title="${escapeHtml(t('People in project'))}">${escapeHtml(familyPeopleCountLabel)}</span>
-              <button class="tree-icon-button tree-display-settings" type="button" data-tree-settings aria-label="${escapeHtml(t('Tree display settings'))}" title="${escapeHtml(t('Tree display settings'))}">${icon.slidersHorizontal}</button>
+              <label class="tree-view-mobile">${icon.tree}<select data-tree-orientation aria-label="${escapeHtml(i18nT('tree:toolbar.viewMode'))}"><option value="vertical">${escapeHtml(i18nT('tree:toolbar.vertical'))}</option><option value="horizontal">${escapeHtml(i18nT('tree:toolbar.horizontal'))}</option><option disabled>${escapeHtml(i18nT('tree:toolbar.fan'))}</option></select>${icon.chevron}</label>
+              <span class="tree-people-status" role="status" aria-label="${escapeHtml(i18nT('tree:toolbar.peopleInProjectCount', { label: familyPeopleCountLabel }))}" title="${escapeHtml(i18nT('tree:toolbar.peopleInProject'))}">${escapeHtml(familyPeopleCountLabel)}</span>
+              <button class="tree-icon-button tree-display-settings" type="button" data-tree-settings aria-label="${escapeHtml(i18nT('tree:toolbar.displaySettings'))}" title="${escapeHtml(i18nT('tree:toolbar.displaySettings'))}">${icon.slidersHorizontal}</button>
             </div>
           </div>
 
-            <section class="tree-canvas" tabindex="0" aria-label="Family tree canvas">
+            <section class="tree-canvas" tabindex="0" data-i18n-migrated aria-label="${escapeHtml(i18nT('tree:canvas.label'))}">
               <div class="tree-stage">
                 <svg class="tree-lines" aria-hidden="true"></svg>
                 <div data-tree-placeholders></div>
@@ -316,18 +317,18 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
               </div>
               <div class="tree-layout-status" role="status" hidden></div>
               <div class="tree-zoom">
-                <button class="zoom-button" type="button" data-zoom="out" aria-label="Zoom out">${icon.zoomOut}</button>
+                <button class="zoom-button" type="button" data-zoom="out" aria-label="${escapeHtml(i18nT('tree:canvas.zoomOut'))}">${icon.zoomOut}</button>
                 <div class="zoom-value">${Math.round(state.treeZoom)}%</div>
-                <button class="zoom-button" type="button" data-zoom="in" aria-label="Zoom in">${icon.zoomIn}</button>
-                <button class="zoom-button" type="button" data-zoom="fit" aria-label="Fit tree">${icon.home}</button>
-                <button class="zoom-button" type="button" data-tree-fullscreen aria-label="${escapeHtml(t(treeFullscreenRuntime.requested ? 'Exit full screen' : 'Enter full screen'))}" title="${escapeHtml(t(treeFullscreenRuntime.requested ? 'Exit full screen' : 'Enter full screen'))}" aria-pressed="${treeFullscreenRuntime.requested ? 'true' : 'false'}">${treeFullscreenRuntime.requested ? icon.fullscreenExit : icon.expand}</button>
+                <button class="zoom-button" type="button" data-zoom="in" aria-label="${escapeHtml(i18nT('tree:canvas.zoomIn'))}">${icon.zoomIn}</button>
+                <button class="zoom-button" type="button" data-zoom="fit" aria-label="${escapeHtml(i18nT('tree:canvas.fitTree'))}">${icon.home}</button>
+                <button class="zoom-button" type="button" data-tree-fullscreen aria-label="${escapeHtml(fullscreenLabel)}" title="${escapeHtml(fullscreenLabel)}" aria-pressed="${treeFullscreenRuntime.requested ? 'true' : 'false'}">${treeFullscreenRuntime.requested ? icon.fullscreenExit : icon.expand}</button>
               </div>
             </section>
           </div>
         </div>
       `;
     let runtime = treeRenderRuntime;
-    const mount = runtime?.projectId !== treeProjectId || !runtime.shell.isConnected;
+    const mount = runtime?.projectId !== treeProjectId || !runtime.shell.isConnected || runtime.language !== state.language;
     if (mount)
     {
         disposeTreeRenderer();
@@ -343,20 +344,15 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
         bindTreeViewport(runtime);
         bindTreeRenderer(runtime);
     }
-    else if (runtime.language !== state.language)
-    {
-        localizeUI(runtime.shell, { suppressObserverReplay: true });
-        updateTreeFullscreenButton();
-    }
     runtime.language = state.language;
     for (const button of runtime.shell.querySelectorAll('[data-tree-view]'))
     {
         const active = button.dataset.treeView === treeViewState.orientation;
         button.classList.toggle('active', active);
         button.setAttribute('aria-selected', String(active));
-        const label = { vertical: 'Vertical tree', horizontal: 'Horizontal tree', fan: 'Fan' }[button.dataset.treeView];
-        button.setAttribute('aria-label', t(label));
-        button.title = t(label);
+        const label = i18nT({ vertical: 'tree:toolbar.verticalTree', horizontal: 'tree:toolbar.horizontalTree', fan: 'tree:toolbar.fan' }[button.dataset.treeView]);
+        button.setAttribute('aria-label', label);
+        button.title = label;
     }
     runtime.shell.querySelector('[data-tree-orientation]').value = treeViewState.orientation;
     runtime.shell.querySelector('.tree-people-status').textContent = familyPeopleCountLabel;
@@ -377,14 +373,15 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
             const details = document.createElement('details');
             details.open = expanded;
             const summary = document.createElement('summary');
-            summary.textContent = t('Some relationships require review.') + ' (' + diagnostics.length + ')';
+            summary.textContent = i18nT('tree:layout.needsReview', { count: diagnostics.length });
             const list = document.createElement('ul');
             for (const diagnostic of diagnostics)
             {
                 const item = document.createElement('li');
                 const subject = document.createElement('strong');
-                subject.textContent = diagnostic.subject || t('Tree layout');
-                item.append(subject, document.createTextNode(' — ' + diagnostic.reason));
+                subject.textContent = treeLayoutDiagnosticSubject(diagnostic) || i18nT('tree:layout.treeLayout');
+                subject.setAttribute('data-user-content', '');
+                item.append(subject, document.createTextNode(' — ' + i18nT(`tree:layout.${diagnostic.reasonKey}`)));
                 if (diagnostic.technical)
                 {
                     const technical = document.createElement('small');
@@ -398,14 +395,14 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
         }
         else if (!status.hidden)
         {
-            status.textContent = t(treeElkRequest?.error ? 'ELK could not lay out this tree.' : 'Calculating tree layout…');
+            status.textContent = i18nT(treeElkRequest?.error ? 'tree:layout.failed' : 'tree:layout.calculating');
             if (treeElkRequest?.error)
             {
                 const retry = document.createElement('button');
                 retry.type = 'button';
                 retry.className = 'button secondary';
                 retry.dataset.treeRetryLayout = '';
-                retry.textContent = t('Retry');
+                retry.textContent = i18nT('tree:layout.retry');
                 status.append(retry);
             }
         }
@@ -526,14 +523,29 @@ function treePartnerConnectorClass(family)
 
 function renderTreeParentPlaceholder(placeholder, target = personById(placeholder.personId))
 {
-    const displayLabel = translateText(placeholder.label);
-    return `<button class="add-parent-card" type="button" style="left:${placeholder.x}px;top:${placeholder.y}px;--tree-placeholder-width:${placeholder.width}px;--tree-placeholder-height:${placeholder.height}px" data-person-id="${placeholder.personId}" data-add-relative="${placeholder.rel}" aria-label="${escapeHtml(placeholder.label)} for ${escapeHtml(target.name)}"><span><span class="add-plus">${icon.plus}</span><span class="add-label">${escapeHtml(displayLabel).replace(' ', '<br>')}</span></span></button>`;
+    const mother = placeholder.rel === 'mother';
+    const displayLabel = i18nT(mother ? 'tree:placeholder.addMother' : 'tree:placeholder.addFather');
+    const accessibleLabel = i18nT(mother ? 'tree:placeholder.addMotherFor' : 'tree:placeholder.addFatherFor',
+        { name: treePersonDisplayNames(target).displayName });
+    return `<button class="add-parent-card" type="button" style="left:${placeholder.x}px;top:${placeholder.y}px;--tree-placeholder-width:${placeholder.width}px;--tree-placeholder-height:${placeholder.height}px" data-person-id="${placeholder.personId}" data-add-relative="${placeholder.rel}" aria-label="${escapeHtml(accessibleLabel)}"><span><span class="add-plus">${icon.plus}</span><span class="add-label">${escapeHtml(displayLabel).replace(' ', '<br>')}</span></span></button>`;
+}
+
+// Diagnostics keep canonical subjects; names follow the current display language.
+function treeLayoutDiagnosticSubject(diagnostic)
+{
+    return diagnostic.subjects.map(subject =>
+    {
+        const person = personById(subject.personId);
+        const name = person ? treePersonDisplayNames(person).displayName : subject.personId;
+        if (!subject.placeholderRel) return name;
+        return i18nT(subject.placeholderRel === 'mother' ? 'tree:placeholder.addMother' : 'tree:placeholder.addFather') + ' — ' + name;
+    }).join(' / ');
 }
 
 function renderTreeParentalControl(control)
 {
     return `<button class="tree-parental-control" type="button" aria-haspopup="dialog" aria-expanded="false"
-        aria-label="${escapeHtml(t('Parental families'))}" data-tree-parental-occurrence="${escapeHtml(control.personId)}"
+        aria-label="${escapeHtml(i18nT('tree:parental.families'))}" data-tree-parental-occurrence="${escapeHtml(control.personId)}"
         style="left:${control.x}px;top:${control.y}px;width:${control.width}px;height:${control.height}px">+${control.alternatives.length - 1}</button>`;
 }
 
@@ -553,13 +565,14 @@ function openTreeParentalFamilies(anchor, runtime)
     picker.id = 'projectMenu';
     picker.className = 'menu-popover tree-parental-picker';
     picker.setAttribute('role', 'dialog');
-    picker.setAttribute('aria-label', t('Parental families'));
+    picker.setAttribute('aria-label', i18nT('tree:parental.families'));
+    picker.setAttribute('data-i18n-migrated', '');
     const row = (id, label, active = false) => `<button class="tree-parental-choice" type="button"
         data-parental-family="${escapeHtml(id)}"${active ? ' aria-current="true"' : ''}>
         <span>${escapeHtml(label)}</span>${active ? icon.check : ''}</button>`;
     picker.innerHTML = control.alternatives.map(family => row(family.id,
         treeParentalFamilyLabel(family, control.canonicalPersonId, [family.left, family.right]),
-        family.id === control.parentalFamily)).join('') + row('', t('Restore default parental family'));
+        family.id === control.parentalFamily)).join('') + row('', i18nT('tree:parental.restoreDefault'));
     document.body.appendChild(picker);
     const rect = anchor.getBoundingClientRect();
     const width = Math.min(360, window.innerWidth - 24);
@@ -624,13 +637,17 @@ function treePersonDisplayNames(person)
     const rawSuffix = normalizeNameSegment(names.suffix);
     const unnamed = !treeSampleNameFields.some(key => String(names[key] || '').trim());
     const raw = person.name || 'Unnamed person';
+    // Generated fallback names are UI text, not stored person names.
+    const unnamedLabel = !unnamed ? ''
+        : raw === 'Unnamed person' ? peopleText('directory.unnamedPerson')
+        : raw === 'Unknown father' ? peopleText('editor.unknownFather') : '';
     const localizeRu = isSample
         && typeof state !== 'undefined' && state?.language === 'ru'
         && typeof localizedBuiltInSampleField === 'function';
 
     if (!localizeRu)
     {
-        const displayName = unnamed && ['Unnamed person', 'Unknown father'].includes(raw) ? t(raw) : raw;
+        const displayName = unnamedLabel || raw;
         const compactName = person.compactName && person.compactName !== raw ? person.compactName : displayName;
         const family = rawLast || rawMaiden;
         const shortenedGiven = typeof sceneShortenGivenAndMiddle === 'function'
@@ -679,9 +696,8 @@ function treePersonDisplayNames(person)
     const composedDisplayName = core
         ? [prefix, shouldShowMaiden ? `${core} (${maiden})` : core, suffix].filter(Boolean).join(' ')
         : '';
-    const displayName = unnamed && ['Unnamed person', 'Unknown father'].includes(raw)
-        ? t(raw)
-        : (composedDisplayName || localizedBuiltInSampleField('person', person, 'fullName', { projectId: person.projectId }) || raw);
+    const displayName = unnamedLabel
+        || (composedDisplayName || localizedBuiltInSampleField('person', person, 'fullName', { projectId: person.projectId }) || raw);
     const compactName = displayName;
     const shortenedGiven = typeof sceneShortenGivenAndMiddle === 'function'
         ? sceneShortenGivenAndMiddle(given, middle)
@@ -709,10 +725,8 @@ function renderTreeFocusControl(control)
     const person = personById(control.canonicalPersonId || control.personId);
     if (!person) return '';
     const localizedName = treePersonDisplayNames(person).displayName;
-    const accessibleLabel = state.language === 'ru'
-        ? `Показать ветвь для ${localizedName}`
-        : `Focus branch for ${localizedName}`;
-    const visibleLabel = state.language === 'ru' ? 'Фокус' : 'Focus';
+    const accessibleLabel = i18nT('tree:card.focusBranch', { name: localizedName });
+    const visibleLabel = i18nT('tree:card.focus');
     return `<button class="tree-focus-control" type="button" style="left:${control.x}px;top:${control.y}px" data-tree-card-focus="${escapeHtml(person.id)}" data-i18n-skip aria-label="${escapeHtml(accessibleLabel)}">${icon.focus}<span>${visibleLabel}</span></button>`;
 }
 
@@ -826,24 +840,22 @@ function renderTreePersonCard(person)
         ? renderTreeNameWords(identityGiven) + ' ' + renderTreeNameWords(identitySurname, true)
         : renderTreeNameWords(identityName);
     const dates = treeCardDatePresentation(person.birthFact, person.deathFact, person.status, state.language);
-    const editLabel = state.language === 'ru' ? `Редактировать: ${displayName}` : `Edit ${displayName}`;
+    const editLabel = i18nT('tree:card.editNamed', { name: displayName });
     const label = repeated
-        ? `${displayName} (${state.language === 'ru' ? 'карточек в дереве' : 'cards in tree'}: ${person.occurrenceCount})`
+        ? i18nT('tree:card.occurrences', { name: displayName, count: person.occurrenceCount })
         : displayName;
     const count = String(person.occurrenceCount);
     const number = `×${escapeHtml(count)}`;
     const occurrenceBadge = collapsed && person.preferredContext
-        ? `<button type="button" class="tree-occurrence-badge" data-tree-expand-ancestry aria-label="${escapeHtml(t('Show ancestry here'))}" title="${escapeHtml(t('Show ancestry here'))}">${number}</button>`
-        : repeated ? `<span class="tree-occurrence-badge" ${person.hasParents && person.expanded ? `title="${escapeHtml(t('Ancestry shown here'))}"` : 'aria-hidden="true"'}>${number}</span>` : '';
+        ? `<button type="button" class="tree-occurrence-badge" data-tree-expand-ancestry aria-label="${escapeHtml(i18nT('tree:card.showAncestryHere'))}" title="${escapeHtml(i18nT('tree:card.showAncestryHere'))}">${number}</button>`
+        : repeated ? `<span class="tree-occurrence-badge" ${person.hasParents && person.expanded ? `title="${escapeHtml(i18nT('tree:card.ancestryShownHere'))}"` : 'aria-hidden="true"'}>${number}</span>` : '';
     const focusBadge = focused && primary
-        ? `<span class="tree-focus-badge" title="${escapeHtml(t('Focus person'))}" aria-hidden="true">${icon.treeFocusBadge}</span>` : '';
+        ? `<span class="tree-focus-badge" title="${escapeHtml(i18nT('tree:card.focusPerson'))}" aria-hidden="true">${icon.treeFocusBadge}</span>` : '';
     const centralPerson = typeof getPerson === 'function' ? getPerson(personId) || person : person;
     const hasPrimaryPhoto = Boolean(centralPerson?.primaryPhotoId && typeof getPhoto === 'function'
         && getPhoto(centralPerson.primaryPhotoId, { projectId: centralPerson.projectId }));
-    const photoActionLabel = t(hasPrimaryPhoto ? 'Change photo' : 'Add photo');
-    const photoActionAria = state.language === 'ru'
-        ? `${photoActionLabel}: ${displayName}`
-        : `${photoActionLabel} for ${displayName}`;
+    const photoActionLabel = i18nT(hasPrimaryPhoto ? 'tree:card.changePhoto' : 'tree:card.addPhoto');
+    const photoActionAria = i18nT(hasPrimaryPhoto ? 'tree:card.changePhotoFor' : 'tree:card.addPhotoFor', { name: displayName });
 
     return `
         <article
@@ -909,7 +921,7 @@ function renderTreePersonCard(person)
               class="card-action"
               type="button"
               data-card-edit="${escapeHtml(personId)}"
-              aria-label="${escapeHtml(editLabel)}" title="${escapeHtml(t('Edit'))}">
+              aria-label="${escapeHtml(editLabel)}" title="${escapeHtml(i18nT('tree:card.edit'))}">
 
               ${icon.edit}
             </button>
@@ -918,7 +930,7 @@ function renderTreePersonCard(person)
               class="card-action"
               type="button"
               data-card-add="relative"
-              aria-label="${escapeHtml(t('Add relative'))}" title="${escapeHtml(t('Add relative'))}">
+              aria-label="${escapeHtml(i18nT('tree:card.addRelative'))}" title="${escapeHtml(i18nT('tree:card.addRelative'))}">
 
               ${icon.plus}
             </button>

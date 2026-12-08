@@ -1,0 +1,76 @@
+{
+  "toolbar": {
+    "findPerson": "Find person",
+    "findPersonNamed": "Find person: {{name}}",
+    "selected": "Selected",
+    "searchResults": "Search results",
+    "recentPeople": "Recently selected people",
+    "noMatchingPeople": "No matching people.",
+    "noRecentPeople": "No recently selected people",
+    "viewMode": "Tree view mode",
+    "vertical": "Vertical",
+    "horizontal": "Horizontal",
+    "fan": "Fan",
+    "verticalTree": "Vertical tree",
+    "horizontalTree": "Horizontal tree",
+    "peopleInProject": "People in project",
+    "peopleInProjectCount": "People in project: {{label}}",
+    "displaySettings": "Tree display settings",
+    "peopleCount_one": "{{count}} person",
+    "peopleCount_other": "{{count}} people"
+  },
+  "canvas": {
+    "label": "Family tree canvas",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "fitTree": "Fit tree",
+    "enterFullScreen": "Enter full screen",
+    "exitFullScreen": "Exit full screen"
+  },
+  "empty": {
+    "title": "Start your family tree",
+    "body": "Add the first person to begin building this project's family tree.",
+    "addFirstPerson": "Add first person"
+  },
+  "layout": {
+    "needsReview": "Some relationships require review. ({{count}})",
+    "treeLayout": "Tree layout",
+    "failed": "ELK could not lay out this tree.",
+    "calculating": "Calculating tree layout…",
+    "retry": "Retry",
+    "orderNotAchieved": "Preferred parent or principal partner order was not achieved.",
+    "unsafeRelationship": "The layout could not safely position or connect this relationship.",
+    "coParentOverlap": "Overlapping or incomplete co-parent contexts were retained without splitting.",
+    "siblingOverlap": "Overlapping sibling or alternative parent contexts were retained without splitting."
+  },
+  "placeholder": {
+    "addFather": "Add father",
+    "addMother": "Add mother",
+    "addFatherFor": "Add father for {{name}}",
+    "addMotherFor": "Add mother for {{name}}"
+  },
+  "parental": {
+    "families": "Parental families",
+    "restoreDefault": "Restore default parental family"
+  },
+  "card": {
+    "focus": "Focus",
+    "focusBranch": "Focus branch for {{name}}",
+    "edit": "Edit",
+    "editNamed": "Edit {{name}}",
+    "addRelative": "Add relative",
+    "occurrences": "{{name}} (cards in tree: {{count}})",
+    "showAncestryHere": "Show ancestry here",
+    "ancestryShownHere": "Ancestry shown here",
+    "focusPerson": "Focus person",
+    "changePhoto": "Change photo",
+    "addPhoto": "Add photo",
+    "changePhotoFor": "Change photo: {{name}}",
+    "addPhotoFor": "Add photo for {{name}}"
+  },
+  "branch": {
+    "referenceDescendants": "Reference & descendants",
+    "slot": "Branch {{slot}}",
+    "neutral": "Neutral"
+  }
+}

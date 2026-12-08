@@ -1009,12 +1009,18 @@ function inspect(layout, peopleById, families)
             { id: 'record-c', name: 'Charlie' }],
         families: [{ id: 'household', left: 'record-a', right: 'record-b', children: ['record-c'] }]
     });
-    assert.equal(explanations[0].subject, 'Alice / Bob');
-    assert.equal(explanations[0].reason, 'Preferred parent or principal partner order was not achieved.');
-    assert.equal(explanations[1].subject, 'Alice / Bob / Charlie');
-    assert.equal(explanations[2].subject, '');
-    assert.equal(explanations[3].subject, 'Charlie');
-    assert.equal(explanations[4].subject, 'Alice / Bob / Charlie');
+    // Cached diagnostics hold canonical subjects and reason keys, never display text.
+    const subjectIds = item => Array.from(item.subjects, subject => subject.personId).join(' / ');
+    assert.equal(subjectIds(explanations[0]), 'record-a / record-b');
+    assert.equal(explanations[0].reasonKey, 'orderNotAchieved');
+    assert.equal(subjectIds(explanations[1]), 'record-a / record-b / record-c');
+    assert.equal(explanations[1].reasonKey, 'unsafeRelationship');
+    assert.equal(explanations[1].technical, 'Missing route: f0:child:p2');
+    assert.equal(subjectIds(explanations[2]), '');
+    assert.equal(subjectIds(explanations[3]), 'record-c');
+    assert.equal(explanations[3].reasonKey, 'coParentOverlap');
+    assert.equal(subjectIds(explanations[4]), 'record-a / record-b / record-c');
+    assert.equal(explanations[4].reasonKey, 'siblingOverlap');
 
     const reversal = principalOrderReversalCase();
     for (const direction of ['DOWN', 'RIGHT'])

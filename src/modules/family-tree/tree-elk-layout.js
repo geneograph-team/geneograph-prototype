@@ -166,7 +166,7 @@ function prepareElkTreeInput(projection, preferences, direction = 'DOWN', measur
             family.parents[rel === 'father' ? 'unshift' : 'push'](id);
             model.people.push({ id, width: treeParentPlaceholderWidth(roles.length, direction),
                 height: TREE_CARD_H,
-                placeholder: { personId: canonicalId, rel, label: rel === 'father' ? 'Add father' : 'Add mother' } });
+                placeholder: { personId: canonicalId, rel } });
         }
     }
     const minimum = Math.min(...generations.values());
@@ -174,23 +174,29 @@ function prepareElkTreeInput(projection, preferences, direction = 'DOWN', measur
     return model;
 }
 
-// Resolve anonymous layout IDs only in the application, never in the solver frame.
+// Resolve anonymous layout IDs to canonical subjects only in the application,
+// never in the solver frame. Text is resolved at display time so cached layouts
+// stay language-independent.
 function describeElkTreeDiagnostics(model, layout, projection)
 {
-    const canonical = new Map(projection.people.map(p => [p.id, p]));
+    const originalFamilies = new Map(projection.families.map(f => [f.id, f]));
     const occurrences = new Map(model.people.map(p => [p.id, p]));
     const families = new Map(model.families.map(f => [f.id, f]));
-    const originalFamilies = new Map(projection.families.map(f => [f.id, f]));
     const orderDetails = new Map((layout.orderDetails || []).map(d => [d.message, d]));
-    const name = id => canonical.get(id)?.name || canonical.get(id)?.compactName || id;
-    const label = id =>
+    const subject = id =>
     {
         const person = occurrences.get(id);
         if (person?.placeholder)
-            return t(person.placeholder.label) + ' — ' + translateText(name(person.placeholder.personId));
-        return person ? translateText(name(person.personId)) : translateText(name(id));
+            return { personId: person.placeholder.personId, placeholderRel: person.placeholder.rel };
+        return { personId: person ? person.personId : id };
     };
-    const subjects = ids => [...new Set(ids.map(label))].join(' / ');
+    const subjects = ids =>
+    {
+        const unique = new Map();
+        for (const item of ids.map(subject))
+            unique.set(item.personId + '|' + (item.placeholderRel || ''), item);
+        return [...unique.values()];
+    };
     const diagnostics = [];
     for (const message of layout.issues)
     {
@@ -204,9 +210,8 @@ function describeElkTreeDiagnostics(model, layout, projection)
             : person ? [person] : group ? layout.boxes.filter(b => b.x >= group.x && b.y >= group.y
                 && b.x + b.w <= group.x + group.w + .02 && b.y + b.h <= group.y + group.h + .02).map(b => b.id) : []);
         diagnostics.push({
-            subject: subjects(ids),
-            reason: t(order ? 'Preferred parent or principal partner order was not achieved.'
-                : 'The layout could not safely position or connect this relationship.'),
+            subjects: subjects(ids),
+            reasonKey: order ? 'orderNotAchieved' : 'unsafeRelationship',
             technical: order ? '' : message
         });
     }
@@ -215,9 +220,8 @@ function describeElkTreeDiagnostics(model, layout, projection)
         const family = originalFamilies.get(item.familyId);
         const ids = item.personId ? [item.personId] : family ? [family.left, family.right, ...family.children].filter(Boolean) : [];
         diagnostics.push({
-            subject: [...new Set(ids.map(id => translateText(name(id))))].join(' / '),
-            reason: t(item.personId ? 'Overlapping or incomplete co-parent contexts were retained without splitting.'
-                : 'Overlapping sibling or alternative parent contexts were retained without splitting.'),
+            subjects: [...new Set(ids)].map(personId => ({ personId })),
+            reasonKey: item.personId ? 'coParentOverlap' : 'siblingOverlap',
             technical: ''
         });
     }

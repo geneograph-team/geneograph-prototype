@@ -548,8 +548,8 @@ function paintTreeColors(runtime)
         card.style.setProperty('--tree-outline-detail-category', category(settings.outline, '-detail-outline'));
         card.dataset.branchSlot = slot || '';
         if (settings.fill === 'branch' || settings.outline === 'branch')
-            card.setAttribute('aria-description', slot === 'descendants' ? t('Reference & descendants')
-                : slot ? t('Branch') + ' ' + slot : t('Neutral'));
+            card.setAttribute('aria-description', slot === 'descendants' ? i18nT('tree:branch.referenceDescendants')
+                : slot ? i18nT('tree:branch.slot', { slot }) : i18nT('tree:branch.neutral'));
         else card.removeAttribute('aria-description');
     }
     for (const node of runtime.lines.children)

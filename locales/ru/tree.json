@@ -1,0 +1,78 @@
+{
+  "toolbar": {
+    "findPerson": "Найти человека",
+    "findPersonNamed": "Найти человека: {{name}}",
+    "selected": "Выбрано",
+    "searchResults": "Результаты поиска",
+    "recentPeople": "Недавно выбранные люди",
+    "noMatchingPeople": "Подходящие люди не найдены.",
+    "noRecentPeople": "Недавно выбранных людей нет",
+    "viewMode": "Режим отображения древа",
+    "vertical": "Вертикальное",
+    "horizontal": "Горизонтальное",
+    "fan": "Веер",
+    "verticalTree": "Вертикальное древо",
+    "horizontalTree": "Горизонтальное древо",
+    "peopleInProject": "Люди в проекте",
+    "peopleInProjectCount": "Люди в проекте: {{label}}",
+    "displaySettings": "Настройки отображения древа",
+    "peopleCount_one": "{{count}} человек",
+    "peopleCount_few": "{{count}} человека",
+    "peopleCount_many": "{{count}} человек",
+    "peopleCount_other": "{{count}} человека"
+  },
+  "canvas": {
+    "label": "Холст семейного древа",
+    "zoomOut": "Уменьшить масштаб",
+    "zoomIn": "Увеличить масштаб",
+    "fitTree": "Вместить древо",
+    "enterFullScreen": "На весь экран",
+    "exitFullScreen": "Выйти из полноэкранного режима"
+  },
+  "empty": {
+    "title": "Начните семейное древо",
+    "body": "Добавьте первого человека, чтобы начать семейное древо этого проекта.",
+    "addFirstPerson": "Добавить первого человека"
+  },
+  "layout": {
+    "needsReview": "Некоторые связи требуют проверки. ({{count}})",
+    "treeLayout": "Расположение древа",
+    "failed": "ELK не удалось построить это дерево.",
+    "calculating": "Вычисляем расположение дерева…",
+    "retry": "Повторить",
+    "orderNotAchieved": "Предпочтительный порядок родителей или основных партнёров не соблюдён.",
+    "unsafeRelationship": "Не удалось безопасно расположить или соединить участников этой связи.",
+    "coParentOverlap": "Пересекающиеся или неполные семейные контексты сохранены без разделения.",
+    "siblingOverlap": "Пересекающиеся ветви братьев и сестёр или альтернативные родительские связи сохранены без разделения."
+  },
+  "placeholder": {
+    "addFather": "Добавить отца",
+    "addMother": "Добавить мать",
+    "addFatherFor": "Добавить отца: {{name}}",
+    "addMotherFor": "Добавить мать: {{name}}"
+  },
+  "parental": {
+    "families": "Родительские семьи",
+    "restoreDefault": "Восстановить родительскую семью по умолчанию"
+  },
+  "card": {
+    "focus": "Фокус",
+    "focusBranch": "Показать ветвь для {{name}}",
+    "edit": "Изменить",
+    "editNamed": "Редактировать: {{name}}",
+    "addRelative": "Новый родственник",
+    "occurrences": "{{name}} (карточек в дереве: {{count}})",
+    "showAncestryHere": "Показать предков здесь",
+    "ancestryShownHere": "Предки показаны здесь",
+    "focusPerson": "Основной человек",
+    "changePhoto": "Изменить фотографию",
+    "addPhoto": "Добавить фотографию",
+    "changePhotoFor": "Изменить фотографию: {{name}}",
+    "addPhotoFor": "Добавить фотографию: {{name}}"
+  },
+  "branch": {
+    "referenceDescendants": "Исходная персона и потомки",
+    "slot": "Ветвь {{slot}}",
+    "neutral": "Нейтральный"
+  }
+}
