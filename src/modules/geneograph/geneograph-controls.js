@@ -21,14 +21,14 @@ function saveGeneographPartnerRelationship(editor)
     if (definition.hasEnd && !partnerRelationshipDateOrderIsValid(startDate, endDate))
     {
         setGenealogyDateFieldError(editor.querySelector('[data-genealogy-date-field="geneoRelationshipEndDate"]'),
-            'The relationship end date must be after or equal to the start date.');
+            peopleText('relationships.endDateAfterStart'));
         return false;
     }
     const beforeSnapshot = geneoSnapshot();
     const resolved = geneoRelationshipForFamily(family);
     if (!resolved.relationship)
     {
-        showToast('The relationship could not be updated.'); return false;
+        geneoToast('controls.relationshipNotUpdated'); return false;
     }
     const focusedId = editor.contains(document.activeElement) ? document.activeElement.id : '';
     geneoPushHistorySnapshot(beforeSnapshot);
@@ -89,10 +89,8 @@ function bindGeneographInspectorNameField(root = main)
                 );
 
             input.value =
-                localizedDataFieldValue(
-                    normalizeGeneographLayerName(
-                        entity?.name
-                    )
+                normalizeGeneographLayerName(
+                    entity?.name
                 );
 
             input.blur();
@@ -107,11 +105,7 @@ function bindGeneographInspectorNameField(root = main)
                 renameGeneographEntity(
                     entityType,
                     entityId,
-                    collectLocalizedDataFieldValue(
-                        event.target,
-                        event.target.dataset
-                            .geneoEntitySourceName
-                    )
+                    event.target.value
                 );
 
             if (!changed) return;
@@ -148,12 +142,12 @@ function bindGeneographNodeHeader(root = main)
             if (finished || input.hidden) return;
             finished = true;
             const originalName = normalizeGeneographLayerName(entity.name);
-            const displayedName = localizedDataFieldValue(originalName || (node ? geneoNodeTitle(node) : geneoConnectionLabel(connection)));
+            const displayedName = originalName || (node ? geneoNodeTitle(node) : geneoConnectionLabel(connection));
             if (!cancel)
             {
                 const nextName = input.value === displayedName
                     ? originalName
-                    : collectLocalizedDataFieldValue(input, originalName);
+                    : input.value;
                 renameGeneographEntity(entityType, entity.id, nextName);
             }
             renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
@@ -1077,7 +1071,7 @@ function bindGeneographPersonMultiAppearance(root = main)
             const value = input.value.trim();
             if (!/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value))
             {
-                input.setCustomValidity(t('Enter a valid hex color.'));
+                input.setCustomValidity(geneoText('controls.enterAValidHexColor'));
                 input.reportValidity();
                 input.focus();
                 return;
@@ -1233,7 +1227,7 @@ async function geneoApplyOrganizeSelection(nodes)
     catch (error)
     {
         console.error('Geneograph Organize layout failed:', error);
-        showToast(t('Could not arrange selected people. Try again.'));
+        geneoToast('controls.couldNotArrangeSelectedPeopleTry');
         return;
     }
     finally
@@ -1271,7 +1265,7 @@ async function geneoApplyOrganizeSelection(nodes)
         });
         if (!geneoValidateLayoutPlacement(plannedRects).valid)
         {
-            showToast(t('Could not arrange selected objects within board limits.'));
+            geneoToast('controls.couldNotArrangeSelectedObjectsWithin');
             return;
         }
     }
@@ -1360,7 +1354,7 @@ function geneoApplyBulkArrangement(nodes, command)
             : true;
         if (invalidNode || !unitsValid)
         {
-            showToast(t('Could not arrange selected objects within board limits.'));
+            geneoToast('controls.couldNotArrangeSelectedObjectsWithin');
             return;
         }
     }
@@ -1451,7 +1445,7 @@ function bindGeneographGenericBulkControls(root = main)
     {
         if (!/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(input.value.trim()))
         {
-            input.setCustomValidity(t('Enter a valid hex color.'));
+            input.setCustomValidity(geneoText('controls.enterAValidHexColor'));
             input.reportValidity();
             return;
         }
@@ -1847,25 +1841,25 @@ function refreshGeneoConnectionToolUi(previewPaint = null)
     if (pattern)
     {
         pattern.querySelector('.geneo-line-sample')?.replaceWith(...new DOMParser().parseFromString(renderGeneoConnectionLineSample(style.pattern), 'text/html').body.children);
-        pattern.title = t(GENEO_CONNECTION_PATTERN_LABELS[style.pattern]);
-        pattern.setAttribute('aria-label', `${t('Pattern')}: ${pattern.title}`);
+        pattern.title = geneoPatternLabel(style.pattern);
+        pattern.setAttribute('aria-label', `${geneoText('controls.pattern')}: ${pattern.title}`);
     }
     if (arrows)
     {
         arrows.querySelector('.geneo-line-sample')?.replaceWith(...new DOMParser().parseFromString(renderGeneoConnectionArrowSample(style.arrows), 'text/html').body.children);
-        arrows.title = `${t('Arrowheads')}: ${t(capitalize(style.arrows))}`;
+        arrows.title = `${geneoText('controls.arrowheads')}: ${geneoArrowLabel(style.arrows)}`;
         arrows.setAttribute('aria-label', arrows.title);
     }
     if (swatch)
     {
         swatch.setAttribute('style', geneoPaintSwatchStyle(style.line));
-        swatch.setAttribute('aria-label', `${t('Connection color')}: ${style.line.color}`);
+        swatch.setAttribute('aria-label', `${geneoText('sidebar.connectionColor')}: ${style.line.color}`);
     }
     if (width) width.value = style.width;
     const mainButton = main.querySelector('[data-geneo-connection-main]');
     if (mainButton)
     {
-        const title = `${t('Connect')}: ${t(GENEO_CONNECTION_PATTERN_LABELS[style.pattern])}`;
+        const title = `${geneoText('controls.connect')}: ${geneoPatternLabel(style.pattern)}`;
         mainButton.title = title;
         mainButton.setAttribute('aria-label', title);
     }
@@ -1896,7 +1890,7 @@ function refreshGeneoCreationToolUi(tool, previewPaint = null)
         const paint = appearance[property];
         swatch.setAttribute('style', geneoPaintSwatchStyle(paint));
         swatch.classList.toggle('is-none', !paint.enabled);
-        swatch.setAttribute('aria-label', `${t(capitalize(property))}: ${paint.enabled ? paint.color : t('None')}`);
+        swatch.setAttribute('aria-label', `${geneoPaintSubjectLabel(property)}: ${paint.enabled ? paint.color : geneoText('sidebar.none')}`);
     });
     const width = panel?.querySelector('[data-geneo-creation-width]');
     if (width) width.value = appearance.strokeWidth;
@@ -1904,7 +1898,7 @@ function refreshGeneoCreationToolUi(tool, previewPaint = null)
     if (pattern)
     {
         pattern.querySelector('.geneo-line-sample')?.replaceWith(...new DOMParser().parseFromString(renderGeneoConnectionLineSample(appearance.strokePattern), 'text/html').body.children);
-        pattern.setAttribute('aria-label', `${t('Pattern')}: ${t(GENEO_CONNECTION_PATTERN_LABELS[appearance.strokePattern])}`);
+        pattern.setAttribute('aria-label', `${geneoText('controls.pattern')}: ${geneoPatternLabel(appearance.strokePattern)}`);
     }
     const preview = main.querySelector('[data-geneo-pencil-preview]');
     if (tool === 'drawing' && preview)
@@ -1924,13 +1918,13 @@ function openGeneoCreationPatternMenu(anchor, tool)
     menu.id = 'projectMenu';
     menu.className = 'menu-popover tool-options-menu';
     menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', t('Stroke pattern'));
-    menu.innerHTML = ['solid', 'dashed'].map(value => `<button type="button" role="menuitemradio" aria-label="${escapeHtml(t(GENEO_CONNECTION_PATTERN_LABELS[value]))}" aria-checked="${pattern === value}" data-geneo-creation-pattern-option="${value}">${renderGeneoConnectionLineSample(value)}</button>`).join('');
+    menu.setAttribute('aria-label', geneoText('controls.strokePattern'));
+    menu.innerHTML = ['solid', 'dashed'].map(value => `<button type="button" role="menuitemradio" aria-label="${escapeHtml(geneoPatternLabel(value))}" aria-checked="${pattern === value}" data-geneo-creation-pattern-option="${value}">${renderGeneoConnectionLineSample(value)}</button>`).join('');
     document.body.appendChild(menu);
     const rect = anchor.getBoundingClientRect();
     menu.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 12))}px`;
     menu.style.top = `${rect.bottom + menu.offsetHeight + 7 <= window.innerHeight - 12 ? rect.bottom + 7 : Math.max(12, rect.top - menu.offsetHeight - 7)}px`;
-    if (window.innerWidth <= 900) mountMobileChoiceSheet(menu, anchor, t('Stroke pattern'));
+    if (window.innerWidth <= 900) mountMobileChoiceSheet(menu, anchor, geneoText('controls.strokePattern'));
     menu.addEventListener('click', event =>
     {
         const option = event.target.closest('[data-geneo-creation-pattern-option]');
@@ -2024,7 +2018,7 @@ function bindGeneoConnectionControls(root = main)
         const input = event.currentTarget;
         if (!/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(input.value.trim()))
         {
-            input.setCustomValidity(t('Enter a valid hex color.'));
+            input.setCustomValidity(geneoText('controls.enterAValidHexColor'));
             input.reportValidity();
             return;
         }
@@ -3152,7 +3146,7 @@ function bindGeneographEditor(root = main)
                 if (!field) return;
 
                 const nextValue =
-                    input.value;
+                    geneoResolveNodeFieldEdit(node, field, input.value);
 
                 if (node[field] === nextValue)
                 {
@@ -3561,9 +3555,7 @@ function bindGeneographEditor(root = main)
                     preserveSidebarScroll: true
                 });
 
-                showToast(
-                    'Person unlinked from Family Tree.'
-                );
+                geneoToast('controls.personUnlinked');
             }
         );
     root.querySelector('[data-geneo-edit-place]')?.addEventListener('click', event => openGeneographPlaceModal(event.currentTarget.dataset.geneoEditPlace));

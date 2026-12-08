@@ -85,7 +85,7 @@ function updateGeneographFullscreenButton()
     const button = main.querySelector('[data-geneo-fullscreen]');
     if (!button) return;
     const active = isGeneographFullscreenActive();
-    const label = t(active ? 'Exit full screen' : 'Enter full screen');
+    const label = geneoText(active ? 'editor.exitFullScreen' : 'editor.enterFullScreen');
     button.setAttribute('aria-label', label);
     button.setAttribute('title', label);
     button.setAttribute('aria-pressed', String(active));
@@ -226,13 +226,13 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
         diagram.canvas.alwaysShowSockets ? 'show-sockets' : ''
     ].filter(Boolean).join(' ');
     geneoCanvasRuntime.suppressEdgeExpansion = true;
-    const markup = () => `<section class="geneo-editor">
+    const markup = () => `<section class="geneo-editor" data-i18n-migrated>
       <div
         class="geneo-editor-toolbar"
         role="toolbar"
         aria-label="${
             escapeHtml(
-                t('Geneograph board tools')
+                geneoText('editor.geneographBoardTools')
             )
         }"
         data-toolbar-density="expanded">
@@ -241,14 +241,14 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
           <div
             class="geneo-history-group"
             role="group"
-            aria-label="${escapeHtml(t('History'))}">
+            aria-label="${escapeHtml(geneoText('editor.history'))}">
 
             <button
               class="geneo-toolbar-button geneo-icon-button"
               type="button"
               data-geneo-undo
-              aria-label="${escapeHtml(t('Undo'))}"
-              title="${escapeHtml(t('Undo'))}"
+              aria-label="${escapeHtml(geneoText('editor.undo'))}"
+              title="${escapeHtml(geneoText('editor.undo'))}"
               ${
                     geneoHistoryRuntime.undo.length
                         ? ''
@@ -262,8 +262,8 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
               class="geneo-toolbar-button geneo-icon-button"
               type="button"
               data-geneo-redo
-              aria-label="${escapeHtml(t('Redo'))}"
-              title="${escapeHtml(t('Redo'))}"
+              aria-label="${escapeHtml(geneoText('editor.redo'))}"
+              title="${escapeHtml(geneoText('editor.redo'))}"
               ${
                     geneoHistoryRuntime.redo.length
                         ? ''
@@ -278,14 +278,14 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
             class="geneo-tool-group${['select', 'pan', 'pencil'].includes(state.geneoTool) ? '' : ' is-icon-only'}"
             role="group"
             aria-label="${
-                escapeHtml(t('Working mode'))
+                escapeHtml(geneoText('editor.workingMode'))
             }">
 
             ${
                 renderGeneoModeTool(
                     'select',
                     icon.cursorSelect,
-                    'Select'
+                    geneoText('editor.select')
                 )
             }
 
@@ -293,7 +293,7 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
                 renderGeneoModeTool(
                     'pan',
                     icon.pan,
-                    'Pan'
+                    geneoText('editor.pan')
                 )
             }
 
@@ -301,7 +301,7 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
                 renderGeneoModeTool(
                     'pencil',
                     icon.edit,
-                    'Pencil'
+                    geneoText('editor.pencil')
                 )
             }
           </div>
@@ -311,7 +311,7 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
           <div
             class="geneo-toolbar-objects"
             aria-label="${
-                escapeHtml(t('Add objects'))
+                escapeHtml(geneoText('editor.addObjects'))
             }">
 
             ${
@@ -322,7 +322,7 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
                 renderGeneoToolbarObjectButton(
                     'place',
                     icon.mapPin,
-                    'Place'
+                    geneoText('node.place')
                 )
             }
 
@@ -330,7 +330,7 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
                 renderGeneoToolbarObjectButton(
                     'image',
                     icon.image,
-                    'Image'
+                    geneoText('node.image')
                 )
             }
 
@@ -338,7 +338,7 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
                 renderGeneoToolbarObjectButton(
                     'panel',
                     icon.panel,
-                    'Panel'
+                    geneoText('node.panel')
                 )
             }
 
@@ -355,14 +355,14 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
             data-geneo-toolbar-item="export"
             data-geneo-export
             aria-label="${
-                escapeHtml(t('Export board'))
+                escapeHtml(geneoText('editor.exportBoard'))
             }"
             title="${
-                escapeHtml(t('Export board'))
+                escapeHtml(geneoText('editor.exportBoard'))
             }">
 
             ${icon.export}
-            <span>${escapeHtml(t('Export'))}</span>
+            <span>${escapeHtml(geneoText('editor.export'))}</span>
           </button>
 
           <button
@@ -370,10 +370,10 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
             type="button"
             data-geneo-toolbar-overflow
             aria-label="${
-                escapeHtml(t('More board tools'))
+                escapeHtml(geneoText('editor.moreBoardTools'))
             }"
             title="${
-                escapeHtml(t('More board tools'))
+                escapeHtml(geneoText('editor.moreBoardTools'))
             }"
             aria-haspopup="menu"
             aria-expanded="false">
@@ -387,12 +387,11 @@ function renderGeneographEditorWithDiagnosticsBody({ viewportCenter = null } = {
         ${renderGeneoCreationToolPanel('shape')}
         <div class="geneo-editor-main ${state.geneoInspectorCollapsed ? 'inspector-collapsed' : ''}"><div class="geneo-canvas-viewport" data-geneo-canvas-viewport style="--geneo-canvas-background:${escapeHtml(geneoPaintCssColor(diagram.canvas.backgroundPaint))}"><div class="geneo-canvas-wrap" data-geneo-canvas-wrap><div class="geneo-board-space pattern-${escapeHtml(diagram.canvas.backgroundPattern)}" style="width:${bounds.width * zoom}px;height:${bounds.height * zoom}px;background-size:${GENEO_GRID_SIZE * zoom * gridStep}px ${GENEO_GRID_SIZE * zoom * gridStep}px;background-position:${gridOriginX}px ${gridOriginY}px"><div class="${stageClasses}" data-geneo-stage style="width:${bounds.width}px;height:${bounds.height}px;transform:scale(${zoom})">
           ${renderGeneographConnectors()}<div class="geneo-panel-draft" data-geneo-panel-draft hidden><span data-geneo-panel-draft-size></span></div><div class="geneo-selection-marquee" data-geneo-marquee hidden></div><div class="geneo-alignment-guides" aria-hidden="true"><div class="geneo-alignment-guide vertical" data-geneo-align-x hidden></div><div class="geneo-alignment-guide horizontal" data-geneo-align-y hidden></div></div>
-          </div></div></div><div class="geneo-zoom-overlay canvas-zoom"><button class="geneo-zoom-button zoom-button" type="button" data-geneo-zoom="out" aria-label="${escapeHtml(t('Zoom out'))}" title="${escapeHtml(t('Zoom out'))}">${icon.zoomOut}</button><span class="geneo-zoom-value zoom-value">${geneoDisplayZoom()}%</span><button class="geneo-zoom-button zoom-button" type="button" data-geneo-zoom="in" aria-label="${escapeHtml(t('Zoom in'))}" title="${escapeHtml(t('Zoom in'))}">${icon.zoomIn}</button><button class="geneo-zoom-button zoom-button" type="button" data-geneo-zoom="fit" aria-label="${escapeHtml(t('Center board'))}" title="${escapeHtml(t('Center board'))}">${icon.home}</button><button class="geneo-zoom-button zoom-button" type="button" data-geneo-focus ${geneoSelectionFocusCenter(diagram) ? '' : 'disabled'} aria-label="${escapeHtml(t('Locate on canvas'))}" title="${escapeHtml(t('Locate on canvas'))}">${icon.mapCenter}</button><button class="geneo-zoom-button zoom-button" type="button" data-geneo-fullscreen aria-label="${escapeHtml(t(isGeneographFullscreenActive() ? 'Exit full screen' : 'Enter full screen'))}" title="${escapeHtml(t(isGeneographFullscreenActive() ? 'Exit full screen' : 'Enter full screen'))}" aria-pressed="${isGeneographFullscreenActive() ? 'true' : 'false'}">${isGeneographFullscreenActive() ? icon.fullscreenExit : icon.expand}</button></div></div>${renderGeneographInspector()}</div>
+          </div></div></div><div class="geneo-zoom-overlay canvas-zoom"><button class="geneo-zoom-button zoom-button" type="button" data-geneo-zoom="out" aria-label="${escapeHtml(geneoText('editor.zoomOut'))}" title="${escapeHtml(geneoText('editor.zoomOut'))}">${icon.zoomOut}</button><span class="geneo-zoom-value zoom-value">${geneoDisplayZoom()}%</span><button class="geneo-zoom-button zoom-button" type="button" data-geneo-zoom="in" aria-label="${escapeHtml(geneoText('editor.zoomIn'))}" title="${escapeHtml(geneoText('editor.zoomIn'))}">${icon.zoomIn}</button><button class="geneo-zoom-button zoom-button" type="button" data-geneo-zoom="fit" aria-label="${escapeHtml(geneoText('editor.centerBoard'))}" title="${escapeHtml(geneoText('editor.centerBoard'))}">${icon.home}</button><button class="geneo-zoom-button zoom-button" type="button" data-geneo-focus ${geneoSelectionFocusCenter(diagram) ? '' : 'disabled'} aria-label="${escapeHtml(geneoText('sidebar.locateOnCanvas'))}" title="${escapeHtml(geneoText('sidebar.locateOnCanvas'))}">${icon.mapCenter}</button><button class="geneo-zoom-button zoom-button" type="button" data-geneo-fullscreen aria-label="${escapeHtml(geneoText(isGeneographFullscreenActive() ? 'editor.exitFullScreen' : 'editor.enterFullScreen'))}" title="${escapeHtml(geneoText(isGeneographFullscreenActive() ? 'editor.exitFullScreen' : 'editor.enterFullScreen'))}" aria-pressed="${isGeneographFullscreenActive() ? 'true' : 'false'}">${isGeneographFullscreenActive() ? icon.fullscreenExit : icon.expand}</button></div></div>${renderGeneographInspector()}</div>
           </section>`;
     const html = measure('markup', markup);
     const mount = () => { main.innerHTML = html; };
     measure('dom', mount);
-    measure('localization', () => localizeUI(main, { suppressObserverReplay: true }));
 
     if (trace)
     {
@@ -557,7 +556,6 @@ function refreshGeneographSelection(action, { force = false } = {})
                 inspector.outerHTML = markup;
                 return main.querySelector('.geneo-inspector');
             });
-            measure('localization', () => localizeUI(next, { suppressObserverReplay: true }));
             measure('binding', () => bindGeneographEditor(next));
             if (inspectorScroll) next.scrollTop = inspectorScroll;
             if (focused === inspector && next.hasAttribute('tabindex')) next.focus({ preventScroll: true });
@@ -596,7 +594,6 @@ function toggleGeneographInspector()
         const next = editorMain.querySelector('.geneo-inspector');
         if (next)
         {
-            if (typeof localizeUI === 'function') localizeUI(next, { suppressObserverReplay: true });
             bindGeneographEditor(next);
         }
         if (focusToggle) next?.querySelector('[data-geneo-inspector-toggle]')?.focus({ preventScroll: true });
@@ -802,7 +799,6 @@ function refreshGeneographInspectorOnly(editorMain = main.querySelector('.geneo-
         return editorMain.querySelector('.geneo-inspector');
     });
     if (!next) return;
-    if (typeof localizeUI === 'function') measure('localization', () => localizeUI(next, { suppressObserverReplay: true }));
     if (typeof bindGeneographEditor === 'function') measure('binding', () => bindGeneographEditor(next));
     if (inspectorScroll) next.scrollTop = inspectorScroll;
     if (focusAttr)
@@ -905,19 +901,8 @@ function refreshGeneographToolChrome({ action = 'toolSwitch' } = {})
         if (panelsMarkup)
         {
             editorMain.insertAdjacentHTML('beforebegin', panelsMarkup);
-            editor.querySelectorAll('[data-geneo-connection-panel]').forEach(panel =>
-            {
-                if (typeof localizeUI === 'function') localizeUI(panel, { suppressObserverReplay: true });
-                bindGeneoConnectionControls(panel);
-            });
-            if (editor.querySelector('[data-geneo-creation-panel]'))
-            {
-                editor.querySelectorAll('[data-geneo-creation-panel]').forEach(panel =>
-                {
-                    if (typeof localizeUI === 'function') localizeUI(panel, { suppressObserverReplay: true });
-                });
-                bindGeneoCreationToolControls();
-            }
+            editor.querySelectorAll('[data-geneo-connection-panel]').forEach(panel => bindGeneoConnectionControls(panel));
+            if (editor.querySelector('[data-geneo-creation-panel]')) bindGeneoCreationToolControls();
         }
         updateGeneographUndoRedoDisabled();
         if (typeof geneoRequestSceneVisibility === 'function') geneoRequestSceneVisibility();
@@ -965,8 +950,6 @@ function refreshGeneographNodesRetained(nodes, { action = 'editorEdit', rebuildC
             scene.cards.set(node.id, replacement);
             if (resizeId === node.id)
                 replacement.insertAdjacentHTML('beforeend', renderGeneographResizeHandles(node));
-            if (state.language === 'ru' && typeof localizeUI === 'function')
-                localizeUI(replacement, { suppressObserverReplay: true });
             if (typeof bindGeneographCanvasObjects === 'function')
                 bindGeneographCanvasObjects(replacement);
             patchedCards.push(replacement);
@@ -1063,8 +1046,6 @@ function refreshGeneographCanvasSettingRetained({ action = null, refreshInspecto
             scene.cards.set(key, replacement);
             if (resizeId === key)
                 replacement.insertAdjacentHTML('beforeend', renderGeneographResizeHandles(node));
-            if (state.language === 'ru' && typeof localizeUI === 'function')
-                localizeUI(replacement, { suppressObserverReplay: true });
             if (typeof bindGeneographCanvasObjects === 'function')
                 bindGeneographCanvasObjects(replacement);
         }
@@ -1164,7 +1145,7 @@ function renderGeneographRichTextInspectorContent(
               geneo-rich-text-inspector-${escapeHtml(
                     node.type
                 )}
-            " role="button" tabindex="0" aria-label="${escapeHtml(t('Edit text'))}" title="${escapeHtml(t('Edit text'))}" data-geneo-edit-rich-text="${escapeHtml(node.id)}">
+            " role="button" tabindex="0" aria-label="${escapeHtml(geneoText('editor.editText'))}" title="${escapeHtml(geneoText('editor.editText'))}" data-geneo-edit-rich-text="${escapeHtml(node.id)}">
             ${geneographRichTextDisplayHtml(
                 node
             )}
@@ -1174,9 +1155,7 @@ function renderGeneographRichTextInspectorContent(
     }
 
     const toolbarLabel =
-        node.type === 'sticky'
-            ? 'Sticky note formatting'
-            : 'Text formatting';
+        geneoText(node.type === 'sticky' ? 'richText.stickyFormatting' : 'richText.textFormatting');
 
     return `
         <div
@@ -1209,12 +1188,10 @@ function renderGeneographRichTextInspectorContent(
               class="geneo-rich-text-inspector-fallback"
               data-geneo-inspector-rich-text-fallback
               aria-label="${escapeHtml(
-                    node.type === 'sticky'
-                        ? 'Sticky note content'
-                        : 'Text block content'
+                    geneoText(node.type === 'sticky' ? 'richText.stickyContent' : 'richText.textContent')
                 )}"
               hidden>${escapeHtml(
-                    node.text || ''
+                    geneoNodeDisplayText(node)
                 )}</textarea>
           </div>
 
@@ -1224,14 +1201,14 @@ function renderGeneographRichTextInspectorContent(
               class="button secondary"
               type="button"
               data-geneo-rich-text-cancel>
-              Cancel
+              ${escapeHtml(i18nT('common:actions.cancel'))}
             </button>
 
             <button
               class="button primary"
               type="button"
               data-geneo-rich-text-done>
-              Done
+              ${escapeHtml(geneoText('richText.done'))}
             </button>
           </div>
         </div>
@@ -1556,7 +1533,7 @@ function initializeGeneographRichTextEditor(
                 matchingDraft.delta
             )
             : cloneRichTextDelta(
-                node.textDelta
+                geneoNodeDisplayDelta(node)
             );
 
     const initialText =
@@ -1564,9 +1541,7 @@ function initializeGeneographRichTextEditor(
             ? String(
                 matchingDraft.text || ''
             )
-            : String(
-                node.text || ''
-            );
+            : geneoNodeDisplayText(node);
 
     geneoRichTextRuntime.nodeId =
         node.id;
@@ -1605,9 +1580,7 @@ function initializeGeneographRichTextEditor(
             nodeElement,
 
             editorLabel:
-            node.type === 'sticky'
-                ? 'Sticky note content'
-                : 'Text block content'
+            geneoText(node.type === 'sticky' ? 'richText.stickyContent' : 'richText.textContent')
         },
 
         {
@@ -1637,9 +1610,7 @@ function initializeGeneographRichTextEditor(
             inspector,
 
             editorLabel:
-            node.type === 'sticky'
-                ? 'Sticky note content'
-                : 'Text block content'
+            geneoText(node.type === 'sticky' ? 'richText.stickyContent' : 'richText.textContent')
         }
     ].filter(surface =>
         surface.shell
@@ -1870,14 +1841,10 @@ function initializeGeneographRichTextEditor(
               surface.bounds,
 
                 placeholder:
-              node.type === 'sticky'
-                  ? 'Write a note…'
-                  : 'Enter text…',
+              geneoText(node.type === 'sticky' ? 'richText.stickyPlaceholder' : 'richText.textPlaceholder'),
 
                 toolbarLabel:
-              node.type === 'sticky'
-                  ? 'Sticky note formatting'
-                  : 'Text formatting',
+              geneoText(node.type === 'sticky' ? 'richText.stickyFormatting' : 'richText.textFormatting'),
 
                 editorLabel:
               surface.editorLabel
@@ -2278,16 +2245,13 @@ function activateGeneographPlacementToolWithDiagnosticsBody(
     refreshGeneographToolChrome({ action: null });
 
     const instruction =
-        type === 'panel'
-            ? 'Drag on empty canvas to draw a panel.'
-            : type === 'shape'
-                ? `Drag on empty canvas to draw a ${geneoShapeLabel(geneoCreationToolSettings('shape').shapeKind).toLowerCase()}, or click to use the default size.`
-                : type === 'sticky'
-                    ? 'Click empty canvas or a panel to place a sticky note.'
-                    : 'Click empty canvas or a panel to place a text block.';
+        type === 'shape'
+            ? geneoText('create.shapeHint', { shape: geneoShapeDisplayLabel(geneoCreationToolSettings('shape').shapeKind) })
+            : geneoText('create.' + (type === 'panel' ? 'panelHint' : type === 'sticky' ? 'stickyHint' : 'textHint'));
 
     showToast(
-        instruction
+        instruction,
+        { translated: true }
     );
 }
 
@@ -2501,7 +2465,7 @@ function createGeneographPanelFromRect(rect)
     const panel = {
         id: createRuntimeId('geneo-node'),
         type: 'panel',
-        title: 'New panel',
+        title: geneoText('node.newPanel'),
         description: '',
         x: snapGeneographCoordinate(rect.x),
         y: snapGeneographCoordinate(rect.y),

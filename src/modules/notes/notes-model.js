@@ -1823,13 +1823,6 @@ function bindRichTextColorPickers(instance, toolbar)
     }
 }
 
-// Caller labels are display text. Geneograph (#676) still passes English
-// labels, so they pass through the legacy translator until that slice migrates.
-function richTextCallerLabel(label)
-{
-    return typeof t === 'function' ? t(label) : label;
-}
-
 function createRichTextQuill({
     editorHost,
     toolbar,
@@ -1860,7 +1853,7 @@ function createRichTextQuill({
             {
                 theme: 'snow',
 
-                placeholder: richTextCallerLabel(placeholder),
+                placeholder,
 
                 bounds,
 
@@ -1942,7 +1935,7 @@ function prepareRichTextAccessibility(
 
     toolbar.setAttribute(
         'aria-label',
-        richTextCallerLabel(toolbarLabel)
+        toolbarLabel
     );
 
     const controlLabels = [
@@ -2192,7 +2185,7 @@ function prepareRichTextAccessibility(
 
     instance.root.setAttribute(
         'aria-label',
-        richTextCallerLabel(editorLabel)
+        editorLabel
     );
 
     instance.root.setAttribute(

@@ -581,6 +581,15 @@ function photoUploadFileSignature(
     ].join(':');
 }
 
+// Upload validation errors carry a stable `code` for callers that show their
+// own copy; the message is already localized for callers that show it as is.
+function photoUploadDraftError(code, key, options)
+{
+    const error = new Error(i18nT(`shared:upload.${key}`, options));
+    error.code = code;
+    return error;
+}
+
 async function createPhotoUploadDraft(
     file,
     {
@@ -589,16 +598,15 @@ async function createPhotoUploadDraft(
     } = {}
 )
 {
+    const fileName =
+        file.name || i18nT('shared:mediaPicker.untitledFile');
+
     if (
         !PHOTO_UPLOAD_ALLOWED_TYPES
             .includes(file.type)
     )
     {
-        throw new Error(
-            `${
-                file.name || 'File'
-            } — unsupported file type`
-        );
+        throw photoUploadDraftError('unsupported-type', 'fileUnsupportedType', { name: fileName });
     }
 
     if (
@@ -606,16 +614,10 @@ async function createPhotoUploadDraft(
           > PHOTO_UPLOAD_MAX_BYTES
     )
     {
-        throw new Error(
-            `${
-                file.name || 'File'
-            } — larger than ${
-                Math.round(
-                    PHOTO_UPLOAD_MAX_BYTES
-              / (1024 * 1024)
-                )
-            } MB`
-        );
+        throw photoUploadDraftError('too-large', 'fileTooLarge', {
+            name: fileName,
+            mb: Math.round(PHOTO_UPLOAD_MAX_BYTES / (1024 * 1024))
+        });
     }
 
     const src = await readPersonPhotoFile(file);
@@ -626,11 +628,7 @@ async function createPhotoUploadDraft(
         || !dimensions.height
     )
     {
-        throw new Error(
-            `${
-                file.name || 'File'
-            } — invalid image dimensions`
-        );
+        throw photoUploadDraftError('invalid-dimensions', 'fileInvalidDimensions', { name: fileName });
     }
 
     return {

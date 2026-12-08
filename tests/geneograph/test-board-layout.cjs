@@ -693,7 +693,7 @@ async function testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity()
         Math, Number, String, Boolean, Array, Object, Map, Set, JSON, console,
         GENEO_WORLD_LIMIT: 1000000,
         state: {}, main: { querySelectorAll: () => [], addEventListener() {} }, document: { querySelectorAll: () => [] },
-        t: v => v, showToast: msg => gridToasts.push(msg),
+        geneoToast: key => gridToasts.push(key),
         selectedGeneographDiagram: () => ({ nodes: limitNodes, connections: [], canvas: { snapToGrid: false } }),
         geneoBulkArrangeRoots: n => n, geneoNodeEffectiveLocked: () => false,
         geneoObjectGroupNodes: ids => limitNodes.filter(n => ids.includes(n.id)),

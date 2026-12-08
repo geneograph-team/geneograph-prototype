@@ -3,6 +3,11 @@ function geneoText(key, options)
     return i18nT('geneograph:' + key, options);
 }
 
+function geneoToast(key, options)
+{
+    showToast(geneoText(key, options), { translated: true });
+}
+
 // Display text for a field of an object a board owns (people, nodes, assets).
 // Built-in sample boards show catalog text while the field is unchanged;
 // everything else is authored text and displays as stored.
@@ -27,6 +32,19 @@ function geneoNodeDisplayDelta(node, board = selectedGeneographBoard())
     if (!delta || !Array.isArray(delta.ops)) return delta || null;
     const text = geneoNodeDisplayText(node, board);
     return text === String(node.text || '') ? delta : localizedRichTextDelta(delta, text);
+}
+
+// Editors open on the displayed (sample-localized) value; submitting it
+// unchanged keeps the stored value.
+function geneoNodeFieldDisplayValue(node, field)
+{
+    return geneoBoardSampleText('nodes', node, field, node?.[field]);
+}
+
+function geneoResolveNodeFieldEdit(node, field, rawValue)
+{
+    const raw = String(rawValue ?? '');
+    return raw === geneoNodeFieldDisplayValue(node, field) ? String(node?.[field] ?? '') : raw;
 }
 
 // Every whole-diagram replacement (normalization, undo/redo, cancelled gestures

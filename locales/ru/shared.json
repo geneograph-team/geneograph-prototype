@@ -5,7 +5,10 @@
     "finishing": "Завершение добавления…",
     "invalidImageFile": "Недопустимый или неполный файл изображения.",
     "unsupportedImage": "Неподдерживаемое, пустое или слишком большое изображение.",
-    "invalidDimensions": "Недопустимые размеры изображения."
+    "invalidDimensions": "Недопустимые размеры изображения.",
+    "fileUnsupportedType": "{{name}} — неподдерживаемый тип файла",
+    "fileTooLarge": "{{name}} — больше {{mb}} МБ",
+    "fileInvalidDimensions": "{{name}} — недопустимые размеры изображения"
   },
   "picker": {
     "allItems": "Все записи",

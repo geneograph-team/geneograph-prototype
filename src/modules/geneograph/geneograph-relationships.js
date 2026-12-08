@@ -92,44 +92,44 @@ function rebuildGeneographSiblingFamily(familyId)
 
 function canCreateGeneographConnection(source, target, purpose = 'automatic')
 {
-    if (!source || !target) return { valid: false, reason: 'Choose two connection points.' };
-    if (source.nodeId && source.nodeId === target.nodeId) return { valid: false, reason: 'An item cannot connect to itself.' };
+    if (!source || !target) return { valid: false, reason: geneoText('connect.reasons.chooseTwoPoints') };
+    if (source.nodeId && source.nodeId === target.nodeId) return { valid: false, reason: geneoText('connect.reasons.selfConnection') };
     const sourceNode = getGeneographNode(source.nodeId); const targetNode = getGeneographNode(target.nodeId);
     if (purpose === 'visual') return sourceNode && targetNode
         ? { valid: true, kind: 'visual' }
-        : { valid: false, reason: 'Visual connections use object sockets, not family junctions.' };
+        : { valid: false, reason: geneoText('connect.reasons.visualNeedsSockets') };
     const sourcePersonId = geneoPersonIdForNode(source.nodeId); const targetPersonId = geneoPersonIdForNode(target.nodeId);
     if (source.familyId && targetPersonId && target.port === 'top')
     {
         const family = getGeneographFamily(source.familyId);
-        if (!family) return { valid: false, reason: 'That family is no longer available.' };
-        if (family.children.some(child => child.personId === targetPersonId)) return { valid: false, reason: 'That child already belongs to this family.' };
-        if (family.partnerIds.some(parentId => geneoHasAncestor(targetPersonId, parentId))) return { valid: false, reason: 'This relationship would create an ancestry cycle.' };
+        if (!family) return { valid: false, reason: geneoText('connect.reasons.familyUnavailable') };
+        if (family.children.some(child => child.personId === targetPersonId)) return { valid: false, reason: geneoText('connect.reasons.childInFamily') };
+        if (family.partnerIds.some(parentId => geneoHasAncestor(targetPersonId, parentId))) return { valid: false, reason: geneoText('connect.reasons.ancestryCycle') };
         return { valid: true, kind: 'family-child', familyId: source.familyId, childPersonId: targetPersonId, childReference: target };
     }
     if (target.familyId && sourcePersonId && source.port === 'top')
     {
         const family = getGeneographFamily(target.familyId);
-        if (!family) return { valid: false, reason: 'That family is no longer available.' };
-        if (family.children.some(child => child.personId === sourcePersonId)) return { valid: false, reason: 'That child already belongs to this family.' };
-        if (family.partnerIds.some(parentId => geneoHasAncestor(sourcePersonId, parentId))) return { valid: false, reason: 'This relationship would create an ancestry cycle.' };
+        if (!family) return { valid: false, reason: geneoText('connect.reasons.familyUnavailable') };
+        if (family.children.some(child => child.personId === sourcePersonId)) return { valid: false, reason: geneoText('connect.reasons.childInFamily') };
+        if (family.partnerIds.some(parentId => geneoHasAncestor(sourcePersonId, parentId))) return { valid: false, reason: geneoText('connect.reasons.ancestryCycle') };
         return { valid: true, kind: 'family-child', familyId: target.familyId, childPersonId: sourcePersonId, childReference: source };
     }
     if (sourcePersonId && targetPersonId)
     {
         if (source.port === 'top' && target.port === 'top')
         {
-            if (geneoHasAncestor(sourcePersonId, targetPersonId) || geneoHasAncestor(targetPersonId, sourcePersonId)) return { valid: false, reason: 'Direct ancestors cannot be siblings.' };
+            if (geneoHasAncestor(sourcePersonId, targetPersonId) || geneoHasAncestor(targetPersonId, sourcePersonId)) return { valid: false, reason: geneoText('connect.reasons.ancestorsNotSiblings') };
             const sourceFamily = geneoSiblingFamilyForPerson(sourcePersonId);
             const targetFamily = geneoSiblingFamilyForPerson(targetPersonId);
-            if (sourceFamily && targetFamily && sourceFamily.id === targetFamily.id) return { valid: false, reason: 'That sibling relationship already exists.' };
+            if (sourceFamily && targetFamily && sourceFamily.id === targetFamily.id) return { valid: false, reason: geneoText('connect.reasons.siblingExists') };
             return { valid: true, kind: 'family-sibling', sourcePersonId, targetPersonId };
         }
         const horizontal = ['left', 'right'].includes(source.port) && ['left', 'right'].includes(target.port) && source.port !== target.port;
         if (horizontal)
         {
-            if (geneoHasAncestor(sourcePersonId, targetPersonId) || geneoHasAncestor(targetPersonId, sourcePersonId)) return { valid: false, reason: 'Direct ancestors cannot be partners.' };
-            if (findGeneographFamilyForPartners(sourcePersonId, targetPersonId)) return { valid: false, reason: 'That partner relationship already exists.' };
+            if (geneoHasAncestor(sourcePersonId, targetPersonId) || geneoHasAncestor(targetPersonId, sourcePersonId)) return { valid: false, reason: geneoText('connect.reasons.ancestorsNotPartners') };
+            if (findGeneographFamilyForPartners(sourcePersonId, targetPersonId)) return { valid: false, reason: geneoText('connect.reasons.partnerExists') };
             return { valid: true, kind: 'family-partner', sourcePersonId, targetPersonId };
         }
         const sourceIsParent = source.port === 'bottom' && target.port === 'top';
@@ -137,8 +137,8 @@ function canCreateGeneographConnection(source, target, purpose = 'automatic')
         if (sourceIsParent || targetIsParent)
         {
             const parentPersonId = sourceIsParent ? sourcePersonId : targetPersonId; const childPersonId = sourceIsParent ? targetPersonId : sourcePersonId;
-            if (geneoHasAncestor(childPersonId, parentPersonId)) return { valid: false, reason: 'This relationship would create an ancestry cycle.' };
-            if (selectedGeneographDiagram().families.some(family => family.partnerIds.includes(parentPersonId) && family.children.some(child => child.personId === childPersonId))) return { valid: false, reason: 'That parent-child relationship already exists.' };
+            if (geneoHasAncestor(childPersonId, parentPersonId)) return { valid: false, reason: geneoText('connect.reasons.ancestryCycle') };
+            if (selectedGeneographDiagram().families.some(family => family.partnerIds.includes(parentPersonId) && family.children.some(child => child.personId === childPersonId))) return { valid: false, reason: geneoText('connect.reasons.parentChildExists') };
             return {
                 valid: true,
                 kind: 'family-child',
@@ -148,10 +148,10 @@ function canCreateGeneographConnection(source, target, purpose = 'automatic')
                 childReference: sourceIsParent ? target : source
             };
         }
-        return { valid: false, reason: 'Use side ports for partners and vertical ports for parent-child relationships.' };
+        return { valid: false, reason: geneoText('connect.reasons.usePorts') };
     }
     if (sourceNode && targetNode) return { valid: true, kind: 'visual' };
-    return { valid: false, reason: 'These points cannot be connected.' };
+    return { valid: false, reason: geneoText('connect.reasons.cannotConnect') };
 }
 
 function createGeneographPartnerRelationship(firstPersonId, secondPersonId, source, target)
@@ -210,13 +210,13 @@ function commitGeneographConnection(source, target)
     {
         geneoConnectionToolRuntime.offerVisual = geneoConnectionToolRuntime.purpose !== 'visual'
             && Boolean(source.nodeId && target.nodeId && source.nodeId !== target.nodeId);
-        showToast(result.reason); return false;
+        showToast(result.reason, { translated: true }); return false;
     }
     const diagram = selectedGeneographDiagram();
     const duplicate = geneoConnectionCandidateExists(source, target, result.kind);
     if (duplicate)
     {
-        showToast('That connection already exists.'); return false;
+        geneoToast('connect.exists'); return false;
     }
     geneoPushHistory();
     if (result.kind === 'family-partner') createGeneographPartnerRelationship(result.sourcePersonId, result.targetPersonId, source, target);
@@ -235,12 +235,12 @@ function openGeneoMakeVisualConfirmation(connection)
     const family = getGeneographFamily(connection.familyId);
     const parents = (family?.partnerIds || []).map(id => selectedGeneographDiagram().nodes.find(node => node.type === 'person' && node.personId === id)).filter(Boolean);
     const needsParent = Boolean(connection.source.familyId || connection.target.familyId);
-    if (needsParent && !parents.length) { showToast(t('Add a parent card before converting this connection.')); return; }
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="geneoVisualTitle"><div class="modal-header"><h2 id="geneoVisualTitle">${escapeHtml(t('Make visual only?'))}</h2><button type="button" class="close-button" data-close aria-label="${escapeHtml(t('Close'))}">${icon.close}</button></div><div class="modal-body"><p>${escapeHtml(t('This removes the board relationship, not the people. The line will no longer be included in Family Tree sync. Family Tree records will not change.'))}</p>${connection.kind === 'family-partner' && family?.children.length ? `<p>${escapeHtml(t('Shared children will keep separate links to each parent.'))}</p>` : ''}${needsParent ? `<div class="field"><label for="geneoVisualParent">${escapeHtml(t('Connect visually from'))}</label><select id="geneoVisualParent">${parents.map(node => `<option value="${escapeHtml(node.id)}">${escapeHtml(geneoNodeTitle(node))}</option>`).join('')}</select></div>` : ''}</div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(t('Cancel'))}</button><button class="button primary" type="button" data-geneo-confirm-visual>${escapeHtml(t('Make visual only'))}</button></div></div>`);
+    if (needsParent && !parents.length) { geneoToast('makeVisual.needsParent'); return; }
+    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="geneoVisualTitle" data-i18n-migrated><div class="modal-header"><h2 id="geneoVisualTitle">${escapeHtml(geneoText('makeVisual.title'))}</h2><button type="button" class="close-button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><p>${escapeHtml(geneoText('makeVisual.body'))}</p>${connection.kind === 'family-partner' && family?.children.length ? `<p>${escapeHtml(geneoText('makeVisual.sharedChildren'))}</p>` : ''}${needsParent ? `<div class="field"><label for="geneoVisualParent">${escapeHtml(geneoText('makeVisual.connectFrom'))}</label><select id="geneoVisualParent">${parents.map(node => `<option value="${escapeHtml(node.id)}" data-user-content>${escapeHtml(geneoNodeTitle(node))}</option>`).join('')}</select></div>` : ''}</div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button primary" type="button" data-geneo-confirm-visual>${escapeHtml(geneoText('makeVisual.confirm'))}</button></div></div>`);
     modalBackdrop.querySelector('[data-geneo-confirm-visual]')?.addEventListener('click', () =>
     {
         if (selectedGeneographBoard()?.id !== boardId || geneoSnapshot() !== snapshot)
-        { showToast(t('The board changed. Close this dialog and try again.')); return; }
+        { geneoToast('makeVisual.boardChanged'); return; }
         const current = getGeneographConnection(connection.id);
         if (!current) return;
         const diagram = selectedGeneographDiagram();
@@ -252,7 +252,7 @@ function openGeneoMakeVisualConfirmation(connection)
             if (visual.target.familyId) visual.target = reference;
         }
         if (geneoConnectionCandidateExists(visual.source, visual.target, 'visual'))
-        { showToast(t('That connection already exists.')); return; }
+        { geneoToast('connect.exists'); return; }
         geneoPushHistory();
         if (current.kind === 'family-partner' && family)
         {
@@ -409,13 +409,13 @@ function pasteGeneographObjects(snapshot = geneoObjectClipboard, { duplicate = f
         || node.type === 'person' && existing.type === 'person' && existing.personId === node.personId)))
     {
         geneoObjectClipboard = null;
-        showToast(t('Cut objects are already on this board.'));
+        geneoToast('clipboard.cutAlreadyOnBoard');
         return false;
     }
     if (cut && snapshot.people.some(person => !diagram.people.some(item => item.id === person.id)))
     {
         geneoObjectClipboard = null;
-        showToast(t('Cut objects are no longer available.'));
+        geneoToast('clipboard.cutUnavailable');
         return false;
     }
     const assetIds = new Set((diagram.assets || []).map(asset => asset.id));

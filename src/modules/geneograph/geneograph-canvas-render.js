@@ -976,7 +976,7 @@ function renderGeneographNodeContent(
             data-geneo-inline-input
             maxlength="160"
             value="${escapeHtml(
-                panelTitle
+                geneoNodeFieldDisplayValue(node, 'title').trim()
             )}">
         `;
     }

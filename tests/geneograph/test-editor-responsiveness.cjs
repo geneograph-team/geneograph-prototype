@@ -52,7 +52,6 @@ assert.deepEqual(ctxPanel.targets.map(t => t.id), ['other'], 'panel descendants 
 // B1: In-place toggleGeneographInspector toggles state/classes/DOM without triggering full boardRender.
 new Function('assert', section(editorViewSrc, 'toggleGeneographInspector', 'refreshGeneographRouteInspector') + `
 let fullRenders = 0;
-let localized = 0;
 let bound = 0;
 let sceneRequests = 0;
 let focusCount = 0;
@@ -76,7 +75,6 @@ const closeGeneoPaintPopover = () => { popoverClosed++; };
 const selectedGeneographBoard = () => ({ id: 'b1', diagram: {} });
 const renderGeneographEditorPreserveScroll = () => { fullRenders++; };
 const renderGeneographInspector = () => '<aside class="geneo-inspector collapsed"></aside>';
-const localizeUI = () => { localized++; };
 const bindGeneographEditor = () => { bound++; };
 const geneoRequestSceneVisibility = () => { sceneRequests++; };
 const appPerf = { geneoAction: (name, fn) => { assert.equal(name, 'inspectorToggle'); return fn(); } };
@@ -84,7 +82,6 @@ toggleGeneographInspector();
 assert.equal(state.geneoInspectorCollapsed, true);
 assert.equal(classSet.has('inspector-collapsed'), true);
 assert.equal(fullRenders, 0, 'in-place inspector toggle must not trigger full boardRender');
-assert.equal(localized, 1);
 assert.equal(bound, 1);
 assert.equal(sceneRequests, 1);
 assert.equal(popoverClosed, 1);
@@ -292,7 +289,6 @@ let connectorCalls = 0;
 let selectionCalls = 0;
 let rememberCalls = 0;
 let visibilityRequests = 0;
-let localized = [];
 let toolBound = 0;
 let sidebarBound = 0;
 let inspectorBound = 0;
@@ -374,7 +370,6 @@ const renderGeneographEditorSidebar = () => { sidebarInner = { scrollTop: 0 }; }
 const bindGeneographSidebarControls = () => { sidebarBound++; };
 const renderGeneographInspector = () => '<aside class="geneo-inspector"></aside>';
 const bindGeneographEditor = () => { inspectorBound++; };
-const localizeUI = el => { localized.push(el); };
 const geneoRequestSceneVisibility = () => { visibilityRequests++; };
 const geneoSelectedNodeIdSet = () => new Set(['n1']);
 const geneoSelectedConnectionIdSet = () => new Set();
@@ -434,7 +429,9 @@ const sidebar = {
 };
 const state = { geneoLayerSearch: '', geneoCollapsedPanels: {}, geneoItemFilter: { types: [], status: 'all' }, geneoItemFilterOpen: false };
 const icon = { chevron: '>', mapCenter: 'o', eye: 'e', eyeOff: 'eo', lock: 'l', unlock: 'u', link: '-', filter: 'f' };
-const t = v => String(v);
+const geneoText = key => key;
+const i18nT = key => key;
+const geneoNodeTypeLabel = type => type;
 const escapeHtml = v => String(v);
 const personSearchTokens = q => q.trim().toLowerCase().split(/\\s+/).filter(Boolean);
 const personSearchHaystack = (_p, extra) => extra.join(' ').toLowerCase();
@@ -459,7 +456,6 @@ const geneoEffectiveConnectionStyle = () => ({ line: { enabled: true } });
 const normalizeGeneographLayerName = v => v || '';
 const renderGeneoAllBoardsNavigationButton = () => '';
 const renderGeneoItemFilterMenu = () => '';
-const localizeUI = () => {};
 
 const n1 = { id: 'n1', type: 'person', personId: 'p1', title: 'Person Match', order: 1, visible: true, locked: false };
 const connections = [];

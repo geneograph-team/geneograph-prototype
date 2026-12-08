@@ -163,11 +163,11 @@ function renderGeneographPlacePickerResults(
             const primary =
                 placePrimaryName(place)
             || placeDisplayText(place)
-            || 'Unnamed place';
+            || i18nT('people:common.unnamedPlace');
 
             const context =
                 placeSecondaryName(place)
-            || t('Project place');
+            || geneoText('pickers.projectPlace');
 
             return `
             <button
@@ -186,7 +186,7 @@ function renderGeneographPlacePickerResults(
                         : 'false'
                 }"
               aria-label="${escapeHtml(
-                    `${t('Select')} ${primary}`
+                    `${geneoText('pickers.select')} ${primary}`
                 )}"
               title="${escapeHtml(placeDisplayText(place))}">
 
@@ -256,7 +256,7 @@ function renderGeneographBoardOnlyPlaceChoice(
           <span class="rp-record-icon" aria-hidden="true">${icon.mapPin}</span>
           <span
             class="rp-record-copy geneo-place-board-choice-copy">
-            <strong>${escapeHtml(t('Use on this board only'))}</strong>
+            <strong>${escapeHtml(geneoText('pickers.useOnThisBoardOnly'))}</strong>
 
             <span class="geneo-place-board-choice-name">
               ${escapeHtml(model.boardOnlyCandidate)}
@@ -264,7 +264,7 @@ function renderGeneographBoardOnlyPlaceChoice(
 
             <span
               class="geneo-place-board-choice-meta">
-              ${escapeHtml(t('Not added to Places'))}
+              ${escapeHtml(geneoText('pickers.notAddedToPlaces'))}
             </span>
           </span>
 
@@ -290,13 +290,13 @@ function geneographPlacePickerPrimaryLabel(
     )
     {
         return editing
-            ? 'Save board-only place'
-            : 'Add board-only place';
+            ? geneoText('placePicker.saveBoardOnly')
+            : geneoText('placePicker.addBoardOnly');
     }
 
     return editing
-        ? 'Save changes'
-        : 'Add place';
+        ? i18nT('people:editor.saveChanges')
+        : geneoText('placePicker.addPlace');
 }
 
 function renderGeneographPlacePickerModal({
@@ -308,6 +308,7 @@ function renderGeneographPlacePickerModal({
     return `
         <div
           class="modal resource-picker geneo-place-modal"
+          data-i18n-migrated
           data-resource-picker="places"
           role="dialog"
           aria-modal="true"
@@ -321,11 +322,11 @@ function renderGeneographPlacePickerModal({
             <div class="modal-header">
               <div>
                 <h2 id="geneoPlaceModalTitle">
-                  ${escapeHtml(t(editing ? 'Change place' : 'Add place'))}
+                  ${escapeHtml(editing ? geneoText('inspector.changePlace') : geneoText('placePicker.addPlace'))}
                 </h2>
 
                 <p>
-                  ${escapeHtml(t('Search project places or the map.'))}
+                  ${escapeHtml(geneoText('pickers.searchProjectPlacesOrTheMap'))}
                 </p>
               </div>
 
@@ -333,7 +334,7 @@ function renderGeneographPlacePickerModal({
                 class="close-button"
                 type="button"
                 data-close
-                aria-label="${escapeHtml(t('Close'))}">
+                aria-label="${escapeHtml(i18nT('common:actions.close'))}">
                 ${icon.close}
               </button>
             </div>
@@ -344,11 +345,11 @@ function renderGeneographPlacePickerModal({
                 <input
                   id="geneoPlacePickerSearch"
                   type="search"
-                  aria-label="${escapeHtml(t('Find a place'))}"
+                  aria-label="${escapeHtml(geneoText('pickers.findAPlace'))}"
                   value="${escapeHtml(
                         pickerState.query
                     )}"
-                  placeholder="${escapeHtml(t('Search project places or the map'))}"
+                  placeholder="${escapeHtml(geneoText('pickers.searchProjectPlacesOrTheMap2'))}"
                   autocomplete="off"
                   aria-controls="geneoPlacePickerOptions"
                   data-geneo-place-picker-search
@@ -356,9 +357,9 @@ function renderGeneographPlacePickerModal({
               </label>
             </div>
 
-            <nav class="rp-path" aria-label="${escapeHtml(t('Location'))}">
+            <nav class="rp-path" aria-label="${escapeHtml(geneoText('pickers.location'))}">
               <span class="rp-path-icon" aria-hidden="true">${icon.mapPin}</span>
-              <span aria-current="page">${escapeHtml(t('All places'))}</span>
+              <span aria-current="page">${escapeHtml(geneoText('pickers.allPlaces'))}</span>
             </nav>
 
             <div class="modal-body rp-content geneo-place-picker-body">
@@ -373,7 +374,7 @@ function renderGeneographPlacePickerModal({
                 <div
                   class="geneo-place-picker-results-heading">
                   <h3 id="geneoPlacePickerResultsTitle">
-                    ${escapeHtml(t('Project places'))}
+                    ${escapeHtml(geneoText('pickers.projectPlaces'))}
                   </h3>
 
                 </div>
@@ -381,7 +382,7 @@ function renderGeneographPlacePickerModal({
                 <div
                   class="geneo-place-picker-results"
                   data-geneo-place-picker-results
-                  aria-label="${escapeHtml(t('Project place results'))}">
+                  aria-label="${escapeHtml(geneoText('pickers.projectPlaceResults'))}">
                   ${renderGeneographPlacePickerResults(
                         model,
                         pickerState
@@ -391,8 +392,8 @@ function renderGeneographPlacePickerModal({
 
               <section class="geneo-place-picker-results-section" aria-labelledby="geneoPlaceMapResultsTitle" data-geneo-place-map-group hidden>
                 <div class="geneo-place-picker-results-heading">
-                  <h3 id="geneoPlaceMapResultsTitle">${escapeHtml(t('Map results'))}</h3>
-                  <span>${escapeHtml(t('Choosing a map result adds it to Places.'))}</span>
+                  <h3 id="geneoPlaceMapResultsTitle">${escapeHtml(geneoText('pickers.mapResults'))}</h3>
+                  <span>${escapeHtml(geneoText('pickers.choosingAMapResultAddsIt'))}</span>
                 </div>
                 <div class="geneo-place-picker-results" data-geneo-place-map-results></div>
               </section>
@@ -418,14 +419,14 @@ function renderGeneographPlacePickerModal({
 
             <div class="modal-footer">
               <span class="geneo-place-selection-summary" data-geneo-place-selection>
-                ${escapeHtml(t('No place selected'))}
+                ${escapeHtml(geneoText('pickers.noPlaceSelected'))}
               </span>
               <div class="rp-footer-actions">
                 <button
                   class="button secondary"
                   type="button"
                   data-close>
-                  ${escapeHtml(t('Cancel'))}
+                  ${escapeHtml(i18nT('common:actions.cancel'))}
                 </button>
 
                 <button
@@ -433,12 +434,12 @@ function renderGeneographPlacePickerModal({
                   type="submit"
                   data-geneo-place-picker-submit
                   ${pickerState.choice ? '' : 'disabled'}>
-                  ${escapeHtml(t(
+                  ${escapeHtml(
                       geneographPlacePickerPrimaryLabel(
                           pickerState,
                           editing
                       )
-                  ))}
+                  )}
                 </button>
               </div>
             </div>
@@ -683,10 +684,10 @@ function openGeneographPlaceModal(
             !pickerState.choice;
 
         primaryButton.textContent =
-            t(geneographPlacePickerPrimaryLabel(
+            geneographPlacePickerPrimaryLabel(
                 pickerState,
                 editing
-            ));
+            );
 
         const choice = pickerState.choice;
         const place = choice?.type === 'project' ? getPlace(choice.placeId) : null;
@@ -695,8 +696,8 @@ function openGeneographPlaceModal(
         if (selectionSummary)
         {
             selectionSummary.textContent = name
-                ? `${t('Selected place')}: ${name}`
-                : t('No place selected');
+                ? `${geneoText('pickers.selectedPlace')}: ${name}`
+                : geneoText('pickers.noPlaceSelected');
             selectionSummary.title = name || '';
         }
     };
@@ -708,9 +709,9 @@ function openGeneographPlaceModal(
         if (emptyProject)
         {
             statusHost.innerHTML = `<div class="rp-empty">
-              <h3>${escapeHtml(rpText('No places here yet', 'Мест пока нет'))}</h3>
-              <p>${escapeHtml(rpText('Browse another location or add a new item.', 'Выберите другой раздел или создайте запись.'))}</p>
-              <button type="button" class="button secondary" data-geneo-place-new>${escapeHtml(rpText('New place', 'Новое место'))}</button>
+              <h3>${escapeHtml(i18nT('shared:picker.empty.places'))}</h3>
+              <p>${escapeHtml(i18nT('shared:picker.empty.browseOrAddItem'))}</p>
+              <button type="button" class="button secondary" data-geneo-place-new>${escapeHtml(i18nT('shared:picker.actions.placesCreate'))}</button>
             </div>`;
             statusHost.hidden = false;
             return;
@@ -720,12 +721,11 @@ function openGeneographPlaceModal(
         if (!model.matches.length && mapGroup.hidden)
         {
             if (mapState === 'empty')
-                message = 'No matching places found.';
+                message = geneoText('placePicker.noMatches');
             else if (model.query && mapState === 'idle')
-                message = t('Type at least {count} characters to search the map.')
-                    .replace('{count}', String(PLACE_EDITOR_GEOCODER_MIN_LENGTH));
+                message = geneoText('pickers.typeAtLeastCountCharactersTo', { count: PLACE_EDITOR_GEOCODER_MIN_LENGTH });
         }
-        statusHost.textContent = message ? t(message) : '';
+        statusHost.textContent = message ? message : '';
         statusHost.hidden = !message;
     };
 
@@ -761,12 +761,12 @@ function openGeneographPlaceModal(
         mapGroup.hidden = !(['loading', 'unavailable', 'ready', 'empty'].includes(mapState) &&
             (mapState !== 'ready' || mapResults.length));
         mapHost.innerHTML = mapState === 'loading'
-            ? `<div class="place-combobox-status">${escapeHtml(t('Searching map results...'))}</div>`
+            ? `<div class="place-combobox-status">${escapeHtml(geneoText('pickers.searchingMapResults'))}</div>`
             : mapState === 'unavailable'
-                ? `<div class="place-combobox-status">${escapeHtml(t('Map search is unavailable. You can retry or use the entered text.'))} <button type="button" data-geneo-place-map-retry>${escapeHtml(t('Retry'))}</button></div>`
+                ? `<div class="place-combobox-status">${escapeHtml(geneoText('pickers.mapSearchIsUnavailableYouCan'))} <button type="button" data-geneo-place-map-retry>${escapeHtml(geneoText('pickers.retry'))}</button></div>`
                 : mapState === 'empty'
-                    ? `<div class="place-combobox-status">${escapeHtml(t('No matching map results. You can still use the entered text.'))}</div>`
-                    : mapResults.map((result, index) => `<button class="rp-record geneo-place-picker-option" type="button" data-geneo-place-picker-choice="map" data-geneo-place-map-index="${index}" aria-pressed="false" aria-label="${escapeHtml(`${t('Select')} ${result.name}`)}" title="${escapeHtml(result.name)}"><span class="rp-record-icon" aria-hidden="true">${icon.mapPin}</span><span class="rp-record-copy geneo-place-picker-option-copy"><strong>${escapeHtml(result.primary)}</strong><span>${escapeHtml(result.context || result.name)}</span></span><span class="geneo-place-picker-check" data-geneo-place-picker-check aria-hidden="true" hidden>${icon.check}</span></button>`).join('');
+                    ? `<div class="place-combobox-status">${escapeHtml(geneoText('pickers.noMatchingMapResultsYouCan'))}</div>`
+                    : mapResults.map((result, index) => `<button class="rp-record geneo-place-picker-option" type="button" data-geneo-place-picker-choice="map" data-geneo-place-map-index="${index}" aria-pressed="false" aria-label="${escapeHtml(`${geneoText('pickers.select')} ${result.name}`)}" title="${escapeHtml(result.name)}"><span class="rp-record-icon" aria-hidden="true">${icon.mapPin}</span><span class="rp-record-copy geneo-place-picker-option-copy"><strong>${escapeHtml(result.primary)}</strong><span>${escapeHtml(result.context || result.name)}</span></span><span class="geneo-place-picker-check" data-geneo-place-picker-check aria-hidden="true" hidden>${icon.check}</span></button>`).join('');
         mapHost.insertAdjacentHTML('beforeend', geneographGeocoder.attributionHtml());
         renderStatus(geneographPlacePickerViewModel(board.projectId, pickerState));
         updateChoiceUi();
@@ -919,7 +919,7 @@ function openGeneographPlaceModal(
                     pickerState.choice = null;
                     refreshResults();
                     scheduleMapSearch();
-                    errorElement.textContent = t('This place is no longer available. Choose another place.');
+                    errorElement.textContent = geneoText('pickers.thisPlaceIsNoLongerAvailable');
                     searchInput.setAttribute('aria-describedby', 'geneoPlacePickerError');
                     return;
                 }
@@ -1063,9 +1063,9 @@ function openGeneographPlaceModal(
                     refreshResults();
                     scheduleMapSearch();
                 }
-                if (errorElement) errorElement.textContent = t(staleProjectPlace
-                    ? 'This place is no longer available. Choose another place.'
-                    : 'Choose a place from the results or use the entered name on this board.');
+                if (errorElement) errorElement.textContent = staleProjectPlace
+                    ? geneoText('pickers.thisPlaceIsNoLongerAvailable')
+                    : geneoText('placePicker.chooseOrUseName');
 
                 searchInput.setAttribute(
                     'aria-invalid',
@@ -1124,11 +1124,7 @@ function openGeneographPlaceModal(
                     ?.focus({ preventScroll: true });
             });
 
-            showToast(
-                editing
-                    ? 'Place object updated.'
-                    : 'Place added to board.'
-            );
+            geneoToast(editing ? 'placePicker.updated' : 'placePicker.added');
         }
     );
 
@@ -1159,7 +1155,7 @@ function makeGeneographPlaceBoardOnly(nodeId)
     node.placeRef = { scope: 'board', name };
     touchGeneographBoard();
     renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
-    showToast('Place is now board-only.');
+    geneoToast('placePicker.nowBoardOnly');
 }
 
 function openGeneographPlaceInPlaces(nodeId)
@@ -1214,7 +1210,7 @@ function createGeneographRichTextNodeAtPoint(
 
     const text =
         type === 'text'
-            ? 'New text'
+            ? geneoText('node.newText')
             : '';
 
     const textDelta =
@@ -1223,7 +1219,7 @@ function createGeneographRichTextNodeAtPoint(
                 ops: [
                     {
                         insert:
-                    'New text'
+                    text
                     },
 
                     {
@@ -1503,20 +1499,8 @@ function geneoRelativeDefaultGender(type, anchorNodeId = '')
 
 function geneoRelativeLabel(type)
 {
-    const labels = {
-        father: 'father',
-        mother: 'mother',
-        parent: 'parent',
-        partner: 'partner',
-        son: 'son',
-        daughter: 'daughter',
-        child: 'child',
-        brother: 'brother',
-        sister: 'sister',
-        sibling: 'sibling'
-    };
-
-    return labels[type] || 'relative';
+    return geneoText(['father', 'mother', 'parent', 'partner', 'son', 'daughter', 'child', 'brother', 'sister', 'sibling']
+        .includes(type) ? 'relatives.' + type : 'relatives.relative');
 }
 
 function geneoRelativeCategory(type)
@@ -1822,12 +1806,12 @@ function renderGeneoRelativeConfiguration(relative)
     if (category === 'partner')
     {
         return `<section class="add-person-family-connection geneo-relative-partner" data-geneo-relative-config>
-          <h3 class="form-section-title">${escapeHtml(t('Relationship details'))}</h3>
-          <div class="field add-person-select-field"><label for="geneoRelativePartnerType">${escapeHtml(t('Relationship type'))}</label>
+          <h3 class="form-section-title">${escapeHtml(geneoText('pickers.relationshipDetails'))}</h3>
+          <div class="field add-person-select-field"><label for="geneoRelativePartnerType">${escapeHtml(geneoText('pickers.relationshipType'))}</label>
             <select id="geneoRelativePartnerType" class="compact-select add-person-select">${addPersonRelationshipTypeOptions('Married')}</select><span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span></div>
           <div data-geneo-partner-dates>${renderPartnerRelationshipDateFields({ prefix: 'geneoRelativePartner', relationshipType: 'Married' })}</div>
-          <div class="field add-person-select-field" data-geneo-relative-marriage><label for="geneoRelativeMarriageType">${escapeHtml(t('Marriage type'))}</label><select id="geneoRelativeMarriageType" class="compact-select add-person-select">${addPersonMarriageTypeOptions('Civil')}</select><span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span></div>
-          <div class="field add-person-select-field"><label for="geneoRelativeChildren">${escapeHtml(t('Children'))}</label><select id="geneoRelativeChildren" class="compact-select add-person-select"><option value="none">${escapeHtml(t('Keep existing parent links'))}</option><option value="add">${escapeHtml(t('Add this partner as a parent to existing children'))}</option></select><span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span></div>
+          <div class="field add-person-select-field" data-geneo-relative-marriage><label for="geneoRelativeMarriageType">${escapeHtml(geneoText('pickers.marriageType'))}</label><select id="geneoRelativeMarriageType" class="compact-select add-person-select">${addPersonMarriageTypeOptions('Civil')}</select><span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span></div>
+          <div class="field add-person-select-field"><label for="geneoRelativeChildren">${escapeHtml(geneoText('pickers.children'))}</label><select id="geneoRelativeChildren" class="compact-select add-person-select"><option value="none">${escapeHtml(geneoText('pickers.keepExistingParentLinks'))}</option><option value="add">${escapeHtml(geneoText('pickers.addThisPartnerAsAParent'))}</option></select><span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span></div>
           <p class="form-error" data-geneo-relative-error hidden></p>
         </section>`;
     }
@@ -1841,17 +1825,17 @@ function renderGeneoRelativeConfiguration(relative)
         || (suggestedGender !== 'unknown' && biologicalParents.some(id => getGeneographPerson(id)?.gender === suggestedGender))) ? 'Adoptive' : 'Biological');
     const fields = `<div class="add-person-family-body">
       <div class="field add-person-select-field"><label for="geneoRelativeType">${escapeHtml(parentChildRelationshipTypeFieldLabel())}</label><select id="geneoRelativeType" class="compact-select add-person-select" ${autoFather ? 'disabled' : ''}>${parentChildRelationshipTypeOptions(initialType)}</select><span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span></div>
-      ${['child', 'sibling'].includes(category) ? `<div class="field add-person-select-field"><label for="geneoRelativeFamily">${escapeHtml(t(category === 'sibling' ? 'Shared parents' : 'Parents'))}</label><select id="geneoRelativeFamily" class="compact-select add-person-select"><option value="">${escapeHtml(t('Choose parents'))}</option>${choices.map(choice =>
+      ${['child', 'sibling'].includes(category) ? `<div class="field add-person-select-field"><label for="geneoRelativeFamily">${escapeHtml(category === 'sibling' ? geneoText('relatives.sharedParents') : i18nT('people:relationships.parents'))}</label><select id="geneoRelativeFamily" class="compact-select add-person-select"><option value="">${escapeHtml(geneoText('pickers.chooseParents'))}</option>${choices.map(choice =>
       {
           const names = choice.parentIds.map(id => geneoPersonDisplayName(getGeneographPerson(id)));
           const label = category === 'child' && names.length === 1
-              ? state.language === 'ru' ? `Только ${names[0]}` : `${names[0]} only`
-              : names.join(state.language === 'ru' ? ' и ' : ' and ');
-          return `<option value="${escapeHtml(choice.value)}" ${choice.value === selected ? 'selected' : ''}>${escapeHtml(choice.value === 'unknown-father' ? t('Unknown father') : label)}</option>`;
-      }).join('')}</select><span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>${category === 'child' ? `<span class="field-help">${escapeHtml(t('Choose who will be recorded as this child’s parents.'))}</span>` : ''}</div>` : ''}
+              ? geneoText('relatives.onlyParent', { name: names[0] })
+              : names.length > 1 ? geneoText('relatives.parentPair', { first: names[0], second: names[1] }) : names[0] || '';
+          return `<option value="${escapeHtml(choice.value)}" ${choice.value === selected ? 'selected' : ''}>${escapeHtml(choice.value === 'unknown-father' ? geneoText('person.unknownFather') : label)}</option>`;
+      }).join('')}</select><span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>${category === 'child' ? `<span class="field-help">${escapeHtml(geneoText('pickers.chooseWhoWillBeRecordedAs'))}</span>` : ''}</div>` : ''}
       </div><p class="form-error" data-geneo-relative-error hidden></p>`;
     return ['child', 'sibling'].includes(category)
-        ? `<details class="add-person-family-connection add-person-facts-section geneo-relative-family" data-geneo-relative-config ${selected ? '' : 'open'}><summary class="add-person-facts-header" aria-expanded="${selected ? 'false' : 'true'}"><span class="add-person-facts-header-main"><span class="add-person-facts-chevron" aria-hidden="true">${icon.chevron}</span><span>${escapeHtml(t('Family connection'))}</span></span></summary><div class="add-person-facts-body">${fields}${autoFather ? `<p class="panel-muted">${escapeHtml(t('An Unknown father will be created for both siblings.'))}</p>` : ''}</div></details>`
+        ? `<details class="add-person-family-connection add-person-facts-section geneo-relative-family" data-geneo-relative-config ${selected ? '' : 'open'}><summary class="add-person-facts-header" aria-expanded="${selected ? 'false' : 'true'}"><span class="add-person-facts-header-main"><span class="add-person-facts-chevron" aria-hidden="true">${icon.chevron}</span><span>${escapeHtml(geneoText('pickers.familyConnection'))}</span></span></summary><div class="add-person-facts-body">${fields}${autoFather ? `<p class="panel-muted">${escapeHtml(geneoText('pickers.anUnknownFatherWillBeCreated'))}</p>` : ''}</div></details>`
         : `<section class="add-person-family-connection" data-geneo-relative-config>${fields}</section>`;
 }
 
@@ -1864,7 +1848,7 @@ function collectGeneoRelativeConfiguration(relative)
         const section = modalBackdrop.querySelector('[data-geneo-relative-config]');
         if (section?.tagName === 'DETAILS') section.open = true;
         const error = section?.querySelector('[data-geneo-relative-error]');
-        if (error) { error.hidden = false; error.textContent = t(message); }
+        if (error) { error.hidden = false; error.textContent = message; }
         section?.querySelector('#geneoRelativeFamily, select')?.focus();
         return null;
     };
@@ -1875,7 +1859,7 @@ function collectGeneoRelativeConfiguration(relative)
         const startDate = collectGenealogyDateField('geneoRelativePartnerStartDate');
         const endDate = definition.hasEnd ? collectGenealogyDateField('geneoRelativePartnerEndDate') : emptyGenealogyDate('Exact date');
         if (!startDate || !endDate || (definition.hasEnd && !partnerRelationshipDateOrderIsValid(startDate, endDate)))
-            return fail('Check the relationship dates before saving.');
+            return fail(i18nT('people:relationships.checkRelationshipDates'));
         return { relationshipType, startDate, endDate,
             marriageType: definition.showsMarriageType ? modalBackdrop.querySelector('#geneoRelativeMarriageType')?.value || 'Civil' : '',
             startPlace: readPlaceInputValue('#geneoRelativePartnerStartPlace', modalBackdrop),
@@ -1886,7 +1870,7 @@ function collectGeneoRelativeConfiguration(relative)
     if (category === 'parent') return { detailType };
     const selection = modalBackdrop.querySelector('#geneoRelativeFamily')?.value || relative.familySelection || geneoRelativeFamilyDefault(relative);
     const choice = geneoRelativeFamilyChoices(relative).find(item => item.value === selection);
-    if (!choice) return fail('Choose parents before continuing.');
+    if (!choice) return fail(geneoText('relatives.chooseParents'));
     return { ...choice, detailType };
 }
 
@@ -1902,37 +1886,37 @@ function geneoValidateRelativeConfiguration(relative, config, person = null)
     const childId = category === 'parent' || config.attachAnchor ? anchor.personId : person?.id;
     const parents = category === 'parent' ? person ? [person.id] : [] : config.parentIds || [];
     let message = '';
-    if (person?.id === anchor.personId) message = 'An item cannot connect to itself.';
-    if (childId && parents.some(id => reaches(childId, id))) message = 'This relationship would create a loop.';
+    if (person?.id === anchor.personId) message = geneoText('connect.reasons.selfConnection');
+    if (childId && parents.some(id => reaches(childId, id))) message = geneoText('connect.reasons.ancestryCycle');
     if (person && category === 'sibling' && !config.attachAnchor)
     {
         const existing = diagram.families.filter(family => family.partnerIds.length && family.children.some(child => child.personId === person.id));
         if (existing.length && !existing.some(family => family.partnerIds.some(id => parents.includes(id))))
-            message = 'These people have different recorded parents. Review their parents before connecting them as siblings.';
+            message = geneoText('relatives.differentParents');
     }
     if (config.detailType === 'Biological' && childId)
     {
         const existingParents = [...new Set(diagram.families.flatMap(family => family.children.some(child => child.personId === childId && child.parentageType === 'biological') ? family.partnerIds : []))];
         const combined = [...new Set([...existingParents, ...parents])];
         if (combined.length > 2 || ['male', 'female'].some(gender => combined.filter(id => (id === person?.id ? person : getGeneographPerson(id))?.gender === gender).length > 1))
-            message = 'Choose a non-biological relationship type for this parent connection.';
+            message = geneoText('relatives.nonBiologicalType');
     }
     if (childId && parents.some(id => edges.some(([parent, child]) => parent === id && child === childId)))
-        message = 'That connection already exists.';
+        message = geneoText('connect.exists');
     if (category === 'partner' && config.addChildren && person)
     {
         const children = diagram.families.filter(family => family.partnerIds.length === 1 && family.partnerIds[0] === anchor.personId).flatMap(family => family.children);
-        if (children.some(child => reaches(child.personId, person.id))) message = 'This relationship would create a loop.';
+        if (children.some(child => reaches(child.personId, person.id))) message = geneoText('connect.reasons.ancestryCycle');
         if (children.some(child => child.parentageType === 'biological') && person.gender !== 'unknown'
             && getGeneographPerson(anchor.personId)?.gender === person.gender)
-            message = 'Keep existing parent links and edit the children\'s parentage separately.';
+            message = geneoText('relatives.keepParentLinks');
     }
     if (!message) return true;
     const section = modalBackdrop.querySelector('[data-geneo-relative-config]');
     if (section?.tagName === 'DETAILS') section.open = true;
     const error = section?.querySelector('[data-geneo-relative-error]');
-    if (error) { error.hidden = false; error.textContent = t(message); }
-    else showToast(t(message));
+    if (error) { error.hidden = false; error.textContent = message; }
+    else showToast(message, { translated: true });
     section?.querySelector('select')?.focus();
     return false;
 }
@@ -2144,6 +2128,7 @@ function openGeneographRelativePopover(
         'relative-popover geneo-relative-popover';
 
     popover.id = 'relativePopover';
+    popover.setAttribute('data-i18n-migrated', '');
 
     popover.setAttribute(
         'role',
@@ -2152,16 +2137,16 @@ function openGeneographRelativePopover(
 
     popover.setAttribute(
         'aria-label',
-        `Add relative to ${displayName}`
+        geneoText('relatives.addTo', { name: displayName })
     );
 
     popover.innerHTML = `
         <div class="relative-popover-body">
-          <h2>New relative</h2>
-          <p>to ${escapeHtml(displayName)}</p>
+          <h2>${escapeHtml(geneoText('relatives.newRelative'))}</h2>
+          <p>${escapeHtml(geneoText('relatives.toName', { name: displayName }))}</p>
 
           <div class="relative-group">
-            Parents
+            ${escapeHtml(i18nT('people:relationships.parents'))}
           </div>
 
           <div class="relative-grid">
@@ -2172,7 +2157,7 @@ function openGeneographRelativePopover(
               <span class="gender-icon">
                 ${icon.male}
               </span>
-              Father
+              ${escapeHtml(i18nT('people:relationships.relationLabels.father'))}
             </button>
 
             <button
@@ -2182,7 +2167,7 @@ function openGeneographRelativePopover(
               <span class="gender-icon">
                 ${icon.female}
               </span>
-              Mother
+              ${escapeHtml(i18nT('people:relationships.relationLabels.mother'))}
             </button>
 
             <button
@@ -2192,12 +2177,12 @@ function openGeneographRelativePopover(
               <span class="relative-choice-icon">
                 ${icon.profile}
               </span>
-              Parent
+              ${escapeHtml(i18nT('people:relationships.relationLabels.parent'))}
             </button>
           </div>
 
           <div class="relative-group">
-            Partner
+            ${escapeHtml(i18nT('people:relationships.partner'))}
           </div>
 
           <div class="relative-grid">
@@ -2208,12 +2193,12 @@ function openGeneographRelativePopover(
               <span class="relative-choice-icon marriage-icon">
                 ${icon.marriage}
               </span>
-              Partner / Spouse
+              ${escapeHtml(geneoText('relatives.partnerSpouse'))}
             </button>
           </div>
 
           <div class="relative-group">
-            Children
+            ${escapeHtml(i18nT('people:relationships.children'))}
           </div>
 
           <div class="relative-grid">
@@ -2224,7 +2209,7 @@ function openGeneographRelativePopover(
               <span class="gender-icon">
                 ${icon.male}
               </span>
-              Son
+              ${escapeHtml(i18nT('people:relationships.relationLabels.son'))}
             </button>
 
             <button
@@ -2234,7 +2219,7 @@ function openGeneographRelativePopover(
               <span class="gender-icon">
                 ${icon.female}
               </span>
-              Daughter
+              ${escapeHtml(i18nT('people:relationships.relationLabels.daughter'))}
             </button>
 
             <button
@@ -2244,12 +2229,12 @@ function openGeneographRelativePopover(
               <span class="relative-choice-icon">
                 ${icon.profile}
               </span>
-              Child
+              ${escapeHtml(i18nT('people:relationships.relationLabels.child'))}
             </button>
           </div>
 
           <div class="relative-group">
-            Siblings
+            ${escapeHtml(i18nT('people:relationships.siblings'))}
           </div>
 
           <div class="relative-grid">
@@ -2260,7 +2245,7 @@ function openGeneographRelativePopover(
               <span class="gender-icon">
                 ${icon.male}
               </span>
-              Brother
+              ${escapeHtml(i18nT('people:relationships.relationLabels.brother'))}
             </button>
 
             <button
@@ -2270,7 +2255,7 @@ function openGeneographRelativePopover(
               <span class="gender-icon">
                 ${icon.female}
               </span>
-              Sister
+              ${escapeHtml(i18nT('people:relationships.relationLabels.sister'))}
             </button>
 
             <button
@@ -2280,7 +2265,7 @@ function openGeneographRelativePopover(
               <span class="relative-choice-icon">
                 ${icon.profile}
               </span>
-              Sibling
+              ${escapeHtml(i18nT('people:relationships.relationLabels.sibling'))}
             </button>
           </div>
         </div>
@@ -2446,9 +2431,9 @@ function renderGeneographPersonPossibleMatchesCard(
 
     const header = `
         <h3>
-          Possible matches<br>
+          ${escapeHtml(i18nT('people:relationships.possibleMatches'))}<br>
           <span class="panel-muted">
-            Similar people in Family Tree
+            ${escapeHtml(geneoText('personDialog.similarPeople'))}
           </span>
         </h3>
       `;
@@ -2459,7 +2444,7 @@ function renderGeneographPersonPossibleMatchesCard(
         return `<div class="modal-side-card" data-geneo-person-possible-matches aria-live="polite">
           ${header}
           <div class="add-person-match-empty">
-            Enter a name to check the Family Tree.
+            ${escapeHtml(geneoText('personDialog.enterNameToCheck'))}
           </div>
         </div>`;
     }
@@ -2469,7 +2454,7 @@ function renderGeneographPersonPossibleMatchesCard(
         return `<div class="modal-side-card" data-geneo-person-possible-matches aria-live="polite">
           ${header}
           <div class="add-person-match-empty">
-            No convincing matches found in the Family Tree.
+            ${escapeHtml(geneoText('personDialog.noMatches'))}
           </div>
         </div>`;
     }
@@ -2501,7 +2486,7 @@ function renderGeneographPersonPossibleMatchesCard(
           ${selectedStillVisible ? '' : 'disabled'}>
           ${icon.link}
           <span>
-            ${relative ? 'Connect selected' : 'Add selected'}
+            ${relative ? i18nT('people:relationships.connectSelected') : geneoText('personDialog.addSelected')}
           </span>
         </button>
       </div>`;
@@ -2582,12 +2567,6 @@ function refreshGeneographPersonPossibleMatches(
             '[data-geneo-person-possible-matches]'
         );
 
-    localizeUI(
-        refreshed,
-        {
-            suppressObserverReplay: true
-        }
-    );
     bindGeneographPersonPossibleMatchCard(
         options
     );
@@ -2646,7 +2625,17 @@ function scheduleGeneographPersonPossibleMatchesRefresh(
 
 function renderGeneographPersonStatusField(status)
 {
-    return `<div class="field add-person-status-field"><label>Living status</label><button class="add-person-status-button" type="button" id="geneoPersonStatusButton" aria-haspopup="listbox" aria-expanded="false"><span class="add-person-status-current"><span class="add-person-status-dot ${statusDotClass(status)}"></span><span id="geneoPersonStatusLabel">${escapeHtml(status)}</span></span><span class="add-person-status-chevron" aria-hidden="true">${icon.chevron}</span></button><input type="hidden" id="geneoPersonLivingStatus" value="${escapeHtml(status)}"><div class="add-person-status-menu" id="geneoPersonStatusMenu" role="listbox" hidden>${['Living', 'Deceased', 'Unknown'].map(value => `<button class="add-person-status-option ${value === status ? 'active' : ''}" type="button" role="option" aria-selected="${value === status}" data-geneo-person-status="${value}"><span><span class="add-person-status-dot ${statusDotClass(value)}"></span>${value}</span><span data-status-check>${value === status ? icon.check : ''}</span></button>`).join('')}</div></div>`;
+    return `<div class="field add-person-status-field"><label>${escapeHtml(i18nT('people:editor.livingStatus'))}</label><button class="add-person-status-button" type="button" id="geneoPersonStatusButton" aria-haspopup="listbox" aria-expanded="false"><span class="add-person-status-current"><span class="add-person-status-dot ${statusDotClass(status)}"></span><span id="geneoPersonStatusLabel">${escapeHtml(geneoLivingStatusLabel(status))}</span></span><span class="add-person-status-chevron" aria-hidden="true">${icon.chevron}</span></button><input type="hidden" id="geneoPersonLivingStatus" value="${escapeHtml(status)}"><div class="add-person-status-menu" id="geneoPersonStatusMenu" role="listbox" hidden>${['Living', 'Deceased', 'Unknown'].map(value => `<button class="add-person-status-option ${value === status ? 'active' : ''}" type="button" role="option" aria-selected="${value === status}" data-geneo-person-status="${value}"><span><span class="add-person-status-dot ${statusDotClass(value)}"></span>${escapeHtml(geneoLivingStatusLabel(value))}</span><span data-status-check>${value === status ? icon.check : ''}</span></button>`).join('')}</div></div>`;
+}
+
+// An untouched name field keeps the stored name behind a localized sample name.
+function geneoPersonNameFieldValue(existing, segment, selector)
+{
+    const value = String(modalBackdrop.querySelector(selector)?.value ?? '');
+    if (!existing) return value;
+    return value.trim() === geneoPersonDisplayNames(existing)[segment]
+        ? normalizeGeneographPersonNames(existing)[segment]
+        : value;
 }
 
 function renderGeneographPersonModal(
@@ -2659,10 +2648,7 @@ function renderGeneographPersonModal(
 {
     const editing = Boolean(person);
 
-    const names =
-        normalizeGeneographPersonNames(
-            person || {}
-        );
+    const displayNames = geneoPersonDisplayNames(person || {});
 
     const defaultGender = ['male', 'female', 'unknown'].includes(initialGender)
         ? initialGender
@@ -2690,20 +2676,20 @@ function renderGeneographPersonModal(
 
     const modalTitle =
         editing
-            ? 'Edit person'
+            ? i18nT('people:editor.editPerson')
             : relative
-                ? `Add ${relativeLabel}`
-                : 'Add person';
+                ? geneoText('relatives.addRelative', { relative: relativeLabel })
+                : i18nT('people:editor.addPerson');
 
     const modalDescription =
         editing
-            ? 'Update this board person without changing the linked Family Tree record.'
+            ? geneoText('personDialog.editDescription')
             : relative
-                ? 'Create a board-local person and connect them to the selected card.'
-                : 'Create a board-local person. You can link them to Family Tree later.';
+                ? geneoText('personDialog.relativeDescription')
+                : geneoText('personDialog.addDescription');
     const birth = person?.birth || { ...emptyGenealogyDate('Exact date'), placeId: null, placeText: '' };
     const death = person?.death || { ...emptyGenealogyDate('Exact date'), placeId: null, placeText: '' };
-    return `<div class="modal add-person-modal geneo-person-modal" role="dialog" aria-modal="true" aria-labelledby="geneoPersonModalTitle">
+    return `<div class="modal add-person-modal geneo-person-modal" data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="geneoPersonModalTitle">
         <div class="modal-header add-person-header">
           <div class="add-person-icon" aria-hidden="true">
             ${icon.people}
@@ -2712,7 +2698,7 @@ function renderGeneographPersonModal(
             <h2 id="geneoPersonModalTitle">${escapeHtml(modalTitle)}</h2>
             <p>${escapeHtml(modalDescription)}</p>
           </div>
-          <button class="close-button" type="button" data-close aria-label="Close">
+          <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">
             ${icon.close}
           </button>
         </div>
@@ -2721,14 +2707,14 @@ function renderGeneographPersonModal(
           <div class="modal-body add-person-grid geneo-person-grid ${editing ? 'is-editing' : ''}">
             <div class="form-grid geneo-person-form">
               <section>
-                <h3 class="form-section-title">Identity</h3>
+                <h3 class="form-section-title">${escapeHtml(i18nT('people:editor.identity'))}</h3>
                 <div class="two-col-form add-person-demographics">
                   <div class="field add-person-select-field">
-                    <label for="geneoPersonGender">Gender</label>
+                    <label for="geneoPersonGender">${escapeHtml(i18nT('people:common.gender'))}</label>
                     <select class="compact-select add-person-select" id="geneoPersonGender">
-                      <option value="male" ${gender === 'male' ? 'selected' : ''}>Male</option>
-                      <option value="female" ${gender === 'female' ? 'selected' : ''}>Female</option>
-                      <option value="unknown" ${gender === 'unknown' ? 'selected' : ''}>Unknown</option>
+                      <option value="male" ${gender === 'male' ? 'selected' : ''}>${escapeHtml(i18nT('people:common.male'))}</option>
+                      <option value="female" ${gender === 'female' ? 'selected' : ''}>${escapeHtml(i18nT('people:common.female'))}</option>
+                      <option value="unknown" ${gender === 'unknown' ? 'selected' : ''}>${escapeHtml(i18nT('people:common.unknown'))}</option>
                     </select>
                     <span class="add-person-select-chevron" aria-hidden="true">${icon.chevron}</span>
                   </div>
@@ -2736,66 +2722,66 @@ function renderGeneographPersonModal(
                   ${renderGeneographPersonStatusField(status)}
                 </div><div class="two-col-form add-person-name-fields">
                   <div class="field">
-                    <label for="geneoPersonFirstName">First name</label>
-                    <input id="geneoPersonFirstName" data-source-value="${escapeHtml(names.first)}" value="${escapeHtml(localizedDataFieldValue(names.first))}" placeholder="e.g. Silver" autofocus>
+                    <label for="geneoPersonFirstName">${escapeHtml(i18nT('people:editor.firstName'))}</label>
+                    <input id="geneoPersonFirstName" value="${escapeHtml(displayNames.first)}" placeholder="${escapeHtml(geneoText('personDialog.firstNamePlaceholder'))}" autofocus>
                   </div>
 
                   <div class="field">
-                    <label for="geneoPersonMiddleName">Middle name / Patronym</label>
-                    <input id="geneoPersonMiddleName" data-source-value="${escapeHtml(names.middle)}" value="${escapeHtml(localizedDataFieldValue(names.middle))}" placeholder="e.g. Purrington" title="${escapeHtml(t('Middle name or patronym, if recorded.'))}">
+                    <label for="geneoPersonMiddleName">${escapeHtml(i18nT('people:editor.middleNamePatronym'))}</label>
+                    <input id="geneoPersonMiddleName" value="${escapeHtml(displayNames.middle)}" placeholder="${escapeHtml(geneoText('personDialog.middleNamePlaceholder'))}" title="${escapeHtml(geneoText('pickers.middleNameOrPatronymIfRecorded'))}">
                   </div>
 
                   <div class="field">
-                    <label for="geneoPersonLastName">Last name</label>
-                    <input id="geneoPersonLastName" data-source-value="${escapeHtml(names.last)}" value="${escapeHtml(localizedDataFieldValue(names.last))}" placeholder="e.g. Whiskerfield">
+                    <label for="geneoPersonLastName">${escapeHtml(i18nT('people:editor.lastName'))}</label>
+                    <input id="geneoPersonLastName" value="${escapeHtml(displayNames.last)}" placeholder="${escapeHtml(geneoText('personDialog.lastNamePlaceholder'))}">
                   </div>
 
                   <div class="field" data-geneo-maiden-name ${gender === 'female' ? '' : 'hidden'}>
-                    <label for="geneoPersonMaidenName">Maiden name</label>
-                    <input id="geneoPersonMaidenName" data-source-value="${escapeHtml(names.maiden)}" value="${escapeHtml(localizedDataFieldValue(names.maiden))}">
+                    <label for="geneoPersonMaidenName">${escapeHtml(i18nT('people:editor.maidenName'))}</label>
+                    <input id="geneoPersonMaidenName" value="${escapeHtml(displayNames.maiden)}">
                   </div>
                 </div>
               </section>
 
               <section>
-                <h3 class="form-section-title">Life events</h3>
+                <h3 class="form-section-title">${escapeHtml(i18nT('people:editor.lifeEvents'))}</h3>
                 <div class="add-person-life-grid">
                   <div class="add-person-life-event-block">
-                    ${renderGenealogyDateField('geneoPersonBirth', 'Birth date', birth, {
+                    ${renderGenealogyDateField('geneoPersonBirth', i18nT('people:profile.birthDate'), birth, {
                         inputId: 'geneoPersonBirthDate',
                         typeId: 'geneoPersonBirthDateType',
-                        placeholder: 'e.g. 14 Feb 1915',
+                        placeholder: i18nT('people:facts.datePlaceholder'),
                         defaultDateType: 'Exact date',
                         className: 'genealogy-date-inline-range'
                     })}
 
                     ${renderPlaceCombobox({
                         id: 'geneoPersonBirthPlace',
-                        label: 'Birth place',
+                        label: i18nT('people:common.birthPlace'),
                         value: placeInputDisplayValue(birth.placeId, birth.placeText),
                         selectedPlaceId: birth.placeId || '',
                         showAddress: false,
-                        placeholder: 'Search or type a place',
+                        placeholder: i18nT('people:facts.placeSearchPlaceholder'),
                         inputAttrs: `data-place-project-id="${escapeHtml(selectedGeneographBoard()?.projectId || currentProjectId())}"`
                     })}
                   </div>
 
                   <div class="add-person-life-event-block add-person-death-fields" data-geneo-death-fields ${status === 'Deceased' ? '' : 'hidden'}>
-                    ${renderGenealogyDateField('geneoPersonDeath', 'Death date', death, {
+                    ${renderGenealogyDateField('geneoPersonDeath', i18nT('people:profile.deathDate'), death, {
                         inputId: 'geneoPersonDeathDate',
                         typeId: 'geneoPersonDeathDateType',
-                        placeholder: 'e.g. 14 Feb 1915',
+                        placeholder: i18nT('people:facts.datePlaceholder'),
                         defaultDateType: 'Exact date',
                         className: 'genealogy-date-inline-range'
                     })}
 
                     ${renderPlaceCombobox({
                         id: 'geneoPersonDeathPlace',
-                        label: 'Death place',
+                        label: i18nT('people:common.deathPlace'),
                         value: placeInputDisplayValue(death.placeId, death.placeText),
                         selectedPlaceId: death.placeId || '',
                         showAddress: false,
-                        placeholder: 'Search or type a place',
+                        placeholder: i18nT('people:facts.placeSearchPlaceholder'),
                         inputAttrs: `data-place-project-id="${escapeHtml(selectedGeneographBoard()?.projectId || currentProjectId())}"`
                     })}
                   </div>
@@ -2812,16 +2798,16 @@ function renderGeneographPersonModal(
           </div>
 
           <div class="modal-footer add-person-footer">
-            <div class="add-person-footer-left">${!editing && relative && ['child', 'sibling'].includes(geneoRelativeCategory(relative.type)) ? `<label class="checkbox-row"><input type="checkbox" id="geneoPersonAddAnother">${escapeHtml(t('Create and add another'))}</label>` : ''}</div>
+            <div class="add-person-footer-left">${!editing && relative && ['child', 'sibling'].includes(geneoRelativeCategory(relative.type)) ? `<label class="checkbox-row"><input type="checkbox" id="geneoPersonAddAnother">${escapeHtml(geneoText('pickers.createAndAddAnother'))}</label>` : ''}</div>
             <div class="add-person-footer-actions">
-              <button class="button secondary" type="button" data-close>Cancel</button>
+              <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
               <button class="button primary" type="submit">
                 ${
                     editing
-                        ? 'Save changes'
+                        ? i18nT('people:editor.saveChanges')
                         : relative
-                            ? `Add ${escapeHtml(relativeLabel)}`
-                            : 'Add person'
+                            ? escapeHtml(geneoText('relatives.addRelative', { relative: relativeLabel }))
+                            : i18nT('people:editor.addPerson')
                 }
               </button>
             </div>
@@ -3167,7 +3153,7 @@ function geneoPersonFormTransaction(action)
         geneoHistoryRuntime.undo = undo;
         geneoHistoryRuntime.redo = redo;
         console.error('GeneoGraph board person transaction failed:', error);
-        showToast(t('The person could not be added. No changes were saved.'));
+        geneoToast('pickers.thePersonCouldNotBeAdded');
         return false;
     }
 }
@@ -3205,7 +3191,8 @@ function commitGeneographPersonPossibleMatchDraft(
     )
     {
         showToast(
-            'Select a possible match first.'
+            i18nT('people:editor.selectPossibleMatchFirst'),
+            { translated: true }
         );
         return;
     }
@@ -3225,9 +3212,7 @@ function commitGeneographPersonPossibleMatchDraft(
         && anchorNode?.type !== 'person'
     )
     {
-        showToast(
-            'The original person card is no longer available.'
-        );
+        geneoToast('personDialog.anchorUnavailable');
         return;
     }
 
@@ -3248,7 +3233,6 @@ function commitGeneographPersonPossibleMatchDraft(
         {
             section.outerHTML = renderGeneoRelativeConfiguration(connectionRelative);
             modalBackdrop.querySelector('[data-geneo-relative-config]').open = true;
-            localizeUI(modalBackdrop);
             modalBackdrop.querySelector('#geneoRelativeFamily')?.focus();
         }
         return;
@@ -3276,7 +3260,8 @@ function commitGeneographPersonPossibleMatchDraft(
         {
             showToast(
                 validation.reason
-            || 'This relationship cannot be created.'
+            || geneoText('connect.reasons.cannotCreate'),
+                { translated: true }
             );
             return;
         }
@@ -3381,15 +3366,15 @@ function commitGeneographPersonPossibleMatchDraft(
     if (relative)
     {
         showToast(
-            connectedRelativeToast(name, relative.type)
+            connectedRelativeToast(name, relative.type),
+            { translated: true }
         );
         return;
     }
 
-    showToast(
-        creatingNode
-            ? `${name} added to board.`
-            : `${name} is already on this board.`
+    geneoToast(
+        creatingNode ? 'pickers.personAddedToBoard' : 'pickers.personAlreadyOnBoard',
+        { name }
     );
 }
 
@@ -3425,9 +3410,7 @@ function saveGeneographPersonModalDraft(
         && anchorNode?.type !== 'person'
     )
     {
-        showToast(
-            'The original person card is no longer available.'
-        );
+        geneoToast('personDialog.anchorUnavailable');
 
         closeModal();
         return;
@@ -3469,7 +3452,7 @@ function saveGeneographPersonModalDraft(
 
     if (status === 'Deceased' && genealogyDateDefinitelyAfter(birthDate, deathDate))
     {
-        showToast(t('The death date is earlier than the birth date.'));
+        geneoToast('pickers.theDeathDateIsEarlierThan');
         return;
     }
 
@@ -3509,12 +3492,7 @@ function saveGeneographPersonModalDraft(
         || 'unknown';
 
     const enteredFirstName =
-        collectLocalizedDataFieldValue(
-            modalBackdrop.querySelector(
-                '#geneoPersonFirstName'
-            ),
-            existing?.names?.first || ''
-        ).trim();
+        geneoPersonNameFieldValue(existing, 'first', '#geneoPersonFirstName').trim();
 
     const values = {
         names: {
@@ -3527,29 +3505,14 @@ function saveGeneographPersonModalDraft(
             ),
 
             middle:
-            collectLocalizedDataFieldValue(
-                modalBackdrop.querySelector(
-                    '#geneoPersonMiddleName'
-                ),
-                existing?.names?.middle || ''
-            ).trim(),
+            geneoPersonNameFieldValue(existing, 'middle', '#geneoPersonMiddleName').trim(),
 
             last:
-            collectLocalizedDataFieldValue(
-                modalBackdrop.querySelector(
-                    '#geneoPersonLastName'
-                ),
-                existing?.names?.last || ''
-            ).trim(),
+            geneoPersonNameFieldValue(existing, 'last', '#geneoPersonLastName').trim(),
 
             maiden:
             gender === 'female'
-                ? collectLocalizedDataFieldValue(
-                    modalBackdrop.querySelector(
-                        '#geneoPersonMaidenName'
-                    ),
-                    existing?.names?.maiden || ''
-                ).trim()
+                ? geneoPersonNameFieldValue(existing, 'maiden', '#geneoPersonMaidenName').trim()
                 : ''
         },
 
@@ -3809,24 +3772,15 @@ function saveGeneographPersonModalDraft(
 
     if (createdNode && relative)
     {
-        showToast(
-            `${
-                capitalize(
-                    geneoRelativeLabel(
-                        relative.type
-                    )
-                )
-            } added to the board.`
+        geneoToast(
+            'pickers.relativeAddedToBoard',
+            { relative: capitalize(geneoRelativeLabel(relative.type)) }
         );
 
         return;
     }
 
-    showToast(
-        existing
-            ? 'Board person updated.'
-            : 'Person added to board.'
-    );
+    geneoToast(existing ? 'personDialog.updated' : 'personDialog.added');
 }
 
 function bindGeneographPersonModal(personId = '', options = {})
@@ -3867,7 +3821,7 @@ function bindGeneographPersonModal(personId = '', options = {})
     {
         const status = button.dataset.geneoPersonStatus;
         modalBackdrop.querySelector('#geneoPersonLivingStatus').value = status;
-        modalBackdrop.querySelector('#geneoPersonStatusLabel').textContent = status;
+        modalBackdrop.querySelector('#geneoPersonStatusLabel').textContent = geneoLivingStatusLabel(status);
         const dot = modalBackdrop.querySelector('.add-person-status-current .add-person-status-dot');
         if (dot) dot.className = `add-person-status-dot ${statusDotClass(status)}`;
         statusMenu.hidden = true;
@@ -4115,34 +4069,23 @@ function geneoImagePickerPendingCount()
 
 function geneoImagePickerCountLabel(count)
 {
-    if (state.geneoImagePicker.mode === 'avatar') return count ? t('Photo selected') : t('No photo selected');
-    if (!count) return t('No images selected');
+    if (state.geneoImagePicker.mode === 'avatar') return count ? geneoText('pickers.photoSelected') : geneoText('pickers.noPhotoSelected');
+    if (!count) return geneoText('pickers.noImagesSelected');
 
-    if (state.geneoImagePicker.mode === 'add' && state.language === 'ru')
-    {
-        return `Выбрано изображений: ${count}`;
-    }
-
-    return `${count} ${
-        count === 1 ? 'image' : 'images'
-    } selected`;
+    return geneoText('imagePicker.imagesSelected', { count });
 }
 
 function geneoImagePickerActionLabel(count)
 {
-    if (state.geneoImagePicker.mode === 'avatar') return t('Adjust photo');
+    if (state.geneoImagePicker.mode === 'avatar') return geneoText('pickers.adjustPhoto');
     if (state.geneoImagePicker.mode === 'replace')
     {
-        return t('Replace image');
+        return geneoText('inspector.replaceImage');
     }
 
-    if (!count) return t('Add images');
+    if (!count) return geneoText('pickers.addImages');
 
-    if (state.language === 'ru') return `Добавить изображений: ${count}`;
-
-    return `Add ${count} ${
-        count === 1 ? 'image' : 'images'
-    }`;
+    return geneoText('imagePicker.addImages', { count });
 }
 
 function renderGeneographImageCandidate(photo)
@@ -4164,9 +4107,7 @@ function renderGeneographImageCandidate(photo)
         .filter(Boolean)
         .join(' · ');
 
-    const actionLabel = replacing
-        ? `Use ${title}`
-        : `${selected ? 'Deselect' : 'Select'} ${title}`;
+    const actionLabel = geneoText(replacing ? 'imagePicker.use' : selected ? 'imagePicker.deselect' : 'imagePicker.select', { name: title });
 
     return `
         <button
@@ -4196,7 +4137,7 @@ function renderGeneographImageCandidate(photo)
           <span class="person-photo-candidate-copy">
             <strong>${escapeHtml(title)}</strong>
             <span>
-              ${escapeHtml(metadata || 'Project photo')}
+              ${escapeHtml(metadata || geneoText('image.projectPhoto'))}
             </span>
           </span>
         </button>
@@ -4219,15 +4160,15 @@ function renderGeneographImageProjectResults()
         return `
           <div class="person-photo-empty">
             <div>
-              <strong>No project photos yet.</strong>
+              <strong>${escapeHtml(geneoText('imagePicker.noProjectPhotos'))}</strong>
               <span class="muted">
-                Upload an image that will stay local to this board.
+                ${escapeHtml(geneoText('imagePicker.uploadLocalHint'))}
               </span>
               <button
                 class="button primary"
                 type="button"
                 data-geneo-image-show-upload>
-                Upload new image
+                ${escapeHtml(geneoText('imagePicker.uploadNewImage'))}
               </button>
             </div>
           </div>
@@ -4239,7 +4180,7 @@ function renderGeneographImageProjectResults()
         return `
           <div class="person-photo-empty">
             <div>
-              <strong>No matching project photos.</strong>
+              <strong>${escapeHtml(geneoText('imagePicker.noMatchingPhotos'))}</strong>
 
               <div class="person-photo-empty-actions">
                 ${
@@ -4249,7 +4190,7 @@ function renderGeneographImageProjectResults()
                         class="button secondary"
                         type="button"
                         data-geneo-image-clear-search>
-                        Clear search
+                        ${escapeHtml(i18nT('shared:linkModals.clearSearch'))}
                       </button>
                     `
                         : ''
@@ -4259,7 +4200,7 @@ function renderGeneographImageProjectResults()
                   class="button primary"
                   type="button"
                   data-geneo-image-show-upload>
-                  Upload new image
+                  ${escapeHtml(geneoText('imagePicker.uploadNewImage'))}
                 </button>
               </div>
             </div>
@@ -4281,14 +4222,14 @@ function renderGeneographImageProjectPanel()
           <div class="person-photo-project-controls">
             <label
               class="search-input"
-              aria-label="Search project photos">
+              aria-label="${escapeHtml(geneoText('imagePicker.searchProjectPhotos'))}">
               ${icon.search}
 
               <input
                 type="search"
                 data-geneo-image-search
                 value="${escapeHtml(state.geneoImagePicker.search)}"
-                placeholder="Search project photos">
+                placeholder="${escapeHtml(geneoText('imagePicker.searchProjectPhotos'))}">
             </label>
           </div>
 
@@ -4304,7 +4245,7 @@ function renderGeneographImageProjectPanel()
 function renderGeneographImageUploadDraft(draft)
 {
     const photo = geneoImageUploadDraftAsPhoto(draft);
-    const title = draft.filename || 'Uploaded image';
+    const title = draft.filename || i18nT('shared:mediaPicker.untitledPhoto');
 
     if (state.geneoImagePicker.mode === 'avatar')
     {
@@ -4313,7 +4254,7 @@ function renderGeneographImageUploadDraft(draft)
             ${renderPhotoThumbnail(photo, { label: title })}
             <button class="person-photos-adder-upload-remove" type="button"
               data-geneo-image-remove-upload="${escapeHtml(draft.id)}"
-              aria-label="${escapeHtml(`Remove ${title}`)}" title="Remove upload">${icon.close}</button>
+              aria-label="${escapeHtml(`Remove ${title}`)}" title="${escapeHtml(geneoText('imagePicker.removeUpload'))}">${icon.close}</button>
           </span>
           <span class="person-photo-candidate-copy"><strong>${escapeHtml(title)}</strong>
             <span>${escapeHtml(`${draft.width} × ${draft.height} · ${formatMediaBytes(draft.sizeBytes)}`)}</span>
@@ -4332,7 +4273,7 @@ function renderGeneographImageUploadDraft(draft)
           <small>${escapeHtml(`${draft.width} × ${draft.height} · ${formatMediaBytes(draft.sizeBytes)}`)}</small>
           <button class="rp-upload-remove" type="button"
             data-geneo-image-remove-upload="${escapeHtml(draft.id)}"
-            aria-label="${escapeHtml(`${t('Remove')}: ${title}`)}"
+            aria-label="${escapeHtml(`${geneoText('pickers.remove')}: ${title}`)}"
             ${state.geneoImagePicker.uploadBusy ? 'disabled' : ''}>${icon.close}</button>
         </article>
       `;
@@ -4351,9 +4292,7 @@ function renderGeneographImageUploadErrors()
           role="alert">
           <strong>
             ${
-                errors.length === 1
-                    ? 'One file could not be added:'
-                    : `${errors.length} files could not be added:`
+                geneoText('imagePicker.filesNotAdded', { count: errors.length })
             }
           </strong>
 
@@ -4382,49 +4321,45 @@ function renderGeneographImageUploadPanel()
 
     const promptTitle = replacing
         ? drafts.length
-            ? 'Choose a different image'
-            : 'Drop an image here'
+            ? geneoText('imagePicker.chooseDifferentImage')
+            : geneoText('imagePicker.dropImage')
         : drafts.length
-            ? 'Add more images'
-            : 'Drop images here';
+            ? geneoText('imagePicker.addMoreImages')
+            : geneoText('imagePicker.dropImages');
 
     const chooseLabel = replacing
         ? drafts.length
-            ? 'Choose a different image'
-            : 'Choose image'
+            ? geneoText('imagePicker.chooseDifferentImage')
+            : geneoText('imagePicker.chooseImage')
         : drafts.length
-            ? 'Choose more images'
-            : 'Choose images';
+            ? geneoText('imagePicker.chooseMoreImages')
+            : geneoText('imagePicker.chooseImages');
 
     if (adding || replacing)
     {
-            const detail = state.language === 'ru'
-            ? `JPEG, PNG или WebP, до ${maxMegabytes} МБ на файл.`
-            : `JPEG, PNG, or WebP up to ${maxMegabytes} MB each.`;
+            const detail = geneoText('imagePicker.fileLimit', { mb: maxMegabytes });
         return `
           <div class="person-photo-picker-notice">${escapeHtml(adding
-                ? state.language === 'ru'
-                    ? 'Без выбора альбома изображения будут доступны только на этой доске.'
-                    : 'Without an album, uploads stay local to this board and do not appear in Albums.'
-                : t('This upload will be stored only inside this board and will not appear in Albums.'))}</div>
+                ? geneoText('imagePicker.noAlbumHint')
+                : geneoText('pickers.thisUploadWillBeStoredOnly'))}</div>
           <div class="person-photos-adder-upload-panel">
             <div class="person-photo-upload-dropzone person-photos-adder-upload-dropzone upload-dropzone ${drafts.length ? 'has-drafts' : ''}"
-              data-geneo-image-dropzone role="button" tabindex="0" aria-label="${escapeHtml(t(adding ? 'Choose photos' : 'Choose image'))}">
+              data-geneo-image-dropzone role="button" tabindex="0" aria-label="${escapeHtml(adding ? i18nT('shared:mediaPicker.choosePhotos') : geneoText('imagePicker.chooseImage'))}">
               <input type="file" accept="${PHOTO_UPLOAD_ALLOWED_TYPES.join(',')}" ${adding ? 'multiple' : ''} data-geneo-image-file hidden>
-              ${renderUploadDropzonePrompt(adding ? drafts.length ? 'Add more photos' : 'Choose photos'
-                : drafts.length ? 'Choose a different image' : 'Choose image', detail)}
+              ${renderUploadDropzonePrompt(adding ? drafts.length ? i18nT('shared:mediaPicker.addMorePhotos') : i18nT('shared:mediaPicker.choosePhotos')
+                : drafts.length ? geneoText('imagePicker.chooseDifferentImage') : geneoText('imagePicker.chooseImage'), detail)}
             </div>
             ${renderGeneographImageUploadErrors()}
-            ${drafts.length ? `<div class="rp-upload-tiles" aria-label="${escapeHtml(state.language === 'ru' ? 'Выбранные изображения' : 'Selected images')}">${drafts.map(renderGeneographImageUploadDraft).join('')}</div>` : ''}
+            ${drafts.length ? `<div class="rp-upload-tiles" aria-label="${escapeHtml(geneoText('imagePicker.selectedImages'))}">${drafts.map(renderGeneographImageUploadDraft).join('')}</div>` : ''}
             ${adding ? `<div class="geneo-image-album-choice">
               <label><input type="checkbox" data-geneo-image-add-to-album
                 ${picker.addUploadsToAlbum ? 'checked' : ''} ${albums.length ? '' : 'disabled'}>
-                ${escapeHtml(t('Add to album'))}</label>
-              ${albums.length ? `<select data-geneo-image-album aria-label="${escapeHtml(state.language === 'ru' ? 'Выберите альбом' : 'Choose album')}"
+                ${escapeHtml(geneoText('pickers.addToAlbum'))}</label>
+              ${albums.length ? `<select data-geneo-image-album aria-label="${escapeHtml(geneoText('imagePicker.chooseAlbum'))}"
                 ${picker.addUploadsToAlbum ? '' : 'hidden disabled'}>
-                <option value="">${escapeHtml(state.language === 'ru' ? 'Выберите альбом' : 'Choose album')}</option>
+                <option value="">${escapeHtml(geneoText('imagePicker.chooseAlbum'))}</option>
                 ${albums.map(album => `<option value="${escapeHtml(album.id)}" ${picker.uploadAlbumId === album.id ? 'selected' : ''}>${escapeHtml(album.title || album.name || '')}</option>`).join('')}
-              </select>` : `<p>${escapeHtml(state.language === 'ru' ? 'Сначала создайте альбом в разделе «Альбомы».' : 'Create an album in Albums first.')}</p>`}
+              </select>` : `<p>${escapeHtml(geneoText('imagePicker.createAlbumFirst'))}</p>`}
             </div>` : ''}
           </div>`;
     }
@@ -4433,8 +4368,8 @@ function renderGeneographImageUploadPanel()
         <div class="person-photo-picker-notice">
           ${
                 replacing
-                    ? 'This upload will be stored only inside this board and will not appear in Albums.'
-                    : 'Uploaded images will stay local to this board and will not appear in Albums.'
+                    ? geneoText('pickers.thisUploadWillBeStoredOnly')
+                    : geneoText('imagePicker.uploadsLocalHint')
             }
         </div>
 
@@ -4459,10 +4394,7 @@ function renderGeneographImageUploadPanel()
 
               <strong>${promptTitle}</strong>
 
-              <p>
-                JPEG, PNG, or WebP up to
-                ${maxMegabytes} MB each.
-              </p>
+              <p>${escapeHtml(geneoText('imagePicker.fileLimit', { mb: maxMegabytes }))}</p>
 
               <button
                 class="button primary"
@@ -4529,20 +4461,20 @@ function renderGeneographAddImageResults()
         {
             const searching = Boolean(query || filters.favorite || filters.person || filters.tagged);
             const heading = searching
-                ? rpText('No matches found', 'Ничего не найдено')
-                : rpText('No photos yet', 'Фотографий пока нет');
+                ? i18nT('shared:picker.empty.noMatchesFound')
+                : i18nT('shared:picker.empty.photos');
             const description = searching
-                ? rpText('Try another search or clear the filters.', 'Измените запрос или сбросьте фильтры.')
-                : rpText('Browse another location or add a new item.', 'Выберите другой раздел или создайте запись.');
+                ? i18nT('shared:picker.empty.tryAnotherSearch')
+                : i18nT('shared:picker.empty.browseOrAddItem');
             const action = searching ? 'data-geneo-image-clear-empty' : 'data-geneo-image-show-upload';
             const label = searching
-                ? rpText('Clear search and filters', 'Сбросить поиск и фильтры')
-                : rpText('Upload photos', 'Загрузить фото');
+                ? i18nT('shared:picker.empty.clearSearchAndFilters')
+                : i18nT('shared:mediaPicker.uploadPhotos');
             return `<div class="rp-empty"><h3>${escapeHtml(heading)}</h3><p>${escapeHtml(description)}</p>
               <button type="button" class="button secondary" ${action}>${escapeHtml(label)}</button></div>`;
         }
-        return `<div class="rp-empty"><p>${escapeHtml(state.language === 'ru' ? 'Фотографии не найдены.' : 'No photos found.')}</p>
-          ${picker.mode === 'avatar' && filters.tagged ? `<button type="button" class="button secondary" data-geneo-image-show-all>${escapeHtml(state.language === 'ru' ? 'Показать все фотографии' : 'Show all photos')}</button>` : ''}</div>`;
+        return `<div class="rp-empty"><p>${escapeHtml(geneoText('imagePicker.noPhotosFound'))}</p>
+          ${picker.mode === 'avatar' && filters.tagged ? `<button type="button" class="button secondary" data-geneo-image-show-all>${escapeHtml(geneoText('imagePicker.showAllPhotos'))}</button>` : ''}</div>`;
     }
 
     return `<div class="rp-results rp-photo-grid">${photos.map(photo =>
@@ -4550,9 +4482,9 @@ function renderGeneographAddImageResults()
         const title = geneoImageRecordName(photo);
         const checked = selected.has(photo.id);
         const meta = picker.mode === 'avatar' && photo.id === getGeneographPerson(picker.personId)?.photoId
-            ? t('Current photo') : '';
+            ? geneoText('pickers.currentPhoto') : '';
         return `<article class="rp-record ${checked ? 'is-selected' : ''}">
-          ${single ? `<button type="button" class="rp-record-select" data-geneo-image-candidate="${escapeHtml(photo.id)}" aria-pressed="${checked}" aria-label="${escapeHtml(`Use ${title}`)}">` : '<label class="rp-record-select">'}
+          ${single ? `<button type="button" class="rp-record-select" data-geneo-image-candidate="${escapeHtml(photo.id)}" aria-pressed="${checked}" aria-label="${escapeHtml(geneoText('imagePicker.use', { name: title }))}">` : '<label class="rp-record-select">'}
             <div class="rp-thumbnail">${renderPhotoThumbnail(photo, { label: title })}</div>
             <span class="rp-record-copy"><span class="rp-record-title"><strong title="${escapeHtml(title)}">${escapeHtml(title)}</strong></span>
               ${photo.caption ? `<span class="rp-description">${escapeHtml(photo.caption)}</span>` : ''}
@@ -4560,7 +4492,7 @@ function renderGeneographAddImageResults()
             </span>
             ${single ? `<span class="rp-selection-mark" data-geneo-image-candidate-check aria-hidden="true">${icon.check}</span>` : `<input type="checkbox"
               data-geneo-image-candidate="${escapeHtml(photo.id)}"
-              aria-label="${escapeHtml(`${checked ? 'Deselect' : 'Select'} ${title}`)}" ${checked ? 'checked' : ''}>`}
+              aria-label="${escapeHtml(geneoText(checked ? 'imagePicker.deselect' : 'imagePicker.select', { name: title }))}" ${checked ? 'checked' : ''}>`}
           ${single ? '</button>' : '</label>'}
         </article>`;
     }).join('')}</div>`;
@@ -4579,44 +4511,43 @@ function renderGeneographAddImageModal({ focusSelector = '' } = {})
     const albums = getProjectAlbums(geneoImagePickerProjectId()).filter(album => !album.deleted);
     const scope = albums.find(album => album.id === picker.albumScopeId);
     const view = picker.addView;
-    const text = (en, ru) => escapeHtml(state.language === 'ru' ? ru : en);
 
     openModal(`<section class="modal resource-picker geneo-image-add-modal ${view === 'upload' ? `rp-upload-staging ${picker.uploadDrafts.length ? 'has-items' : ''}` : ''}" data-resource-picker="photos"
-      data-geneo-image-picker role="dialog" aria-modal="true" aria-labelledby="geneoImagePickerTitle">
-      <header class="modal-header"><div><h2 id="geneoImagePickerTitle">${avatarMode ? escapeHtml(t('Change photo for {name}').replace('{name}', geneoPersonDisplayName(boardPerson))) : escapeHtml(t(replacing ? 'Replace image' : 'Add images'))}</h2>
-        <p>${avatarMode ? escapeHtml(t('This photo will appear only on this board.')) : escapeHtml(t(replacing ? 'Choose one project photo or upload a replacement stored locally in this board.'
-            : 'Select project photos, upload new images, or combine both sources in one addition.'))}</p></div>
-        <button type="button" class="close-button" ${avatarMode ? 'data-geneo-avatar-cancel' : 'data-close'} aria-label="${text('Close', 'Закрыть')}">${icon.close}</button>
+      data-geneo-image-picker data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="geneoImagePickerTitle">
+      <header class="modal-header"><div><h2 id="geneoImagePickerTitle">${avatarMode ? escapeHtml(geneoText('pickers.changePhotoForName', { name: geneoPersonDisplayName(boardPerson) })) : escapeHtml(replacing ? geneoText('inspector.replaceImage') : geneoText('pickers.addImages'))}</h2>
+        <p>${avatarMode ? escapeHtml(geneoText('pickers.thisPhotoWillAppearOnlyOn')) : escapeHtml(replacing ? geneoText('imagePicker.replaceDescription')
+            : geneoText('pickers.selectProjectPhotosUploadNewImages'))}</p></div>
+        <button type="button" class="close-button" ${avatarMode ? 'data-geneo-avatar-cancel' : 'data-close'} aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
       </header>
       <div class="rp-toolbar">
-        <button type="button" class="button secondary" data-geneo-image-browse>${icon.folder}<span>${text('Browse', 'Обзор')}</span></button>
+        <button type="button" class="button secondary" data-geneo-image-browse>${icon.folder}<span>${escapeHtml(i18nT('shared:picker.browse'))}</span></button>
         <label class="app-search-field rp-search">${icon.search}<input type="search" data-geneo-image-search
-          value="${escapeHtml(picker.search)}" aria-label="${text('Search', 'Поиск')}" placeholder="${text('Search', 'Поиск')}"></label>
-        <button type="button" class="icon-button ${avatarMode && picker.filters?.tagged ? 'is-active' : ''}" data-geneo-image-filters aria-label="${text('Filters', 'Фильтры')}" aria-expanded="false" aria-pressed="${Boolean(avatarMode && picker.filters?.tagged)}" title="${text('Filters', 'Фильтры')}">${icon.filter}</button>
-        <div class="rp-sort">${icon.sortLines}<select data-geneo-image-sort aria-label="${text('Sort', 'Сортировка')}">
-          <option value="name" ${picker.imageSort === 'name' ? 'selected' : ''}>${text('Name', 'Название')}</option>
-          <option value="updated" ${picker.imageSort === 'updated' ? 'selected' : ''}>${text('Recently updated', 'Недавно изменённые')}</option>
-          <option value="date" ${picker.imageSort === 'date' ? 'selected' : ''}>${text('Photo date', 'Дата фотографии')}</option>
+          value="${escapeHtml(picker.search)}" aria-label="${escapeHtml(i18nT('shared:picker.search'))}" placeholder="${escapeHtml(i18nT('shared:picker.search'))}"></label>
+        <button type="button" class="icon-button ${avatarMode && picker.filters?.tagged ? 'is-active' : ''}" data-geneo-image-filters aria-label="${escapeHtml(i18nT('shared:picker.filters'))}" aria-expanded="false" aria-pressed="${Boolean(avatarMode && picker.filters?.tagged)}" title="${escapeHtml(i18nT('shared:picker.filters'))}">${icon.filter}</button>
+        <div class="rp-sort">${icon.sortLines}<select data-geneo-image-sort aria-label="${escapeHtml(i18nT('shared:picker.sort'))}">
+          <option value="name" ${picker.imageSort === 'name' ? 'selected' : ''}>${escapeHtml(i18nT('shared:picker.sortName'))}</option>
+          <option value="updated" ${picker.imageSort === 'updated' ? 'selected' : ''}>${escapeHtml(i18nT('shared:picker.sortUpdated'))}</option>
+          <option value="date" ${picker.imageSort === 'date' ? 'selected' : ''}>${escapeHtml(i18nT('shared:picker.sortPhotoDate'))}</option>
         </select><span class="rp-sort-chevron" aria-hidden="true">${icon.chevron}</span></div>
-        <button type="button" class="button secondary rp-create" data-geneo-image-show-upload>${icon.plus}<span>${text('Upload photos', 'Загрузить фотографии')}</span></button>
+        <button type="button" class="button secondary rp-create" data-geneo-image-show-upload>${icon.plus}<span>${escapeHtml(i18nT('shared:mediaPicker.uploadPhotos'))}</span></button>
       </div>
-      <nav class="rp-path" aria-label="${text('Location', 'Расположение')}">
+      <nav class="rp-path" aria-label="${escapeHtml(i18nT('shared:picker.location'))}">
         <span class="rp-path-icon" aria-hidden="true">${icon.folder}</span>
-        <span aria-current="page">${view === 'upload' ? text('Upload photos', 'Загрузить фотографии') : view === 'browse' ? text('Browse', 'Обзор') : view === 'selected' ? text('Selected', 'Выбрано') : escapeHtml(scope?.title || scope?.name || (state.language === 'ru' ? 'Все фотографии' : 'All photos'))}</span>
+        <span aria-current="page">${view === 'upload' ? escapeHtml(i18nT('shared:mediaPicker.uploadPhotos')) : view === 'browse' ? escapeHtml(i18nT('shared:picker.browse')) : view === 'selected' ? escapeHtml(i18nT('people:directory.selected')) : escapeHtml(scope?.title || scope?.name || (i18nT('shared:mediaPicker.allPhotos')))}</span>
       </nav>
       <div class="rp-content" tabindex="-1">
         ${view === 'upload' ? renderGeneographImageUploadPanel()
-            : view === 'browse' ? `<div class="rp-scopes"><button type="button" class="rp-scope" data-geneo-image-scope="">${icon.folder}<span>${text('All photos', 'Все фотографии')}</span>${icon.chevron}</button>
+            : view === 'browse' ? `<div class="rp-scopes"><button type="button" class="rp-scope" data-geneo-image-scope="">${icon.folder}<span>${escapeHtml(i18nT('shared:mediaPicker.allPhotos'))}</span>${icon.chevron}</button>
                 ${albums.map(album => `<button type="button" class="rp-scope" data-geneo-image-scope="${escapeHtml(album.id)}">${icon.folder}<span>${escapeHtml(album.title || album.name || '')}</span>${icon.chevron}</button>`).join('')}</div>`
             : `<div data-geneo-image-project-results>${renderGeneographAddImageResults()}</div>
                 ${view === 'selected' && picker.uploadDrafts.length && (!single || picker.sourceTab === 'upload') ? `<section class="geneo-image-selected-uploads">
-                  <h3>${text('Uploaded images', 'Загруженные изображения')}</h3>
+                  <h3>${escapeHtml(geneoText('imagePicker.uploadedImages'))}</h3>
                   <div class="rp-upload-tiles">${picker.uploadDrafts.map(renderGeneographImageUploadDraft).join('')}</div>
                 </section>` : ''}`}
       </div>
       <footer class="modal-footer">
-        <div class="rp-footer-left">${avatarMode && (boardPerson?.photoId || boardPerson?.photoAssetId) ? `<button type="button" class="button secondary" data-geneo-avatar-remove>${escapeHtml(t('Remove current photo'))}</button>` : `<button type="button" class="rp-selected" data-geneo-image-selected ${count ? '' : 'disabled'}>${text('Selected', 'Выбрано')} (${count}) ${icon.chevron}</button>`}</div>
-        <div class="rp-footer-actions"><button type="button" class="button secondary" ${avatarMode ? 'data-geneo-avatar-cancel' : 'data-close'}>${escapeHtml(t('Cancel'))}</button>
+        <div class="rp-footer-left">${avatarMode && (boardPerson?.photoId || boardPerson?.photoAssetId) ? `<button type="button" class="button secondary" data-geneo-avatar-remove>${escapeHtml(geneoText('pickers.removeCurrentPhoto'))}</button>` : `<button type="button" class="rp-selected" data-geneo-image-selected ${count ? '' : 'disabled'}>${escapeHtml(i18nT('people:directory.selected'))} (${count}) ${icon.chevron}</button>`}</div>
+        <div class="rp-footer-actions"><button type="button" class="button secondary" ${avatarMode ? 'data-geneo-avatar-cancel' : 'data-close'}>${escapeHtml(i18nT('common:actions.cancel'))}</button>
           <button type="button" class="button primary" data-geneo-image-confirm ${count && !picker.uploadBusy && albumReady ? '' : 'disabled'}>${escapeHtml(geneoImagePickerActionLabel(count))}</button></div>
       </footer>
     </section>`);
@@ -4662,6 +4593,7 @@ function renderGeneographImagePickerModal({
             ${picker.mode === 'add' && picker.uploadDrafts.length ? 'has-items' : ''}
           "
           data-geneo-image-picker
+          data-i18n-migrated
           role="dialog"
           aria-modal="true"
           aria-labelledby="geneoImagePickerTitle">
@@ -4669,16 +4601,16 @@ function renderGeneographImagePickerModal({
           <div class="modal-header">
             <div>
               <h2 id="geneoImagePickerTitle">
-                 ${avatarMode ? escapeHtml(t('Change photo for {name}').replace('{name}', geneoPersonDisplayName(boardPerson))) : replacing ? 'Replace image' : escapeHtml(t('Add images'))}
+                 ${avatarMode ? escapeHtml(geneoText('pickers.changePhotoForName', { name: geneoPersonDisplayName(boardPerson) })) : replacing ? escapeHtml(geneoText('inspector.replaceImage')) : escapeHtml(geneoText('pickers.addImages'))}
               </h2>
 
               <p>
                 ${
                     avatarMode
-                        ? escapeHtml(t('This photo will appear only on this board.'))
+                        ? escapeHtml(geneoText('pickers.thisPhotoWillAppearOnlyOn'))
                         : replacing
-                        ? 'Choose one project photo or upload a replacement stored locally in this board.'
-                        : escapeHtml(t('Select project photos, upload new images, or combine both sources in one addition.'))
+                        ? geneoText('imagePicker.replaceDescription')
+                        : escapeHtml(geneoText('pickers.selectProjectPhotosUploadNewImages'))
                 }
               </p>
             </div>
@@ -4687,7 +4619,7 @@ function renderGeneographImagePickerModal({
               class="close-button"
               type="button"
               ${avatarMode ? 'data-geneo-avatar-cancel' : 'data-close'}
-              aria-label="${avatarMode ? escapeHtml(t('Close')) : 'Close'}">
+              aria-label="${avatarMode ? escapeHtml(i18nT('common:actions.close')) : i18nT('common:actions.close')}">
               ${icon.close}
             </button>
           </div>
@@ -4697,11 +4629,11 @@ function renderGeneographImagePickerModal({
               modal-body
               person-photo-picker-body
             ">
-            ${avatarMode ? `<div class="person-photo-picker-step" aria-label="${escapeHtml(t('Choose photo'))}">${escapeHtml(t('Choose photo'))}</div>` : ''}
+            ${avatarMode ? `<div class="person-photo-picker-step" aria-label="${escapeHtml(geneoText('pickers.choosePhoto'))}">${escapeHtml(geneoText('pickers.choosePhoto'))}</div>` : ''}
             <div
               class="person-photo-picker-tabs"
               role="tablist"
-              aria-label="${escapeHtml(avatarMode ? t('Avatar source') : t('Image source'))}">
+              aria-label="${escapeHtml(avatarMode ? geneoText('pickers.avatarSource') : geneoText('pickers.imageSource'))}">
 
               <button
                 class="person-photo-picker-tab"
@@ -4712,7 +4644,7 @@ function renderGeneographImagePickerModal({
                     picker.sourceTab
                   === 'project'
                 }">
-                 ${escapeHtml(t('Project photos'))}
+                 ${escapeHtml(geneoText('pickers.projectPhotos'))}
               </button>
 
               <button
@@ -4724,7 +4656,7 @@ function renderGeneographImagePickerModal({
                     picker.sourceTab
                   === 'upload'
                 }">
-                 ${escapeHtml(t('Upload new'))}
+                 ${escapeHtml(geneoText('pickers.uploadNew'))}
               </button>
             </div>
 
@@ -4733,8 +4665,8 @@ function renderGeneographImagePickerModal({
               aria-label="${
                     picker.sourceTab
                 === 'project'
-                        ? 'Project photos'
-                        : 'Upload new images'
+                        ? geneoText('pickers.projectPhotos')
+                        : geneoText('imagePicker.uploadNewImages')
                 }">
               ${
                     picker.sourceTab
@@ -4769,12 +4701,12 @@ function renderGeneographImagePickerModal({
             </span>
 
             <div class="modal-footer-actions">
-              ${canRemove ? `<button class="button ghost" type="button" data-geneo-avatar-remove>${escapeHtml(t('Remove board photo'))}</button>` : ''}
+              ${canRemove ? `<button class="button ghost" type="button" data-geneo-avatar-remove>${escapeHtml(geneoText('pickers.removeBoardPhoto'))}</button>` : ''}
               <button
                 class="button secondary"
                 type="button"
                  ${avatarMode ? 'data-geneo-avatar-cancel' : 'data-close'}>
-                 ${avatarMode ? escapeHtml(t('Cancel')) : 'Cancel'}
+                 ${avatarMode ? escapeHtml(i18nT('common:actions.cancel')) : i18nT('common:actions.cancel')}
               </button>
 
               <button
@@ -4788,7 +4720,7 @@ function renderGeneographImagePickerModal({
                 }>
                 ${
                     picker.uploadBusy
-                        ? 'Preparing images…'
+                        ? geneoText('imagePicker.preparing')
                         : escapeHtml(
                             geneoImagePickerActionLabel(
                                 count
@@ -4858,8 +4790,8 @@ function refreshGeneographImagePickerSelectionUi()
             card.setAttribute(
                 'aria-label',
                 ['replace', 'avatar'].includes(picker.mode)
-                    ? `Use ${title}`
-                    : `${selected ? 'Deselect' : 'Select'} ${title}`
+                    ? geneoText('imagePicker.use', { name: title })
+                    : geneoText(selected ? 'imagePicker.deselect' : 'imagePicker.select', { name: title })
             );
 
             const check = card.querySelector(
@@ -4898,7 +4830,7 @@ function refreshGeneographImagePickerSelectionUi()
     const selectedButton = modal.querySelector('[data-geneo-image-selected]');
     if (selectedButton)
     {
-        selectedButton.innerHTML = `${state.language === 'ru' ? 'Выбрано' : 'Selected'} (${count}) ${icon.chevron}`;
+        selectedButton.innerHTML = `${escapeHtml(i18nT('people:directory.selected'))} (${count}) ${icon.chevron}`;
         selectedButton.disabled = count === 0;
     }
 
@@ -4914,7 +4846,7 @@ function refreshGeneographImagePickerSelectionUi()
 
         confirmButton.textContent =
             picker.uploadBusy
-                ? 'Preparing images…'
+                ? geneoText('imagePicker.preparing')
                 : geneoImagePickerActionLabel(count);
     }
 }
@@ -5071,9 +5003,10 @@ async function processGeneographImageUploads(fileList)
             {
                 return {
                     draft: null,
+                    errorCode: error?.code || '',
                     error:
                 error?.message
-                || `${file.name || 'File'} — could not be read`
+                || geneoText('imagePicker.fileNotRead', { name: file.name || i18nT('shared:mediaPicker.untitledFile') })
                 };
             }
         })
@@ -5114,9 +5047,9 @@ async function processGeneographImageUploads(fileList)
         .map(result =>
         {
             if (!result.error || picker.mode !== 'avatar') return result.error;
-            if (result.error.includes('unsupported file type')) return t('Use a JPEG, PNG, or WebP photo.');
-            if (result.error.includes('larger than')) return t('Photo must be smaller than 20 MB.');
-            return t('Could not read this photo. Choose another file.');
+            if (result.errorCode === 'unsupported-type') return geneoText('pickers.useAJpegPngOrWebp');
+            if (result.errorCode === 'too-large') return geneoText('pickers.photoMustBeSmallerThan20');
+            return geneoText('pickers.couldNotReadThisPhotoChoose');
         })
         .filter(Boolean);
 
@@ -5434,10 +5367,8 @@ function applyGeneographImagePickerSelection()
         : selections.length;
 
     const message = replacing
-        ? 'Image replaced.'
-        : `${addedCount} ${
-            addedCount === 1 ? 'image' : 'images'
-        } added to the board.`;
+        ? geneoText('imagePicker.replaced')
+        : geneoText('imagePicker.imagesAdded', { count: addedCount });
 
     resetGeneographImagePickerState();
     closeModal({ force: true });
@@ -5458,7 +5389,7 @@ function applyGeneographImagePickerSelection()
         });
     }
 
-    showToast(message);
+    showToast(message, { translated: true });
 }
 
 function bindGeneographImagePickerModal()
@@ -5671,10 +5602,11 @@ function bindGeneographAddImageModal()
         const panel = document.createElement('section');
         panel.className = 'rp-filter-panel';
         panel.setAttribute('role', 'dialog');
-        panel.setAttribute('aria-label', state.language === 'ru' ? 'Фильтры' : 'Filters');
-        panel.innerHTML = `<h3>${state.language === 'ru' ? 'Фильтры' : 'Filters'}</h3>${rpPhotoFilterFieldsMarkup(geneoImagePickerProjectId(), picker.filters, { tagged: picker.mode === 'avatar' })}
-          <div class="rp-filter-actions"><button class="button secondary" type="button" data-geneo-clear-filters>${state.language === 'ru' ? 'Сбросить фильтры' : 'Clear filters'}</button>
-          <button class="button primary" type="button" data-geneo-done-filters>${state.language === 'ru' ? 'Готово' : 'Done'}</button></div>`;
+        panel.setAttribute('data-i18n-migrated', '');
+        panel.setAttribute('aria-label', i18nT('shared:picker.filters'));
+        panel.innerHTML = `<h3>${i18nT('shared:picker.filters')}</h3>${rpPhotoFilterFieldsMarkup(geneoImagePickerProjectId(), picker.filters, { tagged: picker.mode === 'avatar' })}
+          <div class="rp-filter-actions"><button class="button secondary" type="button" data-geneo-clear-filters>${i18nT('shared:picker.clearFilters')}</button>
+          <button class="button primary" type="button" data-geneo-done-filters>${i18nT('shared:picker.done')}</button></div>`;
         root.append(panel);
         const trigger = root.querySelector('[data-geneo-image-filters]');
         const bounds = root.getBoundingClientRect();
@@ -5810,26 +5742,26 @@ function renderGeneographAvatarAdjustModal()
     const region = normalizeFaceRegion(picker.avatarRegion, FACE_REGION_MIN) || { ...FACE_REGION_DEFAULT };
     picker.avatarRegion = region;
     const preview = () => renderPersonPhotoRegionMedia(photo, region);
-    openModal(`<div class="modal person-photo-picker-modal geneo-avatar-picker-modal" data-geneo-image-picker data-geneo-avatar-adjust role="dialog" aria-modal="true" aria-labelledby="geneoAvatarAdjustTitle">
-      <div class="modal-header"><div><h2 id="geneoAvatarAdjustTitle">${escapeHtml(t('Change photo for {name}').replace('{name}', geneoPersonDisplayName(person)))}</h2><p>${escapeHtml(t('This photo will appear only on this board.'))}</p></div>
-        <button class="close-button" type="button" data-geneo-avatar-cancel aria-label="${escapeHtml(t('Close'))}">${icon.close}</button></div>
+    openModal(`<div class="modal person-photo-picker-modal geneo-avatar-picker-modal" data-geneo-image-picker data-geneo-avatar-adjust data-i18n-migrated role="dialog" aria-modal="true" aria-labelledby="geneoAvatarAdjustTitle">
+      <div class="modal-header"><div><h2 id="geneoAvatarAdjustTitle">${escapeHtml(geneoText('pickers.changePhotoForName', { name: geneoPersonDisplayName(person) }))}</h2><p>${escapeHtml(geneoText('pickers.thisPhotoWillAppearOnlyOn'))}</p></div>
+        <button class="close-button" type="button" data-geneo-avatar-cancel aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
       <div class="modal-body person-photo-picker-body">
-        <div class="person-photo-picker-step" aria-label="${escapeHtml(t('Adjust photo'))}">${escapeHtml(t('Adjust photo'))}</div>
+        <div class="person-photo-picker-step" aria-label="${escapeHtml(geneoText('pickers.adjustPhoto'))}">${escapeHtml(geneoText('pickers.adjustPhoto'))}</div>
         <div class="person-photo-adjust-layout">
           <div class="person-photo-crop-column">
             ${renderFaceRegionSelector(photo, region)}
-            <p class="person-photo-crop-hint">${escapeHtml(t('Drag to select a face. Move the box or drag its corner to adjust it.'))}</p>
-            <button class="person-photo-tool-button" type="button" data-geneo-avatar-reset>${escapeHtml(t('Reset area'))}</button>
+            <p class="person-photo-crop-hint">${escapeHtml(geneoText('pickers.dragToSelectAFaceMove'))}</p>
+            <button class="person-photo-tool-button" type="button" data-geneo-avatar-reset>${escapeHtml(geneoText('pickers.resetArea'))}</button>
           </div>
-          <aside class="person-photo-preview-column" aria-label="${escapeHtml(t('Avatar previews'))}">
-            <div class="person-photo-preview-card"><strong>${escapeHtml(t('Card preview'))}</strong><div class="person-photo-preview-avatar geneo-card">${preview()}</div></div>
-            <div class="person-photo-preview-card"><strong>${escapeHtml(t('Inspector preview'))}</strong><div class="person-photo-preview-avatar geneo-inspector-preview">${preview()}</div></div>
+          <aside class="person-photo-preview-column" aria-label="${escapeHtml(geneoText('pickers.avatarPreviews'))}">
+            <div class="person-photo-preview-card"><strong>${escapeHtml(geneoText('pickers.cardPreview'))}</strong><div class="person-photo-preview-avatar geneo-card">${preview()}</div></div>
+            <div class="person-photo-preview-card"><strong>${escapeHtml(geneoText('pickers.inspectorPreview'))}</strong><div class="person-photo-preview-avatar geneo-inspector-preview">${preview()}</div></div>
           </aside>
         </div>
       </div>
-      <div class="modal-footer"><button class="button secondary" type="button" data-geneo-avatar-back>${escapeHtml(t('Back'))}</button><div class="modal-footer-actions">
-        <button class="button secondary" type="button" data-geneo-avatar-cancel>${escapeHtml(t('Cancel'))}</button>
-        <button class="button primary" type="button" data-geneo-avatar-save>${escapeHtml(t('Use photo'))}</button>
+      <div class="modal-footer"><button class="button secondary" type="button" data-geneo-avatar-back>${escapeHtml(geneoText('pickers.back'))}</button><div class="modal-footer-actions">
+        <button class="button secondary" type="button" data-geneo-avatar-cancel>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+        <button class="button primary" type="button" data-geneo-avatar-save>${escapeHtml(geneoText('pickers.usePhoto'))}</button>
       </div></div></div>`);
     bindGeneographAvatarAdjustModal();
     requestAnimationFrame(() => modalBackdrop.querySelector('[data-face-region-box]')?.focus());
@@ -5879,7 +5811,7 @@ function saveGeneographAvatarPhoto()
         : null;
     if (selection.scope === 'project' ? !projectPhoto || projectPhoto.deletedAt : !existingAsset && !photoUploadDraftIsValid(selection.draft))
     {
-        modalBackdrop.querySelector('[data-geneo-avatar-save]')?.insertAdjacentHTML('beforebegin', `<span class="geneo-avatar-error" role="alert">${escapeHtml(t('This photo is no longer available. Choose another.'))}</span>`);
+        modalBackdrop.querySelector('[data-geneo-avatar-save]')?.insertAdjacentHTML('beforebegin', `<span class="geneo-avatar-error" role="alert">${escapeHtml(geneoText('pickers.thisPhotoIsNoLongerAvailable'))}</span>`);
         return;
     }
     const region = normalizeFaceRegion(picker.avatarRegion, FACE_REGION_MIN) || { ...FACE_REGION_DEFAULT };

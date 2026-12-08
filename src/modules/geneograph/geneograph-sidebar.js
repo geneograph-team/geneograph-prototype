@@ -19,13 +19,13 @@ function renderGeneographEditorSidebar(board, { listOnly = false } = {})
     const matches = node => geneoItemFilterMatches(node.type, geneoNodeEffectiveVisible(node), selectedIds.has(node.id))
         && (!query || (node.type === 'person'
             ? personSearchMatches(tokens, personSearchHaystack(peopleById.get(node.personId),
-                [geneoNodeTitle(node), node.type, t(node.type), node.visible === false ? t('Hidden') : '']))
-            : `${geneoNodeTitle(node)} ${node.type} ${t(node.type)} ${node.visible === false ? t('Hidden') : ''}`.toLowerCase().includes(query)));
+                [geneoNodeTitle(node), node.type, geneoNodeTypeLabel(node.type), node.visible === false ? geneoText('sidebar.hidden') : '']))
+            : `${geneoNodeTitle(node)} ${node.type} ${geneoNodeTypeLabel(node.type)} ${node.visible === false ? geneoText('sidebar.hidden') : ''}`.toLowerCase().includes(query)));
     const connections = diagram.connections.filter(connection =>
     {
         if (!geneoItemFilterMatches(connection.kind, geneoConnectionEffectiveVisible(connection), selectedConnectionIds.has(connection.id))) return false;
         if (!query) return true;
-        const names = `${geneoConnectionLabel(connection)} ${geneoDefaultConnectionLabel(connection)} ${geneoConnectionKindLabel(connection)} ${connection.kind} ${connection.visible === false ? t('Hidden') : ''}`;
+        const names = `${geneoConnectionLabel(connection)} ${geneoDefaultConnectionLabel(connection)} ${geneoConnectionKindLabel(connection)} ${connection.kind} ${connection.visible === false ? geneoText('sidebar.hidden') : ''}`;
         return names.toLowerCase().includes(query);
     });
     const filter = state.geneoItemFilter || { types: [], status: 'all' };
@@ -90,7 +90,7 @@ function renderGeneographEditorSidebar(board, { listOnly = false } = {})
             }
 
             <span class="geneo-layer-actions">
-              <button class="geneo-layer-toggle" type="button" data-geneo-locate-node="${escapeHtml(node.id)}" ${geneoNodeEffectiveVisible(node) ? '' : 'disabled'} aria-label="${escapeHtml(`${t('Locate on canvas')}: ${displayName}`)}" title="${escapeHtml(t('Locate on canvas'))}">${icon.mapCenter}</button>
+              <button class="geneo-layer-toggle" type="button" data-geneo-locate-node="${escapeHtml(node.id)}" ${geneoNodeEffectiveVisible(node) ? '' : 'disabled'} aria-label="${escapeHtml(`${geneoText('sidebar.locateOnCanvas')}: ${displayName}`)}" title="${escapeHtml(geneoText('sidebar.locateOnCanvas'))}">${icon.mapCenter}</button>
 
             <button
               class="geneo-layer-toggle"
@@ -98,11 +98,7 @@ function renderGeneographEditorSidebar(board, { listOnly = false } = {})
               data-geneo-toggle-visible="${
                     escapeHtml(node.id)
                 }"
-              aria-label="${
-                    node.visible
-                        ? 'Hide'
-                        : 'Show'
-                } ${escapeHtml(displayName)}">
+              aria-label="${escapeHtml(`${geneoText(node.visible ? 'objectMenu.actions.hide' : 'objectMenu.actions.show')}: ${displayName}`)}">
               ${
                     node.visible
                         ? icon.eye
@@ -116,11 +112,7 @@ function renderGeneographEditorSidebar(board, { listOnly = false } = {})
               data-geneo-toggle-lock="${
                     escapeHtml(node.id)
                 }"
-              aria-label="${
-                    node.locked
-                        ? 'Unlock'
-                        : 'Lock'
-                } ${escapeHtml(displayName)}">
+              aria-label="${escapeHtml(`${geneoText(node.locked ? 'objectMenu.actions.unlock' : 'objectMenu.actions.lock')}: ${displayName}`)}">
               ${
                     node.locked
                         ? icon.lock
@@ -168,10 +160,10 @@ function renderGeneographEditorSidebar(board, { listOnly = false } = {})
               ${renderGeneographLayerNameCell('connection', connection.id, displayName)}
               <span class="geneo-layer-subtitle" title="${escapeHtml(geneoDefaultConnectionLabel(connection))}">${escapeHtml(normalizeGeneographLayerName(connection.name) ? geneoDefaultConnectionLabel(connection) : geneoConnectionKindLabel(connection))}</span>
             </span>
-            <span class="geneo-layer-paint-status" data-geneo-connection-paint-status ${connection.visible === false || geneoEffectiveConnectionStyle(connection).line.enabled ? 'hidden' : ''}>${escapeHtml(t('No stroke'))}</span>
+            <span class="geneo-layer-paint-status" data-geneo-connection-paint-status ${connection.visible === false || geneoEffectiveConnectionStyle(connection).line.enabled ? 'hidden' : ''}>${escapeHtml(geneoText('sidebar.noStroke'))}</span>
             <span class="geneo-layer-actions">
-              <button class="geneo-layer-toggle" type="button" data-geneo-locate-connection="${escapeHtml(connection.id)}" ${geneoConnectionEffectiveVisible(connection) ? '' : 'disabled'} aria-label="${escapeHtml(`${t('Locate on canvas')}: ${displayName}`)}" title="${escapeHtml(t('Locate on canvas'))}">${icon.mapCenter}</button>
-              <button class="geneo-layer-toggle" type="button" data-geneo-toggle-connection-visible="${escapeHtml(connection.id)}" aria-label="${escapeHtml(`${t(connection.visible === false ? 'Show' : 'Hide')} ${displayName}`)}" title="${escapeHtml(t(connection.visible === false ? 'Show' : 'Hide'))}">${connection.visible === false ? icon.eyeOff : icon.eye}</button>
+              <button class="geneo-layer-toggle" type="button" data-geneo-locate-connection="${escapeHtml(connection.id)}" ${geneoConnectionEffectiveVisible(connection) ? '' : 'disabled'} aria-label="${escapeHtml(`${geneoText('sidebar.locateOnCanvas')}: ${displayName}`)}" title="${escapeHtml(geneoText('sidebar.locateOnCanvas'))}">${icon.mapCenter}</button>
+              <button class="geneo-layer-toggle" type="button" data-geneo-toggle-connection-visible="${escapeHtml(connection.id)}" aria-label="${escapeHtml(`${geneoText(connection.visible === false ? 'objectMenu.actions.show' : 'objectMenu.actions.hide')}: ${displayName}`)}" title="${escapeHtml(geneoText(connection.visible === false ? 'objectMenu.actions.show' : 'objectMenu.actions.hide'))}">${connection.visible === false ? icon.eyeOff : icon.eye}</button>
             </span>
           </div>
         `;
@@ -203,27 +195,19 @@ function renderGeneographEditorSidebar(board, { listOnly = false } = {})
             : (!autoExpandConnections && !expanded.has(node.id));
         return `<div class="geneo-item-block" data-geneo-layer-block="${escapeHtml(node.id)}">${expandable ? `<div class="geneo-layer-panel-head" style="--layer-depth:${depth}"><button class="geneo-layer-disclosure" type="button" ${node.type === 'panel' ? 'data-geneo-collapse-panel' : 'data-geneo-collapse-connections'}="${escapeHtml(node.id)}" aria-label="${escapeHtml(geneoNodeTitle(node))}" aria-expanded="${!collapsed}">${icon.chevron}</button>${row(node, depth)}</div>` : row(node, depth)}${collapsed ? '' : children.map(child => renderBlock(child, depth + 1)).join('') + links.map(connection => connectionRow(connection, depth + 1)).join('')}</div>`;
     };
-    const itemsMarkup = rootItems.map(node => renderBlock(node)).join('') + (orphanConnections.length ? `<div class="geneo-other-connections"><div class="geneo-context-heading">${escapeHtml(t('Other connections'))}</div>${orphanConnections.map(connection => connectionRow(connection, 0)).join('')}</div>` : '');
-    const listInnerMarkup = `${itemsMarkup}${!rootItems.length && !orphanConnections.length ? `<div class="geneo-item-empty">${escapeHtml(t(diagram.nodes.length || diagram.connections.length ? 'No matching items' : 'No items on this board'))}${(diagram.nodes.length || diagram.connections.length) && (query || filterActive) ? `<button type="button" data-geneo-item-filter-clear>${escapeHtml(t('Clear search and filters'))}</button>` : ''}</div>` : ''}`;
+    const itemsMarkup = rootItems.map(node => renderBlock(node)).join('') + (orphanConnections.length ? `<div class="geneo-other-connections"><div class="geneo-context-heading">${escapeHtml(geneoText('sidebar.otherConnections'))}</div>${orphanConnections.map(connection => connectionRow(connection, 0)).join('')}</div>` : '');
+    const listInnerMarkup = `${itemsMarkup}${!rootItems.length && !orphanConnections.length ? `<div class="geneo-item-empty">${escapeHtml(geneoText(diagram.nodes.length || diagram.connections.length ? 'sidebar.noMatchingItems' : 'sidebar.noItems'))}${(diagram.nodes.length || diagram.connections.length) && (query || filterActive) ? `<button type="button" data-geneo-item-filter-clear>${escapeHtml(geneoText('sidebar.clearSearchAndFilters'))}</button>` : ''}</div>` : ''}`;
     const existingList = listOnly ? sidebar.querySelector('.geneo-layer-list') : null;
     if (existingList)
     {
         existingList.innerHTML = listInnerMarkup;
         sidebar.querySelector('[data-geneo-item-filter-trigger]')?.classList?.toggle('active', Boolean(filterActive));
-        localizeUI(existingList, { suppressObserverReplay: true });
         return;
     }
-    sidebar.innerHTML = `<nav class="geneo-sidebar geneo-board-panel" aria-label="Geneograph board navigation">
-        <section class="geneo-sidebar-section navigation"><div class="side-section-title">Navigation</div><div class="side-nav">${renderGeneoAllBoardsNavigationButton({ editor: true })}</div></section>
-        <section class="geneo-sidebar-section geneo-layers"><div class="side-section-title">${escapeHtml(t('Board items'))}</div><div class="geneo-sidebar-section-body"><div class="geneo-layer-tools"><input class="geneo-object-search" id="geneoLayerSearch" type="search" aria-label="${escapeHtml(t('Search board items'))}" placeholder="${escapeHtml(t('Search board items'))}" value="${escapeHtml(state.geneoLayerSearch)}"><button class="geneo-item-filter-trigger ${filterActive ? 'active' : ''}" type="button" data-geneo-item-filter-trigger aria-label="${escapeHtml(t('Filter items'))}" title="${escapeHtml(t('Filter items'))}" aria-expanded="${Boolean(state.geneoItemFilterOpen)}" aria-controls="geneoItemFilterMenu">${icon.filter}</button><div id="geneoItemFilterMenu">${renderGeneoItemFilterMenu()}</div></div><div class="geneo-layer-list">${listInnerMarkup}</div></div></section>
+    sidebar.innerHTML = `<nav class="geneo-sidebar geneo-board-panel" aria-label="${escapeHtml(geneoText('sidebar.boardNavigation'))}" data-i18n-migrated>
+        <section class="geneo-sidebar-section navigation"><div class="side-section-title">${escapeHtml(i18nT('common:modules.navigation'))}</div><div class="side-nav">${renderGeneoAllBoardsNavigationButton({ editor: true })}</div></section>
+        <section class="geneo-sidebar-section geneo-layers"><div class="side-section-title">${escapeHtml(geneoText('sidebar.boardItems'))}</div><div class="geneo-sidebar-section-body"><div class="geneo-layer-tools"><input class="geneo-object-search" id="geneoLayerSearch" type="search" aria-label="${escapeHtml(geneoText('sidebar.searchBoardItems'))}" placeholder="${escapeHtml(geneoText('sidebar.searchBoardItems'))}" value="${escapeHtml(state.geneoLayerSearch)}"><button class="geneo-item-filter-trigger ${filterActive ? 'active' : ''}" type="button" data-geneo-item-filter-trigger aria-label="${escapeHtml(geneoText('sidebar.filterItems'))}" title="${escapeHtml(geneoText('sidebar.filterItems'))}" aria-expanded="${Boolean(state.geneoItemFilterOpen)}" aria-controls="geneoItemFilterMenu">${icon.filter}</button><div id="geneoItemFilterMenu">${renderGeneoItemFilterMenu()}</div></div><div class="geneo-layer-list">${listInnerMarkup}</div></div></section>
       </nav>`;
-
-    localizeUI(
-        sidebar,
-        {
-            suppressObserverReplay: true
-        }
-    );
 }
 
 function geneoConnectionEndpointNames(reference)
@@ -396,12 +380,10 @@ function beginGeneographLayerRename(
         );
 
     const initialDisplay =
-        localizedDataFieldValue(
-            normalizeGeneographLayerName(
-                geneoRenameEntityDisplayName(
-                    entityType,
-                    entity
-                )
+        normalizeGeneographLayerName(
+            geneoRenameEntityDisplayName(
+                entityType,
+                entity
             )
         );
 
@@ -495,10 +477,7 @@ function renderGeneographLayerNameCell(
     displayName
 )
 {
-    const localizedDisplayName =
-        localizedDataFieldValue(
-            displayName
-        );
+    const localizedDisplayName = displayName;
 
     if (
         geneoLayerRenameMatches(
@@ -525,11 +504,7 @@ function renderGeneographLayerNameCell(
                 escapeHtml(entityId)
             }"
             data-user-content
-            aria-label="${
-                entityType === 'node'
-                    ? 'Rename layer'
-                    : 'Rename connection'
-            }">
+            aria-label="${escapeHtml(geneoText(entityType === 'node' ? 'inspector.renameLayer' : 'sidebar.renameConnection'))}">
         `;
     }
 
@@ -577,7 +552,7 @@ function renderGeneographRelationshipDateLabel(connection, points)
     const midpoint = label ? geneoPolylineMidpoint(points) : null;
     if (!midpoint) return '';
     const width = Math.max(72, Math.min(260, label.length * 7 + 20));
-    return `<g class="geneo-relationship-date" transform="translate(${midpoint.x} ${midpoint.y - 18})" aria-label="Relationship date ${escapeHtml(label)}"><rect x="${-width / 2}" y="-13" width="${width}" height="24" rx="4"></rect><text text-anchor="middle" dominant-baseline="middle">${escapeHtml(label)}</text></g>`;
+    return `<g class="geneo-relationship-date" transform="translate(${midpoint.x} ${midpoint.y - 18})" aria-label="${escapeHtml(geneoText('connect.relationshipDate', { date: label }))}"><rect x="${-width / 2}" y="-13" width="${width}" height="24" rx="4"></rect><text text-anchor="middle" dominant-baseline="middle">${escapeHtml(label)}</text></g>`;
 }
 
 function geneoRgbToHsv({ r, g, b })
@@ -646,7 +621,7 @@ function geneoBulkPaintTarget(scope, property)
         || (!connections && (!['fill', 'stroke', 'text'].includes(property)
             || items.some(node => scope === 'person-multi' ? node.type !== 'person'
                 : !geneoBulkNodeSupports(node, property))))) return null;
-    const target = { scope, id: '', property, items, label: connections ? t('Connection color') : t(capitalize(property)),
+    const target = { scope, id: '', property, items, subject: connections ? 'connection' : property, label: connections ? geneoText('sidebar.connectionColor') : geneoPaintSubjectLabel(property),
         supportsOpacity: true, supportsNone: property !== 'text', resettable: false,
         defaultPaint: connections ? selectedGeneographDiagram().connectionDefaults.line
             : { color: '#FFFFFF', opacity: 100, enabled: true } };
@@ -712,7 +687,7 @@ function resolveGeneoPaintTarget(reference)
     {
         const appearance = geneoCreationToolSettings(id).appearance;
         if (id === 'drawing' && property === 'fill') return null;
-        return { scope, id, property, label: t(capitalize(property)), paint: appearance[property],
+        return { scope, id, property, subject: property, label: geneoPaintSubjectLabel(property), paint: appearance[property],
             supportsOpacity: true, supportsNone: true, resettable: false,
             defaultPaint: geneoNodeDefaults(id).appearance[property] };
     }
@@ -720,14 +695,14 @@ function resolveGeneoPaintTarget(reference)
     {
         const line = selectedGeneographDiagram()?.connectionDefaults?.line;
         if (!line) return null;
-        return { scope, id, property, label: t('Connection color'), paint: line,
+        return { scope, id, property, subject: 'connection', label: geneoText('sidebar.connectionColor'), paint: line,
             supportsOpacity: true, supportsNone: false, resettable: false,
             defaultPaint: geneoDefaultConnectionStyle().line };
     }
     if (scope === 'connection-tool' && property === 'line')
     {
         geneoPaintRuntime.toolPaint ||= { ...geneoConnectionToolStyle().line };
-        return { scope, id, property, label: t('Connection color'), paint: geneoPaintRuntime.toolPaint,
+        return { scope, id, property, subject: 'connection', label: geneoText('sidebar.connectionColor'), paint: geneoPaintRuntime.toolPaint,
             supportsOpacity: true, supportsNone: false, resettable: false,
             defaultPaint: selectedGeneographDiagram().connectionDefaults.line };
     }
@@ -736,7 +711,7 @@ function resolveGeneoPaintTarget(reference)
         const appearance = selectedGeneographDiagram()?.cardAppearanceDefaults?.[id];
         if (!appearance || !['fill', 'stroke', 'text'].includes(property)) return null;
         return {
-            scope, id, property, label: capitalize(property),
+            scope, id, property, subject: property, label: geneoPaintSubjectLabel(property),
             paint: appearance[property],
             supportsOpacity: true, supportsNone: property !== 'text', resettable: false,
             defaultPaint: geneoDefaultCardAppearances()[id][property]
@@ -748,7 +723,7 @@ function resolveGeneoPaintTarget(reference)
         if (!canvas || property !== 'background') return null;
         return {
             scope, id: selectedGeneographBoard()?.id || '', property,
-            label: 'Background', paint: canvas.backgroundPaint,
+            subject: 'background', label: geneoPaintSubjectLabel('background'), paint: canvas.backgroundPaint,
             supportsOpacity: false, supportsNone: false, resettable: false,
             defaultPaint: { color: geneoDefaultCanvasColor(), opacity: 100, enabled: true }
         };
@@ -759,7 +734,7 @@ function resolveGeneoPaintTarget(reference)
         if (!connection || property !== 'line') return null;
         return {
             scope, id, property, entity: connection,
-            label: 'Connection color', paint: connection.style.line || { ...geneoEffectiveConnectionStyle(connection).line },
+            subject: 'connection', label: geneoText('sidebar.connectionColor'), paint: connection.style.line || { ...geneoEffectiveConnectionStyle(connection).line },
             supportsOpacity: true, supportsNone: true, resettable: true,
             defaultPaint: selectedGeneographDiagram().connectionDefaults.line
         };
@@ -773,22 +748,19 @@ function resolveGeneoPaintTarget(reference)
             : property !== 'fill' || node.type !== 'image';
     if (!applicable) return null;
     const defaults = geneoNodeDefaults(node.type).appearance;
+    const subject = property === 'fill'
+        ? node.type === 'text' ? 'background' : 'fill'
+        : property === 'text'
+            ? node.type === 'panel' ? 'titleText' : 'text'
+            : 'stroke';
     const person = node.type === 'person';
     const inheritedPaint = person ? geneoPersonGenderAppearance(node)?.[property] : null;
     const effectivePaint = person ? geneoResolveVisibleNodeAppearance(node)?.[property] : null;
     const hasPaintOverride = person && node.appearance.paintOverrides?.[property] === true;
     return {
         scope, id, property, entity: node,
-        label:
-          property === 'fill'
-              ? (
-                  node.type === 'text'
-                      ? 'Background'
-                      : 'Fill'
-              )
-              : property === 'text'
-                  ? node.type === 'panel' ? 'Title text' : 'Text'
-                  : 'Stroke',
+        subject,
+        label: geneoPaintSubjectLabel(subject),
         // The inspector reads the same effective paint as the canvas.
         // Do not expose an inherited preset for mutation: edits must be
         // written as an individual node override instead.
@@ -821,6 +793,24 @@ function geneoPaintSwatchStyle(paint)
     return `--geneo-paint-color:${normalizeGeneoHexColor(paint.color)};--geneo-paint-rendered:${geneoPaintCssColor({ ...paint, enabled: true })}`;
 }
 
+// Remove, restore and reset phrases are per subject so they can inflect.
+function geneoPaintActionLabel(target, action)
+{
+    return target.subject
+        ? geneoText(`paint.${action}Subject.${target.subject}`)
+        : `${geneoText('paint.' + action)}: ${target.label}`;
+}
+
+function geneoPaintSwatchLabel(target, paint)
+{
+    return geneoText('paint.editColor', {
+        label: target.label,
+        value: paint.enabled
+            ? geneoText('paint.colorValue', { color: paint.color, opacity: paint.opacity })
+            : geneoText('sidebar.none')
+    });
+}
+
 function renderGeneoPaintControl(reference)
 {
     const target = resolveGeneoPaintTarget(reference);
@@ -828,7 +818,6 @@ function renderGeneoPaintControl(reference)
 
     const paint = target.paint;
     const disabled = !paint.enabled;
-    const actionSubject = target.label.toLowerCase();
 
     const action = target.supportsNone
         ? `
@@ -836,12 +825,8 @@ function renderGeneoPaintControl(reference)
             class="geneo-paint-action"
             type="button"
             data-geneo-paint-toggle
-            aria-label="${escapeHtml(
-                disabled
-                    ? `Restore ${actionSubject} color`
-                    : `Remove ${actionSubject} color`
-            )}">
-            ${escapeHtml(t(disabled ? 'Restore' : 'Remove'))}
+            aria-label="${escapeHtml(geneoPaintActionLabel(target, disabled ? 'restore' : 'remove'))}">
+            ${escapeHtml(geneoText(disabled ? 'paint.restore' : 'paint.remove'))}
           </button>
         `
         : target.resettable
@@ -850,10 +835,8 @@ function renderGeneoPaintControl(reference)
               class="geneo-paint-action"
               type="button"
               data-geneo-paint-reset
-              aria-label="${escapeHtml(
-                    `Reset ${actionSubject} color to default`
-                )}">
-              Reset
+              aria-label="${escapeHtml(geneoPaintActionLabel(target, 'reset'))}">
+              ${escapeHtml(geneoText('paint.reset'))}
             </button>
           `
             : '';
@@ -873,7 +856,7 @@ function renderGeneoPaintControl(reference)
                 class="geneo-paint-state"
                 data-geneo-paint-state
                 ${disabled ? '' : 'hidden'}>
-                ${escapeHtml(t('None'))}
+                ${escapeHtml(geneoText('sidebar.none'))}
               </span>
             </div>
 
@@ -888,13 +871,7 @@ function renderGeneoPaintControl(reference)
               type="button"
               data-geneo-paint-open
               style="${geneoPaintSwatchStyle(paint)}"
-              aria-label="${escapeHtml(
-                    `Edit ${target.label} color, ${
-                        disabled
-                            ? 'None'
-                            : `${paint.color}, ${paint.opacity}% opacity`
-                    }`
-                )}"
+              aria-label="${escapeHtml(geneoPaintSwatchLabel(target, paint))}"
               aria-expanded="false"
               aria-controls="geneoPaintPopover"
               ${disabled ? 'disabled' : ''}>
@@ -909,7 +886,7 @@ function renderGeneoPaintControl(reference)
               spellcheck="false"
               autocomplete="off"
               data-geneo-paint-hex
-              aria-label="${escapeHtml(`${target.label} hex color`)}"
+              aria-label="${escapeHtml(geneoText('paint.hexColorOf', { label: target.label }))}"
               ${disabled ? 'disabled' : ''}>
 
             ${
@@ -924,7 +901,7 @@ function renderGeneoPaintControl(reference)
                       value="${paint.opacity}"
                       data-geneo-paint-opacity-number
                       aria-label="${escapeHtml(
-                            `${target.label} opacity`
+                            geneoText('paint.opacityOf', { label: target.label })
                         )}"
                       ${disabled ? 'disabled' : ''}>
 
@@ -1189,7 +1166,7 @@ function renderGeneoContrastWarning(node)
 {
     const ratio = geneoTextContrastRatio(node);
     const warning = Number.isFinite(ratio) && ratio < 4.5;
-    return `<p class="geneo-contrast-warning" data-geneo-contrast-warning ${warning ? '' : 'hidden'}>${icon.warning}<span><strong>${escapeHtml(t('Low text contrast'))}</strong> <span data-geneo-contrast-ratio>(${Number.isFinite(ratio) ? ratio.toFixed(1) : '0.0'}:1).</span> ${escapeHtml(t('Consider a clearer text or fill color.'))}</span></p>`;
+    return `<p class="geneo-contrast-warning" data-geneo-contrast-warning ${warning ? '' : 'hidden'}>${icon.warning}<span><strong>${escapeHtml(geneoText('sidebar.lowTextContrast'))}</strong> <span data-geneo-contrast-ratio>(${Number.isFinite(ratio) ? ratio.toFixed(1) : '0.0'}:1).</span> ${escapeHtml(geneoText('sidebar.considerAClearerTextOrFill'))}</span></p>`;
 }
 
 function geneoPaintTargetMatches(element, target)
@@ -1368,7 +1345,7 @@ function syncGeneoPaintUi(reference, sourceInput = null, applyToDom = true)
             {
                 swatch.classList.toggle('is-mixed', target.mixed.color);
                 swatch.style.cssText = geneoPaintSwatchStyle(target.paint);
-                swatch.title = target.mixed.color ? t('Mixed') : target.paint.color;
+                swatch.title = target.mixed.color ? geneoText('sidebar.mixed') : target.paint.color;
                 swatch.disabled = target.paint.enabled === false && !target.mixed.enabled;
             }
             const hex = row.querySelector('.geneo-paint-hex');
@@ -1384,10 +1361,10 @@ function syncGeneoPaintUi(reference, sourceInput = null, applyToDom = true)
                 opacity.disabled = target.paint.enabled === false && !target.mixed.enabled;
             }
             const state = row.querySelector('.geneo-paint-state');
-            if (state) state.textContent = target.mixed.enabled ? t('Mixed')
-                : target.paint.enabled ? '' : t('None');
+            if (state) state.textContent = target.mixed.enabled ? geneoText('sidebar.mixed')
+                : target.paint.enabled ? '' : geneoText('sidebar.none');
             const action = row.querySelector('.geneo-paint-action');
-            if (action) action.textContent = t(target.paint.enabled === false && !target.mixed.enabled ? 'Restore' : 'Remove');
+            if (action) action.textContent = geneoText(target.paint.enabled === false && !target.mixed.enabled ? 'paint.restore' : 'paint.remove');
         });
         if (applyToDom)
         {
@@ -1433,13 +1410,7 @@ function syncGeneoPaintUi(reference, sourceInput = null, applyToDom = true)
 
             swatch.setAttribute(
                 'aria-label',
-                translateAttributeValue(
-                    `Edit ${target.label} color, ${
-                        target.paint.enabled
-                            ? `${target.paint.color}, ${target.paint.opacity}% opacity`
-                            : 'None'
-                    }`
-                )
+                geneoPaintSwatchLabel(target, target.paint)
             );
 
             swatch.disabled = !target.paint.enabled;
@@ -1484,23 +1455,15 @@ function syncGeneoPaintUi(reference, sourceInput = null, applyToDom = true)
                 'geneo-paint-popover'
             );
 
-            const visibleLabel = target.paint.enabled
-                ? isPopover
-                    ? `Remove ${target.label}`
-                    : 'Remove'
-                : isPopover
-                    ? `Restore ${target.label}`
-                    : 'Restore';
+            const action = target.paint.enabled ? 'remove' : 'restore';
 
-            toggle.textContent = t(visibleLabel);
+            toggle.textContent = isPopover
+                ? geneoPaintActionLabel(target, action)
+                : geneoText('paint.' + action);
 
             toggle.setAttribute(
                 'aria-label',
-                translateAttributeValue(
-                    target.paint.enabled
-                        ? `Remove ${target.label.toLowerCase()} color`
-                        : `Restore ${target.label.toLowerCase()} color`
-                )
+                geneoPaintActionLabel(target, action)
             );
         }
     });
@@ -2341,13 +2304,13 @@ function renderGeneoPaintPopover(reference)
     const hsv = geneoRgbToHsv(geneoHexToRgb(paint.color));
     geneoPaintRuntime.hsv = hsv;
     const disabled = !paint.enabled;
-    return `<div class="geneo-paint-popover" id="geneoPaintPopover" role="dialog" aria-modal="false" aria-labelledby="geneoPaintPopoverTitle" ${geneoPaintDataAttributes(target)}>
-        <div class="geneo-paint-popover-header"><strong id="geneoPaintPopoverTitle">${escapeHtml(target.label)}</strong><button type="button" data-geneo-paint-close aria-label="Close ${escapeHtml(target.label)} color picker">${icon.close}</button></div>
+    return `<div class="geneo-paint-popover" id="geneoPaintPopover" data-i18n-migrated role="dialog" aria-modal="false" aria-labelledby="geneoPaintPopoverTitle" ${geneoPaintDataAttributes(target)}>
+        <div class="geneo-paint-popover-header"><strong id="geneoPaintPopoverTitle">${escapeHtml(target.label)}</strong><button type="button" data-geneo-paint-close aria-label="${escapeHtml(geneoText('paint.closePicker', { label: target.label }))}">${icon.close}</button></div>
         <div class="geneo-paint-popover-body">
-          ${target.paletteOnly ? '' : `<div class="geneo-paint-sv" tabindex="0" role="slider" aria-label="${escapeHtml(target.label)} saturation and brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(hsv.v)}" aria-valuetext="Saturation ${Math.round(hsv.s)}%, brightness ${Math.round(hsv.v)}%" data-geneo-paint-sv style="--geneo-hue:${Math.round(hsv.h)}"><span style="left:${hsv.s}%;top:${100 - hsv.v}%" ${target.mixed?.color ? 'hidden' : ''} aria-hidden="true"></span></div>
-          <label class="geneo-paint-slider-row"><span>Hue</span><input type="range" min="0" max="359" step="1" value="${Math.round(hsv.h)}" data-geneo-paint-hue ${disabled ? 'disabled' : ''}></label>
-          ${target.supportsOpacity ? `<label class="geneo-paint-slider-row"><span>Opacity</span><input class="geneo-paint-alpha" type="range" min="0" max="100" step="1" value="${paint.opacity}" data-geneo-paint-opacity style="--geneo-paint-color:${paint.color};--geneo-paint-opacity:${paint.opacity}%" ${disabled ? 'disabled' : ''}></label>` : ''}
-          <div class="geneo-paint-popover-fields${target.supportsOpacity ? '' : ' is-color-only'}"><label><span>Hex</span><input type="text" maxlength="7" value="${target.mixed?.color ? '' : paint.color}" placeholder="${target.mixed?.color ? escapeHtml(t('Mixed')) : ''}" spellcheck="false" autocomplete="off" data-geneo-paint-hex ${disabled ? 'disabled' : ''}></label>${target.supportsOpacity ? `<label><span>Opacity</span><span class="geneo-paint-percent-input"><input type="number" min="0" max="100" step="1" value="${target.mixed?.opacity ? '' : paint.opacity}" placeholder="${target.mixed?.opacity ? escapeHtml(t('Mixed')) : ''}" data-geneo-paint-opacity-number ${disabled ? 'disabled' : ''}><span aria-hidden="true">%</span></span></label>` : ''}</div>
+          ${target.paletteOnly ? '' : `<div class="geneo-paint-sv" tabindex="0" role="slider" aria-label="${escapeHtml(geneoText('paint.saturationOf', { label: target.label }))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(hsv.v)}" aria-valuetext="${escapeHtml(geneoText('paint.saturationValue', { saturation: Math.round(hsv.s), brightness: Math.round(hsv.v) }))}" data-geneo-paint-sv style="--geneo-hue:${Math.round(hsv.h)}"><span style="left:${hsv.s}%;top:${100 - hsv.v}%" ${target.mixed?.color ? 'hidden' : ''} aria-hidden="true"></span></div>
+          <label class="geneo-paint-slider-row"><span>${escapeHtml(geneoText('paint.hue'))}</span><input type="range" min="0" max="359" step="1" value="${Math.round(hsv.h)}" data-geneo-paint-hue ${disabled ? 'disabled' : ''}></label>
+          ${target.supportsOpacity ? `<label class="geneo-paint-slider-row"><span>${escapeHtml(geneoText('inspector.opacity'))}</span><input class="geneo-paint-alpha" type="range" min="0" max="100" step="1" value="${paint.opacity}" data-geneo-paint-opacity style="--geneo-paint-color:${paint.color};--geneo-paint-opacity:${paint.opacity}%" ${disabled ? 'disabled' : ''}></label>` : ''}
+          <div class="geneo-paint-popover-fields${target.supportsOpacity ? '' : ' is-color-only'}"><label><span>${escapeHtml(geneoText('paint.hex'))}</span><input type="text" maxlength="7" value="${target.mixed?.color ? '' : paint.color}" placeholder="${target.mixed?.color ? escapeHtml(geneoText('sidebar.mixed')) : ''}" spellcheck="false" autocomplete="off" data-geneo-paint-hex ${disabled ? 'disabled' : ''}></label>${target.supportsOpacity ? `<label><span>${escapeHtml(geneoText('inspector.opacity'))}</span><span class="geneo-paint-percent-input"><input type="number" min="0" max="100" step="1" value="${target.mixed?.opacity ? '' : paint.opacity}" placeholder="${target.mixed?.opacity ? escapeHtml(geneoText('sidebar.mixed')) : ''}" data-geneo-paint-opacity-number ${disabled ? 'disabled' : ''}><span aria-hidden="true">%</span></span></label>` : ''}</div>
           `}
             ${
                 target.supportsNone
@@ -2356,9 +2319,7 @@ function renderGeneoPaintPopover(reference)
                     class="geneo-paint-none"
                     type="button"
                     data-geneo-paint-toggle>
-                    ${escapeHtml(t(
-                        `${disabled ? 'Restore' : 'Remove'} ${target.label}`
-                    ))}
+                    ${escapeHtml(geneoPaintActionLabel(target, disabled ? 'restore' : 'remove'))}
                   </button>
                 `
                     : target.resettable
@@ -2367,7 +2328,7 @@ function renderGeneoPaintPopover(reference)
                       class="geneo-paint-none"
                       type="button"
                       data-geneo-paint-reset>
-                      ${escapeHtml(t(target.resetLabel || 'Reset to default'))}
+                      ${escapeHtml(target.resetLabel || geneoText('editor.resetToDefault'))}
                     </button>
                   `
                         : ''
@@ -2375,11 +2336,11 @@ function renderGeneoPaintPopover(reference)
           <div
             class="geneo-paint-suggestions ${target.paletteOnly ? 'is-rich-text-palette' : ''}"
             role="group"
-            aria-label="${escapeHtml(target.paletteOnly ? target.label : t('Suggested board colors'))}">
+            aria-label="${escapeHtml(target.paletteOnly ? target.label : geneoText('sidebar.suggestedBoardColors'))}">
             ${
                 (target.paletteOnly ? [{ name: '', items: target.palette }] : geneoBoardColorGroups()).map((group, index) =>
                     `<div class="geneo-paint-suggestion-group ${index === 0 ? 'is-wide' : ''}">`
-                    + (group.name ? `<span class="geneo-paint-group-label" title="${escapeHtml(t(group.name))}">${escapeHtml(t(group.name))}</span>` : '')
+                    + (group.name ? `<span class="geneo-paint-group-label" title="${escapeHtml(group.name)}">${escapeHtml(group.name)}</span>` : '')
                     + '<div class="geneo-paint-suggestion-grid">' + group.items.map(item =>
                 {
                     const selected = !target.resetActive && !target.mixed?.color &&
@@ -2392,11 +2353,11 @@ function renderGeneoPaintPopover(reference)
                     data-geneo-paint-suggestion="${item.color}"
                     style="--geneo-suggestion:${item.color}"
                     aria-label="${escapeHtml(
-                        `${t(item.name)}, ${item.color}`
+                        `${item.name}, ${item.color}`
                     )}"
                     aria-pressed="${selected}"
                     title="${escapeHtml(
-                        `${t(item.name)} · ${item.color}`
+                        `${item.name} · ${item.color}`
                     )}"
                     ${disabled ? 'disabled' : ''}>
                   </button>
@@ -2407,8 +2368,8 @@ function renderGeneoPaintPopover(reference)
 
           <div class="geneo-paint-popover-footer">
             <div class="geneo-paint-popover-actions">
-                <button class="button secondary" type="button" data-geneo-paint-cancel>${escapeHtml(t('Cancel'))}</button>
-                <button class="button primary" type="button" data-geneo-paint-apply>${escapeHtml(t('Apply'))}</button>
+                <button class="button secondary" type="button" data-geneo-paint-cancel>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+                <button class="button primary" type="button" data-geneo-paint-apply>${escapeHtml(geneoText('paint.apply'))}</button>
             </div>
           </div>
         </div>
@@ -2496,7 +2457,7 @@ function syncGeneoPaintPopover(reference, sourceInput = null)
         const invalid = Boolean(draft?.invalid.has(field));
         input.classList.toggle('invalid', invalid);
         input.setAttribute('aria-invalid', String(invalid));
-        input.placeholder = target.mixed?.[field] ? t('Mixed') : '';
+        input.placeholder = target.mixed?.[field] ? geneoText('sidebar.mixed') : '';
     }
     const apply = popover.querySelector('[data-geneo-paint-apply]');
     if (apply) apply.disabled = Boolean(draft?.invalid.size);
@@ -2531,20 +2492,9 @@ function syncGeneoPaintPopover(reference, sourceInput = null)
 
     if (toggle)
     {
-        toggle.textContent = t(
-            `${target.paint.enabled ? 'Remove' : 'Restore'} ${
-                target.label
-            }`
-        );
-
-        toggle.setAttribute(
-            'aria-label',
-            translateAttributeValue(
-                target.paint.enabled
-                    ? `Remove ${target.label.toLowerCase()} color`
-                    : `Restore ${target.label.toLowerCase()} color`
-            )
-        );
+        const action = target.paint.enabled ? 'remove' : 'restore';
+        toggle.textContent = geneoPaintActionLabel(target, action);
+        toggle.setAttribute('aria-label', geneoPaintActionLabel(target, action));
     }
 }
 
@@ -2776,12 +2726,6 @@ function openGeneoPaintPopover(reference, opener)
     const popover = wrapper.firstElementChild;
     const draft = target.scope === 'draft-color';
     (draft && modalBackdrop.contains(opener) ? modalBackdrop : document.body).appendChild(popover);
-    localizeUI(
-        popover,
-        {
-            suppressObserverReplay: true
-        }
-    );
     const controller = new AbortController();
     geneoPaintRuntime.target = { scope: target.scope, id: target.id, property: target.property };
     geneoPaintRuntime.opener = opener;

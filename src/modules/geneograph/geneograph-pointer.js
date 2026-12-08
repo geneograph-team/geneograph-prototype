@@ -327,22 +327,23 @@ function openGeneographObjectContextMenu(nodeId, clientX, clientY, surface = 'ca
         : nodes.some(item => item.visible);
     const locked = isConnection ? false : nodes.every(item => item.locked);
     const groups = isConnection ? [
-        { label: 'Visibility', actions: [[visible ? 'hide' : 'show', visible ? 'Hide' : 'Show', visible ? icon.eyeOff : icon.eye]] },
-        { label: '', actions: [['delete', targets.length > 1 ? 'Delete connections' : 'Delete connection', icon.trash]] }
+        { label: 'visibility', actions: [[visible ? 'hide' : 'show', visible ? 'hide' : 'show', visible ? icon.eyeOff : icon.eye]] },
+        { label: '', actions: [['delete', targets.length > 1 ? 'deleteConnections' : 'deleteConnection', icon.trash]] }
     ] : [
-        ...(nodes.length === 1 && node.type === 'image' && resolveGeneographImageSource(node).available ? [{ label: '', actions: [['crop', 'Crop image', icon.image]] }] : []),
-        { label: 'Layer order', actions: [['forward', 'Move forward one layer', icon.arrow], ['front', 'Move to front', icon.doublechevronSidebar], ['backward', 'Move backward one layer', icon.arrow], ['back', 'Move to back', icon.doublechevronSidebar]] },
-        { label: 'Edit', actions: [['duplicate', 'Duplicate', icon.copy], ['copy', 'Copy', icon.copy], ['cut', 'Cut', icon.cut], ...(geneoObjectClipboard?.boardId === selectedGeneographBoard()?.id ? [['paste', 'Paste', icon.paste]] : [])] },
-        { label: 'Visibility', actions: [[visible ? 'hide' : 'show', visible ? 'Hide' : 'Show', visible ? icon.eyeOff : icon.eye], [locked ? 'unlock' : 'lock', locked ? 'Unlock' : 'Lock', locked ? icon.unlock : icon.lock]] },
-        { label: '', actions: [['delete', 'Delete', icon.trash]] }
+        ...(nodes.length === 1 && node.type === 'image' && resolveGeneographImageSource(node).available ? [{ label: '', actions: [['crop', 'cropImage', icon.image]] }] : []),
+        { label: 'layerOrder', actions: [['forward', 'forward', icon.arrow], ['front', 'front', icon.doublechevronSidebar], ['backward', 'backward', icon.arrow], ['back', 'back', icon.doublechevronSidebar]] },
+        { label: 'edit', actions: [['duplicate', 'duplicate', icon.copy], ['copy', 'copy', icon.copy], ['cut', 'cut', icon.cut], ...(geneoObjectClipboard?.boardId === selectedGeneographBoard()?.id ? [['paste', 'paste', icon.paste]] : [])] },
+        { label: 'visibility', actions: [[visible ? 'hide' : 'show', visible ? 'hide' : 'show', visible ? icon.eyeOff : icon.eye], [locked ? 'unlock' : 'lock', locked ? 'unlock' : 'lock', locked ? icon.unlock : icon.lock]] },
+        { label: '', actions: [['delete', 'delete', icon.trash]] }
     ];
     const menu = document.createElement('div');
     menu.id = 'projectMenu';
     menu.className = 'menu-popover geneo-object-context-menu';
     menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', t(isConnection ? 'Connection actions' : 'Object actions'));
+    menu.setAttribute('data-i18n-migrated', '');
+    menu.setAttribute('aria-label', geneoText(isConnection ? 'objectMenu.connectionActions' : 'objectMenu.objectActions'));
     menu.style.visibility = 'hidden';
-    menu.innerHTML = groups.map(group => `<div class="geneo-context-group" role="group" ${group.label ? `aria-label="${escapeHtml(t(group.label))}"` : ''}>${group.label ? `<div class="geneo-context-heading">${escapeHtml(t(group.label))}</div>` : ''}${group.actions.map(([action, label, glyph]) => `<button type="button" role="menuitem" data-geneo-object-action="${action}" class="${action === 'delete' ? 'danger' : ''}" ${['forward', 'front', 'backward', 'back'].includes(action) && !geneoLayerOrderPlan(action).length ? 'disabled' : ''}><span class="geneo-context-icon ${action}">${glyph || ''}</span><span>${escapeHtml(t(label))}</span></button>`).join('')}</div>`).join('');
+    menu.innerHTML = groups.map(group => `<div class="geneo-context-group" role="group" ${group.label ? `aria-label="${escapeHtml(geneoText('objectMenu.groups.' + group.label))}"` : ''}>${group.label ? `<div class="geneo-context-heading">${escapeHtml(geneoText('objectMenu.groups.' + group.label))}</div>` : ''}${group.actions.map(([action, label, glyph]) => `<button type="button" role="menuitem" data-geneo-object-action="${action}" class="${action === 'delete' ? 'danger' : ''}" ${['forward', 'front', 'backward', 'back'].includes(action) && !geneoLayerOrderPlan(action).length ? 'disabled' : ''}><span class="geneo-context-icon ${action}">${glyph || ''}</span><span>${escapeHtml(geneoText('objectMenu.actions.' + label))}</span></button>`).join('')}</div>`).join('');
     document.body.appendChild(menu);
     const bounds = menu.getBoundingClientRect();
     menu.style.left = `${Math.max(12, Math.min(clientX, window.innerWidth - bounds.width - 12))}px`;
@@ -690,19 +691,17 @@ function geneoConnectionTipText(source, target)
     if (!source.familyId && !target.familyId && !geneoPersonIdForNode(source.nodeId) && !geneoPersonIdForNode(target.nodeId))
         return null;
     const result = canCreateGeneographConnection(source, target, geneoConnectionToolRuntime.purpose);
-    if (result.valid && geneoConnectionCandidateExists(source, target, result.kind)) return { text: t('That connection already exists.'), invalid: true };
+    if (result.valid && geneoConnectionCandidateExists(source, target, result.kind)) return { text: geneoText('connect.exists'), invalid: true };
     if (result.valid && result.kind === 'visual') return geneoConnectionToolRuntime.purpose === 'visual'
-        ? { text: t('Visual connection'), invalid: false } : null;
-    if (!result.valid) return { text: t(result.reason), invalid: true };
+        ? { text: geneoText('itemFilter.types.visual'), invalid: false } : null;
+    if (!result.valid) return { text: result.reason, invalid: true };
     if (result.kind === 'visual') return null;
     const personName = personId => geneoPersonDisplayName(getGeneographPerson(personId) || {});
-    if (result.kind === 'family-partner') return { text: t('Connect as partners'), invalid: false };
-    if (result.kind === 'family-sibling') return { text: t('Connect as siblings'), invalid: false };
+    if (result.kind === 'family-partner') return { text: geneoText('connect.tips.partners'), invalid: false };
+    if (result.kind === 'family-sibling') return { text: geneoText('connect.tips.siblings'), invalid: false };
     if (result.familyId)
-        return { text: t('Add {child} to this family').replace('{child}', personName(result.childPersonId)), invalid: false };
-    return { text: t('{parent} is parent of {child}')
-        .replace('{parent}', personName(result.parentPersonId))
-        .replace('{child}', personName(result.childPersonId)), invalid: false };
+        return { text: geneoText('connect.tips.addChild', { child: personName(result.childPersonId) }), invalid: false };
+    return { text: geneoText('connect.tips.parentOf', { parent: personName(result.parentPersonId), child: personName(result.childPersonId) }), invalid: false };
 }
 
 function updateGeneographConnectionTip()
@@ -809,7 +808,7 @@ function activateGeneographConnectionPointWithDiagnosticsBody(reference)
     {
         cancelGeneographConnectionDraft();
         state.geneoTool = 'pan';
-        showToast('Connection created.');
+        geneoToast('connect.created');
     }
     renderGeneographEditorPreserveScroll();
 }
@@ -1881,9 +1880,8 @@ function endGeneographObjectDragBody(event)
         {
             if (stateBefore.moved)
             {
-                showToast(
-                    `${drawingShape ? 'Shape' : 'Panel'} must be at least ${defaults.minWidth} × ${defaults.minHeight}.`
-                );
+                geneoToast(drawingShape ? 'create.shapeTooSmall' : 'create.panelTooSmall',
+                    { width: defaults.minWidth, height: defaults.minHeight });
             }
 
             return;
@@ -2099,12 +2097,17 @@ function commitGeneoInlineEditWithDiagnosticsBody(
                         node.text || ''
                     );
 
+            // Compare with what the editor opened on so an untouched
+            // localized sample text keeps its stored original.
             const changed =
-                node.text !== nextText
-            || !richTextDeltasEqual(
-                node.textDelta,
-                nextDelta
-            );
+                activeRuntime
+                && (
+                    geneoNodeDisplayText(node) !== nextText
+                    || !richTextDeltasEqual(
+                        geneoNodeDisplayDelta(node),
+                        nextDelta
+                    )
+                );
 
             if (changed)
             {
@@ -2140,11 +2143,11 @@ function commitGeneoInlineEditWithDiagnosticsBody(
         )
         {
             const nextTitle =
-                String(
-                    input.value ?? ''
-                )
-                    .trim()
-                    .slice(0, 160);
+                geneoResolveNodeFieldEdit(
+                    node,
+                    'title',
+                    String(input.value ?? '').trim().slice(0, 160)
+                );
 
             if (
                 node.title
