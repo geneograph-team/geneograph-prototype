@@ -83,11 +83,12 @@ function personSearchMatches(tokens, haystack)
     return tokens.every(token => haystack.includes(token));
 }
 
+// Initials of the displayed name, so an unchanged sample name in Russian gives
+// Cyrillic initials while authored names use their stored letters.
 function formatPersonInitials(person)
 {
-    const n = person?.names || {};
-    const f = normalizeNameSegment(n.first);
-    const l = normalizeNameSegment(n.last);
+    const f = normalizeNameSegment(peopleDisplayPersonSegment(person, 'first'));
+    const l = normalizeNameSegment(peopleDisplayPersonSegment(person, 'last'));
     const initials = `${f[0] || ''}${l[0] || ''}`.toUpperCase();
     return initials || (person?.meta?.placeholderRole === 'father' ? '?' : '??');
 }

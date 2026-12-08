@@ -70,6 +70,13 @@ state.language = 'en';
 assert.equal(personSearchMatches(personSearchTokens('луна'), personSearchHaystack(luna, metadata)), false);
 state.language = 'ru';
 assert.equal(personSearchMatches(personSearchTokens('луна'), personSearchHaystack(luna, metadata)), true);
+// Initials follow the displayed name: Cyrillic for an unchanged sample name, stored letters otherwise.
+assert.equal(formatPersonInitials(luna), peopleDisplayPersonSegment(luna, 'first')[0] + peopleDisplayPersonSegment(luna, 'last')[0]);
+assert.match(formatPersonInitials(luna), /^[А-Я]{2}$/);
+assert.equal(formatPersonInitials(collidingInSample), 'LP');
+state.language = 'en';
+assert.equal(formatPersonInitials(luna), 'LP');
+state.language = 'ru';
 assert.equal(JSON.stringify(luna), snapshot);
 `, context);
 console.log('Russian person search over sample name aliases and displayed metadata passed.');
