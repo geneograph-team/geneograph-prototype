@@ -10,7 +10,7 @@ function openAlbumsForPhoto(
     if (!photo)
     {
         showToast(
-            'The photo is no longer available.'
+            i18nT('shared:media.photoUnavailable')
         );
 
         return;
@@ -71,7 +71,7 @@ function openPlaceInspectorPerson(
     if (!person)
     {
         showToast(
-            'This person is not linked to a People profile.'
+            i18nT('shared:media.personNotLinked')
         );
 
         return;

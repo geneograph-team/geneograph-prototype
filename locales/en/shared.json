@@ -259,7 +259,8 @@
       "thisItem": "this item",
       "thisNote": "this note",
       "thisFile": "this file",
-      "allSelectedFiles": "all selected files"
+      "allSelectedFiles": "all selected files",
+      "thisSource": "this source"
     },
     "eventsSelected_one": "{{count}} event selected",
     "eventsSelected_other": "{{count}} events selected",
@@ -312,6 +313,25 @@
     "calendars": {
       "Gregorian": "Gregorian",
       "Julian": "Julian"
+    },
+    "monthPlaceholder": "Month",
+    "types": {
+      "exact": "Exact",
+      "about": "About / Circa",
+      "calculated": "Calculated",
+      "before": "Before",
+      "after": "After",
+      "between": "Between"
+    },
+    "validation": {
+      "enterCalculation": "Enter a year calculation such as =1900-50.",
+      "calculationPrefix": "Year calculations must start with =. Try =1900-50.",
+      "calculationRange": "The calculated year must be between 1 and 9999.",
+      "dayOrYear": "Choose whether this number is a day or a year.",
+      "invalidDate": "Enter a valid date or the known date parts.",
+      "secondDateRequired": "Between dates need a valid second date.",
+      "secondDateOrder": "The second date must be after or equal to the first date.",
+      "firstDateRequired": "Enter the first date."
     }
   },
   "localizedNoteFormatting": {
@@ -372,5 +392,56 @@
     "linkPlaceholder": "Paste or enter a URL",
     "linkUrl": "Link URL",
     "selectTextForLink": "Select text before adding a link."
+  },
+  "filters": {
+    "errors": {
+      "validStartYear": "Enter a valid starting year.",
+      "validYear": "Enter a valid year.",
+      "validEndYear": "Enter a valid ending year.",
+      "yearOrder": "The starting year must not be later than the ending year."
+    },
+    "beforeYear": "Before {{year}}",
+    "afterYear": "After {{year}}",
+    "anyYear": "Any year",
+    "before": "Before",
+    "after": "After",
+    "between": "Between",
+    "yearFrom": "Year from",
+    "year": "Year",
+    "from": "From",
+    "yearTo": "Year to",
+    "to": "To",
+    "search": "Search",
+    "openOptions": "Open options",
+    "closeOptions": "Close options",
+    "noMatches": "No matching options.",
+    "optionsAvailable_one": "{{count}} option available",
+    "optionsAvailable_other": "{{count}} options available",
+    "removeValue": "Remove {{label}}"
+  },
+  "sort": {
+    "toggleSection": "Toggle section",
+    "sort": "Sort",
+    "sortBy": "Sort by",
+    "direction": "Direction",
+    "ascending": "Ascending",
+    "descending": "Descending",
+    "options": {
+      "name": "Name",
+      "updated": "Last updated",
+      "created": "Date created",
+      "people": "People count",
+      "first": "First name",
+      "last": "Last name",
+      "birth": "Birth date",
+      "photoName": "Photo name",
+      "added": "Date added",
+      "fileName": "File name",
+      "type": "Type"
+    }
+  },
+  "media": {
+    "photoUnavailable": "The photo is no longer available.",
+    "personNotLinked": "This person is not linked to a People profile."
   }
 }

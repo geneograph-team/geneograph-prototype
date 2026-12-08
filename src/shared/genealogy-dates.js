@@ -19,6 +19,13 @@ let genealogyDateOutsideHandler = null;
 let genealogyDateKeyHandler = null;
 let genealogyDateReturnFocus = null;
 
+const GENEALOGY_DATE_TYPE_KEYS = Object.freeze({"Exact date":"exact", "About / Circa":"about", "Calculated":"calculated", "Before":"before", "After":"after", "Between":"between"});
+
+function genealogyDateText(key)
+{
+    return i18nT(`shared:dates.${key}`);
+}
+
 function normalizeGenealogyDateType(type)
 {
     const aliases = { exact: 'Exact date', year: 'Exact date', 'year only': 'Exact date',
@@ -30,13 +37,13 @@ function normalizeGenealogyDateType(type)
 function genealogyDateTypeOptions(selected = 'Exact date')
 {
     const active = normalizeGenealogyDateType(selected);
-    return GENEALOGY_DATE_TYPES.map(type => `<option value="${type}" ${type === active ? 'selected' : ''}>${escapeHtml(t(type === 'Exact date' ? 'Exact' : type))}</option>`).join('');
+    return GENEALOGY_DATE_TYPES.map(type => `<option value="${type}" ${type === active ? 'selected' : ''}>${escapeHtml(genealogyDateText(`types.${GENEALOGY_DATE_TYPE_KEYS[type]}`))}</option>`).join('');
 }
 
 function genealogyMonthOptions(selected = '')
 {
     const active = String(selected || '').padStart(2, '0');
-    return `<option value="">${t('Month')}</option>${GENEALOGY_MONTHS.map(([value, , long, , ru]) => `<option value="${value}" ${value === active ? 'selected' : ''}>${value} - ${state.language === 'ru' ? ru : long}</option>`).join('')}`;
+    return `<option value="">${escapeHtml(genealogyDateText('monthPlaceholder'))}</option>${GENEALOGY_MONTHS.map(([value, , long, , ru]) => `<option value="${value}" ${value === active ? 'selected' : ''}>${value} - ${state.language === 'ru' ? ru : long}</option>`).join('')}`;
 }
 
 function cleanGenealogyDateText(value)
@@ -209,18 +216,18 @@ function calculateGenealogyYear(text)
     if (!match)
     {
         if (raw.startsWith('='))
-            return { valid: false, message: 'Enter a year calculation such as =1900-50.' };
+            return { valid: false, message: genealogyDateText('validation.enterCalculation') };
         const bare = raw.match(/^(\d{1,4})\s*([+-])\s*(\d{1,4})$/);
         if (bare && !(bare[2] === '-' && /^\d{4}-\d{1,2}$/.test(raw)
             && Number(bare[3]) >= 1 && Number(bare[3]) <= 12))
-            return { valid: false, message: 'Year calculations must start with =. Try =1900-50.' };
+            return { valid: false, message: genealogyDateText('validation.calculationPrefix') };
         return null;
     }
     const baseYear = Number(match[1]);
     const year = baseYear + (match[2] === '+' ? 1 : -1) * Number(match[3]);
     return baseYear >= 1 && Number.isInteger(year) && year >= 1 && year <= 9999
         ? { valid: true, year }
-        : { valid: false, message: 'The calculated year must be between 1 and 9999.' };
+        : { valid: false, message: genealogyDateText('validation.calculationRange') };
 }
 
 function parseBaseGenealogyDate(text, options = {})
@@ -255,12 +262,12 @@ function parseBaseGenealogyDate(text, options = {})
     else if ((match = raw.match(/^(\d{1,4})$/)))
     {
         if (match[1].length < 4 && Number(match[1]) <= 31)
-            return { invalid: true, ambiguity: Number(match[1]), message: 'Choose whether this number is a day or a year.' };
+            return { invalid: true, ambiguity: Number(match[1]), message: genealogyDateText('validation.dayOrYear') };
         parts = genealogyDateParts(match[1]);
     }
     else if ((match = raw.match(/^([\p{L}.]+)\s+(\d{1,2}),?\s+(\d{4})$/u)))
         parts = genealogyDateParts(match[3], monthByName(match[1]), match[2], options.calendar);
-    if (!parts || !Object.values(parts).some(Boolean)) return { invalid: true, message: 'Enter a valid date or the known date parts.' };
+    if (!parts || !Object.values(parts).some(Boolean)) return { invalid: true, message: genealogyDateText('validation.invalidDate') };
     return { ...parts, precision: ['year', 'month', 'day'].filter(key => parts[key] !== null).join('-'),
         date: dateValueFromParts(parts.year, parts.month, parts.day), dateLabel: dateLabelFromParts(parts.year, parts.month, parts.day),
         sortDate: sortDateFromParts(parts.year, parts.month, parts.day) };
@@ -285,15 +292,15 @@ function genealogyPartBounds(parts, calendar)
 
 function genealogyDateFromBase(base, type, originalText = '', calendar = 'Gregorian', secondBase = null)
 {
-    if (!base || base.invalid) return { valid: false, ...base, message: base?.message || 'Enter a valid date or the known date parts.' };
+    if (!base || base.invalid) return { valid: false, ...base, message: base?.message || genealogyDateText('validation.invalidDate') };
     const normalizedType = normalizeGenealogyDateType(type);
     if (normalizedType === 'Between' && (!secondBase || secondBase.invalid))
-        return { valid: false, message: 'Between dates need a valid second date.', ambiguity: secondBase?.ambiguity, endpoint: 2 };
+        return { valid: false, message: genealogyDateText('validation.secondDateRequired'), ambiguity: secondBase?.ambiguity, endpoint: 2 };
     const first = genealogyDateParts(base.year, base.month, base.day, calendar);
     const second = normalizedType === 'Between' ? genealogyDateParts(secondBase.year, secondBase.month, secondBase.day, calendar) : null;
     const startBounds = genealogyPartBounds(first, calendar), endBounds = genealogyPartBounds(second, calendar);
     if (startBounds && endBounds && startBounds.min > endBounds.max)
-        return { valid: false, message: 'The second date must be after or equal to the first date.' };
+        return { valid: false, message: genealogyDateText('validation.secondDateOrder') };
     const value = { ...emptyGenealogyDate(normalizedType), state: 'known', first, second, calendar,
         originalText, date: dateValueFromParts(first.year, first.month, first.day), dateLabel: '',
         sortDate: sortDateFromParts(first.year, first.month, first.day),
@@ -324,7 +331,7 @@ function parseGenealogyDateTextAsType(text, type, options = {})
 {
     const raw = cleanGenealogyDateText(text), calendar = GENEALOGY_CALENDARS.includes(options.calendar) ? options.calendar : 'Gregorian';
     let normalizedType = normalizeGenealogyDateType(type);
-    if (!raw) return options.date2 ? { valid: false, message: 'Enter the first date.' } : { valid: true, value: { ...emptyGenealogyDate(normalizedType), calendar } };
+    if (!raw) return options.date2 ? { valid: false, message: genealogyDateText('validation.firstDateRequired') } : { valid: true, value: { ...emptyGenealogyDate(normalizedType), calendar } };
     if (/^(unknown|date unknown|неизвестно|дата неизвестна)$/i.test(raw))
         return { valid: true, value: { ...emptyGenealogyDate(), state: 'unknown', calendar, originalText: raw } };
     const range = raw.match(/^(?:between|между)\s+(.+?)\s+(?:and|и)\s+(.+)$/i)
@@ -353,9 +360,9 @@ function buildGenealogyDateFromParts(type, parts = {})
     if (secondCalculation?.valid === false) return { valid: false, message: secondCalculation.message };
     const first = genealogyDateParts(firstCalculation?.year ?? parts.year, parts.month, parts.day, calendar);
     const second = genealogyDateParts(secondCalculation?.year ?? parts.year2, parts.month2, parts.day2, calendar);
-    if (!first || !second) return { valid: false, message: 'Enter a valid date or the known date parts.' };
+    if (!first || !second) return { valid: false, message: genealogyDateText('validation.invalidDate') };
     if (!Object.values(first).some(Boolean) && !Object.values(second).some(Boolean)) return { valid: true, value: { ...emptyGenealogyDate(type), calendar } };
-    if (!Object.values(first).some(Boolean)) return { valid: false, message: 'Enter the first date.' };
+    if (!Object.values(first).some(Boolean)) return { valid: false, message: genealogyDateText('validation.firstDateRequired') };
     return genealogyDateFromBase(first, type, '', calendar, Object.values(second).some(Boolean) ? second : null);
 }
 

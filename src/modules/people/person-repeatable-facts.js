@@ -322,9 +322,9 @@ function focusPersonFactTarget(target)
             {
                 place.dataset.placeId = record.placeId || '';
                 place.dataset.sourceValue = placeInputDisplayValue(record.placeId, record.placeText);
-                place.value = localizedDataFieldValue(place.dataset.sourceValue);
+                place.value = (record.placeId && placeLocalizedDisplayText(getPlace(record.placeId))) || place.dataset.sourceValue;
                 const address = place.closest('[data-place-combobox]')?.querySelector('[data-place-address]');
-                if (address) { address.dataset.sourceValue = record.address || ''; address.value = localizedDataFieldValue(record.address || ''); }
+                if (address) { address.dataset.sourceValue = record.address || ''; address.value = record.address || ''; }
             }
             field = modalBackdrop.querySelector(`[data-genealogy-date-field="${dateId}"] [data-genealogy-date-input]`);
         }

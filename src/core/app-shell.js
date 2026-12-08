@@ -462,22 +462,24 @@ function appNavigationDestination(direction)
 function appNavigationLabel(location)
 {
     if (!location) return '';
+    // Record names come from their display owners (sample text follows the language).
+    const record = (id, find, display) => { const value = id ? find() : null; return value ? display(value) : ''; };
     const details = [
-        location.personId && getPerson(location.personId)?.name,
-        location.boardId && getGeneographBoard(location.boardId, { projectId: location.projectId })?.name,
-        location.albumId && (sampleData.albums || []).find(album => album.id === location.albumId)?.name,
-        location.photoId && getPhoto(location.photoId, { projectId: location.projectId })?.name,
-        location.noteId && getNote(location.noteId, { projectId: location.projectId })?.title,
-        location.placeId && (sampleData.places || []).find(place => place.id === location.placeId)?.name,
-        location.archive?.selectedFileId && archiveFileById(location.archive.selectedFileId, location.projectId)?.name,
-        location.sourceId && archiveSourceById(location.sourceId, location.projectId)?.name
+        record(location.personId, () => getPerson(location.personId), person => peopleDisplayPersonName(person)),
+        record(location.boardId, () => getGeneographBoard(location.boardId, { projectId: location.projectId }), geneoBoardDisplayTitle),
+        record(location.albumId, () => (sampleData.albums || []).find(album => album.id === location.albumId), album => albumDisplayField(album, 'name')),
+        record(location.photoId, () => getPhoto(location.photoId, { projectId: location.projectId }), photoDisplayTitle),
+        record(location.noteId, () => getNote(location.noteId, { projectId: location.projectId }), noteDisplayTitle),
+        record(location.placeId, () => (sampleData.places || []).find(place => place.id === location.placeId), placeLocalizedDisplayText),
+        record(location.archive?.selectedFileId, () => archiveFileById(location.archive.selectedFileId, location.projectId), file => archiveFileDisplayField(file, 'name')),
+        record(location.sourceId, () => archiveSourceById(location.sourceId, location.projectId), archiveSourceDisplayTitle)
     ];
     const view = location.module === 'People' && location.view === 'profile' ? i18nT('common:nav.profile')
         : location.module === 'People' && location.side === 'review' ? i18nT('common:nav.reviewCenter')
         : location.module === 'Geneograph' && location.view === 'board' ? i18nT('common:nav.board')
         : location.module === 'Archive' && location.archiveView === 'sources' ? i18nT('common:nav.sources')
         : location.module === 'Albums' && location.view === 'album' ? i18nT('common:nav.album') : '';
-    return [appShellModuleLabel(location.module), view, ...details.map(item => item ? localizedDataFieldValue(item, location.projectId) : '')].filter(Boolean).join(': ');
+    return [appShellModuleLabel(location.module), view, ...details].filter(Boolean).join(': ');
 }
 
 function appNavigationUpdateControls()
@@ -1060,7 +1062,7 @@ function renderHelpPopover()
 
 function renderNotificationsPopover()
 {
-    const rows = projectNotifications().map(item => `<button class="topbar-popover-row" type="button" data-notification-id="${escapeHtml(item.id)}"><span class="topbar-popover-icon topbar-topic-icon ${item.tone === 'warn' ? 'warn' : item.tone === 'blue' ? 'blue' : item.tone === 'purple' ? 'purple' : ''}" aria-hidden="true">${item.icon}</span><span class="topbar-popover-copy"><strong data-user-content>${escapeHtml(localizedDataFieldValue(item.title, item.projectId))}</strong><span data-user-content>${escapeHtml(localizedDataFieldValue(item.meta, item.projectId))}</span></span><span class="topbar-popover-arrow">${icon.chevron}</span></button>`).join('');
+    const rows = projectNotifications().map(item => `<button class="topbar-popover-row" type="button" data-notification-id="${escapeHtml(item.id)}"><span class="topbar-popover-icon topbar-topic-icon ${item.tone === 'warn' ? 'warn' : item.tone === 'blue' ? 'blue' : item.tone === 'purple' ? 'purple' : ''}" aria-hidden="true">${item.icon}</span><span class="topbar-popover-copy"><strong>${escapeHtml(appShellNotificationText(item, 'title'))}</strong><span>${escapeHtml(appShellNotificationText(item, 'meta'))}</span></span><span class="topbar-popover-arrow">${icon.chevron}</span></button>`).join('');
     const summary = state.unreadNotifications ? i18nT('common:notificationsPopover.unreadCount', { count: state.unreadNotifications }) : i18nT('common:notificationsPopover.noUnread');
     return `<div class="topbar-popover-header"><div><h2>${escapeHtml(i18nT('common:notificationsPopover.heading'))}</h2><p>${escapeHtml(summary)}</p></div><button class="topbar-text-button" type="button" data-notifications-read>${escapeHtml(i18nT('common:notificationsPopover.markAllRead'))}</button></div><div class="topbar-popover-list">${rows}</div><div class="topbar-popover-footer"><button class="topbar-text-button" type="button" data-notifications-all>${escapeHtml(i18nT('common:notificationsPopover.viewAll'))}</button></div>`;
 }
@@ -1099,7 +1101,7 @@ function renderProfilePopover()
     return `<div class="profile-popover-head">
         <div class="profile-popover-avatar">SW</div>
         <div>
-          <strong data-user-content>${escapeHtml(localizedDataFieldValue('Silver Whiskerfield', 'p1'))}</strong>
+          <strong>${escapeHtml(i18nT('common:profilePopover.sampleUserName'))}</strong>
           <span>silver@example.com</span>
             <span>${escapeHtml(i18nT('common:profilePopover.signedInStatus'))}</span>
           </span>
@@ -1150,6 +1152,11 @@ function bindTopbarPopover(popover, type)
     popover.querySelectorAll('[data-profile-action]').forEach(button => button.addEventListener('click', () => handleProfileAction(button.dataset.profileAction)));
 }
 
+function appShellNotificationText(item, field)
+{
+    return i18nT(`common:notificationsPopover.items.${item.textKey}.${field}`, { count: item.count });
+}
+
 function activateTopbarNotification(id)
 {
     const item = projectNotifications().find(notification => notification.id === id);
@@ -1176,7 +1183,7 @@ function activateTopbarNotification(id)
         navigateToProjectModule(currentProjectId(), item.module);
         return;
     }
-    showToast(localizedDataFieldValue(item.title, item.projectId), { translated: true });
+    showToast(appShellNotificationText(item, 'title'));
 }
 
 function handleProfileAction(action)

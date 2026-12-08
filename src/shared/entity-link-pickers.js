@@ -2,7 +2,7 @@ function renderPeoplePickerIdentity(person, name, dates, notice = '')
 {
     return `${renderPersonAvatar(person, 'photo-people-result-avatar', { element: 'span' })}
         <span class="photo-people-result-copy"><strong data-user-content>${escapeHtml(name)}</strong><span data-user-content>${escapeHtml(dates)}</span>
-        ${notice ? `<span>${escapeHtml(typeof t === 'function' ? t(notice) : notice)}</span>` : ''}</span>`;
+        ${notice ? `<span>${escapeHtml(notice)}</span>` : ''}</span>`;
 }
 
 function elpSharedLabel(value, fallbackKey = '')
@@ -17,10 +17,11 @@ function elpSharedLabel(value, fallbackKey = '')
         'this item': 'shared:linkModals.targets.thisItem',
         'this note': 'shared:linkModals.targets.thisNote',
         'this file': 'shared:linkModals.targets.thisFile',
+        'this source': 'shared:linkModals.targets.thisSource',
         'all selected files': 'shared:linkModals.targets.allSelectedFiles'
     };
     if (value && Object.hasOwn(map, value)) return i18nT(map[value]);
-    if (value) return typeof t === 'function' ? t(value) : String(value);
+    if (value) return String(value);
     return fallbackKey ? i18nT(fallbackKey) : '';
 }
 
@@ -993,7 +994,7 @@ function openNotesPeopleModal()
 
         subtitle:
           note.title
-              ? localizedDataFieldValue(note.title, note.projectId)
+              ? localizedBuiltInSampleField('note', note, 'title', { projectId: note.projectId })
               : i18nT('shared:recordPicker.untitledNote'),
 
         initialPersonIds:
@@ -1243,7 +1244,7 @@ function openNotesPhotosModal()
     }
 
     const noteTitle = note.title
-        ? localizedDataFieldValue(note.title, note.projectId)
+        ? localizedBuiltInSampleField('note', note, 'title', { projectId: note.projectId })
         : i18nT('shared:recordPicker.untitledNote');
     openPhotoLinkModal({
         projectId:
@@ -2490,9 +2491,6 @@ function openEventLinkModal({
         refreshTimeline();
         refreshFooter();
 
-        localizeUI(
-            modal
-        );
     };
 
     searchInput?.addEventListener(
@@ -2719,7 +2717,7 @@ function openNotesEventsModal()
 
         subtitle:
           note.title
-              ? localizedDataFieldValue(note.title, note.projectId)
+              ? localizedBuiltInSampleField('note', note, 'title', { projectId: note.projectId })
               : i18nT('shared:recordPicker.untitledNote'),
 
         initiallyLinkedEventIds:
@@ -2982,7 +2980,7 @@ function openNoteFilesModal(
 
     const title =
         note.title
-            ? localizedDataFieldValue(note.title, note.projectId)
+            ? localizedBuiltInSampleField('note', note, 'title', { projectId: note.projectId })
             : i18nT('shared:recordPicker.untitledNote');
 
     openConnectedFilesModal({

@@ -1093,6 +1093,16 @@ function personRelationshipLabel(
     );
 }
 
+function personRelationshipDisplayLabel(label)
+{
+    const value = String(label || '');
+    if (!value) return '';
+    const key = value.replace(/'/g, '').split(/[ -]+/)
+        .map((word, index) => index ? word[0].toUpperCase() + word.slice(1).toLowerCase() : word.toLowerCase())
+        .join('');
+    return i18nT(`people:relationships.kinship.${key}`, { defaultValue: value });
+}
+
 function familyRelationshipType(family)
 {
     return family?.relationshipType || 'Unknown relationship';

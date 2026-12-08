@@ -285,7 +285,8 @@
       "thisItem": "эта запись",
       "thisNote": "эта заметка",
       "thisFile": "этот файл",
-      "allSelectedFiles": "все выбранные файлы"
+      "allSelectedFiles": "все выбранные файлы",
+      "thisSource": "этот источник"
     },
     "eventsSelected_one": "Выбрано {{count}} событие",
     "eventsSelected_few": "Выбраны {{count}} события",
@@ -350,6 +351,25 @@
     "calendars": {
       "Gregorian": "Григорианский",
       "Julian": "Юлианский"
+    },
+    "monthPlaceholder": "Месяц",
+    "types": {
+      "exact": "Точно",
+      "about": "Около / приблизительно",
+      "calculated": "Вычислено",
+      "before": "До",
+      "after": "После",
+      "between": "Между"
+    },
+    "validation": {
+      "enterCalculation": "Введите вычисление года, например =1900-50.",
+      "calculationPrefix": "Вычисление года должно начинаться с =. Например: =1900-50.",
+      "calculationRange": "Вычисленный год должен быть от 1 до 9999.",
+      "dayOrYear": "Укажите, что означает это число: день или год.",
+      "invalidDate": "Введите корректную дату или известные части даты.",
+      "secondDateRequired": "Для диапазона укажите допустимую вторую дату.",
+      "secondDateOrder": "Вторая дата должна быть не раньше первой.",
+      "firstDateRequired": "Введите первую дату."
     }
   },
   "localizedNoteFormatting": {
@@ -410,5 +430,58 @@
     "linkPlaceholder": "Вставьте или введите URL",
     "linkUrl": "URL ссылки",
     "selectTextForLink": "Выделите текст, прежде чем добавлять ссылку."
+  },
+  "filters": {
+    "errors": {
+      "validStartYear": "Введите корректный начальный год.",
+      "validYear": "Введите корректный год.",
+      "validEndYear": "Введите корректный конечный год.",
+      "yearOrder": "Начальный год не может быть позже конечного."
+    },
+    "beforeYear": "До {{year}}",
+    "afterYear": "После {{year}}",
+    "anyYear": "Любой год",
+    "before": "До",
+    "after": "После",
+    "between": "Между",
+    "yearFrom": "Год с",
+    "year": "Год",
+    "from": "С",
+    "yearTo": "Год по",
+    "to": "По",
+    "search": "Поиск",
+    "openOptions": "Открыть варианты",
+    "closeOptions": "Закрыть варианты",
+    "noMatches": "Подходящих вариантов нет.",
+    "optionsAvailable_one": "{{count}} вариант",
+    "optionsAvailable_other": "{{count}} варианта",
+    "removeValue": "Удалить: {{label}}",
+    "optionsAvailable_few": "{{count}} варианта",
+    "optionsAvailable_many": "{{count}} вариантов"
+  },
+  "sort": {
+    "toggleSection": "Свернуть или развернуть раздел",
+    "sort": "Сортировка",
+    "sortBy": "Сортировать по",
+    "direction": "Направление",
+    "ascending": "По возрастанию",
+    "descending": "По убыванию",
+    "options": {
+      "name": "Название",
+      "updated": "Последнее изменение",
+      "created": "Дата создания",
+      "people": "Число людей",
+      "first": "Имя",
+      "last": "Фамилия",
+      "birth": "Дата рождения",
+      "photoName": "Название фотографии",
+      "added": "Дата добавления",
+      "fileName": "Имя файла",
+      "type": "Тип"
+    }
+  },
+  "media": {
+    "photoUnavailable": "Эта фотография больше недоступна.",
+    "personNotLinked": "Этот человек не связан с профилем в разделе «Люди»."
   }
 }

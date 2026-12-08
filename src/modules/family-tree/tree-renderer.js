@@ -474,7 +474,6 @@ function updateTreeInspector(runtime, selected)
     if (previous) previous.replaceWith(next);
     else runtime.workspace.append(next);
     bindPersonSidebar(next, 'tree');
-    localizeUI(next, { suppressObserverReplay: true });
 }
 
 function treeSceneMatchesView(runtime, projectId, view)

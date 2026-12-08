@@ -4,10 +4,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-const api = new Function('state', 'translateText', 'escapeHtml', 'icon', 'window', 'document', 'CustomEvent',
+const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
+const i18nContext = installI18n(vm.createContext({ state: { language: 'en' } }), { provenance: false });
+const api = new Function('state', 'i18nT', 'i18nLanguage', 'escapeHtml', 'icon', 'window', 'document', 'CustomEvent',
     read('src/shared/person-name-helpers.js') + '\n' + read('src/shared/filter-fields.js') + '\n' + read('src/shared/filter-interactions.js')
     + '\nreturn { renderSharedFilterFields, bindSharedFilterFields };')(
-    { language: 'en' }, x => x, x => String(x), {},
+    { language: 'en' }, (key, options) => i18nContext.i18nT(key, options), () => 'en', x => String(x), {},
     { innerHeight: 900, innerWidth: 1200 }, { activeElement: null }, class {});
 function element()
 {

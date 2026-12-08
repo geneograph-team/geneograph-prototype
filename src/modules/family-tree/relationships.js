@@ -516,7 +516,8 @@ function renderLivingStatusChip(
 
           <span>
             ${escapeHtml(
-                safeStatus
+                peopleLivingStatusLabel(safeStatus)
+                || safeStatus
             )}
           </span>
         </span>

@@ -75,7 +75,7 @@ function archiveEventMeta(event)
     const date = event ? formatGenealogyDateLabel(event) : '';
     const place = getPlaceDisplay(event?.placeId) || event?.placeText || '';
     return [date, place].filter(Boolean).join(' · ')
-        || (event?.description ? translateText(event.description) : archiveText('entities.event.meta'));
+        || timelineEventField(event, 'description') || archiveText('entities.event.meta');
 }
 
 function archiveNoteIdsForFile(file)

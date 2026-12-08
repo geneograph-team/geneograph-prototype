@@ -115,7 +115,7 @@ function renderInspectorSection(
                     class="panel-section-chevron-toggle"
                     type="button"
                     ${toggleAttribute}="${escapeHtml(id)}"
-                    aria-label="${escapeHtml(t('Toggle section'))}: ${escapeHtml(t(title))}"
+                    aria-label="${escapeHtml(appSortText('toggleSection'))}: ${escapeHtml(title)}"
                     aria-expanded="${open ? 'true' : 'false'}"
                     aria-controls="${escapeHtml(sectionId)}">
                     <span class="panel-section-arrow" aria-hidden="true"></span>
@@ -153,7 +153,7 @@ function renderInspectorSectionEmpty(
     return `
           <div class="inspector-section-empty">
             ${escapeHtml(
-                translateText(message)
+                message
             )}
           </div>
         `;
@@ -208,57 +208,67 @@ function renderPanelButtonLabel(iconHtml, label)
       </span>`;
 }
 
+function appSortText(key)
+{
+    return i18nT(`shared:sort.${key}`);
+}
+
+function appSortOption(value, labelKey)
+{
+    return { value, get label() { return appSortText(`options.${labelKey}`); } };
+}
+
 const APP_SORT_OPTIONS = Object.freeze({
     projects: [
-        { value: 'name', label: 'Name' },
-        { value: 'updated', label: 'Last updated' },
-        { value: 'created', label: 'Date created' },
-        { value: 'people', label: 'People count' }
+        appSortOption('name', 'name'),
+        appSortOption('updated', 'updated'),
+        appSortOption('created', 'created'),
+        appSortOption('people', 'people')
     ],
 
     people: [
-        { value: 'first', label: 'First name' },
-        { value: 'last', label: 'Last name' },
-        { value: 'birth', label: 'Birth date' },
-        { value: 'updated', label: 'Last updated' },
-        { value: 'created', label: 'Date created' }
+        appSortOption('first', 'first'),
+        appSortOption('last', 'last'),
+        appSortOption('birth', 'birth'),
+        appSortOption('updated', 'updated'),
+        appSortOption('created', 'created')
     ],
 
     geneograph: [
-        { value: 'name', label: 'Name' },
-        { value: 'updated', label: 'Last updated' },
-        { value: 'created', label: 'Date created' }
+        appSortOption('name', 'name'),
+        appSortOption('updated', 'updated'),
+        appSortOption('created', 'created')
     ],
 
     albums: [
-        { value: 'photoName', label: 'Photo name' },
-        { value: 'updated', label: 'Last updated' },
-        { value: 'added', label: 'Date added' }
+        appSortOption('photoName', 'photoName'),
+        appSortOption('updated', 'updated'),
+        appSortOption('added', 'added')
     ],
 
     archiveFiles: [
-        { value: 'name', label: 'File name' },
-        { value: 'updated', label: 'Last updated' },
-        { value: 'added', label: 'Date added' },
-        { value: 'type', label: 'Type' }
+        appSortOption('name', 'fileName'),
+        appSortOption('updated', 'updated'),
+        appSortOption('added', 'added'),
+        appSortOption('type', 'type')
     ],
 
     archiveSources: [
-        { value: 'name', label: 'Name' },
-        { value: 'updated', label: 'Last updated' },
-        { value: 'created', label: 'Date created' }
+        appSortOption('name', 'name'),
+        appSortOption('updated', 'updated'),
+        appSortOption('created', 'created')
     ],
 
     notes: [
-        { value: 'name', label: 'Name' },
-        { value: 'updated', label: 'Last updated' },
-        { value: 'created', label: 'Date created' }
+        appSortOption('name', 'name'),
+        appSortOption('updated', 'updated'),
+        appSortOption('created', 'created')
     ],
 
     places: [
-        { value: 'name', label: 'Name' },
-        { value: 'updated', label: 'Last updated' },
-        { value: 'created', label: 'Date created' }
+        appSortOption('name', 'name'),
+        appSortOption('updated', 'updated'),
+        appSortOption('created', 'created')
     ]
 });
 
@@ -458,8 +468,8 @@ function renderAppSortControl({
     const directionLabel =
         normalizedDirection
           === 'ascending'
-            ? 'Ascending'
-            : 'Descending';
+            ? appSortText('ascending')
+            : appSortText('descending');
 
     return `
         <span
@@ -476,8 +486,8 @@ function renderAppSortControl({
             data-app-sort-trigger
             aria-label="${escapeHtml(
                 `${ariaLabel}: ${
-                    t(selectedOption.label)
-                }, ${t(directionLabel)}`
+                    selectedOption.label
+                }, ${directionLabel}`
             )}"
             aria-haspopup="dialog"
             aria-expanded="false">
@@ -498,7 +508,7 @@ function renderAppSortControl({
 
             <span class="app-sort-current">
               ${escapeHtml(
-                    t(selectedOption.label)
+                    selectedOption.label
                 )}
             </span>
 
@@ -545,7 +555,7 @@ function renderAppSortOption({
           </span>
 
           <span>
-            ${escapeHtml(t(label))}
+            ${escapeHtml(label)}
           </span>
         </button>
       `;
@@ -599,20 +609,20 @@ function openAppSortPopover(
 
     menu.setAttribute(
         'aria-label',
-        t('Sort')
+        appSortText('sort')
     );
 
     menu.innerHTML = `
         <section class="app-sort-popover-section">
           <div class="app-sort-popover-title">
-            ${escapeHtml(t('Sort by'))}
+            ${escapeHtml(appSortText('sortBy'))}
           </div>
 
           <div
             class="app-sort-popover-group"
             role="radiogroup"
             aria-label="${escapeHtml(
-                t('Sort by')
+                appSortText('sortBy')
             )}">
 
             ${config.options
@@ -638,14 +648,14 @@ function openAppSortPopover(
 
         <section class="app-sort-popover-section">
           <div class="app-sort-popover-title">
-            ${escapeHtml(t('Direction'))}
+            ${escapeHtml(appSortText('direction'))}
           </div>
 
           <div
             class="app-sort-popover-group"
             role="radiogroup"
             aria-label="${escapeHtml(
-                t('Direction')
+                appSortText('direction')
             )}">
 
             ${renderAppSortOption({
@@ -653,7 +663,7 @@ function openAppSortPopover(
                 'ascending',
 
                 label:
-                'Ascending',
+                appSortText('ascending'),
 
                 selected:
                 direction
@@ -668,7 +678,7 @@ function openAppSortPopover(
                 'descending',
 
                 label:
-                'Descending',
+                appSortText('descending'),
 
                 selected:
                 direction

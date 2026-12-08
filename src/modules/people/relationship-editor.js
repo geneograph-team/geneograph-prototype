@@ -4463,7 +4463,7 @@ function openManageRelationshipsModal(personId, sidebarContext = 'tree', returnS
             const itemName = peopleDisplayPersonName(item.person) || unnamedLabel;
             const itemMeta = item.kind === 'sibling'
                 ? peopleText('relationships.sharedParentConnection')
-                : translateText(item.meta || '');
+                : item.meta || '';
             return `<button type="button" class="manage-relationships-choice ${keyFor(item) === selectedKey ? 'is-selected' : ''}" data-manage-select="${escapeHtml(keyFor(item))}" aria-current="${keyFor(item) === selectedKey ? 'true' : 'false'}">
             ${renderPersonAvatar(item.person, 'small-avatar', { element: 'span', decorative: true })}
             <span class="manage-relationships-copy"><strong data-user-content>${escapeHtml(itemName)}</strong><span>${escapeHtml(itemMeta)}</span></span>

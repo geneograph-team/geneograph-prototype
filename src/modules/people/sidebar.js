@@ -3,7 +3,7 @@ function openPeopleProfileFromRow(personId)
     const person = peopleProfilePerson(personId);
     if (!person)
     {
-        showToast('Person record not found.');
+        showToast(peopleText('common.personRecordNotFound'));
         return;
     }
     appNavigationMarkIntent();
@@ -20,7 +20,7 @@ function showPersonInFamilyTree(personId)
     const person = getPerson(personId);
     if (!person || person.deleted || person.projectId !== currentProjectId())
     {
-        showToast('This person is not currently shown in the sample Family Tree.'); return;
+        showToast(peopleText('profile.notInSampleTree')); return;
     }
     appNavigationMarkIntent();
     treeProjectViewState().focusPersonId = personId;
@@ -330,7 +330,7 @@ function selectRelationshipPerson(
 {
     if (!personId || !getPerson(personId))
     {
-        showToast('Person record not found.');
+        showToast(peopleText('common.personRecordNotFound'));
         return;
     }
 
@@ -965,20 +965,20 @@ function openPersonInsightActionsMenu(personId, finding, context, anchor)
 
     const projectId = currentProjectId();
     const hasFamily = Boolean(finding.targetRefs?.familyIds?.length);
-    const title = t(finding.ruleTitle);
+    const title = formatInsightFinding(finding).ruleTitle;
 
     const menu = document.createElement('div');
     menu.className = 'menu-popover app-action-menu person-insight-action-menu';
     menu.id = 'projectMenu';
     menu.dataset.findingId = finding.id;
     menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', `${t('Actions for')} ${title}`);
+    menu.setAttribute('aria-label', i18nT('tree:inspector.actionsFor', { title }));
     menu.innerHTML = `
-        <button type="button" role="menuitem" data-insight-menu-action="review">${escapeHtml(t('Open in Review center'))}</button>
+        <button type="button" role="menuitem" data-insight-menu-action="review">${escapeHtml(peopleText('review.openInReviewCenter'))}</button>
         ${hasFamily
-            ? `<button type="button" role="menuitem" data-insight-menu-action="rel">${escapeHtml(t('Manage relationships'))}</button>`
-            : `<button type="button" role="menuitem" data-insight-menu-action="edit">${escapeHtml(t('Edit person'))}</button>`}
-        <button type="button" role="menuitem" data-insight-menu-action="dismiss">${escapeHtml(t('Dismiss'))}</button>
+            ? `<button type="button" role="menuitem" data-insight-menu-action="rel">${escapeHtml(peopleText('relationships.manageRelationships'))}</button>`
+            : `<button type="button" role="menuitem" data-insight-menu-action="edit">${escapeHtml(peopleText('profile.editPerson'))}</button>`}
+        <button type="button" role="menuitem" data-insight-menu-action="dismiss">${escapeHtml(peopleText('review.dismiss'))}</button>
     `;
 
     document.body.appendChild(menu);

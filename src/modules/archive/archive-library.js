@@ -2723,9 +2723,6 @@ function openArchiveFilterPopover(
         panel
     );
 
-    // Shared filter field builders still carry legacy static text (#309).
-    localizeUI(panel);
-
     const controller =
         bindSharedFilterFields(
             panel,

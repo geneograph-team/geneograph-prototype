@@ -34,7 +34,7 @@ function renderGenealogyDateField(
         || `${inputId}To`;
 
     const placeholder = options.placeholder
-        ? t(options.placeholder)
+        ? options.placeholder
         : (typeof i18nT === 'function' ? i18nT('shared:dates.placeholder', { defaultValue: 'e.g. 14 Feb 1915' }) : 'e.g. 14 Feb 1915');
     const endPlaceholder = typeof i18nT === 'function'
         ? i18nT('shared:dates.placeholderEnd', { defaultValue: 'e.g. 14 Feb 1925' }) : 'e.g. 14 Feb 1925';
@@ -42,7 +42,7 @@ function renderGenealogyDateField(
         ? i18nT('shared:dates.from', { defaultValue: 'From' }) : 'From';
     const toText = typeof i18nT === 'function'
         ? i18nT('shared:dates.to', { defaultValue: 'To' }) : 'To';
-    const fieldLabel = t(label);
+    const fieldLabel = label;
     const editDetailsLabel = typeof i18nT === 'function'
         ? i18nT('shared:dates.editFieldDetails', { field: fieldLabel, defaultValue: `Edit ${fieldLabel} details` })
         : `Edit ${fieldLabel} details`;
@@ -88,7 +88,7 @@ function renderGenealogyDateField(
           >
 
           <label for="${escapeHtml(inputId)}">
-            ${escapeHtml(t(label))}
+            ${escapeHtml(label)}
           </label>
 
           <div class="genealogy-date-controls">
@@ -136,9 +136,7 @@ function renderGenealogyDateField(
                         startValue
                     )}"
                   value="${escapeHtml(
-                        localizedDataFieldValue(
-                            startValue
-                        )
+                        startValue
                     )}"
                   placeholder="${escapeHtml(
                         placeholder
@@ -160,9 +158,7 @@ function renderGenealogyDateField(
                         endValue
                     )}"
                   value="${escapeHtml(
-                        localizedDataFieldValue(
-                            endValue
-                        )
+                        endValue
                     )}"
                   placeholder="${escapeHtml(endPlaceholder)}">
               </div>
@@ -227,7 +223,7 @@ function setGenealogyDateFieldError(
     if (validation)
     {
         validation.dataset.endpoint = String(parsed?.endpoint || 1);
-        validation.innerHTML = `${escapeHtml(message ? t(message) : '')}${genealogyDateAmbiguityHtml(parsed)}`;
+        validation.innerHTML = `${escapeHtml(message)}${genealogyDateAmbiguityHtml(parsed)}`;
     }
 }
 
@@ -239,8 +235,8 @@ function collectGenealogyDateField(fieldId, options = {})
     const type = root.querySelector('[data-genealogy-date-type]')?.value || model.dateType || 'Unknown';
     const input = root.querySelector('[data-genealogy-date-input]');
     const inputTo = root.querySelector('[data-genealogy-date-input-to]');
-    const text = collectLocalizedDataFieldValue(input, input?.dataset.sourceValue || '');
-    const text2 = collectLocalizedDataFieldValue(inputTo, inputTo?.dataset.sourceValue || '');
+    const text = input ? input.value : '';
+    const text2 = inputTo ? inputTo.value : '';
     const parsed = parseGenealogyDateTextAsType(text, type, {
         calendar: model.calendar,
         date2: type === 'Between' ? text2 : model.date2 || model.date2Label,
@@ -295,13 +291,13 @@ function applyGenealogyDateToField(fieldId, dateInput, options = {})
     {
         const source = formatGenealogyDateStartLabel(value);
         input.dataset.sourceValue = source;
-        input.value = localizedDataFieldValue(source);
+        input.value = source;
     }
     if (inputTo)
     {
         const source = value.dateType === 'Between' ? formatGenealogyDateEndLabel(value) : '';
         inputTo.dataset.sourceValue = source;
-        inputTo.value = localizedDataFieldValue(source);
+        inputTo.value = source;
     }
     if (rangeShell) rangeShell.classList.toggle('is-between', value.dateType === 'Between');
     const controls = root.querySelector('.genealogy-date-controls');
@@ -416,10 +412,10 @@ function setPlaceAddressDisclosureState(
     if (toggleLabel)
     {
         toggleLabel.textContent =
-            t(
+            i18nT(
                 isExpanded
-                    ? '- Remove address'
-                    : '+ Add address'
+                    ? 'people:facts.removeAddress'
+                    : 'people:facts.addAddress'
             );
     }
 
@@ -594,7 +590,7 @@ function bindPlaceComboboxes(root = document)
                 : mapState === 'empty'
                     ? `<div class="place-combobox-status">${escapeHtml(i18nT('shared:placeCombobox.noMatchingMap', { defaultValue: 'No matching map results. You can still use the entered text.' }))}</div>`
                     : mapState === 'unavailable'
-                        ? `<div class="place-combobox-status">${escapeHtml(mapError ? t(mapError) : i18nT('shared:placeCombobox.mapUnavailable', { defaultValue: 'Map search is unavailable.' }))} <button type="button" data-place-map-retry>${escapeHtml(i18nT('shared:placeCombobox.retry', { defaultValue: 'Retry' }))}</button></div>`
+                        ? `<div class="place-combobox-status">${escapeHtml(mapError || i18nT('shared:placeCombobox.mapUnavailable', { defaultValue: 'Map search is unavailable.' }))} <button type="button" data-place-map-retry>${escapeHtml(i18nT('shared:placeCombobox.retry', { defaultValue: 'Retry' }))}</button></div>`
                         : '';
             const groupLabels = {
                 place: i18nT('shared:placeCombobox.projectPlaces', { defaultValue: 'Project places' }),
@@ -610,8 +606,7 @@ function bindPlaceComboboxes(root = document)
                 if (opt.type === 'create')
                 {
                     const createLabel = field.dataset.placeCreateLabel
-                        ? t(field.dataset.placeCreateLabel)
-                        : i18nT('shared:placeCombobox.createFromEnteredText', { defaultValue: 'Create place from entered text' });
+                        || i18nT('shared:placeCombobox.createFromEnteredText', { defaultValue: 'Create place from entered text' });
                     return `${mapStatus ? `<div class="place-combobox-group" role="presentation">${escapeHtml(groupLabels.map)}</div>${mapStatus}` : ''}${heading}<div class="place-combobox-option${active}" id="${list.id}Option${i}" role="option" aria-selected="${i === activeIndex}" data-place-opt="${i}" data-place-create="1"><div class="place-combobox-copy"><strong>${escapeHtml(createLabel)}</strong><span data-user-content>${escapeHtml(opt.text)}</span></div></div>`;
                 }
                 if (opt.type === 'map')
@@ -884,16 +879,10 @@ function normalizeGenealogyDateStartControl(
         );
 
     const text =
-        collectLocalizedDataFieldValue(
-            input,
-            input.dataset.sourceValue || ''
-        );
+        input.value;
 
     const text2 =
-        collectLocalizedDataFieldValue(
-            inputTo,
-            inputTo?.dataset.sourceValue || ''
-        );
+        inputTo ? inputTo.value : '';
 
     const parsed =
         parseGenealogyDateTextAsType(
@@ -938,9 +927,7 @@ function normalizeGenealogyDateStartControl(
         source;
 
     input.value =
-        localizedDataFieldValue(
-            source
-        );
+        source;
 }
 
 function bindGenealogyDateFields(root = document)

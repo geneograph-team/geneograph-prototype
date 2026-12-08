@@ -253,29 +253,29 @@
         const records = () => getProjectPhotos(projectId).filter(photo => !photo.deleted);
         const adapter = {
             kind: 'photos', projectId,
-            title: config.title || 'Add photos',
+            title: config.title || i18nT('shared:picker.actions.photosAdd'),
             subtitle: config.targetLabel || config.subtitle || config.description || '',
             existingIds: rpMediaValidIds(config.existingPhotoIds || config.initiallyLinkedPhotoIds, records()),
             partialIds: rpMediaValidIds(config.partialIds || config.partialPhotoIds, records()),
             mode: config.mode || 'manage',
             records,
-            name: photo => photo.title || photo.filename ? localizedDataFieldValue(photo.title || photo.filename, projectId) : i18nT('shared:mediaPicker.untitledPhoto'),
+            name: photo => photoDisplayTitle(photo) || i18nT('shared:mediaPicker.untitledPhoto'),
             searchPeople: photo => getPhotoPeople(photo),
-            searchText: photo => [photo.title, localizedDataFieldValue(photo.title, projectId), photo.filename, photo.caption,
-                localizedDataFieldValue(photo.caption, projectId), photo.placeText, formatPhotoDate(photo), ...getPhotoPeople(photo).map(personResourceDisplayName)].join(' '),
+            searchText: photo => [photo.title, photoDisplayField(photo, 'title'), photo.filename, photo.caption,
+                photoDisplayField(photo, 'caption'), photo.placeText, formatPhotoDate(photo), ...getPhotoPeople(photo).map(personResourceDisplayName)].join(' '),
             scopes: () => [
                 { id: 'all', label: i18nT('shared:mediaPicker.allPhotos') },
                 { id: 'unfiled', label: i18nT('shared:mediaPicker.unfiled') },
-                ...getProjectAlbums(projectId).map(album => ({ id: `album:${album.id}`, label: album.title || album.name ? localizedDataFieldValue(album.title || album.name, projectId) : i18nT('shared:mediaPicker.untitledAlbum') }))
+                ...getProjectAlbums(projectId).map(album => ({ id: `album:${album.id}`, label: albumDisplayField(album, 'name') || album.title || i18nT('shared:mediaPicker.untitledAlbum') }))
             ],
             matchesScope: (photo, scopeId) => scopeId === 'all' || (scopeId === 'unfiled' ? !(photo.albumIds || []).some(id => getProjectAlbums(projectId).some(album => album.id === id)) : (photo.albumIds || []).includes(scopeId.slice(6))),
             filters: () => [rpMediaFavoriteFilter()],
             matchesFilters: (photo, values) => (!values.favorite || Boolean(photo.favorite))
                 && (!values.person || getPhotoPeople(photo).some(person => person.id === values.person)),
             dateValue: photo => photoDateModel(photo).sortDate || '',
-            describe: photo => ({ title: adapter.name(photo), description: localizedDataFieldValue(photo.caption || '', projectId), meta: '', imageHtml: rpMediaThumbnail(photo.src, adapter.name(photo)) }),
+            describe: photo => ({ title: adapter.name(photo), description: photoDisplayField(photo, 'caption'), meta: '', imageHtml: rpMediaThumbnail(photo.src, adapter.name(photo)) }),
             preview: photo => rpMediaPreview(rpMediaThumbnail(photo.src, adapter.name(photo)), adapter.name(photo), formatPhotoDate(photo) || '')
-                + (photo.caption ? `<p data-user-content>${escapeHtml(localizedDataFieldValue(photo.caption, projectId))}</p>` : ''),
+                + (photo.caption ? `<p data-user-content>${escapeHtml(photoDisplayField(photo, 'caption'))}</p>` : ''),
             bindPreview: rpBindMediaPreview,
             validate: session => typeof config.validate === 'function' ? config.validate(session) : true,
             create: session => rpCreatePhotoUpload(session, { ...config, projectId }),
@@ -479,23 +479,24 @@
             || archiveFileFolderId(file) === (scopeId === 'all' ? null : scopeId.slice(7));
         const adapter = {
             kind: 'files', projectId,
-            title: options.title || 'Add files',
+            title: options.title || i18nT('shared:picker.actions.filesAdd'),
             subtitle: options.targetLabel || options.subtitle || '',
             mode: options.mode || 'manage',
             existingIds: rpMediaValidIds(options.existingFileIds, records()),
             partialIds: rpMediaValidIds(options.partialIds || options.partialFileIds, records()),
             records,
-            name: file => file.title || file.name || file.filename ? localizedDataFieldValue(file.title || file.name || file.filename, projectId) : i18nT('shared:mediaPicker.untitledFile'),
+            name: file => (file.title ? archiveFileDisplayField(file, 'title') : file.name ? archiveFileDisplayField(file, 'name') : file.filename)
+                || i18nT('shared:mediaPicker.untitledFile'),
             searchText: file => [file.title, file.name, file.filename, file.description, file.notes,
-                localizedDataFieldValue(file.title || file.name, projectId), localizedDataFieldValue(file.description, projectId), archiveFileTypeLabel(file)].join(' '),
+                adapter.name(file), archiveFileDisplayField(file, 'description'), archiveFileTypeLabel(file)].join(' '),
             scopes: () => [
                 { id: 'all', label: i18nT('shared:mediaPicker.allFiles') },
-                ...folders().map(folder => ({ id: `folder:${folder.id}`, label: localizedDataFieldValue(folder.name || folder.title || '', projectId), parentId: archiveFolderParentId(folder) ? `folder:${archiveFolderParentId(folder)}` : 'all' }))
+                ...folders().map(folder => ({ id: `folder:${folder.id}`, label: archiveFolderDisplayName(folder) || folder.title || '', parentId: archiveFolderParentId(folder) ? `folder:${archiveFolderParentId(folder)}` : 'all' }))
             ],
             matchesScope: folderScope,
             filters: () => [rpMediaFavoriteFilter(), { key: 'type', label: i18nT('shared:mediaPicker.fileType'), type: 'select', options: [{ value: '', label: i18nT('shared:mediaPicker.allTypes') }, ...[...new Set(records().map(archiveFileKind))].map(value => ({ value, label: archiveFileTypeLabel(records().find(file => archiveFileKind(file) === value)) }))] }],
             matchesFilters: (file, values) => (!values.favorite || Boolean(file.favorite)) && (!values.type || archiveFileKind(file) === values.type),
-            describe: file => ({ title: adapter.name(file), description: localizedDataFieldValue(file.description || '', projectId),
+            describe: file => ({ title: adapter.name(file), description: archiveFileDisplayField(file, 'description'),
                 icon: archiveFileIcon(file) }),
             preview: rpFilePreview,
             bindPreview: rpBindFilePreview,

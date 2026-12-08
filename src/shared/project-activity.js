@@ -121,14 +121,22 @@ function projectActivityGeneratedLabel(labelKey)
     return key ? i18nT(`projects:activity.labels.${key}`) : String(labelKey || '');
 }
 
-function projectActivityDisplayLabel(label, provenance)
+// Sample catalog field that names each activity target kind.
+const PROJECT_ACTIVITY_SAMPLE_FIELDS = Object.freeze({
+    project: ['project', 'name'], person: ['person', 'fullName'], place: ['place', 'name'],
+    'archive-folder': ['archiveFolder', 'name'], 'archive-file': ['archiveFile', 'name'], source: ['source', 'title'],
+    'note-collection': ['noteCollection', 'name'], note: ['note', 'title'], album: ['album', 'name'],
+    board: ['board', 'title'], photo: ['photo', 'title']
+});
+
+function projectActivityDisplayLabel(label, provenance, targetType = '', targetId = '')
 {
-    // Only authored sample translations are eligible for sample activity.
-    // Session labels are user content, even when they match a UI key.
-    if (provenance === 'sample' && state.language === 'ru'
-        && Object.hasOwn(RU_DATA, label))
-        return RU_DATA[label];
-    return label;
+    // Only authored sample snapshots are eligible; session labels are user content.
+    // A snapshot that still equals its record's canonical sample text follows the language.
+    if (provenance !== 'sample' || !label) return label;
+    const [kind, field] = PROJECT_ACTIVITY_SAMPLE_FIELDS[targetType] || [];
+    const key = kind && targetId ? sampleFieldKey(kind, targetId, field) : '';
+    return key && i18nT(key, { lng: 'en' }) === label ? i18nT(key) : label;
 }
 
 function projectActivityProjectName(projectId, name)
@@ -139,7 +147,7 @@ function projectActivityProjectName(projectId, name)
     if (project && project.name === name && typeof localizedBuiltInSampleField === 'function')
         return localizedBuiltInSampleField('project', project, 'name', { projectId }) || name;
     return projectActivityDisplayLabel(name,
-        projectActivitySampleProjectNames.get(projectId) === name ? 'sample' : 'session');
+        projectActivitySampleProjectNames.get(projectId) === name ? 'sample' : 'session', 'project', projectId);
 }
 
 // The shared display owner's text for a stored value when it differs (a provenance-checked
@@ -360,7 +368,7 @@ function groupProjectActivity(events = (typeof sampleData !== 'undefined' ? samp
                 available = live.available;
                 const rawLabel = live.name || event.labelSnapshot;
                 label = projectActivityDisplayLabel(rawLabel,
-                    rawLabel === event.labelSnapshot ? event.provenance : 'session');
+                    rawLabel === event.labelSnapshot ? event.provenance : 'session', 'board', checkBoardId);
             }
             groups.set('special|' + event.id, {
                 id: 'special|' + event.id,
@@ -437,7 +445,8 @@ function groupProjectActivity(events = (typeof sampleData !== 'undefined' ? samp
         const labelKey = live.available ? live.labelKey : event.labelSnapshotKey;
         const label = labelKey ? projectActivityGeneratedLabel(labelKey)
             : live.displayName || (rawLabel ? projectActivityDisplayLabel(rawLabel,
-                rawLabel === event.labelSnapshot ? event.provenance : 'session') : i18nT('projects:activity.labels.untitledItem'));
+                rawLabel === event.labelSnapshot ? event.provenance : 'session', targetType, event.targetId)
+                : i18nT('projects:activity.labels.untitledItem'));
         const child = {
             targetId: event.targetId || '',
             targetType,

@@ -953,8 +953,6 @@ function openNotesFilterMenu(anchor)
     `;
 
     document.body.appendChild(menu);
-    // The shared filter field builders still translate their own chrome (#309 shared filters).
-    localizeUI(menu);
     anchor.setAttribute('aria-expanded', 'true');
 
     const controller = bindSharedFilterFields(menu, {

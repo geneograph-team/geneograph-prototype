@@ -189,7 +189,7 @@ function peopleBirthPlaceFilterOptions()
             SHARED_FILTER_UNKNOWN_VALUE,
 
             label:
-            'Unknown birth place',
+            peopleText('filters.unknownBirthPlace'),
 
             localize:
             true,
@@ -225,8 +225,7 @@ const peopleFilterSchema =
             key:
             'surnames',
 
-            label:
-            'Surname',
+            get label() { return peopleText('common.surname'); },
 
             control:
             'combobox',
@@ -237,8 +236,7 @@ const peopleFilterSchema =
             layout:
             'full',
 
-            placeholder:
-            'Search surnames',
+            get placeholder() { return peopleText('filters.searchSurnames'); },
 
             getOptions:
             peopleSurnameFilterOptions
@@ -248,8 +246,7 @@ const peopleFilterSchema =
             key:
             'birthPlaceIds',
 
-            label:
-            'Birth place',
+            get label() { return peopleText('common.birthPlace'); },
 
             control:
             'combobox',
@@ -260,8 +257,7 @@ const peopleFilterSchema =
             layout:
             'full',
 
-            placeholder:
-            'Search birth places',
+            get placeholder() { return peopleText('filters.searchBirthPlaces'); },
 
             getOptions:
             peopleBirthPlaceFilterOptions
@@ -271,8 +267,7 @@ const peopleFilterSchema =
             key:
             'birthYear',
 
-            label:
-            'Birth year',
+            get label() { return peopleText('common.birthYear'); },
 
             control:
             'year-range',
@@ -296,8 +291,7 @@ const peopleFilterSchema =
             key:
             'living',
 
-            label:
-            'Living status',
+            get label() { return peopleText('filters.livingStatus'); },
 
             control:
             'select',
@@ -311,32 +305,28 @@ const peopleFilterSchema =
                     value:
                   'Any',
 
-                    label:
-                  'Any'
+                    get label() { return peopleText('filters.any'); }
                 }),
 
                 Object.freeze({
                     value:
                   'Living',
 
-                    label:
-                  'Living'
+                    get label() { return peopleText('common.living'); }
                 }),
 
                 Object.freeze({
                     value:
                   'Deceased',
 
-                    label:
-                  'Deceased'
+                    get label() { return peopleText('common.deceased'); }
                 }),
 
                 Object.freeze({
                     value:
                   'Unknown',
 
-                    label:
-                  'Unknown'
+                    get label() { return peopleText('common.unknown'); }
                 })
             ])
         }),
@@ -344,8 +334,7 @@ const peopleFilterSchema =
             key:
             'sourceLinks',
 
-            label:
-            'Sources',
+            get label() { return peopleText('common.sources'); },
 
             control:
             'select',
@@ -359,24 +348,21 @@ const peopleFilterSchema =
                     value:
                   'all',
 
-                    label:
-                  'Any source status'
+                    get label() { return peopleText('filters.anySourceStatus'); }
                 }),
 
                 Object.freeze({
                     value:
                   'linked',
 
-                    label:
-                  'With sources'
+                    get label() { return peopleText('filters.withSources'); }
                 }),
 
                 Object.freeze({
                     value:
                   'unlinked',
 
-                    label:
-                  'Without sources'
+                    get label() { return peopleText('filters.withoutSources'); }
                 })
             ])
         })
@@ -617,17 +603,7 @@ function peopleDirectoryContext(projectId = currentProjectId())
                 sourceCount: sourceIdsByPerson.get(person.id)?.size || 0
             };
             const sourceStatus = getPeopleSourceStatus(record);
-            const localizedLiving = record.living === 'Living'
-                ? peopleText('common.living')
-                : record.living === 'Deceased'
-                    ? peopleText('common.deceased')
-                    : record.living === 'Unknown'
-                        ? peopleText('common.unknown')
-                        : '';
-            const localizedRelation = typeof translateText === 'function' && record.relation
-                ? translateText(String(record.relation))
-                : record.relation;
-            const localizedMeta = [localizedRelation, localizedLiving, sourceStatus].filter(Boolean);
+            const localizedMeta = [personRelationshipDisplayLabel(record.relation), peopleLivingStatusLabel(record.living), sourceStatus].filter(Boolean);
             record.personSearchText = personSearchHaystack(person, [
                 baseRecord.name,
                 displayName,
@@ -960,6 +936,14 @@ function getPeopleSourceCount(
     ).length;
 }
 
+function peopleLivingStatusLabel(value)
+{
+    if (value === 'Living') return peopleText('common.living');
+    if (value === 'Deceased') return peopleText('common.deceased');
+    if (value === 'Unknown') return peopleText('common.unknown');
+    return '';
+}
+
 function getPeopleSourceStatus(
     person
 )
@@ -1148,9 +1132,7 @@ function peopleRecordsMatchingFilters(
             const haystack = person.personSearchText || (() =>
             {
                 const sourceStatus = getPeopleSourceStatus(person);
-                const localizedMeta = state.language === 'ru' && typeof translateText === 'function'
-                    ? [person.relation, person.living, sourceStatus].filter(Boolean).map(val => translateText(String(val)))
-                    : [];
+                const localizedMeta = [personRelationshipDisplayLabel(person.relation), peopleLivingStatusLabel(person.living)].filter(Boolean);
                 return personSearchHaystack(person, [
                     person.name, person.birthPlace, person.relation, person.living, sourceStatus, ...localizedMeta
                 ]);
@@ -2206,7 +2188,7 @@ function peopleTableColumnValue(key, row, person, familyIndex)
                 : rawBurial;
         }
         case 'causeOfDeath': return person?.death?.cause;
-        case 'relationship': return typeof translateText === 'function' ? translateText(row.relation) : row.relation;
+        case 'relationship': return personRelationshipDisplayLabel(row.relation);
         case 'children': return getChildren(row.id, familyIndex).length;
         case 'created': return formatProjectDate(row.createdAt, '');
         case 'updated': return formatProjectDate(row.updatedAt, row.updated || '');
@@ -2240,7 +2222,7 @@ function renderPeopleTable(rows, peopleById)
             const isPreviewed = person.id === state.selectedPeopleId;
             const isSelected = selectedIds.has(person.id);
             const central = peopleById.get(person.id);
-            const relationText = typeof translateText === 'function' ? translateText(person.relation) : person.relation;
+            const relationText = personRelationshipDisplayLabel(person.relation);
             const rowClasses = [isPreviewed ? 'is-previewed' : '', isSelected ? 'is-selected' : ''].filter(Boolean).join(' ');
             return `
             <tr
@@ -2295,14 +2277,8 @@ function renderPeopleMobileList(rows)
         <label class="people-mobile-select-all"><input class="people-select-checkbox" type="checkbox" data-people-select-visible aria-label="${escapeHtml(peopleText('directory.selectAllVisible'))}"><span>${escapeHtml(peopleText('directory.selectAllVisible'))}</span></label>
         ${rows.map(person =>
         {
-            const relationText = typeof translateText === 'function' ? translateText(person.relation) : person.relation;
-            const livingText = person.living === 'Living'
-                ? peopleText('common.living')
-                : person.living === 'Deceased'
-                    ? peopleText('common.deceased')
-                    : person.living === 'Unknown'
-                        ? peopleText('common.unknown')
-                        : person.living;
+            const relationText = personRelationshipDisplayLabel(person.relation);
+            const livingText = peopleLivingStatusLabel(person.living) || person.living;
             return `<article class="people-mobile-row ${person.id === state.selectedPeopleId ? 'is-previewed' : ''} ${selectedIds.has(person.id) ? 'is-selected' : ''}" data-people-row="${escapeHtml(person.id)}" tabindex="0" ${person.id === state.selectedPeopleId ? 'aria-current="true"' : ''}>
             <input class="people-select-checkbox" type="checkbox" data-people-select-id="${escapeHtml(person.id)}" aria-label="${escapeHtml(`${peopleText('directory.select')} ${person.name}`)}" ${selectedIds.has(person.id) ? 'checked' : ''}>
             ${renderPersonAvatar(person, 'small-avatar')}

@@ -100,7 +100,7 @@ function openGenealogyDateEditor(anchor, fieldId)
     {
         lastParsed = parsed;
         const validation = popover.querySelector('[data-editor-validation]');
-        validation.innerHTML = parsed.valid ? '' : `${escapeHtml(t(parsed.message))}${genealogyDateAmbiguityHtml(parsed)}`;
+        validation.innerHTML = parsed.valid ? '' : `${escapeHtml(parsed.message)}${genealogyDateAmbiguityHtml(parsed)}`;
         validation.style.display = parsed.valid ? 'none' : 'block';
         if (parsed.valid)
         {

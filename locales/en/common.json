@@ -77,7 +77,30 @@
     "markAllRead": "Mark all read",
     "viewAll": "View all notifications",
     "markedReadToast": "Notifications marked as read.",
-    "centerPlaceholderToast": "Full notifications center is a placeholder."
+    "centerPlaceholderToast": "Full notifications center is a placeholder.",
+    "items": {
+      "archiveFilesAdded": {
+        "title": "Archive files are ready to organize",
+        "meta": "Archive · Files"
+      },
+      "unsortedPhotos": {
+        "title_one": "{{count}} photo is not assigned to an album",
+        "title_other": "{{count}} photos are not assigned to an album",
+        "meta": "Albums - Cleanup"
+      },
+      "needsReviewPlaces": {
+        "title": "Places may need review",
+        "meta": "Places - Review"
+      },
+      "backupReminder": {
+        "title": "Local backup recommended",
+        "meta": "Project settings - Stored locally"
+      },
+      "publishPrivacy": {
+        "title": "Living people are hidden by default in exports",
+        "meta": "Publish - Privacy reminder"
+      }
+    }
   },
   "profilePopover": {
     "ariaLabel": "Profile menu",
@@ -97,6 +120,11 @@
     "signedOutToast": "Signed out visually for this prototype.",
     "signedInToast": "Signed in visually for this prototype.",
     "myAccountPlaceholderToast": "My account flow is a visual placeholder.",
-    "accountPlaceholderToast": "Account flow is a visual placeholder."
+    "accountPlaceholderToast": "Account flow is a visual placeholder.",
+    "sampleUserName": "Silver Whiskerfield"
+  },
+  "publish": {
+    "addPeopleFirst": "Add people before creating person-based publications.",
+    "startHint": "Start by adding a person or opening a project module."
   }
 }

@@ -1,7 +1,7 @@
 // ---------- Shared upload dropzones ----------
 function renderUploadDropzonePrompt(title, detail)
 {
-    return `<span class="upload-dropzone-icon" aria-hidden="true">${icon.import}</span><span class="upload-dropzone-copy"><strong>${escapeHtml(t(title))}</strong><span>${escapeHtml(detail)}</span></span>`;
+    return `<span class="upload-dropzone-icon" aria-hidden="true">${icon.import}</span><span class="upload-dropzone-copy"><strong>${escapeHtml(title)}</strong><span>${escapeHtml(detail)}</span></span>`;
 }
 
 function bindUploadDropzoneChooser(dropzone, input)

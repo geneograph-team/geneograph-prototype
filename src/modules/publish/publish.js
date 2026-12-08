@@ -103,7 +103,7 @@ function renderPublishTypeCard(type, selectable = true)
         <span class="publish-type-icon">${publishIcon(type.id)}</span>
         <h3>${escapeHtml(type.title)}</h3>
         <p>${escapeHtml(type.desc)}</p>
-        ${unavailable ? `<span class="panel-muted">${escapeHtml(t('Add people before creating person-based publications.'))}</span>` : ''}
+        ${unavailable ? `<span class="panel-muted">${escapeHtml(i18nT('common:publish.addPeopleFirst'))}</span>` : ''}
         <div class="publish-mini-list">${type.formats.map(format => `<span>${escapeHtml(format)}</span>`).join('')}</div>
       </button>`;
 }
@@ -171,7 +171,7 @@ function renderPublishReadiness()
     const sources = (sampleData.sources || []).filter(source => source.projectId === projectId);
     if (!people.length && !photos.length && !sources.length)
     {
-        return `<div class="panel-muted">${escapeHtml(t('Start by adding a person or opening a project module.'))}</div>`;
+        return `<div class="panel-muted">${escapeHtml(i18nT('common:publish.startHint'))}</div>`;
     }
     const livingIds = new Set(people.filter(person => normalizeLivingStatus(person.livingStatus) === 'Living').map(person => person.id));
     const privacyPhotos = photos.filter(photo => (photo.personIds || []).some(personId => livingIds.has(personId))).length;
@@ -454,7 +454,7 @@ function renderPublishReportPreview()
 {
     const project = currentProject();
     const person = publishFocusPerson();
-    if (!project || !person) return `<div class="panel-muted">${escapeHtml(t('Add people before creating person-based publications.'))}</div>`;
+    if (!project || !person) return `<div class="panel-muted">${escapeHtml(i18nT('common:publish.addPeopleFirst'))}</div>`;
     const personName = formatPersonFullName(person) || 'Unknown';
     const birth = formatGenealogyDateLabel(person.birth) || 'Birth date unknown';
     const birthPlace = person.birth?.placeId
@@ -479,7 +479,7 @@ function renderPublishReportPreview()
 function renderPublishChartPreview()
 {
     const person = publishFocusPerson();
-    if (!person) return `<div class="panel-muted">${escapeHtml(t('Add people before creating person-based publications.'))}</div>`;
+    if (!person) return `<div class="panel-muted">${escapeHtml(i18nT('common:publish.addPeopleFirst'))}</div>`;
     const family = currentTreeFamilies().find(item => (item.children || []).includes(person.id));
     const parentIds = [family?.left, family?.right].filter(Boolean);
     const parentCards = parentIds.map((personId, index) =>
@@ -604,7 +604,7 @@ function openPublishWizard(type = 'report', draftId = null)
     const draft = draftId ? getPublishDraft(draftId) : null;
     if (publishTypeNeedsPeople(draft?.type || type) && !publishProjectPeople().length)
     {
-        showToast('Add people before creating person-based publications.');
+        showToast(i18nT('common:publish.addPeopleFirst'));
         return;
     }
     state.publishView = 'wizard';

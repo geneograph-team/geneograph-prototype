@@ -171,24 +171,14 @@ function bindSharedFilterFields(
                     if (fromLabel)
                     {
                         fromLabel.textContent =
-                            translateText(
-                                isBetween
-                                    ? 'Year from'
-                                    : 'Year'
-                            );
+                            sharedFilterText(isBetween ? 'yearFrom' : 'year');
                     }
 
                     fromInput.placeholder =
-                        translateText(
-                            isBetween
-                                ? 'From'
-                                : 'Year'
-                        );
+                        sharedFilterText(isBetween ? 'from' : 'year');
 
                     toInput.placeholder =
-                        translateText(
-                            'To'
-                        );
+                        sharedFilterText('to');
 
                     const fromYear =
                         sharedFilterYearNumber(
@@ -848,9 +838,7 @@ function bindSharedFilterFields(
                   <div
                     class="shared-filter-empty">
                     ${escapeHtml(
-                        translateText(
-                            'No matching options.'
-                        )
+                        sharedFilterText('noMatches')
                     )}
                   </div>
                 `;
@@ -909,9 +897,7 @@ function bindSharedFilterFields(
 
             toggle?.setAttribute(
                 'aria-label',
-                translateText(
-                    'Close options'
-                )
+                sharedFilterText('closeOptions')
             );
 
             positionListbox();
@@ -936,9 +922,7 @@ function bindSharedFilterFields(
 
             toggle?.setAttribute(
                 'aria-label',
-                translateText(
-                    'Open options'
-                )
+                sharedFilterText('openOptions')
             );
         };
 

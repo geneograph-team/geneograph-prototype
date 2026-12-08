@@ -42,7 +42,7 @@ function projectDateTimestamp(value)
 
 function formatProjectDate(
     value,
-    fallback = t('Unknown')
+    fallback = i18nT('projects:dates.unknown')
 )
 {
     const timestamp =
@@ -1695,7 +1695,6 @@ let lastInteractionWasKeyboard = false;
 
 function positionAnchoredActionMenu(menu, anchor, { point = null, gap = 6, viewportMargin = 12 } = {})
 {
-    localizeUI(menu);
     const margin = viewportMargin;
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
@@ -1762,7 +1761,7 @@ function bindPageSizeControl(pageSizeSelect, root)
     trigger.type = 'button';
     trigger.className = 'people-page-size-trigger';
     trigger.textContent = pageSizeSelect.value;
-    trigger.setAttribute('aria-label', `${t('Rows per page')}: ${pageSizeSelect.value}`);
+    trigger.setAttribute('aria-label', `${i18nT('people:directory.rowsPerPage')}: ${pageSizeSelect.value}`);
     trigger.setAttribute('aria-haspopup', 'menu');
     trigger.setAttribute('aria-expanded', 'false');
     pageSizeSelect.after(trigger);
@@ -1779,7 +1778,7 @@ function bindPageSizeControl(pageSizeSelect, root)
         menu.id = 'projectMenu';
         menu.className = 'menu-popover people-page-size-menu';
         menu.setAttribute('role', 'menu');
-        menu.setAttribute('aria-label', t('Rows per page'));
+        menu.setAttribute('aria-label', i18nT('people:directory.rowsPerPage'));
         menu.innerHTML = [...pageSizeSelect.options].map(option => `<button type="button" role="menuitemradio" aria-checked="${option.selected}" data-page-size="${escapeHtml(option.value)}"><span>${escapeHtml(option.value)}</span>${option.selected ? icon.check : ''}</button>`).join('');
         document.body.append(menu);
         positionFloatingMenu(menu, trigger, { align: 'left', preferAbove: true });
@@ -2107,7 +2106,7 @@ function mountMobileChoiceSheet(popover, anchor, title)
 
     const heading = document.createElement('div');
     heading.className = 'mobile-choice-heading';
-    heading.innerHTML = `<strong>${escapeHtml(title)}</strong><button type="button" aria-label="${escapeHtml(t('Close'))}" title="${escapeHtml(t('Close'))}">${icon.close}</button>`;
+    heading.innerHTML = `<strong>${escapeHtml(title)}</strong><button type="button" aria-label="${escapeHtml(i18nT('common:actions.close'))}" title="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>`;
     popover.prepend(heading);
     heading.querySelector('button').addEventListener('click', () =>
     {
@@ -2689,13 +2688,6 @@ function openModal(
         true
     );
 
-    localizeUI(
-        modalBackdrop,
-        {
-            suppressObserverReplay: true
-        }
-    );
-
     validateRenderedSemanticReferences(
         modalBackdrop
     );
@@ -2956,11 +2948,7 @@ function showActionToast({
     );
 
     const resolvedMessage =
-        translated
-            ? String(message ?? '')
-            : translateAttributeValue(
-                message
-            );
+        String(message ?? '');
     const actionsLabel =
         i18nT(
             'shared:toast.actionsLabel',
@@ -3019,11 +3007,7 @@ function showActionToast({
             'button';
 
         button.textContent =
-            translated || action?.translated
-                ? String(action?.label ?? '')
-                : translateAttributeValue(
-                    action.label
-                );
+            String(action?.label ?? '');
 
         button.addEventListener(
             'click',

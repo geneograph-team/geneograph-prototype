@@ -68,7 +68,7 @@ function openPersonFilesModal(
     if (!person)
     {
         showToast(
-            'Person record not found.'
+            i18nT('people:common.personRecordNotFound')
         );
 
         return;
@@ -177,8 +177,7 @@ function renderPersonPhotoUnlinkButton(
     }
 
     const photoLabel =
-        photo.title
-        || photo.filename
+        photoDisplayTitle(photo)
         || peopleText('profile.photo');
 
     const personLabel = personDisplayName(personId);
@@ -221,8 +220,7 @@ function renderFamilyPhotos(person, linkedPhotos)
                 .map(photo =>
                 {
                     const label =
-                        photo.title
-                || photo.filename
+                        photoDisplayTitle(photo)
                 || peopleText('profile.photo');
 
                     return `
@@ -327,7 +325,7 @@ function openPersonNotesModal(
     if (!person)
     {
         showToast(
-            'Person record not found.'
+            i18nT('people:common.personRecordNotFound')
         );
 
         return;
@@ -406,7 +404,7 @@ function openPersonNotesModal(
               if (!currentPerson)
               {
                   showToast(
-                      'The person is no longer available.'
+                      i18nT('tree:inspector.personUnavailable')
                   );
 
                   return false;
@@ -525,7 +523,7 @@ function openFamilyArchiveItem(
     if (!fileId)
     {
         showToast(
-            'Archive item preview is simulated.'
+            i18nT('tree:inspector.archivePreviewSimulated')
         );
 
         return;
@@ -1592,7 +1590,7 @@ function bindTimelineSourceControls(
             const eventId = button.dataset.eventAddFile;
             const projectId = button.dataset.eventProject;
             const event = sourceTargetRecord('event', eventId, projectId);
-            if (!event) return showToast('The event is no longer available.');
+            if (!event) return showToast(i18nT('tree:inspector.eventUnavailable'));
             openConnectedFilesModal({ projectId, title: 'Add evidence file',
                 subtitle: i18nT('tree:inspector.connectFilesToEvent', { event: timelineEventTitle(event, button.dataset.eventPerson) || peopleText('profile.event') }),
                 existingFileIds: timelineEvidenceFiles(event).map(file => file.id),
@@ -1638,7 +1636,7 @@ function bindTimelineSourceControls(
                     if (!event)
                     {
                         showToast(
-                            'The event is no longer available.'
+                            i18nT('tree:inspector.eventUnavailable')
                         );
 
                         return;

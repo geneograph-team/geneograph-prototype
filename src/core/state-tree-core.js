@@ -409,7 +409,7 @@ function requireActiveProjectId()
 
     if (!projectId)
     {
-        showToast('Open a project before creating records.');
+        showToast(i18nT('notes:toasts.openProjectFirst'));
         return '';
     }
 
@@ -790,9 +790,14 @@ function setTreeFocusPerson(personId, { center = true } = {})
     );
 }
 
+function treeSettingsText(key, options = undefined)
+{
+    return i18nT(`tree:settings.${key}`, options);
+}
+
 function treeSettingsPersonPreview(person, fallback = '')
 {
-    if (!person) return escapeHtml(fallback || t('Unknown'));
+    if (!person) return escapeHtml(fallback || treeSettingsText('unknownPerson'));
     return `<span class="tree-settings-person-preview">${renderPersonAvatar(person, 'tree-settings-person-avatar', { element: 'span' })}<strong data-i18n-skip>${escapeHtml(treeSettingsPersonName(person))}</strong></span>`;
 }
 
@@ -804,13 +809,13 @@ function treePaletteRowsMarkup(palette, preset, origins, originIds, peopleById)
         const isBranch = Number.isInteger(slot) && slot >= 1 && slot <= 16;
         const enabled = isBranch && slot <= preset;
         const origin = peopleById.get(originId);
-        const roles = Array.from(path, role => t(role === 'F' ? 'Father' : 'Mother')).join(' › ');
-        const originName = origin ? treeSettingsPersonName(origin) : t('Vacant branch origin');
-        const status = enabled ? t('Included in branch count') : t('Not included in branch count');
+        const roles = Array.from(path, role => treeSettingsText(role === 'F' ? 'father' : 'mother')).join(' › ');
+        const originName = origin ? treeSettingsPersonName(origin) : treeSettingsText('vacantOrigin');
+        const status = enabled ? treeSettingsText('includedInCount') : treeSettingsText('notIncludedInCount');
         const cells = ['light', 'dark'].map(theme =>
         {
-            const colorLabel = escapeHtml(label + ' · ' + t(theme === 'light' ? 'Light' : 'Dark'));
-            const resetLabel = escapeHtml(t('Reset color') + ' · ' + label + ' · ' + t(theme === 'light' ? 'Light' : 'Dark'));
+            const colorLabel = escapeHtml(label + ' · ' + treeSettingsText(theme));
+            const resetLabel = escapeHtml(treeSettingsText('resetColor') + ' · ' + label + ' · ' + treeSettingsText(theme));
             return `<div class="tree-palette-theme-cell">
                 <button class="geneo-paint-swatch tree-palette-color" id="tree-palette-${theme}-${key}" type="button" data-tree-palette-color="${key}" data-tree-palette-theme="${theme}" data-tree-palette-label="${colorLabel}" data-color-value="${palette[theme][key]}" style="--geneo-paint-rendered:${palette[theme][key]}" aria-label="${colorLabel}" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true"></span></button>
                 <button class="tree-palette-reset" type="button" data-tree-palette-reset="${key}" data-tree-palette-theme="${theme}" title="${resetLabel}" aria-label="${resetLabel}">${icon.undo}</button>
@@ -827,18 +832,18 @@ function treePaletteRowsMarkup(palette, preset, origins, originIds, peopleById)
             ${cells}
         </div>`;
     };
-    const hint = t('The eye indicates inclusion in the selected branch count, not visibility on the tree. All slots remain editable.');
-    return `<div class="tree-palette-column-headings"><span></span><span>${escapeHtml(t('Light'))}</span><span>${escapeHtml(t('Dark'))}</span></div>
-        <h4>${escapeHtml(t('Category colors'))}</h4>`
-        + [['male', 'Male'], ['female', 'Female'], ['unknown', 'Unknown gender'], ['neutral', 'Neutral'], ['descendants', 'Reference & descendants']]
-            .map(([key, label]) => row(key, t(label))).join('')
-        + `<h4 class="tree-palette-branch-heading">${escapeHtml(t('Branch colors'))}<span class="tree-palette-info-wrap"><span class="tree-palette-info" tabindex="0" aria-describedby="treePaletteEyeHint" aria-label="${escapeHtml(t('Branch colors'))}">${icon.info}</span><span class="tree-palette-tooltip" id="treePaletteEyeHint" role="tooltip">${escapeHtml(hint)}</span></span></h4>`
-        + origins.map((path, index) => row(String(index + 1), t('Branch') + ' ' + (index + 1), path, originIds[index])).join('');
+    const hint = treeSettingsText('eyeHint');
+    return `<div class="tree-palette-column-headings"><span></span><span>${escapeHtml(treeSettingsText('light'))}</span><span>${escapeHtml(treeSettingsText('dark'))}</span></div>
+        <h4>${escapeHtml(treeSettingsText('categoryColors'))}</h4>`
+        + [['male', 'settings.male'], ['female', 'settings.female'], ['unknown', 'settings.unknownGender'], ['neutral', 'branch.neutral'], ['descendants', 'branch.referenceDescendants']]
+            .map(([key, labelKey]) => row(key, i18nT('tree:' + labelKey))).join('')
+        + `<h4 class="tree-palette-branch-heading">${escapeHtml(treeSettingsText('branchColors'))}<span class="tree-palette-info-wrap"><span class="tree-palette-info" tabindex="0" aria-describedby="treePaletteEyeHint" aria-label="${escapeHtml(treeSettingsText('branchColors'))}">${icon.info}</span><span class="tree-palette-tooltip" id="treePaletteEyeHint" role="tooltip">${escapeHtml(hint)}</span></span></h4>`
+        + origins.map((path, index) => row(String(index + 1), i18nT('tree:branch.slot', { slot: index + 1 }), path, originIds[index])).join('');
 }
 
 function treeSettingsPersonName(person)
 {
-    return peopleDisplayPersonName(person, { fallback: t('Unnamed person') });
+    return peopleDisplayPersonName(person, { fallback: i18nT('people:directory.unnamedPerson') });
 }
 
 function openTreeSettingsModal()
@@ -855,97 +860,97 @@ function openTreeSettingsModal()
     const personOptions = () => referenceOptions ||= getPeople(projectId).filter(person => !person.deleted).map(person =>
     {
         const fullName = formatPersonFullName(person);
-        return { value: person.id, label: fullName || 'Unnamed person', person, localize: !fullName,
+        return { value: person.id, label: fullName || i18nT('people:directory.unnamedPerson'), person,
             recordKind: 'person', records: [person] };
     });
     const personField = (key, label, helpText = '') => ({
         key, label, helpText, control: 'combobox', layout: 'full', searchOnly: true, personSearch: true,
-        placeholder: 'Search people', defaultValue: '',
+        placeholder: treeSettingsText('searchPeople'), defaultValue: '',
         getOptions: personOptions,
         renderSelectedIdentity: (id, label) => treeSettingsPersonPreview(getPerson(id), label)
     });
-    const defaultPicker = { schema: [personField('defaultPerson', 'Default person')],
+    const defaultPicker = { schema: [personField('defaultPerson', treeSettingsText('defaultPerson'))],
         values: { defaultPerson: defaultPersonId }, prefix: 'tree-default-person' };
-    const referencePicker = { schema: [personField('reference', 'Branch reference person',
-        'Branch colors follow the ancestors of this person. This can differ from the default person and the current tree focus.')],
+    const referencePicker = { schema: [personField('reference', treeSettingsText('referencePerson'),
+        treeSettingsText('referencePersonHelp'))],
         values: { reference }, prefix: 'tree-branch-person' };
     const option = (value, selected, label = value) =>
-        `<option value="${value}" ${value === selected ? 'selected' : ''}>${escapeHtml(t(label))}</option>`;
+        `<option value="${value}" ${value === selected ? 'selected' : ''}>${escapeHtml(label)}</option>`;
     const select = (id, options) => `<span class="common-select-shell"><select class="common-select" id="${id}">${options}</select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></span>`;
-    const channel = (key, label, allowGender) => `<div class="field">
-        <label for="tree-color-${key}">${escapeHtml(t(label))}</label>
-        ${select('tree-color-' + key, option('neutral', colors[key], 'Neutral')
-            + (allowGender ? option('gender', colors[key], 'Gender') : '') + option('branch', colors[key], 'Branch'))}
+    const channel = (key, allowGender) => `<div class="field">
+        <label for="tree-color-${key}">${escapeHtml(treeSettingsText(key))}</label>
+        ${select('tree-color-' + key, option('neutral', colors[key], i18nT('tree:branch.neutral'))
+            + (allowGender ? option('gender', colors[key], treeSettingsText('gender')) : '') + option('branch', colors[key], treeSettingsText('branch')))}
     </div>`;
-    const sections = [['visibility', 'Visibility'], ['coloring', 'Coloring'], ['palette', 'Palette']];
+    const sections = ['visibility', 'coloring', 'palette'];
 
     openModal(`<div class="modal tree-settings-modal" role="dialog" aria-modal="true" aria-labelledby="treeSettingsTitle">
         <div class="modal-header">
-          <div><h2 id="treeSettingsTitle">${escapeHtml(t('Tree Settings'))}</h2>
-            <p>${escapeHtml(t('Configure tree visibility, coloring and project palettes.'))}</p></div>
-          <button class="close-button" type="button" data-close aria-label="${escapeHtml(t('Close'))}">${icon.close}</button>
+          <div><h2 id="treeSettingsTitle">${escapeHtml(treeSettingsText('title'))}</h2>
+            <p>${escapeHtml(treeSettingsText('intro'))}</p></div>
+          <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
         </div>
         <form id="treeSettingsForm">
           <div class="modal-body tree-settings-body global-settings-layout">
-            <nav class="global-settings-nav tree-settings-nav" aria-label="${escapeHtml(t('Tree settings sections'))}">
-              ${sections.map(([key, label], index) => `<button class="global-settings-nav-button ${index === 0 ? 'active' : ''}" type="button" data-tree-settings-section="${key}" ${index === 0 ? 'aria-current="true" data-modal-initial-focus' : ''} aria-controls="tree-settings-${key}">${escapeHtml(t(label))}</button>`).join('')}
+            <nav class="global-settings-nav tree-settings-nav" aria-label="${escapeHtml(treeSettingsText('sections'))}">
+              ${sections.map((key, index) => `<button class="global-settings-nav-button ${index === 0 ? 'active' : ''}" type="button" data-tree-settings-section="${key}" ${index === 0 ? 'aria-current="true" data-modal-initial-focus' : ''} aria-controls="tree-settings-${key}">${escapeHtml(treeSettingsText(key))}</button>`).join('')}
             </nav>
             <div class="global-settings-panel tree-settings-panel">
-              <section id="tree-settings-visibility" data-tree-settings-panel="visibility" aria-label="${escapeHtml(t('Visibility'))}">
-                <h3>${escapeHtml(t('Default person'))}</h3>
+              <section id="tree-settings-visibility" data-tree-settings-panel="visibility" aria-label="${escapeHtml(treeSettingsText('visibility'))}">
+                <h3>${escapeHtml(treeSettingsText('defaultPerson'))}</h3>
                 <div class="tree-branch-reference tree-settings-default">
                   ${renderSharedFilterFields(defaultPicker)}
-                  <p class="tree-settings-help">${escapeHtml(t('The person used as the initial tree focus.'))}</p>
+                  <p class="tree-settings-help">${escapeHtml(treeSettingsText('defaultPersonHelp'))}</p>
                 </div>
-                <h3>${escapeHtml(t('Visible generations'))}</h3>
+                <h3>${escapeHtml(treeSettingsText('visibleGenerations'))}</h3>
                 <div class="tree-settings-control-grid tree-settings-generation-grid">
                   <div class="field">
-                    <label for="treeAncestorGenerations">${escapeHtml(t('Ancestor generations'))}</label>
+                    <label for="treeAncestorGenerations">${escapeHtml(treeSettingsText('ancestorGenerations'))}</label>
                     <input id="treeAncestorGenerations" type="number" min="${TREE_ANCESTOR_GENERATION_MIN}" max="${TREE_ANCESTOR_GENERATION_MAX}" step="1" value="${draft.ancestorGenerations}">
-                    <span class="field-help">${TREE_ANCESTOR_GENERATION_MIN}–${TREE_ANCESTOR_GENERATION_MAX} ${escapeHtml(t('generations'))}</span>
+                    <span class="field-help">${escapeHtml(treeSettingsText('generationRange', { min: TREE_ANCESTOR_GENERATION_MIN, max: TREE_ANCESTOR_GENERATION_MAX }))}</span>
                   </div>
                   <div class="field">
-                    <label for="treeDescendantGenerations">${escapeHtml(t('Descendant generations'))}</label>
+                    <label for="treeDescendantGenerations">${escapeHtml(treeSettingsText('descendantGenerations'))}</label>
                     <input id="treeDescendantGenerations" type="number" min="${TREE_DESCENDANT_GENERATION_MIN}" max="${TREE_DESCENDANT_GENERATION_MAX}" step="1" value="${draft.descendantGenerations}">
-                    <span class="field-help">${TREE_DESCENDANT_GENERATION_MIN}–${TREE_DESCENDANT_GENERATION_MAX} ${escapeHtml(t('generations'))}</span>
+                    <span class="field-help">${escapeHtml(treeSettingsText('generationRange', { min: TREE_DESCENDANT_GENERATION_MIN, max: TREE_DESCENDANT_GENERATION_MAX }))}</span>
                   </div>
                 </div>
                 <label class="tree-settings-check">
                   <input id="treePreferAdoptiveParents" type="checkbox" ${draft.preferAdoptiveParents ? 'checked' : ''}>
-                  <span><strong>${escapeHtml(t('Display adoptive parents by default'))}</strong></span>
+                  <span><strong>${escapeHtml(treeSettingsText('preferAdoptive'))}</strong></span>
                 </label>
                 <label class="tree-settings-check">
                   <input id="treeShowCousins" type="checkbox" ${draft.showCousins ? 'checked' : ''}>
-                  <span><strong>${escapeHtml(t('Show extended family'))}</strong>
-                    <small>${escapeHtml(t('Include aunts, uncles, cousins and their descendants.'))}</small></span>
+                  <span><strong>${escapeHtml(treeSettingsText('showExtended'))}</strong>
+                    <small>${escapeHtml(treeSettingsText('showExtendedHelp'))}</small></span>
                 </label>
               </section>
               <section id="tree-settings-coloring" data-tree-settings-panel="coloring" aria-labelledby="tree-settings-coloring-title" hidden>
-                <h3 id="tree-settings-coloring-title">${escapeHtml(t('Color channels'))}</h3>
-                <div class="tree-settings-control-grid tree-color-channels">${channel('fill', 'Fill', true)}${channel('outline', 'Outline', true)}
-                  ${channel('connectors', 'Connectors', false)}</div>
+                <h3 id="tree-settings-coloring-title">${escapeHtml(treeSettingsText('colorChannels'))}</h3>
+                <div class="tree-settings-control-grid tree-color-channels">${channel('fill', true)}${channel('outline', true)}
+                  ${channel('connectors', false)}</div>
                 <fieldset class="tree-branch-settings">
-                  <legend>${escapeHtml(t('Branch coloring'))}</legend>
+                  <legend>${escapeHtml(treeSettingsText('branchColoring'))}</legend>
                   <div class="tree-branch-reference">${renderSharedFilterFields(referencePicker)}</div>
                   <div class="tree-settings-control-grid tree-branch-options">
                     <div class="field">
-                      <label for="treeBranchPreset">${escapeHtml(t('Branch count'))}</label>
+                      <label for="treeBranchPreset">${escapeHtml(treeSettingsText('branchCount'))}</label>
                       ${select('treeBranchPreset', TREE_BRANCH_PRESETS.map(value => option(value, colors.preset, String(value))).join(''))}
                     </div>
                     <label class="tree-settings-check"><input id="treeBranchCollateral" type="checkbox" ${colors.collateral ? 'checked' : ''}>
-                      <span><strong>${escapeHtml(t('Include collateral relatives'))}</strong>
-                        <small>${escapeHtml(t('Extend branch colors to collateral relatives without changing who is shown in the tree.'))}</small></span>
+                      <span><strong>${escapeHtml(treeSettingsText('collateral'))}</strong>
+                        <small>${escapeHtml(treeSettingsText('collateralHelp'))}</small></span>
                     </label>
                   </div>
                 </fieldset>
               </section>
               <section id="tree-settings-palette" data-tree-settings-panel="palette" aria-labelledby="tree-settings-palette-title" hidden>
                 <div class="tree-palette-toolbar">
-                  <h3 id="tree-settings-palette-title">${escapeHtml(t('Palette'))}</h3>
+                  <h3 id="tree-settings-palette-title">${escapeHtml(treeSettingsText('palette'))}</h3>
                   <div class="tree-palette-toolbar-actions">
-                    <button class="tree-palette-toolbar-action" type="button" data-tree-palette-reset-theme="light">${escapeHtml(t('Reset light'))}</button>
-                    <button class="tree-palette-toolbar-action" type="button" data-tree-palette-reset-theme="dark">${escapeHtml(t('Reset dark'))}</button>
-                    <button class="tree-palette-toolbar-action" type="button" data-tree-palette-reset-all title="${escapeHtml(t('Reset entire palette'))}" aria-label="${escapeHtml(t('Reset entire palette'))}">${escapeHtml(t('Reset all'))}</button>
+                    <button class="tree-palette-toolbar-action" type="button" data-tree-palette-reset-theme="light">${escapeHtml(treeSettingsText('resetLight'))}</button>
+                    <button class="tree-palette-toolbar-action" type="button" data-tree-palette-reset-theme="dark">${escapeHtml(treeSettingsText('resetDark'))}</button>
+                    <button class="tree-palette-toolbar-action" type="button" data-tree-palette-reset-all title="${escapeHtml(treeSettingsText('resetPalette'))}" aria-label="${escapeHtml(treeSettingsText('resetPalette'))}">${escapeHtml(treeSettingsText('resetAll'))}</button>
                   </div>
                 </div>
                 <div data-tree-palette-rows></div>
@@ -953,8 +958,8 @@ function openTreeSettingsModal()
             </div>
           </div>
           <div class="modal-footer">
-            <button class="button secondary" type="button" data-close>${escapeHtml(t('Cancel'))}</button>
-            <button class="button primary" type="submit">${escapeHtml(t('Apply settings'))}</button>
+            <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+            <button class="button primary" type="submit">${escapeHtml(treeSettingsText('apply'))}</button>
           </div>
         </form>
       </div>`);
@@ -1063,7 +1068,7 @@ function openTreeSettingsModal()
             && (defaultPersonId || getPeople(projectId).some(person => !person.deleted)))
         {
             selectSection('visibility');
-            showToast(t('Choose a default person for this project.'));
+            showToast(treeSettingsText('chooseDefaultPerson'));
             defaultBinding?.focusFirst();
             return;
         }
@@ -1586,20 +1591,14 @@ function readPlaceInputValue(selector, root = document)
     let coordinates = null;
     try { coordinates = JSON.parse(input?.dataset.placeCoordinates || 'null'); } catch (_) {}
     return {
-        text: collectLocalizedDataFieldValue(
-            input,
-            input?.dataset.sourceValue || ''
-        ).trim(),
+        text: String(input?.value ?? '').trim(),
         selectedPlaceId: input?.dataset.placeId || '',
         coordinates,
         projectId: input?.dataset.placeProjectId || currentProjectId(),
         address: (() =>
         {
             const addressInput = input?.closest('[data-place-combobox]')?.querySelector('[data-place-address]');
-            return collectLocalizedDataFieldValue(
-                addressInput,
-                addressInput?.dataset.sourceValue || ''
-            ).trim();
+            return String(addressInput?.value ?? '').trim();
         })()
     };
 }
@@ -1965,24 +1964,22 @@ sampleData.notifications = [
         id: 'archive-files-added',
         tone: 'green',
         icon: icon.archive,
-        title: 'Archive files are ready to organize',
-        meta: 'Archive · Files',
+        textKey: 'archiveFilesAdded',
         module: 'Archive'
     },
     {
         id: 'unsorted-photos',
         tone: 'green',
         icon: icon.image,
-        title: '8 photos are not assigned to an album',
-        meta: 'Albums - Cleanup',
+        textKey: 'unsortedPhotos',
+        count: 8,
         module: 'Albums'
     },
     {
         id: 'needs-review-places',
         tone: 'blue',
         icon: icon.mapPin,
-        title: 'Places may need review',
-        meta: 'Places - Review',
+        textKey: 'needsReviewPlaces',
         module: 'Places',
         placesView: 'review'
     },
@@ -1990,8 +1987,7 @@ sampleData.notifications = [
         id: 'backup-reminder',
         tone: 'warn',
         icon: icon.syncoffline,
-        title: 'Local backup recommended',
-        meta: 'Project settings - Stored locally',
+        textKey: 'backupReminder',
         module: 'Projects',
         openSide: 'settings'
     },
@@ -1999,8 +1995,7 @@ sampleData.notifications = [
         id: 'publish-privacy',
         tone: 'purple',
         icon: icon.people,
-        title: 'Living people are hidden by default in exports',
-        meta: 'Publish - Privacy reminder',
+        textKey: 'publishPrivacy',
         module: 'Publish'
     }
 ].map(notification => ({
@@ -2020,7 +2015,7 @@ sampleData.activity = [
     { id: 'seed-act-8', seq: 8, projectId: 'p1', category: 'note-collection', action: 'created', module: 'Notes', targetId: 'note-col-pawford', targetType: 'note-collection', labelSnapshot: 'Pawford research', occurredAt: '2026-05-17T12:00:00Z', provenance: 'sample' },
     { id: 'seed-act-9', seq: 9, projectId: 'p1', category: 'note', action: 'created', module: 'Notes', targetId: 'note-daisy-parentage', targetType: 'note', labelSnapshot: 'Daisy’s birth extract: name and place to verify', occurredAt: '2026-05-19T12:15:00Z', provenance: 'sample' },
     { id: 'seed-act-10', seq: 10, projectId: 'p1', category: 'note', action: 'updated', module: 'Notes', targetId: 'note-pawford-household', targetType: 'note', labelSnapshot: 'Pawford register index, 2004', occurredAt: '2026-05-20T12:10:00Z', provenance: 'sample' },
-    { id: 'seed-act-11', seq: 11, projectId: 'p1', category: 'album', action: 'created', module: 'Albums', targetId: 'al-family', targetType: 'album', labelSnapshot: 'Family album', occurredAt: '2026-05-21T12:00:00Z', provenance: 'sample' },
+    { id: 'seed-act-11', seq: 11, projectId: 'p1', category: 'album', action: 'created', module: 'Albums', targetId: 'al-family', targetType: 'album', labelSnapshot: 'Family photos', occurredAt: '2026-05-21T12:00:00Z', provenance: 'sample' },
     { id: 'seed-act-12', seq: 12, projectId: 'p1', category: 'place', action: 'updated', module: 'Places', targetId: 'place-pawford', targetType: 'place', labelSnapshot: 'Pawford, North Yorkshire, England', occurredAt: '2026-05-22T12:00:00Z', provenance: 'sample' },
     { id: 'seed-act-13', seq: 13, projectId: 'p1', category: 'board', action: 'updated', module: 'Geneograph', targetId: 'gb1', targetType: 'board', boardId: 'gb1', labelSnapshot: 'Whiskerfield tree research', occurredAt: '2026-05-23T12:00:00Z', provenance: 'sample' },
     { id: 'seed-act-14', seq: 14, projectId: 'p1', category: 'person', action: 'updated', module: 'People', targetId: 'luna', targetType: 'person', labelSnapshot: 'Luna Whiskerfield', occurredAt: '2026-05-24T12:00:00Z', provenance: 'sample' },

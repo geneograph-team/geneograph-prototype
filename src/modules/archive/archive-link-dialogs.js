@@ -496,7 +496,7 @@ function openArchiveFilePlacesModal(fileId, query = '')
         query,
         linkContext: {
             projectId: file.projectId,
-            title: 'Add places',
+            title: i18nT('shared:picker.actions.placesAdd'),
             subtitle: rpRecordPickerLabel('file', file) || i18nT('shared:mediaPicker.untitledFile'),
             initialPlaceIds: archiveFilePlaceIds(file),
             getPlaceIds: () => { const current = archiveFileById(fileId, file.projectId); return current ? archiveFilePlaceIds(current) : []; },

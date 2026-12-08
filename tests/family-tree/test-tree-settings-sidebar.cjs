@@ -2,9 +2,12 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
+const i18nContext = installI18n(vm.createContext({ state: { language: 'en' } }), { provenance: false });
 const source = fs.readFileSync(path.join(__dirname, '../../src/core/state-tree-core.js'), 'utf8');
 const settingsSource = source.slice(source.indexOf('const TREE_ANCESTOR_GENERATION_MIN'), source.indexOf('function setTreeOrientation'))
-    + '\n' + source.slice(source.indexOf('function treeSettingsPersonPreview'), source.indexOf('function deriveTreeBranchRoles'));
+    + '\n' + source.slice(source.indexOf('function treeSettingsText'), source.indexOf('function deriveTreeBranchRoles'));
 
 const view = { focusPersonId: 'b', ancestorGenerations: 5, descendantGenerations: 3,
     showCousins: true, colors: { reference: 'a', preset: 4, fill: 'gender', outline: 'gender', connectors: 'neutral' } };
@@ -44,8 +47,8 @@ const dependencies = {
     sampleData: { projects: [{ id: 'p1', defaultPersonId: 'a' }] },
     clampNumber: (n, min, max) => Math.min(max, Math.max(min, n)),
     document: { documentElement: { dataset: { theme: 'light' } } },
-    formatPersonFullName: p => p?.name || '', treePersonHasSampleNames: () => false, translateText: x => x,
-    t: x => x, escapeHtml: x => String(x), icon: {}, renderPersonAvatar: () => '<span>avatar</span>',
+    formatPersonFullName: p => p?.name || '', treePersonHasSampleNames: () => false,
+    i18nT: (key, options) => i18nContext.i18nT(key, options), escapeHtml: x => String(x), icon: {}, renderPersonAvatar: () => '<span>avatar</span>',
     closeGeneoDraftColorPicker: () => {}, openGeneoDraftColorPicker: options => { picked = options; },
     openModal: markup => { html = markup; setup(); },
     modalBackdrop: { querySelector: () => form },

@@ -1,6 +1,14 @@
 const SHARED_FILTER_UNKNOWN_VALUE =
     '__unknown__';
 
+// Shared filter chrome uses shared:filters.* keys. Definition labels,
+// placeholders, help text and interface option labels are display text
+// supplied by the owning module.
+function sharedFilterText(key, options)
+{
+    return i18nT('shared:filters.' + key, options);
+}
+
 function normalizeSharedFilterSearch(
     value
 )
@@ -13,9 +21,7 @@ function normalizeSharedFilterSearch(
         )
         .trim()
         .toLocaleLowerCase(
-            state.language === 'ru'
-                ? 'ru'
-                : 'en'
+            i18nLanguage()
         );
 }
 
@@ -106,11 +112,7 @@ function sharedFilterYearRangeError(
 
     if (fromYear == null)
     {
-        return translateText(
-            range.mode === 'between'
-                ? 'Enter a valid starting year.'
-                : 'Enter a valid year.'
-        );
+        return sharedFilterText(range.mode === 'between' ? 'errors.validStartYear' : 'errors.validYear');
     }
 
     if (
@@ -127,16 +129,12 @@ function sharedFilterYearRangeError(
 
     if (toYear == null)
     {
-        return translateText(
-            'Enter a valid ending year.'
-        );
+        return sharedFilterText('errors.validEndYear');
     }
 
     if (fromYear > toYear)
     {
-        return translateText(
-            'The starting year must not be later than the ending year.'
-        );
+        return sharedFilterText('errors.yearOrder');
     }
 
     return '';
@@ -155,18 +153,14 @@ function sharedFilterYearRangeLabel(
         range.mode === 'before'
     )
     {
-        return `${
-            translateText('Before')
-        } ${range.from}`;
+        return sharedFilterText('beforeYear', { year: range.from });
     }
 
     if (
         range.mode === 'after'
     )
     {
-        return `${
-            translateText('After')
-        } ${range.from}`;
+        return sharedFilterText('afterYear', { year: range.from });
     }
 
     if (
@@ -467,7 +461,8 @@ function sharedFilterOptionDisplayLabel(
         option?.label
         ?? String(fallbackValue || '');
 
-    if (sharedFilterOptionIsLocalizable(definition, option)) return translateText(rawLabel);
+    // Interface options carry display text from their owner.
+    if (sharedFilterOptionIsLocalizable(definition, option)) return rawLabel;
     // Dynamic record options are authored by default. Only unchanged seed
     // identity may supply a localized display label; grouped surnames must
     // agree for every contributing record (including new/edited records).
@@ -556,38 +551,14 @@ function sharedFilterOptionStatus(
     count
 )
 {
-    if (
-        state.language === 'ru'
-    )
-    {
-        const rule =
-            new Intl.PluralRules('ru')
-                .select(count);
-
-        const word =
-            rule === 'one'
-                ? 'вариант'
-                : rule === 'few'
-                    ? 'варианта'
-                    : 'вариантов';
-
-        return `${count} ${word}`;
-    }
-
-    return `${count} ${
-        count === 1
-            ? 'option'
-            : 'options'
-    } available`;
+    return sharedFilterText('optionsAvailable', { count });
 }
 
 function sharedFilterRemoveValueLabel(
     label
 )
 {
-    return state.language === 'ru'
-        ? `Удалить: ${label}`
-        : `Remove ${label}`;
+    return sharedFilterText('removeValue', { label });
 }
 
 function sharedFilterSafeId(
@@ -643,14 +614,12 @@ function renderSharedFilterFields({
                 <label
                   for="${escapeHtml(fieldId)}">
                   ${escapeHtml(
-                        translateText(
-                            definition.label
-                        )
+                        definition.label
                     )}
                 </label>
                 ${definition.helpText ? `<span class="shared-filter-hint-wrap">
-                  <span class="shared-filter-hint" tabindex="0" aria-label="${escapeHtml(translateText(definition.label))}" aria-describedby="${escapeHtml(fieldId)}-hint">${icon.info}</span>
-                  <span class="shared-filter-tooltip" id="${escapeHtml(fieldId)}-hint" role="tooltip">${escapeHtml(translateText(definition.helpText))}</span>
+                  <span class="shared-filter-hint" tabindex="0" aria-label="${escapeHtml(definition.label)}" aria-describedby="${escapeHtml(fieldId)}-hint">${icon.info}</span>
+                  <span class="shared-filter-tooltip" id="${escapeHtml(fieldId)}-hint" role="tooltip">${escapeHtml(definition.helpText)}</span>
                 </span></div>` : ''}
 
                 <div
@@ -689,10 +658,7 @@ function renderSharedFilterFields({
                       autocomplete="off"
                       placeholder="${
                             escapeHtml(
-                                translateText(
-                                    definition.placeholder
-                            || 'Search'
-                                )
+                                definition.placeholder || sharedFilterText('search')
                             )
                         }"
                       data-shared-filter-input>
@@ -704,9 +670,7 @@ function renderSharedFilterFields({
                       type="button"
                       aria-label="${
                             escapeHtml(
-                                translateText(
-                                    'Open options'
-                                )
+                                sharedFilterText('openOptions')
                             )
                         }"
                       data-shared-filter-toggle>
@@ -770,9 +734,7 @@ function renderSharedFilterFields({
                 ">
                 <label id="${escapeHtml(fieldId)}-label">
                   ${escapeHtml(
-                        translateText(
-                            definition.label
-                        )
+                        definition.label
                     )}
                 </label>
 
@@ -803,9 +765,7 @@ function renderSharedFilterFields({
                           ${range.mode ? '' : 'selected'}>
 
                           ${escapeHtml(
-                                translateText(
-                                    'Any year'
-                                )
+                                sharedFilterText('anyYear')
                             )}
                         </option>
 
@@ -818,9 +778,7 @@ function renderSharedFilterFields({
                             }>
 
                           ${escapeHtml(
-                                translateText(
-                                    'Before'
-                                )
+                                sharedFilterText('before')
                             )}
                         </option>
 
@@ -833,9 +791,7 @@ function renderSharedFilterFields({
                             }>
 
                           ${escapeHtml(
-                                translateText(
-                                    'After'
-                                )
+                                sharedFilterText('after')
                             )}
                         </option>
 
@@ -848,9 +804,7 @@ function renderSharedFilterFields({
                             }>
 
                           ${escapeHtml(
-                                translateText(
-                                    'Between'
-                                )
+                                sharedFilterText('between')
                             )}
                         </option>
                       </select>
@@ -873,11 +827,7 @@ function renderSharedFilterFields({
                         data-shared-filter-year-from-label>
 
                         ${escapeHtml(
-                            translateText(
-                                isBetween
-                                    ? 'Year from'
-                                    : 'Year'
-                            )
+                            sharedFilterText(isBetween ? 'yearFrom' : 'year')
                         )}
                       </span>
 
@@ -889,11 +839,7 @@ function renderSharedFilterFields({
                         autocomplete="off"
                         placeholder="${
                             escapeHtml(
-                                translateText(
-                                    isBetween
-                                        ? 'From'
-                                        : 'Year'
-                                )
+                                sharedFilterText(isBetween ? 'from' : 'year')
                             )
                         }"
                         value="${escapeHtml(range.from)}"
@@ -910,9 +856,7 @@ function renderSharedFilterFields({
                         class="shared-filter-visually-hidden">
 
                         ${escapeHtml(
-                            translateText(
-                                'Year to'
-                            )
+                            sharedFilterText('yearTo')
                         )}
                       </span>
 
@@ -924,7 +868,7 @@ function renderSharedFilterFields({
                         autocomplete="off"
                         placeholder="${
                             escapeHtml(
-                                translateText('To')
+                                sharedFilterText('to')
                             )
                         }"
                         value="${escapeHtml(range.to)}"
@@ -961,9 +905,7 @@ function renderSharedFilterFields({
                     shared-filter-boolean-title
                   ">
                   ${escapeHtml(
-                        translateText(
-                            definition.label
-                        )
+                        definition.label
                     )}
                 </span>
 
@@ -989,10 +931,7 @@ function renderSharedFilterFields({
 
                   <span>
                     ${escapeHtml(
-                        translateText(
-                            definition.checkboxLabel
-                        || definition.label
-                        )
+                        definition.checkboxLabel || definition.label
                     )}
                   </span>
                 </label>
@@ -1010,9 +949,7 @@ function renderSharedFilterFields({
               <label
                 for="${escapeHtml(fieldId)}">
                 ${escapeHtml(
-                    translateText(
-                        definition.label
-                    )
+                    definition.label
                 )}
               </label>
 

@@ -84,8 +84,8 @@ assert.equal(JSON.stringify(record), before);
 
 const date = emptyGenealogyDate('Exact date');
 const dateSnapshot = JSON.stringify(date);
-const field = renderGenealogyDateField('burial', 'Burial date', date);
-assert.match(field, /Дата погребения|Дата захоронения/);
+const field = renderGenealogyDateField('burial', i18nT('people:facts.burialDate'), date);
+assert.match(field, /Дата погребения/);
 assert.match(field, /placeholder="Например, 14 февр. 1915"/);
 assert.match(field, /placeholder="Например, 14 февр. 1925"/);
 assert.match(field, /aria-label="Изменить сведения: /);

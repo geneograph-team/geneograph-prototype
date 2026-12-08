@@ -3,18 +3,20 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
 const root = path.join(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const state = read('src/core/state-tree-core.js');
-const context = vm.createContext({ assert, t: value => value,
+const context = vm.createContext({ assert, state: { language: 'en' },
     icon: { eye: 'eye', eyeOff: 'eye-off', undo: 'undo' },
     escapeHtml: value => String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'),
-    treePersonHasSampleNames: () => false, translateText: value => value,
+    treePersonHasSampleNames: () => false,
     formatPersonFullName: person => person.name,
     peopleDisplayPersonName: (person, { fallback = '' } = {}) => person.name || fallback });
+installI18n(context, { provenance: false });
 vm.runInContext(state.slice(state.indexOf('const TREE_PALETTE_DEFAULTS'), state.indexOf('function treeDisplaySettings'))
     + read('src/modules/family-tree/tree-branches.js')
-    + state.slice(state.indexOf('function treePaletteRowsMarkup'), state.indexOf('function openTreeSettingsModal')), context);
+    + state.slice(state.indexOf('function treeSettingsText'), state.indexOf('function openTreeSettingsModal')), context);
 vm.runInContext(`
 const palette = normalizeTreePalette();
 const origins = treeBranchPaths(16).origins;

@@ -108,7 +108,6 @@ function rpInitMembershipPicker(modal)
 function rpRefreshMembershipRows(host)
 {
     const noDescriptionLabel = i18nT('shared:picker.noDescription');
-    const legacyNoDescription = typeof t === 'function' ? t('No description') : noDescriptionLabel;
     host.querySelectorAll('.album-picker-result').forEach(row =>
     {
         const description = row.querySelector('.album-picker-description');
@@ -121,7 +120,7 @@ function rpRefreshMembershipRows(host)
         if (description)
         {
             const descText = description.textContent.trim();
-            if (descText === legacyNoDescription || descText === noDescriptionLabel || descText === 'No description') description.remove();
+            if (descText === noDescriptionLabel) description.remove();
             else description.setAttribute('data-user-content', '');
         }
         row.querySelector('.album-picker-meta')?.remove();
@@ -475,7 +474,7 @@ function openResourcePicker(adapter, options = {})
                 if (submit) submit.textContent = editorOptions.primaryLabel === 'Create and select' || editorOptions.primaryLabel === 'Create'
                     ? i18nT('shared:picker.actions.create') : editorOptions.primaryLabel === 'Upload and select'
                         ? i18nT('shared:picker.actions.upload') : editorOptions.primaryLabel === 'Done'
-                            ? i18nT('shared:picker.done') : t(editorOptions.primaryLabel);
+                            ? i18nT('shared:picker.done') : editorOptions.primaryLabel;
             }
             return editor;
         };

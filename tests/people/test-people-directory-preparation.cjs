@@ -56,7 +56,7 @@ const context = vm.createContext({
     cleanEditFieldValue: value => String(value || '').trim(),
     timelineYearFromValue: date => date?.first?.year || '',
     getPersonPhotoCount: () => 0, getArchiveFilesForPerson: () => [], getNotesForPerson: () => [], getParents: () => [],
-    t: value => value, escapeHtml: value => value, icon: {},
+    escapeHtml: value => value, icon: {},
     main: { classList }, workspace: { classList }, sidebar: {},
     appNavigationObserve() {}, bindPeopleSidebar() {}, renderPersonSidebar() {},
     replaceSharedSearchMarkup(root, markup) { root.innerHTML = markup; },
@@ -64,6 +64,9 @@ const context = vm.createContext({
     bindPeopleControls(rows) { displayedRows = Array.from(rows, row => row.id); }
 });
 installI18n(context);
+const relationshipsSource = fs.readFileSync(path.join(__dirname, '../../src/shared/relationships.js'), 'utf8');
+vm.runInContext(relationshipsSource.slice(relationshipsSource.indexOf('function personRelationshipDisplayLabel'),
+    relationshipsSource.indexOf('function familyRelationshipType')), context);
 for (const file of [
     'shared/genealogy-dates', 'shared/person-name-helpers', 'shared/filter-fields', 'shared/inspector-sort',
     'core/project-read-model', 'shared/project-read-providers', 'shared/tree-seed-model', 'modules/people/directory'

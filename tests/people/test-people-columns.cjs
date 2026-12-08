@@ -204,7 +204,6 @@ const context = vm.createContext({
     icon: { close: 'x', more: '...' },
     escapeHtml: value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'),
-    t: value => value,
     openModal,
     closeModal,
     closeMenu: () => {},
@@ -221,6 +220,9 @@ const context = vm.createContext({
     peopleSelectedIdSet: () => new Set(state.peopleSelectedIds)
 });
 installI18n(context);
+const relationshipsSource = fs.readFileSync(path.join(__dirname, '../../src/shared/relationships.js'), 'utf8');
+vm.runInContext(relationshipsSource.slice(relationshipsSource.indexOf('function personRelationshipDisplayLabel'),
+    relationshipsSource.indexOf('function familyRelationshipType')), context);
 
 vm.runInContext(popoverLifecycleSource, context, { filename: 'shared/shared-actions.js#popoverDismissLifecycle' });
 for (const file of ['shared/person-name-helpers.js', 'modules/people/directory.js', 'modules/people/filter-popovers.js'])

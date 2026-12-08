@@ -987,9 +987,8 @@ function renderProfileConnectedRecord(kind, item, full = false)
     {
         const image = archiveImageExtensions.has(archiveDocumentExtension(record.name)) && archiveImageSource(record);
         const typeLabel = typeof archiveFileTypeLabel === 'function' ? archiveFileTypeLabel(record) : '';
-        const localizedType = typeLabel && typeof t === 'function' ? t(typeLabel) : typeLabel;
         const details = `<div class="profile-connected-media-details">
-            <p class="profile-connected-file-meta">${escapeHtml([record.size, localizedType].filter(Boolean).join(' · '))}</p>
+            <p class="profile-connected-file-meta">${escapeHtml([record.size, typeLabel].filter(Boolean).join(' · '))}</p>
             ${paragraph(record.description, true)}
         </div>`;
         if (archiveCanViewFile(record) && !image)
@@ -1621,7 +1620,7 @@ function openProfileFamilyMember(
     if (!personId)
     {
         showToast(
-            'Placeholder family member; add a linked person later.'
+            peopleText('profile.placeholderFamilyMember')
         );
 
         return;
@@ -1630,7 +1629,7 @@ function openProfileFamilyMember(
     if (!getPerson(personId))
     {
         showToast(
-            'This family member is not linked to a People profile yet.'
+            peopleText('profile.familyMemberNotLinked')
         );
 
         return;

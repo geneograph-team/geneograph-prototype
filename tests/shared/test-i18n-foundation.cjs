@@ -346,12 +346,13 @@ const mixedPlaceDef = {
     control: 'combobox',
     multiple: true,
     getOptions: () => [
-        { value: '__unknown__', label: 'Unknown birth place', localize: true, count: 1 },
+        { value: '__unknown__', label: 'Unknown birth place', count: 1 },
         { value: 'p-arch', label: 'Archive', count: 2 }
     ]
 };
 assert.equal(sandbox.sharedFilterOptionLabel(mixedPlaceDef, 'p-arch'), 'Archive');
-assert.notEqual(sandbox.sharedFilterOptionLabel(mixedPlaceDef, '__unknown__'), 'Unknown birth place');
+// Interface options carry display text from their owner; the shared field shows it as supplied.
+assert.equal(sandbox.sharedFilterOptionLabel(mixedPlaceDef, '__unknown__'), 'Unknown birth place');
 const livingDef = {
     key: 'living',
     label: 'Living status',
@@ -362,7 +363,7 @@ const livingDef = {
         { value: 'Living', label: 'Living' }
     ]
 };
-assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
+assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
 
 // Verify rendered listbox/tokens carry data-user-content and authored search excludes RU "Архив".
 {
@@ -652,9 +653,9 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     actionCtx.showToast('<script>Archive</script>');
     assert.ok(clearedTimers > beforeTimers, 'subsequent toast clears previous timer');
     assert.ok(!toastEl.innerHTML.includes('<script>'), 'toast HTML escapes message safely');
-    // Un-migrated caller without translated flag keeps legacy translateAttributeValue fallback.
+    // Toast text is always the caller's display text; nothing is translated after the fact.
     actionCtx.showToast('Archive');
-    assert.ok(toastEl.innerHTML.includes('Архив'), 'legacy toast caller still uses fallback translation');
+    assert.ok(toastEl.innerHTML.includes('Archive') && !toastEl.innerHTML.includes('Архив'), 'toast shows caller text verbatim');
 
     // Stage 3 Slice 3.1 + 3.2 + Review Remediation:
     sandbox.setLanguage('ru', false);
@@ -1096,7 +1097,12 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         pickerRecordsSrc.indexOf('function rpRecordPickerLabelEntry('),
         pickerRecordsSrc.indexOf('function rpRecordIds(')
     );
-    const concatenatedBundle = [...bundleScripts.map(rel => fs.readFileSync(path.join(root, rel), 'utf8')), pickerSlice].join('\n');
+    const treeSeedSrc = fs.readFileSync(path.join(root, 'src/shared/tree-seed-model.js'), 'utf8');
+    const projectedTitleSlice = treeSeedSrc.slice(
+        treeSeedSrc.indexOf('const PROJECTED_EVENT_TITLE_KEYS'),
+        treeSeedSrc.indexOf('function buildSampleEvents(')
+    );
+    const concatenatedBundle = [...bundleScripts.map(rel => fs.readFileSync(path.join(root, rel), 'utf8')), pickerSlice, projectedTitleSlice].join('\n');
     vm.runInContext(concatenatedBundle, bundleCtx, { filename: 'concatenated-app-seed.js' });
     assert.ok(vm.runInContext('GENEO_I18N_NAMESPACES', bundleCtx).includes('sample'), 'sample namespace registered in i18n runtime');
     const realSampleData = vm.runInContext('sampleData', bundleCtx);
@@ -1365,13 +1371,11 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     assert.equal(bundleCtx.rpRecordPickerLabel('file', archiveFile), 'pawford_household_register_2004.png');
     assert.equal(bundleCtx.rpRecordPickerLabel('event', { id: 'event-silver-birth', projectId: 'p1', title: 'Birth' }), 'Рождение');
     assert.equal(bundleCtx.rpRecordPickerLabel('person', realSilver, 'first'), 'Сильвер');
-    bundleCtx.t = key => key === 'Unknown father' ? 'Неизвестный отец' : key;
     assert.equal(
         bundleCtx.rpRecordPickerLabel('person', { id: 'unk-f', projectId: 'p1', meta: { placeholderRole: 'father' }, names: {} }),
         'Неизвестный отец'
     );
     bundleCtx.state.language = 'en';
-    bundleCtx.t = key => key;
     assert.equal(
         bundleCtx.rpRecordPickerLabel('person', { id: 'unk-f', projectId: 'p1', meta: { placeholderRole: 'father' }, names: {} }),
         'Unknown father'
@@ -1576,8 +1580,7 @@ assert.notEqual(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         slice('src/core/state-tree-core.js', 'function placeLocalizedDisplayText('),
         slice('src/modules/places/place-record-helpers.js', 'function placeAlternativeNames(', 'function normalizePlaceAlternativeNames('),
         slice('src/modules/places/editor.js', 'function placeEditorDisplayPairs(', 'function createPlaceEditorDraft('),
-        slice('src/modules/places/directory.js', 'function placeSavedFilterDisplayField('),
-        slice('src/shared/tree-seed-model.js', 'const PROJECTED_EVENT_TITLE_KEYS', 'function buildSampleEvents(')
+        slice('src/modules/places/directory.js', 'function placeSavedFilterDisplayField(')
     ].join('\n'), bundleCtx, { filename: 'places-slice.js' });
     const pawford = realSampleData.places.find(place => place.id === 'place-pawford');
     bundleCtx.getPlace = id => realSampleData.places.find(place => place.id === id) || null;

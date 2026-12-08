@@ -25,10 +25,10 @@ function rpRecordPickerLabel(kind, record, nameField = '')
 {
     if (kind === 'person' && !nameField && record?.meta?.placeholderRole === 'father'
         && !['prefix', 'first', 'middle', 'last', 'suffix'].some(seg => normalizeNameSegment(record.names?.[seg])))
-        return typeof t === 'function' ? t('Unknown father') : 'Unknown father';
+        return i18nT('people:editor.unknownFather');
     const [field, label] = rpRecordPickerLabelEntry(kind, record, nameField);
     if (!label || !record || state.language === 'en' || !isBuiltInSampleProject(record.projectId)) return label;
-    if (kind === 'event' && field === 'title' && typeof t === 'function') return t(label);
+    if (kind === 'event' && field === 'title') return projectedEventTitleText(label);
     const resolvedField = kind === 'person' && field === 'names' ? 'fullName' : field;
     if (typeof localizedBuiltInSampleField === 'function')
         return localizedBuiltInSampleField(kind, record, resolvedField, { projectId: record.projectId });
@@ -142,7 +142,7 @@ function rpOpenNotePicker(options = {})
         && !note.deleted && !excluded.has(note.id) && (options.includeArchived || !note.archived || connectedIds.has(note.id)));
     const collections = () => (sampleData.noteCollections || []).filter(collection => collection.projectId === projectId && !collection.deleted);
     const adapter = {
-        kind: 'notes', projectId, title: options.title || 'Add notes',
+        kind: 'notes', projectId, title: options.title || i18nT('shared:picker.actions.notesAdd'),
         // Subtitle and targetLabel are already display text; never translate a composed sentence.
         subtitle: options.subtitle || options.targetLabel || options.description || '',
         existingIds: rpRecordIds(options.existingNoteIds), partialIds: options.partialIds || [], mode: 'manage', records,
@@ -150,7 +150,7 @@ function rpOpenNotePicker(options = {})
         searchPeople: note => noteEntityRecordsForNote(note, 'person'),
         searchText: note => noteSearchText(note),
         scopes: () => [{ id: 'all', label: i18nT('shared:recordPicker.allNotes') },
-            ...collections().map(collection => ({ id: `collection:${collection.id}`, label: localizedDataFieldValue(collection.name, projectId) })),
+            ...collections().map(collection => ({ id: `collection:${collection.id}`, label: noteCollectionDisplayName(collection) })),
             { id: 'unfiled', label: i18nT('shared:recordPicker.unfiled') }],
         matchesScope: (note, scopeId) => scopeId === 'all' || (scopeId === 'unfiled'
             ? !(note.collectionIds || []).some(id => collections().some(collection => collection.id === id))
@@ -202,41 +202,42 @@ function rpOpenSourcePicker(options = {})
     const existing = () => draftMode ? options.draftSourceIds : sourceIdsForTarget(options.targetType, options.targetId, projectId);
     const provider = source => String(source.providedBy || '').trim();
     const adapter = {
-        kind: 'sources', projectId, title: options.title || 'Add sources',
+        kind: 'sources', projectId, title: options.title || i18nT('shared:picker.actions.sourcesAdd'),
         subtitle: !draftMode && target() ? rpRecordPickerLabel(options.targetType, target())
-            || (options.targetType === 'event' ? t(target().typeLabel || target().type || 'Event') : i18nT('shared:recordPicker.connectSourcesSubtitle'))
+            || (options.targetType === 'event' && target().title ? projectedEventTitleText(target().title) : i18nT('shared:recordPicker.connectSourcesSubtitle'))
             : options.subtitle || i18nT('shared:recordPicker.connectSourcesSubtitle'),
         existingIds: rpRecordIds(existing()), partialIds: options.partialIds || [], records, mode: 'manage',
         name: source => rpRecordPickerLabel('source', source) || i18nT('shared:recordPicker.untitledSource'),
         searchText: source => [source.title, adapter.name(source), provider(source),
-            localizedDataFieldValue(provider(source), projectId), archiveSourceCustodialPlaceLabel(source),
-            localizedDataFieldValue(archiveSourceCustodialPlaceLabel(source), projectId), source.reference,
-            localizedDataFieldValue(source.reference, projectId), source.notes,
-            localizedDataFieldValue(source.notes, projectId), source.url,
+            archiveSourceDisplayField(source, 'providedBy'), archiveSourceCustodialPlaceLabel(source),
+            archiveSourceCustodialPlaceDisplayLabel(source), source.reference,
+            archiveSourceDisplayField(source, 'reference'), source.notes,
+            archiveSourceDisplayField(source, 'notes'), source.url,
             localizedSourceCategoryLabel(source.category, '')].filter(Boolean).join(' '),
         scopes: () => [{ id: 'all', label: i18nT('shared:recordPicker.allSources') },
-            ...SOURCE_CATEGORIES.map(category => ({ id: category.value, label: t(category.shortLabel || category.label) })),
+            ...SOURCE_CATEGORIES.map(category => ({ id: category.value, label: localizedSourceCategoryShortLabel(category.value) })),
             { id: 'uncategorized', label: i18nT('shared:recordPicker.uncategorized') }],
         matchesScope: (source, scopeId) => scopeId === 'all' || (scopeId === 'uncategorized'
             ? !SOURCE_CATEGORIES.some(category => category.value === source.category) : source.category === scopeId),
         filters: () => [{ key: 'provider', label: i18nT('shared:recordPicker.provider'), type: 'select',
             options: [{ value: '', label: i18nT('shared:recordPicker.allProviders') },
-                ...[...new Set(records().map(provider).filter(Boolean))].sort().map(value => ({ value, label: localizedDataFieldValue(value, projectId) }))] },
+                ...[...new Set(records().map(provider).filter(Boolean))].sort().map(value => ({ value,
+                    label: archiveSourceDisplayField(records().find(source => provider(source) === value), 'providedBy') }))] },
             { key: 'favorite', label: i18nT('shared:recordPicker.favoritesOnly'), type: 'checkbox' }],
         matchesFilters: (source, values) => Boolean((!values.provider || provider(source) === values.provider) && (!values.favorite || source.favorite)),
-        describe: source => ({ title: adapter.name(source), description: provider(source) === String(source.title || '').trim() ? '' : localizedDataFieldValue(provider(source), projectId),
-            meta: [localizedSourceCategoryLabel(source.category, ''), localizedDataFieldValue(source.reference, projectId)].filter(Boolean).join(' · '), icon: icon.source || icon.archive }),
+        describe: source => ({ title: adapter.name(source), description: provider(source) === String(source.title || '').trim() ? '' : archiveSourceDisplayField(source, 'providedBy'),
+            meta: [localizedSourceCategoryLabel(source.category, ''), archiveSourceDisplayField(source, 'reference')].filter(Boolean).join(' · '), icon: icon.source || icon.archive }),
         preview: source =>
         {
             const urlLabel = i18nT('shared:recordPicker.url');
-            const fields = [[i18nT('shared:recordPicker.provider'), localizedDataFieldValue(provider(source), projectId)], [i18nT('shared:recordPicker.storedAt'), localizedDataFieldValue(archiveSourceCustodialPlaceLabel(source), projectId)], [i18nT('shared:recordPicker.reference'), localizedDataFieldValue(source.reference, projectId)], [urlLabel, source.url]];
+            const fields = [[i18nT('shared:recordPicker.provider'), archiveSourceDisplayField(source, 'providedBy')], [i18nT('shared:recordPicker.storedAt'), archiveSourceCustodialPlaceDisplayLabel(source)], [i18nT('shared:recordPicker.reference'), archiveSourceDisplayField(source, 'reference')], [urlLabel, source.url]];
             const rows = fields.filter(([, value]) => value && value !== adapter.name(source)).map(([label, value]) =>
             {
                 let validUrl = false;
                 try { validUrl = label === urlLabel && ['http:', 'https:'].includes(new URL(value).protocol); } catch (_) { /* Plain text reference. */ }
                 return `<dt>${escapeHtml(label)}</dt><dd data-user-content>${validUrl ? `<a href="${escapeHtml(value)}" target="_blank" rel="noopener noreferrer">${escapeHtml(value)}</a>` : escapeHtml(value)}</dd>`;
             }).join('');
-            return `<article class="rp-source-preview"><header><span aria-hidden="true">${icon.source || icon.archive}</span><div><h3 data-user-content>${escapeHtml(adapter.name(source))}</h3><p>${escapeHtml(localizedSourceCategoryLabel(source.category, ''))}</p></div></header>${rows ? `<dl>${rows}</dl>` : ''}${source.notes ? `<section><h4>${escapeHtml(i18nT('shared:recordPicker.notes'))}</h4><p data-user-content>${escapeHtml(localizedDataFieldValue(source.notes, projectId))}</p></section>` : ''}</article>`;
+            return `<article class="rp-source-preview"><header><span aria-hidden="true">${icon.source || icon.archive}</span><div><h3 data-user-content>${escapeHtml(adapter.name(source))}</h3><p>${escapeHtml(localizedSourceCategoryLabel(source.category, ''))}</p></div></header>${rows ? `<dl>${rows}</dl>` : ''}${source.notes ? `<section><h4>${escapeHtml(i18nT('shared:recordPicker.notes'))}</h4><p data-user-content>${escapeHtml(archiveSourceDisplayField(source, 'notes'))}</p></section>` : ''}</article>`;
         },
         create: session => session.openEditor(modalOpener => openArchiveSourceModal('', {
             modalOpener, targetProjectId: projectId, onCreated: source => session.selectCreated([source.id])
@@ -389,5 +390,5 @@ function rpOpenPlacePicker(options = {})
 
 function rpOpenManagePlaces(options = {})
 {
-    return rpOpenPlacePicker({ ...options, mode: 'manage', title: options.manageTitle || 'Manage places' });
+    return rpOpenPlacePicker({ ...options, mode: 'manage', title: options.manageTitle || i18nT('shared:picker.titles.places') });
 }

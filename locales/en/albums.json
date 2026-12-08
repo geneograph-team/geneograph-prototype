@@ -276,7 +276,15 @@
     "title": "Filter photos",
     "intro": "Use filters to narrow down the view.",
     "clear": "Clear filters",
-    "apply": "Apply filters"
+    "apply": "Apply filters",
+    "person": "Person",
+    "place": "Place",
+    "date": "Date",
+    "anyDate": "Any date",
+    "favourites": "Favourites",
+    "searchPeople": "Search people",
+    "searchPlaces": "Search places",
+    "searchSources": "Search sources..."
   },
   "avatar": {
     "person": "Person",

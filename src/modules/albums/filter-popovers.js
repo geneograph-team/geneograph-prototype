@@ -116,9 +116,6 @@ function openAlbumsFilterPopover(
         </div>`;
 
     document.body.appendChild(popover);
-    // Shared filter field builders still carry legacy static text (#309).
-    localizeUI(popover);
-
     const controller =
         bindAlbumsFilterFields(
             popover,

@@ -94,8 +94,7 @@ function albumsPersonFilterOptions()
 
                 label:
               formatPersonFullName(person)
-              || 'Unnamed person',
-                localize: !formatPersonFullName(person),
+              || albumsText('people.unnamed'),
                 recordKind: 'person', records: [person],
 
                 count:
@@ -116,7 +115,7 @@ function albumsPersonFilterOptions()
             'none',
 
             label:
-            'No people tagged',
+            albumsText('filters.noPeopleTagged'),
 
             localize:
             true,
@@ -231,7 +230,7 @@ function albumsPlaceFilterOptions()
             'none',
 
             label:
-            'No known place',
+            albumsText('filters.noKnownPlace'),
 
             localize:
             true,
@@ -250,8 +249,7 @@ const albumsFilterSchema =
             key:
             'personId',
 
-            label:
-            'Person',
+            get label() { return albumsText('filters.person'); },
 
             control:
             'combobox',
@@ -262,8 +260,7 @@ const albumsFilterSchema =
             layout:
             'full',
 
-            placeholder:
-            'Search people',
+            get placeholder() { return albumsText('filters.searchPeople'); },
 
             defaultValue:
             '',
@@ -277,8 +274,7 @@ const albumsFilterSchema =
             key:
             'placeId',
 
-            label:
-            'Place',
+            get label() { return albumsText('filters.place'); },
 
             control:
             'combobox',
@@ -289,8 +285,7 @@ const albumsFilterSchema =
             layout:
             'full',
 
-            placeholder:
-            'Search places',
+            get placeholder() { return albumsText('filters.searchPlaces'); },
 
             defaultValue:
             '',
@@ -301,11 +296,11 @@ const albumsFilterSchema =
 
         Object.freeze({
             key: 'sourceId',
-            label: 'Source',
+            get label() { return albumsText('filters.source'); },
             control: 'combobox',
             multiple: false,
             layout: 'full',
-            placeholder: 'Search sources...',
+            get placeholder() { return albumsText('filters.searchSources'); },
             defaultValue: '',
             getOptions: connectedSourceFilterOptions
         }),
@@ -314,8 +309,7 @@ const albumsFilterSchema =
             key:
             'dateRange',
 
-            label:
-            'Date',
+            get label() { return albumsText('filters.date'); },
 
             control:
             'select',
@@ -329,24 +323,21 @@ const albumsFilterSchema =
                     value:
                   '',
 
-                    label:
-                  'Any date'
+                    get label() { return albumsText('filters.anyDate'); }
                 }),
 
                 Object.freeze({
                     value:
                   'dated',
 
-                    label:
-                  'Known date'
+                    get label() { return albumsText('filters.knownDate'); }
                 }),
 
                 Object.freeze({
                     value:
                   'unknown',
 
-                    label:
-                  'Unknown date'
+                    get label() { return albumsText('filters.unknownDate'); }
                 })
             ])
         }),
@@ -355,8 +346,7 @@ const albumsFilterSchema =
             key:
             'favouriteOnly',
 
-            label:
-            'Favourites',
+            get label() { return albumsText('filters.favourites'); },
 
             control:
             'boolean',
@@ -364,8 +354,7 @@ const albumsFilterSchema =
             defaultValue:
             false,
 
-            checkboxLabel:
-            'Favourites only'
+            get checkboxLabel() { return albumsText('filters.favouritesOnly'); }
         })
     ]);
 
