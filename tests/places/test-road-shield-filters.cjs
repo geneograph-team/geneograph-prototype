@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { featureFilter } = require('@maplibre/maplibre-gl-style-spec');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
 
 const style = JSON.parse(fs.readFileSync(path.join(__dirname,
     '../../src/assets/map-styles/liberty-dark.json'), 'utf8'));
@@ -19,7 +20,7 @@ const layers = [
 const adapterSource = fs.readFileSync(path.join(__dirname,
     '../../src/modules/places/map-adapter.js'), 'utf8');
 assert.ok(adapterSource.includes('let library = null;'));
-const context = vm.createContext({
+const context = installI18n(vm.createContext({
     URL,
     document: { baseURI: 'https://example.test/geneograph/' },
     PLACES_MAP_CONFIG: {
@@ -32,11 +33,12 @@ const context = vm.createContext({
             constructor(options) { this.options = options; }
         }
     }
-});
+}), { provenance: false });
 vm.runInContext(adapterSource.replace('let library = null;', 'let library = testLibrary;'), context);
 const adapter = vm.runInContext('placesMapAdapter', context);
 const light = adapter.createMap({}, 'light').options;
 const dark = adapter.createMap({}, 'dark').options;
+assert.equal(light.locale['Map.Title'], 'Map', 'MapLibre canvas label comes from the catalog');
 assert.equal(light.style, 'https://tiles.openfreemap.org/styles/liberty');
 assert.equal(dark.style, 'https://example.test/geneograph/assets/map-styles/liberty-dark.json');
 assert.equal(light.transformStyle, dark.transformStyle, 'Every initial theme registers the same persistent callback');
