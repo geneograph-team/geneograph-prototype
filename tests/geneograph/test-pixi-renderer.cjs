@@ -898,16 +898,20 @@ function runRealAppearancePixiRegressionTests()
             Math.min(max, Math.max(min, Number.isFinite(Number(value)) ? Number(value) : fallback)),
         normalizeGeneographPersonCardSettings: () => ({}),
         geneoDefaultConnectionStyle: () => ({ line: { color: '#798A80', opacity: 100, enabled: true } }),
-        geneoPersonCardEffectiveSettings: () => ({
+        // Board default is a portrait card; a node's custom card overrides style and fields.
+        geneoPersonCardEffectiveSettings: node => ({
             style: 'portrait',
             alignment: 'center',
             nameAlignment: 'center',
             photoAlignment: 'left',
             nameFontSize: 15,
+            detailsFontSize: 13,
             nameFormat: 'full',
-            fields: { photo: true }
+            fields: { photo: true },
+            ...(node?.personCard?.custom ? { style: node.personCard.style, fields: { ...node.personCard.fields } } : {})
         }),
         geneoPersonCardPhotoBaseSize: () => 48,
+        geneoPersonCardVitalDateLabel: () => '',
         geneoPersonInitials: person => `${person.firstName?.[0] || ''}${person.lastName?.[0] || ''}`.toUpperCase() || '?',
         geneoPersonCardDisplayName: person => person.displayName || `${person.firstName} ${person.lastName}`.trim(),
         selectedGeneographDiagram: () => realDiagram,
@@ -1985,6 +1989,7 @@ async function runMsdfTypographyRegressionTests()
     // Exercise the same loaded atlas through the reduced Chart stages.
     const chartDescriptor = msdfScene.cardPaintCache.get('p-ru');
     const cardRuns = [{ bottom: true, entries: [{ key: 'p-ru', node: pNode }] }];
+    msdfScene.cardOrder.set('p-ru', 0);
     for (const [detail, scale, size] of [
         ['full', 1, 19], ['short', .59, 20], ['compact', .45, 25],
         ['identity', .41, 34], ['thumbnail', .23, 50], ['label', .14, 70], ['marker', .1, 0]
@@ -2133,7 +2138,10 @@ async function runWebgl2GracefulFailureTests()
     assert.equal(blockedStatus.initializing, false);
     assert.equal(blocked.ctx.GeneoPixiRenderer.ensureReady(blocked.scene), false);
     blocked.ctx.geneoUpdateSceneGraphicsStatus(blocked.scene, blockedStatus);
-    assert.equal(blocked.stats().statusText, 'Graphics acceleration is unavailable. Check your browser graphics settings.');
+    // The harness geneoText returns keys; the English catalog holds the message.
+    assert.equal(blocked.stats().statusText, 'scene.graphicsUnavailable');
+    assert.equal(JSON.parse(fs.readFileSync(path.join(__dirname, '../../locales/en/geneograph.json'), 'utf8')).scene.graphicsUnavailable,
+        'Graphics acceleration is unavailable. Check your browser graphics settings.');
     assert.equal(blocked.stats().viewportChildren.length, 1, 'status banner mounts inside non-scrolling viewport host');
     assert.equal(blocked.stats().wrapPrepends, 0, 'status banner does NOT mount inside scrolled canvas wrap');
     blocked.ctx.GeneoPixiRenderer.destroyAll();
@@ -2173,7 +2181,7 @@ async function runWebgl2GracefulFailureTests()
     assert.equal(crashedStatus.failed, true);
     assert.equal(crashedStatus.ready, false);
     renderCrash.ctx.geneoUpdateSceneGraphicsStatus(renderCrash.scene, crashedStatus);
-    assert.equal(renderCrash.stats().statusText, 'Graphics acceleration is unavailable. Check your browser graphics settings.');
+    assert.equal(renderCrash.stats().statusText, 'scene.graphicsUnavailable');
     renderCrash.ctx.GeneoPixiRenderer.destroyAll();
 }
 
