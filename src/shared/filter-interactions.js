@@ -709,7 +709,8 @@ function bindSharedFilterFields(
                     if (personTokens)
                     {
                         const displayLabel = sharedFilterOptionDisplayLabel(definition, option, option.value);
-                        const sampleAliases = state.language === 'ru' && option.person?.projectId === 'p1'
+                        // Displayed sample name segments are searchable; places are not.
+                        const sampleAliases = option.person?.projectId && isBuiltInSampleProject(option.person.projectId)
                             ? rpSamplePersonNameFields.map(field => rpRecordPickerLabel('person', option.person, field))
                             : [];
                         return personSearchMatches(personTokens, personSearchHaystack(option.person,

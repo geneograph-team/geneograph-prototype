@@ -110,6 +110,7 @@ function createActivityTestContext(language = 'en')
         resolveProjectContinuation: () => null,
         filteredProjects: () => [],
         currentProjectId: () => context.state.currentProjectId,
+        isBuiltInSampleProject: id => id === 'p1',
         currentProject: () => context.sampleData.projects.find(p => p.id === context.state.currentProjectId) || null,
         validProjectById: id => context.sampleData.projects.find(p => p.id === id) || null,
         gedcomImportReports: new Map(),
@@ -621,6 +622,7 @@ function createActivityTestContext(language = 'en')
         t: value => value,
         escapeHtml: value => String(value),
         gedcomImportReports: new Map(),
+        isBuiltInSampleProject: id => id === 'p1',
         sampleData: {
             projects: [{ id: 'p1', name: 'Sample' }],
             people: [], families: [], places: [], placeSavedFilters: [], placeIssues: [],

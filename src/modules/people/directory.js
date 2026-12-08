@@ -532,8 +532,7 @@ function peopleSavedViewText(view, field)
 {
     const value = view?.[field] || '';
     const original = field === 'name' ? view?.sampleName : view?.sampleDescription;
-    const isSampleOwner = view?.projectId === 'p1'
-        && (typeof isBuiltInSampleProject !== 'function' || isBuiltInSampleProject(view.projectId));
+    const isSampleOwner = Boolean(view?.projectId) && isBuiltInSampleProject(view.projectId);
     if (isSampleOwner && original && value === original)
     {
         const group = field === 'name' ? 'builtInViewNames' : 'builtInViewDescriptions';

@@ -52,7 +52,7 @@ const PROJECT_ACTIVITY_LABEL_KEYS = Object.freeze({
 // Capture the authored sample project labels before session edits.
 const projectActivitySampleProjectNames = new Map(
     (typeof sampleData === 'undefined' ? [] : sampleData.projects || [])
-        .filter(project => project.id === 'p1').map(project => [project.id, project.name]));
+        .filter(project => isBuiltInSampleProject(project.id)).map(project => [project.id, project.name]));
 let projectActivitySuppressionDepth = 0;
 let projectActivitySequence = 0;
 

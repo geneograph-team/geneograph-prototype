@@ -762,7 +762,7 @@ function renderProjectSettings(project)
             <h3>${text('settings.location.title')}</h3>
             <div class="project-settings-section-body project-location-body">
               <div class="project-location-summary">
-                ${project.id === 'p1' ? `<span class="project-location-status">${text('settings.location.sampleProject')}</span>` : ''}
+                ${isBuiltInSampleProject(project.id) ? `<span class="project-location-status">${text('settings.location.sampleProject')}</span>` : ''}
                 <span class="project-settings-explainer">${text('settings.location.examplePath')}</span>
               </div>
               <div class="project-location-path" data-user-content title="${escapeHtml(projectPath)}">${escapeHtml(projectPath)}</div>
