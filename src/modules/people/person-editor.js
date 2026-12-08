@@ -1013,8 +1013,7 @@ function saveEditPersonModalValues(personId, initialRelationships = [])
             personId, changes
         );
     };
-    if (typeof withActivitySuppression === 'function') withActivitySuppression(applySubMutations);
-    else applySubMutations();
+    withActivitySuppression(applySubMutations);
 
     const attachmentsOrPlacesChanged = changes.size > 0 || sampleData.places.length !== placeCount;
     const afterPersonSnapshot = JSON.stringify([
@@ -1030,8 +1029,7 @@ function saveEditPersonModalValues(personId, initialRelationships = [])
     updatePersonTimestamp(person);
     recordProjectMutation(changes, person.projectId, 'people');
     rebuildSampleEventsAndPruneSourceLinks(changes);
-    if ((afterPersonSnapshot !== beforePersonSnapshot || changedRelationships.length > 0 || attachmentsOrPlacesChanged)
-        && typeof recordProjectActivity === 'function')
+    if ((afterPersonSnapshot !== beforePersonSnapshot || changedRelationships.length > 0 || attachmentsOrPlacesChanged))
     {
         recordProjectActivity({
             projectId: person.projectId,
@@ -1043,8 +1041,7 @@ function saveEditPersonModalValues(personId, initialRelationships = [])
             label: formatPersonFullName(person) || 'Unnamed person'
         });
     }
-    if (typeof notifyProjectInsightsDirty === 'function')
-        notifyProjectInsightsDirty(person.projectId, { personIds: [person.id] });
+    notifyProjectInsightsDirty(person.projectId, { personIds: [person.id] });
     markPrototypeProjectsEdited(changes);
 
     closeModal({ force: true });
@@ -1355,7 +1352,7 @@ function peopleProfileDetailsFor(person)
             if (prop === 'educationInstitutionName') return educationInstitutionLabel(education);
             if (prop === 'educationInstitutionType') return educationInstitutionTypeLabel(education) || 'Unknown';
             if (prop === 'educationValue') return educationValueLabel(education);
-            if (prop === 'educationPlace') return editPlaceValue(education?.placeId, education?.placeText);
+            if (prop === 'educationPlace') return placeInputDisplayValue(education?.placeId, education?.placeText);
             if (prop === 'educationNotes') return education?.notes || '';
             if (prop === 'educationFromDate') return dateForForm(education?.fromDate, 'Exact date');
             if (prop === 'educationToDate') return dateForForm(education?.toDate, 'Exact date');
@@ -1365,7 +1362,7 @@ function peopleProfileDetailsFor(person)
             if (prop === 'workFromDate') return dateForForm(work?.fromDate, 'Exact date');
             if (prop === 'workToDate') return dateForForm(work?.toDate, 'Exact date');
             if (prop === 'religion') return religion?.value || '';
-            if (prop === 'baptismPlace') return editPlaceValue(baptism?.placeId, baptism?.placeText);
+            if (prop === 'baptismPlace') return placeInputDisplayValue(baptism?.placeId, baptism?.placeText);
             if (prop === 'baptismDate') return dateForForm(baptism?.date, 'Exact date');
             return undefined;
         },

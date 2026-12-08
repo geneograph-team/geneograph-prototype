@@ -167,8 +167,8 @@ function renderPartnerRelationshipDateFields({ prefix, relationshipType, family 
     const definition = partnerRelationshipDefinition(relationshipType);
     const startEvent = partnerRelationshipStartEvent(family, relationshipType);
     const endEvent = partnerRelationshipEndEvent(family, relationshipType);
-    const startPlace = editPlaceValue(startEvent?.placeId, startEvent?.placeText);
-    const endPlace = editPlaceValue(endEvent?.placeId, endEvent?.placeText);
+    const startPlace = placeInputDisplayValue(startEvent?.placeId, startEvent?.placeText);
+    const endPlace = placeInputDisplayValue(endEvent?.placeId, endEvent?.placeText);
 
     return `<div class="partner-relationship-start" data-partner-relationship-start>
         ${renderGenealogyDateField(`${prefix}StartDate`, partnerRelationshipDateLabel(definition.startLabel), startEvent?.date || emptyGenealogyDate('Exact date'), {
@@ -908,10 +908,11 @@ function uniqueFamilyId(baseId)
     return id;
 }
 
-function personDisplayName(personId)
+// Relationship display name for a person record or id.
+function personDisplayName(personOrId)
 {
-    const person = getPerson(personId);
-    return peopleDisplayPersonName(person) || connectPersonName(person);
+    const person = typeof personOrId === 'string' ? getPerson(personOrId) : personOrId;
+    return peopleDisplayPersonName(person, { fallback: person?.name || peopleText('relationships.unknownPerson') });
 }
 
 function parentIdsForPerson(personId)
@@ -3115,8 +3116,7 @@ function commitAddPersonModalCreate(title, subtitle, options = {})
     }
 
     const applyAttachments = () => applyAddPersonAttachmentDrafts(newPerson.id, changes);
-    if (typeof withActivitySuppression === 'function') withActivitySuppression(applyAttachments);
-    else applyAttachments();
+    withActivitySuppression(applyAttachments);
     if (sampleData.places.length !== placesBeforeCreate) recordProjectMutation(changes, newPerson.projectId, 'places');
     rebuildSampleEventsAndPruneSourceLinks(changes);
 
@@ -3135,20 +3135,16 @@ function commitAddPersonModalCreate(title, subtitle, options = {})
         state.treeCenterTargetId = newPerson.id;
     }
 
-    if (typeof recordProjectActivity === 'function')
-    {
-        recordProjectActivity({
-            projectId: newPerson.projectId,
-            category: 'person',
-            action: 'added',
-            module: 'People',
-            targetId: newPerson.id,
-            targetType: 'person',
-            label: formatPersonFullName(newPerson) || 'Unnamed person'
-        });
-    }
-    if (typeof notifyProjectInsightsDirty === 'function')
-        notifyProjectInsightsDirty(newPerson.projectId, { personIds: [newPerson.id] });
+    recordProjectActivity({
+        projectId: newPerson.projectId,
+        category: 'person',
+        action: 'added',
+        module: 'People',
+        targetId: newPerson.id,
+        targetType: 'person',
+        label: formatPersonFullName(newPerson) || 'Unnamed person'
+    });
+    notifyProjectInsightsDirty(newPerson.projectId, { personIds: [newPerson.id] });
     markPrototypeProjectsEdited(changes);
     clearPeopleSelection();
 
@@ -3894,12 +3890,6 @@ function bindAddPersonSideCards(options = {}, editPerson = null)
         });
 }
 
-function relationshipPersonName(personOrId)
-{
-    const person = typeof personOrId === 'string' ? getPerson(personOrId) : personOrId;
-    return peopleDisplayPersonName(person) || peopleText('relationships.unknownPerson');
-}
-
 function unlinkFamilyPartnerAId(family)
 {
     return familyPartnerAId(family) || '';
@@ -4192,9 +4182,8 @@ function commitFamilyMutation(projectId, placeCreated = false, affectedPersonIds
     recordProjectMutation(changes, projectId, 'families');
     if (placeCreated) recordProjectMutation(changes, currentProjectId(), 'places');
     rebuildSampleEventsAndPruneSourceLinks(changes);
-    if (typeof pruneOrphanedReviewDismissals === 'function')
-        pruneOrphanedReviewDismissals(projectId);
-    if (typeof recordProjectActivity === 'function' && Array.isArray(affectedPersonIds))
+    pruneOrphanedReviewDismissals(projectId);
+    if (Array.isArray(affectedPersonIds))
     {
         for (const personId of new Set(affectedPersonIds.filter(Boolean)))
         {
@@ -4211,13 +4200,10 @@ function commitFamilyMutation(projectId, placeCreated = false, affectedPersonIds
             });
         }
     }
-    if (typeof notifyProjectInsightsDirty === 'function')
-    {
-        notifyProjectInsightsDirty(projectId, {
-            personIds: Array.isArray(affectedPersonIds) ? affectedPersonIds.filter(Boolean) : [],
-            familyIds: Array.isArray(affectedFamilyIds) ? affectedFamilyIds.filter(Boolean) : []
-        });
-    }
+    notifyProjectInsightsDirty(projectId, {
+        personIds: Array.isArray(affectedPersonIds) ? affectedPersonIds.filter(Boolean) : [],
+        familyIds: Array.isArray(affectedFamilyIds) ? affectedFamilyIds.filter(Boolean) : []
+    });
     markPrototypeProjectsEdited(changes);
 }
 
@@ -4569,13 +4555,13 @@ function renderUnlinkRelationshipChildren(context)
 {
     if (context.kind !== 'partner' || !context.childrenIds.length) return '';
 
-    const personAName = relationshipPersonName(context.personAId);
-    const personBName = relationshipPersonName(context.personBId);
+    const personAName = personDisplayName(context.personAId);
+    const personBName = personDisplayName(context.personBId);
 
     return `<div class="unlink-relationship-children">
         <div class="unlink-relationship-children-title">${escapeHtml(peopleText('relationships.childrenThroughRelationship'))}</div>
         <ul class="unlink-relationship-child-list">
-          ${context.childrenIds.map(childId => `<li data-user-content>${escapeHtml(relationshipPersonName(childId))}</li>`).join('')}
+          ${context.childrenIds.map(childId => `<li data-user-content>${escapeHtml(personDisplayName(childId))}</li>`).join('')}
         </ul>
 
         <div class="unlink-relationship-options" role="radiogroup" aria-label="${escapeHtml(peopleText('relationships.chooseParentToKeepChildren'))}">
@@ -4595,17 +4581,17 @@ function unlinkRelationshipDescription(context)
 {
     if (context.kind === 'parent')
     {
-        return peopleText('relationships.unlinkParentBody', { parent: relationshipPersonName(context.parentId), child: relationshipPersonName(context.childId) });
+        return peopleText('relationships.unlinkParentBody', { parent: personDisplayName(context.parentId), child: personDisplayName(context.childId) });
     }
 
     if (context.kind === 'child')
     {
-        return peopleText('relationships.unlinkChildBody', { child: relationshipPersonName(context.childId), parent: relationshipPersonName(context.parentId) });
+        return peopleText('relationships.unlinkChildBody', { child: personDisplayName(context.childId), parent: personDisplayName(context.parentId) });
     }
 
     if (context.kind === 'partner')
     {
-        const base = peopleText('relationships.unlinkPartnerBody', { first: relationshipPersonName(context.personAId), second: relationshipPersonName(context.personBId) });
+        const base = peopleText('relationships.unlinkPartnerBody', { first: personDisplayName(context.personAId), second: personDisplayName(context.personBId) });
 
         if (context.childrenIds.length)
         {
@@ -4874,7 +4860,7 @@ function buildRelationshipEditContext(raw = {})
 function treeParentalFamilyLabel(family, childId, parents)
 {
     return parents.filter(Boolean).map(id => {
-        const name = relationshipPersonName(id);
+        const name = personDisplayName(id);
         return name + ' · ' + peopleParentChildTypeLabel(parentChildRelationshipType(family, id, childId));
     }).join(' / ');
 }
@@ -4915,8 +4901,8 @@ function renderParentChildRelationshipEditFields(
         context.parentId,
         context.childId
     );
-    const parentName = relationshipPersonName(context.parentId);
-    const childName = relationshipPersonName(context.childId);
+    const parentName = personDisplayName(context.parentId);
+    const childName = personDisplayName(context.childId);
     const description = peopleText('relationships.parentChildPrompt', { parent: parentName, child: childName });
     const fieldLabel = state.language === 'ru'
         ? peopleText('relationships.parentChildRelationshipType')
@@ -5031,10 +5017,10 @@ function renderPartnerRelationshipEditFields(
 function renderRelationshipEditModal(context)
 {
     const personName =
-        relationshipPersonName(context.personId);
+        personDisplayName(context.personId);
 
     const relatedName =
-        relationshipPersonName(
+        personDisplayName(
             context.relatedPersonId
         );
 

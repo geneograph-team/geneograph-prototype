@@ -247,17 +247,12 @@ function editDateValue(event)
     return formatGenealogyDateLabel(event);
 }
 
-function editPlaceValue(placeId, fallbackText = '')
-{
-    return placeInputDisplayValue(placeId, fallbackText);
-}
-
 function formatPersonBurialPlaceValue(person)
 {
     const burial = resolvePersonBurialRecord(person);
-    if (!burial.ambiguous) return editPlaceValue(burial.placeId, burial.placeText);
+    if (!burial.ambiguous) return placeInputDisplayValue(burial.placeId, burial.placeText);
     return [...new Set((burial.displayPlaces || [])
-        .map(item => editPlaceValue(item.placeId, item.placeText))
+        .map(item => placeInputDisplayValue(item.placeId, item.placeText))
         .filter(Boolean))].join('; ');
 }
 
@@ -274,12 +269,12 @@ function editPersonFormValues(person)
         livingStatus: normalizeLivingStatus(person?.livingStatus),
 
         birthDate: editDateValue(person?.birth),
-        birthPlace: editPlaceValue(person?.birth?.placeId, person?.birth?.placeText),
+        birthPlace: placeInputDisplayValue(person?.birth?.placeId, person?.birth?.placeText),
 
         deathDate: editDateValue(person?.death),
-        deathPlace: editPlaceValue(person?.death?.placeId, person?.death?.placeText),
+        deathPlace: placeInputDisplayValue(person?.death?.placeId, person?.death?.placeText),
         deathReason: cleanEditFieldValue(person?.death?.cause),
-        burialPlace: burial.ambiguous ? '' : editPlaceValue(burial.placeId, burial.placeText)
+        burialPlace: burial.ambiguous ? '' : placeInputDisplayValue(burial.placeId, burial.placeText)
     };
 }
 
@@ -572,7 +567,7 @@ function renderCustomFactFields(
         ${renderPlaceCombobox({
             id: `${idPrefix}Place`,
             label: peopleText('common.place'),
-            value: editPlaceValue(
+            value: placeInputDisplayValue(
                 fact?.placeId,
                 fact?.placeText
             ),
@@ -696,7 +691,7 @@ function addPersonFactCardHtml(factId, person = null)
         return fieldWrap(renderGenealogyDateField('addPersonBurial', peopleText('facts.burialDate'), burial.date, { className: 'full genealogy-date-inline-range' }) + renderPlaceCombobox({
             id: 'addPersonFactBurialPlace',
             label: peopleText('facts.burialPlace'),
-            value: editPlaceValue(burial.placeId, burial.placeText),
+            value: placeInputDisplayValue(burial.placeId, burial.placeText),
             selectedPlaceId: burial.placeId || '',
             addressValue: burial.address || '',
             placeholder: peopleText('facts.baptismPlacePlaceholder'),
@@ -728,7 +723,7 @@ function addPersonFactCardHtml(factId, person = null)
           ${renderPlaceCombobox({
             id: 'addPersonFactBaptismPlace',
             label: peopleText('facts.baptismPlace'),
-            value: editPlaceValue(baptism?.placeId, baptism?.placeText || details.baptismPlace),
+            value: placeInputDisplayValue(baptism?.placeId, baptism?.placeText || details.baptismPlace),
             selectedPlaceId: baptism?.placeId || '',
             addressValue: baptism?.address || '',
             placeholder: peopleText('facts.placeSearchPlaceholder'),

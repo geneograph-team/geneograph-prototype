@@ -58,7 +58,7 @@ function openPeopleReviewCenter({
 } = {})
 {
     if (!projectId) return false;
-    if (typeof appNavigationMarkIntent === 'function') appNavigationMarkIntent();
+    appNavigationMarkIntent();
     if (!state.projectOpen || currentProjectId() !== projectId || state.activeModule !== 'People')
         navigateToProjectModule(projectId, 'People');
     syncPeopleReviewUiProject(projectId);
@@ -325,8 +325,8 @@ function renderDuplicateComparisonCard(finding)
 function renderPeopleReviewPersonCard(person, finding, primaryAction)
 {
     const name = peopleDisplayPersonName(person) || peopleText('directory.unnamedPerson');
-    const birth = typeof timelineYearFromValue === 'function' ? timelineYearFromValue(person.birth) : '';
-    const death = typeof timelineYearFromValue === 'function' ? timelineYearFromValue(person.death) : '';
+    const birth = timelineYearFromValue(person.birth);
+    const death = timelineYearFromValue(person.death);
     const lifespan = [birth, death].filter(Boolean).join(' – ');
     return `
         <div class="people-review-person-card">
@@ -403,12 +403,12 @@ function openReviewPersonActionsMenu(personId, finding, primaryAction, anchor)
         }
         else if (action === 'profile')
         {
-            if (typeof appNavigationMarkIntent === 'function') appNavigationMarkIntent();
+            appNavigationMarkIntent();
             openPeopleProfileFromRow?.(livePerson.id);
         }
         else if (action === 'tree')
         {
-            if (typeof appNavigationMarkIntent === 'function') appNavigationMarkIntent();
+            appNavigationMarkIntent();
             showPersonInFamilyTree?.(livePerson.id);
         }
     });
@@ -638,7 +638,7 @@ function selectPeopleReviewFinding(findingId, { openMobileDetails = false } = {}
             bindPeopleReviewInspector(projectId);
         }
     }
-    if (openMobileDetails && typeof openMobileSurface === 'function' && window.innerWidth <= 900)
+    if (openMobileDetails && window.innerWidth <= 900)
         openMobileSurface('details');
     return true;
 }
@@ -899,7 +899,7 @@ function bindPeopleReviewInspector(projectId)
         {
             const id = btn.dataset.reviewOpenProfile;
             if (!id || !getPerson(id)) return;
-            if (typeof appNavigationMarkIntent === 'function') appNavigationMarkIntent();
+            appNavigationMarkIntent();
             openPeopleProfileFromRow?.(id);
         })
     );
@@ -908,7 +908,7 @@ function bindPeopleReviewInspector(projectId)
         {
             const id = btn.dataset.reviewShowTree;
             if (!id || !getPerson(id)) return;
-            if (typeof appNavigationMarkIntent === 'function') appNavigationMarkIntent();
+            appNavigationMarkIntent();
             showPersonInFamilyTree?.(id);
         })
     );
@@ -924,16 +924,7 @@ function bindPeopleReviewInspector(projectId)
 
 function bindPeopleReviewCenter(projectId)
 {
-    if (typeof bindSearchInput === 'function')
-        bindSearchInput(main, '#peopleReviewSearch', 'peopleReviewSearch', renderPeopleReviewCenter);
-    else
-    {
-        main.querySelector('#peopleReviewSearch')?.addEventListener('input', event =>
-        {
-            state.peopleReviewSearch = event.target.value;
-            renderPeopleReviewCenter();
-        });
-    }
+    bindSearchInput(main, '#peopleReviewSearch', 'peopleReviewSearch', renderPeopleReviewCenter);
 
     main.querySelector('#peopleReviewFilterButton')?.addEventListener('click', event =>
         openReviewFilterPopover(event.currentTarget, projectId));

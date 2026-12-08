@@ -70,6 +70,7 @@ const context = vm.createContext({
     showToast: () => {},
     render: () => {},
     recordProjectActivity: () => {},
+    withActivitySuppression: apply => apply(),
     notifyProjectInsightsDirty: () => {}
 });
 installI18n(context);

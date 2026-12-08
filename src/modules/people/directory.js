@@ -1937,7 +1937,7 @@ function renderPeopleWithDiagnosticsBody()
     }
 
     const perfTrace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed('People');
-    if (state.peopleSide === 'review' && typeof renderPeopleReviewCenter === 'function')
+    if (state.peopleSide === 'review')
     {
         main.classList.remove('people-profile-main');
         renderPeopleSidebar(peopleProjectHasPeople());
@@ -2097,9 +2097,7 @@ function renderPeopleSidebarInner(profileAvailable = peopleProjectHasPeople())
 
             ${(() =>
             {
-                const snap = typeof getProjectInsightsSnapshot === 'function'
-                    ? getProjectInsightsSnapshot(currentProjectId(), { scheduleIfMissing: true })
-                    : null;
+                const snap = getProjectInsightsSnapshot(currentProjectId(), { scheduleIfMissing: true });
                 const badgeText = !snap || snap.status === 'idle' ? ''
                     : snap.status === 'scanning' && !snap.rawFindings.length ? '…'
                     : snap.counts.active > 0 ? String(snap.counts.active) : '';
@@ -2178,15 +2176,13 @@ function peopleTableColumnValue(key, row, person, familyIndex)
         }
         case 'burialPlace':
         {
-            const burial = typeof resolvePersonBurialRecord === 'function' ? resolvePersonBurialRecord(person) : null;
+            const burial = resolvePersonBurialRecord(person);
             if (burial?.ambiguous)
             {
                 return [...new Set((burial.displayPlaces || [])
                     .map(item =>
                     {
-                        const raw = typeof editPlaceValue === 'function'
-                            ? editPlaceValue(item.placeId, item.placeText)
-                            : (item.placeText || '');
+                        const raw = placeInputDisplayValue(item.placeId, item.placeText);
                         return peopleDisplayPlaceEvent(
                             'person',
                             person,

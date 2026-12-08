@@ -991,8 +991,7 @@ function openPersonInsightActionsMenu(personId, finding, context, anchor)
         closeMenu();
         if (action === 'review')
         {
-            if (typeof openPeopleReviewCenter === 'function')
-                openPeopleReviewCenter({ projectId, findingId: finding.id });
+            openPeopleReviewCenter({ projectId, findingId: finding.id });
             return;
         }
         const livePerson = getPerson(personId);
@@ -1008,13 +1007,13 @@ function openPersonInsightActionsMenu(personId, finding, context, anchor)
         }
         if (action === 'dismiss')
         {
-            if (typeof dismissProjectInsight === 'function' && dismissProjectInsight(projectId, finding.id))
+            if (dismissProjectInsight(projectId, finding.id))
             {
-                if (typeof syncPersonSidebarInsightsSection === 'function') syncPersonSidebarInsightsSection(context);
+                syncPersonSidebarInsightsSection(context);
                 if (context === 'people' && typeof sidebar !== 'undefined' && sidebar)
                 {
                     const badge = sidebar.querySelector('[data-people-review-badge]');
-                    if (badge && typeof updatePeopleReviewBadgeElement === 'function')
+                    if (badge)
                         updatePeopleReviewBadgeElement(badge);
                 }
             }
@@ -1028,7 +1027,7 @@ function bindPersonSidebarInsights(root, context = 'tree')
 {
     const selectedId = personSidebarSelectedId(context);
     const projectId = currentProjectId();
-    const { items } = typeof getPersonInsights === 'function' && selectedId
+    const { items } = selectedId
         ? getPersonInsights(projectId, selectedId)
         : { items: [] };
     const byId = new Map(items.map(item => [item.id, item]));
@@ -1037,8 +1036,7 @@ function bindPersonSidebarInsights(root, context = 'tree')
         btn.addEventListener('click', () =>
         {
             const ref = btn.dataset.personInsightReview;
-            if (typeof openPeopleReviewCenter === 'function')
-                openPeopleReviewCenter({ projectId, ...(byId.has(ref) ? { findingId: ref } : {}) });
+            openPeopleReviewCenter({ projectId, ...(byId.has(ref) ? { findingId: ref } : {}) });
         })
     );
     root.querySelectorAll('[data-person-insight-review-dismissed]').forEach(btn =>
@@ -1046,8 +1044,7 @@ function bindPersonSidebarInsights(root, context = 'tree')
         {
             const person = getPerson(btn.dataset.personInsightReviewDismissed);
             const name = person ? insightPersonLabel(person) : '';
-            if (typeof openPeopleReviewCenter === 'function')
-                openPeopleReviewCenter({ projectId, showDismissed: true, search: name });
+            openPeopleReviewCenter({ projectId, showDismissed: true, search: name });
         })
     );
     root.querySelectorAll('[data-person-insight-menu]').forEach(btn =>

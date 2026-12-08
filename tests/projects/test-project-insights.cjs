@@ -58,6 +58,14 @@ function createInsightsContext()
             return person ? `${person.given || ''} ${person.surname || ''}`.trim() : 'Unknown';
         },
         localizeUI() {},
+        bindSearchInput(root, selector, stateKey, rerender)
+        {
+            root.querySelector(selector)?.addEventListener('input', event =>
+            {
+                context.state[stateKey] = event.target.value;
+                rerender();
+            });
+        },
         render() {},
         getPerson(id) { return (context.sampleData.people || []).find(p => p && p.id === id) || null; },
         getPeople(projectId) { return (context.sampleData.people || []).filter(p => p && p.projectId === projectId); },

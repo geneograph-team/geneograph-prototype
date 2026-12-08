@@ -47,8 +47,7 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
     {
         const target = getPerson(personId);
         if (!target) return null;
-        const label = typeof projectActivityPersonLabelInfo === 'function'
-            ? projectActivityPersonLabelInfo(target) : { name: formatPersonFullName(target) || 'Unnamed person' };
+        const label = projectActivityPersonLabelInfo(target);
         return { id: target.id, projectId: target.projectId, label: label.name, labelKey: label.labelKey };
     }).filter(Boolean);
 
@@ -198,35 +197,26 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
     if (deletedIds.has(state.treeCenterTargetId)) state.treeCenterTargetId = fallbackId;
 
     rebuildSampleEventsAndPruneSourceLinks();
-    if (typeof pruneOrphanedReviewDismissals === 'function')
+    for (const projectId of new Set(deletedPeople.map(entry => entry.projectId)))
+        pruneOrphanedReviewDismissals(projectId);
+    deletedPeople.forEach(entry =>
     {
-        for (const projectId of new Set(deletedPeople.map(entry => entry.projectId)))
-            pruneOrphanedReviewDismissals(projectId);
-    }
-    if (typeof recordProjectActivity === 'function')
-    {
-        deletedPeople.forEach(entry =>
-        {
-            recordProjectActivity({
-                projectId: entry.projectId,
-                category: 'person',
-                action: 'deleted',
-                module: 'People',
-                targetId: entry.id,
-                targetType: 'person',
-                label: entry.label,
-                labelKey: entry.labelKey
-            });
+        recordProjectActivity({
+            projectId: entry.projectId,
+            category: 'person',
+            action: 'deleted',
+            module: 'People',
+            targetId: entry.id,
+            targetType: 'person',
+            label: entry.label,
+            labelKey: entry.labelKey
         });
-    }
-    if (typeof notifyProjectInsightsDirty === 'function')
+    });
+    for (const projectId of new Set(deletedPeople.map(entry => entry.projectId)))
     {
-        for (const projectId of new Set(deletedPeople.map(entry => entry.projectId)))
-        {
-            notifyProjectInsightsDirty(projectId, {
-                personIds: deletedPeople.filter(e => e.projectId === projectId).map(e => e.id)
-            });
-        }
+        notifyProjectInsightsDirty(projectId, {
+            personIds: deletedPeople.filter(e => e.projectId === projectId).map(e => e.id)
+        });
     }
     markPrototypeSessionEdited();
     closeModal();

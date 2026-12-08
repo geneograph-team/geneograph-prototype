@@ -31,7 +31,7 @@ function renderRepeatableFactEntry(tag, record = null, ownerPerson = null)
     const place = renderPlaceCombobox({
         id: `${prefix}-place`,
         label: peopleText('common.place'),
-        value: editPlaceValue(value.placeId, value.placeText),
+        value: placeInputDisplayValue(value.placeId, value.placeText),
         selectedPlaceId: value.placeId || '',
         addressValue: value.address || '',
         placeholder: peopleText('facts.placeSearchPlaceholder'),
@@ -210,7 +210,7 @@ function renderRepeatableFactReadOnly(person, tag, preferredId = profileFactReco
     const instTypeRaw = educationInstitutionTypeLabel(record);
     const instTypeDisplay = !instTypeRaw || instTypeRaw === 'Unknown'
         ? ''
-        : (typeof peopleInstitutionTypeLabel === 'function' ? peopleInstitutionTypeLabel(instTypeRaw) : instTypeRaw);
+        : peopleInstitutionTypeLabel(instTypeRaw);
 
     const fields = tag === 'EDUC'
         ? [
@@ -229,7 +229,7 @@ function renderRepeatableFactReadOnly(person, tag, preferredId = profileFactReco
         owner,
         record.id ? `attributes.${record.id}.placeText` : '',
         record.placeId,
-        editPlaceValue(record.placeId, record.placeText)
+        placeInputDisplayValue(record.placeId, record.placeText)
     );
     fields.push([peopleText('common.place'), placeDisplay, true], [peopleText('facts.address'), record.address, true]);
     if (tag === 'FACT') fields.push([peopleText('facts.dateOrPeriod'), formatGenealogyDateLabel(record.date), false]);
@@ -321,7 +321,7 @@ function focusPersonFactTarget(target)
             if (place)
             {
                 place.dataset.placeId = record.placeId || '';
-                place.dataset.sourceValue = editPlaceValue(record.placeId, record.placeText);
+                place.dataset.sourceValue = placeInputDisplayValue(record.placeId, record.placeText);
                 place.value = localizedDataFieldValue(place.dataset.sourceValue);
                 const address = place.closest('[data-place-combobox]')?.querySelector('[data-place-address]');
                 if (address) { address.dataset.sourceValue = record.address || ''; address.value = localizedDataFieldValue(record.address || ''); }

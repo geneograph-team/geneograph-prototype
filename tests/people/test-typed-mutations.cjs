@@ -180,6 +180,9 @@ const peopleReadPlaceInput = () => ({ text: place.name, selectedPlaceId: place.i
 const resolvePlaceAssignment = () => ({ placeId: place.id, placeText: place.name, address: '' });
 const modalBackdrop = { querySelector: () => null };
 const commitPeopleSampleFieldAuthored = () => {};
+function withActivitySuppression(apply) { apply(); }
+function recordProjectActivity() {}
+function notifyProjectInsightsDirty() {}
 const clearNamedPersonPlaceholderRole = () => {};
 const normalizeLivingStatus = value => value;
 applyAddPersonAdditionalFacts = () => {};
