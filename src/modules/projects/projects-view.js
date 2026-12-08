@@ -1108,20 +1108,22 @@ function renderProjectCard(project)
         formatProjectPeopleCount(
             project.id
         );
+    // Built-in sample names resolve through the provenance owner; authored names stay as typed.
+    const projectName = localizedBuiltInSampleField('project', project, 'name', { projectId: project.id }) || project.name;
     return `
         <article class="project-card ${state.viewMode === 'list' ? 'list-card' : ''}" data-project-id="${escapeHtml(project.id)}">
           <div
             class="project-cover ${coverClass}"
             style="${coverStyleAttr}">
             <div class="project-cover-shade" aria-hidden="true"></div>
-            <h3 class="project-cover-title">${escapeHtml(project.name)}</h3>
+            <h3 class="project-cover-title" data-user-content>${escapeHtml(projectName)}</h3>
           </div>
-          <button class="project-card-open-area" type="button" data-open="${escapeHtml(project.id)}" aria-label="Open ${escapeHtml(project.name)}" title="${escapeHtml(project.name)}"></button>
-          <button class="project-more" type="button" data-menu="${escapeHtml(project.id)}" aria-label="More actions for ${escapeHtml(project.name)}">${icon.more}</button>
+          <button class="project-card-open-area" type="button" data-open="${escapeHtml(project.id)}" aria-label="Open ${escapeHtml(projectName)}" title="${escapeHtml(projectName)}"></button>
+          <button class="project-more" type="button" data-menu="${escapeHtml(project.id)}" aria-label="More actions for ${escapeHtml(projectName)}">${icon.more}</button>
           <div class="project-body">
             <div class="project-title-row">
-              <h3 title="${escapeHtml(project.name)}">
-                ${escapeHtml(project.name)}
+              <h3 title="${escapeHtml(projectName)}" data-user-content>
+                ${escapeHtml(projectName)}
               </h3>
             </div>
             <div class="project-meta">
@@ -1134,7 +1136,7 @@ function renderProjectCard(project)
             </div>
             <div class="modified" title="${escapeHtml(formatProjectModified(project))}">${escapeHtml(formatProjectModified(project))}</div>
           </div>
-          <div class="project-footer"><button class="small-open" type="button" data-open="${escapeHtml(project.id)}" aria-label="Open ${escapeHtml(project.name)}">Open</button></div>
+          <div class="project-footer"><button class="small-open" type="button" data-open="${escapeHtml(project.id)}" aria-label="Open ${escapeHtml(projectName)}">Open</button></div>
         </article>
       `;
 }
