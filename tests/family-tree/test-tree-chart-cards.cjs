@@ -390,6 +390,9 @@ vm.runInContext(`
     state.language = 'ru';
     assert.equal(treePersonDisplayNames(nameless).displayName, 'Неизвестная');
     assert.equal(treePersonDisplayNames({ ...nameless, gender: '' }).displayName, 'Неизвестно');
+    // A wife with no names at all does not take her husband's surname.
+    assert.equal(treePersonDisplayNames({ ...nameless, spouseSurnameOwner: { id: 'h', names: { last: 'Ус' } } })
+        .displayName, 'Неизвестная');
     state.language = 'en';
     // Multiword First field keeps all words at full/short/compact, and shortens extra words at identity.
     const longFirst = { id: 'custom-long-first', gender: 'female', names: {

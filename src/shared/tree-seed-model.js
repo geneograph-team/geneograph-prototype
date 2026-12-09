@@ -157,7 +157,9 @@ function treeCardNameSegments(person, { context, spouseSurnameOwner, segment = (
     const isFemale = String(person?.gender || '').toLocaleLowerCase() === 'female';
     let surnameOwner = null;
     let surname = names.last;
-    if (isFemale && !surname)
+    // A married woman without a recorded surname takes her husband's on the card,
+    // unless she has no given name either: then she shows as Unknown.
+    if (isFemale && !surname && (names.first || names.middle))
     {
         surnameOwner = spouseSurnameOwner === undefined ? marriedSpouseForTree(person, context) : spouseSurnameOwner;
         surname = surnameOwner ? cleanTreeNamePart(segment(surnameOwner, 'last')) : '';
