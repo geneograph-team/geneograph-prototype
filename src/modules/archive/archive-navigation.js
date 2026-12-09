@@ -1150,7 +1150,10 @@ function archiveFileIcon(file, formatLabel = '')
 {
     const kind = archiveFileKind(file);
     if (kind === 'folder') return `<span class="archive-file-icon folder" aria-hidden="true">${icon.folderyellow}</span>`;
-    const label = formatLabel || ({ pdf: 'PDF', img: 'IMG', audio: 'AUD', sheet: 'XLS', doc: 'DOC', archive: 'ZIP', file: 'FILE' })[kind];
+    // Documents and spreadsheets show their actual extension (CSV, TXT, DOCX); others keep the category badge (#721).
+    const extension = String(file?.name || '').split('.').pop().toLowerCase();
+    const shownExtension = ({ sheet: ['csv', 'xls', 'xlsx'], doc: ['doc', 'docx', 'rtf', 'txt'] })[kind]?.includes(extension) ? extension.toUpperCase() : '';
+    const label = formatLabel || shownExtension || ({ pdf: 'PDF', img: 'IMG', audio: 'AUD', sheet: 'XLS', doc: 'DOC', archive: 'ZIP', file: 'FILE' })[kind];
     return `<span class="archive-file-icon ${kind}" aria-hidden="true">${escapeHtml(label)}</span>`;
 }
 
