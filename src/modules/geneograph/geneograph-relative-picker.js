@@ -477,7 +477,7 @@ function connectGeneographCreatedRelative(
         if (configuration.value === 'unknown-father')
         {
             const father = { id: createRuntimeId('geneo-person'), treePersonId: null, syncState: 'local',
-                names: { first: 'Unknown father', middle: '', last: '', maiden: '' }, gender: 'male', livingStatus: 'Unknown',
+                names: { first: '', middle: '', last: '', maiden: '' }, placeholderRole: 'father', gender: 'male', livingStatus: 'Unknown',
                 birth: emptyGenealogyDate('Exact date'), death: emptyGenealogyDate('Exact date'), photoId: null };
             selectedGeneographDiagram().people.push(father);
             createGeneographPersonNodeForBoardPerson(father, { relative: { anchorNodeId: anchorNode.id, type: 'father' } });

@@ -280,6 +280,7 @@ function createGeneographLinkedBoardPerson(
         treePersonId:
           treePerson.id,
         syncState: 'linked',
+        ...(isUnnamedFatherPlaceholder(treePerson) ? { placeholderRole: 'father' } : {}),
         names:
           normalizeGeneographPersonNames(
               treePerson
@@ -782,6 +783,7 @@ function geneoApplyPersonFormValues(existing, values)
     const changed = new Set(geneoPersonFormChangedFacts(existing, values));
     const candidate = geneoPersonFormCandidate(existing, values);
     existing.names = values.names;
+    clearGeneoBoardPlaceholderRole(existing);
     existing.gender = values.gender;
     existing.livingStatus = values.livingStatus;
     for (const vital of ['birth', 'death'])

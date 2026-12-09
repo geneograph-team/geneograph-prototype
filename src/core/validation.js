@@ -1381,7 +1381,9 @@ function validateProjectBoardPeople(boardValidation)
     {
         const personPath = owner + '/' + person.id;
         rejectUnknownFields(personPath, person, ['id', 'treePersonId', 'syncState', 'names', 'gender',
-            'livingStatus', 'birth', 'death', 'photoId', 'photoAssetId', 'photoCrop', 'photoRegion', 'displayName']);
+            'livingStatus', 'birth', 'death', 'photoId', 'photoAssetId', 'photoCrop', 'photoRegion', 'placeholderRole', 'displayName']);
+        if (Object.hasOwn(person, 'placeholderRole') && !['mother', 'father'].includes(person.placeholderRole))
+            errors.push(personPath + '.placeholderRole must be mother or father.');
         if (!['local', 'linked', 'modified'].includes(person.syncState))
             errors.push(personPath + '.syncState must be local, linked or modified.');
         const names = person.names;

@@ -301,6 +301,7 @@ function geneoReviewSetFact(target, key, value)
         target.names = target.names || {};
         target.names[key.slice(6)] = value;
         clearNamedPersonPlaceholderRole(target);
+        clearGeneoBoardPlaceholderRole(target);
     }
     else if (!key.includes('.')) target[key] = value;
     else
@@ -319,7 +320,8 @@ function geneoTreeImportNewPerson(person, id, projectId)
         birth: structuredClone(person.birth || emptyGenealogyDate('Exact date')),
         death: structuredClone(person.death || emptyGenealogyDate('Exact date')),
         profile: { alternativeNames: null }, attributes: [], events: [], notes: [], citations: [],
-        meta: { updated: 'Just now', sourceStatus: 'Unsourced' } };
+        meta: { updated: 'Just now', sourceStatus: 'Unsourced',
+            ...(geneoBoardUnnamedFatherPlaceholder(person) ? { placeholderRole: 'father' } : {}) } };
 }
 
 function geneoTreeImportRelations(diagram, ids)

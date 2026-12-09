@@ -731,6 +731,7 @@ function normalizeGeneographBoardRecord(board)
                 id: String(person.id), treePersonId,
                 syncState: ['local', 'linked', 'modified'].includes(person.syncState) ? person.syncState : (treePersonId ? 'linked' : 'local'),
                 names,
+                ...(['mother', 'father'].includes(person.placeholderRole) ? { placeholderRole: person.placeholderRole } : {}),
                 gender: ['male', 'female', 'unknown'].includes(person.gender)
                     ? person.gender
                     : 'unknown',

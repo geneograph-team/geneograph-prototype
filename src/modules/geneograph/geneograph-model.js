@@ -1895,11 +1895,28 @@ function normalizeGeneographPersonVital(value, projectId)
     };
 }
 
+// A generated board father: an explicit role and no recorded name, never
+// inferred from name text (CR-061, as isUnnamedFatherPlaceholder for people).
+function geneoBoardUnnamedFatherPlaceholder(person)
+{
+    return person?.placeholderRole === 'father'
+        && !Object.values(normalizeGeneographPersonNames(person)).some(Boolean);
+}
+
+// Recording any name part turns the placeholder into an ordinary board person.
+function clearGeneoBoardPlaceholderRole(person)
+{
+    if (person?.placeholderRole && Object.values(normalizeGeneographPersonNames(person)).some(Boolean))
+        delete person.placeholderRole;
+    return person;
+}
+
 // Board people display through sample provenance; comparisons and matching use
 // geneoPersonCanonicalName.
 function geneoPersonDisplayNames(person, board = selectedGeneographBoard())
 {
     const names = normalizeGeneographPersonNames(person || {});
+    if (geneoBoardUnnamedFatherPlaceholder(person)) return { ...names, first: geneoText('person.unknownFather') };
     const treePerson = geneoLinkedSampleTreePerson(person, board);
     for (const segment of Object.keys(names))
     {
@@ -1929,14 +1946,13 @@ function geneoLinkedSampleTreePerson(person, board = selectedGeneographBoard())
 
 function geneoPersonDisplayName(person, board = selectedGeneographBoard())
 {
-    const stored = normalizeGeneographPersonNames(person || {});
-    if (stored.first === 'Unknown father' && !stored.middle && !stored.last && !stored.maiden)
-        return geneoText('person.unknownFather');
     return composePersonDisplayName(geneoPersonDisplayNames(person, board)) || geneoText('person.unknown');
 }
 
+// Language-independent, as formatPersonFullName for project people.
 function geneoPersonCanonicalName(person)
 {
+    if (geneoBoardUnnamedFatherPlaceholder(person)) return 'Unknown father';
     const names = normalizeGeneographPersonNames(person || {});
     return [names.first, names.middle, names.last].filter(Boolean).join(' ') || 'Unknown';
 }

@@ -1128,7 +1128,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     const geneoModelSlice = (from, to) => geneoModelSrc.slice(geneoModelSrc.indexOf(from), geneoModelSrc.indexOf(to));
     vm.runInContext(geneoModelSlice('function geneoText(', 'function renderGeneograph(')
         + geneoModelSlice('function normalizeGeneographPersonNames(', 'function normalizeGeneographPersonVital(')
-        + geneoModelSlice('// Board people display through', 'function geneoPersonInitials(')
+        + geneoModelSlice('// A generated board father:', 'function geneoPersonInitials(')
         + '\nvar selectedGeneographBoard = () => sampleData.boards.find(board => board.id === "gb1");', bundleCtx);
     const gb1Person = id => realBoardGb1.diagram.people.find(person => person.id === id);
     const gb1Node = id => realBoardGb1.diagram.nodes.find(node => node.id === id);
@@ -1140,7 +1140,14 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     assert.equal(gb1StickyDelta.ops.map(op => op.insert).join(''),
         'По словам Барнаби, у Дейва было двое детей, одного из них звали Эндрю. Они жили в Олд-Кэттери.\n');
     assert.equal(bundleCtx.geneoLivingStatusLabel('Deceased'), loadJsonResources().ru.people.common.deceased);
-    assert.equal(bundleCtx.geneoPersonDisplayName({ id: 'board-only', names: { first: 'Unknown father' } }), 'Неизвестный отец');
+    // CR-061: the board placeholder father is recognized by its role, not by name text.
+    const boardFather = { id: 'board-only', placeholderRole: 'father', names: { first: '', middle: '', last: '', maiden: '' } };
+    assert.equal(bundleCtx.geneoPersonDisplayName(boardFather), 'Неизвестный отец');
+    assert.equal(bundleCtx.geneoPersonCanonicalName(boardFather), 'Unknown father');
+    assert.equal(bundleCtx.geneoPersonDisplayName({ id: 'board-typed', names: { first: 'Unknown father' } }), 'Unknown father');
+    const namedFather = { ...boardFather, names: { ...boardFather.names, first: 'Tom' } };
+    assert.equal(bundleCtx.clearGeneoBoardPlaceholderRole(namedFather).placeholderRole, undefined);
+    assert.equal(bundleCtx.geneoPersonDisplayName(namedFather), 'Tom');
 
     // Exhaustive resolution check: every EN/RU sample catalog leaf resolves via readSampleRecordField without currentValue.
     const enSampleCat = loadJsonResources().en.sample;

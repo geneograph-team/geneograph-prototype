@@ -76,7 +76,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-058 | Major | Security / board files | verified | `src/modules/geneograph/geneograph-board-files.js` (`validateGeneographBoardFile`) | Imported `.ggboard` identifiers reached editor markup unescaped; a crafted file ran script |
 | CR-059 | Nit | Shared controls | fixed-pending-verification | `src/shared/anchored-menus.js` (`positionAnchoredActionMenu`) | Two floating-menu positioning helpers repeat the viewport clamp and above/below arithmetic |
 | CR-060 | Minor | OpenSpec contract | fixed-pending-verification | `openspec/specs/family-tree/spec.md:200` | Family Tree spec still describes behavior under unsupported direct-file access |
-| CR-061 | Minor | Localization boundary / Geneograph | open | `src/modules/geneograph/geneograph-relative-picker.js:480`, `geneograph-model.js:1933` | Board "unknown father" is stored as English name text and recognized by that text |
+| CR-061 | Minor | Localization boundary / Geneograph | fixed-pending-verification | `src/modules/geneograph/geneograph-relative-picker.js:480`, `geneograph-model.js:1933` | Board "unknown father" is stored as English name text and recognized by that text |
 
 ---
 
@@ -1149,7 +1149,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Minor
 - **Area:** Localization boundary, Geneograph board people
-- **Status:** open
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-09
 - **Found in:** [2026-12-09 fix verification](reviews/2026-12-09-fix-verification.md) (`464d00a`)
 
 **Evidence.** When a board relative is added with an unknown father, the father is stored as a board person with `names.first: 'Unknown father'` ([geneograph-relative-picker.js:480](../../src/modules/geneograph/geneograph-relative-picker.js#L480)). The board then shows the localized label only when that literal text matches ([geneograph-model.js:1933](../../src/modules/geneograph/geneograph-model.js#L1933)). CR-053 replaced exactly this pattern for project people with `meta.placeholderRole` and empty name parts. Verified by reading. Not run: what happens when the placeholder is synced to the Family Tree or saved in a `.ggboard` file. The reviewer expects a Tree person literally named "Unknown father" without a placeholder role, shown in English in Russian.
@@ -1157,6 +1158,8 @@ All eight recorded states were identical: button text and state, disabled contro
 **Fix guidance.** Give the board placeholder the same role marker and empty name parts as project people, and carry the role through Tree sync. Keep board files that already hold the literal name readable.
 
 **Acceptance checks.** A new board unknown father shows the localized label in EN and RU. A user-typed name "Unknown father" stays as typed. Sync to the Tree keeps the placeholder role. Existing board files still import.
+
+**Fix evidence (2026-12-09).** The relative picker now stores the generated father with empty name parts and `placeholderRole: 'father'`. `geneoBoardUnnamedFatherPlaceholder` (geneograph-model.js) recognizes it by role, and `geneoPersonDisplayNames` gives it the `geneograph:person.unknownFather` label, so cards, labels and the person dialog show it in EN and RU. `geneoPersonCanonicalName` returns the language-independent "Unknown father", matching `formatPersonFullName` for a Tree placeholder, so board-file re-import keeps the link. Board-to-Tree sync sets `meta.placeholderRole` on the new Tree person (`geneoTreeImportNewPerson`). Adding a Tree placeholder to a board sets the board role. Typing any name part clears the role, in the person dialog and in the Sync review. Board normalization keeps the role, and `validateProjectBoard` accepts `mother` or `father` only. A name typed as "Unknown father" with no role is now shown as typed. That includes boards saved before this fix, which still import unchanged. Checked by: `test-i18n-foundation.cjs` (role label in RU, canonical name, typed text unchanged, role cleared once named), `check-project-data-contract.cjs` (valid and invalid board roles), the full suite (90 checks), and an in-browser check of normalization, the RU/EN labels and the Tree person created by sync. Not run: founder QA of the add-relative and Sync flows in the editor.
 
 ---
 

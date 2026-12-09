@@ -1017,14 +1017,18 @@ assert.ok(context.prepareProjectDraft(project, invalidBoardDraft).errors.some(er
     error.includes('endpoints must match the recorded family members')));
 invalidEdge.target = originalEdgeTarget;
 const invalidBoardPerson = invalidBoardDraft.boards[0].diagram.people[0];
+const placeholderBoard = JSON.parse(before);
+Object.assign(placeholderBoard.boards[0].diagram.people[0], { placeholderRole: 'father', names: { first: '', middle: '', last: '', maiden: '' } });
+assert.equal(context.prepareProjectDraft(project, placeholderBoard).errors.filter(error => error.includes('placeholderRole')).length, 0);
 const invalidBoardIdentity = JSON.parse(before);
 const boardIdentity = invalidBoardIdentity.boards[0].diagram.people[0];
 boardIdentity.syncState = 'unrecognized';
 boardIdentity.names.middle = false;
 boardIdentity.names.display = 'Derived name';
 boardIdentity.photoRegion = { x: 0.8, y: 0, width: 0.4, height: 1 };
+boardIdentity.placeholderRole = 'cousin';
 const boardIdentityErrors = context.prepareProjectDraft(project, invalidBoardIdentity).errors;
-for (const field of ['syncState', 'names.middle', 'names.display', 'photoRegion'])
+for (const field of ['syncState', 'names.middle', 'names.display', 'photoRegion', 'placeholderRole'])
     assert.ok(boardIdentityErrors.some(error => error.includes('/' + boardIdentity.id + '.' + field)));
 const boardLivingStatus = invalidBoardPerson.livingStatus;
 delete invalidBoardPerson.livingStatus;
