@@ -11,7 +11,8 @@ const api = new Function('state', 'i18nT', 'i18nLanguage', 'i18nIsFallbackLangua
     read('src/shared/person-name-helpers.js') + '\n' + read('src/shared/filter-fields.js') + '\n' + read('src/shared/filter-interactions.js')
     + '\nreturn { renderSharedFilterFields, bindSharedFilterFields };')(
     { language: 'en' }, (key, options) => i18nContext.i18nT(key, options), () => 'en', () => true, x => String(x), {},
-    { innerHeight: 900, innerWidth: 1200 }, { activeElement: null }, class {});
+    { innerHeight: 900, innerWidth: 1200 },
+    { activeElement: null, addEventListener() {}, removeEventListener() {} }, class {});
 function element()
 {
     const events = {};

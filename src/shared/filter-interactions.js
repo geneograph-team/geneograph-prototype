@@ -986,6 +986,7 @@ function bindSharedFilterFields(
         const binding = {
             definition,
             input,
+            combobox,
             open,
             close,
 
@@ -1016,10 +1017,7 @@ function bindSharedFilterFields(
             'pointerdown',
             () =>
             {
-                if (!definition.searchOnly)
-                {
-                    openBeforePointer = !listbox.hidden;
-                }
+                openBeforePointer = !listbox.hidden;
             }
         );
 
@@ -1027,12 +1025,6 @@ function bindSharedFilterFields(
             'click',
             () =>
             {
-                if (definition.searchOnly)
-                {
-                    if (listbox.hidden) open();
-                    return;
-                }
-
                 const wasOpen = openBeforePointer;
                 openBeforePointer = null;
 
@@ -1317,6 +1309,24 @@ function bindSharedFilterFields(
             }
         );
     });
+
+    // A press anywhere outside a picker closes its list, even on space that takes no focus.
+    if (comboboxBindings.length)
+    {
+        const closeOutside = event =>
+        {
+            if (!container.isConnected)
+            {
+                document.removeEventListener('pointerdown', closeOutside, true);
+                return;
+            }
+            comboboxBindings.forEach(binding =>
+            {
+                if (!binding.combobox.contains(event.target)) binding.close();
+            });
+        };
+        document.addEventListener('pointerdown', closeOutside, true);
+    }
 
     const panelBody =
         container.closest(
