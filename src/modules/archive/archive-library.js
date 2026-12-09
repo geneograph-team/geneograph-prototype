@@ -1785,6 +1785,7 @@ function renderArchiveFileTableRow(
         <tr
           class="
             archive-table-file-row
+            ${secondaryLabel ? 'has-path' : ''}
             ${
                 detailSelected
                     ? 'selected-detail'

@@ -692,6 +692,10 @@
     gap: 3px;
 }
 
+/* Filtered Files only rows carry a folder path under the name (#628). */
+.archive-table tr.has-path > td { padding-block: 6px; }
+.archive-table tr.has-path .archive-name-copy { gap: var(--space-1); }
+
 .archive-name-copy strong,
 .archive-name-copy span {
     min-width: 0;
