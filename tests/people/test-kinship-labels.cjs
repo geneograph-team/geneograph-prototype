@@ -64,7 +64,7 @@ const map = context.buildPersonRelationshipMap('me', graph, lookup);
 const label = (id, language = 'en') => context.formatKinshipLabel(map.get(id), { lng: language });
 
 const expected = {
-    me: ['Self', 'Сам(а)'],
+    me: ['Self', 'Я'],
     wife: ['Spouse', 'Жена'],
     exwife: ['Stepmother', 'Мачеха'],
     bilwife: ['Distant relative', 'Дальний родственник'],

@@ -724,7 +724,7 @@
     "unlinkRelationship": "Удалить связь",
     "relationshipActions": "Действия со связью",
     "kinship": {
-      "self": "Сам(а)",
+      "self": "Я",
       "distant": "Дальний родственник",
       "partner": {
         "spouse": {
