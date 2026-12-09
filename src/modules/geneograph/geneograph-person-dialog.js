@@ -905,13 +905,8 @@ function saveGeneographPersonModalDraft(
 
     const values = {
         names: {
-            first:
-            enteredFirstName
-            || (
-                existing
-                    ? ''
-                    : 'Unknown'
-            ),
+            // Blank stays blank; cards show unknownPersonName in the current language.
+            first: enteredFirstName,
 
             middle:
             geneoPersonNameFieldValue(existing, 'middle', '#geneoPersonMiddleName').trim(),

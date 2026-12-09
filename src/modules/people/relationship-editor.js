@@ -777,8 +777,8 @@ function createPersonFromAddPersonModal(options = {}, additionalFacts = {}, date
 {
     const projectId = requireActiveProjectId();
     if (!projectId) return null;
-    const enteredFirstName = readAddPersonModalValue('#addPersonFirstName');
-    const firstName = enteredFirstName || 'Unknown';
+    // A blank name stays blank; views show unknownPersonName in the current language.
+    const firstName = readAddPersonModalValue('#addPersonFirstName');
     const lastName = readAddPersonModalValue('#addPersonLastName');
     const middleName = readAddPersonModalValue('#addPersonMiddleName');
     const maidenName = readAddPersonModalValue('#addPersonMaidenName');
