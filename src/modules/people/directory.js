@@ -110,26 +110,20 @@ const peopleFilterSchema =
     Object.freeze([
         Object.freeze({
             key: 'givenName',
-            get label() { return peopleText('filters.givenName'); },
+            get label() { return peopleText('editor.firstName'); },
             control: 'text',
-            layout: 'full',
             defaultValue: '',
             get placeholder() { return peopleText('filters.givenNamePlaceholder'); }
         }),
         Object.freeze({
             key: 'surnames',
-            get label() { return peopleText('common.surname'); },
+            get label() { return peopleText('editor.lastName'); },
             control: 'combobox',
             multiple: true,
-            layout: 'full',
             get placeholder() { return peopleText('filters.searchSurnames'); },
             searchOnly: true,
             getOptions: peopleSurnameFilterOptions
         }),
-        peopleEventPlaceFilterField('birthPlaceIds', 'birth', 'common.birthPlace', 'filters.searchBirthPlaces'),
-        peopleYearFilterField('birthYear', 'common.birthYear'),
-        peopleEventPlaceFilterField('deathPlaceIds', 'death', 'common.deathPlace', 'filters.searchDeathPlaces'),
-        peopleYearFilterField('deathYear', 'filters.deathYear'),
         Object.freeze({
             key: 'gender',
             get label() { return peopleText('common.gender'); },
@@ -185,9 +179,15 @@ const peopleFilterSchema =
                 })
             ])
         }),
+        peopleYearFilterField('birthYear', 'common.birthYear'),
+        peopleEventPlaceFilterField('birthPlaceIds', 'birth', 'common.birthPlace', 'filters.searchBirthPlaces'),
+        peopleYearFilterField('deathYear', 'filters.deathYear'),
+        peopleEventPlaceFilterField('deathPlaceIds', 'death', 'common.deathPlace', 'filters.searchDeathPlaces'),
         Object.freeze({
             key:
             'sourceLinks',
+
+            layout: 'full',
 
             get label() { return peopleText('common.sources'); },
 

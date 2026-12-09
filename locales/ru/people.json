@@ -169,7 +169,7 @@
     "applyColumns": "Применить столбцы",
     "filterPeopleTitle": "Фильтровать людей",
     "unknownBirthPlace": "Неизвестное место рождения",
-    "searchSurnames": "Поиск фамилий, в том числе девичьих",
+    "searchSurnames": "Поиск фамилий, включая девичьи",
     "searchBirthPlaces": "Поиск мест рождения",
     "livingStatus": "Жизненный статус",
     "any": "Любой",
@@ -223,12 +223,12 @@
       "meowbridge-places": "Люди и записи, связанные с Мяубриджем.",
       "born-before-1900": "Люди, родившиеся до 1900 года."
     },
-    "givenName": "Имя",
     "givenNamePlaceholder": "Содержит…",
     "unknownDeathPlace": "Неизвестное место смерти",
     "searchDeathPlaces": "Поиск мест смерти",
     "deathYear": "Год смерти",
-    "nameRequired": "Введите название фильтра."
+    "nameRequired": "Введите название фильтра.",
+    "filterName": "Название"
   },
   "profile": {
     "addFact": "Добавить факт",

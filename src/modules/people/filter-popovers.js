@@ -252,7 +252,7 @@ function openPeopleSavedViewModal({
             <div class="modal-body people-saved-view-body">
               <div class="people-saved-view-identity">
                 <div class="field">
-                  <label for="peopleSavedViewName">${escapeHtml(peopleText('common.name'))}</label>
+                  <label for="peopleSavedViewName">${escapeHtml(peopleText('filters.filterName'))}</label>
                   <input
                     id="peopleSavedViewName"
                     required
