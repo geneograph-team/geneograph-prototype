@@ -1284,6 +1284,9 @@ function renderProfileCompactTimeline(person, events)
               <span>${escapeHtml(peopleText('profile.timeline'))}</span>
             </span>
 
+            <button class="panel-action profile-connected-action" type="button" data-profile-timeline-add-fact aria-haspopup="dialog">
+              ${icon.plus}<span>${escapeHtml(peopleText('profile.addFact'))}</span>
+            </button>
           </h3>
 
           <div class="profile-compact-timeline-list">
@@ -1597,6 +1600,8 @@ function bindPeopleProfileControls(person)
     });
     main.querySelector('[data-profile-add-relative]')?.addEventListener('click', event =>
         openRelativePopover(event.currentTarget, person.id));
+    // Timeline's own Add fact always opens the general Additional facts editor (#613).
+    main.querySelector('[data-profile-timeline-add-fact]')?.addEventListener('click', () => openAddFactOverlay(person));
 }
 
 function openProfileFamilyMember(
