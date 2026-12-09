@@ -3,7 +3,8 @@ const defaultArchiveFileFilters =
         scope: 'all',
         fileType: 'all',
         connections: 'all',
-        sourceId: '',
+        sourceIds:
+          Object.freeze([]),
         personIds:
           Object.freeze([]),
         placeIds:
@@ -239,13 +240,13 @@ const archiveFileFilterSchema =
             defaultValue: Object.freeze([]), searchOnly: true, getOptions: archivePlaceFilterOptions
         }, 'places', { placeholder: 'searchPlaces' }),
         archiveFilterField({
-            key: 'documentYears', control: 'year-range', layout: 'full',
+            key: 'documentYears', control: 'year-range', layout: 'full', knownModes: true,
             defaultValue: Object.freeze({ mode: '', from: '', to: '' })
         }, 'documentDate'),
         archiveFilterField({
-            key: 'sourceId', control: 'combobox', multiple: false, layout: 'full',
-            defaultValue: '', searchOnly: true, getOptions: connectedSourceFilterOptions
-        }, 'source', { placeholder: 'searchSources' })
+            key: 'sourceIds', control: 'combobox', multiple: true, layout: 'full',
+            defaultValue: Object.freeze([]), searchOnly: true, getOptions: connectedSourceFilterOptions
+        }, 'sources', { placeholder: 'searchSources' })
     ]);
 
 const archiveSourceFilterSchema =
@@ -278,11 +279,14 @@ function archiveFileFiltersWithDefaults(
         state.archiveFileFilters
 )
 {
+    // A single sourceId (older links into the Archive) reads as one chosen source.
+    const { sourceId, ...rest } = filters || {};
     return cloneSharedFilterValues(
         archiveFileFilterSchema,
         {
             ...defaultArchiveFileFilters,
-            ...(filters || {})
+            ...(sourceId ? { sourceIds: [sourceId] } : {}),
+            ...rest
         }
     );
 }

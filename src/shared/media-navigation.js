@@ -53,7 +53,7 @@ function openAlbumsForPerson(personId)
     state.albumsView = 'all';
     state.activeAlbumId = null;
     resetAlbumsPage();
-    state.albumsFilters = { ...defaultAlbumFilters, personId };
+    state.albumsFilters = { ...defaultAlbumFilters, personIds: [personId] };
     state.albumsSearch = '';
     state.selectedPhotoIds = [];
     state.selectedPhotoId = getPhotosForPerson(personId)[0]?.id || null;

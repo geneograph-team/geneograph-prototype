@@ -185,11 +185,11 @@
       "places": "Places",
       "searchPlaces": "Search places",
       "documentDate": "Document date",
-      "source": "Source",
       "searchSources": "Search sources...",
       "sourceCategory": "Source category",
       "connectionStatus": "Connection status",
-      "favouriteSourcesOnly": "Favourite sources only"
+      "favouriteSourcesOnly": "Favourite sources only",
+      "sources": "Sources"
     },
     "options": {
       "allArchive": "All Archive",

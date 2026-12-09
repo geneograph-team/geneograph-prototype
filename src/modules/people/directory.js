@@ -1,293 +1,146 @@
 /* ---------- People filter configuration ---------- */
 
+const PEOPLE_FILTER_EMPTY_YEARS = Object.freeze({ mode: '', from: '', to: '' });
+
+// Saved filters made before a criterion existed load with that criterion at its default.
 const defaultPeopleFilters =
     Object.freeze({
-        surnames:
-          Object.freeze([]),
-
-        birthPlaceIds:
-          Object.freeze([]),
-        birthYear:
-          Object.freeze({
-              mode:
-              '',
-
-              from:
-              '',
-
-              to:
-              ''
-          }),
-
-        living:
-          'Any',
-
-        sourceLinks:
-          'all'
+        givenName: '',
+        surnames: Object.freeze([]),
+        birthPlaceIds: Object.freeze([]),
+        birthYear: PEOPLE_FILTER_EMPTY_YEARS,
+        deathPlaceIds: Object.freeze([]),
+        deathYear: PEOPLE_FILTER_EMPTY_YEARS,
+        gender: 'any',
+        living: 'Any',
+        sourceLinks: 'all'
     });
 
+// Surnames include maiden names, so one choice finds a person by either.
 function peopleSurnameFilterOptions()
 {
-    const values =
-        new Map();
-
-    getPeople(
-        currentProjectId()
-    )
-        .filter(person =>
-            person
-          && !person.deleted
-        )
+    const values = new Map();
+    getPeople(currentProjectId())
+        .filter(person => person && !person.deleted)
         .forEach(person =>
         {
-            const surname =
-                String(
-                    person.names?.last
-              || ''
-                ).trim();
-
-            if (!surname)
+            const seen = new Set();
+            for (const nameField of ['last', 'maiden'])
             {
-                return;
-            }
-
-            const key =
-                normalizeSharedFilterSearch(
-                    surname
-                );
-
-            const existing =
-                values.get(key);
-
-            if (existing)
-            {
-                existing.count += 1;
-                existing.records.push(person);
-            }
-            else
-            {
-                values.set(
-                    key,
-                    {
-                        value:
-                  surname,
-
-                        label:
-                  surname,
-                        recordKind: 'person', records: [person], nameField: 'last',
-
-                        count:
-                  1
-                    }
-                );
+                const surname = String(person.names?.[nameField] || '').trim();
+                const key = normalizeSharedFilterSearch(surname);
+                if (!surname || seen.has(key)) continue;
+                seen.add(key);
+                const existing = values.get(key);
+                if (existing)
+                {
+                    existing.count += 1;
+                    if (existing.nameField === nameField) existing.records.push(person);
+                }
+                else values.set(key, { value: surname, label: surname, recordKind: 'person', records: [person], nameField, count: 1 });
             }
         });
-
-    const collator =
-        new Intl.Collator(
-            i18nLanguage(),
-            {
-                sensitivity:
-              'base'
-            }
-        );
-
-    return [
-        ...values.values()
-    ].sort(
-        (left, right) =>
-            collator.compare(
-                left.label,
-                right.label
-            )
-    );
+    const collator = new Intl.Collator(i18nLanguage(), { sensitivity: 'base' });
+    return [...values.values()].sort((left, right) => collator.compare(left.label, right.label));
 }
 
-function peopleBirthPlaceFilterOptions()
+// Birth or death places in use, plus "Unknown … place" for people without one.
+function peopleEventPlaceFilterOptions(eventKey)
 {
-    const counts =
-        new Map();
-
+    const unknownLabel = peopleText(eventKey === 'death' ? 'filters.unknownDeathPlace' : 'filters.unknownBirthPlace');
+    const counts = new Map();
     let unknownCount = 0;
-
-    getPeople(
-        currentProjectId()
-    )
-        .filter(person =>
-            person
-          && !person.deleted
-        )
+    getPeople(currentProjectId())
+        .filter(person => person && !person.deleted)
         .forEach(person =>
         {
-            const placeId =
-                String(
-                    person.birth?.placeId
-              || ''
-                ).trim();
-
-            if (!placeId)
-            {
-                unknownCount += 1;
-                return;
-            }
-
-            counts.set(
-                placeId,
-                (
-                    counts.get(placeId)
-              || 0
-                ) + 1
-            );
+            const placeId = String(person[eventKey]?.placeId || '').trim();
+            if (!placeId) unknownCount += 1;
+            else counts.set(placeId, (counts.get(placeId) || 0) + 1);
         });
-
-    const options =
-        [
-            ...counts.entries()
-        ].map(
-            ([
-                placeId,
-                count
-            ]) =>
-            {
-                const place = getPlace(placeId);
-                const fallbackLabel = cleanEditFieldValue(getPlaceDisplay(placeId));
-                const displayLabel = peopleDisplayPlaceEvent(
-                    'place',
-                    place,
-                    'name',
-                    placeId,
-                    place?.name || fallbackLabel
-                ) || fallbackLabel;
-
-                return {
-                    value:
-                placeId,
-
-                    label:
-                displayLabel,
-                    recordKind: 'place', records: place ? [place] : [],
-
-                    keywords:
-                [
-                    fallbackLabel,
-                    ...(place
-                        ?.alternativeNames
-                    || [])
-                ].filter(Boolean),
-
-                    count
-                };
-            }
-        );
-
-    if (unknownCount)
+    const options = [...counts.entries()].map(([placeId, count]) =>
     {
-        options.push({
-            value:
-            SHARED_FILTER_UNKNOWN_VALUE,
+        const place = getPlace(placeId);
+        const fallbackLabel = cleanEditFieldValue(getPlaceDisplay(placeId));
+        const displayLabel = peopleDisplayPlaceEvent('place', place, 'name', placeId, place?.name || fallbackLabel)
+            || fallbackLabel;
+        return {
+            value: placeId,
+            label: displayLabel,
+            recordKind: 'place',
+            records: place ? [place] : [],
+            keywords: [fallbackLabel, ...(place?.alternativeNames || [])].filter(Boolean),
+            count
+        };
+    });
+    if (unknownCount)
+        options.push({ value: SHARED_FILTER_UNKNOWN_VALUE, label: unknownLabel, localize: true, count: unknownCount });
+    const collator = new Intl.Collator(i18nLanguage(), { sensitivity: 'base' });
+    return options.sort((left, right) => collator.compare(left.label, right.label));
+}
 
-            label:
-            peopleText('filters.unknownBirthPlace'),
+function peopleEventPlaceFilterField(key, eventKey, labelKey, placeholderKey)
+{
+    return Object.freeze({
+        key,
+        get label() { return peopleText(labelKey); },
+        control: 'combobox',
+        multiple: true,
+        layout: 'full',
+        get placeholder() { return peopleText(placeholderKey); },
+        searchOnly: true,
+        getPinnedOptions: () => peopleEventPlaceFilterOptions(eventKey)
+            .filter(option => option.value === SHARED_FILTER_UNKNOWN_VALUE),
+        getOptions: () => peopleEventPlaceFilterOptions(eventKey)
+    });
+}
 
-            localize:
-            true,
-
-            count:
-            unknownCount
-        });
-    }
-
-    const collator =
-        new Intl.Collator(
-            i18nLanguage(),
-            {
-                sensitivity:
-              'base'
-            }
-        );
-
-    return options.sort(
-        (left, right) =>
-            collator.compare(
-                left.localize ? peopleText('filters.unknownBirthPlace') : left.label,
-                right.localize ? peopleText('filters.unknownBirthPlace') : right.label
-            )
-    );
+function peopleYearFilterField(key, labelKey)
+{
+    return Object.freeze({
+        key,
+        get label() { return peopleText(labelKey); },
+        control: 'year-range',
+        layout: 'full',
+        defaultValue: PEOPLE_FILTER_EMPTY_YEARS
+    });
 }
 
 const peopleFilterSchema =
     Object.freeze([
         Object.freeze({
-            key:
-            'surnames',
-
+            key: 'givenName',
+            get label() { return peopleText('filters.givenName'); },
+            control: 'text',
+            layout: 'full',
+            defaultValue: '',
+            get placeholder() { return peopleText('filters.givenNamePlaceholder'); }
+        }),
+        Object.freeze({
+            key: 'surnames',
             get label() { return peopleText('common.surname'); },
-
-            control:
-            'combobox',
-
-            multiple:
-            true,
-
-            layout:
-            'full',
-
+            control: 'combobox',
+            multiple: true,
+            layout: 'full',
             get placeholder() { return peopleText('filters.searchSurnames'); },
-
             searchOnly: true,
-
-            getOptions:
-            peopleSurnameFilterOptions
+            getOptions: peopleSurnameFilterOptions
         }),
-
+        peopleEventPlaceFilterField('birthPlaceIds', 'birth', 'common.birthPlace', 'filters.searchBirthPlaces'),
+        peopleYearFilterField('birthYear', 'common.birthYear'),
+        peopleEventPlaceFilterField('deathPlaceIds', 'death', 'common.deathPlace', 'filters.searchDeathPlaces'),
+        peopleYearFilterField('deathYear', 'filters.deathYear'),
         Object.freeze({
-            key:
-            'birthPlaceIds',
-
-            get label() { return peopleText('common.birthPlace'); },
-
-            control:
-            'combobox',
-
-            multiple:
-            true,
-
-            layout:
-            'full',
-
-            get placeholder() { return peopleText('filters.searchBirthPlaces'); },
-
-            searchOnly: true,
-            getPinnedOptions: () => peopleBirthPlaceFilterOptions()
-                .filter(option => option.value === SHARED_FILTER_UNKNOWN_VALUE),
-
-            getOptions:
-            peopleBirthPlaceFilterOptions
-        }),
-
-        Object.freeze({
-            key:
-            'birthYear',
-
-            get label() { return peopleText('common.birthYear'); },
-
-            control:
-            'year-range',
-
-            layout:
-            'full',
-
-            defaultValue:
-            Object.freeze({
-                mode:
-                '',
-
-                from:
-                '',
-
-                to:
-                ''
-            })
+            key: 'gender',
+            get label() { return peopleText('common.gender'); },
+            control: 'select',
+            defaultValue: 'any',
+            options: Object.freeze([
+                Object.freeze({ value: 'any', get label() { return peopleText('filters.any'); } }),
+                Object.freeze({ value: 'male', get label() { return peopleText('common.male'); } }),
+                Object.freeze({ value: 'female', get label() { return peopleText('common.female'); } }),
+                Object.freeze({ value: 'unknown', get label() { return peopleText('common.unknown'); } })
+            ])
         }),
         Object.freeze({
             key:
@@ -601,6 +454,13 @@ function peopleDirectoryContext(projectId = currentProjectId())
                 first: peopleDisplayPersonSegment(person, 'first', person.names?.first || '') || baseRecord.first,
                 birthPlace: displayBirthPlace,
                 birthFact: person.birth,
+                deathFact: person.death,
+                deathPlaceId: person.death?.placeId || '',
+                maiden: person.names?.maiden || '',
+                gender: person.gender || 'unknown',
+                givenNameText: normalizeSharedFilterSearch([person.names?.first, person.names?.middle,
+                    peopleDisplayPersonSegment(person, 'first', ''), peopleDisplayPersonSegment(person, 'middle', '')]
+                    .filter(Boolean).join(' ')),
                 sourceCount: sourceIdsByPerson.get(person.id)?.size || 0
             };
             const sourceStatus = getPeopleSourceStatus(record);
@@ -1035,58 +895,32 @@ function peopleRecordsMatchingFilters(
             )
         );
 
-    const selectedBirthPlaceIds =
-        new Set(
-            normalized.birthPlaceIds
-        );
+    const selectedBirthPlaceIds = new Set(normalized.birthPlaceIds);
+    const selectedDeathPlaceIds = new Set(normalized.deathPlaceIds);
+    const placeMatches = (selected, placeId) =>
+        !selected.size || selected.has(placeId || SHARED_FILTER_UNKNOWN_VALUE);
+    const givenName = normalizeSharedFilterSearch(normalized.givenName);
 
     const tokens = personSearchTokens(searchQuery);
 
     const filterBirth = Boolean(normalized.birthYear.mode && normalized.birthYear.from);
+    const filterDeath = Boolean(normalized.deathYear.mode && normalized.deathYear.from);
 
     return records.filter(person =>
     {
-        if (
-            selectedSurnames.size
-          && !selectedSurnames.has(
-              normalizeSharedFilterSearch(
-                  person.surname
-              )
-          )
-        )
-        {
+        if (givenName && !String(person.givenNameText || normalizeSharedFilterSearch(person.first)).includes(givenName))
             return false;
-        }
 
-        if (
-            selectedBirthPlaceIds.size
-        )
-        {
-            const hasKnownPlace =
-                Boolean(
-                    person.birthPlaceId
-                );
+        // A surname choice matches the current surname or the maiden name.
+        if (selectedSurnames.size
+            && !selectedSurnames.has(normalizeSharedFilterSearch(person.surname))
+            && !selectedSurnames.has(normalizeSharedFilterSearch(person.maiden ?? getPerson(person.id)?.names?.maiden)))
+            return false;
 
-            const matchesKnownPlace =
-                hasKnownPlace
-            && selectedBirthPlaceIds.has(
-                person.birthPlaceId
-            );
-
-            const matchesUnknownPlace =
-                !hasKnownPlace
-            && selectedBirthPlaceIds.has(
-                SHARED_FILTER_UNKNOWN_VALUE
-            );
-
-            if (
-                !matchesKnownPlace
-            && !matchesUnknownPlace
-            )
-            {
-                return false;
-            }
-        }
+        if (!placeMatches(selectedBirthPlaceIds, person.birthPlaceId)) return false;
+        if (!placeMatches(selectedDeathPlaceIds,
+            Object.hasOwn(person, 'deathPlaceId') ? person.deathPlaceId : getPerson(person.id)?.death?.placeId))
+            return false;
 
         if (
             filterBirth
@@ -1098,6 +932,14 @@ function peopleRecordsMatchingFilters(
         {
             return false;
         }
+
+        if (filterDeath && !genealogyDateMatchesYearFilter(
+            Object.hasOwn(person, 'deathFact') ? person.deathFact : getPerson(person.id)?.death, normalized.deathYear))
+            return false;
+
+        if (normalized.gender !== 'any'
+            && (person.gender ?? getPerson(person.id)?.gender ?? 'unknown') !== normalized.gender)
+            return false;
 
         if (
             normalized.living !== 'Any'
@@ -1698,23 +1540,14 @@ function renderPeopleActiveFilters()
         return '';
     }
 
-    const filterLabelMap = {
-        surnames: peopleText('common.surname'),
-        birthPlaceIds: peopleText('common.birthPlace'),
-        birthYear: peopleText('common.birthYear'),
-        living: peopleText('filters.livingStatus'),
-        sourceLinks: peopleText('common.sources')
-    };
-
     const chips = activePeopleFilterEntries()
-        .map(([key, label, value]) =>
+        .map(([key, displayLabel, value]) =>
         {
-            const displayLabel = filterLabelMap[key] || label;
             return `
           <span class="filter-chip active-filter-chip">
             <span class="active-filter-chip-copy">
               <strong>${escapeHtml(displayLabel)}:</strong>
-              ${['surnames', 'birthPlaceIds'].includes(key)
+              ${['givenName', 'surnames', 'birthPlaceIds', 'deathPlaceIds'].includes(key)
                     ? `<span data-user-content>${escapeHtml(value)}</span>`
                     : escapeHtml(value)}
             </span>

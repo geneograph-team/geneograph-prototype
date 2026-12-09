@@ -1441,22 +1441,15 @@ function bindNotesBrowserControls()
                 'click',
                 () =>
                 {
-                    const key =
-                        button.dataset
-                            .clearNotesFilter;
-
-                    if (
-                        !state.notesFilters
-                || !(key in state.notesFilters)
-                    )
-                    {
-                        return;
-                    }
-
-                    state.notesFilters[key] =
-                        notesFilterSchema.find(definition => definition.key === key)
-                            ?.control === 'boolean' ? false : '';
-
+                    const key = button.dataset.clearNotesFilter;
+                    const value = button.dataset.clearNotesFilterValue;
+                    const definition = notesFilterSchema.find(item => item.key === key);
+                    if (!definition) return;
+                    const filters = notesFiltersWithDefaults();
+                    filters[key] = definition.multiple && value
+                        ? filters[key].filter(item => item !== value)
+                        : cloneSharedFilterValues([definition], {})[key];
+                    state.notesFilters = filters;
                     renderNotes();
                 }
             );

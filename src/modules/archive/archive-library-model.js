@@ -321,6 +321,9 @@ function archiveDocumentYearMatches(
             value
         );
 
+    if (range.mode === 'known' || range.mode === 'unknown')
+        return Boolean(archiveDocumentYearInterval(file)) === (range.mode === 'known');
+
     if (!range.mode)
     {
         return true;
@@ -402,11 +405,9 @@ function archiveFileMatchesFilters(
     personTokens = personSearchTokens(query)
 )
 {
-    if (
-        filters.sourceId
-        && !archiveFilesForSource(filters.sourceId)
-            .some(linkedFile => linkedFile.id === file.id)
-    )
+    if (filters.sourceIds?.length
+        && !filters.sourceIds.some(sourceId => archiveFilesForSource(sourceId)
+            .some(linkedFile => linkedFile.id === file.id)))
     {
         return false;
     }

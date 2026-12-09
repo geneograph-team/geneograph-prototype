@@ -2727,7 +2727,7 @@ function renderArchiveActiveFilterbar()
                   class="
                     active-filter-chip-copy
                   "
-                  ${['personIds', 'placeIds', 'sourceId', 'sourceTarget'].includes(filter.key) ? 'data-user-content' : ''}>
+                  ${['personIds', 'placeIds', 'sourceIds', 'sourceTarget'].includes(filter.key) ? 'data-user-content' : ''}>
 
                   ${escapeHtml(
                         filter.label

@@ -140,6 +140,15 @@ function albumViewScopePhotos()
     return photos;
 }
 
+// "Known date" keeps photos with a known date, as before; a year range matches overlapping dates.
+function albumsPhotoMatchesDateFilter(photo, range)
+{
+    const date = photoDateModel(photo);
+    if (range.mode === 'known') return date.state === 'known';
+    if (range.mode === 'unknown') return date.state !== 'known';
+    return date.state === 'known' && genealogyDateMatchesYearFilter(date, range);
+}
+
 function filteredAlbumPhotosWithDiagnosticsBody()
 {
     let photos = albumViewScopePhotos();
@@ -158,106 +167,36 @@ function filteredAlbumPhotosWithDiagnosticsBody()
         photos = photos.filter(photo => photoMatchesSearch(photo, query, tokens, prepare));
     }
 
-    const filters =
-        state.albumsFilters
-        || defaultAlbumFilters;
+    const filters = albumsFiltersWithDefaults(state.albumsFilters);
     if (filters.sourceId)
     {
         const linkedPhotoIds = new Set(
-            archiveSourceConnectionRecords(
-                archiveSourceById(filters.sourceId),
-                'photo'
-            ).map(photo => photo.id)
-        );
-
+            archiveSourceConnectionRecords(archiveSourceById(filters.sourceId), 'photo').map(photo => photo.id));
+        photos = photos.filter(photo => linkedPhotoIds.has(photo.id));
+    }
+    // Any of the chosen people; "none" keeps photos with nobody tagged.
+    if (filters.personIds.length)
+    {
+        const personIds = new Set(filters.personIds);
         photos = photos.filter(photo =>
-            linkedPhotoIds.has(photo.id)
-        );
+        {
+            const tagged = photo.personIds || [];
+            return tagged.length ? tagged.some(id => personIds.has(id)) : personIds.has('none');
+        });
     }
-    if (
-        filters.personId === 'none'
-    )
+    if (filters.placeId === 'none')
+        photos = photos.filter(photo => !photo.placeId && !photo.placeText);
+    else if (filters.placeId)
+        photos = photos.filter(photo => photo.placeId === filters.placeId);
+    if (filters.albumIds.length)
     {
-        photos =
-            photos.filter(
-                photo =>
-                    !(
-                        photo.personIds || []
-                    ).length
-            );
+        const albumIds = new Set(filters.albumIds);
+        photos = photos.filter(photo => (photo.albumIds || []).some(id => albumIds.has(id)));
     }
-    else if (
-        filters.personId
-    )
-    {
-        photos =
-            photos.filter(
-                photo =>
-                    (
-                        photo.personIds || []
-                    ).includes(
-                        filters.personId
-                    )
-            );
-    }
-
-    if (
-        filters.placeId === 'none'
-    )
-    {
-        photos =
-            photos.filter(
-                photo =>
-                    !photo.placeId
-              && !photo.placeText
-            );
-    }
-    else if (
-        filters.placeId
-    )
-    {
-        photos =
-            photos.filter(
-                photo =>
-                    photo.placeId
-                === filters.placeId
-            );
-    }
-
-    if (
-        filters.favouriteOnly
-    )
-    {
-        photos =
-            photos.filter(
-                photo =>
-                    photo.favorite
-            );
-    }
-
-    if (
-        filters.dateRange
-          === 'dated'
-    )
-    {
-        photos =
-            photos.filter(
-                photo =>
-                    photoDateModel(photo).state === 'known'
-            );
-    }
-
-    if (
-        filters.dateRange
-          === 'unknown'
-    )
-    {
-        photos =
-            photos.filter(
-                photo =>
-                    photoDateModel(photo).state !== 'known'
-            );
-    }
+    if (filters.favouriteOnly)
+        photos = photos.filter(photo => photo.favorite);
+    if (filters.date.mode)
+        photos = photos.filter(photo => albumsPhotoMatchesDateFilter(photo, filters.date));
     return appSortRecords(photos, {
         field:
           state.albumsSort,

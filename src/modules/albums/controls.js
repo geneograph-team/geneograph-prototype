@@ -524,8 +524,8 @@ function bindAlbumsControls(photos)
                 () =>
                 {
                     removeAlbumFilter(
-                        button.dataset
-                            .albumsRemoveFilter
+                        button.dataset.albumsRemoveFilter,
+                        button.dataset.albumsRemoveFilterValue
                     );
                 }
             );

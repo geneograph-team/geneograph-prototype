@@ -44,7 +44,9 @@ function normalizeSharedFilterYearRange(
         [
             'before',
             'after',
-            'between'
+            'between',
+            'known',
+            'unknown'
         ].includes(requestedMode)
             ? requestedMode
             : '';
@@ -62,6 +64,23 @@ function normalizeSharedFilterYearRange(
               source.to ?? ''
           ).trim()
     };
+}
+
+// "Known date" and "Unknown date" (fields with knownModes) need no year.
+function sharedFilterYearModeNeedsYear(mode)
+{
+    return ['before', 'after', 'between'].includes(mode);
+}
+
+// Whether a whole year falls in a Before / After / Between range.
+function sharedFilterYearMatches(year, value)
+{
+    const range = normalizeSharedFilterYearRange(value);
+    if (!sharedFilterYearModeNeedsYear(range.mode) || sharedFilterYearRangeError(range)) return true;
+    const from = Number(range.from);
+    if (range.mode === 'before') return year < from;
+    if (range.mode === 'after') return year > from;
+    return year >= from && year <= Number(range.to);
 }
 
 function sharedFilterYearNumber(
@@ -100,7 +119,7 @@ function sharedFilterYearRangeError(
             value
         );
 
-    if (!range.mode)
+    if (!sharedFilterYearModeNeedsYear(range.mode))
     {
         return '';
     }
@@ -174,6 +193,8 @@ function sharedFilterYearRangeLabel(
         }`;
     }
 
+    if (range.mode === 'known') return sharedFilterText('knownDate');
+    if (range.mode === 'unknown') return sharedFilterText('unknownDate');
     return '';
 }
 
@@ -374,6 +395,8 @@ function sharedFilterValueIsActive(
         return Boolean(value);
     }
 
+    if (definition.control === 'text') return Boolean(String(value ?? '').trim());
+
     return (
         String(value ?? '')
         !== String(
@@ -455,6 +478,7 @@ function sharedFilterDisplayValue(
             value
         );
     }
+    if (definition?.control === 'text') return String(value ?? '').trim();
     if (
         definition?.multiple
     )
@@ -665,6 +689,11 @@ function renderSharedFilterFields({
 
                 const isBetween =
                     range.mode === 'between';
+                const needsYear = sharedFilterYearModeNeedsYear(range.mode);
+                const knownOption = mode => definition.knownModes
+                    ? `<option value="${mode}" ${range.mode === mode ? 'selected' : ''}>${escapeHtml(
+                        sharedFilterText(mode === 'known' ? 'knownDate' : 'unknownDate'))}</option>`
+                    : '';
 
                 const error =
                     sharedFilterYearRangeError(
@@ -697,7 +726,7 @@ function renderSharedFilterFields({
                   <div
                     class="
                       shared-filter-year-controls
-                      ${range.mode ? '' : 'is-empty'}
+                      ${needsYear ? '' : 'is-empty'}
                       ${isBetween ? 'is-between' : ''}
                     "
                     data-shared-filter-year-controls>
@@ -713,9 +742,11 @@ function renderSharedFilterFields({
                           ${range.mode ? '' : 'selected'}>
 
                           ${escapeHtml(
-                                sharedFilterText('anyYear')
+                                sharedFilterText(definition.knownModes ? 'anyDate' : 'anyYear')
                             )}
                         </option>
+                        ${knownOption('known')}
+                        ${knownOption('unknown')}
 
                         <option
                           value="before"
@@ -768,7 +799,7 @@ function renderSharedFilterFields({
                     <label
                       class="shared-filter-year-input-shell"
                       data-shared-filter-year-from-shell
-                      ${range.mode ? '' : 'hidden'}>
+                      ${needsYear ? '' : 'hidden'}>
 
                       <span
                         class="shared-filter-visually-hidden"
@@ -837,6 +868,20 @@ function renderSharedFilterFields({
               </div>
             `;
             }
+            // Free text, such as "Given name contains".
+            if (definition.control === 'text')
+            {
+                return `<div class="${fieldClass}">
+                <label for="${escapeHtml(fieldId)}">${escapeHtml(definition.label)}</label>
+                <div class="shared-filter-combobox-input is-search-only">
+                  ${icon.search}
+                  <input id="${escapeHtml(fieldId)}" type="text" autocomplete="off" maxlength="120"
+                    placeholder="${escapeHtml(definition.placeholder || '')}"
+                    value="${escapeHtml(normalized[definition.key] || '')}"
+                    data-shared-filter-text="${escapeHtml(definition.key)}">
+                </div>
+              </div>`;
+            }
             if (
                 definition.control === 'boolean'
             )
@@ -848,14 +893,9 @@ function renderSharedFilterFields({
                   shared-filter-boolean-field
                 ">
 
-                <span
-                  class="
-                    shared-filter-boolean-title
-                  ">
-                  ${escapeHtml(
-                        definition.label
-                    )}
-                </span>
+                ${definition.checkboxLabel && definition.checkboxLabel !== definition.label
+                    ? `<span class="shared-filter-boolean-title">${escapeHtml(definition.label)}</span>`
+                    : ''}
 
                 <label
                   class="

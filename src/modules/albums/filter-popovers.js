@@ -1,27 +1,30 @@
 function renderAlbumsActiveFilterbar()
 {
-    const filters = state.albumsFilters || defaultAlbumFilters;
-    // [key, label, authored record label]
+    const filters = albumsFiltersWithDefaults(state.albumsFilters);
+    // [key, label, authored record label, value] — a multiple field gives one chip per value.
     const chips = [];
     if (filters.sourceId)
         chips.push(['sourceId', rpRecordPickerLabel('source', archiveSourceById(filters.sourceId)) || albumsText('filters.source'), true]);
-    if (filters.personId)
-        chips.push(['personId', filters.personId === 'none'
-            ? albumsText('filters.noPeopleTagged')
-            : rpRecordPickerLabel('person', getPerson(filters.personId)) || getPersonDisplayName(filters.personId), filters.personId !== 'none']);
+    filters.personIds.forEach(personId => chips.push(['personIds', personId === 'none'
+        ? albumsText('filters.noPeopleTagged')
+        : rpRecordPickerLabel('person', getPerson(personId)) || getPersonDisplayName(personId), personId !== 'none', personId]));
     if (filters.placeId)
         chips.push(['placeId', filters.placeId === 'none'
             ? albumsText('filters.noKnownPlace')
             : rpRecordPickerLabel('place', getPlace(filters.placeId)) || getPlaceDisplay(filters.placeId), filters.placeId !== 'none']);
-    if (filters.dateRange)
-        chips.push(['dateRange', albumsText(filters.dateRange === 'dated' ? 'filters.knownDate' : 'filters.unknownDate'), false]);
+    if (filters.date.mode)
+        chips.push(['date', sharedFilterYearRangeLabel(filters.date), false]);
+    filters.albumIds.forEach(albumId => chips.push(['albumIds',
+        albumDisplayField(getProjectAlbums(currentProjectId()).find(album => album.id === albumId), 'name') || getAlbumName(albumId),
+        true, albumId]));
     if (filters.favouriteOnly)
         chips.push(['favouriteOnly', albumsText('filters.favouritesOnly'), false]);
     if (!chips.length) return '';
 
-    const chipMarkup = chips.map(([key, label, authored]) => `<span class="filter-chip active-filter-chip">
+    const chipMarkup = chips.map(([key, label, authored, value = '']) => `<span class="filter-chip active-filter-chip">
             <span class="active-filter-chip-copy"${authored ? ' data-user-content' : ''}>${escapeHtml(label)}</span>
             <button class="active-filter-chip-remove" type="button" data-albums-remove-filter="${escapeHtml(key)}"
+              data-albums-remove-filter-value="${escapeHtml(value)}"
               aria-label="${escapeHtml(sharedFilterRemoveValueLabel(label))}" title="${escapeHtml(albumsText('filters.remove'))}">${icon.close}</button>
           </span>`).join('');
 
@@ -54,34 +57,16 @@ function openAlbumsFilterModal(anchor)
     });
 }
 
-function removeAlbumFilter(
-    key
-)
+// Removes one chip: a single value of a multiple field, otherwise the whole field.
+function removeAlbumFilter(key, value = '')
 {
-    const definition =
-        sharedFilterDefinitionByKey(
-            albumsFilterSchema,
-            key
-        );
-
-    if (!definition)
-    {
-        return;
-    }
-
-    const filters =
-        albumsFiltersWithDefaults();
-
-    filters[key] =
-        definition.control
-          === 'boolean'
-            ? false
-            : definition.defaultValue
-              ?? '';
-
-    state.albumsFilters =
-        filters;
-
+    const definition = sharedFilterDefinitionByKey(albumsFilterSchema, key);
+    if (!definition) return;
+    const filters = albumsFiltersWithDefaults();
+    filters[key] = definition.multiple && value
+        ? filters[key].filter(item => item !== value)
+        : cloneSharedFilterValues([definition], {})[key];
+    state.albumsFilters = filters;
     resetAlbumsPage();
     albumsAction('filter', renderAlbums);
 }

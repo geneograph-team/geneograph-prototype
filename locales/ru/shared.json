@@ -536,7 +536,10 @@
     "optionsAvailable_few": "{{count}} варианта",
     "optionsAvailable_many": "{{count}} вариантов",
     "resetFilters": "Сбросить фильтры",
-    "applyFilters": "Применить фильтры"
+    "applyFilters": "Применить фильтры",
+    "anyDate": "Любая дата",
+    "knownDate": "Дата известна",
+    "unknownDate": "Дата неизвестна"
   },
   "sort": {
     "toggleSection": "Свернуть или развернуть раздел",

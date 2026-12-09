@@ -3194,7 +3194,7 @@ function openSourceConnectedItems(sourceId, entityType)
             search: '',
             fileFilters: {
                 ...defaultArchiveFileFilters,
-                sourceId: source.id
+                sourceIds: [source.id]
             },
             filterPresentation: 'flat',
             filterScopeFolderId: null,

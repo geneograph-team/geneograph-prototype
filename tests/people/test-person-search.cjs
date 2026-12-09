@@ -38,7 +38,8 @@ const deps = {
     getPeople: id => people.filter(person => person.projectId === id),
     currentFamilyTreeProjectId: () => 'p1', treeRecentPeople: () => [luna],
     connectPersonName: person => [person.names.first, person.names.middle, person.names.last].filter(Boolean).join(' '),
-    peopleFiltersWithDefaults: filters => ({ surnames: [], birthPlaceIds: [], birthYear: {}, living: 'Any', sourceLinks: 'all', ...filters }),
+    peopleFiltersWithDefaults: filters => ({ givenName: '', surnames: [], birthPlaceIds: [], birthYear: {}, deathPlaceIds: [],
+        deathYear: {}, gender: 'any', living: 'Any', sourceLinks: 'all', ...filters }),
     normalizeSharedFilterSearch: value => String(value || '').toLowerCase(),
     getPeopleSourceStatus: () => '1 source linked', getPeopleSourceCount: () => 1,
     SHARED_FILTER_UNKNOWN_VALUE: '__unknown__'
@@ -69,7 +70,9 @@ assert.deepEqual(api.treePersonPickerResults('Lu Former').map(person => person.i
 assert.deepEqual(api.treePersonPickerResults('  ').map(person => person.id), ['luna']);
 const directory = people.filter(person => person.projectId === 'p1' && !person.deleted).map(person => ({
     id: person.id, surname: person.names.last, name: deps.connectPersonName(person),
-    living: 'Deceased', birthPlace: 'London',
+    living: 'Deceased', birthPlace: 'London', maiden: person.names.maiden || '',
+    gender: person.id === 'luna' ? 'female' : 'unknown', deathPlaceId: person.id === 'luna' ? 'place-london' : '',
+    givenNameText: [person.names.first, person.names.middle].filter(Boolean).join(' ').toLowerCase(),
     personSearchText: api.personSearchHaystack(person, ['London', 'Deceased', '1 source linked'])
 }));
 assert.deepEqual(api.peopleRecordsMatchingFilters(directory, {}, 'Pu Lu Ma').map(row => row.id), ['luna']);
@@ -79,6 +82,14 @@ assert.deepEqual(api.peopleRecordsMatchingFilters(directory, {}, 'Lu Former').ma
 assert.deepEqual(api.peopleRecordsMatchingFilters(directory, {}, 'Lu 1 source').map(row => row.id), ['luna', 'other']);
 assert.deepEqual(api.peopleRecordsMatchingFilters(directory, { surnames: ['Smith'] }, 'Lu Ma Pu'), []);
 assert.equal(api.peopleRecordsMatchingFilters(directory, {}, ' ').length, directory.length);
+// #740 criteria: given name contains, surname also matches the maiden name, gender, unknown death place.
+const ids = filters => api.peopleRecordsMatchingFilters(directory, filters, '').map(row => row.id);
+assert.deepEqual(ids({ givenName: 'mab' }), ['luna', 'other']);
+assert.deepEqual(ids({ surnames: ['Whiskerfield'] }), ['luna']);
+assert.deepEqual(ids({ surnames: ['Purrington'] }), ['luna', 'other2']);
+assert.deepEqual(ids({ gender: 'female' }), ['luna']);
+assert.deepEqual(ids({ deathPlaceIds: ['place-london'] }), ['luna']);
+assert.equal(ids({ deathPlaceIds: ['__unknown__'] }).includes('luna'), false);
 const large = Array.from({ length: 6500 }, (_, index) => api.personSearchHaystack({
     names: { first: 'Person', middle: 'Middle', last: 'Family ' + index }
 }));

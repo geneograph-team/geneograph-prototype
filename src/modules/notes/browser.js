@@ -769,9 +769,11 @@ function noteBrowserMetadata(
 }
 
 const defaultNotesFilters = Object.freeze({
-    personId: '',
-    placeId: '',
+    personIds: Object.freeze([]),
+    placeIds: Object.freeze([]),
     sourceId: '',
+    edited: Object.freeze({ mode: '', from: '', to: '' }),
+    collectionIds: Object.freeze([]),
     hasNotes: false,
     hasPhotos: false,
     hasFiles: false,
@@ -808,16 +810,27 @@ const notesFilterField = (definition, placeholder = '') => Object.freeze({
     ...(placeholder ? { get placeholder() { return notesText(`filters.fields.${placeholder}`); } } : {})
 });
 
+function notesCollectionFilterOptions()
+{
+    return getProjectNoteCollections(currentProjectId())
+        .map(collection => ({ value: collection.id, label: noteCollectionDisplayName(collection), keywords: [collection.name] }))
+        .sort((left, right) => left.label.localeCompare(right.label, i18nLanguage()));
+}
+
 const notesFilterSchema = Object.freeze([
-    notesFilterField({ key: 'personId', control: 'combobox', multiple: false, personSearch: true,
-        layout: 'full', defaultValue: '', searchOnly: true,
+    notesFilterField({ key: 'personIds', control: 'combobox', multiple: true, personSearch: true,
+        layout: 'full', searchOnly: true,
         getOptions: () => notesFilterEntityOptions('person') }, 'searchPeople'),
-    notesFilterField({ key: 'placeId', control: 'combobox', multiple: false,
-        layout: 'full', defaultValue: '', searchOnly: true,
+    notesFilterField({ key: 'placeIds', control: 'combobox', multiple: true,
+        layout: 'full', searchOnly: true,
         getOptions: () => notesFilterEntityOptions('place') }, 'searchPlaces'),
     notesFilterField({ key: 'sourceId', control: 'combobox', multiple: false,
         layout: 'full', defaultValue: '', searchOnly: true,
         getOptions: connectedSourceFilterOptions }, 'searchSources'),
+    notesFilterField({ key: 'edited', control: 'year-range', layout: 'full',
+        defaultValue: Object.freeze({ mode: '', from: '', to: '' }) }),
+    notesFilterField({ key: 'collectionIds', control: 'combobox', multiple: true,
+        layout: 'full', searchOnly: true, getOptions: notesCollectionFilterOptions }, 'searchCollections'),
     notesFilterField({ key: 'hasNotes', control: 'boolean', defaultValue: false }),
     notesFilterField({ key: 'hasPhotos', control: 'boolean', defaultValue: false }),
     notesFilterField({ key: 'hasFiles', control: 'boolean', defaultValue: false }),
@@ -825,29 +838,31 @@ const notesFilterSchema = Object.freeze([
     notesFilterField({ key: 'noCollections', control: 'boolean', defaultValue: false })
 ]);
 
+// Older filters with a single personId or placeId read as one chosen record.
 function notesFiltersWithDefaults(filters = state.notesFilters)
 {
+    const { personId, placeId, ...rest } = filters || {};
     return cloneSharedFilterValues(notesFilterSchema, {
         ...defaultNotesFilters,
-        ...(filters || {})
+        ...(personId ? { personIds: [personId] } : {}),
+        ...(placeId ? { placeIds: [placeId] } : {}),
+        ...rest
     });
 }
 
+const notesAnyOf = (selected, values) => !selected.length || (values || []).some(value => selected.includes(value));
+
+// Each field narrows the list; a multiple field matches any of its values.
 function noteMatchesNotesFilters(note, filters, projectId)
 {
-    if (filters.personId && !(note.linkedPersonIds || []).includes(filters.personId))
+    if (!notesAnyOf(filters.personIds, note.linkedPersonIds)) return false;
+    if (!notesAnyOf(filters.placeIds, note.linkedPlaceIds)) return false;
+    if (!notesAnyOf(filters.collectionIds, note.collectionIds)) return false;
+    if (filters.sourceId && !sourceIdsForTarget('note', note.id, projectId).includes(filters.sourceId)) return false;
+    if (filters.edited.mode)
     {
-        return false;
-    }
-
-    if (filters.placeId && !(note.linkedPlaceIds || []).includes(filters.placeId))
-    {
-        return false;
-    }
-
-    if (filters.sourceId && !sourceIdsForTarget('note', note.id, projectId).includes(filters.sourceId))
-    {
-        return false;
+        const year = new Date(note.updatedAt || note.createdAt || '').getFullYear();
+        if (!Number.isInteger(year) || !sharedFilterYearMatches(year, filters.edited)) return false;
     }
 
     return !(
@@ -861,26 +876,30 @@ function noteMatchesNotesFilters(note, filters, projectId)
 
 function notesFilterCount()
 {
-    return Object.values(notesFiltersWithDefaults()).filter(Boolean).length;
+    return notesActiveFilterDescriptors().length;
 }
 
+// One chip per active value; a multiple field gives one chip per chosen record.
 function notesActiveFilterDescriptors()
 {
     const filters = notesFiltersWithDefaults();
-
     return notesFilterSchema
-        .filter(definition => Boolean(filters[definition.key]))
-        .map(definition => {
-            const value = filters[definition.key];
-            const option = definition.control === 'combobox'
-                ? sharedFilterOptions(definition).find(item => item.value === value)
-                : null;
-
-            return {
-                key: definition.key,
-                authored: Boolean(option),
-                label: option ? sharedFilterOptionDisplayLabel(definition, option) : definition.label
-            };
+        .filter(definition => sharedFilterValueIsActive(definition, filters[definition.key]))
+        .flatMap(definition =>
+        {
+            if (definition.control === 'year-range')
+                return [{ key: definition.key, value: '', authored: false,
+                    label: `${definition.label}: ${sharedFilterYearRangeLabel(filters[definition.key])}` }];
+            if (definition.control !== 'combobox')
+                return [{ key: definition.key, value: '', authored: false, label: definition.label }];
+            const values = definition.multiple ? filters[definition.key] : [filters[definition.key]];
+            const options = sharedFilterOptions(definition);
+            return values.map(value =>
+            {
+                const option = options.find(item => item.value === value);
+                return { key: definition.key, value, authored: true,
+                    label: option ? sharedFilterOptionDisplayLabel(definition, option) : definition.label };
+            });
         });
 }
 
@@ -907,6 +926,7 @@ function renderNotesActiveFilters()
                 data-clear-notes-filter="${escapeHtml(
                     filter.key
                 )}"
+                data-clear-notes-filter-value="${escapeHtml(filter.value)}"
                 aria-label="${escapeHtml(filter.authored
                     ? sharedFilterRemoveValueLabel(filter.label) : notesText('filters.removeNamed', { label: filter.label }))}">
                 ${filter.authored

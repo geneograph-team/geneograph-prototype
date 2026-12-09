@@ -379,7 +379,7 @@ function openPeopleSavedViewModal({
             if (!submittedName)
             {
                 setPeopleSavedViewModalError(
-                    'Enter a filter name.',
+                    peopleText('filters.nameRequired'),
                     '#peopleSavedViewName'
                 );
 

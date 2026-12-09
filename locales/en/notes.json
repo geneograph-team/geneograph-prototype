@@ -176,8 +176,6 @@
     "buttonActive": "Filter notes, {{count}} active",
     "short": "Filter",
     "fields": {
-      "personId": "Person",
-      "placeId": "Place",
       "sourceId": "Source",
       "hasNotes": "Connected notes",
       "hasPhotos": "Connected photos",
@@ -186,7 +184,12 @@
       "noCollections": "No collections",
       "searchPeople": "Search people",
       "searchPlaces": "Search places",
-      "searchSources": "Search sources..."
+      "searchSources": "Search sources...",
+      "personIds": "People",
+      "placeIds": "Places",
+      "edited": "Last edited",
+      "collectionIds": "In collection",
+      "searchCollections": "Search collections"
     },
     "active": "Active note filters",
     "removeNamed": "Remove {{label}} filter",

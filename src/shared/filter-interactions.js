@@ -151,10 +151,11 @@ function bindSharedFilterFields(
 
                     const isBetween =
                         range.mode === 'between';
+                    const needsYear = sharedFilterYearModeNeedsYear(range.mode);
 
                     controls.classList.toggle(
                         'is-empty',
-                        !range.mode
+                        !needsYear
                     );
 
                     controls.classList.toggle(
@@ -163,7 +164,7 @@ function bindSharedFilterFields(
                     );
 
                     fromShell.hidden =
-                        !range.mode;
+                        !needsYear;
 
                     toShell.hidden =
                         !isBetween;
@@ -208,7 +209,7 @@ function bindSharedFilterFields(
                         error;
 
                     if (
-                        range.mode
+                        needsYear
               && fromYear == null
                     )
                     {
@@ -285,7 +286,7 @@ function bindSharedFilterFields(
                     range.mode =
                         modeSelect.value;
 
-                    if (!range.mode)
+                    if (!sharedFilterYearModeNeedsYear(range.mode))
                     {
                         range.from = '';
                         range.to = '';
@@ -304,7 +305,7 @@ function bindSharedFilterFields(
                     sync();
                     notifyChange();
 
-                    if (range.mode)
+                    if (sharedFilterYearModeNeedsYear(range.mode))
                     {
                         requestAnimationFrame(
                             () =>
@@ -402,6 +403,17 @@ function bindSharedFilterFields(
                 }
             );
 
+            return;
+        }
+
+        const textInput = container.querySelector(`[data-shared-filter-text="${definition.key}"]`);
+        if (textInput)
+        {
+            textInput.addEventListener('input', () =>
+            {
+                currentValues[definition.key] = textInput.value;
+                notifyChange();
+            });
             return;
         }
 
@@ -1355,6 +1367,9 @@ function bindSharedFilterFields(
                         definition.key
                     ];
             }
+
+            const textInput = container.querySelector(`[data-shared-filter-text="${definition.key}"]`);
+            if (textInput) textInput.value = currentValues[definition.key] || '';
 
             const booleanInput =
                 container.querySelector(

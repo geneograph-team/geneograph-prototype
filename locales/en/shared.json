@@ -486,7 +486,10 @@
     "optionsAvailable_other": "{{count}} options available",
     "removeValue": "Remove {{label}}",
     "resetFilters": "Reset filters",
-    "applyFilters": "Apply filters"
+    "applyFilters": "Apply filters",
+    "anyDate": "Any date",
+    "knownDate": "Known date",
+    "unknownDate": "Unknown date"
   },
   "sort": {
     "toggleSection": "Toggle section",

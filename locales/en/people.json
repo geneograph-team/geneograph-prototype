@@ -151,7 +151,7 @@
     "applyColumns": "Apply columns",
     "filterPeopleTitle": "Filter people",
     "unknownBirthPlace": "Unknown birth place",
-    "searchSurnames": "Search surnames",
+    "searchSurnames": "Search surnames or maiden names",
     "searchBirthPlaces": "Search birth places",
     "livingStatus": "Living status",
     "any": "Any",
@@ -204,7 +204,13 @@
       "whiskerfield-line": "All Whiskerfield surname records.",
       "meowbridge-places": "People and records connected to Meowbridge.",
       "born-before-1900": "People born before 1900."
-    }
+    },
+    "givenName": "Given name",
+    "givenNamePlaceholder": "Contains…",
+    "unknownDeathPlace": "Unknown death place",
+    "searchDeathPlaces": "Search death places",
+    "deathYear": "Death year",
+    "nameRequired": "Enter a filter name."
   },
   "profile": {
     "addFact": "Add fact",

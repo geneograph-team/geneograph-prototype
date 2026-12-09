@@ -167,7 +167,7 @@ const state = {
     activeAlbumId: null,
     albumsSearch: '',
     albumsBrowserSearch: '',
-    albumsFilters: { personId: '', placeId: '', dateRange: '', favouriteOnly: false },
+    albumsFilters: { personIds: [], placeId: '', date: { mode: '', from: '', to: '' }, sourceId: '', albumIds: [], favouriteOnly: false },
     albumsViewMode: 'grid',
     albumsPage: 1,
     albumsRowsPerPage: 10,
@@ -266,9 +266,11 @@ const state = {
     notesBrowserWidth: 550,
 
     notesFilters: {
-        personId: '',
-        placeId: '',
+        personIds: [],
+        placeIds: [],
         sourceId: '',
+        edited: { mode: '', from: '', to: '' },
+        collectionIds: [],
         hasNotes: false,
         hasPhotos: false,
         hasFiles: false,

@@ -8,12 +8,12 @@ function albumsText(key, options = undefined)
 
 const defaultAlbumFilters =
     Object.freeze({
-        personId: '',
+        personIds: Object.freeze([]),
         placeId: '',
-        dateRange: '',
+        date: Object.freeze({ mode: '', from: '', to: '' }),
         sourceId: '',
-        favouriteOnly:
-          false
+        albumIds: Object.freeze([]),
+        favouriteOnly: false
     });
 
 function albumsPersonFilterOptions()
@@ -239,61 +239,59 @@ function albumsPlaceFilterOptions()
     ];
 }
 
+function albumsAlbumFilterOptions()
+{
+    const projectId = currentProjectId();
+    const counts = new Map();
+    getProjectPhotos(projectId).forEach(photo => (photo.albumIds || [])
+        .forEach(albumId => counts.set(albumId, (counts.get(albumId) || 0) + 1)));
+    const collator = new Intl.Collator(i18nLanguage(), { sensitivity: 'base' });
+    return getProjectAlbums(projectId)
+        .filter(album => album.name)
+        .map(album => ({
+            value: album.id,
+            label: albumDisplayField(album, 'name') || album.name,
+            keywords: [album.name],
+            count: counts.get(album.id) || 0
+        }))
+        .sort((left, right) => collator.compare(left.label, right.label));
+}
+
 const albumsFilterSchema =
     Object.freeze([
+        // Any of the chosen people; "No people tagged" finds untagged photos.
         Object.freeze({
-            key:
-            'personId',
-
-            get label() { return albumsText('filters.person'); },
-
-            control:
-            'combobox',
-
-            multiple:
-            false,
-
-            layout:
-            'full',
-
+            key: 'personIds',
+            get label() { return albumsText('filters.people'); },
+            control: 'combobox',
+            multiple: true,
+            layout: 'full',
             get placeholder() { return albumsText('filters.searchPeople'); },
-
-            defaultValue:
-            '',
-
             personSearch: true,
             searchOnly: true,
             getPinnedOptions: () => albumsPersonFilterOptions().filter(option => option.value === 'none'),
-            getOptions:
-            albumsPersonFilterOptions
+            getOptions: albumsPersonFilterOptions
         }),
-
         Object.freeze({
-            key:
-            'placeId',
-
+            key: 'placeId',
             get label() { return albumsText('filters.place'); },
-
-            control:
-            'combobox',
-
-            multiple:
-            false,
-
-            layout:
-            'full',
-
+            control: 'combobox',
+            multiple: false,
+            layout: 'full',
             get placeholder() { return albumsText('filters.searchPlaces'); },
-
-            defaultValue:
-            '',
-
+            defaultValue: '',
             searchOnly: true,
             getPinnedOptions: () => albumsPlaceFilterOptions().filter(option => option.value === 'none'),
-            getOptions:
-            albumsPlaceFilterOptions
+            getOptions: albumsPlaceFilterOptions
         }),
-
+        Object.freeze({
+            key: 'date',
+            get label() { return albumsText('filters.date'); },
+            control: 'year-range',
+            layout: 'full',
+            knownModes: true,
+            defaultValue: Object.freeze({ mode: '', from: '', to: '' })
+        }),
         Object.freeze({
             key: 'sourceId',
             get label() { return albumsText('filters.source'); },
@@ -305,115 +303,37 @@ const albumsFilterSchema =
             searchOnly: true,
             getOptions: connectedSourceFilterOptions
         }),
-
         Object.freeze({
-            key:
-            'dateRange',
-
-            get label() { return albumsText('filters.date'); },
-
-            control:
-            'select',
-
-            defaultValue:
-            '',
-
-            options:
-            Object.freeze([
-                Object.freeze({
-                    value:
-                  '',
-
-                    get label() { return albumsText('filters.anyDate'); }
-                }),
-
-                Object.freeze({
-                    value:
-                  'dated',
-
-                    get label() { return albumsText('filters.knownDate'); }
-                }),
-
-                Object.freeze({
-                    value:
-                  'unknown',
-
-                    get label() { return albumsText('filters.unknownDate'); }
-                })
-            ])
+            key: 'albumIds',
+            get label() { return albumsText('filters.inAlbum'); },
+            control: 'combobox',
+            multiple: true,
+            layout: 'full',
+            get placeholder() { return albumsText('filters.searchAlbums'); },
+            searchOnly: true,
+            getOptions: albumsAlbumFilterOptions
         }),
-
         Object.freeze({
-            key:
-            'favouriteOnly',
-
+            key: 'favouriteOnly',
             get label() { return albumsText('filters.favourites'); },
-
-            control:
-            'boolean',
-
-            defaultValue:
-            false,
-
+            control: 'boolean',
+            defaultValue: false,
             get checkboxLabel() { return albumsText('filters.favouritesOnly'); }
         })
     ]);
 
+// Older filters (a single personId, dateRange "dated"/"unknown") read as the new fields.
 function albumsFiltersWithDefaults(
     filters = state.albumsFilters
 )
 {
-    return cloneSharedFilterValues(
-        albumsFilterSchema,
-        {
-            ...defaultAlbumFilters,
-            ...(filters || {})
-        }
-    );
-}
-
-function renderAlbumsFilterFields(
-    filters = defaultAlbumFilters,
-    prefix = 'albums-filter'
-)
-{
-    return renderSharedFilterFields({
-        schema:
-          albumsFilterSchema,
-
-        values:
-          albumsFiltersWithDefaults(
-              filters
-          ),
-
-        prefix
+    const { personId, dateRange, ...rest } = filters || {};
+    return cloneSharedFilterValues(albumsFilterSchema, {
+        ...defaultAlbumFilters,
+        ...(personId ? { personIds: [personId] } : {}),
+        ...(dateRange ? { date: { mode: dateRange === 'dated' ? 'known' : 'unknown', from: '', to: '' } } : {}),
+        ...rest
     });
-}
-
-function bindAlbumsFilterFields(
-    root,
-    filters,
-    prefix,
-    onChange =
-        () =>
-        {}
-)
-{
-    return bindSharedFilterFields(
-        root,
-        {
-            schema:
-            albumsFilterSchema,
-
-            values:
-            albumsFiltersWithDefaults(
-                filters
-            ),
-
-            prefix,
-            onChange
-        }
-    );
 }
 
 function personPrimaryPhotoId(person)

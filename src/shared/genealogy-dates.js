@@ -543,6 +543,11 @@ function genealogyDateDefinitelyAfter(first, second)
 
 function genealogyDateMatchesYearFilter(input, range)
 {
+    if (range?.mode === 'known' || range?.mode === 'unknown')
+    {
+        const value = normalizeGenealogyDateInput(input);
+        return Boolean(value.first?.year || value.second?.year) === (range.mode === 'known');
+    }
     if (!range?.mode || !Number.isInteger(Number(range.from)) || !range.from) return true;
     const value = normalizeGenealogyDateInput(input);
     if (!value.first?.year && !value.second?.year) return false;

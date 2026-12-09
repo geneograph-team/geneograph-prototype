@@ -213,11 +213,11 @@
       "places": "Места",
       "searchPlaces": "Поиск мест",
       "documentDate": "Дата документа",
-      "source": "Источник",
       "searchSources": "Поиск источников...",
       "sourceCategory": "Категория источника",
       "connectionStatus": "Статус связей",
-      "favouriteSourcesOnly": "Только избранные источники"
+      "favouriteSourcesOnly": "Только избранные источники",
+      "sources": "Источники"
     },
     "options": {
       "allArchive": "Весь архив",

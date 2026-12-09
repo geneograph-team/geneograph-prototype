@@ -194,8 +194,6 @@
     "buttonActive": "Фильтровать заметки, активно: {{count}}",
     "short": "Фильтр",
     "fields": {
-      "personId": "Человек",
-      "placeId": "Место",
       "sourceId": "Источник",
       "hasNotes": "Связанные заметки",
       "hasPhotos": "Связанные фотографии",
@@ -204,7 +202,12 @@
       "noCollections": "Без коллекций",
       "searchPeople": "Поиск людей",
       "searchPlaces": "Поиск мест",
-      "searchSources": "Поиск источников..."
+      "searchSources": "Поиск источников...",
+      "personIds": "Люди",
+      "placeIds": "Места",
+      "edited": "Последнее изменение",
+      "collectionIds": "В коллекции",
+      "searchCollections": "Поиск коллекций"
     },
     "active": "Активные фильтры заметок",
     "removeNamed": "Удалить фильтр «{{label}}»",

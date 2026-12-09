@@ -145,7 +145,7 @@
     },
     "people-filters": {
       "title": "Filter the directory",
-      "body": "Find people by name, date, place, and other details."
+      "body": "Combine given name, surname (maiden names count too), birth and death, gender and living status. Type in a field to search; the list changes when you press Show."
     },
     "people-save-filter": {
       "title": "Save a filter",
@@ -289,7 +289,7 @@
     },
     "albums-filters": {
       "title": "Filter photos",
-      "body": "Use filters to narrow the photo list and find the images you need faster."
+      "body": "Narrow photos by people, place, date, source or album. Type in a field to search, then apply to see the result."
     },
     "albums-summary": {
       "title": "Explore photo details",
@@ -337,7 +337,7 @@
     },
     "archive-filters": {
       "title": "Filter your files",
-      "body": "Use filters to narrow the file list and find the materials you need faster."
+      "body": "Narrow files by type, people, places, sources and document date, including files with no known date. Apply to see the result."
     },
     "archive-folder-actions": {
       "title": "Create a folder",
@@ -377,7 +377,7 @@
     },
     "notes-filters": {
       "title": "Filter your notes",
-      "body": "Use filters to narrow the note list and find the information you need faster."
+      "body": "Narrow notes by people, places, source, collection or when they were last edited. Apply to see the result."
     },
     "notes-editor-overview": {
       "title": "Edit the note",
@@ -433,7 +433,7 @@
     },
     "places-filters": {
       "title": "Filter your places",
-      "body": "Use filters to narrow the list and find the places you need faster."
+      "body": "Narrow places by person, surname, event year and type, country or map status. Apply to see the result."
     },
     "places-save-filter": {
       "title": "Save a filtered view",

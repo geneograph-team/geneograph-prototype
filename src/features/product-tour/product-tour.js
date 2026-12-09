@@ -155,15 +155,10 @@ const geneoTourSecondarySelectors = {
     'tour-navigation-intro': '[data-topbar-help]',
     'tree-to-people': '.tree-person-hero-profile',
     'tree-add-relative': '.tree-inspector #addRelative',
-    'people-filters': '#peopleFilterButton',
-    'albums-filters': '#albumsFilterButton',
-    'archive-filters': '#archiveFilterButton',
     'archive-inspector': '[data-archive-file-row="af1"]',
     'archive-folder-actions': '.archive-sidebar [data-archive-create-folder]',
     'people-to-profile': '.people-layout .tree-person-hero-profile',
-    'notes-filters': '#notesFilterButton',
     'places-list': '.places-view-switch',
-    'places-filters': '#placesFilterButton',
     'places-routes': '#placesRouteMenu',
     'places-add-coordinates': '#modalBackdrop [data-place-coordinate-details]',
     'places-add-map': '[data-places-coordinate-bar]:not([hidden]) #placesConfirmMapEdit',
@@ -1834,35 +1829,6 @@ function geneoTourPosition()
         card.style.left = '';
         card.style.top = '';
         return;
-    }
-    if (stepId === 'people-filters')
-    {
-        const popover = target;
-        const anchor = geneoTourRuntime.secondaryTarget;
-        if (popover?.isConnected && anchor?.isConnected)
-        {
-            const anchorRect = anchor.getBoundingClientRect();
-            const top = anchorRect.bottom + 8;
-            if (innerWidth > 640)
-            {
-                const width = Math.min(560,
-                    innerWidth - card.offsetWidth - 44);
-                popover.style.width = `${width}px`;
-                popover.style.left = `${Math.max(card.offsetWidth + 24,
-                    Math.min(anchorRect.left, innerWidth - width - 12))}px`;
-            }
-            else
-            {
-                popover.style.width = '';
-                popover.style.left = `${Math.max(12,
-                    Math.min(anchorRect.left, innerWidth - popover.offsetWidth - 12))}px`;
-            }
-            popover.style.top = `${top}px`;
-            const space = innerWidth <= 640
-                ? innerHeight - card.offsetHeight - top - 24
-                : innerHeight - top - 12;
-            popover.style.maxHeight = `${Math.max(160, space)}px`;
-        }
     }
     if (stepId === 'places-routes' && innerWidth > 640)
     {

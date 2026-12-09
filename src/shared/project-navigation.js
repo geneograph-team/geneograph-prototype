@@ -166,12 +166,7 @@ function resetProjectModuleState(projectId)
     state.albumsView = 'all';
     state.activeAlbumId = null;
     state.albumsSearch = '';
-    state.albumsFilters = {
-        personId: '',
-        placeId: '',
-        dateRange: '',
-        favouriteOnly: false
-    };
+    state.albumsFilters = { ...defaultAlbumFilters };
     state.albumsPage = 1;
     state.selectedPhotoId = firstPhotoId;
     state.selectedPhotoIds = [];
