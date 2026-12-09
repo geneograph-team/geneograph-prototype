@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const read = file => fs.readFileSync(path.join(__dirname, '../../src', file), 'utf8');
 
-let handler, active, opened, guarded, refreshes = 0, modalOpen = false;
+let handler, active, opened, refreshes = 0, modalOpen = false;
 const state = { activeModule: 'Albums', albumsView: 'all', albumsViewMode: 'list', selectedPhotoId: 'b', selectedPhotoIds: ['c'] };
 const body = {};
 const rows = [
@@ -37,7 +37,6 @@ const document = {
 const context = vm.createContext({
     state, main, document, modalBackdrop: { classList: { contains: () => modalOpen } }, mobileSurface: null,
     currentProjectId: () => 'p', CSS: { escape: value => value },
-    runAfterAlbumsPhotoEditGuard: callback => { guarded = callback; },
     albumsAction: (kind, callback) => callback(),
     renderAlbumsPreserveViewport: options => {
         assert.equal(options.interaction, 'selection');
@@ -59,13 +58,11 @@ active = body;
 vm.runInContext('albumsKeyboardReady()', context);
 assert.equal(active, rows[1]);
 assert.ok(key(active, 'ArrowDown'));
-assert.equal(state.selectedPhotoId, 'b', 'the edit guard owns selection until approved');
-guarded();
 assert.equal(state.selectedPhotoId, 'c');
 assert.equal(active, rows[2]);
 assert.equal(active.scrolled, true);
 assert.deepEqual(state.selectedPhotoIds, ['c']);
-assert.ok(key(active, 'Enter')); guarded();
+assert.ok(key(active, 'Enter'));
 assert.equal(opened, 'c');
 assert.equal(refreshes, 1);
 assert.equal(key(active, 'ArrowRight'), false);
@@ -78,17 +75,18 @@ modalOpen = false;
 state.albumsViewMode = 'grid';
 state.selectedPhotoId = 'b';
 active = rows[1];
-assert.ok(key(active, 'ArrowDown')); guarded();
+assert.ok(key(active, 'ArrowDown'));
 assert.equal(state.selectedPhotoId, 'd', 'vertical keys choose the closest center');
-assert.ok(key(active, 'ArrowLeft')); guarded();
-assert.equal(state.selectedPhotoId, 'c');
-const lastGuard = guarded;
 assert.ok(key(active, 'ArrowLeft'));
-assert.equal(guarded, lastGuard, 'row boundaries do not wrap');
+assert.equal(state.selectedPhotoId, 'c');
+const refreshesAtEdge = refreshes;
+assert.ok(key(active, 'ArrowLeft'));
+assert.equal(state.selectedPhotoId, 'c', 'row boundaries do not wrap');
+assert.equal(refreshes, refreshesAtEdge);
 state.selectedPhotoId = null;
 active = body;
-assert.ok(key(active, 'ArrowDown')); guarded();
+assert.ok(key(active, 'ArrowDown'));
 assert.equal(state.selectedPhotoId, 'a');
 state.activeModule = 'Archive';
 assert.equal(key(body, 'ArrowDown'), false);
-console.log('Albums keyboard: ready state, scoped keys, list, visual grid, guarded preview and retained selection passed.');
+console.log('Albums keyboard: ready state, scoped keys, list, visual grid, preview and retained selection passed.');

@@ -239,11 +239,6 @@
     font-weight: 700;
 }
 
-.albums-detail.is-editing .albums-detail-summary {
-    padding:
-        var(--space-2) 0 0;
-}
-
 .albums-detail .panel-section-body {
     padding: 8px 20px 20px;
 }
@@ -337,70 +332,6 @@
 
     text-align:
         left;
-}
-
-.albums-form-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-4);
-}
-
-.albums-form-grid > .albums-field > input {
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
-    min-height: 42px;
-    padding: 9px 12px;
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
-    background: var(--surface-input);
-    color: var(--text-primary);
-    font: inherit;
-}
-
-.albums-form-grid .details-edit-actions {
-    display: flex;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border-default);
-}
-
-@media (max-width: 420px) {
-    .albums-form-grid .details-edit-actions .button { flex: 1 1 auto; }
-}
-
-.albums-field {
-    min-width: 0;
-    display: grid;
-    gap: 8px;
-}
-
-.albums-field label {
-    color: var(--text-secondary);
-    font-size: 12px;
-    font-weight: 700;
-}
-
-.albums-field textarea {
-    width: 100%;
-    min-height: 112px;
-    resize: vertical;
-    padding: var(--space-3);
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
-    background: var(--surface-input);
-    color: var(--text-primary);
-    font: inherit;
-    line-height: 1.5;
-}
-
-.albums-field textarea:focus {
-    border-color: color-mix(in srgb, var(--gg-primary) 55%, transparent);
-    outline: 0;
-    box-shadow:
-        0 0 0 3px color-mix(in srgb, var(--gg-primary) 10%, transparent);
 }
 
 /* People rows reuse the shared relationship-row system. */
@@ -549,12 +480,6 @@ button.albums-inspector-row-main:focus-visible {
     line-height: 1.5;
     font-weight: 400;
     overflow-wrap: anywhere;
-}
-
-.albums-shell.photo-editing .albums-toolbar :disabled,
-.albums-shell.photo-editing .albums-header-actions :disabled {
-    opacity: .52;
-    cursor: not-allowed;
 }
 
 .albums-sidebar,

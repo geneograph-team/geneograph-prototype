@@ -905,7 +905,7 @@ function openProfileConnectedRecordEditor(person, kind, recordId)
     {
         openAlbumsForPhoto(recordId);
         if (state.activeModule === 'Albums' && state.selectedPhotoId === recordId)
-            beginAlbumsPhotoEdit();
+            openAlbumsPhotoEditModal({ focus: 'date' });
         return;
     }
 

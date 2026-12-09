@@ -983,18 +983,12 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     actionCtx.document.addEventListener = savedAddDocListener;
     actionCtx.document.removeEventListener = savedRemoveDocListener;
 
-    let albumsGuardCalls = 0;
+    // Albums edits happen in a modal (#658), so leaving Albums needs no workspace guard.
     let navCommits = 0;
     actionCtx.currentProjectId = () => actionCtx.state.selectedProjectId;
-    actionCtx.runAfterAlbumsPhotoEditGuard = cb => { albumsGuardCalls++; if (false) cb(); };
     actionCtx.state.activeModule = 'Albums';
-    actionCtx.state.albumsDetailEditing = true;
-    assert.equal(actionCtx.runAfterWorkspaceLeaveGuard(() => { navCommits++; }, { nextModule: 'Notes' }), true);
-    assert.equal(albumsGuardCalls, 1);
-    assert.equal(navCommits, 0);
-    assert.equal(actionCtx.runAfterWorkspaceLeaveGuard(() => { navCommits++; }, { nextProjectId: actionCtx.state.selectedProjectId, nextModule: 'Albums' }), false);
+    assert.equal(actionCtx.runAfterWorkspaceLeaveGuard(() => { navCommits++; }, { nextModule: 'Notes' }), false);
     assert.equal(navCommits, 1);
-    actionCtx.state.albumsDetailEditing = false;
     actionCtx.state.activeModule = 'Projects';
 
     const releasedArchiveIds = [];

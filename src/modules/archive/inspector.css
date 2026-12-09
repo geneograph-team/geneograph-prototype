@@ -299,10 +299,10 @@
 .inspector-name-editor-footer > p { flex: 1; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .inspector-name-editor-footer .inspector-name-editor-actions { flex: none; flex-wrap: nowrap; }
 :is(.albums-detail, .archive-inspector) .inspector-name-edit-button { min-height: 44px; }
-:is(.albums-detail, .archive-inspector) :is(.albums-form-grid, .archive-file-form-grid) { gap: 16px; }
-:is(.albums-detail, .archive-inspector) :is(.albums-form-grid, .archive-file-form-grid) label { font-size: 13px; font-weight: 700; color: var(--text-secondary); margin: 0; }
+.archive-inspector .archive-file-form-grid { gap: 16px; }
+.archive-inspector .archive-file-form-grid label { font-size: 13px; font-weight: 700; color: var(--text-secondary); margin: 0; }
 :is(.albums-detail, .archive-inspector) .genealogy-date-field { --genealogy-date-type-column: minmax(100px, 120px); --genealogy-date-column-gap: 8px; --genealogy-date-row-gap: 8px; }
-:is(.albums-detail, .archive-inspector) :is(.place-combobox-field, .albums-field, .archive-file-field) { display: grid; gap: 8px; }
+:is(.albums-detail, .archive-inspector) :is(.place-combobox-field, .archive-file-field) { display: grid; gap: 8px; }
 @container (max-width: 360px) {
     .inspector-name-editor-footer { flex-wrap: wrap; }
     .inspector-name-editor-footer > p { flex-basis: 100%; }

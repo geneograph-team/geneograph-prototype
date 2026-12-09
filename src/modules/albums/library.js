@@ -471,14 +471,6 @@ function ensureSelectedAlbumPhotoOnListPage(photos)
         pagePhotos[0]?.id
         || null;
 
-    if (
-        nextPhotoId
-          !== state.selectedPhotoId
-    )
-    {
-        resetAlbumsPhotoEditState();
-    }
-
     state.selectedPhotoId =
         nextPhotoId;
 }
@@ -533,14 +525,6 @@ function ensureSelectedAlbumPhoto(visible = filteredAlbumPhotos())
         const nextPhotoId =
             visible[0]?.id
           || null;
-
-        if (
-            nextPhotoId
-          !== state.selectedPhotoId
-        )
-        {
-            resetAlbumsPhotoEditState();
-        }
 
         state.selectedPhotoId =
             nextPhotoId;
@@ -1116,12 +1100,6 @@ function renderAlbumsWithDiagnosticsBody({ reuseGrid = false, refreshPhotoId = '
             }
         );
 
-    if (!selectedPhoto)
-    {
-        resetAlbumsPhotoEditState();
-        state.albumsNameEditingId = '';
-    }
-
     const shellClasses = [
         'albums-shell',
 
@@ -1134,10 +1112,6 @@ function renderAlbumsWithDiagnosticsBody({ reuseGrid = false, refreshPhotoId = '
 
         !selectedPhoto
             ? 'no-detail'
-            : '',
-
-        state.albumsDetailEditing
-            ? 'photo-editing'
             : ''
     ]
         .filter(Boolean)
@@ -1361,7 +1335,7 @@ function refreshAlbumsRetainedPresentation(interaction, photoId, focusId, focusT
     const shell = main.querySelector('.albums-shell');
     const presentation = shell?.albumsPresentation;
     const chrome = shell?.querySelector('[data-albums-selection-chrome]');
-    if (!presentation || !chrome || state.albumsDetailEditing || state.albumsNameEditingId
+    if (!presentation || !chrome
         || presentation.projectId !== currentProjectId() || presentation.view !== state.albumsView
         || presentation.albumId !== state.activeAlbumId || presentation.mode !== state.albumsViewMode
         || interaction === 'favorite' && (state.albumsView === 'favorites' || state.albumsFilters?.favouriteOnly)) return false;

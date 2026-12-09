@@ -116,7 +116,6 @@
     "openPreview": "Open preview",
     "photoName": "Photo name",
     "rename": "Rename photo",
-    "save": "Save",
     "cancel": "Cancel",
     "saveChanges": "Save changes",
     "edit": "Edit",
@@ -139,13 +138,9 @@
     "checkDate": "Check the historical date before saving.",
     "photoUpdated": "Photo updated.",
     "enterName": "Enter a photo name before saving.",
-    "discardNameTitle": "Discard changes?",
-    "discardNameBody": "Your unsaved photo name will be lost.",
-    "discardEditTitle": "Discard photo changes?",
     "discardEditBody": "Your unsaved detail changes will be lost.",
-    "continueEditing": "Continue editing",
-    "discardChanges": "Discard changes",
-    "connectSources": "Connect existing sources to {{name}}."
+    "connectSources": "Connect existing sources to {{name}}.",
+    "editPhoto": "Edit photo"
   },
   "dialogs": {
     "close": "Close"

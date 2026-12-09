@@ -175,9 +175,6 @@ const state = {
     selectedPhotoId: 'photo-silver-portrait',
     selectedPhotoIds: [],
     albumsDetailCollapsed: false,
-    albumsDetailEditing: false,
-    albumsDetailEditOriginal: null,
-    albumsDetailDraft: null,
     albumsDetailSections: {
         details: true,
         albums: true,

@@ -9,19 +9,16 @@ function navigateAlbumsViewWithDiagnosticsBody(view, albumId = null)
 {
     if (!['all', 'favorites', 'unassigned', 'albums', 'album'].includes(view)) return;
 
-    runAfterAlbumsPhotoEditGuard(() =>
+    if (view === 'album' && !getProjectAlbums().some(album => album.id === albumId))
     {
-        if (view === 'album' && !getProjectAlbums().some(album => album.id === albumId))
-        {
-            return;
-        }
-        appNavigationMarkIntent();
-        state.albumsView = view;
-        state.activeAlbumId = view === 'album' ? albumId : null;
-        state.selectedPhotoIds = [];
-        resetAlbumsPage();
-        renderAlbums();
-    });
+        return;
+    }
+    appNavigationMarkIntent();
+    state.albumsView = view;
+    state.activeAlbumId = view === 'album' ? albumId : null;
+    state.selectedPhotoIds = [];
+    resetAlbumsPage();
+    renderAlbums();
 }
 
 function openAlbumSidebarMenu(albumId, anchor)
@@ -76,14 +73,9 @@ function bindAlbumsSidebar()
                 {
                     event.stopPropagation();
 
-                    runAfterAlbumsPhotoEditGuard(
-                        () =>
-                        {
-                            openAlbumSidebarMenu(
-                                button.dataset.albumMenu,
-                                button
-                            );
-                        }
+                    openAlbumSidebarMenu(
+                        button.dataset.albumMenu,
+                        button
                     );
                 }
             );
@@ -95,9 +87,7 @@ function bindAlbumsSidebar()
             'click',
             () =>
             {
-                runAfterAlbumsPhotoEditGuard(
-                    openNewAlbumModal
-                );
+                openNewAlbumModal();
             }
         );
 
@@ -127,30 +117,25 @@ function bindAlbumsCardControls(root = main)
                 albumsPreviewRuntime.prioritize(card.querySelector('[data-albums-preview-host]')));
             const selectPhoto = () =>
             {
-                runAfterAlbumsPhotoEditGuard(
-                    () =>
-                    {
-                        const photoId =
-                            card.dataset.photoId;
+                const photoId =
+                    card.dataset.photoId;
 
-                        state.selectedPhotoId =
-                            photoId;
+                state.selectedPhotoId =
+                    photoId;
 
-                        const mobile = innerWidth <= 900;
+                const mobile = innerWidth <= 900;
 
-                        albumsAction('selection', () => renderAlbumsPreserveViewport({
-                            focusPhotoId: mobile ? '' : photoId,
-                            focusTarget: 'card', reuseGrid: true, interaction: 'selection'
-                        }));
+                albumsAction('selection', () => renderAlbumsPreserveViewport({
+                    focusPhotoId: mobile ? '' : photoId,
+                    focusTarget: 'card', reuseGrid: true, interaction: 'selection'
+                }));
 
-                        if (mobile)
-                        {
-                            main.querySelector(`[data-photo-id="${CSS.escape(photoId)}"]`)
-                                ?.focus({ preventScroll: true });
-                            openMobileSurface('details');
-                        }
-                    }
-                );
+                if (mobile)
+                {
+                    main.querySelector(`[data-photo-id="${CSS.escape(photoId)}"]`)
+                        ?.focus({ preventScroll: true });
+                    openMobileSurface('details');
+                }
             };
 
             card.addEventListener('click', event =>
@@ -159,7 +144,7 @@ function bindAlbumsCardControls(root = main)
                 const photoId = card.dataset.photoId;
                 if (!event.shiftKey && !event.ctrlKey && !event.metaKey
                     && albumsPhotoCardWasDoubleClick(photoId))
-                    runAfterAlbumsPhotoEditGuard(() => openPhotoLightbox(photoId));
+                    openPhotoLightbox(photoId);
                 else selectPhoto();
             });
 
@@ -180,10 +165,7 @@ function bindAlbumsCardControls(root = main)
             control.albumsCardBound = true;
             const toggleSelection = () =>
             {
-                runAfterAlbumsPhotoEditGuard(() =>
-                {
-                    albumsAction('multiSelection', () => togglePhotoSelection(control.dataset.photoCheck));
-                });
+                albumsAction('multiSelection', () => togglePhotoSelection(control.dataset.photoCheck));
             };
 
             if (control.matches('input[type="checkbox"]'))
@@ -221,15 +203,10 @@ function bindAlbumsCardControls(root = main)
                             ? 'favoriteDetail'
                             : 'favorite';
 
-                    runAfterAlbumsPhotoEditGuard(
-                        () =>
+                    toggleAlbumPhotoFavourite(
+                        button.dataset.photoFav,
                         {
-                            toggleAlbumPhotoFavourite(
-                                button.dataset.photoFav,
-                                {
-                                    focusTarget
-                                }
-                            );
+                            focusTarget
                         }
                     );
                 }
@@ -245,10 +222,7 @@ function bindAlbumsCardControls(root = main)
             button.addEventListener('click', event =>
             {
                 event.stopPropagation();
-                runAfterAlbumsPhotoEditGuard(() =>
-                {
-                    openAlbumPhotoMenu(button.dataset.photoMore, button);
-                });
+                openAlbumPhotoMenu(button.dataset.photoMore, button);
             });
         });
 }
@@ -319,7 +293,7 @@ function bindAlbumsPaginationControls()
 function albumsKeyboardReady(force = false)
 {
     if (state.activeModule !== 'Albums' || state.albumsView === 'albums' || modalBackdrop.classList.contains('open')
-        || mobileSurface || state.albumsDetailEditing || state.albumsNameEditingId) return;
+        || mobileSurface) return;
     const workspace = main.querySelector('.albums-main');
     if (!workspace) return;
     const active = document.activeElement;
@@ -368,18 +342,15 @@ function handleAlbumsKeyboard(event)
     if (event.key !== 'Enter' && next === currentRow) return;
     const id = next.dataset.photoId;
     const projectId = currentProjectId();
-    runAfterAlbumsPhotoEditGuard(() =>
-    {
-        if (state.activeModule !== 'Albums' || currentProjectId() !== projectId) return;
-        const selector = `.albums-content [data-photo-id="${CSS.escape(id)}"]`;
-        if (!main.querySelector(selector)) return;
-        if (event.key === 'Enter') { openPhotoLightbox(id); return; }
-        state.selectedPhotoId = id;
-        albumsAction('selection', () => renderAlbumsPreserveViewport({ interaction: 'selection', reuseGrid: true }));
-        const row = main.querySelector(selector);
-        row?.focus({ preventScroll: true });
-        row?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    });
+    if (state.activeModule !== 'Albums' || currentProjectId() !== projectId) return;
+    const selector = `.albums-content [data-photo-id="${CSS.escape(id)}"]`;
+    if (!main.querySelector(selector)) return;
+    if (event.key === 'Enter') { openPhotoLightbox(id); return; }
+    state.selectedPhotoId = id;
+    albumsAction('selection', () => renderAlbumsPreserveViewport({ interaction: 'selection', reuseGrid: true }));
+    const row = main.querySelector(selector);
+    row?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 document.addEventListener('keydown', handleAlbumsKeyboard, true);
@@ -414,7 +385,7 @@ function bindAlbumsControls(photos)
         });
         main.querySelectorAll('#albumsBrowserNew, #albumsBrowserEmptyNew')
             .forEach(button => button.addEventListener('click', () =>
-                runAfterAlbumsPhotoEditGuard(openNewAlbumModal)
+                openNewAlbumModal()
             ));
         return;
     }
@@ -481,155 +452,114 @@ function bindAlbumsControls(photos)
         }
     );
 
-    const browsingLocked =
-        state.albumsDetailEditing;
-
-    const lockableControls =
-        main.querySelectorAll(`
-          #albumsSearch,
-          #albumsFilterButton,
-          #albumsSort,
-          [data-albums-mode],
-          #albumsAddPhotos,
-          #albumsMobileAddPhotos,
-          #albumsClearFilters,
-          [data-albums-remove-filter],
-          [data-albums-page],
-          #albumsRowsPerPage
-        `);
-
-    if (browsingLocked)
-    {
-        lockableControls.forEach(
-            control =>
+    bindSearchInput(
+        main,
+        '#albumsSearch',
+        'albumsSearch',
+        () =>
+        {
+            albumsAction('search', () =>
             {
-                if (
-                    'disabled' in control
-                )
+                resetAlbumsPage();
+                renderAlbums();
+            });
+        }
+    );
+
+    bindAppSortControl(main, {
+        id: 'albumsSort',
+        options: APP_SORT_OPTIONS.albums,
+        getField: () => state.albumsSort,
+        getDirection: () =>
+            state.albumsSortDirection,
+
+        onChange: ({
+            field,
+            direction
+        }) =>
+        {
+            state.albumsSort = field;
+            state.albumsSortDirection =
+                direction;
+
+            albumsAction('sort', () =>
+            {
+                resetAlbumsPage();
+                renderAlbums();
+            });
+        }
+    });
+
+    main
+        .querySelector(
+            '#albumsFilterButton'
+        )
+        ?.addEventListener(
+            'click',
+            event =>
+            {
+                openAlbumsFilterPopover(
+                    event.currentTarget
+                );
+            }
+        );
+
+    main
+        .querySelector(
+            '#albumsClearFilters'
+        )
+        ?.addEventListener(
+            'click',
+            clearAlbumFilters
+        );
+
+    main
+        .querySelectorAll(
+            '[data-albums-remove-filter]'
+        )
+        .forEach(button =>
+        {
+            button.addEventListener(
+                'click',
+                () =>
                 {
-                    control.disabled = true;
-                }
-                else
-                {
-                    control.setAttribute(
-                        'aria-disabled',
-                        'true'
+                    removeAlbumFilter(
+                        button.dataset
+                            .albumsRemoveFilter
                     );
                 }
-            }
-        );
-    }
-    else
-    {
-        bindSearchInput(
-            main,
-            '#albumsSearch',
-            'albumsSearch',
-            () =>
-            {
-                albumsAction('search', () =>
-                {
-                    resetAlbumsPage();
-                    renderAlbums();
-                });
-            }
-        );
-
-        bindAppSortControl(main, {
-            id: 'albumsSort',
-            options: APP_SORT_OPTIONS.albums,
-            getField: () => state.albumsSort,
-            getDirection: () =>
-                state.albumsSortDirection,
-
-            onChange: ({
-                field,
-                direction
-            }) =>
-            {
-                state.albumsSort = field;
-                state.albumsSortDirection =
-                    direction;
-
-                albumsAction('sort', () =>
-                {
-                    resetAlbumsPage();
-                    renderAlbums();
-                });
-            }
+            );
         });
 
-        main
-            .querySelector(
-                '#albumsFilterButton'
-            )
-            ?.addEventListener(
+    main
+        .querySelectorAll(
+            '[data-albums-mode]'
+        )
+        .forEach(button =>
+        {
+            button.addEventListener(
                 'click',
-                event =>
+                () =>
                 {
-                    openAlbumsFilterPopover(
-                        event.currentTarget
-                    );
+                    albumsAction('layoutSwitch', () =>
+                    {
+                        state.albumsViewMode = button.dataset.albumsMode;
+                        renderAlbums();
+                        albumsKeyboardReady(true);
+                    });
                 }
             );
+        });
+    bindAlbumsPaginationControls();
+    main.querySelectorAll('#albumsAddPhotos, #albumsMobileAddPhotos')
+        .forEach(button => button.addEventListener('click', openAddPhotosModal));
 
-        main
-            .querySelector(
-                '#albumsClearFilters'
-            )
-            ?.addEventListener(
-                'click',
-                clearAlbumFilters
-            );
-
-        main
-            .querySelectorAll(
-                '[data-albums-remove-filter]'
-            )
-            .forEach(button =>
-            {
-                button.addEventListener(
-                    'click',
-                    () =>
-                    {
-                        removeAlbumFilter(
-                            button.dataset
-                                .albumsRemoveFilter
-                        );
-                    }
-                );
-            });
-
-        main
-            .querySelectorAll(
-                '[data-albums-mode]'
-            )
-            .forEach(button =>
-            {
-                button.addEventListener(
-                    'click',
-                    () =>
-                    {
-                        albumsAction('layoutSwitch', () =>
-                        {
-                            state.albumsViewMode = button.dataset.albumsMode;
-                            renderAlbums();
-                            albumsKeyboardReady(true);
-                        });
-                    }
-                );
-            });
-        bindAlbumsPaginationControls();
-        main.querySelectorAll('#albumsAddPhotos, #albumsMobileAddPhotos')
-            .forEach(button => button.addEventListener('click', openAddPhotosModal));
-
-        main
-            .querySelector('#albumsEmptyAction')
-            ?.addEventListener(
-                'click',
-                openAddPhotosModal
-            );
-    }
+    main
+        .querySelector('#albumsEmptyAction')
+        ?.addEventListener(
+            'click',
+            openAddPhotosModal
+        );
 
     main
         .querySelector('#albumsEmptyClear')
@@ -840,13 +770,8 @@ function bindAlbumsDetailSections(root)
                         return;
                     }
 
-                    runAfterAlbumsPhotoEditGuard(
-                        () =>
-                        {
-                            state.albumsDetailCollapsed = true;
-                            albumsAction('inspector', () => renderAlbumsPreserveViewport({ interaction: 'inspector' }));
-                        }
-                    );
+                    state.albumsDetailCollapsed = true;
+                    albumsAction('inspector', () => renderAlbumsPreserveViewport({ interaction: 'inspector' }));
                 }
             );
         });
@@ -917,49 +842,15 @@ function bindAlbumsDetailSections(root)
             );
         });
 
-    root
-        .querySelector('#albumsEditPhoto')
-        ?.addEventListener(
-            'click',
-            () => runAfterAlbumsPhotoEditGuard(() => albumsAction('edit', beginAlbumsPhotoEdit))
-        );
-    root.querySelector('#albumsRenamePhoto')?.addEventListener('click', () =>
-        runAfterAlbumsPhotoEditGuard(beginAlbumsPhotoRename));
-    root.querySelector('#albumsSavePhotoName')?.addEventListener('click', saveAlbumsPhotoRename);
-    root.querySelector('#albumsCancelPhotoName')?.addEventListener('click', () =>
-        runAfterAlbumsPhotoEditGuard(() =>
-        {
-            renderAlbums();
-            requestAnimationFrame(() => root.querySelector('#albumsRenamePhoto')?.focus({ preventScroll: true }));
-        }));
-    root.querySelector('#albumsPhotoNameInput')?.addEventListener('keydown', event =>
-    {
-        if (event.key === 'Enter') { event.preventDefault(); saveAlbumsPhotoRename(); }
-        if (event.key === 'Escape') { event.preventDefault(); root.querySelector('#albumsCancelPhotoName')?.click(); }
-    });
+    // Title and details are edited in one Edit photo dialog (#658); each entry point focuses its field.
+    root.querySelector('#albumsEditPhoto')?.addEventListener('click', event =>
+        albumsAction('edit', () => openAlbumsPhotoEditModal({ focus: 'date', returnFocus: event.currentTarget })));
+    root.querySelector('#albumsRenamePhoto')?.addEventListener('click', event =>
+        openAlbumsPhotoEditModal({ focus: 'title', returnFocus: event.currentTarget }));
 }
 
 function bindAlbumsDetailEditing(root)
 {
-
-    root
-        .querySelector(
-            '#albumsCancelPhotoEdit'
-        )
-        ?.addEventListener(
-            'click',
-            cancelAlbumsPhotoEdit
-        );
-
-    root
-        .querySelector(
-            '#albumsSavePhotoEdit'
-        )
-        ?.addEventListener(
-            'click',
-            saveAlbumsPhotoEdit
-        );
-
     root
         .querySelector(
             '#albumsInspectorMore'
@@ -1057,22 +948,6 @@ function bindAlbumsDetailEditing(root)
             }
         );
 
-    const editRoot =
-        root.querySelector(
-            '[data-albums-photo-edit-root]'
-        );
-
-    editRoot
-        ?.addEventListener(
-            'input',
-            syncAlbumsPhotoEditDraftFromPane
-        );
-
-    editRoot
-        ?.addEventListener(
-            'change',
-            syncAlbumsPhotoEditDraftFromPane
-        );
 }
 
 function bindAlbumsDetailControls(root)

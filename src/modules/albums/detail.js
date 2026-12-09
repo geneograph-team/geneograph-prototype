@@ -38,50 +38,6 @@ function renderAlbumsDetailSection(
     );
 }
 
-function albumPhotoEditDraftFromPhoto(photo)
-{
-    return {
-        photoId: photo.id,
-
-        date: {
-            ...photoDateModel(photo)
-        },
-
-        placeId:
-          photo.placeId
-          || '',
-
-        placeText:
-          photo.placeText
-          || '',
-
-        caption:
-          photo.caption
-          || ''
-    };
-}
-
-function normalizedAlbumPhotoEditDraft(draft)
-{
-    return {
-        date:
-          mediaDateFromGenealogyModel(
-              draft?.date || {}
-          ),
-
-        placeId:
-          String(draft?.placeId || ''),
-
-        placeText:
-          String(draft?.placeText || '')
-              .trim(),
-
-        caption:
-          String(draft?.caption || '')
-              .trim()
-    };
-}
-
 // Displayed sample values are compared with the record so an unchanged field keeps its
 // canonical text; only a real edit is committed (and later marked authored).
 function albumsPhotoCaptionSession(photo)
@@ -89,252 +45,7 @@ function albumsPhotoCaptionSession(photo)
     return createLocalizedFieldSession('photo', photo, 'caption', { projectId: photo.projectId, multiline: true });
 }
 
-function albumsDraftPlaceDisplay(photo, draft)
-{
-    if ((draft.placeId || '') === (photo.placeId || '') && (draft.placeText || '') === (photo.placeText || ''))
-        return photoDisplayPlace(photo);
-    const place = draft.placeId ? getPlace(draft.placeId) : null;
-    return place ? placeLocalizedDisplayText(place) : draft.placeText || '';
-}
-
-function collectAlbumsPhotoEditDraft()
-{
-    if (!state.albumsDetailEditing) return null;
-    const photo = getPhoto(state.selectedPhotoId, { projectId: currentProjectId() });
-    if (!photo) return null;
-    const date = collectGenealogyDateField('albumPhotoDate');
-    if (!date) return null;
-
-    const place = readPlaceInputValue('#albumPhotoPlace', main) || { text: '', selectedPlaceId: '' };
-    const placeUnchanged = (place.selectedPlaceId || '') === (photo.placeId || '')
-        && cleanEditFieldValue(place.text) === cleanEditFieldValue(photoDisplayPlace(photo));
-    const selectedPlace = place.selectedPlaceId ? getPlace(place.selectedPlaceId) : null;
-    const caption = resolveLocalizedFieldSession(main.querySelector('#albumPhotoCaption')?.value,
-        albumsPhotoCaptionSession(photo), { clean: value => String(value ?? '').trim() });
-
-    return {
-        photoId: state.selectedPhotoId,
-        date,
-        placeId: placeUnchanged ? photo.placeId || '' : place.selectedPlaceId || '',
-        placeText: placeUnchanged
-            ? photo.placeText || ''
-            : selectedPlace && placeTextMatches(selectedPlace, place.text)
-                ? state.albumsDetailEditOriginal?.placeText || ''
-                : place.text || '',
-        placeChanged: !placeUnchanged,
-        caption: caption.value,
-        captionChanged: caption.changed
-    };
-}
-
-function syncAlbumsPhotoEditDraftFromPane()
-{
-    const draft =
-        collectAlbumsPhotoEditDraft();
-
-    if (draft)
-    {
-        state.albumsDetailDraft = draft;
-    }
-}
-
-function albumsPhotoEditIsDirty()
-{
-    if (
-        !state.albumsDetailEditing
-        || !state.albumsDetailEditOriginal
-    )
-    {
-        return false;
-    }
-
-    const current =
-        collectAlbumsPhotoEditDraft()
-        || state.albumsDetailDraft;
-
-    if (!current)
-    {
-        return true;
-    }
-
-    return JSON.stringify(
-        normalizedAlbumPhotoEditDraft(current)
-    ) !== JSON.stringify(
-        normalizedAlbumPhotoEditDraft(
-            state.albumsDetailEditOriginal
-        )
-    );
-}
-
-function resetAlbumsPhotoEditState()
-{
-    state.albumsDetailEditing = false;
-    state.albumsDetailEditOriginal = null;
-    state.albumsDetailDraft = null;
-}
-
-function beginAlbumsPhotoEdit()
-{
-    const photo = getPhoto(
-        state.selectedPhotoId,
-        {
-            projectId: currentProjectId()
-        }
-    );
-
-    if (!photo)
-    {
-        return;
-    }
-
-    const draft =
-        albumPhotoEditDraftFromPhoto(photo);
-
-    state.albumsDetailEditing = true;
-    state.albumsDetailEditOriginal = {
-        ...draft,
-        date: { ...draft.date }
-    };
-    state.albumsDetailDraft = {
-        ...draft,
-        date: { ...draft.date }
-    };
-
-    state.albumsDetailSections.details =
-        true;
-
-    renderAlbumsPreserveViewport({ reuseGrid: true });
-    requestAnimationFrame(() => main.querySelector('#albumPhotoDateInput')?.focus({ preventScroll: true }));
-}
-
-function cancelAlbumsPhotoEdit()
-{
-    runAfterAlbumsPhotoEditGuard(() =>
-    {
-        resetAlbumsPhotoEditState();
-        renderAlbumsPreserveViewport({ reuseGrid: true });
-        requestAnimationFrame(() => main.querySelector('#albumsEditPhoto')?.focus({ preventScroll: true }));
-    });
-}
-
-function saveAlbumsPhotoEdit()
-{
-    return albumsAction('mutation', saveAlbumsPhotoEditBody);
-}
-
-function saveAlbumsPhotoEditBody()
-{
-    const photo = getPhoto(state.selectedPhotoId, { projectId: currentProjectId() });
-    if (!photo)
-    {
-        resetAlbumsPhotoEditState();
-        renderAlbums();
-        return;
-    }
-
-    const draft = collectAlbumsPhotoEditDraft();
-    if (!draft)
-    {
-        showToast(albumsText('detail.checkDate'));
-        return;
-    }
-
-    const beforeSnapshot = JSON.stringify([photo.date, photo.placeId || null, photo.placeText || '', photo.caption || '']);
-    photo.date = mediaDateFromGenealogyModel(draft.date);
-    if (draft.placeChanged)
-    {
-        const placeInput = readPlaceInputValue('#albumPhotoPlace', main);
-        const place = resolvePlaceInputValue(
-            placeInput.text,
-            placeInput.selectedPlaceId,
-            placeInput.address,
-            { projectId: placeInput.projectId, coordinates: placeInput.coordinates }
-        );
-        photo.placeId = place.placeId || null;
-        photo.placeText = place.placeText || '';
-        markBuiltInSampleFieldAuthored(photo, 'placeText');
-    }
-    if (draft.captionChanged)
-    {
-        photo.caption = draft.caption || '';
-        markBuiltInSampleFieldAuthored(photo, 'caption');
-    }
-
-    photo.updatedAt = new Date().toISOString();
-    const afterSnapshot = JSON.stringify([photo.date, photo.placeId || null, photo.placeText || '', photo.caption || '']);
-    if (beforeSnapshot !== afterSnapshot && typeof recordProjectActivity === 'function')
-    {
-        recordProjectActivity({
-            projectId: photo.projectId,
-            category: 'photo',
-            action: 'updated',
-            module: 'Albums',
-            targetId: photo.id,
-            targetType: 'photo',
-            label: photo.title || photo.filename || 'Photo'
-        });
-    }
-    markPrototypeSessionEdited();
-
-    resetAlbumsPhotoEditState();
-    renderAlbumsPreserveViewport({ reuseGrid: true, refreshPhotoId: photo.id });
-    requestAnimationFrame(() => main.querySelector('#albumsEditPhoto')?.focus({ preventScroll: true }));
-    showToast(albumsText('detail.photoUpdated'));
-}
-
-function albumsDiscardModal(id, titleKey, bodyKey, confirmAttr)
-{
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="${id}">
-        <div class="modal-header"><div><h2 id="${id}">${escapeHtml(albumsText(titleKey))}</h2><p>${escapeHtml(albumsText(bodyKey))}</p></div>
-          <button class="close-button" type="button" data-close aria-label="${escapeHtml(albumsText('dialogs.close'))}">${icon.close}</button></div>
-        <div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(albumsText('detail.continueEditing'))}</button>
-          <button class="button danger" type="button" ${confirmAttr}>${escapeHtml(albumsText('detail.discardChanges'))}</button></div>
-      </div>`);
-}
-
-function runAfterAlbumsPhotoEditGuard(action)
-{
-    if (state.albumsNameEditingId)
-    {
-        const photo = getPhoto(state.albumsNameEditingId, { projectId: currentProjectId() });
-        const input = main.querySelector('#albumsPhotoNameInput');
-        if (photo && input && resolveLocalizedFieldSession(input.value, albumsPhotoTitleSession(photo), { clean: value => value.trim() }).changed)
-        {
-            albumsDiscardModal('discardPhotoNameTitle', 'detail.discardNameTitle', 'detail.discardNameBody', 'data-discard-photo-name');
-            modalBackdrop.querySelector('[data-discard-photo-name]')?.addEventListener('click', () =>
-            {
-                closeModal();
-                state.albumsNameEditingId = '';
-                action();
-            });
-            return;
-        }
-        state.albumsNameEditingId = '';
-        action();
-        return;
-    }
-    if (!state.albumsDetailEditing)
-    {
-        action();
-        return;
-    }
-    if (!albumsPhotoEditIsDirty())
-    {
-        resetAlbumsPhotoEditState();
-        action();
-        return;
-    }
-
-    albumsDiscardModal('discardPhotoEditTitle', 'detail.discardEditTitle', 'detail.discardEditBody', 'data-discard-photo-edit');
-    modalBackdrop.querySelector('[data-discard-photo-edit]')?.addEventListener('click', () =>
-    {
-        closeModal();
-        resetAlbumsPhotoEditState();
-        action();
-    });
-}
-
-// The rename field shows the displayed title (or file name when untitled).
+// The title field shows the displayed title (or file name when untitled).
 function albumsPhotoTitleSession(photo)
 {
     const session = createLocalizedFieldSession('photo', photo, 'title', { projectId: photo.projectId });
@@ -342,31 +53,153 @@ function albumsPhotoTitleSession(photo)
     return { ...session, originalValue: photo.filename || '', displayedValue: photo.filename || '', isLocalizedSample: false };
 }
 
-function beginAlbumsPhotoRename()
+// Title, date, place and details are edited together in one Edit photo dialog (#658), so the
+// inspector underneath stays read-only and keeps its layout. Rename focuses the title and Edit
+// the date. Nothing is saved unless the title and date are valid.
+function openAlbumsPhotoEditModal({ focus = 'title', returnFocus = null } = {})
 {
     const photo = getPhoto(state.selectedPhotoId, { projectId: currentProjectId() });
     if (!photo) return;
-    state.albumsNameEditingId = photo.id;
-    renderAlbums();
-    requestAnimationFrame(() => main.querySelector('#albumsPhotoNameInput')?.focus({ preventScroll: true }));
+    const titleSession = albumsPhotoTitleSession(photo);
+    const captionSession = albumsPhotoCaptionSession(photo);
+    const displayedPlace = photoDisplayPlace(photo);
+    openModal(`<div class="modal albums-photo-edit-modal" role="dialog" aria-modal="true" aria-labelledby="albumsPhotoEditTitle">
+        <div class="modal-header">
+          <div><h2 id="albumsPhotoEditTitle">${escapeHtml(albumsText('detail.editPhoto'))}</h2><p data-user-content>${escapeHtml(photoDisplayTitle(photo) || albumsText('photo.untitled'))}</p></div>
+          <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
+        </div>
+        <form id="albumsPhotoEditForm" novalidate>
+          <div class="modal-body form-grid">
+            <div class="field">
+              <label for="albumsPhotoNameInput">${escapeHtml(albumsText('detail.photoName'))}</label>
+              <input id="albumsPhotoNameInput" maxlength="180" autocomplete="off" required value="${escapeHtml(titleSession.displayedValue)}">
+            </div>
+            ${renderGenealogyDateField('albumPhotoDate', albumsText('detail.date'), photoDateModel(photo), {
+                inputId: 'albumPhotoDateInput',
+                typeId: 'albumPhotoDateType',
+                defaultDateType: 'Exact date',
+                className: 'genealogy-date-inline-range'
+            })}
+            ${renderPlaceCombobox({
+                id: 'albumPhotoPlace',
+                label: albumsText('detail.place'),
+                value: displayedPlace,
+                selectedPlaceId: photo.placeId || '',
+                showAddress: false,
+                className: 'full'
+            })}
+            <div class="field">
+              <label for="albumPhotoCaption">${escapeHtml(albumsText('detail.details'))}</label>
+              <textarea id="albumPhotoCaption" maxlength="500" placeholder="${escapeHtml(albumsText('detail.addDetails'))}">${escapeHtml(captionSession.displayedValue)}</textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="button secondary" type="button" data-close>${escapeHtml(albumsText('detail.cancel'))}</button>
+            <button class="button primary" type="submit">${escapeHtml(albumsText('detail.saveChanges'))}</button>
+          </div>
+        </form>
+      </div>`);
+    const modal = modalBackdrop.querySelector('.albums-photo-edit-modal');
+    const form = modal.querySelector('#albumsPhotoEditForm');
+    bindGenealogyDateFields(modal);
+    bindPlaceComboboxes(modal);
+
+    // Compare the date with the form's own first reading, so key order or derived fields never
+    // make an untouched date look changed.
+    const dateKey = date => date && JSON.stringify(mediaDateFromGenealogyModel(date));
+    const originalDate = dateKey(collectGenealogyDateField('albumPhotoDate'));
+    const readForm = () =>
+    {
+        const date = collectGenealogyDateField('albumPhotoDate');
+        const place = readPlaceInputValue('#albumPhotoPlace', modal) || { text: '', selectedPlaceId: '' };
+        const placeChanged = (place.selectedPlaceId || '') !== (photo.placeId || '')
+            || cleanEditFieldValue(place.text) !== cleanEditFieldValue(displayedPlace);
+        const clean = value => String(value ?? '').trim();
+        return {
+            date,
+            dateValue: date ? mediaDateFromGenealogyModel(date) : null,
+            dateChanged: !date || dateKey(date) !== originalDate,
+            place,
+            placeChanged,
+            title: resolveLocalizedFieldSession(modal.querySelector('#albumsPhotoNameInput').value, titleSession, { clean }),
+            caption: resolveLocalizedFieldSession(modal.querySelector('#albumPhotoCaption').value, captionSession, { clean })
+        };
+    };
+    const isDirty = () =>
+    {
+        const draft = readForm();
+        return draft.dateChanged || draft.placeChanged || draft.title.changed || draft.caption.changed;
+    };
+    modalBackdrop.beforeClose = () =>
+    {
+        if (!modal.isConnected || !isDirty()) return true;
+        openManageRelationshipsDiscardConfirm(() => closeModal({ force: true }), { message: albumsText('detail.discardEditBody') });
+        return false;
+    };
+    // The inspector may re-render on save, so return focus by id rather than by element.
+    const returnId = returnFocus?.id;
+    modalBackdrop.afterClose = () => returnId && document.getElementById(returnId)?.focus({ preventScroll: true });
+
+    form.addEventListener('submit', event =>
+    {
+        event.preventDefault();
+        albumsAction('mutation', () => saveAlbumsPhotoEdit(photo, readForm(), modal));
+    });
+    requestAnimationFrame(() =>
+    {
+        const field = modal.querySelector(focus === 'date' ? '#albumPhotoDateInput' : '#albumsPhotoNameInput');
+        field?.focus({ preventScroll: true });
+        if (focus === 'title') field?.select();
+    });
 }
 
-function saveAlbumsPhotoRename()
+function saveAlbumsPhotoEdit(photo, draft, modal)
 {
-    const photo = getPhoto(state.albumsNameEditingId, { projectId: currentProjectId() });
-    const input = main.querySelector('#albumsPhotoNameInput');
-    const resolved = photo ? resolveLocalizedFieldSession(input?.value, albumsPhotoTitleSession(photo), { clean: value => value.trim() }) : null;
-    if (!photo || !resolved.value)
+    if (!draft.title.value)
     {
-        input?.focus();
+        modal.querySelector('#albumsPhotoNameInput')?.focus();
         showToast(albumsText('detail.enterName'));
         return;
     }
-    const previousTitle = photo.title || '';
-    photo.title = resolved.value;
-    if (resolved.changed) markBuiltInSampleFieldAuthored(photo, 'title');
+    if (!draft.date)
+    {
+        modal.querySelector('#albumPhotoDateInput')?.focus();
+        showToast(albumsText('detail.checkDate'));
+        return;
+    }
+    if (!getPhoto(photo.id, { projectId: photo.projectId }))
+    {
+        closeModal({ force: true });
+        renderAlbums();
+        return;
+    }
+
+    const snapshot = () => JSON.stringify([photo.title || '', photo.date, photo.placeId || null, photo.placeText || '', photo.caption || '']);
+    const before = snapshot();
+    if (draft.title.changed)
+    {
+        photo.title = draft.title.value;
+        markBuiltInSampleFieldAuthored(photo, 'title');
+    }
+    if (draft.dateChanged) photo.date = draft.dateValue;
+    if (draft.placeChanged)
+    {
+        const place = resolvePlaceInputValue(draft.place.text, draft.place.selectedPlaceId, draft.place.address,
+            { projectId: draft.place.projectId, coordinates: draft.place.coordinates });
+        photo.placeId = place.placeId || null;
+        photo.placeText = place.placeText || '';
+        markBuiltInSampleFieldAuthored(photo, 'placeText');
+    }
+    if (draft.caption.changed)
+    {
+        photo.caption = draft.caption.value || '';
+        markBuiltInSampleFieldAuthored(photo, 'caption');
+    }
+
+    closeModal({ force: true });
+    if (snapshot() === before) return;
     photo.updatedAt = new Date().toISOString();
-    if (previousTitle !== photo.title && typeof recordProjectActivity === 'function')
+    if (typeof recordProjectActivity === 'function')
     {
         recordProjectActivity({
             projectId: photo.projectId,
@@ -379,9 +212,7 @@ function saveAlbumsPhotoRename()
         });
     }
     markPrototypeSessionEdited();
-    state.albumsNameEditingId = '';
-    renderAlbums();
-    requestAnimationFrame(() => main.querySelector('#albumsRenamePhoto')?.focus({ preventScroll: true }));
+    renderAlbumsPreserveViewport({ reuseGrid: true, refreshPhotoId: photo.id });
     showToast(albumsText('detail.photoUpdated'));
 }
 
@@ -422,11 +253,10 @@ function formatMediaFileType(photo)
     return labels[subtype] || subtype.toUpperCase() || albumsText('metadata.unknown');
 }
 
-function renderAlbumsPhotoToolbar(photo, editing)
+function renderAlbumsPhotoToolbar(photo)
 {
     const collapseButton = `<button class="people-collapse-button people-sidebar-toggle-icon albums-detail-collapse" type="button"
           data-albums-detail-toggle aria-label="${escapeHtml(albumsText('detail.collapse'))}">${icon.doublechevronSidebar}</button>`;
-    if (editing) return `<div class="albums-detail-toolbar">${collapseButton}</div>`;
     const favouriteLabel = albumsFavouriteLabel(photo);
     return `<div class="albums-detail-toolbar">
           ${collapseButton}
@@ -438,7 +268,7 @@ function renderAlbumsPhotoToolbar(photo, editing)
         </div>`;
 }
 
-function renderAlbumsPhotoHero(photo, editing)
+function renderAlbumsPhotoHero(photo)
 {
     const summaryHtml = `<p class="albums-detail-summary">${escapeHtml(`${photo.width || 0} × ${photo.height || 0} · ${formatMediaBytes(photo.sizeBytes)}`)}</p>`;
     const title = photoDisplayTitle(photo) || albumsText('photo.untitled');
@@ -450,52 +280,13 @@ function renderAlbumsPhotoHero(photo, editing)
           </button>
           <button class="button secondary albums-detail-open" type="button" data-photo-open="${escapeHtml(photo.id)}">${escapeHtml(albumsText('detail.openPreview'))}</button>
           <div class="albums-detail-identity">
-            ${state.albumsNameEditingId === photo.id ? `
-              <div class="inspector-name-editor">
-                <input id="albumsPhotoNameInput" maxlength="180" aria-label="${escapeHtml(albumsText('detail.photoName'))}" value="${escapeHtml(albumsPhotoTitleSession(photo).displayedValue)}">
-                <div class="inspector-name-editor-footer">${summaryHtml}<div class="inspector-name-editor-actions">
-                  <button class="inspector-name-edit-button inspector-name-save" type="button" id="albumsSavePhotoName">${icon.check}<span>${escapeHtml(albumsText('detail.save'))}</span></button>
-                  <button class="inspector-name-edit-button inspector-name-cancel" type="button" id="albumsCancelPhotoName">${icon.close}<span>${escapeHtml(albumsText('detail.cancel'))}</span></button>
-                </div></div>
-              </div>` : `
-              <div class="inspector-name-heading"><h2 title="${escapeHtml(title)}" data-user-content>${escapeHtml(title)}</h2><button class="inspector-name-command" type="button" id="albumsRenamePhoto" aria-label="${escapeHtml(albumsText('detail.rename'))}" title="${escapeHtml(albumsText('detail.rename'))}">${icon.edit}</button></div>${summaryHtml}`}
+            <div class="inspector-name-heading"><h2 title="${escapeHtml(title)}" data-user-content>${escapeHtml(title)}</h2><button class="inspector-name-command" type="button" id="albumsRenamePhoto" aria-label="${escapeHtml(albumsText('detail.rename'))}" title="${escapeHtml(albumsText('detail.rename'))}">${icon.edit}</button></div>${summaryHtml}
           </div>
         </div>`;
 }
 
-function renderAlbumsPhotoDetails(photo, editing)
+function renderAlbumsPhotoDetails(photo)
 {
-    if (editing)
-    {
-        const draft = state.albumsDetailDraft || albumPhotoEditDraftFromPhoto(photo);
-        const captionSession = albumsPhotoCaptionSession(photo);
-        const caption = draft.caption === captionSession.originalValue ? captionSession.displayedValue : draft.caption || '';
-        return `<div class="albums-form-grid">
-            ${renderGenealogyDateField('albumPhotoDate', albumsText('detail.date'), draft.date, {
-                inputId: 'albumPhotoDateInput',
-                typeId: 'albumPhotoDateType',
-                defaultDateType: 'Exact date',
-                className: 'genealogy-date-inline-range'
-            })}
-            ${renderPlaceCombobox({
-                id: 'albumPhotoPlace',
-                label: albumsText('detail.place'),
-                value: albumsDraftPlaceDisplay(photo, draft),
-                selectedPlaceId: draft.placeId || '',
-                showAddress: false,
-                className: 'full'
-            })}
-            <div class="albums-field">
-              <label for="albumPhotoCaption">${escapeHtml(albumsText('detail.details'))}</label>
-              <textarea id="albumPhotoCaption" maxlength="500" placeholder="${escapeHtml(albumsText('detail.addDetails'))}">${escapeHtml(caption)}</textarea>
-            </div>
-            <div class="details-edit-actions">
-              <button class="button secondary" type="button" id="albumsCancelPhotoEdit">${escapeHtml(albumsText('detail.cancel'))}</button>
-              <button class="button primary" type="button" id="albumsSavePhotoEdit">${escapeHtml(albumsText('detail.saveChanges'))}</button>
-            </div>
-          </div>`;
-    }
-
     const caption = String(photoDisplayField(photo, 'caption') || '').trim();
     const row = (label, value, className = '', authored = false) => `<div class="albums-detail-read-row">
             <dt>${escapeHtml(label)}</dt>
@@ -508,7 +299,7 @@ function renderAlbumsPhotoDetails(photo, editing)
         </dl>`;
 }
 
-function renderAlbumsPhotoPeople(photo, readOnly)
+function renderAlbumsPhotoPeople(photo)
 {
     const people = getPhotoPeople(photo);
     if (!people.length) return renderInspectorSectionEmpty(albumsText('detail.noPeople'));
@@ -519,18 +310,16 @@ function renderAlbumsPhotoPeople(photo, readOnly)
               const mainContent = `${renderPersonAvatar(person, 'small-avatar', { element: 'span' })}
                 <span class="relation-row-copy"><strong data-user-content>${escapeHtml(name)}</strong><span>${escapeHtml(albumPhotoPersonDates(person))}</span></span>`;
               return `<div class="relation-row" data-albums-person-region="${escapeHtml(person.id)}">
-                ${readOnly
-                    ? `<div class="relation-row-main">${mainContent}</div>`
-                    : `<button class="relation-row-main" type="button" data-photo-person-open="${escapeHtml(person.id)}"
-                        aria-label="${escapeHtml(albumsText('people.openProfile', { name }))}">${mainContent}</button>`}
-                ${readOnly ? '' : `<div class="relation-actions"><button class="relation-action-button" type="button" data-albums-photo-person-menu="${escapeHtml(person.id)}"
-                    aria-label="${escapeHtml(albumsText('card.actionsNamed', { name }))}" aria-haspopup="menu">${icon.more}</button></div>`}
+                <button class="relation-row-main" type="button" data-photo-person-open="${escapeHtml(person.id)}"
+                  aria-label="${escapeHtml(albumsText('people.openProfile', { name }))}">${mainContent}</button>
+                <div class="relation-actions"><button class="relation-action-button" type="button" data-albums-photo-person-menu="${escapeHtml(person.id)}"
+                  aria-label="${escapeHtml(albumsText('card.actionsNamed', { name }))}" aria-haspopup="menu">${icon.more}</button></div>
               </div>`;
           }).join('')}
         </div>`;
 }
 
-function renderAlbumsPhotoAlbums(photo, readOnly)
+function renderAlbumsPhotoAlbums(photo)
 {
     const projectAlbums = getProjectAlbums(photo.projectId);
     const albums = (photo.albumIds || []).map(id => projectAlbums.find(album => album.id === id))
@@ -542,12 +331,10 @@ function renderAlbumsPhotoAlbums(photo, readOnly)
               const name = albumDisplayField(album, 'name');
               const label = `${icon.folder}<span class="albums-inspector-row-name" data-user-content>${escapeHtml(name)}</span>`;
               return `<div class="albums-inspector-row">
-                ${readOnly
-                    ? `<div class="albums-inspector-row-main">${label}</div>`
-                    : `<button class="albums-inspector-row-main" type="button" data-photo-album-open="${escapeHtml(album.id)}"
-                        aria-label="${escapeHtml(albumsText('browser.openAlbum', { name }))}">${label}</button>
-                      <button class="albums-inspector-remove" type="button" data-photo-remove-album="${escapeHtml(album.id)}"
-                        aria-label="${escapeHtml(albumsText('detail.removeFromNamedAlbum', { name }))}" title="${escapeHtml(albumsText('selection.removeFromAlbum'))}">${icon.close}</button>`}
+                <button class="albums-inspector-row-main" type="button" data-photo-album-open="${escapeHtml(album.id)}"
+                  aria-label="${escapeHtml(albumsText('browser.openAlbum', { name }))}">${label}</button>
+                <button class="albums-inspector-remove" type="button" data-photo-remove-album="${escapeHtml(album.id)}"
+                  aria-label="${escapeHtml(albumsText('detail.removeFromNamedAlbum', { name }))}" title="${escapeHtml(albumsText('selection.removeFromAlbum'))}">${icon.close}</button>
               </div>`;
           }).join('')}
         </div>`;
@@ -792,25 +579,21 @@ function renderAlbumsDetailPaneWithDiagnosticsBody()
 {
     const photo = getPhoto(state.selectedPhotoId, { projectId: currentProjectId() });
     if (!photo) return '';
-    if (state.albumsDetailEditing && state.albumsDetailDraft?.photoId !== photo.id) resetAlbumsPhotoEditState();
-
-    const editing = state.albumsDetailEditing && state.albumsDetailDraft?.photoId === photo.id;
     const photoNotes = getNotesForPhoto(photo.id, { projectId: photo.projectId, includeArchived: false });
     const photoSources = sourcesForTarget('photo', photo.id, photo.projectId);
     const peopleCount = getPhotoPeople(photo).length;
     const albumCount = (photo.albumIds || []).filter(id => getAlbumName(id)).length;
-    const action = (id, iconHtml, key) => editing ? ''
-        : `<button class="panel-action" type="button" id="${id}">${renderPanelButtonLabel(iconHtml, albumsText(key))}</button>`;
+    const action = (id, iconHtml, key) =>
+        `<button class="panel-action" type="button" id="${id}">${renderPanelButtonLabel(iconHtml, albumsText(key))}</button>`;
 
-    return `<aside class="albums-detail ${editing ? 'is-editing' : ''}" aria-label="${escapeHtml(albumsText('detail.label'))}"
-          ${editing ? 'data-albums-photo-edit-root' : ''}>
-          ${renderAlbumsPhotoToolbar(photo, editing)}
-          ${renderAlbumsPhotoHero(photo, editing)}
-          ${renderAlbumsDetailSection('details', albumsText('detail.details'), renderAlbumsPhotoDetails(photo, editing),
-                editing ? '' : `<button class="panel-action" type="button" id="albumsEditPhoto">${renderPanelButtonLabel(icon.edit, albumsText('detail.edit'))}</button>`)}
-          ${renderAlbumsDetailSection('albums', albumsText('nav.albums'), renderAlbumsPhotoAlbums(photo, editing),
+    return `<aside class="albums-detail" aria-label="${escapeHtml(albumsText('detail.label'))}">
+          ${renderAlbumsPhotoToolbar(photo)}
+          ${renderAlbumsPhotoHero(photo)}
+          ${renderAlbumsDetailSection('details', albumsText('detail.details'), renderAlbumsPhotoDetails(photo),
+                `<button class="panel-action" type="button" id="albumsEditPhoto">${renderPanelButtonLabel(icon.edit, albumsText('detail.edit'))}</button>`)}
+          ${renderAlbumsDetailSection('albums', albumsText('nav.albums'), renderAlbumsPhotoAlbums(photo),
                 action('albumsLinkAlbum', icon.plus, 'selection.addToAlbum'), albumsText('counts.album', { count: albumCount }))}
-          ${renderAlbumsDetailSection('people', albumsText('list.people'), renderAlbumsPhotoPeople(photo, editing),
+          ${renderAlbumsDetailSection('people', albumsText('list.people'), renderAlbumsPhotoPeople(photo),
                 action('albumsTagPeople', icon.plus, 'detail.tagPerson'), albumsText('counts.person', { count: peopleCount }))}
           ${renderAlbumsDetailSection('notes', albumsText('detail.notes'), renderAlbumsPhotoNotes(photo, photoNotes),
                 action('albumsManagePhotoNotes', icon.plus, 'detail.addNote'), albumsText('counts.note', { count: photoNotes.length }))}

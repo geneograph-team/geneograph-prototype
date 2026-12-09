@@ -1499,8 +1499,6 @@ function deletePhotosPermanently(
     {
         state.selectedPhotoId =
             null;
-
-        resetAlbumsPhotoEditState();
     }
 
     if (

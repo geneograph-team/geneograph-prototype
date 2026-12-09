@@ -175,9 +175,6 @@ function resetProjectModuleState(projectId)
     state.albumsPage = 1;
     state.selectedPhotoId = firstPhotoId;
     state.selectedPhotoIds = [];
-    state.albumsDetailEditing = false;
-    state.albumsDetailEditOriginal = null;
-    state.albumsDetailDraft = null;
 
     state.archiveView = 'files';
     resetArchiveImageSession();
@@ -385,17 +382,6 @@ function runAfterWorkspaceLeaveGuard(
     if (leavingArchive)
     {
         runAfterArchiveFileEditGuard(action);
-        return true;
-    }
-
-    const leavingAlbums =
-        state.activeModule === 'Albums'
-        && (state.albumsNameEditingId || state.albumsDetailEditing)
-        && (alwaysCheckModuleGuards || nextProjectId !== currentProjectId() || nextModule !== 'Albums')
-        && typeof runAfterAlbumsPhotoEditGuard === 'function';
-    if (leavingAlbums)
-    {
-        runAfterAlbumsPhotoEditGuard(action);
         return true;
     }
 
