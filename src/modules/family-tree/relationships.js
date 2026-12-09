@@ -550,8 +550,8 @@ function connectedRelativeToast(personName, type)
 // Canonical label for matching and sorting; display uses personDisplayName.
 function connectPersonName(person)
 {
-    return isUnnamedFatherPlaceholder(person) ? peopleText('editor.unknownFather')
-        : personRecordLabel(person) || peopleText('relationships.unknownPerson');
+    const name = formatPersonFullName(person);
+    return !name || isUnnamedFatherPlaceholder(person) ? unknownPersonName(person) : name;
 }
 
 function connectPersonLifeLine(person)

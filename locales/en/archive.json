@@ -373,7 +373,6 @@
     "unlinkFromSource": "Unlink {{name}} from source",
     "unlinkNamed": "Unlink {{name}}",
     "unlinkPhoto": "Unlink photo",
-    "unnamedPerson": "Unnamed person",
     "unnamedPlace": "Unnamed place"
   },
   "deleteDialog": {

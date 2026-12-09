@@ -219,7 +219,6 @@
     "noPeopleMatchFilters": "No people match these filters.",
     "noMatchingPeopleFound": "No matching people found. Try another name, date, or place.",
     "noAdditionalPeopleToSuggest": "No additional people to suggest.",
-    "unnamedPerson": "Unnamed person",
     "datesUnknown": "Dates unknown",
     "dateUnknown": "Date unknown",
     "addPeople": "Add people",
@@ -520,7 +519,6 @@
   "eventParticipants": {
     "iconLabel": "Other people in this event",
     "more_one": "{{name}} + {{count}} person",
-    "more_other": "{{name}} + {{count}} people",
-    "unnamed": "Unnamed person"
+    "more_other": "{{name}} + {{count}} people"
   }
 }

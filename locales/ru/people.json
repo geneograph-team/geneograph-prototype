@@ -43,7 +43,12 @@
     "loadingDocument": "Загрузка документа…",
     "unnamedPlace": "Место без названия",
     "family": "Семья",
-    "and": "и"
+    "and": "и",
+    "unknownName": {
+      "male": "Неизвестный",
+      "female": "Неизвестная",
+      "neutral": "Неизвестно"
+    }
   },
   "directory": {
     "title": "Список людей",
@@ -128,7 +133,6 @@
     "peopleDeleted_many": "Удалено {{count}} человек.",
     "peopleDeleted_other": "Удалено {{count}} человек.",
     "relative": "Родственник",
-    "unnamedPerson": "Человек без имени",
     "ageDetail": "Возраст: {{age}}",
     "sourcesLinked_one": "Привязан {{count}} источник",
     "sourcesLinked_few": "Привязано {{count}} источника",

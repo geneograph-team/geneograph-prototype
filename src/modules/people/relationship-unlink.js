@@ -306,7 +306,7 @@ function commitFamilyMutation(projectId, placeCreated = false, affectedPersonIds
                 module: 'People',
                 targetId: person.id,
                 targetType: 'person',
-                label: formatPersonFullName(person) || 'Unnamed person'
+                label: formatPersonFullName(person) || 'Unknown'
             });
         }
     }

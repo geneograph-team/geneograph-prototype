@@ -834,7 +834,7 @@ function treePaletteRowsMarkup(palette, preset, origins, originIds, peopleById)
 
 function treeSettingsPersonName(person)
 {
-    return peopleDisplayPersonName(person, { fallback: i18nT('people:directory.unnamedPerson') });
+    return peopleDisplayPersonName(person);
 }
 
 function openTreeSettingsModal()
@@ -851,7 +851,7 @@ function openTreeSettingsModal()
     const personOptions = () => referenceOptions ||= getPeople(projectId).filter(person => !person.deleted).map(person =>
     {
         const fullName = formatPersonFullName(person);
-        return { value: person.id, label: fullName || i18nT('people:directory.unnamedPerson'), person,
+        return { value: person.id, label: fullName || unknownPersonName(person), person,
             recordKind: 'person', records: [person] };
     });
     const personField = (key, label, helpText = '') => ({

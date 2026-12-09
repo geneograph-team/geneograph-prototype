@@ -567,9 +567,9 @@
     "showMore": "Показать ещё",
     "labels": {
       "unknownFather": "Неизвестный отец",
-      "unnamedPerson": "Человек без имени",
       "untitledNote": "Заметка без названия",
-      "untitledItem": "Без названия"
+      "untitledItem": "Без названия",
+      "unknownPerson": "Неизвестно"
     },
     "gedcom": {
       "title": "GEDCOM импортирован",

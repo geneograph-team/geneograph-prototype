@@ -46,7 +46,7 @@ function placeInspectorCountLabel(count, noun)
 
 function placeInspectorPersonName(person)
 {
-    return peopleDisplayPersonName(person) || placesText('routePicker.unnamedPerson');
+    return peopleDisplayPersonName(person);
 }
 
 function placeInspectorEventLabel(event)

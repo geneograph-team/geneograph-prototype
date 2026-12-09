@@ -271,7 +271,7 @@ function openPeopleLinkModalWithDiagnosticsBody({
 
     const personName =
         person =>
-            peopleDisplayPersonName(person, { fallback: i18nT('shared:linkModals.unnamedPerson') });
+            peopleDisplayPersonName(person);
 
     const personSearchText = person => personSearchHaystack(person, [personName(person),
         albumPhotoPersonDates(person), getPlaceEventDisplay(person?.birth), getPlaceEventDisplay(person?.death)]);
@@ -1372,7 +1372,7 @@ function openEventLinkModal({
 
     const personName =
         person =>
-            peopleDisplayPersonName(person, { fallback: i18nT('shared:linkModals.unnamedPerson') });
+            peopleDisplayPersonName(person);
 
     const normalizeSearch =
         value =>

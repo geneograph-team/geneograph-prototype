@@ -2287,8 +2287,7 @@ function eventRelationItemModel(
     }
 
     const ownerName =
-        peopleDisplayPersonName(owner)
-        || noteEntityText('person', 'unnamed');
+        peopleDisplayPersonName(owner);
 
     // Notes rows summarise several participants compactly ("With A + 2 people").
     const presentation =
@@ -2538,8 +2537,7 @@ function renderNoteLinkedRecordRows(
                 .map(person =>
                 {
                     const name =
-                        peopleDisplayPersonName(person)
-                  || noteEntityText('person', 'unnamed');
+                        peopleDisplayPersonName(person);
 
                     return `
                   <div class="relation-row">

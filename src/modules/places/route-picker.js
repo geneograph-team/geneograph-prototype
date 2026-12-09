@@ -127,7 +127,7 @@ function placesRoutePopupOptions(
 
     return people.map(person => placesRoutePopupLazyMeta({
         value: person.id,
-        label: peopleDisplayPersonName(person) || placesText('routePicker.unnamedPerson'),
+        label: peopleDisplayPersonName(person),
         selectedMeta: placesRoutePopupPersonLifeLine(person),
         person
     }, () =>

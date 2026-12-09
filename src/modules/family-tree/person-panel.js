@@ -335,8 +335,7 @@ function openPersonNotesModal(
             ? 'people'
             : 'tree';
 
-    const personLabel = rpRecordPickerLabel('person', person)
-        || i18nT('shared:linkModals.unnamedPerson');
+    const personLabel = rpRecordPickerLabel('person', person);
 
     const existingNoteIds =
         getNotesForPerson(
@@ -659,7 +658,7 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
                 type="button"
                 data-tree-view-profile="${escapeHtml(person.id)}"
 
-                aria-label="${escapeHtml(`${peopleText('directory.viewProfile')}: ${peopleDisplayPersonName(person, { fallback: person.name })}`)}">
+                aria-label="${escapeHtml(`${peopleText('directory.viewProfile')}: ${peopleDisplayPersonName(person)}`)}">
                 <span>${escapeHtml(peopleText('directory.viewProfile'))}</span>
               </button>
             </div>
@@ -673,7 +672,7 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
 
             <div class="tree-person-hero-copy">
               <h2 data-user-content>
-                ${escapeHtml(peopleDisplayPersonName(person, { fallback: person.name }))}
+                ${escapeHtml(peopleDisplayPersonName(person))}
               </h2>
 
               ${renderFamilyTreeHeroLifeDetails(

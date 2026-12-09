@@ -395,7 +395,7 @@ function commitAddPersonModalCreate(options = {})
         module: 'People',
         targetId: newPerson.id,
         targetType: 'person',
-        label: formatPersonFullName(newPerson) || 'Unnamed person'
+        label: formatPersonFullName(newPerson) || 'Unknown'
     });
     notifyProjectInsightsDirty(newPerson.projectId, { personIds: [newPerson.id] });
     markPrototypeProjectsEdited(changes);

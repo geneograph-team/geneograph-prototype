@@ -144,10 +144,7 @@ function renderAddPersonPossibleMatchRow(
             ? 'data-geneo-person-possible-match'
             : 'data-add-person-possible-match';
 
-    const displayName = person?.meta?.placeholderRole === 'father'
-        && ![person.names?.first, person.names?.middle, person.names?.last].some(Boolean)
-        ? peopleText('editor.unknownFather')
-        : (peopleDisplayPersonName(person) || peopleText('relationships.unknownPerson'));
+    const displayName = peopleDisplayPersonName(person);
 
     return `<button
         class="match-row is-possible-duplicate ${selected ? 'is-selected' : ''}"
@@ -564,7 +561,7 @@ function bindAddPersonSideCards(options = {}, editPerson = null)
               'Add note',
 
                 subtitle: i18nT('shared:recordPicker.linkNotesToNamed', {
-                    name: editPerson ? rpRecordPickerLabel('person', editPerson) || i18nT('shared:linkModals.unnamedPerson')
+                    name: editPerson ? rpRecordPickerLabel('person', editPerson)
                         : i18nT('shared:recordPicker.newPerson')
                 }),
 

@@ -43,7 +43,12 @@
     "loadingDocument": "Loading document…",
     "unnamedPlace": "Unnamed place",
     "family": "Family",
-    "and": "and"
+    "and": "and",
+    "unknownName": {
+      "male": "Unknown",
+      "female": "Unknown",
+      "neutral": "Unknown"
+    }
   },
   "directory": {
     "title": "People directory",
@@ -112,7 +117,6 @@
     "peopleDeleted_one": "{{count}} person deleted.",
     "peopleDeleted_other": "{{count}} people deleted.",
     "relative": "Relative",
-    "unnamedPerson": "Unnamed person",
     "ageDetail": "Age: {{age}}",
     "sourcesLinked_one": "{{count}} source linked",
     "sourcesLinked_other": "{{count}} sources linked",

@@ -10,7 +10,7 @@ function openDeletePeopleConfirm(personIds)
     const validIds = validPeople.map(person => person.id);
     const count = validPeople.length;
     const visibleNames = validPeople.slice(0, 5)
-        .map(person => `<li data-user-content>${escapeHtml(peopleDisplayPersonName(person, { fallback: peopleText('directory.unnamedPerson') }) || peopleText('directory.unnamedPerson'))}</li>`)
+        .map(person => `<li data-user-content>${escapeHtml(peopleDisplayPersonName(person))}</li>`)
         .join('');
     const remaining = count - 5;
 

@@ -384,6 +384,13 @@ vm.runInContext(`
     state.language = 'ru';
     state.language = 'en';
     assert.equal(treePersonDisplayNames({ id: 'custom', name: 'Only Name' }).chartName, 'Only Name');
+    // A person with no recorded name shows Unknown in the interface language, by gender.
+    const nameless = { id: 'nameless', name: 'Unknown', gender: 'female', names: {} };
+    assert.equal(treePersonDisplayNames(nameless).displayName, 'Unknown');
+    state.language = 'ru';
+    assert.equal(treePersonDisplayNames(nameless).displayName, 'Неизвестная');
+    assert.equal(treePersonDisplayNames({ ...nameless, gender: '' }).displayName, 'Неизвестно');
+    state.language = 'en';
     // Multiword First field keeps all words at full/short/compact, and shortens extra words at identity.
     const longFirst = { id: 'custom-long-first', gender: 'female', names: {
         first: 'Екатерина Анатольевна', middle: '', last: 'Примерова', maiden: 'Образцова' } };

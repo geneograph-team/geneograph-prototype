@@ -242,7 +242,7 @@ function renderDuplicateComparisonCard(finding)
 
 function renderPeopleReviewPersonCard(person, finding, primaryAction)
 {
-    const name = peopleDisplayPersonName(person) || peopleText('directory.unnamedPerson');
+    const name = peopleDisplayPersonName(person);
     const birth = timelineYearFromValue(person.birth);
     const death = timelineYearFromValue(person.death);
     const lifespan = [birth, death].filter(Boolean).join(' – ');
@@ -284,7 +284,7 @@ function openReviewPersonActionsMenu(personId, finding, primaryAction, anchor)
     const hasFamily = Boolean(finding?.targetRefs?.familyIds?.length);
     const skipEdit = primaryAction?.kind === 'edit' && primaryAction.targetId === person.id;
     const skipRel = primaryAction?.kind === 'rel' && primaryAction.targetId === person.id;
-    const name = peopleDisplayPersonName(person) || peopleText('directory.unnamedPerson');
+    const name = peopleDisplayPersonName(person);
 
     const menu = document.createElement('div');
     menu.className = 'menu-popover app-action-menu people-review-action-menu';

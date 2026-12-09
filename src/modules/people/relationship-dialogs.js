@@ -184,8 +184,7 @@ function openManageRelationshipsModal(personId, sidebarContext = 'tree', returnS
         return;
     }
 
-    const unnamedLabel = peopleText('directory.unnamedPerson');
-    const personDisplayLabel = peopleDisplayPersonName(person) || unnamedLabel;
+    const personDisplayLabel = peopleDisplayPersonName(person);
     const groupTitleKey = {
         Parents: 'parents',
         Partners: 'partners',
@@ -211,7 +210,7 @@ function openManageRelationshipsModal(personId, sidebarContext = 'tree', returnS
     const personList = groups.length ? groups.map(group => `<section class="manage-relationships-group">
         <h3>${escapeHtml(peopleText(`relationships.${groupTitleKey[group.title] || 'parents'}`, { defaultValue: group.title }))}<span>${group.items.length}</span></h3>
         ${group.items.map(item => {
-            const itemName = peopleDisplayPersonName(item.person) || unnamedLabel;
+            const itemName = peopleDisplayPersonName(item.person);
             const itemMeta = item.kind === 'sibling'
                 ? peopleText('relationships.sharedParentConnection')
                 : item.meta || '';
@@ -221,7 +220,7 @@ function openManageRelationshipsModal(personId, sidebarContext = 'tree', returnS
           </button>`;
         }).join('')}
       </section>`).join('') : `<p class="panel-muted">${escapeHtml(noImmediateText)}</p>`;
-    const selectedName = selected ? (peopleDisplayPersonName(selected.person) || unnamedLabel) : '';
+    const selectedName = selected ? peopleDisplayPersonName(selected.person) : '';
     const selectedKindLabel = selected
         ? peopleText(`relationships.${selected.kind}`, { defaultValue: capitalize(selected.kind) })
         : '';
@@ -233,7 +232,7 @@ function openManageRelationshipsModal(personId, sidebarContext = 'tree', returnS
       </div>
       ${selected.kind === 'sibling' ? `<div class="manage-relationships-sibling">
           <p>${escapeHtml(peopleText('relationships.siblingsNote'))}</p>
-          <div class="manage-relationships-parent-actions">${sharedParents.map(parent => `<button class="button secondary" type="button" data-manage-parent-link="${escapeHtml(parent.id)}">${icon.people}<span data-user-content>${escapeHtml(peopleDisplayPersonName(parent) || unnamedLabel)}</span>${icon.chevron}</button>`).join('')}</div>
+          <div class="manage-relationships-parent-actions">${sharedParents.map(parent => `<button class="button secondary" type="button" data-manage-parent-link="${escapeHtml(parent.id)}">${icon.people}<span data-user-content>${escapeHtml(peopleDisplayPersonName(parent))}</span>${icon.chevron}</button>`).join('')}</div>
           <p class="panel-muted">${escapeHtml(peopleText('relationships.changingParentAffectsSiblings'))}</p>
         </div>` : `<div class="manage-relationships-fields form-grid">${editContext?.ok ? selected.kind === 'partner' ? renderPartnerRelationshipEditFields(editContext) : renderParentChildRelationshipEditFields(editContext) + renderTreeParentalPreferenceFields(editContext) : `<p class="panel-muted">${escapeHtml(peopleText('relationships.recordNotFound'))}</p>`}</div>
         `}`

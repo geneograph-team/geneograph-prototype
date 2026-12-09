@@ -620,7 +620,7 @@ function formatInsightFinding(finding)
         if (!params) return null;
         const overrides = {};
         const person = params.personId ? getPerson(params.personId) : null;
-        if (person) overrides.name = peopleDisplayPersonName(person, { fallback: params.name || '' });
+        if (person) overrides.name = peopleDisplayPersonName(person);
         const placeOwner = params.placeOwnerId && params.placeFieldPath ? getPerson(params.placeOwnerId) : null;
         if (placeOwner)
         {

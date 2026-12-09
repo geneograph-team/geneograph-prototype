@@ -413,7 +413,6 @@
     "unlinkFromSource": "Удалить связь {{name}} с источником",
     "unlinkNamed": "Удалить связь: {{name}}",
     "unlinkPhoto": "Удалить связь с фото",
-    "unnamedPerson": "Человек без имени",
     "unnamedPlace": "Место без названия"
   },
   "deleteDialog": {

@@ -23,10 +23,9 @@ function rpRecordPickerLabelEntry(kind, record, nameField = '')
 
 function rpRecordPickerLabel(kind, record, nameField = '')
 {
-    if (kind === 'person' && !nameField && record?.meta?.placeholderRole === 'father'
-        && !['prefix', 'first', 'middle', 'last', 'suffix'].some(seg => normalizeNameSegment(record.names?.[seg])))
-        return i18nT('people:editor.unknownFather');
     const [field, label] = rpRecordPickerLabelEntry(kind, record, nameField);
+    if (kind === 'person' && !nameField && record?.names && (field !== 'names' || isUnnamedFatherPlaceholder(record)))
+        return unknownPersonName(record);
     if (!label || !record || i18nIsFallbackLanguage() || !isBuiltInSampleProject(record.projectId)) return label;
     if (kind === 'event' && field === 'title') return projectedEventTitleText(label);
     const resolvedField = kind === 'person' && field === 'names' ? 'fullName' : field;

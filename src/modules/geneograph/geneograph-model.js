@@ -285,7 +285,7 @@ const GENEO_NAME_FORMAT_POLICY = { 'first-last': 'card', 'surname-first': 'sort'
 function geneoPersonCardDisplayName(person, format = 'full')
 {
     return composePersonDisplayName(geneoPersonDisplayNames(person || {}),
-        { policy: GENEO_NAME_FORMAT_POLICY[format] || 'full' }) || geneoText('person.unknown');
+        { policy: GENEO_NAME_FORMAT_POLICY[format] || 'full' }) || unknownPersonName(person);
 }
 
 function geneoPersonCardVitalDateLabel(
@@ -1946,7 +1946,7 @@ function geneoLinkedSampleTreePerson(person, board = selectedGeneographBoard())
 
 function geneoPersonDisplayName(person, board = selectedGeneographBoard())
 {
-    return composePersonDisplayName(geneoPersonDisplayNames(person, board)) || geneoText('person.unknown');
+    return composePersonDisplayName(geneoPersonDisplayNames(person, board)) || unknownPersonName(person);
 }
 
 // Language-independent, as formatPersonFullName for project people.

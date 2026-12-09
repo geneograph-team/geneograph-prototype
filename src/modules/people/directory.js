@@ -123,7 +123,7 @@ function peopleRelativesPersonOptions()
     const projectId = currentProjectId();
     return [peopleRelativesDefaultOption(projectId), ...getPeople(projectId)
         .filter(person => person && !person.deleted)
-        .map(person => ({ value: person.id, label: formatPersonFullName(person) || peopleText('directory.unnamedPerson'),
+        .map(person => ({ value: person.id, label: formatPersonFullName(person) || unknownPersonName(person),
             person, recordKind: 'person', records: [person] }))];
 }
 

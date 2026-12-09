@@ -5,7 +5,6 @@
       "title": "People",
       "add": "Tag person",
       "empty": "No people linked to this note.",
-      "unnamed": "Unnamed person",
       "record": "Person record",
       "unlinkTitle": "Unlink note from person?",
       "unlinked": "Note unlinked from person.",

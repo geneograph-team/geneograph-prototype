@@ -221,7 +221,6 @@
   "routePicker": {
     "died": "Died",
     "datesUnknown": "Dates unknown",
-    "unnamedPerson": "Unnamed person",
     "approximateStopsUseRepresentativeCenters": "Approximate stops use representative centers; travel distances are not measured.",
     "calculateRoute": "Calculate route",
     "routeMode": "Route mode",
@@ -300,7 +299,6 @@
   "filters": {
     "title": "Filter places",
     "intro": "Refine places by people, surnames, dates, event type, country, map status, and review.",
-    "unnamedPerson": "Unnamed person",
     "unknownPerson": "Unknown person",
     "person": "Person",
     "surname": "Surname",

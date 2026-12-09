@@ -524,9 +524,9 @@
     "showMore": "Show more",
     "labels": {
       "unknownFather": "Unknown father",
-      "unnamedPerson": "Unnamed person",
       "untitledNote": "Untitled note",
-      "untitledItem": "Untitled item"
+      "untitledItem": "Untitled item",
+      "unknownPerson": "Unknown"
     },
     "gedcom": {
       "title": "GEDCOM imported",

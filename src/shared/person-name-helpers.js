@@ -324,19 +324,28 @@ function peopleDisplayPersonSegment(person, segment, rawValue = null)
         : raw;
 }
 
+// Interface label for a person with no recorded name, in the current language and
+// worded by the person's gender. Never stored: records keep empty name segments.
+function unknownPersonName(person)
+{
+    if (isUnnamedFatherPlaceholder(person)) return peopleText('editor.unknownFather');
+    const gender = String(person?.gender || '').toLowerCase();
+    return peopleText(`common.unknownName.${['male', 'female'].includes(gender) ? gender : 'neutral'}`);
+}
+
 // Display name for a person record: unchanged built-in sample name segments are
 // localized one by one; authored segments stay verbatim. `policy` selects the
-// composition (see composePersonDisplayName). A nameless generated father
-// placeholder uses its interface label.
-function peopleDisplayPersonName(person, { fallback = '', policy = 'full' } = {})
+// composition (see composePersonDisplayName). A person with no recorded name
+// shows unknownPersonName.
+function peopleDisplayPersonName(person, { policy = 'full' } = {})
 {
     if (!person) return '';
-    if (isUnnamedFatherPlaceholder(person)) return peopleText('editor.unknownFather');
+    if (isUnnamedFatherPlaceholder(person)) return unknownPersonName(person);
     const names = person.names || {};
     const displayNames = {};
     for (const seg of ['prefix', 'first', 'middle', 'last', 'suffix'])
         displayNames[seg] = peopleDisplayPersonSegment(person, seg, names[seg] || '');
-    return composePersonDisplayName(displayNames, { policy }) || fallback;
+    return composePersonDisplayName(displayNames, { policy }) || unknownPersonName(person);
 }
 
 // Display text for a place reference: the linked place record when present,
@@ -377,7 +386,7 @@ function eventParticipantPeople(event, personId, resolvePerson = getPerson)
 
 function eventParticipantLabel(event, personId, { resolvePerson = getPerson, compact = false } = {})
 {
-    const name = person => peopleDisplayPersonName(person) || i18nT('shared:eventParticipants.unnamed');
+    const name = person => peopleDisplayPersonName(person);
     if (event?.type === 'childBirth')
     {
         const childIds = new Set(event.relatedPersonIds || []);

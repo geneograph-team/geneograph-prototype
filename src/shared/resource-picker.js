@@ -256,7 +256,7 @@ function rpPersonFilterOptions(projectId)
     const context = acquireProjectReadModel(projectId);
     return context.read('people:picker-filter-options', ['people'], () => projectPeopleIndex(context).eligible.map(person => ({
         value: person.id, person, recordKind: 'person', records: [person],
-        label: peopleDisplayPersonName(person, { fallback: i18nT('shared:linkModals.unnamedPerson') })
+        label: peopleDisplayPersonName(person)
     })), [state.language]);
 }
 

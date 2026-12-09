@@ -152,7 +152,6 @@
     "bornLiving": "{{birth}} – жив(а)",
     "died": "Ум. {{date}}",
     "datesUnknown": "Даты неизвестны",
-    "unnamed": "Человек без имени",
     "openProfile": "Открыть профиль: {{name}}"
   },
   "metadata": {

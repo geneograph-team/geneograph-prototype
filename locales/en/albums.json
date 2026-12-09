@@ -150,7 +150,6 @@
     "bornLiving": "{{birth}} – Living",
     "died": "Died {{date}}",
     "datesUnknown": "Dates unknown",
-    "unnamed": "Unnamed person",
     "openProfile": "Open profile for {{name}}"
   },
   "metadata": {

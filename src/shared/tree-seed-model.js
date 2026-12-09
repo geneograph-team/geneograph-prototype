@@ -177,7 +177,7 @@ function treeCardNameText(person, { names, surname, maiden })
         name: composePersonDisplayName(cardNames, { maiden }),
         chartName: composePersonDisplayName(cardNames),
         chartMaiden: hasCore ? maiden : '',
-        unnamedText: isUnnamedFatherPlaceholder(person) ? 'Unknown father' : 'Unnamed person'
+        unnamedText: isUnnamedFatherPlaceholder(person) ? 'Unknown father' : 'Unknown'
     };
 }
 

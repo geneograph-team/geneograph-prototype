@@ -1457,8 +1457,7 @@ function renderArchiveSourceConnectionContent(
                 .map(person =>
                 {
                     const name =
-                        peopleDisplayPersonName(person)
-                  || archiveText('connections.unnamedPerson');
+                        peopleDisplayPersonName(person);
 
                     const dates =
                         albumPhotoPersonDates(

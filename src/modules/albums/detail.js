@@ -306,7 +306,7 @@ function renderAlbumsPhotoPeople(photo)
     return `<div class="relationship-list">
           ${people.map(person =>
           {
-              const name = peopleDisplayPersonName(person) || albumsText('people.unnamed');
+              const name = peopleDisplayPersonName(person);
               const mainContent = `${renderPersonAvatar(person, 'small-avatar', { element: 'span' })}
                 <span class="relation-row-copy"><strong data-user-content>${escapeHtml(name)}</strong><span>${escapeHtml(albumPhotoPersonDates(person))}</span></span>`;
               return `<div class="relation-row" data-albums-person-region="${escapeHtml(person.id)}">

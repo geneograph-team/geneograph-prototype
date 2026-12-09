@@ -145,7 +145,7 @@ const PLACE_EVENT_TYPES = Object.freeze(['birth', 'childBirth', 'marriage', 'rel
 
 function placeFilterPersonLabel(person)
 {
-    return peopleDisplayPersonName(person) || placesText('filters.unnamedPerson');
+    return peopleDisplayPersonName(person);
 }
 
 // Stored surname -> displayed surname (sample surnames show their translation).

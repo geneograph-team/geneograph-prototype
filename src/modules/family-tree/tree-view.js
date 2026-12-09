@@ -645,11 +645,11 @@ function treePersonDisplayNames(person)
     const text = treeCardNameText(person, segments);
     const { names } = segments;
     const unnamed = !treeSampleNameFields.some(key => String(person.names?.[key] || '').trim());
-    const raw = person.name || 'Unnamed person';
+    const raw = person.name || '';
     // Generated fallback names are UI text, not stored person names.
     const unnamedLabel = !unnamed ? ''
-        : raw === 'Unnamed person' ? peopleText('directory.unnamedPerson')
-        : raw === 'Unknown father' ? peopleText('editor.unknownFather') : '';
+        : raw === 'Unknown father' ? peopleText('editor.unknownFather')
+        : !raw || raw === 'Unknown' ? unknownPersonName(person) : '';
     const displayName = unnamedLabel || text.name || raw;
     const family = segments.surname || names.maiden;
     const shortenedGiven = typeof sceneShortenGivenAndMiddle === 'function'

@@ -296,8 +296,7 @@ const NOTE_ENTITY_TYPES =
 
             label:
             record =>
-                peopleDisplayPersonName(record)
-              || noteEntityText('person', 'unnamed'),
+                peopleDisplayPersonName(record),
 
             meta:
             record =>

@@ -393,7 +393,7 @@ function setPersonPrimaryPhoto(personId, photoId, crop = null, { rerender = true
             module: 'People',
             targetId: person.id,
             targetType: 'person',
-            label: formatPersonFullName(person) || 'Unnamed person'
+            label: formatPersonFullName(person) || 'Unknown'
         });
     }
     if (rerender) render();

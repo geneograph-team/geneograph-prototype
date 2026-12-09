@@ -92,7 +92,7 @@ function albumsPersonFilterOptions()
 
                 label:
               formatPersonFullName(person)
-              || albumsText('people.unnamed'),
+              || unknownPersonName(person),
                 recordKind: 'person', records: [person],
 
                 count:

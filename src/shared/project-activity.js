@@ -45,7 +45,7 @@ const PROJECT_ACTIVITY_CATEGORY_KEYS = Object.freeze({
 });
 const PROJECT_ACTIVITY_LABEL_KEYS = Object.freeze({
     'Unknown father': 'unknownFather',
-    'Unnamed person': 'unnamedPerson',
+    'Unknown': 'unknownPerson',
     'Untitled note': 'untitledNote'
 });
 
@@ -101,7 +101,7 @@ function projectActivityPersonLabelInfo(person)
         .some(key => String(names[key] || '').trim());
     if (!authored)
     {
-        const labelKey = person.meta?.placeholderRole === 'father' ? 'Unknown father' : 'Unnamed person';
+        const labelKey = person.meta?.placeholderRole === 'father' ? 'Unknown father' : 'Unknown';
         return { name: labelKey, labelKey };
     }
     const name = typeof formatPersonFullName === 'function'
@@ -305,7 +305,7 @@ function recordProjectActivity(input)
     const resolved = targetId ? resolveActivityLiveRecord(projectId, targetType || category, targetId) : { available: false, name: '' };
     const snapshot = String(label || resolved.name || '').trim();
     const snapshotKey = labelKey || ((!label || label === resolved.name) ? resolved.labelKey : '');
-    const generatedLabel = ['Unknown father', 'Unnamed person', 'Untitled note'].includes(snapshotKey)
+    const generatedLabel = ['Unknown father', 'Unknown', 'Untitled note'].includes(snapshotKey)
         && snapshot === snapshotKey;
     const seq = ++projectActivitySequence;
     const event = {

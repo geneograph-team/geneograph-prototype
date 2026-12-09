@@ -251,7 +251,6 @@
     "noPeopleMatchFilters": "Нет людей, соответствующих фильтрам.",
     "noMatchingPeopleFound": "Подходящие люди не найдены. Попробуйте другое имя, дату или место.",
     "noAdditionalPeopleToSuggest": "Больше нет предлагаемых людей.",
-    "unnamedPerson": "Человек без имени",
     "datesUnknown": "Даты неизвестны",
     "dateUnknown": "Дата неизвестна",
     "addPeople": "Добавить людей",
@@ -572,7 +571,6 @@
     "more_one": "{{name}} и ещё {{count}}",
     "more_few": "{{name}} и ещё {{count}}",
     "more_many": "{{name}} и ещё {{count}}",
-    "more_other": "{{name}} и ещё {{count}}",
-    "unnamed": "Без имени"
+    "more_other": "{{name}} и ещё {{count}}"
   }
 }

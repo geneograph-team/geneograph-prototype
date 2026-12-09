@@ -4,7 +4,7 @@
 function personDisplayName(personOrId)
 {
     const person = typeof personOrId === 'string' ? getPerson(personOrId) : personOrId;
-    return peopleDisplayPersonName(person, { fallback: person?.name || peopleText('relationships.unknownPerson') });
+    return peopleDisplayPersonName(person);
 }
 
 function parentIdsForPerson(personId)
