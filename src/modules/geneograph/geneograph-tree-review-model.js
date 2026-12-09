@@ -1126,16 +1126,9 @@ function geneoReviewApplyTransferType(draft, relation, destination)
     { resolvePlace: place => ({ placeId: place.selectedPlaceId || null, placeText: place.text || '', address: place.address || '' }) });
 }
 
-function geneoTreeImportPreview(draft)
+function createGeneoTreePreviewProjection(previewBuild)
 {
-    const board = getGeneographBoard(draft.boardId, { projectId: draft.projectId });
-    const result = { patches: [], operations: [], errors: [], statuses: new Map(), mapping: new Map(), relationshipFields: new Map(), relations: geneoReviewAllRelations(draft) };
-    const fail = (message, personId = '', relationId = '') => result.errors.push({ message: geneoReviewDisplay(message), code: message, personId, relationId });
-    if (!board || board.projectId !== currentProjectId())
-    {
-        fail('The board is no longer available.');
-        return { ...result, error: result.errors[0].message };
-    }
+    const { draft, board, result, fail } = previewBuild;
     const canonicalKeys = new Set(['people', 'families', 'events', 'archiveFiles', 'notes', 'sourceLinks']);
     const modelRead = typeof acquireProjectReadModel === 'function' ? acquireProjectReadModel(draft.projectId) : null;
     const peopleIndex = modelRead ? projectPeopleIndex(modelRead) : null;
@@ -1261,6 +1254,53 @@ function geneoTreeImportPreview(draft)
         for (const relation of list) if (draft.relationChoices.has(relation.id)) return true;
         return false;
     };
+    Object.assign(previewBuild, {
+        canonicalKeys,
+        projected,
+        projectedPeopleById,
+        projectedFamiliesById,
+        projectedFamiliesByParent,
+        projectedFamiliesByChild,
+        addToIndexSet,
+        projectedBoardPeopleById,
+        projectedBoardFamiliesById,
+        projectedBoardNodesByPersonId,
+        indexBoardFamilyChild,
+        boardSiblingsFast,
+        appendRecord,
+        writableRecord,
+        touchedPeople,
+        touchedFamilies,
+        fieldFamilies,
+        relationshipDateChecks,
+        liveRecord,
+        read,
+        operation,
+        draftPeopleById,
+        draftFamiliesById,
+        draftConnectionsById,
+        boardDiagramFamilyIds,
+        hasStagedRelationForPerson
+    });
+}
+
+function mapGeneoTreePreviewPeople(previewBuild)
+{
+    const {
+        draft,
+        board,
+        result,
+        fail,
+        projectedPeopleById,
+        projectedBoardPeopleById,
+        appendRecord,
+        writableRecord,
+        touchedPeople,
+        liveRecord,
+        read,
+        operation,
+        hasStagedRelationForPerson
+    } = previewBuild;
     const used = new Map();
     const mappingByTreeId = new Map();
     for (const person of board.diagram.people)
@@ -1346,6 +1386,41 @@ function geneoTreeImportPreview(draft)
             if (error) fail(error, person.id);
         }
     }
+    Object.assign(previewBuild, { mappingByTreeId });
+}
+
+function stageGeneoTreePreviewRelations(previewBuild)
+{
+    const {
+        draft,
+        board,
+        result,
+        fail,
+        projected,
+        projectedPeopleById,
+        projectedFamiliesById,
+        projectedFamiliesByParent,
+        projectedFamiliesByChild,
+        addToIndexSet,
+        projectedBoardPeopleById,
+        projectedBoardFamiliesById,
+        projectedBoardNodesByPersonId,
+        indexBoardFamilyChild,
+        boardSiblingsFast,
+        appendRecord,
+        writableRecord,
+        touchedFamilies,
+        fieldFamilies,
+        relationshipDateChecks,
+        liveRecord,
+        read,
+        operation,
+        draftPeopleById,
+        draftFamiliesById,
+        draftConnectionsById,
+        boardDiagramFamilyIds,
+        mappingByTreeId
+    } = previewBuild;
     const personFamiliesMatched = (parentIds, childId) =>
     {
         const pool = parentIds.length ? (projectedFamiliesByParent.get(parentIds[0]) || [])
@@ -1709,6 +1784,24 @@ function geneoTreeImportPreview(draft)
         else { fail('The selected relationship choice is unavailable.'); continue; }
         operation(relation.ids.at(-1), 'relationship', 'Family connections', { relationId: relation.id, ids: relation.ids, source: decision, clears });
     }
+}
+
+function validateGeneoTreePreviewAncestry(previewBuild)
+{
+    const {
+        draft,
+        result,
+        fail,
+        projected,
+        projectedPeopleById,
+        projectedFamiliesById,
+        projectedFamiliesByChild,
+        touchedPeople,
+        touchedFamilies,
+        fieldFamilies,
+        relationshipDateChecks,
+        read
+    } = previewBuild;
     for (const [id, choices] of draft.relationshipFields)
     {
         const fields = result.relationshipFields.get(id) || [];
@@ -1797,6 +1890,23 @@ function geneoTreeImportPreview(draft)
                 fail('The biological parents conflict with an existing parent family. Review the parentage type.');
         }
     }
+}
+
+function projectGeneoTreePreviewEvents(previewBuild)
+{
+    const {
+        draft,
+        fail,
+        projected,
+        projectedPeopleById,
+        projectedFamiliesById,
+        projectedFamiliesByParent,
+        projectedFamiliesByChild,
+        touchedPeople,
+        touchedFamilies,
+        fieldFamilies,
+        liveRecord
+    } = previewBuild;
     const projectEvents = (touchedPeople.size || touchedFamilies.size || fieldFamilies.size)
         ? sampleData.events.filter(event => event?.projectId === draft.projectId)
         : null;
@@ -1900,6 +2010,21 @@ function geneoTreeImportPreview(draft)
             });
         }
     }
+}
+
+function collectGeneoTreePreviewPatches(previewBuild)
+{
+    const {
+        draft,
+        board,
+        result,
+        canonicalKeys,
+        projected,
+        touchedPeople,
+        touchedFamilies,
+        fieldFamilies,
+        read
+    } = previewBuild;
     for (const [key, after] of Object.entries(projected))
     {
         const rawBefore = geneoReviewCollection(key, board) || [];
@@ -1925,6 +2050,11 @@ function geneoTreeImportPreview(draft)
             result.patches.push({ key, id, before: structuredClone(left), after: structuredClone(right) });
         }
     }
+}
+
+function indexGeneoTreePreviewResult(previewBuild)
+{
+    const { result } = previewBuild;
     const errorsByPerson = new Map();
     const errorsByRelation = new Map();
     const errorRelationIds = new Set();
@@ -1987,6 +2117,26 @@ function geneoTreeImportPreview(draft)
         relationsByPerson
     };
     result.error = result.errors[0]?.message || '';
+}
+
+function geneoTreeImportPreview(draft)
+{
+    const board = getGeneographBoard(draft.boardId, { projectId: draft.projectId });
+    const result = { patches: [], operations: [], errors: [], statuses: new Map(), mapping: new Map(), relationshipFields: new Map(), relations: geneoReviewAllRelations(draft) };
+    const fail = (message, personId = '', relationId = '') => result.errors.push({ message: geneoReviewDisplay(message), code: message, personId, relationId });
+    if (!board || board.projectId !== currentProjectId())
+    {
+        fail('The board is no longer available.');
+        return { ...result, error: result.errors[0].message };
+    }
+    const previewBuild = { draft, board, result, fail };
+    createGeneoTreePreviewProjection(previewBuild);
+    mapGeneoTreePreviewPeople(previewBuild);
+    stageGeneoTreePreviewRelations(previewBuild);
+    validateGeneoTreePreviewAncestry(previewBuild);
+    projectGeneoTreePreviewEvents(previewBuild);
+    collectGeneoTreePreviewPatches(previewBuild);
+    indexGeneoTreePreviewResult(previewBuild);
     return result;
 }
 

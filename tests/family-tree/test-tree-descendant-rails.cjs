@@ -6,10 +6,10 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../../src/modules/family-tree/tree-elk-model.js'), 'utf8');
-const start = source.indexOf('    function allocateUnifiedRails(');
-const end = source.indexOf('    function planDynamicSpacing(', start);
+const start = source.indexOf('function allocateElkUnifiedRails(');
+const end = source.indexOf('function planElkDynamicSpacing(', start);
 const allocate = vm.runInNewContext(
-    '(peopleById, entries, cards) => { ' + source.slice(start, end) + 'return allocateUnifiedRails(entries, cards); }');
+    '(peopleById, entries, cards) => { ' + source.slice(start, end) + 'return allocateElkUnifiedRails({ peopleById }, entries, cards); }');
 
 function route(spec)
 {
