@@ -7,7 +7,7 @@
 - [x] Genealogy date words through catalogs and `Intl`, canonical labels in code; Ukrainian date words; calendar grid label (`a0efdb6`).
 - [x] Historical country names in `places:historicalCountries`, with Ukrainian (`ce41ff1`).
 - [x] Localization architecture documentation.
-- [ ] Greek board font: regenerate the Inter MSDF atlases with Greek (needs founder approval to download Inter 4.1 and msdf-bmfont-xml).
+- [x] Greek board text: renders through the canvas text fallback; the founder accepted the fallback font as a prototype limitation (2026-12-09), so the MSDF atlases are not regenerated.
 
 ## Verification
 

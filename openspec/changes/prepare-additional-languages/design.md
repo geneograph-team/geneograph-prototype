@@ -5,7 +5,7 @@
 - **Canonical date labels stay in code.** `genealogyDateDisplay(value)` and `dateLabelFromParts(...)` without a language build the English label records store, independent of catalogs, so a Fink edit cannot change saved data. With a language they build display text.
 - **English display months keep the canonical abbreviations.** `Intl` English forms differ (`Sept` in en-GB), so English uses the code table; other languages use `Intl.DateTimeFormat` month names in the form used with a day or standalone. Russian `Intl` long forms match the previous table exactly.
 - **Parsing is language-independent.** The parser accepts the canonical English words, GEDCOM month codes and every configured language's words and `Intl` month names, trying the interface language first when names clash. GEDCOM import maps its own keywords and is unaffected.
-- **Board canvas scripts.** Board text outside the Inter MSDF atlases (Latin, Cyrillic) already falls back to canvas text, so Greek renders. Matching the board font for Greek requires regenerating the five atlases from Inter 4.1, which needs the Inter release and msdf-bmfont-xml downloaded; that is left for founder approval.
+- **Board canvas scripts.** Board text outside the Inter MSDF atlases (Latin, Cyrillic) already falls back to canvas text, so Greek renders. The founder accepted this fallback for the prototype on 2026-12-09: the atlases are not regenerated. A script outside the atlases (Greek, Hebrew, CJK and others) renders in the fallback system font, which may differ in weight and spacing from neighbouring board text.
 
 ## Compatibility
 
