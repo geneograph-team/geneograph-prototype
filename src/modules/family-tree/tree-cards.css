@@ -654,8 +654,7 @@
     border-color: var(--tree-connection);
 }
 
-.tree-stage[data-detail-level="marker"] .add-parent-card .add-plus svg,
-.tree-stage[data-detail-level="label"] .add-parent-card .add-plus svg {
+.tree-stage[data-parent-icon-only="true"] .add-parent-card .add-plus svg {
     width: var(--tree-overview-plus-size);
     height: var(--tree-overview-plus-size);
 }
@@ -725,15 +724,13 @@
     outline-offset: 4px;
 }
 
-.tree-stage[data-detail-level="label"] .add-parent-card .add-label,
-.tree-stage[data-detail-level="marker"] .add-parent-card .add-label,
+.tree-stage[data-parent-icon-only="true"] .add-parent-card .add-label,
 .tree-stage[data-detail-level="label"] .tree-focus-control span,
 .tree-stage[data-detail-level="marker"] .tree-focus-control span {
     display: none;
 }
 
-.tree-stage[data-detail-level="label"] .add-parent-card .add-plus,
-.tree-stage[data-detail-level="marker"] .add-parent-card .add-plus {
+.tree-stage[data-parent-icon-only="true"] .add-parent-card .add-plus {
     margin-bottom: 0;
 }
 

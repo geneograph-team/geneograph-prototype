@@ -278,6 +278,8 @@ function renderTreeViewport(runtime)
         stage.dataset.singleInitial = String(detail === 'thumbnail' && transform.k < .24);
         stage.dataset.labelInitials = String(scenePersonCardUsesInitials(detail, TREE_CARD_W * transform.k));
         stage.dataset.compactParent = String(transform.k < .76);
+        // Add father / Add mother text (15px) drops to plus-only while still about 9px on screen (#725).
+        stage.dataset.parentIconOnly = String(transform.k < .60);
         stage.dataset.hideFocus = String(transform.k <= .60);
         stage.dataset.hideFocusBadge = String(hideCardActions);
         stage.dataset.hideCardActions = String(hideCardActions);
