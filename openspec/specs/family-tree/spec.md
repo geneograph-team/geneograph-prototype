@@ -197,7 +197,7 @@ Portrait derivative leases SHALL be limited to visible eligible avatars and rele
 - **WHEN** a portrait enters, leaves or changes its visible demand tier
 - **THEN** the following rules apply:
 
-    Only visible portrait-bearing Full, Short, Compact, Identity and Thumbnail avatars with usable sources SHALL acquire square thumbnail leases. Label and Marker release those leases. Avatar intersection and device-pixel scale determine demand and tier. Project/module disposal, offscreen culling and revision changes release or replace leases. Tagged regions and person crop settings retain their source semantics; viewer and crop tools use the original. Offline project and generated images use the same lease workflow. Packaged photos can fall back to initials when the app runs under Edge direct-file access. Bundled portraits are supported over local HTTP.
+    Only visible portrait-bearing Full, Short, Compact, Identity and Thumbnail avatars with usable sources SHALL acquire square thumbnail leases. Label and Marker release those leases. Avatar intersection and device-pixel scale determine demand and tier. Project/module disposal, offscreen culling and revision changes release or replace leases. Tagged regions and person crop settings retain their source semantics; viewer and crop tools use the original. Offline project and generated images use the same lease workflow. Bundled portraits are supported over local and hosted HTTP(S).
 
 #### Scenario: An avatar leaves the viewport
 

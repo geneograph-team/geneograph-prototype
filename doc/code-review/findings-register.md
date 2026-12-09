@@ -75,7 +75,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-057 | Major | Unsaved edits / navigation | verified | `src/features/product-tour/product-tour.js` (`startGeneoProductTour`) | Product tour entry bypassed workspace leave guards and dropped unsaved settings, Archive and Albums edits |
 | CR-058 | Major | Security / board files | verified | `src/modules/geneograph/geneograph-board-files.js` (`validateGeneographBoardFile`) | Imported `.ggboard` identifiers reached editor markup unescaped; a crafted file ran script |
 | CR-059 | Nit | Shared controls | fixed-pending-verification | `src/shared/anchored-menus.js` (`positionAnchoredActionMenu`) | Two floating-menu positioning helpers repeat the viewport clamp and above/below arithmetic |
-| CR-060 | Minor | OpenSpec contract | open | `openspec/specs/family-tree/spec.md:200` | Family Tree spec still describes behavior under unsupported direct-file access |
+| CR-060 | Minor | OpenSpec contract | fixed-pending-verification | `openspec/specs/family-tree/spec.md:200` | Family Tree spec still describes behavior under unsupported direct-file access |
 | CR-061 | Minor | Localization boundary / Geneograph | open | `src/modules/geneograph/geneograph-relative-picker.js:480`, `geneograph-model.js:1933` | Board "unknown father" is stored as English name text and recognized by that text |
 
 ---
@@ -1131,7 +1131,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Minor
 - **Area:** OpenSpec contract
-- **Status:** open
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-09
 - **Found in:** [2026-12-09 fix verification](reviews/2026-12-09-fix-verification.md) (`464d00a`)
 
 **Evidence.** [family-tree spec:200](../../openspec/specs/family-tree/spec.md#L200) says that packaged photos "can fall back to initials when the app runs under Edge direct-file access". Direct `file://` opening is unsupported ([AGENTS.md](../../AGENTS.md) section 1, README). CR-043 removed the same kind of clause from the media-previews spec only.
@@ -1139,6 +1140,8 @@ All eight recorded states were identical: button text and state, disabled contro
 **Fix guidance.** Remove the direct-file sentence or restate it for supported HTTP(S) operation. Check whether the "hosted/direct-file mode" wording in the application-diagnostics spec still describes a live diagnostic value before you change it.
 
 **Acceptance checks.** No maintained spec promises behavior under direct-file access; strict OpenSpec validation passes.
+
+**Fix evidence (2026-12-09).** Removed the direct-file sentence from [family-tree spec:200](../../openspec/specs/family-tree/spec.md#L200); it now says bundled portraits are supported over local and hosted HTTP(S). The application-diagnostics "hosted/direct-file mode" wording is unchanged, because `application-performance.js` still reports `directFile` as a live diagnostic value when the protocol is `file:`. No other maintained spec mentions direct-file access.
 
 ---
 
