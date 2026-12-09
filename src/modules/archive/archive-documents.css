@@ -66,7 +66,6 @@
     overflow-wrap: anywhere;
     font: inherit;
     line-height: 1.6;
-    max-width: 75ch;
 }
 
 .archive-document-table {
@@ -94,7 +93,6 @@
 }
 
 .archive-document-article {
-    max-width: 75ch;
     line-height: 1.6;
     overflow-wrap: anywhere;
 }
