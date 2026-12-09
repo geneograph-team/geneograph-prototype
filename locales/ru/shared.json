@@ -102,6 +102,24 @@
       "chooseLocationOrCreateRecord": "Выберите другой раздел или создайте запись.",
       "browseOrAddItem": "Выберите другой раздел или создайте запись.",
       "clearSearchAndFilters": "Сбросить поиск и фильтры"
+    },
+    "pendingChanges": {
+      "collectionsAdd_one": "Добавить в {{count}} коллекцию",
+      "collectionsAdd_few": "Добавить в {{count}} коллекции",
+      "collectionsAdd_many": "Добавить в {{count}} коллекций",
+      "collectionsAdd_other": "Добавить в {{count}} коллекции",
+      "collectionsRemove_one": "Убрать из {{count}} коллекции",
+      "collectionsRemove_few": "Убрать из {{count}} коллекций",
+      "collectionsRemove_many": "Убрать из {{count}} коллекций",
+      "collectionsRemove_other": "Убрать из {{count}} коллекции",
+      "albumsAdd_one": "Добавить в {{count}} альбом",
+      "albumsAdd_few": "Добавить в {{count}} альбома",
+      "albumsAdd_many": "Добавить в {{count}} альбомов",
+      "albumsAdd_other": "Добавить в {{count}} альбома",
+      "albumsRemove_one": "Убрать из {{count}} альбома",
+      "albumsRemove_few": "Убрать из {{count}} альбомов",
+      "albumsRemove_many": "Убрать из {{count}} альбомов",
+      "albumsRemove_other": "Убрать из {{count}} альбома"
     }
   },
   "links": {

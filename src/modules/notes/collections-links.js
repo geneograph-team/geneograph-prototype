@@ -64,7 +64,7 @@ function createNoteCollectionsPickerState(picker)
     };
 
     const selectionLabel = () =>
-        notesText('collections.picker.changes', { count: collectionDecisions.size });
+        rpMembershipChangeSummary(collectionDecisions, 'collections');
     const renderCollectionRow =
         collection =>
         {

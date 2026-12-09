@@ -256,16 +256,12 @@
     "createTitle": "Создать новый альбом",
     "createBody": "Новый альбом будет выбран автоматически.",
     "createAndSelect": "Создать и выбрать",
-    "changes_one": "{{count}} изменение",
-    "changes_other": "{{count}} изменения",
     "selectedPhotos_few": "Выбрано {{count}} фотографии",
     "selectedPhotos_many": "Выбрано {{count}} фотографий",
     "matchCount_few": "{{shown}} из {{count}} альбомов",
     "matchCount_many": "{{shown}} из {{count}} альбомов",
     "photoCount_few": "{{count}} фотографии",
-    "photoCount_many": "{{count}} фотографий",
-    "changes_few": "{{count}} изменения",
-    "changes_many": "{{count}} изменений"
+    "photoCount_many": "{{count}} фотографий"
   },
   "toasts": {
     "albumCreated": "Альбом создан.",

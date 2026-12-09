@@ -766,7 +766,7 @@ function openAddToAlbumModal()
               ${createDraft.name.trim() ? '' : 'disabled'}>${escapeHtml(albumsText('picker.createAndSelect'))}</button>`;
             return;
         }
-        countElement.textContent = albumsText('picker.changes', { count: albumDecisions.size });
+        countElement.textContent = rpMembershipChangeSummary(albumDecisions, 'albums');
         footerActions.innerHTML = `<button class="button secondary" type="button" data-album-picker-cancel>${escapeHtml(i18nT('common:actions.cancel'))}</button>
           <button class="button primary album-picker-save" type="button" data-album-picker-save ${albumDecisions.size ? '' : 'disabled'}>${escapeHtml(i18nT('shared:picker.saveChanges'))}</button>`;
     };

@@ -83,6 +83,16 @@ function rpLinkChangeMessage(kind, added, removed = 0)
 }
 
 
+// Pending membership changes for album and collection pickers (#729): separate added and
+// removed counts from the net decisions (true = add, false = remove), before Save.
+function rpMembershipChangeSummary(decisions, kind)
+{
+    const added = [...decisions.values()].filter(Boolean).length;
+    const removed = decisions.size - added;
+    return [added && i18nT(`shared:picker.pendingChanges.${kind}Add`, { count: added }),
+        removed && i18nT(`shared:picker.pendingChanges.${kind}Remove`, { count: removed })].filter(Boolean).join(' · ');
+}
+
 function rpInitMembershipPicker(modal)
 {
     modal.classList.add('membership-picker');

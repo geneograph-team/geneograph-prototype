@@ -98,6 +98,16 @@
       "chooseLocationOrCreateRecord": "Choose another location or create a new record.",
       "browseOrAddItem": "Browse another location or add a new item.",
       "clearSearchAndFilters": "Clear search and filters"
+    },
+    "pendingChanges": {
+      "collectionsAdd_one": "Add to {{count}} collection",
+      "collectionsAdd_other": "Add to {{count}} collections",
+      "collectionsRemove_one": "Remove from {{count}} collection",
+      "collectionsRemove_other": "Remove from {{count}} collections",
+      "albumsAdd_one": "Add to {{count}} album",
+      "albumsAdd_other": "Add to {{count}} albums",
+      "albumsRemove_one": "Remove from {{count}} album",
+      "albumsRemove_other": "Remove from {{count}} albums"
     }
   },
   "links": {

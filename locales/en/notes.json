@@ -111,7 +111,6 @@
     "deleteKeeps_one": "{{count}} note will keep its remaining collections.",
     "deleteKeeps_other": "{{count}} notes will keep their remaining collections.",
     "picker": {
-      "changes": "{{count}} changes",
       "noMatches": "No collections match this search",
       "noMatchesBody": "Try another collection name or description.",
       "emptyBody": "Create a collection to organize this note.",

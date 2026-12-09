@@ -237,9 +237,7 @@
     "clearSearch": "Clear search",
     "createTitle": "Create a new album",
     "createBody": "The new album will be selected automatically.",
-    "createAndSelect": "Create and select",
-    "changes_one": "{{count}} change",
-    "changes_other": "{{count}} changes"
+    "createAndSelect": "Create and select"
   },
   "toasts": {
     "albumCreated": "Album created.",
