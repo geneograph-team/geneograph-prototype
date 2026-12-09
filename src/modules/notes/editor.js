@@ -941,12 +941,19 @@ function duplicateCentralNote(
                 'note'
             ),
 
+            // A copy is a new authored note, so it keeps the text as displayed now (#734):
+            // translated sample title, body and checklist, otherwise the stored values.
             title:
-            notesText('duplicateTitle', { title: note.title }),
+            notesText('duplicateTitle', {
+                title: localizedBuiltInSampleField('note', note, 'title', { projectId: note.projectId })
+            }),
+
+            body:
+            localizedNoteBodyText(note.body, note.projectId, note),
 
             bodyDelta:
             cloneRichTextDelta(
-                note.bodyDelta
+                localizedNoteBodyDelta(note.bodyDelta, note.projectId, note)
             ),
 
             bodyFormat:
@@ -968,6 +975,8 @@ function duplicateCentralNote(
             note.checklist.map(
                 item => ({
                     ...item,
+
+                    text: noteChecklistItemDisplayText(note, item),
 
                     id:
                   createRuntimeId(
