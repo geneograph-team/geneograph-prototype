@@ -1,0 +1,467 @@
+// Add person: connection intent, identity checks, attachment drafts and the create commit.
+
+function addPersonConnectionTypeFromRelativeType(relativeType)
+{
+    const value = String(relativeType || '').toLowerCase();
+
+    if (['father', 'mother', 'parent'].includes(value)) return 'parent';
+    if (['son', 'daughter', 'child'].includes(value)) return 'child';
+    if (['brother', 'sister', 'sibling'].includes(value)) return 'sibling';
+    if (['partner', 'spouse'].includes(value)) return 'partner';
+
+    return '';
+}
+
+function addPersonCreateConnectionIntent(options = {})
+{
+    const relationshipType = addPersonConnectionTypeFromRelativeType(
+        options.connectRelationshipType || options.relativeType
+    );
+
+    const anchorPersonId = String(
+        options.connectToPersonId
+          || options.anchorPersonId
+          || options.personId
+          || ''
+    );
+
+    return {
+        shouldConnect: Boolean(options.mode !== 'edit' && relationshipType && anchorPersonId),
+        anchorPersonId,
+        relationshipType
+    };
+}
+
+function addPersonPartnerChildrenMode(options = {})
+{
+    const liveValue =
+        modalBackdrop
+            ?.querySelector('#addPersonPartnerChildrenMode')
+            ?.value;
+
+    return normalizePartnerChildrenMode(
+        liveValue || options.partnerChildrenMode
+    );
+}
+
+function addPersonConnectionDetailType(options = {})
+{
+    const intent = addPersonCreateConnectionIntent(options);
+    if (intent.relationshipType === 'partner')
+        return modalBackdrop?.querySelector('[data-add-person-relationship-type]')?.value
+            || options.connectionDetailType || 'Married';
+    return modalBackdrop?.querySelector('#addPersonConnectionDetailType')?.value
+        || options.connectionDetailType || 'Biological';
+}
+
+function addPersonParentFamilySelection(options = {})
+{
+    const intent = addPersonCreateConnectionIntent(options);
+    if (!['child', 'sibling'].includes(intent.relationshipType)) return '';
+
+    return modalBackdrop
+        ?.querySelector('#addPersonParentFamily')
+        ?.value
+        || defaultParentFamilySelection(
+            intent.anchorPersonId,
+            intent.relationshipType,
+            options.parentFamilyId
+            || options.parentFamilySelection
+            || ''
+        );
+}
+
+function createdPersonConnectionToast(relationshipType)
+{
+    const keys = {
+        parent: ['relationships.createdConnectedParent', 'Person created and connected as parent.'],
+        child: ['relationships.createdConnectedChild', 'Person created and connected as child.'],
+        sibling: ['relationships.createdConnectedSibling', 'Person created and connected as sibling.'],
+        partner: ['relationships.createdConnectedPartner', 'Person created and connected as partner.']
+    };
+    const match = keys[relationshipType];
+    return match
+        ? peopleText(match[0], { defaultValue: match[1] })
+        : peopleText('relationships.createdAndConnectedFallback');
+}
+
+function applyPartnerDetailsToCreatedConnection(connectionResult, relationshipValues)
+{
+    if (!connectionResult?.ok || connectionResult.connectType !== 'partner') return;
+    if (!connectionResult.family) return;
+
+    const values = relationshipValues?.relationships?.[0];
+    if (!values) return;
+
+    upsertPartnerRelationshipEvents(connectionResult.family, values);
+
+}
+
+function addPersonDateFieldHasTypedValue(fieldId)
+{
+    const root = modalBackdrop?.querySelector(`[data-genealogy-date-field="${CSS.escape(fieldId)}"]`);
+    if (!root) return false;
+
+    return Boolean(
+        root.querySelector('[data-genealogy-date-input]')?.value.trim()
+          || root.querySelector('[data-genealogy-date-input-to]')?.value.trim()
+    );
+}
+
+function addPersonPlaceFieldHasTypedValue(selector)
+{
+    const value = modalBackdrop?.querySelector(selector)?.value || '';
+    return hasTextValue(value);
+}
+
+function addPersonFactsHaveIdentifyingValue(facts = {})
+{
+    if (!facts || facts.invalid) return false;
+
+    const burialPlaceText = facts.burialPlace?.text || '';
+    const education = facts.education || {};
+    const educationPlaceText = education.place?.text || '';
+    const work = facts.work || {};
+    const baptism = facts.baptism || {};
+    const baptismPlaceText = baptism.place?.text || '';
+    const customFact = facts.customFact || {};
+    const customFactPlaceText = customFact.place?.text || '';
+
+    return Boolean(
+        hasTextValue(facts.alternativeNames)
+          || hasTextValue(burialPlaceText)
+          || hasTextValue(education.institutionName)
+          || hasTextValue(education.value)
+          || hasTextValue(educationPlaceText)
+          || hasTextValue(education.notes)
+          || hasGenealogyDateValue(education.fromDate, 'Exact date')
+          || hasGenealogyDateValue(education.toDate, 'Exact date')
+          || hasTextValue(work.company)
+          || hasTextValue(work.occupation)
+          || hasTextValue(work.notes)
+          || hasGenealogyDateValue(work.fromDate, 'Exact date')
+          || hasGenealogyDateValue(work.toDate, 'Exact date')
+          || hasTextValue(baptismPlaceText)
+          || hasGenealogyDateValue(baptism.date, 'Exact date')
+          || hasTextValue(customFact.value)
+          || hasTextValue(customFact.notes)
+          || hasTextValue(customFactPlaceText)
+          || hasGenealogyDateValue(
+              customFact.date,
+              'Exact date'
+          )
+    );
+}
+
+function addPersonHasCoreIdentifyingValue()
+{
+    const livingStatus = normalizeLivingStatus(readAddPersonModalValue('#addPersonLivingStatus'));
+
+    return Boolean(
+        readAddPersonModalValue('#addPersonFirstName')
+          || readAddPersonModalValue('#addPersonLastName')
+          || readAddPersonModalValue('#addPersonMiddleName')
+          || readAddPersonModalValue('#addPersonMaidenName')
+          || addPersonDateFieldHasTypedValue('addPersonBirth')
+          || addPersonPlaceFieldHasTypedValue('#addPersonBirthPlace')
+          || (
+              livingStatus === 'Deceased'
+              && (
+                  addPersonDateFieldHasTypedValue('addPersonDeath')
+                  || addPersonPlaceFieldHasTypedValue('#addPersonDeathPlace')
+              )
+          )
+    );
+}
+
+function focusAddPersonFirstIdentifyingField()
+{
+    const target = modalBackdrop?.querySelector('#addPersonFirstName')
+        || modalBackdrop?.querySelector('#addPersonLastName')
+        || modalBackdrop?.querySelector('#addPersonBirthDate');
+
+    target?.focus({ preventScroll: true });
+}
+
+function validateAddPersonCreateIdentity(options = {}, additionalFacts = {})
+{
+    const connectionIntent = addPersonCreateConnectionIntent(options);
+
+    if (
+        connectionIntent.shouldConnect
+          || addPersonHasCoreIdentifyingValue()
+          || addPersonFactsHaveIdentifyingValue(additionalFacts)
+    )
+    {
+        return { ok: true };
+    }
+
+    return {
+        ok: false,
+        message: peopleText('editor.identifyingFactRequired')
+    };
+}
+
+function applyAddPersonAttachmentDrafts(personId, changes = null)
+{
+    const person =
+        getPerson(personId);
+
+    if (!person) return;
+
+    setPersonPhotoIds(
+        person.id,
+        readAddPersonPhotoIds(),
+        {
+            rerender: false, changes
+        }
+    );
+
+    const linkedFiles = new Set(
+        getArchiveFilesForPerson(person.id).map(file => file.id)
+    );
+    const selectedFiles = new Set(readAddPersonFileIds());
+    const fileWrites = [...new Set([...linkedFiles, ...selectedFiles])]
+        .filter(id => linkedFiles.has(id) !== selectedFiles.has(id))
+        .map(id => ({
+            ownerType: 'file',
+            ownerId: id,
+            entityType: 'person',
+            entityId: person.id,
+            shouldLink: selectedFiles.has(id)
+        }));
+
+    if (fileWrites.length)
+    {
+        archiveSetConnectionsAtomically(fileWrites, changes);
+    }
+
+    const linkedNotes = new Set(
+        getNotesForPerson(person.id, {
+            projectId: person.projectId,
+            includeArchived: true
+        }).map(note => note.id)
+    );
+    const selectedNotes = new Set(readAddPersonNoteIds());
+
+    for (const noteId of new Set([...linkedNotes, ...selectedNotes]))
+    {
+        if (linkedNotes.has(noteId) === selectedNotes.has(noteId)) continue;
+        const note = getNote(noteId, {
+            projectId: person.projectId,
+            includeArchived: true
+        });
+        if (!note) continue;
+
+        const personIds = new Set(note.linkedPersonIds || []);
+        if (selectedNotes.has(noteId)) personIds.add(person.id);
+        else personIds.delete(person.id);
+
+        setNoteEntityLinks(note.id, 'person', [...personIds], {
+            projectId: person.projectId, changes, pendingPerson: person
+        });
+    }
+}
+
+function commitAddPersonModalCreate(options = {})
+{
+    const createAnother = modalBackdrop.querySelector('#addPersonCreateAnother')?.checked;
+    const additionalFacts = collectAddPersonAdditionalFacts('');
+
+    if (additionalFacts.invalid)
+    {
+        showToast(additionalFacts.message || peopleText('relationships.checkAdditionalFactsBeforeCreating'));
+        return null;
+    }
+
+    const identityValidation = validateAddPersonCreateIdentity(options, additionalFacts);
+
+    if (!identityValidation.ok)
+    {
+        showToast(identityValidation.message);
+        focusAddPersonFirstIdentifyingField();
+        return null;
+    }
+
+    const birthDate = collectGenealogyDateField('addPersonBirth');
+    if (!birthDate)
+    {
+        showToast(peopleText('editor.checkBirthDate'));
+        modalBackdrop.querySelector('#addPersonBirthDate')?.focus({ preventScroll: true });
+        return null;
+    }
+
+    const livingStatus = readAddPersonModalValue('#addPersonLivingStatus');
+    const deathDate = livingStatus === 'Deceased'
+        ? collectGenealogyDateField('addPersonDeath') : emptyGenealogyDate('Exact date');
+    if (!deathDate)
+    {
+        showToast(peopleText('editor.checkDeathDate'));
+        modalBackdrop.querySelector('#addPersonDeathDate')?.focus({ preventScroll: true });
+        return null;
+    }
+
+    const relationshipValues = collectAddPersonRelationshipBlock();
+
+    if (relationshipValues.invalid)
+    {
+        showToast(relationshipValues.message || peopleText('relationships.checkRelationshipBeforeCreating'));
+        return null;
+    }
+
+    const connectionIntent = addPersonCreateConnectionIntent(options);
+    const connectionDetailType = addPersonConnectionDetailType(options);
+    const parentFamilySelection = addPersonParentFamilySelection(options);
+    if (connectionIntent.shouldConnect
+        && ['child', 'sibling'].includes(connectionIntent.relationshipType))
+    {
+        const familySelectionValidation = validateParentFamilySelection({
+            anchorPersonId: connectionIntent.anchorPersonId,
+            relationshipType: connectionIntent.relationshipType,
+            selection: parentFamilySelection
+        });
+
+        if (!familySelectionValidation.ok)
+        {
+            showToast(familySelectionValidation.message);
+            showAddPersonFamilyError('#addPersonParentFamily', familySelectionValidation.message);
+            return null;
+        }
+    }
+
+    const projectPeopleBeforeCreate = getPeople(currentProjectId()).length;
+    const placesBeforeCreate = sampleData.places.length;
+    const newPerson = createPersonFromAddPersonModal(options, additionalFacts, {
+        birth: birthDate,
+        death: deathDate
+    });
+    if (!newPerson) return null;
+    const changes = new Map();
+    recordProjectMutation(changes, newPerson.projectId, 'people');
+    let connectionResult = null;
+
+    if (connectionIntent.shouldConnect)
+    {
+        connectionResult = connectPeopleByRelationship({
+            anchorPersonId: connectionIntent.anchorPersonId,
+            relativePersonId: newPerson.id,
+            relationshipType: connectionIntent.relationshipType,
+            parentFamilySelection,
+            detailType: connectionDetailType,
+            explicitParentRole: ['father', 'mother'].includes(options.relativeType) ? options.relativeType : '',
+            partnerChildrenMode:
+            addPersonPartnerChildrenMode(options),
+            changes
+        });
+
+        if (connectionResult.ok)
+        {
+            applyPartnerDetailsToCreatedConnection(connectionResult, relationshipValues);
+        }
+        else
+        {
+            const index = sampleData.people.indexOf(newPerson);
+            if (index >= 0) sampleData.people.splice(index, 1);
+            sampleData.places.splice(placesBeforeCreate);
+            showToast(connectionResult.message || peopleText('relationships.cannotCreateRelationship'));
+            return null;
+        }
+    }
+
+    const applyAttachments = () => applyAddPersonAttachmentDrafts(newPerson.id, changes);
+    withActivitySuppression(applyAttachments);
+    if (sampleData.places.length !== placesBeforeCreate) recordProjectMutation(changes, newPerson.projectId, 'places');
+    rebuildSampleEventsAndPruneSourceLinks(changes);
+
+    if (projectPeopleBeforeCreate === 0)
+    {
+        const project = validProjectById(newPerson.projectId);
+        if (project)
+        {
+            project.defaultPersonId = newPerson.id;
+            project.modifiedAt = new Date().toISOString();
+            recordProjectMutation(changes, project.id, 'projects');
+        }
+        const treeView = treeProjectViewState(newPerson.projectId);
+        treeView.focusPersonId = newPerson.id;
+        treeView.recentPersonIds = [newPerson.id];
+        state.treeCenterTargetId = newPerson.id;
+    }
+
+    recordProjectActivity({
+        projectId: newPerson.projectId,
+        category: 'person',
+        action: 'added',
+        module: 'People',
+        targetId: newPerson.id,
+        targetType: 'person',
+        label: formatPersonFullName(newPerson) || 'Unnamed person'
+    });
+    notifyProjectInsightsDirty(newPerson.projectId, { personIds: [newPerson.id] });
+    markPrototypeProjectsEdited(changes);
+    clearPeopleSelection();
+
+    const selectedAfterCreateId = newPerson.id;
+
+    state.selectedPersonId = selectedAfterCreateId;
+
+    state.selectedPeopleId = selectedAfterCreateId;
+
+    if (options.managerReturn) options.managerReturn.relatedPersonId = newPerson.id;
+    closeModal({ force: true, skipAfterClose: Boolean(createAnother) });
+
+    if (state.activeModule === 'Family Tree')
+    {
+        treeProjectViewState(newPerson.projectId).focusPersonId = newPerson.id;
+        state.treeCenterTargetId = newPerson.id;
+        renderFamilyTreePreserveScroll();
+    }
+    else
+    {
+        render();
+    }
+
+    if (connectionIntent.shouldConnect)
+    {
+        if (connectionResult?.ok)
+        {
+            showToast(createdPersonConnectionToast(connectionIntent.relationshipType));
+        }
+        else
+        {
+            showToast(connectionResult?.message || peopleText('editor.createdButNotConnected'));
+        }
+    }
+    else
+    {
+        showToast(peopleText('editor.personCreated'));
+    }
+
+    if (createAnother)
+    {
+        requestAnimationFrame(() =>
+        {
+            if (connectionIntent.shouldConnect)
+            {
+                openAddPersonModal({
+                    ...options,
+                    personId: connectionIntent.anchorPersonId,
+                    connectToPersonId: connectionIntent.anchorPersonId,
+                    connectAfterCreate: true,
+                    connectRelationshipType: connectionIntent.relationshipType,
+                    parentFamilySelection
+                });
+            }
+            else
+            {
+                openAddPersonModal();
+            }
+        });
+    }
+
+    return {
+        ok: true,
+        person: newPerson,
+        connectionResult
+    };
+}

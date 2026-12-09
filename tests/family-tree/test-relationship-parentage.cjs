@@ -1,4 +1,5 @@
 'use strict';
+const relationshipFiles = require('../people/relationship-files.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -7,7 +8,8 @@ const files = [
     "src/shared/person-name-helpers.js",
     "src/shared/relationships.js",
     "src/modules/family-tree/relationships.js",
-    "src/modules/people/relationship-editor.js",
+    "src/shared/parentage-rules.js",
+    ...relationshipFiles.files('relationship-editor').map(file => 'src/' + file + '.js'),
     "src/modules/family-tree/tree-branches.js"
 ];
 const source = files.map(file => fs.readFileSync(path.join(__dirname, '../..', file), 'utf8')).join('\n');

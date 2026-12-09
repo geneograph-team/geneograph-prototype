@@ -80,6 +80,24 @@ Notes bulk selection is transient in `modules/notes/editor.js`, reconciled again
     - `geneograph-keyboard.js`
 
   Top-level statements in these files only initialize literals or call earlier runtime factories, so the load order carries no hidden dependencies. Tests read the former `editor-core`, `pickers` and `controls` groups through `tests/geneograph/geneograph-files.cjs`.
+- `shared/parentage-rules.js` loads after `shared/relationships.js` and owns the parentage rules shared by relationship editing, detached project and board validation (`core/validation.js`) and Geneograph tree review:
+  - Self-parentage.
+  - Reachability.
+  - The ordered parent-edge checks (`parentageEdgeIssue`).
+  - Whole-graph cycle detection (`projectParentCycle`).
+
+  Callers supply their graph and their own messages.
+- People relationship editing is split by owner (#697), in load order:
+  - `relationship-editor.js`: vocabularies, the add-person relationship block and person creation.
+  - `relationship-rules.js`: lookups and edge validation.
+  - `relationship-family-choices.js`
+  - `relationship-mutations.js`: the planning/application seam and family-write rollback.
+  - `relationship-add-person.js`
+  - `relationship-possible-matches.js`
+  - `relationship-unlink.js`
+  - `relationship-dialogs.js`
+
+  Tests read the former file through `tests/people/relationship-files.cjs`.
 - `core/application-performance.js` owns the single opt-in diagnostic session and versioned export; `modules/family-tree/tree-performance.js` is the Tree adapter. The shell owns the compact Diagnostics configuration, selected-mode description, recording/export state and navigation stop control. Selected scope exposes eight available modules (not Publish); UI New recording validates and confirms replacement before clearing, while generic recorder Start retains append semantics. Diagnostic data is transient and not part of project records.
 - `core/validation.js` owns detached project draft preparation. It validates source records, derives timeline events with `shared/tree-seed-model.js`, then validates evidence references against the reconstructed timeline. See [Project data contract](project-data-contract.md).
 - `assets/boards/whiskerfield-tree-research.js` registers the board before `seed/seed-boards.js` validates it. `vendor.bundle.js` (the npm globals bundle, including PixiJS) loads before the application bundle, which precedes `modules/geneograph/geneograph-pixi.js` and `modules/geneograph/geneograph-scene.js` (`GeneoPixiRenderer` is the sole interactive WebGL2-only viewport renderer (`preference: ['webgl']`, no silent WebGPU/Canvas2D fallback) for cards, panels, media, plain/fallback text, rich-text snapshots, unavailable/marker image placeholders, and connectors with world render groups disabled; compatible GPU textures, `portraitCache`/`portraitLeases`, and ready rich-text textures are preserved across same-board editor/Undo/Redo remounts and disposed on board switch/exit; transient native DOM/SVG overlays remain only for pinned selection/editing/crop controls, rich-text snapshot capture while pending, `.geneo-scene-keyboard-proxy`, and `.geneo-scene-graphics-status` availability feedback; legacy interactive HTML/SVG viewport fallback, passive HTML media fallbacks, and temporary Canvas2D viewport painting are retired, while `modules/geneograph/geneograph-export.js` owns independent full-detail SVG and direct-canvas PNG export using export-only fallback card painters). `core/bootstrap.js` calls `render()` last.

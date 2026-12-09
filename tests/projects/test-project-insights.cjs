@@ -1,5 +1,6 @@
 'use strict';
 
+const relationshipFiles = require('../people/relationship-files.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -106,6 +107,7 @@ function createInsightsContext()
         'shared/person-name-helpers.js',
         'core/project-read-model.js',
         'shared/relationships.js',
+        'shared/parentage-rules.js',
         'shared/project-read-providers.js',
         'shared/tree-seed-model.js',
         'modules/places/place-record-helpers.js',
@@ -551,7 +553,7 @@ function makePerson(id, overrides = {}, context = null)
     // Stress Test 6,481-person performance benchmark
     load('modules/people/person-form-fields.js');
     load('modules/people/person-editor.js');
-    load('modules/people/relationship-editor.js');
+    relationshipFiles.files('relationship-editor').forEach(file => load(file + '.js'));
     load('modules/archive/archive-sources.js');
     load('modules/archive/archive-documents.js');
     require('./gedcom-files.cjs').files.forEach(file => load(file + '.js'));

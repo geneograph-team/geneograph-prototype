@@ -34,7 +34,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-018 | Minor | Documentation | fixed-pending-verification | `doc/code-review/roadmap.md`, `doc/code-style.md` | Accepted Stage 0 and implemented i18next foundation not reflected in owning docs |
 | CR-019 | Nit | GEDCOM import | fixed-pending-verification | `src/modules/projects/gedcom-import-dialog.js` | Redundant attachment status clearing and visibility assignment |
 | CR-020 | Nit | Family Tree CSS | fixed-pending-verification | `src/modules/family-tree/tree-workspace.css:1461` | Retired canvas-status selectors |
-| CR-021 | Nit | Tree/People integration | fixed-pending-verification | `person-editor.js`, `relationship-editor.js`, `tree-view.js` | Four unreachable render fallbacks and constant return |
+| CR-021 | Nit | Tree/People integration | fixed-pending-verification | `person-editor.js`, `relationship-*.js`, `tree-view.js` | Four unreachable render fallbacks and constant return |
 | CR-022 | Nit | Family Tree helpers | fixed-pending-verification | `src/core/state-tree-core.js:476` | Unused currentTreePeople wrapper and four test source boundaries |
 | CR-023 | Nit | Tree diagnostics | fixed-pending-verification | `src/modules/family-tree/tree-performance.js:7` | Unused treePerf.valid alias |
 | CR-024 | Nit | Archive helpers | fixed-pending-verification | Archive file model, controls, library, navigation, create dialogs and sources | Twelve unreferenced wrappers/formatters |

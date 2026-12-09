@@ -1,9 +1,10 @@
 'use strict';
+const relationshipFiles = require('../people/relationship-files.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const read = file => fs.readFileSync(path.join(__dirname, '../..', file), 'utf8');
+const read = file => relationshipFiles.groupSource(file) ?? fs.readFileSync(path.join(__dirname, '../..', file), 'utf8');
 const source = read('src/modules/people/relationship-editor.js');
 const take = (start, end) => source.slice(source.indexOf('function ' + start), source.indexOf('function ' + end));
 const roles = read('src/shared/relationships.js').split('function familyFatherId')[0];

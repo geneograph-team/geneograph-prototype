@@ -1,5 +1,6 @@
 'use strict';
 
+const relationshipFiles = require('../people/relationship-files.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -644,8 +645,8 @@ function createActivityTestContext(language = 'en')
     });
     for (const file of [
         'shared/genealogy-dates', 'shared/person-name-helpers', 'modules/places/place-record-helpers',
-        'shared/relationships', 'modules/family-tree/relationships', 'shared/tree-seed-model',
-        'modules/people/person-form-fields', 'modules/people/person-editor', 'modules/people/relationship-editor',
+        'shared/relationships', 'shared/parentage-rules', 'modules/family-tree/relationships', 'shared/tree-seed-model',
+        'modules/people/person-form-fields', 'modules/people/person-editor', ...relationshipFiles.files('relationship-editor'),
         'modules/archive/archive-sources', 'core/validation', 'modules/archive/archive-documents',
         'shared/project-activity', ...require('./gedcom-files.cjs').files
     ])

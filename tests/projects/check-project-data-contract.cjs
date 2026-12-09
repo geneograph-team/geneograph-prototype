@@ -1,5 +1,6 @@
 'use strict';
 
+const relationshipFiles = require('../people/relationship-files.cjs');
 const geneographFiles = require('../geneograph/geneograph-files.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -24,7 +25,7 @@ const context = installI18n(vm.createContext({
 }));
 const files = [
     'seed/sample-data', 'seed/seed-genealogy', 'shared/genealogy-dates', 'modules/places/place-record-helpers',
-    'shared/person-name-helpers', 'shared/media-and-album-model', 'shared/relationships', 'modules/family-tree/relationships', 'shared/tree-seed-model',
+    'shared/person-name-helpers', 'shared/media-and-album-model', 'shared/relationships', 'shared/parentage-rules', 'modules/family-tree/relationships', 'shared/tree-seed-model',
     'modules/people/person-form-fields', 'modules/people/person-editor', 'shared/date-and-place-fields',
     'modules/archive/archive-sources', 'seed/seed-archive-records', 'seed/seed-notes-records', 'seed/seed-geneograph-collections',
     'modules/albums/photo-layout-and-crop', 'modules/albums/person-photo',
@@ -32,7 +33,7 @@ const files = [
     ...geneographFiles.files('editor-core'), 'modules/geneograph/geneograph-theme-board', 'modules/geneograph/geneograph-sidebar',
     'modules/geneograph/geneograph-board-files', ...geneographFiles.files('pickers'), 'modules/geneograph/geneograph-shadow',
     'assets/boards/whiskerfield-tree-research', 'seed/seed-boards', 'core/validation',
-    'modules/people/relationship-editor', 'modules/people/controls', 'modules/publish/drafts-model'
+    ...relationshipFiles.files('relationship-editor'), 'modules/people/controls', 'modules/publish/drafts-model'
 ];
 const sourceDirectory = path.join(__dirname, '../../src');
 const indexHtml = fs.readFileSync(path.join(sourceDirectory, 'index.html'), 'utf8');

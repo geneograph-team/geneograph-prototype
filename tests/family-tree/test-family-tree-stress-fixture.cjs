@@ -1,6 +1,7 @@
 'use strict';
 
 // TEMPORARY INTERNAL QA FIXTURE. Remove before open user testing.
+const relationshipFiles = require('../people/relationship-files.cjs');
 const geneographFiles = require('../geneograph/geneograph-files.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -25,8 +26,8 @@ const context = installI18n(vm.createContext({
 }));
 for (const file of [
     'seed/sample-data', 'shared/genealogy-dates', 'shared/person-name-helpers', 'modules/places/place-record-helpers',
-    'core/project-read-model', 'shared/relationships', 'shared/project-read-providers', 'modules/family-tree/relationships', 'shared/tree-seed-model',
-    'modules/people/person-form-fields', 'modules/people/person-editor', 'modules/people/relationship-editor',
+    'core/project-read-model', 'shared/relationships', 'shared/parentage-rules', 'shared/project-read-providers', 'modules/family-tree/relationships', 'shared/tree-seed-model',
+    'modules/people/person-form-fields', 'modules/people/person-editor', ...relationshipFiles.files('relationship-editor'),
     'modules/archive/archive-sources', 'modules/people/directory', 'core/validation', 'modules/archive/archive-documents',
     ...require('../projects/gedcom-files.cjs').files, 'seed/family-tree-stress-data', 'seed/family-tree-stress-test',
     'modules/albums/photo-layout-and-crop', 'modules/albums/person-photo',

@@ -204,42 +204,6 @@ function remapProjectReviewMetadata(project, records, idMaps = {})
     return { project: nextProject, records: nextRecords };
 }
 
-function projectParentCycle(people, families, parentsFor, childrenFor)
-{
-    const childrenByParent = new Map();
-    const parentCounts = new Map();
-    for (const family of families)
-    {
-        const childIds = childrenFor(family);
-        for (const parentId of parentsFor(family).filter(id => people.has(id)))
-        {
-            if (!childrenByParent.has(parentId)) childrenByParent.set(parentId, new Set());
-            const children = childrenByParent.get(parentId);
-            for (const childId of childIds)
-            {
-                if (!people.has(childId) || children.has(childId)) continue;
-                children.add(childId);
-                parentCounts.set(childId, (parentCounts.get(childId) || 0) + 1);
-            }
-        }
-    }
-    const roots = [...people.keys()].filter(id => !parentCounts.has(id));
-    for (let i = 0; i < roots.length; i++)
-    {
-        for (const childId of childrenByParent.get(roots[i]) || [])
-        {
-            const count = parentCounts.get(childId) - 1;
-            if (count) parentCounts.set(childId, count);
-            else
-            {
-                parentCounts.delete(childId);
-                roots.push(childId);
-            }
-        }
-    }
-    return parentCounts.keys().next().value;
-}
-
 function validateProjectDraft(project, records, { deferEventReferences = false } = {})
 {
     if (!isProjectDataRecord(project) || typeof project.id !== 'string' || !project.id.trim()
@@ -381,7 +345,7 @@ function validateProjectDraft(project, records, { deferEventReferences = false }
             errors.push('Duplicate child in ' + family.id);
         for (const id of [...partners, ...family.childIds])
             if (!people.has(id)) errors.push('Family ' + family.id + ' references missing person ' + id);
-        if (family.childIds.some(id => partners.includes(id)))
+        if (family.childIds.some(id => partners.some(parentId => isSelfParentage(parentId, id))))
             errors.push('Family ' + family.id + ' lists a person as their own parent.');
         const memberships = new Set(partners.flatMap(parentId =>
             family.childIds.map(childId => parentChildRelationshipKey(parentId, childId))));
@@ -1393,7 +1357,8 @@ function validateProjectBoard(board, indexes, errors, validateDate, rejectUnknow
                 check(family, 'children[' + index + '].personId', local.get('people'), child.personId);
                 if (!validTypes.includes(child.parentageType))
                     errors.push(childPath + '.parentageType must be a supported type.');
-                if (children.has(child.personId) || family.partnerIds.includes(child.personId))
+                if (children.has(child.personId)
+                    || family.partnerIds.some(parentId => isSelfParentage(parentId, child.personId)))
                     errors.push(familyPath + ' has a duplicate child or self-parent membership: ' + child.personId);
                 children.add(child.personId);
                 if (Object.hasOwn(child, 'parentChildTypes'))
