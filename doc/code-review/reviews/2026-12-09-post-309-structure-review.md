@@ -172,7 +172,7 @@ Size: **S** is under a day of agent work, **M** is one to three days, **L** is m
 **Goal:** apply the #698 method to the module stylesheets.
 
 **Scope**
-- [ ] Remove class selectors that no JS, HTML or JSON consumer uses, There are 177 candidate class names, starting with `relationship-forms.css` (35), `notes/browser-editor.css` (24), `geneograph-tree-review.css` (17) and `places/main.css` (16).
+- [ ] Remove class selectors that no JS, HTML or JSON consumer uses. There are 177 candidate class names, starting with `relationship-forms.css` (35), `notes/browser-editor.css` (24), `geneograph-tree-review.css` (17) and `places/main.css` (16).
 - [ ] For the 41 module `!important` declarations, remove any that the cascade already decides, using a competing-rule audit in load order. Document the rest in [code style](../../code-style.md#css-and-localization) next to the CR-008 exception. Do not do a blanket removal.
 - [ ] Move rules that sit in another module's stylesheet to their owner.
 
