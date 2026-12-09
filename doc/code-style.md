@@ -87,6 +87,7 @@ Keep imported DOCX HTML on the existing DOMPurify-based `sanitizeImportedDocumen
 **Sanctioned raw HTML pattern and allowlisted sinks (CR-010):**
 - New standalone components must prefer `document.createElement` and `.textContent`. Existing template-literal views may use `.innerHTML` only when every interpolated record, imported, or localized value is escaped with `escapeHtml()` (remembering that `i18next` runs with `escapeValue: false`, so HTML templates must escape `i18nT(...)` outputs too), or produced by a sanctioned internal helper.
 - Only pre-sanitized HTML pipelines may bypass `escapeHtml()`: `sanitizeImportedDocumentHtml()` (DOMPurify-backed) for imported `.docx` previews, sanitized Quill rich-text deltas/notes HTML, and static icon SVG constants from `src/core/icons.js`. Never interpolate external URLs without validating `http:`/`https:` protocol via `new URL(...)`.
+- Identifiers and enum values are interpolated as trusted tokens. Any that arrive from a file or other untrusted input must be validated to the app's token shape at the import boundary (as `.ggboard` identifiers are) or escaped at the sink.
 
 ## CSS and localization
 

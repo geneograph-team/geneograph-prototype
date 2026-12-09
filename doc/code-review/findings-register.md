@@ -2,7 +2,7 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Unresolved findings:** 49 - 1 critical, 11 major, 17 minor, 20 nits (2 open, 46 fixed-pending-verification, 1 deferred). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Unresolved findings:** 50 - 1 critical, 12 major, 17 minor, 20 nits (2 open, 47 fixed-pending-verification, 1 deferred). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
 **Localization close-out (2026-12-08, #691).** The localization migration is done (#667–#678) and the legacy engine is retired (#680). CR-017, CR-039, CR-040 and CR-045–CR-054 carry a close-out note; their status stays fixed-pending-verification until independent re-review. Index locations that pointed at the removed `runtime.js` now point at the current owners. Open and pending findings outside localization are tracked in the #309 sub-issues #692–#698.
 
@@ -71,6 +71,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-055 | Major | Records / Geneograph | fixed-pending-verification | `src/modules/geneograph/geneograph-pickers.js` (`saveGeneographPersonModalDraft`) | Unchanged person dialog save rewrote both vitals, stored UI-language date text and dropped unedited address/cause |
 | CR-056 | Minor | Async export consistency | fixed-pending-verification | `src/modules/geneograph/geneograph-export.js`, `geneograph-board-files.js` | PNG/SVG exports could mix board revisions across awaits; board file read metadata after awaits |
 | CR-057 | Major | Unsaved edits / navigation | fixed-pending-verification | `src/features/product-tour/product-tour.js` (`startGeneoProductTour`) | Product tour entry bypassed workspace leave guards and dropped unsaved settings, Archive and Albums edits |
+| CR-058 | Major | Security / board files | fixed-pending-verification | `src/modules/geneograph/geneograph-board-files.js` (`validateGeneographBoardFile`) | Imported `.ggboard` identifiers reached editor markup unescaped; a crafted file ran script |
 
 ---
 
@@ -275,6 +276,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Acceptance checks.** The policy is documented; a sample audit of the changed area finds no unescaped record fields; any new raw sink in the change is justified in review.
 
 **Fix evidence (2026-12-07, [Stage 2 review](reviews/2026-12-07-stage2-shared-mechanisms.md)).** Documented the DOM escaping policy, `i18nT` HTML-escaping rule (`escapeValue: false`), and allowlisted pre-sanitized HTML pipelines (DOMPurify DOCX, Quill delta, static icons, validated `http:`/`https:` URLs) in [code-style.md](../code-style.md#dom-and-imported-content). Audited `.innerHTML` templates across `src/shared/` and `src/core/` (`app-shell.js`, `state-tree-core.js`, `resource-picker*.js`, `entity-link-pickers.js`, `upload-staging.js`, `date-and-place-fields.js`, `genealogy-date-editor.js`, `person-name-helpers.js`, `filter-fields.js`, `filter-interactions.js`, `inspector-sort.js`, `shared-actions.js`), fixed unescaped interpolations in resource pickers and [shared-actions.js:1781](../../src/shared/shared-actions.js#L1781), and verified imported DOCX sanitization via `tests/archive/test-docx-sanitization.cjs`.
+
+**Risk review (2026-12-09, [#693 review](reviews/2026-12-09-html-escaping.md)).** Source-to-sink review across all modules with browser payload probes. Probed: every authored field of the sample project, GEDCOM import fields, geocoder results, rich text, DOCX and every `.ggboard` field. One unescaped path was confirmed and fixed (CR-058, imported board identifiers). The code style now covers identifiers and enum values from untrusted input. Independent re-review pending.
 
 ---
 
@@ -990,6 +993,20 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Evidence.** Help and Settings started the tour by setting `state.activeModule` directly. The origin is restored only when the tour is skipped before its first step, so after any step closing or finishing it left unsaved Projects settings (module-level draft), Archive file and Albums photo edits discarded without a prompt. Reproduced with an unsaved project name.
 
 **Fix evidence (2026-12-09, `ae3eaf3`).** `startGeneoProductTour` runs `runAfterWorkspaceLeaveGuard` with `alwaysCheckModuleGuards` before `startGeneoProductTourCommit`, so the existing keep editing, discard or save prompts apply. Browser check: the settings prompt appears, Keep editing keeps the draft, Discard starts the tour, a clean workspace starts it directly. Covered in [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs). Independent re-review and founder QA pending.
+
+---
+
+## CR-058 - Imported board file identifiers reach markup unescaped
+
+- **Severity:** Major
+- **Area:** Security, Geneograph board files
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-09
+- **Found in:** [#693](https://github.com/geneograph-team/geneograph-prototype/issues/693) review
+
+**Evidence.** `validateGeneographBoardFile` accepted any non-empty string of up to 160 characters as an asset, person, family, node or connection identifier. The board canvas interpolates node identifiers into `data-*` and `id` attributes as internal tokens. In the browser, importing a `.ggboard` file whose node IDs held `"'><img onerror=...>` created live elements and ran the handler (20 of 20 nodes) as soon as the board opened.
+
+**Fix evidence (2026-12-09).** Board-file identifiers must match `GENEO_BOARD_FILE_ID_PATTERN` (`^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$`), the shape of every app-created ID. Otherwise the import is rejected with the existing `identifiers` error before anything is stored. The browser rerun rejected the crafted file, imported the clean export unchanged and ran no handlers. Covered for all five ID collections in [check-project-data-contract.cjs](../../tests/projects/check-project-data-contract.cjs). Independent re-review pending.
 
 ---
 

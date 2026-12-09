@@ -1,6 +1,8 @@
 const GENEO_BOARD_FILE_FORMAT = 'geneograph-board';
 const GENEO_BOARD_FILE_VERSION = 1;
 const GENEO_BOARD_FILE_MAX_BYTES = 100 * 1024 * 1024;
+// Board-file identifiers are written into editor markup, so imports accept only the token shape the app creates.
+const GENEO_BOARD_FILE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/;
 
 function openGeneographExportMenu(anchor)
 {
@@ -275,7 +277,7 @@ function validateGeneographBoardFile(payload)
     const uniqueIds = items =>
     {
         const ids = items.map(item => item?.id);
-        if (ids.some(id => typeof id !== 'string' || !id || id.length > 160) || new Set(ids).size !== ids.length)
+        if (ids.some(id => typeof id !== 'string' || !GENEO_BOARD_FILE_ID_PATTERN.test(id)) || new Set(ids).size !== ids.length)
             throw geneoBoardFileError('identifiers');
         return new Set(ids);
     };

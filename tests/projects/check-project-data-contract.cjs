@@ -946,6 +946,15 @@ assert.throws(() => context.importGeneographBoardPayload(legacyImageFile, projec
 const legacyPaintFile = structuredClone(currentBoardFile);
 legacyPaintFile.board.diagram.nodes[0].appearance.strokeType = 'solid';
 assert.throws(() => context.importGeneographBoardPayload(legacyPaintFile, project.id), /supported Geneograph board file/);
+// Board-file identifiers reach editor markup; markup-like ids are rejected before anything is stored.
+for (const collection of ['assets', 'people', 'families', 'nodes', 'connections'])
+{
+    const markupIdFile = structuredClone(currentBoardFile);
+    const item = markupIdFile.board.diagram[collection][0];
+    if (!item) continue;
+    item.id = 'x"><img src=x onerror=alert(1)>';
+    assert.throws(() => context.importGeneographBoardPayload(markupIdFile, project.id), /invalid identifiers/, collection);
+}
 assert.equal(sample.boards[0], seededBoard);
 const importedBoard = context.importGeneographBoardPayload(currentBoardFile, project.id);
 const currentBoardDiagram = importedBoard.diagram;
