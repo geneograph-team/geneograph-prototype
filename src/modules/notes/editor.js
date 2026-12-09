@@ -322,7 +322,7 @@ function refreshNoteBrowserRow(
     if (excerpt)
     {
         excerpt.outerHTML =
-            noteExcerptMarkup(note, 180, 'notes-row-excerpt');
+            noteExcerptMarkup(note, NOTES_ROW_EXCERPT_LENGTH, 'notes-row-excerpt');
     }
 
     if (metadata)
