@@ -1150,9 +1150,34 @@ function renderNotesBulkBar()
         '><label class="checkbox-row notes-bulk-checkbox"><input type="checkbox" data-notes-bulk-all aria-label="' +
         escapeHtml(notesText('bulk.selectAll')) + '"></label><span data-notes-bulk-count role="status">' +
         escapeHtml(notesBulkCountText(notesBulkSelection.ids.size)) + '</span><div class="notes-bulk-actions">' +
-        button('favorite', icon.star, true) + button('collection', icon.folder) +
-        button('archive', icon.archive, true) + button('more', icon.more, true) +
+        button('favorite', icon.star) + button('collection', icon.folder) +
+        button('archive', icon.archive) + button('more', icon.more, true) +
         button('clear', icon.close) + '</div></div>';
+}
+
+// Favourite and Archive are direct toggles (#733): set the flag on the notes that lack it, or
+// clear it from all when every selected note already has it.
+function notesBulkToggleOperation(kind, notes)
+{
+    const field = kind === 'favorite' ? 'favorite' : 'archived';
+    const missing = notes.filter(note => !note[field]).length;
+    return { operation: kind + (missing ? '-add' : '-remove'), count: missing || notes.length, on: !missing };
+}
+
+function syncNotesBulkToggleButtons(bar)
+{
+    const notes = [...notesBulkSelection.ids].map(id => getNote(id, { includeArchived: true })).filter(Boolean);
+    if (!notes.length) return;
+    ['favorite', 'archive'].forEach(kind =>
+    {
+        const button = bar.querySelector('#notesBulk-' + kind);
+        if (!button) return;
+        const { operation, count, on } = notesBulkToggleOperation(kind, notes);
+        const label = notesText('bulk.choices.' + operation, { count });
+        button.setAttribute('aria-label', label);
+        button.title = label;
+        button.setAttribute('aria-pressed', String(on));
+    });
 }
 
 function syncNotesBulkControls(root = main)
@@ -1160,6 +1185,7 @@ function syncNotesBulkControls(root = main)
     const bar = root.querySelector('[data-notes-bulk-bar]');
     if (!bar) return;
     const count = notesBulkSelection.ids.size;
+    syncNotesBulkToggleButtons(bar);
     root.querySelector('.notes-browser-pane')?.classList.toggle('has-bulk-selection', count > 0);
     bar.hidden = !count;
     bar.querySelector('[data-notes-bulk-count]').textContent = notesBulkCountText(count);
@@ -1232,13 +1258,9 @@ function openNotesBulkAction(kind, anchor)
     if (!notes) return notesBulkUnavailable();
     closeMenu();
     if (kind === 'collection') return openNoteCollectionsModal(action.ids, action);
-    const choices = kind === 'favorite' ? [
-        ['favorite-add', notes.filter(note => !note.favorite).length],
-        ['favorite-remove', notes.filter(note => note.favorite).length]
-    ] : kind === 'archive' ? [
-        ['archive-add', notes.filter(note => !note.archived).length],
-        ['archive-remove', notes.filter(note => note.archived).length]
-    ] : [
+    if (kind === 'favorite' || kind === 'archive')
+        return applyNotesBulkAction(action, notesBulkToggleOperation(kind, notes).operation, '#notesBulk-' + kind);
+    const choices = [
         ['duplicate', notes.length],
         ['delete', notes.length]
     ];
@@ -1263,7 +1285,7 @@ function openNotesBulkAction(kind, anchor)
     bindMenuLifecycle(anchor);
 }
 
-function applyNotesBulkAction(action, operation)
+function applyNotesBulkAction(action, operation, focusSelector = '#notesBulk-more')
 {
     const notes = resolveNotesBulkAction(action);
     if (!notes) return notesBulkUnavailable();
@@ -1299,7 +1321,7 @@ function applyNotesBulkAction(action, operation)
     if (changed)
     {
         markPrototypeSessionEdited(action.projectId, domains, { placeReferences });
-        renderNotesPreservingInteraction({ focusSelector: '#notesBulk-more' });
+        renderNotesPreservingInteraction({ focusSelector });
     }
     showToast(notesText('bulk.affected', { count: changed }));
 }
