@@ -1,4 +1,29 @@
 /* Notes module */
+/* Notes collection form fields */
+.notes-collection-form .field input,
+.notes-collection-form .field textarea {
+    font: inherit;
+    text-align: left;
+    text-indent: 0;
+}
+
+.notes-collection-form .field input {
+    padding-inline: var(--space-3);
+    line-height: normal;
+}
+
+.notes-collection-form .field textarea {
+    padding: var(--space-3);
+    line-height: 1.5;
+    vertical-align: top;
+}
+
+.notes-collection-form .field input::placeholder,
+.notes-collection-form .field textarea::placeholder {
+    color: var(--text-tertiary);
+    opacity: 1;
+}
+
 .notes-shell {
     --notes-card-default: var(--surface-card);
     --notes-card-hover: var(--surface-card-hover);

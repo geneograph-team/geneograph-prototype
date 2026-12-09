@@ -21,7 +21,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-005 | Minor | Documentation | verified | `doc/design-document.md:3` | Design guide described settlement filtering as "being verified" after #349 closed |
 | CR-006 | Major | OpenSpec contract | verified | `openspec/specs/gedcom-import/spec.md:76` | Requirement had no scenario and failed strict validation |
 | CR-007 | Minor | OpenSpec hygiene | verified | `openspec/specs/*/spec.md` | 16 specs failed `--strict` on long-requirement warnings; policy was undecided |
-| CR-008 | Minor | CSS cascade | fixed-pending-verification | `src/core/foundation.css:3713`, `src/shared/resource-picker.css` | 99 `!important` declarations invert normal cascade ownership |
+| CR-008 | Minor | CSS cascade | fixed-pending-verification | `src/core/foundation.css:3474`, `src/shared/resource-picker.css` | 99 `!important` declarations invert normal cascade ownership |
 | CR-009 | Minor | Standards enforcement | fixed-pending-verification | `tests/shared/test-global-load-contract.cjs` | No check protects the shared-global load contract or formatting |
 | CR-010 | Minor | Security/maintainability | fixed-pending-verification | `src/shared/shared-actions.js:2998`, `doc/code-style.md` | 223 raw `innerHTML` sinks rely on convention-only escaping |
 | CR-011 | Nit | Diagnostics | fixed-pending-verification | `src/modules/geneograph/geneograph-person-dialog.js:532` | Bare `console.error(error)` without module context |
@@ -236,6 +236,28 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Acceptance checks.** The exception is documented where CSS ownership is described; the count of non-exception `!important` declarations decreases or stays justified; founder browser QA confirms mobile sheets, drawers and inspectors are unchanged.
 
 **Fix evidence (2026-12-07, [Stage 2 review](reviews/2026-12-07-stage2-shared-mechanisms.md)).** Removed all 13 `!important` declarations from [resource-picker.css](../../src/shared/resource-picker.css) (replacing them with scoped selectors, `--rp-filter-*` custom properties updated from [resource-picker.js](../../src/shared/resource-picker.js), preview-stage CSS sizing instead of inline style in [resource-picker-media.js](../../src/shared/resource-picker-media.js), and grouped desktop `[hidden]` cascade rules) and removed the redundant `!important` rule from [controls.css](../../src/shared/controls.css) covered by `foundation.css`. Documented the accepted `foundation.css` (`@media (max-width: 900px)`), `module-filters.css` (lines 580-581, 728-730, 892), and `relationship-forms.css` (lines 1190-1192, 2616, 3197) exceptions in [code-style.md](../code-style.md#css-and-localization). Visual/mobile browser QA remains founder-pending.
+
+**Fix evidence (2026-12-09, #698).** Reduced [foundation.css](../../src/core/foundation.css) `!important` declarations from 41 to 36:
+- 32 are the accepted mobile and tablet drawer blocks.
+- 4 are justified guards, now documented in [code-style.md](../code-style.md#css-and-localization).
+
+The changes:
+- The `.mobile-*-trigger[hidden]` rule no longer needs `!important`: the tablet trigger rules now carry `:not([hidden])`, and its duplicate inside the mobile block is removed.
+- The mobile-open inspector toggle rule no longer needs `!important`: a cascade audit found no competing rule.
+- The unused `.choice-status` rule held 3 declarations.
+
+A consumer scan found 21 unused selector groups, which were removed:
+- Global search
+- Startup import tile
+- Profile popover status
+- Rotate-up/right/down icons
+- Exact-only date field
+- Two-column project settings form
+- And others
+
+Notes collection form rules moved to [browser-editor.css](../../src/modules/notes/browser-editor.css).
+
+Computed styles were compared for every element in 36 scenes per theme, in light and dark, at 1440, 1024 and 390 px. The scenes cover startup, topbar popovers, settings, overview, all seven modules with their sections and details drawers, the board, the profile, GEDCOM import and the Notes collection dialog. They matched, except for tree portrait hydration timing in the first light-theme Family Tree scene at desktop and tablet width. Founder visual QA in both themes remains pending.
 
 ---
 
