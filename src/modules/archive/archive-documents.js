@@ -171,10 +171,20 @@ async function archiveDocumentRenderPdf(blob, host, modal, { preview = false } =
     await render();
 }
 
+// A readable document with nothing to show, as opposed to a missing or failed file (#723).
+function archiveDocumentShowState(host, message, { error = false } = {}) {
+    const note = document.createElement('p');
+    note.className = 'archive-document-state' + (error ? ' is-error' : '');
+    if (error) note.setAttribute('role', 'alert');
+    note.textContent = message;
+    host.replaceChildren(note);
+}
+
 function archiveDocumentRenderCsv(text, host) {
-    if (!window.Papa) throw new Error('CSV parser unavailable');
-    const parsed = Papa.parse(text, { delimiter: ',', skipEmptyLines: true });
+    if (!window.Papa) throw new Error(archiveText('documents.viewerUnavailable'));
+    const parsed = Papa.parse(text, { delimiter: ',', skipEmptyLines: 'greedy' });
     if (parsed.errors.length) throw new Error(parsed.errors[0].message);
+    if (!parsed.data.length) return archiveDocumentShowState(host, archiveText('documents.empty'));
     const [heading = [], ...rows] = parsed.data;
     const table = document.createElement('table');
     table.className = 'archive-document-table';
@@ -244,25 +254,28 @@ async function renderArchiveDocumentContent(file, modal, { preview = false, onEr
                 image.loading = 'eager';
             }
         } else if (extension === 'txt') {
+            const text = await blob.text();
+            if (!text.trim()) return archiveDocumentShowState(host, archiveText('documents.empty'));
             const pre = document.createElement('pre');
             pre.className = 'archive-document-text';
-            pre.textContent = await blob.text();
+            pre.textContent = text;
             host.append(pre);
         } else if (extension === 'csv') {
             archiveDocumentRenderCsv(await blob.text(), host);
         } else if (extension === 'docx') {
-            if (!window.mammoth || !window.DOMPurify) throw new Error('Document viewer unavailable');
+            if (!window.mammoth || !window.DOMPurify) throw new Error(archiveText('documents.viewerUnavailable'));
             const converted = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() }, { externalFileAccess: false });
             const article = document.createElement('article');
             article.className = 'archive-document-article';
             article.innerHTML = sanitizeImportedDocumentHtml(converted.value);
+            if (!article.textContent.trim() && !article.querySelector('img, table')) return archiveDocumentShowState(host, archiveText('documents.empty'));
             host.append(article);
         } else {
             await archiveDocumentRenderPdf(blob, host, modal, { preview });
         }
     } catch (error) {
         if (modal.isConnected) {
-            host.textContent = `${archiveText('documents.openFailed')} ${error.message}`;
+            archiveDocumentShowState(host, `${archiveText('documents.openFailed')} ${error.message}`, { error: true });
             onError?.(host);
         }
     }

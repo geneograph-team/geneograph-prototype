@@ -91,7 +91,9 @@ function createFakeElement(tagName)
     return {
         tagName: String(tagName || '').toUpperCase(),
         className: '',
-        textContent: '',
+        // Like the DOM: text derived from markup unless set directly.
+        get textContent() { return this._text ?? this.innerHTML.replace(/<[^>]*>/g, ''); },
+        set textContent(value) { this._text = value; },
         innerHTML: '',
         disabled: false,
         children: [],
@@ -136,6 +138,7 @@ async function testDocxPreviewConsumers()
         state: { language: 'en' },
         sampleData: { people: [] },
         escapeHtml: s => String(s),
+        archiveText: key => key,
         icon: { file: '<svg></svg>', arrow: '<svg></svg>', zoomIn: '<svg></svg>', zoomOut: '<svg></svg>', close: '<svg></svg>' },
         showToast: () => {},
         openModal: () => {},

@@ -673,6 +673,8 @@
     "dropTitle": "Drop files here or choose files",
     "dropDetail": "PNG, JPEG, WebP, TXT, CSV, PDF, DOCX · Up to 20 MB each",
     "done": "Done",
-    "sessionOnly": "Uploaded files are available until page reload."
+    "sessionOnly": "Uploaded files are available until page reload.",
+    "empty": "This document has no text to show.",
+    "viewerUnavailable": "The document viewer is unavailable."
   }
 }

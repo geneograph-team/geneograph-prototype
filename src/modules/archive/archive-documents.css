@@ -96,6 +96,23 @@
    padding band above them; pin them to the visible top edge instead (#722). */
 .archive-document-body > .archive-document-table th { top: calc(-1 * var(--space-6)); }
 
+.archive-document-state {
+    margin: 0;
+    padding: var(--space-4);
+    border: 1px dashed var(--border-default);
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+.archive-document-state.is-error {
+    border: 1px solid var(--border-default);
+    border-left: 3px solid var(--gg-status-error-accent);
+    background: color-mix(in srgb, var(--gg-status-error-accent) 6%, var(--surface-raised));
+    color: var(--text-primary);
+    text-align: left;
+}
+
 .archive-document-article {
     line-height: 1.6;
     overflow-wrap: anywhere;
