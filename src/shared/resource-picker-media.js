@@ -33,7 +33,7 @@
     function rpMediaThumbnail(source, title)
     {
         const missingLabel = `${title} · ${i18nT('shared:mediaPicker.imageUnavailable')}`;
-        return `<span class="rp-media-thumbnail${source ? ' has-image' : ' is-placeholder'}" role="img" data-missing-label="${escapeHtml(missingLabel)}" aria-label="${escapeHtml(source ? title : missingLabel)}">${source ? `<img src="${escapeHtml(source)}" alt="${escapeHtml(title)}" loading="lazy" onerror="this.parentElement.setAttribute('aria-label',this.parentElement.dataset.missingLabel);this.parentElement.classList.remove('has-image');this.parentElement.classList.add('is-placeholder');this.remove()">` : ''}${icon.photo || icon.file || ''}</span>`;
+        return `<span class="rp-media-thumbnail${source ? ' has-image' : ' is-placeholder'}" role="img" data-missing-label="${escapeHtml(missingLabel)}" aria-label="${escapeHtml(source ? title : missingLabel)}">${source ? `<img src="${escapeHtml(source)}" alt="${escapeHtml(title)}" loading="lazy" onerror="this.parentElement.setAttribute('aria-label',this.parentElement.dataset.missingLabel);this.parentElement.classList.remove('has-image');this.parentElement.classList.add('is-placeholder');this.remove()">` : ''}${icon.file}</span>`;
     }
 
     function rpMediaPreview(html, title, date = '')

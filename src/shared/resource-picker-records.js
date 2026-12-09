@@ -226,7 +226,7 @@ function rpOpenSourcePicker(options = {})
             { key: 'favorite', label: i18nT('shared:recordPicker.favoritesOnly'), type: 'checkbox' }],
         matchesFilters: (source, values) => Boolean((!values.provider || provider(source) === values.provider) && (!values.favorite || source.favorite)),
         describe: source => ({ title: adapter.name(source), description: provider(source) === String(source.title || '').trim() ? '' : archiveSourceDisplayField(source, 'providedBy'),
-            meta: [localizedSourceCategoryLabel(source.category, ''), archiveSourceDisplayField(source, 'reference')].filter(Boolean).join(' · '), icon: icon.source || icon.archive }),
+            meta: [localizedSourceCategoryLabel(source.category, ''), archiveSourceDisplayField(source, 'reference')].filter(Boolean).join(' · '), icon: icon.archive }),
         preview: source =>
         {
             const urlLabel = i18nT('shared:recordPicker.url');
@@ -237,7 +237,7 @@ function rpOpenSourcePicker(options = {})
                 try { validUrl = label === urlLabel && ['http:', 'https:'].includes(new URL(value).protocol); } catch (_) { /* Plain text reference. */ }
                 return `<dt>${escapeHtml(label)}</dt><dd data-user-content>${validUrl ? `<a href="${escapeHtml(value)}" target="_blank" rel="noopener noreferrer">${escapeHtml(value)}</a>` : escapeHtml(value)}</dd>`;
             }).join('');
-            return `<article class="rp-source-preview"><header><span aria-hidden="true">${icon.source || icon.archive}</span><div><h3 data-user-content>${escapeHtml(adapter.name(source))}</h3><p>${escapeHtml(localizedSourceCategoryLabel(source.category, ''))}</p></div></header>${rows ? `<dl>${rows}</dl>` : ''}${source.notes ? `<section><h4>${escapeHtml(i18nT('shared:recordPicker.notes'))}</h4><p data-user-content>${escapeHtml(archiveSourceDisplayField(source, 'notes'))}</p></section>` : ''}</article>`;
+            return `<article class="rp-source-preview"><header><span aria-hidden="true">${icon.archive}</span><div><h3 data-user-content>${escapeHtml(adapter.name(source))}</h3><p>${escapeHtml(localizedSourceCategoryLabel(source.category, ''))}</p></div></header>${rows ? `<dl>${rows}</dl>` : ''}${source.notes ? `<section><h4>${escapeHtml(i18nT('shared:recordPicker.notes'))}</h4><p data-user-content>${escapeHtml(archiveSourceDisplayField(source, 'notes'))}</p></section>` : ''}</article>`;
         },
         create: session => session.openEditor(modalOpener => openArchiveSourceModal('', {
             modalOpener, targetProjectId: projectId, onCreated: source => session.selectCreated([source.id])
