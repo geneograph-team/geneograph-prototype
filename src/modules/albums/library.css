@@ -584,6 +584,9 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     outline-offset: 2px;
 }
 
+/* Cards touch the scroll viewport edges, so draw the ring inside the card (#655). */
+.album-photo-card:focus-visible { outline-offset: -2px; }
+
 .album-photo-card.selected-detail,
 .albums-list-row.selected-detail {
     border-color: color-mix(in srgb, var(--gg-primary) 50%, transparent);
