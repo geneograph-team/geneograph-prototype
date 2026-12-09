@@ -43,6 +43,14 @@
     border-color: var(--border-strong);
 }
 
+.button.secondary:disabled,
+.button.secondary:disabled:hover {
+    background: var(--surface-raised);
+    border-color: var(--border-default);
+    cursor: not-allowed;
+    opacity: .5;
+}
+
 .button.ghost {
     background: transparent;
     color: var(--text-secondary);

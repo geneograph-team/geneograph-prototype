@@ -107,6 +107,14 @@ async function archiveDocumentRenderPdf(blob, host, modal, { preview = false } =
     canvas.className = 'archive-document-pdf-canvas';
     const stage = document.createElement('div');
     stage.className = 'archive-document-pdf-stage';
+    if (!preview) {
+        // Focusable so a click on the page gives Left/Right to page turning (#720).
+        stage.tabIndex = 0;
+        stage.setAttribute('role', 'group');
+        stage.setAttribute('aria-label', archiveText('documents.pages'));
+        stage.dataset.documentKeyboard = '';
+        toolbar.dataset.documentKeyboard = '';
+    }
     stage.append(canvas);
     host.append(stage);
     let pageNumber = 1;
@@ -146,6 +154,7 @@ async function archiveDocumentRenderPdf(blob, host, modal, { preview = false } =
         toolbar.querySelector('[data-pdf-prev]').disabled = pageNumber === 1;
         toolbar.querySelector('[data-pdf-next]').disabled = pageNumber === pdf.numPages;
     };
+    const rerender = () => render().catch(error => { if (modal.isConnected && error.name !== 'RenderingCancelledException') host.textContent = error.message; });
     toolbar.addEventListener('click', event => {
         const button = event.target.closest('button');
         if (!button) return;
@@ -153,8 +162,27 @@ async function archiveDocumentRenderPdf(blob, host, modal, { preview = false } =
         if (button.hasAttribute('data-pdf-next')) pageNumber = Math.min(pdf.numPages, pageNumber + 1);
         if (button.hasAttribute('data-pdf-out')) zoom = Math.max(0.5, +(zoom - 0.25).toFixed(2));
         if (button.hasAttribute('data-pdf-in')) zoom = Math.min(2, +(zoom + 0.25).toFixed(2));
-        render().catch(error => { if (modal.isConnected && error.name !== 'RenderingCancelledException') host.textContent = error.message; });
+        rerender();
     });
+    // Left/Right turn pages in the full viewer (#720), ahead of horizontal scrolling of a zoomed
+    // page. Inside a record viewer (#657) the document owns the keys only while focus is in its
+    // toolbar or page; elsewhere they step records. Editable fields, modified keys, menus and
+    // other dialogs are left alone.
+    const onKeyDown = event => {
+        if (preview || !modal.isConnected || !['ArrowLeft', 'ArrowRight'].includes(event.key) || event.defaultPrevented
+            || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
+        const target = event.target instanceof Element ? event.target : null;
+        const inDocument = Boolean(target && (stage.contains(target) || toolbar.contains(target)));
+        if (!inDocument && (modal.closest('[data-record-navigation]') || (target && target !== document.body && !modal.contains(target))
+            || target?.closest('input, textarea, select, [contenteditable="true"]'))) return;
+        if (document.querySelector('.menu-popover, .common-menu, .dropdown-menu')) return;
+        event.preventDefault();
+        const nextPage = Math.min(pdf.numPages, Math.max(1, pageNumber + (event.key === 'ArrowRight' ? 1 : -1)));
+        if (nextPage === pageNumber) return;
+        pageNumber = nextPage;
+        rerender();
+    };
+    if (!preview) document.addEventListener('keydown', onKeyDown);
     const observer = new ResizeObserver(() => {
         if (!modal.isConnected) { observer.disconnect(); return; }
         render().catch(error => { if (modal.isConnected && error.name !== 'RenderingCancelledException') host.textContent = error.message; });
@@ -162,6 +190,7 @@ async function archiveDocumentRenderPdf(blob, host, modal, { preview = false } =
     const cleanup = new MutationObserver(() => {
         if (modal.isConnected) return;
         observer.disconnect();
+        document.removeEventListener('keydown', onKeyDown);
         renderTask?.cancel();
         pdf.destroy();
         cleanup.disconnect();

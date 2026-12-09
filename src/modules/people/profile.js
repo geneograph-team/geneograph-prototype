@@ -1139,6 +1139,7 @@ function openProfileConnectedViewer(person, explorer)
         </div>
     </div>`);
     const modal = modalBackdrop.querySelector('.profile-connected-viewer');
+    modal.dataset.recordNavigation = '';
     const body = modal.querySelector('[data-profile-viewer-body]');
     const previous = modal.querySelector('[data-profile-viewer-step="-1"]');
     const next = modal.querySelector('[data-profile-viewer-step="1"]');
@@ -1151,22 +1152,42 @@ function openProfileConnectedViewer(person, explorer)
         content.innerHTML = renderProfileConnectedRecord(category, item, true);
         body.replaceChildren(content);
         body.scrollTop = 0;
-        previous.disabled = index === 0;
-        next.disabled = index === records.length - 1;
+        // Records cycle in both directions (#657); a single record has nowhere to go.
+        previous.disabled = next.disabled = records.length < 2;
         modal.querySelector('[data-profile-viewer-count]').textContent =
             peopleText('common.ofTotal', { current: index + 1, total: records.length });
         mountProfileConnectedContent(content, category, item);
     };
-    [previous, next].forEach(button => button.addEventListener('click', () =>
+    const step = delta =>
     {
-        const target = index + Number(button.dataset.profileViewerStep);
-        if (target < 0 || target >= records.length) return;
-        index = target;
+        if (records.length < 2) return;
+        index = (index + delta + records.length) % records.length;
         show();
-        if (button.disabled) (button === next ? previous : next).focus();
-    }));
+    };
+    [previous, next].forEach(button => button.addEventListener('click', () => step(Number(button.dataset.profileViewerStep))));
+    // Left/Right step records like the buttons. Keys owned by an embedded document viewer
+    // (#720), editable fields, modified shortcuts, menus and other dialogs are left alone.
+    const onKeyDown = event =>
+    {
+        if (!modal.isConnected)
+        {
+            // Parked under a nested dialog: wait. Replaced outright: stop listening.
+            if (!nestedModalFrames.some(frame => frame.content.contains(modal))) document.removeEventListener('keydown', onKeyDown);
+            return;
+        }
+        if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || event.defaultPrevented || event.altKey || event.ctrlKey
+            || event.metaKey || event.shiftKey || event.isComposing) return;
+        const target = event.target instanceof Element ? event.target : null;
+        if (target && !(target === document.body || modal.contains(target))) return;
+        if (target?.closest('input, textarea, select, [contenteditable="true"], [data-document-keyboard]')
+            || document.querySelector('.menu-popover, .common-menu, .dropdown-menu')) return;
+        event.preventDefault();
+        step(event.key === 'ArrowRight' ? 1 : -1);
+    };
+    document.addEventListener('keydown', onKeyDown);
     modalBackdrop.afterClose = () =>
     {
+        document.removeEventListener('keydown', onKeyDown);
         if (!explorer.isConnected) return;
         view.index = index;
         view.id = records[index].id;

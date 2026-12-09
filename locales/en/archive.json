@@ -675,6 +675,7 @@
     "done": "Done",
     "sessionOnly": "Uploaded files are available until page reload.",
     "empty": "This document has no text to show.",
-    "viewerUnavailable": "The document viewer is unavailable."
+    "viewerUnavailable": "The document viewer is unavailable.",
+    "pages": "Document pages"
   }
 }
