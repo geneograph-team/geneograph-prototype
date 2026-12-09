@@ -517,5 +517,14 @@
     "routes": "Routes",
     "viewMode": "Places view mode",
     "mapView": "Map view"
+  },
+  "historicalCountries": {
+    "ussr": "USSR",
+    "russianEmpire": "Russian Empire",
+    "austriaHungary": "Austria-Hungary",
+    "czechoslovakia": "Czechoslovakia",
+    "yugoslavia": "Yugoslavia",
+    "prussia": "Prussia",
+    "ddr": "East Germany"
   }
 }

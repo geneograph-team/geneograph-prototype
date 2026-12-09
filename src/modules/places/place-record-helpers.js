@@ -164,14 +164,16 @@ function formatPlaceCoordinates(place)
 // ISO 3166-1 alpha-2 allowlist; do not treat arbitrary Intl region codes,
 // numeric regions, or ambiguous two-letter place names as country names.
 const PLACE_COUNTRY_CODES = new Set(('AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW').split(' '));
+// Historical countries: display names in places:historicalCountries.<key>; the
+// aliases are the names recognised in place text, in any language.
 const PLACE_HISTORICAL_COUNTRIES = Object.freeze({
-    'history:ussr': { en: 'USSR', ru: 'СССР', aliases: ['USSR', 'Soviet Union', 'СССР', 'Советский Союз', 'СРСР', 'ZSRR'] },
-    'history:russian-empire': { en: 'Russian Empire', ru: 'Российская империя', aliases: ['Russian Empire', 'Российская империя', 'Російська імперія'] },
-    'history:austria-hungary': { en: 'Austria-Hungary', ru: 'Австро-Венгрия', aliases: ['Austria-Hungary', 'Австро-Венгрия', 'Австро-Угорщина', 'Austro-Węgry'] },
-    'history:czechoslovakia': { en: 'Czechoslovakia', ru: 'Чехословакия', aliases: ['Czechoslovakia', 'Československo', 'Чехословакия', 'Czechosłowacja'] },
-    'history:yugoslavia': { en: 'Yugoslavia', ru: 'Югославия', aliases: ['Yugoslavia', 'Jugoslavija', 'Югославия', 'Jugosławia'] },
-    'history:prussia': { en: 'Prussia', ru: 'Пруссия', aliases: ['Prussia', 'Preußen', 'Пруссия', 'Prusy'] },
-    'history:ddr': { en: 'East Germany', ru: 'ГДР', aliases: ['East Germany', 'GDR', 'DDR', 'ГДР', 'German Democratic Republic'] }
+    'history:ussr': { key: 'ussr', aliases: ['USSR', 'Soviet Union', 'СССР', 'Советский Союз', 'СРСР', 'ZSRR'] },
+    'history:russian-empire': { key: 'russianEmpire', aliases: ['Russian Empire', 'Российская империя', 'Російська імперія'] },
+    'history:austria-hungary': { key: 'austriaHungary', aliases: ['Austria-Hungary', 'Австро-Венгрия', 'Австро-Угорщина', 'Austro-Węgry'] },
+    'history:czechoslovakia': { key: 'czechoslovakia', aliases: ['Czechoslovakia', 'Československo', 'Чехословакия', 'Czechosłowacja'] },
+    'history:yugoslavia': { key: 'yugoslavia', aliases: ['Yugoslavia', 'Jugoslavija', 'Югославия', 'Jugosławia'] },
+    'history:prussia': { key: 'prussia', aliases: ['Prussia', 'Preußen', 'Пруссия', 'Prusy'] },
+    'history:ddr': { key: 'ddr', aliases: ['East Germany', 'GDR', 'DDR', 'ГДР', 'German Democratic Republic'] }
 });
 let placeCountryAliasIndex;
 function placeContextKey(value)
@@ -316,10 +318,10 @@ function placeCountryId(place)
     return placeContext(place).countryId || 'unknown';
 }
 
-function placeCountryLabel(id, language = typeof state !== 'undefined' && state.language === 'ru' ? 'ru' : 'en')
+function placeCountryLabel(id, language = i18nLanguage())
 {
     if (!id || id === 'unknown') return placesText('common.otherPlaces');
-    if (PLACE_HISTORICAL_COUNTRIES[id]) return PLACE_HISTORICAL_COUNTRIES[id][language] || PLACE_HISTORICAL_COUNTRIES[id].en;
+    if (PLACE_HISTORICAL_COUNTRIES[id]) return placesText(`historicalCountries.${PLACE_HISTORICAL_COUNTRIES[id].key}`, { lng: language });
     if (!PLACE_COUNTRY_CODES.has(id)) return id;
     try { return new Intl.DisplayNames([language], { type: 'region' }).of(id); }
     catch { return id; }

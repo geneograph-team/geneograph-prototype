@@ -559,5 +559,14 @@
     "routes": "Маршруты",
     "viewMode": "Режим отображения мест",
     "mapView": "Карта"
+  },
+  "historicalCountries": {
+    "ussr": "СССР",
+    "russianEmpire": "Российская империя",
+    "austriaHungary": "Австро-Венгрия",
+    "czechoslovakia": "Чехословакия",
+    "yugoslavia": "Югославия",
+    "prussia": "Пруссия",
+    "ddr": "ГДР"
   }
 }
