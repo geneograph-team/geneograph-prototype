@@ -478,7 +478,7 @@
         if (!projectId) return null;
         const records = () => connectedFilesForProject(projectId);
         const folders = () => (sampleData.archiveFolders || []).filter(folder => folder.projectId === projectId && !folder.deleted);
-        const folderScope = (file, scopeId, session) => Boolean(String(session.query || '').trim())
+        const folderScope = (file, scopeId, session) => rpFlatResults(session)
             || archiveFileFolderId(file) === (scopeId === 'all' ? null : scopeId.slice(7));
         const adapter = {
             kind: 'files', projectId,

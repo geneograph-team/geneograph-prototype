@@ -394,6 +394,13 @@ function rpBindPhotoFilterFields(root, filters, onChange)
     });
 }
 
+// A search or an active filter lists matching files from every folder, grouped by folder path,
+// instead of the current folder's contents (#619); Reset filters returns to folder browsing.
+function rpFlatResults(session)
+{
+    return Boolean(String(session.query || '').trim() || Object.values(session.filters || {}).some(Boolean));
+}
+
 function openResourcePicker(adapter, options = {})
 {
     const esc = escapeHtml;
@@ -667,14 +674,15 @@ function openResourcePicker(adapter, options = {})
             const uploads = session.view === 'results' && adapter.kind === 'photos'
                 ? records().filter(record => session.createdIds.has(idOf(record))) : [];
             const items = results().filter(record => !uploads.some(upload => idOf(upload) === idOf(record)));
-            const folders = adapter.kind === 'files' && !session.query.trim() && session.view === 'results'
+            const flat = rpFlatResults(session);
+            const folders = adapter.kind === 'files' && !flat && session.view === 'results'
                 ? allScopes.filter(scope => scope.parentId === session.scopeId) : [];
             const folderHtml = folders.length ? `<div class="rp-scopes">${folders.map(scope => `<button type="button" class="rp-scope" data-rp-scope="${esc(scope.id)}">${icon.folderyellow}<span>${esc(scope.label)}</span>${icon.chevron}</button>`).join('')}</div>` : '';
             const groupedPlaces = adapter.kind === 'places' && session.scopeId === 'all' && !session.query.trim() && session.view === 'results';
             if (groupedPlaces) items.sort((a, b) => placeCountry(a).localeCompare(placeCountry(b), i18nLanguage()));
             const visible = items.slice(0, session.limit);
             let rows = visible.map(rowHtml).join('');
-            if (adapter.kind === 'files' && session.query.trim() && session.view === 'results')
+            if (adapter.kind === 'files' && flat && session.view === 'results')
             {
                 const groups = new Map();
                 visible.forEach(file =>
