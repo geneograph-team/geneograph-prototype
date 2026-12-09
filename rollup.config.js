@@ -13,6 +13,7 @@ import rollupPluginLicense from 'rollup-plugin-license';
 import commonjs from '@rollup/plugin-commonjs';
 import { nodeResolve } from '@rollup/plugin-node-resolve';
 import terser from '@rollup/plugin-terser';
+import { minify } from 'terser';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const sourceRoot = join(root, 'src');
@@ -201,15 +202,32 @@ function planShell(entries)
 // The application is not modular: 140+ classic scripts share one global scope
 // and rely on sloppy-mode semantics, so they are concatenated in shell order
 // instead of being parsed as modules. Only the vendor base moves.
-function buildAppBundle(scripts)
+function readAppSources(scripts)
 {
-    return scripts
-        .map(file =>
-        {
-            const source = fs.readFileSync(join(sourceRoot, file), 'utf8').replace(/\r\n/g, '\n');
-            return '/* ' + file + ' */\n' + rewriteVendorBase(source);
-        })
-        .join('\n\n');
+    return Object.fromEntries(scripts.map(file =>
+        ['src/' + file, rewriteVendorBase(fs.readFileSync(join(sourceRoot, file), 'utf8').replace(/\r\n/g, '\n'))]));
+}
+
+// Readable concatenation for watch mode, which rebuilds on every edit.
+function concatenateAppBundle(sources)
+{
+    return Object.entries(sources).map(([file, source]) => '/* ' + file + ' */\n' + source).join('\n\n');
+}
+
+// Published builds minify the concatenation and map it back to src/. Top-level
+// names stay unmangled because every script shares them; function and class
+// names are kept so stack traces stay readable without the map.
+async function minifyAppBundle(sources)
+{
+    const result = await minify(sources, {
+        module: false,
+        toplevel: false,
+        keep_classnames: true,
+        keep_fnames: true,
+        format: { comments: 'some' },
+        sourceMap: { filename: 'app.js', url: 'app.js.map', includeSources: true }
+    });
+    return { code: result.code, map: result.map };
 }
 
 function rewriteVendorBase(source)
@@ -434,7 +452,7 @@ function geneographAppPlugin()
             plan = planShell(readShell());
         },
 
-        writeBundle()
+        async writeBundle()
         {
             const writtenPaths = new Set(['vendor.bundle.js', 'vendor.bundle.js.map', 'THIRD-PARTY-NOTICES.txt']);
             const bundled = new Set(plan.scripts);
@@ -452,7 +470,14 @@ function geneographAppPlugin()
                 fs.writeFileSync(join(outputRoot, name), contents, 'utf8');
                 writtenPaths.add(name);
             };
-            writeOutputFile('app.js', buildAppBundle(plan.scripts));
+            const appSources = readAppSources(plan.scripts);
+            if (this.meta.watchMode) writeOutputFile('app.js', concatenateAppBundle(appSources));
+            else
+            {
+                const app = await minifyAppBundle(appSources);
+                writeOutputFile('app.js', app.code);
+                writeOutputFile('app.js.map', app.map);
+            }
             writeOutputFile('assets/geneograph-board-font.js', buildGeneographBoardFont());
             writeOutputFile('vendor.css', buildVendorCss());
             writeOutputFile('index.html', plan.html);

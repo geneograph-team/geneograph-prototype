@@ -24,7 +24,8 @@ npm run build:watch  # rebuild on source changes
 | Output | Contents |
 | --- | --- |
 | `bin/vendor.bundle.js` | One IIFE bundle of `d3`, `pixi.js`, `quill`, `dompurify`, `papaparse`, `mammoth` and `html-to-image` from npm, published as the classic globals the prototype expects |
-| `bin/app.js` | All classic application scripts, concatenated in `src/index.html` order into one non-module script so the shared global scope and sloppy-mode semantics are preserved |
+| `bin/app.js` | All classic application scripts, concatenated in `src/index.html` order into one non-module script so the shared global scope and sloppy-mode semantics are preserved. `npm run build` minifies it; `npm run build:watch` keeps the readable concatenation |
+| `bin/app.js.map` | Source map from the minified `app.js` back to the `src/` files, with their contents embedded. Browser developer tools use it for stack traces and debugging |
 | `bin/vendor.css` | MapLibre GL JS and Quill stylesheets |
 | `bin/index.html` | Rewritten shell referencing the two bundles |
 | `bin/vendor/<package>/` | Runtime assets that cannot be inlined: PDF.js and MapLibre ES modules with their workers, and the ELK bundle used by the layout worker and iframe fallback, each with its license file |
