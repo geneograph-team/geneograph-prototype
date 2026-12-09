@@ -2,9 +2,9 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Unresolved findings:** 4 - 0 critical, 0 major, 3 minor, 1 nit (3 open, 1 deferred). **Verified findings:** 56. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Unresolved findings:** 3 - 0 critical, 0 major, 2 minor, 1 nit (3 open). **Verified findings:** 56. **Wontfix:** 1 (CR-044). **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
-**Fix verification (2026-12-09, #703).** All 49 fixed-pending-verification findings were verified at `464d00a`; see the [verification report](reviews/2026-12-09-fix-verification.md). The review recorded three new adjacent findings, CR-059 to CR-061. CR-044 stays deferred until the founder decides it.
+**Fix verification (2026-12-09, #703).** All 49 fixed-pending-verification findings were verified at `464d00a`; see the [verification report](reviews/2026-12-09-fix-verification.md). The review recorded three new adjacent findings, CR-059 to CR-061. The founder accepted CR-044 as a known risk (`wontfix`).
 
 **Localization close-out (2026-12-08, #691).** The localization migration is done (#667–#678) and the legacy engine is retired (#680). CR-017, CR-039, CR-040 and CR-045–CR-054 carry a close-out note; they were verified in #703. Index locations that pointed at the removed `runtime.js` now point at the current owners. Open and pending findings outside localization are tracked in the #309 sub-issues #692–#698.
 
@@ -59,7 +59,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-041 | Minor | Shared controls | verified | `src/shared/shared-actions.js:1714`, `src/shared/resource-picker.js:232`, `src/shared/inspector-sort.js:705` | Repeated floating menu viewport positioning across sort and page-size menus |
 | CR-042 | Minor | Read model/performance | verified | `src/shared/media-and-album-model.js:130`, `src/shared/project-read-providers.js:88` | Album counts, previews and selected membership rescanned collections instead of using a scoped index |
 | CR-043 | Minor | OpenSpec contract | verified | `openspec/specs/media-previews/spec.md:20` | Media-previews spec promised unsupported direct-file application directory sources |
-| CR-044 | Minor | Shared search/IME | deferred | `src/core/app-shell.js:779` | Investigation: intermediate IME composition updates `state[stateKey]` while suppressing render (`test-shared-search-input.cjs` contract) |
+| CR-044 | Minor | Shared search/IME | wontfix | `src/core/app-shell.js:779` | Investigation: intermediate IME composition updates `state[stateKey]` while suppressing render (`test-shared-search-input.cjs` contract) |
 | CR-045 | Major | Localization boundary | verified | `src/modules/projects/projects-view.js:643,942`, `src/shared/shared-actions.js:1297` | Project settings cover-only save committed localized sample text to canonical records; inline rename lacked sample-session provenance |
 | CR-046 | Major | Async/resource lifecycle | verified | `src/modules/albums/person-photo.js:8,722` | Photo-picker `uploadToken` reset to `0` on reopen and skipped invalid/oversized selections |
 | CR-047 | Major | Popover lifecycle | verified | `src/features/product-tour/product-tour.js:1030,1144` | Product Tour still referenced deleted `closePlacesFilterOnOutside` and `closeTopbarPopoverOnOutside` handlers |
@@ -861,7 +861,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Minor
 - **Area:** Shared search, IME composition
-- **Status:** deferred
+- **Status:** wontfix
+- **Decision:** 2026-12-09, the founder accepted the risk (#703). Reason: the early state write deliberately keeps text being composed through a rerender. Search refreshes stay suppressed until `compositionend`, and the remaining background-rerender path is unreproduced and rare for EN/RU input.
 - **Fixing agent:** local workspace agent, 2026-12-07 (investigation complete)
 - **Found in:** [#309 Stage 2 work package](reviews/2026-12-07-stage2-shared-mechanisms.md)
 
@@ -869,7 +870,7 @@ All eight recorded states were identical: button text and state, disabled contro
 
 **Investigation outcome (2026-12-07).** Verified [tests/search/test-shared-search-input.cjs:56-65](../../tests/search/test-shared-search-input.cjs#L56-L65) explicitly asserts `state.query === 'по'` during active IME composition while suppressing result renders (`renders === 1`) until `compositionend`, matching `person-search` spec requirement `"not publish intermediate IME composition"`. Audited all `bindSearchInput` callers and `app-shell.js:596-617` (`cancelSharedSearch()` in `renderApplicationShell`, navigation hotkeys ignore inputs): no user-initiated navigation or search path publishes partial IME state. Marked `deferred`; reopen only if a background timer or hotkey rerender is reproduced calling `render()` directly mid-composition before `compositionend`.
 
-**Reviewer recommendation (2026-12-09, #703): accept, founder decision pending.** The code is unchanged, now at [app-shell.js:779-789](../../src/core/app-shell.js#L779-L789). The early state write is deliberate: it keeps the composing text in state, so a rerender that rebuilds the field does not lose what the user has typed. Search refreshes stay suppressed until `compositionend`. The remaining risk is that an unrelated background rerender during composition would filter by the text already visible in the field. Nobody has reproduced this, and EN/RU input rarely uses composition. Moving the write after the guard would trade that for losing typed text on such a rerender, so a fix is not worth it. The finding is valid, so withdrawing it does not fit either. If the founder accepts the risk, set `wontfix` with this reason; keep the reopen trigger above.
+**Reviewer recommendation (2026-12-09, #703): accept. The founder accepted it the same day.** The code is unchanged, now at [app-shell.js:779-789](../../src/core/app-shell.js#L779-L789). The early state write is deliberate: it keeps the composing text in state, so a rerender that rebuilds the field does not lose what the user has typed. Search refreshes stay suppressed until `compositionend`. The remaining risk is that an unrelated background rerender during composition would filter by the text already visible in the field. Nobody has reproduced this, and EN/RU input rarely uses composition. Moving the write after the guard would trade that for losing typed text on such a rerender, so a fix is not worth it. The finding is valid, so withdrawing it does not fit either. The reopen trigger above still applies.
 
 ---
 
