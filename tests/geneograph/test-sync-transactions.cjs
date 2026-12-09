@@ -246,6 +246,30 @@ assert.equal(geneoPersonDisplayNames(editedCopy, linkedBoard).last, geneoPersonD
 assert.equal(geneoPersonDisplayName({ ...rupertCopy, treePersonId: '' }, linkedBoard), 'Rupert Purrington');
 state.language = 'en';
 assert.equal(geneoPersonDisplayName(rupertCopy, linkedBoard), 'Rupert Purrington');
+
+// The person dialog writes nothing on an unchanged save, even when the date
+// field round-trips its text in another language, and keeps unedited vital fields.
+const formPerson = structuredClone(linkedBoard.diagram.people.find(person => person.birth?.state === 'known'));
+formPerson.birth.address = 'Archive street 1';
+formPerson.birth.originalText = '05.05.1954';
+const formValues = person => ({ names: normalizeGeneographPersonNames(person), gender: person.gender || 'unknown',
+    livingStatus: person.livingStatus, birth: normalizeGeneographPersonVital({ ...person.birth, originalText: '05 мая 1954' }, 'p1'),
+    death: normalizeGeneographPersonVital(person.death, 'p1') });
+const formBefore = JSON.stringify(formPerson);
+assert.deepEqual(Array.from(geneoPersonFormChangedFacts(formPerson, formValues(formPerson))), []);
+const renamed = formValues(formPerson);
+renamed.names.middle = 'Test';
+assert.deepEqual(Array.from(geneoPersonFormChangedFacts(formPerson, renamed)), ['names.middle']);
+assert.equal(geneoApplyPersonFormValues(formPerson, renamed), true);
+assert.equal(formPerson.names.middle, 'Test');
+assert.equal(formPerson.birth.originalText, '05.05.1954');
+assert.equal(formPerson.birth.address, 'Archive street 1');
+assert.notEqual(JSON.stringify(formPerson), formBefore);
+const redated = formValues(formPerson);
+redated.birth = normalizeGeneographPersonVital({ ...redated.birth, first: { ...redated.birth.first, year: redated.birth.first.year + 1 } }, 'p1');
+assert.deepEqual(Array.from(geneoPersonFormChangedFacts(formPerson, redated)), ['birth.date']);
+geneoApplyPersonFormValues(formPerson, redated);
+assert.equal(formPerson.birth.address, 'Archive street 1');
 `, context);
 // Editor toolbar mode buttons render their visible label from the caller's label.
 const editorCoreSource = fs.readFileSync(path.join(sourceDirectory, 'modules/geneograph/geneograph-editor-core.js'), 'utf8');

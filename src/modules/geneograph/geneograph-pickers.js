@@ -3382,6 +3382,39 @@ function saveGeneographPersonModal(
     return geneoPersonFormTransaction(() => saveGeneographPersonModalDraft(personId, options));
 }
 
+// The person dialog edits only the sync review facts. A save that changes none
+// of them writes nothing. A changed vital keeps the fields the dialog does not
+// edit (address, cause), and a place-only change keeps the stored date text.
+function geneoPersonFormCandidate(existing, values)
+{
+    return { ...values,
+        birth: { ...existing.birth, ...values.birth },
+        death: { ...existing.death, ...values.death } };
+}
+
+function geneoPersonFormChangedFacts(existing, values)
+{
+    const candidate = geneoPersonFormCandidate(existing, values);
+    return GENEO_REVIEW_FACTS.map(([key]) => key)
+        .filter(key => !geneoReviewFactEquals(key, geneoReviewFact(existing, key), geneoReviewFact(candidate, key)));
+}
+
+function geneoApplyPersonFormValues(existing, values)
+{
+    const changed = new Set(geneoPersonFormChangedFacts(existing, values));
+    const candidate = geneoPersonFormCandidate(existing, values);
+    existing.names = values.names;
+    existing.gender = values.gender;
+    existing.livingStatus = values.livingStatus;
+    for (const vital of ['birth', 'death'])
+    {
+        if (changed.has(vital + '.date')) existing[vital] = candidate[vital];
+        else if (changed.has(vital + '.place'))
+            existing[vital] = { ...existing[vital], placeId: values[vital].placeId, placeText: values[vital].placeText };
+    }
+    return changed.size > 0;
+}
+
 function saveGeneographPersonModalDraft(
     personId = '',
     {
@@ -3554,13 +3587,19 @@ function saveGeneographPersonModalDraft(
     if (!relativeConfiguration || !geneoValidateRelativeConfiguration(relative, relativeConfiguration, existing || { id: '__new-relative', ...values })) return;
     const addAnother = Boolean(modalBackdrop.querySelector('#geneoPersonAddAnother')?.checked);
 
+    if (existing && !geneoPersonFormChangedFacts(existing, values).length)
+    {
+        closeModal();
+        return;
+    }
+
     geneoPushHistory();
 
     let createdNode = null;
 
     if (existing)
     {
-        Object.assign(existing, values);
+        geneoApplyPersonFormValues(existing, values);
 
         if (existing.treePersonId)
         {
