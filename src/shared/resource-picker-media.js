@@ -128,7 +128,7 @@
                 form.classList.toggle('has-items', drafts.length > 0);
                 tiles.hidden = !drafts.length;
                 tiles.innerHTML = drafts.map(draft => `<article class="rp-upload-tile">
-                    <span class="rp-upload-tile-preview" data-upload-preview="${escapeHtml(draft.id)}">${icon.photo}</span>
+                    <span class="rp-upload-tile-preview" data-upload-preview="${escapeHtml(draft.id)}">${icon.image}</span>
                     <strong data-user-content title="${escapeHtml(draft.filename)}">${escapeHtml(draft.filename)}</strong>
                     <small>${draft.width} × ${draft.height} · ${formatMediaBytes(draft.sizeBytes)}</small>
                     <button type="button" class="rp-upload-remove" data-rp-upload-remove="${escapeHtml(draft.id)}" aria-label="${escapeHtml(i18nT('shared:mediaPicker.removeNamed', { name: draft.filename }))}" ${busy ? 'disabled' : ''}>${icon.close}</button>

@@ -373,7 +373,7 @@ function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButto
         modal.classList.toggle('has-items', queue.length > 0);
         tiles.hidden = !queue.length;
         tiles.innerHTML = queue.map(item => `<article class="rp-upload-tile">
-            <span class="rp-upload-tile-preview" ${archiveImageExtensions.has(archiveDocumentExtension(item.file.name)) ? `data-upload-preview="${escapeHtml(item.id)}"` : ''}>${archiveImageExtensions.has(archiveDocumentExtension(item.file.name)) ? icon.photo : archiveStagedDocumentIcon(item.file)}</span>
+            <span class="rp-upload-tile-preview" ${archiveImageExtensions.has(archiveDocumentExtension(item.file.name)) ? `data-upload-preview="${escapeHtml(item.id)}"` : ''}>${archiveImageExtensions.has(archiveDocumentExtension(item.file.name)) ? icon.image : archiveStagedDocumentIcon(item.file)}</span>
             <strong title="${escapeHtml(item.file.name)}">${escapeHtml(item.file.name)}</strong>
             <small>${Math.max(1, Math.ceil(item.file.size / 1024))} KB${item.error ? ` · ${escapeHtml(item.error)}` : ''}</small>
             <button type="button" class="rp-upload-remove" data-document-remove="${item.id}" aria-label="${escapeHtml(archiveText('documents.remove'))}: ${escapeHtml(item.file.name)}" ${importing ? 'disabled' : ''}>${icon.close}</button>

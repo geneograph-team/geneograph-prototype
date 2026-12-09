@@ -378,7 +378,7 @@ function createAddPhotosModalState(addPhotos)
 
     const renderUploadTile = draft => `
         <article class="rp-upload-tile">
-          <span class="rp-upload-tile-preview" data-upload-preview="${escapeHtml(draft.id)}">${icon.photo}</span>
+          <span class="rp-upload-tile-preview" data-upload-preview="${escapeHtml(draft.id)}">${icon.image}</span>
           <strong title="${escapeHtml(draft.filename)}">${escapeHtml(draft.filename)}</strong>
           <small>${draft.width} × ${draft.height} · ${formatMediaBytes(draft.sizeBytes)}</small>
           <button class="rp-upload-remove" type="button"
