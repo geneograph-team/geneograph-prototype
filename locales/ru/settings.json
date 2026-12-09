@@ -22,6 +22,7 @@
       "group": "Региональные настройки",
       "languageLabel": "Язык",
       "languageDescription": "Язык интерфейса приложения.",
+      "partialLanguage": "{{language}} (частичный перевод)",
       "languageUpdatedToast": "Язык интерфейса обновлён."
     },
     "tour": {

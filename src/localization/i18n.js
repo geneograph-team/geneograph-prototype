@@ -4,7 +4,16 @@
  * locales/<lang>/<ns>.json. Runs synchronously in classic deferred script order
  * with zero runtime network dependency and English fallback.
  */
-const GENEO_I18N_LANGUAGES = Object.freeze(['en', 'ru']);
+// Supported interface languages, in menu order. To add one, add locales/<code>/,
+// an entry here and the code in project.inlang/settings.json. A language marked
+// complete: false ships with English filling its gaps and is marked in the menu.
+// `locale` is the Intl locale for dates and numbers; `websitePath` is its section
+// of geneograph.com.
+const GENEO_I18N_LANGUAGE_CONFIG = Object.freeze([
+    Object.freeze({ code: 'en', name: 'English', locale: 'en-GB', websitePath: '', complete: true }),
+    Object.freeze({ code: 'ru', name: 'Русский', locale: 'ru-RU', websitePath: 'ru/', complete: true })
+]);
+const GENEO_I18N_LANGUAGES = Object.freeze(GENEO_I18N_LANGUAGE_CONFIG.map(language => language.code));
 const GENEO_I18N_FALLBACK = 'en';
 const LANGUAGE_STORAGE_KEY = 'geneograph.language';
 const GENEO_I18N_NAMESPACES = Object.freeze(['common', 'settings', 'projects', 'shared', 'sample', 'people', 'tree', 'notes', 'archive', 'albums', 'places', 'geneograph', 'tour']);
@@ -24,7 +33,8 @@ const geneoI18nCheckedKeys = new Set();
 function i18nReportMissing(language, key, kind)
 {
     const id = language + '|' + key;
-    if (geneoI18nMissing.has(id)) return;
+    // English filling a partial language's gaps is expected, not a failure.
+    if (geneoI18nMissing.has(id) || (kind === 'fallback' && !i18nLanguageConfig(language).complete)) return;
     geneoI18nMissing.set(id, Object.freeze({ language, key, kind }));
     if (typeof console !== 'undefined' && typeof console.warn === 'function')
         console.warn(kind === 'fallback'
@@ -69,6 +79,25 @@ const geneoI18nInstance = (() =>
     });
     return instance;
 })();
+
+// The configuration entry of a language code, or of the active language.
+function i18nLanguageConfig(code = i18nLanguage())
+{
+    return GENEO_I18N_LANGUAGE_CONFIG.find(language => language.code === code) || GENEO_I18N_LANGUAGE_CONFIG[0];
+}
+
+// The Intl locale for dates, numbers and lists in the active language.
+function i18nLocale(code = i18nLanguage())
+{
+    return i18nLanguageConfig(code).locale;
+}
+
+// Whether the active language is English, the language of source catalogs and
+// authored sample text, which therefore needs no translation lookup.
+function i18nIsFallbackLanguage(code = i18nLanguage())
+{
+    return code === GENEO_I18N_FALLBACK;
+}
 
 function i18nLanguage()
 {

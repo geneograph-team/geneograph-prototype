@@ -115,7 +115,7 @@ const appPerf = (() =>
             os: /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) ? 'iOS'
                 : /Windows/.test(ua) ? 'Windows' : /Macintosh/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : null,
             viewport: viewport(), devicePixelRatio: known(globalThis.devicePixelRatio),
-            locale: typeof state !== 'undefined' && ['en', 'ru'].includes(state.language) ? state.language : null,
+            locale: typeof state !== 'undefined' && /^[a-z]{2,3}$/.test(state.language) ? state.language : null,
             theme: ['dark', 'light'].includes(theme) ? theme : null,
             logicalCpuHint: known(globalThis.navigator?.hardwareConcurrency),
             deviceMemoryGiBHint: known(globalThis.navigator?.deviceMemory)

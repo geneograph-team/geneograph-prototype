@@ -6,11 +6,15 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const root = path.join(__dirname, '../..');
 const DEFAULT_NAMESPACE = 'common';
-const LANGUAGES = fs.readdirSync(path.join(root, 'locales'), { withFileTypes: true })
-    .filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
+// Complete languages from the configuration in i18n.js; partial ones fall back to English.
+const i18nContext = vm.createContext({});
+vm.runInContext(fs.readFileSync(path.join(root, 'src/localization/i18n.js'), 'utf8'), i18nContext);
+const LANGUAGES = Array.from(vm.runInContext('GENEO_I18N_LANGUAGE_CONFIG', i18nContext))
+    .filter(language => language.complete).map(language => language.code);
 
 const catalogs = new Map();
 for (const language of LANGUAGES)

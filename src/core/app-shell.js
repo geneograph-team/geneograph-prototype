@@ -1028,8 +1028,7 @@ function closeTopbarPopover()
 
 function geneographLandingUrl(path = '')
 {
-    const languagePath = state.language === 'ru' ? 'ru/' : '';
-    return `https://geneograph.com/${languagePath}${path}`;
+    return `https://geneograph.com/${i18nLanguageConfig().websitePath}${path}`;
 }
 
 function renderHelpPopover()
@@ -1242,6 +1241,18 @@ function selectGlobalSettingsSection(section, refresh = false)
     panel.scrollTop = scrollTop;
 }
 
+// One option per configured language, named in that language; a partial
+// translation says so in the interface language.
+function globalLanguageOptions()
+{
+    return GENEO_I18N_LANGUAGE_CONFIG.map(language =>
+    {
+        const label = language.complete ? language.name
+            : i18nT('settings:general.regional.partialLanguage', { language: language.name });
+        return `<option value='${language.code}' ${state.language === language.code ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+    }).join('');
+}
+
 function bindGlobalSettingsPanel(root)
 {
     root.querySelector('#globalThemeSelect')?.addEventListener('change', event =>
@@ -1334,7 +1345,7 @@ function renderGlobalSettingsPanel(section)
     const themePref = window.geneographTheme.getPreference();
     return `<h3 id='globalSettingsPanelTitle'>${escapeHtml(i18nT('settings:general.heading'))}</h3><p>${escapeHtml(i18nT('settings:general.description'))}</p>
         ${renderGlobalSettingsGroup(i18nT('settings:general.appearance.group'), `<div class='global-settings-row'><div><strong>${escapeHtml(i18nT('settings:general.appearance.themeLabel'))}</strong><span>${escapeHtml(i18nT('settings:general.appearance.themeDescription'))}</span></div><span class='common-select-shell global-settings-select-shell'><select class='common-select' id='globalThemeSelect' aria-label='${escapeHtml(i18nT('settings:general.appearance.themeLabel'))}'><option value='system' ${themePref === 'system' ? 'selected' : ''}>${escapeHtml(i18nT('common:theme.system'))}</option><option value='dark' ${themePref === 'dark' ? 'selected' : ''}>${escapeHtml(i18nT('common:theme.dark'))}</option><option value='light' ${themePref === 'light' ? 'selected' : ''}>${escapeHtml(i18nT('common:theme.light'))}</option></select><span class='common-select-chevron' aria-hidden='true'>${icon.chevron}</span></span></div>`)}
-        ${renderGlobalSettingsGroup(i18nT('settings:general.regional.group'), `<div class='global-settings-row'><div><strong>${escapeHtml(i18nT('settings:general.regional.languageLabel'))}</strong><span>${escapeHtml(i18nT('settings:general.regional.languageDescription'))}</span></div><span class='common-select-shell global-settings-select-shell'><select class='common-select' id='globalLanguageSelect' aria-label='${escapeHtml(i18nT('settings:general.regional.languageLabel'))}'><option value='en' ${state.language === 'en' ? 'selected' : ''}>${escapeHtml(i18nT('common:language.en'))}</option><option value='ru' ${state.language === 'ru' ? 'selected' : ''}>${escapeHtml(i18nT('common:language.ru'))}</option></select><span class='common-select-chevron' aria-hidden='true'>${icon.chevron}</span></span></div>`)}
+        ${renderGlobalSettingsGroup(i18nT('settings:general.regional.group'), `<div class='global-settings-row'><div><strong>${escapeHtml(i18nT('settings:general.regional.languageLabel'))}</strong><span>${escapeHtml(i18nT('settings:general.regional.languageDescription'))}</span></div><span class='common-select-shell global-settings-select-shell'><select class='common-select' id='globalLanguageSelect' aria-label='${escapeHtml(i18nT('settings:general.regional.languageLabel'))}'>${globalLanguageOptions()}</select><span class='common-select-chevron' aria-hidden='true'>${icon.chevron}</span></span></div>`)}
         ${renderGlobalSettingsGroup(i18nT('settings:general.tour.group'), `<div class='global-settings-row'><div><span>${escapeHtml(i18nT('settings:general.tour.description'))}</span></div><button class='button secondary' type='button' data-global-settings-tour>${escapeHtml(i18nT('settings:general.tour.action'))}</button></div>`)}`;
 }
 

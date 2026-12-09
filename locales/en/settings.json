@@ -22,7 +22,8 @@
       "group": "Regional preferences",
       "languageLabel": "Language",
       "languageDescription": "App interface language.",
-      "languageUpdatedToast": "Interface language updated."
+      "languageUpdatedToast": "Interface language updated.",
+      "partialLanguage": "{{language}} (partial translation)"
     },
     "tour": {
       "group": "Product tour",

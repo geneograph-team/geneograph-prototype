@@ -10,10 +10,6 @@
     "dark": "Dark",
     "light": "Light"
   },
-  "language": {
-    "en": "English",
-    "ru": "Русский"
-  },
   "counts": {
     "item_one": "{{count}} item",
     "item_other": "{{count}} items"

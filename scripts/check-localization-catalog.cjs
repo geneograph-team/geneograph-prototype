@@ -23,12 +23,31 @@ for (const filename of files)
 assert.equal(vm.runInContext("i18nNormalizeLanguage('ru-RU')", sandbox), 'ru');
 assert.equal(vm.runInContext("i18nNormalizeLanguage('de')", sandbox), 'en');
 
-// Validate Phase 1 i18next JSON catalogs & Fink project.inlang/settings.json alignment (#555).
+// The language configuration in i18n.js drives every check below (#726).
+const languages = Array.from(vm.runInContext('GENEO_I18N_LANGUAGE_CONFIG', sandbox), language => ({ ...language }));
+assert.equal(languages[0]?.code, 'en', 'English must be the first configured language, the fallback');
+for (const language of languages)
+{
+    assert.match(language.code, /^[a-z]{2,3}$/, `Language code "${language.code}" must be a lowercase ISO 639 code`);
+    assert.ok(language.name?.trim(), `Language "${language.code}" needs its own name`);
+    assert.equal(typeof language.complete, 'boolean', `Language "${language.code}" must say whether it is complete`);
+    assert.equal(typeof language.websitePath, 'string', `Language "${language.code}" needs a website path`);
+    assert.equal(Intl.getCanonicalLocales(language.locale)[0], language.locale, `Language "${language.code}" needs a canonical Intl locale`);
+    assert.ok(fs.existsSync(path.join(root, 'locales', language.code)), `Missing catalog folder locales/${language.code}`);
+}
+assert.ok(languages[0].complete, 'English must be complete');
+const localeFolders = fs.readdirSync(path.join(root, 'locales'), { withFileTypes: true })
+    .filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
+assert.deepEqual(localeFolders, languages.map(language => language.code).sort(),
+    'Every locales/ folder must be a configured language');
+
+// Validate the i18next JSON catalogs and Fink project.inlang/settings.json alignment (#555).
 const inlangSettingsPath = path.join(root, 'project.inlang/settings.json');
 assert.ok(fs.existsSync(inlangSettingsPath), 'project.inlang/settings.json must exist for Fink');
 const inlangSettings = JSON.parse(fs.readFileSync(inlangSettingsPath, 'utf8'));
 assert.equal(inlangSettings.baseLocale, 'en', 'Fink baseLocale must be en');
-assert.deepEqual(inlangSettings.locales, ['en', 'ru'], 'Fink locales must declare en and ru');
+assert.deepEqual(inlangSettings.locales, languages.map(language => language.code),
+    'Fink locales must list the configured languages in order');
 const pathPatterns = inlangSettings['plugin.inlang.i18next']?.pathPattern;
 assert.ok(pathPatterns && typeof pathPatterns === 'object', 'plugin.inlang.i18next.pathPattern must map namespaces');
 const i18nSource = fs.readFileSync(path.join(root, 'src/localization/i18n.js'), 'utf8');
@@ -59,67 +78,63 @@ const placeholders = text => [...String(text).matchAll(/\{\{\s*([^}\s,]+)\s*(?:,
     .map(m => m[1]).sort().join(',');
 const pluralSuffixRe = /_(zero|one|two|few|many|other)$/;
 const baseOf = key => key.replace(pluralSuffixRe, '');
+// Each key base and the plural forms it has ('' for a plain string).
+const keyForms = flat =>
+{
+    const bases = new Map();
+    for (const key of Object.keys(flat))
+    {
+        const base = baseOf(key);
+        if (!bases.has(base)) bases.set(base, new Set());
+        bases.get(base).add(key.match(pluralSuffixRe)?.[1] || '');
+    }
+    return bases;
+};
 
+let partialKeys = 0;
 for (const [ns, pattern] of Object.entries(pathPatterns))
 {
-    const enPath = path.join(root, pattern.replace('{locale}', 'en'));
-    const ruPath = path.join(root, pattern.replace('{locale}', 'ru'));
-    assert.ok(fs.existsSync(enPath), `Missing EN catalog for namespace "${ns}": ${enPath}`);
-    assert.ok(fs.existsSync(ruPath), `Missing RU catalog for namespace "${ns}": ${ruPath}`);
-    const enFlat = flattenJson(JSON.parse(fs.readFileSync(enPath, 'utf8')));
-    const ruFlat = flattenJson(JSON.parse(fs.readFileSync(ruPath, 'utf8')));
-
-    const enBases = new Map();
-    const ruBases = new Map();
-    for (const key of Object.keys(enFlat))
+    const catalogPath = code => path.join(root, pattern.replace('{locale}', code));
+    assert.ok(fs.existsSync(catalogPath('en')), `Missing EN catalog for namespace "${ns}": ${catalogPath('en')}`);
+    const enFlat = flattenJson(JSON.parse(fs.readFileSync(catalogPath('en'), 'utf8')));
+    const enBases = keyForms(enFlat);
+    for (const language of languages)
     {
-        const b = baseOf(key);
-        if (!enBases.has(b)) enBases.set(b, new Set());
-        enBases.get(b).add(key.match(pluralSuffixRe)?.[1] || '');
-    }
-    for (const key of Object.keys(ruFlat))
-    {
-        const b = baseOf(key);
-        if (!ruBases.has(b)) ruBases.set(b, new Set());
-        ruBases.get(b).add(key.match(pluralSuffixRe)?.[1] || '');
-    }
-
-    assert.deepEqual([...enBases.keys()].sort(), [...ruBases.keys()].sort(),
-        `EN/RU key mismatch in namespace "${ns}"`);
-
-    for (const [base, enForms] of enBases.entries())
-    {
-        const ruForms = ruBases.get(base);
-        const isPlural = !enForms.has('');
-        if (isPlural)
-        {
-            for (const req of ['one', 'other'])
-                assert.ok(enForms.has(req), `EN plural "${ns}:${base}" missing _${req}`);
-            for (const req of ['one', 'few', 'many', 'other'])
-                assert.ok(ruForms.has(req), `RU plural "${ns}:${base}" missing _${req}`);
-            const expectedPh = placeholders(enFlat[`${base}_other`]);
-            for (const form of enForms)
-                assert.equal(placeholders(enFlat[`${base}_${form}`]), expectedPh,
-                    `EN placeholder mismatch in ${ns}:${base}_${form}`);
-            for (const form of ruForms)
-                assert.equal(placeholders(ruFlat[`${base}_${form}`]), expectedPh,
-                    `RU placeholder mismatch in ${ns}:${base}_${form}`);
-        }
+        const { code } = language;
+        // A complete language has every namespace and key; a partial one a subset of English.
+        assert.ok(fs.existsSync(catalogPath(code)), `Missing ${code} catalog for namespace "${ns}": ${catalogPath(code)}`);
+        const flat = flattenJson(JSON.parse(fs.readFileSync(catalogPath(code), 'utf8')));
+        const bases = keyForms(flat);
+        if (language.complete)
+            assert.deepEqual([...bases.keys()].sort(), [...enBases.keys()].sort(), `EN/${code} key mismatch in namespace "${ns}"`);
         else
         {
-            assert.equal(placeholders(enFlat[base]), placeholders(ruFlat[base]),
-                `Placeholder mismatch between EN and RU for ${ns}:${base}`);
-            if (ns === 'sample')
+            const extra = [...bases.keys()].filter(base => !enBases.has(base));
+            assert.deepEqual(extra, [], `${code} keys in namespace "${ns}" that English lacks`);
+            partialKeys += bases.size;
+        }
+        const pluralForms = new Intl.PluralRules(code).resolvedOptions().pluralCategories;
+        for (const [base, forms] of bases)
+        {
+            const enForms = enBases.get(base);
+            const isPlural = !enForms.has('');
+            assert.equal(!forms.has(''), isPlural, `${code} "${ns}:${base}" must be ${isPlural ? '' : 'not '}a plural like English`);
+            const expected = placeholders(isPlural ? enFlat[`${base}_other`] : enFlat[base]);
+            if (isPlural)
+                for (const form of pluralForms)
+                    assert.ok(forms.has(form), `${code} plural "${ns}:${base}" missing _${form}`);
+            for (const form of forms)
+                assert.equal(placeholders(flat[form ? `${base}_${form}` : base]), expected,
+                    `Placeholder mismatch between EN and ${code} for ${ns}:${base}${form ? '_' + form : ''}`);
+            if (ns === 'sample' && !isPlural)
             {
                 assert.ok(!/\s/.test(base), `Sample catalog key "${base}" must use stable identifier segments without spaces`);
                 if (base.startsWith('notes.') && base.endsWith('.body'))
-                {
-                    assert.equal(enFlat[base].split('\n').length, ruFlat[base].split('\n').length,
-                        `Line count mismatch between EN and RU for sample:${base}`);
-                }
+                    assert.equal(flat[base].split('\n').length, enFlat[base].split('\n').length,
+                        `Line count mismatch between EN and ${code} for sample:${base}`);
             }
         }
     }
 }
 
-console.log('Localization startup and i18next JSON catalog parity checks passed.');
+console.log(`Localization startup and catalog checks passed for ${languages.map(language => language.code + (language.complete ? '' : ' (partial)')).join(', ')}${partialKeys ? `; ${partialKeys} partial-language keys` : ''}.`);
