@@ -320,6 +320,7 @@ async function runTest()
         }))
     ];
     currentConnections = [{ id: 'c1' }];
+    const largeBoardNodes = currentNodes;
     createdCanvases.length = 0;
     const pngResult = await ctx.runGeneographPngExport();
     assert.equal(pngResult.ok, true, 'Direct PNG export succeeds');
@@ -457,6 +458,21 @@ async function runTest()
         drawnOps.some(op => Array.isArray(op) && op[0] === 'setTransform' && op[5] < 0),
         'Fallback adjusts worldOriginX/Y from stage-local bounds cleanly'
     );
+
+    // Case 4: an edit while the export waits for fonts and images stops the export
+    // before download instead of mixing board revisions.
+    currentNodes = largeBoardNodes;
+    currentConnections = [{ id: 'c1' }];
+    for (const run of [ctx.runGeneographPngExport, ctx.runGeneographSvgExport])
+    {
+        downloaded = null;
+        ctx.document.fonts = { get ready() { board.modifiedAt = `edited-${Math.random()}`; return Promise.resolve(); } };
+        const result = await run();
+        assert.equal(result.ok, false, 'Export stops when the board changes');
+        assert.equal(result.messageKey, 'export.errors.changed');
+        assert.equal(downloaded, null, 'No mixed-revision file is downloaded');
+    }
+    ctx.document.fonts = { ready: Promise.resolve() };
 
     console.log('Direct-canvas PNG export tests passed.');
 }

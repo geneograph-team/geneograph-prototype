@@ -1171,6 +1171,7 @@
       "pngFailed": "The PNG could not be created. Try again or export SVG.",
       "localAssetsBlocked": "This browser blocks local image access for PNG export. Serve the prototype locally and try again.",
       "assetUnavailable": "A required board image or the logo is unavailable. Check the asset and try again.",
+      "changed": "The board changed during export. Export it again.",
       "generic": "The board image could not be created. Try again or choose SVG."
     }
   }

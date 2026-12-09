@@ -134,7 +134,12 @@ async function buildGeneographBoardFile(board = selectedGeneographBoard())
 {
     if (!board) throw geneoBoardFileError('openBoardFirst');
     if (state.geneoInlineEditNodeId) commitGeneoInlineEdit(false);
+    // Capture the whole board before the first await so the file holds one revision.
     const diagram = structuredClone(board.diagram);
+    const { title, description } = board;
+    const viewport = structuredClone(captureGeneographViewport(board.id) || geneoSavedViewport(board.id) || null);
+    const personPhotoIds = new Map(diagram.people.map(person =>
+        [person.id, person.photoId || (person.treePersonId ? getPerson(person.treePersonId)?.primaryPhotoId : null)]));
     const assetById = new Map(diagram.assets.map(asset => [asset.id, asset]));
     const projectPhotoAssets = new Map();
     for (const asset of diagram.assets)
@@ -173,16 +178,14 @@ async function buildGeneographBoardFile(board = selectedGeneographBoard())
     for (const person of diagram.people)
     {
         if (person.photoAssetId && assetById.has(person.photoAssetId)) continue;
-        const treePerson = person.treePersonId ? getPerson(person.treePersonId) : null;
-        const photoId = person.photoId || treePerson?.primaryPhotoId;
+        const photoId = personPhotoIds.get(person.id);
         if (photoId) person.photoAssetId = await embedProjectPhoto(photoId);
     }
-    const viewport = captureGeneographViewport(board.id) || geneoSavedViewport(board.id);
     const payload = {
         format: GENEO_BOARD_FILE_FORMAT, version: GENEO_BOARD_FILE_VERSION,
         exportedAt: new Date().toISOString(), sourceProjectId: board.projectId,
-        board: { title: board.title, description: board.description, diagram },
-        viewport: viewport ? structuredClone(viewport) : null
+        board: { title, description, diagram },
+        viewport
     };
     const json = JSON.stringify(payload);
     if (new Blob([json]).size > GENEO_BOARD_FILE_MAX_BYTES)

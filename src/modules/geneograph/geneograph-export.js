@@ -13,6 +13,23 @@ const GENEO_PNG_REDUCED_DETAIL_SCALE = 0.75;
 const GENEO_PNG_DIRECT_NODE_THRESHOLD = 250;
 const GENEO_PNG_DIRECT_EDGE_THRESHOLD = 500;
 
+// Exports read the live board across font and image waits. An edit, undo or
+// board switch in that time would mix revisions, so the export stops instead.
+function geneoExportBoardRevision(board)
+{
+    return { board, diagram: board.diagram, modifiedAt: board.modifiedAt };
+}
+
+function geneoAssertExportBoardRevision(revision)
+{
+    const { board } = revision;
+    if (selectedGeneographBoard() === board && board.diagram === revision.diagram
+        && board.modifiedAt === revision.modifiedAt) return;
+    const error = new Error('Board changed during export.');
+    error.kind = 'changed';
+    throw error;
+}
+
 function geneoPngAssetError(label, phase, cause)
 {
     const error = new Error(`Geneograph PNG asset ${phase}: ${label}`);
@@ -1446,6 +1463,7 @@ async function runGeneographSvgExport({ suppressErrorToast = false } = {})
         if (state.geneoInlineEditNodeId) commitGeneoInlineEdit(false);
         const board = selectedGeneographBoard();
         if (board?.id !== originalBoard.id) throw new Error('Board changed before export.');
+        const revision = geneoExportBoardRevision(board);
         const nodes = board.diagram.nodes.filter(geneoNodeEffectiveVisible);
         if (!nodes.length)
         {
@@ -1533,6 +1551,7 @@ async function runGeneographSvgExport({ suppressErrorToast = false } = {})
             'font-family': 'Inter, Segoe UI, sans-serif', 'font-size': brand.fontSize,
             'font-weight': 600, 'dominant-baseline': 'central'
         }, attribution));
+        geneoAssertExportBoardRevision(revision);
         geneoDownloadVisualExport(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }),
             geneoPngFilename(geneoBoardDisplayTitle(board)).replace(/\.png$/, '.svg'));
         hideToast();
@@ -1541,9 +1560,10 @@ async function runGeneographSvgExport({ suppressErrorToast = false } = {})
     }
     catch (error)
     {
-        if (error.kind !== 'empty') console.error('Geneograph SVG export failed:', error);
+        if (!['empty', 'changed'].includes(error.kind)) console.error('Geneograph SVG export failed:', error);
         hideToast();
-        const messageKey = error.kind === 'empty' ? 'export.errors.empty' : 'export.errors.svgFailed';
+        const messageKey = error.kind === 'empty' ? 'export.errors.empty'
+            : error.kind === 'changed' ? 'export.errors.changed' : 'export.errors.svgFailed';
         if (!suppressErrorToast) geneoToast(messageKey);
         return { ok: false, messageKey };
     }
@@ -1652,6 +1672,7 @@ async function runGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE, { su
         geneoPngSetBusy(true);
         const board = selectedGeneographBoard();
         if (!board || board.id !== originalBoard.id) throw new Error('Board changed before export.');
+        const revision = geneoExportBoardRevision(board);
         const boardTitle = geneoBoardDisplayTitle(board);
         const attribution = geneoText('export.attribution');
         const visibleNodes = board.diagram.nodes.filter(geneoNodeEffectiveVisible);
@@ -1836,6 +1857,7 @@ async function runGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE, { su
         context.fillText(attribution, badgeLeft + brand.paddingX + brand.logoWidth + brand.gap, centerY);
 
         const blob = await geneoPngCanvasBlob(finalCanvas);
+        geneoAssertExportBoardRevision(revision);
         geneoDownloadVisualExport(blob, geneoPngFilename(boardTitle));
         hideToast();
         geneoToast(scale < 1 ? 'export.pngReduced' : 'export.pngStarted');
@@ -1843,14 +1865,15 @@ async function runGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE, { su
     }
     catch (error)
     {
-        if (error.kind !== 'empty') console.error('Geneograph PNG export failed:', error);
+        if (!['empty', 'changed'].includes(error.kind)) console.error('Geneograph PNG export failed:', error);
         hideToast();
         const messageKey = error.kind === 'empty'
             ? 'export.errors.empty'
             : error.kind === 'asset'
                 ? location.protocol === 'file:' && error.phase === 'embed'
                     ? 'export.errors.localAssetsBlocked' : 'export.errors.assetUnavailable'
-                : error.kind === 'capacity' ? 'export.errors.capacity' : 'export.errors.pngFailed';
+                : error.kind === 'capacity' ? 'export.errors.capacity'
+                    : error.kind === 'changed' ? 'export.errors.changed' : 'export.errors.pngFailed';
         if (!suppressErrorToast) geneoToast(messageKey);
         return { ok: false, messageKey };
     }
