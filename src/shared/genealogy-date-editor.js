@@ -74,7 +74,7 @@ function openGenealogyDateEditor(anchor, fieldId)
     popover.innerHTML = `<div class="genealogy-date-popover-header"><strong>${escapeHtml(i18nT('shared:dates.dateDetails', { defaultValue: 'Date details' }))}</strong><button class="close-button" type="button" data-genealogy-date-close aria-label="${escapeHtml(i18nT('shared:dates.closeDateDetails', { defaultValue: 'Close date details' }))}">${icon.close}</button></div>
         <div class="genealogy-date-editor-grid"><div class="field genealogy-date-part-field full"><label for="dateEditorSmart">${escapeHtml(i18nT('shared:dates.smartDate', { defaultValue: 'Smart date' }))}</label><input id="dateEditorSmart" data-editor-smart value="${escapeHtml(liveText || formatGenealogyDateLabel(model))}" placeholder="${escapeHtml(i18nT('shared:dates.smartPlaceholder', { defaultValue: 'e.g. 1900, =1900-50' }))}"></div>
         <div class="field genealogy-date-part-field"><label for="dateEditorType">${escapeHtml(i18nT('shared:dates.dateType', { defaultValue: 'Date type' }))}</label><select id="dateEditorType" data-editor-type>${genealogyDateTypeOptions(type)}</select></div>
-        <div class="field genealogy-date-part-field"><label for="dateEditorCalendar">${escapeHtml(i18nT('shared:dates.calendar', { defaultValue: 'Calendar' }))}</label><select id="dateEditorCalendar" data-editor-calendar>${GENEALOGY_CALENDARS.map(value => `<option value="${value}" ${model.calendar === value ? 'selected' : ''}>${escapeHtml(i18nT(`shared:dates.calendars.${value}`, { defaultValue: value }))}</option>`).join('')}</select></div>
+        <div class="field genealogy-date-part-field"><label for="dateEditorCalendar">${escapeHtml(i18nT('shared:dates.calendar', { defaultValue: 'Calendar' }))}</label><div class="genealogy-calendar-select-row"><select id="dateEditorCalendar" data-editor-calendar>${GENEALOGY_CALENDARS.map(value => `<option value="${value}" ${model.calendar === value ? 'selected' : ''}>${escapeHtml(i18nT(`shared:dates.calendars.${value}`, { defaultValue: value }))}</option>`).join('')}</select><button type="button" class="genealogy-calendar-toggle" data-calendar-convert>${icon.calendarConvert}</button></div></div>
         <div class="genealogy-date-first-date full"><strong data-first-date-label hidden>${escapeHtml(i18nT('shared:dates.from', { defaultValue: 'From' }))}</strong>${row('')}</div><div class="genealogy-date-second-date full" hidden><strong>${escapeHtml(i18nT('shared:dates.to', { defaultValue: 'To' }))}</strong>${row('2')}</div>
         <div class="full genealogy-date-validation" role="status" data-editor-validation></div>
         <div class="full genealogy-calendar" id="dateEditorCalendarPanel" hidden><div data-date-grid></div></div></div>
@@ -133,8 +133,46 @@ function openGenealogyDateEditor(anchor, fieldId)
         event.preventDefault();
         resolveSmartCalculation();
     });
+    // Converting keeps the day and switches the calendar; choosing a calendar in the
+    // dropdown only relabels the entered parts.
+    const convertButton = popover.querySelector('[data-calendar-convert]');
+    const otherCalendar = () => get('calendar').value === 'Julian' ? 'Gregorian' : 'Julian';
+    const syncConvertButton = () =>
+    {
+        const label = i18nT(otherCalendar() === 'Julian' ? 'shared:dates.convertToJulian' : 'shared:dates.convertToGregorian');
+        convertButton.setAttribute('aria-label', label);
+        convertButton.title = label;
+    };
+    syncConvertButton();
+    convertButton.addEventListener('click', () =>
+    {
+        const from = get('calendar').value, to = otherCalendar(), values = read();
+        const endpoints = (get('type').value === 'Between' ? ['', '2'] : [''])
+            .filter(suffix => ['year', 'month', 'day'].some(part => values[part + suffix]));
+        const converted = endpoints.map(suffix => convertGenealogyDateParts(
+            { year: values['year' + suffix], month: values['month' + suffix], day: values['day' + suffix] }, from, to));
+        if (!endpoints.length || converted.some(result => !result))
+        {
+            const validation = popover.querySelector('[data-editor-validation]');
+            validation.textContent = i18nT('shared:dates.convertNeedsFullDate');
+            validation.style.display = 'block';
+            return;
+        }
+        endpoints.forEach((suffix, index) =>
+        {
+            const { year, month, day } = converted[index];
+            get('year' + suffix).value = String(year).padStart(4, '0');
+            get('month' + suffix).value = String(month).padStart(2, '0');
+            get('day' + suffix).value = String(day).padStart(2, '0');
+        });
+        get('calendar').value = to;
+        syncConvertButton();
+        last = 'parts';
+        show(fromParts());
+        renderGrid();
+    });
     for (const key of ['day', 'month', 'year', 'day2', 'month2', 'year2', 'type', 'calendar'])
-        get(key).addEventListener(key.startsWith('month') || ['type', 'calendar'].includes(key) ? 'change' : 'input', () => { last = 'parts'; show(fromParts()); if (key === 'calendar') renderGrid(); });
+        get(key).addEventListener(key.startsWith('month') || ['type', 'calendar'].includes(key) ? 'change' : 'input', () => { last = 'parts'; show(fromParts()); if (key === 'calendar') { syncConvertButton(); renderGrid(); } });
     for (const key of ['year', 'year2'])
     {
         const resolveYearCalculation = () =>

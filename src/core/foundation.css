@@ -4070,6 +4070,7 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
     .genealogy-date-popover { width: min(520px, calc(100vw - 8px)); }
     .genealogy-date-popover .genealogy-date-parts-row { grid-template-columns: minmax(44px, .55fr) minmax(0, 1.4fr) minmax(60px, .8fr); gap: 6px; }
     .genealogy-date-popover .genealogy-date-parts-row.has-calendar-toggle { grid-template-columns: minmax(42px, .55fr) minmax(0, 1.4fr) minmax(56px, .8fr) 40px; }
+    .genealogy-date-popover .genealogy-calendar-select-row { gap: 6px; }
     .genealogy-calendar-nav { gap: 4px; grid-template-columns: 36px minmax(0, 1fr) 52px 36px; }
     .genealogy-calendar-nav.has-endpoint { grid-template-columns: 56px 32px minmax(0, 1fr) 48px 32px; }
     .genealogy-calendar-nav.has-endpoint .icon-button { width: 32px; }
@@ -4093,6 +4094,7 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
 .genealogy-date-first-date, .genealogy-date-second-date { display: grid; gap: 8px; }
 .genealogy-date-first-date > strong, .genealogy-date-second-date > strong { color: var(--text-secondary); font-size: 12px; font-weight: 700; }
 .genealogy-date-first-date > strong[hidden] { display: none; }
+.genealogy-calendar-select-row { display: grid; grid-template-columns: minmax(0, 1fr) 40px; gap: var(--space-3); align-items: center; }
 .genealogy-calendar-toggle { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: var(--surface-input); color: var(--text-secondary); cursor: pointer; }
 .genealogy-calendar-toggle:hover, .genealogy-calendar-toggle[aria-expanded="true"] { color: var(--text-primary); border-color: var(--border-strong); background: var(--surface-selected); }
 .genealogy-calendar-toggle:focus-visible { outline: 2px solid var(--brand-green-500); outline-offset: 2px; }

@@ -41,6 +41,13 @@ Stored date labels SHALL stay canonical English whatever the interface language 
 - **THEN** the date stores type About, 14 February 1915 and the label `About 14 Feb 1915`
 - **AND** it displays as `Около 14 февраля 1915` in Russian and `Близько 14 лютого 1915` in Ukrainian
 
+#### Scenario: Convert a date between calendars
+
+- **WHEN** a user opens Date details for 14 February 1918 (Gregorian) and presses the convert button beside the Calendar dropdown
+- **THEN** the parts become 1 February 1918 and the dropdown switches to Julian
+- **AND** a range converts both full ends, and a date without a day, month or year stays unchanged with a message that conversion needs a full date
+- **AND** choosing a calendar in the dropdown alone keeps the entered parts
+
 #### Scenario: Import GEDCOM dates
 
 - **WHEN** a GEDCOM file with qualified, Julian, period and Russian-language dates is imported

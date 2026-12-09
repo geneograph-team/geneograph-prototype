@@ -574,6 +574,26 @@ function genealogyCivilFromDay(number)
         day: e - Math.floor((153 * m + 2) / 5) + 1 };
 }
 
+function genealogyJulianFromDay(number)
+{
+    const c = number + 32082, d = Math.floor((4 * c + 3) / 1461), e = c - Math.floor(1461 * d / 4);
+    const m = Math.floor((5 * e + 2) / 153);
+    return { year: d - 4800 + Math.floor(m / 10), month: m + 3 - 12 * Math.floor(m / 10),
+        day: e - Math.floor((153 * m + 2) / 5) + 1 };
+}
+
+// The same day in another calendar, or null when the date lacks a day, month or year
+// (a partial date has no single equivalent) or the result falls outside years 1–9999.
+function convertGenealogyDateParts(parts, from, to)
+{
+    const year = Number(parts?.year), month = Number(parts?.month), day = Number(parts?.day);
+    if (!genealogyDateParts(year, month, day, from) || !year || !month || !day) return null;
+    if (from === to) return { year, month, day };
+    const number = genealogyDayNumber(year, month, day, from);
+    const result = to === 'Julian' ? genealogyJulianFromDay(number) : genealogyCivilFromDay(number);
+    return result.year >= 1 && result.year <= 9999 ? result : null;
+}
+
 function suggestedRelativeLivingStatus(birth, relationshipType, currentYear = new Date().getFullYear())
 {
     const threshold = relationshipType === 'child' ? 140

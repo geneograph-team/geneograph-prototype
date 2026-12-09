@@ -50,7 +50,24 @@ assert.equal(context.dateLabelFromParts(1900, 2, null, 'ru'), 'февраль 19
 assert.equal(context.dateLabelFromParts(null, 2, 4, 'uk', { padDay: false }), '4 лютого');
 assert.equal(context.dateLabelFromParts(1900, null, 4, 'ru'), 'День 4, 1900');
 
-// 3. GEDCOM month codes and the canonical English names parse in every interface language.
+// 3. Julian and Gregorian conversion keeps the day; partial dates have no single equivalent.
+const convert = (year, month, day, from, to) => ({ ...context.convertGenealogyDateParts({ year, month, day }, from, to) });
+assert.deepEqual(convert(1918, 2, 14, 'Gregorian', 'Julian'), { year: 1918, month: 2, day: 1 });
+assert.deepEqual(convert(1582, 10, 5, 'Julian', 'Gregorian'), { year: 1582, month: 10, day: 15 });
+assert.deepEqual(convert(1732, 2, 11, 'Julian', 'Gregorian'), { year: 1732, month: 2, day: 22 });
+assert.deepEqual(convert(1700, 2, 29, 'Julian', 'Gregorian'), { year: 1700, month: 3, day: 11 });
+assert.equal(context.convertGenealogyDateParts({ year: 1700, month: 2, day: 29 }, 'Gregorian', 'Julian'), null, 'Not a Gregorian date');
+assert.equal(context.convertGenealogyDateParts({ year: 1900, month: 2 }, 'Gregorian', 'Julian'), null, 'Partial date');
+assert.equal(context.convertGenealogyDateParts({ year: 1, month: 1, day: 1 }, 'Julian', 'Gregorian'), null, 'Before year 1');
+for (let day = context.genealogyDayNumber(1500, 1, 1, 'Gregorian'); day < context.genealogyDayNumber(2100, 1, 1, 'Gregorian'); day += 37)
+{
+    const gregorian = context.genealogyCivilFromDay(day);
+    const julian = convert(gregorian.year, gregorian.month, gregorian.day, 'Gregorian', 'Julian');
+    assert.equal(context.genealogyDayNumber(julian.year, julian.month, julian.day, 'Julian'), day, 'Same day number');
+    assert.deepEqual(convert(julian.year, julian.month, julian.day, 'Julian', 'Gregorian'), { ...gregorian });
+}
+
+// 4. GEDCOM month codes and the canonical English names parse in every interface language.
 state.language = 'uk';
 for (const [text, month] of [['FEB', '02'], ['September', '09'], ['сент.', '09'], ['лист.', '11'], ['мая', '05']])
     assert.equal(context.monthByName(text), month, `"${text}" is month ${month}`);
@@ -59,4 +76,4 @@ assert.equal(context.genealogyQualifierPrefix('ca. 1900')?.type, 'About / Circa'
 assert.equal(context.genealogyQualifierPrefix('до 1900')?.type, 'Before');
 state.language = 'en';
 
-console.log('Genealogy date canonical labels, localized display and multilingual parsing passed.');
+console.log('Genealogy date canonical labels, localized display, multilingual parsing and calendar conversion passed.');
