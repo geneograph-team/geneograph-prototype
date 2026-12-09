@@ -283,6 +283,13 @@ function rpPhotoFilterSchema(projectId, { tagged = false } = {})
     ], projectId);
 }
 
+// Opening the popover focuses the popover itself, not its first field; Tab moves into the fields.
+function rpFocusFilterPanel(panel)
+{
+    panel.tabIndex = -1;
+    panel.focus({ preventScroll: true });
+}
+
 // The Filters popover body: shared fields, then Reset filters and Done.
 function rpFilterPanelMarkup(schema, values, prefix)
 {
@@ -503,7 +510,7 @@ function openResourcePicker(adapter, options = {})
             : `${Math.max(12, Math.min(bounds.width - 340, bounds.right - target.right))}px`);
         panel.style.setProperty('--rp-filter-max-height', `${Math.max(180, bounds.bottom - target.bottom - 100)}px`);
         trigger.setAttribute('aria-expanded', 'true');
-        panel.querySelector('input,select,button')?.focus({ preventScroll: true });
+        rpFocusFilterPanel(panel);
     };
     const requestClose = () =>
     {

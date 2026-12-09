@@ -949,6 +949,13 @@
     outline-offset:2px
 }
 
+/* Shared filter fields show focus on their own box, as in the Filters modal. */
+.rp-filter-panel .shared-filter-fields :is(input, select):focus-visible,
+.rp-filter-panel:focus-visible
+{
+    outline:none
+}
+
 .resource-picker-editor-modal>.modal-body
 {
     overflow:auto;

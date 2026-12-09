@@ -1674,7 +1674,7 @@ function bindGeneographAddImageModal()
             event.stopPropagation();
             panel.remove(); trigger.setAttribute('aria-expanded', 'false'); trigger.focus();
         });
-        panel.querySelector('input')?.focus();
+        rpFocusFilterPanel(panel);
     });
     root?.addEventListener('pointerdown', event =>
     {
