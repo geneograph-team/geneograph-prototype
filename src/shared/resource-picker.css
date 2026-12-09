@@ -1447,10 +1447,10 @@
 .rp-upload-staging.has-items .upload-dropzone {
     min-height: 132px;
 }
-.rp-upload-tiles[hidden],
-.rp-upload-errors[hidden] {
+.rp-upload-tiles[hidden] {
     display: none;
 }
+.rp-upload-staging [data-upload-errors] { margin-top: var(--space-4); }
 .rp-upload-tiles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
@@ -1518,8 +1518,6 @@
 .rp-upload-remove svg { width: 16px; height: 16px; }
 .rp-upload-remove:hover { background: var(--surface-card-hover); }
 .rp-upload-remove:focus-visible { outline: 2px solid var(--brand-green-300); outline-offset: 2px; }
-.rp-upload-errors { color: var(--red); font-size: 13px; }
-.rp-upload-errors p { margin: 0 0 6px; overflow-wrap: anywhere; }
 @media (max-width: 600px) {
     .rp-upload-staging[data-rp-photo-upload] .modal-footer { flex-wrap: wrap; }
 }

@@ -498,7 +498,7 @@ function readPersonPhotoFile(file)
     {
         const reader = new FileReader();
         reader.addEventListener('load', () => resolve(String(reader.result || '')));
-        reader.addEventListener('error', () => reject(new Error('File cannot be read.')));
+        reader.addEventListener('error', () => reject(new Error(i18nT('shared:upload.fileUnreadable'))));
         reader.readAsDataURL(file);
     });
 }
@@ -509,7 +509,7 @@ function loadPersonPhotoDimensions(src)
     {
         const image = new Image();
         image.addEventListener('load', () => resolve({ width: image.naturalWidth, height: image.naturalHeight }));
-        image.addEventListener('error', () => reject(new Error('File cannot be read as an image.')));
+        image.addEventListener('error', () => reject(new Error(i18nT('shared:upload.fileNotImage'))));
         image.src = src;
     });
 }

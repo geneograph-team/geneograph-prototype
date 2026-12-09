@@ -210,8 +210,6 @@
     "limit": "JPEG, PNG, or WebP up to {{mb}} MB each.",
     "add_one": "Add photo",
     "add_other": "Add photos",
-    "failed_one": "{{count}} file could not be added:",
-    "failed_other": "{{count}} files could not be added:",
     "destinationInvalid": "The photos or import destination are no longer valid."
   },
   "picker": {

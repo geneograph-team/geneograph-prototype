@@ -353,22 +353,19 @@ async function archiveImportFiles(selected, { projectId = currentProjectId(), fo
 }
 
 
-function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButton, doneButton, files, projectId, folderId, onImported }) {
+function archiveBindStagedImport({ modal, input, drop, errorHost, chooseButton, doneButton, files, projectId, folderId, onImported }) {
     const queue = [];
     const destinationProject = validProjectById(projectId);
     const tiles = document.createElement('div');
     tiles.className = 'rp-upload-tiles';
     tiles.setAttribute('aria-label', archiveText('documents.selectedFiles'));
-    result.before(tiles);
+    errorHost.after(tiles);
+    const errors = createUploadErrorLog();
     modal.classList.add('rp-upload-staging', 'is-staged');
     doneButton.textContent = i18nT('common:actions.cancel');
     let importing = false;
     const progress = createUploadProgress(modal, input, drop);
     modalBackdrop.beforeClose = () => !importing;
-    const showErrors = messages => {
-        rows.innerHTML = messages.map(message => `<p class="archive-document-import-row error">${escapeHtml(message)}</p>`).join('');
-        result.hidden = !messages.length;
-    };
     const render = () => {
         modal.classList.toggle('has-items', queue.length > 0);
         tiles.hidden = !queue.length;
@@ -379,6 +376,7 @@ function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButto
             <button type="button" class="rp-upload-remove" data-document-remove="${item.id}" aria-label="${escapeHtml(archiveText('documents.remove'))}: ${escapeHtml(item.file.name)}" ${importing ? 'disabled' : ''}>${icon.close}</button>
         </article>`).join('');
         mountUploadStagingPreviews(modal, tiles, queue);
+        mountUploadErrors(errorHost, errors);
         drop.querySelector('.upload-dropzone-copy strong').textContent = queue.length
             ? archiveText('documents.addMore')
             : archiveText('documents.chooseFiles');
@@ -392,14 +390,17 @@ function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButto
         importing = true;
         progress.begin(archiveText('documents.preparing'), incoming.length);
         uploadStagingSessions.get(modal)?.();
-        const errors = [];
+        let failed = 0;
         try {
             await uploadPaint();
             let processed = 0;
             for (const file of incoming) {
                 const extension = archiveDocumentExtension(file.name);
                 if (!(archiveDocumentExtensions.has(extension) || archiveImageExtensions.has(extension)) || !file.size || file.size > archiveDocumentMaxBytes)
-                    errors.push(`${file.name}: ${archiveText('documents.unsupported')}`);
+                {
+                    errors.reject(file, archiveText('documents.unsupported'));
+                    failed++;
+                }
                 else
                 {
                     try
@@ -407,14 +408,14 @@ function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButto
                         if (archiveImageExtensions.has(extension)) await archiveValidateImage(file, extension);
                         if (!modal.isConnected) return;
                         queue.push({ id: crypto.randomUUID(), file, error: '' });
+                        errors.accept(file);
                     }
-                    catch (error) { errors.push(`${file.name}: ${error.message}`); }
+                    catch (error) { errors.reject(file, error); failed++; }
                 }
-                progress.update(++processed, errors.length);
+                progress.update(++processed, failed);
                 if (processed % 16 === 0) await uploadYield();
                 if (!modal.isConnected) return;
             }
-            showErrors(errors);
         }
         finally {
             importing = false;
@@ -428,6 +429,11 @@ function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButto
     drop.addEventListener('dragover', event => { event.preventDefault(); drop.classList.add('dragging'); });
     drop.addEventListener('dragleave', () => drop.classList.remove('dragging'));
     drop.addEventListener('drop', event => { event.preventDefault(); drop.classList.remove('dragging'); receive(event.dataTransfer.files); });
+    errorHost.addEventListener('click', event => {
+        if (!event.target.closest('[data-upload-errors-dismiss]') || importing) return;
+        errors.clear();
+        render();
+    });
     tiles.addEventListener('click', event => {
         const button = event.target.closest('[data-document-remove]');
         if (!button || importing) return;
@@ -438,13 +444,16 @@ function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButto
     chooseButton.addEventListener('click', async () => {
         if (importing || !queue.length) return;
         if (!destinationProject || validProjectById(projectId) !== destinationProject || (folderId && !archiveFolderById(folderId, projectId))) {
-            showErrors([archiveText('documents.folderUnavailable')]);
+            errors.clearCommit();
+            errors.failCommit('', archiveText('documents.folderUnavailable'));
+            render();
             return;
         }
         importing = true;
         progress.begin(archiveText('documents.adding'), queue.length);
         uploadStagingSessions.get(modal)?.();
-        const errors = [];
+        errors.clearCommit();
+        let commitFailed = 0;
         const selected = [...queue];
         selected.forEach(item => { item.error = ''; item.imported = false; });
         let shouldClose = false;
@@ -453,11 +462,11 @@ function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButto
             await uploadPaint();
             const ids = await archiveImportFiles(selected.map(item => item.file), { projectId, folderId, onResult: (file, status, message) => {
                 const item = selected[processed];
-                if (item && status === 'error') { item.error = message; errors.push(`${file.name}: ${message}`); }
+                if (item && status === 'error') { item.error = message; errors.failCommit(file.name, message); commitFailed++; }
                 if (item && status === 'success') item.imported = true;
-                if (status === 'error' || status === 'success') progress.update(++processed, errors.length);
+                if (status === 'error' || status === 'success') progress.update(++processed, commitFailed);
             } });
-            if (processed !== selected.length) errors.push(archiveText('documents.destinationUnavailable'));
+            if (processed !== selected.length) { errors.failCommit('', archiveText('documents.destinationUnavailable')); commitFailed++; }
             progress.finalizing();
             await uploadPaint();
             for (const item of selected.filter(item => item.imported)) {
@@ -468,13 +477,12 @@ function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButto
                 let linked;
                 try { linked = onImported ? await onImported(ids) : (renderArchiveMain(), { ok: true }); }
                 catch (error) { linked = { ok: false, message: error.message }; }
-                if (linked === false || linked?.ok === false) errors.push(linked?.message || archiveText('documents.linkFailed'));
+                if (linked === false || linked?.ok === false) { errors.failCommit('', linked?.message || archiveText('documents.linkFailed')); commitFailed++; }
             }
-            showErrors(errors);
-            shouldClose = !errors.length && ids.length > 0;
+            shouldClose = !commitFailed && ids.length > 0;
         }
         catch (error) {
-            showErrors([error.message || archiveText('documents.addFailed')]);
+            errors.failCommit('', error.message || archiveText('documents.addFailed'));
         }
         finally {
             importing = false;
@@ -489,15 +497,14 @@ function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButto
 function openArchiveDocumentImport({ files = null, onImported = null, projectId = currentProjectId(), folderId = state.activeModule === 'Archive' ? state.archiveSelectedFolderId || null : null, destinationLabel = null, modalOpener = openModal } = {}) {
     const destinationFolder = folderId ? archiveFolderById(folderId, projectId) : null;
     const destination = destinationLabel || (destinationFolder ? archiveFolderDisplayName(destinationFolder) : archiveText('library.allFiles'));
-    modalOpener(`<div class="modal archive-document-import" role="dialog" aria-modal="true" aria-labelledby="archiveImportTitle"><div class="modal-header"><div><h2 id="archiveImportTitle">${escapeHtml(archiveText('actions.addFiles'))}</h2><p>${escapeHtml(archiveText('documents.addingTo'))} <strong data-user-content>${escapeHtml(destination || archiveText('library.allFiles'))}</strong></p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><div class="archive-document-drop upload-dropzone" data-document-drop tabindex="0" role="button" aria-label="${escapeHtml(archiveText('documents.dropLabel'))}">${renderUploadDropzonePrompt(archiveText('documents.dropTitle'), archiveText('documents.dropDetail'))}</div><input type="file" multiple accept=".png,.jpg,.jpeg,.webp,.txt,.csv,.pdf,.docx" data-document-input hidden><div class="archive-document-import-results" data-import-results data-user-content hidden><h3>${escapeHtml(archiveText('documents.results'))}</h3><div data-import-rows></div></div></div><div class="modal-footer"><p class="archive-document-import-notice"><span aria-hidden="true">${icon.warning}</span><span>${escapeHtml(archiveText('documents.sessionOnly'))}</span></p><span class="archive-document-import-summary" data-import-summary role="status" aria-live="polite"></span><button class="button secondary" type="button" data-close>${escapeHtml(archiveText('documents.done'))}</button><button class="button primary" type="button" data-document-choose>${escapeHtml(archiveText('documents.chooseFiles'))}</button></div></div>`);
+    modalOpener(`<div class="modal archive-document-import" role="dialog" aria-modal="true" aria-labelledby="archiveImportTitle"><div class="modal-header"><div><h2 id="archiveImportTitle">${escapeHtml(archiveText('actions.addFiles'))}</h2><p>${escapeHtml(archiveText('documents.addingTo'))} <strong data-user-content>${escapeHtml(destination || archiveText('library.allFiles'))}</strong></p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><div class="archive-document-drop upload-dropzone" data-document-drop tabindex="0" role="button" aria-label="${escapeHtml(archiveText('documents.dropLabel'))}">${renderUploadDropzonePrompt(archiveText('documents.dropTitle'), archiveText('documents.dropDetail'))}</div><input type="file" multiple accept=".png,.jpg,.jpeg,.webp,.txt,.csv,.pdf,.docx" data-document-input hidden><div data-upload-errors hidden></div></div><div class="modal-footer"><p class="archive-document-import-notice"><span aria-hidden="true">${icon.warning}</span><span>${escapeHtml(archiveText('documents.sessionOnly'))}</span></p><span class="archive-document-import-summary" data-import-summary role="status" aria-live="polite"></span><button class="button secondary" type="button" data-close>${escapeHtml(archiveText('documents.done'))}</button><button class="button primary" type="button" data-document-choose>${escapeHtml(archiveText('documents.chooseFiles'))}</button></div></div>`);
     const modal = modalBackdrop.querySelector('.archive-document-import');
     if (!modal) return;
     const input = modal.querySelector('[data-document-input]');
     const drop = modal.querySelector('[data-document-drop]');
-    const result = modal.querySelector('[data-import-results]');
-    const rows = modal.querySelector('[data-import-rows]');
+    const errorHost = modal.querySelector('[data-upload-errors]');
     const summary = modal.querySelector('[data-import-summary]');
     const chooseButton = modal.querySelector('[data-document-choose]');
     const doneButton = modal.querySelector('.modal-footer [data-close]');
-    archiveBindStagedImport({ modal, input, drop, result, rows, chooseButton, doneButton, files, projectId, folderId, onImported });
+    archiveBindStagedImport({ modal, input, drop, errorHost, chooseButton, doneButton, files, projectId, folderId, onImported });
 }

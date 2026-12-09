@@ -174,8 +174,7 @@ function renderAddPhotosModal(addPhotos)
     const {
         targetAlbumId,
         uploads,
-        renderUploadTile,
-        renderUploadErrors
+        renderUploadTile
     } = addPhotos;
     const maxMegabytes = Math.round(PHOTO_UPLOAD_MAX_BYTES / (1024 * 1024));
     const photoCount = uploads.uploadDrafts.length;
@@ -196,7 +195,7 @@ function renderAddPhotosModal(addPhotos)
                   ${renderUploadDropzonePrompt(photoCount ? i18nT('shared:mediaPicker.addMorePhotos') : albumsText('upload.dropOrChoose'),
                     albumsText('upload.limit', { mb: maxMegabytes }))}
                 </div>
-                ${renderUploadErrors()}
+                ${renderUploadErrors(uploads.errors.entries)}
                 ${photoCount ? `<div class="rp-upload-tiles">${uploads.uploadDrafts.map(renderUploadTile).join('')}</div>` : ''}
               </div>
             </div>
@@ -310,6 +309,12 @@ function bindAddPhotosModal(addPhotos)
         event =>
         {
             if (uploads.processing) return;
+            if (event.target.closest('[data-upload-errors-dismiss]'))
+            {
+                uploads.errors.clear();
+                renderAddPhotosModal(addPhotos);
+                return;
+            }
             const removeButton =
                 event.target.closest(
                     '[data-person-photos-adder-remove-upload]'
@@ -326,8 +331,6 @@ function bindAddPhotosModal(addPhotos)
                         draft =>
                             draft.id !== draftId
                     );
-
-                uploads.uploadErrors = [];
 
                 renderAddPhotosModal(addPhotos);
                 return;
@@ -369,7 +372,7 @@ function createAddPhotosModalState(addPhotos)
 
     const uploads = {
         uploadDrafts: [],
-        uploadErrors: [],
+        errors: createUploadErrorLog(),
         processing: false,
         progress: undefined
     };
@@ -386,38 +389,11 @@ function createAddPhotosModalState(addPhotos)
             aria-label="${escapeHtml(i18nT('shared:mediaPicker.removeNamed', { name: draft.filename }))}">${icon.close}</button>
         </article>
       `;
-    const renderUploadErrors = () =>
-    {
-        if (!uploads.uploadErrors.length)
-        {
-            return '';
-        }
-
-        return `
-          <div
-            class="
-              person-photos-adder-upload-errors
-            "
-            role="alert">
-
-            <strong>${escapeHtml(albumsText('upload.failed', { count: uploads.uploadErrors.length }))}</strong>
-
-            <ul>
-              ${uploads.uploadErrors
-                    .map(error => `
-                  <li data-user-content>${escapeHtml(error)}</li>
-                `)
-                    .join('')}
-            </ul>
-          </div>
-        `;
-    };
     Object.assign(addPhotos, {
         uploads,
         renderDialog,
         destinationProject,
-        renderUploadTile,
-        renderUploadErrors
+        renderUploadTile
     });
 }
 
@@ -476,8 +452,7 @@ function createAddPhotosFileProcessor(addPhotos)
             const modal = modalBackdrop.querySelector('[data-albums-photo-upload]');
             uploads.progress.begin(i18nT('shared:mediaPicker.preparingPhotos'), files.length);
             uploadStagingSessions.get(modal)?.();
-            uploads.uploadErrors = [];
-            let processed = 0;
+            let processed = 0, failed = 0;
             try
             {
                 await uploadPaint();
@@ -492,9 +467,17 @@ function createAddPhotosFileProcessor(addPhotos)
                     if (!modal.isConnected) return;
                     results.forEach((result, index) =>
                     {
-                        if (result.status === 'fulfilled') uploads.uploadDrafts.push(result.value);
-                        else uploads.uploadErrors.push(result.reason?.message || batch[index].name);
-                        uploads.progress.update(++processed, uploads.uploadErrors.length);
+                        if (result.status === 'fulfilled')
+                        {
+                            uploads.uploadDrafts.push(result.value);
+                            uploads.errors.accept(batch[index]);
+                        }
+                        else
+                        {
+                            uploads.errors.reject(batch[index], result.reason);
+                            failed++;
+                        }
+                        uploads.progress.update(++processed, failed);
                     });
                     await uploadYield();
                 }
@@ -520,7 +503,8 @@ function createAddPhotosCommit(addPhotos)
             || !destinationProject || validProjectById(projectId) !== destinationProject
             || (targetAlbumId && !getProjectAlbums(projectId).some(album => album.id === targetAlbumId)))
         {
-            uploads.uploadErrors = [albumsText('upload.destinationInvalid')];
+            uploads.errors.clearCommit();
+            uploads.errors.failCommit('', albumsText('upload.destinationInvalid'));
             renderDialog();
             return;
         }
@@ -531,7 +515,7 @@ function createAddPhotosCommit(addPhotos)
         uploadStagingSessions.get(modal)?.();
         const createdPhotos = [], remaining = [];
         const changes = new Map();
-        uploads.uploadErrors = [];
+        uploads.errors.clearCommit();
         let processed = 0;
         try
         {
@@ -554,9 +538,9 @@ function createAddPhotosCommit(addPhotos)
                 catch (error)
                 {
                     remaining.push(draft);
-                    uploads.uploadErrors.push(draft.filename + ': ' + error.message);
+                    uploads.errors.failCommit(draft.filename, error);
                 }
-                uploads.progress.update(++processed, uploads.uploadErrors.length);
+                uploads.progress.update(++processed, remaining.length);
                 if (processed % uploadCommitBatchSize === 0)
                 {
                     markPrototypeProjectsEdited(changes, { placeReferences: false });

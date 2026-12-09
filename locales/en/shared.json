@@ -6,9 +6,15 @@
     "invalidImageFile": "Invalid or incomplete image file.",
     "unsupportedImage": "Unsupported, empty, or oversized image.",
     "invalidDimensions": "Invalid image dimensions.",
-    "fileUnsupportedType": "{{name}} — unsupported file type",
-    "fileTooLarge": "{{name}} — larger than {{mb}} MB",
-    "fileInvalidDimensions": "{{name}} — invalid image dimensions"
+    "fileUnsupportedType": "Unsupported file type",
+    "fileTooLarge": "Larger than {{mb}} MB",
+    "fileInvalidDimensions": "Invalid image dimensions",
+    "fileUnreadable": "The file could not be read.",
+    "fileNotImage": "The file could not be read as an image.",
+    "notAdded_one": "{{count}} file could not be added",
+    "notAdded_other": "{{count}} files could not be added",
+    "couldNotAdd": "Files could not be added",
+    "dismissErrors": "Dismiss errors"
   },
   "picker": {
     "allItems": "All items",

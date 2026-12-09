@@ -672,7 +672,6 @@
     "dropLabel": "Choose files or drop them here",
     "dropTitle": "Drop files here or choose files",
     "dropDetail": "PNG, JPEG, WebP, TXT, CSV, PDF, DOCX · Up to 20 MB each",
-    "results": "Import results",
     "done": "Done",
     "sessionOnly": "Uploaded files are available until page reload."
   }

@@ -268,3 +268,50 @@ function mountUploadStagingPreviews(modal, root, entries)
         if (record) runtime.track(node, record, 'staging');
     });
 }
+
+// Rejections in one upload dialog session (#645, #684). Each entry keeps the file name
+// and a localized reason. Entries survive new selections and draft removal; they leave
+// when the user dismisses them, when the same file is later accepted, or with the dialog.
+// Commit-time failures are kept apart so a new commit attempt replaces only those.
+function createUploadErrorLog()
+{
+    const entries = [];
+    const fileKey = file => file ? [file.name, file.size, file.lastModified].join('|') : '';
+    const reasonOf = error => typeof error === 'string' ? error : error?.message || i18nT('shared:upload.fileUnreadable');
+    const add = (key, name, error, phase) =>
+    {
+        const reason = reasonOf(error);
+        if (!entries.some(entry => entry.key === key && entry.reason === reason && entry.phase === phase))
+            entries.push({ key, name, reason, phase });
+    };
+    const removeWhere = test => { for (let index = entries.length - 1; index >= 0; index--) if (test(entries[index])) entries.splice(index, 1); };
+    return {
+        get entries() { return entries; },
+        get count() { return entries.length; },
+        reject(file, error) { add(fileKey(file), file?.name || i18nT('shared:mediaPicker.untitledFile'), error, 'prepare'); },
+        accept(file) { const key = fileKey(file); removeWhere(entry => entry.phase === 'prepare' && entry.key === key); },
+        failCommit(name, error) { add(name ? `commit|${name}` : '', name || '', error, 'commit'); },
+        clearCommit() { removeWhere(entry => entry.phase === 'commit'); },
+        clear() { entries.length = 0; }
+    };
+}
+
+function renderUploadErrors(entries, { dismissible = true } = {})
+{
+    if (!entries.length) return '';
+    const named = entries.filter(entry => entry.name).length;
+    const heading = named ? i18nT('shared:upload.notAdded', { count: named }) : i18nT('shared:upload.couldNotAdd');
+    const dismiss = i18nT('shared:upload.dismissErrors');
+    return `<div class="upload-errors" role="alert">
+        <div class="upload-errors-header"><strong>${escapeHtml(heading)}</strong>${dismissible
+            ? `<button type="button" class="upload-errors-dismiss" data-upload-errors-dismiss aria-label="${escapeHtml(dismiss)}" title="${escapeHtml(dismiss)}">${icon.close}</button>` : ''}</div>
+        <ul>${entries.map(entry => `<li>${entry.name ? `<strong data-user-content>${escapeHtml(entry.name)}</strong>` : ''}<span>${escapeHtml(entry.reason)}</span></li>`).join('')}</ul>
+    </div>`;
+}
+
+// Render the log into a dialog's error host; the host is hidden while the log is empty.
+function mountUploadErrors(host, log)
+{
+    host.innerHTML = renderUploadErrors(log.entries);
+    host.hidden = !log.count;
+}

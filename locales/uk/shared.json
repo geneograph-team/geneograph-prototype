@@ -59,5 +59,18 @@
       "Gregorian": "Григоріанський",
       "Julian": "Юліанський"
     }
+  },
+  "upload": {
+    "fileUnsupportedType": "Непідтримуваний тип файлу",
+    "fileTooLarge": "Більше {{mb}} МБ",
+    "fileInvalidDimensions": "Неприпустимі розміри зображення",
+    "fileUnreadable": "Не вдалося прочитати файл.",
+    "fileNotImage": "Не вдалося прочитати файл як зображення.",
+    "notAdded_one": "Не вдалося додати {{count}} файл",
+    "notAdded_few": "Не вдалося додати {{count}} файли",
+    "notAdded_many": "Не вдалося додати {{count}} файлів",
+    "notAdded_other": "Не вдалося додати {{count}} файлу",
+    "couldNotAdd": "Не вдалося додати файли",
+    "dismissErrors": "Сховати помилки"
   }
 }

@@ -272,5 +272,32 @@ const runTests = (async () => {
     assert.equal(photoCtx.state.personPhotoPicker.uploadDraft?.src, 'blob:draft-g');
     assert.equal(photoCtx.state.personPhotoPicker.uploadError, '');
 
-    console.log('Upload staging: progress, busy-state restoration, 32-preview bound, URL cleanup, stale encode, person photo race ownership and Archive mixed outcomes passed.');
+    // Upload error log (#645, #684): rejections persist across selections, one entry per file
+    // and reason, a successful retry clears that file, commit failures are replaced per attempt.
+    context.icon = { close: '<svg></svg>' };
+    const errorLog = run('createUploadErrorLog()');
+    const badFile = { name: 'bad.txt', size: 4, lastModified: 1 }, otherFile = { name: 'two.pdf', size: 9, lastModified: 2 };
+    errorLog.reject(badFile, new Error('Unsupported file type'));
+    errorLog.reject(badFile, new Error('Unsupported file type'));
+    errorLog.reject(otherFile, 'Unsupported file type');
+    assert.equal(errorLog.count, 2, 'repeated rejection of one file is listed once');
+    errorLog.failCommit('photo.jpg', new Error('Could not add'));
+    errorLog.failCommit('', 'Destination unavailable');
+    assert.equal(errorLog.count, 4);
+    errorLog.clearCommit();
+    assert.deepEqual([...errorLog.entries.map(entry => entry.name)], ['bad.txt', 'two.pdf'], 'a new commit keeps preparation rejections');
+    errorLog.accept({ ...otherFile });
+    assert.deepEqual([...errorLog.entries.map(entry => `${entry.name}|${entry.reason}`)], ['bad.txt|Unsupported file type']);
+    const errorHtml = run('renderUploadErrors')(errorLog.entries);
+    assert.match(errorHtml, /role="alert"/);
+    assert.match(errorHtml, /1 file could not be added/);
+    assert.match(errorHtml, /<strong data-user-content>bad.txt<\/strong><span>Unsupported file type<\/span>/);
+    assert.match(errorHtml, /data-upload-errors-dismiss/);
+    assert.doesNotMatch(run('renderUploadErrors')(errorLog.entries, { dismissible: false }), /data-upload-errors-dismiss/);
+    errorLog.clear();
+    assert.equal(run('renderUploadErrors')(errorLog.entries), '');
+    errorLog.failCommit('', 'Destination unavailable');
+    assert.match(run('renderUploadErrors')(errorLog.entries), /Files could not be added/);
+
+    console.log('Upload staging: progress, busy-state restoration, 32-preview bound, URL cleanup, stale encode, person photo race ownership, Archive mixed outcomes and the upload error log passed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

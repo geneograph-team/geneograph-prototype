@@ -6,9 +6,17 @@
     "invalidImageFile": "Недопустимый или неполный файл изображения.",
     "unsupportedImage": "Неподдерживаемое, пустое или слишком большое изображение.",
     "invalidDimensions": "Недопустимые размеры изображения.",
-    "fileUnsupportedType": "{{name}} — неподдерживаемый тип файла",
-    "fileTooLarge": "{{name}} — больше {{mb}} МБ",
-    "fileInvalidDimensions": "{{name}} — недопустимые размеры изображения"
+    "fileUnsupportedType": "Неподдерживаемый тип файла",
+    "fileTooLarge": "Больше {{mb}} МБ",
+    "fileInvalidDimensions": "Недопустимые размеры изображения",
+    "fileUnreadable": "Не удалось прочитать файл.",
+    "fileNotImage": "Не удалось прочитать файл как изображение.",
+    "notAdded_one": "Не удалось добавить {{count}} файл",
+    "notAdded_few": "Не удалось добавить {{count}} файла",
+    "notAdded_many": "Не удалось добавить {{count}} файлов",
+    "notAdded_other": "Не удалось добавить {{count}} файла",
+    "couldNotAdd": "Не удалось добавить файлы",
+    "dismissErrors": "Скрыть ошибки"
   },
   "picker": {
     "allItems": "Все записи",

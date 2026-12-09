@@ -106,8 +106,8 @@
                     <input type="file" hidden multiple accept="${PHOTO_UPLOAD_ALLOWED_TYPES.join(',')}" data-rp-upload-input>
                     ${renderUploadDropzonePrompt(i18nT('shared:mediaPicker.choosePhotos'), i18nT('shared:mediaPicker.photoLimitHint', { mb: maxMb }))}
                 </div>
+                <div data-upload-errors hidden></div>
                 <div class="rp-upload-tiles" data-rp-upload-tiles aria-label="${escapeHtml(i18nT('shared:mediaPicker.selectedPhotos'))}" hidden></div>
-                <div class="rp-upload-errors" data-rp-upload-errors role="alert" hidden></div>
             </div>
             <div class="modal-footer"><p class="archive-document-import-notice"><span aria-hidden="true">${icon.warning}</span><span>${escapeHtml(i18nT('shared:mediaPicker.temporaryFilesNotice'))}</span></p><button type="button" class="button secondary" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button type="button" class="button primary" data-rp-upload-confirm disabled>${escapeHtml(i18nT('shared:mediaPicker.addPhotos'))}</button></div>
         </form>`, root =>
@@ -116,7 +116,8 @@
             const input = form.querySelector('[data-rp-upload-input]');
             const dropzone = form.querySelector('[data-rp-upload-dropzone]');
             const tiles = form.querySelector('[data-rp-upload-tiles]');
-            const errors = form.querySelector('[data-rp-upload-errors]');
+            const errorHost = form.querySelector('[data-upload-errors]');
+            const errors = createUploadErrorLog();
             const confirm = form.querySelector('[data-rp-upload-confirm]');
             const drafts = [];
             const destinationProject = validProjectById(config.projectId);
@@ -134,6 +135,7 @@
                     <button type="button" class="rp-upload-remove" data-rp-upload-remove="${escapeHtml(draft.id)}" aria-label="${escapeHtml(i18nT('shared:mediaPicker.removeNamed', { name: draft.filename }))}" ${busy ? 'disabled' : ''}>${icon.close}</button>
                 </article>`).join('');
                 mountUploadStagingPreviews(form, tiles, drafts);
+                mountUploadErrors(errorHost, errors);
                 dropzone.querySelector('.upload-dropzone-copy strong').textContent = drafts.length
                     ? i18nT('shared:mediaPicker.addMorePhotos') : i18nT('shared:mediaPicker.choosePhotos');
                 confirm.disabled = busy || !drafts.length;
@@ -145,8 +147,6 @@
                 progress.begin(i18nT('shared:mediaPicker.preparingPhotos'), files.length);
                 uploadStagingSessions.get(form)?.();
                 modalBackdrop.beforeClose = () => !busy;
-                errors.hidden = true;
-                errors.replaceChildren();
                 let processed = 0, failed = 0;
                 try
                 {
@@ -158,13 +158,11 @@
                             const draft = await createPhotoUploadDraft(file, { idPrefix: config.uploadDraftIdPrefix || 'rp-photo-draft' });
                             if (!photoUploadDraftIsValid(draft)) throw new Error(i18nT('shared:mediaPicker.invalidPhoto'));
                             drafts.push(draft);
+                            errors.accept(file);
                         }
                         catch (error)
                         {
-                            errors.hidden = false;
-                            const row = document.createElement('p');
-                            row.textContent = `${file.name}: ${error.message}`;
-                            errors.append(row);
+                            errors.reject(file, error);
                             failed++;
                         }
                         progress.update(++processed, failed);
@@ -187,6 +185,12 @@
                 event.preventDefault();
                 read([...event.dataTransfer.files]);
             });
+            errorHost.addEventListener('click', event =>
+            {
+                if (!event.target.closest('[data-upload-errors-dismiss]') || busy) return;
+                errors.clear();
+                render();
+            });
             tiles.addEventListener('click', event =>
             {
                 const button = event.target.closest('[data-rp-upload-remove]');
@@ -203,7 +207,7 @@
                 progress.begin(i18nT('shared:mediaPicker.addingPhotos'), drafts.length);
                 uploadStagingSessions.get(form)?.();
                 const ids = [], failed = [];
-                errors.replaceChildren(); errors.hidden = true;
+                errors.clearCommit();
                 try
                 {
                     await uploadPaint();
@@ -220,8 +224,7 @@
                         catch (error)
                         {
                             failed.push(draft);
-                            const row = document.createElement('p'); row.textContent = draft.filename + ': ' + error.message;
-                            errors.append(row); errors.hidden = false;
+                            errors.failCommit(draft.filename, error);
                         }
                         progress.update(++processed, failed.length);
                         await uploadYield();

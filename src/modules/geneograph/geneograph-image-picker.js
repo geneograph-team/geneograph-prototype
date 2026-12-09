@@ -338,30 +338,7 @@ function renderGeneographImageUploadDraft(draft)
 
 function renderGeneographImageUploadErrors()
 {
-    const errors =
-        state.geneoImagePicker.uploadErrors || [];
-
-    if (!errors.length) return '';
-
-    return `
-        <div
-          class="person-photos-adder-upload-errors"
-          role="alert">
-          <strong>
-            ${
-                geneoText('imagePicker.filesNotAdded', { count: errors.length })
-            }
-          </strong>
-
-          <ul>
-            ${errors
-                .map(error => `
-                <li>${escapeHtml(error)}</li>
-              `)
-                .join('')}
-          </ul>
-        </div>
-      `;
+    return renderUploadErrors(state.geneoImagePicker.uploadErrors || [], { dismissible: false });
 }
 
 function renderGeneographImageUploadPanel()
@@ -1060,10 +1037,11 @@ async function processGeneographImageUploads(fileList)
             {
                 return {
                     draft: null,
+                    name: file.name || i18nT('shared:mediaPicker.untitledFile'),
                     errorCode: error?.code || '',
                     error:
                 error?.message
-                || geneoText('imagePicker.fileNotRead', { name: file.name || i18nT('shared:mediaPicker.untitledFile') })
+                || i18nT('shared:upload.fileUnreadable')
                 };
             }
         })
@@ -1101,14 +1079,15 @@ async function processGeneographImageUploads(fileList)
     }
 
     picker.uploadErrors = results
+        .filter(result => result.error)
         .map(result =>
         {
-            if (!result.error || picker.mode !== 'avatar') return result.error;
-            if (result.errorCode === 'unsupported-type') return geneoText('pickers.useAJpegPngOrWebp');
-            if (result.errorCode === 'too-large') return geneoText('pickers.photoMustBeSmallerThan20');
-            return geneoText('pickers.couldNotReadThisPhotoChoose');
-        })
-        .filter(Boolean);
+            const reason = picker.mode !== 'avatar' ? result.error
+                : result.errorCode === 'unsupported-type' ? geneoText('pickers.useAJpegPngOrWebp')
+                    : result.errorCode === 'too-large' ? geneoText('pickers.photoMustBeSmallerThan20')
+                        : geneoText('pickers.couldNotReadThisPhotoChoose');
+            return { name: result.name, reason };
+        });
 
     picker.uploadBusy = false;
 
