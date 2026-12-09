@@ -1,0 +1,109 @@
+{
+  "modal": {
+    "title": "Загальні налаштування",
+    "subtitle": "Налаштування GeneoGraph для всього застосунку. Налаштування проєкту зберігаються в кожному проєкті.",
+    "navAriaLabel": "Розділи загальних налаштувань"
+  },
+  "nav": {
+    "general": "Загальні",
+    "storage": "Сховище й резервні копії",
+    "diagnostics": "Діагностика",
+    "about": "Про застосунок"
+  },
+  "general": {
+    "heading": "Загальні",
+    "description": "Основні налаштування застосунку.",
+    "appearance": {
+      "group": "Вигляд",
+      "themeLabel": "Тема інтерфейсу",
+      "themeDescription": "Виберіть вигляд застосунку."
+    },
+    "regional": {
+      "group": "Регіональні налаштування",
+      "languageLabel": "Мова",
+      "languageDescription": "Мова інтерфейсу застосунку.",
+      "languageUpdatedToast": "Мову інтерфейсу змінено.",
+      "partialLanguage": "{{language}} (частковий переклад)"
+    },
+    "tour": {
+      "group": "Ознайомлення",
+      "description": "Перегляньте зразковий проєкт у всіх розділах GeneoGraph.",
+      "action": "Почати ознайомлення"
+    }
+  },
+  "storage": {
+    "heading": "Сховище й резервні копії",
+    "description": "Резервне копіювання та синхронізація недоступні в цій демоверсії.",
+    "localBackupsLabel": "Локальні резервні копії",
+    "localBackupsDescription": "Ця демоверсія не може створювати файли резервних копій.",
+    "cloudSyncLabel": "Хмарна синхронізація",
+    "cloudSyncDescription": "Ця демоверсія не підключається до хмарного сховища."
+  },
+  "diagnostics": {
+    "heading": "Діагностика",
+    "description": "Записуйте анонімні часові показники застосунку локально. Експорт виконується вручну; генеалогічні дані не включаються.",
+    "scopeLabel": "Обсяг запису",
+    "entireApp": "Увесь застосунок",
+    "selectedModules": "Вибрані модулі",
+    "modulesCaption": "Модулі",
+    "selectAll": "Вибрати всі",
+    "unselectAll": "Скасувати вибір",
+    "selectModuleHint": "Виберіть принаймні один модуль, щоб почати запис.",
+    "modeLabel": "Режим запису",
+    "basicMode": "Базовий",
+    "detailedMode": "Детальний",
+    "basicModeDescription": "Тривалість і результати операцій.",
+    "detailedModeDescription": "Тривалість і результати операцій, доступні часові показники етапів і лічильники.",
+    "operationsRecorded": "Записано операцій",
+    "droppedOperations": "Пропущено операцій",
+    "bufferFullWarning": "Буфер запису заповнено. Старіші операції замінено.",
+    "startRecording": "Почати запис",
+    "stopRecording": "Зупинити запис",
+    "exportRecording": "Експортувати запис",
+    "newRecording": "Новий запис",
+    "discardRecording": "Видалити запис",
+    "statusRecordingInProgress": "Триває запис",
+    "statusReadyToRecord": "Готово до запису",
+    "statusRecordingExported": "Запис експортовано",
+    "statusRecordingReadyToExport": "Запис готовий до експорту",
+    "descRecordingInProgress": "Під час запису можна й далі користуватися GeneoGraph.",
+    "descEmptyStop": "Жодної операції не записано. Почніть новий запис, щоб спробувати ще раз.",
+    "descStartRecording": "Почніть запис, щоб виміряти продуктивність застосунку.",
+    "descReadyToExport": "Запис завершено, його можна експортувати для перегляду.",
+    "replaceTitle": "Замінити неекспортований запис?",
+    "replaceMessage": "Збережений запис буде видалено без експорту.",
+    "discardTitle": "Видалити запис?",
+    "discardMessage": "Збережений запис продуктивності буде видалено назавжди.",
+    "exportFailedToast": "Не вдалося експортувати запис.",
+    "missingTranslationsNone": "У цьому сеансі немає відсутніх перекладів.",
+    "missingTranslations_one": "{{count}} відсутній переклад у цьому сеансі. Його ключ указано в консолі браузера.",
+    "missingTranslations_few": "{{count}} відсутні переклади в цьому сеансі. Кожен ключ указано в консолі браузера один раз.",
+    "missingTranslations_many": "{{count}} відсутніх перекладів у цьому сеансі. Кожен ключ указано в консолі браузера один раз.",
+    "missingTranslations_other": "{{count}} відсутнього перекладу в цьому сеансі. Кожен ключ указано в консолі браузера один раз."
+  },
+  "about": {
+    "heading": "Про GeneoGraph",
+    "description": "Відомості про прототип і корисні посилання.",
+    "applicationGroup": "Застосунок",
+    "versionLabel": "Версія",
+    "versionInfoAriaLabel": "Відомості про версію",
+    "copyVersionAriaLabel": "Копіювати відомості про версію",
+    "versionCopiedToast": "Відомості про версію скопійовано.",
+    "versionCopyManualToast": "Скопіюйте виділені відомості про версію вручну.",
+    "developmentBuild": "Збірка для розробки ({{revision}})",
+    "localDevelopmentBuild": "Локальна збірка для розробки",
+    "websiteLabel": "Сайт GeneoGraph",
+    "websiteDescription": "Дізнайтеся більше про GeneoGraph.",
+    "visitWebsite": "Відкрити сайт",
+    "legalGroup": "Правова інформація й подяки",
+    "privacyLabel": "Політика конфіденційності",
+    "privacyDescription": "Дізнайтеся, як GeneoGraph захищає конфіденційність.",
+    "readPolicy": "Прочитати політику",
+    "licensesLabel": "Ліцензії відкритого коду",
+    "licensesDescription": "Ліцензія застосунку та повідомлення сторонніх розробників.",
+    "viewLicenses": "Переглянути ліцензії",
+    "dataProvidersLabel": "Постачальники даних",
+    "placeSearchProviders": "Сервіси пошуку місць",
+    "mapData": "Картографічні дані"
+  }
+}

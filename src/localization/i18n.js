@@ -11,7 +11,8 @@
 // of geneograph.com.
 const GENEO_I18N_LANGUAGE_CONFIG = Object.freeze([
     Object.freeze({ code: 'en', name: 'English', locale: 'en-GB', websitePath: '', complete: true }),
-    Object.freeze({ code: 'ru', name: 'Русский', locale: 'ru-RU', websitePath: 'ru/', complete: true })
+    Object.freeze({ code: 'ru', name: 'Русский', locale: 'ru-RU', websitePath: 'ru/', complete: true }),
+    Object.freeze({ code: 'uk', name: 'Українська', locale: 'uk-UA', websitePath: '', complete: false })
 ]);
 const GENEO_I18N_LANGUAGES = Object.freeze(GENEO_I18N_LANGUAGE_CONFIG.map(language => language.code));
 const GENEO_I18N_FALLBACK = 'en';
