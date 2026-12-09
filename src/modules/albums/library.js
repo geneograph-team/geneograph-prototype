@@ -90,7 +90,8 @@ function filteredAlbumPhotos()
     return result;
 }
 
-function filteredAlbumPhotosWithDiagnosticsBody()
+// Photos in the current view (all, favorites, unassigned or one album) before search and filters.
+function albumViewScopePhotos()
 {
     let photos =
         getProjectPhotos(
@@ -135,6 +136,13 @@ function filteredAlbumPhotosWithDiagnosticsBody()
                     ).length
             );
     }
+
+    return photos;
+}
+
+function filteredAlbumPhotosWithDiagnosticsBody()
+{
+    let photos = albumViewScopePhotos();
 
     const query =
         String(
@@ -1248,6 +1256,15 @@ function renderAlbumsSidebar()
         </nav>`;
 }
 
+// Photo total beside the view title; with search or filters, "matched of total" (#643).
+function renderAlbumsTitleCount(matched)
+{
+    const total = albumViewScopePhotos().length;
+    const filtering = matched !== total || Boolean(String(state.albumsSearch || '').trim()) || albumFilterCount() > 0;
+    const label = filtering ? albumsText('header.matchedCount', { matched, count: total }) : albumsText('header.count', { count: total });
+    return `<span class="albums-title-count">${escapeHtml(label)}</span>`;
+}
+
 function renderAlbumsMainMarkup(photos = filteredAlbumPhotos(), retainedGrid = null)
 {
     if (state.albumsView === 'albums') return renderAlbumsBrowser();
@@ -1259,7 +1276,7 @@ function renderAlbumsMainMarkup(photos = filteredAlbumPhotos(), retainedGrid = n
     const modeButton = (mode, iconHtml, key) => `<button class="toolbar-button albums-view-button ${state.albumsViewMode === mode ? 'active' : ''}" type="button"
               data-albums-mode="${mode}" aria-label="${escapeHtml(albumsText(key))}" aria-pressed="${state.albumsViewMode === mode}">${iconHtml}</button>`;
     return `<header class="albums-header">
-        <div class="albums-title"><h1 class="app-page-title">${escapeHtml(context.title)}</h1><p>${escapeHtml(context.subtitle)}</p></div>
+        <div class="albums-title"><div class="albums-title-line"><h1 class="app-page-title">${escapeHtml(context.title)}</h1>${renderAlbumsTitleCount(photos.length)}</div><p>${escapeHtml(context.subtitle)}</p></div>
         <div class="albums-header-actions">
           <button class="button primary" type="button" id="albumsAddPhotos"
             aria-label="${escapeHtml(albumsText('toolbar.addPhotos'))}" title="${escapeHtml(albumsText('toolbar.addPhotos'))}">
