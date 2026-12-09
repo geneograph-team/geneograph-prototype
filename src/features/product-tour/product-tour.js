@@ -296,8 +296,7 @@ function startGeneoProductTour()
     if (geneoTourRuntime.active || modalBackdrop.classList.contains('open')) return false;
     if (!validProjectById(GENEO_TOUR_PROJECT_ID)) return false;
     let started = false;
-    runAfterWorkspaceLeaveGuard(() => { started = startGeneoProductTourCommit(); },
-        { nextProjectId: GENEO_TOUR_PROJECT_ID, nextModule: 'Projects', alwaysCheckModuleGuards: true });
+    runAfterWorkspaceLeaveGuard(() => { started = startGeneoProductTourCommit(); });
     return started;
 }
 
@@ -484,8 +483,6 @@ function geneoTourPrepare(index)
             ? [archiveNormalizeLocationSnapshot({ view: 'files', folderId: null })] : [];
         state.archiveNavigationForwardStack = [];
         state.archiveInspectorCollapsed = false;
-        state.archiveFileEditing = false;
-        state.archiveFileEditDraft = null;
         state.archiveInspectorSections.details = true;
     }
     if (step.module === 'Notes')

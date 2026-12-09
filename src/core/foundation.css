@@ -3314,6 +3314,8 @@ button.app-chip:disabled,
 
 .form-grid {
     display: grid;
+    /* Full-height mobile sheets must not stretch fields apart. */
+    align-content: start;
     gap: var(--space-4);
 }
 

@@ -2733,7 +2733,7 @@ function runArchiveItemAction(itemMenu, action)
             action === 'rename'
         )
         {
-            runAfterArchiveFileEditGuard(() => beginArchiveFileRename(file.id));
+            beginArchiveFileRename(file.id);
 
             return;
         }
@@ -3143,14 +3143,9 @@ function openArchiveConnectedRecord(
     id
 )
 {
-    runAfterArchiveFileEditGuard(
-        () =>
-        {
-            openArchiveConnectedRecordCommit(
-                type,
-                id
-            );
-        }
+    openArchiveConnectedRecordCommit(
+        type,
+        id
     );
 }
 

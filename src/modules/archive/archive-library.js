@@ -373,13 +373,8 @@ function openArchiveCreateFolderFromTrigger(
             .archiveParentFolder
         || state.archiveSelectedFolderId;
 
-    runAfterArchiveFileEditGuard(
-        () =>
-        {
-            openArchiveCreateFolderModal(
-                parentId
-            );
-        }
+    openArchiveCreateFolderModal(
+        parentId
     );
 }
 
@@ -464,34 +459,29 @@ function renderArchiveSidebar()
                         nextView === 'sources'
                     )
                     {
-                        runAfterArchiveFileEditGuard(
-                            () =>
-                            {
-                                archiveRememberCurrentLocation();
+                        archiveRememberCurrentLocation();
 
-                                state.archiveView =
-                                    'sources';
+                        state.archiveView =
+                            'sources';
 
-                                state.archiveSearch =
-                                    '';
+                        state.archiveSearch =
+                            '';
 
-                                state.archiveSelectedFileId =
-                                    null;
+                        state.archiveSelectedFileId =
+                            null;
 
-                                state.archiveSelectedFileIds =
-                                    [];
+                        state.archiveSelectedFileIds =
+                            [];
 
-                                state.archiveInspectorCollapsed =
-                                    false;
-                                state.archiveSourceTargetFilter = null;
-                                state.archiveSourceCategoryFilter = 'all';
-                                state.archiveSourceConnectionFilter = 'all';
-                                state.archiveSourceFavouriteOnly = false;
-                                state.archiveSelectedSourceId = null;
-                                ensureArchiveSelection();
-                                renderArchive();
-                            }
-                        );
+                        state.archiveInspectorCollapsed =
+                            false;
+                        state.archiveSourceTargetFilter = null;
+                        state.archiveSourceCategoryFilter = 'all';
+                        state.archiveSourceConnectionFilter = 'all';
+                        state.archiveSourceFavouriteOnly = false;
+                        state.archiveSelectedSourceId = null;
+                        ensureArchiveSelection();
+                        renderArchive();
 
                         return;
                     }
@@ -744,8 +734,7 @@ function archiveSelectDesktopItemWithDiagnosticsBody(root, type, id, event)
     // On desktop a zero-to-one selection does not change list composition.
     // The mobile bulk bar is generated when the mobile presentation is mounted.
     if (plain && type === 'file' && selectedFiles.length <= 1
-        && !state.archiveSelectedFolderIds?.length && !archiveFileEditIsActive()
-        && !state.archiveFileNameEditingId && !state.archiveInspectorCollapsed
+        && !state.archiveSelectedFolderIds?.length && !state.archiveInspectorCollapsed
         && page?.dataset.archiveFilesPresentation === 'desktop'
         && root === main.querySelector('.archive-shell'))
     {
@@ -848,7 +837,6 @@ let archiveFilesMedia = null;
 
 function archiveFilesPresentation()
 {
-    if (archiveFileEditIsActive() || state.archiveFileNameEditingId) return 'both';
     return innerWidth <= 900 ? 'mobile' : 'desktop';
 }
 
@@ -865,10 +853,7 @@ function archiveRefreshResponsiveFiles()
         || state.archiveFileLayout === 'images') return;
     const page = main.querySelector('[data-archive-files-presentation]');
     const presentation = archiveFilesPresentation();
-    if (!page || page.dataset.archiveFilesPresentation === presentation
-        || page.dataset.archiveFilesPresentation === 'both') return;
-    // Editing/renaming renders both variants so a breakpoint never replaces an input draft.
-    if (presentation === 'both') return;
+    if (!page || page.dataset.archiveFilesPresentation === presentation) return;
     const active = document.activeElement;
     const inside = active && main.contains(active);
     const item = inside ? active.closest('[data-archive-file-row], [data-archive-folder-row], .archive-mobile-item') : null;
@@ -942,11 +927,6 @@ function renderArchiveMainWithDiagnosticsBody()
                     : ''
             }
 
-            ${
-                archiveFileEditIsActive()
-                    ? 'file-editing'
-                    : ''
-            }
           ">
 
           <section

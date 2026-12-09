@@ -127,13 +127,6 @@ function handleMobileSurfaceKeydown(event)
     if (modalBackdrop.classList.contains('open')) return;
     if (event.key === 'Escape')
     {
-        if (event.target.closest?.('#archiveFileNameInput'))
-        {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            document.getElementById('archiveCancelFileName')?.click();
-            return;
-        }
         const itemFilter = document.querySelector('[data-geneo-item-filter-menu]:not([hidden])');
         if (itemFilter)
         {
@@ -282,7 +275,7 @@ function openMobileSurface(kind)
                     state.activeModule = 'Projects';
                     render();
                     focusDestination();
-                }, { nextProjectId: '', nextModule: 'Projects', alwaysCheckModuleGuards: true });
+                });
             }
             else
             {
@@ -291,7 +284,7 @@ function openMobileSurface(kind)
                 {
                     navigateToProjectModuleCommit(currentProjectId(), moduleName);
                     focusDestination();
-                }, { nextProjectId: currentProjectId(), nextModule: moduleName });
+                });
             }
         }));
         drawer.querySelector('[data-mobile-close]').focus();
@@ -579,7 +572,7 @@ function appNavigationGo(direction)
         }
         finally { appNavigation.restoring = false; appNavigationUpdateControls(); }
     };
-    runAfterWorkspaceLeaveGuard(commit, { alwaysCheckModuleGuards: true });
+    runAfterWorkspaceLeaveGuard(commit);
 }
 
 document.addEventListener('keydown', event =>

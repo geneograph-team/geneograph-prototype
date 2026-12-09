@@ -206,9 +206,6 @@ function resetProjectModuleState(projectId)
     state.archiveSourceConnectionFilter = 'all';
     state.archiveSourceFavouriteOnly = false;
     state.archiveSourceTargetFilter = null;
-    state.archiveFileEditing = false;
-    state.archiveFileEditOriginal = null;
-    state.archiveFileEditDraft = null;
     state.archiveExpandedFolders = {};
     state.archiveNavigationBackStack = [];
     state.archiveNavigationForwardStack = [];
@@ -359,29 +356,12 @@ function navigateToProjectModuleCommit(projectId, moduleName = 'Projects')
     return activated;
 }
 
-function runAfterWorkspaceLeaveGuard(
-    action,
-    {
-        nextProjectId = currentProjectId(),
-        nextModule = state.activeModule,
-        alwaysCheckModuleGuards = false
-    } = {}
-)
+// Only unsaved project settings hold navigation: record edits happen in modal dialogs (#658, #739).
+function runAfterWorkspaceLeaveGuard(action)
 {
     if (state.activeModule === 'Projects' && state.openSide === 'settings')
     {
         runAfterProjectSettingsGuard(action);
-        return true;
-    }
-
-    const leavingArchive =
-        state.activeModule === 'Archive'
-        && state.archiveFileEditing
-        && (alwaysCheckModuleGuards || nextProjectId !== currentProjectId() || nextModule !== 'Archive')
-        && typeof runAfterArchiveFileEditGuard === 'function';
-    if (leavingArchive)
-    {
-        runAfterArchiveFileEditGuard(action);
         return true;
     }
 
@@ -402,10 +382,6 @@ function navigateToProjectModule(
                 projectId,
                 moduleName
             );
-        },
-        {
-            nextProjectId: projectId,
-            nextModule: moduleName
         }
     );
     return result;

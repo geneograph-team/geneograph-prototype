@@ -312,34 +312,31 @@ function archiveImageNavigate(index, focusThumbnail = false, focusViewer = false
     const view = archiveImageView;
     if (!Number.isInteger(index) || index < 0 || index >= view.files.length || index === view.index) return;
     const id = view.files[index].id;
-    runAfterArchiveFileEditGuard(() =>
+    const currentIndex = view.indices.get(id);
+    if (currentIndex === undefined || !archiveFileById(id)) return;
+    archiveDiagnosticRun('selection', () =>
     {
-        const currentIndex = view.indices.get(id);
-        if (currentIndex === undefined || !archiveFileById(id)) return;
-        archiveDiagnosticRun('selection', () =>
+        view.index = currentIndex;
+        state.archiveSelectedFileId = id;
+        state.archiveSelectedFolderItemId = null;
+        const inspector = main.querySelector('.archive-inspector');
+        if (inspector)
         {
-            view.index = currentIndex;
-            state.archiveSelectedFileId = id;
-            state.archiveSelectedFolderItemId = null;
-            const inspector = main.querySelector('.archive-inspector');
-            if (inspector)
-            {
-                const scroll = inspector.querySelector('.archive-inspector-scroll')?.scrollTop || 0;
-                const trace = appPerf.currentDetailed('Archive');
-                const markup = archiveDiagnosticMeasure(trace, 'inspector', () => renderArchiveFileInspector(view.files[view.index]));
-                archiveDiagnosticMeasure(trace, 'domReplace', () => { inspector.outerHTML = markup; });
-                const next = main.querySelector('.archive-inspector');
-                archiveDiagnosticMeasure(trace, 'binding', () => bindArchiveControls(next));
-                next.querySelector('.archive-inspector-scroll').scrollTop = scroll;
-            }
-            const restoreViewerFocus = focusViewer || Boolean(document.activeElement?.matches('.archive-image-stage > button'));
-            archiveImageShow();
-            if (restoreViewerFocus) view.host?.querySelector('.archive-image-stage')?.focus({ preventScroll: true });
-            if (focusThumbnail) view.host?.querySelector(`[data-av-index="${view.index}"]`)?.focus({ preventScroll: true });
-            archiveDiagnosticMounted(appPerf.currentDetailed('Archive'), view.host);
-            appNavigationObserve();
-        }, 'partial');
-    });
+            const scroll = inspector.querySelector('.archive-inspector-scroll')?.scrollTop || 0;
+            const trace = appPerf.currentDetailed('Archive');
+            const markup = archiveDiagnosticMeasure(trace, 'inspector', () => renderArchiveFileInspector(view.files[view.index]));
+            archiveDiagnosticMeasure(trace, 'domReplace', () => { inspector.outerHTML = markup; });
+            const next = main.querySelector('.archive-inspector');
+            archiveDiagnosticMeasure(trace, 'binding', () => bindArchiveControls(next));
+            next.querySelector('.archive-inspector-scroll').scrollTop = scroll;
+        }
+        const restoreViewerFocus = focusViewer || Boolean(document.activeElement?.matches('.archive-image-stage > button'));
+        archiveImageShow();
+        if (restoreViewerFocus) view.host?.querySelector('.archive-image-stage')?.focus({ preventScroll: true });
+        if (focusThumbnail) view.host?.querySelector(`[data-av-index="${view.index}"]`)?.focus({ preventScroll: true });
+        archiveDiagnosticMounted(appPerf.currentDetailed('Archive'), view.host);
+        appNavigationObserve();
+    }, 'partial');
 }
 
 function archiveImageSetExpanded(expanded)

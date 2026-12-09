@@ -171,11 +171,6 @@
     "untitled": "Untitled file"
   },
   "discard": {
-    "title": "Discard changes?",
-    "fileName": "Your unsaved file name will be lost.",
-    "continueEditing": "Continue editing",
-    "discard": "Discard changes",
-    "fileTitle": "Discard file changes?",
     "fileDetails": "Your unsaved detail changes will be lost."
   },
   "filters": {
@@ -402,7 +397,8 @@
     "details": "Details",
     "fileName": "File name",
     "noDescription": "No description",
-    "saveChanges": "Save changes"
+    "saveChanges": "Save changes",
+    "editFile": "Edit file"
   },
   "dialogs": {
     "closeSearch": "Close search",
@@ -521,7 +517,6 @@
     "collapse": "Collapse inspector",
     "openLabel": "Open Archive inspector",
     "open": "Open inspector",
-    "editFile": "Edit Archive file",
     "noItemSelected": "No item selected",
     "selectItem": "Select a file or folder to view its details."
   },

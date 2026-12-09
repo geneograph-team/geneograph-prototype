@@ -321,8 +321,7 @@ function rpOpenPlacePicker(options = {})
                 {
                     if (navigateToProjectModuleCommit(projectId, 'Places')) openPlaceModal();
                 };
-                if (state.activeModule === 'Archive') runAfterArchiveFileEditGuard(navigate);
-                else navigate();
+                navigate();
             };
             if (session.getChanges().decisions.length)
             {

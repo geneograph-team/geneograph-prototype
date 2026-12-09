@@ -712,18 +712,6 @@ function archiveSetConnectionsAtomically(writes = [], changes = null)
     return { ok: true, changedCount };
 }
 
-function archiveFileEditIsActive(
-    fileId =
-        state.archiveSelectedFileId
-)
-{
-    return Boolean(
-        state.archiveFileEditing
-        && state.archiveFileEditDraft
-            ?.fileId === fileId
-    );
-}
-
 function archiveDocumentDateModel(file)
 {
     return file?.documentDate || emptyGenealogyDate();
@@ -743,250 +731,125 @@ function archiveApplyDocumentPlace(
     );
 }
 
-function archiveFileEditDraftFromFile(
-    file
-)
+// Name, document date and details are edited together in one Edit file dialog (#739), matching
+// Albums' Edit photo, so the inspector underneath stays read-only and keeps its layout. Rename
+// focuses the name and Edit the date. Nothing is saved unless the name and date are valid.
+function openArchiveFileEditModal(fileId, { focus = 'name', returnFocus = null } = {})
 {
-    return {
-        fileId:
-          file.id,
+    const file = archiveFileById(fileId);
+    if (!file) return;
+    const descriptionSession = createLocalizedFieldSession('archiveFile', file, 'description', { projectId: file.projectId });
+    openModal(`<div class="modal archive-file-edit-modal" role="dialog" aria-modal="true" aria-labelledby="archiveFileEditTitle">
+        <div class="modal-header">
+          <div><h2 id="archiveFileEditTitle">${escapeHtml(archiveText('details.editFile'))}</h2><p data-user-content>${escapeHtml(file.name || archiveText('files.untitled'))}</p></div>
+          <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
+        </div>
+        <form id="archiveFileEditForm" novalidate>
+          <div class="modal-body form-grid">
+            <div class="field">
+              <label for="archiveFileNameInput">${escapeHtml(archiveText('details.fileName'))}</label>
+              <input id="archiveFileNameInput" maxlength="220" autocomplete="off" required value="${escapeHtml(file.name || '')}">
+            </div>
+            ${renderGenealogyDateField('archiveFileDocumentDate', archiveText('details.date'), archiveDocumentDateModel(file), {
+                inputId: 'archiveFileDocumentDateInput',
+                typeId: 'archiveFileDocumentDateType',
+                defaultDateType: 'Exact date',
+                className: 'genealogy-date-inline-range'
+            })}
+            <div class="field">
+              <label for="archiveFileDescription">${escapeHtml(archiveText('details.details'))}</label>
+              <textarea id="archiveFileDescription" maxlength="1200" placeholder="${escapeHtml(archiveText('details.addDetails'))}">${escapeHtml(descriptionSession.displayedValue || '')}</textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+            <button class="button primary" type="submit">${escapeHtml(archiveText('details.saveChanges'))}</button>
+          </div>
+        </form>
+      </div>`);
+    const modal = modalBackdrop.querySelector('.archive-file-edit-modal');
+    bindGenealogyDateFields(modal);
 
-        description:
-          archiveFileDisplayField(file, 'description'),
-
-        documentDate: {
-            ...archiveDocumentDateModel(
-                file
-            )
-        }
-    };
-}
-
-function normalizedArchiveFileEditDraft(
-    draft
-)
-{
-    return {
-        description:
-          String(
-              draft?.description || ''
-          ).trim(),
-
-        documentDate:
-          mediaDateFromGenealogyModel(
-              draft?.documentDate
-            || {}
-          )
-    };
-}
-
-function collectArchiveFileEditDraft({
-    allowInvalidDate =
-        false
-} = {})
-{
-    if (
-        !state.archiveFileEditing
-    )
+    // Compare the date with the form's own first reading, so derived fields never make an
+    // untouched date look changed.
+    const dateKey = date => date && JSON.stringify(mediaDateFromGenealogyModel(date));
+    const originalDate = dateKey(collectGenealogyDateField('archiveFileDocumentDate'));
+    const readForm = () =>
     {
-        return null;
-    }
-
-    const documentDate =
-        collectGenealogyDateField(
-            'archiveFileDocumentDate',
-            {
-                allowInvalid:
-              allowInvalidDate
-            }
-        );
-
-    if (!documentDate)
-    {
-        return null;
-    }
-
-    return {
-        fileId:
-          state.archiveSelectedFileId,
-
-        description:
-          main
-              .querySelector(
-                  '#archiveFileDescription'
-              )
-              ?.value
-              .trim()
-          || '',
-
-        documentDate
+        const date = collectGenealogyDateField('archiveFileDocumentDate');
+        const name = modal.querySelector('#archiveFileNameInput').value.trim();
+        return {
+            name,
+            nameChanged: name !== (file.name || ''),
+            date,
+            dateChanged: !date || dateKey(date) !== originalDate,
+            description: resolveLocalizedFieldSession(modal.querySelector('#archiveFileDescription').value, descriptionSession,
+                { clean: text => String(text ?? '').trim() })
+        };
     };
-}
-
-function archiveFileEditIsDirty()
-{
-    if (
-        !state.archiveFileEditing
-        || !state.archiveFileEditOriginal
-    )
+    const isDirty = () =>
     {
+        const draft = readForm();
+        return draft.nameChanged || draft.dateChanged || draft.description.changed;
+    };
+    modalBackdrop.beforeClose = () =>
+    {
+        if (!modal.isConnected || !isDirty()) return true;
+        openManageRelationshipsDiscardConfirm(() => closeModal({ force: true }), { message: archiveText('discard.fileDetails') });
         return false;
-    }
-
-    const current =
-        collectArchiveFileEditDraft({
-            allowInvalidDate:
-            true
-        });
-
-    /*
-        An invalid live date is still an unsaved
-        change and must trigger the discard guard.
-      */
-    if (
-        !current
-        || current.documentDate
-            ?.invalid
-    )
-    {
-        return true;
-    }
-
-    return JSON.stringify(
-        normalizedArchiveFileEditDraft(
-            current
-        )
-    ) !== JSON.stringify(
-        normalizedArchiveFileEditDraft(
-            state.archiveFileEditOriginal
-        )
-    );
-}
-
-function resetArchiveFileEditState()
-{
-    state.archiveFileEditing =
-        false;
-
-    state.archiveFileEditOriginal =
-        null;
-
-    state.archiveFileEditDraft =
-        null;
-
-    state.archiveFileEditDescriptionSession =
-        null;
-}
-
-function beginArchiveFileEdit()
-{
-    const file =
-        archiveFileById(
-            state.archiveSelectedFileId
-        );
-
-    if (!file)
-    {
-        return;
-    }
-
-    const draft =
-        archiveFileEditDraftFromFile(
-            file
-        );
-
-    state.archiveFileEditing =
-        true;
-
-    state.archiveFileEditDescriptionSession =
-        createLocalizedFieldSession('archiveFile', file, 'description', { projectId: file.projectId });
-
-    state.archiveFileEditOriginal = {
-        ...draft,
-
-        documentDate: {
-            ...draft.documentDate
-        }
     };
+    // The inspector re-renders on save, so return focus by id rather than by element.
+    const returnId = returnFocus?.id;
+    modalBackdrop.afterClose = () => returnId && document.getElementById(returnId)?.focus({ preventScroll: true });
 
-    state.archiveFileEditDraft = {
-        ...draft,
-
-        documentDate: {
-            ...draft.documentDate
-        }
-    };
-
-    state.archiveInspectorSections
-        .details =
-            true;
-
-    renderArchiveMain();
-    requestAnimationFrame(() => main.querySelector('#archiveFileDocumentDateInput')?.focus({ preventScroll: true }));
-}
-
-function cancelArchiveFileEdit()
-{
-    runAfterArchiveFileEditGuard(() =>
+    modal.querySelector('#archiveFileEditForm').addEventListener('submit', event =>
     {
-        resetArchiveFileEditState();
-        renderArchiveMain();
-        requestAnimationFrame(() => main.querySelector('#archiveEditFile')?.focus({ preventScroll: true }));
+        event.preventDefault();
+        saveArchiveFileEdit(file, readForm(), modal);
+    });
+    requestAnimationFrame(() =>
+    {
+        const field = modal.querySelector(focus === 'date' ? '#archiveFileDocumentDateInput' : '#archiveFileNameInput');
+        field?.focus({ preventScroll: true });
+        if (focus === 'name') field?.select();
     });
 }
 
-function saveArchiveFileEdit()
+function saveArchiveFileEdit(file, draft, modal)
 {
-    const file =
-        archiveFileById(
-            state.archiveSelectedFileId
-        );
-
-    if (!file)
+    if (!draft.name)
     {
-        resetArchiveFileEditState();
-        renderArchiveMain();
-
+        modal.querySelector('#archiveFileNameInput')?.focus();
+        showToast(archiveText('toasts.enterFileName'));
         return;
     }
-
-    const draft =
-        collectArchiveFileEditDraft();
-
-    if (!draft)
+    if (!draft.date)
     {
+        modal.querySelector('#archiveFileDocumentDateInput')?.focus();
         showToast(archiveText('toasts.checkDate'));
-
+        return;
+    }
+    if (!archiveFileById(file.id))
+    {
+        closeModal({ force: true });
+        renderArchive();
         return;
     }
 
-    const beforeSnapshot = JSON.stringify([file.description || '', file.documentDate]);
-    // A translated sample description left as shown keeps its canonical text.
-    const description = resolveLocalizedFieldSession(draft.description, state.archiveFileEditDescriptionSession,
-        { clean: text => String(text ?? '').trim() });
-    file.description =
-        description.value
-        || '';
-    if (description.changed) markBuiltInSampleFieldAuthored(file, 'description');
+    const changed = draft.nameChanged || draft.dateChanged || draft.description.changed;
+    if (draft.nameChanged) file.name = draft.name;
+    // Store the canonical genealogy-date model.
+    if (draft.dateChanged) file.documentDate = normalizeGenealogyDateInput(draft.date, draft.date.dateType || 'Exact date');
+    if (draft.description.changed)
+    {
+        file.description = draft.description.value || '';
+        markBuiltInSampleFieldAuthored(file, 'description');
+    }
+    closeModal({ force: true });
+    if (!changed) return;
 
-    /*
-        Store the canonical genealogy-date model.
-        The old { type, value } representation is
-        no longer written.
-      */
-    file.documentDate =
-        normalizeGenealogyDateInput(
-            draft.documentDate,
-            draft.documentDate
-                ?.dateType
-          || 'Exact date'
-        );
-
-    file.updatedAt =
-        new Date()
-            .toISOString();
-    const afterSnapshot = JSON.stringify([file.description || '', file.documentDate]);
-    if (beforeSnapshot !== afterSnapshot && typeof recordProjectActivity === 'function')
+    file.updatedAt = new Date().toISOString();
+    if (typeof recordProjectActivity === 'function')
     {
         recordProjectActivity({
             projectId: file.projectId,
@@ -998,123 +861,12 @@ function saveArchiveFileEdit()
             label: file.name
         });
     }
-
     markPrototypeSessionEdited();
-
-    resetArchiveFileEditState();
     renderArchive();
-    requestAnimationFrame(() => main.querySelector('#archiveEditFile')?.focus({ preventScroll: true }));
-    showToast(archiveText('toasts.fileUpdated'));
+    showToast(archiveText(draft.nameChanged && !draft.dateChanged && !draft.description.changed ? 'toasts.fileRenamed' : 'toasts.fileUpdated'));
 }
 
-function runAfterArchiveFileEditGuard(
-    action
-)
-{
-    if (state.archiveFileNameEditingId)
-    {
-        const value = main.querySelector('#archiveFileNameInput')?.value.trim() || '';
-        if (value !== state.archiveFileNameOriginal)
-        {
-            openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="archiveDiscardFileNameTitle"><div class="modal-header"><h2 id="archiveDiscardFileNameTitle">${escapeHtml(archiveText('discard.title'))}</h2></div><div class="modal-body"><p>${escapeHtml(archiveText('discard.fileName'))}</p></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(archiveText('discard.continueEditing'))}</button><button class="button danger" type="button" data-discard-file-name>${escapeHtml(archiveText('discard.discard'))}</button></div></div>`);
-            modalBackdrop.querySelector('[data-discard-file-name]')?.addEventListener('click', () =>
-            {
-                closeModal();
-                state.archiveFileNameEditingId = '';
-                state.archiveFileNameOriginal = '';
-                action();
-            });
-            return;
-        }
-        state.archiveFileNameEditingId = '';
-        state.archiveFileNameOriginal = '';
-        action();
-        return;
-    }
-    if (
-        !state.archiveFileEditing
-    )
-    {
-        action();
-
-        return;
-    }
-
-    if (
-        !archiveFileEditIsDirty()
-    )
-    {
-        resetArchiveFileEditState();
-        action();
-
-        return;
-    }
-
-    openModal(`
-        <div
-          class="modal"
-          role="dialog"
-          aria-modal="true"
-
-          aria-labelledby="discardArchiveFileEditTitle">
-
-          <div class="modal-header">
-            <div>
-              <h2
-                id="discardArchiveFileEditTitle">
-                ${escapeHtml(archiveText('discard.fileTitle'))}
-              </h2>
-
-              <p>
-                ${escapeHtml(archiveText('discard.fileDetails'))}
-              </p>
-            </div>
-
-            <button
-              class="close-button"
-              type="button"
-              data-close
-              aria-label="${escapeHtml(i18nT('common:actions.close'))}">
-
-              ${icon.close}
-            </button>
-          </div>
-
-          <div class="modal-footer">
-            <button
-              class="button secondary"
-              type="button"
-              data-close>
-
-              ${escapeHtml(archiveText('discard.continueEditing'))}
-            </button>
-
-            <button
-              class="button danger"
-              type="button"
-              data-discard-archive-file-edit>
-
-              ${escapeHtml(archiveText('discard.discard'))}
-            </button>
-          </div>
-        </div>
-      `);
-
-    modalBackdrop
-        .querySelector(
-            '[data-discard-archive-file-edit]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-            {
-                closeModal();
-                resetArchiveFileEditState();
-                action();
-            }
-        );
-}
-
+// Rename from a file's action menu selects the file, then opens the Edit file dialog on its name.
 function beginArchiveFileRename(fileId)
 {
     const file = archiveFileById(fileId);
@@ -1123,45 +875,7 @@ function beginArchiveFileRename(fileId)
     state.archiveSelectedFolderId = archiveFileFolderId(file);
     state.archiveSelectedFileId = file.id;
     state.archiveInspectorCollapsed = false;
-    state.archiveFileNameEditingId = file.id;
-    state.archiveFileNameOriginal = file.name || '';
     renderArchiveMain();
-    if (innerWidth <= 900 && !document.body.classList.contains('mobile-details-open'))
-        openMobileSurface('details');
-    requestAnimationFrame(() => main.querySelector('#archiveFileNameInput')?.focus({ preventScroll: true }));
-}
-
-function saveArchiveFileRename()
-{
-    const file = archiveFileById(state.archiveFileNameEditingId);
-    const input = main.querySelector('#archiveFileNameInput');
-    const name = input?.value.trim() || '';
-    if (!file || !name)
-    {
-        input?.focus();
-        showToast(archiveText('toasts.enterFileName'));
-        return;
-    }
-    const previousName = file.name || '';
-    file.name = name;
-    file.updatedAt = new Date().toISOString();
-    if (previousName !== name && typeof recordProjectActivity === 'function')
-    {
-        recordProjectActivity({
-            projectId: file.projectId,
-            category: 'archive-file',
-            action: 'updated',
-            module: 'Archive',
-            targetId: file.id,
-            targetType: 'archive-file',
-            label: file.name
-        });
-    }
-    markPrototypeSessionEdited();
-    state.archiveFileNameEditingId = '';
-    state.archiveFileNameOriginal = '';
-    renderArchiveMain();
-    requestAnimationFrame(() => main.querySelector('#archiveRenameFile')?.focus({ preventScroll: true }));
-    showToast(archiveText('toasts.fileRenamed'));
+    openArchiveFileEditModal(file.id, { focus: 'name', returnFocus: document.getElementById('archiveRenameFile') });
 }
 

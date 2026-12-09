@@ -913,7 +913,7 @@ function openProfileConnectedRecordEditor(person, kind, recordId)
     {
         openFamilyArchiveItem(recordId);
         if (state.activeModule === 'Archive' && state.archiveSelectedFileId === recordId)
-            beginArchiveFileEdit();
+            openArchiveFileEditModal(recordId, { focus: 'date' });
         return;
     }
 

@@ -889,11 +889,11 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         GENEO_TOUR_PROJECT_ID: 'p1',
         validProjectById: id => id === 'p1',
         startGeneoProductTourCommit: () => true,
-        runAfterWorkspaceLeaveGuard(action, options) { guardCalls.push(options); if (guardAllows) action(); }
+        runAfterWorkspaceLeaveGuard(action) { guardCalls.push(action); if (guardAllows) action(); }
     });
     vm.runInContext(tourStartSlice, startCtx, { filename: 'product-tour-start.js' });
     assert.equal(startCtx.startGeneoProductTour(), false, 'A held leave guard does not start the tour');
-    assert.equal(guardCalls[0].alwaysCheckModuleGuards, true);
+    assert.equal(guardCalls.length, 1);
     guardAllows = true;
     assert.equal(startCtx.startGeneoProductTour(), true);
 
@@ -983,11 +983,11 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     actionCtx.document.addEventListener = savedAddDocListener;
     actionCtx.document.removeEventListener = savedRemoveDocListener;
 
-    // Albums edits happen in a modal (#658), so leaving Albums needs no workspace guard.
+    // Albums and Archive edits happen in modals (#658, #739), so leaving them needs no workspace guard.
     let navCommits = 0;
     actionCtx.currentProjectId = () => actionCtx.state.selectedProjectId;
     actionCtx.state.activeModule = 'Albums';
-    assert.equal(actionCtx.runAfterWorkspaceLeaveGuard(() => { navCommits++; }, { nextModule: 'Notes' }), false);
+    assert.equal(actionCtx.runAfterWorkspaceLeaveGuard(() => { navCommits++; }), false);
     assert.equal(navCommits, 1);
     actionCtx.state.activeModule = 'Projects';
 

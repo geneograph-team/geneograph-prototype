@@ -26,8 +26,7 @@ function archiveKeyboardSelected(rows)
 function archiveKeyboardReady(force = false)
 {
     if (state.activeModule !== 'Archive' || state.archiveView === 'sources'
-        || modalBackdrop.classList.contains('open') || archiveFileEditIsActive()
-        || state.archiveFileNameEditingId) return;
+        || modalBackdrop.classList.contains('open')) return;
     const root = main.querySelector('.archive-shell');
     if (!root) return;
     const active = document.activeElement;
@@ -49,51 +48,36 @@ function archiveKeyboardReady(force = false)
 function archiveKeyboardSelect(row)
 {
     const { type, id } = archiveKeyboardItem(row);
-    const projectId = currentProjectId();
-    const wasEditing = archiveFileEditIsActive() || Boolean(state.archiveFileNameEditingId);
-    runAfterArchiveFileEditGuard(() =>
+    const root = main.querySelector('.archive-shell');
+    const target = archiveKeyboardRows(root).find(item =>
     {
-        if (state.activeModule !== 'Archive' || currentProjectId() !== projectId) return;
-        const root = main.querySelector('.archive-shell');
-        const target = archiveKeyboardRows(root).find(item =>
-        {
-            const key = archiveKeyboardItem(item);
-            return key.type === type && key.id === id;
-        });
-        if (!target) return;
-        resetArchiveFolderRowClick();
-        archiveLastFileRowClick = { fileId: null, at: 0 };
-        if (target.matches('[data-archive-mobile-file], [data-archive-mobile-folder]'))
-        {
-            state.archiveSelectedFileIds = type === 'file' ? [id] : [];
-            state.archiveSelectedFolderIds = type === 'folder' ? [id] : [];
-            state.archiveSelectedFileId = type === 'file' ? id : null;
-            state.archiveSelectedFolderItemId = type === 'folder' ? id : null;
-            state.archiveInspectorCollapsed = false;
-            archiveSelectionAnchor = type + ':' + id;
-            renderArchiveMain();
-        }
-        else
-        {
-            if (wasEditing) renderArchiveMain();
-            archiveSelectDesktopItem(main.querySelector('.archive-shell'), type, id, { shiftKey: false, ctrlKey: false, metaKey: false });
-        }
-        const next = archiveKeyboardRows(main.querySelector('.archive-shell')).find(item =>
-        {
-            const key = archiveKeyboardItem(item);
-            return key.type === type && key.id === id;
-        });
-        next?.focus({ preventScroll: true });
-        next?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-        // Discard confirmation can restore the old row's focus after selection.
-        if (wasEditing) requestAnimationFrame(() =>
-        {
-            if (state.activeModule === 'Archive' && currentProjectId() === projectId
-                && !modalBackdrop.classList.contains('open') && next?.isConnected
-                && (type === 'file' ? state.archiveSelectedFileId === id : state.archiveSelectedFolderItemId === id))
-                next.focus({ preventScroll: true });
-        });
+        const key = archiveKeyboardItem(item);
+        return key.type === type && key.id === id;
     });
+    if (!target) return;
+    resetArchiveFolderRowClick();
+    archiveLastFileRowClick = { fileId: null, at: 0 };
+    if (target.matches('[data-archive-mobile-file], [data-archive-mobile-folder]'))
+    {
+        state.archiveSelectedFileIds = type === 'file' ? [id] : [];
+        state.archiveSelectedFolderIds = type === 'folder' ? [id] : [];
+        state.archiveSelectedFileId = type === 'file' ? id : null;
+        state.archiveSelectedFolderItemId = type === 'folder' ? id : null;
+        state.archiveInspectorCollapsed = false;
+        archiveSelectionAnchor = type + ':' + id;
+        renderArchiveMain();
+    }
+    else
+    {
+        archiveSelectDesktopItem(main.querySelector('.archive-shell'), type, id, { shiftKey: false, ctrlKey: false, metaKey: false });
+    }
+    const next = archiveKeyboardRows(main.querySelector('.archive-shell')).find(item =>
+    {
+        const key = archiveKeyboardItem(item);
+        return key.type === type && key.id === id;
+    });
+    next?.focus({ preventScroll: true });
+    next?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 function handleArchiveFileKeyboard(event)
@@ -126,7 +110,7 @@ function handleArchiveFileKeyboard(event)
         event.preventDefault(); event.stopPropagation();
         const { type, id } = archiveKeyboardItem(item);
         if (type === 'folder') archiveOpenFolder(id);
-        else runAfterArchiveFileEditGuard(() => openArchiveDocumentViewer(id));
+        else openArchiveDocumentViewer(id);
         return;
     }
     const grid = state.archiveFileLayout === 'tiles' && rows[0].matches('.archive-tile');
@@ -440,26 +424,22 @@ function bindArchiveDesktopDragAndLayout(root)
     }
     root.querySelectorAll('.archive-tile-art img').forEach(image => image.addEventListener('error', () => image.remove()));
     root.querySelectorAll('[data-archive-file-layout]').forEach(button => button.addEventListener('click', () => {
-        runAfterArchiveFileEditGuard(() => {
-            resetArchiveFolderRowClick();
-            state.archiveFileLayout = button.dataset.archiveFileLayout;
-            archiveDiagnosticRun('layoutSwitch', renderArchiveMain, 'full');
-            archiveKeyboardReady(true);
-            if (state.archiveFileLayout !== 'images' && state.archiveSelectedFileId)
-                main.querySelector(`[data-archive-file-row="${CSS.escape(state.archiveSelectedFileId)}"]`)?.scrollIntoView({ block: 'nearest' });
-        });
+        resetArchiveFolderRowClick();
+        state.archiveFileLayout = button.dataset.archiveFileLayout;
+        archiveDiagnosticRun('layoutSwitch', renderArchiveMain, 'full');
+        archiveKeyboardReady(true);
+        if (state.archiveFileLayout !== 'images' && state.archiveSelectedFileId)
+            main.querySelector(`[data-archive-file-row="${CSS.escape(state.archiveSelectedFileId)}"]`)?.scrollIntoView({ block: 'nearest' });
     }));
     root.querySelector('[data-archive-layout-select]')?.addEventListener('change', event => {
         const layout = event.currentTarget.value;
         event.currentTarget.value = state.archiveFileLayout;
-        runAfterArchiveFileEditGuard(() => {
-            resetArchiveFolderRowClick();
-            state.archiveFileLayout = layout;
-            archiveDiagnosticRun('layoutSwitch', renderArchiveMain, 'full');
-            archiveKeyboardReady(true);
-            if (layout !== 'images' && state.archiveSelectedFileId)
-                main.querySelector(`[data-archive-file-row="${CSS.escape(state.archiveSelectedFileId)}"]`)?.scrollIntoView({ block: 'nearest' });
-        });
+        resetArchiveFolderRowClick();
+        state.archiveFileLayout = layout;
+        archiveDiagnosticRun('layoutSwitch', renderArchiveMain, 'full');
+        archiveKeyboardReady(true);
+        if (layout !== 'images' && state.archiveSelectedFileId)
+            main.querySelector(`[data-archive-file-row="${CSS.escape(state.archiveSelectedFileId)}"]`)?.scrollIntoView({ block: 'nearest' });
     });
     root.querySelectorAll('[data-archive-column-sort]').forEach(button => button.addEventListener('click', () => {
         const field = button.dataset.archiveColumnSort;
@@ -494,17 +474,15 @@ function bindArchiveDesktopDragAndLayout(root)
             toggleArchiveFileSelection(id);
             return;
         }
-        runAfterArchiveFileEditGuard(() => {
-            state.archiveSelectedFolderItemId = null;
-            state.archiveSelectedFileId = id;
-            state.archiveInspectorCollapsed = false;
-            renderArchiveMain();
-            if (innerWidth <= 900)
-            {
-                main.querySelector(`[data-archive-mobile-file="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
-                openMobileSurface('details');
-            }
-        });
+        state.archiveSelectedFolderItemId = null;
+        state.archiveSelectedFileId = id;
+        state.archiveInspectorCollapsed = false;
+        renderArchiveMain();
+        if (innerWidth <= 900)
+        {
+            main.querySelector(`[data-archive-mobile-file="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+            openMobileSurface('details');
+        }
     }));
     root.querySelectorAll('.archive-mobile-file').forEach(row => {
         let timer;
@@ -685,45 +663,11 @@ function bindArchiveFileEditing(root)
             }
         );
 
-    root
-        .querySelector(
-            '#archiveEditFile'
-        )
-        ?.addEventListener(
-            'click',
-            () => runAfterArchiveFileEditGuard(beginArchiveFileEdit)
-        );
-    root.querySelector('#archiveRenameFile')?.addEventListener('click', () =>
-        runAfterArchiveFileEditGuard(() => beginArchiveFileRename(state.archiveSelectedFileId)));
-    root.querySelector('#archiveSaveFileName')?.addEventListener('click', saveArchiveFileRename);
-    root.querySelector('#archiveCancelFileName')?.addEventListener('click', () =>
-        runAfterArchiveFileEditGuard(() =>
-        {
-            renderArchiveMain();
-            requestAnimationFrame(() => main.querySelector('#archiveRenameFile')?.focus({ preventScroll: true }));
-        }));
-    root.querySelector('#archiveFileNameInput')?.addEventListener('keydown', event =>
-    {
-        if (event.key === 'Enter') { event.preventDefault(); saveArchiveFileRename(); }
-        if (event.key === 'Escape') { event.preventDefault(); root.querySelector('#archiveCancelFileName')?.click(); }
-    });
-    root
-        .querySelector(
-            '#archiveCancelFileEdit'
-        )
-        ?.addEventListener(
-            'click',
-            cancelArchiveFileEdit
-        );
-
-    root
-        .querySelector(
-            '#archiveSaveFileEdit'
-        )
-        ?.addEventListener(
-            'click',
-            saveArchiveFileEdit
-        );
+    // Name and details are edited in one Edit file dialog (#739); each entry point focuses its field.
+    root.querySelector('#archiveEditFile')?.addEventListener('click', event =>
+        openArchiveFileEditModal(state.archiveSelectedFileId, { focus: 'date', returnFocus: event.currentTarget }));
+    root.querySelector('#archiveRenameFile')?.addEventListener('click', event =>
+        openArchiveFileEditModal(state.archiveSelectedFileId, { focus: 'name', returnFocus: event.currentTarget }));
     root.querySelector('[data-archive-add-file-place]')?.addEventListener('click', event =>
         openArchiveFilePlacesModal(event.currentTarget.dataset.archiveAddFilePlace));
     root.querySelector('[data-archive-edit-source-details]')?.addEventListener('click', event =>
@@ -869,19 +813,17 @@ function bindArchiveSearchAndFilters(root)
         const value = event.currentTarget.value;
         const selectionStart = event.currentTarget.selectionStart;
         event.currentTarget.value = state.archiveSearch || '';
-        runAfterArchiveFileEditGuard(() => {
-            // A new search starts in Files only; a search already under way keeps the chosen view (#686).
-            if (!archiveFileFilteringActive()) state.archiveFilterPresentation = 'flat';
-            state.archiveSearch = value;
-            renderArchiveMain();
-            requestAnimationFrame(() =>
-            {
-                const input = main.querySelector('[data-archive-search]');
-                if (!input) return;
-                input.focus({ preventScroll: true });
-                const position = Math.min(selectionStart ?? value.length, input.value.length);
-                input.setSelectionRange(position, position);
-            });
+        // A new search starts in Files only; a search already under way keeps the chosen view (#686).
+        if (!archiveFileFilteringActive()) state.archiveFilterPresentation = 'flat';
+        state.archiveSearch = value;
+        renderArchiveMain();
+        requestAnimationFrame(() =>
+        {
+            const input = main.querySelector('[data-archive-search]');
+            if (!input) return;
+            input.focus({ preventScroll: true });
+            const position = Math.min(selectionStart ?? value.length, input.value.length);
+            input.setSelectionRange(position, position);
         });
     });
     root.querySelector('[data-archive-mobile-search-open]')?.addEventListener('click', () =>
@@ -936,7 +878,6 @@ function bindArchiveSearchAndFilters(root)
             direction
         }) =>
         {
-            runAfterArchiveFileEditGuard(() => {
             if (sortingSources)
             {
                 state.archiveSourceSort =
@@ -957,13 +898,12 @@ function bindArchiveSearchAndFilters(root)
             }
 
             renderArchiveMain();
-            });
         }
     });
     root.querySelector('#archiveFilterButton') ?.addEventListener('click', event =>
     {
         const anchor = event.currentTarget;
-        runAfterArchiveFileEditGuard(() => openArchiveFilterPopover(anchor));
+        openArchiveFilterPopover(anchor);
     });
 }
 
@@ -991,7 +931,6 @@ function bindArchiveFilterChipsAndNavigation(root)
                         return;
                     }
 
-                    runAfterArchiveFileEditGuard(() => {
                     state.archiveFilterPresentation =
                         presentation;
 
@@ -1021,7 +960,6 @@ function bindArchiveFilterChipsAndNavigation(root)
                         [];
 
                     renderArchive();
-                    });
                 }
             );
         });
@@ -1029,7 +967,7 @@ function bindArchiveFilterChipsAndNavigation(root)
     {
         button.addEventListener('click', () =>
         {
-            runAfterArchiveFileEditGuard(() => removeArchiveToolbarFilter(button.dataset.archiveRemoveFilter));
+            removeArchiveToolbarFilter(button.dataset.archiveRemoveFilter);
         });
     });
     root
@@ -1038,7 +976,7 @@ function bindArchiveFilterChipsAndNavigation(root)
         )
         ?.addEventListener(
             'click',
-            () => runAfterArchiveFileEditGuard(clearArchiveToolbarFilters)
+            () => clearArchiveToolbarFilters()
         );
     root.querySelectorAll('[data-archive-nav-back]').forEach(button =>
         button.addEventListener('click', archiveNavigateBack));
@@ -1253,20 +1191,15 @@ function bindArchiveBreadcrumbs(root)
             const open =
                 () =>
                 {
-                    runAfterArchiveFileEditGuard(
-                        () =>
-                        {
-                            state.archiveSelectedFolderItemId =
-                                null;
-                            state.archiveSelectedFileId =
-                                row.dataset
-                                    .archiveFileRow;
-                            state.archiveInspectorCollapsed =
-                                false;
+                    state.archiveSelectedFolderItemId =
+                        null;
+                    state.archiveSelectedFileId =
+                        row.dataset
+                            .archiveFileRow;
+                    state.archiveInspectorCollapsed =
+                        false;
 
-                            renderArchiveMain();
-                        }
-                    );
+                    renderArchiveMain();
                 };
 
             row.addEventListener(
@@ -1284,8 +1217,7 @@ function bindArchiveBreadcrumbs(root)
                             if (!event.shiftKey && !event.ctrlKey && !event.metaKey
                                 && archiveFileRowWasDoubleClick(row.dataset.archiveFileRow))
                                 openArchiveDocumentViewer(row.dataset.archiveFileRow);
-                            else runAfterArchiveFileEditGuard(() =>
-                                archiveSelectDesktopItem(root, 'file', row.dataset.archiveFileRow, event));
+                            else archiveSelectDesktopItem(root, 'file', row.dataset.archiveFileRow, event);
                         }
                         else open();
                     }
@@ -1399,8 +1331,7 @@ function bindArchiveRowInteractions(root)
                         return;
                     }
 
-                    runAfterArchiveFileEditGuard(() =>
-                        archiveSelectDesktopItem(root, 'folder', folderId, event));
+                    archiveSelectDesktopItem(root, 'folder', folderId, event);
                 }
             );
 
@@ -1655,15 +1586,10 @@ function bindArchiveRowActions(root)
                             .archiveInspectorCollapse
                 === 'true';
 
-                    runAfterArchiveFileEditGuard(
-                        () =>
-                        {
-                            state.archiveInspectorCollapsed =
-                                collapsed;
+                    state.archiveInspectorCollapsed =
+                        collapsed;
 
-                            renderArchiveMain();
-                        }
-                    );
+                    renderArchiveMain();
                 }
             );
         });
@@ -1835,9 +1761,6 @@ function bindArchiveWorkspaceLifecycle(root)
             }
         }
     );
-    lockArchiveWorkspaceDuringFileEdit(
-        root
-    );
     bindToasts(root);
 }
 
@@ -1860,36 +1783,3 @@ function bindArchiveControls(root = main.querySelector('.archive-shell'))
     bindArchiveWorkspaceLifecycle(root);
 }
 
-function lockArchiveWorkspaceDuringFileEdit(
-    root
-)
-{
-    if (
-        !archiveFileEditIsActive()
-    )
-    {
-        return;
-    }
-
-    root
-        .querySelectorAll(`
-          .archive-main
-          button,
-
-          .archive-main
-          input,
-
-          .archive-main
-          select
-        `)
-        .forEach(control =>
-        {
-            control.disabled =
-                true;
-
-            control.setAttribute(
-                'aria-disabled',
-                'true'
-            );
-        });
-}

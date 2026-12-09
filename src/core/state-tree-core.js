@@ -227,9 +227,6 @@ const state = {
     archiveSourceFavouriteOnly: false,
     archiveSourceTargetFilter: null,
     archiveInspectorCollapsed: false,
-    archiveFileEditing: false,
-    archiveFileEditOriginal: null,
-    archiveFileEditDraft: null,
     archiveInspectorSections: {
         details: true,
         sources: false,

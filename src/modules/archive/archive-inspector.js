@@ -258,12 +258,6 @@ function renderArchiveInspectorToolbar()
     const context =
         archiveInspectorToolbarContext();
 
-    const editing =
-        context?.type === 'file'
-        && archiveFileEditIsActive(
-            context.id
-        );
-
     const collapseButton = `
         <button
           class="
@@ -279,21 +273,6 @@ function renderArchiveInspectorToolbar()
           ${icon.doublechevronSidebar}
         </button>
       `;
-
-    if (editing)
-    {
-        return `
-          <div
-            class="
-              archive-inspector-toolbar
-            "
-            role="toolbar"
-            aria-label="${escapeHtml(archiveText('inspector.editFile'))}">
-
-            ${collapseButton}
-          </div>
-        `;
-    }
 
     return `
         <div
@@ -600,8 +579,7 @@ function renderArchiveFileOpenAction(
 }
 
 function renderArchiveFileIdentity(
-    file,
-    editing
+    file
 )
 {
     const summary =
@@ -622,29 +600,19 @@ function renderArchiveFileIdentity(
             archive-file-identity
           ">
 
-          ${state.archiveFileNameEditingId === file.id ? `
-            <div class="inspector-name-editor">
-              <input id="archiveFileNameInput" maxlength="220" aria-label="${escapeHtml(archiveText('details.fileName'))}" value="${escapeHtml(file.name || '')}">
-              <div class="inspector-name-editor-footer">${summaryHtml}<div class="inspector-name-editor-actions">
-                <button class="inspector-name-edit-button inspector-name-save" type="button" id="archiveSaveFileName" aria-label="${escapeHtml(i18nT('common:actions.save'))}" title="${escapeHtml(i18nT('common:actions.save'))}">${icon.check}<span>${escapeHtml(i18nT('common:actions.save'))}</span></button>
-                <button class="inspector-name-edit-button inspector-name-cancel" type="button" id="archiveCancelFileName" aria-label="${escapeHtml(i18nT('common:actions.cancel'))}" title="${escapeHtml(i18nT('common:actions.cancel'))}">${icon.close}<span>${escapeHtml(i18nT('common:actions.cancel'))}</span></button>
-              </div>
-              </div>
-            </div>` : `
-            <div class="inspector-name-heading"><h2 title="${escapeHtml(file.name || archiveText('files.untitled'))}" data-user-content>${escapeHtml(file.name || archiveText('files.untitled'))}</h2><button class="inspector-name-command" type="button" id="archiveRenameFile" aria-label="${escapeHtml(archiveText('actions.renameFile'))}" title="${escapeHtml(archiveText('actions.renameFile'))}">${icon.edit}</button></div>${summaryHtml}`}
+          <div class="inspector-name-heading"><h2 title="${escapeHtml(file.name || archiveText('files.untitled'))}" data-user-content>${escapeHtml(file.name || archiveText('files.untitled'))}</h2><button class="inspector-name-command" type="button" id="archiveRenameFile" aria-label="${escapeHtml(archiveText('actions.renameFile'))}" title="${escapeHtml(archiveText('actions.renameFile'))}">${icon.edit}</button></div>${summaryHtml}
         </div>
       `;
 }
 
 function renderArchiveFileHero(
-    file,
-    editing
+    file
 )
 {
     const imageView = state.archiveFileLayout === 'images' && state.archiveView !== 'sources';
     const preview = imageView ? '' : renderArchivePreview(file);
     const openAction = imageView ? '' : renderArchiveFileOpenAction(file);
-    const identity = renderArchiveFileIdentity(file, editing);
+    const identity = renderArchiveFileIdentity(file);
     return `
         <div
           class="
@@ -656,66 +624,9 @@ function renderArchiveFileHero(
 }
 
 function renderArchiveFileDetails(
-    file,
-    editing
+    file
 )
 {
-    if (editing)
-    {
-        const draft =
-            state.archiveFileEditDraft
-          || archiveFileEditDraftFromFile(
-              file
-          );
-
-        return `
-          <div
-            class="
-              archive-file-form-grid
-            ">
-            ${renderGenealogyDateField(
-                'archiveFileDocumentDate',
-                archiveText('details.date'),
-                draft.documentDate,
-                {
-                    inputId:
-                  'archiveFileDocumentDateInput',
-
-                    typeId:
-                  'archiveFileDocumentDateType',
-
-                    defaultDateType:
-                  'Exact date',
-
-                    className:
-                  'genealogy-date-inline-range'
-                }
-            )}
-
-            <div
-              class="
-                archive-file-field
-              ">
-
-              <label
-                for="archiveFileDescription">
-
-                ${escapeHtml(archiveText('details.details'))}
-              </label>
-
-              <textarea
-                id="archiveFileDescription"
-                maxlength="1200"
-                placeholder="${escapeHtml(archiveText('details.addDetails'))}">${escapeHtml(
-                    draft.description
-                  || ''
-                )}</textarea>
-            </div>
-            <div class="details-edit-actions"><button class="button secondary" type="button" id="archiveCancelFileEdit">${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button primary" type="button" id="archiveSaveFileEdit">${escapeHtml(archiveText('details.saveChanges'))}</button></div>
-          </div>
-        `;
-    }
-
     const dateLabel =
         formatGenealogyDateLabel(
             archiveDocumentDateModel(
@@ -933,8 +844,7 @@ function renderArchiveFileConnectionRow({
 }
 
 function renderArchiveFilePeople(
-    file,
-    readOnly
+    file
 )
 {
     const people =
@@ -978,8 +888,7 @@ function renderArchiveFilePeople(
                           element:
                         'span'
                       }
-                  ),
-                        readOnly
+                  )
                     })
                 )
                 .join('')}
@@ -987,7 +896,7 @@ function renderArchiveFilePeople(
       `;
 }
 
-function renderArchiveFilePlaces(file, readOnly)
+function renderArchiveFilePlaces(file)
 {
     const places = archiveFilePlaceIds(file)
         .map(id => getPlace(id))
@@ -1000,11 +909,11 @@ function renderArchiveFilePlaces(file, readOnly)
         const name = placePrimaryName(display) || display.name || archiveText('connections.unnamedPlace');
         const location = placeSecondaryName(display) || archiveText('connections.noBroaderPlace');
         return `<div class="relation-row notes-place-item">
-          ${readOnly ? `<div class="relation-row-main notes-place-main">` : `<button class="relation-row-main notes-place-main" type="button" data-archive-open-connection="place" data-archive-connection-id="${escapeHtml(place.id)}" aria-label="${escapeHtml(archiveText('connections.openPlaceNamed', { name }))}">`}
+          <button class="relation-row-main notes-place-main" type="button" data-archive-open-connection="place" data-archive-connection-id="${escapeHtml(place.id)}" aria-label="${escapeHtml(archiveText('connections.openPlaceNamed', { name }))}">
             <span class="notes-place-icon" aria-hidden="true">${icon.mapPin}</span>
             <span class="notes-place-copy"><strong data-user-content>${escapeHtml(name)}</strong><span class="notes-place-secondary">${escapeHtml(location)}</span></span>
-          ${readOnly ? '</div>' : '</button>'}
-          ${readOnly ? '' : `<div class="relation-actions"><button class="relation-action-button" type="button" data-archive-unlink-owner-type="file" data-archive-unlink-owner-id="${escapeHtml(file.id)}" data-archive-unlink-type="place" data-archive-unlink-id="${escapeHtml(place.id)}" aria-label="${escapeHtml(archiveText('connections.unlinkNamed', { name }))}" title="${escapeHtml(archiveText('connections.unlink'))}">${icon.unlink}</button></div>`}
+          </button>
+          <div class="relation-actions"><button class="relation-action-button" type="button" data-archive-unlink-owner-type="file" data-archive-unlink-owner-id="${escapeHtml(file.id)}" data-archive-unlink-type="place" data-archive-unlink-id="${escapeHtml(place.id)}" aria-label="${escapeHtml(archiveText('connections.unlinkNamed', { name }))}" title="${escapeHtml(archiveText('connections.unlink'))}">${icon.unlink}</button></div>
         </div>`;
       }).join('')}
     </div>`;
@@ -1034,8 +943,7 @@ function archiveFileEventRecords(
 }
 
 function renderArchiveFileEvents(
-    file,
-    readOnly
+    file
 )
 {
     const events =
@@ -1085,7 +993,6 @@ function renderArchiveFileEvents(
                         removeContextLabel:
                   'file',
 
-                        readOnly
                     })
                 )
                 .join('')}
@@ -1109,7 +1016,7 @@ function archiveFileNoteRecords(
         .filter(Boolean);
 }
 
-function renderArchiveFileNotes(file, readOnly)
+function renderArchiveFileNotes(file)
 {
     const notes = archiveFileNoteRecords(file);
 
@@ -1136,8 +1043,7 @@ function renderArchiveFileNotes(file, readOnly)
             data-archive-unlink-id="${escapeHtml(note.id)}"
           `,
 
-            removeContextLabel: 'file',
-            readOnly
+            removeContextLabel: 'file'
         })
     ).join('');
 
@@ -1155,8 +1061,7 @@ function renderArchiveFileNotes(file, readOnly)
 }
 
 function renderArchiveFileSources(
-    file,
-    readOnly
+    file
 )
 {
     return renderConnectedSourceList({
@@ -1175,7 +1080,6 @@ function renderArchiveFileSources(
         emptyText:
           archiveText('fileSections.noSources'),
 
-        readOnly
     });
 }
 
@@ -2138,20 +2042,6 @@ function renderArchiveFileInspector(
     file
 )
 {
-    if (
-        state.archiveFileEditing
-        && state.archiveFileEditDraft
-            ?.fileId !== file.id
-    )
-    {
-        resetArchiveFileEditState();
-    }
-
-    const editing =
-        archiveFileEditIsActive(
-            file.id
-        );
-
     const peopleCount =
         (
             file.linkedPersonIds
@@ -2181,18 +2071,16 @@ function renderArchiveFileInspector(
 
     const content = `
         ${renderArchiveFileHero(
-            file,
-            editing
+            file
         )}
 
         ${renderArchiveFileSection(
             'details',
             archiveText('details.details'),
             renderArchiveFileDetails(
-                file,
-                editing
+                file
             ),
-            editing ? '' : `<button class="panel-action" type="button" id="archiveEditFile">${renderPanelButtonLabel(icon.edit, archiveText('actions.edit'))}</button>`
+            `<button class="panel-action" type="button" id="archiveEditFile">${renderPanelButtonLabel(icon.edit, archiveText('actions.edit'))}</button>`
         )}
 
         <div data-archive-file-connections>
@@ -2200,13 +2088,11 @@ function renderArchiveFileInspector(
             'people',
             archiveEntityText('person', 'title'),
             renderArchiveFilePeople(
-                file,
-                editing
+                file
             ),
             renderArchiveFileSectionAction(
                 'person',
-                archiveText('fileSections.tagPerson'),
-                editing
+                archiveText('fileSections.tagPerson')
             ),
             archiveEntityText('person', 'count', { count: peopleCount })
         )}
@@ -2215,13 +2101,11 @@ function renderArchiveFileInspector(
             'events',
             archiveEntityText('event', 'title'),
             renderArchiveFileEvents(
-                file,
-                editing
+                file
             ),
             renderArchiveFileSectionAction(
                 'event',
-                archiveText('fileSections.addEvent'),
-                editing
+                archiveText('fileSections.addEvent')
             ),
             archiveEntityText('event', 'count', { count: eventCount })
         )}
@@ -2230,13 +2114,11 @@ function renderArchiveFileInspector(
             'notes',
             archiveEntityText('note', 'title'),
             renderArchiveFileNotes(
-                file,
-                editing
+                file
             ),
             renderArchiveFileSectionAction(
                 'note',
-                archiveText('fileSections.addNote'),
-                editing
+                archiveText('fileSections.addNote')
             ),
             archiveEntityText('note', 'count', { count: noteCount })
         )}
@@ -2245,13 +2127,11 @@ function renderArchiveFileInspector(
             'sources',
             archiveEntityText('source', 'title'),
             renderArchiveFileSources(
-                file,
-                editing
+                file
             ),
             renderArchiveFileSectionAction(
                 'source',
-                archiveText('fileSections.addSource'),
-                editing
+                archiveText('fileSections.addSource')
             ),
             archiveEntityText('source', 'count', { count: sourceCount })
         )}
@@ -2259,8 +2139,8 @@ function renderArchiveFileInspector(
         ${renderArchiveFileSection(
             'places',
             archiveEntityText('place', 'title'),
-            renderArchiveFilePlaces(file, editing),
-            editing ? '' : `<button class="panel-action" type="button" data-archive-add-file-place="${escapeHtml(file.id)}">${renderPanelButtonLabel(icon.plus, archiveEntityText('place', 'add'))}</button>`,
+            renderArchiveFilePlaces(file),
+            `<button class="panel-action" type="button" data-archive-add-file-place="${escapeHtml(file.id)}">${renderPanelButtonLabel(icon.plus, archiveEntityText('place', 'add'))}</button>`,
             archiveEntityText('place', 'count', { count: placeCount })
         )}
         </div>
@@ -2280,11 +2160,6 @@ function renderArchiveFileInspector(
 
         bodyClass:
           'archive-file-inspector-content',
-
-        className:
-          editing
-              ? 'is-editing'
-              : '',
 
         content
     });

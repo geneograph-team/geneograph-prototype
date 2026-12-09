@@ -892,41 +892,27 @@ function archiveNavigateToLocation(
     options = {}
 )
 {
-    runAfterArchiveFileEditGuard(
-        () =>
-        {
-            const navigate = () => archiveNavigateToLocationCommit(location, options);
-            if (typeof archiveDiagnosticRun === 'function') archiveDiagnosticRun('folderNavigation', navigate, 'full');
-            else navigate();
-        }
-    );
+    const navigate = () => archiveNavigateToLocationCommit(location, options);
+    if (typeof archiveDiagnosticRun === 'function') archiveDiagnosticRun('folderNavigation', navigate, 'full');
+    else navigate();
 }
 
 function archiveNavigateBack()
 {
-    runAfterArchiveFileEditGuard(() =>
-    {
-        if (typeof archiveDiagnosticRun === 'function') archiveDiagnosticRun('folderNavigation', archiveNavigateBackCommit, 'full');
-        else archiveNavigateBackCommit();
-    });
+    if (typeof archiveDiagnosticRun === 'function') archiveDiagnosticRun('folderNavigation', archiveNavigateBackCommit, 'full');
+    else archiveNavigateBackCommit();
 }
 
 function archiveNavigateForward()
 {
-    runAfterArchiveFileEditGuard(() =>
-    {
-        if (typeof archiveDiagnosticRun === 'function') archiveDiagnosticRun('folderNavigation', archiveNavigateForwardCommit, 'full');
-        else archiveNavigateForwardCommit();
-    });
+    if (typeof archiveDiagnosticRun === 'function') archiveDiagnosticRun('folderNavigation', archiveNavigateForwardCommit, 'full');
+    else archiveNavigateForwardCommit();
 }
 
 function archiveNavigateUp()
 {
-    runAfterArchiveFileEditGuard(() =>
-    {
-        if (typeof archiveDiagnosticRun === 'function') archiveDiagnosticRun('folderNavigation', archiveNavigateUpCommit, 'full');
-        else archiveNavigateUpCommit();
-    });
+    if (typeof archiveDiagnosticRun === 'function') archiveDiagnosticRun('folderNavigation', archiveNavigateUpCommit, 'full');
+    else archiveNavigateUpCommit();
 }
 
 function selectArchiveFolderItem(
@@ -943,25 +929,11 @@ function selectArchiveFolderItem(
         return;
     }
 
-    runAfterArchiveFileEditGuard(
-        () =>
-        {
-            state.archiveSelectedFolderItemId =
-                folder.id;
-
-            /*
-            File and folder detail selection are
-            mutually exclusive.
-          */
-            state.archiveSelectedFileId =
-                null;
-
-            state.archiveInspectorCollapsed =
-                false;
-
-            renderArchiveMain();
-        }
-    );
+    // File and folder detail selection are mutually exclusive.
+    state.archiveSelectedFolderItemId = folder.id;
+    state.archiveSelectedFileId = null;
+    state.archiveInspectorCollapsed = false;
+    renderArchiveMain();
 }
 
 function archiveOpenFolder(

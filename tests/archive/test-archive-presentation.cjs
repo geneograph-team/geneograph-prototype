@@ -16,7 +16,7 @@ const state = {
     archiveSelectedFileIds: [], archiveSelectedFolderIds: [], archiveSelectedFileId: null,
     archiveSelectedFolderItemId: 'f', archiveInspectorCollapsed: false
 };
-let full = 0, binds = 0, focused, editing = false, navigation = 0;
+let full = 0, binds = 0, focused, navigation = 0;
 const traces = [];
 const node = (id, type) => {
     const classes = new Set();
@@ -56,7 +56,6 @@ const context = vm.createContext({
     state, innerWidth: 1280, CSS: { escape: value => String(value) },
     main: { querySelector: selector => selector === '.archive-shell' ? root : root.querySelector(selector), contains: () => false },
     document: { activeElement: null }, archiveDragItem: null,
-    archiveFileEditIsActive: () => editing,
     archiveFileById: id => files.find(file => file.id === id),
     appPerf: { currentDetailed: () => null },
     archiveDiagnosticContext: (_trace, kind) => traces.push(kind),
@@ -142,18 +141,8 @@ assert.equal(full, 3, 'breakpoint changes the mounted list');
 page.dataset.archiveFilesPresentation = 'mobile';
 run('archiveRefreshResponsiveFiles()');
 assert.equal(full, 3);
-editing = true;
-markup = run('renderArchiveFilesViewWithDiagnosticsBody()');
-assert.ok(markup.includes('MOBILE_ROWS') && markup.includes('DESKTOP_TABLE'));
-page.dataset.archiveFilesPresentation = 'both';
-run('archiveRefreshResponsiveFiles()');
-assert.equal(full, 3, 'active editor keeps its existing DOM on resize');
-editing = false;
-state.archiveFileNameEditingId = 'b';
-assert.equal(run('archiveFilesPresentation()'), 'both');
-state.archiveFileNameEditingId = null;
 state.archiveFileLayout = 'images';
 assert.ok(run('renderArchiveFilesViewWithDiagnosticsBody()').includes('VIEWER'));
 run('archiveRefreshResponsiveFiles()');
 assert.equal(full, 3, 'viewer owns its resize');
-console.log('Archive presentation: first/repeat selection, accessibility state, bulk fallback, active layout and edit-safe breakpoint passed.');
+console.log('Archive presentation: first/repeat selection, accessibility state, bulk fallback and active layout passed.');

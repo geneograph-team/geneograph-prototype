@@ -9,7 +9,7 @@ const end = source.indexOf("document.addEventListener('keydown', handleArchiveFi
 assert.ok(end > 0);
 const state = { activeModule: 'Archive', archiveView: 'files', archiveFileLayout: 'details',
     archiveSelectedFileId: null, archiveSelectedFolderItemId: null };
-let modalOpen = false, menuOpen = false, editing = false, guardAction = null, full = 0;
+let modalOpen = false, menuOpen = false;
 let preview, folder, imageNavigation, focused;
 const node = (type, id, x = 0, y = 0) => ({
     dataset: type === 'folder' ? { archiveFolderRow: id } : type === 'file' ? { archiveFileRow: id } : {},
@@ -39,14 +39,13 @@ const document = { body, documentElement: node('html'), activeElement: body,
 const archiveImageView = { host: stage, files: rows.slice(1), index: 1 };
 const context = vm.createContext({
     state, main, document, mobileSurface: null, modalBackdrop: { classList: { contains: () => modalOpen } },
-    currentProjectId: () => 'p', archiveFileEditIsActive: () => editing,
-    runAfterArchiveFileEditGuard(fn) { if (editing) guardAction = fn; else fn(); },
+    currentProjectId: () => 'p',
     resetArchiveFolderRowClick() {}, archiveLastFileRowClick: null,
     archiveSelectDesktopItem(_root, type, id) {
         state.archiveSelectedFileId = type === 'file' ? id : null;
         state.archiveSelectedFolderItemId = type === 'folder' ? id : null;
     },
-    renderArchiveMain() { full++; }, archiveOpenFolder(id) { folder = id; },
+    renderArchiveMain() {}, archiveOpenFolder(id) { folder = id; },
     openArchiveDocumentViewer(id) { preview = id; },
     archiveImageView, archiveImageNavigate(index, focusStrip, focusStage) {
         imageNavigation = [index, focusStrip, focusStage];
@@ -83,14 +82,8 @@ assert.equal(key(focused, 'ArrowUp', { altKey: true }), false);
 assert.equal(key(focused, 'ArrowUp', { shiftKey: true }), false);
 modalOpen = true; assert.equal(key(focused, 'ArrowUp'), false); modalOpen = false;
 menuOpen = true; assert.equal(key(focused, 'ArrowUp'), false); menuOpen = false;
-editing = true;
 key(focused, 'ArrowUp');
-assert.equal(state.archiveSelectedFileId, 'b');
-assert.ok(guardAction);
-editing = false;
-guardAction();
 assert.equal(state.archiveSelectedFileId, 'a');
-assert.equal(full, 1);
 state.archiveFileLayout = 'tiles';
 document.activeElement = layout;
 ready(true);
