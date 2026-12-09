@@ -17,14 +17,32 @@ The prototype SHALL read UTF-8 GEDCOM 5.5.1 locally and import all supported peo
 - **AND** the detached draft validates and regenerates timeline events before commit
 - **AND** Family Tree opens for the new project and the overview offers the import report
 
-### Requirement: Preserve supported family and date semantics
+### Requirement: Preserve distinct GEDCOM families
 
-Distinct FAM records SHALL keep distinct identities. One-parent families and multiple memberships SHALL remain separate. Explicit marriage, divorce, engagement and supported parentage (including parent-specific `FAM/CHIL` `_FREL` and `_MREL` qualifiers anchored to explicit `HUSB` / `WIFE` roles) SHALL be preserved. Unspecified parentage SHALL default to Biological. Explicit unsupported, conflicting or role-unlinked parentage qualifiers and missing events SHALL remain unasserted and disclose accurate `{items} left unasserted` reporting without claiming unrelated co-parents. Qualified and bounded dates SHALL use canonical date fields, with unsupported date text retained and disclosed.
+Distinct FAM records SHALL keep distinct identities. One-parent families and multiple memberships SHALL remain separate. Explicit marriage, divorce and engagement events SHALL be preserved.
 
-#### Scenario: Import multiple families and qualified dates
+#### Scenario: Import multiple families
 
-- **WHEN** a supported file contains separate FAM records, uncertain dates, or parent-specific `_FREL`/`_MREL` qualifiers
-- **THEN** the importer retains family identity, parent-specific parentage and supported date precision without inventing unspecified events or overwriting conflicts
+- **WHEN** a supported file contains separate FAM records, including one-parent families and people with several family memberships
+- **THEN** the importer retains each family's identity and explicit events without inventing unspecified events
+
+### Requirement: Preserve supported GEDCOM parentage
+
+Supported parentage, including parent-specific `FAM/CHIL` `_FREL` and `_MREL` qualifiers anchored to explicit `HUSB` / `WIFE` roles, SHALL be preserved. Unspecified parentage SHALL default to Biological. Explicit unsupported, conflicting or role-unlinked parentage qualifiers and missing events SHALL remain unasserted and disclose accurate `{items} left unasserted` reporting without claiming unrelated co-parents.
+
+#### Scenario: Import qualified parentage
+
+- **WHEN** a supported file contains parent-specific `_FREL`/`_MREL` qualifiers
+- **THEN** the importer retains parent-specific parentage without overwriting conflicts
+
+### Requirement: Preserve supported GEDCOM date semantics
+
+Qualified and bounded dates SHALL use canonical date fields, with unsupported date text retained and disclosed.
+
+#### Scenario: Import qualified dates
+
+- **WHEN** a supported file contains uncertain, qualified or bounded dates
+- **THEN** the importer keeps supported date precision in canonical date fields and retains and discloses unsupported date text
 
 ### Requirement: Fail without partial imports
 

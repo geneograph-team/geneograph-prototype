@@ -45,7 +45,7 @@ Family Tree SHALL retain its D3 camera, keyed DOM/SVG/CSS presentation, the seve
 
 ### Requirement: Geneograph presentation with native editing and accelerated drawing
 
-Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometry and interactions, enforcing the locally pinned PixiJS WebGL2 backend as the unified interactive viewport scene pipeline (without silent WebGPU or Canvas2D fallback) with transient native DOM/SVG overlays for active/pinned controls, keyboard access, inline editing, crop, and status banners. Compatible retained GPU media textures, portrait leases/thumbnail caches, and ready rich-text textures SHALL survive same-board scene remounts (such as Undo/Redo) while releasing cleanly on board switch or disposal. The retired legacy interactive HTML/SVG viewport renderer and temporary Canvas2D viewport painter SHALL NOT run as interactive viewport pipelines. Canvas used for hit testing, media or PNG export is outside that retirement.
+Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometry and interactions, enforcing the locally pinned PixiJS WebGL2 backend as the unified interactive viewport scene pipeline (without silent WebGPU or Canvas2D fallback) with transient native DOM/SVG overlays for active/pinned controls, keyboard access, inline editing, crop, and status banners.
 
 #### Scenario: A board scene changes representation while zooming or editing
 
@@ -56,13 +56,6 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 - **AND** it SHALL present compatible current geometry without duplicate base representations or gaps, preserving supported ordering and pinned native editing, focus and drag controls
 - **AND** active inline editors, formatted rich content awaiting initial raster readiness, crop controls, pinned selection/drag handles, and `.geneo-scene-keyboard-proxy` SHALL remain native overlays while plain text blocks, failed rich-text fallbacks, and unavailable-image placeholders render inside Pixi without permanent passive HTML fallback; when the unscaled `.geneo-board-space` PixiJS canvas is active, panel backgrounds/borders SHALL render in a PixiJS `panelsLayer` beneath `edgesLayer` and `cardsLayer` with DOM panels switched to transparent underlay fills (keeping title pills, selection shadows, handles, and CSS fallback intact)
 - **AND** PixiJS drawing SHALL be driven by the owning scene pass, not an independent continuous animation loop; resident objects SHALL retain compatible Pixi views through semantic detail changes without passive HTML card mounts
-
-#### Scenario: Media changes or a same-board scene is remounted
-
-- **WHEN** a portrait, board image or rich-text resource changes or Undo/Redo remounts the same board
-- **THEN** compatible ready textures, derivative leases and rich-text snapshots SHALL remain available without unnecessary re-preparation
-- **AND** image and portrait compatibility SHALL include resolved source identity, source revision, intrinsic dimensions, complete normalized crop or resolved region geometry, and relevant aspect/tier; removed sources SHALL clear obsolete textures and failed images SHALL present an in-canvas unavailable state
-- **AND** pending work SHALL publish readiness and request frames only through its compatible live scene owner; replacement, deletion, board switch and disposal SHALL invalidate obsolete work and release unclaimed resources
 
 #### Scenario: Publish an anchored zoom with native scrolling
 
@@ -79,14 +72,6 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 - **AND** a modified empty-canvas click SHALL preserve selection, and cancelling a marquee SHALL restore its initial selection
 - **AND** the temporary tool SHALL be resolved before native or accelerated hit dispatch, return to Pan when released, and modified selection SHALL NOT begin object, crop or connector-route editing
 
-#### Scenario: Accelerated rendering is unavailable
-
-- **WHEN** PixiJS WebGL2 is unavailable, blocked, fails initialization, resolves a non-WebGL2 backend, throws during frame rendering, or loses its WebGL context
-- **THEN** the board SHALL enforce WebGL2-only initialization and display localized graphics availability status feedback without silently switching to WebGPU/Canvas2D or mounting legacy passive full-viewport HTML/SVG fallback cards or connectors
-- **AND** localized unavailable/interrupted graphics status SHALL be visible in the non-scrolling viewport, announced politely and removed on recovery; the project shell and other modules SHALL remain usable
-- **AND** the backend SHALL support context recovery and request presentation through the live scene owner
-- **AND** the board SHALL preserve pinned active controls, editing actions, project data, and whole-board visual export independently of the accelerated viewport
-
 #### Scenario: A user exports a board image
 
 - **WHEN** a user opens Board image export
@@ -95,12 +80,35 @@ Geneograph SHALL retain native scroll, cursor-anchored zoom, board-owned geometr
 - **AND** PNG settings SHALL automatically choose a safe bounded resolution (recommending SVG when a large board requires significant downscaling) and show labeled, locale-formatted planned pixel dimensions before export
 - **AND** SVG SHALL render standalone vector geometry and text where supported (using direct-model serialization for large boards) and embed raster photos and complex rich-text captures directly in the file
 
+### Requirement: Geneograph retains compatible board media across remounts
+
+Compatible retained GPU media textures, portrait leases/thumbnail caches, and ready rich-text textures SHALL survive same-board scene remounts (such as Undo/Redo) while releasing cleanly on board switch or disposal.
+
+#### Scenario: Media changes or a same-board scene is remounted
+
+- **WHEN** a portrait, board image or rich-text resource changes or Undo/Redo remounts the same board
+- **THEN** compatible ready textures, derivative leases and rich-text snapshots SHALL remain available without unnecessary re-preparation
+- **AND** image and portrait compatibility SHALL include resolved source identity, source revision, intrinsic dimensions, complete normalized crop or resolved region geometry, and relevant aspect/tier; removed sources SHALL clear obsolete textures and failed images SHALL present an in-canvas unavailable state
+- **AND** pending work SHALL publish readiness and request frames only through its compatible live scene owner; replacement, deletion, board switch and disposal SHALL invalidate obsolete work and release unclaimed resources
+
 #### Scenario: The board scene is disposed
 
 - **WHEN** the board scene is replaced or the editor exits
 - **THEN** the scene adapter SHALL cancel obsolete visibility and zoom work, detach listeners and release active card views
 - **AND** the persistent accelerated backend SHALL hide its canvas and reuse only compatible presentation resources, with explicit teardown available
 - **AND** the retained backend SHALL NOT become an independent canonical model or solver
+
+### Requirement: Geneograph has one accelerated interactive viewport pipeline
+
+The retired legacy interactive HTML/SVG viewport renderer and temporary Canvas2D viewport painter SHALL NOT run as interactive viewport pipelines. Canvas used for hit testing, media or PNG export is outside that retirement.
+
+#### Scenario: Accelerated rendering is unavailable
+
+- **WHEN** PixiJS WebGL2 is unavailable, blocked, fails initialization, resolves a non-WebGL2 backend, throws during frame rendering, or loses its WebGL context
+- **THEN** the board SHALL enforce WebGL2-only initialization and display localized graphics availability status feedback without silently switching to WebGPU/Canvas2D or mounting legacy passive full-viewport HTML/SVG fallback cards or connectors
+- **AND** localized unavailable/interrupted graphics status SHALL be visible in the non-scrolling viewport, announced politely and removed on recovery; the project shell and other modules SHALL remain usable
+- **AND** the backend SHALL support context recovery and request presentation through the live scene owner
+- **AND** the board SHALL preserve pinned active controls, editing actions, project data, and whole-board visual export independently of the accelerated viewport
 
 ### Requirement: Geneograph semantic zoom follows projected object size
 
