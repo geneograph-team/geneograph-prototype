@@ -190,9 +190,7 @@
     },
     "active": "Active note filters",
     "removeNamed": "Remove {{label}} filter",
-    "popoverHint": "Narrow the current Notes view.",
-    "reset": "Reset",
-    "apply": "Apply filters"
+    "popoverHint": "Narrow the current Notes view."
   },
   "browser": {
     "label": "Notes browser",

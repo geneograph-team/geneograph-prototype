@@ -534,7 +534,9 @@
     "optionsAvailable_other": "{{count}} варианта",
     "removeValue": "Удалить: {{label}}",
     "optionsAvailable_few": "{{count}} варианта",
-    "optionsAvailable_many": "{{count}} вариантов"
+    "optionsAvailable_many": "{{count}} вариантов",
+    "resetFilters": "Сбросить фильтры",
+    "applyFilters": "Применить фильтры"
   },
   "sort": {
     "toggleSection": "Свернуть или развернуть раздел",

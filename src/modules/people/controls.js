@@ -264,7 +264,7 @@ function bindPeopleToolbarControls(root = main)
         }
     });
     root.querySelector('#peopleColumnsButton')?.addEventListener('click', openPeopleColumnsModal);
-    root.querySelector('#peopleFilterButton')?.addEventListener('click', event => openPeopleFilterPopover(event.currentTarget));
+    root.querySelector('#peopleFilterButton')?.addEventListener('click', event => openPeopleFilterModal(event.currentTarget));
     root.querySelector('#peopleClearFilters')?.addEventListener('click', clearPeopleFilters);
     root.querySelector('#peopleSaveView')?.addEventListener('click', openSavePeopleViewModal);
     root.querySelectorAll('[data-people-remove-filter]').forEach(button =>

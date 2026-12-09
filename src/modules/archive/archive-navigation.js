@@ -232,11 +232,11 @@ const archiveFileFilterSchema =
             'favourites', { checkboxLabel: 'favouritesOnly' }),
         archiveFilterField({
             key: 'personIds', control: 'combobox', multiple: true, layout: 'full',
-            defaultValue: Object.freeze([]), personSearch: true, getOptions: archivePersonFilterOptions
+            defaultValue: Object.freeze([]), personSearch: true, searchOnly: true, getOptions: archivePersonFilterOptions
         }, 'people', { placeholder: 'searchPeople' }),
         archiveFilterField({
             key: 'placeIds', control: 'combobox', multiple: true, layout: 'full',
-            defaultValue: Object.freeze([]), getOptions: archivePlaceFilterOptions
+            defaultValue: Object.freeze([]), searchOnly: true, getOptions: archivePlaceFilterOptions
         }, 'places', { placeholder: 'searchPlaces' }),
         archiveFilterField({
             key: 'documentYears', control: 'year-range', layout: 'full',
@@ -244,7 +244,7 @@ const archiveFileFilterSchema =
         }, 'documentDate'),
         archiveFilterField({
             key: 'sourceId', control: 'combobox', multiple: false, layout: 'full',
-            defaultValue: '', getOptions: connectedSourceFilterOptions
+            defaultValue: '', searchOnly: true, getOptions: connectedSourceFilterOptions
         }, 'source', { placeholder: 'searchSources' })
     ]);
 

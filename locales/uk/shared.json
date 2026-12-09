@@ -72,5 +72,9 @@
     "notAdded_other": "Не вдалося додати {{count}} файлу",
     "couldNotAdd": "Не вдалося додати файли",
     "dismissErrors": "Сховати помилки"
+  },
+  "filters": {
+    "resetFilters": "Скинути фільтри",
+    "applyFilters": "Застосувати фільтри"
   }
 }

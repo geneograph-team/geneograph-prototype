@@ -685,8 +685,10 @@ function bindSharedFilterFields(
             const personTokens = definition.personSearch ? personSearchTokens(query) : null;
             const normalizedQuery = personTokens ? personTokens.join(' ') : normalizeSharedFilterSearch(query);
 
-            // Search-only pickers never build the unfiltered option list.
-            if (definition.searchOnly && !normalizedQuery)
+            // Search-only pickers never build the unfiltered option list. Before typing they
+            // offer only their pinned choices, such as "No people tagged".
+            const pinnedOnly = definition.searchOnly && !normalizedQuery;
+            if (pinnedOnly && !definition.getPinnedOptions)
             {
                 visibleOptions = [];
                 activeIndex = -1;
@@ -697,9 +699,9 @@ function bindSharedFilterFields(
             }
 
             visibleOptions =
-                sharedFilterOptions(
+                (pinnedOnly ? sharedFilterPinnedOptions(definition) : sharedFilterOptions(
                     definition
-                ).filter(option =>
+                )).filter(option =>
                 {
                     if (!normalizedQuery)
                     {
@@ -872,7 +874,8 @@ function bindSharedFilterFields(
 
         const open = () =>
         {
-            if (definition.searchOnly && !normalizeSharedFilterSearch(query))
+            if (definition.searchOnly && !normalizeSharedFilterSearch(query)
+                && !definition.getPinnedOptions)
             {
                 renderOptions();
                 close();
@@ -987,9 +990,14 @@ function bindSharedFilterFields(
 
         renderSelected();
 
+        // Search-only pickers open from a click, typing or the arrow keys, not from focus,
+        // so tabbing through a form never pops a list.
         input.addEventListener(
             'focus',
-            open
+            () =>
+            {
+                if (!definition.searchOnly) open();
+            }
         );
 
         input.addEventListener(
@@ -1045,6 +1053,7 @@ function bindSharedFilterFields(
             {
                 if (definition.searchOnly
                     && !normalizeSharedFilterSearch(query)
+                    && !definition.getPinnedOptions
                     && (event.key === 'ArrowDown' || event.key === 'ArrowUp'))
                 {
                     return;
@@ -1299,7 +1308,7 @@ function bindSharedFilterFields(
 
     const panelBody =
         container.closest(
-            '.shared-filter-panel-body'
+            '.shared-filter-panel-body, .modal-body'
         );
 
     panelBody?.addEventListener(
@@ -1446,51 +1455,66 @@ function bindSharedFilterFields(
     };
 }
 
-function positionSharedFilterPanel(
-    panel,
-    anchor
-)
+// Every module's Filters control is this one modal (#740): the shared fields in a scrolling body
+// and a fixed footer. Nothing changes until Apply; closing discards the draft. applyLabel may
+// preview the result ("Show 12 people") and must return display text.
+function openSharedFilterModal({
+    id,
+    title,
+    intro = '',
+    schema,
+    values,
+    prefix,
+    className = '',
+    anchor = null,
+    applyLabel = () => sharedFilterText('applyFilters'),
+    onApply
+})
 {
-    if (
-        window.innerWidth <= 640
-    )
+    const titleId = `${id}Title`;
+    openModal(`<div class="modal shared-filter-modal ${escapeHtml(className)}" id="${escapeHtml(id)}" role="dialog"
+          aria-modal="true" aria-labelledby="${escapeHtml(titleId)}">
+        <div class="modal-header">
+          <div>
+            <h2 id="${escapeHtml(titleId)}">${escapeHtml(title)}</h2>
+            ${intro ? `<p>${escapeHtml(intro)}</p>` : ''}
+          </div>
+          <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
+        </div>
+        <div class="modal-body shared-filter-modal-body">${renderSharedFilterFields({ schema, values, prefix })}</div>
+        <div class="modal-footer">
+          <button class="button secondary" type="button" data-shared-filter-modal-reset>${escapeHtml(sharedFilterText('resetFilters'))}</button>
+          <button class="button primary" type="button" data-shared-filter-modal-apply>
+            <span aria-live="polite" data-shared-filter-modal-apply-label>${escapeHtml(applyLabel(values))}</span>
+          </button>
+        </div>
+      </div>`);
+    const modal = modalBackdrop.querySelector('.shared-filter-modal');
+    const applyButton = modal.querySelector('[data-shared-filter-modal-apply]');
+    const label = modal.querySelector('[data-shared-filter-modal-apply-label]');
+    let controller = null;
+    const update = next =>
     {
-        panel.classList.add(
-            'is-mobile'
-        );
-    }
-
-    const margin = 12;
-    const gap = 8;
-
-    const anchorRect =
-        anchor.getBoundingClientRect();
-
-    const left =
-        window.innerWidth <= 640
-            ? margin
-            : Math.min(
-                Math.max(
-                    margin,
-                    anchorRect.right - panel.offsetWidth
-                ),
-                window.innerWidth - panel.offsetWidth - margin
-            );
-
-    const below =
-        anchorRect.bottom
-        + gap;
-
-    const spaceBelow = window.innerHeight - margin - below;
-    const spaceAbove = anchorRect.top - gap - margin;
-    const placeBelow = panel.offsetHeight <= spaceBelow || spaceBelow >= spaceAbove;
-    panel.style.maxHeight = `${Math.max(0, placeBelow ? spaceBelow : spaceAbove)}px`;
-    const top = placeBelow ? below : anchorRect.top - gap - panel.offsetHeight;
-
-    panel.style.left =
-        `${left}px`;
-
-    panel.style.top =
-        `${top}px`;
+        label.textContent = applyLabel(next);
+        applyButton.disabled = Boolean(controller?.getErrors().length);
+    };
+    controller = bindSharedFilterFields(modal, { schema, values, prefix, onChange: update });
+    update(controller.getValues());
+    if (anchor) modalReturnFocus = anchor;
+    anchor?.setAttribute('aria-expanded', 'true');
+    modalBackdrop.afterClose = () => anchor?.setAttribute('aria-expanded', 'false');
+    modal.querySelector('[data-shared-filter-modal-reset]').addEventListener('click', () => controller.reset());
+    applyButton.addEventListener('click', () =>
+    {
+        if (controller.getErrors().length)
+        {
+            controller.focusFirstInvalid();
+            return;
+        }
+        const next = controller.getValues();
+        closeModal({ force: true });
+        onApply(next);
+    });
+    requestAnimationFrame(() => modal.querySelector('[data-shared-filter-input], select, input')?.focus({ preventScroll: true }));
+    return { modal, controller };
 }
-

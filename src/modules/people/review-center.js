@@ -1,4 +1,4 @@
-// People Review Center: Master-detail review queue, Filters popover (with Show dismissed),
+// People Review Center: Master-detail review queue, Filters modal (with Show dismissed),
 // warning rule settings modal, side-by-side duplicate comparison, and retained DOM updates.
 
 let peopleReviewUiState = {
@@ -13,26 +13,48 @@ let peopleReviewUiState = {
     pendingFocusId: ''
 };
 
-let activeReviewFilterPopover = null;
+const peopleReviewFilterSchema = Object.freeze([
+    Object.freeze({
+        key: 'severity', control: 'select', defaultValue: 'all',
+        get label() { return peopleText('review.severity'); },
+        options: Object.freeze([
+            Object.freeze({ value: 'all', get label() { return peopleText('review.allSeverities'); } }),
+            Object.freeze({ value: 'contradiction', get label() { return peopleText('review.contradictions'); } }),
+            Object.freeze({ value: 'warning', get label() { return peopleText('review.warnings'); } })
+        ])
+    }),
+    Object.freeze({
+        key: 'showDismissed', control: 'boolean', defaultValue: false,
+        get label() { return peopleText('review.dismissed'); },
+        get checkboxLabel() { return peopleText('review.showDismissed'); }
+    })
+]);
 
-function closePeopleReviewFilterPopover(restoreFocus = false)
+function openReviewFilterModal(anchor)
 {
-    if (!activeReviewFilterPopover) return;
-    const { popover, anchor, cleanup } = activeReviewFilterPopover;
-    activeReviewFilterPopover = null;
-    cleanup?.();
-    popover?.remove();
-    if (anchor?.isConnected)
-    {
-        anchor.setAttribute('aria-expanded', 'false');
-        if (restoreFocus) anchor.focus({ preventScroll: true });
-    }
+    openSharedFilterModal({
+        id: 'peopleReviewFilterModal',
+        title: peopleText('review.filterTitle'),
+        intro: peopleText('review.filterDesc'),
+        schema: peopleReviewFilterSchema,
+        values: { severity: peopleReviewUiState.severity, showDismissed: peopleReviewUiState.showDismissed },
+        prefix: 'people-review-filter',
+        className: 'people-review-filter-modal',
+        anchor,
+        onApply: ({ severity, showDismissed }) =>
+        {
+            peopleReviewUiState.severity = ['contradiction', 'warning'].includes(severity) ? severity : 'all';
+            peopleReviewUiState.showDismissed = Boolean(showDismissed);
+            if (showDismissed && !peopleReviewUiState.groupOpenState.has('__dismissed__'))
+                peopleReviewUiState.groupOpenState.set('__dismissed__', true);
+            renderPeopleReviewCenter();
+        }
+    });
 }
 
 function syncPeopleReviewUiProject(projectId = currentProjectId())
 {
     if (peopleReviewUiState.projectId === projectId) return;
-    closePeopleReviewFilterPopover(false);
     peopleReviewUiState = {
         projectId,
         severity: 'all',
@@ -166,109 +188,6 @@ function openReviewRulesModal(projectId = currentProjectId())
     });
 }
 
-function openReviewFilterPopover(anchor, projectId)
-{
-    if (activeReviewFilterPopover?.anchor === anchor)
-    {
-        closePeopleReviewFilterPopover(true);
-        return;
-    }
-    closePeopleReviewFilterPopover(false);
-    anchor.setAttribute('aria-expanded', 'true');
-
-    const popover = document.createElement('div');
-    popover.className = 'shared-filter-panel people-filter-popover people-review-filter-popover';
-    popover.id = 'peopleReviewFilterPopover';
-    popover.setAttribute('role', 'dialog');
-    popover.setAttribute('aria-label', peopleText('review.filterTitle'));
-    popover.innerHTML = `
-        <div class="shared-filter-panel-header">
-          <div>
-            <h3>${escapeHtml(peopleText('common.filters'))}</h3>
-            <p>${escapeHtml(peopleText('review.filterDesc'))}</p>
-          </div>
-          <button class="control-icon-button shared-filter-panel-close" type="button" aria-label="${escapeHtml(peopleText('common.close'))}" data-review-filter-close>
-            ${icon.close}
-          </button>
-        </div>
-        <div class="people-filter-grid">
-          <label class="app-review-filter-field">
-            <span>${escapeHtml(peopleText('review.severity'))}</span>
-            <select class="select" data-review-filter-severity aria-label="${escapeHtml(peopleText('review.filterBySeverity'))}">
-              <option value="all" ${peopleReviewUiState.severity === 'all' ? 'selected' : ''}>${escapeHtml(peopleText('review.allSeverities'))}</option>
-              <option value="contradiction" ${peopleReviewUiState.severity === 'contradiction' ? 'selected' : ''}>${escapeHtml(peopleText('review.contradictions'))}</option>
-              <option value="warning" ${peopleReviewUiState.severity === 'warning' ? 'selected' : ''}>${escapeHtml(peopleText('review.warnings'))}</option>
-            </select>
-          </label>
-          <label class="app-review-filter-checkbox">
-            <input type="checkbox" data-review-filter-dismissed ${peopleReviewUiState.showDismissed ? 'checked' : ''}>
-            <span>${escapeHtml(peopleText('review.showDismissed'))}</span>
-          </label>
-        </div>
-        <div class="people-filter-footer">
-          <button class="button secondary" type="button" data-review-filter-reset>${escapeHtml(peopleText('common.reset'))}</button>
-          <button class="button primary" type="button" data-review-filter-done>${escapeHtml(peopleText('common.done'))}</button>
-        </div>
-    `;
-    document.body.appendChild(popover);
-
-    const rect = anchor.getBoundingClientRect();
-    const popWidth = Math.min(340, Math.max(0, window.innerWidth - 24));
-    popover.style.position = 'fixed';
-    popover.style.width = `${popWidth}px`;
-    popover.style.maxHeight = `${Math.max(0, window.innerHeight - 24)}px`;
-    popover.style.top = `${Math.max(12, Math.min(rect.bottom + 8, window.innerHeight - popover.offsetHeight - 12))}px`;
-    popover.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - popWidth - 12))}px`;
-
-    const onDocPointer = event =>
-    {
-        if (popover.contains(event.target) || anchor.contains(event.target)) return;
-        closePeopleReviewFilterPopover(false);
-    };
-    const onKeyDown = event =>
-    {
-        if (event.key === 'Escape')
-        {
-            event.preventDefault();
-            closePeopleReviewFilterPopover(true);
-        }
-    };
-    document.addEventListener('pointerdown', onDocPointer, true);
-    document.addEventListener('keydown', onKeyDown, true);
-    activeReviewFilterPopover = {
-        anchor,
-        popover,
-        cleanup()
-        {
-            document.removeEventListener('pointerdown', onDocPointer, true);
-            document.removeEventListener('keydown', onKeyDown, true);
-        }
-    };
-
-    popover.querySelector('[data-review-filter-close]')?.addEventListener('click', () => closePeopleReviewFilterPopover(true));
-    popover.querySelector('[data-review-filter-done]')?.addEventListener('click', () => closePeopleReviewFilterPopover(true));
-    popover.querySelector('[data-review-filter-severity]')?.addEventListener('change', event =>
-    {
-        peopleReviewUiState.severity = ['contradiction', 'warning'].includes(event.target.value) ? event.target.value : 'all';
-        renderPeopleReviewCenter();
-    });
-    popover.querySelector('[data-review-filter-dismissed]')?.addEventListener('change', event =>
-    {
-        peopleReviewUiState.showDismissed = Boolean(event.target.checked);
-        if (peopleReviewUiState.showDismissed && !peopleReviewUiState.groupOpenState.has('__dismissed__'))
-            peopleReviewUiState.groupOpenState.set('__dismissed__', true);
-        renderPeopleReviewCenter();
-    });
-    popover.querySelector('[data-review-filter-reset]')?.addEventListener('click', () =>
-    {
-        peopleReviewUiState.severity = 'all';
-        peopleReviewUiState.showDismissed = false;
-        peopleReviewUiState.ruleId = 'all';
-        closePeopleReviewFilterPopover(true);
-        renderPeopleReviewCenter();
-    });
-}
-
 function reviewPrimaryActionForFinding(finding)
 {
     if (!finding) return null;
@@ -358,7 +277,6 @@ function openReviewPersonActionsMenu(personId, finding, primaryAction, anchor)
         return;
     }
     closeMenu();
-    closePeopleReviewFilterPopover(false);
 
     const person = getPerson(personId);
     if (!person || person.deleted || !anchor) return;
@@ -800,7 +718,7 @@ function renderPeopleReviewCenter(perfTrace = null)
             ${chips.length ? `<div class="people-filterbar app-review-active-filters">
               ${chips.join('')}
               <span class="active-filter-actions">
-                <button class="text-action" type="button" data-review-clear-filters>${escapeHtml(peopleText('common.clearFilters'))}</button>
+                <button class="text-action" type="button" data-review-clear-filters>${escapeHtml(sharedFilterText('resetFilters'))}</button>
               </span>
             </div>` : ''}
 
@@ -925,7 +843,7 @@ function bindPeopleReviewCenter(projectId)
     bindSearchInput(main, '#peopleReviewSearch', 'peopleReviewSearch', renderPeopleReviewCenter);
 
     main.querySelector('#peopleReviewFilterButton')?.addEventListener('click', event =>
-        openReviewFilterPopover(event.currentTarget, projectId));
+        openReviewFilterModal(event.currentTarget));
 
     main.querySelectorAll('[data-review-refresh]').forEach(btn =>
         btn.addEventListener('click', () =>

@@ -5,7 +5,6 @@ function openAddFactOverlay(person)
 
 function openPeopleColumnsModal()
 {
-    closePeopleFilterPopover();
     closeMenu();
     const wrap = main.querySelector('.people-table-wrap');
     initializePeopleTableColumns();
@@ -70,315 +69,28 @@ function openPeopleColumnsModal()
     update();
 }
 
-let peopleFilterReturnFocus =
-    null;
-
-function closePeopleFilterPopover({
-    restoreFocus = false
-} = {})
+function openPeopleFilterModal(anchor)
 {
-    const popover = document.getElementById('peopleFilterPopover');
-    abortPopoverDismissLifecycle(popover);
-    popover?.remove();
-    document.getElementById('peopleFilterButton')?.setAttribute('aria-expanded', 'false');
-
-    if (
-        restoreFocus
-        && peopleFilterReturnFocus
-            ?.isConnected
-    )
-    {
-        peopleFilterReturnFocus.focus({
-            preventScroll:
-            true
-        });
-    }
-
-    peopleFilterReturnFocus =
-        null;
-}
-
-function openPeopleFilterPopover(
-    anchor
-)
-{
-    if (document.getElementById('peopleFilterPopover'))
-    {
-        closePeopleFilterPopover();
-        return;
-    }
-    closePeopleFilterPopover();
-    closeAlbumsFilterPopover();
     closeMenu();
-
-    peopleFilterReturnFocus =
-        anchor;
-    anchor.setAttribute('aria-expanded', 'true');
-
-    const filters =
-        peopleFiltersWithDefaults();
-
-    const popover =
-        document.createElement(
-            'div'
-        );
-
-    popover.className =
-        'shared-filter-panel people-filter-popover';
-
-    popover.id =
-        'peopleFilterPopover';
-
-    popover.setAttribute(
-        'role',
-        'dialog'
-    );
-
-    popover.setAttribute(
-        'aria-label',
-        peopleText('filters.filterPeopleTitle')
-    );
-
-    popover.innerHTML = `
-        <div
-          class="
-            shared-filter-panel-header
-          ">
-
-          <div>
-            <h3>${escapeHtml(peopleText('filters.filterPeopleTitle'))}</h3>
-            <p>
-              ${escapeHtml(peopleText('filters.chooseOneOrMore'))}
-            </p>
-          </div>
-
-          <button
-            class="
-              control-icon-button shared-filter-panel-close
-            "
-            type="button"
-            aria-label="${escapeHtml(peopleText('common.close'))}"
-            data-people-filter-close>
-
-            ${icon.close}
-          </button>
-        </div>
-
-        <div
-          class="
-            shared-filter-panel-body
-          ">
-
-          ${renderPeopleFilterFields(
-                filters,
-                'people-popover-filter'
-            )}
-        </div>
-
-        <div
-          class="
-            shared-filter-panel-footer
-          ">
-
-          <button
-            class="text-action"
-            type="button"
-            data-people-filter-reset>
-            ${escapeHtml(peopleText('common.clearFilters'))}
-          </button>
-
-          <div
-            class="
-              shared-filter-panel-actions
-            ">
-
-            <button
-              class="button secondary"
-              type="button"
-              data-people-filter-cancel>
-              ${escapeHtml(peopleText('common.cancel'))}
-            </button>
-
-            <button
-              class="button primary"
-              type="button"
-              data-people-filter-apply>
-
-              <span
-                aria-live="polite"
-                data-people-filter-result>
-                ${escapeHtml(
-                    peopleFilterApplyLabel(
-                        filters
-                    )
-                )}
-              </span>
-            </button>
-          </div>
-        </div>
-      `;
-
-    document.body.appendChild(
-        popover
-    );
-    const resultLabel =
-        popover.querySelector(
-            '[data-people-filter-result]'
-        );
-
-    const applyButton =
-        popover.querySelector(
-            '[data-people-filter-apply]'
-        );
-
-    let controller = null;
-
-    const updatePeopleFilterPreview =
-        nextFilters =>
-        {
-            if (resultLabel)
-            {
-                resultLabel.textContent =
-                    peopleFilterApplyLabel(
-                        nextFilters
-                    );
-            }
-
-            if (applyButton)
-            {
-                applyButton.disabled =
-                    Boolean(
-                        (
-                            controller
-                                ?.getErrors()
-                  || []
-                        ).length
-                    );
-            }
-        };
-
-    controller =
-        bindPeopleFilterFields(
-            popover,
-            filters,
-            'people-popover-filter',
-            updatePeopleFilterPreview
-        );
-
-    updatePeopleFilterPreview(
-        controller?.getValues()
-        || filters
-    );
-
-    popover
-        .querySelector(
-            '[data-people-filter-reset]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-            {
-                controller?.reset();
-            }
-        );
-
-    popover
-        .querySelector(
-            '[data-people-filter-close]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-            {
-                closePeopleFilterPopover({
-                    restoreFocus:
-                true
-                });
-            }
-        );
-
-    popover
-        .querySelector(
-            '[data-people-filter-cancel]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-            {
-                closePeopleFilterPopover({
-                    restoreFocus:
-                true
-                });
-            }
-        );
-    popover
-        .querySelector(
-            '[data-people-filter-apply]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-            {
-                const errors =
-                    controller?.getErrors()
-              || [];
-
-                if (errors.length)
-                {
-                    controller
-                        ?.focusFirstInvalid();
-
-                    return;
-                }
-
-                clearPeopleSelection();
-
-                state.peopleFilters =
-                    controller?.getValues()
-              || peopleFiltersWithDefaults();
-
-                state.peopleSavedViewId =
-                    '';
-
-                state.peopleSavedView =
-                    hasActivePeopleFilters()
-                        ? 'Custom filters'
-                        : 'All people';
-
-                closePeopleFilterPopover();
-
-                renderPeople('filter');
-            }
-        );
-
-    positionSharedFilterPanel(
-        popover,
-        anchor
-    );
-
-    requestAnimationFrame(
-        () =>
-        {
-            popover
-                .querySelector(
-                    '[data-people-filter-close]'
-                )
-                ?.focus({
-                    preventScroll:
-                true
-                });
-        }
-    );
-
-    bindPopoverDismissLifecycle(
-        popover,
+    openSharedFilterModal({
+        id: 'peopleFilterModal',
+        title: peopleText('filters.filterPeopleTitle'),
+        intro: peopleText('filters.chooseOneOrMore'),
+        schema: peopleFilterSchema,
+        values: peopleFiltersWithDefaults(),
+        prefix: 'people-modal-filter',
+        className: 'people-filter-modal',
         anchor,
-        closePeopleFilterPopover,
+        applyLabel: peopleFilterApplyLabel,
+        onApply: filters =>
         {
-            listenEscape: true,
-            triggerSelector: '#peopleFilterButton'
+            clearPeopleSelection();
+            state.peopleFilters = peopleFiltersWithDefaults(filters);
+            state.peopleSavedViewId = '';
+            state.peopleSavedView = hasActivePeopleFilters() ? 'Custom filters' : 'All people';
+            renderPeople('filter');
         }
-    );
+    });
 }
 
 function clearPeopleFilters()
@@ -571,7 +283,7 @@ function openPeopleSavedViewModal({
                     class="text-action people-saved-view-clear"
                     type="button"
                     data-people-saved-view-clear>
-                    ${escapeHtml(peopleText('common.clearFilters'))}
+                    ${escapeHtml(sharedFilterText('resetFilters'))}
                   </button>
                 </div>
 
@@ -866,7 +578,6 @@ function openEditPeopleFilterModal(viewId)
 function openPeopleSavedViewMenu(viewId, anchor)
 {
     closeMenu();
-    closePeopleFilterPopover();
 
     const view = peopleProjectSavedViews().find(item => item.id === viewId);
     if (!view || !anchor) return;
@@ -1082,7 +793,6 @@ function openPeopleActionsMenu(
         return;
     }
     closeMenu();
-    closePeopleFilterPopover();
 
     const person = getPerson(personId);
 

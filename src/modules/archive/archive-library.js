@@ -2528,345 +2528,56 @@ function renderArchiveToolbar()
       `;
 }
 
-let archiveFilterReturnFocus =
-    null;
-
-function closeArchiveFilterPopover({
-    restoreFocus =
-        false
-} = {})
+function openArchiveFilterModal(anchor)
 {
-    const panel = document.getElementById('archiveFilterPopover');
-    abortPopoverDismissLifecycle(panel);
-    panel?.remove();
-    document.getElementById('archiveFilterButton')?.setAttribute('aria-expanded', 'false');
-
-    if (
-        restoreFocus
-        && archiveFilterReturnFocus
-            ?.isConnected
-    )
-    {
-        archiveFilterReturnFocus.focus({
-            preventScroll:
-            true
-        });
-    }
-
-    archiveFilterReturnFocus =
-        null;
-}
-
-function openArchiveFilterPopover(
-    anchor
-)
-{
-    if (document.getElementById('archiveFilterPopover'))
-    {
-        closeArchiveFilterPopover();
-        return;
-    }
-    closeArchiveFilterPopover();
-    closeAlbumsFilterPopover();
-    closePeopleFilterPopover();
     closeMenu();
-
-    archiveFilterReturnFocus =
-        anchor;
-    anchor.setAttribute('aria-expanded', 'true');
-
-    const sourcesView =
-        archiveToolbarIsSources();
-
-    const schema =
-        sourcesView
-            ? archiveSourceFilterSchema
-            : archiveFileFilterSchema;
-
-    const values =
-        sourcesView
+    const sourcesView = archiveToolbarIsSources();
+    openSharedFilterModal({
+        id: 'archiveFilterModal',
+        title: archiveText(sourcesView ? 'filters.titleSources' : 'filters.titleFiles'),
+        intro: archiveText(sourcesView ? 'filters.introSources' : 'filters.introFiles'),
+        schema: sourcesView ? archiveSourceFilterSchema : archiveFileFilterSchema,
+        values: sourcesView
             ? {
-                sourceCategory:
-                state.archiveSourceCategoryFilter
-                || 'all',
-
-                sourceConnections:
-                state.archiveSourceConnectionFilter
-                || 'all',
-
-                sourceFavouriteOnly:
-                Boolean(
-                    state.archiveSourceFavouriteOnly
-                )
+                sourceCategory: state.archiveSourceCategoryFilter || 'all',
+                sourceConnections: state.archiveSourceConnectionFilter || 'all',
+                sourceFavouriteOnly: Boolean(state.archiveSourceFavouriteOnly)
             }
-            : archiveFileFiltersWithDefaults();
-
-    const prefix =
-        sourcesView
-            ? 'archive-source-filter'
-            : 'archive-file-filter';
-
-    const panel =
-        document.createElement(
-            'div'
-        );
-
-    panel.className =
-        'shared-filter-panel archive-shared-filter-popover';
-
-    panel.id =
-        'archiveFilterPopover';
-
-    panel.setAttribute(
-        'role',
-        'dialog'
-    );
-
-    panel.setAttribute(
-        'aria-label',
-        archiveText(sourcesView ? 'filters.titleSources' : 'filters.titleFiles')
-    );
-
-    panel.innerHTML = `
-        <div class="shared-filter-panel-header">
-          <div>
-            <h3>
-              ${escapeHtml(archiveText(sourcesView ? 'filters.titleSources' : 'filters.titleFiles'))}
-            </h3>
-
-            <p>
-              ${escapeHtml(archiveText(sourcesView ? 'filters.introSources' : 'filters.introFiles'))}
-            </p>
-          </div>
-
-          <button
-            class="control-icon-button shared-filter-panel-close"
-            type="button"
-            aria-label="${escapeHtml(i18nT('common:actions.close'))}"
-            data-archive-filter-close>
-
-            ${icon.close}
-          </button>
-        </div>
-
-        <div class="shared-filter-panel-body">
-          ${renderSharedFilterFields({
-                schema,
-                values,
-                prefix
-            })}
-        </div>
-
-        <div class="shared-filter-panel-footer">
-          <button
-            class="text-action"
-            type="button"
-            data-archive-filter-reset>
-
-            ${escapeHtml(archiveText('filters.clear'))}
-          </button>
-
-          <div class="shared-filter-panel-actions">
-            <button
-              class="button secondary"
-              type="button"
-              data-archive-filter-cancel>
-
-              ${escapeHtml(i18nT('common:actions.cancel'))}
-            </button>
-
-            <button
-              class="button primary"
-              type="button"
-              data-archive-filter-apply>
-
-              ${escapeHtml(archiveText('filters.apply'))}
-            </button>
-          </div>
-        </div>
-      `;
-
-    document.body.appendChild(
-        panel
-    );
-
-    const controller =
-        bindSharedFilterFields(
-            panel,
-            {
-                schema,
-                values,
-                prefix
-            }
-        );
-
-    panel
-        .querySelector(
-            '[data-archive-filter-reset]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-            {
-                controller?.reset();
-            }
-        );
-
-    panel
-        .querySelector(
-            '[data-archive-filter-close]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-            {
-                closeArchiveFilterPopover({
-                    restoreFocus:
-                true
-                });
-            }
-        );
-
-    panel
-        .querySelector(
-            '[data-archive-filter-cancel]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-            {
-                closeArchiveFilterPopover({
-                    restoreFocus:
-                true
-                });
-            }
-        );
-
-    panel
-        .querySelector(
-            '[data-archive-filter-apply]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-            {
-                const errors =
-                    controller?.getErrors()
-              || [];
-
-                if (errors.length)
-                {
-                    controller
-                        ?.focusFirstInvalid();
-
-                    return;
-                }
-
-                const nextValues =
-                    controller?.getValues()
-              || values;
-
-                if (sourcesView)
-                {
-                    state.archiveSourceCategoryFilter =
-                        nextValues.sourceCategory
-                || 'all';
-
-                    state.archiveSourceConnectionFilter =
-                        nextValues.sourceConnections
-                || 'all';
-
-                    state.archiveSourceFavouriteOnly =
-                        Boolean(
-                            nextValues
-                                .sourceFavouriteOnly
-                        );
-
-                    state.archiveSelectedSourceId =
-                        null;
-                }
-                else
-                {
-                    const wasFiltering =
-                        archiveFileFilteringActive();
-
-                    state.archiveFileFilters =
-                        archiveFileFiltersWithDefaults(
-                            nextValues
-                        );
-
-                    state.archiveFilterScopeFolderId =
-                        nextValues.scope === 'folder'
-                            ? archiveNormalizeFolderId(
-                                state.archiveSelectedFolderId
-                            )
-                            : null;
-
-                    if (
-                        state.archiveView
-                  === 'favorites'
-                && !nextValues
-                    .favouriteOnly
-                    )
-                    {
-                        state.archiveView =
-                            'files';
-                    }
-
-                    /*
-              * Start a newly filtered hierarchy at
-              * its logical root.
-              */
-                    if (
-                        !wasFiltering
-                || state.archiveFilterPresentation
-                  === 'folders'
-                    )
-                    {
-                        state.archiveSelectedFolderId =
-                            nextValues.scope === 'folder'
-                                ? state
-                                    .archiveFilterScopeFolderId
-                                : null;
-                    }
-
-                    state.archiveSelectedFolderItemId =
-                        null;
-
-                    state.archiveSelectedFileId =
-                        null;
-
-                    state.archiveSelectedFileIds =
-                        [];
-                }
-
-                closeArchiveFilterPopover();
-                renderArchive();
-            }
-        );
-
-    positionSharedFilterPanel(
-        panel,
-        anchor
-    );
-
-    requestAnimationFrame(() =>
-    {
-        if (window.innerWidth <= 640)
-            panel.querySelector('[data-archive-filter-close]')?.focus({ preventScroll: true });
-        else
-            panel.querySelector('[data-shared-filter-select]')?.focus({ preventScroll: true });
-    });
-
-    bindPopoverDismissLifecycle(
-        panel,
+            : archiveFileFiltersWithDefaults(),
+        prefix: sourcesView ? 'archive-source-filter' : 'archive-file-filter',
+        className: 'archive-filter-modal',
         anchor,
-        closeArchiveFilterPopover,
+        onApply: nextValues =>
         {
-            listenEscape: true,
-            triggerSelector: '#archiveFilterButton'
+            if (sourcesView)
+            {
+                state.archiveSourceCategoryFilter = nextValues.sourceCategory || 'all';
+                state.archiveSourceConnectionFilter = nextValues.sourceConnections || 'all';
+                state.archiveSourceFavouriteOnly = Boolean(nextValues.sourceFavouriteOnly);
+                state.archiveSelectedSourceId = null;
+            }
+            else
+            {
+                const wasFiltering = archiveFileFilteringActive();
+                state.archiveFileFilters = archiveFileFiltersWithDefaults(nextValues);
+                state.archiveFilterScopeFolderId = nextValues.scope === 'folder'
+                    ? archiveNormalizeFolderId(state.archiveSelectedFolderId)
+                    : null;
+                if (state.archiveView === 'favorites' && !nextValues.favouriteOnly) state.archiveView = 'files';
+                // Start a newly filtered hierarchy at its logical root.
+                if (!wasFiltering || state.archiveFilterPresentation === 'folders')
+                {
+                    state.archiveSelectedFolderId = nextValues.scope === 'folder'
+                        ? state.archiveFilterScopeFolderId
+                        : null;
+                }
+                state.archiveSelectedFolderItemId = null;
+                state.archiveSelectedFileId = null;
+                state.archiveSelectedFileIds = [];
+            }
+            renderArchive();
         }
-    );
+    });
 }
 
 function archiveActiveToolbarFilters()
@@ -3050,7 +2761,7 @@ function renderArchiveActiveFilterbar()
               type="button"
               id="archiveClearFilters">
 
-              ${escapeHtml(archiveText('filters.clearAll'))}
+              ${escapeHtml(sharedFilterText('resetFilters'))}
             </button>
           </span>
         </div>

@@ -234,6 +234,8 @@ const peopleFilterSchema =
 
             get placeholder() { return peopleText('filters.searchSurnames'); },
 
+            searchOnly: true,
+
             getOptions:
             peopleSurnameFilterOptions
         }),
@@ -254,6 +256,10 @@ const peopleFilterSchema =
             'full',
 
             get placeholder() { return peopleText('filters.searchBirthPlaces'); },
+
+            searchOnly: true,
+            getPinnedOptions: () => peopleBirthPlaceFilterOptions()
+                .filter(option => option.value === SHARED_FILTER_UNKNOWN_VALUE),
 
             getOptions:
             peopleBirthPlaceFilterOptions
@@ -1737,7 +1743,7 @@ function renderPeopleActiveFilters()
               class="text-action"
               type="button"
               id="peopleClearFilters">
-              ${escapeHtml(peopleText('directory.clearAll'))}
+              ${escapeHtml(sharedFilterText('resetFilters'))}
             </button>
 
             <button

@@ -262,6 +262,8 @@ const albumsFilterSchema =
             '',
 
             personSearch: true,
+            searchOnly: true,
+            getPinnedOptions: () => albumsPersonFilterOptions().filter(option => option.value === 'none'),
             getOptions:
             albumsPersonFilterOptions
         }),
@@ -286,6 +288,8 @@ const albumsFilterSchema =
             defaultValue:
             '',
 
+            searchOnly: true,
+            getPinnedOptions: () => albumsPlaceFilterOptions().filter(option => option.value === 'none'),
             getOptions:
             albumsPlaceFilterOptions
         }),
@@ -298,6 +302,7 @@ const albumsFilterSchema =
             layout: 'full',
             get placeholder() { return albumsText('filters.searchSources'); },
             defaultValue: '',
+            searchOnly: true,
             getOptions: connectedSourceFilterOptions
         }),
 

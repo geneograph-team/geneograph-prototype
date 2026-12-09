@@ -406,10 +406,6 @@
     outline-offset: 1px;
 }
 
-.shared-filter-panel.archive-shared-filter-popover {
-    width: min(620px, calc(100vw - 24px));
-}
-
 @media (max-width: 640px) {
     .archive-filter-results-bar {
         align-items: stretch;

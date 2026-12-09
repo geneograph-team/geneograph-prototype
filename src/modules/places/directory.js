@@ -545,9 +545,9 @@ function openPlaceSavedFilterModal({
                     <h3 id="placeSavedFilterFieldsTitle">${text('filters')}</h3>
                     <p>${text('filtersHint')}</p>
                   </div>
-                  <button class="panel-action people-saved-view-clear" type="button" data-place-saved-filter-clear>${text('clearFilters')}</button>
+                  <button class="text-action people-saved-view-clear" type="button" data-place-saved-filter-clear>${escapeHtml(sharedFilterText('resetFilters'))}</button>
                 </div>
-                <div class="people-filter-grid">${renderPlaceFilterFields(filters, 'place-saved-filter')}</div>
+                ${renderSharedFilterFields({ schema: placeFilterSchema, values: placeFilterFieldValues(filters), prefix: 'place-saved-filter' })}
                 <p class="people-saved-view-error" data-place-saved-filter-error role="alert" hidden></p>
               </section>
             </div>
@@ -562,10 +562,16 @@ function openPlaceSavedFilterModal({
     const form = modalBackdrop.querySelector('#placeSavedFilterForm');
     const nameInput = modalBackdrop.querySelector('#placeSavedFilterName');
     const descriptionInput = modalBackdrop.querySelector('#placeSavedFilterDescription');
+    const filterController = bindSharedFilterFields(form, {
+        schema: placeFilterSchema,
+        values: placeFilterFieldValues(filters),
+        prefix: 'place-saved-filter',
+        onChange: () => setPlaceSavedFilterModalError()
+    });
     nameInput?.focus();
     modalBackdrop.querySelector('[data-place-saved-filter-clear]')?.addEventListener('click', () =>
     {
-        resetPlaceFilterFields(form);
+        filterController.reset();
         setPlaceSavedFilterModalError();
     });
     form?.addEventListener('input', () => setPlaceSavedFilterModalError());
@@ -577,21 +583,22 @@ function openPlaceSavedFilterModal({
         const resolvedName = resolveLocalizedFieldSession(nameInput?.value, nameSession, { clean });
         const resolvedDescription = resolveLocalizedFieldSession(descriptionInput?.value, descriptionSession, { clean });
         const submittedName = resolvedName.value;
-        const submittedFilters = readPlaceFilterFields(form);
+        const submittedFilters = placeFiltersFromFieldValues(filterController.getValues());
         if (!submittedName)
         {
             setPlaceSavedFilterModalError(placesText('savedFilters.nameRequired'), '#placeSavedFilterName');
             return;
         }
-        const yearError = placeFilterYearError(submittedFilters);
-        if (yearError)
+        const filterErrors = filterController.getErrors();
+        if (filterErrors.length)
         {
-            setPlaceSavedFilterModalError(yearError, '[data-place-filter-input="yearFrom"]');
+            setPlaceSavedFilterModalError(filterErrors[0]);
+            filterController.focusFirstInvalid();
             return;
         }
         if (!hasActivePlaceFilters(submittedFilters))
         {
-            setPlaceSavedFilterModalError(placesText('savedFilters.conditionRequired'), '[data-place-filter-input]');
+            setPlaceSavedFilterModalError(placesText('savedFilters.conditionRequired'));
             return;
         }
         // Compare both the stored and the displayed name so a translated sample name still counts.
@@ -1471,7 +1478,6 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
                     type="button"
                     id="placesFilterButton"
                     aria-haspopup="dialog"
-                    aria-controls="placesFilterPopover"
                     aria-expanded="false"
                     aria-label="${escapeHtml(hasActiveFilters
                         ? placesText('toolbar.filtersActive', { count: activeFilterCount })
@@ -2271,7 +2277,7 @@ function flushPlacesMatchingRefresh()
     const inEditableRegion = active?.matches?.('input, textarea, select, [contenteditable="true"]')
         && active.closest('[data-places-inspector], .places-list-panel, .places-country-tree, .places-route-summary');
     if (modalBackdrop.classList.contains('open') || placesMapRuntime.mode !== 'browse'
-        || document.querySelector('.menu-popover, #placesFilterPopover, .is-editing-reason')
+        || document.querySelector('.menu-popover, .is-editing-reason')
         || inEditableRegion)
     {
         placesMatchingRefresh.timer = setTimeout(flushPlacesMatchingRefresh, 250);

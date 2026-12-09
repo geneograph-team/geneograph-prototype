@@ -206,133 +206,89 @@ function placeFilterEventTypes()
     );
 }
 
-function placeFilterOption(value, label, selectedValue, { authored = false } = {})
+// Places keeps storing an inclusive yearFrom/yearTo; the shared year control shows it as
+// Before / After / Between. "From 1900" reads as "After 1899" and "Until 1950" as "Before 1951".
+function placeFilterYearRange(filters)
 {
-    return `<option value="${escapeHtml(value)}"${value === selectedValue ? ' selected' : ''}${authored ? ' data-user-content' : ''}>${escapeHtml(label)}</option>`;
+    const { yearFrom, yearTo } = placeFiltersWithDefaults(filters);
+    const from = Number(yearFrom), to = Number(yearTo);
+    if (yearFrom && yearTo) return { mode: 'between', from: yearFrom, to: yearTo };
+    if (yearFrom && from > 1) return { mode: 'after', from: String(from - 1), to: '' };
+    if (yearTo && to < 9999) return { mode: 'before', from: String(to + 1), to: '' };
+    return { mode: '', from: '', to: '' };
 }
 
-function renderPlaceFilterFields(
-    filters = defaultPlaceFilters,
-    prefix = 'place-filter'
-)
+function placeFilterYearBounds(range)
 {
-    const normalized = placeFiltersWithDefaults(filters);
-    const text = key => escapeHtml(placesText(`filters.${key}`));
-    const surnameLabels = placeFilterSurnameLabels();
-    const peopleOptions = projectPeopleForPlaceFilters()
-        .map(person => placeFilterOption(person.id, placeFilterPersonLabel(person), normalized.personId, { authored: true }))
-        .join('');
-    const surnameOptions = placeFilterSurnames()
-        .map(surname => placeFilterOption(surname, surnameLabels.get(surname) || surname, normalized.surname, { authored: true }))
-        .join('');
-    const eventTypeOptions = placeFilterEventTypes()
-        .map(([type, label]) => placeFilterOption(type, label, normalized.eventType))
-        .join('');
-    const countryOptions = placeFilterCountries()
-        .map(country => placeFilterOption(country, placeCountryLabel(country), normalized.country))
-        .join('');
-    const select = (id, key, input, anyLabel, value, options, full = false) => `<div class="people-filter-field field${full ? ' full' : ''}">
-          <label for="${prefix}-${id}">${text(key)}</label>
-          <select id="${prefix}-${id}" data-place-filter-input="${input}">
-            ${placeFilterOption('', placesText(`filters.${anyLabel}`), value)}
-            ${options}
-          </select>
-        </div>`;
-    const year = (id, key, input) => `<div class="people-filter-field field">
-          <label for="${prefix}-${id}">${text(key)}</label>
-          <input id="${prefix}-${id}" type="text" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{1,4}"
-            placeholder="${text('anyYear')}" value="${escapeHtml(normalized[input])}" data-place-filter-input="${input}">
-        </div>`;
-
-    return `${select('person', 'person', 'personId', 'anyPerson', normalized.personId, peopleOptions, true)}
-        ${select('surname', 'surname', 'surname', 'anySurname', normalized.surname, surnameOptions)}
-        ${select('event-type', 'eventType', 'eventType', 'anyEvent', normalized.eventType, eventTypeOptions)}
-        ${year('year-from', 'yearFrom', 'yearFrom')}
-        ${year('year-to', 'yearTo', 'yearTo')}
-        ${select('country', 'country', 'country', 'anyCountry', normalized.country, countryOptions)}
-        <div class="people-filter-field field">
-          <label for="${prefix}-mapped">${text('mapStatus')}</label>
-          <select id="${prefix}-mapped" data-place-filter-input="mapped">
-            ${placeFilterOption('all', placesText('filters.allPlaces'), normalized.mapped)}
-            ${placeFilterOption('mapped', placesText('status.onMap'), normalized.mapped)}
-            ${placeFilterOption('unmapped', placesText('status.notOnMap'), normalized.mapped)}
-          </select>
-        </div>`;
+    const { mode, from, to } = normalizeSharedFilterYearRange(range);
+    const clamp = value => String(Math.min(9999, Math.max(1, value)));
+    if (mode === 'between') return { yearFrom: from, yearTo: to };
+    if (mode === 'after' && from) return { yearFrom: clamp(Number(from) + 1), yearTo: '' };
+    if (mode === 'before' && from) return { yearFrom: '', yearTo: clamp(Number(from) - 1) };
+    return { yearFrom: '', yearTo: '' };
 }
 
-function readPlaceFilterFields(root)
-{
-    const readValue = key =>
-        root
-            .querySelector(
-                `[data-place-filter-input="${key}"]`
-            )
-            ?.value
-            ?.trim()
-        || '';
-
-    return placeFiltersWithDefaults({
-        personId:
-          readValue('personId'),
-
-        surname:
-          readValue('surname'),
-
-        yearFrom:
-          readValue('yearFrom'),
-
-        yearTo:
-          readValue('yearTo'),
-
-        eventType:
-          readValue('eventType'),
-
-        country:
-          readValue('country'),
-
-        mapped:
-          readValue('mapped')
-          || 'all'
-    });
-}
-
-function resetPlaceFilterFields(root)
-{
-    root
-        .querySelectorAll(
-            '[data-place-filter-input]'
-        )
-        .forEach(input =>
+const placeFilterSchema = Object.freeze([
+    Object.freeze({
+        key: 'personId', control: 'combobox', multiple: false, layout: 'full', defaultValue: '',
+        searchOnly: true, personSearch: true,
+        get label() { return placesText('filters.person'); },
+        get placeholder() { return placesText('filters.searchPeople'); },
+        getOptions: () => projectPeopleForPlaceFilters().map(person => ({
+            value: person.id, label: placeFilterPersonLabel(person), person, recordKind: 'person', records: [person]
+        }))
+    }),
+    Object.freeze({
+        key: 'surname', control: 'combobox', multiple: false, layout: 'full', defaultValue: '', searchOnly: true,
+        get label() { return placesText('filters.surname'); },
+        get placeholder() { return placesText('filters.searchSurnames'); },
+        getOptions: () =>
         {
-            const key =
-                input.dataset
-                    .placeFilterInput;
+            const labels = placeFilterSurnameLabels();
+            return placeFilterSurnames().map(surname => ({
+                value: surname, label: labels.get(surname) || surname, keywords: [surname]
+            }));
+        }
+    }),
+    Object.freeze({
+        key: 'years', control: 'year-range', layout: 'full',
+        defaultValue: Object.freeze({ mode: '', from: '', to: '' }),
+        get label() { return placesText('filters.eventYear'); }
+    }),
+    Object.freeze({
+        key: 'eventType', control: 'select', defaultValue: '',
+        get label() { return placesText('filters.eventType'); },
+        getOptions: () => [{ value: '', label: placesText('filters.anyEvent') },
+            ...placeFilterEventTypes().map(([value, label]) => ({ value, label }))]
+    }),
+    Object.freeze({
+        key: 'country', control: 'select', defaultValue: '',
+        get label() { return placesText('filters.country'); },
+        getOptions: () => [{ value: '', label: placesText('filters.anyCountry') },
+            ...placeFilterCountries().map(country => ({ value: country, label: placeCountryLabel(country) }))]
+    }),
+    Object.freeze({
+        key: 'mapped', control: 'select', defaultValue: 'all',
+        get label() { return placesText('filters.mapStatus'); },
+        options: Object.freeze([
+            Object.freeze({ value: 'all', get label() { return placesText('filters.allPlaces'); } }),
+            Object.freeze({ value: 'mapped', get label() { return placesText('status.onMap'); } }),
+            Object.freeze({ value: 'unmapped', get label() { return placesText('status.notOnMap'); } })
+        ])
+    })
+]);
 
-            if (input.type === 'checkbox')
-            {
-                input.checked =
-                    Boolean(
-                        defaultPlaceFilters[key]
-                    );
-                return;
-            }
-
-            input.value =
-                defaultPlaceFilters[key]
-            ?? '';
-        });
-}
-
-function placeFilterYearError(filters)
+// Stored Places filters -> the shared fields' values, and back.
+function placeFilterFieldValues(filters = state.placesFilters)
 {
     const normalized = placeFiltersWithDefaults(filters);
-    const from = normalized.yearFrom;
-    const to = normalized.yearTo;
-    const invalid = value => value && (!/^\d{1,4}$/.test(value) || Number(value) < 1 || Number(value) > 9999);
-    if (invalid(from)) return placesText('filters.invalidFrom');
-    if (invalid(to)) return placesText('filters.invalidTo');
-    if (from && to && Number(from) > Number(to)) return placesText('filters.fromAfterTo');
-    return '';
+    return cloneSharedFilterValues(placeFilterSchema, { ...normalized, years: placeFilterYearRange(normalized) });
+}
+
+function placeFiltersFromFieldValues(values)
+{
+    const { years, ...rest } = values || {};
+    return placeFiltersWithDefaults({ ...rest, ...placeFilterYearBounds(years) });
 }
 
 // [key, label, value, authored] for each active filter, as displayed.
@@ -350,13 +306,12 @@ function activePlaceFilterEntries(
     }
     if (normalized.surname)
         entries.push(['surname', label('surname'), placeFilterSurnameLabels().get(normalized.surname) || normalized.surname, true]);
-    if (normalized.yearFrom || normalized.yearTo)
+    const range = placeFilterYearRange(normalized);
+    if (range.mode)
     {
-        const value = normalized.yearFrom && normalized.yearTo
-            ? `${normalized.yearFrom}–${normalized.yearTo}`
-            : normalized.yearFrom
-                ? placesText('filters.fromYear', { year: normalized.yearFrom })
-                : placesText('filters.untilYear', { year: normalized.yearTo });
+        const value = range.mode === 'between'
+            ? `${range.from}–${range.to}`
+            : sharedFilterText(range.mode === 'after' ? 'afterYear' : 'beforeYear', { year: range.from });
         entries.push(['dateRange', label('date'), value, false]);
     }
     if (normalized.eventType)
@@ -402,7 +357,7 @@ function renderPlacesActiveFilters()
     return `<div class="people-filterbar places-filterbar" aria-label="${escapeHtml(placesText('filters.active'))}">
           ${chips}
           <span class="active-filter-actions">
-            <button class="text-action" type="button" id="placesClearFilters">${escapeHtml(placesText('filters.clearAll'))}</button>
+            <button class="text-action" type="button" id="placesClearFilters">${escapeHtml(sharedFilterText('resetFilters'))}</button>
             <button class="people-save-view" type="button" id="placesSaveFilter">${escapeHtml(placesText('filters.saveFilter'))}</button>
           </span>
         </div>`;

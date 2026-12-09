@@ -192,13 +192,6 @@
     }
 }
 
-@media (max-width: 640px) {
-    .places-filter-popover {
-        width:
-            calc(100vw - 24px);
-    }
-}
-
 .single-person-picker { position: fixed; inset: 0; margin: auto; width: min(560px, calc(100vw - 24px)); color: var(--text-primary); }
 .single-person-picker::backdrop { background: color-mix(in srgb, var(--gg-scrim) 66%, transparent); }
 .notes-people-modal.single-person-picker .photo-people-body { grid-template-columns: minmax(0, 1fr); }

@@ -498,7 +498,7 @@ function bindAlbumsControls(photos)
             'click',
             event =>
             {
-                openAlbumsFilterPopover(
+                openAlbumsFilterModal(
                     event.currentTarget
                 );
             }

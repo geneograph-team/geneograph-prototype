@@ -444,61 +444,6 @@
     display: block;
 }
 
-.people-filter-popover {
-    position: fixed;
-    width: 360px;
-    z-index: 95;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-lg);
-    background: var(--surface-card);
-    box-shadow: var(--shadow-soft);
-    overflow: hidden;
-}
-
-.people-filter-popover-header {
-    padding: var(--space-4);
-    border-bottom: 1px solid var(--border-default);
-}
-
-.people-filter-popover-header h3 {
-    margin: 0 0 4px;
-    font-size: 16px;
-}
-
-.people-filter-popover-header p {
-    margin: 0;
-    color: var(--text-tertiary);
-    font-size: 13px;
-}
-
-.people-filter-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
-}
-
-.people-filter-popover>.people-filter-grid {
-    padding: var(--space-4);
-}
-
-.people-filter-field {
-    display: grid;
-    gap: 7px;
-    min-width: 0;
-}
-
-.people-filter-field.full {
-    grid-column: 1 / -1;
-}
-
-.people-filter-footer {
-    padding: var(--space-3) var(--space-4) var(--space-4);
-    border-top: 1px solid var(--border-default);
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-3);
-}
-
 .people-add-person-compact {
     display: none;
 }
@@ -581,19 +526,6 @@
 
 .people-review-target-cards {
     display: grid;
-}
-
-.people-review-filter-popover > .people-filter-grid {
-    grid-template-columns: minmax(0, 1fr);
-}
-
-.people-review-filter-popover .app-review-filter-field > select {
-    width: 100%;
-    min-width: 0;
-}
-
-.people-review-filter-popover {
-    overflow-y: auto;
 }
 
 .people-review-person-card {

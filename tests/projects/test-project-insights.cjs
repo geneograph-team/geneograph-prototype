@@ -606,6 +606,7 @@ function makePerson(id, overrides = {}, context = null)
     context.bindPeopleSidebar = () => {};
     context.bindToasts = () => {};
     context.appPerf = { enabled: () => true, currentDetailed: () => null, run: (_m, _k, fn) => fn(), count() {}, span() {}, now: () => 0, recordLifecycle() {}, recordDomain() {}, recordProvider() {} };
+    load('shared/filter-fields.js');
     load('modules/people/review-center.js');
     load('modules/people/directory.js');
     context.peopleProjectHasPeople = () => true;

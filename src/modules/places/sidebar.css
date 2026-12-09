@@ -367,49 +367,6 @@
         0 var(--space-6) var(--space-3);
 }
 
-.places-filter-popover {
-    width:
-        min(560px,
-            calc(100vw - 24px));
-
-    max-height:
-        calc(100vh - 24px);
-
-    overflow-y:
-        auto;
-}
-
-.places-filter-popover>.people-filter-grid {
-    padding:
-        var(--space-4);
-}
-
-.people-filter-field.field label {
-    margin-bottom: 0;
-}
-
-.places-filter-error {
-    margin:
-        0;
-
-    padding:
-        0 var(--space-4) var(--space-3);
-
-    color:
-        var(--red);
-
-    font-size:
-        13px;
-
-    font-weight:
-        700;
-}
-
-.places-filter-error[hidden] {
-    display:
-        none;
-}
-
 .places-saved-filter-list {
     display:
         grid;

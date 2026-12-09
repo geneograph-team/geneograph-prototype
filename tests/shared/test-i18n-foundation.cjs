@@ -834,7 +834,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     assert.equal(p1.name, 'Наследие Вискерфилдов');
     assert.equal(projCtx.getProjectSettingsDraft(p1).name, 'Наследие Вискерфилдов');
 
-    // Product Tour: places-filters & tour-help open without deleted global handlers and abort popover lifecycle.
+    // Product Tour: places-filters opens the Filters modal inert; tour-help aborts the popover lifecycle.
     const tourSrc = fs.readFileSync(path.join(root, 'src/features/product-tour/product-tour.js'), 'utf8');
     const tourPreviewSlice = tourSrc.slice(
         tourSrc.indexOf('function geneoTourClosePreview('),
@@ -842,9 +842,9 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     );
     const tourAbortedPanels = [];
     const tourClosedPopovers = [];
+    const tourModal = { open: false, inert: false, opener: null };
     const tourPopovers = {
         placesFilterButton: { id: 'placesFilterButton' },
-        placesFilterPopover: { id: 'placesFilterPopover', style: {}, inert: false, offsetHeight: 120 },
         helpButton: { id: 'helpButton' },
         topbarPopover: { id: 'topbarPopover', style: {}, inert: false }
     };
@@ -853,29 +853,34 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         innerHeight: 800,
         geneoTourRuntime: { ownedPreview: null },
         main: { querySelector: () => null },
-        modalBackdrop: { classList: { contains: () => false }, inert: false },
+        modalBackdrop: {
+            classList: { contains: name => name === 'open' && tourModal.open },
+            set inert(value) { tourModal.inert = value; },
+            get inert() { return tourModal.inert; }
+        },
         state: {},
         document: {
             getElementById(id) { return tourPopovers[id] || null; },
             querySelector(sel) { return sel === '[data-topbar-help]' ? tourPopovers.helpButton : null; }
         },
-        openPlacesFilterPopover() {},
-        closePlacesFilterPopover() { tourClosedPopovers.push('placesFilterPopover'); },
+        openPlacesFilterModal(anchor) { tourModal.open = true; tourModal.opener = anchor.id; },
+        closeModal() { tourModal.open = false; tourClosedPopovers.push('modal'); },
         openTopbarPopover() {},
         closeTopbarPopover() { tourClosedPopovers.push('topbarPopover'); },
         abortPopoverDismissLifecycle(panel) { tourAbortedPanels.push(panel.id); }
     });
     vm.runInContext(tourPreviewSlice, tourCtx, { filename: 'product-tour-preview.js' });
     tourCtx.geneoTourOpenPreview({ id: 'places-filters' });
-    assert.equal(tourCtx.geneoTourRuntime.ownedPreview, 'places-filters');
-    assert.equal(tourPopovers.placesFilterPopover.inert, true);
+    assert.equal(tourCtx.geneoTourRuntime.ownedPreview, 'modal');
+    assert.equal(tourModal.opener, 'placesFilterButton');
+    assert.equal(tourModal.inert, true);
     tourCtx.geneoTourClosePreview();
     tourCtx.geneoTourOpenPreview({ id: 'tour-navigation-intro' });
     assert.equal(tourCtx.geneoTourRuntime.ownedPreview, 'tour-help');
     assert.equal(tourPopovers.topbarPopover.inert, true);
     tourCtx.geneoTourClosePreview();
-    assert.deepEqual(tourAbortedPanels, ['placesFilterPopover', 'topbarPopover']);
-    assert.deepEqual(tourClosedPopovers, ['placesFilterPopover', 'topbarPopover']);
+    assert.deepEqual(tourAbortedPanels, ['topbarPopover']);
+    assert.deepEqual(tourClosedPopovers, ['modal', 'topbarPopover']);
 
     // Product Tour entry goes through the workspace leave guards, so unsaved
     // settings, Archive and Albums edits get their discard prompt first.

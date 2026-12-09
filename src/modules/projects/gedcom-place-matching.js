@@ -218,7 +218,7 @@ function gedcomMatchingCanReconcile(job)
     if (state.activeModule === 'Geneograph') return false;
     const active = document.activeElement;
     return !active?.matches?.('input, textarea, select, [contenteditable="true"]')
-        && !document.querySelector?.('.is-editing-reason, .menu-popover, #placesFilterPopover');
+        && !document.querySelector?.('.is-editing-reason, .menu-popover, .shared-filter-modal');
 }
 
 function reconcileGedcomMatchingPlaces(job)

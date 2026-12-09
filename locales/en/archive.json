@@ -213,13 +213,10 @@
     "titleFiles": "Filter files",
     "introSources": "Narrow sources by category, connection status, or favourite status.",
     "introFiles": "Filter files across Archive and choose how results are displayed.",
-    "clear": "Clear",
-    "apply": "Apply",
     "connectedTo": "Connected to: {{name}}",
     "favouriteSources": "Favourite sources",
     "active": "Active Archive filters",
-    "remove": "Remove filter",
-    "clearAll": "Clear all"
+    "remove": "Remove filter"
   },
   "fileTypes": {
     "folder": "Folder",

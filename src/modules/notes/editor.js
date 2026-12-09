@@ -1407,7 +1407,7 @@ function bindNotesBrowserControls()
             event =>
             {
                 event.stopPropagation();
-                openNotesFilterMenu(
+                openNotesFilterModal(
                     event.currentTarget
                 );
             }

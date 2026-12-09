@@ -312,6 +312,14 @@ function sharedFilterOptions(
     });
 }
 
+// The few fixed choices a search-only field offers before anything is typed.
+function sharedFilterPinnedOptions(definition)
+{
+    return typeof definition.getPinnedOptions === 'function'
+        ? sharedFilterOptions({ getOptions: definition.getPinnedOptions })
+        : [];
+}
+
 function sharedFilterDefinitionByKey(
     schema,
     key

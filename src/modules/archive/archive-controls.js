@@ -900,11 +900,8 @@ function bindArchiveSearchAndFilters(root)
             renderArchiveMain();
         }
     });
-    root.querySelector('#archiveFilterButton') ?.addEventListener('click', event =>
-    {
-        const anchor = event.currentTarget;
-        openArchiveFilterPopover(anchor);
-    });
+    root.querySelector('#archiveFilterButton')?.addEventListener('click', event =>
+        openArchiveFilterModal(event.currentTarget));
 }
 
 function bindArchiveFilterChipsAndNavigation(root)

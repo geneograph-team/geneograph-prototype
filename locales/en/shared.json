@@ -484,7 +484,9 @@
     "noMatches": "No matching options.",
     "optionsAvailable_one": "{{count}} option available",
     "optionsAvailable_other": "{{count}} options available",
-    "removeValue": "Remove {{label}}"
+    "removeValue": "Remove {{label}}",
+    "resetFilters": "Reset filters",
+    "applyFilters": "Apply filters"
   },
   "sort": {
     "toggleSection": "Toggle section",

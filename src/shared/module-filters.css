@@ -1,70 +1,22 @@
 /* ---------- Shared module filters ---------- */
 
-.shared-filter-panel {
-    position: fixed;
-    z-index: 95;
-    width: min(460px, calc(100vw - 24px));
-    max-height: min(680px, calc(100vh - 24px));
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-lg);
-    background: var(--surface-card);
-    box-shadow: var(--shadow-soft);
+/* The Filters modal (#740): the shared fields in a scrolling body, Reset and Apply in the footer. */
+.shared-filter-modal {
+    width: min(620px, calc(100vw - 32px));
     display: flex;
     flex-direction: column;
-    overflow: visible;
+    overflow: hidden;
 }
 
-.shared-filter-panel.people-filter-popover,
-.shared-filter-panel.albums-shared-filter-popover {
-    width:
-        min(560px,
-            calc(100vw - 24px));
-
-    overflow:
-        visible;
-}
-
-.shared-filter-panel-header {
-    min-width: 0;
-    padding: var(--space-4);
-    border-bottom: 1px solid var(--border-default);
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-3);
-}
-
-.shared-filter-panel-header h3 {
-    margin: 0;
-    font-size: 16px;
-}
-
-.shared-filter-panel-header p {
-    margin: 4px 0 0;
-    color: var(--text-tertiary);
-    font-size: 13px;
-}
-
-.shared-filter-panel-close {
-    width: 32px;
-    height: 32px;
-    flex: 0 0 32px;
-    border: 0;
-    border-radius: var(--radius-xs);
-    background: transparent;
-    color: var(--text-tertiary);
-}
-
-.shared-filter-panel-close svg {
-    width: 18px;
-    height: 18px;
-}
-
-.shared-filter-panel-body {
+.shared-filter-modal-body {
+    flex: 1 1 auto;
     min-height: 0;
-    padding: var(--space-4);
     overflow-y: auto;
     overscroll-behavior: contain;
+}
+
+.shared-filter-modal .modal-footer {
+    justify-content: space-between;
 }
 
 .shared-filter-fields {
@@ -543,26 +495,6 @@
     display: none;
 }
 
-.shared-filter-panel-footer {
-    padding: var(--space-3) var(--space-4);
-    border-top: 1px solid var(--border-default);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-}
-
-.shared-filter-panel-actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
-}
-
-.shared-filter-panel-footer .button {
-    min-height: 40px;
-}
-
 .shared-filter-visually-hidden {
     position: absolute;
     width: 1px;
@@ -576,19 +508,9 @@
 }
 
 @media (max-width: 640px) {
-    .shared-filter-panel.is-mobile {
-        right: 12px !important;
-        left: 12px !important;
-        width: auto;
-    }
-
     .shared-filter-year-controls {
         gap:
             6px;
-    }
-
-    .shared-filter-panel.is-mobile .shared-filter-panel-body {
-        flex: 1 1 auto;
     }
 
     .shared-filter-fields {
@@ -597,16 +519,6 @@
 
     .shared-filter-field--full {
         grid-column: auto;
-    }
-
-    .shared-filter-panel-footer {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    .shared-filter-panel-actions,
-    .shared-filter-panel-actions .button {
-        width: 100%;
     }
 }
 

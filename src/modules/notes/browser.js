@@ -810,13 +810,13 @@ const notesFilterField = (definition, placeholder = '') => Object.freeze({
 
 const notesFilterSchema = Object.freeze([
     notesFilterField({ key: 'personId', control: 'combobox', multiple: false, personSearch: true,
-        layout: 'full', defaultValue: '',
+        layout: 'full', defaultValue: '', searchOnly: true,
         getOptions: () => notesFilterEntityOptions('person') }, 'searchPeople'),
     notesFilterField({ key: 'placeId', control: 'combobox', multiple: false,
-        layout: 'full', defaultValue: '',
+        layout: 'full', defaultValue: '', searchOnly: true,
         getOptions: () => notesFilterEntityOptions('place') }, 'searchPlaces'),
     notesFilterField({ key: 'sourceId', control: 'combobox', multiple: false,
-        layout: 'full', defaultValue: '',
+        layout: 'full', defaultValue: '', searchOnly: true,
         getOptions: connectedSourceFilterOptions }, 'searchSources'),
     notesFilterField({ key: 'hasNotes', control: 'boolean', defaultValue: false }),
     notesFilterField({ key: 'hasPhotos', control: 'boolean', defaultValue: false }),
@@ -920,74 +920,24 @@ function renderNotesActiveFilters()
       `;
 }
 
-function openNotesFilterMenu(anchor)
+function openNotesFilterModal(anchor)
 {
-    if (document.getElementById('projectMenu')?.classList.contains('notes-filter-popover'))
-    {
-        closeMenu();
-        return;
-    }
-
     closeMenu();
-
-    const rect = anchor.getBoundingClientRect();
-    const menu = document.createElement('div');
-    menu.className = 'notes-filter-popover';
-    menu.id = 'projectMenu';
-    menu.innerHTML = `
-        <div class="notes-filter-popover-head">
-          <strong>${escapeHtml(notesText('filters.button'))}</strong>
-          <span>${escapeHtml(notesText('filters.popoverHint'))}</span>
-        </div>
-        <div class="notes-filter-popover-body">
-          ${renderSharedFilterFields({
-              schema: notesFilterSchema,
-              values: notesFiltersWithDefaults(),
-              prefix: 'notes-popover-filter'
-          })}
-        </div>
-        <div class="notes-filter-popover-footer">
-          <button class="button secondary" type="button" data-notes-filter-reset>${escapeHtml(notesText('filters.reset'))}</button>
-          <button class="button primary" type="button" data-notes-filter-apply>${escapeHtml(notesText('filters.apply'))}</button>
-        </div>
-    `;
-
-    document.body.appendChild(menu);
-    anchor.setAttribute('aria-expanded', 'true');
-
-    const controller = bindSharedFilterFields(menu, {
+    openSharedFilterModal({
+        id: 'notesFilterModal',
+        title: notesText('filters.button'),
+        intro: notesText('filters.popoverHint'),
         schema: notesFilterSchema,
         values: notesFiltersWithDefaults(),
-        prefix: 'notes-popover-filter'
+        prefix: 'notes-modal-filter',
+        className: 'notes-filter-modal',
+        anchor,
+        onApply: filters =>
+        {
+            state.notesFilters = notesFiltersWithDefaults(filters);
+            renderNotes();
+        }
     });
-
-    const menuRect = menu.getBoundingClientRect();
-    const gap = 6;
-    const inset = 12;
-    const below = Math.max(0, window.innerHeight - rect.bottom - gap - inset);
-    const above = Math.max(0, rect.top - gap - inset);
-    const placeBelow = menuRect.height <= below || below >= above;
-    const available = placeBelow ? below : above;
-    if (menuRect.height > available) menu.style.maxHeight = `${available}px`;
-    menu.style.left = `${Math.max(inset, Math.min(window.innerWidth - menuRect.width - inset,
-        rect.right - menuRect.width))}px`;
-    menu.style.top = `${placeBelow ? rect.bottom + gap : rect.top - gap - menu.offsetHeight}px`;
-
-    menu.querySelector('[data-notes-filter-reset]')?.addEventListener('click', () =>
-    {
-        state.notesFilters = { ...defaultNotesFilters };
-        closeMenu();
-        renderNotes();
-    });
-
-    menu.querySelector('[data-notes-filter-apply]')?.addEventListener('click', () =>
-    {
-        state.notesFilters = controller?.getValues() || notesFiltersWithDefaults();
-        closeMenu();
-        renderNotes();
-    });
-
-    bindMenuLifecycle(anchor);
 }
 
 function formatConnectedNoteMetadata(

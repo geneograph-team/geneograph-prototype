@@ -807,14 +807,9 @@ body.geneo-tour-geneo-toolbar .geneo-editor-toolbar [data-geneo-toolbar-item] {
 }
 
 @media (max-width: 640px) {
-    body.geneo-tour-places-popover #placesFilterPopover,
     body.geneo-tour-places-popover .places-route-popover {
         max-height: min(38vh, 240px);
         overflow-y: auto;
-    }
-
-    body.geneo-tour-notes-popover .notes-filter-popover {
-        max-height: min(38vh, 240px);
     }
 
     body.geneo-tour-archive-sidebar .workspace .sidebar {
@@ -825,19 +820,8 @@ body.geneo-tour-geneo-toolbar .geneo-editor-toolbar [data-geneo-toolbar-item] {
         width: min(300px, 100vw);
     }
 
-    body.geneo-tour-albums-popover #albumsFilterPopover {
-        max-height: min(38vh, 240px);
-        overflow-y: auto;
-    }
-
     body.geneo-tour-geneo-sidebar .workspace .sidebar {
         width: min(300px, 100vw);
-    }
-
-    body.geneo-tour-people-popover #peopleColumnsPopover,
-    body.geneo-tour-people-popover #peopleFilterPopover {
-        max-height: min(38vh, 240px);
-        overflow-y: auto;
     }
 
     body.geneo-tour-people-sidebar .workspace .sidebar {

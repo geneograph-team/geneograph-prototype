@@ -345,17 +345,6 @@ function closeMenu()
     const topbarPopover = document.getElementById('topbarPopover');
     abortPopoverDismissLifecycle(topbarPopover);
     topbarPopover?.remove();
-    const peopleFilterPopover = document.getElementById('peopleFilterPopover');
-    abortPopoverDismissLifecycle(peopleFilterPopover);
-    peopleFilterPopover?.remove();
-
-    if (
-        typeof closePlacesFilterPopover
-          === 'function'
-    )
-    {
-        closePlacesFilterPopover();
-    }
     state.topbarPopover = null;
 
     if (typeof closeProjectNameOverlay === 'function')

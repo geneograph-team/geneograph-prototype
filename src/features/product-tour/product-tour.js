@@ -580,13 +580,13 @@ function geneoTourClearTreeReveal({ keepSocketViewport = false } = {})
         ? geneoCurrentViewportCenter() : null;
     document.body.classList.remove('geneo-tour-tree-sidebar', 'geneo-tour-tree-tabs',
         'geneo-tour-people-sidebar', 'geneo-tour-people-preview', 'geneo-tour-people-tabs',
-        'geneo-tour-people-popover', 'geneo-tour-geneo-sidebar', 'geneo-tour-geneo-toolbar',
+        'geneo-tour-geneo-sidebar', 'geneo-tour-geneo-toolbar',
         'geneo-tour-geneo-focus-canvas',
         'geneo-tour-geneo-tabs', 'geneo-tour-albums-sidebar',
         'geneo-tour-albums-inspector', 'geneo-tour-albums-tabs',
-        'geneo-tour-albums-popover', 'geneo-tour-archive-sidebar',
+        'geneo-tour-archive-sidebar',
         'geneo-tour-archive-inspector', 'geneo-tour-archive-tabs',
-        'geneo-tour-notes-sidebar', 'geneo-tour-notes-tabs', 'geneo-tour-notes-popover',
+        'geneo-tour-notes-sidebar', 'geneo-tour-notes-tabs',
         'geneo-tour-places-sidebar', 'geneo-tour-places-inspector', 'geneo-tour-places-popover',
         'geneo-tour-tree-relationship-actions');
     if (canvasCenter) restoreGeneographViewportCenter(canvasCenter);
@@ -693,7 +693,7 @@ function geneoTourApplyTreeReveal(step)
             document.body.classList.add('geneo-tour-places-sidebar');
         if (['places-inspector', 'places-actions'].includes(step.id))
             document.body.classList.add('geneo-tour-places-inspector');
-        if (['places-filters', 'places-routes'].includes(step.id))
+        if (step.id === 'places-routes')
             document.body.classList.add('geneo-tour-places-popover');
         return;
     }
@@ -701,8 +701,6 @@ function geneoTourApplyTreeReveal(step)
     {
         if (['notes-navigation', 'notes-collections'].includes(step.id))
             document.body.classList.add('geneo-tour-notes-sidebar');
-        if (step.id === 'notes-filters')
-            document.body.classList.add('geneo-tour-notes-popover');
         if (step.id === 'notes-to-places')
             document.body.classList.add('geneo-tour-notes-tabs');
         return;
@@ -725,8 +723,6 @@ function geneoTourApplyTreeReveal(step)
         if (['albums-summary', 'albums-connections',
             'albums-add-to-album-action'].includes(step.id))
             document.body.classList.add('geneo-tour-albums-inspector');
-        if (step.id === 'albums-filters')
-            document.body.classList.add('geneo-tour-albums-popover');
         if (step.id === 'albums-to-archive')
             document.body.classList.add('geneo-tour-albums-tabs');
         return;
@@ -737,8 +733,6 @@ function geneoTourApplyTreeReveal(step)
             document.body.classList.add('geneo-tour-people-sidebar');
         if (step.id === 'people-to-profile') document.body.classList.add('geneo-tour-people-preview');
         if (step.id === 'people-to-geneograph') document.body.classList.add('geneo-tour-people-tabs');
-        if (step.id === 'people-filters')
-            document.body.classList.add('geneo-tour-people-popover');
         return;
     }
     if (step.module === 'Geneograph')
@@ -792,7 +786,7 @@ function geneoTourTarget(index)
         'people-navigation': '.side-nav [data-people-side="people"]',
         'people-table': '.people-table-wrap',
         'people-columns': '.people-columns-modal',
-        'people-filters': '#peopleFilterPopover',
+        'people-filters': '#peopleFilterModal',
         'people-save-filter': '#peopleSaveView',
         'people-saved-filters': '.people-saved-filter-row',
         'people-to-profile': '.side-nav [data-open-profile]',
@@ -803,7 +797,7 @@ function geneoTourTarget(index)
         'albums-photos': '.albums-justified-grid .albums-justified-row',
         'albums-navigation': '[data-albums-tour-target="navigation"]',
         'albums-albums': '[data-albums-tour-target="albums"]',
-        'albums-filters': '#albumsFilterPopover',
+        'albums-filters': '#albumsFilterModal',
         'albums-summary': '.albums-detail-toolbar',
         'albums-connections': '[data-albums-section-toggle="people"]',
         'albums-tag-person-modal': '#modalBackdrop .photo-people-modal',
@@ -814,7 +808,7 @@ function geneoTourTarget(index)
         'archive-folders': '.archive-sidebar-tree-section',
         'archive-location': '.archive-location-row',
         'archive-table': '.archive-table-wrap',
-        'archive-filters': '#archiveFilterPopover',
+        'archive-filters': '#archiveFilterModal',
         'archive-folder-actions': '.archive-file-create-actions [data-archive-create-folder]',
         'archive-folder-modal': '#modalBackdrop .archive-create-folder-modal',
         'archive-inspector': '.archive-file-preview',
@@ -823,7 +817,7 @@ function geneoTourTarget(index)
         'notes-navigation': '[data-notes-tour-target="navigation"]',
         'notes-collections': '[data-notes-tour-target="collections"]',
         'notes-list-example': '[data-note-id="note-daisy-parentage"]',
-        'notes-filters': '#projectMenu.notes-filter-popover',
+        'notes-filters': '#notesFilterModal',
         'notes-editor-overview': '.notes-editor-header',
         'notes-rich-text': '.notes-rich-editor-shell',
         'notes-sections': '.notes-editor-sections',
@@ -834,7 +828,7 @@ function geneoTourTarget(index)
         'places-navigation': '.places-nav',
         'places-countries': '.places-country-tree',
         'places-list': '.places-list-panel',
-        'places-filters': '#placesFilterPopover',
+        'places-filters': '#placesFilterModal',
         'places-save-filter': '#placesSaveFilter',
         'places-saved-filters': '.places-saved-filter-list',
         'places-add-button': '#placesAddPlace',
@@ -954,12 +948,7 @@ function geneoTourClosePreview()
     }
     if (geneoTourRuntime.ownedPreview === 'modal' && modalBackdrop.classList.contains('open'))
         closeModal({ force: true });
-    if (geneoTourRuntime.ownedPreview === 'people-filters') closePeopleFilterPopover();
-    if (geneoTourRuntime.ownedPreview === 'albums-filters') closeAlbumsFilterPopover();
-    if (geneoTourRuntime.ownedPreview === 'archive-filters') closeArchiveFilterPopover();
-    if (geneoTourRuntime.ownedPreview === 'notes-filters') closeMenu();
     if (['geneograph-export', 'geneograph-toolbar-overflow'].includes(geneoTourRuntime.ownedPreview)) closeMenu();
-    if (geneoTourRuntime.ownedPreview === 'places-filters') closePlacesFilterPopover();
     if (geneoTourRuntime.ownedPreview === 'places-routes') closeMenu();
     if (geneoTourRuntime.ownedPreview === 'tour-help') closeTopbarPopover();
     if (geneoTourRuntime.albumsModalSelection)
@@ -1004,40 +993,6 @@ function geneoTourOpenPreview(step)
             menuLifecycleController?.abort();
             menu.inert = true;
             geneoTourRuntime.ownedPreview = 'geneograph-export';
-        }
-    }
-    if (step.id === 'archive-filters')
-    {
-        const anchor = document.getElementById('archiveFilterButton');
-        if (!anchor) return;
-        openArchiveFilterPopover(anchor);
-        const popover = document.getElementById('archiveFilterPopover');
-        if (popover)
-        {
-            geneoTourRuntime.ownedPreview = 'archive-filters';
-            popover.inert = true;
-            abortPopoverDismissLifecycle(popover);
-        }
-    }
-    if (step.id === 'places-filters')
-    {
-        const anchor = document.getElementById('placesFilterButton');
-        if (!anchor) return;
-        openPlacesFilterPopover(anchor);
-        const popover = document.getElementById('placesFilterPopover');
-        if (popover)
-        {
-            geneoTourRuntime.ownedPreview = 'places-filters';
-            popover.inert = true;
-            if (innerWidth <= 640)
-            {
-                popover.style.maxHeight = 'min(38vh, 240px)';
-                const rect = anchor.getBoundingClientRect();
-                const below = rect.bottom + 8;
-                popover.style.top = `${below + popover.offsetHeight <= innerHeight - 12
-                    ? below : Math.max(64, rect.top - 8 - popover.offsetHeight)}px`;
-            }
-            abortPopoverDismissLifecycle(popover);
         }
     }
     if (step.id === 'places-routes')
@@ -1154,19 +1109,6 @@ function geneoTourOpenPreview(step)
             abortPopoverDismissLifecycle(popover);
         }
     }
-    if (step.id === 'notes-filters')
-    {
-        const anchor = document.getElementById('notesFilterButton');
-        if (!anchor) return;
-        openNotesFilterMenu(anchor);
-        const popover = document.querySelector('#projectMenu.notes-filter-popover');
-        if (popover)
-        {
-            popover.inert = true;
-            menuLifecycleController?.abort();
-            geneoTourRuntime.ownedPreview = 'notes-filters';
-        }
-    }
     if (step.id === 'notes-add-events')
     {
         geneoTourRuntime.openingPreview = true;
@@ -1199,19 +1141,6 @@ function geneoTourOpenPreview(step)
         finally
         {
             geneoTourRuntime.openingPreview = false;
-        }
-    }
-    if (step.id === 'albums-filters')
-    {
-        const anchor = document.getElementById('albumsFilterButton');
-        if (!anchor) return;
-        openAlbumsFilterPopover(anchor);
-        const popover = document.getElementById('albumsFilterPopover');
-        if (popover)
-        {
-            geneoTourRuntime.ownedPreview = 'albums-filters';
-            popover.inert = true;
-            abortPopoverDismissLifecycle(popover);
         }
     }
     if (step.id === 'albums-tag-person-modal')
@@ -1272,6 +1201,30 @@ function geneoTourOpenPreview(step)
             geneoTourRuntime.openingPreview = false;
         }
     }
+    const filterModalOpeners = {
+        'people-filters': ['peopleFilterButton', anchor => openPeopleFilterModal(anchor)],
+        'albums-filters': ['albumsFilterButton', anchor => openAlbumsFilterModal(anchor)],
+        'archive-filters': ['archiveFilterButton', anchor => openArchiveFilterModal(anchor)],
+        'notes-filters': ['notesFilterButton', anchor => openNotesFilterModal(anchor)],
+        'places-filters': ['placesFilterButton', anchor => openPlacesFilterModal(anchor)]
+    };
+    if (filterModalOpeners[step.id])
+    {
+        const [anchorId, openFilters] = filterModalOpeners[step.id];
+        const anchor = document.getElementById(anchorId);
+        if (!anchor) return;
+        geneoTourRuntime.openingPreview = true;
+        try
+        {
+            openFilters(anchor);
+            modalBackdrop.inert = true;
+            geneoTourRuntime.ownedPreview = 'modal';
+        }
+        finally
+        {
+            geneoTourRuntime.openingPreview = false;
+        }
+    }
     if (step.id === 'people-columns')
     {
         geneoTourRuntime.openingPreview = true;
@@ -1284,19 +1237,6 @@ function geneoTourOpenPreview(step)
         finally
         {
             geneoTourRuntime.openingPreview = false;
-        }
-    }
-    if (step.id === 'people-filters')
-    {
-        const anchor = document.getElementById('peopleFilterButton');
-        if (!anchor) return;
-        openPeopleFilterPopover(anchor);
-        const popover = document.getElementById('peopleFilterPopover');
-        if (popover)
-        {
-            geneoTourRuntime.ownedPreview = 'people-filters';
-            popover.inert = true;
-            abortPopoverDismissLifecycle(popover);
         }
     }
     if (step.id === 'tree-add-relative')
@@ -1922,18 +1862,6 @@ function geneoTourPosition()
                 ? innerHeight - card.offsetHeight - top - 24
                 : innerHeight - top - 12;
             popover.style.maxHeight = `${Math.max(160, space)}px`;
-        }
-    }
-    if (stepId === 'places-filters' && innerWidth > 640)
-    {
-        const popover = geneoTourRuntime.target;
-        const desiredLeft = card.offsetWidth + 26;
-        if (popover?.id === 'placesFilterPopover')
-        {
-            if (innerWidth <= 1000) popover.style.width = `${innerWidth <= 850 ? 480 : 520}px`;
-            if (desiredLeft <= geneoTourRuntime.secondaryTarget?.getBoundingClientRect().right
-                && desiredLeft + popover.offsetWidth <= innerWidth - 12)
-                popover.style.left = `${Math.max(parseFloat(popover.style.left) || 0, desiredLeft)}px`;
         }
     }
     if (stepId === 'places-routes' && innerWidth > 640)

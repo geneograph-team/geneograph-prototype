@@ -59,7 +59,7 @@ function bindPlacesControls(list)
     main.querySelector('#placesMobileAddPlace')?.addEventListener('click', () => openPlaceModal());
     main.querySelector('#placesFilterButton')?.addEventListener('click', event =>
     {
-        openPlacesFilterPopover(event.currentTarget);
+        openPlacesFilterModal(event.currentTarget);
     });
     bindAppSortControl(main, {
         id: 'placesSort',
@@ -170,235 +170,25 @@ function bindPlacesControls(list)
     bindToasts(main);
 }
 
-function closePlacesFilterPopover({ restoreFocus = false } = {})
+function openPlacesFilterModal(anchor)
 {
-    const popover = document.getElementById('placesFilterPopover');
-    abortPopoverDismissLifecycle(popover);
-    popover?.remove();
-
-    const trigger = document.getElementById('placesFilterButton');
-    trigger?.setAttribute(
-        'aria-expanded',
-        'false'
-    );
-    if (restoreFocus && trigger?.isConnected)
-    {
-        trigger.focus({ preventScroll: true });
-    }
-}
-
-function setPlacesFilterPopoverError(
-    popover,
-    message = ''
-)
-{
-    const error =
-        popover.querySelector(
-            '[data-place-filter-error]'
-        );
-
-    if (!error)
-    {
-        return;
-    }
-
-    error.textContent =
-        message;
-
-    error.hidden =
-        !message;
-}
-
-function openPlacesFilterPopover(
-    anchor
-)
-{
-    if (document.getElementById('placesFilterPopover'))
-    {
-        closePlacesFilterPopover();
-        return;
-    }
-    closePlacesFilterPopover();
     closeMenu();
-    const filters =
-        placeFiltersWithDefaults();
-    const popover =
-        document.createElement(
-            'div'
-        );
-    popover.className = `
-        people-filter-popover
-        places-filter-popover
-      `;
-    popover.id =
-        'placesFilterPopover';
-    popover.setAttribute(
-        'role',
-        'dialog'
-    );
-    popover.setAttribute('aria-label', placesText('filters.title'));
-    popover.innerHTML = `
-        <div class="people-filter-popover-header">
-          <h3>${escapeHtml(placesText('filters.title'))}</h3>
-          <p>${escapeHtml(placesText('filters.intro'))}</p>
-        </div>
-
-        <div class="people-filter-grid">
-          ${renderPlaceFilterFields(
-                filters,
-                'places-popover-filter'
-            )}
-        </div>
-
-        <p
-          class="places-filter-error"
-          data-place-filter-error
-          role="alert"
-          hidden>
-        </p>
-
-        <div class="people-filter-footer">
-          <button class="button secondary" type="button" data-place-filter-reset>${escapeHtml(placesText('filters.reset'))}</button>
-          <button class="button primary" type="button" data-place-filter-apply>${escapeHtml(placesText('filters.apply'))}</button>
-        </div>
-      `;
-
-    document.body
-        .appendChild(popover);
-
-    const rect =
-        anchor
-            .getBoundingClientRect();
-
-    const margin = 12;
-
-    const left =
-        Math.min(
-            Math.max(
-                margin,
-                rect.right
-              - popover.offsetWidth
-            ),
-            Math.max(
-                margin,
-                window.innerWidth
-              - popover.offsetWidth
-              - margin
-            )
-        );
-
-    const below =
-        rect.bottom + 8;
-
-    const spaceBelow = window.innerHeight - margin - below;
-    const spaceAbove = rect.top - 8 - margin;
-    const placeBelow = popover.offsetHeight <= spaceBelow || spaceBelow >= spaceAbove;
-    popover.style.maxHeight = `${Math.max(0, placeBelow ? spaceBelow : spaceAbove)}px`;
-    const top = placeBelow ? below : rect.top - 8 - popover.offsetHeight;
-
-    popover.style.left =
-        `${left}px`;
-
-    popover.style.top =
-        `${top}px`;
-
-    anchor.setAttribute(
-        'aria-expanded',
-        'true'
-    );
-
-    popover
-        .querySelector(
-            '[data-place-filter-reset]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-            {
-                resetPlaceFilterFields(
-                    popover
-                );
-
-                setPlacesFilterPopoverError(
-                    popover
-                );
-            }
-        );
-
-    popover
-        .querySelector(
-            '[data-place-filter-apply]'
-        )
-        ?.addEventListener(
-            'click',
-            () =>
-            {
-                const submitted =
-                    readPlaceFilterFields(
-                        popover
-                    );
-
-                const yearError =
-                    placeFilterYearError(
-                        submitted
-                    );
-
-                if (yearError)
-                {
-                    setPlacesFilterPopoverError(
-                        popover,
-                        yearError
-                    );
-
-                    popover
-                        .querySelector(
-                            '[data-place-filter-input="yearFrom"]'
-                        )
-                        ?.focus();
-
-                    return;
-                }
-
-                state.placesFilters = {
-                    ...submitted
-                };
-
-                state.placesSavedFilterId =
-                    '';
-                closePlacesFilterPopover();
-                renderPlaces();
-            }
-        );
-
-    popover.addEventListener(
-        'input',
-        () =>
-        {
-            setPlacesFilterPopoverError(
-                popover
-            );
-        }
-    );
-
-    popover.addEventListener(
-        'change',
-        () =>
-        {
-            setPlacesFilterPopoverError(
-                popover
-            );
-        }
-    );
-
-    bindPopoverDismissLifecycle(
-        popover,
+    openSharedFilterModal({
+        id: 'placesFilterModal',
+        title: placesText('filters.title'),
+        intro: placesText('filters.intro'),
+        schema: placeFilterSchema,
+        values: placeFilterFieldValues(),
+        prefix: 'places-modal-filter',
+        className: 'places-filter-modal',
         anchor,
-        closePlacesFilterPopover,
+        onApply: values =>
         {
-            listenEscape: true,
-            triggerSelector: '#placesFilterButton'
+            state.placesFilters = placeFiltersFromFieldValues(values);
+            state.placesSavedFilterId = '';
+            renderPlaces();
         }
-    );
+    });
 }
 
 function openPlaceActionsMenu(

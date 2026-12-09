@@ -1655,21 +1655,6 @@
     max-width: 46ch;
 }
 
-.app-review-filter-field {
-    display: grid;
-    gap: 6px;
-    font-size: 13px;
-}
-
-.app-review-filter-checkbox {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 0;
-    font-size: 13px;
-    cursor: pointer;
-}
-
 @media (max-width: 900px) {
     .app-review-shell,
     .app-review-shell.inspector-collapsed {
