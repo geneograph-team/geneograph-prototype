@@ -240,6 +240,7 @@
     "findPerson": "Найти человека",
     "noPeopleTagged": "Люди не отмечены",
     "alreadyLinkedAllFiles": "Уже связан со всеми выбранными файлами",
+    "alreadyAdded": "Уже добавлено",
     "personAlreadyLinked": "{{name}} уже связан",
     "addNamed": "Добавить: {{name}}",
     "removeNamed": "Убрать: {{name}}",

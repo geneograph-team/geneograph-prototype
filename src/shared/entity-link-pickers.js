@@ -2050,7 +2050,7 @@ function openEventLinkModal({
                     alreadyLinked
                         ? `
                       <span class="notes-event-already-added">
-                        Already added
+                        ${escapeHtml(i18nT('shared:linkModals.alreadyAdded'))}
                       </span>
                     `
                         : ''

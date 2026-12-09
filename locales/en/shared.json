@@ -218,6 +218,7 @@
     "findPerson": "Find a person",
     "noPeopleTagged": "No people tagged",
     "alreadyLinkedAllFiles": "Already linked to all selected files",
+    "alreadyAdded": "Already added",
     "personAlreadyLinked": "{{name}} is already linked",
     "addNamed": "Add {{name}}",
     "removeNamed": "Remove {{name}}",
