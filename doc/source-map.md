@@ -27,7 +27,7 @@ Notes bulk selection is transient in `modules/notes/editor.js`, reconciled again
 | --- | --- |
 | Shell, state, validation, tokens | `src/core/` |
 | Project and feature views, editors, inspectors, styles | `src/modules/<feature>/` |
-| Cross-view media, relationships, date/place fields, pickers, controls | `src/shared/` (`shared-actions.js` owns project cover/continuation/CRUD, anchored menus/sheets/modals/toasts, and `escapeHtml`/Quill rich-text helpers as a cohesive shared bundle; `resource-picker*.js`, `entity-link-pickers.js`, `upload-staging.js`, `date-and-place-fields.js`, `genealogy-date-editor.js`, and `person-name-helpers.js` use `i18nT('shared:...')`) |
+| Cross-view media, relationships, date/place fields, pickers, controls | `src/shared/` (the former `shared-actions.js` is split by owner, in load order: `project-covers.js`, `project-navigation.js` (continuation, activation, module navigation), `project-actions.js` (rename, cover, delete dialogs), `anchored-menus.js` (menu positioning, dismiss lifecycle, mobile sheets), `project-create.js`, `modals.js`, `toasts.js`, `rich-text.js` (`escapeHtml` and Quill rich-text helpers) and `central-note-records.js`; `resource-picker*.js`, `entity-link-pickers.js`, `upload-staging.js`, `date-and-place-fields.js`, `genealogy-date-editor.js`, and `person-name-helpers.js` use `i18nT('shared:...')`) |
 | Sample records and load-time adapters | `src/seed/` |
 | English/Russian dictionaries and runtime | `src/localization/` |
 | Photos, document samples, covers, UI artwork, board payload | `src/assets/{photos,documents,covers,ui,boards}/` |

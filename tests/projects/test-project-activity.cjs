@@ -611,7 +611,7 @@ function createActivityTestContext(language = 'en')
 
 // 7. Verify deleteProject removes sampleData.activity entries & GEDCOM rollback leaves no activity
 {
-    const sharedActionsSrc = readSrc('shared/shared-actions.js');
+    const sharedActionsSrc = require('../shared/shared-actions-files.cjs').sharedActionsSource();
     assert.ok(sharedActionsSrc.includes('PROJECT_OWNED_COLLECTIONS'), 'deleteProject must clean PROJECT_OWNED_COLLECTIONS including activity');
 
     // Simulate GEDCOM import rollback via commitGedcomImportWithDiagnosticsBody if render throws

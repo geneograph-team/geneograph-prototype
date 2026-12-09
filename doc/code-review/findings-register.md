@@ -25,7 +25,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-007 | Minor | OpenSpec hygiene | verified | `openspec/specs/*/spec.md` | 16 specs failed `--strict` on long-requirement warnings; policy was undecided |
 | CR-008 | Minor | CSS cascade | verified | `src/core/foundation.css:3474`, `src/shared/resource-picker.css` | 99 `!important` declarations invert normal cascade ownership |
 | CR-009 | Minor | Standards enforcement | verified | `tests/shared/test-global-load-contract.cjs` | No check protects the shared-global load contract or formatting |
-| CR-010 | Minor | Security/maintainability | verified | `src/shared/shared-actions.js:2998`, `doc/code-style.md` | 223 raw `innerHTML` sinks rely on convention-only escaping |
+| CR-010 | Minor | Security/maintainability | verified | `src/shared/rich-text.js:3`, `doc/code-style.md` | 223 raw `innerHTML` sinks rely on convention-only escaping |
 | CR-011 | Nit | Diagnostics | verified | `src/modules/geneograph/geneograph-person-dialog.js:532` | Bare `console.error(error)` without module context |
 | CR-012 | Minor | Documentation links | verified | `doc/project-data-contract.md:18` | Link targets a requirement anchor renamed to include burial facts |
 | CR-013 | Major | Architecture | verified | `src/modules/projects/gedcom-map.js:112` | Import mapper is a 1,393-line monolith |
@@ -53,14 +53,14 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-035 | Nit | Shared resource picker | verified | `src/shared/resource-picker-records.js` | Three superseded record adapter helpers |
 | CR-036 | Nit | Product tour | verified | `src/features/product-tour/product-tour.js:889` | Unreferenced first-visible target helper |
 | CR-037 | Nit | Publish CSS | verified | `src/modules/publish/publish.css:846` | Retired chart connector style |
-| CR-038 | Major | Overlay interaction | verified | `src/shared/shared-actions.js:2221`, `src/shared/filter-interactions.js:1134` | Modal capture Escape closed parent modal before dismissing active floating menu or open combobox |
+| CR-038 | Major | Overlay interaction | verified | `src/shared/modals.js:44`, `src/shared/filter-interactions.js:1134` | Modal capture Escape closed parent modal before dismissing active floating menu or open combobox |
 | CR-039 | Major | Localization boundary | verified | `src/shared/filter-fields.js:439`, `src/shared/filter-interactions.js:709,793` | Shared filter options translated authored record and surname labels without UI-only scoping |
-| CR-040 | Minor | Localization boundary | verified | `src/shared/shared-actions.js:2898` | Toast helpers retranslated already-localized or authored strings and lacked a migrated actions label boundary |
-| CR-041 | Minor | Shared controls | verified | `src/shared/shared-actions.js:1714`, `src/shared/resource-picker.js:232`, `src/shared/inspector-sort.js:705` | Repeated floating menu viewport positioning across sort and page-size menus |
+| CR-040 | Minor | Localization boundary | verified | `src/shared/toasts.js:28` | Toast helpers retranslated already-localized or authored strings and lacked a migrated actions label boundary |
+| CR-041 | Minor | Shared controls | verified | `src/shared/anchored-menus.js:48`, `src/shared/resource-picker.js:232`, `src/shared/inspector-sort.js:705` | Repeated floating menu viewport positioning across sort and page-size menus |
 | CR-042 | Minor | Read model/performance | verified | `src/shared/media-and-album-model.js:130`, `src/shared/project-read-providers.js:88` | Album counts, previews and selected membership rescanned collections instead of using a scoped index |
 | CR-043 | Minor | OpenSpec contract | verified | `openspec/specs/media-previews/spec.md:20` | Media-previews spec promised unsupported direct-file application directory sources |
 | CR-044 | Minor | Shared search/IME | wontfix | `src/core/app-shell.js:779` | Investigation: intermediate IME composition updates `state[stateKey]` while suppressing render (`test-shared-search-input.cjs` contract) |
-| CR-045 | Major | Localization boundary | verified | `src/modules/projects/projects-view.js:643,942`, `src/shared/shared-actions.js:1297` | Project settings cover-only save committed localized sample text to canonical records; inline rename lacked sample-session provenance |
+| CR-045 | Major | Localization boundary | verified | `src/modules/projects/projects-view.js:643,942`, `src/shared/project-actions.js:49` | Project settings cover-only save committed localized sample text to canonical records; inline rename lacked sample-session provenance |
 | CR-046 | Major | Async/resource lifecycle | verified | `src/modules/albums/person-photo.js:8,722` | Photo-picker `uploadToken` reset to `0` on reopen and skipped invalid/oversized selections |
 | CR-047 | Major | Popover lifecycle | verified | `src/features/product-tour/product-tour.js:1030,1144` | Product Tour still referenced deleted `closePlacesFilterOnOutside` and `closeTopbarPopoverOnOutside` handlers |
 | CR-048 | Major | Localization boundary | verified | `src/localization/sample-provenance.js` (`localizedNoteBodyText`), `src/modules/notes/notes-model.js` | Notes fallback/Quill regressed localized sample editing and `localizedNoteBodyText` matched `RU_DATA` by project alone |
@@ -74,7 +74,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-056 | Minor | Async export consistency | verified | `src/modules/geneograph/geneograph-export.js`, `geneograph-board-files.js` | PNG/SVG exports could mix board revisions across awaits; board file read metadata after awaits |
 | CR-057 | Major | Unsaved edits / navigation | verified | `src/features/product-tour/product-tour.js` (`startGeneoProductTour`) | Product tour entry bypassed workspace leave guards and dropped unsaved settings, Archive and Albums edits |
 | CR-058 | Major | Security / board files | verified | `src/modules/geneograph/geneograph-board-files.js` (`validateGeneographBoardFile`) | Imported `.ggboard` identifiers reached editor markup unescaped; a crafted file ran script |
-| CR-059 | Nit | Shared controls | open | `src/shared/shared-actions.js` (`positionAnchoredActionMenu`, `positionFloatingMenu`) | Two floating-menu positioning helpers repeat the viewport clamp and above/below arithmetic |
+| CR-059 | Nit | Shared controls | open | `src/shared/anchored-menus.js` (`positionAnchoredActionMenu`, `positionFloatingMenu`) | Two floating-menu positioning helpers repeat the viewport clamp and above/below arithmetic |
 | CR-060 | Minor | OpenSpec contract | open | `openspec/specs/family-tree/spec.md:200` | Family Tree spec still describes behavior under unsupported direct-file access |
 | CR-061 | Minor | Localization boundary / Geneograph | open | `src/modules/geneograph/geneograph-relative-picker.js:480`, `geneograph-model.js:1933` | Board "unknown father" is stored as English name text and recognized by that text |
 

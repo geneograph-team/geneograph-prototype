@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const { installI18n } = require('../shared/i18n-test-context.cjs');
 
 const read = name => fs.readFileSync(path.join(__dirname, '../../src', name), 'utf8');
-const sharedActions = read('shared/shared-actions.js');
+const sharedActions = require('../shared/shared-actions-files.cjs').sharedActionsSource();
 const popoverLifecycleSource = sharedActions.slice(
     sharedActions.indexOf('const popoverDismissControllers = new WeakMap();'),
     sharedActions.indexOf('function bindMenuLifecycle(')

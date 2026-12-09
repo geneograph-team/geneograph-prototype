@@ -68,7 +68,7 @@ For examples, see the frame request/cancel helper in [scene presentation](../src
 
 ## DOM and imported content
 
-Treat authored, imported and external text as untrusted. Prefer `textContent` or safe DOM APIs for plain text; existing templates may interpolate only trusted markup or values escaped for their actual context. The shared `escapeHtml()` in [shared actions](../src/shared/shared-actions.js) is suitable for text and quoted HTML attributes, not URL, CSS or JavaScript contexts. Validate URL schemes and destinations according to the owning workflow. Do not interpolate untrusted strings into executable attributes or markup.
+Treat authored, imported and external text as untrusted. Prefer `textContent` or safe DOM APIs for plain text; existing templates may interpolate only trusted markup or values escaped for their actual context. The shared `escapeHtml()` in [rich-text.js](../src/shared/rich-text.js) is suitable for text and quoted HTML attributes, not URL, CSS or JavaScript contexts. Validate URL schemes and destinations according to the owning workflow. Do not interpolate untrusted strings into executable attributes or markup.
 
 Illustrative example:
 

@@ -548,7 +548,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     });
     actionCtx.HTMLElement = Object.getPrototypeOf(sortAnchor).constructor;
     Object.setPrototypeOf(sortAnchor, actionCtx.HTMLElement.prototype);
-    vm.runInContext(fs.readFileSync(path.join(root, 'src/shared/shared-actions.js'), 'utf8'), actionCtx, { filename: 'src/shared/shared-actions.js' });
+    vm.runInContext(require('./shared-actions-files.cjs').sharedActionsSource(), actionCtx, { filename: 'src/shared/shared-actions (split files)' });
     const realCloseModal = actionCtx.closeModal;
     actionCtx.closeModal = opts => { closeModalCalls++; return realCloseModal(opts); };
 
@@ -742,7 +742,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         projCtx,
         { filename: 'projects-view-settings.js' }
     );
-    const sharedActionsSrc = fs.readFileSync(path.join(root, 'src/shared/shared-actions.js'), 'utf8');
+    const sharedActionsSrc = require('./shared-actions-files.cjs').sharedActionsSource();
     vm.runInContext(
         sharedActionsSrc.slice(sharedActionsSrc.indexOf('function openRenameProjectModal('), sharedActionsSrc.indexOf('function openProjectCoverModal(')),
         projCtx,

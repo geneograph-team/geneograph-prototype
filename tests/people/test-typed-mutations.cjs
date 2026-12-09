@@ -37,7 +37,7 @@ for (const [, file] of read('index.html').matchAll(/<script\b[^>]*\bsrc="([^"]+\
     if (files.delete(file)) vm.runInContext(read(file), context, { filename: file });
 assert.equal(files.size, 0);
 vm.runInContext(read('core/bootstrap.js').split('function prototypeSessionBeforeUnload')[0], context);
-const actions = read('shared/shared-actions.js');
+const actions = require('../shared/shared-actions-files.cjs').sharedActionsSource();
 vm.runInContext(actions.slice(actions.indexOf('function normalizeCentralNoteIdArray'),
     actions.indexOf('function renderRichTextToolbar')), context);
 const navigation = read('modules/archive/archive-navigation.js');

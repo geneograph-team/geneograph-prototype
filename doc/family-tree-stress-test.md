@@ -38,7 +38,7 @@ Run `node tests/family-tree/test-family-tree-stress-fixture.cjs`, `node tests/pr
 
 - [ ] Delete `src/seed/family-tree-stress-data.js`, `src/seed/family-tree-stress-test.js` (including generated QA boards and photo records) and their script tags in `src/index.html`. Keep the existing Whiskerfield JPEGs.
 - [ ] Remove `p-family-tree-stress` metadata and lazy-count special case from `src/seed/sample-data.js`.
-- [ ] Remove the first-open hook from `src/shared/shared-actions.js` and technical project translations from `src/localization/shared-projects.js`.
+- [ ] Remove the first-open hook from `src/shared/project-navigation.js` and technical project translations from `src/localization/shared-projects.js`.
 - [ ] Remove `tests/family-tree/test-family-tree-stress-fixture.cjs`, this guide, dedicated OpenSpec requirement, and temporary references in `README.md`, `AGENTS.md`, `doc/source-map.md` and `tests/README.md`.
 - [ ] Verify no technical project or data is present in the distributed build. Run core validation and browser smoke tests including file://.
 - [ ] Review and document removal in the release PR; do not remove general People adapter fixes or shared importer functionality.

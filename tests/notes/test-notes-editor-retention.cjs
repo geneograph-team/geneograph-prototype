@@ -227,7 +227,7 @@ for (const file of [
     'modules/notes/notes-model.js'
 ])
     vm.runInContext(readRel(file), locNotesCtx, { filename: file });
-const sharedActionsSrc = readRel('shared/shared-actions.js');
+const sharedActionsSrc = require('../shared/shared-actions-files.cjs').sharedActionsSource();
 vm.runInContext(
     sharedActionsSrc.slice(
         sharedActionsSrc.indexOf('function richTextDeltasEqual('),
