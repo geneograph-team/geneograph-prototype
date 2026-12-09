@@ -88,6 +88,14 @@ document.addEventListener('fullscreenchange', () =>
 });
 
 
+// Search results add a distinct maiden surname, which search matches but card names omit (#651).
+function treePersonPickerName(person)
+{
+    const { displayName, maidenSurname } = treePersonDisplayNames(person);
+    const shown = displayName.toLocaleLowerCase().split(/[\s()]+/);
+    return maidenSurname && !shown.includes(maidenSurname.toLocaleLowerCase()) ? `${displayName} (${maidenSurname})` : displayName;
+}
+
 function treePersonPickerResults(query)
 {
     const tokens = personSearchTokens(query);
@@ -133,7 +141,7 @@ function openTreePersonPicker(anchor)
         results = treePersonPickerResults(query);
         activeIndex = -1;
         input.removeAttribute('aria-activedescendant');
-        const rows = results.map((person, index) => `<button id="treePersonPickerOption${index}" class="tree-recent-person" type="button" role="option" aria-selected="false" data-tree-picker-person="${escapeHtml(person.id)}">${renderPersonAvatar(person, 'small-avatar')}<span><strong data-user-content>${escapeHtml(treePersonDisplayNames(person).displayName)}</strong><small>${escapeHtml(connectPersonLifeLine(person))}</small></span>${person.id === state.selectedPersonId ? `<span class="tree-recent-current" aria-label="${escapeHtml(i18nT('tree:toolbar.selected'))}">${icon.check}</span>` : ''}</button>`).join('');
+        const rows = results.map((person, index) => `<button id="treePersonPickerOption${index}" class="tree-recent-person" type="button" role="option" aria-selected="false" data-tree-picker-person="${escapeHtml(person.id)}">${renderPersonAvatar(person, 'small-avatar')}<span><strong data-user-content>${escapeHtml(treePersonPickerName(person))}</strong><small>${escapeHtml(connectPersonLifeLine(person))}</small></span>${person.id === state.selectedPersonId ? `<span class="tree-recent-current" aria-label="${escapeHtml(i18nT('tree:toolbar.selected'))}">${icon.check}</span>` : ''}</button>`).join('');
         list.innerHTML = `<div class="tree-recent-people-head">${escapeHtml(i18nT(query ? 'tree:toolbar.searchResults' : 'tree:toolbar.recentPeople'))}</div>`
             + (rows || `<div class="tree-recent-people-empty" role="status">${escapeHtml(i18nT(query ? 'tree:toolbar.noMatchingPeople' : 'tree:toolbar.noRecentPeople'))}</div>`);
     };
@@ -656,7 +664,8 @@ function treePersonDisplayNames(person)
         identitySurname: shortenedGiven ? family : '',
         initials: treeCardInitials({ names }),
         chartName: text.chartMaiden ? text.chartName : displayName,
-        chartMaiden: text.chartMaiden
+        chartMaiden: text.chartMaiden,
+        maidenSurname: String(names.maiden || '').trim()
     };
 }
 
