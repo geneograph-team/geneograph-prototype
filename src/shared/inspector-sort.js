@@ -297,9 +297,7 @@ function appSortTimestamp(value)
 function appSortCollator()
 {
     return new Intl.Collator(
-        state.language === 'ru'
-            ? 'ru'
-            : 'en',
+        i18nLanguage(),
         {
             sensitivity: 'base',
             numeric: true

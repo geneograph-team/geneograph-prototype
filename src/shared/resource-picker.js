@@ -286,7 +286,7 @@ function rpBindPhotoFilterFields(root, filters, onChange)
         const context = acquireProjectReadModel(projectId);
         const prepared = context.read('people:photo-filter-search', ['people'], () =>
         {
-            const collator = new Intl.Collator(state.language === 'ru' ? 'ru' : 'en', { numeric: true });
+            const collator = new Intl.Collator(i18nLanguage(), { numeric: true });
             const entries = projectPeopleIndex(context).eligible.map(person => ({
                 id: person.id, name: peopleDisplayPersonName(person, { fallback: i18nT('shared:linkModals.unnamedPerson') }), person
             })).sort((a, b) => collator.compare(a.name, b.name));
@@ -432,7 +432,7 @@ function openResourcePicker(adapter, options = {})
         (returnButton || content).focus({ preventScroll: true });
     };
     const lookup = id => records().find(record => idOf(record) === id);
-    const norm = value => String(value || '').normalize('NFKD').toLocaleLowerCase(state.language === 'ru' ? 'ru' : 'en');
+    const norm = value => String(value || '').normalize('NFKD').toLocaleLowerCase(i18nLanguage());
     session.error = message =>
     {
         const field = root.querySelector('.rp-error');
@@ -543,7 +543,7 @@ function openResourcePicker(adapter, options = {})
                 const difference = String(get?.(b) || '').localeCompare(String(get?.(a) || ''));
                 if (difference) return difference;
             }
-            return adapter.name(a).localeCompare(adapter.name(b), state.language === 'ru' ? 'ru' : 'en', { numeric: true });
+            return adapter.name(a).localeCompare(adapter.name(b), i18nLanguage(), { numeric: true });
         });
         return items;
     };
@@ -661,7 +661,7 @@ function openResourcePicker(adapter, options = {})
                 ? allScopes.filter(scope => scope.parentId === session.scopeId) : [];
             const folderHtml = folders.length ? `<div class="rp-scopes">${folders.map(scope => `<button type="button" class="rp-scope" data-rp-scope="${esc(scope.id)}">${icon.folderyellow}<span>${esc(scope.label)}</span>${icon.chevron}</button>`).join('')}</div>` : '';
             const groupedPlaces = adapter.kind === 'places' && session.scopeId === 'all' && !session.query.trim() && session.view === 'results';
-            if (groupedPlaces) items.sort((a, b) => placeCountry(a).localeCompare(placeCountry(b), state.language === 'ru' ? 'ru' : 'en'));
+            if (groupedPlaces) items.sort((a, b) => placeCountry(a).localeCompare(placeCountry(b), i18nLanguage()));
             const visible = items.slice(0, session.limit);
             let rows = visible.map(rowHtml).join('');
             if (adapter.kind === 'files' && session.query.trim() && session.view === 'results')
@@ -674,7 +674,7 @@ function openResourcePicker(adapter, options = {})
                     if (!groups.has(location)) groups.set(location, []);
                     groups.get(location).push(file);
                 });
-                rows = [...groups].sort(([a], [b]) => a.localeCompare(b, state.language === 'ru' ? 'ru' : 'en'))
+                rows = [...groups].sort(([a], [b]) => a.localeCompare(b, i18nLanguage()))
                     .map(([location, files]) => `<h3 class="rp-view-heading" data-user-content>${esc(location)}</h3>${files.map(rowHtml).join('')}`).join('');
             }
             if (adapter.kind === 'places' && session.scopeId === 'all' && !session.query.trim() && session.view === 'results')
@@ -687,7 +687,7 @@ function openResourcePicker(adapter, options = {})
                     if (!groups.has(key)) groups.set(key, []);
                     groups.get(key).push(record);
                 });
-                rows = [...groups].sort(([a], [b]) => a.localeCompare(b, state.language === 'ru' ? 'ru' : 'en'))
+                rows = [...groups].sort(([a], [b]) => a.localeCompare(b, i18nLanguage()))
                     .map(([country, group]) => `<h3 class="rp-country-heading" data-user-content>${esc(country)}</h3>${group.map(rowHtml).join('')}`).join('');
             }
             const uploadLabel = i18nT('shared:picker.uploaded');

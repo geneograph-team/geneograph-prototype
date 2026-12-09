@@ -73,9 +73,7 @@ function albumsPersonFilterOptions()
 
     const collator =
         new Intl.Collator(
-            state.language === 'ru'
-                ? 'ru'
-                : 'en',
+            i18nLanguage(),
             {
                 sensitivity:
               'base'
@@ -172,9 +170,7 @@ function albumsPlaceFilterOptions()
 
     const collator =
         new Intl.Collator(
-            state.language === 'ru'
-                ? 'ru'
-                : 'en',
+            i18nLanguage(),
             {
                 sensitivity:
               'base'

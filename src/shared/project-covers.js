@@ -52,9 +52,7 @@ function formatProjectDate(
         new Date(timestamp);
 
     const locale =
-        state.language === 'ru'
-            ? 'ru-RU'
-            : 'en-GB';
+        i18nLocale();
 
     return new Intl.DateTimeFormat(
         locale,

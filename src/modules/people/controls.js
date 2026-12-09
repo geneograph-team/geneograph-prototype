@@ -707,7 +707,7 @@ function connectedSourceFilterOptions()
         .sort((a, b) =>
             a.label.localeCompare(
                 b.label,
-                state.language === 'ru' ? 'ru' : 'en'
+                i18nLanguage()
             )
         );
 }

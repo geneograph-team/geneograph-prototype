@@ -629,7 +629,7 @@ function treePersonHasSampleNames(person)
 // authored segments stay verbatim.
 function treePersonDisplayNames(person)
 {
-    const localize = typeof state !== 'undefined' && Boolean(state?.language) && state.language !== 'en'
+    const localize = typeof state !== 'undefined' && Boolean(state?.language) && !i18nIsFallbackLanguage()
         && typeof localizedBuiltInSampleField === 'function';
     const segment = (owner, key) => localize && treePersonHasSampleNames(owner)
         ? peopleDisplayPersonSegment(owner, key) : owner?.names?.[key];

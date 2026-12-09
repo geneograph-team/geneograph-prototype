@@ -1437,7 +1437,7 @@ function formatNoteUpdatedAt(
     }
 
     return new Intl.DateTimeFormat(
-        state.language === 'ru' ? 'ru-RU' : 'en-GB',
+        i18nLocale(),
         {
             dateStyle: 'medium'
         }
@@ -2598,7 +2598,7 @@ function initializeNotesRichTextEditorWithDiagnosticsBody(
             );
 
         const isLocalizedSample =
-            state.language === 'ru'
+            !i18nIsFallbackLanguage()
             && isUnchangedBuiltInSampleField('note', note, 'body', note.projectId);
 
         if (storedDelta)

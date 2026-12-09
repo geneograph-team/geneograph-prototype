@@ -61,9 +61,7 @@ function archiveSetFilePlaces(file, placeIds, { notify = true } = {})
 function archiveFilterCollator()
 {
     return new Intl.Collator(
-        state.language === 'ru'
-            ? 'ru'
-            : 'en',
+        i18nLanguage(),
         {
             sensitivity:
             'base'

@@ -406,7 +406,7 @@ function sharedFilterOptionDisplayLabel(
     // Dynamic record options are authored by default. Only unchanged seed
     // identity may supply a localized display label; grouped surnames must
     // agree for every contributing record (including new/edited records).
-    if (state.language === 'en' || !option?.recordKind || !option.records?.length
+    if (i18nIsFallbackLanguage() || !option?.recordKind || !option.records?.length
         || !option.records.every(record => record?.projectId && isBuiltInSampleProject(record.projectId))) return rawLabel;
     const labels = option.records.map(record =>
         rpRecordPickerLabelEntry(option.recordKind, record, option.nameField)[1] === rawLabel

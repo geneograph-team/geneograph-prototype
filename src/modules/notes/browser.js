@@ -797,7 +797,7 @@ function notesFilterEntityOptions(type)
         }))
         .sort((left, right) => left.label.localeCompare(
             right.label,
-            state.language === 'ru' ? 'ru' : 'en'
+            i18nLanguage()
         ));
 }
 
@@ -1920,7 +1920,7 @@ function formatNoteInfoDate(
 
     return new Intl
         .DateTimeFormat(
-            state.language === 'ru' ? 'ru-RU' : 'en-GB',
+            i18nLocale(),
             {
                 dateStyle:
               'medium',

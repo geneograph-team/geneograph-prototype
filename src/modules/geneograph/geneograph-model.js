@@ -15,7 +15,7 @@ function geneoBoardSampleText(collection, item, fieldPath, value, board = select
 {
     const text = String(value ?? '');
     if (!text || !item?.id || !board || typeof localizedBuiltInSampleField !== 'function'
-        || (typeof state !== 'undefined' && state.language === 'en')) return text;
+        || (typeof state !== 'undefined' && i18nIsFallbackLanguage())) return text;
     return localizedBuiltInSampleField('board', board, `${collection}.${item.id}.${fieldPath}`,
         { projectId: board.projectId, currentValue: text });
 }
@@ -1937,7 +1937,7 @@ function geneoLinkedSampleTreePerson(person, board = selectedGeneographBoard())
 {
     const projectId = board?.projectId;
     if (!person?.treePersonId || !projectId || typeof localizedBuiltInSampleField !== 'function'
-        || (typeof state !== 'undefined' && state.language === 'en')
+        || (typeof state !== 'undefined' && i18nIsFallbackLanguage())
         || typeof isBuiltInSampleProject !== 'function' || !isBuiltInSampleProject(projectId)
         || typeof acquireProjectReadModel !== 'function') return null;
     const treePerson = projectPeopleIndex(acquireProjectReadModel(projectId)).eligibleById.get(person.treePersonId);

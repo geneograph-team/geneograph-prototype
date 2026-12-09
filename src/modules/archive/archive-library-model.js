@@ -167,9 +167,7 @@ function archiveSearchText(file)
     ]
         .join(' ')
         .toLocaleLowerCase(
-            state.language === 'ru'
-                ? 'ru'
-                : 'en'
+            i18nLanguage()
         );
 }
 
@@ -575,9 +573,7 @@ function archiveMatchingFilesWithDiagnosticsBody()
         )
             .trim()
             .toLocaleLowerCase(
-                state.language === 'ru'
-                    ? 'ru'
-                    : 'en'
+                i18nLanguage()
             );
 
     /*
@@ -861,9 +857,7 @@ function archiveSourceSearchText(
         .filter(Boolean)
         .join(' ')
         .toLocaleLowerCase(
-            state.language === 'ru'
-                ? 'ru'
-                : 'en'
+            i18nLanguage()
         );
 }
 
@@ -885,9 +879,7 @@ function archiveFilteredSourcesWithDiagnosticsBody()
         )
             .trim()
             .toLocaleLowerCase(
-                state.language === 'ru'
-                    ? 'ru'
-                    : 'en'
+                i18nLanguage()
             );
 
     let sources =

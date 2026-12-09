@@ -27,7 +27,7 @@ function rpRecordPickerLabel(kind, record, nameField = '')
         && !['prefix', 'first', 'middle', 'last', 'suffix'].some(seg => normalizeNameSegment(record.names?.[seg])))
         return i18nT('people:editor.unknownFather');
     const [field, label] = rpRecordPickerLabelEntry(kind, record, nameField);
-    if (!label || !record || state.language === 'en' || !isBuiltInSampleProject(record.projectId)) return label;
+    if (!label || !record || i18nIsFallbackLanguage() || !isBuiltInSampleProject(record.projectId)) return label;
     if (kind === 'event' && field === 'title') return projectedEventTitleText(label);
     const resolvedField = kind === 'person' && field === 'names' ? 'fullName' : field;
     if (typeof localizedBuiltInSampleField === 'function')

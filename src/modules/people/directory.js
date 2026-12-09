@@ -85,9 +85,7 @@ function peopleSurnameFilterOptions()
 
     const collator =
         new Intl.Collator(
-            state.language === 'ru'
-                ? 'ru'
-                : 'en',
+            i18nLanguage(),
             {
                 sensitivity:
               'base'
@@ -201,9 +199,7 @@ function peopleBirthPlaceFilterOptions()
 
     const collator =
         new Intl.Collator(
-            state.language === 'ru'
-                ? 'ru'
-                : 'en',
+            i18nLanguage(),
             {
                 sensitivity:
               'base'

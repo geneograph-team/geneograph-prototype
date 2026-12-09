@@ -6,8 +6,7 @@ function placesText(key, options = undefined)
 // Joins display names as a localized "A, B and C" list.
 function placesListText(items)
 {
-    const language = typeof state !== 'undefined' && state.language === 'ru' ? 'ru' : 'en';
-    return new Intl.ListFormat(language, { type: 'conjunction' }).format(items);
+    return new Intl.ListFormat(i18nLanguage(), { type: 'conjunction' }).format(items);
 }
 
 function normalizePlaceLookupText(value)

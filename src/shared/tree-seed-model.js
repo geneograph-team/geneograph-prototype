@@ -18,7 +18,7 @@ function importedRelativeDeathFactTitle(record)
     if (!match) return null;
     // English uses the original source capitalization; no spouse identity
     // is encoded by MyHeritage's generic EVEN/TYPE event.
-    return state.language === 'en' ? record.type : localizedRelativeDeathTitle(match[1]) ?? record.type;
+    return i18nIsFallbackLanguage() ? record.type : localizedRelativeDeathTitle(match[1]) ?? record.type;
 }
 
 function cleanTreeNamePart(value)

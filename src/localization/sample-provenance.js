@@ -448,7 +448,7 @@ function isUnchangedBuiltInSampleField(
 
 function localizedBuiltInSamplePlaceAlias(placeId, projectId = null)
 {
-    if (!placeId || (typeof state !== 'undefined' && state?.language === 'en')) return '';
+    if (!placeId || (typeof state !== 'undefined' && i18nIsFallbackLanguage())) return '';
     const place = builtInSampleRecords.get(`place:${placeId}`);
     if (!place) return '';
     const localized = localizedBuiltInSampleField('place', place, 'name', {
@@ -491,7 +491,7 @@ function localizedBuiltInSampleField(
     const source = currentValue !== undefined
         ? String(currentValue ?? '')
         : readSampleRecordField(record, fieldPath, kind);
-    if (!source || (typeof state !== 'undefined' && state?.language === 'en')) return source;
+    if (!source || (typeof state !== 'undefined' && i18nIsFallbackLanguage())) return source;
     if (!isUnchangedBuiltInSampleField(kind, record, fieldPath, projectId, currentValue)) return source;
     const key = sampleFieldKey(kind, record, fieldPath);
     if (key && typeof i18nExists === 'function' && i18nExists(key))
@@ -635,7 +635,7 @@ function transferLocalizedRichTextFormatting(canonicalDelta, localizedDelta)
 function localizedNoteBodyText(value, projectId = null, note = null)
 {
     const text = String(value || '');
-    if (state.language === 'en' || !note) return text;
+    if (i18nIsFallbackLanguage() || !note) return text;
     return localizedBuiltInSampleField('note', note, 'body', {
         projectId: projectId || note.projectId,
         currentValue: text
@@ -644,7 +644,7 @@ function localizedNoteBodyText(value, projectId = null, note = null)
 
 function localizedNoteBodyDelta(delta, projectId = null, note = null)
 {
-    if (!delta || !Array.isArray(delta.ops) || state.language === 'en' || !note)
+    if (!delta || !Array.isArray(delta.ops) || i18nIsFallbackLanguage() || !note)
         return delta;
     const translatedBody = localizedBuiltInSampleField('note', note, 'body', {
         projectId: projectId || note.projectId

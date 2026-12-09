@@ -1458,7 +1458,7 @@ function timelineEventTitle(event, personId)
     }
     if (PROJECTED_EVENT_TITLE_KEYS[title]) return projectedEventTitleText(title);
     const relative = /^Death of (.+)$/i.exec(title);
-    if (!relative || state.language === 'en') return title;
+    if (!relative || i18nIsFallbackLanguage()) return title;
 
     let role = relative[1].toLowerCase();
     if (role === 'spouse')

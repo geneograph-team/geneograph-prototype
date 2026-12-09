@@ -104,7 +104,7 @@ function personPhotoPickerProjectPhotos()
         ? String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))
         : state.personPhotoPicker.sort === 'date'
             ? String(formatPhotoDate(b)).localeCompare(String(formatPhotoDate(a)))
-            : (a.title || a.filename || '').localeCompare(b.title || b.filename || '', state.language === 'ru' ? 'ru' : 'en'));
+            : (a.title || a.filename || '').localeCompare(b.title || b.filename || '', i18nLanguage()));
 }
 
 function personPhotoPickerHasSource()

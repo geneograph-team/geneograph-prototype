@@ -4,7 +4,7 @@ function archiveFormatDate(value, fallback = undefined)
     if (value && typeof value === 'object') return formatGenealogyDateLabel(value) || missing;
     const parsed = Date.parse(value || '');
     if (!Number.isFinite(parsed)) return value || missing;
-    return new Intl.DateTimeFormat(state.language === 'ru' ? 'ru' : 'en-US', {
+    return new Intl.DateTimeFormat(i18nLocale(), {
         year: 'numeric', month: 'short', day: 'numeric'
     }).format(new Date(parsed));
 }

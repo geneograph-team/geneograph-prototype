@@ -509,7 +509,7 @@ function renderGeneographAddImageResults()
         ? String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))
         : picker.imageSort === 'date'
             ? String(formatPhotoDate(b)).localeCompare(String(formatPhotoDate(a)))
-            : geneoImageRecordDisplayName(a, null, true).localeCompare(geneoImageRecordDisplayName(b, null, true), state.language === 'ru' ? 'ru' : 'en'));
+            : geneoImageRecordDisplayName(a, null, true).localeCompare(geneoImageRecordDisplayName(b, null, true), i18nLanguage()));
 
     if (!photos.length)
     {

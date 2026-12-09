@@ -1,7 +1,7 @@
 function formatPlaceUpdatedAt(value)
 {
     const timestamp = Date.parse(value || '');
-    return Number.isFinite(timestamp) ? new Intl.DateTimeFormat(state.language === 'ru' ? 'ru-RU' : 'en-GB', { dateStyle: 'medium' }).format(new Date(timestamp)) : placesText('editor.unknownDate');
+    return Number.isFinite(timestamp) ? new Intl.DateTimeFormat(i18nLocale(), { dateStyle: 'medium' }).format(new Date(timestamp)) : placesText('editor.unknownDate');
 }
 
 function clonePlaceEditorCoordinates(value)
