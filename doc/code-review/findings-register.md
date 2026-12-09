@@ -257,7 +257,7 @@ A consumer scan found 21 unused selector groups, which were removed:
 
 Notes collection form rules moved to [browser-editor.css](../../src/modules/notes/browser-editor.css).
 
-Computed styles were compared for every element in 36 scenes per theme, in light and dark, at 1440, 1024 and 390 px. The scenes cover startup, topbar popovers, settings, overview, all seven modules with their sections and details drawers, the board, the profile, GEDCOM import and the Notes collection dialog. They matched, except for tree portrait hydration timing in the first light-theme Family Tree scene at desktop and tablet width. Founder visual QA in both themes remains pending.
+Computed styles were compared for every element in 36 scenes per theme, in light and dark, at 1440, 1024 and 390 px. The scenes cover startup, topbar popovers, settings, overview, all seven modules with their sections and details drawers, the board, the profile, GEDCOM import and the Notes collection dialog. They matched, except for tree portrait hydration timing in the first light-theme Family Tree scene at desktop and tablet width. Founder visual QA passed in both themes on 2026-12-09 (#698). Reviewer verification is still pending.
 
 ---
 

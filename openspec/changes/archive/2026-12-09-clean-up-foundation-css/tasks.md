@@ -8,4 +8,4 @@
 
 - [x] Computed-style snapshot of every element compared before and after: 36 scenes per theme, light and dark, at 1440, 1024 and 390 px. All are identical apart from tree portrait hydration timing in the first light-theme Family Tree scene at desktop and tablet width.
 - [x] Full suite, build and global load contract pass.
-- [ ] Founder visual QA in both themes (pending; tracked in #698 and #689).
+- [x] Founder visual QA in both themes passed (9 December 2026, #698).
