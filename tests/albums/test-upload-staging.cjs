@@ -149,7 +149,7 @@ const runTests = (async () => {
     // Actual Archive importer: terminal outcomes include invalid/corrupt files;
     // canonical bytes are retained only for successes and destination identity is checked.
     const archive = read('modules/archive/archive-documents.js');
-    const start = archive.indexOf('async function archiveImportFiles('), end = archive.indexOf('function archiveRollbackImportedFiles(', start);
+    const start = archive.indexOf('async function archiveImportFiles('), end = archive.indexOf('function archiveBindStagedImport(', start);
     assert.ok(start >= 0 && end > start);
     const project = { id: 'p' };
     let current = project, dirty = 0, ids = 0, yields = 0;

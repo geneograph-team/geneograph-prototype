@@ -147,6 +147,7 @@ function buildCanonicalReviewTargetKey(ruleId, refs)
     ].join('|');
 }
 
+// Remaps review settings and dismissals to restored record IDs, for backup restore (#332).
 function remapProjectReviewMetadata(project, records, idMaps = {})
 {
     const nextProject = structuredClone(project || {});

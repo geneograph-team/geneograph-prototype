@@ -394,49 +394,8 @@ function recordHasPlaceReference(record, placeId)
     return false;
 }
 
-function clearStructuredPlaceReferences(record, placeId)
-{
-    if (!record || !placeId) return;
-    ['placeId', 'birthPlaceId', 'deathPlaceId', 'documentPlaceId'].forEach(key =>
-    {
-        if (record[key] === placeId) record[key] = null;
-    });
-    for (const key of ['placeIds', 'linkedPlaceIds'])
-    {
-        if (Array.isArray(record[key])) record[key] = record[key].filter(id => id !== placeId);
-    }
-}
 
-function retargetStructuredPlaceReferences(record, removeId, keepId)
-{
-    if (!record) return;
-    for (const key of ['placeId', 'birthPlaceId', 'deathPlaceId', 'documentPlaceId'])
-        if (record[key] === removeId) record[key] = keepId;
-    for (const key of ['placeIds', 'linkedPlaceIds'])
-        if (Array.isArray(record[key])) record[key] = [...new Set(record[key].map(id => id === removeId ? keepId : id))];
-}
 
-function updateBoardFactPlaceReferences(board, place, replacement = null)
-{
-    const diagram = board.diagram;
-    const records = [
-        ...(diagram?.people || []).flatMap(person => [person.birth, person.death]),
-        ...(diagram?.families || []).flatMap(family => family.events || [])
-    ];
-    let updated = false;
-    for (const record of records)
-    {
-        if (!recordHasPlaceReference(record, place.id)) continue;
-        if (replacement) retargetStructuredPlaceReferences(record, place.id, replacement.id);
-        else
-        {
-            if (record.placeId === place.id && !record.placeText) record.placeText = place.name;
-            clearStructuredPlaceReferences(record, place.id);
-        }
-        updated = true;
-    }
-    return updated;
-}
 
 // One traversal of authored Place references. Never scan free text, review
 // decisions or derived timeline events for matching strings.
@@ -859,6 +818,8 @@ function placeAssociationIndex(projectId = currentProjectId())
     });
 }
 
+// Per-place reference queries. Views read the indexed place associations; tests
+// use these to check that index against a direct scan.
 function getEventsForPlace(placeId, { projectId = currentProjectId() } = {})
 {
     return (sampleData.events || []).filter(event =>
@@ -936,4 +897,3 @@ function getPlaceEventDisplay(event)
     const linked = cleanEditFieldValue(getPlaceDisplay(event?.placeId));
     return linked || cleanEditFieldValue(event?.placeText);
 }
-

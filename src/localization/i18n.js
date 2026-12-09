@@ -72,6 +72,7 @@ function i18nT(key, options = undefined)
     return geneoI18nInstance.t(key, options);
 }
 
+// Adds or extends a catalog bundle at runtime; used by tests and catalog extension.
 function i18nRegisterResources(lang, ns, bundle)
 {
     if (!geneoI18nInstance || !lang || !ns || !bundle || typeof bundle !== 'object') return false;

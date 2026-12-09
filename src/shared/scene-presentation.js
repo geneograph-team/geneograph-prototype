@@ -367,11 +367,3 @@ function hydrateSceneLayer({ visible, overscan, ready, patch, limit, deadline, n
     }
     return { wanted, admitted, pending, visiblePending };
 }
-
-// Both layer writes happen before the next paint. Pinned editing UI lives outside these layers.
-function presentSceneLayer({ canvas, retained, useCanvas, paint })
-{
-    if (useCanvas) paint();
-    canvas.hidden = !useCanvas;
-    retained.style.visibility = useCanvas ? 'hidden' : 'visible';
-}

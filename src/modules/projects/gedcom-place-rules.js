@@ -435,8 +435,3 @@ function gedcomMatchDetail(candidate, selection, evidence = '')
         confidence: Number.isFinite(candidate.confidence) ? candidate.confidence : null,
         cityConfidence: Number.isFinite(candidate.cityConfidence) ? candidate.cityConfidence : null };
 }
-
-function gedcomStrongPlaceMatch(plan, result)
-{
-    return gedcomEvaluatePlaceMatch(plan, result).point;
-}

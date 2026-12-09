@@ -2192,6 +2192,7 @@ function disposeProjectInsights()
     insightsRuntime.pendingDirty = null;
 }
 
+// Runs a complete scan synchronously. Test seam for deterministic insights checks.
 function runProjectInsightsScanSync(projectId)
 {
     if (!projectId || !(sampleData.projects || []).some(p => p && p.id === projectId)) return null;

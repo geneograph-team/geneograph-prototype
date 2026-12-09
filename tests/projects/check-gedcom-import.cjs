@@ -1139,14 +1139,14 @@ async function verifyAutomaticPlaceMatching()
     assert.equal(result.coordinates.get(draft.records.places[0].id).lat, 50.04);
     assert.equal(draft.records.places.find(place => place.name === 'Other, Poland').coordinates.lat, 50);
     const plan = { primary:'Rzeszów', country:'PL', admin:[] };
-    assert.equal(context.gedcomStrongPlaceMatch(plan, {status:'results',candidates:[candidate,{...candidate, identities:['two'],coordinates:{lat:51,lng:22}}]}).lat, 50.04);
-    assert.equal(context.gedcomStrongPlaceMatch(plan, {status:'results',candidates:[candidate],truncated:true}).lat, 50.04);
-    assert.equal(context.gedcomStrongPlaceMatch({...plan,admin:['Different County']}, {status:'results',candidates:[candidate]}).lat, 50.04);
+    assert.equal(context.gedcomEvaluatePlaceMatch(plan, {status:'results',candidates:[candidate,{...candidate, identities:['two'],coordinates:{lat:51,lng:22}}]}).point.lat, 50.04);
+    assert.equal(context.gedcomEvaluatePlaceMatch(plan, {status:'results',candidates:[candidate],truncated:true}).point.lat, 50.04);
+    assert.equal(context.gedcomEvaluatePlaceMatch({...plan,admin:['Different County']}, {status:'results',candidates:[candidate]}).point.lat, 50.04);
     const namesake = {...candidate, identities:['two'], admin:['Mazowieckie'], regionNames:['Mazowieckie'], coordinates:{lat:52,lng:21}};
-    assert.equal(context.gedcomStrongPlaceMatch({...plan,admin:['Podkarpackie']},{status:'results',candidates:[candidate,namesake]}).lat,50.04);
-    assert.equal(context.gedcomStrongPlaceMatch({...plan,admin:['Podkarpackie']},{status:'results',candidates:[candidate,{...namesake,regionNames:[]}]}).lat,50.04);
-    assert.equal(context.gedcomStrongPlaceMatch(plan,{status:'results',candidates:[candidate,{...candidate,coordinates:{lat:51,lng:22}}]}).lat,50.04);
-    assert.equal(context.gedcomStrongPlaceMatch(plan, {status:'results',candidates:[{...candidate,countryCode:'DE'}]}), null);
+    assert.equal(context.gedcomEvaluatePlaceMatch({...plan,admin:['Podkarpackie']},{status:'results',candidates:[candidate,namesake]}).point.lat,50.04);
+    assert.equal(context.gedcomEvaluatePlaceMatch({...plan,admin:['Podkarpackie']},{status:'results',candidates:[candidate,{...namesake,regionNames:[]}]}).point.lat,50.04);
+    assert.equal(context.gedcomEvaluatePlaceMatch(plan,{status:'results',candidates:[candidate,{...candidate,coordinates:{lat:51,lng:22}}]}).point.lat,50.04);
+    assert.equal(context.gedcomEvaluatePlaceMatch(plan, {status:'results',candidates:[{...candidate,countryCode:'DE'}]}).point, null);
 
     const publicExamples = ['Aberdeen, Scotland','Великий Бобрик, Сумская область','г. Кишинёв',
         'г. Севастополь','г. Сумы','Екатеринбург','Россия, Калуга','с. Хорошево, Харьковская обл.',

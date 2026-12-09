@@ -269,10 +269,6 @@ function toPeopleDisplayRecord(person, query = toPeopleQueryRecord(person))
     };
 }
 
-function getTreePeopleFromSampleData(projectId)
-{
-    return getPeople(projectId).map(person => toTreePerson(person));
-}
 
 function getTreeFamiliesFromSampleData(projectId, lookupPerson)
 {

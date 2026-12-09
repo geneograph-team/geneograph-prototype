@@ -352,18 +352,6 @@ async function archiveImportFiles(selected, { projectId = currentProjectId(), fo
     return ids;
 }
 
-function archiveRollbackImportedFiles(ids) {
-    const removed = new Set(ids);
-    for (let index = sampleData.archiveFiles.length - 1; index >= 0; index--) {
-        if (removed.has(sampleData.archiveFiles[index].id)) sampleData.archiveFiles.splice(index, 1);
-    }
-    ids.forEach(id => {
-        archiveDocumentBytes.delete(id);
-        const url = archiveUploadedImageUrls.get(id);
-        if (url) URL.revokeObjectURL(url);
-        archiveUploadedImageUrls.delete(id);
-    });
-}
 
 function archiveBindStagedImport({ modal, input, drop, result, rows, chooseButton, doneButton, files, projectId, folderId, onImported }) {
     const queue = [];

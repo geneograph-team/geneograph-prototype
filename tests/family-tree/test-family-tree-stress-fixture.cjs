@@ -168,7 +168,7 @@ sample.media = allMedia;
 assert.equal(JSON.stringify(regenerated.boards), JSON.stringify(boards), 'QA layouts are deterministic');
 const firstBoard = boards[0];
 firstBoard.title = 'Edited QA board';
-const treePeople = context.getTreePeopleFromSampleData(projectId);
+const treePeople = context.getPeople(projectId).map(person => context.toTreePerson(person));
 const directory = context.peopleDirectoryContext(projectId).records;
 assert.equal(treePeople.length, 6481);
 assert.equal(new Set(treePeople.map(person => person.id)).size, 6481);

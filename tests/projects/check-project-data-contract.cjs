@@ -988,15 +988,27 @@ assert.ok(context.prepareProjectDraft(project, invalidBoardDraft).errors.some(er
 invalidEventFamily.events.pop();
 const eventWithPlace = { ...union.events[0], placeId: 'merged-place', placeText: '' };
 const birthplace = { placeId: 'merged-place', placeText: '' };
-const placeBoard = { diagram: { people: [{ birth: birthplace }], families: [{ events: [eventWithPlace] }] } };
-const oldPlace = { id: 'merged-place', name: 'Old place' };
-const newPlace = { id: 'retained-place', name: 'Retained place' };
-assert.equal(context.updateBoardFactPlaceReferences(placeBoard, oldPlace, newPlace), true);
-assert.equal(birthplace.placeId, newPlace.id);
-assert.equal(eventWithPlace.placeId, newPlace.id);
-assert.equal(context.updateBoardFactPlaceReferences(placeBoard, newPlace), true);
-assert.equal(eventWithPlace.placeId, null);
-assert.equal(birthplace.placeText, newPlace.name);
+// The shared reference writer retargets board diagram facts on merge and keeps
+// the place name as text when the Place is deleted.
+const placeBoard = { id: 'test-place-board', projectId: project.id,
+    diagram: { people: [{ birth: birthplace }], families: [{ events: [eventWithPlace] }] } };
+const oldPlace = { id: 'merged-place', projectId: project.id, name: 'Old place' };
+const newPlace = { id: 'retained-place', projectId: project.id, name: 'Retained place' };
+const savedBoards = sample.boards;
+sample.boards = [placeBoard];
+try
+{
+    context.rewriteProjectPlaceReferences(oldPlace, newPlace);
+    assert.equal(birthplace.placeId, newPlace.id);
+    assert.equal(eventWithPlace.placeId, newPlace.id);
+    context.rewriteProjectPlaceReferences(newPlace);
+    assert.equal(eventWithPlace.placeId, null);
+    assert.equal(birthplace.placeText, newPlace.name);
+}
+finally
+{
+    sample.boards = savedBoards;
+}
 const invalidEdgeDiagram = invalidBoardDraft.boards[0].diagram;
 const invalidEdge = invalidEdgeDiagram.connections.find(connection => connection.kind === 'family-partner');
 const originalEdgeTarget = invalidEdge.target;
