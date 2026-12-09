@@ -124,8 +124,6 @@ function projectRelativeIds(context, referenceId, relations, generations)
             add(parentsOf(referenceId).flatMap(childrenOf));
         if (chosen.includes('blood'))
             add(walk([...walk([referenceId], parentsOf, generations)], childrenOf));
-        if (chosen.includes('connected'))
-            add(walk([referenceId], id => [...parentsOf(id), ...childrenOf(id), ...partnersOf(id)]));
         if (chosen.includes('partners')) add([...result].flatMap(partnersOf));
         return Object.freeze(new Set([...result].filter(id => families.lookupPerson(id))));
     }, [referenceId, chosen.join(','), generations]);

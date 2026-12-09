@@ -42,8 +42,36 @@ function bindSharedFilterFields(
                 currentValues
             );
 
+    const syncPills = () => container.querySelectorAll('[data-shared-filter-pills]').forEach(group =>
+    {
+        const selected = currentValues[group.dataset.sharedFilterPills] || [];
+        group.querySelectorAll('[data-shared-filter-pill]').forEach(button =>
+            button.setAttribute('aria-pressed', String(selected.includes(button.dataset.sharedFilterPill))));
+    });
+
+    // A field with `requires` stays disabled until that field has a value. Once enabled,
+    // an empty value takes the field's enabledDefault (Relation turns on Ancestors and Descendants).
+    const syncRequirements = () =>
+    {
+        schema.filter(definition => definition.requires).forEach(definition =>
+        {
+            const required = sharedFilterDefinitionByKey(schema, definition.requires);
+            const enabled = sharedFilterValueIsActive(required, currentValues[definition.requires]);
+            if (enabled && definition.enabledDefault && !currentValues[definition.key]?.length)
+                currentValues[definition.key] = [...definition.enabledDefault];
+            const field = container.querySelector(`[data-shared-filter-field="${definition.key}"]`);
+            if (!field) return;
+            field.classList.toggle('is-disabled', !enabled);
+            field.querySelectorAll('button, select, input').forEach(control => { control.disabled = !enabled; });
+            const hint = field.querySelector('[data-shared-filter-requires-hint]');
+            if (hint) hint.hidden = enabled;
+        });
+        syncPills();
+    };
+
     const notifyChange = () =>
     {
+        syncRequirements();
         const nextValues =
             getValues();
 
@@ -412,6 +440,24 @@ function bindSharedFilterFields(
             textInput.addEventListener('input', () =>
             {
                 currentValues[definition.key] = textInput.value;
+                notifyChange();
+            });
+            return;
+        }
+
+        const pillGroup = container.querySelector(`[data-shared-filter-pills="${definition.key}"]`);
+        if (pillGroup)
+        {
+            pillGroup.addEventListener('click', event =>
+            {
+                const button = event.target.closest('[data-shared-filter-pill]');
+                if (!button || button.disabled) return;
+                const value = button.dataset.sharedFilterPill;
+                const selected = currentValues[definition.key] || [];
+                if (!selected.includes(value)) currentValues[definition.key] = [...selected, value];
+                else if (selected.length > (definition.minSelected || 0))
+                    currentValues[definition.key] = selected.filter(item => item !== value);
+                else return;
                 notifyChange();
             });
             return;
@@ -1409,6 +1455,8 @@ function bindSharedFilterFields(
 
         notifyChange();
     };
+
+    syncRequirements();
 
     return {
         getValues,

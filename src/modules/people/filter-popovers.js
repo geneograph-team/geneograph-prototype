@@ -75,7 +75,7 @@ function openPeopleFilterModal(anchor)
     openSharedFilterModal({
         id: 'peopleFilterModal',
         title: peopleText('filters.filterPeopleTitle'),
-        intro: peopleText('filters.chooseOneOrMore'),
+        intro: peopleText('filters.filterIntro'),
         schema: peopleFilterSchema,
         values: peopleFiltersWithDefaults(),
         prefix: 'people-modal-filter',

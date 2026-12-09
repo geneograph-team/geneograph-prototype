@@ -2,7 +2,7 @@
 
 /* The Filters modal (#740): the shared fields in a scrolling body, Reset and Apply in the footer. */
 .shared-filter-modal {
-    width: min(620px, calc(100vw - 32px));
+    width: min(720px, calc(100vw - 32px));
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -35,6 +35,81 @@
 
 .shared-filter-field--full {
     grid-column: 1 / -1;
+}
+
+/* Section headings group the fields; the first sits at the top of the body. */
+.shared-filter-section-title {
+    grid-column: 1 / -1;
+    margin: var(--space-2) 0 calc(var(--space-1) * -1);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border-default);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.shared-filter-section-title:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+
+.shared-filter-field-label {
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: .02em;
+}
+
+.shared-filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.shared-filter-pill {
+    min-height: 32px;
+    padding: 5px 12px;
+    border: 1px solid var(--border-default);
+    border-radius: 999px;
+    background: var(--surface-input);
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.shared-filter-pill:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+}
+
+.shared-filter-pill[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--gg-primary) 45%, transparent);
+    background: color-mix(in srgb, var(--gg-primary) 12%, transparent);
+    color: var(--text-primary);
+}
+
+.shared-filter-pill:focus-visible {
+    outline: 2px solid var(--control-field-focus-color);
+    outline-offset: 2px;
+}
+
+.shared-filter-field.is-disabled .shared-filter-pill,
+.shared-filter-field.is-disabled .common-select-shell {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.shared-filter-hint-text {
+    margin: 0;
+    color: var(--text-tertiary);
+    font-size: 12px;
+}
+
+.shared-filter-hint-text[hidden] {
+    display: none;
 }
 
 .shared-filter-field>label {
@@ -289,7 +364,7 @@
     padding: 5px;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-sm);
-    background: var(--surface-card);
+    background: var(--surface-input);
     box-shadow: var(--shadow-soft);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -523,7 +598,7 @@
 }
 
 .people-saved-view-modal {
-    width: min(620px, calc(100vw - 32px));
+    width: min(720px, calc(100vw - 32px));
 }
 
 .people-saved-view-body {

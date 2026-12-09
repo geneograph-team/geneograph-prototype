@@ -304,7 +304,12 @@
     "searchSources": "Поиск источников...",
     "people": "Люди",
     "inAlbum": "В альбоме",
-    "searchAlbums": "Поиск альбомов"
+    "searchAlbums": "Поиск альбомов",
+    "sections": {
+      "who": "Люди и места",
+      "when": "Дата и источник",
+      "collection": "Коллекция"
+    }
   },
   "avatar": {
     "person": "Человек",

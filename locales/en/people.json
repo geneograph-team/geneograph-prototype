@@ -186,7 +186,6 @@
     "defaultPerson": "Default person",
     "setAsDefaultPerson": "Set as default person",
     "addToGeneographBoard": "Add to Geneograph board",
-    "chooseOneOrMore": "Choose one or more values.",
     "chooseAtLeastOneOption": "Choose at least one filter option.",
     "editFilter": "Edit filter",
     "deleteFilter": "Delete filter",
@@ -214,7 +213,6 @@
     "relativesOf": "Relatives of",
     "searchPeople": "Search people",
     "relation": "Relation",
-    "anyRelation": "Everyone connected",
     "generations": "Generations",
     "allGenerations": "All generations",
     "generationsCount_one": "{{count}} generation",
@@ -226,9 +224,17 @@
       "descendants": "Descendants",
       "siblings": "Siblings",
       "partners": "Partners",
-      "blood": "All blood relatives",
-      "connected": "Everyone connected"
-    }
+      "blood": "All blood relatives"
+    },
+    "sections": {
+      "name": "Name",
+      "birth": "Birth",
+      "death": "Death",
+      "records": "Records",
+      "relatives": "Relatives"
+    },
+    "choosePersonFirst": "Choose a person first.",
+    "filterIntro": "Combine any filters. The list updates when you press Show."
   },
   "profile": {
     "addFact": "Add fact",

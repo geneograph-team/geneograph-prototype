@@ -807,9 +807,9 @@ function notesFilterEntityOptions(type)
 }
 
 // Labels resolve at render time so the schema follows the current language.
-const notesFilterField = (definition, placeholder = '') =>
+const notesFilterField = (definition, placeholder = '', section = '') =>
     Object.freeze(Object.defineProperties({ ...definition },
-        sharedFilterTextGetters(notesText, { label: definition.key, placeholder })));
+        sharedFilterTextGetters(notesText, { label: definition.key, placeholder, section })));
 
 function notesCollectionFilterOptions()
 {
@@ -820,22 +820,20 @@ function notesCollectionFilterOptions()
 
 const notesNoCollectionOption = () => ({ value: 'none', label: notesText('filters.fields.noCollections'), uiText: true });
 
+// Sections: Linked records, then Organisation.
 const notesFilterSchema = Object.freeze([
     notesFilterField({ key: 'personIds', control: 'combobox', multiple: true, personSearch: true,
-        layout: 'full', searchOnly: true,
-        getOptions: () => notesFilterEntityOptions('person') }, 'searchPeople'),
+        searchOnly: true, getOptions: () => notesFilterEntityOptions('person') }, 'searchPeople', 'sectionLinked'),
     notesFilterField({ key: 'placeIds', control: 'combobox', multiple: true,
-        layout: 'full', searchOnly: true,
-        getOptions: () => notesFilterEntityOptions('place') }, 'searchPlaces'),
-    notesFilterField({ key: 'sourceId', control: 'combobox', multiple: false,
-        layout: 'full', defaultValue: '', searchOnly: true,
-        getOptions: connectedSourceFilterOptions }, 'searchSources'),
-    notesFilterField({ key: 'collectionIds', control: 'combobox', multiple: true,
-        layout: 'full', searchOnly: true, getPinnedOptions: () => [notesNoCollectionOption()],
-        getOptions: () => [notesNoCollectionOption(), ...notesCollectionFilterOptions()] }, 'searchCollections'),
-    notesFilterField({ key: 'connections', control: 'combobox', multiple: true, layout: 'full',
+        searchOnly: true, getOptions: () => notesFilterEntityOptions('place') }, 'searchPlaces', 'sectionLinked'),
+    notesFilterField({ key: 'sourceId', control: 'combobox', multiple: false, layout: 'full',
+        defaultValue: '', searchOnly: true, getOptions: connectedSourceFilterOptions }, 'searchSources', 'sectionLinked'),
+    notesFilterField({ key: 'collectionIds', control: 'combobox', multiple: true, layout: 'full',
+        searchOnly: true, getPinnedOptions: () => [notesNoCollectionOption()],
+        getOptions: () => [notesNoCollectionOption(), ...notesCollectionFilterOptions()] }, 'searchCollections', 'sectionOrganisation'),
+    notesFilterField({ key: 'connections', control: 'pills', multiple: true, layout: 'full',
         getOptions: () => Object.keys(NOTES_CONNECTION_FIELDS)
-            .map(value => ({ value, label: notesText(`filters.fields.${value}`), uiText: true })) }, 'chooseConnections')
+            .map(value => ({ value, label: notesText(`filters.fields.${value}`), uiText: true })) }, '', 'sectionOrganisation')
 ]);
 
 // Older filters read as the current shape: a single personId or placeId as one
@@ -883,7 +881,7 @@ function notesActiveFilterDescriptors()
         .filter(definition => sharedFilterValueIsActive(definition, filters[definition.key]))
         .flatMap(definition =>
         {
-            if (definition.control !== 'combobox')
+            if (definition.control !== 'combobox' && definition.control !== 'pills')
                 return [{ key: definition.key, value: '', authored: false, label: definition.label }];
             const values = definition.multiple ? filters[definition.key] : [filters[definition.key]];
             const options = sharedFilterOptions(definition);

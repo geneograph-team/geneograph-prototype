@@ -217,7 +217,10 @@
       "sourceCategory": "Категория источника",
       "connectionStatus": "Статус связей",
       "favouriteSourcesOnly": "Только избранные источники",
-      "sources": "Источники"
+      "sources": "Источники",
+      "sectionFile": "Файл",
+      "sectionLinks": "Связи",
+      "sectionDate": "Дата"
     },
     "options": {
       "allArchive": "Весь архив",

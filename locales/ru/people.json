@@ -204,7 +204,6 @@
     "defaultPerson": "Человек по умолчанию",
     "setAsDefaultPerson": "Сделать человеком по умолчанию",
     "addToGeneographBoard": "Добавить на холст Генеографа",
-    "chooseOneOrMore": "Выберите одно или несколько значений.",
     "chooseAtLeastOneOption": "Выберите хотя бы один параметр фильтра.",
     "editFilter": "Редактировать фильтр",
     "deleteFilter": "Удалить фильтр",
@@ -232,7 +231,6 @@
     "relativesOf": "Родственники человека",
     "searchPeople": "Поиск людей",
     "relation": "Родство",
-    "anyRelation": "Все связанные",
     "generations": "Поколения",
     "allGenerations": "Все поколения",
     "generationsCount_one": "{{count}} поколение",
@@ -246,9 +244,17 @@
       "descendants": "Потомки",
       "siblings": "Братья и сёстры",
       "partners": "Партнёры",
-      "blood": "Все кровные родственники",
-      "connected": "Все связанные"
-    }
+      "blood": "Все кровные родственники"
+    },
+    "sections": {
+      "name": "Имя",
+      "birth": "Рождение",
+      "death": "Смерть",
+      "records": "Записи",
+      "relatives": "Родственники"
+    },
+    "choosePersonFirst": "Сначала выберите человека.",
+    "filterIntro": "Сочетайте любые фильтры. Список изменится после нажатия «Показать»."
   },
   "profile": {
     "addFact": "Добавить факт",

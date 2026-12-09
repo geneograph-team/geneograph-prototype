@@ -557,8 +557,19 @@ function renderSharedFilterFields({
             values
         );
 
+    // A field that starts a new section gets that section's heading first.
+    let previousSection = '';
+    const sectionHeading = definition =>
+    {
+        const section = definition.section || '';
+        const heading = section && section !== previousSection
+            ? `<h3 class="shared-filter-section-title">${escapeHtml(section)}</h3>` : '';
+        previousSection = section;
+        return heading;
+    };
+
     const fields =
-        schema.map(definition =>
+        schema.map(definition => sectionHeading(definition) + (() =>
         {
             const fieldId =
                 `${prefix}-${
@@ -869,6 +880,23 @@ function renderSharedFilterFields({
               </div>
             `;
             }
+            // Toggle pills for a short fixed list where several can be on, such as Relation.
+            // A field that requires another (Relation needs a person) is disabled until it is set.
+            if (definition.control === 'pills')
+            {
+                const selected = new Set(normalized[definition.key] || []);
+                return `<div class="${fieldClass} shared-filter-pills-field" data-shared-filter-field="${escapeHtml(definition.key)}">
+                <span class="shared-filter-field-label" id="${escapeHtml(fieldId)}-label">${escapeHtml(definition.label)}</span>
+                <div class="shared-filter-pills" role="group" aria-labelledby="${escapeHtml(fieldId)}-label"
+                  data-shared-filter-pills="${escapeHtml(definition.key)}">
+                  ${sharedFilterOptions(definition).map(option => `<button class="shared-filter-pill" type="button"
+                    aria-pressed="${selected.has(option.value)}" data-shared-filter-pill="${escapeHtml(option.value)}">${
+                        escapeHtml(sharedFilterOptionDisplayLabel(definition, option, option.value))}</button>`).join('')}
+                </div>
+                ${definition.requiresHint ? `<p class="shared-filter-hint-text" data-shared-filter-requires-hint>${
+                    escapeHtml(definition.requiresHint)}</p>` : ''}
+              </div>`;
+            }
             // Free text, such as "Given name contains".
             if (definition.control === 'text')
             {
@@ -934,7 +962,7 @@ function renderSharedFilterFields({
                 );
 
             return `
-            <div class="${fieldClass}">
+            <div class="${fieldClass}" data-shared-filter-field="${escapeHtml(definition.key)}">
               <label
                 for="${escapeHtml(fieldId)}">
                 ${escapeHtml(
@@ -989,7 +1017,7 @@ function renderSharedFilterFields({
               </div>
             </div>
           `;
-        }).join('');
+        })()).join('');
 
     return `
         <div

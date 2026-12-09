@@ -190,7 +190,8 @@
       "collectionIds": "In collection",
       "searchCollections": "Search collections",
       "connections": "Connections",
-      "chooseConnections": "Choose connections"
+      "sectionLinked": "Linked records",
+      "sectionOrganisation": "Organisation"
     },
     "active": "Active note filters",
     "removeNamed": "Remove {{label}} filter",

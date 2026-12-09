@@ -86,10 +86,10 @@ function peopleEventPlaceFilterField(key, eventKey, labelKey, placeholderKey)
 {
     return Object.freeze({
         key,
+        get section() { return peopleText(`filters.sections.${eventKey}`); },
         get label() { return peopleText(labelKey); },
         control: 'combobox',
         multiple: true,
-        layout: 'full',
         get placeholder() { return peopleText(placeholderKey); },
         searchOnly: true,
         getPinnedOptions: () => peopleEventPlaceFilterOptions(eventKey)
@@ -101,7 +101,8 @@ function peopleEventPlaceFilterField(key, eventKey, labelKey, placeholderKey)
 /* ---------- Relatives of a person ---------- */
 
 const PEOPLE_RELATIVES_DEFAULT = 'default';
-const PEOPLE_RELATIONS = Object.freeze(['ancestors', 'descendants', 'siblings', 'partners', 'blood', 'connected']);
+const PEOPLE_RELATIONS = Object.freeze(['ancestors', 'descendants', 'siblings', 'partners', 'blood']);
+const PEOPLE_RELATIONS_DEFAULT = Object.freeze(['ancestors', 'descendants']);
 
 // "Default person" follows the tree settings, so a saved filter keeps working when it changes.
 function peopleRelativesReferenceId(value, projectId = currentProjectId())
@@ -129,9 +130,7 @@ function peopleRelativesPersonOptions()
 // One chip text, for example "Archibald Whiskerfield · Descendants, Partners · 2 generations".
 function peopleRelativesSummary(filters)
 {
-    const relations = filters.relations.length
-        ? filters.relations.map(value => peopleText(`filters.relations.${value}`)).join(', ')
-        : peopleText('filters.anyRelation');
+    const relations = filters.relations.map(value => peopleText(`filters.relations.${value}`)).join(', ');
     const generations = filters.relativesGenerations === 'all'
         ? '' : ` · ${peopleText('filters.generationsCount', { count: Number(filters.relativesGenerations) })}`;
     const reference = peopleRelativesReferenceId(filters.relativesOf);
@@ -140,20 +139,80 @@ function peopleRelativesSummary(filters)
     return `${name} · ${relations}${generations}`;
 }
 
-function peopleYearFilterField(key, labelKey)
+function peopleYearFilterField(key, labelKey, section)
 {
     return Object.freeze({
         key,
+        get section() { return peopleText(`filters.sections.${section}`); },
         get label() { return peopleText(labelKey); },
         control: 'year-range',
-        layout: 'full',
         defaultValue: PEOPLE_FILTER_EMPTY_YEARS
     });
 }
 
+// Sections in the Filters modal: Name, Birth, Death, Records, then Relatives.
+const peopleFilterOption = (value, labelKey) => Object.freeze({ value, get label() { return peopleText(labelKey); } });
+
 const peopleFilterSchema =
     Object.freeze([
         Object.freeze({
+            get section() { return peopleText('filters.sections.name'); },
+            key: 'givenName',
+            get label() { return peopleText('editor.firstName'); },
+            control: 'text',
+            defaultValue: '',
+            get placeholder() { return peopleText('filters.givenNamePlaceholder'); }
+        }),
+        Object.freeze({
+            get section() { return peopleText('filters.sections.name'); },
+            key: 'surnames',
+            get label() { return peopleText('editor.lastName'); },
+            control: 'combobox',
+            multiple: true,
+            get placeholder() { return peopleText('filters.searchSurnames'); },
+            searchOnly: true,
+            getOptions: peopleSurnameFilterOptions
+        }),
+        Object.freeze({
+            get section() { return peopleText('filters.sections.name'); },
+            key: 'gender',
+            get label() { return peopleText('common.gender'); },
+            control: 'select',
+            defaultValue: 'any',
+            options: Object.freeze([
+                peopleFilterOption('any', 'filters.any'), peopleFilterOption('male', 'common.male'),
+                peopleFilterOption('female', 'common.female'), peopleFilterOption('unknown', 'common.unknown')
+            ])
+        }),
+        Object.freeze({
+            get section() { return peopleText('filters.sections.name'); },
+            key: 'living',
+            get label() { return peopleText('filters.livingStatus'); },
+            control: 'select',
+            defaultValue: 'Any',
+            options: Object.freeze([
+                peopleFilterOption('Any', 'filters.any'), peopleFilterOption('Living', 'common.living'),
+                peopleFilterOption('Deceased', 'common.deceased'), peopleFilterOption('Unknown', 'common.unknown')
+            ])
+        }),
+        peopleYearFilterField('birthYear', 'common.birthYear', 'birth'),
+        peopleEventPlaceFilterField('birthPlaceIds', 'birth', 'common.birthPlace', 'filters.searchBirthPlaces'),
+        peopleYearFilterField('deathYear', 'filters.deathYear', 'death'),
+        peopleEventPlaceFilterField('deathPlaceIds', 'death', 'common.deathPlace', 'filters.searchDeathPlaces'),
+        Object.freeze({
+            get section() { return peopleText('filters.sections.records'); },
+            key: 'sourceLinks',
+            get label() { return peopleText('common.sources'); },
+            control: 'select',
+            defaultValue: 'all',
+            options: Object.freeze([
+                peopleFilterOption('all', 'filters.anySourceStatus'),
+                peopleFilterOption('linked', 'filters.withSources'),
+                peopleFilterOption('unlinked', 'filters.withoutSources')
+            ])
+        }),
+        Object.freeze({
+            get section() { return peopleText('filters.sections.relatives'); },
             key: 'relativesOf',
             get label() { return peopleText('filters.relativesOf'); },
             control: 'combobox',
@@ -165,137 +224,32 @@ const peopleFilterSchema =
             getPinnedOptions: () => [peopleRelativesDefaultOption()],
             getOptions: peopleRelativesPersonOptions
         }),
+        // Relation and Generations wait for a person; at least one relation stays on.
         Object.freeze({
+            get section() { return peopleText('filters.sections.relatives'); },
             key: 'relations',
             get label() { return peopleText('filters.relation'); },
-            control: 'combobox',
+            control: 'pills',
             multiple: true,
-            get placeholder() { return peopleText('filters.anyRelation'); },
+            layout: 'full',
+            requires: 'relativesOf',
+            get requiresHint() { return peopleText('filters.choosePersonFirst'); },
+            enabledDefault: PEOPLE_RELATIONS_DEFAULT,
+            minSelected: 1,
             getOptions: () => PEOPLE_RELATIONS.map(value =>
                 ({ value, label: peopleText(`filters.relations.${value}`), localize: true }))
         }),
         Object.freeze({
+            get section() { return peopleText('filters.sections.relatives'); },
             key: 'relativesGenerations',
             get label() { return peopleText('filters.generations'); },
             control: 'select',
+            requires: 'relativesOf',
             defaultValue: 'all',
             options: Object.freeze([
-                Object.freeze({ value: 'all', get label() { return peopleText('filters.allGenerations'); } }),
+                peopleFilterOption('all', 'filters.allGenerations'),
                 ...[1, 2, 3, 4, 5].map(count => Object.freeze({ value: String(count),
                     get label() { return peopleText('filters.generationsCount', { count }); } }))
-            ])
-        }),
-        Object.freeze({
-            key: 'givenName',
-            get label() { return peopleText('editor.firstName'); },
-            control: 'text',
-            defaultValue: '',
-            get placeholder() { return peopleText('filters.givenNamePlaceholder'); }
-        }),
-        Object.freeze({
-            key: 'surnames',
-            get label() { return peopleText('editor.lastName'); },
-            control: 'combobox',
-            multiple: true,
-            get placeholder() { return peopleText('filters.searchSurnames'); },
-            searchOnly: true,
-            getOptions: peopleSurnameFilterOptions
-        }),
-        Object.freeze({
-            key: 'gender',
-            get label() { return peopleText('common.gender'); },
-            control: 'select',
-            defaultValue: 'any',
-            options: Object.freeze([
-                Object.freeze({ value: 'any', get label() { return peopleText('filters.any'); } }),
-                Object.freeze({ value: 'male', get label() { return peopleText('common.male'); } }),
-                Object.freeze({ value: 'female', get label() { return peopleText('common.female'); } }),
-                Object.freeze({ value: 'unknown', get label() { return peopleText('common.unknown'); } })
-            ])
-        }),
-        Object.freeze({
-            key:
-            'living',
-
-            get label() { return peopleText('filters.livingStatus'); },
-
-            control:
-            'select',
-
-            defaultValue:
-            'Any',
-
-            options:
-            Object.freeze([
-                Object.freeze({
-                    value:
-                  'Any',
-
-                    get label() { return peopleText('filters.any'); }
-                }),
-
-                Object.freeze({
-                    value:
-                  'Living',
-
-                    get label() { return peopleText('common.living'); }
-                }),
-
-                Object.freeze({
-                    value:
-                  'Deceased',
-
-                    get label() { return peopleText('common.deceased'); }
-                }),
-
-                Object.freeze({
-                    value:
-                  'Unknown',
-
-                    get label() { return peopleText('common.unknown'); }
-                })
-            ])
-        }),
-        peopleYearFilterField('birthYear', 'common.birthYear'),
-        peopleEventPlaceFilterField('birthPlaceIds', 'birth', 'common.birthPlace', 'filters.searchBirthPlaces'),
-        peopleYearFilterField('deathYear', 'filters.deathYear'),
-        peopleEventPlaceFilterField('deathPlaceIds', 'death', 'common.deathPlace', 'filters.searchDeathPlaces'),
-        Object.freeze({
-            key:
-            'sourceLinks',
-
-            layout: 'full',
-
-            get label() { return peopleText('common.sources'); },
-
-            control:
-            'select',
-
-            defaultValue:
-            'all',
-
-            options:
-            Object.freeze([
-                Object.freeze({
-                    value:
-                  'all',
-
-                    get label() { return peopleText('filters.anySourceStatus'); }
-                }),
-
-                Object.freeze({
-                    value:
-                  'linked',
-
-                    get label() { return peopleText('filters.withSources'); }
-                }),
-
-                Object.freeze({
-                    value:
-                  'unlinked',
-
-                    get label() { return peopleText('filters.withoutSources'); }
-                })
             ])
         })
     ]);
@@ -305,11 +259,17 @@ function peopleFiltersWithDefaults(
 )
 {
     const values = cloneSharedFilterValues(peopleFilterSchema, { ...defaultPeopleFilters, ...(filters || {}) });
-    // Relation and generations only mean something with a person chosen.
+    // Relation and generations only mean something with a person chosen; with one,
+    // at least one known relation is on (Ancestors and Descendants by default).
     if (!values.relativesOf)
     {
         values.relations = [];
         values.relativesGenerations = 'all';
+    }
+    else
+    {
+        values.relations = values.relations.filter(value => PEOPLE_RELATIONS.includes(value));
+        if (!values.relations.length) values.relations = [...PEOPLE_RELATIONS_DEFAULT];
     }
     return values;
 }
@@ -973,7 +933,7 @@ function peopleRecordsMatchingFilters(
     const relatives = normalized.relativesOf
         ? projectRelativeIds(acquireProjectReadModel(currentProjectId()),
             peopleRelativesReferenceId(normalized.relativesOf),
-            normalized.relations.length ? normalized.relations : ['connected'],
+            normalized.relations,
             normalized.relativesGenerations === 'all' ? Infinity : Number(normalized.relativesGenerations))
         : null;
 

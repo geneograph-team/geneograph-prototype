@@ -261,11 +261,10 @@ const albumsFilterSchema =
     Object.freeze([
         // Any of the chosen people; "No people tagged" finds untagged photos.
         Object.freeze({
-            key: 'personIds',
+            key: 'personIds', get section() { return albumsText('filters.sections.who'); },
             get label() { return albumsText('filters.people'); },
             control: 'combobox',
             multiple: true,
-            layout: 'full',
             get placeholder() { return albumsText('filters.searchPeople'); },
             personSearch: true,
             searchOnly: true,
@@ -273,11 +272,10 @@ const albumsFilterSchema =
             getOptions: albumsPersonFilterOptions
         }),
         Object.freeze({
-            key: 'placeId',
+            key: 'placeId', get section() { return albumsText('filters.sections.who'); },
             get label() { return albumsText('filters.place'); },
             control: 'combobox',
             multiple: false,
-            layout: 'full',
             get placeholder() { return albumsText('filters.searchPlaces'); },
             defaultValue: '',
             searchOnly: true,
@@ -285,36 +283,33 @@ const albumsFilterSchema =
             getOptions: albumsPlaceFilterOptions
         }),
         Object.freeze({
-            key: 'date',
+            key: 'date', get section() { return albumsText('filters.sections.when'); },
             get label() { return albumsText('filters.date'); },
             control: 'year-range',
-            layout: 'full',
             knownModes: true,
             defaultValue: Object.freeze({ mode: '', from: '', to: '' })
         }),
         Object.freeze({
-            key: 'sourceId',
+            key: 'sourceId', get section() { return albumsText('filters.sections.when'); },
             get label() { return albumsText('filters.source'); },
             control: 'combobox',
             multiple: false,
-            layout: 'full',
             get placeholder() { return albumsText('filters.searchSources'); },
             defaultValue: '',
             searchOnly: true,
             getOptions: connectedSourceFilterOptions
         }),
         Object.freeze({
-            key: 'albumIds',
+            key: 'albumIds', get section() { return albumsText('filters.sections.collection'); },
             get label() { return albumsText('filters.inAlbum'); },
             control: 'combobox',
             multiple: true,
-            layout: 'full',
             get placeholder() { return albumsText('filters.searchAlbums'); },
             searchOnly: true,
             getOptions: albumsAlbumFilterOptions
         }),
         Object.freeze({
-            key: 'favouriteOnly',
+            key: 'favouriteOnly', get section() { return albumsText('filters.sections.collection'); },
             get label() { return albumsText('filters.favourites'); },
             control: 'boolean',
             defaultValue: false,

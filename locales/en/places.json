@@ -324,7 +324,12 @@
     "saveFilter": "Save filter",
     "searchPeople": "Search people",
     "searchSurnames": "Search surnames",
-    "eventYear": "Event year"
+    "eventYear": "Event year",
+    "sections": {
+      "people": "People",
+      "events": "Events",
+      "location": "Location"
+    }
   },
   "menu": {
     "showOnMap": "Show on map",

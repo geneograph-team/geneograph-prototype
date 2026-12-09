@@ -189,7 +189,10 @@
       "sourceCategory": "Source category",
       "connectionStatus": "Connection status",
       "favouriteSourcesOnly": "Favourite sources only",
-      "sources": "Sources"
+      "sources": "Sources",
+      "sectionFile": "File",
+      "sectionLinks": "Connections",
+      "sectionDate": "Date"
     },
     "options": {
       "allArchive": "All Archive",

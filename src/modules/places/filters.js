@@ -230,7 +230,7 @@ function placeFilterYearBounds(range)
 
 const placeFilterSchema = Object.freeze([
     Object.freeze({
-        key: 'personId', control: 'combobox', multiple: false, layout: 'full', defaultValue: '',
+        key: 'personId', get section() { return placesText('filters.sections.people'); }, control: 'combobox', multiple: false, defaultValue: '',
         searchOnly: true, personSearch: true,
         get label() { return placesText('filters.person'); },
         get placeholder() { return placesText('filters.searchPeople'); },
@@ -239,7 +239,7 @@ const placeFilterSchema = Object.freeze([
         }))
     }),
     Object.freeze({
-        key: 'surname', control: 'combobox', multiple: false, layout: 'full', defaultValue: '', searchOnly: true,
+        key: 'surname', get section() { return placesText('filters.sections.people'); }, control: 'combobox', multiple: false, defaultValue: '', searchOnly: true,
         get label() { return placesText('filters.surname'); },
         get placeholder() { return placesText('filters.searchSurnames'); },
         getOptions: () =>
@@ -251,24 +251,24 @@ const placeFilterSchema = Object.freeze([
         }
     }),
     Object.freeze({
-        key: 'years', control: 'year-range', layout: 'full',
+        key: 'years', get section() { return placesText('filters.sections.events'); }, control: 'year-range',
         defaultValue: Object.freeze({ mode: '', from: '', to: '' }),
         get label() { return placesText('filters.eventYear'); }
     }),
     Object.freeze({
-        key: 'eventType', control: 'select', defaultValue: '',
+        key: 'eventType', get section() { return placesText('filters.sections.events'); }, control: 'select', defaultValue: '',
         get label() { return placesText('filters.eventType'); },
         getOptions: () => [{ value: '', label: placesText('filters.anyEvent') },
             ...placeFilterEventTypes().map(([value, label]) => ({ value, label }))]
     }),
     Object.freeze({
-        key: 'country', control: 'select', defaultValue: '',
+        key: 'country', get section() { return placesText('filters.sections.location'); }, control: 'select', defaultValue: '',
         get label() { return placesText('filters.country'); },
         getOptions: () => [{ value: '', label: placesText('filters.anyCountry') },
             ...placeFilterCountries().map(country => ({ value: country, label: placeCountryLabel(country) }))]
     }),
     Object.freeze({
-        key: 'mapped', control: 'select', defaultValue: 'all',
+        key: 'mapped', get section() { return placesText('filters.sections.location'); }, control: 'select', defaultValue: 'all',
         get label() { return placesText('filters.mapStatus'); },
         options: Object.freeze([
             Object.freeze({ value: 'all', get label() { return placesText('filters.allPlaces'); } }),

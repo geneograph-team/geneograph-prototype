@@ -274,7 +274,12 @@
     "searchSources": "Search sources...",
     "people": "People",
     "inAlbum": "In album",
-    "searchAlbums": "Search albums"
+    "searchAlbums": "Search albums",
+    "sections": {
+      "who": "People and places",
+      "when": "Date and source",
+      "collection": "Collection"
+    }
   },
   "avatar": {
     "person": "Person",

@@ -199,15 +199,16 @@ const archiveFilterOption = (value, key) => Object.freeze({
 // Object spread would read a getter once at load, so the text getters are defined, not spread.
 const archiveFilterField = (definition, labelKey, extra = {}) =>
     Object.freeze(Object.defineProperties({ ...definition }, sharedFilterTextGetters(archiveText, {
-        label: labelKey, placeholder: extra.placeholder, checkboxLabel: extra.checkboxLabel
+        label: labelKey, placeholder: extra.placeholder, checkboxLabel: extra.checkboxLabel, section: extra.section
     })));
 
+// Sections: File, Connections, Date.
 const archiveFileFilterSchema =
     Object.freeze([
         archiveFilterField({
             key: 'scope', control: 'select', defaultValue: 'all',
             options: Object.freeze([archiveFilterOption('all', 'allArchive'), archiveFilterOption('folder', 'currentFolder')])
-        }, 'location'),
+        }, 'location', { section: 'sectionFile' }),
         archiveFilterField({
             key: 'fileType', control: 'select', defaultValue: 'all',
             options: Object.freeze([
@@ -219,7 +220,9 @@ const archiveFileFilterSchema =
                 archiveFilterOption('audio', 'audio'),
                 archiveFilterOption('archive', 'archiveFiles')
             ])
-        }, 'fileType'),
+        }, 'fileType', { section: 'sectionFile' }),
+        archiveFilterField({ key: 'favouriteOnly', control: 'boolean', defaultValue: false },
+            'favourites', { checkboxLabel: 'favouritesOnly', section: 'sectionFile' }),
         archiveFilterField({
             key: 'connections', control: 'select', defaultValue: 'all',
             options: Object.freeze([
@@ -227,25 +230,23 @@ const archiveFileFilterSchema =
                 archiveFilterOption('linked', 'linkedFiles'),
                 archiveFilterOption('unlinked', 'unlinkedFiles')
             ])
-        }, 'connections'),
-        archiveFilterField({ key: 'favouriteOnly', control: 'boolean', defaultValue: false },
-            'favourites', { checkboxLabel: 'favouritesOnly' }),
+        }, 'connections', { section: 'sectionLinks' }),
         archiveFilterField({
-            key: 'personIds', control: 'combobox', multiple: true, layout: 'full',
-            defaultValue: Object.freeze([]), personSearch: true, searchOnly: true, getOptions: archivePersonFilterOptions
-        }, 'people', { placeholder: 'searchPeople' }),
-        archiveFilterField({
-            key: 'placeIds', control: 'combobox', multiple: true, layout: 'full',
-            defaultValue: Object.freeze([]), searchOnly: true, getOptions: archivePlaceFilterOptions
-        }, 'places', { placeholder: 'searchPlaces' }),
-        archiveFilterField({
-            key: 'documentYears', control: 'year-range', layout: 'full', knownModes: true,
-            defaultValue: Object.freeze({ mode: '', from: '', to: '' })
-        }, 'documentDate'),
-        archiveFilterField({
-            key: 'sourceIds', control: 'combobox', multiple: true, layout: 'full',
+            key: 'sourceIds', control: 'combobox', multiple: true,
             defaultValue: Object.freeze([]), searchOnly: true, getOptions: connectedSourceFilterOptions
-        }, 'sources', { placeholder: 'searchSources' })
+        }, 'sources', { placeholder: 'searchSources', section: 'sectionLinks' }),
+        archiveFilterField({
+            key: 'personIds', control: 'combobox', multiple: true,
+            defaultValue: Object.freeze([]), personSearch: true, searchOnly: true, getOptions: archivePersonFilterOptions
+        }, 'people', { placeholder: 'searchPeople', section: 'sectionLinks' }),
+        archiveFilterField({
+            key: 'placeIds', control: 'combobox', multiple: true,
+            defaultValue: Object.freeze([]), searchOnly: true, getOptions: archivePlaceFilterOptions
+        }, 'places', { placeholder: 'searchPlaces', section: 'sectionLinks' }),
+        archiveFilterField({
+            key: 'documentYears', control: 'year-range', knownModes: true,
+            defaultValue: Object.freeze({ mode: '', from: '', to: '' })
+        }, 'documentDate', { section: 'sectionDate' })
     ]);
 
 const archiveSourceFilterSchema =

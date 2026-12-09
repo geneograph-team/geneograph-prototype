@@ -23,6 +23,7 @@ function element()
         setAttribute(key, value) { this.attrs[key] = value; },
         removeAttribute(key) { delete this.attrs[key]; },
         querySelector() { return null; },
+        querySelectorAll() { return []; },
         getBoundingClientRect() { return { top: 100, bottom: 142, width: 280, left: 50 }; },
         focus() { events.focus?.(); },
         closest() { return null; },

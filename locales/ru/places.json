@@ -362,7 +362,12 @@
     "removeNamed": "Убрать фильтр: {{name}}",
     "searchPeople": "Искать людей",
     "searchSurnames": "Искать фамилии",
-    "eventYear": "Год события"
+    "eventYear": "Год события",
+    "sections": {
+      "people": "Люди",
+      "events": "События",
+      "location": "Расположение"
+    }
   },
   "menu": {
     "showOnMap": "Показать на карте",
