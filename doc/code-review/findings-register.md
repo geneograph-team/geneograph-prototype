@@ -2,9 +2,11 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Unresolved findings:** 50 - 1 critical, 12 major, 17 minor, 20 nits (49 fixed-pending-verification, 1 deferred). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Unresolved findings:** 4 - 0 critical, 0 major, 3 minor, 1 nit (3 open, 1 deferred). **Verified findings:** 56. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
-**Localization close-out (2026-12-08, #691).** The localization migration is done (#667–#678) and the legacy engine is retired (#680). CR-017, CR-039, CR-040 and CR-045–CR-054 carry a close-out note; their status stays fixed-pending-verification until independent re-review. Index locations that pointed at the removed `runtime.js` now point at the current owners. Open and pending findings outside localization are tracked in the #309 sub-issues #692–#698.
+**Fix verification (2026-12-09, #703).** All 49 fixed-pending-verification findings were verified at `464d00a`; see the [verification report](reviews/2026-12-09-fix-verification.md). The review recorded three new adjacent findings, CR-059 to CR-061. CR-044 stays deferred until the founder decides it.
+
+**Localization close-out (2026-12-08, #691).** The localization migration is done (#667–#678) and the legacy engine is retired (#680). CR-017, CR-039, CR-040 and CR-045–CR-054 carry a close-out note; they were verified in #703. Index locations that pointed at the removed `runtime.js` now point at the current owners. Open and pending findings outside localization are tracked in the #309 sub-issues #692–#698.
 
 ## Status legend
 
@@ -21,57 +23,60 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-005 | Minor | Documentation | verified | `doc/design-document.md:3` | Design guide described settlement filtering as "being verified" after #349 closed |
 | CR-006 | Major | OpenSpec contract | verified | `openspec/specs/gedcom-import/spec.md:76` | Requirement had no scenario and failed strict validation |
 | CR-007 | Minor | OpenSpec hygiene | verified | `openspec/specs/*/spec.md` | 16 specs failed `--strict` on long-requirement warnings; policy was undecided |
-| CR-008 | Minor | CSS cascade | fixed-pending-verification | `src/core/foundation.css:3474`, `src/shared/resource-picker.css` | 99 `!important` declarations invert normal cascade ownership |
-| CR-009 | Minor | Standards enforcement | fixed-pending-verification | `tests/shared/test-global-load-contract.cjs` | No check protects the shared-global load contract or formatting |
-| CR-010 | Minor | Security/maintainability | fixed-pending-verification | `src/shared/shared-actions.js:2998`, `doc/code-style.md` | 223 raw `innerHTML` sinks rely on convention-only escaping |
-| CR-011 | Nit | Diagnostics | fixed-pending-verification | `src/modules/geneograph/geneograph-person-dialog.js:532` | Bare `console.error(error)` without module context |
-| CR-012 | Minor | Documentation links | fixed-pending-verification | `doc/project-data-contract.md:18` | Link targets a requirement anchor renamed to include burial facts |
-| CR-013 | Major | Architecture | fixed-pending-verification | `src/modules/projects/gedcom-map.js:112` | Import mapper is a 1,393-line monolith |
-| CR-014 | Minor | Diagnostics | fixed-pending-verification | `src/modules/projects/gedcom-map.js:130` | Mapping deadline reuses the parse budget and message |
-| CR-015 | Minor | Maintainability | fixed-pending-verification | `src/modules/projects/gedcom-import-dialog.js:87` | Import dialog binder is 441 lines |
+| CR-008 | Minor | CSS cascade | verified | `src/core/foundation.css:3474`, `src/shared/resource-picker.css` | 99 `!important` declarations invert normal cascade ownership |
+| CR-009 | Minor | Standards enforcement | verified | `tests/shared/test-global-load-contract.cjs` | No check protects the shared-global load contract or formatting |
+| CR-010 | Minor | Security/maintainability | verified | `src/shared/shared-actions.js:2998`, `doc/code-style.md` | 223 raw `innerHTML` sinks rely on convention-only escaping |
+| CR-011 | Nit | Diagnostics | verified | `src/modules/geneograph/geneograph-person-dialog.js:532` | Bare `console.error(error)` without module context |
+| CR-012 | Minor | Documentation links | verified | `doc/project-data-contract.md:18` | Link targets a requirement anchor renamed to include burial facts |
+| CR-013 | Major | Architecture | verified | `src/modules/projects/gedcom-map.js:112` | Import mapper is a 1,393-line monolith |
+| CR-014 | Minor | Diagnostics | verified | `src/modules/projects/gedcom-map.js:130` | Mapping deadline reuses the parse budget and message |
+| CR-015 | Minor | Maintainability | verified | `src/modules/projects/gedcom-import-dialog.js:87` | Import dialog binder is 441 lines |
 | CR-016 | Minor | Test integrity | verified | `tests/projects/test-gedcom-matching-status.cjs:8` | Matching-status check fails to load after helper extraction |
-| CR-017 | Minor | Localization ownership | fixed-pending-verification | `src/localization/i18n.js` | Independent startup preference resolution and conflicting storage keys |
-| CR-018 | Minor | Documentation | fixed-pending-verification | `doc/code-review/roadmap.md`, `doc/code-style.md` | Accepted Stage 0 and implemented i18next foundation not reflected in owning docs |
-| CR-019 | Nit | GEDCOM import | fixed-pending-verification | `src/modules/projects/gedcom-import-dialog.js` | Redundant attachment status clearing and visibility assignment |
-| CR-020 | Nit | Family Tree CSS | fixed-pending-verification | `src/modules/family-tree/tree-workspace.css:1461` | Retired canvas-status selectors |
-| CR-021 | Nit | Tree/People integration | fixed-pending-verification | `person-editor.js`, `relationship-*.js`, `tree-view.js` | Four unreachable render fallbacks and constant return |
-| CR-022 | Nit | Family Tree helpers | fixed-pending-verification | `src/core/state-tree-core.js:476` | Unused currentTreePeople wrapper and four test source boundaries |
-| CR-023 | Nit | Tree diagnostics | fixed-pending-verification | `src/modules/family-tree/tree-performance.js:7` | Unused treePerf.valid alias |
-| CR-024 | Nit | Archive helpers | fixed-pending-verification | Archive file model, controls, library, navigation, create dialogs and sources | Twelve unreferenced wrappers/formatters |
-| CR-025 | Nit | Albums CSS | fixed-pending-verification | Albums library, photo workspace and inspector stylesheets | Retired sort, album-action and inspector selectors |
-| CR-026 | Nit | Archive CSS | fixed-pending-verification | Archive library and inspector stylesheets | Retired filter, mobile action, preview and title/relation selectors |
-| CR-027 | Nit | Notes helpers and CSS | fixed-pending-verification | Notes browser, model, search/dialogs and stylesheet | Unreferenced wrappers, retired board cleanup and picker styles |
-| CR-028 | Nit | Places helpers and CSS | fixed-pending-verification | Places filters, record helpers and stylesheets | Unreferenced review/date helpers and retired selectors |
-| CR-029 | Nit | People helpers | fixed-pending-verification | People directory, filter, person editor and relationship editor | Unreferenced superseded date, fact and relationship helpers |
-| CR-030 | Nit | People CSS | fixed-pending-verification | People directory-detail and profile stylesheets | Retired avatar/profile CTA and resource/action wrappers |
-| CR-031 | Nit | Projects CSS | fixed-pending-verification | `src/core/foundation.css` | Unreferenced project insights empty-state rule |
-| CR-032 | Nit | Geneograph helpers | fixed-pending-verification | Controls, inspector, model and tree-review model | Five unreferenced modal, layer, collection and review helpers |
-| CR-033 | Nit | Geneograph CSS | fixed-pending-verification | Inspector, editor chrome, library, canvas and Albums responsive stylesheets | Retired inspector, sidebar, library tile and shape selectors |
-| CR-034 | Nit | Core/shared date and relationship helpers | fixed-pending-verification | Tree state, genealogy dates and shared relationships | Five unreferenced wrappers |
-| CR-035 | Nit | Shared resource picker | fixed-pending-verification | `src/shared/resource-picker-records.js` | Three superseded record adapter helpers |
-| CR-036 | Nit | Product tour | fixed-pending-verification | `src/features/product-tour/product-tour.js:889` | Unreferenced first-visible target helper |
-| CR-037 | Nit | Publish CSS | fixed-pending-verification | `src/modules/publish/publish.css:846` | Retired chart connector style |
-| CR-038 | Major | Overlay interaction | fixed-pending-verification | `src/shared/shared-actions.js:2221`, `src/shared/filter-interactions.js:1134` | Modal capture Escape closed parent modal before dismissing active floating menu or open combobox |
-| CR-039 | Major | Localization boundary | fixed-pending-verification | `src/shared/filter-fields.js:439`, `src/shared/filter-interactions.js:709,793` | Shared filter options translated authored record and surname labels without UI-only scoping |
-| CR-040 | Minor | Localization boundary | fixed-pending-verification | `src/shared/shared-actions.js:2898` | Toast helpers retranslated already-localized or authored strings and lacked a migrated actions label boundary |
-| CR-041 | Minor | Shared controls | fixed-pending-verification | `src/shared/shared-actions.js:1714`, `src/shared/resource-picker.js:232`, `src/shared/inspector-sort.js:705` | Repeated floating menu viewport positioning across sort and page-size menus |
-| CR-042 | Minor | Read model/performance | fixed-pending-verification | `src/shared/media-and-album-model.js:130`, `src/shared/project-read-providers.js:88` | Album counts, previews and selected membership rescanned collections instead of using a scoped index |
-| CR-043 | Minor | OpenSpec contract | fixed-pending-verification | `openspec/specs/media-previews/spec.md:20` | Media-previews spec promised unsupported direct-file application directory sources |
-| CR-044 | Minor | Shared search/IME | deferred | `src/core/app-shell.js:794` | Investigation: intermediate IME composition updates `state[stateKey]` while suppressing render (`test-shared-search-input.cjs` contract) |
-| CR-045 | Major | Localization boundary | fixed-pending-verification | `src/modules/projects/projects-view.js:643,942`, `src/shared/shared-actions.js:1297` | Project settings cover-only save committed localized sample text to canonical records; inline rename lacked sample-session provenance |
-| CR-046 | Major | Async/resource lifecycle | fixed-pending-verification | `src/modules/albums/person-photo.js:8,722` | Photo-picker `uploadToken` reset to `0` on reopen and skipped invalid/oversized selections |
-| CR-047 | Major | Popover lifecycle | fixed-pending-verification | `src/features/product-tour/product-tour.js:1030,1144` | Product Tour still referenced deleted `closePlacesFilterOnOutside` and `closeTopbarPopoverOnOutside` handlers |
-| CR-048 | Major | Localization boundary | fixed-pending-verification | `src/localization/sample-provenance.js` (`localizedNoteBodyText`), `src/modules/notes/notes-model.js` | Notes fallback/Quill regressed localized sample editing and `localizedNoteBodyText` matched `RU_DATA` by project alone |
-| CR-049 | Critical | Initialization / seed provenance | fixed-pending-verification | `src/localization/sample-provenance.js`, `src/seed/seed-notes-records.js` | Eager `typeof sampleData` threw bundle TDZ `ReferenceError`; all 12 seeded notes lacked initial provenance |
-| CR-050 | Major | Localization boundary / records | fixed-pending-verification | `src/core/state-tree-core.js` (`resolvePlaceInputValue`), `src/shared/date-and-place-fields.js` | Selecting a localized sample Place saved the localized text, which matched no canonical name and created a duplicate Place |
-| CR-051 | Major | Localization boundary | fixed-pending-verification | `src/shared/date-and-place-fields.js` (place combobox, geocoder results) | Place options, selections and geocoder results passed names through legacy `localizedDataFieldValue` value translation |
-| CR-052 | Minor | Localization boundary / search | fixed-pending-verification | `src/shared/person-name-helpers.js` (`personSearchHaystack`) | Sample search aliases covered only the composed full name, so a single localized name part did not match |
-| CR-053 | Minor | Localization boundary | fixed-pending-verification | `src/shared/person-name-helpers.js`, `locales/*/people.json` | "Unknown father" placeholder was matched by English name text and stayed English in Russian |
-| CR-054 | Minor | Localization boundary / Insights | fixed-pending-verification | `src/shared/project-insights.js` (`resolveInsightEventLabel`, `makeInsightFinding`) | Canonical finding summaries localized event labels in the current UI language; presentation relied on English-text→key maps |
-| CR-055 | Major | Records / Geneograph | fixed-pending-verification | `src/modules/geneograph/geneograph-person-dialog.js` (`saveGeneographPersonModalDraft`) | Unchanged person dialog save rewrote both vitals, stored UI-language date text and dropped unedited address/cause |
-| CR-056 | Minor | Async export consistency | fixed-pending-verification | `src/modules/geneograph/geneograph-export.js`, `geneograph-board-files.js` | PNG/SVG exports could mix board revisions across awaits; board file read metadata after awaits |
-| CR-057 | Major | Unsaved edits / navigation | fixed-pending-verification | `src/features/product-tour/product-tour.js` (`startGeneoProductTour`) | Product tour entry bypassed workspace leave guards and dropped unsaved settings, Archive and Albums edits |
-| CR-058 | Major | Security / board files | fixed-pending-verification | `src/modules/geneograph/geneograph-board-files.js` (`validateGeneographBoardFile`) | Imported `.ggboard` identifiers reached editor markup unescaped; a crafted file ran script |
+| CR-017 | Minor | Localization ownership | verified | `src/localization/i18n.js` | Independent startup preference resolution and conflicting storage keys |
+| CR-018 | Minor | Documentation | verified | `doc/code-review/roadmap.md`, `doc/code-style.md` | Accepted Stage 0 and implemented i18next foundation not reflected in owning docs |
+| CR-019 | Nit | GEDCOM import | verified | `src/modules/projects/gedcom-import-dialog.js` | Redundant attachment status clearing and visibility assignment |
+| CR-020 | Nit | Family Tree CSS | verified | `src/modules/family-tree/tree-workspace.css:1461` | Retired canvas-status selectors |
+| CR-021 | Nit | Tree/People integration | verified | `person-editor.js`, `relationship-*.js`, `tree-view.js` | Four unreachable render fallbacks and constant return |
+| CR-022 | Nit | Family Tree helpers | verified | `src/core/state-tree-core.js:476` | Unused currentTreePeople wrapper and four test source boundaries |
+| CR-023 | Nit | Tree diagnostics | verified | `src/modules/family-tree/tree-performance.js:7` | Unused treePerf.valid alias |
+| CR-024 | Nit | Archive helpers | verified | Archive file model, controls, library, navigation, create dialogs and sources | Twelve unreferenced wrappers/formatters |
+| CR-025 | Nit | Albums CSS | verified | Albums library, photo workspace and inspector stylesheets | Retired sort, album-action and inspector selectors |
+| CR-026 | Nit | Archive CSS | verified | Archive library and inspector stylesheets | Retired filter, mobile action, preview and title/relation selectors |
+| CR-027 | Nit | Notes helpers and CSS | verified | Notes browser, model, search/dialogs and stylesheet | Unreferenced wrappers, retired board cleanup and picker styles |
+| CR-028 | Nit | Places helpers and CSS | verified | Places filters, record helpers and stylesheets | Unreferenced review/date helpers and retired selectors |
+| CR-029 | Nit | People helpers | verified | People directory, filter, person editor and relationship editor | Unreferenced superseded date, fact and relationship helpers |
+| CR-030 | Nit | People CSS | verified | People directory-detail and profile stylesheets | Retired avatar/profile CTA and resource/action wrappers |
+| CR-031 | Nit | Projects CSS | verified | `src/core/foundation.css` | Unreferenced project insights empty-state rule |
+| CR-032 | Nit | Geneograph helpers | verified | Controls, inspector, model and tree-review model | Five unreferenced modal, layer, collection and review helpers |
+| CR-033 | Nit | Geneograph CSS | verified | Inspector, editor chrome, library, canvas and Albums responsive stylesheets | Retired inspector, sidebar, library tile and shape selectors |
+| CR-034 | Nit | Core/shared date and relationship helpers | verified | Tree state, genealogy dates and shared relationships | Five unreferenced wrappers |
+| CR-035 | Nit | Shared resource picker | verified | `src/shared/resource-picker-records.js` | Three superseded record adapter helpers |
+| CR-036 | Nit | Product tour | verified | `src/features/product-tour/product-tour.js:889` | Unreferenced first-visible target helper |
+| CR-037 | Nit | Publish CSS | verified | `src/modules/publish/publish.css:846` | Retired chart connector style |
+| CR-038 | Major | Overlay interaction | verified | `src/shared/shared-actions.js:2221`, `src/shared/filter-interactions.js:1134` | Modal capture Escape closed parent modal before dismissing active floating menu or open combobox |
+| CR-039 | Major | Localization boundary | verified | `src/shared/filter-fields.js:439`, `src/shared/filter-interactions.js:709,793` | Shared filter options translated authored record and surname labels without UI-only scoping |
+| CR-040 | Minor | Localization boundary | verified | `src/shared/shared-actions.js:2898` | Toast helpers retranslated already-localized or authored strings and lacked a migrated actions label boundary |
+| CR-041 | Minor | Shared controls | verified | `src/shared/shared-actions.js:1714`, `src/shared/resource-picker.js:232`, `src/shared/inspector-sort.js:705` | Repeated floating menu viewport positioning across sort and page-size menus |
+| CR-042 | Minor | Read model/performance | verified | `src/shared/media-and-album-model.js:130`, `src/shared/project-read-providers.js:88` | Album counts, previews and selected membership rescanned collections instead of using a scoped index |
+| CR-043 | Minor | OpenSpec contract | verified | `openspec/specs/media-previews/spec.md:20` | Media-previews spec promised unsupported direct-file application directory sources |
+| CR-044 | Minor | Shared search/IME | deferred | `src/core/app-shell.js:779` | Investigation: intermediate IME composition updates `state[stateKey]` while suppressing render (`test-shared-search-input.cjs` contract) |
+| CR-045 | Major | Localization boundary | verified | `src/modules/projects/projects-view.js:643,942`, `src/shared/shared-actions.js:1297` | Project settings cover-only save committed localized sample text to canonical records; inline rename lacked sample-session provenance |
+| CR-046 | Major | Async/resource lifecycle | verified | `src/modules/albums/person-photo.js:8,722` | Photo-picker `uploadToken` reset to `0` on reopen and skipped invalid/oversized selections |
+| CR-047 | Major | Popover lifecycle | verified | `src/features/product-tour/product-tour.js:1030,1144` | Product Tour still referenced deleted `closePlacesFilterOnOutside` and `closeTopbarPopoverOnOutside` handlers |
+| CR-048 | Major | Localization boundary | verified | `src/localization/sample-provenance.js` (`localizedNoteBodyText`), `src/modules/notes/notes-model.js` | Notes fallback/Quill regressed localized sample editing and `localizedNoteBodyText` matched `RU_DATA` by project alone |
+| CR-049 | Critical | Initialization / seed provenance | verified | `src/localization/sample-provenance.js`, `src/seed/seed-notes-records.js` | Eager `typeof sampleData` threw bundle TDZ `ReferenceError`; all 12 seeded notes lacked initial provenance |
+| CR-050 | Major | Localization boundary / records | verified | `src/core/state-tree-core.js` (`resolvePlaceInputValue`), `src/shared/date-and-place-fields.js` | Selecting a localized sample Place saved the localized text, which matched no canonical name and created a duplicate Place |
+| CR-051 | Major | Localization boundary | verified | `src/shared/date-and-place-fields.js` (place combobox, geocoder results) | Place options, selections and geocoder results passed names through legacy `localizedDataFieldValue` value translation |
+| CR-052 | Minor | Localization boundary / search | verified | `src/shared/person-name-helpers.js` (`personSearchHaystack`) | Sample search aliases covered only the composed full name, so a single localized name part did not match |
+| CR-053 | Minor | Localization boundary | verified | `src/shared/person-name-helpers.js`, `locales/*/people.json` | "Unknown father" placeholder was matched by English name text and stayed English in Russian |
+| CR-054 | Minor | Localization boundary / Insights | verified | `src/shared/project-insights.js` (`resolveInsightEventLabel`, `makeInsightFinding`) | Canonical finding summaries localized event labels in the current UI language; presentation relied on English-text→key maps |
+| CR-055 | Major | Records / Geneograph | verified | `src/modules/geneograph/geneograph-person-dialog.js` (`saveGeneographPersonModalDraft`) | Unchanged person dialog save rewrote both vitals, stored UI-language date text and dropped unedited address/cause |
+| CR-056 | Minor | Async export consistency | verified | `src/modules/geneograph/geneograph-export.js`, `geneograph-board-files.js` | PNG/SVG exports could mix board revisions across awaits; board file read metadata after awaits |
+| CR-057 | Major | Unsaved edits / navigation | verified | `src/features/product-tour/product-tour.js` (`startGeneoProductTour`) | Product tour entry bypassed workspace leave guards and dropped unsaved settings, Archive and Albums edits |
+| CR-058 | Major | Security / board files | verified | `src/modules/geneograph/geneograph-board-files.js` (`validateGeneographBoardFile`) | Imported `.ggboard` identifiers reached editor markup unescaped; a crafted file ran script |
+| CR-059 | Nit | Shared controls | open | `src/shared/shared-actions.js` (`positionAnchoredActionMenu`, `positionFloatingMenu`) | Two floating-menu positioning helpers repeat the viewport clamp and above/below arithmetic |
+| CR-060 | Minor | OpenSpec contract | open | `openspec/specs/family-tree/spec.md:200` | Family Tree spec still describes behavior under unsupported direct-file access |
+| CR-061 | Minor | Localization boundary / Geneograph | open | `src/modules/geneograph/geneograph-relative-picker.js:480`, `geneograph-model.js:1933` | Board "unknown father" is stored as English name text and recognized by that text |
 
 ---
 
@@ -223,7 +228,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 - **Severity:** Minor
 - **Area:** CSS architecture
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). Source now has 77 `!important` declarations (99 when recorded). `foundation.css` has 36: 32 in the accepted mobile/tablet drawer blocks and 4 guards, matching the lines described in code style; `resource-picker.css` and `controls.css` have none; the `module-filters.css` and `relationship-forms.css` exception lines in code style match the source. Founder visual QA passed in both themes (#698).
 - **Fixing agent:** local workspace agent, 2026-12-07
 - **Found in:** [2026-12-03 baseline](reviews/2026-12-03-baseline.md)
 
@@ -265,7 +271,8 @@ Computed styles were compared for every element in 36 scenes per theme, in light
 
 - **Severity:** Minor
 - **Area:** Standards enforcement
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The check is listed in `tests/README.md`, runs in `npm test`, and asserts that a synthetic duplicate top-level `const` throws `SyntaxError`. No build or CI file changed.
 - **Fixing agent:** local workspace agent, 2026-12-07
 - **Found in:** [2026-12-03 baseline](reviews/2026-12-03-baseline.md)
 
@@ -285,7 +292,8 @@ Computed styles were compared for every element in 36 scenes per theme, in light
 
 - **Severity:** Minor
 - **Area:** Security, maintainability
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). Policy is in code style (DOM and imported content). The #693 review covered every module; its one confirmed path is closed by CR-058. Reviewer sample of the board-file boundary: all five identifier collections are pattern-checked, cross-references resolve to those validated sets, and project place references resolve through `getPlace` or fall back to a board place.
 - **Fixing agent:** local workspace agent, 2026-12-07
 - **Found in:** [2026-12-03 baseline](reviews/2026-12-03-baseline.md)
 
@@ -307,11 +315,12 @@ Computed styles were compared for every element in 36 scenes per theme, in light
 
 - **Severity:** Nit
 - **Area:** Diagnostics
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The call at `geneograph-person-dialog.js:532` carries a module prefix; no bare `console.error` call remains in `src/`.
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** [2026-12-03 baseline](reviews/2026-12-03-baseline.md)
 
-**Evidence.** [geneograph-pickers.js:3169](../../src/modules/geneograph/geneograph-pickers.js#L3169) calls `console.error(error)`. The other 25 console calls in `src/` carry a module-prefixed message.
+**Evidence.** `geneograph-pickers.js:3169` (file since split) calls `console.error(error)`. The other 25 console calls in `src/` carry a module-prefixed message.
 
 **Impact.** A diagnostic without a module prefix is hard to attribute when several features log during one session. No behavioral effect.
 
@@ -327,7 +336,8 @@ Computed styles were compared for every element in 36 scenes per theme, in light
 
 - **Severity:** Minor
 - **Area:** Documentation links
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The fragment resolves to the heading at `gedcom-import/spec.md:122`; the old fragment is gone. A scan of 348 relative links in maintained Markdown (archives and dated reports excluded) found no unresolved fragment.
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** 2026-12-06 verification pass
 
@@ -349,11 +359,12 @@ Computed styles were compared for every element in 36 scenes per theme, in light
 
 - **Severity:** Major
 - **Area:** Architecture, maintainability
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). `mapGedcomImportWithDiagnosticsBody` is 13 lines; stages are 90 to 302 lines (`createGedcomMapContext`, 253 lines, is the shared context, not a stage). A whitespace-normalized line comparison of `5115fc1` shows that every removed line outside the dialog binder reappears unchanged, which supports "moved without edits". The GEDCOM, matching-status and multilingual checks pass.
 - **Fixing agent:** local workspace agent, 2026-12-09 ([#695](https://github.com/geneograph-team/geneograph-prototype/issues/695))
 - **Found in:** [2026-12-06 GEDCOM import review](reviews/2026-12-06-gedcom-import.md)
 
-**Evidence.** `mapGedcomImportWithDiagnosticsBody` spans [lines 1,706-3,098](../../src/modules/projects/gedcom-import.js#L1706) of a 5,014-line file: 1,393 lines, about twenty pieces of mutable state at lines 1,716-1,738, and nested closures for rich text, notes, citations, web links, photos and places. It maps people, names, families, events, citations, sources, notes, media, places, containers and the final report in one pass.
+**Evidence.** `mapGedcomImportWithDiagnosticsBody` spans lines 1,706-3,098 of the former `gedcom-import.js` of a 5,014-line file: 1,393 lines, about twenty pieces of mutable state at lines 1,716-1,738, and nested closures for rich text, notes, citations, web links, photos and places. It maps people, names, families, events, citations, sources, notes, media, places, containers and the final report in one pass.
 
 **Impact.** Every stage change re-enters the whole function, merge conflicts concentrate in one place, and stage-level unit tests are impossible without the full fixture. The maintained check is a 157 KB end-to-end script, which protects behavior but cannot isolate a failing stage. Reviewing a change here means reading a 1,393-line body, which is how defects survive review.
 
@@ -375,11 +386,12 @@ Computed styles were compared for every element in 36 scenes per theme, in light
 
 - **Severity:** Minor
 - **Area:** Diagnostics, correctness of feedback
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). Mapping has its own `mappingMilliseconds` budget and `projects:gedcom.errors.mappingTimeout` message; `check-gedcom-import.cjs` asserts both the parse and the mapping timeout.
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** [2026-12-06 GEDCOM import review](reviews/2026-12-06-gedcom-import.md)
 
-**Evidence.** The mapping deadline at [lines 1,711-1,715](../../src/modules/projects/gedcom-import.js#L1711) compares elapsed time with `GEDCOM_IMPORT_LIMITS.parseMilliseconds` (5,000 ms, line 7) and throws "The GEDCOM file took too long to parse." The same message is used by the parser at line 84. Mapping is a separate phase with its own start time.
+**Evidence.** The mapping deadline at lines 1,711-1,715 of the former `gedcom-import.js` compares elapsed time with `GEDCOM_IMPORT_LIMITS.parseMilliseconds` (5,000 ms, line 7) and throws "The GEDCOM file took too long to parse." The same message is used by the parser at line 84. Mapping is a separate phase with its own start time.
 
 **Impact.** A slow mapping phase is reported as a parse failure, which misdirects diagnosis and makes the two budgets impossible to tune separately. Large imports on slow devices can abort with a message that names the wrong phase.
 
@@ -395,11 +407,12 @@ Computed styles were compared for every element in 36 scenes per theme, in light
 
 - **Severity:** Minor
 - **Area:** Maintainability, UI
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). Largest unit is 73 lines. The dialog markup is identical to the pre-split template apart from `return`, and the `gedcomText` key set is identical. Behavior rests on the fixer's A/B browser run and founder GEDCOM QA in EN/RU (#689).
 - **Fixing agent:** local workspace agent, 2026-12-09 ([#695](https://github.com/geneograph-team/geneograph-prototype/issues/695))
 - **Found in:** [2026-12-06 GEDCOM import review](reviews/2026-12-06-gedcom-import.md)
 
-**Evidence.** `openImportModal` at [line 4,558](../../src/modules/projects/gedcom-import.js#L4558) is 441 lines and mixes file selection, staging, progress, report rendering, matching-status binding and the download action, with nested `readFile` and `syncDownloadButton` helpers.
+**Evidence.** `openImportModal` at line 4,558 of the former `gedcom-import.js` is 441 lines and mixes file selection, staging, progress, report rendering, matching-status binding and the download action, with nested `readFile` and `syncDownloadButton` helpers.
 
 **Impact.** The dialog is the main import surface and changes often; one 441-line binder makes each UI change a whole-function review and encourages duplicated progress wiring.
 
@@ -449,7 +462,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Minor
 - **Area:** Localization, startup state
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). `src/localization/i18n.js` alone reads and writes the preference, under the single key `geneograph.language`; the foundation test passes.
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 quick-win review, `99a17e4`
 
@@ -467,7 +481,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Minor
 - **Area:** Documentation
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). Code style and the roadmap describe the implemented i18next foundation and the retired legacy engine.
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 quick-win review, `99a17e4`
 
@@ -483,7 +498,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Nit
 - **Area:** GEDCOM import dialog
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The successful read branch of `readGedcomImportFile` sets help visibility and clears the status once.
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 quick-win review, `99a17e4`
 
@@ -498,7 +514,8 @@ All eight recorded states were identical: button text and state, disabled contro
 ## CR-020 - Retired Tree canvas status styles
 
 - **Severity:** Nit
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The removed symbols and selectors have no remaining reference or producer (static or template-prefixed) in `src/`, `tests/`, `scripts/` or `build/`; the maintained suite passes; the affected views are covered by founder EN/RU QA (#689) and visual QA in both themes (#698).
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 Tree quick-win review, `dca00b3`
 
@@ -511,7 +528,8 @@ All eight recorded states were identical: button text and state, disabled contro
 ## CR-021 - Unreachable Tree render fallback paths
 
 - **Severity:** Nit
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The removed symbols and selectors have no remaining reference or producer (static or template-prefixed) in `src/`, `tests/`, `scripts/` or `build/`; the maintained suite passes; the affected views are covered by founder EN/RU QA (#689) and visual QA in both themes (#698). No optional-call or `||` fallback around `renderFamilyTreePreserveScroll` remains.
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 Tree quick-win review, `dca00b3`
 
@@ -524,7 +542,8 @@ All eight recorded states were identical: button text and state, disabled contro
 ## CR-022 - Unused currentTreePeople wrapper
 
 - **Severity:** Nit
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The removed symbols and selectors have no remaining reference or producer (static or template-prefixed) in `src/`, `tests/`, `scripts/` or `build/`; the maintained suite passes; the affected views are covered by founder EN/RU QA (#689) and visual QA in both themes (#698).
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 Tree quick-win review, `dca00b3`
 
@@ -537,7 +556,8 @@ All eight recorded states were identical: button text and state, disabled contro
 ## CR-023 - Unused Tree diagnostics alias
 
 - **Severity:** Nit
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The removed symbols and selectors have no remaining reference or producer (static or template-prefixed) in `src/`, `tests/`, `scripts/` or `build/`; the maintained suite passes; the affected views are covered by founder EN/RU QA (#689) and visual QA in both themes (#698).
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 Tree quick-win review, `dca00b3`
 
@@ -550,7 +570,8 @@ All eight recorded states were identical: button text and state, disabled contro
 ## CR-024 - Unreferenced Archive wrappers and formatters
 
 - **Severity:** Nit
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The removed symbols and selectors have no remaining reference or producer (static or template-prefixed) in `src/`, `tests/`, `scripts/` or `build/`; the maintained suite passes; the affected views are covered by founder EN/RU QA (#689) and visual QA in both themes (#698). `localizedSourceCategoryShortLabel` was re-added in `25b565f` with a live consumer (`resource-picker-records.js`); that is intended, not a regression.
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 Archive/Albums quick-win review, PR #654 at `9064cc8`
 
@@ -563,7 +584,8 @@ All eight recorded states were identical: button text and state, disabled contro
 ## CR-025 - Retired Albums stylesheet selectors
 
 - **Severity:** Nit
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The removed symbols and selectors have no remaining reference or producer (static or template-prefixed) in `src/`, `tests/`, `scripts/` or `build/`; the maintained suite passes; the affected views are covered by founder EN/RU QA (#689) and visual QA in both themes (#698).
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 Archive/Albums quick-win review, PR #654 at `9064cc8`
 
@@ -576,7 +598,8 @@ All eight recorded states were identical: button text and state, disabled contro
 ## CR-026 - Retired Archive stylesheet selectors
 
 - **Severity:** Nit
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The removed symbols and selectors have no remaining reference or producer (static or template-prefixed) in `src/`, `tests/`, `scripts/` or `build/`; the maintained suite passes; the affected views are covered by founder EN/RU QA (#689) and visual QA in both themes (#698).
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 Archive/Albums quick-win review, PR #654 at `9064cc8`
 
@@ -589,7 +612,8 @@ All eight recorded states were identical: button text and state, disabled contro
 ## CR-027 - Unreferenced Notes helpers and picker styles
 
 - **Severity:** Nit
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The removed symbols and selectors have no remaining reference or producer (static or template-prefixed) in `src/`, `tests/`, `scripts/` or `build/`; the maintained suite passes; the affected views are covered by founder EN/RU QA (#689) and visual QA in both themes (#698).
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 Notes/Places quick-win review, PR #654 at `834a6b7`
 
@@ -602,7 +626,8 @@ All eight recorded states were identical: button text and state, disabled contro
 ## CR-028 - Unreferenced Places helpers and stylesheet selectors
 
 - **Severity:** Nit
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The removed symbols and selectors have no remaining reference or producer (static or template-prefixed) in `src/`, `tests/`, `scripts/` or `build/`; the maintained suite passes; the affected views are covered by founder EN/RU QA (#689) and visual QA in both themes (#698).
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 Notes/Places quick-win review, PR #654 at `834a6b7`
 
@@ -615,7 +640,8 @@ All eight recorded states were identical: button text and state, disabled contro
 ## CR-029 - Unreferenced People helpers
 
 - **Severity:** Nit
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The removed symbols and selectors have no remaining reference or producer (static or template-prefixed) in `src/`, `tests/`, `scripts/` or `build/`; the maintained suite passes; the affected views are covered by founder EN/RU QA (#689) and visual QA in both themes (#698).
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 People/Projects quick-win review, PR #654 at `bc1c644`
 
@@ -628,7 +654,8 @@ All eight recorded states were identical: button text and state, disabled contro
 ## CR-030 - Retired People stylesheet rules
 
 - **Severity:** Nit
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The removed symbols and selectors have no remaining reference or producer (static or template-prefixed) in `src/`, `tests/`, `scripts/` or `build/`; the maintained suite passes; the affected views are covered by founder EN/RU QA (#689) and visual QA in both themes (#698).
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 People/Projects quick-win review, PR #654 at `bc1c644`
 
@@ -641,7 +668,8 @@ All eight recorded states were identical: button text and state, disabled contro
 ## CR-031 - Retired Projects insights empty-state CSS
 
 - **Severity:** Nit
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The removed symbols and selectors have no remaining reference or producer (static or template-prefixed) in `src/`, `tests/`, `scripts/` or `build/`; the maintained suite passes; the affected views are covered by founder EN/RU QA (#689) and visual QA in both themes (#698).
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 People/Projects quick-win review, PR #654 at `bc1c644`
 
@@ -654,7 +682,8 @@ All eight recorded states were identical: button text and state, disabled contro
 ## CR-032 - Unreferenced Geneograph helpers
 
 - **Severity:** Nit
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The removed symbols and selectors have no remaining reference or producer (static or template-prefixed) in `src/`, `tests/`, `scripts/` or `build/`; the maintained suite passes; the affected views are covered by founder EN/RU QA (#689) and visual QA in both themes (#698).
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 Geneograph quick-win review, PR #654 at `d59fd79`
 
@@ -667,7 +696,8 @@ All eight recorded states were identical: button text and state, disabled contro
 ## CR-033 - Retired Geneograph stylesheet rules
 
 - **Severity:** Nit
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The removed symbols and selectors have no remaining reference or producer (static or template-prefixed) in `src/`, `tests/`, `scripts/` or `build/`; the maintained suite passes; the affected views are covered by founder EN/RU QA (#689) and visual QA in both themes (#698).
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 Geneograph quick-win review, PR #654 at `d59fd79`
 
@@ -680,7 +710,8 @@ All eight recorded states were identical: button text and state, disabled contro
 ## CR-034 - Unreferenced core and shared helpers
 
 - **Severity:** Nit
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The removed symbols and selectors have no remaining reference or producer (static or template-prefixed) in `src/`, `tests/`, `scripts/` or `build/`; the maintained suite passes; the affected views are covered by founder EN/RU QA (#689) and visual QA in both themes (#698).
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 Core/Shared quick-win review, PR #654 at `2142f1f`
 
@@ -693,7 +724,8 @@ All eight recorded states were identical: button text and state, disabled contro
 ## CR-035 - Unreferenced record-picker helpers
 
 - **Severity:** Nit
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The removed symbols and selectors have no remaining reference or producer (static or template-prefixed) in `src/`, `tests/`, `scripts/` or `build/`; the maintained suite passes; the affected views are covered by founder EN/RU QA (#689) and visual QA in both themes (#698).
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 Core/Shared quick-win review, PR #654 at `2142f1f`
 
@@ -706,7 +738,8 @@ All eight recorded states were identical: button text and state, disabled contro
 ## CR-036 - Unreferenced product-tour target helper
 
 - **Severity:** Nit
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The removed symbols and selectors have no remaining reference or producer (static or template-prefixed) in `src/`, `tests/`, `scripts/` or `build/`; the maintained suite passes; the affected views are covered by founder EN/RU QA (#689) and visual QA in both themes (#698).
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 cumulative review, PR #654 at `b2c5e2c`
 
@@ -719,7 +752,8 @@ All eight recorded states were identical: button text and state, disabled contro
 ## CR-037 - Retired Publish chart connector style
 
 - **Severity:** Nit
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The removed symbols and selectors have no remaining reference or producer (static or template-prefixed) in `src/`, `tests/`, `scripts/` or `build/`; the maintained suite passes; the affected views are covered by founder EN/RU QA (#689) and visual QA in both themes (#698).
 - **Fixing agent:** connected GitHub agent, 2026-12-07
 - **Found in:** Stage 1 cumulative review, PR #654 at `b2c5e2c`
 
@@ -733,7 +767,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Major
 - **Area:** Overlay interaction, accessibility
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). Reading `handleModalKeydown` confirms the order: floating menu (focus returns to its anchor), then open combobox, then the modal. `test-i18n-foundation.cjs` drives the real handler through all three Escapes. The reviewer did not repeat this in a browser.
 - **Fixing agent:** local workspace agent, 2026-12-07
 - **Found in:** [#309 Stage 2 controls review](reviews/2026-12-07-stage2-shared-mechanisms.md)
 
@@ -747,7 +782,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Major
 - **Area:** Localization boundary
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). Option labels resolve only through record provenance; no value translator remains in `src/`.
 - **Fixing agent:** local workspace agent, 2026-12-07
 - **Found in:** [#309 Stage 2 controls review](reviews/2026-12-07-stage2-shared-mechanisms.md)
 
@@ -763,7 +799,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Minor
 - **Area:** Localization boundary, shared UI
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). Toasts show display-ready text without retranslation; the actions label comes from `shared:toast.actionsLabel` (EN/RU).
 - **Fixing agent:** local workspace agent, 2026-12-07
 - **Found in:** [#309 Stage 2 controls review](reviews/2026-12-07-stage2-shared-mechanisms.md)
 
@@ -779,7 +816,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Minor
 - **Area:** Shared controls
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). All three menus call `positionFloatingMenu`. An older second helper with overlapping arithmetic is recorded separately as CR-059.
 - **Fixing agent:** local workspace agent, 2026-12-07
 - **Found in:** [#309 Stage 2 controls review](reviews/2026-12-07-stage2-shared-mechanisms.md)
 
@@ -793,7 +831,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Minor
 - **Area:** Read model, performance
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). Counts, previews and selected membership read `projectMediaAlbumIndex`; `test-project-read-model.cjs` proves one photo pass for 20 albums by 1,000 photos. `getAlbumPhotoCount` still finds the album record in the album list, which scans albums, not photos.
 - **Fixing agent:** local workspace agent, 2026-12-07
 - **Found in:** [#309 Stage 2 work package](reviews/2026-12-07-stage2-shared-mechanisms.md)
 
@@ -807,7 +846,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Minor
 - **Area:** OpenSpec contract
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The direct-file phrase is gone from the media-previews spec. Similar stale wording in the family-tree spec is recorded as CR-060.
 - **Fixing agent:** local workspace agent, 2026-12-07
 - **Found in:** [#309 Stage 2 work package](reviews/2026-12-07-stage2-shared-mechanisms.md)
 
@@ -829,19 +869,22 @@ All eight recorded states were identical: button text and state, disabled contro
 
 **Investigation outcome (2026-12-07).** Verified [tests/search/test-shared-search-input.cjs:56-65](../../tests/search/test-shared-search-input.cjs#L56-L65) explicitly asserts `state.query === 'по'` during active IME composition while suppressing result renders (`renders === 1`) until `compositionend`, matching `person-search` spec requirement `"not publish intermediate IME composition"`. Audited all `bindSearchInput` callers and `app-shell.js:596-617` (`cancelSharedSearch()` in `renderApplicationShell`, navigation hotkeys ignore inputs): no user-initiated navigation or search path publishes partial IME state. Marked `deferred`; reopen only if a background timer or hotkey rerender is reproduced calling `render()` directly mid-composition before `compositionend`.
 
+**Reviewer recommendation (2026-12-09, #703): accept, founder decision pending.** The code is unchanged, now at [app-shell.js:779-789](../../src/core/app-shell.js#L779-L789). The early state write is deliberate: it keeps the composing text in state, so a rerender that rebuilds the field does not lose what the user has typed. Search refreshes stay suppressed until `compositionend`. The remaining risk is that an unrelated background rerender during composition would filter by the text already visible in the field. Nobody has reproduced this, and EN/RU input rarely uses composition. Moving the write after the guard would trade that for losing typed text on such a rerender, so a fix is not worth it. The finding is valid, so withdrawing it does not fit either. If the founder accepts the risk, set `wontfix` with this reason; keep the reopen trigger above.
+
 ---
 
 ## CR-045 - Project settings and rename lacked sample-field provenance tracking
 
 - **Severity:** Major
 - **Area:** Localization boundary, Projects settings & rename
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). Settings, the inline name overlay and the rename dialog resolve through field sessions; unchanged display text keeps the canonical value, and the authored mark is set only after validation and commit.
 - **Fixing agent:** local workspace agent, 2026-12-07
 - **Found in:** [#309 Stage 3 slices 3.1/3.2 independent review](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7493979191) (`c9bb42a`)
 
 **Evidence.** `getProjectSettingsDraft` initialized `name`/`description` with `localizedDataFieldValue`, while `saveProjectSettings` (`projects-view.js:942-1002`) wrote controls directly back to canonical records so cover-only saves could overwrite canonical English sample text with Russian display text; `openProjectNameOverlay` dropped localized sample display while removing `Tree -> History`.
 
-**Fix evidence (2026-12-07).** Added seed-captured field provenance and explicit session helpers (`registerBuiltInSampleFieldOriginals`, `createLocalizedFieldSession`, pure `resolveLocalizedFieldSession`) in [runtime.js](../../src/localization/runtime.js) (initialized at seed points in [sample-data.js](../../src/seed/sample-data.js) and [seed-notes-records.js](../../src/seed/seed-notes-records.js)) and wired `getProjectSettingsDraft`, `projectSettingsHasUnsavedChanges`, `saveProjectSettings`, `openProjectNameOverlay` ([projects-view.js](../../src/modules/projects/projects-view.js)), and `openRenameProjectModal` ([shared-actions.js](../../src/shared/shared-actions.js)) so cover-only/unchanged saves preserve canonical records and `markBuiltInSampleFieldAuthored` runs only after validation and commit succeed (without dictionary reverse-lookup or `Tree -> History` replacement). Resolved via the `sample:` i18next namespace ([sample.json](../../locales/en/sample.json)) as part of the #555 sample localization foundation (2026-12-08). Verified in [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs), including invalid-name and failed-cover rejection cases. Independent re-review and browser QA pending.
+**Fix evidence (2026-12-07).** Added seed-captured field provenance and explicit session helpers (`registerBuiltInSampleFieldOriginals`, `createLocalizedFieldSession`, pure `resolveLocalizedFieldSession`) in `runtime.js` (removed in #680) (initialized at seed points in [sample-data.js](../../src/seed/sample-data.js) and [seed-notes-records.js](../../src/seed/seed-notes-records.js)) and wired `getProjectSettingsDraft`, `projectSettingsHasUnsavedChanges`, `saveProjectSettings`, `openProjectNameOverlay` ([projects-view.js](../../src/modules/projects/projects-view.js)), and `openRenameProjectModal` ([shared-actions.js](../../src/shared/shared-actions.js)) so cover-only/unchanged saves preserve canonical records and `markBuiltInSampleFieldAuthored` runs only after validation and commit succeed (without dictionary reverse-lookup or `Tree -> History` replacement). Resolved via the `sample:` i18next namespace ([sample.json](../../locales/en/sample.json)) as part of the #555 sample localization foundation (2026-12-08). Verified in [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs), including invalid-name and failed-cover rejection cases. Independent re-review and browser QA pending.
 
 **Close-out (2026-12-08, #691).** The provenance helpers moved from `runtime.js` to `src/localization/sample-provenance.js`; `runtime.js` was removed in #680. Sample-project checks elsewhere go through `isBuiltInSampleProject` (`92c5579`). Status unchanged until independent re-review.
 
@@ -851,7 +894,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Major
 - **Area:** Async/resource lifecycle, Albums picker
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). The upload id is module-wide and monotonic, is assigned before type and size validation, and superseded drafts are revoked.
 - **Fixing agent:** local workspace agent, 2026-12-07
 - **Found in:** [#309 Stage 3 slices 3.1/3.2 independent review](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7493979191) (`c9bb42a`)
 
@@ -865,7 +909,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Major
 - **Area:** Popover lifecycle, Product Tour
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). No reference to the removed handlers remains; each preview assigns `ownedPreview` when it opens.
 - **Fixing agent:** local workspace agent, 2026-12-07
 - **Found in:** [#309 Stage 3 slices 3.1/3.2 independent review](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7493979191) (`c9bb42a`)
 
@@ -879,13 +924,14 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Major
 - **Area:** Localization boundary, Notes editor
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). `localizedNoteBodyText` and `localizedNoteBodyDelta` require note-record provenance; `RU_DATA` is gone; the Notes retention check passes; Notes is in founder EN/RU QA (#689).
 - **Fixing agent:** local workspace agent, 2026-12-07
 - **Found in:** [#309 Stage 3 slices 3.1/3.2 independent review](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7493979191) (`c9bb42a`)
 
 **Evidence.** Temporarily loading raw canonical note bodies in fallback/Quill regressed localized sample editing (`notes-model.js:2442+,2631+`), while `localizedNoteBodyText` (`runtime.js:1925-1943`) still authorized `RU_DATA` line translation by `projectId` alone without record/field provenance, translating newly authored colliding lines inside `p1`.
 
-**Fix evidence (2026-12-07).** Updated `localizedNoteBodyText` and `localizedNoteBodyDelta` in [runtime.js](../../src/localization/runtime.js) to translate only unchanged seeded sample notes verified by `isUnchangedBuiltInSampleField('note', note, 'body', projectId)` (passing `note` across [browser.js](../../src/modules/notes/browser.js), [notes-model.js](../../src/modules/notes/notes-model.js), [profile.js](../../src/modules/people/profile.js), and [resource-picker-records.js](../../src/shared/resource-picker-records.js)) with shared line-level formatting transfer (`splitRichTextDeltaLines`, `mapRichTextLineFormatting`, `buildRichTextDeltaFromLines`, `transferLocalizedRichTextFormatting`), and updated `bindNotesBodyFallback` and `initializeNotesRichTextEditor` ([notes-model.js](../../src/modules/notes/notes-model.js)) to establish `notesRichTextRuntime.localizedBodySession` only when displayed text actually differs, preserve intentional formatting-only edits on canonical `bodyDelta` (keeping canonical text and sample eligibility intact across reload/EN/RU), ignore true no-op events, and transition intentional content edits to authored state cleanly with undo/redo. Also tightened [geneograph-board-files.js](../../src/modules/geneograph/geneograph-board-files.js) `importGeneographBoardFile` to cancel on project switch, module leave/re-enter, or same-module `geneoView`/board switch while awaiting `file.text()`. Verified in [test-notes-editor-retention.cjs](../../tests/notes/test-notes-editor-retention.cjs) and [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs). Independent re-review and browser QA pending.
+**Fix evidence (2026-12-07).** Updated `localizedNoteBodyText` and `localizedNoteBodyDelta` in `runtime.js` (removed in #680) to translate only unchanged seeded sample notes verified by `isUnchangedBuiltInSampleField('note', note, 'body', projectId)` (passing `note` across [browser.js](../../src/modules/notes/browser.js), [notes-model.js](../../src/modules/notes/notes-model.js), [profile.js](../../src/modules/people/profile.js), and [resource-picker-records.js](../../src/shared/resource-picker-records.js)) with shared line-level formatting transfer (`splitRichTextDeltaLines`, `mapRichTextLineFormatting`, `buildRichTextDeltaFromLines`, `transferLocalizedRichTextFormatting`), and updated `bindNotesBodyFallback` and `initializeNotesRichTextEditor` ([notes-model.js](../../src/modules/notes/notes-model.js)) to establish `notesRichTextRuntime.localizedBodySession` only when displayed text actually differs, preserve intentional formatting-only edits on canonical `bodyDelta` (keeping canonical text and sample eligibility intact across reload/EN/RU), ignore true no-op events, and transition intentional content edits to authored state cleanly with undo/redo. Also tightened [geneograph-board-files.js](../../src/modules/geneograph/geneograph-board-files.js) `importGeneographBoardFile` to cancel on project switch, module leave/re-enter, or same-module `geneoView`/board switch while awaiting `file.text()`. Verified in [test-notes-editor-retention.cjs](../../tests/notes/test-notes-editor-retention.cjs) and [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs). Independent re-review and browser QA pending.
 
 **Follow-up (connected PR, 2026-12-07).** The [third independent review](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7494659657) confirmed startup and seed capture, but found that English formatting could mark text authored, translated range rounding could discard formatting, and equivalent Delta segments compared unequal. The follow-up preserves text provenance on format-only edits, compares equivalent runs, and replaces proportional mapping with exact same-text or uniform-line transfer. Partial original lines remain original; ambiguous partial translated formatting requires explicit adoption of the displayed note or cancellation. Tests extend real seed roundtrips and Notes editor formatting/history/choice cases.
 
@@ -903,13 +949,14 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Critical
 - **Area:** Script initialization order, seed provenance
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). A scan of every script that loads before `seed/sample-data.js` in `src/index.html` found no top-level `sampleData` use (the default parameter in `sample-provenance.js` is evaluated lazily). All five seed scripts register after they populate. The concatenated bundle-order test passes, and founder EN/RU QA (#689) ran the built app. The reviewer did not start `bin/app.js` separately.
 - **Fixing agent:** local workspace agent, 2026-12-07
 - **Found in:** [#309 Stage 3 slices 3.1/3.2 second independent review](https://github.com/geneograph-team/geneograph-prototype/issues/309#issuecomment-7494349519) (`3443378`)
 
 **Evidence.** Eager `if (typeof sampleData !== 'undefined') registerBuiltInSampleFieldOriginals(sampleData);` at the bottom of `localization/runtime.js` preceded `seed/sample-data.js`'s `const sampleData` in Rollup's concatenated `app.js` bundle (`src/index.html:78-79`), throwing `ReferenceError: Cannot access 'sampleData' before initialization` at startup; additionally, `seed/sample-data.js` started `sampleData.notes = []` while `seed/seed-notes-records.js` (`src/index.html:185`) later populated the 12 canonical Whiskerfield notes with no post-load registration.
 
-**Fix evidence (2026-12-07).** Removed eager `sampleData` evaluation from [runtime.js](../../src/localization/runtime.js) and removed the lazy `builtInSampleFieldOriginals.size === 0` fallback inside `isUnchangedBuiltInSampleField`, keeping explicit registration after seed initialization in [sample-data.js](../../src/seed/sample-data.js) and adding post-population registration at the end of [seed-notes-records.js](../../src/seed/seed-notes-records.js). Verified via real concatenated bundle-order test covering all 12 seeded Whiskerfield notes in [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs) and built `bin/app.js` startup smoke verification. Independent re-review and founder browser QA pending.
+**Fix evidence (2026-12-07).** Removed eager `sampleData` evaluation from `runtime.js` (removed in #680) and removed the lazy `builtInSampleFieldOriginals.size === 0` fallback inside `isUnchangedBuiltInSampleField`, keeping explicit registration after seed initialization in [sample-data.js](../../src/seed/sample-data.js) and adding post-population registration at the end of [seed-notes-records.js](../../src/seed/seed-notes-records.js). Verified via real concatenated bundle-order test covering all 12 seeded Whiskerfield notes in [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs) and built `bin/app.js` startup smoke verification. Independent re-review and founder browser QA pending.
 
 **Close-out (2026-12-08, #691).** Seed capture lives in `src/localization/sample-provenance.js` with explicit registration at each seed point; `runtime.js` was removed in #680. Occupation `company` capture was added in `9a0ac98`. Status unchanged until independent re-review.
 
@@ -919,7 +966,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Major
 - **Area:** Localization boundary / records
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). `placeTextMatches` and `findExactPlaceMatch` accept the localized sample name, and `resolvePlaceInputValue` stores the canonical name and links the existing Place.
 - **Fixing agent:** local workspace agent, 2026-12-08
 - **Found in:** [#309 Slice 3.3 review](https://github.com/geneograph-team/geneograph-prototype/issues/309) (`ecbdff2`)
 
@@ -935,7 +983,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Major
 - **Area:** Localization boundary
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). No `localizedDataFieldValue` or `collectLocalizedDataFieldValue` remains in `src/`; geocoder names are inserted as returned.
 - **Fixing agent:** local workspace agent, 2026-12-08
 - **Found in:** [#309 Slice 3.3 review](https://github.com/geneograph-team/geneograph-prototype/issues/309) (`ecbdff2`)
 
@@ -951,7 +1000,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Minor
 - **Area:** Localization boundary / search
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). `personSearchHaystack` adds an alias per unchanged name segment and for birth and death places; the search checks pass.
 - **Fixing agent:** local workspace agent, 2026-12-08
 - **Found in:** [#309 Slice 3.3 review](https://github.com/geneograph-team/geneograph-prototype/issues/309) (`ecbdff2`)
 
@@ -967,7 +1017,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Minor
 - **Area:** Localization boundary
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). `isUnnamedFatherPlaceholder` uses `meta.placeholderRole` and empty name parts, and the label comes from `people:editor.unknownFather` (EN/RU). The Geneograph board keeps its own text-matched placeholder, recorded as CR-061.
 - **Fixing agent:** local workspace agent, 2026-12-08
 - **Found in:** [#309 Slice 3.3 review](https://github.com/geneograph-team/geneograph-prototype/issues/309) (`ecbdff2`)
 
@@ -983,7 +1034,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Minor
 - **Area:** Localization boundary / Insights
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). Summary and evidence render with `lng: 'en'`; the English-text-to-key maps are gone; the Insights check passes.
 - **Fixing agent:** local workspace agent, 2026-12-08
 - **Found in:** [#309 Slice 3.3 review](https://github.com/geneograph-team/geneograph-prototype/issues/309) (`ecbdff2`)
 
@@ -999,7 +1051,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Major
 - **Area:** Records, Geneograph board people
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). An unchanged save closes before `geneoPushHistory`; `geneoApplyPersonFormValues` replaces only changed vitals; the sync transaction check passes.
 - **Fixing agent:** local workspace agent, 2026-12-09
 - **Found in:** [#692](https://github.com/geneograph-team/geneograph-prototype/issues/692) investigation
 
@@ -1013,7 +1066,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Minor
 - **Area:** Async export consistency
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). PNG and SVG exports assert the revision right before download; the board file captures metadata, viewport and portrait ids before its first await. Edits are detected through `modifiedAt`, which `touchGeneographBoard` sets.
 - **Fixing agent:** local workspace agent, 2026-12-09
 - **Found in:** [#692](https://github.com/geneograph-team/geneograph-prototype/issues/692) investigation
 
@@ -1027,7 +1081,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Major
 - **Area:** Unsaved edits, navigation
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). All four entry points (Help, Settings, first-visit invitation and restart) go through `runAfterWorkspaceLeaveGuard` with `alwaysCheckModuleGuards`.
 - **Fixing agent:** local workspace agent, 2026-12-09
 - **Found in:** [#692](https://github.com/geneograph-team/geneograph-prototype/issues/692) investigation
 
@@ -1041,7 +1096,8 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Major
 - **Area:** Security, Geneograph board files
-- **Status:** fixed-pending-verification
+- **Status:** verified
+- **Verified:** 2026-12-09 at `464d00a` (#703). `GENEO_BOARD_FILE_ID_PATTERN` excludes quotes, angle brackets, `&` and whitespace and applies to all five collections; cross-references must resolve to those sets; `check-project-data-contract.cjs` covers all five.
 - **Fixing agent:** local workspace agent, 2026-12-09
 - **Found in:** [#693](https://github.com/geneograph-team/geneograph-prototype/issues/693) review
 
@@ -1051,6 +1107,54 @@ All eight recorded states were identical: button text and state, disabled contro
 
 ---
 
+## CR-059 - Two floating-menu positioning helpers
+
+- **Severity:** Nit
+- **Area:** Shared controls, simplicity
+- **Status:** open
+- **Found in:** [2026-12-09 fix verification](reviews/2026-12-09-fix-verification.md) (`464d00a`)
+
+**Evidence.** CR-041 added `positionFloatingMenu` ([shared-actions.js:1732](../../src/shared/shared-actions.js#L1732)) for the sort and page-size menus. The older `positionAnchoredActionMenu` ([shared-actions.js:1691](../../src/shared/shared-actions.js#L1691), 16 callers) already clamps a menu to the viewport and places it below or above its anchor. The two helpers differ in alignment preference, `preferAbove`, point anchoring and maximum-size limits.
+
+**Fix guidance.** Consider one positioning owner with the union of the options, when the shared-actions owner split (#708) touches these menus. Do not merge them without checking each caller's alignment and flip behavior.
+
+**Acceptance checks.** One helper serves both caller groups; sort, page-size and action menus keep their placement at viewport edges.
+
+---
+
+## CR-060 - Family Tree spec describes unsupported direct-file access
+
+- **Severity:** Minor
+- **Area:** OpenSpec contract
+- **Status:** open
+- **Found in:** [2026-12-09 fix verification](reviews/2026-12-09-fix-verification.md) (`464d00a`)
+
+**Evidence.** [family-tree spec:200](../../openspec/specs/family-tree/spec.md#L200) says that packaged photos "can fall back to initials when the app runs under Edge direct-file access". Direct `file://` opening is unsupported ([AGENTS.md](../../AGENTS.md) section 1, README). CR-043 removed the same kind of clause from the media-previews spec only.
+
+**Fix guidance.** Remove the direct-file sentence or restate it for supported HTTP(S) operation. Check whether the "hosted/direct-file mode" wording in the application-diagnostics spec still describes a live diagnostic value before you change it.
+
+**Acceptance checks.** No maintained spec promises behavior under direct-file access; strict OpenSpec validation passes.
+
+---
+
+## CR-061 - Board "unknown father" is stored and matched as English name text
+
+- **Severity:** Minor
+- **Area:** Localization boundary, Geneograph board people
+- **Status:** open
+- **Found in:** [2026-12-09 fix verification](reviews/2026-12-09-fix-verification.md) (`464d00a`)
+
+**Evidence.** When a board relative is added with an unknown father, the father is stored as a board person with `names.first: 'Unknown father'` ([geneograph-relative-picker.js:480](../../src/modules/geneograph/geneograph-relative-picker.js#L480)). The board then shows the localized label only when that literal text matches ([geneograph-model.js:1933](../../src/modules/geneograph/geneograph-model.js#L1933)). CR-053 replaced exactly this pattern for project people with `meta.placeholderRole` and empty name parts. Verified by reading. Not run: what happens when the placeholder is synced to the Family Tree or saved in a `.ggboard` file. The reviewer expects a Tree person literally named "Unknown father" without a placeholder role, shown in English in Russian.
+
+**Fix guidance.** Give the board placeholder the same role marker and empty name parts as project people, and carry the role through Tree sync. Keep board files that already hold the literal name readable.
+
+**Acceptance checks.** A new board unknown father shows the localized label in EN and RU. A user-typed name "Unknown father" stays as typed. Sync to the Tree keeps the placeholder role. Existing board files still import.
+
+---
+
 ## Closed findings
 
 CR-002 through CR-007 were verified on 2026-12-03 in `776c0f8`. Their entries stay above for traceability, including the original evidence and guidance. New verified findings are listed here with the verification date and report link.
+
+- CR-016: verified 2026-12-07 at `ab6014b`.
+- CR-008 to CR-015, CR-017 to CR-043 and CR-045 to CR-058: verified 2026-12-09 at `464d00a` ([report](reviews/2026-12-09-fix-verification.md), #703).

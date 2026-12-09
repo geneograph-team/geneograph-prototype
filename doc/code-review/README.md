@@ -124,6 +124,7 @@ Reports are immutable once dated. Corrections go in a new report that supersedes
 | --- | --- | --- | ---: | --- |
 | 2026-12-03 | [Standards baseline](reviews/2026-12-03-baseline.md) | Repository-wide static standards and documentation audit | 73/100 | Healthy with remediation |
 | 2026-12-06 | [Baseline correction](reviews/2026-12-06-correction.md) | Re-verification after the renderer cutover and code-style guide; CR-001 withdrawn | 76/100 | Correction |
+| 2026-12-09 | [Fix verification](reviews/2026-12-09-fix-verification.md) | 49 fixed-pending-verification findings at `464d00a` (#703); CR-059 to CR-061 recorded | - | 49 verified |
 
 ## Maintenance
 
