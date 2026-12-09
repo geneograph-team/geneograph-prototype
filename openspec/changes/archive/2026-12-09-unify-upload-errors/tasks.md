@@ -5,4 +5,4 @@
 - [x] Geneograph image picker uses the shared box.
 - [x] Reason-only validation messages and localized read errors in EN/RU/UK; unused catalog keys removed.
 - [x] Upload staging test covers persistence, deduplication, retry, commit-phase replacement and rendering.
-- [ ] Founder browser QA.
+- [x] Founder browser QA (approved 2026-12-09, including the softened error box).
