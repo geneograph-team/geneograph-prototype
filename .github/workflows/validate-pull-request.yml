@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+
+name: "Validate pull request"
+
+# Read-only checks for pull requests into default. No secrets, no deployment
+# and no write access: the workflow only installs, checks, builds and tests.
+on:
+    pull_request:
+        branches:
+            - "default"
+
+permissions:
+    contents: read
+
+concurrency:
+    group: validate-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
+
+defaults:
+    run:
+        shell: pwsh
+
+jobs:
+    validate:
+        name: "Validate"
+
+        runs-on: ubuntu-24.04
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+
+            - name: Set up Node.js
+              uses: actions/setup-node@v5
+              with:
+                  node-version-file: ".node-version"
+                  cache: "npm"
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Validate localization catalog
+              run: node scripts/check-localization-catalog.cjs
+
+            - name: Build prototype
+              run: npm run build
+
+            # Every maintained check under tests/, each in its own Node process.
+            - name: Run maintained checks
+              run: npm test
