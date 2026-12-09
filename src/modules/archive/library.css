@@ -648,12 +648,18 @@
 
 .archive-col-favorite {
     width: 54px;
-    text-align: center !important;
 }
 
 .archive-col-actions {
     width: 54px;
-    text-align: right !important;
+}
+
+.archive-table .archive-col-favorite {
+    text-align: center;
+}
+
+.archive-table .archive-col-actions {
+    text-align: right;
 }
 
 .archive-name-cell {
@@ -1016,7 +1022,7 @@ body.mobile-surface-open:has(.archive-shell) .modal-backdrop.open {
 .archive-sidebar-folder-tree {
     min-height: 0;
     overflow: auto;
-    padding-bottom: var(--space-4) !important;
+    padding-bottom: var(--space-4);
 }
 
 .sidebar .archive-folder-tree {

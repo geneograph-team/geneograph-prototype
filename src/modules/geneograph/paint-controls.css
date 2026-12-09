@@ -683,10 +683,6 @@
     }
 }
 
-.geneo-layer-panel {
-    min-width: 0;
-}
-
 .geneo-layer-panel-head {
     display: grid;
     grid-template-columns: 24px minmax(0, 1fr);
@@ -723,70 +719,6 @@
 
 .geneo-layer-row {
     padding-left: calc(31px + var(--layer-depth, 0) * 18px);
-}
-
-.geneo-person-picker {
-    display: grid;
-    grid-template-columns:
-        repeat(auto-fill, minmax(150px, 1fr));
-    gap: 12px;
-    max-height: 480px;
-    overflow: auto;
-}
-
-.geneo-person-picker>button {
-    min-width: 0;
-    border: 1px solid var(--border-default);
-    background: var(--surface-card);
-    color: var(--text-primary);
-    border-radius: 8px;
-    padding: 10px;
-    display: grid;
-    grid-template-columns: 44px minmax(0, 1fr);
-    align-items: center;
-    gap: 8px;
-    text-align: left;
-}
-
-.geneo-person-picker>button:hover {
-    border-color: var(--brand-green-300);
-    background: var(--surface-card-hover);
-}
-
-.geneo-person-picker small {
-    display: block;
-    margin-top: 3px;
-    color: var(--text-tertiary);
-}
-
-.geneo-image-picker>button,
-.geneo-person-picker>button {
-    min-width: 0;
-    border: 1px solid var(--border-default);
-    background: var(--surface-card);
-    color: var(--text-primary);
-    border-radius: 8px;
-    padding: 10px;
-    display: grid;
-    gap: 8px;
-    text-align: left;
-}
-
-.geneo-image-picker>button:hover,
-.geneo-person-picker>button:hover {
-    border-color: var(--brand-green-300);
-    background: var(--surface-card-hover);
-}
-
-.geneo-person-picker>button {
-    grid-template-columns: 44px minmax(0, 1fr);
-    align-items: center;
-}
-
-.geneo-person-picker small {
-    display: block;
-    margin-top: 3px;
-    color: var(--text-tertiary);
 }
 
 @media (max-width: 900px) {
@@ -834,7 +766,6 @@
         display: none;
     }
 }
-
 
 @media (min-width: 1180px) and (max-width: 1400px) {
     .geneo-editor-toolbar:is([data-toolbar-density="narrow"], [data-toolbar-density="minimal"]) .geneo-tool-group .geneo-tool.active .geneo-tool-label {

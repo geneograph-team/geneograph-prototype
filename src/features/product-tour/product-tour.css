@@ -108,7 +108,6 @@ body.geneo-tour-people-popover #peopleColumnsPopover .people-columns-list {
     overflow-y: auto;
 }
 
-body.geneo-tour-people-popover #peopleColumnsPopover .people-columns-header,
 body.geneo-tour-people-popover #peopleColumnsPopover .people-columns-footer {
     flex: none;
 }

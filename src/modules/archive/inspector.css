@@ -167,7 +167,6 @@
     box-shadow: inset 0 0 0 1px var(--gg-primary), 0 0 0 1px var(--gg-primary);
 }
 
-
 .archive-person-floating-preview:not([hidden]) {
     position: fixed;
     z-index: 60;
@@ -579,105 +578,11 @@
     overflow-wrap: anywhere;
 }
 
-.archive-connection-list {
-    display: grid;
-    gap: var(--space-2);
-}
-
-.archive-connection-row {
-    position: relative;
-    min-width: 0;
-    min-height: 46px;
-    padding: 8px 42px 8px 10px;
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--gg-text) 1.8%, transparent);
-    display: grid;
-    gap: 2px;
-}
-
-.archive-connection-row strong,
-.archive-connection-row span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.archive-connection-row strong {
-    color: var(--text-primary);
-    font-size: 12.5px;
-}
-
-.archive-connection-row span {
-    color: var(--text-tertiary);
-    font-size: 11px;
-}
-
-.archive-connection-open {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    border: 0;
-    border-radius: inherit;
-    background: transparent;
-}
-
-.archive-connection-row:hover,
-.archive-connection-row:focus-within {
-    border-color: var(--border-strong);
-    background: color-mix(in srgb, var(--gg-text) 3.5%, transparent);
-}
-
-.archive-connection-unlink {
-    position: absolute;
-    z-index: 2;
-    top: 50%;
-    right: 7px;
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    background: var(--surface-card);
-    color: var(--text-tertiary);
-    display: grid;
-    place-items: center;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transform: translateY(-50%) scale(.96);
-    transition: opacity var(--ease), visibility var(--ease), transform var(--ease), color var(--ease), background var(--ease);
-}
-
-.archive-connection-row:hover .archive-connection-unlink,
-.archive-connection-row:focus-within .archive-connection-unlink {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: translateY(-50%) scale(1);
-}
-
-.archive-connection-unlink:hover,
-.archive-connection-unlink:focus-visible {
-    color: var(--red);
-    background: color-mix(in srgb, var(--gg-status-error-accent) 12%, transparent);
-}
-
-.archive-connection-unlink svg {
-    width: 16px;
-    height: 16px;
-}
-
 .archive-section-empty {
     padding: 5px 0;
     color: var(--text-tertiary);
     font-size: 12px;
     line-height: 1.45;
-}
-
-.archive-link-section-action {
-    margin-top: var(--space-2);
 }
 
 .archive-source-modal {

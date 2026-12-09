@@ -527,27 +527,6 @@
     color: var(--text-tertiary);
 }
 
-.people-count {
-    display: inline-flex;
-    align-items: center;
-    flex: 0 0 auto;
-    gap: 6px;
-    color: var(--text-secondary);
-    padding: 0 var(--space-3);
-    white-space: nowrap;
-}
-
-.people-count svg {
-    width: 22px;
-    height: 22px;
-    display: block;
-    flex: 0 0 22px;
-}
-
-.people-count-number {
-    display: none;
-}
-
 .tree-workspace {
     min-height: 0;
     min-width: 0;
@@ -1155,7 +1134,6 @@
     }
 }
 
-
 .tree-settings-generation-grid .field-help {
     display: block;
     margin-top: 6px;
@@ -1318,18 +1296,6 @@ html.tree-fullscreen .tree-shell {
     .tree-toolbar .view-mode {
         min-width: 72px;
         padding: 0 8px;
-    }
-
-    .tree-toolbar .people-count-label {
-        display: none;
-    }
-
-    .tree-toolbar .people-count-number {
-        display: inline;
-    }
-
-    .tree-toolbar .people-count {
-        padding: 0 4px;
     }
 }
 
@@ -1627,7 +1593,6 @@ html.tree-fullscreen .tree-shell {
     }
 
     .tree-toolbar .view-modes,
-    .tree-toolbar .people-count,
     .tree-toolbar .tree-toolbar-right .app-search-field {
         display: none;
     }

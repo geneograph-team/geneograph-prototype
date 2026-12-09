@@ -41,7 +41,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     overflow: hidden;
 }
 
-
 [data-albums-selection-chrome] { display: contents; }
 
 /* Album folder navigation; visual roles match the Archive breadcrumb pattern. */
@@ -155,7 +154,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 .albums-folders-content {
     padding-top: var(--space-1);
 }
-
 
 .albums-browser-toolbar .app-search-field {
     width: min(440px, 100%);
@@ -642,7 +640,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 .photo-thumbnail-fallback[hidden] { display:none; }
 .photo-thumbnail-fallback svg { width:24px; height:24px; flex:none; }
 
-
 /* Shared connected-photo preview */
 .connected-photo-grid {
     display: grid;
@@ -700,22 +697,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     width: 100%;
     height: 100%;
     aspect-ratio: auto;
-}
-
-.profile-photo-item {
-    width: 118px;
-    min-width: 118px;
-    height: 118px;
-    flex: 0 0 118px;
-    scroll-snap-align: start;
-}
-
-.profile-photo-item>.profile-photo-thumb {
-    width: 100%;
-    min-width: 0;
-    height: 100%;
-    flex: 0 0 auto;
-    scroll-snap-align: none;
 }
 
 .person-connected-photo-item>.connected-photo-unlink {
@@ -778,10 +759,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 }
 
 /* Shared photo-preview containers */
-.profile-photo-thumb>.photo-thumbnail {
-    position: absolute;
-    inset: 0;
-}
 
 /* Canonical person-avatar system */
 .person-avatar {
@@ -1195,8 +1172,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     font-size: 14px;
 }
 
-.person-photo-picker-tabs,
-.person-photo-scope-switch {
+.person-photo-picker-tabs {
     display: inline-flex;
     align-items: center;
     gap: 2px;
@@ -1210,8 +1186,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     justify-self: start;
 }
 
-.person-photo-picker-tab,
-.person-photo-scope-button {
+.person-photo-picker-tab {
     min-height: 36px;
     padding: 0 var(--space-3);
     border: 0;
@@ -1221,15 +1196,13 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     font-weight: 850;
 }
 
-.person-photo-picker-tab[aria-selected="true"],
-.person-photo-scope-button[aria-pressed="true"] {
+.person-photo-picker-tab[aria-selected="true"] {
     background: var(--surface-selected);
     color: var(--text-primary);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gg-primary) 22%, transparent);
 }
 
 .person-photo-picker-tab:focus-visible,
-.person-photo-scope-button:focus-visible,
 .person-photo-candidate:focus-visible,
 .person-photo-tool-button:focus-visible {
     outline: 2px solid var(--brand-green-300);
@@ -1262,18 +1235,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 
 .person-photo-project-controls .search-input input {
     min-width: 0;
-}
-
-.person-photo-scope-switch {
-    min-height: 44px;
-    padding: var(--space-1);
-    box-sizing: border-box;
-}
-
-.person-photo-scope-switch .person-photo-scope-button {
-    min-height: 36px;
-    padding-inline: var(--space-4);
-    white-space: nowrap;
 }
 
 .person-photo-project-results {
@@ -1350,30 +1311,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 .person-photo-candidate-copy span {
     color: var(--text-tertiary);
     font-size: 12px;
-}
-
-.person-photo-current-badge,
-.person-photo-untagged-badge {
-    position: absolute;
-    z-index: 3;
-    top: 8px;
-    left: 8px;
-    min-height: 24px;
-    padding: 0 7px;
-    border-radius: 999px;
-    display: inline-flex;
-    align-items: center;
-    color: var(--text-primary);
-    background: color-mix(in srgb, var(--gg-topbar) 82%, transparent);
-    font-size: 10px;
-    font-weight: 900;
-    backdrop-filter: blur(6px);
-}
-
-.person-photo-untagged-badge {
-    top: auto;
-    bottom: 8px;
-    color: var(--gg-primary);
 }
 
 .person-photo-picker-notice {
@@ -1484,15 +1421,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     min-height: 0;
 }
 
-.person-photos-adder-project-controls {
-    grid-template-columns:
-        minmax(0, 1fr);
-}
-
-.person-photos-adder-project-controls .search-input {
-    width: 100%;
-}
-
 .person-photos-adder-candidate {
     position: relative;
 }
@@ -1544,33 +1472,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     width: 16px;
     height: 16px;
     display: block;
-}
-
-.person-photos-adder-status-badge {
-    position: absolute;
-    z-index: 3;
-    bottom: 8px;
-    left: 8px;
-
-    min-height: 24px;
-    padding: 0 8px;
-
-    border-radius: 999px;
-
-    background:
-        color-mix(in srgb, var(--gg-topbar) 84%, transparent);
-
-    color:
-        var(--text-secondary);
-
-    display: inline-flex;
-    align-items: center;
-
-    font-size: 10px;
-    font-weight: 900;
-
-    backdrop-filter:
-        blur(6px);
 }
 
 .person-photos-adder-upload-panel {
@@ -1824,7 +1725,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     }
 }
 
-
 .person-photo-adjust-layout {
     --person-photo-adjust-size: 560px;
 
@@ -1953,15 +1853,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
         width: 100%;
     }
 
-    .person-photo-scope-switch {
-        width: 100%;
-    }
-
-    .person-photo-scope-button {
-        min-width: 0;
-        flex: 1 1 0;
-    }
-
     .person-photo-adjust-layout {
         width: 100%;
         grid-template-columns: 1fr;
@@ -2006,7 +1897,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
             1fr;
     }
 }
-
 
 .albums-check,
 .albums-fav-button,
@@ -2318,7 +2208,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     place-self: center;
     cursor: pointer;
 }
-
 
 .albums-list-thumb {
     width: 48px;

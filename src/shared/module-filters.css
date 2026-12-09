@@ -685,22 +685,6 @@
     height: 18px;
 }
 
-.people-columns-header {
-    padding: var(--space-4);
-    border-bottom: 1px solid var(--border-default);
-}
-
-.people-columns-header h3 {
-    margin: 0 0 4px;
-    font-size: 16px;
-}
-
-.people-columns-header p {
-    margin: 0;
-    color: var(--text-tertiary);
-    font-size: 13px;
-}
-
 .people-columns-option {
     min-height: 42px;
     display: grid;
@@ -725,9 +709,6 @@
 .people-columns-option input {
     width: 18px;
     height: 18px;
-    position: static !important;
-    opacity: 1 !important;
-    pointer-events: auto !important;
 }
 
 .people-columns-option.locked {
@@ -835,7 +816,6 @@
     --people-row-surface: color-mix(in srgb, var(--gg-primary) 12%, var(--table-surface));
 }
 
-
 .more-button {
     width: 34px;
     height: 34px;
@@ -889,7 +869,10 @@
     width: 48px;
     min-width: 48px;
     max-width: 48px;
-    text-align: center !important;
+}
+
+.people-table .people-select-column {
+    text-align: center;
 }
 
 .people-table .people-actions-column {

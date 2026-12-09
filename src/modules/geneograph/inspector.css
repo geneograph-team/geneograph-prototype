@@ -35,7 +35,6 @@
     gap: 12px;
 }
 
-
 .geneo-inspector-header-actions {
     flex: 0 0 auto;
     display: flex;
@@ -994,13 +993,6 @@
     padding-inline: 12px;
 }
 
-.button.icon-only {
-    width: 42px;
-    padding-inline: 0;
-    justify-content: center;
-}
-
-.button.icon-only svg,
 .button.compact svg {
     width: 16px;
     height: 16px;

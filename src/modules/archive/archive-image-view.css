@@ -95,8 +95,7 @@
 .archive-image-expanded #sidebar { display: none; }
 .archive-image-expanded .archive-image-shell { grid-template-columns: minmax(0, 1fr); }
 .archive-image-expanded .archive-image-shell > :is(.archive-inspector, .archive-inspector-collapsed) { display: none; }
-.archive-image-expanded .archive-image-shell .archive-file-navigation,
-.archive-image-expanded .archive-image-shell .archive-filter-results { display: none; }
+.archive-image-expanded .archive-image-shell .archive-file-navigation { display: none; }
 .archive-file-navigation .archive-toolbar[data-density="4"] .archive-file-create-actions .button { min-width: 44px; width: 44px; padding: 0; justify-content: center; }
 .archive-file-navigation .archive-toolbar[data-density="4"] .archive-file-create-actions .button > span { display: none; }
 .archive-file-navigation .archive-toolbar:is([data-density="2"], [data-density="3"], [data-density="4"]) #archiveFilterButton { min-width: 44px; width: 44px; padding: 0; justify-content: center; }
