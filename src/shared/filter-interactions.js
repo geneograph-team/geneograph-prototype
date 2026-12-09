@@ -537,6 +537,18 @@ function bindSharedFilterFields(
             return;
         }
 
+        const inlineChips = !definition.renderSelectedIdentity;
+        const emptyPlaceholder = input.placeholder;
+        const removeValue = value =>
+        {
+            currentValues[definition.key] = definition.multiple
+                ? selectedValues().filter(item => item !== value)
+                : definition.defaultValue ?? '';
+            renderSelected();
+            renderOptions();
+            notifyChange();
+        };
+
         let query = '';
         let activeIndex = -1;
         let visibleOptions = [];
@@ -579,6 +591,8 @@ function bindSharedFilterFields(
 
             selectedRoot.hidden =
                 valuesToRender.length === 0;
+            // Chips inside the box stand in for the placeholder.
+            if (inlineChips) input.placeholder = valuesToRender.length ? '' : emptyPlaceholder;
 
             const options =
                 valuesToRender.length
@@ -1101,6 +1115,13 @@ function bindSharedFilterFields(
             'keydown',
             event =>
             {
+                // Backspace in an empty search removes the last chip.
+                if (inlineChips && event.key === 'Backspace' && !input.value && selectedValues().length)
+                {
+                    event.preventDefault();
+                    removeValue(selectedValues().at(-1));
+                    return;
+                }
                 if (definition.searchOnly
                     && !normalizeSharedFilterSearch(query)
                     && !definition.getPinnedOptions
@@ -1311,28 +1332,19 @@ function bindSharedFilterFields(
                 event.preventDefault();
                 event.stopPropagation();
 
-                const value =
-                    removeButton.dataset
-                        .sharedFilterRemove;
-
-                currentValues[
-                    definition.key
-                ] =
-                    definition.multiple
-                        ? selectedValues()
-                            .filter(item =>
-                                item !== value
-                            )
-                        : definition.defaultValue
-                  ?? '';
-
-                renderSelected();
-                renderOptions();
-                notifyChange();
-
+                removeValue(removeButton.dataset.sharedFilterRemove);
                 input.focus();
             }
         );
+
+        // A press on the box around the chips acts like a press on the search itself.
+        const inputBox = input.closest('.shared-filter-combobox-input');
+        inputBox?.addEventListener('click', event =>
+        {
+            if (event.target !== inputBox) return;
+            input.focus();
+            if (listbox.hidden) open();
+        });
 
         combobox.addEventListener(
             'focusout',

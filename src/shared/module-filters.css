@@ -274,14 +274,26 @@
 }
 
 .shared-filter-combobox-input {
-    height: 42px;
+    min-height: 42px;
     border: 1px solid var(--border-default);
     border-radius: var(--radius-sm);
     background: var(--surface-input);
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
-    padding-left: 11px;
+    gap: 4px 8px;
+    padding: 5px 0 5px 11px;
+    cursor: text;
+}
+
+/* Chosen values sit inside the search box as chips, before the cursor. */
+.shared-filter-combobox-input .shared-filter-selected:not([hidden]) {
+    display: contents;
+}
+
+.shared-filter-combobox-input .shared-filter-token {
+    min-height: 26px;
+    padding-block: 2px;
 }
 
 .shared-filter-combobox-input.is-search-only {
@@ -306,9 +318,10 @@
 }
 
 .shared-filter-combobox-input input {
-    width: 100%;
+    flex: 1 1 96px;
+    width: auto;
     min-width: 0;
-    height: 100%;
+    height: 30px;
     padding: 0;
     border: 0;
     outline: 0;
@@ -324,7 +337,8 @@
 
 .shared-filter-combobox-toggle {
     width: 36px;
-    height: 100%;
+    align-self: stretch;
+    margin-block: -5px;
     flex: 0 0 36px;
     padding: 0;
     border: 0;
@@ -346,6 +360,108 @@
     height: 15px;
     transform: rotate(90deg);
     transition: transform var(--ease);
+}
+
+/* A one-person picker: the chosen person as a card beside the search, as in Tree settings. */
+.shared-filter-combobox.has-identity {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.shared-filter-combobox.has-identity .shared-filter-selected {
+    display: flex;
+    flex: 0 1 40%;
+    min-width: 0;
+    margin: 0;
+}
+
+.shared-filter-combobox.has-identity .shared-filter-selected[hidden] {
+    display: none;
+}
+
+.shared-filter-combobox.has-identity .shared-filter-token {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: var(--control-height);
+    min-height: 0;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--control-field-border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-input);
+    gap: var(--space-2);
+}
+
+.shared-filter-combobox.has-identity .shared-filter-token:focus-within {
+    border-color: var(--control-field-focus-color);
+}
+
+.shared-filter-combobox.has-identity .shared-filter-token-label {
+    flex: 1;
+    min-width: 0;
+}
+
+.shared-filter-combobox.has-identity .shared-filter-combobox-input {
+    box-sizing: border-box;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    height: var(--control-height);
+    padding-block: 0;
+    flex-wrap: nowrap;
+    border-color: var(--control-field-border);
+}
+
+.shared-filter-combobox.has-identity .shared-filter-combobox-input:focus-within {
+    border-color: var(--control-field-focus-color);
+}
+
+.shared-filter-person {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--text-primary);
+}
+
+.shared-filter-person strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.shared-filter-person small {
+    flex: 0 0 auto;
+    color: var(--text-tertiary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.shared-filter-person-avatar.person-avatar {
+    --person-avatar-width: 24px;
+    --person-avatar-height: 24px;
+    --person-avatar-font-size: 11px;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    min-height: 24px;
+    max-width: 24px;
+    max-height: 24px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-input);
+    overflow: hidden;
+}
+
+.shared-filter-person-avatar .person-avatar-initials {
+    font-size: 11px;
 }
 
 .shared-filter-combobox.is-open .shared-filter-combobox-toggle svg {
@@ -897,4 +1013,19 @@
     height: 18px;
     margin: 0;
     cursor: pointer;
+}
+
+/* On a phone the chosen person sits above the search. */
+@media (max-width: 480px) {
+    .shared-filter-combobox.has-identity {
+        flex-wrap: wrap;
+    }
+
+    .shared-filter-combobox.has-identity .shared-filter-selected {
+        flex: 1 1 100%;
+    }
+
+    .shared-filter-combobox.has-identity .shared-filter-combobox-input {
+        flex-basis: 100%;
+    }
 }

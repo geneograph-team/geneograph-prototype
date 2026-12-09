@@ -915,14 +915,6 @@
     line-height: 1.4;
 }
 
-.tree-settings-person-preview {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-width: 0;
-    color: var(--text-primary);
-}
-
 .tree-branch-reference .shared-filter-field > label,
 .tree-branch-reference .shared-filter-label-row > label {
     color: var(--text-secondary);
@@ -940,113 +932,6 @@
 .tree-branch-reference .shared-filter-hint {
     width: 20px;
     height: 20px;
-}
-
-.tree-settings-person-preview strong {
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.tree-settings-person-avatar.person-avatar {
-    --person-avatar-width: 28px;
-    --person-avatar-height: 28px;
-    --person-avatar-font-size: 11px;
-    box-sizing: border-box;
-    display: grid;
-    place-items: center;
-    background: var(--surface-input);
-    flex: 0 0 28px;
-    width: 28px;
-    height: 28px;
-    min-width: 28px;
-    min-height: 28px;
-    max-width: 28px;
-    max-height: 28px;
-    border-radius: var(--radius-sm);
-    overflow: hidden;
-}
-
-.tree-settings-person-preview strong {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.tree-branch-reference .shared-filter-combobox {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-}
-
-.tree-branch-reference .shared-filter-selected {
-    display: flex;
-    flex: 0 1 40%;
-    min-width: 0;
-    margin: 0;
-}
-
-.tree-branch-reference .shared-filter-selected[hidden] {
-    display: none;
-}
-
-.tree-branch-reference .shared-filter-token {
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
-    height: var(--control-height);
-    min-height: 0;
-    padding: 0 var(--space-2);
-    border: 1px solid var(--control-field-border);
-    border-radius: var(--radius-sm);
-    background: var(--surface-input);
-    gap: var(--space-2);
-}
-
-.tree-branch-reference .shared-filter-token:focus-within {
-    border-color: var(--control-field-focus-color);
-}
-
-.tree-branch-reference .shared-filter-token-label {
-    flex: 1;
-    min-width: 0;
-}
-
-.tree-branch-reference .tree-settings-person-preview {
-    gap: 8px;
-}
-
-.tree-branch-reference .tree-settings-person-avatar.person-avatar {
-    --person-avatar-width: 24px;
-    --person-avatar-height: 24px;
-    flex: 0 0 24px;
-    width: 24px;
-    height: 24px;
-    min-width: 24px;
-    min-height: 24px;
-    max-width: 24px;
-    max-height: 24px;
-}
-
-.tree-settings-person-avatar .person-avatar-initials {
-    font-size: 11px;
-}
-
-.tree-branch-reference .tree-settings-person-preview strong {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.tree-branch-reference .shared-filter-combobox-input {
-    box-sizing: border-box;
-    flex: 1 1 0;
-    min-width: 0;
-    height: var(--control-height);
-    border-color: var(--control-field-border);
-    background: var(--surface-input);
-}
-
-.tree-branch-reference .shared-filter-combobox-input:focus-within {
-    border-color: var(--control-field-focus-color);
 }
 
 .tree-branch-options > .tree-settings-check {
@@ -1122,18 +1007,6 @@
 
     .tree-palette-identity {
         gap: 4px;
-    }
-
-    .tree-branch-reference .shared-filter-combobox {
-        flex-wrap: wrap;
-    }
-
-    .tree-branch-reference .shared-filter-selected {
-        flex: 1 1 100%;
-    }
-
-    .tree-branch-reference .shared-filter-combobox-input {
-        flex-basis: 100%;
     }
 }
 

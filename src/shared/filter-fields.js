@@ -545,6 +545,13 @@ function sharedFilterSafeId(
         );
 }
 
+// A chosen person as avatar and name, used by one-person pickers; note is a short tag such as "Default".
+function sharedFilterPersonIdentity(person, name, note = '')
+{
+    if (!person) return escapeHtml(name);
+    return `<span class="shared-filter-person">${renderPersonAvatar(person, 'shared-filter-person-avatar', { element: 'span' })}<strong>${escapeHtml(name)}</strong>${note ? `<small>${escapeHtml(note)}</small>` : ''}</span>`;
+}
+
 function renderSharedFilterFields({
     schema,
     values,
@@ -589,6 +596,11 @@ function renderSharedFilterFields({
             {
                 const listboxId =
                     `${fieldId}-listbox`;
+                // A one-person picker shows its choice as a card beside the search, as in
+                // Tree settings; other pickers keep their chips inside the search box.
+                const identity = Boolean(definition.renderSelectedIdentity);
+                const selectedMarkup =
+                    '<div class="shared-filter-selected" data-shared-filter-selected hidden></div>';
 
                 return `
               <div
@@ -607,18 +619,14 @@ function renderSharedFilterFields({
                 </span></div>` : ''}
 
                 <div
-                  class="shared-filter-combobox"
+                  class="shared-filter-combobox${identity ? ' has-identity' : ''}"
                   data-shared-filter-combobox="${
                         escapeHtml(
                             definition.key
                         )
                     }">
 
-                  <div
-                    class="shared-filter-selected"
-                    data-shared-filter-selected
-                    hidden>
-                  </div>
+                  ${identity ? selectedMarkup : ''}
 
                   <div
                     class="
@@ -627,6 +635,7 @@ function renderSharedFilterFields({
                     ">
 
                     ${icon.search}
+                    ${identity ? '' : selectedMarkup}
 
                     <input
                       id="${escapeHtml(fieldId)}"

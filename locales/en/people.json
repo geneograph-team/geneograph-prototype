@@ -234,7 +234,8 @@
       "relatives": "Relatives"
     },
     "choosePersonFirst": "Choose a person first.",
-    "filterIntro": "Combine any filters. The list updates when you press Show."
+    "filterIntro": "Combine any filters. The list updates when you press Show.",
+    "defaultTag": "Default"
   },
   "profile": {
     "addFact": "Add fact",

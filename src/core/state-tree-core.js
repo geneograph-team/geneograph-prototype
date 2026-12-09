@@ -788,8 +788,8 @@ function treeSettingsText(key, options = undefined)
 
 function treeSettingsPersonPreview(person, fallback = '')
 {
-    if (!person) return escapeHtml(fallback || treeSettingsText('unknownPerson'));
-    return `<span class="tree-settings-person-preview">${renderPersonAvatar(person, 'tree-settings-person-avatar', { element: 'span' })}<strong>${escapeHtml(treeSettingsPersonName(person))}</strong></span>`;
+    return sharedFilterPersonIdentity(person,
+        person ? treeSettingsPersonName(person) : fallback || treeSettingsText('unknownPerson'));
 }
 
 function treePaletteRowsMarkup(palette, preset, origins, originIds, peopleById)

@@ -222,7 +222,16 @@ const peopleFilterSchema =
             searchOnly: true,
             personSearch: true,
             getPinnedOptions: () => [peopleRelativesDefaultOption()],
-            getOptions: peopleRelativesPersonOptions
+            getOptions: peopleRelativesPersonOptions,
+            // One person, shown as in the Tree settings branch picker.
+            renderSelectedIdentity: (value, label) =>
+            {
+                const person = getPeople(currentProjectId()).find(item =>
+                    item.id === peopleRelativesReferenceId(value) && !item.deleted);
+                return value === PEOPLE_RELATIVES_DEFAULT && person
+                    ? sharedFilterPersonIdentity(person, formatPersonFullName(person), peopleText('filters.defaultTag'))
+                    : sharedFilterPersonIdentity(person, label);
+            }
         }),
         // Relation and Generations wait for a person; at least one relation stays on.
         Object.freeze({
