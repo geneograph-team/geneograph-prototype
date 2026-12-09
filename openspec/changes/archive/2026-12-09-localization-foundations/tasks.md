@@ -109,8 +109,8 @@ Checkpoint 1 and checkpoint 2 founder QA passed 2026-12-08.
 
 - [x] Confirm `project.inlang/settings.json` covers every registered namespace; `check-localization-catalog.cjs` enforces the match with `GENEO_I18N_NAMESPACES` (now including `tour`).
 - [x] Confirm the catalogs use only formats the inlang i18next plugin round-trips (nested keys, v4 plural suffixes, plain `{{placeholders}}`, no format options or `$t()` nesting).
-- [ ] Founder: on a non-default branch in Fink, edit `common:nav.backTo` (interpolation), the `people:directory.peopleCount` plural forms and `sample:projects.p1.name`, for EN and RU; open the PR from that branch without merging.
-- [ ] Verify the PR diff keeps key order, plural suffixes and `{{placeholders}}`, and run `node scripts/check-localization-catalog.cjs` on the branch; record the evidence in #555.
+- [x] Founder: on a non-default branch in Fink, edit `common:nav.backTo` (interpolation), the `people:directory.peopleCount` plural forms and `sample:projects.p1.name`, for EN and RU; open the PR from that branch without merging.
+- [x] Verify the PR diff keeps key order, plural suffixes and `{{placeholders}}`, and run `node scripts/check-localization-catalog.cjs` on the branch; record the evidence in #555. The founder reported the round-trip passed and closed #555 on 9 December 2026.
 
 ## Legacy engine retirement (#680)
 

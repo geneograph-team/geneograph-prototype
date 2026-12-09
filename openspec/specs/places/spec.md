@@ -77,8 +77,6 @@ Place display and grouping SHALL recognize stable country identity independently
 - **WHEN** the interface language changes for a recognized country or unknown hierarchy
 - **THEN** country grouping stays based on the recognized identity, authored names remain unchanged and unknown context is not guessed
 
-
-
 ### Requirement: Hosted vector map and local fallback
 Hosted HTTP(S) Places SHALL render vector maps with pinned MapLibre GL JS
 and OpenFreeMap map data, preserving marker/route selection, attribution,
@@ -139,8 +137,6 @@ Compatible updates SHALL retain the existing map and camera while rejecting obso
 
 - **WHEN** a compatible same-project Places update arrives during Add or Move
 - **THEN** the current camera, map and staged coordinate/radius controls remain usable; Cancel restores the snapshot
-
-
 
 ### Requirement: Silent fallback and normalized results
 Interactive/manual browser search SHALL use Geoapify first, then LocationIQ when the
@@ -542,3 +538,18 @@ be translated automatically in editable controls.
 #### Scenario: Edit an unfamiliar name
 - **WHEN** a user edits a custom Place name in Russian
 - **THEN** the entered name is preserved as authored
+
+### Requirement: Localized sample Place names resolve to canonical Places
+
+Place inputs SHALL treat the localized display name of an unchanged built-in sample Place as the same Place as its canonical name. Selecting or retyping it SHALL link the existing Place and store its canonical name. Authored, imported and geocoder names SHALL be shown and stored as entered, without value translation.
+
+#### Scenario: Select a localized sample Place
+
+- **WHEN** a Russian-language user selects or types the localized name of a Whiskerfield Place in a person, burial or baptism place field and saves
+- **THEN** the record links the existing Place and keeps its canonical name
+- **AND** no new Place is created
+
+#### Scenario: Enter an authored or geocoded name
+
+- **WHEN** a user enters a name that matches no existing Place, or chooses a geocoder result
+- **THEN** the field shows and saves the name exactly as entered or returned
