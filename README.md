@@ -82,9 +82,9 @@ automatic tag/release policy is changed.
 
 ## Tests and scripts
 
-- [`tests/`](tests/README.md): reusable regression checks grouped by domain; run targeted checks directly with Node.js (for example `node tests/archive/test-docx-sanitization.cjs` or domain suites; `package.json` intentionally keeps npm's default failing `test` placeholder script).
+- [`tests/`](tests/README.md): reusable regression checks grouped by domain; `npm test` runs every maintained check, each in its own Node process, and `npm test -- <filter>` runs only the checks whose path contains the filter, for example `npm test -- geneograph`. Single checks still run directly, for example `node tests/archive/test-docx-sanitization.cjs`.
 - `tests/temp/`: ignored disposable experiments and outputs.
-- `scripts/`: pipeline-critical utilities: `node scripts/check-localization-catalog.cjs` and build identity generation.
+- `scripts/`: pipeline-critical utilities: `node scripts/check-localization-catalog.cjs`, build identity generation and the `npm test` runner (`run-tests.cjs`).
 - `rollup.config.js`: the `bin/` bundle pipeline described under [Build](#build).
 
 ## Documentation

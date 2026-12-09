@@ -42,7 +42,7 @@ Review both actual conformance and how violations can be detected. The following
 | Global identifiers and load order | Shell order, build checks for duplicate script references and selected domain checks; no dedicated general global-contract gate |
 | JavaScript formatting and CSS ownership | EditorConfig and review; no general JS/CSS lint gate |
 | Safe HTML rendering | Shared escaping/sanitization and relevant regressions; convention-based for ordinary template sinks |
-| Regression suite | Individual Node scripts; no aggregate runner or full deployment gate; default npm test placeholder is not a suite |
+| Regression suite | `npm test` runs every maintained Node check in separate processes (#702); not a deployment gate |
 | OpenSpec and Markdown | Local CLI/optional lint and link review; not a deployment gate |
 
 Check the current source, not historical counts alone. A violation of a required rule is different from a recommended pattern or tolerated legacy formatting. An `!important` declaration, large file or `innerHTML` sink is an investigation lead, not a defect without context. Review real ownership, rendered focus treatment (including wrapper selectors), escaping context and consumer behavior before claiming a violation. Record candidate checks as follow-up proposals, not implemented enforcement. CR-008 through CR-011 track existing standards gaps; do not close them merely because documentation improves.

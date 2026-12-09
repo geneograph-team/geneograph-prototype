@@ -17,7 +17,9 @@ Reusable regression checks are tracked in this directory, grouped by the domain 
 | `diagnostics/` | Recorder lifecycle, instrumentation, build identity and Global Settings |
 | `temp/` | Ignored disposable test scripts, experiments and logs |
 
-Run an individual reusable check from the repository root with a current Node.js version (Node 22 was used for the integrated Tree verification):
+Run the full maintained suite from the repository root with `npm test` (`scripts/run-tests.cjs`). It finds every `test-*.cjs` and `check-*.cjs` script outside `tests/temp/` and runs each in its own Node process. It prints each result and the tail of any failure, then a pass/fail count, and exits nonzero on failure. Add filters to run only the scripts whose path contains one of them, for example `npm test -- geneograph check-gedcom`. The runner has no dependencies and adds no framework. It replaces the earlier "no custom runner" policy from #549 by founder decision in #702. The localization catalog check stays separate: `node scripts/check-localization-catalog.cjs`.
+
+Run an individual reusable check with a current Node.js version (the repository pins Node in `.nvmrc`):
 
 ```sh
 node tests/shared/test-shared-scene-presentation.cjs
@@ -49,7 +51,7 @@ Extend an existing suitable suite before creating another executable. Preserve d
 
 When rationalizing checks, explain what changed, why, and how the protected behavior is still covered. Review unique material coverage reductions with the founder before proceeding. Verify changed helpers' failure paths and do not weaken tests just to make a run pass. Keep the existing localization checks and the internal stress-project check in the maintained suite while their corresponding behavior and fixture exist. Remove the internal stress-project check with its temporary application fixture before open user testing; see the [removal guide](../doc/family-tree-stress-test.md).
 
-Run targeted suites for focused changes and the full maintained suite for broad cross-module changes, test-suite maintenance and integrated closeout. Report the exact commands, tested revision and working changes, Node version/environment, pass/fail counts, timeouts and unperformed checks. When comparing suite duration, use the same process execution method and environment; do not infer performance gains from ordinary timing variation. No coverage target, permanent test per issue, new runner or additional framework is required.
+Run targeted suites for focused changes and the full maintained suite for broad cross-module changes, test-suite maintenance and integrated closeout. Report the exact commands, tested revision and working changes, Node version/environment, pass/fail counts, timeouts and unperformed checks. When comparing suite duration, use the same process execution method and environment; do not infer performance gains from ordinary timing variation. No coverage target, permanent test per issue or additional framework is required.
 
 ## Agent verification protocol
 
