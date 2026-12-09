@@ -1751,15 +1751,8 @@ function bindNotesSplitPaneControls()
 }
 
 
-function bindNoteEditorControls()
+function bindNoteTitleAndHeaderControls(note)
 {
-    const note =
-        selectedNote();
-
-    if (!note)
-    {
-        return;
-    }
 
     bindConnectedFileLinks(
         main,
@@ -1886,6 +1879,10 @@ function bindNoteEditorControls()
                     note.id
                 )
         );
+}
+
+function bindNoteChecklistAdding(note)
+{
 
     main
         .querySelectorAll(
@@ -1978,6 +1975,10 @@ function bindNoteEditorControls()
                 }
             );
         });
+}
+
+function bindNoteChecklistEditing(note)
+{
 
     main
         .querySelectorAll(
@@ -2107,6 +2108,10 @@ function bindNoteEditorControls()
                 }
             );
         });
+}
+
+function bindNoteSectionsAndLinks(note)
+{
 
     main
         .querySelectorAll(
@@ -2242,6 +2247,10 @@ function bindNoteEditorControls()
                     )
             );
         });
+}
+
+function bindNoteRelatedControls(note)
+{
 
     main
         .querySelectorAll('[data-note-linked-remove]')
@@ -2346,6 +2355,22 @@ function bindNoteEditorControls()
                 }
             );
         });
+}
+
+function bindNoteEditorControls()
+{
+    const note =
+        selectedNote();
+
+    if (!note)
+    {
+        return;
+    }
+    bindNoteTitleAndHeaderControls(note);
+    bindNoteChecklistAdding(note);
+    bindNoteChecklistEditing(note);
+    bindNoteSectionsAndLinks(note);
+    bindNoteRelatedControls(note);
 }
 
 function bindNotesControls()

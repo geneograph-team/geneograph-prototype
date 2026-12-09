@@ -62,6 +62,7 @@ Recommended patterns:
 - Document non-obvious invariants, side effects, ownership, cancellation and units; use concise JSDoc for contracts that cannot be inferred from names. Do not narrate obvious statements or invent type annotations solely for style.
 - For asynchronous operations, capture project/request identity, reject obsolete results, distinguish deliberate cancellation from failure, and release owned resources in the existing lifecycle. Use `try`/`finally` where cleanup is required; report contextual errors through the established UI or diagnostics mechanism. Do not hide failures with indiscriminate guards.
 - Pair listener registration, animation frames, workers, timers, object URLs and retained caches with their owning teardown. A view switch, project switch, replacement or cancellation must not leave obsolete work active. Keep display-only changes separate from authored data.
+- Keep each `bind*` function under 150 lines. When a view's listeners outgrow that, have the main binder call named top-level section binders in their original order. Pass shared values as arguments, and keep per-field state in one named object (for example `combo` in `bindPlaceCombobox`) instead of a long closure.
 
 For examples, see the frame request/cancel helper in [scene presentation](../src/shared/scene-presentation.js) and active-project disposal in [project read model](../src/core/project-read-model.js). Use existing owners instead of introducing a general framework.
 

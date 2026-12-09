@@ -458,393 +458,399 @@ function placeSuggestionPeopleCounts(projectId)
     return placeAssociationIndex(projectId).counts;
 }
 
+function placeComboboxMatchScore(place, q)
+{
+    const nq = normalizePlaceLookupText(q);
+    if (!nq) return 1;
+    const candidates = [place.name, placeLocalizedDisplayText(place), placePrimaryName(place), placeSecondaryName(place), placeCountry(place), ...placeAlternativeNames(place)];
+    for (const c of candidates)
+    {
+        if (!c) continue;
+        const nc = normalizePlaceLookupText(c);
+        if (nc.startsWith(nq)) return 3;
+        if (nc.includes(nq)) return 2;
+    }
+    return 0;
+}
+
+function placeComboboxBuildOptions(combo, query)
+{
+    const { projectId } = combo;
+    const pool = projectId
+        ? (sampleData.places || []).filter(p => p.projectId === projectId)
+        : [];
+    const trimmed = (query || '').trim();
+    const matches = pool.map(p => ({ place: p, score: placeComboboxMatchScore(p, trimmed) }))
+        .filter(x => x.score > 0);
+    const counts = matches.length > 1 ? placeSuggestionPeopleCounts(projectId) : null;
+    const scored = matches
+        .sort((a, b) => (b.score - a.score) || ((counts.get(b.place.id) || 0) - (counts.get(a.place.id) || 0))
+            || a.place.name.localeCompare(b.place.name))
+        .slice(0, 8)
+        .map(x => ({ type: 'place', place: x.place }));
+    const opts = scored;
+    if (trimmed.length >= PLACE_EDITOR_GEOCODER_MIN_LENGTH && combo.mapQuery === trimmed)
+    {
+        combo.mapResults.forEach(result => opts.push({ type: 'map', result }));
+    }
+    if (trimmed)
+    {
+        if (!pool.some(p => placeTextMatches(p, trimmed))) opts.push({ type: 'create', text: trimmed });
+    }
+    return opts;
+}
+
+function placeComboboxRenderList(combo)
+{
+    const { field, input, list } = combo;
+    if (!combo.currentOptions.length)
+    {
+        list.hidden = true;
+        list.innerHTML = '';
+        input.setAttribute('aria-expanded', 'false');
+        return;
+    }
+    let previousGroup = '';
+    const mapStatus = combo.mapState === 'loading'
+        ? `<div class="place-combobox-status">${escapeHtml(i18nT('shared:placeCombobox.searchingMap', { defaultValue: 'Searching map results...' }))}</div>`
+        : combo.mapState === 'empty'
+            ? `<div class="place-combobox-status">${escapeHtml(i18nT('shared:placeCombobox.noMatchingMap', { defaultValue: 'No matching map results. You can still use the entered text.' }))}</div>`
+            : combo.mapState === 'unavailable'
+                ? `<div class="place-combobox-status">${escapeHtml(combo.mapError || i18nT('shared:placeCombobox.mapUnavailable', { defaultValue: 'Map search is unavailable.' }))} <button type="button" data-place-map-retry>${escapeHtml(i18nT('shared:placeCombobox.retry', { defaultValue: 'Retry' }))}</button></div>`
+                : '';
+    const groupLabels = {
+        place: i18nT('shared:placeCombobox.projectPlaces', { defaultValue: 'Project places' }),
+        map: i18nT('shared:placeCombobox.mapResults', { defaultValue: 'Map results' }),
+        create: i18nT('shared:placeCombobox.useEnteredText', { defaultValue: 'Use entered text' })
+    };
+    list.innerHTML = combo.currentOptions.map((opt, i) =>
+    {
+        const active = i === combo.activeIndex ? ' active' : '';
+        const group = groupLabels[opt.type] || groupLabels.create;
+        const heading = group === previousGroup ? '' : `<div class="place-combobox-group" role="presentation">${escapeHtml(group)}</div>`;
+        previousGroup = group;
+        if (opt.type === 'create')
+        {
+            const createLabel = field.dataset.placeCreateLabel
+                || i18nT('shared:placeCombobox.createFromEnteredText', { defaultValue: 'Create place from entered text' });
+            return `${mapStatus ? `<div class="place-combobox-group" role="presentation">${escapeHtml(groupLabels.map)}</div>${mapStatus}` : ''}${heading}<div class="place-combobox-option${active}" id="${list.id}Option${i}" role="option" aria-selected="${i === combo.activeIndex}" data-place-opt="${i}" data-place-create="1"><div class="place-combobox-copy"><strong>${escapeHtml(createLabel)}</strong><span data-user-content>${escapeHtml(opt.text)}</span></div></div>`;
+        }
+        if (opt.type === 'map')
+        {
+            const result = opt.result;
+            return `${heading}<div class="place-combobox-option${active}" id="${list.id}Option${i}" role="option" aria-selected="${i === combo.activeIndex}" data-place-opt="${i}"><div class="place-combobox-copy"><strong data-user-content>${escapeHtml(result.primary)}</strong><span data-user-content>${escapeHtml(result.context || result.name)}</span></div></div>`;
+        }
+        const p = opt.place;
+        const localizedName = placeLocalizedDisplayText(p);
+        const isLocalized = localizedName !== placeDisplayText(p);
+        const primary = (isLocalized ? localizedName : placePrimaryName(p)) || i18nT('shared:placeCombobox.fallbackPlace', { defaultValue: 'Place' });
+        const secondary = isLocalized ? '' : placeSecondaryName(p);
+        return `${heading}<div class="place-combobox-option${active}" id="${list.id}Option${i}" role="option" aria-selected="${i === combo.activeIndex}" data-place-opt="${i}" data-place-id="${escapeHtml(p.id)}">
+      <div class="place-combobox-copy"><strong data-user-content>${escapeHtml(primary)}</strong>${secondary ? `<span data-user-content>${escapeHtml(secondary)}</span>` : ''}</div>
+    </div>`;
+    }).join('');
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    input.setAttribute('aria-activedescendant', combo.activeIndex >= 0 ? `${list.id}Option${combo.activeIndex}` : '');
+}
+
+function placeComboboxRefresh(combo)
+{
+    const { input } = combo;
+    const update = () =>
+    {
+        const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed();
+        combo.currentOptions = trace ? appPerf.measure(trace, 'query', () => placeComboboxBuildOptions(combo, input.value)) : placeComboboxBuildOptions(combo, input.value);
+        combo.activeIndex = combo.currentOptions.length ? 0 : -1;
+        if (trace)
+        {
+            appPerf.count(trace, 'recordsRendered', combo.currentOptions.length);
+            appPerf.measure(trace, 'dom', () => placeComboboxRenderList(combo));
+        }
+        else placeComboboxRenderList(combo);
+    };
+    if (typeof appPerf !== 'undefined' && appPerf.enabled(state.activeModule) && !appPerf.currentDetailed())
+        appPerf.run(state.activeModule, 'query', update);
+    else update();
+}
+
+function placeComboboxScheduleMapSearch(combo, query, immediate = false)
+{
+    const { field, input, projectId } = combo;
+    clearTimeout(combo.searchTimer);
+    combo.searchTimer = null;
+    combo.searchController?.abort();
+    combo.searchController = null;
+    const trimmed = query.trim();
+    if (trimmed && findExactPlaceMatch(trimmed, projectId))
+    {
+        combo.mapState = 'idle'; combo.mapResults = []; combo.mapQuery = '';
+        placeComboboxRefresh(combo);
+        return;
+    }
+    if (trimmed.length < PLACE_EDITOR_GEOCODER_MIN_LENGTH)
+    {
+        combo.mapState = 'idle'; combo.mapResults = []; combo.mapQuery = '';
+        placeComboboxRefresh(combo);
+        return;
+    }
+    if (!immediate && combo.mapQuery === trimmed && ['ready', 'empty'].includes(combo.mapState)) return;
+    combo.mapQuery = trimmed;
+    combo.mapResults = [];
+    combo.mapState = 'loading';
+    placeComboboxRefresh(combo);
+    combo.searchTimer = setTimeout(() =>
+    {
+        combo.searchTimer = null;
+        const controller = new AbortController();
+        combo.searchController = controller;
+        // Timer callbacks are fire-and-forget. Always observe their
+        // terminal promise, including unexpected rendering errors.
+        const run = async () =>
+        {
+            try
+            {
+                const results = await searchSharedPlaceMapResults(trimmed, controller.signal);
+                if (controller.signal.aborted || input.value.trim() !== trimmed || !field.isConnected) return;
+                combo.mapResults = results;
+                combo.mapState = results.length ? 'ready' : 'empty';
+            }
+            catch (error)
+            {
+                if (controller.signal.aborted || input.value.trim() !== trimmed || !field.isConnected) return;
+                combo.mapState = 'unavailable';
+                combo.mapError = error.message;
+            }
+            finally
+            {
+                if (combo.searchController === controller) combo.searchController = null;
+            }
+            if (document.activeElement === input) placeComboboxRefresh(combo);
+        };
+        run().catch(error =>
+        {
+            if (!controller.signal.aborted)
+            {
+                console.warn('GeneoGraph place combobox update failed:', error);
+            }
+        });
+    }, immediate ? 0 : PLACE_EDITOR_GEOCODER_DEBOUNCE_MS);
+}
+
+function placeComboboxClose(combo)
+{
+    const { input, list } = combo;
+    clearTimeout(combo.searchTimer);
+    combo.searchTimer = null;
+    combo.searchController?.abort();
+    combo.searchController = null;
+    list.hidden = true;
+    list.innerHTML = '';
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+    combo.activeIndex = -1;
+    combo.currentOptions = [];
+}
+
+function placeComboboxChooseOption(combo, opt)
+{
+    const { input } = combo;
+    if (!opt) return;
+    clearTimeout(combo.searchTimer);
+    combo.searchTimer = null;
+    combo.searchController?.abort();
+    combo.searchController = null;
+    combo.mapState = 'idle';
+    if (opt.type === 'place')
+    {
+        const source = placeDisplayText(opt.place) || opt.place.name || '';
+        input.dataset.sourceValue = source;
+        input.value = placeLocalizedDisplayText(opt.place) || source;
+        input.dataset.placeId = opt.place.id;
+        delete input.dataset.placeCoordinates;
+    }
+    else if (opt.type === 'map')
+    {
+        // Geocoder names are external authored values: never translated.
+        input.dataset.sourceValue = opt.result.name;
+        input.value = opt.result.name;
+        input.dataset.placeId = '';
+        input.dataset.placeCoordinates = JSON.stringify(opt.result.coordinates);
+    }
+    else
+    {
+    // create: keep typed text; clear selection so save-time creates the record
+        input.dataset.placeId = '';
+        delete input.dataset.placeCoordinates;
+    }
+    combo.choosingOption = true;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    combo.choosingOption = false;
+    placeComboboxClose(combo);
+}
+
+function bindPlaceAddressDisclosure(field)
+{
+    const addressToggle =
+        field.querySelector(
+            '[data-place-address-toggle]'
+        );
+
+    const addressFields =
+        field.querySelector(
+            '[data-place-address-fields]'
+        );
+
+    if (
+        addressToggle
+      && addressFields
+    )
+    {
+        setPlaceAddressDisclosureState(
+            field,
+            !addressFields.hidden
+        );
+
+        addressToggle.addEventListener(
+            'click',
+            () =>
+            {
+                const expanded =
+                    addressToggle.getAttribute(
+                        'aria-expanded'
+                    ) === 'true';
+
+                setPlaceAddressDisclosureState(
+                    field,
+                    !expanded,
+                    {
+                        clear: expanded,
+                        focus: !expanded
+                    }
+                );
+            }
+        );
+    }
+}
+
+// One place combobox: per-field search state lives in the combo object.
+function bindPlaceCombobox(field)
+{
+    if (field.dataset.placeBound) return;
+
+    field.dataset.placeBound = 'true';
+
+    bindPlaceAddressDisclosure(field);
+
+    const input =
+        field.querySelector(
+            '[data-place-input]'
+        );
+
+    const list =
+        field.querySelector(
+            '.place-combobox-list'
+        );
+
+    if (!input || !list) return;
+
+    const projectId = String(input.dataset.placeProjectId || currentProjectId() || '').trim();
+    input.dataset.placeProjectId = projectId;
+    const combo = { field, input, list, projectId, activeIndex: -1, currentOptions: [], openBeforePointer: null,
+        mapResults: [], mapQuery: '', mapState: 'idle', mapError: '', searchTimer: null, searchController: null,
+        choosingOption: false };
+
+    input.addEventListener('focus', () => { placeComboboxRefresh(combo); placeComboboxScheduleMapSearch(combo, input.value); });
+    input.addEventListener('pointerdown', () =>
+    {
+        combo.openBeforePointer = !list.hidden;
+    });
+    input.addEventListener('click', () =>
+    {
+        const wasOpen = combo.openBeforePointer;
+        combo.openBeforePointer = null;
+        if (wasOpen === true) placeComboboxClose(combo);
+        else if (list.hidden) placeComboboxRefresh(combo);
+    });
+    input.addEventListener('input', () =>
+    {
+        // if typed text no longer matches selected place display, clear selection
+        if (input.dataset.placeId && !placeTextMatches(getPlace(input.dataset.placeId), input.value))
+        {
+            input.dataset.placeId = '';
+        }
+        if (input.dataset.placeCoordinates && normalizePlaceLookupText(input.value) !== normalizePlaceLookupText(input.dataset.sourceValue || '')) delete input.dataset.placeCoordinates;
+        if (!combo.choosingOption) placeComboboxScheduleMapSearch(combo, input.value);
+        placeComboboxRefresh(combo);
+    });
+    input.addEventListener('keydown', event =>
+    {
+        if (list.hidden && (event.key === 'ArrowDown' || event.key === 'ArrowUp'))
+        {
+            placeComboboxRefresh(combo);
+            event.preventDefault();
+            return;
+        }
+        if (event.key === 'ArrowDown')
+        {
+            event.preventDefault();
+            if (!combo.currentOptions.length) return;
+            combo.activeIndex = (combo.activeIndex + 1) % combo.currentOptions.length;
+            placeComboboxRenderList(combo);
+        }
+        else if (event.key === 'ArrowUp')
+        {
+            event.preventDefault();
+            if (!combo.currentOptions.length) return;
+            combo.activeIndex = (combo.activeIndex - 1 + combo.currentOptions.length) % combo.currentOptions.length;
+            placeComboboxRenderList(combo);
+        }
+        else if (event.key === 'Enter')
+        {
+            if (!list.hidden && combo.activeIndex >= 0)
+            {
+                event.preventDefault();
+                placeComboboxChooseOption(combo, combo.currentOptions[combo.activeIndex]);
+            }
+        }
+        else if (event.key === 'Escape')
+        {
+            if (!list.hidden)
+            {
+                event.preventDefault();
+                placeComboboxClose(combo);
+            }
+        }
+    });
+    input.addEventListener('blur', () =>
+    {
+        setTimeout(() => placeComboboxClose(combo), 120);
+    });
+    list.addEventListener('pointerdown', event =>
+    {
+        if (event.target.closest('[data-place-map-retry]'))
+        {
+            event.preventDefault();
+            placeComboboxScheduleMapSearch(combo, input.value, true);
+            return;
+        }
+        const opt = event.target.closest('[data-place-opt]');
+        if (!opt) return;
+        event.preventDefault();
+        const idx = Number(opt.dataset.placeOpt);
+        placeComboboxChooseOption(combo, combo.currentOptions[idx]);
+    });
+    list.addEventListener('click', event =>
+    {
+        if (event.detail === 0 && event.target.closest('[data-place-map-retry]')) placeComboboxScheduleMapSearch(combo, input.value, true);
+    });
+}
+
 function bindPlaceComboboxes(root = document)
 {
     if (!root || typeof root.querySelectorAll !== 'function') return;
-    const fields = root.querySelectorAll('[data-place-combobox]');
-    fields.forEach(field =>
-    {
-        if (field.dataset.placeBound) return;
-
-        field.dataset.placeBound = 'true';
-
-        const addressToggle =
-            field.querySelector(
-                '[data-place-address-toggle]'
-            );
-
-        const addressFields =
-            field.querySelector(
-                '[data-place-address-fields]'
-            );
-
-        if (
-            addressToggle
-          && addressFields
-        )
-        {
-            setPlaceAddressDisclosureState(
-                field,
-                !addressFields.hidden
-            );
-
-            addressToggle.addEventListener(
-                'click',
-                () =>
-                {
-                    const expanded =
-                        addressToggle.getAttribute(
-                            'aria-expanded'
-                        ) === 'true';
-
-                    setPlaceAddressDisclosureState(
-                        field,
-                        !expanded,
-                        {
-                            clear: expanded,
-                            focus: !expanded
-                        }
-                    );
-                }
-            );
-        }
-
-        const input =
-            field.querySelector(
-                '[data-place-input]'
-            );
-
-        const list =
-            field.querySelector(
-                '.place-combobox-list'
-            );
-
-        if (!input || !list) return;
-
-        let activeIndex = -1;
-        let currentOptions = [];
-        let openBeforePointer = null;
-        let mapResults = [];
-        let mapQuery = '';
-        let mapState = 'idle';
-        let mapError = '';
-        let searchTimer = null;
-        let searchController = null;
-        let choosingOption = false;
-        const projectId = String(input.dataset.placeProjectId || currentProjectId() || '').trim();
-        input.dataset.placeProjectId = projectId;
-
-        function placeMatchScore(place, q)
-        {
-            const nq = normalizePlaceLookupText(q);
-            if (!nq) return 1;
-            const candidates = [place.name, placeLocalizedDisplayText(place), placePrimaryName(place), placeSecondaryName(place), placeCountry(place), ...placeAlternativeNames(place)];
-            for (const c of candidates)
-            {
-                if (!c) continue;
-                const nc = normalizePlaceLookupText(c);
-                if (nc.startsWith(nq)) return 3;
-                if (nc.includes(nq)) return 2;
-            }
-            return 0;
-        }
-
-        function buildOptions(query)
-        {
-            const pool = projectId
-                ? (sampleData.places || []).filter(p => p.projectId === projectId)
-                : [];
-            const trimmed = (query || '').trim();
-            const matches = pool.map(p => ({ place: p, score: placeMatchScore(p, trimmed) }))
-                .filter(x => x.score > 0);
-            const counts = matches.length > 1 ? placeSuggestionPeopleCounts(projectId) : null;
-            const scored = matches
-                .sort((a, b) => (b.score - a.score) || ((counts.get(b.place.id) || 0) - (counts.get(a.place.id) || 0))
-                    || a.place.name.localeCompare(b.place.name))
-                .slice(0, 8)
-                .map(x => ({ type: 'place', place: x.place }));
-            const opts = scored;
-            if (trimmed.length >= PLACE_EDITOR_GEOCODER_MIN_LENGTH && mapQuery === trimmed)
-            {
-                mapResults.forEach(result => opts.push({ type: 'map', result }));
-            }
-            if (trimmed)
-            {
-                if (!pool.some(p => placeTextMatches(p, trimmed))) opts.push({ type: 'create', text: trimmed });
-            }
-            return opts;
-        }
-
-        function renderList()
-        {
-            if (!currentOptions.length)
-            {
-                list.hidden = true;
-                list.innerHTML = '';
-                input.setAttribute('aria-expanded', 'false');
-                return;
-            }
-            let previousGroup = '';
-            const mapStatus = mapState === 'loading'
-                ? `<div class="place-combobox-status">${escapeHtml(i18nT('shared:placeCombobox.searchingMap', { defaultValue: 'Searching map results...' }))}</div>`
-                : mapState === 'empty'
-                    ? `<div class="place-combobox-status">${escapeHtml(i18nT('shared:placeCombobox.noMatchingMap', { defaultValue: 'No matching map results. You can still use the entered text.' }))}</div>`
-                    : mapState === 'unavailable'
-                        ? `<div class="place-combobox-status">${escapeHtml(mapError || i18nT('shared:placeCombobox.mapUnavailable', { defaultValue: 'Map search is unavailable.' }))} <button type="button" data-place-map-retry>${escapeHtml(i18nT('shared:placeCombobox.retry', { defaultValue: 'Retry' }))}</button></div>`
-                        : '';
-            const groupLabels = {
-                place: i18nT('shared:placeCombobox.projectPlaces', { defaultValue: 'Project places' }),
-                map: i18nT('shared:placeCombobox.mapResults', { defaultValue: 'Map results' }),
-                create: i18nT('shared:placeCombobox.useEnteredText', { defaultValue: 'Use entered text' })
-            };
-            list.innerHTML = currentOptions.map((opt, i) =>
-            {
-                const active = i === activeIndex ? ' active' : '';
-                const group = groupLabels[opt.type] || groupLabels.create;
-                const heading = group === previousGroup ? '' : `<div class="place-combobox-group" role="presentation">${escapeHtml(group)}</div>`;
-                previousGroup = group;
-                if (opt.type === 'create')
-                {
-                    const createLabel = field.dataset.placeCreateLabel
-                        || i18nT('shared:placeCombobox.createFromEnteredText', { defaultValue: 'Create place from entered text' });
-                    return `${mapStatus ? `<div class="place-combobox-group" role="presentation">${escapeHtml(groupLabels.map)}</div>${mapStatus}` : ''}${heading}<div class="place-combobox-option${active}" id="${list.id}Option${i}" role="option" aria-selected="${i === activeIndex}" data-place-opt="${i}" data-place-create="1"><div class="place-combobox-copy"><strong>${escapeHtml(createLabel)}</strong><span data-user-content>${escapeHtml(opt.text)}</span></div></div>`;
-                }
-                if (opt.type === 'map')
-                {
-                    const result = opt.result;
-                    return `${heading}<div class="place-combobox-option${active}" id="${list.id}Option${i}" role="option" aria-selected="${i === activeIndex}" data-place-opt="${i}"><div class="place-combobox-copy"><strong data-user-content>${escapeHtml(result.primary)}</strong><span data-user-content>${escapeHtml(result.context || result.name)}</span></div></div>`;
-                }
-                const p = opt.place;
-                const localizedName = placeLocalizedDisplayText(p);
-                const isLocalized = localizedName !== placeDisplayText(p);
-                const primary = (isLocalized ? localizedName : placePrimaryName(p)) || i18nT('shared:placeCombobox.fallbackPlace', { defaultValue: 'Place' });
-                const secondary = isLocalized ? '' : placeSecondaryName(p);
-                return `${heading}<div class="place-combobox-option${active}" id="${list.id}Option${i}" role="option" aria-selected="${i === activeIndex}" data-place-opt="${i}" data-place-id="${escapeHtml(p.id)}">
-              <div class="place-combobox-copy"><strong data-user-content>${escapeHtml(primary)}</strong>${secondary ? `<span data-user-content>${escapeHtml(secondary)}</span>` : ''}</div>
-            </div>`;
-            }).join('');
-            list.hidden = false;
-            input.setAttribute('aria-expanded', 'true');
-            input.setAttribute('aria-activedescendant', activeIndex >= 0 ? `${list.id}Option${activeIndex}` : '');
-        }
-
-        function refresh()
-        {
-            const update = () =>
-            {
-                const trace = typeof appPerf === 'undefined' ? null : appPerf.currentDetailed();
-                currentOptions = trace ? appPerf.measure(trace, 'query', () => buildOptions(input.value)) : buildOptions(input.value);
-                activeIndex = currentOptions.length ? 0 : -1;
-                if (trace)
-                {
-                    appPerf.count(trace, 'recordsRendered', currentOptions.length);
-                    appPerf.measure(trace, 'dom', renderList);
-                }
-                else renderList();
-            };
-            if (typeof appPerf !== 'undefined' && appPerf.enabled(state.activeModule) && !appPerf.currentDetailed())
-                appPerf.run(state.activeModule, 'query', update);
-            else update();
-        }
-
-        function scheduleMapSearch(query, immediate = false)
-        {
-            clearTimeout(searchTimer);
-            searchTimer = null;
-            searchController?.abort();
-            searchController = null;
-            const trimmed = query.trim();
-            if (trimmed && findExactPlaceMatch(trimmed, projectId))
-            {
-                mapState = 'idle'; mapResults = []; mapQuery = '';
-                refresh();
-                return;
-            }
-            if (trimmed.length < PLACE_EDITOR_GEOCODER_MIN_LENGTH)
-            {
-                mapState = 'idle'; mapResults = []; mapQuery = '';
-                refresh();
-                return;
-            }
-            if (!immediate && mapQuery === trimmed && ['ready', 'empty'].includes(mapState)) return;
-            mapQuery = trimmed;
-            mapResults = [];
-            mapState = 'loading';
-            refresh();
-            searchTimer = setTimeout(() =>
-            {
-                searchTimer = null;
-                const controller = new AbortController();
-                searchController = controller;
-                // Timer callbacks are fire-and-forget. Always observe their
-                // terminal promise, including unexpected rendering errors.
-                const run = async () =>
-                {
-                    try
-                    {
-                        const results = await searchSharedPlaceMapResults(trimmed, controller.signal);
-                        if (controller.signal.aborted || input.value.trim() !== trimmed || !field.isConnected) return;
-                        mapResults = results;
-                        mapState = results.length ? 'ready' : 'empty';
-                    }
-                    catch (error)
-                    {
-                        if (controller.signal.aborted || input.value.trim() !== trimmed || !field.isConnected) return;
-                        mapState = 'unavailable';
-                        mapError = error.message;
-                    }
-                    finally
-                    {
-                        if (searchController === controller) searchController = null;
-                    }
-                    if (document.activeElement === input) refresh();
-                };
-                run().catch(error =>
-                {
-                    if (!controller.signal.aborted)
-                    {
-                        console.warn('GeneoGraph place combobox update failed:', error);
-                    }
-                });
-            }, immediate ? 0 : PLACE_EDITOR_GEOCODER_DEBOUNCE_MS);
-        }
-
-        function close()
-        {
-            clearTimeout(searchTimer);
-            searchTimer = null;
-            searchController?.abort();
-            searchController = null;
-            list.hidden = true;
-            list.innerHTML = '';
-            input.setAttribute('aria-expanded', 'false');
-            input.removeAttribute('aria-activedescendant');
-            activeIndex = -1;
-            currentOptions = [];
-        }
-
-        function chooseOption(opt)
-        {
-            if (!opt) return;
-            clearTimeout(searchTimer);
-            searchTimer = null;
-            searchController?.abort();
-            searchController = null;
-            mapState = 'idle';
-            if (opt.type === 'place')
-            {
-                const source = placeDisplayText(opt.place) || opt.place.name || '';
-                input.dataset.sourceValue = source;
-                input.value = placeLocalizedDisplayText(opt.place) || source;
-                input.dataset.placeId = opt.place.id;
-                delete input.dataset.placeCoordinates;
-            }
-            else if (opt.type === 'map')
-            {
-                // Geocoder names are external authored values: never translated.
-                input.dataset.sourceValue = opt.result.name;
-                input.value = opt.result.name;
-                input.dataset.placeId = '';
-                input.dataset.placeCoordinates = JSON.stringify(opt.result.coordinates);
-            }
-            else
-            {
-            // create: keep typed text; clear selection so save-time creates the record
-                input.dataset.placeId = '';
-                delete input.dataset.placeCoordinates;
-            }
-            choosingOption = true;
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-            input.dispatchEvent(new Event('change', { bubbles: true }));
-            choosingOption = false;
-            close();
-        }
-
-        input.addEventListener('focus', () => { refresh(); scheduleMapSearch(input.value); });
-        input.addEventListener('pointerdown', () =>
-        {
-            openBeforePointer = !list.hidden;
-        });
-        input.addEventListener('click', () =>
-        {
-            const wasOpen = openBeforePointer;
-            openBeforePointer = null;
-            if (wasOpen === true) close();
-            else if (list.hidden) refresh();
-        });
-        input.addEventListener('input', () =>
-        {
-            // if typed text no longer matches selected place display, clear selection
-            if (input.dataset.placeId && !placeTextMatches(getPlace(input.dataset.placeId), input.value))
-            {
-                input.dataset.placeId = '';
-            }
-            if (input.dataset.placeCoordinates && normalizePlaceLookupText(input.value) !== normalizePlaceLookupText(input.dataset.sourceValue || '')) delete input.dataset.placeCoordinates;
-            if (!choosingOption) scheduleMapSearch(input.value);
-            refresh();
-        });
-        input.addEventListener('keydown', event =>
-        {
-            if (list.hidden && (event.key === 'ArrowDown' || event.key === 'ArrowUp'))
-            {
-                refresh();
-                event.preventDefault();
-                return;
-            }
-            if (event.key === 'ArrowDown')
-            {
-                event.preventDefault();
-                if (!currentOptions.length) return;
-                activeIndex = (activeIndex + 1) % currentOptions.length;
-                renderList();
-            }
-            else if (event.key === 'ArrowUp')
-            {
-                event.preventDefault();
-                if (!currentOptions.length) return;
-                activeIndex = (activeIndex - 1 + currentOptions.length) % currentOptions.length;
-                renderList();
-            }
-            else if (event.key === 'Enter')
-            {
-                if (!list.hidden && activeIndex >= 0)
-                {
-                    event.preventDefault();
-                    chooseOption(currentOptions[activeIndex]);
-                }
-            }
-            else if (event.key === 'Escape')
-            {
-                if (!list.hidden)
-                {
-                    event.preventDefault();
-                    close();
-                }
-            }
-        });
-        input.addEventListener('blur', () =>
-        {
-            setTimeout(close, 120);
-        });
-        list.addEventListener('pointerdown', event =>
-        {
-            if (event.target.closest('[data-place-map-retry]'))
-            {
-                event.preventDefault();
-                scheduleMapSearch(input.value, true);
-                return;
-            }
-            const opt = event.target.closest('[data-place-opt]');
-            if (!opt) return;
-            event.preventDefault();
-            const idx = Number(opt.dataset.placeOpt);
-            chooseOption(currentOptions[idx]);
-        });
-        list.addEventListener('click', event =>
-        {
-            if (event.detail === 0 && event.target.closest('[data-place-map-retry]')) scheduleMapSearch(input.value, true);
-        });
-    });
+    root.querySelectorAll('[data-place-combobox]').forEach(bindPlaceCombobox);
 }
 
 function normalizeGenealogyDateStartControl(

@@ -180,12 +180,8 @@ function bindGeneographNodeHeader(root = main)
     }
 }
 
-function bindGeneographPersonCardControls(root = main)
+function bindGeneographPersonFontControls(root, diagram)
 {
-    const diagram =
-        selectedGeneographDiagram();
-
-    if (!diagram) return;
 
     const commit = (
         scaleMap = null
@@ -321,6 +317,11 @@ function bindGeneographPersonCardControls(root = main)
     root.querySelectorAll('[data-geneo-person-font-multi-reset]').forEach(button => button.addEventListener('click', () =>
         resetPersonFonts(selectedGeneographNodes().filter(node => node.type === 'person'),
             [button.dataset.geneoPersonFontMultiReset])));
+    return { commit, ensureCustomNode };
+}
+
+function bindGeneographPersonFontBoardReset(root, diagram, commit)
+{
     root.querySelectorAll('[data-geneo-person-font-board-reset]').forEach(button => button.addEventListener('click', () =>
     {
         const style = diagram.personCardDefaults.style;
@@ -333,6 +334,10 @@ function bindGeneographPersonCardControls(root = main)
         current[key] = value;
         commit();
     }));
+}
+
+function bindGeneographPersonCardStyleControls(root, diagram, commit, ensureCustomNode)
+{
 
     root
         .querySelectorAll(
@@ -474,6 +479,10 @@ function bindGeneographPersonCardControls(root = main)
                 }
             );
         });
+}
+
+function bindGeneographPersonCardSettings(root, diagram, commit, ensureCustomNode)
+{
 
     root
         .querySelector(
@@ -610,6 +619,154 @@ function bindGeneographPersonCardControls(root = main)
                 }
             );
         });
+}
+
+// Applies one person-card field toggle at board, style or card scope.
+function applyGeneographPersonCardFieldChange(input, diagram, commit, ensureCustomNode)
+{
+    const field =
+        input.dataset
+            .geneoPersonCardField;
+
+    const scope =
+        input.dataset
+            .geneoPersonCardScope;
+
+    if (
+        !Object.hasOwn(
+            geneoDefaultPersonCardSettings()
+                .fields,
+            field
+        )
+    )
+    {
+        return;
+    }
+
+    if (scope === 'board')
+    {
+        const current =
+            diagram
+                .personCardDefaults
+                .fields[field];
+
+        if (
+            current
+  === input.checked
+        )
+        {
+            return;
+        }
+
+        geneoPushHistory();
+
+        diagram.personCardDefaults.fields[field] = input.checked;
+        if (field !== 'linkIndicator')
+            diagram.personCardDefaults.styleSettings[
+                diagram.personCardDefaults.style
+            ].fields[field] = input.checked;
+
+        if (field === 'photo')
+        {
+            diagram.personCardDefaults
+                .photoByStyle = {
+                    ...geneoPersonCardDefaultPhotoPreferences(),
+                    ...diagram.personCardDefaults
+                        .photoByStyle,
+                    [diagram.personCardDefaults.style]:
+        input.checked
+                };
+        }
+
+        commit();
+        return;
+    }
+
+    const node =
+        getGeneographNode(
+            input.dataset
+                .geneoPersonCardNode
+        );
+
+    if (node?.type !== 'person')
+    {
+        return;
+    }
+
+    const effective =
+        geneoPersonCardEffectiveSettings(
+            node
+        );
+
+    if (
+        effective.fields[field]
+=== input.checked
+    )
+    {
+        return;
+    }
+
+    geneoPushHistory();
+    ensureCustomNode(node);
+
+    node.personCard.fields =
+        node.personCard.fields
+|| {};
+
+    const boardSettings =
+        normalizeGeneographPersonCardSettings(
+            diagram.personCardDefaults
+        );
+
+    const boardValue = boardSettings.styleSettings[
+        effective.style
+    ].fields[field];
+
+    node.personCard.styleSettings ||= {};
+    node.personCard.styleSettings[effective.style] ||= { fields: {} };
+    const styleFields = node.personCard.styleSettings[
+        effective.style
+    ].fields;
+
+    if (field === 'photo')
+    {
+        node.personCard.photoByStyle =
+            node.personCard.photoByStyle
+  || {};
+
+        delete styleFields.photo;
+
+        if (input.checked === boardValue)
+        {
+            delete node.personCard
+                .photoByStyle[
+                    effective.style
+                ];
+        }
+        else
+        {
+            node.personCard
+                .photoByStyle[
+                    effective.style
+                ] = input.checked;
+        }
+    }
+    else if (
+        input.checked === boardValue
+    )
+    {
+        delete styleFields[field];
+    }
+    else
+    {
+        styleFields[field] = input.checked;
+    }
+
+    commit();
+}
+
+function bindGeneographPersonCardFields(root, diagram, commit, ensureCustomNode)
+{
 
     root
         .querySelectorAll(
@@ -619,150 +776,13 @@ function bindGeneographPersonCardControls(root = main)
         {
             input.addEventListener(
                 'change',
-                () =>
-                {
-                    const field =
-                        input.dataset
-                            .geneoPersonCardField;
-
-                    const scope =
-                        input.dataset
-                            .geneoPersonCardScope;
-
-                    if (
-                        !Object.hasOwn(
-                            geneoDefaultPersonCardSettings()
-                                .fields,
-                            field
-                        )
-                    )
-                    {
-                        return;
-                    }
-
-                    if (scope === 'board')
-                    {
-                        const current =
-                            diagram
-                                .personCardDefaults
-                                .fields[field];
-
-                        if (
-                            current
-                  === input.checked
-                        )
-                        {
-                            return;
-                        }
-
-                        geneoPushHistory();
-
-                        diagram.personCardDefaults.fields[field] = input.checked;
-                        if (field !== 'linkIndicator')
-                            diagram.personCardDefaults.styleSettings[
-                                diagram.personCardDefaults.style
-                            ].fields[field] = input.checked;
-
-                        if (field === 'photo')
-                        {
-                            diagram.personCardDefaults
-                                .photoByStyle = {
-                                    ...geneoPersonCardDefaultPhotoPreferences(),
-                                    ...diagram.personCardDefaults
-                                        .photoByStyle,
-                                    [diagram.personCardDefaults.style]:
-                        input.checked
-                                };
-                        }
-
-                        commit();
-                        return;
-                    }
-
-                    const node =
-                        getGeneographNode(
-                            input.dataset
-                                .geneoPersonCardNode
-                        );
-
-                    if (node?.type !== 'person')
-                    {
-                        return;
-                    }
-
-                    const effective =
-                        geneoPersonCardEffectiveSettings(
-                            node
-                        );
-
-                    if (
-                        effective.fields[field]
-                === input.checked
-                    )
-                    {
-                        return;
-                    }
-
-                    geneoPushHistory();
-                    ensureCustomNode(node);
-
-                    node.personCard.fields =
-                        node.personCard.fields
-                || {};
-
-                    const boardSettings =
-                        normalizeGeneographPersonCardSettings(
-                            diagram.personCardDefaults
-                        );
-
-                    const boardValue = boardSettings.styleSettings[
-                        effective.style
-                    ].fields[field];
-
-                    node.personCard.styleSettings ||= {};
-                    node.personCard.styleSettings[effective.style] ||= { fields: {} };
-                    const styleFields = node.personCard.styleSettings[
-                        effective.style
-                    ].fields;
-
-                    if (field === 'photo')
-                    {
-                        node.personCard.photoByStyle =
-                            node.personCard.photoByStyle
-                  || {};
-
-                        delete styleFields.photo;
-
-                        if (input.checked === boardValue)
-                        {
-                            delete node.personCard
-                                .photoByStyle[
-                                    effective.style
-                                ];
-                        }
-                        else
-                        {
-                            node.personCard
-                                .photoByStyle[
-                                    effective.style
-                                ] = input.checked;
-                        }
-                    }
-                    else if (
-                        input.checked === boardValue
-                    )
-                    {
-                        delete styleFields[field];
-                    }
-                    else
-                    {
-                        styleFields[field] = input.checked;
-                    }
-
-                    commit();
-                }
+                () => applyGeneographPersonCardFieldChange(input, diagram, commit, ensureCustomNode)
             );
         });
+}
+
+function bindGeneographPersonCardRadius(root, diagram, commit, ensureCustomNode)
+{
 
     root
         .querySelectorAll(
@@ -849,6 +869,10 @@ function bindGeneographPersonCardControls(root = main)
                 }
             );
         });
+}
+
+function bindGeneographPersonMultiFields(root, diagram, commit, ensureCustomNode)
+{
 
     /*
        * Multi-person presentation controls.
@@ -957,6 +981,10 @@ function bindGeneographPersonCardControls(root = main)
                 }
             );
         });
+}
+
+function bindGeneographPersonMultiSettings(root, diagram, commit, ensureCustomNode)
+{
 
     root
         .querySelectorAll(
@@ -1043,6 +1071,22 @@ function bindGeneographPersonCardControls(root = main)
         nodes.forEach(node => geneoResetPersonCardSettings(node, diagram));
         commit();
     });
+}
+
+function bindGeneographPersonCardControls(root = main)
+{
+    const diagram =
+        selectedGeneographDiagram();
+
+    if (!diagram) return;
+    const { commit, ensureCustomNode } = bindGeneographPersonFontControls(root, diagram);
+    bindGeneographPersonFontBoardReset(root, diagram, commit);
+    bindGeneographPersonCardStyleControls(root, diagram, commit, ensureCustomNode);
+    bindGeneographPersonCardSettings(root, diagram, commit, ensureCustomNode);
+    bindGeneographPersonCardFields(root, diagram, commit, ensureCustomNode);
+    bindGeneographPersonCardRadius(root, diagram, commit, ensureCustomNode);
+    bindGeneographPersonMultiFields(root, diagram, commit, ensureCustomNode);
+    bindGeneographPersonMultiSettings(root, diagram, commit, ensureCustomNode);
 }
 
 function bindGeneographPersonMultiAppearance(root = main)

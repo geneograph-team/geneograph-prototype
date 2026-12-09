@@ -1,6 +1,182 @@
 // Geneograph editor binding: toolbar, canvas, shadow, pointer and canvas settings.
 
-function bindGeneographEditor(root = main)
+// Starts a canvas pointer gesture for the active tool and target.
+// Places a Text or Sticky node at the pointer unless a control or object is under it.
+function placeGeneographRichTextFromPointer(event, canvasTool)
+{
+    const placementType =
+        canvasTool;
+
+    /*
+   * Text and Sticky can be placed on
+   * empty canvas or inside a Panel.
+   * Existing objects and interaction
+   * controls are not placement surfaces.
+   */
+    const blockedControl =
+        event.target.closest(
+            [
+                'button',
+                'input',
+                'textarea',
+                'select',
+                'a',
+                '[contenteditable="true"]',
+                '.rich-text-toolbar',
+                '.ql-tooltip',
+                '[data-geneo-connection]',
+                '.geneo-connection-hit',
+                '.geneo-segment-hit',
+                '[data-geneo-waypoint]',
+                '[data-geneo-family-junction]'
+            ].join(',')
+        );
+
+    if (blockedControl) return;
+
+    const placement = geneoPlacementTarget(event);
+    if (placement.edge || (placement.node && placement.node.type !== 'panel')) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    createGeneographRichTextNodeAtPoint(
+        placementType,
+        geneoPointerToCanvas(
+            event
+        )
+    );
+}
+
+// Starts a pencil stroke at the pointer unless a control is under it.
+function startGeneographPencilStroke(event, wrap)
+{
+    if (event.target.closest([
+        'button',
+        'input',
+        'textarea',
+        'select',
+        'a',
+        '[contenteditable="true"]',
+        '.rich-text-toolbar',
+        '.ql-tooltip'
+    ].join(','))) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const point = geneoPointerToCanvas(event);
+    geneoPointerState = {
+        kind: 'pencil',
+        pointerId: event.pointerId,
+        wrap,
+        points: [point],
+        beforeSnapshot: geneoSnapshot(),
+        moved: false
+    };
+    wrap.setPointerCapture?.(event.pointerId);
+    updateGeneographPencilPreview(geneoPointerState.points);
+}
+
+function handleGeneographCanvasPointerDown(event, wrap)
+{
+    if (geneoPointerState || event.button !== 0 || event.isPrimary === false)
+    {
+        return;
+    }
+    const canvasTool = geneoEffectiveCanvasTool();
+    if (
+        canvasTool === 'sticky'
+      || canvasTool === 'text'
+    )
+    {
+        placeGeneographRichTextFromPointer(event, canvasTool);
+        return;
+    }
+
+    if (canvasTool === 'pencil')
+    {
+        startGeneographPencilStroke(event, wrap);
+        return;
+    }
+
+    const placementNodeElement = event.target.closest('[data-geneo-node]');
+    const connecting = canvasTool === 'connect';
+    const placement = ['panel', 'shape'].includes(canvasTool) ? geneoPlacementTarget(event) : null;
+    if (placement?.edge || (placement?.node && (canvasTool !== 'shape' || placement.node.type !== 'panel')))
+        return;
+    const panelInterior = canvasTool === 'select'
+        && getGeneographNode(placementNodeElement?.dataset.geneoNode)?.type === 'panel'
+        && !geneoPanelDirectTarget(event, placementNodeElement);
+    const drawingShapeOnPanel = canvasTool === 'shape'
+      && getGeneographNode(placementNodeElement?.dataset.geneoNode)?.type === 'panel';
+    if (
+        event.target.closest(
+            [
+                'button',
+                'input',
+                'textarea',
+                'select',
+                'a',
+                '[contenteditable="true"]',
+                '.rich-text-toolbar',
+                '.ql-tooltip',
+                '[data-geneo-waypoint]',
+                '[data-geneo-family-junction]'
+            ].join(',')
+        )
+      || (!connecting && event.target.closest('[data-geneo-connection]'))
+      || (placementNodeElement && !panelInterior && !drawingShapeOnPanel && !connecting)
+    )
+    {
+        return;
+    }
+
+    if (canvasTool === 'pan' || connecting)
+    {
+        geneoPointerState = {
+            kind: 'pan',
+            fromConnect: connecting,
+            wrap,
+            clientX: event.clientX,
+            clientY: event.clientY,
+            left: wrap.scrollLeft,
+            top: wrap.scrollTop,
+            moved: false
+        };
+    }
+    else if (canvasTool === 'select')
+    {
+        geneoStartCanvasMarquee(event, panelInterior ? placementNodeElement.dataset.geneoNode : null);
+    }
+    else if (
+        canvasTool === 'panel'
+      || canvasTool === 'shape'
+    )
+    {
+        const point = snapGeneographPoint(
+            geneoPointerToCanvas(event)
+        );
+
+        geneoPointerState = {
+            kind: canvasTool === 'shape' ? 'draw-shape' : 'draw-panel',
+            pointerId: event.pointerId,
+            start: point,
+            current: point,
+            moved: false
+        };
+
+        updateGeneographPanelDraftDom(
+            point,
+            point
+        );
+    }
+    else
+    {
+        return;
+    }
+    event.preventDefault();
+}
+
+function bindGeneographToolbarActions(root)
 {
     bindGeneographInspectorSectionToggles();
 
@@ -139,6 +315,11 @@ function bindGeneographEditor(root = main)
                 }
             );
         });
+    return { wrap };
+}
+
+function bindGeneographToolMenusAndCanvasHover(root, wrap)
+{
     root
         .querySelector(
             '[data-geneo-connection-main]'
@@ -275,6 +456,11 @@ function bindGeneographEditor(root = main)
         const target = event.target.closest?.(connectionTargetSelector);
         if (target) setGeneographConnectionHoverTarget(target);
     });
+    return { connectionTargetSelector };
+}
+
+function bindGeneographCanvasAndViewControls(root, wrap, connectionTargetSelector)
+{
     wrap?.addEventListener('pointerout', event =>
     {
         const target = event.target.closest?.(connectionTargetSelector);
@@ -336,172 +522,7 @@ function bindGeneographEditor(root = main)
             wrap
         );
     });
-    wrap?.addEventListener('pointerdown', event =>
-    {
-        if (geneoPointerState || event.button !== 0 || event.isPrimary === false)
-        {
-            return;
-        }
-        const canvasTool = geneoEffectiveCanvasTool();
-        if (
-            canvasTool === 'sticky'
-          || canvasTool === 'text'
-        )
-        {
-            const placementType =
-                canvasTool;
-
-            /*
-           * Text and Sticky can be placed on
-           * empty canvas or inside a Panel.
-           * Existing objects and interaction
-           * controls are not placement surfaces.
-           */
-            const blockedControl =
-                event.target.closest(
-                    [
-                        'button',
-                        'input',
-                        'textarea',
-                        'select',
-                        'a',
-                        '[contenteditable="true"]',
-                        '.rich-text-toolbar',
-                        '.ql-tooltip',
-                        '[data-geneo-connection]',
-                        '.geneo-connection-hit',
-                        '.geneo-segment-hit',
-                        '[data-geneo-waypoint]',
-                        '[data-geneo-family-junction]'
-                    ].join(',')
-                );
-
-            if (blockedControl)
-            {
-                return;
-            }
-
-            const placement = geneoPlacementTarget(event);
-            if (placement.edge || (placement.node && placement.node.type !== 'panel')) return;
-
-            event.preventDefault();
-            event.stopPropagation();
-
-            createGeneographRichTextNodeAtPoint(
-                placementType,
-                geneoPointerToCanvas(
-                    event
-                )
-            );
-
-            return;
-        }
-
-        if (canvasTool === 'pencil')
-        {
-            if (event.target.closest([
-                'button',
-                'input',
-                'textarea',
-                'select',
-                'a',
-                '[contenteditable="true"]',
-                '.rich-text-toolbar',
-                '.ql-tooltip'
-            ].join(','))) return;
-            event.preventDefault();
-            event.stopPropagation();
-            const point = geneoPointerToCanvas(event);
-            geneoPointerState = {
-                kind: 'pencil',
-                pointerId: event.pointerId,
-                wrap,
-                points: [point],
-                beforeSnapshot: geneoSnapshot(),
-                moved: false
-            };
-            wrap.setPointerCapture?.(event.pointerId);
-            updateGeneographPencilPreview(geneoPointerState.points);
-            return;
-        }
-
-        const placementNodeElement = event.target.closest('[data-geneo-node]');
-        const connecting = canvasTool === 'connect';
-        const placement = ['panel', 'shape'].includes(canvasTool) ? geneoPlacementTarget(event) : null;
-        if (placement?.edge || (placement?.node && (canvasTool !== 'shape' || placement.node.type !== 'panel')))
-            return;
-        const panelInterior = canvasTool === 'select'
-            && getGeneographNode(placementNodeElement?.dataset.geneoNode)?.type === 'panel'
-            && !geneoPanelDirectTarget(event, placementNodeElement);
-        const drawingShapeOnPanel = canvasTool === 'shape'
-          && getGeneographNode(placementNodeElement?.dataset.geneoNode)?.type === 'panel';
-        if (
-            event.target.closest(
-                [
-                    'button',
-                    'input',
-                    'textarea',
-                    'select',
-                    'a',
-                    '[contenteditable="true"]',
-                    '.rich-text-toolbar',
-                    '.ql-tooltip',
-                    '[data-geneo-waypoint]',
-                    '[data-geneo-family-junction]'
-                ].join(',')
-            )
-          || (!connecting && event.target.closest('[data-geneo-connection]'))
-          || (placementNodeElement && !panelInterior && !drawingShapeOnPanel && !connecting)
-        )
-        {
-            return;
-        }
-
-        if (canvasTool === 'pan' || connecting)
-        {
-            geneoPointerState = {
-                kind: 'pan',
-                fromConnect: connecting,
-                wrap,
-                clientX: event.clientX,
-                clientY: event.clientY,
-                left: wrap.scrollLeft,
-                top: wrap.scrollTop,
-                moved: false
-            };
-        }
-        else if (canvasTool === 'select')
-        {
-            geneoStartCanvasMarquee(event, panelInterior ? placementNodeElement.dataset.geneoNode : null);
-        }
-        else if (
-            canvasTool === 'panel'
-          || canvasTool === 'shape'
-        )
-        {
-            const point = snapGeneographPoint(
-                geneoPointerToCanvas(event)
-            );
-
-            geneoPointerState = {
-                kind: canvasTool === 'shape' ? 'draw-shape' : 'draw-panel',
-                pointerId: event.pointerId,
-                start: point,
-                current: point,
-                moved: false
-            };
-
-            updateGeneographPanelDraftDom(
-                point,
-                point
-            );
-        }
-        else
-        {
-            return;
-        }
-        event.preventDefault();
-    });
+    wrap?.addEventListener('pointerdown', event => handleGeneographCanvasPointerDown(event, wrap));
     wrap?.addEventListener('wheel', queueGeneographWheelZoom, { passive: false });
     wrap?.addEventListener('scroll', () =>
     {
@@ -549,6 +570,10 @@ function bindGeneographEditor(root = main)
             'click',
             event => exportGeneographBoard(event.currentTarget)
         );
+}
+
+function bindGeneographNodeFieldsAndStroke(root)
+{
     root
         .querySelectorAll('[data-geneo-node-field]')
         .forEach(input =>
@@ -671,6 +696,11 @@ function bindGeneographEditor(root = main)
         });
     });
     const nodeRadiusInput = root.querySelector('[data-geneo-node-corner-radius]');
+    return { nodeRadiusInput };
+}
+
+function bindGeneographNodeSliders(root, nodeRadiusInput)
+{
     if (nodeRadiusInput)
     {
         const commitNodeRadius = () =>
@@ -744,6 +774,10 @@ function bindGeneographEditor(root = main)
             commitNodeFontSize();
         });
     }
+}
+
+function bindGeneographLayoutActions(root)
+{
     root
         .querySelectorAll(
             '[data-geneo-layout]'
@@ -854,6 +888,10 @@ function bindGeneographEditor(root = main)
                 }
             );
         });
+}
+
+function bindGeneographPersonAndPlaceActions(root)
+{
 
     root
         .querySelector(
@@ -989,6 +1027,10 @@ function bindGeneographEditor(root = main)
     root.querySelector('[data-geneo-edit-place]')?.addEventListener('click', event => openGeneographPlaceModal(event.currentTarget.dataset.geneoEditPlace));
     root.querySelector('[data-geneo-place-board-only]')?.addEventListener('click', event => makeGeneographPlaceBoardOnly(event.currentTarget.dataset.geneoPlaceBoardOnly));
     root.querySelector('[data-geneo-open-place]')?.addEventListener('click', event => openGeneographPlaceInPlaces(event.currentTarget.dataset.geneoOpenPlace));
+}
+
+function bindGeneographInspectorActions(root)
+{
     root.querySelector('[data-geneo-inspector-shape-kind]')?.addEventListener('change', event =>
     {
         const node = selectedGeneographNode();
@@ -1102,6 +1144,10 @@ function bindGeneographEditor(root = main)
 
             refreshGeneographConnectionsRetained([connection]);
         });
+}
+
+function bindGeneographCanvasSettings(root)
+{
 
     root
         .querySelector('[data-geneo-reset-route]')
@@ -1186,6 +1232,19 @@ function bindGeneographEditor(root = main)
     bindGeneographShadowControls(root);
     if (root === main) bindGeneographSidebarControls();
     bindToasts(root);
+}
+
+function bindGeneographEditor(root = main)
+{
+    const { wrap } = bindGeneographToolbarActions(root);
+    const { connectionTargetSelector } = bindGeneographToolMenusAndCanvasHover(root, wrap);
+    bindGeneographCanvasAndViewControls(root, wrap, connectionTargetSelector);
+    const { nodeRadiusInput } = bindGeneographNodeFieldsAndStroke(root);
+    bindGeneographNodeSliders(root, nodeRadiusInput);
+    bindGeneographLayoutActions(root);
+    bindGeneographPersonAndPlaceActions(root);
+    bindGeneographInspectorActions(root);
+    bindGeneographCanvasSettings(root);
 }
 
 function bindGeneographShadowControls(root = main)

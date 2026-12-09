@@ -460,7 +460,7 @@ function bindTreePersonHeroFocus(root, context = 'tree')
     });
 }
 
-function bindPersonSidebar(root, context = 'tree')
+function bindPersonSidebarActions(root, context)
 {
     bindTreePersonHeroFocus(root, context);
     const selectedId = personSidebarSelectedId(context);
@@ -599,6 +599,10 @@ function bindPersonSidebar(root, context = 'tree')
     bindPersonPhotoUnlinkButtons(
         root
     );
+}
+
+function bindPersonSidebarResourceAdds(root, context)
+{
     root
         .querySelectorAll(
             '[data-person-add-photos]'
@@ -736,6 +740,10 @@ function bindPersonSidebar(root, context = 'tree')
             }
         }
     );
+}
+
+function bindPersonSidebarSources(root, context)
+{
     bindConnectedSourceLinks(
         root,
         {
@@ -831,6 +839,10 @@ function bindPersonSidebar(root, context = 'tree')
                 });
             }
         );
+}
+
+function bindPersonSidebarViewControls(root, context)
+{
     root
         .querySelectorAll(
             '[data-person-resource-view]'
@@ -948,6 +960,14 @@ function bindPersonSidebar(root, context = 'tree')
     bindRelationshipList(root, context);
     bindPersonSidebarInsights(root, context);
     bindToasts(root);
+}
+
+function bindPersonSidebar(root, context = 'tree')
+{
+    bindPersonSidebarActions(root, context);
+    bindPersonSidebarResourceAdds(root, context);
+    bindPersonSidebarSources(root, context);
+    bindPersonSidebarViewControls(root, context);
 }
 
 function openPersonInsightActionsMenu(personId, finding, context, anchor)

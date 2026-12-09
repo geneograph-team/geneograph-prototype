@@ -673,9 +673,8 @@ function syncAlbumsListSelectionHeader(root, photos, bind = false)
     }
 }
 
-function bindAlbumsDetailControls(root)
+function bindAlbumsDetailPreview(root)
 {
-    if (!root) return;
     root
         .querySelectorAll(
             '[data-photo-open]'
@@ -799,6 +798,10 @@ function bindAlbumsDetailControls(root)
             navigateAlbumsView('album', button.dataset.photoAlbumOpen)
         );
     });
+}
+
+function bindAlbumsDetailSections(root)
+{
 
     root
         .querySelectorAll(
@@ -934,6 +937,10 @@ function bindAlbumsDetailControls(root)
         if (event.key === 'Enter') { event.preventDefault(); saveAlbumsPhotoRename(); }
         if (event.key === 'Escape') { event.preventDefault(); root.querySelector('#albumsCancelPhotoName')?.click(); }
     });
+}
+
+function bindAlbumsDetailEditing(root)
+{
 
     root
         .querySelector(
@@ -1066,6 +1073,14 @@ function bindAlbumsDetailControls(root)
             'change',
             syncAlbumsPhotoEditDraftFromPane
         );
+}
+
+function bindAlbumsDetailControls(root)
+{
+    if (!root) return;
+    bindAlbumsDetailPreview(root);
+    bindAlbumsDetailSections(root);
+    bindAlbumsDetailEditing(root);
 }
 
 function bindAlbumsSelectionChrome(root)

@@ -279,9 +279,8 @@ function fitArchiveToolbar(root)
     });
 }
 
-function bindArchiveControls(root = main.querySelector('.archive-shell'))
+function bindArchivePreviewRegions(root)
 {
-    if (!root) return;
     if (!root.matches('.archive-inspector')) fitArchiveToolbar(root);
     root.querySelector('.archive-compact-path')?.addEventListener('keydown', event => {
         if (event.key !== 'Escape') return;
@@ -404,6 +403,10 @@ function bindArchiveControls(root = main.querySelector('.archive-shell'))
             if (!row.contains(event.relatedTarget)) clearPersonRegion();
         });
     });
+}
+
+function bindArchiveDesktopDragAndLayout(root)
+{
     if (innerWidth > 900 && state.archiveView !== 'sources')
     {
         archiveBindDragAutoscroll(root.querySelector('.archive-main'));
@@ -530,6 +533,10 @@ function bindArchiveControls(root = main.querySelector('.archive-shell'))
         });
         for (const name of ['pointerup', 'pointercancel']) row.addEventListener(name, () => clearTimeout(timer));
     });
+}
+
+function bindArchiveConnectedRecords(root)
+{
     root
         .querySelectorAll('[data-source-connected-view-all]')
         .forEach(button =>
@@ -622,6 +629,10 @@ function bindArchiveControls(root = main.querySelector('.archive-shell'))
                 );
             }
         );
+}
+
+function bindArchiveFileEditing(root)
+{
     root
         .querySelector(
             '[data-archive-inspector-move]'
@@ -717,6 +728,10 @@ function bindArchiveControls(root = main.querySelector('.archive-shell'))
         openArchiveFilePlacesModal(event.currentTarget.dataset.archiveAddFilePlace));
     root.querySelector('[data-archive-edit-source-details]')?.addEventListener('click', event =>
         openArchiveSourceModal(event.currentTarget.dataset.archiveEditSourceDetails));
+}
+
+function bindArchiveInspectorSections(root)
+{
     root
         .querySelectorAll(
             '[data-archive-section-toggle]'
@@ -845,6 +860,10 @@ function bindArchiveControls(root = main.querySelector('.archive-shell'))
                 ]);
             }
         );
+}
+
+function bindArchiveSearchAndFilters(root)
+{
     root.querySelector('[data-archive-search]')?.addEventListener('input', event =>
     {
         const value = event.currentTarget.value;
@@ -944,6 +963,10 @@ function bindArchiveControls(root = main.querySelector('.archive-shell'))
         const anchor = event.currentTarget;
         runAfterArchiveFileEditGuard(() => openArchiveFilterPopover(anchor));
     });
+}
+
+function bindArchiveFilterChipsAndNavigation(root)
+{
     root
         .querySelectorAll(
             '[data-archive-filter-presentation]'
@@ -1056,6 +1079,11 @@ function bindArchiveControls(root = main.querySelector('.archive-shell'))
             'click',
             openArchiveAddFilesModal
         );
+    return { emptyFileDropzone };
+}
+
+function bindArchiveCreateActions(root, emptyFileDropzone)
+{
     if (
         emptyFileDropzone
     )
@@ -1176,6 +1204,10 @@ function bindArchiveControls(root = main.querySelector('.archive-shell'))
                 });
             }
         ));
+}
+
+function bindArchiveBreadcrumbs(root)
+{
 
     root
         .querySelectorAll(
@@ -1270,6 +1302,10 @@ function bindArchiveControls(root = main.querySelector('.archive-shell'))
                 }
             );
         });
+}
+
+function bindArchiveRowInteractions(root)
+{
     root
         .querySelectorAll(
             '[data-archive-folder-row]'
@@ -1408,6 +1444,10 @@ function bindArchiveControls(root = main.querySelector('.archive-shell'))
                 openArchiveItemActionsPopover(type, id, anchor, point);
         });
     });
+}
+
+function bindArchiveSelectionAndFavorites(root)
+{
     root.querySelectorAll('[data-archive-mobile-open-folder]').forEach(button => button.addEventListener('click', event =>
     {
         event.stopPropagation();
@@ -1534,6 +1574,10 @@ function bindArchiveControls(root = main.querySelector('.archive-shell'))
             source.favorite = !source.favorite; renderArchive();
         }
     }));
+}
+
+function bindArchiveRowActions(root)
+{
     root
         .querySelectorAll(
             '[data-archive-row-actions]'
@@ -1624,6 +1668,10 @@ function bindArchiveControls(root = main.querySelector('.archive-shell'))
     root.querySelectorAll('[data-archive-open-file]').forEach(button => button.addEventListener('click', () => openArchiveDocumentViewer(button.dataset.archiveOpenFile)));
     root.querySelectorAll('[data-archive-delete-source]').forEach(button => button.addEventListener('click', () => openArchiveDeleteSourceConfirm(button.dataset.archiveDeleteSource)));
     root.querySelectorAll('[data-archive-edit-source]').forEach(button => button.addEventListener('click', () => openArchiveSourceModal(button.dataset.archiveEditSource)));
+}
+
+function bindArchiveConnections(root)
+{
     root
         .querySelectorAll(
             '[data-archive-add-connection]'
@@ -1734,6 +1782,10 @@ function bindArchiveControls(root = main.querySelector('.archive-shell'))
         });
     root.querySelectorAll('[data-archive-unlink-id]').forEach(button => button.addEventListener('click', () => openArchiveUnlinkConfirm({ ownerType: button.dataset.archiveUnlinkOwnerType, ownerId: button.dataset.archiveUnlinkOwnerId, entityType: button.dataset.archiveUnlinkType, entityId: button.dataset.archiveUnlinkId })));
     root.querySelectorAll('[data-archive-open-connection]').forEach(button => button.addEventListener('click', () => openArchiveConnectedRecord(button.dataset.archiveOpenConnection, button.dataset.archiveConnectionId)));
+}
+
+function bindArchiveWorkspaceLifecycle(root)
+{
     if (!root.matches('.archive-inspector')) root.addEventListener(
         'keydown',
         event =>
@@ -1785,6 +1837,25 @@ function bindArchiveControls(root = main.querySelector('.archive-shell'))
         root
     );
     bindToasts(root);
+}
+
+function bindArchiveControls(root = main.querySelector('.archive-shell'))
+{
+    if (!root) return;
+    bindArchivePreviewRegions(root);
+    bindArchiveDesktopDragAndLayout(root);
+    bindArchiveConnectedRecords(root);
+    bindArchiveFileEditing(root);
+    bindArchiveInspectorSections(root);
+    bindArchiveSearchAndFilters(root);
+    const { emptyFileDropzone } = bindArchiveFilterChipsAndNavigation(root);
+    bindArchiveCreateActions(root, emptyFileDropzone);
+    bindArchiveBreadcrumbs(root);
+    bindArchiveRowInteractions(root);
+    bindArchiveSelectionAndFavorites(root);
+    bindArchiveRowActions(root);
+    bindArchiveConnections(root);
+    bindArchiveWorkspaceLifecycle(root);
 }
 
 function lockArchiveWorkspaceDuringFileEdit(
