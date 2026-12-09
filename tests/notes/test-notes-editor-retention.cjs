@@ -29,8 +29,8 @@ const context = installI18n(vm.createContext({ main, state, notesRichTextRuntime
     replaceSharedSearchBranch: () => false,
     replaceSharedSearchMarkup: (root, markup) => { root.innerHTML = markup; },
     document: { createElement: () => ({ content: { querySelector: key => replacement.get(key) } }) } }));
-for (const file of ['notes-model.js', 'browser.js'])
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/notes', file), 'utf8'), context, { filename: file });
+for (const file of ['shared/filter-fields.js', 'modules/notes/notes-model.js', 'modules/notes/browser.js'])
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src', file), 'utf8'), context, { filename: file });
 context.rememberNotesEditorContent(note);
 const instance = runtime.instance;
 assert.equal(context.replaceNotesMarkup('new markup', note), true);

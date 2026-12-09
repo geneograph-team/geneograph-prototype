@@ -9,6 +9,7 @@ const { installI18n } = require('../shared/i18n-test-context.cjs');
 const files = [
     "src/core/project-read-model.js",
     "src/shared/project-read-providers.js",
+    "src/shared/filter-fields.js",
     "src/modules/notes/notes-model.js",
     "src/modules/notes/search-and-dialogs.js",
     "src/modules/notes/browser.js",

@@ -196,12 +196,11 @@ const archiveFilterOption = (value, key) => Object.freeze({
     get label() { return archiveText(`filters.options.${key}`); }
 });
 
-const archiveFilterField = (definition, labelKey, extra = {}) => Object.freeze({
-    ...definition,
-    get label() { return archiveText(`filters.fields.${labelKey}`); },
-    ...(extra.placeholder ? { get placeholder() { return archiveText(`filters.fields.${extra.placeholder}`); } } : {}),
-    ...(extra.checkboxLabel ? { get checkboxLabel() { return archiveText(`filters.fields.${extra.checkboxLabel}`); } } : {})
-});
+// Object spread would read a getter once at load, so the text getters are defined, not spread.
+const archiveFilterField = (definition, labelKey, extra = {}) =>
+    Object.freeze(Object.defineProperties({ ...definition }, sharedFilterTextGetters(archiveText, {
+        label: labelKey, placeholder: extra.placeholder, checkboxLabel: extra.checkboxLabel
+    })));
 
 const archiveFileFilterSchema =
     Object.freeze([

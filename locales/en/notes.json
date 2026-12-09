@@ -187,9 +187,10 @@
       "searchSources": "Search sources...",
       "personIds": "People",
       "placeIds": "Places",
-      "edited": "Last edited",
       "collectionIds": "In collection",
-      "searchCollections": "Search collections"
+      "searchCollections": "Search collections",
+      "connections": "Connections",
+      "chooseConnections": "Choose connections"
     },
     "active": "Active note filters",
     "removeNamed": "Remove {{label}} filter",

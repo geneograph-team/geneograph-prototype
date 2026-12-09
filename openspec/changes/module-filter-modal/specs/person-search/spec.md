@@ -26,7 +26,7 @@ People SHALL filter by given name (contains), surname including maiden names, bi
 
 ### Requirement: Albums, Archive and Notes filter criteria
 
-Albums SHALL filter by any of several people (or none tagged), place, date (known, unknown or a year range), source, albums and favourites. Archive files SHALL also filter by several sources and by known or unknown document date. Notes SHALL filter by several people and places, source, last edited year, collections, connections and No collections. Older single-value filters SHALL still load.
+Albums SHALL filter by any of several people (or none tagged), place, date (known, unknown or a year range), source, albums and favourites. Archive files SHALL also filter by several sources and by known or unknown document date. Notes SHALL filter by several people and places, source, collections (or No collection) and kinds of connected records, a note needing every kind chosen. Older single-value filters SHALL still load.
 
 #### Scenario: Any of several people
 

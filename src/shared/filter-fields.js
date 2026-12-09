@@ -72,15 +72,16 @@ function sharedFilterYearModeNeedsYear(mode)
     return ['before', 'after', 'between'].includes(mode);
 }
 
-// Whether a whole year falls in a Before / After / Between range.
-function sharedFilterYearMatches(year, value)
+// Property descriptors for a field's translated texts ({ label: 'people' } reads
+// filters.fields.people), resolved on each read so the field follows the language.
+function sharedFilterTextGetters(translate, keys)
 {
-    const range = normalizeSharedFilterYearRange(value);
-    if (!sharedFilterYearModeNeedsYear(range.mode) || sharedFilterYearRangeError(range)) return true;
-    const from = Number(range.from);
-    if (range.mode === 'before') return year < from;
-    if (range.mode === 'after') return year > from;
-    return year >= from && year <= Number(range.to);
+    return Object.fromEntries(Object.entries(keys)
+        .filter(([, key]) => key)
+        .map(([property, key]) => [property, {
+            enumerable: true,
+            get: () => translate(`filters.fields.${key}`)
+        }]));
 }
 
 function sharedFilterYearNumber(

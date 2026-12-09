@@ -772,13 +772,16 @@ const defaultNotesFilters = Object.freeze({
     personIds: Object.freeze([]),
     placeIds: Object.freeze([]),
     sourceId: '',
-    edited: Object.freeze({ mode: '', from: '', to: '' }),
     collectionIds: Object.freeze([]),
-    hasNotes: false,
-    hasPhotos: false,
-    hasFiles: false,
-    hasEvents: false,
-    noCollections: false
+    connections: Object.freeze([])
+});
+
+// Each Connections choice keeps notes that have at least one record of that kind.
+const NOTES_CONNECTION_FIELDS = Object.freeze({
+    hasNotes: 'relatedNoteIds',
+    hasPhotos: 'linkedPhotoIds',
+    hasFiles: 'linkedArchiveFileIds',
+    hasEvents: 'linkedEventIds'
 });
 
 function notesFilterEntityOptions(type)
@@ -804,11 +807,9 @@ function notesFilterEntityOptions(type)
 }
 
 // Labels resolve at render time so the schema follows the current language.
-const notesFilterField = (definition, placeholder = '') => Object.freeze({
-    ...definition,
-    get label() { return notesText(`filters.fields.${definition.key}`); },
-    ...(placeholder ? { get placeholder() { return notesText(`filters.fields.${placeholder}`); } } : {})
-});
+const notesFilterField = (definition, placeholder = '') =>
+    Object.freeze(Object.defineProperties({ ...definition },
+        sharedFilterTextGetters(notesText, { label: definition.key, placeholder })));
 
 function notesCollectionFilterOptions()
 {
@@ -816,6 +817,8 @@ function notesCollectionFilterOptions()
         .map(collection => ({ value: collection.id, label: noteCollectionDisplayName(collection), keywords: [collection.name] }))
         .sort((left, right) => left.label.localeCompare(right.label, i18nLanguage()));
 }
+
+const notesNoCollectionOption = () => ({ value: 'none', label: notesText('filters.fields.noCollections'), uiText: true });
 
 const notesFilterSchema = Object.freeze([
     notesFilterField({ key: 'personIds', control: 'combobox', multiple: true, personSearch: true,
@@ -827,25 +830,27 @@ const notesFilterSchema = Object.freeze([
     notesFilterField({ key: 'sourceId', control: 'combobox', multiple: false,
         layout: 'full', defaultValue: '', searchOnly: true,
         getOptions: connectedSourceFilterOptions }, 'searchSources'),
-    notesFilterField({ key: 'edited', control: 'year-range', layout: 'full',
-        defaultValue: Object.freeze({ mode: '', from: '', to: '' }) }),
     notesFilterField({ key: 'collectionIds', control: 'combobox', multiple: true,
-        layout: 'full', searchOnly: true, getOptions: notesCollectionFilterOptions }, 'searchCollections'),
-    notesFilterField({ key: 'hasNotes', control: 'boolean', defaultValue: false }),
-    notesFilterField({ key: 'hasPhotos', control: 'boolean', defaultValue: false }),
-    notesFilterField({ key: 'hasFiles', control: 'boolean', defaultValue: false }),
-    notesFilterField({ key: 'hasEvents', control: 'boolean', defaultValue: false }),
-    notesFilterField({ key: 'noCollections', control: 'boolean', defaultValue: false })
+        layout: 'full', searchOnly: true, getPinnedOptions: () => [notesNoCollectionOption()],
+        getOptions: () => [notesNoCollectionOption(), ...notesCollectionFilterOptions()] }, 'searchCollections'),
+    notesFilterField({ key: 'connections', control: 'combobox', multiple: true, layout: 'full',
+        getOptions: () => Object.keys(NOTES_CONNECTION_FIELDS)
+            .map(value => ({ value, label: notesText(`filters.fields.${value}`), uiText: true })) }, 'chooseConnections')
 ]);
 
-// Older filters with a single personId or placeId read as one chosen record.
+// Older filters read as the current shape: a single personId or placeId as one
+// chosen record, the connection checkboxes as Connections, No collections as a choice.
 function notesFiltersWithDefaults(filters = state.notesFilters)
 {
-    const { personId, placeId, ...rest } = filters || {};
+    const { personId, placeId, noCollections, ...rest } = filters || {};
+    const legacyConnections = Object.keys(NOTES_CONNECTION_FIELDS).filter(key => rest[key] === true);
+    Object.keys(NOTES_CONNECTION_FIELDS).forEach(key => delete rest[key]);
     return cloneSharedFilterValues(notesFilterSchema, {
         ...defaultNotesFilters,
         ...(personId ? { personIds: [personId] } : {}),
         ...(placeId ? { placeIds: [placeId] } : {}),
+        ...(legacyConnections.length ? { connections: legacyConnections } : {}),
+        ...(noCollections ? { collectionIds: ['none'] } : {}),
         ...rest
     });
 }
@@ -857,21 +862,12 @@ function noteMatchesNotesFilters(note, filters, projectId)
 {
     if (!notesAnyOf(filters.personIds, note.linkedPersonIds)) return false;
     if (!notesAnyOf(filters.placeIds, note.linkedPlaceIds)) return false;
-    if (!notesAnyOf(filters.collectionIds, note.collectionIds)) return false;
+    const collectionIds = note.collectionIds || [];
+    if (filters.collectionIds.length && !filters.collectionIds.some(id =>
+        id === 'none' ? !collectionIds.length : collectionIds.includes(id))) return false;
     if (filters.sourceId && !sourceIdsForTarget('note', note.id, projectId).includes(filters.sourceId)) return false;
-    if (filters.edited.mode)
-    {
-        const year = new Date(note.updatedAt || note.createdAt || '').getFullYear();
-        if (!Number.isInteger(year) || !sharedFilterYearMatches(year, filters.edited)) return false;
-    }
 
-    return !(
-        (filters.hasNotes && !(note.relatedNoteIds || []).length)
-        || (filters.hasPhotos && !(note.linkedPhotoIds || []).length)
-        || (filters.hasFiles && !(note.linkedArchiveFileIds || []).length)
-        || (filters.hasEvents && !(note.linkedEventIds || []).length)
-        || (filters.noCollections && (note.collectionIds || []).length)
-    );
+    return filters.connections.every(key => (note[NOTES_CONNECTION_FIELDS[key]] || []).length);
 }
 
 function notesFilterCount()
@@ -887,9 +883,6 @@ function notesActiveFilterDescriptors()
         .filter(definition => sharedFilterValueIsActive(definition, filters[definition.key]))
         .flatMap(definition =>
         {
-            if (definition.control === 'year-range')
-                return [{ key: definition.key, value: '', authored: false,
-                    label: `${definition.label}: ${sharedFilterYearRangeLabel(filters[definition.key])}` }];
             if (definition.control !== 'combobox')
                 return [{ key: definition.key, value: '', authored: false, label: definition.label }];
             const values = definition.multiple ? filters[definition.key] : [filters[definition.key]];
@@ -897,7 +890,7 @@ function notesActiveFilterDescriptors()
             return values.map(value =>
             {
                 const option = options.find(item => item.value === value);
-                return { key: definition.key, value, authored: true,
+                return { key: definition.key, value, authored: Boolean(option && !option.uiText),
                     label: option ? sharedFilterOptionDisplayLabel(definition, option) : definition.label };
             });
         });

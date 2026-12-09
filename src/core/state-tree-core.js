@@ -269,13 +269,8 @@ const state = {
         personIds: [],
         placeIds: [],
         sourceId: '',
-        edited: { mode: '', from: '', to: '' },
         collectionIds: [],
-        hasNotes: false,
-        hasPhotos: false,
-        hasFiles: false,
-        hasEvents: false,
-        noCollections: false
+        connections: []
     },
 
     notesEditorSections: {

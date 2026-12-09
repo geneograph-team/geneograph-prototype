@@ -6,7 +6,7 @@ Each module opened its own anchored Filters popover with different field types f
 
 - One shared Filters modal for People, Places, Albums, Archive (Files and Sources), Notes and the People review center, also used inside the People and Places saved-filter dialogs. Reset filters and Apply filters sit in a fixed footer; nothing changes until Apply.
 - Record lookups are search-only pickers. Text, year-range (with optional Known date / Unknown date) and select controls are shared.
-- New criteria: People given name, maiden-aware surname, death place and year, gender. Albums any-of people, In album, date year range. Archive Files multiple sources and known/unknown document date. Notes multiple people and places, In collection, last edited.
+- New criteria: People given name, maiden-aware surname, death place and year, gender. Albums any-of people, In album, date year range. Archive Files multiple sources and known/unknown document date. Notes multiple people and places, In collection.
 - Older saved and linked filters (single person, place or source, Albums dateRange) still load.
 
 ## Impact

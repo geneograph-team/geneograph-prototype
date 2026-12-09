@@ -205,9 +205,10 @@
       "searchSources": "Поиск источников...",
       "personIds": "Люди",
       "placeIds": "Места",
-      "edited": "Последнее изменение",
       "collectionIds": "В коллекции",
-      "searchCollections": "Поиск коллекций"
+      "searchCollections": "Поиск коллекций",
+      "connections": "Связи",
+      "chooseConnections": "Выберите связи"
     },
     "active": "Активные фильтры заметок",
     "removeNamed": "Удалить фильтр «{{label}}»",
