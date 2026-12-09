@@ -74,7 +74,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-056 | Minor | Async export consistency | verified | `src/modules/geneograph/geneograph-export.js`, `geneograph-board-files.js` | PNG/SVG exports could mix board revisions across awaits; board file read metadata after awaits |
 | CR-057 | Major | Unsaved edits / navigation | verified | `src/features/product-tour/product-tour.js` (`startGeneoProductTour`) | Product tour entry bypassed workspace leave guards and dropped unsaved settings, Archive and Albums edits |
 | CR-058 | Major | Security / board files | verified | `src/modules/geneograph/geneograph-board-files.js` (`validateGeneographBoardFile`) | Imported `.ggboard` identifiers reached editor markup unescaped; a crafted file ran script |
-| CR-059 | Nit | Shared controls | open | `src/shared/anchored-menus.js` (`positionAnchoredActionMenu`, `positionFloatingMenu`) | Two floating-menu positioning helpers repeat the viewport clamp and above/below arithmetic |
+| CR-059 | Nit | Shared controls | fixed-pending-verification | `src/shared/anchored-menus.js` (`positionAnchoredActionMenu`) | Two floating-menu positioning helpers repeat the viewport clamp and above/below arithmetic |
 | CR-060 | Minor | OpenSpec contract | open | `openspec/specs/family-tree/spec.md:200` | Family Tree spec still describes behavior under unsupported direct-file access |
 | CR-061 | Minor | Localization boundary / Geneograph | open | `src/modules/geneograph/geneograph-relative-picker.js:480`, `geneograph-model.js:1933` | Board "unknown father" is stored as English name text and recognized by that text |
 
@@ -1114,7 +1114,7 @@ All eight recorded states were identical: button text and state, disabled contro
 
 - **Severity:** Nit
 - **Area:** Shared controls, simplicity
-- **Status:** open
+- **Status:** fixed-pending-verification
 - **Found in:** [2026-12-09 fix verification](reviews/2026-12-09-fix-verification.md) (`464d00a`)
 
 **Evidence.** CR-041 added `positionFloatingMenu` ([shared-actions.js:1732](../../src/shared/shared-actions.js#L1732)) for the sort and page-size menus. The older `positionAnchoredActionMenu` ([shared-actions.js:1691](../../src/shared/shared-actions.js#L1691), 16 callers) already clamps a menu to the viewport and places it below or above its anchor. The two helpers differ in alignment preference, `preferAbove`, point anchoring and maximum-size limits.
@@ -1122,6 +1122,8 @@ All eight recorded states were identical: button text and state, disabled contro
 **Fix guidance.** Consider one positioning owner with the union of the options, when the shared-actions owner split (#708) touches these menus. Do not merge them without checking each caller's alignment and flip behavior.
 
 **Acceptance checks.** One helper serves both caller groups; sort, page-size and action menus keep their placement at viewport edges.
+
+**Fix evidence (2026-12-09, #708).** `positionFloatingMenu` is removed. `positionAnchoredActionMenu` in [anchored-menus.js](../../src/shared/anchored-menus.js) gained `align` (`'end'` by default, or `'left'`/`'right'`) and `preferAbove`. Each axis tries its candidates in order and clamps the first one when none fits, which reproduces both former helpers' choices. The page-size and two sort menus now call it. Two edge behaviors change for those three menus only. They get the same viewport `max-width`/`max-height` limit with scrolling as the action menus. And a sort menu that fits neither below nor above is clamped toward its trigger instead of the top margin. In the browser at 1024 x 768, the project action menu (end-aligned, flipped above), the People page-size menu (left-aligned, above, clamped at the right edge) and the People sort menu (right-aligned, below) kept their placement. The build and the full suite (88 checks) pass.
 
 ---
 

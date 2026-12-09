@@ -4,7 +4,11 @@ let menuLifecycleController = null;
 let menuLifecycleAnchor = null;
 let lastInteractionWasKeyboard = false;
 
-function positionAnchoredActionMenu(menu, anchor, { point = null, gap = 6, viewportMargin = 12 } = {})
+// Places a menu at a point, or beside its anchor. Horizontally it prefers the
+// anchor's end edge, then its start edge; align 'left' or 'right' keeps one
+// edge. Vertically it prefers below (above with preferAbove), then the other
+// side. When no candidate fits, the first one is clamped into the viewport.
+function positionAnchoredActionMenu(menu, anchor, { point = null, align = 'end', preferAbove = false, gap = 6, viewportMargin = 12 } = {})
 {
     const margin = viewportMargin;
     const viewportWidth = window.innerWidth;
@@ -17,6 +21,9 @@ function positionAnchoredActionMenu(menu, anchor, { point = null, gap = 6, viewp
     const anchorRect = anchor?.getBoundingClientRect();
     const { width, height } = menu.getBoundingClientRect();
     const clamp = (value, minimum, maximum) => Math.min(Math.max(value, minimum), Math.max(minimum, maximum));
+    const choose = (candidates, size, limit) =>
+        candidates.find(start => start >= margin && start + size <= limit - margin)
+            ?? clamp(candidates[0], margin, limit - size - margin);
     let left;
     let top;
     if (point)
@@ -26,43 +33,16 @@ function positionAnchoredActionMenu(menu, anchor, { point = null, gap = 6, viewp
     }
     else
     {
-        const trailing = anchorRect.right - width;
-        const leading = anchorRect.left;
-        left = trailing >= margin && trailing + width <= viewportWidth - margin
-            ? trailing
-            : leading >= margin && leading + width <= viewportWidth - margin
-                ? leading
-                : clamp(trailing, margin, viewportWidth - width - margin);
+        const endAligned = anchorRect.right - width;
+        const startAligned = anchorRect.left;
+        left = choose(align === 'left' ? [startAligned] : align === 'right' ? [endAligned] : [endAligned, startAligned], width, viewportWidth);
         const below = anchorRect.bottom + gap;
         const above = anchorRect.top - height - gap;
-        top = below + height <= viewportHeight - margin
-            ? below
-            : above >= margin
-                ? above
-                : clamp(below, margin, viewportHeight - height - margin);
+        top = choose(preferAbove ? [above, below] : [below, above], height, viewportHeight);
     }
     menu.style.left = `${left}px`;
     menu.style.top = `${top}px`;
     menu.style.visibility = 'visible';
-}
-function positionFloatingMenu(menu, trigger, { align = 'left', preferAbove = false, margin = 12, gap = 6 } = {})
-{
-    const rect = trigger.getBoundingClientRect();
-    const width = menu.offsetWidth;
-    const height = menu.offsetHeight;
-    const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
-    const preferredLeft = align === 'right' ? rect.right - width : rect.left;
-    const left = Math.max(margin, Math.min(preferredLeft, Math.max(margin, viewportWidth - width - margin)));
-    const below = rect.bottom + gap;
-    const above = Math.max(margin, rect.top - height - gap);
-    const fitsBelow = below + height <= viewportHeight - margin;
-    const fitsAbove = rect.top - height - gap >= margin;
-    const top = preferAbove
-        ? (fitsAbove || !fitsBelow ? above : below)
-        : (fitsBelow ? below : above);
-    menu.style.left = `${left}px`;
-    menu.style.top = `${top}px`;
 }
 
 function bindPageSizeControl(pageSizeSelect, root)
@@ -92,7 +72,7 @@ function bindPageSizeControl(pageSizeSelect, root)
         menu.setAttribute('aria-label', i18nT('people:directory.rowsPerPage'));
         menu.innerHTML = [...pageSizeSelect.options].map(option => `<button type="button" role="menuitemradio" aria-checked="${option.selected}" data-page-size="${escapeHtml(option.value)}"><span>${escapeHtml(option.value)}</span>${option.selected ? icon.check : ''}</button>`).join('');
         document.body.append(menu);
-        positionFloatingMenu(menu, trigger, { align: 'left', preferAbove: true });
+        positionAnchoredActionMenu(menu, trigger, { align: 'left', preferAbove: true });
         menu.addEventListener('click', click =>
         {
             const option = click.target.closest('[data-page-size]');

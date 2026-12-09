@@ -693,7 +693,7 @@ function openAppSortPopover(
 
     document.body.appendChild(menu);
 
-    positionFloatingMenu(
+    positionAnchoredActionMenu(
         menu,
         anchor,
         {
