@@ -28,7 +28,7 @@
 | `openspec/README.md` and `openspec/config.yaml` | OpenSpec organization and concise integration context | Copies of AGENTS.md or the design guide |
 | `doc/browser-geocoder-setup.md` and other focused service guides | Operational setup, provider restrictions, troubleshooting and service-specific verification | General product design or duplicate provider code documentation |
 | `doc/code-review/` | Review charter, severity and scoring, the review roadmap, the live findings register and dated review reports | Product requirements, implementation plans, test procedures or issue tracking |
-| `doc/git-branching-model.md`, `doc/git-commit-style.md` | Connected GitHub PR branching, commits and review convention | Local agent Git permissions (owned by `AGENTS.md`) |
+| `doc/git-branching-model.md`, `doc/git-commit-style.md` | Branch policy for local commits and cloud agent PRs, the repository settings it needs, commits and review convention | Agent Git permissions (owned by `AGENTS.md`) |
 | `.github/` templates | Intake prompts and PR review checklist | Long-lived behavior requirements |
 | `.editorconfig`, `.gitattributes`, source files | Format rules and actual executable behavior, respectively | Product decisions or vision |
 

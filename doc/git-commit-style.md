@@ -9,7 +9,7 @@ version: v0.1.2
 
 <!-- markdownlint-enable MD025 -->
 
-This document defines commit-message standards for local commits and the authorized connected GitHub PR workflow. Local agents commit on the current local branch without pushing, as set out in [AGENTS.md](../AGENTS.md#local-workspace-agents).
+This document defines commit-message standards for local commits and the authorized connected GitHub PR workflow. Local agents commit on `default` (unless the founder names another branch) without pushing, as set out in [AGENTS.md](../AGENTS.md#local-workspace-agents).
 
 ## Purpose
 

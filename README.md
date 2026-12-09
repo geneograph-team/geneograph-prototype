@@ -99,7 +99,7 @@ automatic tag/release policy is changed.
 - [Internal Family Tree stress-test fixture](doc/family-tree-stress-test.md): **temporary QA only; remove before open user testing**. Not part of the public sample experience.
 - [OpenSpec](openspec/README.md): verified feature requirements, active changes and history.
 - [Code review](doc/code-review/README.md): review process, ratings and the active findings register used by fixing agents.
-- [Git branching](doc/git-branching-model.md) and [commit style](doc/git-commit-style.md): connected PR conventions; agent permissions are defined in [AGENTS.md](AGENTS.md#2-agent-workflows-and-permissions).
+- [Git branching](doc/git-branching-model.md) and [commit style](doc/git-commit-style.md): local commits go to `default`, cloud agents open pull requests; agent permissions are defined in [AGENTS.md](AGENTS.md#2-agent-workflows-and-permissions).
 
 ## Places map and geocoding
 
