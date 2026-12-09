@@ -1,6 +1,7 @@
 'use strict';
 
 // TEMPORARY INTERNAL QA FIXTURE. Remove before open user testing.
+const geneographFiles = require('../geneograph/geneograph-files.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -30,7 +31,7 @@ for (const file of [
     ...require('../projects/gedcom-files.cjs').files, 'seed/family-tree-stress-data', 'seed/family-tree-stress-test',
     'modules/albums/photo-layout-and-crop', 'modules/albums/person-photo',
     'modules/geneograph/geneograph-runtime', 'modules/geneograph/geneograph-shadow',
-    'modules/geneograph/geneograph-model', 'modules/geneograph/geneograph-editor-core',
+    'modules/geneograph/geneograph-model', ...geneographFiles.files('editor-core'),
     'modules/geneograph/geneograph-sidebar'
 ])
 {

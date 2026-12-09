@@ -1,0 +1,630 @@
+// Geneograph connection geometry: family junctions, routes, paths, hit tests and waypoints.
+
+function geneoCanvasPointForNode(node, port = 'bottom')
+{
+    if (!node) return { x: 0, y: 0 };
+    if (port === 'top') return { x: node.x + node.width / 2, y: node.y };
+    if (port === 'left') return { x: node.x, y: node.y + node.height / 2 };
+    if (port === 'right') return { x: node.x + node.width, y: node.y + node.height / 2 };
+    return { x: node.x + node.width / 2, y: node.y + node.height };
+}
+
+function geneoPartnerConnectionForFamily(familyId)
+{
+    return selectedGeneographDiagram()?.connections.find(connection =>
+        connection.kind === 'family-partner'
+        && connection.familyId === familyId
+        && connection.source?.nodeId
+        && connection.target?.nodeId
+    ) || null;
+}
+
+function geneoPolylineMidpoint(points)
+{
+    const segments = (Array.isArray(points) ? points : []).slice(0, -1).map((start, index) =>
+    {
+        const end = points[index + 1];
+        return { start, end, length: Math.hypot(end.x - start.x, end.y - start.y) };
+    }).filter(segment => segment.length > 0);
+    const totalLength = segments.reduce((sum, segment) => sum + segment.length, 0);
+    if (!segments.length || !totalLength) return null;
+    let remaining = totalLength / 2;
+    for (const segment of segments)
+    {
+        if (remaining <= segment.length)
+        {
+            const progress = remaining / segment.length;
+            return {
+                x: segment.start.x + (segment.end.x - segment.start.x) * progress,
+                y: segment.start.y + (segment.end.y - segment.start.y) * progress
+            };
+        }
+        remaining -= segment.length;
+    }
+    return { ...segments.at(-1).end };
+}
+
+function geneoFamilyJunction(familyId)
+{
+    const family = getGeneographFamily(familyId);
+    const nodes = (family?.partnerIds || []).map(personId => selectedGeneographDiagram().nodes.find(node => node.type === 'person' && node.personId === personId)).filter(Boolean);
+    if (!nodes.length) return { x: 0, y: 0 };
+    if (nodes.length === 1) return geneoCanvasPointForNode(nodes[0], 'bottom');
+    const partnerConnection = geneoPartnerConnectionForFamily(familyId);
+    const partnerPoints = partnerConnection ? geneoConnectionPoints(partnerConnection) : null;
+    if (partnerPoints?.length > 1)
+    {
+        const radius = geneoEffectiveConnectionStyle(partnerConnection).cornerRadius;
+        const segments = partnerPoints.slice(0, -1).map((rawStart, index) =>
+        {
+            const rawEnd = partnerPoints[index + 1];
+            const length = Math.hypot(rawEnd.x - rawStart.x, rawEnd.y - rawStart.y);
+            if (length < 1) return null;
+            const startCut = geneoConnectionCornerCut(partnerPoints, index, radius) / length;
+            const endCut = geneoConnectionCornerCut(partnerPoints, index + 1, radius) / length;
+            const coordinate = value => radius ? Number(value.toFixed(2)) : Math.round(value);
+            const start = { x: coordinate(rawStart.x + (rawEnd.x - rawStart.x) * startCut),
+                y: coordinate(rawStart.y + (rawEnd.y - rawStart.y) * startCut) };
+            const end = { x: coordinate(rawEnd.x - (rawEnd.x - rawStart.x) * endCut),
+                y: coordinate(rawEnd.y - (rawEnd.y - rawStart.y) * endCut) };
+            return { start, end, length: Math.hypot(end.x - start.x, end.y - start.y),
+                horizontal: Math.abs(start.y - end.y) < .001 };
+        }).filter(segment => segment?.length > 1);
+        segments.sort((a, b) => Number(b.horizontal) - Number(a.horizontal) || b.length - a.length);
+        const segment = segments[0];
+        if (segment)
+        {
+            const midpoint = { x: (segment.start.x + segment.end.x) / 2,
+                y: (segment.start.y + segment.end.y) / 2 };
+            if (!selectedGeneographDiagram()?.canvas.snapToGrid) return midpoint;
+            const clamp = (value, a, b) => Math.max(Math.min(a, b), Math.min(Math.max(a, b), value));
+            if (segment.horizontal)
+                return { x: clamp(snapGeneographCoordinate(midpoint.x), segment.start.x, segment.end.x), y: segment.start.y };
+            if (Math.abs(segment.start.x - segment.end.x) < .001)
+                return { x: segment.start.x, y: clamp(snapGeneographCoordinate(midpoint.y), segment.start.y, segment.end.y) };
+            return midpoint;
+        }
+    }
+    const first = geneoCanvasPointForNode(nodes[0], nodes[0].x < nodes[1].x ? 'right' : 'left');
+    const second = geneoCanvasPointForNode(nodes[1], nodes[0].x < nodes[1].x ? 'left' : 'right');
+    return { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+}
+
+function geneoConnectionPoint(reference)
+{
+    if (reference?.familyId) return geneoFamilyJunction(reference.familyId);
+    return geneoCanvasPointForNode(getGeneographNode(reference?.nodeId), reference?.port);
+}
+
+function geneoAutomaticObstacleRects(diagram, excludedNodeIds)
+{
+    const rects = [];
+    for (const node of diagram?.nodes || [])
+    {
+        if (!node || node.visible === false || node.type === 'panel' || excludedNodeIds?.has(node.id)) continue;
+        if (!Number.isFinite(node.x) || !Number.isFinite(node.y)
+            || !Number.isFinite(node.width) || !Number.isFinite(node.height)) continue;
+        rects.push({
+            id: node.id,
+            left: node.x,
+            top: node.y,
+            right: node.x + node.width,
+            bottom: node.y + node.height
+        });
+    }
+    return rects;
+}
+
+function geneoAxisSegmentHitsRect(a, b, rect)
+{
+    const minX = Math.min(a.x, b.x);
+    const maxX = Math.max(a.x, b.x);
+    const minY = Math.min(a.y, b.y);
+    const maxY = Math.max(a.y, b.y);
+    if (maxX <= rect.left + 1 || minX >= rect.right - 1
+        || maxY <= rect.top + 1 || minY >= rect.bottom - 1) return false;
+    if (Math.abs(a.x - b.x) < 1 || Math.abs(a.y - b.y) < 1) return true;
+    const inset = { left: rect.left + 1, top: rect.top + 1, right: rect.right - 1, bottom: rect.bottom - 1 };
+    const corners = [
+        { x: inset.left, y: inset.top }, { x: inset.right, y: inset.top },
+        { x: inset.right, y: inset.bottom }, { x: inset.left, y: inset.bottom }
+    ];
+    return geneoPointInsideRect(a, inset) || geneoPointInsideRect(b, inset)
+        || corners.some((corner, idx) => geneoSegmentsIntersect(a, b, corner, corners[(idx + 1) % 4]));
+}
+
+function geneoPolylineHitsObstacles(points, obstacles)
+{
+    if (!obstacles?.length || !Array.isArray(points) || points.length < 2) return [];
+    const hit = [];
+    for (const rect of obstacles)
+    {
+        for (let i = 0; i < points.length - 1; i++)
+        {
+            if (geneoAxisSegmentHitsRect(points[i], points[i + 1], rect))
+            {
+                hit.push(rect);
+                break;
+            }
+        }
+    }
+    return hit;
+}
+
+function geneoDetourHorizontalPartnerRoute(start, end, sourcePort, targetPort, obstacles, snap)
+{
+    const stub = 20;
+    const stubA = sourcePort === 'left' ? start.x - stub : sourcePort === 'right' ? start.x + stub : start.x;
+    const stubB = targetPort === 'left' ? end.x - stub : targetPort === 'right' ? end.x + stub : end.x;
+    const directStub = [start, { x: stubA, y: start.y }, { x: stubB, y: end.y }, end];
+    const minY = Math.min(start.y, end.y) - 60;
+    const maxY = Math.max(start.y, end.y) + 60;
+    const minX = Math.min(stubA, stubB);
+    const maxX = Math.max(stubA, stubB);
+    const spanBlockers = obstacles.filter(r => r.right > minX && r.left < maxX && r.bottom > minY && r.top < maxY);
+    const refBlockers = spanBlockers.length ? spanBlockers : geneoPolylineHitsObstacles(directStub, obstacles);
+    if (!refBlockers.length) return null;
+
+    const minTop = Math.min(...refBlockers.map(r => r.top));
+    const maxBottom = Math.max(...refBlockers.map(r => r.bottom));
+    const clear = typeof GENEO_TOP_ROUTE_CLEARANCE === 'number' ? GENEO_TOP_ROUTE_CLEARANCE : 28;
+    const midY = (start.y + end.y) / 2;
+    const lanes = [];
+    for (let step = 0; step < 6; step++)
+    {
+        const offset = step * 40;
+        const above = snap ? snapGeneographCoordinate(minTop - clear - offset) : Math.round(minTop - clear - offset);
+        const below = snap ? snapGeneographCoordinate(maxBottom + clear + offset) : Math.round(maxBottom + clear + offset);
+        lanes.push(above, below);
+    }
+    lanes.sort((a, b) => Math.abs(a - midY) - Math.abs(b - midY));
+    for (const laneY of lanes)
+    {
+        const candidate = [
+            start,
+            { x: stubA, y: start.y },
+            { x: stubA, y: laneY },
+            { x: stubB, y: laneY },
+            { x: stubB, y: end.y },
+            end
+        ];
+        if (!geneoPolylineHitsObstacles(candidate, obstacles).length) return candidate;
+    }
+    return null;
+}
+
+function geneoFamilyChildBusGroups(diagram = selectedGeneographDiagram())
+{
+    const candidates = new Map();
+    for (const connection of diagram?.connections || [])
+    {
+        if (connection.kind !== 'family-child' || !connection.familyId
+            || connection.route?.mode === 'manual' || connection.target?.port !== 'top'
+            || !geneoConnectionEffectiveVisible(connection)) continue;
+        const source = connection.source || {};
+        const sourceKey = source.familyId ? `family:${source.familyId}` : `node:${source.nodeId}`;
+        const style = geneoEffectiveConnectionStyle(connection, diagram);
+        const styleKey = JSON.stringify([style.line?.color, style.line?.opacity,
+            style.line?.enabled, style.width, style.pattern, style.cornerRadius]);
+        const key = JSON.stringify([connection.familyId, sourceKey, source.port, styleKey]);
+        if (!candidates.has(key)) candidates.set(key, []);
+        candidates.get(key).push(connection);
+    }
+    const buses = [];
+    const byConnection = new Map();
+    for (const group of candidates.values())
+    {
+        if (group.length < 2) continue;
+        const start = geneoConnectionPoint(group[0].source);
+        const ends = new Map(group.map(connection =>
+            [connection.id, geneoConnectionPoint(connection.target)]));
+        const sourceNodes = typeof geneoConnectionReferenceNodes === 'function'
+            ? geneoConnectionReferenceNodes(group[0].source)
+            : [];
+        const parentBottom = Math.max(start.y, ...sourceNodes.map(node => node.y + node.height));
+        const lowerBound = parentBottom + GENEO_GRID_SIZE;
+        const upperBound = Math.min(...[...ends.values()].map(point => point.y)) - GENEO_GRID_SIZE;
+        if (lowerBound > upperBound) continue;
+        const savedRailY = group.find(connection => Number.isFinite(connection.route?.railY))?.route.railY;
+        let railY = Math.max(lowerBound, Math.min(upperBound,
+            savedRailY ?? (lowerBound + upperBound) / 2));
+        if (diagram.canvas.snapToGrid)
+        {
+            const firstGridY = Math.ceil(lowerBound / GENEO_GRID_SIZE) * GENEO_GRID_SIZE;
+            const lastGridY = Math.floor(upperBound / GENEO_GRID_SIZE) * GENEO_GRID_SIZE;
+            if (firstGridY > lastGridY) continue;
+            railY = Math.max(firstGridY, Math.min(lastGridY, snapGeneographCoordinate(railY)));
+        }
+        const childXs = [...ends.values()].map(point => point.x);
+        const minX = Math.min(start.x, ...childXs);
+        const maxX = Math.max(start.x, ...childXs);
+        if (!Number.isFinite(savedRailY))
+        {
+            const excluded = new Set(sourceNodes.map(node => node.id));
+            const obstacles = geneoAutomaticObstacleRects(diagram, excluded);
+            const busClear = candY =>
+            {
+                const trunk = [start, { x: start.x, y: candY }];
+                const rail = [{ x: minX, y: candY }, { x: maxX, y: candY }];
+                if (geneoPolylineHitsObstacles(trunk, obstacles).length
+                    || geneoPolylineHitsObstacles(rail, obstacles).length) return false;
+                return group.every(connection =>
+                {
+                    const end = ends.get(connection.id);
+                    const branch = { x: end.x, y: candY };
+                    return !obstacles.some(rect => rect.id !== connection.target?.nodeId
+                        && geneoAxisSegmentHitsRect(branch, end, rect));
+                });
+            };
+            if (!busClear(railY))
+            {
+                // Feasibility changes only at obstacle boundaries. Try the
+                // nearest legal rail candidates, rather than scan the world.
+                const snap = Boolean(diagram.canvas.snapToGrid);
+                const floor = y => snap ? Math.floor(y / GENEO_GRID_SIZE) * GENEO_GRID_SIZE : Math.floor(y);
+                const ceil = y => snap ? Math.ceil(y / GENEO_GRID_SIZE) * GENEO_GRID_SIZE : Math.ceil(y);
+                const lanes = new Set([ceil(lowerBound), floor(upperBound)]);
+                for (const rect of obstacles)
+                {
+                    lanes.add(floor(rect.top));
+                    lanes.add(ceil(rect.bottom));
+                }
+                const clearRail = [...lanes].filter(y => y >= lowerBound && y <= upperBound)
+                    .sort((a, b) => Math.abs(a - railY) - Math.abs(b - railY) || a - b).find(busClear);
+                // No viable shared bus: let the individual automatic routes
+                // use their normal obstacle-aware detours instead.
+                if (clearRail === undefined) continue;
+                railY = clearRail;
+            }
+        }
+        const bus = {
+            connectionIds: group.map(connection => connection.id),
+            start, ends, railY, lowerBound, upperBound,
+            minX,
+            maxX,
+            style: geneoEffectiveConnectionStyle(group[0], diagram)
+        };
+        buses.push(bus);
+        bus.connectionIds.forEach(id => byConnection.set(id, bus));
+    }
+    return { buses, byConnection };
+}
+
+function geneoConnectionPoints(connection, busByConnection = null)
+{
+    const start = geneoConnectionPoint(connection.source);
+    const end = geneoConnectionPoint(connection.target);
+    if (connection.route?.mode === 'manual' && connection.route.waypoints?.length) return [start, ...connection.route.waypoints, end];
+    let defaultPoints;
+    if (connection.kind === 'family-child')
+    {
+        const bus = (busByConnection || geneoFamilyChildBusGroups().byConnection).get(connection.id);
+        // A shared bus owns its published route, including an authored rail.
+        // Never report a separate detour while the renderer draws that bus.
+        if (bus) return [start, { x: start.x, y: bus.railY }, { x: end.x, y: bus.railY }, end];
+    }
+    if (!defaultPoints && connection.kind === 'family-sibling' && connection.source?.port === 'top' && connection.target?.port === 'top')
+    {
+        const routeY = snapGeneographCoordinate(Math.min(start.y, end.y) - GENEO_TOP_ROUTE_CLEARANCE);
+        defaultPoints = [start, { x: start.x, y: routeY }, { x: end.x, y: routeY }, end];
+    }
+    const vertical = ['top', 'bottom'].includes(connection.source?.port) || Boolean(connection.source?.familyId);
+    if (!defaultPoints)
+    {
+        if (Math.abs(start.x - end.x) < 4 || Math.abs(start.y - end.y) < 4)
+        {
+            defaultPoints = [start, end];
+        }
+        else if (vertical)
+        {
+            const midY = Math.round((start.y + end.y) / 2);
+            defaultPoints = [start, { x: start.x, y: midY }, { x: end.x, y: midY }, end];
+        }
+        else
+        {
+            const midX = Math.round((start.x + end.x) / 2);
+            defaultPoints = [start, { x: midX, y: start.y }, { x: midX, y: end.y }, end];
+        }
+    }
+
+    if (!['family-partner', 'family-child', 'family-sibling'].includes(connection.kind)) return defaultPoints;
+    const diagram = typeof selectedGeneographDiagram === 'function' ? selectedGeneographDiagram() : null;
+    if (!diagram?.nodes?.length) return defaultPoints;
+    const excluded = new Set();
+    if (typeof geneoConnectionReferenceNodes === 'function')
+    {
+        geneoConnectionReferenceNodes(connection.source).forEach(node => excluded.add(node.id));
+        geneoConnectionReferenceNodes(connection.target).forEach(node => excluded.add(node.id));
+    }
+    const obstacles = geneoAutomaticObstacleRects(diagram, excluded);
+    const hits = geneoPolylineHitsObstacles(defaultPoints, obstacles);
+    if (!hits.length) return defaultPoints;
+
+    const snap = Boolean(diagram.canvas?.snapToGrid);
+    if (connection.kind === 'family-partner')
+    {
+        const horizontal = !vertical || Math.abs(start.x - end.x) >= Math.abs(start.y - end.y);
+        if (horizontal)
+        {
+            const detoured = geneoDetourHorizontalPartnerRoute(
+                start, end, connection.source?.port, connection.target?.port, obstacles, snap
+            );
+            if (detoured) return detoured;
+        }
+        else
+        {
+            const clearX = typeof GENEO_TOP_ROUTE_CLEARANCE === 'number' ? GENEO_TOP_ROUTE_CLEARANCE : 28;
+            const minLeft = Math.min(...hits.map(r => r.left));
+            const maxRight = Math.max(...hits.map(r => r.right));
+            const midX = (start.x + end.x) / 2;
+            const lanes = [minLeft - clearX, maxRight + clearX].sort((a, b) => Math.abs(a - midX) - Math.abs(b - midX));
+            for (const laneX of lanes)
+            {
+                const cand = [start, { x: laneX, y: start.y }, { x: laneX, y: end.y }, end];
+                if (!geneoPolylineHitsObstacles(cand, obstacles).length) return cand;
+            }
+        }
+        return defaultPoints;
+    }
+
+    if (connection.kind === 'family-sibling' && connection.source?.port === 'top' && connection.target?.port === 'top')
+    {
+        const clear = typeof GENEO_TOP_ROUTE_CLEARANCE === 'number' ? GENEO_TOP_ROUTE_CLEARANCE : 28;
+        let candY = snapGeneographCoordinate(Math.min(...hits.map(r => r.top)) - clear);
+        for (let step = 0; step < 8; step++)
+        {
+            const cand = [start, { x: start.x, y: candY }, { x: end.x, y: candY }, end];
+            if (!geneoPolylineHitsObstacles(cand, obstacles).length) return cand;
+            candY -= 40;
+        }
+        return defaultPoints;
+    }
+
+    if (connection.kind === 'family-child' && end.y > start.y + 40)
+    {
+        const minY = start.y + GENEO_GRID_SIZE;
+        const maxY = end.y - GENEO_GRID_SIZE;
+        const midY = snap ? snapGeneographCoordinate((start.y + end.y) / 2) : Math.round((start.y + end.y) / 2);
+        for (let offset = GENEO_GRID_SIZE; midY - offset >= minY || midY + offset <= maxY; offset += GENEO_GRID_SIZE)
+        {
+            for (const candY of [midY - offset, midY + offset])
+            {
+                if (candY < minY || candY > maxY) continue;
+                const cand = [start, { x: start.x, y: candY }, { x: end.x, y: candY }, end];
+                if (!geneoPolylineHitsObstacles(cand, obstacles).length) return cand;
+            }
+        }
+        const topGapY = Math.min(maxY, start.y + GENEO_GRID_SIZE);
+        const botGapY = Math.max(minY, end.y - GENEO_GRID_SIZE);
+        const minLeft = Math.min(...hits.map(r => r.left));
+        const maxRight = Math.max(...hits.map(r => r.right));
+        const midX = (start.x + end.x) / 2;
+        const xLanes = [];
+        for (let step = 0; step < 6; step++)
+        {
+            xLanes.push(minLeft - 24 - step * 40, maxRight + 24 + step * 40);
+        }
+        xLanes.sort((a, b) => Math.abs(a - midX) - Math.abs(b - midX));
+        for (const laneX of xLanes)
+        {
+            const cand = [
+                start,
+                { x: start.x, y: topGapY },
+                { x: laneX, y: topGapY },
+                { x: laneX, y: botGapY },
+                { x: end.x, y: botGapY },
+                end
+            ];
+            if (!geneoPolylineHitsObstacles(cand, obstacles).length) return cand;
+        }
+    }
+
+    return defaultPoints;
+}
+
+function geneoPolylinePath(points)
+{
+    return points.map((point, index) => `${index ? 'L' : 'M'} ${Math.round(point.x)} ${Math.round(point.y)}`).join(' ');
+}
+
+function geneoConnectionCornerCut(points, index, radius)
+{
+    if (!radius || index <= 0 || index >= points.length - 1) return 0;
+    const previous = points[index - 1];
+    const current = points[index];
+    const next = points[index + 1];
+    const incoming = { x: previous.x - current.x, y: previous.y - current.y };
+    const outgoing = { x: next.x - current.x, y: next.y - current.y };
+    const incomingLength = Math.hypot(incoming.x, incoming.y);
+    const outgoingLength = Math.hypot(outgoing.x, outgoing.y);
+    if (!incomingLength || !outgoingLength
+        || Math.abs(incoming.x * outgoing.y - incoming.y * outgoing.x)
+            < incomingLength * outgoingLength * .001) return 0;
+    return Math.min(radius, incomingLength / 2, outgoingLength / 2);
+}
+
+function geneoRoundedPolylinePath(points, radius = 0)
+{
+    if (!radius || points.length < 3) return geneoPolylinePath(points);
+    const coordinate = value => Number(value.toFixed(2));
+    const commands = [`M ${coordinate(points[0].x)} ${coordinate(points[0].y)}`];
+    for (let index = 1; index < points.length - 1; index++)
+    {
+        const current = points[index];
+        const cut = geneoConnectionCornerCut(points, index, radius);
+        if (!cut)
+        {
+            commands.push(`L ${coordinate(current.x)} ${coordinate(current.y)}`);
+            continue;
+        }
+        const previous = points[index - 1];
+        const next = points[index + 1];
+        const incomingLength = Math.hypot(previous.x - current.x, previous.y - current.y);
+        const outgoingLength = Math.hypot(next.x - current.x, next.y - current.y);
+        const before = {
+            x: current.x + (previous.x - current.x) * cut / incomingLength,
+            y: current.y + (previous.y - current.y) * cut / incomingLength
+        };
+        const after = {
+            x: current.x + (next.x - current.x) * cut / outgoingLength,
+            y: current.y + (next.y - current.y) * cut / outgoingLength
+        };
+        commands.push(`L ${coordinate(before.x)} ${coordinate(before.y)}`,
+            `Q ${coordinate(current.x)} ${coordinate(current.y)} ${coordinate(after.x)} ${coordinate(after.y)}`);
+    }
+    const end = points.at(-1);
+    commands.push(`L ${coordinate(end.x)} ${coordinate(end.y)}`);
+    return commands.join(' ');
+}
+
+function geneoProjectedPointOnSegment(point, start, end)
+{
+    const horizontal = Math.abs(start.y - end.y) <= Math.abs(start.x - end.x);
+    if (horizontal)
+    {
+        return {
+            x: Math.max(Math.min(start.x, end.x), Math.min(Math.max(start.x, end.x), point.x)),
+            y: start.y
+        };
+    }
+
+    return {
+        x: start.x,
+        y: Math.max(Math.min(start.y, end.y), Math.min(Math.max(start.y, end.y), point.y))
+    };
+}
+
+function geneoPointInsideRect(point, rect)
+{
+    return point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom;
+}
+
+function geneoSegmentOrientation(first, second, third)
+{
+    const value = (second.y - first.y) * (third.x - second.x) - (second.x - first.x) * (third.y - second.y);
+    return Math.abs(value) < .001 ? 0 : value > 0 ? 1 : 2;
+}
+
+function geneoPointOnSegment(first, point, second)
+{
+    return point.x <= Math.max(first.x, second.x) + .001 && point.x >= Math.min(first.x, second.x) - .001
+        && point.y <= Math.max(first.y, second.y) + .001 && point.y >= Math.min(first.y, second.y) - .001;
+}
+
+function geneoSegmentsIntersect(firstStart, firstEnd, secondStart, secondEnd)
+{
+    const firstA = geneoSegmentOrientation(firstStart, firstEnd, secondStart);
+    const firstB = geneoSegmentOrientation(firstStart, firstEnd, secondEnd);
+    const secondA = geneoSegmentOrientation(secondStart, secondEnd, firstStart);
+    const secondB = geneoSegmentOrientation(secondStart, secondEnd, firstEnd);
+    if (firstA !== firstB && secondA !== secondB) return true;
+    if (firstA === 0 && geneoPointOnSegment(firstStart, secondStart, firstEnd)) return true;
+    if (firstB === 0 && geneoPointOnSegment(firstStart, secondEnd, firstEnd)) return true;
+    if (secondA === 0 && geneoPointOnSegment(secondStart, firstStart, secondEnd)) return true;
+    return secondB === 0 && geneoPointOnSegment(secondStart, firstEnd, secondEnd);
+}
+
+function geneoConnectionIntersectsRect(connection, rect, busByConnection)
+{
+    if (!geneoConnectionEffectiveVisible(connection)) return false;
+    const corners = [
+        { x: rect.left, y: rect.top }, { x: rect.right, y: rect.top },
+        { x: rect.right, y: rect.bottom }, { x: rect.left, y: rect.bottom }
+    ];
+    const edges = corners.map((corner, index) => [corner, corners[(index + 1) % corners.length]]);
+    const points = geneoConnectionPoints(connection, busByConnection);
+    return points.slice(0, -1).some((start, index) =>
+    {
+        const end = points[index + 1];
+        return geneoPointInsideRect(start, rect) || geneoPointInsideRect(end, rect)
+          || edges.some(([edgeStart, edgeEnd]) => geneoSegmentsIntersect(start, end, edgeStart, edgeEnd));
+    });
+}
+
+function geneoConnectionsIntersectingRect(diagram, rect, candidates = null)
+{
+    let busByConnection;
+    return diagram.connections.filter(connection =>
+    {
+        if (candidates && !candidates.has(connection.id)) return false;
+        if (connection.kind === 'family-child' && !(connection.route?.mode === 'manual' && connection.route.waypoints?.length))
+            busByConnection ??= geneoFamilyChildBusGroups(diagram).byConnection;
+        return geneoConnectionIntersectsRect(connection, rect, busByConnection);
+    }).map(connection => connection.id);
+}
+
+function geneoDrawingWorldPoints(node)
+{
+    if (node?.type !== 'drawing') return [];
+    return normalizeGeneographDrawingPoints(node.points).map(point => ({
+        x: node.x + point.x * node.width,
+        y: node.y + point.y * node.height
+    }));
+}
+
+function geneoDrawingIntersectsRect(node, rect)
+{
+    const points = geneoDrawingWorldPoints(node);
+    if (points.length < 2) return false;
+    const corners = [
+        { x: rect.left, y: rect.top },
+        { x: rect.right, y: rect.top },
+        { x: rect.right, y: rect.bottom },
+        { x: rect.left, y: rect.bottom }
+    ];
+    const edges = corners.map((corner, index) => [corner, corners[(index + 1) % corners.length]]);
+    return points.slice(0, -1).some((start, index) =>
+    {
+        const end = points[index + 1];
+        return geneoPointInsideRect(start, rect)
+          || geneoPointInsideRect(end, rect)
+          || edges.some(([edgeStart, edgeEnd]) => geneoSegmentsIntersect(start, end, edgeStart, edgeEnd));
+    });
+}
+
+function insertGeneographWaypoint(connectionId, point, requestedSegmentIndex = null)
+{
+    const connection = getGeneographConnection(connectionId);
+    if (!connection || !point) return false;
+    const points = geneoConnectionPoints(connection);
+    if (points.length < 2) return false;
+    let segmentIndex = Number.isInteger(requestedSegmentIndex) ? requestedSegmentIndex : 0;
+    let insertionPoint = null;
+    let bestDistance = Infinity;
+    points.slice(0, -1).forEach((start, index) =>
+    {
+        if (Number.isInteger(requestedSegmentIndex) && index !== requestedSegmentIndex) return;
+        const projected = geneoProjectedPointOnSegment(point, start, points[index + 1]);
+        const distance = Math.hypot(projected.x - point.x, projected.y - point.y);
+        if (distance < bestDistance)
+        {
+            bestDistance = distance;
+            segmentIndex = index;
+            insertionPoint = projected;
+        }
+    });
+    if (!insertionPoint || points.some(existing => Math.hypot(existing.x - insertionPoint.x, existing.y - insertionPoint.y) < 3)) return false;
+    insertionPoint = snapGeneographPoint(insertionPoint);
+    if (points.some(existing => Math.hypot(existing.x - insertionPoint.x, existing.y - insertionPoint.y) < 3)) return false;
+    const waypoints = connection.route?.mode === 'manual'
+        ? connection.route.waypoints.map(existing => ({ ...existing }))
+        : points.slice(1, -1).map(existing => snapGeneographPoint(existing));
+    const insertAt = Math.max(0, Math.min(segmentIndex, waypoints.length));
+    geneoPushHistory();
+    waypoints.splice(insertAt, 0, insertionPoint);
+    connection.route = { mode: 'manual', waypoints };
+    touchGeneographBoard();
+    selectGeneographConnection(connection.id, insertAt);
+    renderGeneographEditorPreserveScroll();
+    return true;
+}
+
+function geneoConnectionPreviewPoints(reference, end)
+{
+    const start = geneoConnectionPoint(reference);
+    if (!end) return [start, start];
+    if (Math.abs(start.x - end.x) < 4 || Math.abs(start.y - end.y) < 4) return [start, end];
+    const vertical = ['top', 'bottom'].includes(reference?.port) || reference?.familyId;
+    if (vertical) return [start, { x: start.x, y: end.y }, end];
+    return [start, { x: end.x, y: start.y }, end];
+}

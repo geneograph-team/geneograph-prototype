@@ -1,10 +1,11 @@
 'use strict';
 
+const geneographFiles = require('./geneograph-files.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const read = name => fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph', name), 'utf8');
+const read = name => geneographFiles.groupSource(name) ?? fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph', name), 'utf8');
 const section = require('./source-section.cjs');
 
 const alignmentSrc = read('geneograph-alignment.js');

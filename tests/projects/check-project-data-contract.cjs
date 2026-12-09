@@ -1,5 +1,6 @@
 'use strict';
 
+const geneographFiles = require('../geneograph/geneograph-files.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -28,8 +29,8 @@ const files = [
     'modules/archive/archive-sources', 'seed/seed-archive-records', 'seed/seed-notes-records', 'seed/seed-geneograph-collections',
     'modules/albums/photo-layout-and-crop', 'modules/albums/person-photo',
     'modules/geneograph/geneograph-runtime', 'modules/geneograph/geneograph-model',
-    'modules/geneograph/geneograph-editor-core', 'modules/geneograph/geneograph-theme-board', 'modules/geneograph/geneograph-sidebar',
-    'modules/geneograph/geneograph-board-files', 'modules/geneograph/geneograph-pickers', 'modules/geneograph/geneograph-shadow',
+    ...geneographFiles.files('editor-core'), 'modules/geneograph/geneograph-theme-board', 'modules/geneograph/geneograph-sidebar',
+    'modules/geneograph/geneograph-board-files', ...geneographFiles.files('pickers'), 'modules/geneograph/geneograph-shadow',
     'assets/boards/whiskerfield-tree-research', 'seed/seed-boards', 'core/validation',
     'modules/people/relationship-editor', 'modules/people/controls', 'modules/publish/drafts-model'
 ];
@@ -517,7 +518,7 @@ assert.deepEqual(Array.from(restoredMetadata.records.media, photo => photo.id),
     Array.from(restored.media, photo => photo.id));
 assert.deepEqual(JSON.stringify(restoredMetadata.records.boards[0].diagram.nodes),
     JSON.stringify(restored.boards[0].diagram.nodes));
-const boardCore = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-editor-core.js'), 'utf8');
+const boardCore = geneographFiles.source('editor-core');
 context.PHOTO_UPLOAD_ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 context.geneoNumber = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback;
 for (const [start, end] of [

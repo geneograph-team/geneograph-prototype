@@ -1,5 +1,6 @@
 'use strict';
 
+const geneographFiles = require('./geneograph-files.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -794,7 +795,7 @@ setImmediate(async () =>
 
 function runRealAppearancePixiRegressionTests()
 {
-    const read = rel => fs.readFileSync(path.join(__dirname, '../../', rel), 'utf8');
+    const read = rel => geneographFiles.groupSource(rel) ?? fs.readFileSync(path.join(__dirname, '../../', rel), 'utf8');
     const slice = (file, start, end) =>
     {
         const content = read(file);
@@ -1729,7 +1730,7 @@ async function runImageLifecyclePixiRegressionTests()
 
 async function runMsdfTypographyRegressionTests()
 {
-    const read = rel => fs.readFileSync(path.join(__dirname, '../../', rel), 'utf8');
+    const read = rel => geneographFiles.groupSource(rel) ?? fs.readFileSync(path.join(__dirname, '../../', rel), 'utf8');
     const medium = JSON.parse(read('src/assets/geneograph-board-font/medium.json'));
     const semibold = JSON.parse(read('src/assets/geneograph-board-font/semibold.json'));
     const extraWeights = ['date', 'bold', 'extrabold'].map(name => ({

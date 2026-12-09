@@ -1,10 +1,11 @@
 'use strict';
 
+const geneographFiles = require('../geneograph/geneograph-files.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const read = file => fs.readFileSync(path.join(__dirname, '../../src', file), 'utf8');
+const read = file => geneographFiles.groupSource(file) ?? fs.readFileSync(path.join(__dirname, '../../src', file), 'utf8');
 
 let nextFrame = 0;
 const callbacks = new Map();

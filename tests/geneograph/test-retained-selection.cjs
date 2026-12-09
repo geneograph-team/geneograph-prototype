@@ -1,10 +1,11 @@
 'use strict';
 
+const geneographFiles = require('./geneograph-files.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = name => fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph', name), 'utf8');
+const source = name => geneographFiles.groupSource(name) ?? fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph', name), 'utf8');
 const editor = source('geneograph-editor-view.js');
 const controls = source('geneograph-controls.js');
 const inspectorContext = controls.slice(controls.indexOf('function bindGeneographConnectionInspectorContext'),

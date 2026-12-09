@@ -1,9 +1,10 @@
 'use strict';
 
+const geneographFiles = require('./geneograph-files.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const source = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-editor-core.js'), 'utf8');
+const source = geneographFiles.source('editor-core');
 const start = source.indexOf('function setGeneographSelection(');
 const end = source.indexOf('function setGeneographNodeSelection(', start);
 assert.ok(start >= 0 && end > start);
@@ -39,7 +40,7 @@ assert.deepEqual(geneoConnectionsIntersectingRect(diagram, {}, new Set(['b','c']
 assert.deepEqual(tested, ['b','c'], 'exact tests apply only to indexed candidates in board order');
 `)(assert);
 // Modifier resolution must precede scene hit dispatch.
-const controls = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-controls.js'), 'utf8');
+const controls = geneographFiles.source('controls');
 assert.match(controls, /wrap\?\.addEventListener\('pointerdown', event =>\s*\{\s*geneoPrepareCanvasSelectionPointer\(event\);[\s\S]*?\}, \{ capture: true \}\);/);
 const sceneSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-scene.js'), 'utf8');
 const cardStart = sceneSrc.indexOf('function geneoHandleCanvasCardInput(');
@@ -86,7 +87,7 @@ assert.deepEqual(geneoMarqueeRootIds([child, parent]), ['parent']);
 assert.equal(lookups, 1, 'unhit intermediate panel still resolves correctly');
 `)(assert);
 
-const pickers = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-pickers.js'), 'utf8');
+const pickers = geneographFiles.source('pickers');
 const slice = (text, first, next) =>
 {
     const a = text.indexOf(first), b = text.indexOf(next, a + first.length);

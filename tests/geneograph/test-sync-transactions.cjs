@@ -1,5 +1,6 @@
 'use strict';
 
+const geneographFiles = require('./geneograph-files.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -25,8 +26,8 @@ const files = [
     'modules/archive/archive-sources', 'seed/seed-archive-records', 'seed/seed-notes-records', 'seed/seed-geneograph-collections',
     'modules/albums/photo-layout-and-crop', 'modules/albums/person-photo',
     'modules/geneograph/geneograph-runtime', 'modules/geneograph/geneograph-model',
-    'modules/geneograph/geneograph-editor-core', 'modules/geneograph/geneograph-theme-board', 'modules/geneograph/geneograph-sidebar',
-    'modules/geneograph/geneograph-board-files', 'modules/geneograph/geneograph-pickers', 'modules/geneograph/geneograph-shadow',
+    ...geneographFiles.files('editor-core'), 'modules/geneograph/geneograph-theme-board', 'modules/geneograph/geneograph-sidebar',
+    'modules/geneograph/geneograph-board-files', ...geneographFiles.files('pickers'), 'modules/geneograph/geneograph-shadow',
     'assets/boards/whiskerfield-tree-research', 'seed/seed-boards', 'core/validation',
     'modules/people/relationship-editor', 'modules/people/controls', 'modules/publish/drafts-model',
     'core/project-read-model', 'shared/project-read-providers', 'modules/geneograph/geneograph-tree-review-model',
@@ -272,7 +273,7 @@ geneoApplyPersonFormValues(formPerson, redated);
 assert.equal(formPerson.birth.address, 'Archive street 1');
 `, context);
 // Editor toolbar mode buttons render their visible label from the caller's label.
-const editorCoreSource = fs.readFileSync(path.join(sourceDirectory, 'modules/geneograph/geneograph-editor-core.js'), 'utf8');
+const editorCoreSource = geneographFiles.source('editor-core');
 const toolContext = vm.createContext({ state: { geneoTool: 'select' }, escapeHtml: String });
 vm.runInContext(editorCoreSource.slice(editorCoreSource.indexOf('function renderGeneoModeTool('),
     editorCoreSource.indexOf('function activateGeneographConnectionTool(')), toolContext);

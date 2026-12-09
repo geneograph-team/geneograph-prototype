@@ -1,5 +1,6 @@
 'use strict';
 
+const geneographFiles = require('./geneograph-files.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -212,7 +213,7 @@ async function testAddToCanvasAndOrganizeAndSyncEndToEnd()
 {
     const layoutSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-layout.js'), 'utf8');
     const transferSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-tree-transfer.js'), 'utf8');
-    const controlsSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-controls.js'), 'utf8');
+    const controlsSrc = geneographFiles.source('controls');
 
     const board = {
         id: 'b1',
@@ -474,9 +475,9 @@ async function testUniformPartnerSpacingOnGrid()
 
 async function testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity()
 {
-    const coreSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-editor-core.js'), 'utf8');
+    const coreSrc = geneographFiles.source('editor-core');
     const transferSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-tree-transfer.js'), 'utf8');
-    const controlsSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-controls.js'), 'utf8');
+    const controlsSrc = geneographFiles.source('controls');
     const reviewSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-tree-review-model.js'), 'utf8');
     const section = require('./source-section.cjs');
     const transferCore = transferSrc.slice(transferSrc.indexOf('let geneoBoardChooserDraft'), transferSrc.indexOf('async function geneoAddPeopleToBoard'));

@@ -1,12 +1,13 @@
 'use strict';
 
+const geneographFiles = require('./geneograph-files.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const section = require('./source-section.cjs');
 
 const runtimeSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-runtime.js'), 'utf8');
-const editorCoreSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-editor-core.js'), 'utf8');
+const editorCoreSrc = geneographFiles.source('editor-core');
 const pointerSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-pointer.js'), 'utf8');
 
 // 1. Same-frame zoom publication (button + wheel), zoom-out anchor preservation, and settle ordering.
@@ -300,7 +301,7 @@ assert.equal(geneoComputeEdgeExpansion(rightBoundExp.next,
 
 // 3. Idle bounds shrink-back, clamping-safe scroll compensation, Home content centering, and Focus target center.
 const editorViewSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-editor-view.js'), 'utf8');
-const controlsSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-controls.js'), 'utf8');
+const controlsSrc = geneographFiles.source('controls');
 
 new Function('assert', runtimeSrc + '\n'
     + section(editorCoreSrc, 'geneoContentBounds', 'geneoCurrentViewportCenter') + '\n'

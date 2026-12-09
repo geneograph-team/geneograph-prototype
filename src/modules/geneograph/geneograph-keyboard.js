@@ -1,0 +1,174 @@
+// Geneograph keyboard shortcuts.
+
+function ensureGeneographKeyboardBinding()
+{
+    if (geneoKeyboardBound) return; geneoKeyboardBound = true;
+    document.addEventListener('keydown', event =>
+    {
+        if (event.key === 'Shift')
+        {
+            geneoShiftPressed = true;
+        }
+        if ((event.key === 'Control' || event.key === 'Meta') && !event.repeat && state.activeModule === 'Geneograph'
+            && state.geneoView === 'board' && !modalBackdrop.classList.contains('open')
+            && !event.target.closest?.('input,textarea,select,[contenteditable="true"]'))
+        {
+            setGeneoCtrlSelectPressed(true);
+        }
+        if (state.activeModule !== 'Geneograph' || state.geneoView !== 'board' || modalBackdrop.classList.contains('open')) return;
+        if (event.key === 'Escape' && geneoImageCropRuntime)
+        {
+            event.preventDefault();
+            event.stopPropagation();
+            geneoFinishImageCrop(false);
+            return;
+        }
+        if (event.key === 'Enter' && geneoImageCropRuntime && !event.target.closest?.('button'))
+        {
+            event.preventDefault();
+            geneoFinishImageCrop(true);
+            return;
+        }
+        if (event.key === 'Escape' && event.target.closest?.('[data-geneo-connection-panel]'))
+        {
+            event.preventDefault();
+            geneoConnectionToolRuntime.panelOpen = false;
+            renderGeneographEditorPreserveScroll();
+            suppressSplitFocusAfterEscape(main.querySelector('[data-geneo-connection-main]'));
+            return;
+        }
+        const editable = event.target.closest('input,textarea,select,[contenteditable="true"]');
+        if (editable) return;
+        if (event.ctrlKey || event.metaKey)
+        {
+            const key = event.key.toLowerCase();
+            if (key === 'c' && selectedGeneographNodes().length)
+            {
+                event.preventDefault(); copyGeneographSelection(); return;
+            }
+            if (key === 'x' && selectedGeneographNodes().length)
+            {
+                event.preventDefault(); closeGeneographObjectContextMenu(); cutGeneographSelection(); return;
+            }
+            if (key === 'v' && geneoObjectClipboard?.boardId === selectedGeneographBoard()?.id)
+            {
+                event.preventDefault(); closeGeneographObjectContextMenu(); pasteGeneographObjects(); return;
+            }
+        }
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z')
+        {
+            event.preventDefault(); event.shiftKey ? redoGeneographChange() : undoGeneographChange(); return;
+        }
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y')
+        {
+            event.preventDefault(); redoGeneographChange(); return;
+        }
+        if (event.key === 'Escape' && cancelGeneographMarquee())
+        {
+            event.preventDefault();
+            refreshGeneographSelection('canvasSelection');
+            return;
+        }
+        if (event.key === 'Escape' && (state.geneoTool === 'pencil' || geneoPointerState?.kind === 'pencil'))
+        {
+            event.preventDefault();
+            cancelGeneographPencilStroke();
+            state.geneoTool = 'pan';
+            refreshGeneographToolChrome();
+            return;
+        }
+        if (event.key === 'Escape' && geneoPointerState?.kind === 'move-group')
+        {
+            event.preventDefault();
+            const drag = geneoPointerState;
+            if (typeof appPerf !== 'undefined') appPerf.geneoGestureEnd?.('canceled');
+            geneoPointerState = null;
+            const board = selectedGeneographBoard();
+            if (board) geneoReplaceBoardDiagram(board, JSON.parse(drag.beforeSnapshot));
+            if (!drag.deferredHistory)
+            {
+                geneoHistoryRuntime.undo.length = drag.undoLength;
+                geneoHistoryRuntime.redo = drag.redo;
+            }
+            geneoClearAlignmentGuides();
+            renderGeneographEditorPreserveScroll();
+            return;
+        }
+        if (
+            event.key === 'Escape'
+          && (
+              state.geneoTool === 'panel'
+            || state.geneoTool === 'sticky'
+            || state.geneoTool === 'text'
+            || state.geneoTool === 'shape'
+            || geneoPointerState?.kind
+              === 'draw-panel'
+            || geneoPointerState?.kind
+              === 'draw-shape'
+          )
+        )
+        {
+            event.preventDefault();
+
+            if (typeof appPerf !== 'undefined') appPerf.geneoGestureEnd?.('canceled');
+            geneoPointerState = null;
+            hideGeneographPanelDraftDom();
+
+            finishGeneographPlacementTool();
+
+            refreshGeneographToolChrome();
+            return;
+        }
+        if (event.key === 'Escape' && state.geneoConnectionDraft)
+        {
+            event.preventDefault(); cancelGeneographConnectionDraft(); refreshGeneographToolChrome(); return;
+        }
+        if (event.key === 'Escape' && geneoCanvasRuntime.connectionClick)
+        {
+            event.preventDefault(); clearGeneographConnectionClick(); return;
+        }
+        if (event.key === 'Delete' || event.key === 'Backspace')
+        {
+            if (Number.isInteger(state.selectedGeneoWaypointIndex))
+            {
+                const connection = selectedGeneographConnection(); if (connection?.route.waypoints[state.selectedGeneoWaypointIndex])
+                {
+                    geneoPushHistory(); connection.route.waypoints.splice(state.selectedGeneoWaypointIndex, 1); state.selectedGeneoWaypointIndex = null; touchGeneographBoard(); renderGeneographEditorPreserveScroll();
+                }
+            }
+            else deleteGeneographSelection(); return;
+        }
+        const selectedNodes = selectedGeneographNodes();
+        const selectedConnections = selectedGeneographConnections();
+        if ((!selectedNodes.length && !selectedConnections.length) || !['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(event.key)) return;
+        const moving = geneoGroupMoveSnapshot(selectedNodes);
+        const movingConnections = geneoConnectionMoveSnapshot(moving, selectedConnections);
+        if (!moving.length && !movingConnections.length) return;
+        event.preventDefault(); geneoPushHistory();
+        const requested = event.shiftKey ? 10 : 1;
+        const amount = selectedGeneographDiagram().canvas.snapToGrid ? GENEO_GRID_SIZE : requested;
+        const dx = event.key === 'ArrowLeft' ? -amount : event.key === 'ArrowRight' ? amount : 0;
+        const dy = event.key === 'ArrowUp' ? -amount : event.key === 'ArrowDown' ? amount : 0;
+        applyGeneographSelectionTranslation({ nodes: moving, connections: movingConnections }, dx, dy);
+        touchGeneographBoard(); renderGeneographEditorPreserveScroll();
+    });
+    document.addEventListener('keyup', event =>
+    {
+        if (event.key === 'Shift')
+        {
+            geneoShiftPressed = false;
+        }
+        if ((event.key === 'Control' || event.key === 'Meta') && !event.ctrlKey && !event.metaKey)
+            setGeneoCtrlSelectPressed(false);
+    });
+    document.addEventListener('focusin', event =>
+    {
+        if (event.target.closest?.('input,textarea,select,[contenteditable="true"]')
+            || modalBackdrop.contains(event.target)) setGeneoCtrlSelectPressed(false);
+    });
+    window.addEventListener('blur', () =>
+    {
+        geneoShiftPressed = false;
+        setGeneoCtrlSelectPressed(false);
+    });
+}
