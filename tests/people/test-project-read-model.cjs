@@ -183,7 +183,8 @@ assert.equal(photoReadVisits, 2000, 'mutation invalidation rebuilds once cleanly
 const albumDialogs = read('modules/albums/dialogs.js');
 vm.runInContext(albumDialogs.slice(albumDialogs.indexOf('function applyAlbumPickerMembership('),
     albumDialogs.indexOf('function openAddToAlbumModal('))
-    + '\n' + albumDialogs.slice(albumDialogs.indexOf('function removeSelectedFromCurrentAlbum(')), context);
+    + '\n' + albumDialogs.slice(albumDialogs.indexOf('function removePhotosFromAlbum('),
+        albumDialogs.indexOf('function openRemovePhotosFromAlbumConfirm(')), context);
 const beforeMembershipRevision = vm.runInContext('prototypeSessionEditRevision', context);
 assert.equal(context.applyAlbumPickerMembership('a', ['ph-0', 'ph-1'], new Map([['alb-19', true]])), true);
 assert.equal(context.getAlbumPhotoCount('alb-19'), 3);
@@ -195,15 +196,13 @@ assert.equal(vm.runInContext('prototypeSessionEditRevision', context), beforeMem
 assert.equal(context.applyAlbumPickerMembership('a', ['ph-0', 'ph-foreign'], new Map([['alb-19', false]])), false);
 assert.equal(context.applyAlbumPickerMembership('a', ['ph-0'], new Map([['alb-foreign', true]])), false);
 assert.equal(context.getAlbumPhotoCount('alb-19'), 3, 'invalid batch is atomic');
-context.state = { activeAlbumId: 'alb-19', selectedPhotoIds: ['ph-0', 'ph-1', 'ph-foreign'] };
-context.ensureSelectedAlbumPhoto = () => {};
-context.renderAlbums = () => {
-    assert.equal(context.getAlbumPhotoCount('alb-19'), 1, 'bulk removal invalidates before render');
-    assert.equal(context.getAlbumPreviewPhoto('alb-19')?.id, 'ph-999');
-};
-context.showToast = () => {};
-context.albumsText = key => key;
-context.removeSelectedFromCurrentAlbum();
+// One removal path for the photo menu, Inspector and selection bar (#642, #663): foreign and
+// stale IDs are ignored, other memberships stay, and one typed invalidation precedes reads.
+assert.equal(context.removePhotosFromAlbum('a', ['ph-0', 'ph-1', 'ph-foreign', 'ph-missing', 'ph-0'], 'alb-19'), 2);
+assert.equal(context.getAlbumPhotoCount('alb-19'), 1, 'removal invalidates album counts');
+assert.equal(context.getAlbumPreviewPhoto('alb-19')?.id, 'ph-999');
+assert.equal(context.removePhotosFromAlbum('a', ['ph-0'], 'alb-19'), 0, 'already removed photo is a no-op');
+assert.equal(context.removePhotosFromAlbum('a', ['ph-999'], 'alb-foreign'), 0, 'foreign album is refused');
 assert.equal(vm.runInContext('prototypeSessionEditRevision', context), beforeMembershipRevision + 2);
 assert.deepEqual(foreignPhoto.albumIds, ['alb-0', 'alb-foreign']);
 assert.equal(context.getAlbumSelectedPhotoMembership('alb-19', ['ph-0', 'ph-1']).existingCount, 0);

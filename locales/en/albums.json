@@ -198,9 +198,12 @@
   },
   "removeFromAlbum": {
     "title": "Remove from album?",
-    "question": "Remove this photo from “{{name}}”?",
-    "remains": "The photo will remain in All photos and in any other albums.",
-    "leavesView": "It will disappear from the current album after removal."
+    "question_one": "Remove {{count}} photo from “{{name}}”?",
+    "question_other": "Remove {{count}} photos from “{{name}}”?",
+    "remains_one": "The photo will remain in All photos, in any other albums and in its person links.",
+    "remains_other": "The photos will remain in All photos, in any other albums and in their person links.",
+    "leavesView_one": "It will disappear from the current album after removal.",
+    "leavesView_other": "They will disappear from the current album after removal."
   },
   "upload": {
     "close": "Close add photos dialog",

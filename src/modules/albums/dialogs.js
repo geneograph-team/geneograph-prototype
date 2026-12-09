@@ -933,56 +933,37 @@ function openAddToAlbumModal()
     refreshResults();
 }
 
-function removePhotoFromAlbum(
-    photoId,
-    albumId
-)
+// The one album-membership removal path (#642, #663). Only current-project photos still
+// in the album change; the photos, their other albums and their links stay. Returns the
+// number of photos removed.
+function removePhotosFromAlbum(projectId, photoIds, albumId)
 {
-    const photo = getPhoto(
-        photoId,
-        {
-            projectId: currentProjectId()
-        }
-    );
-
-    if (
-        !photo
-        || !(photo.albumIds || [])
-            .includes(albumId)
-    )
+    if (!projectId || !getProjectAlbums(projectId).some(album => album.id === albumId)) return 0;
+    const photos = [...new Set(photoIds)].map(id => getPhoto(id, { projectId }))
+        .filter(photo => photo?.projectId === projectId && (photo.albumIds || []).includes(albumId));
+    if (!photos.length) return 0;
+    const updatedAt = new Date().toISOString();
+    for (const photo of photos)
     {
-        return false;
+        photo.albumIds = photo.albumIds.filter(id => id !== albumId);
+        photo.updatedAt = updatedAt;
+        if (typeof recordProjectActivity === 'function')
+            recordProjectActivity({ projectId, category: 'photo', action: 'updated', module: 'Albums',
+                targetId: photo.id, targetType: 'photo', label: photo.title || photo.filename || 'Photo' });
     }
-
-    photo.albumIds =
-        photo.albumIds.filter(
-            id => id !== albumId
-        );
-
-    photo.updatedAt =
-        new Date().toISOString();
-    if (typeof recordProjectActivity === 'function')
-    {
-        recordProjectActivity({
-            projectId: photo.projectId,
-            category: 'photo',
-            action: 'updated',
-            module: 'Albums',
-            targetId: photo.id,
-            targetType: 'photo',
-            label: photo.title || photo.filename || 'Photo'
-        });
-    }
-    markPrototypeSessionEdited();
-
-    return true;
+    markPrototypeSessionEdited(projectId, ['media', 'albums'], { placeReferences: false });
+    return photos.length;
 }
 
-function openRemovePhotoFromAlbumConfirm(photoId, albumId)
+// One confirmation for removing one or many photos from an album. Cancel leaves records and
+// selection unchanged; confirm re-checks eligibility before removing.
+function openRemovePhotosFromAlbumConfirm(photoIds, albumId)
 {
-    const photo = getPhoto(photoId);
-    const album = getProjectAlbums().find(item => item.id === albumId);
-    if (!photo || !album) return;
+    const projectId = currentProjectId();
+    const album = getProjectAlbums(projectId).find(item => item.id === albumId);
+    const eligible = () => [...new Set(photoIds)].filter(id => (getPhoto(id, { projectId })?.albumIds || []).includes(albumId));
+    const count = eligible().length;
+    if (!album || !count) return;
     const name = albumDisplayField(album, 'name');
     const leavesCurrentView = state.albumsView === 'album' && state.activeAlbumId === album.id;
     openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="removePhotoAlbumTitle">
@@ -991,9 +972,9 @@ function openRemovePhotoFromAlbumConfirm(photoId, albumId)
             <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
           </div>
           <div class="modal-body">
-            <p>${escapeHtml(albumsText('removeFromAlbum.question', { name }))}</p>
-            <p>${escapeHtml(albumsText('removeFromAlbum.remains'))}</p>
-            ${leavesCurrentView ? `<p>${escapeHtml(albumsText('removeFromAlbum.leavesView'))}</p>` : ''}
+            <p>${escapeHtml(albumsText('removeFromAlbum.question', { name, count }))}</p>
+            <p>${escapeHtml(albumsText('removeFromAlbum.remains', { count }))}</p>
+            ${leavesCurrentView ? `<p>${escapeHtml(albumsText('removeFromAlbum.leavesView', { count }))}</p>` : ''}
           </div>
           <div class="modal-footer">
             <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
@@ -1003,32 +984,20 @@ function openRemovePhotoFromAlbumConfirm(photoId, albumId)
     modalBackdrop.querySelector('[data-confirm-photo-album-remove]')?.addEventListener('click', () =>
     {
         closeModal();
-        if (!removePhotoFromAlbum(photo.id, album.id)) return;
+        const ids = eligible();
+        const removed = removePhotosFromAlbum(projectId, ids, album.id);
+        if (!removed) return;
+        state.selectedPhotoIds = (state.selectedPhotoIds || []).filter(id => !ids.includes(id));
         ensureSelectedAlbumPhoto();
         renderAlbums();
-        showToast(albumsText('toasts.removedFromAlbum', { name }));
+        showToast(removed === 1 ? albumsText('toasts.removedFromAlbum', { name })
+            : albumsText('toasts.removedFromThisAlbum', { count: removed }));
     });
 }
 
 function removeSelectedFromCurrentAlbum()
 {
-    const ids = new Set(state.selectedPhotoIds || []);
-    const projectId = currentProjectId();
-    if (!projectId || !state.activeAlbumId || !ids.size
-        || !getProjectAlbums(projectId).some(album => album.id === state.activeAlbumId)) return;
-    const now = new Date().toISOString();
-    let changed = 0;
-    sampleData.media.forEach(photo =>
-    {
-        if (photo.projectId !== projectId || !ids.has(photo.id) || !(photo.albumIds || []).includes(state.activeAlbumId)) return;
-        photo.albumIds = photo.albumIds.filter(id => id !== state.activeAlbumId);
-        photo.updatedAt = now;
-        changed += 1;
-    });
-    if (changed) markPrototypeSessionEdited(projectId, ['media', 'albums'], { placeReferences: false });
-    state.selectedPhotoIds = [];
-    ensureSelectedAlbumPhoto();
-    renderAlbums();
-    showToast(albumsText('toasts.removedFromThisAlbum', { count: changed }));
+    openRemovePhotosFromAlbumConfirm(state.selectedPhotoIds || [], state.activeAlbumId);
 }
+
 

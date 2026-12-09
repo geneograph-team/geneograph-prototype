@@ -813,8 +813,8 @@ function bindAlbumsDetailSections(root)
                 'click',
                 () =>
                 {
-                    openRemovePhotoFromAlbumConfirm(
-                        state.selectedPhotoId,
+                    openRemovePhotosFromAlbumConfirm(
+                        [state.selectedPhotoId],
                         button.dataset.photoRemoveAlbum
                     );
                 }

@@ -1608,12 +1608,15 @@ function openAlbumPhotoMenu(
         return;
     }
 
+    const inCurrentAlbum = state.albumsView === 'album' && (photo.albumIds || []).includes(state.activeAlbumId);
+
     mountAlbumsActionMenu(
         anchor,
         `<button type="button" role="menuitem" data-photo-action="open">${escapeHtml(albumsText('photoMenu.open'))}</button>
         <button type="button" role="menuitem" data-photo-action="favorite">${escapeHtml(albumsText(photo.favorite ? 'card.removeFavourite' : 'card.markFavourite'))}</button>
         <button type="button" role="menuitem" data-photo-action="people">${escapeHtml(albumsText('lightbox.tagPeople'))}</button>
         <button type="button" role="menuitem" data-photo-action="album">${escapeHtml(albumsText('selection.addToAlbum'))}</button>
+        ${inCurrentAlbum ? `<button type="button" role="menuitem" data-photo-action="remove-album">${escapeHtml(albumsText('selection.removeFromAlbum'))}</button>` : ''}
         <button class="danger" type="button" role="menuitem" data-photo-action="delete">${escapeHtml(albumsText('photoMenu.delete'))}</button>`,
         'data-photo-action',
         action =>
@@ -1655,6 +1658,12 @@ function openAlbumPhotoMenu(
 
                 openAddToAlbumModal();
 
+                return;
+            }
+
+            if (action === 'remove-album')
+            {
+                openRemovePhotosFromAlbumConfirm([photo.id], state.activeAlbumId);
                 return;
             }
 
