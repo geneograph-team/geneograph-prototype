@@ -2669,8 +2669,8 @@ function renderArchiveItemActionsMarkup(itemMenu)
     if (file)
     {
         menu.innerHTML = [
+            menuItem('rename', 'details.editFile'),
             favoriteItem(file.favorite),
-            menuItem('rename', 'itemMenu.rename'),
             menuItem('move', 'actions.move'),
             menuItem('delete', 'actions.deletePermanently', 'danger')
         ].join('');

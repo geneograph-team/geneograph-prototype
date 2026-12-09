@@ -1617,6 +1617,7 @@ function openAlbumPhotoMenu(
     mountAlbumsActionMenu(
         anchor,
         `<button type="button" role="menuitem" data-photo-action="open">${escapeHtml(albumsText('photoMenu.open'))}</button>
+        <button type="button" role="menuitem" data-photo-action="edit">${escapeHtml(albumsText('detail.editPhoto'))}</button>
         <button type="button" role="menuitem" data-photo-action="favorite">${escapeHtml(albumsText(photo.favorite ? 'card.removeFavourite' : 'card.markFavourite'))}</button>
         <button type="button" role="menuitem" data-photo-action="people">${escapeHtml(albumsText('lightbox.tagPeople'))}</button>
         <button type="button" role="menuitem" data-photo-action="album">${escapeHtml(albumsText('selection.addToAlbum'))}</button>
@@ -1631,6 +1632,18 @@ function openAlbumPhotoMenu(
                     photo.id
                 );
 
+                return;
+            }
+
+            // Edit selects the photo first, as the Edit photo dialog edits the selected one.
+            if (action === 'edit')
+            {
+                if (state.selectedPhotoId !== photo.id)
+                {
+                    state.selectedPhotoId = photo.id;
+                    renderAlbumsPreserveViewport({ interaction: 'selection', reuseGrid: true });
+                }
+                openAlbumsPhotoEditModal({ returnFocus: anchor.isConnected ? anchor : null });
                 return;
             }
 
@@ -1763,12 +1776,19 @@ function openAlbumsInspectorMenu(
 
     mountAlbumsActionMenu(
         anchor,
-        `<button type="button" role="menuitem" data-albums-inspector-action="save-copy">${escapeHtml(albumsText('photoMenu.saveCopy'))}</button>
+        `<button type="button" role="menuitem" data-albums-inspector-action="edit">${escapeHtml(albumsText('detail.editPhoto'))}</button>
+        <button type="button" role="menuitem" data-albums-inspector-action="save-copy">${escapeHtml(albumsText('photoMenu.saveCopy'))}</button>
         <button type="button" role="menuitem" data-albums-inspector-action="album">${escapeHtml(albumsText('selection.addToAlbum'))}</button>
         <button class="danger" type="button" role="menuitem" data-albums-inspector-action="delete">${escapeHtml(albumsText('photoMenu.delete'))}</button>`,
         'data-albums-inspector-action',
         action =>
         {
+            if (action === 'edit')
+            {
+                openAlbumsPhotoEditModal({ returnFocus: anchor });
+                return;
+            }
+
             if (
                 action === 'save-copy'
             )
