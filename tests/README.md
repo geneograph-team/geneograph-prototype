@@ -33,7 +33,7 @@ node tests/places/test-unlinked-places.cjs
 node tests/search/test-shared-search-input.cjs
 ```
 
-Two guards cover the shared classic-script scope and the catalogs. `shared/test-global-load-contract.cjs` fails when a top-level name (function, class, `var`, `let` or `const`) is declared by two scripts in `src/index.html`, or twice in one. `shared/test-i18n-literal-keys.cjs` fails when a literal `i18nT('namespace:key')` in `src/` is missing from the English or Russian catalog; keys built at runtime are not checked.
+Two guards cover the shared classic-script scope and the catalogs. `shared/test-global-load-contract.cjs` fails when a top-level name (function, class, `var`, `let` or `const`) is declared by two scripts in `src/index.html`, or twice in one. `shared/test-i18n-literal-keys.cjs` fails when a literal key in `src/` is missing from any catalog language, whether it is passed to `i18nT('namespace:key')` or to a module helper such as `peopleText('editor.key')`; the helpers are found from their `i18nT` prefix. Keys built at runtime are caught by the missing-key warnings instead.
 
 Select the checks relevant to the change. A nonzero exit means failure. Maintained executable scripts use `test-*.cjs` or `check-*.cjs` names within domain directories; exclude ignored `tests/temp/` and non-executable helpers. Run each executable in its own Node process. For example, `family-tree/tree-cases.cjs` builds fresh synthetic topologies and `geneograph/source-section.cjs` extracts named production-source sections, failing explicitly if a section boundary is missing. Neither is a standalone test.
 
