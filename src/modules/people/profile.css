@@ -932,6 +932,19 @@
     margin: 0;
 }
 
+/* No immediate relatives: centre the message in the card body (#617). */
+.person-profile__top .profile-family-scroll:has(> .panel-muted) {
+    display: grid;
+    place-items: center;
+    text-align: center;
+}
+
+.person-profile__top .profile-family-scroll > .panel-muted {
+    max-width: 32ch;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
 /* Small Profile utilities */
 
 .profile-status-inline {
