@@ -29,7 +29,7 @@ Notes bulk selection is transient in `modules/notes/editor.js`, reconciled again
 | Project and feature views, editors, inspectors, styles | `src/modules/<feature>/` |
 | Cross-view media, relationships, date/place fields, pickers, controls | `src/shared/` (the former `shared-actions.js` is split by owner, in load order: `project-covers.js`, `project-navigation.js` (continuation, activation, module navigation), `project-actions.js` (rename, cover, delete dialogs), `anchored-menus.js` (menu positioning, dismiss lifecycle, mobile sheets), `project-create.js`, `modals.js`, `toasts.js`, `rich-text.js` (`escapeHtml` and Quill rich-text helpers) and `central-note-records.js`; `resource-picker*.js`, `entity-link-pickers.js`, `upload-staging.js`, `date-and-place-fields.js`, `genealogy-date-editor.js`, and `person-name-helpers.js` use `i18nT('shared:...')`) |
 | Sample records and load-time adapters | `src/seed/` |
-| Localization runtime and sample provenance; EN/RU catalogs | `src/localization/{i18n,sample-provenance}.js`; `locales/{en,ru}/*.json` |
+| Localization runtime, language configuration and sample provenance; catalogs | `src/localization/{i18n,sample-provenance}.js`; `locales/<code>/*.json` |
 | Photos, document samples, covers, UI artwork, board payload | `src/assets/{photos,documents,covers,ui,boards}/` |
 | Third-party browser libraries | `node_modules/` at the `package.json` pins, imported by `build/vendor-globals.js`, bundled with Rollup + `@rollup/plugin-terser` into `bin/vendor.bundle.js`, with copied runtime assets + `build/supplemental-notices/` indexed in `bin/THIRD-PARTY-NOTICES.txt` |
 

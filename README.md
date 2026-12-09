@@ -46,7 +46,7 @@ The Pages workflow runs `npm ci` and `npm run build`, writes the Git-derived bui
 - `src/index.html`: authoritative stylesheet and classic-script order.
 - `src/core/`: shell, state, configuration, validation, palette.
 - `src/modules/`: feature behavior and styles; `src/shared/`: reusable mechanisms and controls.
-- `src/seed/`, `src/localization/`, `locales/`, `src/assets/`: sample records, localization runtime/provenance, EN/RU JSON catalogs and media.
+- `src/seed/`, `src/localization/`, `locales/`, `src/assets/`: sample records, localization runtime/provenance, JSON catalogs for each configured language (EN, RU and a partial UK trial) and media.
 - `build/` and `rollup.config.js`: build inputs; `bin/` is generated output.
 
 For precise ownership, global dependencies, seed adapters and vendor/runtime boundaries, see the [source map](doc/source-map.md) and [code style](doc/code-style.md).
