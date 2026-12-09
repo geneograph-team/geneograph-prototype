@@ -648,6 +648,8 @@
 }
 
 .tree-settings-panel {
+    --tree-settings-panel-padding: var(--space-5);
+    padding: var(--tree-settings-panel-padding);
     min-width: 0;
     min-height: 0;
     overflow-y: auto;
@@ -763,7 +765,8 @@
 
 .tree-palette-column-headings {
     position: sticky;
-    top: 0;
+    /* Stick to the scroll edge, not below the panel padding, so no rows show above (#648). */
+    top: calc(-1 * var(--tree-settings-panel-padding));
     z-index: 2;
     background: var(--surface-card);
     color: var(--text-secondary);
@@ -1108,7 +1111,7 @@
     }
 
     .tree-settings-panel {
-        padding: var(--space-3);
+        --tree-settings-panel-padding: var(--space-3);
     }
 
     .tree-palette-row,
