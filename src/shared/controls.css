@@ -1782,3 +1782,9 @@
         display: none;
     }
 }
+
+/* Event participant names after a small people icon (#700), shared by every event row. */
+.event-participants { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; vertical-align: bottom; }
+.event-participants-icon { display: inline-grid; flex: none; place-items: center; line-height: 0; }
+.event-participants-icon svg { width: 14px; height: 14px; }
+.event-participants-names { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

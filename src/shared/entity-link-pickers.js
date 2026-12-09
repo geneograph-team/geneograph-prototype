@@ -2035,10 +2035,9 @@ function openEventLinkModal({
                         .relationship
                         ? `
                       <span class="notes-event-result-relationship">
-                        ${escapeHtml(
-                            presentation
-                                .relationship
-                        )}
+                        ${presentation.participants
+                            ? renderEventParticipants(presentation.relationship)
+                            : escapeHtml(presentation.relationship)}
                       </span>
                     `
                         : ''

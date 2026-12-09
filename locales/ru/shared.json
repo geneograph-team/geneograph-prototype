@@ -565,11 +565,11 @@
     "actionsLabel": "Действия с выбранными"
   },
   "eventParticipants": {
-    "with": "С {{names}}",
-    "withMore_one": "С {{name}} и ещё {{count}}",
-    "withMore_few": "С {{name}} и ещё {{count}}",
-    "withMore_many": "С {{name}} и ещё {{count}}",
-    "withMore_other": "С {{name}} и ещё {{count}}",
+    "iconLabel": "Другие участники события",
+    "more_one": "{{name}} и ещё {{count}}",
+    "more_few": "{{name}} и ещё {{count}}",
+    "more_many": "{{name}} и ещё {{count}}",
+    "more_other": "{{name}} и ещё {{count}}",
     "unnamed": "Без имени"
   }
 }

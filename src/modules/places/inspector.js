@@ -127,6 +127,7 @@ function placeInspectorEventPresentation(event, personId, resolvePerson = getPer
 {
     const relationship = eventParticipantLabel(event, personId, { resolvePerson, compact });
     return {
+        participants: Boolean(relationship),
         title: event?.type === 'childBirth' ? projectedEventTitleText(event.title || 'Birth of child')
             : event?.type === 'marriage' ? projectedEventTitleText(event.title || 'Marriage')
             : placeInspectorEventLabel(event),
@@ -301,9 +302,9 @@ function renderPlaceInspectorEventRows(
                             class="
                               places-inspector-event-relationship
                             ">
-                            ${escapeHtml(
-                                presentation.relationship
-                            )}
+                            ${presentation.participants
+                                ? renderEventParticipants(presentation.relationship)
+                                : escapeHtml(presentation.relationship)}
                           </span>
                         `
                             : ''

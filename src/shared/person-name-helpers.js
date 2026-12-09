@@ -361,9 +361,10 @@ function personEventPlaceDisplay(person, eventKey)
 
 // One participant wording for event rows (#700): the People/Tree timeline, the Add events picker,
 // Notes linked events and the Places inspector. Childbirth shows the child's name alone, since the
-// title already names the relationship; any other event lists the other participants as
-// "With ...". Missing, deleted and other-project people are skipped; callers keep their own
-// fallback text when no participant remains.
+// title already names the relationship; any other event lists the other participants. Rows show
+// the names after a small people icon with no prefix (founder decision, #700), because Russian
+// cannot inflect authored names after «С». Missing, deleted and other-project people are skipped;
+// callers keep their own fallback text when no participant remains.
 function eventParticipantPeople(event, personId, resolvePerson = getPerson)
 {
     const ids = [...(Array.isArray(event?.personIds) ? event.personIds : []),
@@ -386,8 +387,13 @@ function eventParticipantLabel(event, personId, { resolvePerson = getPerson, com
     const people = eventParticipantPeople(event, personId, resolvePerson);
     if (!people.length) return '';
     if (compact && people.length > 1)
-        return i18nT('shared:eventParticipants.withMore', { name: name(people[0]), count: people.length - 1 });
-    return i18nT('shared:eventParticipants.with', {
-        names: new Intl.ListFormat(i18nLanguage(), { type: 'conjunction' }).format(people.map(name))
-    });
+        return i18nT('shared:eventParticipants.more', { name: name(people[0]), count: people.length - 1 });
+    return new Intl.ListFormat(i18nLanguage(), { type: 'conjunction' }).format(people.map(name));
+}
+
+function renderEventParticipants(label)
+{
+    if (!label) return '';
+    const iconLabel = escapeHtml(i18nT('shared:eventParticipants.iconLabel'));
+    return `<span class="event-participants"><span class="event-participants-icon" role="img" aria-label="${iconLabel}" title="${iconLabel}">${icon.people}</span><span class="event-participants-names" data-user-content>${escapeHtml(label)}</span></span>`;
 }

@@ -1395,7 +1395,9 @@ function timelineEventDetail(event, personId)
 
     if (event.type === 'childBirth' || event.type === 'marriage' || event.type === 'relationship')
     {
-        return timelineDetailLines(eventParticipantLabel(event, personId) || event.description, datePlaceLines);
+        const participants = eventParticipantLabel(event, personId);
+        return [participants ? renderEventParticipants(participants) : timelineDetailLines(event.description),
+            timelineDetailLines(datePlaceLines)].filter(Boolean).join('<br>');
     }
 
     if (event.type === 'education')

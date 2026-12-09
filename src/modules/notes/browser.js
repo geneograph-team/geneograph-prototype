@@ -2382,7 +2382,8 @@ function eventRelationItemModel(
         ownerName,
         eventTitle,
         datePlaceLabel,
-        relationshipLabel
+        relationshipLabel,
+        participants: presentation.participants
     };
 }
 
@@ -2413,7 +2414,8 @@ function renderEventRelationItem({
         ownerName,
         eventTitle,
         datePlaceLabel,
-        relationshipLabel
+        relationshipLabel,
+        participants
     } = model;
 
     const content = `
@@ -2490,9 +2492,9 @@ function renderEventRelationItem({
                     notes-event-relationship
                   ">
 
-                  ${escapeHtml(
-                        relationshipLabel
-                    )}
+                  ${participants
+                        ? renderEventParticipants(relationshipLabel)
+                        : escapeHtml(relationshipLabel)}
                 </span>
               `
                     : ''
