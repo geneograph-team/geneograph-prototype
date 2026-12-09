@@ -319,10 +319,10 @@ After the independent #309 workflow review, which recorded the founder's decisio
 
 The workflow review added four issues under #701:
 
-- Deploy on translation catalog changes. The deploy `paths` filter omits `locales/**`. This is a CI change and needs separate founder approval.
-- Read-only PR validation. This is a CI change, depends on #702 and needs separate founder approval.
-- Strengthen the load-order and catalog guards: duplicate top-level declarations across classic scripts (none found on `default` today) and literal `i18nT` keys missing from the catalogs.
-- Align the Git branching policy with the repository settings. This needs a founder decision first.
+- #714 Deploy on translation catalog changes. The deploy `paths` filter omits `locales/**`. This is a CI change and needs separate founder approval.
+- #715 Read-only PR validation. This is a CI change, depends on #702 and needs separate founder approval.
+- #716 Strengthen the load-order and catalog guards: duplicate top-level declarations across classic scripts (none found on `default` today) and literal `i18nT` keys missing from the catalogs.
+- #717 Align the Git branching policy with the repository settings. This needs a founder decision first.
 
 Issue 1 (#702) reverses #549's "no custom runner" decision, so it needs explicit approval. Removing the stress fixture remains the founder's decision and has no issue.
 
