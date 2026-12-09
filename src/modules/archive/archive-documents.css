@@ -92,6 +92,10 @@
     z-index: 1;
 }
 
+/* Sticky headings stop below the scroll container's padding, so rows would show in the
+   padding band above them; pin them to the visible top edge instead (#722). */
+.archive-document-body > .archive-document-table th { top: calc(-1 * var(--space-6)); }
+
 .archive-document-article {
     line-height: 1.6;
     overflow-wrap: anywhere;
@@ -174,8 +178,6 @@
     outline-offset: 2px;
 }
 
-.archive-document-import-results p { margin: 10px 0; overflow-wrap: anywhere; }
-
 @media (max-width: 540px) {
     .archive-document-modal,
     .archive-document-import {
@@ -188,7 +190,6 @@
 
     .archive-document-import .modal-body { flex: 1 1 auto; }
     .archive-document-import-notice { flex-basis: 100%; margin-right: 0; }
-    .archive-document-import-results p.archive-document-import-row { align-items: flex-start; flex-direction: column; gap: 3px; }
 
     .archive-document-import .modal-footer {
         padding-bottom: max(16px, env(safe-area-inset-bottom));
