@@ -490,10 +490,6 @@ function archiveSetConnection(
             entityId
         );
 
-    const eventPeople = entityType === 'event' && shouldLink
-        ? archiveEventEvidencePeople(record, file?.projectId)
-        : null;
-
     if (
         !file
         || (
@@ -506,7 +502,6 @@ function archiveSetConnection(
           && record.projectId
             !== file.projectId
         )
-        || (entityType === 'event' && shouldLink && !eventPeople)
     )
     {
         return false;
@@ -566,14 +561,6 @@ function archiveSetConnection(
             file.personRegions = regions;
         }
 
-        if (entityType === 'event' && shouldLink && eventPeople)
-        {
-            file.linkedPersonIds = [...new Set([
-                ...(file.linkedPersonIds || []),
-                ...eventPeople.map(person => person.id)
-            ])];
-        }
-
 
         if (entityType === 'note')
         {
@@ -605,6 +592,15 @@ function archiveSetConnection(
         : !savedIds.includes(
             entityId
         );
+}
+
+// Linking an event to a file or source also links the person it was chosen for,
+// never every participant of the event.
+function eventLinkWrites(ownerType, ownerId, { eventId, personIds = [] })
+{
+    return [eventId, ...personIds].map((entityId, index) => ({
+        ownerType, ownerId, entityType: index ? 'person' : 'event', entityId, shouldLink: true
+    }));
 }
 
 function archiveSetConnectionsAtomically(writes = [], changes = null)

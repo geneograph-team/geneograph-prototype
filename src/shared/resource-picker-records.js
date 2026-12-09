@@ -253,7 +253,13 @@ function rpOpenSourcePicker(options = {})
                 if (draftMode) return options.onDraftSave(ids, context);
                 const next = rpRecordApplyChanges(existing(), ids, context);
                 const saved = setSourceIdsForTarget(options.targetType, options.targetId, next, { projectId });
-                return Array.isArray(saved) && saved.length === next.length && next.every(id => saved.includes(id));
+                if (!Array.isArray(saved) || saved.length !== next.length || !next.every(id => saved.includes(id))) return false;
+                // A source added to an event is also linked to the person it was added for.
+                const added = context.changes?.addedIds || [];
+                if (!options.linkedPersonId || !added.length) return true;
+                const personIds = sourceIdsForTarget('person', options.linkedPersonId, projectId);
+                return Array.isArray(setSourceIdsForTarget('person', options.linkedPersonId,
+                    archiveUniqueIds([...personIds, ...added]), { projectId }));
             });
         },
         afterCommit: (ids, result, session) =>

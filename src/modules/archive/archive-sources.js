@@ -575,19 +575,6 @@ function openArchiveSourcesForTarget({
     render();
 }
 
-function archiveEventEvidencePeople(event, projectId)
-{
-    if (!event || event.projectId !== projectId || !Array.isArray(event.personIds))
-    {
-        return null;
-    }
-
-    const people = [...new Set(event.personIds)].map(personId => getPerson(personId));
-    return people.every(person => person && person.projectId === projectId)
-        ? people
-        : null;
-}
-
 function sourceLinkMutationDomains(targetType)
 {
     const targetDomain = { file: 'archive', photo: 'media', person: 'people',
@@ -626,15 +613,6 @@ function setSourceIdsForTarget(
         archiveUniqueIds(
             nextSourceIds
         );
-
-    const eventPeople = targetType === 'event'
-        ? archiveEventEvidencePeople(target, targetProjectId)
-        : null;
-
-    if (targetType === 'event' && !eventPeople)
-    {
-        return null;
-    }
 
     const sources =
         normalizedSourceIds.map(
@@ -707,8 +685,6 @@ function setSourceIdsForTarget(
             )
         );
 
-    const newlyLinkedSourceIds = normalizedSourceIds.filter(sourceId => !retainedIds.has(sourceId));
-
     normalizedSourceIds.forEach(
         sourceId =>
         {
@@ -736,23 +712,6 @@ function setSourceIdsForTarget(
             });
         }
     );
-
-    if (eventPeople)
-    {
-        newlyLinkedSourceIds.forEach(sourceId => eventPeople.forEach(person =>
-        {
-            if (!sourceIdsForTarget('person', person.id, targetProjectId).includes(sourceId))
-            {
-                sampleData.sourceLinks.push({
-                    id: createRuntimeId('source-link'),
-                    projectId: targetProjectId,
-                    sourceId,
-                    targetType: 'person',
-                    targetId: person.id
-                });
-            }
-        }));
-    }
 
     const now =
         new Date().toISOString();

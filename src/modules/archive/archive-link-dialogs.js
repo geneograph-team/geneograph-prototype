@@ -794,111 +794,24 @@ function openArchiveSourceEventsModal(
           'this source',
 
         onSave:
-          selectedEventIds =>
+          selections =>
           {
-              const currentSource =
-                  archiveSourceById(
-                      source.id,
-                      projectId
-                  );
-
-              if (!currentSource)
+              if (!archiveSourceById(source.id, projectId))
               {
                   showToast(archiveText('toasts.sourceUnavailable'));
-
                   return false;
               }
 
-              const currentEventIds =
-                  new Set(
-                      sourceTargetIds(
-                          currentSource.id,
-                          'event',
-                          projectId
-                      )
-                  );
-
-              /*
-              openEventLinkModal is additive:
-              previously linked Events are disabled,
-              and selectedEventIds contains new choices.
-            */
-              const eventIdsToAdd =
-                  archiveUniqueIds(
-                      selectedEventIds
-                  ).filter(eventId =>
-                      !currentEventIds.has(
-                          eventId
-                      )
-                  );
-
-              const writes =
-                  eventIdsToAdd.map(
-                      eventId => ({
-                          ownerType:
-                    'source',
-
-                          ownerId:
-                    currentSource.id,
-
-                          entityType:
-                    'event',
-
-                          entityId:
-                    eventId,
-
-                          shouldLink:
-                    true
-                      })
-                  );
-
-              const committed =
-                  archiveSetConnectionsAtomically(
-                      writes
-                  );
-
-              if (!committed.ok)
+              // Already linked events are disabled in the modal, so every selection is new.
+              const committed = archiveSetConnectionsAtomically(
+                  selections.flatMap(selection => eventLinkWrites('source', source.id, selection)));
+              const savedEventIds = new Set(sourceTargetIds(source.id, 'event', projectId));
+              if (!committed.ok || !selections.every(({ eventId }) => savedEventIds.has(eventId)))
               {
                   showToast(archiveText('toasts.noEventsLinked'));
-
                   return false;
               }
-
-              /*
-              Verify the canonical sourceLinks data,
-              including the unlikely case where the
-              Source changed while the modal was open.
-            */
-              const savedEventIds =
-                  new Set(
-                      sourceTargetIds(
-                          currentSource.id,
-                          'event',
-                          projectId
-                      )
-                  );
-
-              const savedCorrectly =
-                  selectedEventIds.every(
-                      eventId =>
-                          savedEventIds.has(
-                              eventId
-                          )
-                  );
-
-              if (!savedCorrectly)
-              {
-                  showToast(archiveText('toasts.noEventsLinked'));
-
-                  return false;
-              }
-
-              return {
-                  ...committed,
-
-                  addedLinkCount:
-                eventIdsToAdd.length
-              };
+              return committed;
           },
 
         afterSave:

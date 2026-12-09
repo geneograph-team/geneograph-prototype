@@ -1529,7 +1529,7 @@ function renderTimelineItem(
             <div id="${panelId}" class="timeline-evidence" ${expanded ? '' : 'hidden'}>
               <div class="timeline-evidence-heading"><strong>${escapeHtml(i18nT('tree:inspector.evidenceFiles'))}</strong><button type="button" class="panel-action" data-event-add-file="${escapeHtml(event.id)}" data-event-project="${escapeHtml(event.projectId)}" data-event-person="${escapeHtml(personId)}">${icon.plus} ${escapeHtml(peopleText('relationships.addFile'))}</button></div>
               ${files.length ? files.map(file => `<div class="timeline-evidence-row"><span class="timeline-evidence-file-icon" aria-hidden="true">${icon.file}</span>${archiveCanViewFile(file) ? `<button type="button" class="text-action timeline-evidence-name" data-user-content data-event-open-file="${escapeHtml(file.id)}" title="${escapeHtml(file.name)}" aria-label="${escapeHtml(file.name)}">${escapeHtml(file.name)}</button>` : `<span class="timeline-evidence-name" data-user-content tabindex="0" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</span>`}<button type="button" class="relation-action-button" data-event-unlink-file="${escapeHtml(file.id)}" data-event-id="${escapeHtml(event.id)}" aria-label="${escapeHtml(peopleText('relationships.unlinkNamed', { name: file.name }))}" title="${escapeHtml(i18nT('tree:inspector.unlinkFile'))}">${icon.close}</button></div>`).join('') : `<span class="timeline-evidence-empty">${escapeHtml(i18nT('tree:inspector.noFilesLinked'))}</span>`}
-              <div class="timeline-evidence-heading"><strong>${escapeHtml(i18nT('tree:inspector.citations'))}</strong><button type="button" class="panel-action" data-event-manage-sources="${escapeHtml(event.id)}" data-event-source-project="${escapeHtml(event.projectId)}">${icon.plus} ${escapeHtml(i18nT('tree:inspector.addSource'))}</button></div>
+              <div class="timeline-evidence-heading"><strong>${escapeHtml(i18nT('tree:inspector.citations'))}</strong><button type="button" class="panel-action" data-event-manage-sources="${escapeHtml(event.id)}" data-event-source-project="${escapeHtml(event.projectId)}" data-event-person="${escapeHtml(personId)}">${icon.plus} ${escapeHtml(i18nT('tree:inspector.addSource'))}</button></div>
               ${sources.length ? sources.map(source => `<div class="timeline-evidence-row"><span class="timeline-evidence-file-icon" aria-hidden="true">${icon.archive}</span><span class="timeline-evidence-name" data-user-content tabindex="0" title="${escapeHtml(archiveSourceDisplayTitle(source))}">${escapeHtml(archiveSourceDisplayTitle(source))}</span><button type="button" class="relation-action-button" data-event-unlink-source="${escapeHtml(source.id)}" data-event-id="${escapeHtml(event.id)}" data-event-project="${escapeHtml(event.projectId)}" aria-label="${escapeHtml(peopleText('relationships.unlinkNamed', { name: archiveSourceDisplayTitle(source) }))}" title="${escapeHtml(i18nT('tree:inspector.unlinkSource'))}">${icon.close}</button></div>`).join('') : `<span class="timeline-evidence-empty">${escapeHtml(i18nT('tree:inspector.noCitationsLinked'))}</span>`}
             </div>
         </div>
@@ -1573,7 +1573,9 @@ function bindTimelineSourceControls(
             openConnectedFilesModal({ projectId, title: 'Add evidence file',
                 subtitle: i18nT('tree:inspector.connectFilesToEvent', { event: timelineEventTitle(event, button.dataset.eventPerson) || peopleText('profile.event') }),
                 existingFileIds: timelineEvidenceFiles(event).map(file => file.id),
-                onSave: (ids, context) => archiveSetConnectionsAtomically(context.changes.decisions.map(({ id, linked }) => ({ ownerType: 'file', ownerId: id, entityType: 'event', entityId: eventId, shouldLink: linked }))),
+                onSave: (ids, context) => archiveSetConnectionsAtomically(context.changes.decisions.flatMap(({ id, linked }) => linked
+                    ? eventLinkWrites('file', id, { eventId, personIds: [button.dataset.eventPerson] })
+                    : [{ ownerType: 'file', ownerId: id, entityType: 'event', entityId: eventId, shouldLink: false }])),
                 afterSave } );
         }));
     root?.querySelectorAll('[data-event-open-file]').forEach(button =>
@@ -1627,6 +1629,9 @@ function bindTimelineSourceControls(
 
                         targetId:
                   event.id,
+
+                        linkedPersonId:
+                  button.dataset.eventPerson,
 
                         projectId,
 

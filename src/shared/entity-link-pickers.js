@@ -1500,10 +1500,11 @@ function openEventLinkModal({
 
     /*
         Only newly selected Events are stored
-        here. Existing links stay disabled.
+        here, each with the people it was chosen
+        for. Existing links stay disabled.
       */
     const selectedIds =
-        new Set();
+        new Map();
 
     let query = '';
     let activePersonId = '';
@@ -1969,9 +1970,7 @@ function openEventLinkModal({
                 );
 
             const selected =
-                selectedIds.has(
-                    event.id
-                );
+                Boolean(selectedIds.get(event.id)?.has(person.id));
 
             const targetText = elpSharedLabel(alreadyLinkedTarget, 'shared:linkModals.targets.thisItem');
             const eventTitleText = presentation.title;
@@ -2061,6 +2060,7 @@ function openEventLinkModal({
                         event.id
                     )}"
                   data-notes-event-choice
+                  data-notes-event-choice-person="${escapeHtml(person.id)}"
                   aria-label="${escapeHtml(
                         ariaLabel
                     )}"
@@ -2525,14 +2525,12 @@ function openEventLinkModal({
                 )
             ].indexOf(input);
 
-            if (input.checked)
-            {
-                selectedIds.add(eventId);
-            }
-            else
-            {
-                selectedIds.delete(eventId);
-            }
+            const personIds = new Set(selectedIds.get(eventId));
+            const personId = input.dataset.notesEventChoicePerson;
+            if (input.checked) personIds.add(personId);
+            else personIds.delete(personId);
+            if (personIds.size) selectedIds.set(eventId, personIds);
+            else selectedIds.delete(eventId);
 
             refresh();
 
@@ -2631,14 +2629,12 @@ function openEventLinkModal({
                 {
                     return;
                 }
-                const nextIds =
-                    [
-                        ...selectedIds
-                    ];
+                const selections = [...selectedIds]
+                    .map(([eventId, personIds]) => ({ eventId, personIds: [...personIds] }));
 
                 const saved =
                     onSave(
-                        nextIds
+                        selections
                     );
 
                 if (
@@ -2651,7 +2647,7 @@ function openEventLinkModal({
                 closeModal();
                 afterSave();
 
-                const message = rpLinkedCountMessage('events', nextIds.length);
+                const message = rpLinkedCountMessage('events', selections.length);
                 if (message) showToast(message);
             }
         }
@@ -2725,7 +2721,7 @@ function openNotesEventsModal()
           'this note',
 
         onSave:
-          selectedEventIds =>
+          selections =>
           {
               const currentNote =
                   getNote(
@@ -2748,25 +2744,12 @@ function openNotesEventsModal()
                   return false;
               }
 
-              const nextEventIds =
-                  archiveUniqueIds([
-                      ...(
-                          currentNote.linkedEventIds
-                  || []
-                      ),
-
-                      ...selectedEventIds
-                  ]);
-
-              setNoteEntityLinks(
-                  currentNote.id,
-                  'event',
-                  nextEventIds,
-                  {
-                      projectId:
-                  currentNote.projectId
-                  }
-              );
+              // As with files and sources, each event also links the person it was chosen for.
+              const options = { projectId: currentNote.projectId };
+              setNoteEntityLinks(currentNote.id, 'event', archiveUniqueIds([
+                  ...(currentNote.linkedEventIds || []), ...selections.map(item => item.eventId)]), options);
+              setNoteEntityLinks(currentNote.id, 'person', archiveUniqueIds([
+                  ...(currentNote.linkedPersonIds || []), ...selections.flatMap(item => item.personIds)]), options);
 
               return true;
           },
@@ -2868,58 +2851,20 @@ function openArchiveFilesEventsModal(
               : 'all selected files',
 
         onSave:
-          selectedEventIds =>
+          selections =>
           {
-              if (singleFile)
+              if (singleFile && !archiveFileById(singleFile.id))
               {
-                  const currentFile =
-                      archiveFileById(
-                          singleFile.id
-                      );
-
-                  if (!currentFile)
-                  {
-                      showToast(
-                          i18nT('shared:linkModals.fileUnavailable')
-                      );
-
-                      return false;
-                  }
-
-                  return setArchiveFileConnectionIds(
-                      currentFile.id,
-                      'event',
-                      [
-                          ...(
-                              currentFile.linkedEventIds
-                    || []
-                          ),
-
-                          ...selectedEventIds
-                      ]
-                  );
-              }
-              const result =
-                  archiveCommitFileConnections({
-                      fileIds:
-                  ids,
-
-                      entityType:
-                  'event',
-
-                      recordIds:
-                  selectedEventIds
-                  });
-
-              if (!result.ok)
-              {
-                  showToast(
-                      i18nT('shared:linkModals.noEventsLinked')
-                  );
-
+                  showToast(i18nT('shared:linkModals.fileUnavailable'));
                   return false;
               }
-
+              const result = archiveSetConnectionsAtomically(ids.flatMap(fileId =>
+                  selections.flatMap(selection => eventLinkWrites('file', fileId, selection))));
+              if (!result.ok)
+              {
+                  showToast(i18nT('shared:linkModals.noEventsLinked'));
+                  return false;
+              }
               return result;
           },
 
