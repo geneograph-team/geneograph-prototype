@@ -43,11 +43,11 @@
 .membership-picker .album-picker-result { min-height:72px; grid-template-columns:48px minmax(0,1fr) 20px; gap:12px; padding:12px 8px; }
 .membership-picker .album-picker-cover { width:48px; height:48px; }
 .membership-picker .album-picker-cover svg { width:24px; height:24px; }
-/* One native selection checkbox style for album, file and note pickers. */
+/* One native selection checkbox style for album membership and every list resource picker
+   (the photo grid uses its own overlay mark, not a checkbox). */
 :is(
     .membership-picker .album-picker-result input[type="checkbox"],
-    .resource-picker:is([data-resource-picker="files"], [data-resource-picker="notes"])
-        .rp-record-select > input[type="checkbox"]
+    .resource-picker .rp-record-select > input[type="checkbox"]
 ) {
     appearance: auto;
     flex: 0 0 18px;
@@ -63,11 +63,10 @@
     cursor: pointer;
 }
 
-/* Preserve the existing disabled behavior across the three pickers. */
+/* Preserve the existing disabled behavior across these pickers. */
 :is(
     .membership-picker .album-picker-result input[type="checkbox"],
-    .resource-picker:is([data-resource-picker="files"], [data-resource-picker="notes"])
-        .rp-record-select > input[type="checkbox"]
+    .resource-picker .rp-record-select > input[type="checkbox"]
 ):disabled {
     cursor: default;
 }
@@ -400,7 +399,7 @@
 .rp-uploaded-marker { color:var(--brand-green-400); font-size:11px; font-weight:600; flex:none; }
 .rp-uploaded-heading { font-size:14px; margin:0 0 12px; }
 .rp-uploaded-group { flex:none; padding-bottom:24px; margin-bottom:24px; border-bottom:1px solid var(--border-default); }
-.rp-note-preview,.rp-source-preview { width:100%; max-width:72ch; margin:0; padding:12px 0 24px; }
+.rp-note-preview,.rp-source-preview { width:100%; min-width:0; margin:0; padding:12px 0 24px; }
 .rp-note-preview>h3,.rp-source-preview h3 { margin:0 0 20px; font-size:18px; line-height:1.4; }
 .rp-note-prose { font-size:14px; line-height:1.65; overflow-wrap:anywhere; }
 .rp-note-prose p { margin:0 0 12px; }

@@ -203,6 +203,7 @@ function rpEnhanceSortControl(root, selector)
     };
     sortSelect.addEventListener('change', updateLabel);
     updateLabel();
+    sortTrigger.updateLabel = updateLabel;
     sortTrigger.addEventListener('click', () =>
     {
         if (sortTrigger.getAttribute('aria-expanded') === 'true') { closeMenu(); return; }
@@ -617,8 +618,7 @@ function openResourcePicker(adapter, options = {})
         const sortField = root.querySelector('[data-rp-sort]');
         sortField.querySelector('[value="relevance"]').hidden = !session.query.trim();
         sortField.value = session.sort;
-        sortTrigger.textContent = sortField.selectedOptions[0]?.textContent || '';
-        sortTrigger.setAttribute('aria-label', `${i18nT('shared:picker.sort')}: ${sortTrigger.textContent}`);
+        sortTrigger.updateLabel();
         const allScopes = scopes();
         const currentScope = allScopes.find(scope => scope.id === session.scopeId) || allScopes[0];
         const ancestors = [];

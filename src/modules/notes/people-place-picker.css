@@ -150,11 +150,6 @@
     font-size: 13px;
 }
 
-.notes-people-modal:not(.archive-person-area-modal) .photo-people-result input {
-    width: 20px;
-    height: 20px;
-}
-
 .notes-people-modal:not(.archive-person-area-modal) .photo-people-selected-remove {
     width: 22px;
     height: 22px;
@@ -599,14 +594,13 @@
 
 .notes-event-result:focus-within {
     outline:
-        2px solid var(--blue);
+        2px solid var(--brand-green-500);
 
     outline-offset: -2px;
 }
 
 .notes-event-result.is-selected {
-    background:
-        color-mix(in srgb, var(--gg-primary) 9%, transparent);
+    background: var(--surface-selected-row);
 }
 
 .notes-event-result.is-complete {
@@ -693,7 +687,7 @@
     margin: 0;
 
     accent-color:
-        var(--blue);
+        var(--brand-green-500);
 
     cursor: pointer;
 }
