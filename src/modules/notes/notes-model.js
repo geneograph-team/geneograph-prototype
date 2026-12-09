@@ -1412,6 +1412,9 @@ function noteExcerpt(
 }
 
 // Excerpt span: authored text is protected; an empty note shows the localized placeholder.
+// Enough text for two full lines on a wide note row; CSS clamps it to two lines (#732).
+const NOTES_ROW_EXCERPT_LENGTH = 400;
+
 function noteExcerptMarkup(note, maxLength, className)
 {
     const excerpt = noteExcerpt(note, maxLength);

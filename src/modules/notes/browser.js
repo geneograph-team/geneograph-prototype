@@ -1543,7 +1543,7 @@ function renderNoteListRow(
                 )}
             </span>
 
-            ${noteExcerptMarkup(note, 180, 'notes-row-excerpt')}
+            ${noteExcerptMarkup(note, NOTES_ROW_EXCERPT_LENGTH, 'notes-row-excerpt')}
 
             <span class="notes-row-footer">
               <span class="notes-row-collections">

@@ -412,7 +412,6 @@
 
 .notes-row-excerpt {
     min-width: 0;
-    max-width: 88ch;
     overflow: hidden;
     display: -webkit-box;
     color:
@@ -2627,8 +2626,6 @@
     }
 
     .notes-row-excerpt {
-        max-width: none;
-
         -webkit-line-clamp: 1;
         line-clamp: 1;
     }
