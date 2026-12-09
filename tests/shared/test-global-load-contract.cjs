@@ -81,4 +81,51 @@ assert.throws(
     'Expected duplicate top-level const binding to throw SyntaxError'
 );
 
-console.log(`Global load contract OK: ${cssHrefs.length} stylesheets, ${scriptSrcs.length} scripts (${classicSources.length} shared classic scripts checked).`);
+// 4. Every top-level name has one owner across all local scripts (#716). The
+// combined compile above misses repeated function declarations and var/function
+// pairs, which the browser accepts silently: the later script wins.
+const { parseAst } = require('rollup/parseAst');
+
+function patternNames(pattern, out = [])
+{
+    if (!pattern) return out;
+    if (pattern.type === 'Identifier') out.push(pattern.name);
+    else if (pattern.type === 'ObjectPattern')
+        pattern.properties.forEach(property => patternNames(property.type === 'RestElement' ? property.argument : property.value, out));
+    else if (pattern.type === 'ArrayPattern') pattern.elements.forEach(element => patternNames(element, out));
+    else if (pattern.type === 'AssignmentPattern') patternNames(pattern.left, out);
+    else if (pattern.type === 'RestElement') patternNames(pattern.argument, out);
+    return out;
+}
+
+function topLevelNames(code)
+{
+    return parseAst(code).body.flatMap(node =>
+        node.type === 'VariableDeclaration' ? node.declarations.flatMap(declaration => patternNames(declaration.id))
+            : ['FunctionDeclaration', 'ClassDeclaration'].includes(node.type) && node.id ? [node.id.name] : []);
+}
+
+function duplicateDeclarations(scripts)
+{
+    const owners = new Map();
+    const duplicates = [];
+    for (const [src, code] of scripts)
+        for (const name of topLevelNames(code))
+        {
+            if (owners.has(name)) duplicates.push(`${name} (${owners.get(name)} and ${src})`);
+            else owners.set(name, src);
+        }
+    return { owners, duplicates };
+}
+
+const localScripts = scriptSrcs.filter(src => !GENERATED_ASSETS.has(src))
+    .map(src => [src, fs.readFileSync(path.join(srcRoot, src), 'utf8')]);
+const declarations = duplicateDeclarations(localScripts);
+assert.deepEqual(declarations.duplicates, [], 'Top-level names declared by more than one script or twice in one script');
+assert.deepEqual(
+    duplicateDeclarations([['a.js', 'function shared() {}\nvar { kept, other: [alias] } = {};'], ['b.js', 'function shared() {}\nvar alias;']]).duplicates,
+    ['shared (a.js and b.js)', 'alias (a.js and b.js)'],
+    'Expected repeated function and var declarations to be reported'
+);
+
+console.log(`Global load contract OK: ${cssHrefs.length} stylesheets, ${scriptSrcs.length} scripts (${classicSources.length} shared classic scripts checked, ${declarations.owners.size} top-level names with one owner each).`);
