@@ -647,7 +647,7 @@ function createActivityTestContext(language = 'en')
         'shared/relationships', 'modules/family-tree/relationships', 'shared/tree-seed-model',
         'modules/people/person-form-fields', 'modules/people/person-editor', 'modules/people/relationship-editor',
         'modules/archive/archive-sources', 'core/validation', 'modules/archive/archive-documents',
-        'shared/project-activity', 'modules/projects/gedcom-import'
+        'shared/project-activity', ...require('./gedcom-files.cjs').files
     ])
     {
         const filename = path.join(__dirname, '../../src', file + '.js');

@@ -27,7 +27,7 @@ for (const file of [
     'core/project-read-model', 'shared/relationships', 'shared/project-read-providers', 'modules/family-tree/relationships', 'shared/tree-seed-model',
     'modules/people/person-form-fields', 'modules/people/person-editor', 'modules/people/relationship-editor',
     'modules/archive/archive-sources', 'modules/people/directory', 'core/validation', 'modules/archive/archive-documents',
-    'modules/projects/gedcom-import', 'seed/family-tree-stress-data', 'seed/family-tree-stress-test',
+    ...require('../projects/gedcom-files.cjs').files, 'seed/family-tree-stress-data', 'seed/family-tree-stress-test',
     'modules/albums/photo-layout-and-crop', 'modules/albums/person-photo',
     'modules/geneograph/geneograph-runtime', 'modules/geneograph/geneograph-shadow',
     'modules/geneograph/geneograph-model', 'modules/geneograph/geneograph-editor-core',

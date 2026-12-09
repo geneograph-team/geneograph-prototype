@@ -2,7 +2,7 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Unresolved findings:** 50 - 1 critical, 12 major, 17 minor, 20 nits (2 open, 47 fixed-pending-verification, 1 deferred). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Unresolved findings:** 50 - 1 critical, 12 major, 17 minor, 20 nits (49 fixed-pending-verification, 1 deferred). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
 **Localization close-out (2026-12-08, #691).** The localization migration is done (#667–#678) and the legacy engine is retired (#680). CR-017, CR-039, CR-040 and CR-045–CR-054 carry a close-out note; their status stays fixed-pending-verification until independent re-review. Index locations that pointed at the removed `runtime.js` now point at the current owners. Open and pending findings outside localization are tracked in the #309 sub-issues #692–#698.
 
@@ -26,13 +26,13 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-010 | Minor | Security/maintainability | fixed-pending-verification | `src/shared/shared-actions.js:2998`, `doc/code-style.md` | 223 raw `innerHTML` sinks rely on convention-only escaping |
 | CR-011 | Nit | Diagnostics | fixed-pending-verification | `src/modules/geneograph/geneograph-pickers.js:3169` | Bare `console.error(error)` without module context |
 | CR-012 | Minor | Documentation links | fixed-pending-verification | `doc/project-data-contract.md:18` | Link targets a requirement anchor renamed to include burial facts |
-| CR-013 | Major | Architecture | open | `src/modules/projects/gedcom-import.js:1706` | Import mapper is a 1,393-line monolith |
-| CR-014 | Minor | Diagnostics | fixed-pending-verification | `src/modules/projects/gedcom-import.js:1711` | Mapping deadline reuses the parse budget and message |
-| CR-015 | Minor | Maintainability | open | `src/modules/projects/gedcom-import.js:4558` | Import dialog binder is 441 lines |
+| CR-013 | Major | Architecture | fixed-pending-verification | `src/modules/projects/gedcom-map.js:112` | Import mapper is a 1,393-line monolith |
+| CR-014 | Minor | Diagnostics | fixed-pending-verification | `src/modules/projects/gedcom-map.js:130` | Mapping deadline reuses the parse budget and message |
+| CR-015 | Minor | Maintainability | fixed-pending-verification | `src/modules/projects/gedcom-import-dialog.js:87` | Import dialog binder is 441 lines |
 | CR-016 | Minor | Test integrity | verified | `tests/projects/test-gedcom-matching-status.cjs:8` | Matching-status check fails to load after helper extraction |
 | CR-017 | Minor | Localization ownership | fixed-pending-verification | `src/localization/i18n.js` | Independent startup preference resolution and conflicting storage keys |
 | CR-018 | Minor | Documentation | fixed-pending-verification | `doc/code-review/roadmap.md`, `doc/code-style.md` | Accepted Stage 0 and implemented i18next foundation not reflected in owning docs |
-| CR-019 | Nit | GEDCOM import | fixed-pending-verification | `src/modules/projects/gedcom-import.js` | Redundant attachment status clearing and visibility assignment |
+| CR-019 | Nit | GEDCOM import | fixed-pending-verification | `src/modules/projects/gedcom-import-dialog.js` | Redundant attachment status clearing and visibility assignment |
 | CR-020 | Nit | Family Tree CSS | fixed-pending-verification | `src/modules/family-tree/tree-workspace.css:1461` | Retired canvas-status selectors |
 | CR-021 | Nit | Tree/People integration | fixed-pending-verification | `person-editor.js`, `relationship-editor.js`, `tree-view.js` | Four unreachable render fallbacks and constant return |
 | CR-022 | Nit | Family Tree helpers | fixed-pending-verification | `src/core/state-tree-core.js:476` | Unused currentTreePeople wrapper and four test source boundaries |
@@ -327,7 +327,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 - **Severity:** Major
 - **Area:** Architecture, maintainability
-- **Status:** open
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-09 ([#695](https://github.com/geneograph-team/geneograph-prototype/issues/695))
 - **Found in:** [2026-12-06 GEDCOM import review](reviews/2026-12-06-gedcom-import.md)
 
 **Evidence.** `mapGedcomImportWithDiagnosticsBody` spans [lines 1,706-3,098](../../src/modules/projects/gedcom-import.js#L1706) of a 5,014-line file: 1,393 lines, about twenty pieces of mutable state at lines 1,716-1,738, and nested closures for rich text, notes, citations, web links, photos and places. It maps people, names, families, events, citations, sources, notes, media, places, containers and the final report in one pass.
@@ -339,6 +340,12 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Acceptance checks.** Orchestrator under 250 lines and each extracted stage under 400; `node --check`; `check-gedcom-import.cjs`, `test-gedcom-multilingual-matching.cjs` and (after CR-016) `test-gedcom-matching-status.cjs` pass; fixture output is unchanged for records, warnings, IDs and report fields; no new top-level bindings.
 
 **Do not.** Change mapping semantics, warning text, emitted IDs, import limits or attachment behavior as part of the extraction. Do not split by arbitrary line count or introduce a framework.
+
+**Fix evidence (2026-12-09).** The old `gedcom-import.js` is now nine files in `src/index.html` order, so the line references above are historical. `mapGedcomImportWithDiagnosticsBody` in `gedcom-map.js` is a 13-line orchestrator. It calls `createGedcomMapContext` (253 lines: the state, caches and node readers) and then six stages in the former order: records (211 lines), family links (270), evidence (302), attachments (205), unused nodes (90) and finish (125). Stage bodies moved without edits. Each stage reads its inputs from the context and publishes values that later stages need, such as `linkSource` and the attachment report. The deadline checks and the `used` node accounting are unchanged. The only new top-level bindings are the stage functions; there is no new shared state, and the global load contract passes. Verification:
+
+- A disposable recorder serialized 483 parse, map, report and outcome results from `check-gedcom-import.cjs`, plus the full stress fixture draft. The output is byte-identical before and after.
+- The GEDCOM, matching-status, multilingual matching, activity, insights and stress fixture tests pass, and so does the full suite.
+- The tests' load lists now come from `tests/projects/gedcom-files.cjs`.
 
 ---
 
@@ -366,7 +373,8 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 - **Severity:** Minor
 - **Area:** Maintainability, UI
-- **Status:** open
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-09 ([#695](https://github.com/geneograph-team/geneograph-prototype/issues/695))
 - **Found in:** [2026-12-06 GEDCOM import review](reviews/2026-12-06-gedcom-import.md)
 
 **Evidence.** `openImportModal` at [line 4,558](../../src/modules/projects/gedcom-import.js#L4558) is 441 lines and mixes file selection, staging, progress, report rendering, matching-status binding and the download action, with nested `readFile` and `syncDownloadButton` helpers.
@@ -378,6 +386,17 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Acceptance checks.** Each unit is under 120 lines; dialog flow, strings and matching-status behavior are unchanged; EN/RU strings stay identical.
 
 **Do not.** Change the import flow or copy as part of the split.
+
+**Fix evidence (2026-12-09).** `gedcom-import-dialog.js` splits the binder into markup, one dialog state object (elements, staged inputs and revision) and handler units. Those units cover file reading, folder staging and removal, preview refresh, download start, stop and progress coalescing, and submission. The largest unit is 73 lines and `openImportModal` is 20. The strings and markup are unchanged, and download progress still uses the shared `createUploadProgress`.
+
+A browser A/B check ran the old and new binders through the same scenario, with the downloader stubbed. The scenario covered:
+
+- Loading a MyHeritage file with one local and five online photos.
+- Download start, stop, resume and finish.
+- Folder staging and removal.
+- An invalid file.
+
+All eight recorded states were identical: button text and state, disabled controls, progress, attachment status, warnings and preview. A new import with a matched folder photo committed and opened the result view.
 
 ---
 

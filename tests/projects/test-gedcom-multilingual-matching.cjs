@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const read=file=>fs.readFileSync(path.join(__dirname,'../..',file),'utf8');
-const helpers=read('src/modules/places/place-record-helpers.js'), imp=read('src/modules/projects/gedcom-import.js');
+const helpers=read('src/modules/places/place-record-helpers.js'), imp=require('./gedcom-files.cjs').source();
 const take=(a,b)=>imp.slice(imp.indexOf(a),imp.indexOf(b,imp.indexOf(a)+a.length));
 const filters=read('src/modules/places/filters.js');
 const comparison=filters.slice(filters.indexOf('function placeDuplicateNormalizedText'),filters.indexOf('function getPlaceDuplicatePairs('));

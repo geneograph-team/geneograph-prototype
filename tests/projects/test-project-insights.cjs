@@ -554,7 +554,7 @@ function makePerson(id, overrides = {}, context = null)
     load('modules/people/relationship-editor.js');
     load('modules/archive/archive-sources.js');
     load('modules/archive/archive-documents.js');
-    load('modules/projects/gedcom-import.js');
+    require('./gedcom-files.cjs').files.forEach(file => load(file + '.js'));
     load('seed/family-tree-stress-data.js');
     const gedcomText = vm.runInContext('FAMILY_TREE_STRESS_TEST_GEDCOM', context);
     const stressProject = context.sampleData.projects.find(p => p.id === 'p-family-tree-stress');

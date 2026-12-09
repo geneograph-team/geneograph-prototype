@@ -19,7 +19,7 @@ for (const file of [
     'shared/genealogy-dates', 'shared/person-name-helpers', 'modules/places/place-record-helpers',
     'shared/relationships', 'modules/family-tree/relationships', 'shared/tree-seed-model',
     'modules/people/person-form-fields', 'modules/people/person-editor', 'modules/people/relationship-editor',
-    'modules/archive/archive-sources', 'core/validation', 'modules/archive/archive-documents', 'modules/projects/gedcom-import'
+    'modules/archive/archive-sources', 'core/validation', 'modules/archive/archive-documents', ...require('./gedcom-files.cjs').files
 ])
 {
     const filename = path.join(__dirname, '../../src', file + '.js');
@@ -1099,7 +1099,7 @@ async function verifyMyHeritageCutouts()
 
 // The import dialog has no pre-import matching settings. The progress and
 // stop action are hidden until an automatic lookup actually runs.
-const automaticImportDialogSource = context.openImportModal.toString();
+const automaticImportDialogSource = fs.readFileSync(path.join(__dirname, '../../src/modules/projects/gedcom-import-dialog.js'), 'utf8');
 assert.ok(!automaticImportDialogSource.includes('data-gedcom-geocode-enabled'));
 assert.ok(!automaticImportDialogSource.includes('gedcomGeocodeTitle'));
 assert.ok(!automaticImportDialogSource.includes('data-gedcom-geocode-notice'));

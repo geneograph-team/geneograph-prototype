@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const englishProjects = JSON.parse(fs.readFileSync(path.join(__dirname, '../../locales/en/projects.json'), 'utf8'));
 const englishProjectsText = (key, options = {}) => String(key.replace(/^projects:/, '').split('.')
     .reduce((node, part) => node?.[part], englishProjects) ?? key).replace(/\{\{(\w+)\}\}/g, (_, name) => options[name]);
-const source = fs.readFileSync(path.join(__dirname, '../../src/modules/projects/gedcom-import.js'), 'utf8');
+const source = require('./gedcom-files.cjs').source();
 // Evaluate the whole production module; extracted function boundaries drift.
 vm.runInNewContext(source + '\n' + `
 // The full module initializes its place aliases before the report tests run.
