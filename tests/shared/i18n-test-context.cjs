@@ -32,7 +32,9 @@ function loadI18nResources()
 // context supplies `state`, `sampleData` and `currentProjectId` as the app does;
 // records never registered by a seed script are treated as authored content.
 // Pass { provenance: false } when the suite supplies its own provenance doubles.
-function installI18n(context, { provenance = true } = {})
+// The suite fails at exit when the app looked up a key that a catalog lacks.
+// Pass allowMissing with the keys a suite requests on purpose.
+function installI18n(context, { provenance = true, allowMissing = [] } = {})
 {
     context.i18next = require(path.join(root, 'node_modules/i18next'));
     context.GENEO_I18N_RESOURCES = loadI18nResources();
@@ -43,6 +45,16 @@ function installI18n(context, { provenance = true } = {})
         const filename = path.join(root, file);
         vm.runInContext(fs.readFileSync(filename, 'utf8'), context, { filename });
     }
+    const allowed = new Set(allowMissing);
+    process.once('exit', () =>
+    {
+        const missing = vm.runInContext('i18nMissingTranslations()', context)
+            .filter(entry => !allowed.has(entry.key))
+            .map(entry => `${entry.language} ${entry.kind}: ${entry.key}`);
+        if (!missing.length) return;
+        console.error(`Missing translations looked up during this suite:\n  ${missing.join('\n  ')}`);
+        process.exitCode = 1;
+    });
     return context;
 }
 

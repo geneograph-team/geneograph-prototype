@@ -116,6 +116,24 @@ assert.equal(sandbox.i18nT('settings:about.developmentBuild', { revision: 'abc12
 sandbox.i18nRegisterResources('en', 'settings', { testOnlyFallback: 'English fallback text' });
 assert.equal(sandbox.i18nT('settings:testOnlyFallback'), 'English fallback text');
 
+// Missing-localization diagnostics: one report per key and language, none for probes.
+const missingWarnings = [];
+const hostWarn = sandbox.console?.warn;
+if (sandbox.console) sandbox.console.warn = message => missingWarnings.push(message);
+sandbox.i18nT('settings:testOnlyFallback');
+assert.equal(sandbox.i18nT('settings:testOnlyMissingEverywhere'), 'testOnlyMissingEverywhere');
+sandbox.i18nT('settings:testOnlyMissingEverywhere');
+assert.equal(sandbox.i18nExists('settings:testOnlyProbe'), false);
+assert.equal(sandbox.i18nExists('settings:modal.title'), true);
+const missingReport = vm.runInContext('i18nMissingTranslations().map(entry => entry.language + " " + entry.kind + " " + entry.key)', sandbox);
+assert.deepEqual([...missingReport], ['ru fallback settings:testOnlyFallback', 'ru missing settings:testOnlyMissingEverywhere']);
+if (sandbox.console)
+{
+    // The fallback key was already reported by its first lookup above.
+    assert.deepEqual(missingWarnings, ['Missing catalog key: settings:testOnlyMissingEverywhere']);
+    sandbox.console.warn = hostWarn;
+}
+
 // Safe interpolation: raw text preserved for non-HTML sinks, HTML sinks escape explicitly.
 const xss = '<script>alert("x")</script>';
 const rawInterpolated = sandbox.i18nT('settings:about.developmentBuild', { revision: xss });

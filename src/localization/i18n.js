@@ -15,6 +15,28 @@ function i18nNormalizeLanguage(value)
     return GENEO_I18N_LANGUAGES.includes(raw) ? raw : GENEO_I18N_FALLBACK;
 }
 
+// Missing-localization diagnostics: each missing key is reported once per
+// language with console.warn and counted in Settings > Diagnostics. Users still
+// see the English text, or the key itself when English is missing too.
+const geneoI18nMissing = new Map();
+const geneoI18nCheckedKeys = new Set();
+
+function i18nReportMissing(language, key, kind)
+{
+    const id = language + '|' + key;
+    if (geneoI18nMissing.has(id)) return;
+    geneoI18nMissing.set(id, Object.freeze({ language, key, kind }));
+    if (typeof console !== 'undefined' && typeof console.warn === 'function')
+        console.warn(kind === 'fallback'
+            ? `Missing ${language} translation, showing English: ${key}`
+            : `Missing catalog key: ${key}`);
+}
+
+function i18nMissingTranslations()
+{
+    return [...geneoI18nMissing.values()];
+}
+
 const geneoI18nInstance = (() =>
 {
     const lib = globalThis.i18next;
@@ -35,6 +57,10 @@ const geneoI18nInstance = (() =>
         initAsync: false,
         returnNull: false,
         returnEmptyString: false,
+        // Fires only when no language, English included, has the key.
+        saveMissing: true,
+        missingKeyHandler: (_languages, namespace, key) =>
+            i18nReportMissing(instance.language, namespace + ':' + key, 'missing'),
         interpolation: {
             // HTML templates escape interpolated values explicitly via escapeHtml();
             // plain-text sinks (textContent, aria-label, canvas, toast) require raw text.
@@ -69,7 +95,24 @@ function i18nT(key, options = undefined)
         if (geneoI18nInstance.language !== desired && !options?.lng)
             geneoI18nInstance.changeLanguage(desired);
     }
+    const language = options?.lng || geneoI18nInstance.language;
+    const checkId = language + '|' + key;
+    if (language !== GENEO_I18N_FALLBACK && !geneoI18nCheckedKeys.has(checkId))
+    {
+        // Checked once per key and language: a key English has but this language lacks.
+        geneoI18nCheckedKeys.add(checkId);
+        const own = { ...options, lng: language, fallbackLng: false };
+        if (!geneoI18nInstance.exists(key, own) && geneoI18nInstance.exists(key, { ...options, lng: GENEO_I18N_FALLBACK }))
+            i18nReportMissing(language, key, 'fallback');
+    }
     return geneoI18nInstance.t(key, options);
+}
+
+// Whether any language, English included, has the key. Optional lookups use this
+// first, so probing for a translation is not reported as a missing one.
+function i18nExists(key)
+{
+    return Boolean(key && geneoI18nInstance?.exists(key));
 }
 
 // Adds or extends a catalog bundle at runtime; used by tests and catalog extension.

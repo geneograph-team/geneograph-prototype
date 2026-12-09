@@ -494,8 +494,7 @@ function localizedBuiltInSampleField(
     if (!source || (typeof state !== 'undefined' && state?.language === 'en')) return source;
     if (!isUnchangedBuiltInSampleField(kind, record, fieldPath, projectId, currentValue)) return source;
     const key = sampleFieldKey(kind, record, fieldPath);
-    if (key && typeof geneoI18nInstance !== 'undefined' && geneoI18nInstance?.exists?.(key)
-        && typeof i18nT === 'function')
+    if (key && typeof i18nExists === 'function' && i18nExists(key))
         return i18nT(key);
     return source;
 }

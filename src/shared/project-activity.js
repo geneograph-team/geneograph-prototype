@@ -136,7 +136,7 @@ function projectActivityDisplayLabel(label, provenance, targetType = '', targetI
     if (provenance !== 'sample' || !label) return label;
     const [kind, field] = PROJECT_ACTIVITY_SAMPLE_FIELDS[targetType] || [];
     const key = kind && targetId ? sampleFieldKey(kind, targetId, field) : '';
-    return key && i18nT(key, { lng: 'en' }) === label ? i18nT(key) : label;
+    return key && i18nExists(key) && i18nT(key, { lng: 'en' }) === label ? i18nT(key) : label;
 }
 
 function projectActivityProjectName(projectId, name)

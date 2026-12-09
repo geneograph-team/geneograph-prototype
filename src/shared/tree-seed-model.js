@@ -8,7 +8,7 @@ function localizedRelativeDeathTitle(role)
 {
     const key = 'tree:timeline.deathOf.' + String(role || '').toLowerCase()
         .replace(/[- ]+(\w)/g, (_, letter) => letter.toUpperCase());
-    return geneoI18nInstance?.exists?.(key) ? i18nT(key) : null;
+    return i18nExists(key) ? i18nT(key) : null;
 }
 
 function importedRelativeDeathFactTitle(record)

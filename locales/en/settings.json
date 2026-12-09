@@ -73,7 +73,10 @@
     "replaceMessage": "The retained recording will be discarded without exporting.",
     "discardTitle": "Discard recording?",
     "discardMessage": "The retained performance recording will be permanently discarded.",
-    "exportFailedToast": "Recording could not be exported."
+    "exportFailedToast": "Recording could not be exported.",
+    "missingTranslationsNone": "No missing translations in this session.",
+    "missingTranslations_one": "{{count}} missing translation in this session. Its key is listed in the browser console.",
+    "missingTranslations_other": "{{count}} missing translations in this session. Each key is listed once in the browser console."
   },
   "about": {
     "heading": "About GeneoGraph",

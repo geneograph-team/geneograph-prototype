@@ -1405,6 +1405,7 @@ function diagnosticsSettingsMarkup()
         + '" type="button" data-performance-' + action + ' hidden>' + artwork + label(key) + '</button>';
     return '<h3 id="globalSettingsPanelTitle">' + label('settings:diagnostics.heading') + '</h3>'
         + '<p>' + label('settings:diagnostics.description') + '</p>'
+        + '<p class="field-help" data-diagnostics-missing>' + escapeHtml(diagnosticsMissingTranslationsText()) + '</p>'
         + '<div class="global-settings-section diagnostics-settings" data-diagnostics-settings><div class="diagnostics-configuration">'
         + '<div class="global-settings-row"><label for="diagnosticsScope">' + label('settings:diagnostics.scopeLabel') + '</label>'
         + select('diagnosticsScope', option('all', 'settings:diagnostics.entireApp', config.scope === 'all')
@@ -1434,6 +1435,13 @@ function diagnosticsSettingsMarkup()
         + button('new', 'secondary', icon.play, 'settings:diagnostics.newRecording')
         + button('clear', 'ghost diagnostics-discard', icon.trash, 'settings:diagnostics.discardRecording')
         + '</div></div></div>';
+}
+
+// Missing keys looked up this session; i18n.js lists each one in the console.
+function diagnosticsMissingTranslationsText()
+{
+    const count = i18nMissingTranslations().length;
+    return count ? i18nT('settings:diagnostics.missingTranslations', { count }) : i18nT('settings:diagnostics.missingTranslationsNone');
 }
 
 function bindDiagnosticsSettings(root)
