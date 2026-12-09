@@ -2251,7 +2251,8 @@ function renderNoteChecklistSection(
 }
 
 function eventRelationItemModel(
-    event
+    event,
+    linkedPersonIds = []
 )
 {
     if (!event)
@@ -2260,9 +2261,7 @@ function eventRelationItemModel(
     }
 
     const owner =
-        placeInspectorEventOwnerIds(
-            event
-        )
+        eventSideOwnerIds(event, linkedPersonIds)
             .map(personId =>
                 getPerson(
                     personId
@@ -2345,12 +2344,15 @@ function renderEventRelationItem({
     removeContextLabel =
         'item',
     readOnly =
-        false
+        false,
+    linkedPersonIds =
+        []
 } = {})
 {
     const model =
         eventRelationItemModel(
-            event
+            event,
+            linkedPersonIds
         );
 
     if (!model)
@@ -2710,6 +2712,9 @@ function renderNoteLinkedRecordRows(
                 .map(event =>
                     renderEventRelationItem({
                         event,
+
+                        linkedPersonIds:
+                    getNote(noteId, { includeArchived: true })?.linkedPersonIds || [],
 
                         openAttributes:
                     `

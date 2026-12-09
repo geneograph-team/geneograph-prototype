@@ -970,6 +970,9 @@ function renderArchiveFileEvents(
                     renderEventRelationItem({
                         event,
 
+                        linkedPersonIds:
+                  file.linkedPersonIds || [],
+
                         openAttributes:
                   `
                     data-archive-open-connection="event"
@@ -1528,6 +1531,9 @@ function renderArchiveSourceConnectionContent(
                 .map(event =>
                     renderEventRelationItem({
                         event,
+
+                        linkedPersonIds:
+                    sourceTargetIds(source.id, 'person', source.projectId),
 
                         openAttributes:
                     openAttributes(

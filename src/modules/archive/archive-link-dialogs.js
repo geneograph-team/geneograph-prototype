@@ -3035,8 +3035,11 @@ function openArchiveConnectedRecordCommit(
                 id
             );
 
+        const linkedPersonIds = state.archiveView === 'sources'
+            ? sourceTargetIds(state.archiveSelectedSourceId || '', 'person', event?.projectId)
+            : archiveFileById(state.archiveSelectedFileId || '')?.linkedPersonIds || [];
         const personId =
-            event?.personIds?.[0];
+            event ? eventSideOwnerIds(event, linkedPersonIds)[0] : '';
 
         if (personId)
         {

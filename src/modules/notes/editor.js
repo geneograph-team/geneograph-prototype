@@ -40,7 +40,8 @@ function openNoteLinkedEntity(
 
     openNoteEntity(
         type,
-        record
+        record,
+        { linkedPersonIds: note.linkedPersonIds || [] }
     );
 }
 

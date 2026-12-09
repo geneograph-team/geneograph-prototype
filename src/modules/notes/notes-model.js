@@ -425,11 +425,12 @@ const NOTE_ENTITY_TYPES =
               || noteEntityText('event', 'record'),
 
             open:
-            record =>
+            (record, { linkedPersonIds = [] } = {}) =>
             {
                 const owner =
-                    placeInspectorEventOwnerIds(
-                        record
+                    eventSideOwnerIds(
+                        record,
+                        linkedPersonIds
                     )
                         .map(personId =>
                             getPerson(
@@ -774,7 +775,8 @@ function noteEntityMeta(
 
 function openNoteEntity(
     type,
-    record
+    record,
+    options = {}
 )
 {
     const config =
@@ -785,7 +787,7 @@ function openNoteEntity(
         return;
     }
 
-    config.open(record);
+    config.open(record, options);
 }
 
 function getNotesForEntity(

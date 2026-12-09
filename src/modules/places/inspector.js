@@ -85,6 +85,14 @@ function placeInspectorEventSortValue(event)
     return genealogyDateSortValue(event);
 }
 
+// A shared event (a marriage, a child's birth) is shown and opened from the side of
+// a participant the linking item also links, the person it was linked for.
+function eventSideOwnerIds(event, linkedPersonIds = [])
+{
+    const ids = placeInspectorEventOwnerIds(event);
+    return [...new Set([...ids.filter(id => linkedPersonIds.includes(id)), ...ids])];
+}
+
 function placeInspectorEventOwnerIds(
     event
 )
