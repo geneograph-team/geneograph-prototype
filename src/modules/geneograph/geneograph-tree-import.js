@@ -83,16 +83,6 @@ function geneoReviewRailParts(draft, plan, options = {})
     return { rowsHtml, filterHtml, chipsHtml };
 }
 
-function geneoReviewRail(draft, plan)
-{
-    const parts = geneoReviewRailParts(draft, plan);
-    return `<nav class="gr-rail" aria-label="${escapeHtml(geneoReviewDisplay('People'))}">
-        <div class="gr-search-row">${geneoReviewSearch('Search board people', draft.search, 'data-gr-search')}
-        ${parts.filterHtml}</div>
-        ${parts.chipsHtml}
-        <div class="gr-people-list">${parts.rowsHtml}</div></nav>`;
-}
-
 function geneoReviewDuplicate(draft, personId, treeId)
 {
     return draft.diagram.people.find(person => person.id !== personId

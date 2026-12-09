@@ -117,12 +117,6 @@ function clearNamedPersonPlaceholderRole(person)
     return person;
 }
 
-function collectNameAffixValue(inputEl)
-{
-    if (!inputEl) return '';
-    return normalizeNameSegment(inputEl.value);
-}
-
 function nameAffixSuggestionList(kind)
 {
     return kind === 'prefix' ? PREFIX_SUGGESTIONS : SUFFIX_SUGGESTIONS;

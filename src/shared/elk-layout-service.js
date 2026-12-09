@@ -525,8 +525,3 @@ function requestElkLayout(graph, options)
 {
     return defaultElkLayoutService.request(graph, options);
 }
-
-function disposeElkLayoutService()
-{
-    defaultElkLayoutService.dispose();
-}

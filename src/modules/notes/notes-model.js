@@ -1419,28 +1419,6 @@ function noteExcerptMarkup(note, maxLength, className)
         ? `<span class="${className}" data-user-content>${escapeHtml(excerpt)}</span>`
         : `<span class="${className}">${escapeHtml(notesText('noContent'))}</span>`;
 }
-function noteExternalEntityCount(
-    note
-)
-{
-    return Object.keys(
-        NOTE_ENTITY_TYPES
-    ).reduce(
-        (
-            total,
-            type
-        ) =>
-            total
-          + new Set(
-              noteEntityLinkedIds(
-                  note,
-                  type
-              )
-          ).size,
-
-        0
-    );
-}
 
 function formatNoteUpdatedAt(
     note

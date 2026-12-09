@@ -96,20 +96,6 @@ function i18nFormatNumber(value, options = undefined)
     }
 }
 
-function i18nFormatDate(value, options = undefined)
-{
-    const date = value instanceof Date ? value : new Date(value);
-    if (Number.isNaN(date.getTime())) return String(value ?? '');
-    try
-    {
-        return new Intl.DateTimeFormat(i18nLanguage(), options).format(date);
-    }
-    catch
-    {
-        return date.toISOString().slice(0, 10);
-    }
-}
-
 // Startup language: a supported ?lang= value wins and is remembered, then the
 // stored preference, then English.
 function initialLanguage()

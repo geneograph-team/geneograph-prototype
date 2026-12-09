@@ -1326,21 +1326,6 @@ function renderArchiveLocationRow()
       `;
 }
 
-function renderArchiveMobileLocation()
-{
-    const ancestors = archiveFolderAncestors(state.archiveSelectedFolderId);
-    const current = ancestors[ancestors.length - 1];
-    const name = state.archiveView === 'favorites' ? archiveText('nav.favourites')
-        : current ? archiveFolderDisplayName(current) : archiveText('library.allFiles');
-    return `<div class="archive-mobile-location">
-        <button type="button" class="archive-mobile-back" data-archive-nav-back aria-label="${escapeHtml(archiveText('library.goBack'))}" ${archiveNavigationCanGoBack() ? '' : 'disabled'}>${icon.arrow}</button>
-        <div class="archive-mobile-location-name"><strong title="${escapeHtml(name)}">${escapeHtml(name)}</strong></div>
-        <details class="archive-mobile-path"><summary aria-label="${escapeHtml(archiveText('library.currentFolderNamed', { name }))}" title="${escapeHtml(archiveText('library.currentFolder'))}">${icon.folder}</summary>
-            <div class="archive-mobile-path-menu"><button type="button" data-archive-breadcrumb-root>${escapeHtml(archiveText('library.allFiles'))}</button>${ancestors.map(folder => `<button type="button" data-archive-breadcrumb="${escapeHtml(folder.id)}" data-user-content>${escapeHtml(archiveFolderDisplayName(folder))}</button>`).join('')}</div>
-        </details>
-    </div>`;
-}
-
 function renderArchiveFilterResultsBar(
     matchingCount
 )

@@ -214,13 +214,6 @@ function getRelationshipPartner(rel, personId)
     return getPerson(getRelationshipPartnerId(rel, personId));
 }
 
-function getPartners(personId)
-{
-    return getPartnerRelationships(personId)
-        .map(rel => getRelationshipPartner(rel, personId))
-        .filter(Boolean);
-}
-
 function genderedPersonRelationship(
     gender,
     {
@@ -1059,38 +1052,6 @@ function buildPersonRelationshipLabelMap(
     );
 
     return labels;
-}
-
-function personRelationshipLabel(
-    personId,
-    referencePersonId = ''
-)
-{
-    const person =
-        getPerson(personId);
-
-    if (!person)
-    {
-        return 'Relative';
-    }
-
-    const projectId =
-        person.projectId
-        || currentProjectId();
-
-    const resolvedReferencePersonId =
-        referencePersonId
-        || treeDefaultPersonId(
-            projectId
-        );
-
-    return (
-        buildPersonRelationshipLabelMap(
-            projectId,
-            resolvedReferencePersonId
-        ).get(personId)
-        || 'Relative'
-    );
 }
 
 function personRelationshipDisplayLabel(label)

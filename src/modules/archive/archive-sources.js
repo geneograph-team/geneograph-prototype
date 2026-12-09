@@ -1414,24 +1414,6 @@ function removeSourceLinksForSource(
         );
 }
 
-function removeSourceLinksForTarget(
-    targetType,
-    targetId
-)
-{
-    sampleData.sourceLinks =
-        (
-            sampleData.sourceLinks || []
-        ).filter(link =>
-            !(
-                link.targetType
-              === targetType
-            && link.targetId
-              === targetId
-            )
-        );
-}
-
 function removeSourceLinksForTargets(
     targetType,
     targetIds

@@ -11,7 +11,7 @@ GeneoGraph uses **i18next** with GitHub-versioned JSON catalogs (`locales/{en,ru
 ## 2. Minimal Translation API & Conventions
 
 - `i18nT(key, options)` — lookup by explicit semantic key (`'settings:modal.title'`, `'common:counts.item'`). English (`en`) is the fallback language.
-- `i18nFormatNumber(value, options)` / `i18nFormatDate(value, options)` — native `Intl` formatters bound to the active language.
+- `i18nFormatNumber(value, options)` — native `Intl` number formatter bound to the active language.
 - `i18nSyncLanguage(lang)` — called during `initialLanguage()` and by `applyLanguage()` (including `setLanguage()`) to keep `i18next` and `state.language` synchronized.
 - **HTML Escaping Contract:** `i18next` runs with `interpolation.escapeValue: false` so plain-text sinks (`textContent`, `aria-label`, canvas, toasts) receive clean strings. Every HTML template sink MUST wrap `i18nT(...)` output with `escapeHtml(...)`.
 - **Key Naming:** `<namespace>:<section>.<group>.<item>` in camelCase (e.g. `settings:general.appearance.themeLabel`).

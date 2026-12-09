@@ -177,66 +177,6 @@ function sharedFilterYearRangeLabel(
     return '';
 }
 
-function sharedFilterYearMatches(
-    yearValue,
-    rangeValue
-)
-{
-    const range =
-        normalizeSharedFilterYearRange(
-            rangeValue
-        );
-
-    if (
-        !range.mode
-        || sharedFilterYearRangeError(
-            range
-        )
-    )
-    {
-        return true;
-    }
-
-    const year =
-        sharedFilterYearNumber(
-            yearValue
-        );
-
-    if (year == null)
-    {
-        return false;
-    }
-
-    const fromYear =
-        sharedFilterYearNumber(
-            range.from
-        );
-
-    if (
-        range.mode === 'before'
-    )
-    {
-        return year < fromYear;
-    }
-
-    if (
-        range.mode === 'after'
-    )
-    {
-        return year > fromYear;
-    }
-
-    const toYear =
-        sharedFilterYearNumber(
-            range.to
-        );
-
-    return (
-        year >= fromYear
-        && year <= toYear
-    );
-}
-
 function cloneSharedFilterValues(
     schema,
     source = {}

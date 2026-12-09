@@ -274,21 +274,6 @@ function rpOpenSourcePicker(options = {})
     return openResourcePicker(adapter, options);
 }
 
-/* Owners with existing getters/setters can reuse the place adapter without new saved fields. */
-function rpCreatePlaceOwnerContext({ projectId = currentProjectId(), getRecord, getIds,
-    setIds, title = 'Add places', subtitle = '', suggestedPlaceIds = [], afterSave, renderContext } = {})
-{
-    const record = getRecord?.();
-    if (!record || record.projectId !== projectId || typeof setIds !== 'function') return null;
-    return { projectId, title, subtitle, initialPlaceIds: rpRecordIds(getIds(record)), suggestedPlaceIds,
-        getPlaceIds: () => { const current = getRecord(); return current ? rpRecordIds(getIds(current)) : []; },
-        validate: () => Boolean(getRecord() && getRecord().projectId === projectId && !getRecord().deleted),
-        onSave: ids =>
-        {
-            const current = getRecord();
-            return current && current.projectId === projectId && !current.deleted ? setIds(current, ids) : false;
-        }, afterSave, renderContext };
-}
 
 function rpOpenPlacePicker(options = {})
 {
@@ -386,9 +371,4 @@ function rpOpenPlacePicker(options = {})
         session.render();
     }
     return session;
-}
-
-function rpOpenManagePlaces(options = {})
-{
-    return rpOpenPlacePicker({ ...options, mode: 'manage', title: options.manageTitle || i18nT('shared:picker.titles.places') });
 }
