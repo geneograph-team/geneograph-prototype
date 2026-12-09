@@ -363,9 +363,8 @@ function renderPersonPhotoSharedChooseModal(person)
         panel.className = 'rp-filter-panel';
         panel.setAttribute('role', 'dialog');
         panel.setAttribute('aria-label', pickerText('filters'));
-        panel.innerHTML = `<h3>${escapeHtml(pickerText('filters'))}</h3>${rpPhotoFilterFieldsMarkup(person.projectId, filters, { tagged: true })}
-          <div class="rp-filter-actions"><button class="button secondary" type="button" data-person-photo-clear-filters>${escapeHtml(pickerText('clearFilters'))}</button>
-          <button class="button primary" type="button" data-person-photo-done-filters>${escapeHtml(pickerText('done'))}</button></div>`;
+        const schema = rpPhotoFilterSchema(person.projectId, { tagged: true });
+        panel.innerHTML = rpFilterPanelMarkup(schema, filters, 'person-photo-filter');
         root.append(panel);
         const trigger = root.querySelector('[data-person-photo-filter-button]');
         const bounds = root.getBoundingClientRect();
@@ -374,14 +373,14 @@ function renderPersonPhotoSharedChooseModal(person)
         panel.style.right = bounds.width <= 600 ? '12px' : '24px';
         panel.style.maxHeight = `${Math.max(180, bounds.bottom - target.bottom - 100)}px`;
         trigger.setAttribute('aria-expanded', 'true');
-        rpBindPhotoFilterFields(panel.querySelector('.rp-photo-filters'), filters, values =>
+        bindSharedFilterFields(panel, { schema, values: filters, prefix: 'person-photo-filter', onChange: values =>
         {
             picker.filters = values;
             trigger.classList.toggle('is-active', Boolean(values.tagged));
             trigger.setAttribute('aria-pressed', String(Boolean(values.tagged)));
             updatePersonPhotoProjectResults();
-        });
-        panel.querySelector('[data-person-photo-clear-filters]').addEventListener('click', () =>
+        } });
+        panel.querySelector('[data-rp-action="reset-filters"]').addEventListener('click', () =>
         {
             picker.filters = { favorite: false, person: '', tagged: false };
             trigger.classList.remove('is-active');
@@ -390,7 +389,7 @@ function renderPersonPhotoSharedChooseModal(person)
             trigger.setAttribute('aria-expanded', 'false');
             updatePersonPhotoProjectResults();
         });
-        panel.querySelector('[data-person-photo-done-filters]').addEventListener('click', () =>
+        panel.querySelector('[data-rp-action="close-filters"]').addEventListener('click', () =>
         {
             panel.remove();
             trigger.setAttribute('aria-expanded', 'false');

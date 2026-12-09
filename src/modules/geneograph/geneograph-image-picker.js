@@ -1639,9 +1639,8 @@ function bindGeneographAddImageModal()
         panel.className = 'rp-filter-panel';
         panel.setAttribute('role', 'dialog');
         panel.setAttribute('aria-label', i18nT('shared:picker.filters'));
-        panel.innerHTML = `<h3>${i18nT('shared:picker.filters')}</h3>${rpPhotoFilterFieldsMarkup(geneoImagePickerProjectId(), picker.filters, { tagged: picker.mode === 'avatar' })}
-          <div class="rp-filter-actions"><button class="button secondary" type="button" data-geneo-clear-filters>${i18nT('shared:picker.clearFilters')}</button>
-          <button class="button primary" type="button" data-geneo-done-filters>${i18nT('shared:picker.done')}</button></div>`;
+        const schema = rpPhotoFilterSchema(geneoImagePickerProjectId(), { tagged: picker.mode === 'avatar' });
+        panel.innerHTML = rpFilterPanelMarkup(schema, picker.filters, 'geneo-image-filter');
         root.append(panel);
         const trigger = root.querySelector('[data-geneo-image-filters]');
         const bounds = root.getBoundingClientRect();
@@ -1650,14 +1649,14 @@ function bindGeneographAddImageModal()
         panel.style.right = bounds.width <= 600 ? '12px' : '24px';
         panel.style.maxHeight = `${Math.max(180, bounds.bottom - target.bottom - 100)}px`;
         trigger.setAttribute('aria-expanded', 'true');
-        rpBindPhotoFilterFields(panel.querySelector('.rp-photo-filters'), picker.filters, values =>
+        bindSharedFilterFields(panel, { schema, values: picker.filters, prefix: 'geneo-image-filter', onChange: values =>
         {
             picker.filters = values;
             trigger.classList.toggle('is-active', Boolean(picker.mode === 'avatar' && values.tagged));
             trigger.setAttribute('aria-pressed', String(Boolean(picker.mode === 'avatar' && values.tagged)));
             updateGeneographImageProjectResults();
-        });
-        panel.querySelector('[data-geneo-clear-filters]').addEventListener('click', () =>
+        } });
+        panel.querySelector('[data-rp-action="reset-filters"]').addEventListener('click', () =>
         {
             picker.filters = { favorite: false, person: '', tagged: false };
             trigger.classList.remove('is-active');
@@ -1665,7 +1664,7 @@ function bindGeneographAddImageModal()
             panel.remove(); trigger.setAttribute('aria-expanded', 'false');
             updateGeneographImageProjectResults();
         });
-        panel.querySelector('[data-geneo-done-filters]').addEventListener('click', () =>
+        panel.querySelector('[data-rp-action="close-filters"]').addEventListener('click', () =>
         {
             panel.remove(); trigger.setAttribute('aria-expanded', 'false'); trigger.focus();
         });

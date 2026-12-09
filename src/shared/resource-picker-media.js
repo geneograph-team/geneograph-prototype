@@ -272,7 +272,7 @@
                 ...getProjectAlbums(projectId).map(album => ({ id: `album:${album.id}`, label: albumDisplayField(album, 'name') || album.title || i18nT('shared:mediaPicker.untitledAlbum') }))
             ],
             matchesScope: (photo, scopeId) => scopeId === 'all' || (scopeId === 'unfiled' ? !(photo.albumIds || []).some(id => getProjectAlbums(projectId).some(album => album.id === id)) : (photo.albumIds || []).includes(scopeId.slice(6))),
-            filters: () => [rpMediaFavoriteFilter()],
+            filters: () => [rpMediaFavoriteFilter(), { key: 'person', label: i18nT('shared:mediaPicker.person'), type: 'person' }],
             matchesFilters: (photo, values) => (!values.favorite || Boolean(photo.favorite))
                 && (!values.person || getPhotoPeople(photo).some(person => person.id === values.person)),
             dateValue: photo => photoDateModel(photo).sortDate || '',

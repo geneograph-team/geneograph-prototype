@@ -249,149 +249,46 @@ function rpEnhanceSortControl(root, selector)
     return sortTrigger;
 }
 
-function rpPhotoFilterFieldsMarkup(projectId, filters = {}, { tagged = false } = {})
+// Picker filters use the shared Filters fields (#745). Adapter fields are
+// { key, label, type: 'checkbox' | 'select' | 'person', options }.
+function rpPersonFilterOptions(projectId)
 {
-    const selected = projectPeopleIndex(acquireProjectReadModel(projectId)).eligibleById.get(filters.person);
-    return `<div class="rp-photo-filters">
-        <label class="rp-filter-checkbox"><input type="checkbox" data-photo-filter-favorite ${filters.favorite ? 'checked' : ''}>${escapeHtml(i18nT('shared:mediaPicker.favoritesOnly'))}</label>
-        ${tagged ? `<label class="rp-filter-checkbox"><input type="checkbox" data-photo-filter-tagged ${filters.tagged ? 'checked' : ''}>${escapeHtml(i18nT('shared:mediaPicker.taggedWithPerson'))}</label>` : ''}
-        <div class="field rp-photo-person-field"><label for="rpPhotoPersonFilter">${escapeHtml(i18nT('shared:mediaPicker.person'))}</label>
-          <div class="rp-photo-person-combobox" data-photo-person-combobox data-project-id="${escapeHtml(projectId)}">
-            <input id="rpPhotoPersonFilter" class="input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rpPhotoPersonOptions" autocomplete="off" data-photo-person-search
-              placeholder="${escapeHtml(i18nT('shared:mediaPicker.searchPeople'))}" value="${escapeHtml(peopleDisplayPersonName(selected))}">
-            <div class="rp-photo-person-options" data-photo-person-popup hidden>
-              <div id="rpPhotoPersonOptions" role="listbox"></div>
-              <div data-photo-person-pages></div>
-            </div>
-          </div>
-        </div>
-      </div>`;
+    const context = acquireProjectReadModel(projectId);
+    return context.read('people:picker-filter-options', ['people'], () => projectPeopleIndex(context).eligible.map(person => ({
+        value: person.id, person, recordKind: 'person', records: [person],
+        label: peopleDisplayPersonName(person, { fallback: i18nT('shared:linkModals.unnamedPerson') })
+    })), [state.language]);
 }
 
-function rpBindPhotoFilterFields(root, filters, onChange)
+function rpFilterSchema(fields, projectId)
 {
-    if (!root) return;
-    const input = root.querySelector('[data-photo-person-search]');
-    const list = root.querySelector('[data-photo-person-combobox] [role=listbox]');
-    const popup = root.querySelector('[data-photo-person-popup]');
-    const controls = root.querySelector('[data-photo-person-pages]');
-    if (!input || !list || !popup || !controls) return;
-    const projectId = root.querySelector('[data-photo-person-combobox]')?.dataset.projectId;
-    let matches = [], page = 0, active = -1;
-    const pageSize = 50;
-    const visible = () => [...list.querySelectorAll('[data-photo-person-option]')];
-    const close = () => { popup.hidden = true; input.setAttribute('aria-expanded', 'false'); input?.removeAttribute('aria-activedescendant'); active = -1; };
-    const mount = () =>
-    {
-        const start = page * pageSize;
-        const items = matches.slice(start, start + pageSize);
-        list.innerHTML = items.map((item, index) => `<div role="option" id="rpPhotoPersonOption${index}"
-            data-photo-person-option="${escapeHtml(item.id)}" tabindex="-1" data-user-content>${escapeHtml(item.name)}</div>`).join('');
-        controls.innerHTML = (page ? `<button type="button" data-photo-person-page="-1">${escapeHtml(i18nT('shared:picker.previousPage'))}</button>` : '')
-            + (start + items.length < matches.length ? `<button type="button" data-photo-person-page="1">${escapeHtml(i18nT('shared:picker.nextPage'))}</button>` : '');
-        input.removeAttribute('aria-activedescendant');
-        active = -1;
-    };
-    const show = (query = '') =>
-    {
-        const context = acquireProjectReadModel(projectId);
-        const prepared = context.read('people:photo-filter-search', ['people'], () =>
-        {
-            const collator = new Intl.Collator(i18nLanguage(), { numeric: true });
-            const entries = projectPeopleIndex(context).eligible.map(person => ({
-                id: person.id, name: peopleDisplayPersonName(person, { fallback: i18nT('shared:linkModals.unnamedPerson') }), person
-            })).sort((a, b) => collator.compare(a.name, b.name));
-            return { entries, search: new Map() };
-        }, [state.language]);
-        const tokens = personSearchTokens(query);
-        const people = !tokens.length ? prepared.entries : prepared.entries.filter(item =>
-        {
-            if (!prepared.search.has(item.id)) prepared.search.set(item.id, personSearchHaystack(item.person, [item.name]));
-            return personSearchMatches(tokens, prepared.search.get(item.id));
-        });
-        matches = [{ id: '', name: i18nT('shared:mediaPicker.allPeople') }, ...people];
-        page = 0;
-        mount();
-        popup.hidden = false;
-        input.setAttribute('aria-expanded', 'true');
-    };
-    const choose = option =>
-    {
-        filters.person = option.dataset.photoPersonOption;
-        if (filters.person) filters.tagged = false;
-        const tagged = root.querySelector('[data-photo-filter-tagged]');
-        if (tagged) tagged.checked = Boolean(filters.tagged);
-        input.value = filters.person ? option.textContent : '';
-        close();
-        onChange({ ...filters });
-        input.focus();
-    };
-    let pagingFocus = false;
-    input.addEventListener('focus', () =>
-    {
-        if (!pagingFocus) show(filters.person ? '' : input.value);
-    });
-    input.addEventListener('click', () =>
-    {
-        if (popup.hidden) show(filters.person ? '' : input.value);
-    });
-    input?.addEventListener('input', () =>
-    {
-        if (filters.person) { filters.person = ''; onChange({ ...filters }); }
-        show(input.value);
-    });
-    input?.addEventListener('keydown', event =>
-    {
-        if (event.key === 'Escape' && !popup.hidden) { event.stopPropagation(); close(); return; }
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp')
-        {
-            event.preventDefault();
-            if (popup.hidden) show(input.value);
-            let shown = visible();
-            if (!shown.length) return;
-            const direction = event.key === 'ArrowDown' ? 1 : -1;
-            const index = active + direction;
-            if (index < 0 || index >= shown.length)
-            {
-                const lastPage = Math.ceil(matches.length / pageSize) - 1;
-                page = (page + direction + lastPage + 1) % (lastPage + 1);
-                mount();
-                shown = visible();
-                active = direction > 0 ? 0 : shown.length - 1;
-            }
-            else active = (index + shown.length) % shown.length;
-            shown.forEach(option => option.setAttribute('aria-selected', String(option === shown[active])));
-            input.setAttribute('aria-activedescendant', shown[active].id);
-            shown[active].scrollIntoView({ block: 'nearest' });
-        }
-        if (event.key === 'Enter' && !popup.hidden && active >= 0) { event.preventDefault(); choose(visible()[active]); }
-    });
-    popup.addEventListener('pointerdown', event =>
-    {
-        if (event.target.closest('[data-photo-person-option], [data-photo-person-page]')) event.preventDefault();
-    });
-    popup.addEventListener('click', event =>
-    {
-        const option = event.target.closest('[data-photo-person-option]');
-        const button = event.target.closest('[data-photo-person-page]');
-        if (option) choose(option);
-        else if (button)
-        {
-            page += Number(button.dataset.photoPersonPage);
-            pagingFocus = true;
-            input.focus();
-            pagingFocus = false;
-            mount();
-        }
-    });
-    root.addEventListener('focusout', event => { if (!root.contains(event.relatedTarget)) close(); });
-    root.querySelector('[data-photo-filter-favorite]')?.addEventListener('change', event => { filters.favorite = event.target.checked; onChange({ ...filters }); });
-    root.querySelector('[data-photo-filter-tagged]')?.addEventListener('change', event =>
-    {
-        filters.tagged = event.target.checked;
-        if (filters.tagged) { filters.person = ''; input.value = ''; close(); }
-        onChange({ ...filters });
-    });
+    return fields.map(field => Object.freeze(field.type === 'checkbox'
+        ? { key: field.key, label: field.label, control: 'boolean', defaultValue: false }
+        : field.type === 'person'
+            ? { key: field.key, label: field.label, control: 'combobox', layout: 'full', defaultValue: '',
+                placeholder: i18nT('shared:mediaPicker.searchPeople'), searchOnly: true, personSearch: true,
+                getOptions: () => rpPersonFilterOptions(projectId),
+                renderSelectedIdentity: (id, label) => sharedFilterPersonIdentity(
+                    projectPeopleIndex(acquireProjectReadModel(projectId)).eligibleById.get(id), label) }
+            : { key: field.key, label: field.label, control: 'select', defaultValue: '', getOptions: () => field.options }));
+}
+
+// Photo pickers outside the resource picker filter by favourite, optionally "tagged with this person", and person.
+function rpPhotoFilterSchema(projectId, { tagged = false } = {})
+{
+    return rpFilterSchema([
+        { key: 'favorite', label: i18nT('shared:mediaPicker.favoritesOnly'), type: 'checkbox' },
+        ...(tagged ? [{ key: 'tagged', label: i18nT('shared:mediaPicker.taggedWithPerson'), type: 'checkbox' }] : []),
+        { key: 'person', label: i18nT('shared:mediaPicker.person'), type: 'person' }
+    ], projectId);
+}
+
+// The Filters popover body: shared fields, then Reset filters and Done.
+function rpFilterPanelMarkup(schema, values, prefix)
+{
+    return `<h3>${escapeHtml(i18nT('shared:picker.filters'))}</h3>
+        <div class="rp-filters">${renderSharedFilterFields({ schema, values, prefix })}</div>
+        <div class="rp-filter-actions"><button type="button" class="button secondary" data-rp-action="reset-filters">${escapeHtml(sharedFilterText('resetFilters'))}</button><button type="button" class="button primary" data-rp-action="close-filters">${escapeHtml(i18nT('shared:picker.done'))}</button></div>`;
 }
 
 // A search or an active filter lists matching files from every folder, grouped by folder path,
@@ -585,20 +482,19 @@ function openResourcePicker(adapter, options = {})
     {
         if (session.filterOpen) { closeFilters(); return; }
         session.filterOpen = true;
-        session.filterDraft = { ...session.filters };
         const panel = document.createElement('section');
         panel.className = 'rp-filter-panel';
         panel.setAttribute('role', 'dialog');
         panel.setAttribute('aria-label', i18nT('shared:picker.filters'));
-        panel.innerHTML = `<h3>${esc(i18nT('shared:picker.filters'))}</h3><div class="rp-filters">${adapter.kind === 'photos' ? rpPhotoFilterFieldsMarkup(session.projectId, session.filters) : (adapter.filters?.(session) || []).map(field =>
-            `<label class="field ${field.type === 'checkbox' ? 'rp-filter-checkbox' : ''}">${field.type === 'checkbox'
-                ? `<input type="checkbox" data-rp-filter="${esc(field.key)}" ${session.filters[field.key] ? 'checked' : ''}>${esc(field.label)}`
-                : `<span>${esc(field.label)}</span>${field.type === 'select'
-                    ? `<span class="common-select-shell"><select class="common-select" data-rp-filter="${esc(field.key)}">${field.options.map(option => `<option value="${esc(option.value)}" ${String(session.filters[field.key] || '') === String(option.value) ? 'selected' : ''}>${esc(option.label)}</option>`).join('')}</select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></span>`
-                    : `<input class="input" type="date" data-rp-filter="${esc(field.key)}" value="${esc(session.filters[field.key] || '')}">`}`}</label>`).join('')}</div>
-            <p class="rp-filter-error" role="alert" hidden></p><div class="rp-filter-actions"><button type="button" class="button secondary" data-rp-action="reset-filters">${esc(i18nT('shared:picker.clearFilters'))}</button><button type="button" class="button primary" data-rp-action="close-filters">${esc(i18nT('shared:picker.done'))}</button></div>`;
+        const schema = rpFilterSchema(adapter.filters?.(session) || [], session.projectId);
+        panel.innerHTML = rpFilterPanelMarkup(schema, session.filters, 'rp-filter');
         root.append(panel);
-        if (adapter.kind === 'photos') rpBindPhotoFilterFields(panel.querySelector('.rp-photo-filters'), { ...session.filters }, values => { session.filters = values; session.render(); });
+        // Filters apply as they change; Reset filters clears them and Done closes the popover.
+        bindSharedFilterFields(panel, { schema, values: session.filters, prefix: 'rp-filter', onChange: values =>
+        {
+            session.filters = values;
+            session.render();
+        } });
         const trigger = root.querySelector('[data-rp-action="filters"]');
         const bounds = root.getBoundingClientRect();
         const target = trigger.getBoundingClientRect();
@@ -657,11 +553,6 @@ function openResourcePicker(adapter, options = {})
         if (session.view === 'browse')
         {
             content.innerHTML = `<h3 class="rp-view-heading">${esc(i18nT('shared:picker.browse'))}</h3><div class="rp-scopes">${allScopes.map(scope => `<button type="button" data-rp-scope="${esc(scope.id)}" class="rp-scope ${scope.id === session.scopeId ? 'is-selected' : ''}" ${scope.parentId ? 'style="padding-left:32px"' : ''}>${scope.icon || icon.folder || ''}<span data-user-content>${esc(scope.label)}</span>${icon.chevron}</button>`).join('')}</div>`;
-        }
-        else if (session.view === 'filters')
-        {
-            content.innerHTML = `<div class="rp-filters">${adapter.kind === 'photos' ? rpPhotoFilterFieldsMarkup(session.projectId, session.filters) : (adapter.filters?.(session) || []).map(field => `<label>${field.type === 'checkbox' ? `<input type="checkbox" data-rp-filter="${esc(field.key)}" ${session.filters[field.key] ? 'checked' : ''}>${esc(field.label)}` : `<span>${esc(field.label)}</span>${field.type === 'select' ? `<select data-rp-filter="${esc(field.key)}">${field.options.map(option => `<option value="${esc(option.value)}" ${String(session.filters[field.key] || '') === String(option.value) ? 'selected' : ''}>${esc(option.label)}</option>`).join('')}</select>` : `<input type="date" data-rp-filter="${esc(field.key)}" value="${esc(session.filters[field.key] || '')}">`}`}</label>`).join('')}<button type="button" class="button secondary" data-rp-action="clear-filters">${esc(i18nT('shared:picker.clearFilters'))}</button><button type="button" class="button primary" data-rp-action="results">${esc(i18nT('shared:picker.showResults'))}</button></div>`;
-            if (adapter.kind === 'photos') rpBindPhotoFilterFields(content.querySelector('.rp-photo-filters'), { ...session.filters }, values => { session.filters = values; session.render(); });
         }
         else if (session.view === 'preview')
         {
@@ -740,19 +631,6 @@ function openResourcePicker(adapter, options = {})
     root.addEventListener('change', event =>
     {
         if (event.target.matches('[data-rp-check]')) toggle(event.target.dataset.rpCheck);
-        if (event.target.matches('[data-rp-filter]'))
-        {
-            session.filterDraft[event.target.dataset.rpFilter] = event.target.type === 'checkbox' ? event.target.checked : event.target.value;
-            const invalid = session.filterDraft.dateFrom && session.filterDraft.dateTo && session.filterDraft.dateFrom > session.filterDraft.dateTo;
-            const error = root.querySelector('.rp-filter-error');
-            error.hidden = !invalid;
-            error.textContent = invalid ? i18nT('shared:picker.endDateBeforeStart') : '';
-            if (!invalid)
-            {
-                session.filters = { ...session.filterDraft };
-                session.render();
-            }
-        }
         if (event.target.matches('[data-rp-sort]'))
         {
             session.sort = event.target.value;
@@ -795,7 +673,6 @@ function openResourcePicker(adapter, options = {})
         else if (action === 'clear-filters')
         {
             session.filters = {};
-            session.filterDraft = {};
             const reopen = session.filterOpen;
             closeFilters();
             session.query = '';

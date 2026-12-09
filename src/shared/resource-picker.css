@@ -270,38 +270,15 @@
     font-size:16px;
 }
 
-.rp-filter-panel .rp-filters
+/* The fields come from the shared Filters controls (#745), one per row. */
+.rp-filter-panel .rp-filters .shared-filter-fields
 {
-    padding:0;
-    align-items:stretch;
-    gap:16px;
+    grid-template-columns:minmax(0, 1fr);
 }
 
-.rp-filter-panel .rp-filters label
-{
-    min-width:0;
-    width:100%;
-}
-
-.resource-picker[data-resource-picker=photos] .rp-filter-panel { width:min(680px, calc(100% - 48px)); }
-.rp-photo-filters { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; min-width:0; }
-.rp-photo-filters .rp-filter-checkbox { display:flex; align-items:center; gap:10px; cursor:pointer; }
-.rp-photo-filters .rp-filter-checkbox input { width:18px; height:18px; flex:none; accent-color:var(--brand-green-500); }
-.rp-photo-person-field { display:grid; gap:7px; min-width:0; }
-.rp-photo-person-combobox { position:relative; min-width:0; }
-.rp-photo-person-combobox input { width:100%; min-width:0; }
-.rp-photo-person-options { max-height:210px; margin-top:4px; overflow:auto; border:1px solid var(--border-strong); border-radius:var(--radius-sm); background:var(--surface-card); }
-.rp-photo-person-options [role=option] { padding:9px 12px; cursor:pointer; }
-.rp-photo-person-options [role=option]:hover,.rp-photo-person-options [role=option][aria-selected=true] { background:var(--surface-card-hover); }
-.rp-photo-person-options [role=option][hidden] { display:none; }
+.resource-picker[data-resource-picker=photos] .rp-filter-panel { width:min(480px, calc(100% - 48px)); }
 @media (max-width:600px) {
     .resource-picker[data-resource-picker=photos] .rp-filter-panel { width:calc(100% - 24px); }
-}
-
-.rp-filter-panel .rp-filters input:not([type=checkbox]),.rp-filter-panel select
-{
-    width:100%;
-    min-width:0;
 }
 
 .rp-filter-actions
@@ -310,12 +287,6 @@
     justify-content:space-between;
     gap:8px;
     margin-top:20px;
-}
-
-.rp-filter-error
-{
-    color:var(--red);
-    font-size:13px;
 }
 
 .resource-picker-editor-modal [data-rp-note-form] .modal-body
@@ -562,6 +533,18 @@
 {
     width:100%;
     height:100%;
+    background:var(--surface-input);
+    color:var(--text-primary);
+}
+
+/* The label fills the trigger, so the chevron sits at its right edge. */
+.rp-sort-trigger .app-sort-current
+{
+    flex:1 1 auto;
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
 }
 .rp-sort-menu
 {
@@ -942,30 +925,6 @@
     display:none
 }
 
-.rp-filters
-{
-    display:flex;
-    flex-direction:column;
-    align-items:flex-start;
-    gap:20px;
-    padding:12px 0
-}
-
-.rp-filters label
-{
-    display:flex;
-    align-items:center;
-    gap:12px;
-    max-width:100%
-}
-
-.rp-filters label:has(select)
-{
-    flex-direction:column;
-    align-items:stretch;
-    min-width:240px
-}
-
 .rp-preview
 {
     line-height:1.6;
@@ -1087,44 +1046,6 @@
 .resource-picker .rp-footer-actions
 {
     margin-left:auto;
-}
-
-.rp-filter-panel .rp-filter-checkbox
-{
-    display:flex;
-    flex-direction:row;
-    align-items:center;
-    justify-content:flex-start;
-    min-height:44px;
-    gap:10px;
-    margin:0;
-    cursor:pointer;
-}
-
-.rp-filter-panel .rp-filter-checkbox input[type=checkbox]
-{
-    appearance:auto;
-    flex:0 0 18px;
-    width:18px;
-    min-width:18px;
-    max-width:18px;
-    height:18px;
-    min-height:18px;
-    max-height:18px;
-    margin:0;
-    padding:0;
-    border:initial;
-    border-radius:0;
-    background:initial;
-    accent-color:var(--brand-green-500);
-    cursor:pointer;
-}
-
-.rp-filter-panel .rp-filters label:not(.rp-filter-checkbox)
-{
-    flex-direction:column;
-    align-items:stretch;
-    gap:8px;
 }
 
 .resource-picker-editor-modal [data-rp-note-form] .ql-toolbar .ql-stroke
