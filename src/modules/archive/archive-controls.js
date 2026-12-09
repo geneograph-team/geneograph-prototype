@@ -870,6 +870,8 @@ function bindArchiveSearchAndFilters(root)
         const selectionStart = event.currentTarget.selectionStart;
         event.currentTarget.value = state.archiveSearch || '';
         runAfterArchiveFileEditGuard(() => {
+            // A new search starts in Files only; a search already under way keeps the chosen view (#686).
+            if (!archiveFileFilteringActive()) state.archiveFilterPresentation = 'flat';
             state.archiveSearch = value;
             renderArchiveMain();
             requestAnimationFrame(() =>

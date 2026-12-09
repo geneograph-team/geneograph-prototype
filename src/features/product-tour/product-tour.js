@@ -476,7 +476,7 @@ function geneoTourPrepare(index)
         state.archiveSelectedSourceId = null;
         state.archiveSearch = '';
         state.archiveFileFilters = archiveFileFiltersWithDefaults({});
-        state.archiveFilterPresentation = 'folders';
+        state.archiveFilterPresentation = 'flat';
         state.archiveFilterScopeFolderId = null;
         state.archiveExpandedFolders = { ...state.archiveExpandedFolders,
             documents: true, opis3: true };

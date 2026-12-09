@@ -989,7 +989,8 @@ function archiveOpenFolder(
                 ? { ...archiveFileFiltersWithDefaults(), favouriteOnly: false }
                 : archiveFileFiltersWithDefaults(),
 
-            filterPresentation: 'folders',
+            // Opening a folder keeps Folder structure only inside an active search or filter.
+            filterPresentation: archiveFileFilteringActive() ? state.archiveFilterPresentation : 'flat',
 
             selectedFileId:
             null,
