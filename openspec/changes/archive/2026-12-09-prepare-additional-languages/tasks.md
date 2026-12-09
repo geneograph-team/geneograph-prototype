@@ -18,4 +18,4 @@
 - [x] New `tests/shared/test-genealogy-date-localization.cjs`; catalog check rejects a missing Ukrainian plural form and an extra key.
 - [x] Every module opens in EN, RU and UK with no console errors or missing-key reports; Greek board text renders through the canvas text fallback.
 - [x] Full suite passes.
-- [ ] Founder browser QA.
+- [x] Founder browser QA (passed and accepted 2026-12-09).
