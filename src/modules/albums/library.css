@@ -566,14 +566,9 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     background: var(--surface-panel);
 }
 
-.album-photo-card:hover,
-.albums-list-row:not(.header):hover {
+.album-photo-card:hover {
     border-color: var(--border-strong);
     background: var(--surface-card-hover);
-}
-
-.albums-list-row:not(.header):hover {
-    background: var(--table-row-hover);
 }
 
 .album-photo-card:focus-visible,
@@ -585,19 +580,13 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 /* Cards touch the scroll viewport edges, so draw the ring inside the card (#655). */
 .album-photo-card:focus-visible { outline-offset: -2px; }
 
-.album-photo-card.selected-detail,
-.albums-list-row.selected-detail {
+.album-photo-card.selected-detail {
     border-color: color-mix(in srgb, var(--gg-primary) 50%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gg-primary) 20%, transparent);
 }
 
-.album-photo-card.is-checked,
-.albums-list-row.is-checked {
+.album-photo-card.is-checked {
     background: var(--surface-selected);
-}
-
-.albums-list-row.is-checked {
-    background: var(--table-row-selected);
 }
 
 .albums-thumb {
@@ -2107,7 +2096,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 .albums-list {
     min-width: 850px;
     border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: var(--table-surface);
 }
 
@@ -2115,7 +2104,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     min-height: 64px;
     padding: 7px var(--space-3);
     border-bottom:
-        1px solid var(--border-default);
+        1px solid var(--table-divider);
 
     background:
         transparent;
@@ -2133,9 +2122,35 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     font-size: 13px;
 }
 
+/* Row surfaces follow the People table (#664): hover, inspected (marker), checked, both. */
 .albums-list-row:not(.header) {
+    --albums-row-surface: var(--table-surface);
     isolation: isolate;
     scroll-margin-top: 44px;
+    background: var(--albums-row-surface);
+}
+
+.albums-list-row:not(.header):hover {
+    --albums-row-surface: var(--table-row-hover);
+}
+
+.albums-list-row.selected-detail {
+    --albums-row-surface: color-mix(in srgb, var(--gg-primary) 9%, var(--table-surface));
+    box-shadow: inset 3px 0 0 var(--table-current-marker);
+}
+
+.albums-list-row.is-checked {
+    --albums-row-surface: color-mix(in srgb, var(--table-row-selected), var(--table-surface));
+}
+
+.albums-list-row.selected-detail.is-checked {
+    --albums-row-surface: color-mix(in srgb, var(--gg-primary) 12%, var(--table-surface));
+}
+
+@media (min-width: 901px) {
+    .albums-list-row.is-checked {
+        border-bottom-color: color-mix(in srgb, var(--gg-primary) 14%, transparent);
+    }
 }
 
 .albums-list-row:last-child {
@@ -2147,14 +2162,13 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     top: 0;
     z-index: 2;
     min-height: 44px;
-    border-bottom-color: var(--border-default);
-    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    border-bottom-color: var(--table-divider);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
     background: var(--table-header-surface);
     color: var(--table-secondary-text);
     font-size: 12px;
-    font-weight: 700;
-    letter-spacing: .03em;
-    text-transform: uppercase;
+    font-weight: 800;
+    letter-spacing: .04em;
 }
 
 @media (min-width: 901px) {
@@ -2167,10 +2181,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 
 .albums-list-photo-heading {
     grid-column: 2 / span 2;
-}
-
-.albums-list-row.selected-detail {
-    box-shadow: inset 3px 0 0 var(--table-current-marker);
 }
 
 .albums-select-checkbox {

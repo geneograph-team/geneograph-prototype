@@ -580,7 +580,6 @@
         color: var(--text-secondary);
         font-size: 13px;
         font-weight: 700;
-        text-transform: none;
     }
 
     .albums-list-row:not(.header) {
