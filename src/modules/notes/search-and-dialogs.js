@@ -423,7 +423,7 @@ function openDeleteNoteModal(
           </div>
 
           <div class="modal-body">
-            <div class="notes-confirmation-card">
+            <div class="delete-summary">
 
               <strong data-user-content>
                 ${escapeHtml(

@@ -2339,20 +2339,6 @@
             minmax(min(88px, 100%), 1fr));
 }
 
-.notes-confirmation-card {
-    padding: var(--space-3);
-    display: grid;
-    gap: 5px;
-    border: 1px solid color-mix(in srgb, var(--gg-primary) 18%, transparent);
-    border-radius: var(--radius-sm);
-    background: var(--surface-selected);
-    color: var(--text-secondary);
-}
-
-.notes-confirmation-card strong {
-    color: var(--text-primary);
-}
-
 .notes-people-list {
     gap: 2px;
 }
