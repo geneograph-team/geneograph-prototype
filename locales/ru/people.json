@@ -228,7 +228,27 @@
     "searchDeathPlaces": "Поиск мест смерти",
     "deathYear": "Год смерти",
     "nameRequired": "Введите название фильтра.",
-    "filterName": "Название"
+    "filterName": "Название",
+    "relativesOf": "Родственники человека",
+    "searchPeople": "Поиск людей",
+    "relation": "Родство",
+    "anyRelation": "Все связанные",
+    "generations": "Поколения",
+    "allGenerations": "Все поколения",
+    "generationsCount_one": "{{count}} поколение",
+    "generationsCount_few": "{{count}} поколения",
+    "generationsCount_many": "{{count}} поколений",
+    "generationsCount_other": "{{count}} поколения",
+    "defaultPersonNamed": "Человек по умолчанию ({{name}})",
+    "personNotFound": "Человек не найден",
+    "relations": {
+      "ancestors": "Предки",
+      "descendants": "Потомки",
+      "siblings": "Братья и сёстры",
+      "partners": "Партнёры",
+      "blood": "Все кровные родственники",
+      "connected": "Все связанные"
+    }
   },
   "profile": {
     "addFact": "Добавить факт",

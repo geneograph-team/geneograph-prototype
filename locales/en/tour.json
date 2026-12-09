@@ -145,7 +145,7 @@
     },
     "people-filters": {
       "title": "Filter the directory",
-      "body": "Combine given name, surname (maiden names count too), birth and death, gender and living status. Type in a field to search; the list changes when you press Show."
+      "body": "Pick a person's relatives, such as everyone descended from an ancestor, or combine first and last name (maiden names count), gender, living status, birth and death. The list changes when you press Show."
     },
     "people-save-filter": {
       "title": "Save a filter",

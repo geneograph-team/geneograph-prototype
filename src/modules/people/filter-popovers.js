@@ -140,6 +140,8 @@ function removePeopleFilter(
             [definition],
             {}
         )[key];
+    // Clearing Relatives of also clears its Relation and Generations.
+    state.peopleFilters = peopleFiltersWithDefaults(state.peopleFilters);
 
     state.peopleSavedViewId =
         '';

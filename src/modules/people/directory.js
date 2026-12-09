@@ -5,6 +5,9 @@ const PEOPLE_FILTER_EMPTY_YEARS = Object.freeze({ mode: '', from: '', to: '' });
 // Saved filters made before a criterion existed load with that criterion at its default.
 const defaultPeopleFilters =
     Object.freeze({
+        relativesOf: '',
+        relations: Object.freeze([]),
+        relativesGenerations: 'all',
         givenName: '',
         surnames: Object.freeze([]),
         birthPlaceIds: Object.freeze([]),
@@ -95,6 +98,48 @@ function peopleEventPlaceFilterField(key, eventKey, labelKey, placeholderKey)
     });
 }
 
+/* ---------- Relatives of a person ---------- */
+
+const PEOPLE_RELATIVES_DEFAULT = 'default';
+const PEOPLE_RELATIONS = Object.freeze(['ancestors', 'descendants', 'siblings', 'partners', 'blood', 'connected']);
+
+// "Default person" follows the tree settings, so a saved filter keeps working when it changes.
+function peopleRelativesReferenceId(value, projectId = currentProjectId())
+{
+    return value === PEOPLE_RELATIVES_DEFAULT ? treeDefaultPersonId(projectId) : value;
+}
+
+function peopleRelativesDefaultOption(projectId = currentProjectId())
+{
+    const person = getPerson(treeDefaultPersonId(projectId));
+    const name = person ? formatPersonFullName(person) : '';
+    return { value: PEOPLE_RELATIVES_DEFAULT, person, localize: true,
+        label: name ? peopleText('filters.defaultPersonNamed', { name }) : peopleText('filters.defaultPerson') };
+}
+
+function peopleRelativesPersonOptions()
+{
+    const projectId = currentProjectId();
+    return [peopleRelativesDefaultOption(projectId), ...getPeople(projectId)
+        .filter(person => person && !person.deleted)
+        .map(person => ({ value: person.id, label: formatPersonFullName(person) || peopleText('directory.unnamedPerson'),
+            person, recordKind: 'person', records: [person] }))];
+}
+
+// One chip text, for example "Archibald Whiskerfield · Descendants, Partners · 2 generations".
+function peopleRelativesSummary(filters)
+{
+    const relations = filters.relations.length
+        ? filters.relations.map(value => peopleText(`filters.relations.${value}`)).join(', ')
+        : peopleText('filters.anyRelation');
+    const generations = filters.relativesGenerations === 'all'
+        ? '' : ` · ${peopleText('filters.generationsCount', { count: Number(filters.relativesGenerations) })}`;
+    const reference = peopleRelativesReferenceId(filters.relativesOf);
+    const person = getPeople(currentProjectId()).find(item => item.id === reference && !item.deleted);
+    const name = person ? formatPersonFullName(person) : peopleText('filters.personNotFound');
+    return `${name} · ${relations}${generations}`;
+}
+
 function peopleYearFilterField(key, labelKey)
 {
     return Object.freeze({
@@ -108,6 +153,38 @@ function peopleYearFilterField(key, labelKey)
 
 const peopleFilterSchema =
     Object.freeze([
+        Object.freeze({
+            key: 'relativesOf',
+            get label() { return peopleText('filters.relativesOf'); },
+            control: 'combobox',
+            layout: 'full',
+            defaultValue: '',
+            get placeholder() { return peopleText('filters.searchPeople'); },
+            searchOnly: true,
+            personSearch: true,
+            getPinnedOptions: () => [peopleRelativesDefaultOption()],
+            getOptions: peopleRelativesPersonOptions
+        }),
+        Object.freeze({
+            key: 'relations',
+            get label() { return peopleText('filters.relation'); },
+            control: 'combobox',
+            multiple: true,
+            get placeholder() { return peopleText('filters.anyRelation'); },
+            getOptions: () => PEOPLE_RELATIONS.map(value =>
+                ({ value, label: peopleText(`filters.relations.${value}`), localize: true }))
+        }),
+        Object.freeze({
+            key: 'relativesGenerations',
+            get label() { return peopleText('filters.generations'); },
+            control: 'select',
+            defaultValue: 'all',
+            options: Object.freeze([
+                Object.freeze({ value: 'all', get label() { return peopleText('filters.allGenerations'); } }),
+                ...[1, 2, 3, 4, 5].map(count => Object.freeze({ value: String(count),
+                    get label() { return peopleText('filters.generationsCount', { count }); } }))
+            ])
+        }),
         Object.freeze({
             key: 'givenName',
             get label() { return peopleText('editor.firstName'); },
@@ -227,13 +304,14 @@ function peopleFiltersWithDefaults(
     filters = state.peopleFilters
 )
 {
-    return cloneSharedFilterValues(
-        peopleFilterSchema,
-        {
-            ...defaultPeopleFilters,
-            ...(filters || {})
-        }
-    );
+    const values = cloneSharedFilterValues(peopleFilterSchema, { ...defaultPeopleFilters, ...(filters || {}) });
+    // Relation and generations only mean something with a person chosen.
+    if (!values.relativesOf)
+    {
+        values.relations = [];
+        values.relativesGenerations = 'all';
+    }
+    return values;
 }
 
 function renderPeopleFilterFields(
@@ -846,24 +924,16 @@ function activePeopleFilterEntries(
             filters
         );
 
+    // Relatives of, Relation and Generations show as one chip.
     return peopleFilterSchema
-        .filter(definition =>
-            sharedFilterValueIsActive(
-                definition,
-                normalized[
-                    definition.key
-                ]
-            )
-        )
+        .filter(definition => !['relations', 'relativesGenerations'].includes(definition.key)
+            && sharedFilterValueIsActive(definition, normalized[definition.key]))
         .map(definition => [
             definition.key,
             definition.label,
-            sharedFilterDisplayValue(
-                definition,
-                normalized[
-                    definition.key
-                ]
-            )
+            definition.key === 'relativesOf'
+                ? peopleRelativesSummary(normalized)
+                : sharedFilterDisplayValue(definition, normalized[definition.key])
         ]);
 }
 
@@ -900,6 +970,12 @@ function peopleRecordsMatchingFilters(
     const placeMatches = (selected, placeId) =>
         !selected.size || selected.has(placeId || SHARED_FILTER_UNKNOWN_VALUE);
     const givenName = normalizeSharedFilterSearch(normalized.givenName);
+    const relatives = normalized.relativesOf
+        ? projectRelativeIds(acquireProjectReadModel(currentProjectId()),
+            peopleRelativesReferenceId(normalized.relativesOf),
+            normalized.relations.length ? normalized.relations : ['connected'],
+            normalized.relativesGenerations === 'all' ? Infinity : Number(normalized.relativesGenerations))
+        : null;
 
     const tokens = personSearchTokens(searchQuery);
 
@@ -908,6 +984,8 @@ function peopleRecordsMatchingFilters(
 
     return records.filter(person =>
     {
+        if (relatives && !relatives.has(person.id)) return false;
+
         if (givenName && !String(person.givenNameText || normalizeSharedFilterSearch(person.first)).includes(givenName))
             return false;
 
@@ -1547,7 +1625,7 @@ function renderPeopleActiveFilters()
           <span class="filter-chip active-filter-chip">
             <span class="active-filter-chip-copy">
               <strong>${escapeHtml(displayLabel)}:</strong>
-              ${['givenName', 'surnames', 'birthPlaceIds', 'deathPlaceIds'].includes(key)
+              ${['relativesOf', 'givenName', 'surnames', 'birthPlaceIds', 'deathPlaceIds'].includes(key)
                     ? `<span data-user-content>${escapeHtml(value)}</span>`
                     : escapeHtml(value)}
             </span>

@@ -210,7 +210,25 @@
     "searchDeathPlaces": "Search death places",
     "deathYear": "Death year",
     "nameRequired": "Enter a filter name.",
-    "filterName": "Name"
+    "filterName": "Name",
+    "relativesOf": "Relatives of",
+    "searchPeople": "Search people",
+    "relation": "Relation",
+    "anyRelation": "Everyone connected",
+    "generations": "Generations",
+    "allGenerations": "All generations",
+    "generationsCount_one": "{{count}} generation",
+    "generationsCount_other": "{{count}} generations",
+    "defaultPersonNamed": "Default person ({{name}})",
+    "personNotFound": "Person not found",
+    "relations": {
+      "ancestors": "Ancestors",
+      "descendants": "Descendants",
+      "siblings": "Siblings",
+      "partners": "Partners",
+      "blood": "All blood relatives",
+      "connected": "Everyone connected"
+    }
   },
   "profile": {
     "addFact": "Add fact",

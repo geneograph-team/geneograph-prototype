@@ -201,5 +201,38 @@ const archiveRow = ruPrepared.records.find(row => row.id === 'custom-archive');
 assert.equal(archiveRow.first, 'Archive');
 assert.equal(archiveRow.surname, 'Silver');
 assert.equal(archiveRow.name, 'Archive Silver');
-console.log('People directory query parity, bounded page preparation, direct Profile and cache invalidation passed.');
+
+// Relatives of a person: every parent link counts, relations combine, Partners
+// extends whatever the other relations found, and a missing person matches nobody.
+const families = [
+    { id: 'f0', projectId: 'p1', partnerAId: 'p3', partnerBId: 'p4', childIds: ['p1'] },
+    { id: 'f1', projectId: 'p1', partnerAId: 'p1', partnerBId: 'p2', childIds: ['silver', 'p7'] },
+    { id: 'f2', projectId: 'p1', partnerAId: 'silver', partnerBId: 'p5', childIds: ['p6'] },
+    { id: 'f3', projectId: 'p1', partnerAId: 'p6', partnerBId: 'p8', childIds: [] },
+    { id: 'fx', projectId: 'p2', partnerAId: 'foreign', partnerBId: 'silver', childIds: [] }
+];
+Object.assign(context, {
+    centralFamilyRecords: () => families,
+    familyPartnerAId: family => family?.partnerAId || '',
+    familyPartnerBId: family => family?.partnerBId || '',
+    familyPartnerId: (family, id) => family.partnerAId === id ? family.partnerBId : family.partnerAId
+});
+projects[0].defaultPersonId = 'silver';
+context.setProjectReadModelActive('empty');
+context.setProjectReadModelActive('p1');
+const relatives = (relations, relativesGenerations = 'all', relativesOf = 'default') =>
+    Array.from(peopleRecordsMatchingFilters(peopleDirectoryContext().records, { relativesOf, relations, relativesGenerations }, ''),
+        row => row.id).sort();
+const ids = list => [...list].sort();
+assert.deepEqual(relatives(['ancestors']), ids(['silver', 'p1', 'p2', 'p3', 'p4']));
+assert.deepEqual(relatives(['ancestors'], '1'), ids(['silver', 'p1', 'p2']));
+assert.deepEqual(relatives(['descendants', 'partners']), ids(['silver', 'p6', 'p5', 'p8']));
+assert.deepEqual(relatives(['siblings']), ids(['silver', 'p7']));
+assert.deepEqual(relatives(['blood'], '1'), ids(['silver', 'p1', 'p2', 'p7', 'p6']));
+assert.deepEqual(relatives([]), ids(['silver', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8']));
+assert.deepEqual(relatives(['ancestors'], 'all', 'p6'), ids(['p6', 'silver', 'p5', 'p1', 'p2', 'p3', 'p4']));
+assert.deepEqual(relatives(['ancestors'], 'all', 'missing'), []);
+assert.equal(context.peopleFiltersWithDefaults({ relations: ['ancestors'], relativesGenerations: '2' }).relations.length, 0);
+
+console.log('People directory query parity, bounded page preparation, direct Profile, cache invalidation and relatives filter passed.');
 

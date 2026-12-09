@@ -87,6 +87,50 @@ function projectRelationshipLabels(context, referenceId)
     }, [referenceId]);
 }
 
+// People related to one reference person through recorded family links. Every
+// parent link counts (adoptive and foster included). Relations combine as a union;
+// generations (a number, or Infinity) limits ancestors and descendants, and for blood
+// relatives how far up the shared ancestor may be. Partners adds the partners of
+// everyone found by the other relations. The reference person is always included.
+function projectRelativeIds(context, referenceId, relations, generations)
+{
+    const chosen = [...new Set(relations)].sort();
+    return context.read('families:relatives', PROJECT_RELATIONSHIP_DOMAINS, () =>
+    {
+        const families = projectFamilyIndex(context);
+        const parentsOf = id => families.parentFamilies(id)
+            .flatMap(family => [familyPartnerAId(family), familyPartnerBId(family)])
+            .filter(other => other && other !== id);
+        const childrenOf = id => families.partnerFamilies(id).flatMap(family => family.childIds || []);
+        const partnersOf = id => families.partnerFamilies(id)
+            .map(family => familyPartnerId(family, id)).filter(Boolean);
+        const walk = (starts, next, depth = Infinity) =>
+        {
+            const found = new Set(starts);
+            let frontier = [...starts];
+            for (let level = 0; level < depth && frontier.length; level++)
+            {
+                frontier = frontier.flatMap(next).filter(id => !found.has(id));
+                frontier.forEach(id => found.add(id));
+            }
+            return found;
+        };
+        const result = new Set(families.lookupPerson(referenceId) ? [referenceId] : []);
+        if (!result.size) return Object.freeze(result);
+        const add = ids => ids.forEach(id => result.add(id));
+        if (chosen.includes('ancestors')) add(walk([referenceId], parentsOf, generations));
+        if (chosen.includes('descendants')) add(walk([referenceId], childrenOf, generations));
+        if (chosen.includes('siblings'))
+            add(parentsOf(referenceId).flatMap(childrenOf));
+        if (chosen.includes('blood'))
+            add(walk([...walk([referenceId], parentsOf, generations)], childrenOf));
+        if (chosen.includes('connected'))
+            add(walk([referenceId], id => [...parentsOf(id), ...childrenOf(id), ...partnersOf(id)]));
+        if (chosen.includes('partners')) add([...result].flatMap(partnersOf));
+        return Object.freeze(new Set([...result].filter(id => families.lookupPerson(id))));
+    }, [referenceId, chosen.join(','), generations]);
+}
+
 function projectMediaAlbumIndex(context)
 {
     return context.read('media:albumIndex', PROJECT_MEDIA_ALBUM_DOMAINS, projectId =>
