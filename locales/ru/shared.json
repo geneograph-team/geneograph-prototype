@@ -563,5 +563,13 @@
   },
   "bulk": {
     "actionsLabel": "Действия с выбранными"
+  },
+  "eventParticipants": {
+    "with": "С {{names}}",
+    "withMore_one": "С {{name}} и ещё {{count}}",
+    "withMore_few": "С {{name}} и ещё {{count}}",
+    "withMore_many": "С {{name}} и ещё {{count}}",
+    "withMore_other": "С {{name}} и ещё {{count}}",
+    "unnamed": "Без имени"
   }
 }

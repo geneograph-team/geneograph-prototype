@@ -157,4 +157,21 @@ focusPersonFactTarget({ kind: 'event', tag: 'BURI', personId: 'burial-person', r
 assert.deepEqual(calls, ['dates', 'places', 'names', 'focus', 'apply']);
 assert.equal(modal.dataset.targetEventId, 'burial');
 `, context);
+vm.runInContext(`
+// Shared participant wording (#700): no colon, both perspectives, child name alone.
+const peopleById = Object.fromEntries(sampleData.people.map(person => [person.id, person]));
+getPerson = id => peopleById[id];
+const marriage = { type: 'marriage', projectId: 'p1', personIds: ['silver', 'luna'] };
+for (const lang of ['ru', 'en'])
+{
+    state.language = lang;
+    const withLuna = timelineEventDetail(marriage, 'silver');
+    assert.equal(withLuna, i18nT('shared:eventParticipants.with', { names: peopleDisplayPersonName(peopleById.luna) }));
+    assert.doesNotMatch(withLuna, /:/);
+    assert.match(timelineEventDetail(marriage, 'luna'), new RegExp(peopleDisplayPersonName(peopleById.silver)));
+    assert.equal(timelineEventDetail({ type: 'childBirth', personIds: ['silver'], relatedPersonIds: ['luna'] }, 'silver'),
+        peopleDisplayPersonName(peopleById.luna));
+}
+state.language = 'ru';
+`, context);
 console.log('Fact editor, date examples, relative timeline titles and Tree name localization passed.');

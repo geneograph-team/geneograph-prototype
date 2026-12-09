@@ -274,12 +274,8 @@
     "newItem": "New checklist item"
   },
   "events": {
-    "with": "With {{name}}",
-    "anotherPerson": "another person",
     "dateUnknown": "Date unknown",
-    "openFor": "Open {{title}} for {{name}}",
-    "withMore_one": "With {{name}} + {{count}} person",
-    "withMore_other": "With {{name}} + {{count}} people"
+    "openFor": "Open {{title}} for {{name}}"
   },
   "linked": {
     "openProfile": "Open profile for {{name}}",

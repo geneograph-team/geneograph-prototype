@@ -69,14 +69,6 @@
       "connectedEvents_one": "{{count}} connected event",
       "connectedEvents_other": "{{count}} connected events"
     },
-    "child": {
-      "daughter": "Daughter",
-      "son": "Son",
-      "child": "Child"
-    },
-    "spouses_one": "Spouse {{names}}",
-    "spouses_other": "Spouses {{names}}",
-    "relatedTo": "Related to {{names}}",
     "noDatedEvents": "No dated events recorded.",
     "moreEvents_one": "+{{count}} more event",
     "moreEvents_other": "+{{count}} more events",

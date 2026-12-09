@@ -294,14 +294,8 @@
     "newItem": "Новый пункт"
   },
   "events": {
-    "with": "С: {{name}}",
-    "anotherPerson": "другой человек",
     "dateUnknown": "Дата неизвестна",
-    "openFor": "Открыть «{{title}}»: {{name}}",
-    "withMore_one": "С: {{name}} и ещё {{count}} человек",
-    "withMore_few": "С: {{name}} и ещё {{count}} человека",
-    "withMore_many": "С: {{name}} и ещё {{count}} человек",
-    "withMore_other": "С: {{name}} и ещё {{count}} человека"
+    "openFor": "Открыть «{{title}}»: {{name}}"
   },
   "linked": {
     "openProfile": "Открыть профиль: {{name}}",

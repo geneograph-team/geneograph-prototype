@@ -1532,7 +1532,7 @@ function openEventLinkModal({
                 );
 
             const relatedNames =
-                placeInspectorEventRelatedPeople(
+                eventParticipantPeople(
                     event,
                     person.id
                 )
@@ -1566,7 +1566,7 @@ function openEventLinkModal({
 
     const eventMatchesPersonSearch = (event, person, normalizedQuery, tokens) =>
         eventSearchText(event, person).includes(normalizedQuery)
-        || placeInspectorEventRelatedPeople(event, person.id).some(related =>
+        || eventParticipantPeople(event, person.id).some(related =>
             personSearchMatches(tokens, personSearchHaystack(related)));
 
     const primaryPersonIdSet =

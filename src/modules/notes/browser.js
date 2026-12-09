@@ -2342,10 +2342,13 @@ function eventRelationItemModel(
         peopleDisplayPersonName(owner)
         || noteEntityText('person', 'unnamed');
 
+    // Notes rows summarise several participants compactly ("With A + 2 people").
     const presentation =
         placeInspectorEventPresentation(
             event,
-            owner.id
+            owner.id,
+            getPerson,
+            { compact: true }
         );
 
     const eventTitle =
@@ -2370,51 +2373,9 @@ function eventRelationItemModel(
             .filter(Boolean)
             .join(' · ');
 
-    const relatedPeople =
-        placeInspectorEventRelatedPeople(
-            event,
-            owner.id
-        );
-
-    let relationshipLabel =
-        '';
-
-    if (
-        event.type
-          === 'childBirth'
-    )
-    {
-        relationshipLabel =
-            presentation.relationship
-          || '';
-    }
-    else if (
-        relatedPeople.length === 1
-    )
-    {
-        relationshipLabel =
-            notesText('events.with', {
-                name: peopleDisplayPersonName(relatedPeople[0])
-                    || notesText('events.anotherPerson')
-            });
-    }
-    else if (
-        relatedPeople.length > 1
-    )
-    {
-        relationshipLabel =
-            notesText('events.withMore', {
-                name: peopleDisplayPersonName(relatedPeople[0])
-                    || notesText('events.anotherPerson'),
-                count: relatedPeople.length - 1
-            });
-    }
-    else
-    {
-        relationshipLabel =
-            presentation.relationship
-          || '';
-    }
+    const relationshipLabel =
+        presentation.relationship
+      || '';
 
     return {
         owner,

@@ -1377,14 +1377,6 @@ function timelineEventField(event, key)
         : raw;
 }
 
-function timelineOtherPersonNames(event, personId)
-{
-    return (event.personIds || [])
-        .filter(id => id && id !== personId)
-        .map(personDisplayName)
-        .filter(Boolean);
-}
-
 function timelineEventDetail(event, personId)
 {
     const datePlaceLines = timelineEventDatePlaceLines(event);
@@ -1401,20 +1393,9 @@ function timelineEventDetail(event, personId)
         ].filter(Boolean).join('<br>');
     };
 
-    if (event.type === 'childBirth')
+    if (event.type === 'childBirth' || event.type === 'marriage' || event.type === 'relationship')
     {
-        const childId = event.relatedPersonIds?.[0];
-        return timelineDetailLines(childId ? personDisplayName(childId) : event.description, datePlaceLines);
-    }
-
-    if (event.type === 'marriage' || event.type === 'relationship')
-    {
-        const otherNames = timelineOtherPersonNames(event, personId);
-        const withLine = otherNames.length
-            ? i18nT('tree:inspector.withPeople', { names: otherNames.join(` ${peopleText('common.and')} `) })
-            : event.description;
-
-        return timelineDetailLines(withLine, datePlaceLines);
+        return timelineDetailLines(eventParticipantLabel(event, personId) || event.description, datePlaceLines);
     }
 
     if (event.type === 'education')

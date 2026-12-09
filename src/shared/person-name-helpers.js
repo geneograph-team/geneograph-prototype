@@ -359,4 +359,35 @@ function personEventPlaceDisplay(person, eventKey)
     return cleanEditFieldValue(peopleDisplayPlaceEvent('person', person, `${eventKey}.placeText`, event?.placeId, event?.placeText));
 }
 
+// One participant wording for event rows (#700): the People/Tree timeline, the Add events picker,
+// Notes linked events and the Places inspector. Childbirth shows the child's name alone, since the
+// title already names the relationship; any other event lists the other participants as
+// "With ...". Missing, deleted and other-project people are skipped; callers keep their own
+// fallback text when no participant remains.
+function eventParticipantPeople(event, personId, resolvePerson = getPerson)
+{
+    const ids = [...(Array.isArray(event?.personIds) ? event.personIds : []),
+        ...(Array.isArray(event?.relatedPersonIds) ? event.relatedPersonIds : [])];
+    return [...new Set(ids)]
+        .filter(id => id && id !== personId)
+        .map(id => resolvePerson(id))
+        .filter(person => person && !person.deleted && (!event.projectId || !person.projectId || person.projectId === event.projectId));
+}
 
+function eventParticipantLabel(event, personId, { resolvePerson = getPerson, compact = false } = {})
+{
+    const name = person => peopleDisplayPersonName(person) || i18nT('shared:eventParticipants.unnamed');
+    if (event?.type === 'childBirth')
+    {
+        const childIds = new Set(event.relatedPersonIds || []);
+        const child = eventParticipantPeople(event, personId, resolvePerson).find(person => childIds.has(person.id));
+        return child ? name(child) : '';
+    }
+    const people = eventParticipantPeople(event, personId, resolvePerson);
+    if (!people.length) return '';
+    if (compact && people.length > 1)
+        return i18nT('shared:eventParticipants.withMore', { name: name(people[0]), count: people.length - 1 });
+    return i18nT('shared:eventParticipants.with', {
+        names: new Intl.ListFormat(i18nLanguage(), { type: 'conjunction' }).format(people.map(name))
+    });
+}

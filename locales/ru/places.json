@@ -85,14 +85,6 @@
       "connectedEvents_few": "{{count}} связанных события",
       "connectedEvents_many": "{{count}} связанных событий"
     },
-    "child": {
-      "daughter": "Дочь",
-      "son": "Сын",
-      "child": "Ребёнок"
-    },
-    "spouses_one": "Супруг(а) {{names}}",
-    "spouses_other": "Супруги {{names}}",
-    "relatedTo": "Связано с: {{names}}",
     "noDatedEvents": "Датированные события не указаны.",
     "moreEvents_one": "Ещё {{count}} событие",
     "moreEvents_other": "Ещё {{count}} события",
@@ -139,8 +131,6 @@
       "sources": "Связанные источники"
     },
     "noCoordinatesRecorded": "Координаты не указаны",
-    "spouses_few": "Супруги {{names}}",
-    "spouses_many": "Супруги {{names}}",
     "moreEvents_few": "Ещё {{count}} события",
     "moreEvents_many": "Ещё {{count}} событий",
     "issueCount_few": "{{count}} проблемы",

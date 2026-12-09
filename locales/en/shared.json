@@ -513,5 +513,11 @@
   },
   "bulk": {
     "actionsLabel": "Actions for selected items"
+  },
+  "eventParticipants": {
+    "with": "With {{names}}",
+    "withMore_one": "With {{name}} + {{count}} person",
+    "withMore_other": "With {{name}} + {{count}} people",
+    "unnamed": "Unnamed person"
   }
 }

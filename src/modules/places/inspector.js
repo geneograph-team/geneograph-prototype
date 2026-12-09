@@ -123,80 +123,15 @@ function placeInspectorEventOwnerIds(
     ];
 }
 
-function placeInspectorEventRelatedPeople(event, personId, resolvePerson = getPerson)
+function placeInspectorEventPresentation(event, personId, resolvePerson = getPerson, { compact = false } = {})
 {
-    const relatedIds = [
-        ...new Set([
-            ...(
-                Array.isArray(
-                    event?.personIds
-                )
-                    ? event.personIds
-                    : []
-            ),
-
-            ...(
-                Array.isArray(
-                    event?.relatedPersonIds
-                )
-                    ? event.relatedPersonIds
-                    : []
-            )
-        ])
-    ]
-        .filter(id =>
-            id
-          && id !== personId
-        );
-
-    return relatedIds
-        .map(id =>
-            resolvePerson(id)
-        )
-        .filter(Boolean);
-}
-
-function placeInspectorChildRoleLabel(person)
-{
-    const gender = person?.gender;
-    return placesText(`inspector.child.${gender === 'female' ? 'daughter' : gender === 'male' ? 'son' : 'child'}`);
-}
-
-function placeInspectorEventPresentation(event, personId, resolvePerson = getPerson)
-{
-    const date = placeInspectorEventDateLabel(event);
-    if (event?.type === 'childBirth')
-    {
-        const child = (event.relatedPersonIds || []).map(id => resolvePerson(id)).find(Boolean);
-        return {
-            title: projectedEventTitleText(event.title || 'Birth of child'),
-            date,
-            relationship: child
-                ? `${placeInspectorChildRoleLabel(child)} ${placeInspectorPersonName(child)}`
-                : String(event.description || '').trim()
-        };
-    }
-    if (event?.type === 'marriage')
-    {
-        const spouses = placeInspectorEventRelatedPeople(event, personId, resolvePerson);
-        return {
-            title: projectedEventTitleText(event.title || 'Marriage'),
-            date,
-            relationship: spouses.length
-                ? placesText('inspector.spouses', {
-                    count: spouses.length,
-                    names: placesListText(spouses.map(placeInspectorPersonName))
-                })
-                : ''
-        };
-    }
-    const relatedPeople = placeInspectorEventRelatedPeople(event, personId, resolvePerson);
+    const relationship = eventParticipantLabel(event, personId, { resolvePerson, compact });
     return {
-        title: placeInspectorEventLabel(event),
-        date,
-        relationship: relatedPeople.length
-            ? placesText('inspector.relatedTo', { names: relatedPeople.map(placeInspectorPersonName).join(', ') })
-            : ''
+        title: event?.type === 'childBirth' ? projectedEventTitleText(event.title || 'Birth of child')
+            : event?.type === 'marriage' ? projectedEventTitleText(event.title || 'Marriage')
+            : placeInspectorEventLabel(event),
+        date: placeInspectorEventDateLabel(event),
+        relationship: relationship || (event?.type === 'childBirth' ? String(event.description || '').trim() : '')
     };
 }
 

@@ -30,12 +30,15 @@ const context = vm.createContext({
     formatGenealogyDateLabel: event => String(event.date?.first.year || ''),
     peopleDisplayPersonName: person => person?.name || '',
     placesText: (key, options = {}) => [key, ...Object.values(options)].join(' '),
+    i18nT: (key, options = {}) => [key, ...Object.values(options)].join(' '), i18nLanguage: () => 'en', Intl,
     projectedEventTitleText: text => text, placesListText: items => items.join(', '),
     escapeHtml: s => String(s), icon: { chevron: '' },
     renderPersonAvatar: () => ''
 });
 for (const file of ['core/project-read-model.js', 'shared/project-read-providers.js', 'modules/places/inspector.js'])
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src', file), 'utf8'), context, { filename: file });
+const nameHelpers = fs.readFileSync(path.join(__dirname, '../../src/shared/person-name-helpers.js'), 'utf8');
+vm.runInContext(nameHelpers.slice(nameHelpers.indexOf('function eventParticipantPeople(')), context);
 
 context.setProjectReadModelActive(project.id);
 const place = { id: 'heavy', projectId: project.id };
@@ -59,7 +62,20 @@ const cards = html => [...html.matchAll(/data-place-connected-person=/g)].length
 const collapsed = preview();
 assert.equal(cards(collapsed), 5);
 assert.equal(rows(collapsed), 16);
-assert.match(collapsed, /inspector\.relatedTo Foreign/);
+assert.match(collapsed, /shared:eventParticipants\.with Foreign/);
+assert.doesNotMatch(collapsed, /:\s*Foreign|relatedTo/);
+
+// One participant wording (#700): childbirth names the child alone; other events say "With";
+// the perspective person, duplicates, deleted and other-project people are left out.
+const label = (event, personId, compact) => context.eventParticipantLabel(event, personId, { compact });
+assert.equal(label({ type: 'childBirth', personIds: ['p1', 'p2'], relatedPersonIds: ['p3'] }, 'p1'), 'Person 3');
+assert.equal(label({ type: 'childBirth', personIds: ['p1'], relatedPersonIds: ['missing'] }, 'p1'), '');
+assert.equal(label({ type: 'marriage', projectId: 'p1', personIds: ['p1', 'p2', 'p2', 'p0', 'foreign'] }, 'p1'), 'shared:eventParticipants.with Person 2');
+assert.equal(label({ type: 'marriage', personIds: ['p2', 'p1'] }, 'p2'), 'shared:eventParticipants.with Person 1');
+assert.equal(label({ type: 'relationship', personIds: ['p1', 'p2', 'p3'] }, 'p1'), 'shared:eventParticipants.with Person 2 and Person 3');
+assert.equal(label({ type: 'relationship', personIds: ['p1', 'p2', 'p3', 'p4'] }, 'p1', true), 'shared:eventParticipants.withMore Person 2 2');
+assert.equal(label({ type: 'marriage', personIds: ['p1'] }, 'p1'), '');
+assert.equal(context.placeInspectorEventPresentation({ type: 'childBirth', description: 'Son', relatedPersonIds: [] }, 'p1').relationship, 'Son');
 assert.match(collapsed, /inspector\.viewAllEvents/);
 state.placesInspectorShowAllEvents = true;
 const expanded = preview();
