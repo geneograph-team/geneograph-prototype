@@ -1,10 +1,6 @@
-function openNoteCollectionsModal(
-    noteId, bulkAction = null
-)
+function createNoteCollectionsPickerState(picker)
 {
-    const bulk = Array.isArray(noteId);
-    const notes = bulk ? resolveNotesBulkAction(bulkAction) : [getNote(noteId, { includeArchived: true })];
-    if (!notes?.length || !notes[0]) return;
+    const { bulk, notes } = picker;
     const note = notes[0];
     const projectId = note.projectId;
     const pendingCollections = [];
@@ -14,15 +10,17 @@ function openNoteCollectionsModal(
             membershipCounts.set(id, (membershipCounts.get(id) || 0) + 1);
     const membershipCount = id => membershipCounts.get(id) || 0;
 
-    let query = '';
-    let createMode = false;
+    const pickerState = {
+        query: '',
+        createMode: false,
+        createdCollectionId: ''
+    };
 
     const assignedCollectionIds = new Set((note.collectionIds || []).filter(id => membershipCount(id) === notes.length));
 
     const selectedCollectionIds =
         new Set(assignedCollectionIds);
     const collectionDecisions = new Map();
-    let createdCollectionId = '';
 
     const createDraft = {
         name: '',
@@ -46,7 +44,7 @@ function openNoteCollectionsModal(
     const visibleCollections = () =>
     {
         const normalizedQuery =
-            query
+            pickerState.query
                 .trim()
                 .toLowerCase();
 
@@ -57,7 +55,7 @@ function openNoteCollectionsModal(
 
         return allCollections()
             .filter(collection =>
-                collection.id === createdCollectionId || collectionSearchText(
+                collection.id === pickerState.createdCollectionId || collectionSearchText(
                     collection
                 ).includes(
                     normalizedQuery
@@ -138,6 +136,25 @@ function openNoteCollectionsModal(
             </label>
           `;
         };
+    Object.assign(picker, {
+        note,
+        projectId,
+        pendingCollections,
+        membershipCount,
+        pickerState,
+        selectedCollectionIds,
+        collectionDecisions,
+        createDraft,
+        allCollections,
+        visibleCollections,
+        selectionLabel,
+        renderCollectionRow
+    });
+}
+
+function createNoteCollectionsPickerResults(picker)
+{
+    const { pickerState, visibleCollections, renderCollectionRow } = picker;
 
     const renderResults = () =>
     {
@@ -153,7 +170,7 @@ function openNoteCollectionsModal(
                 .join('');
         }
 
-        if (query.trim())
+        if (pickerState.query.trim())
         {
             return `
             <div class="album-picker-empty">
@@ -207,6 +224,12 @@ function openNoteCollectionsModal(
           </div>
         `;
     };
+    Object.assign(picker, { renderResults });
+}
+
+function openNoteCollectionsPickerMarkup(picker)
+{
+    const { bulk, notes, note } = picker;
 
     openModal(`
         <div
@@ -365,16 +388,11 @@ function openNoteCollectionsModal(
           </div>
         </div>
       `);
+}
 
-    const modal =
-        modalBackdrop.querySelector(
-            '.note-collection-picker-modal'
-        );
-
-    if (!modal)
-    {
-        return;
-    }
+function findNoteCollectionsPickerElements(picker)
+{
+    const { pickerState, collectionDecisions, createDraft, selectionLabel, modal } = picker;
 
     rpInitMembershipPicker(modal);
 
@@ -428,7 +446,7 @@ function openNoteCollectionsModal(
             return;
         }
 
-        if (createMode)
+        if (pickerState.createMode)
         {
             countElement.textContent = '';
 
@@ -492,6 +510,35 @@ function openNoteCollectionsModal(
           </button>
         `;
     };
+    Object.assign(picker, {
+        browsePanel,
+        createPanel,
+        resultsHost,
+        searchInput,
+        nameInput,
+        descriptionInput,
+        refreshFooter
+    });
+}
+
+function bindNoteCollectionsPickerInputs(picker)
+{
+    const {
+        bulk,
+        notes,
+        membershipCount,
+        pickerState,
+        createDraft,
+        renderResults,
+        modal,
+        browsePanel,
+        createPanel,
+        resultsHost,
+        searchInput,
+        nameInput,
+        descriptionInput,
+        refreshFooter
+    } = picker;
 
     const refreshResults = () =>
     {
@@ -519,7 +566,7 @@ function openNoteCollectionsModal(
 
     const showBrowse = () =>
     {
-        createMode = false;
+        pickerState.createMode = false;
 
         browsePanel.hidden =
             false;
@@ -541,7 +588,7 @@ function openNoteCollectionsModal(
 
     const showCreate = () =>
     {
-        createMode = true;
+        pickerState.createMode = true;
 
         browsePanel.hidden =
             true;
@@ -573,7 +620,7 @@ function openNoteCollectionsModal(
         );
     };
 
-    const requestReturn = rpMembershipReturn(modal, { isCreating: () => createMode,
+    const requestReturn = rpMembershipReturn(modal, { isCreating: () => pickerState.createMode,
         isDirty: () => Boolean(createDraft.name.trim() || createDraft.description.trim()), returnToResults: () =>
         {
             createDraft.name = ''; createDraft.description = '';
@@ -584,7 +631,7 @@ function openNoteCollectionsModal(
         'input',
         event =>
         {
-            query =
+            pickerState.query =
                 event.currentTarget.value;
 
             refreshResults();
@@ -610,6 +657,29 @@ function openNoteCollectionsModal(
                 event.currentTarget.value;
         }
     );
+    Object.assign(picker, { refreshResults, showBrowse, showCreate, requestReturn });
+}
+
+function bindNoteCollectionsPickerSubmitAndChange(picker)
+{
+    const {
+        bulk,
+        notes,
+        projectId,
+        pendingCollections,
+        membershipCount,
+        pickerState,
+        selectedCollectionIds,
+        collectionDecisions,
+        createDraft,
+        allCollections,
+        modal,
+        createPanel,
+        resultsHost,
+        nameInput,
+        refreshResults,
+        showBrowse
+    } = picker;
 
     createPanel?.addEventListener(
         'submit',
@@ -665,7 +735,7 @@ function openNoteCollectionsModal(
                 collection.id
             );
 
-            createdCollectionId = collection.id;
+            pickerState.createdCollectionId = collection.id;
             collectionDecisions.set(collection.id, true);
             createDraft.name = '';
             createDraft.description = '';
@@ -730,6 +800,25 @@ function openNoteCollectionsModal(
             resultsHost?.querySelector('[data-note-collection-picker-choice][value="' + CSS.escape(collectionId) + '"]')?.focus({ preventScroll: true });
         }
     );
+}
+
+function bindNoteCollectionsPickerClicks(picker)
+{
+    const {
+        bulkAction,
+        bulk,
+        note,
+        projectId,
+        pendingCollections,
+        pickerState,
+        collectionDecisions,
+        allCollections,
+        modal,
+        searchInput,
+        refreshResults,
+        showCreate,
+        requestReturn
+    } = picker;
 
     modal.addEventListener(
         'click',
@@ -770,7 +859,7 @@ function openNoteCollectionsModal(
                 )
             )
             {
-                query = '';
+                pickerState.query = '';
 
                 if (searchInput)
                 {
@@ -854,6 +943,34 @@ function openNoteCollectionsModal(
     );
 
     refreshResults();
+}
+
+function openNoteCollectionsModal(
+    noteId, bulkAction = null
+)
+{
+    const bulk = Array.isArray(noteId);
+    const notes = bulk ? resolveNotesBulkAction(bulkAction) : [getNote(noteId, { includeArchived: true })];
+    if (!notes?.length || !notes[0]) return;
+    const picker = { bulkAction, bulk, notes };
+    createNoteCollectionsPickerState(picker);
+    createNoteCollectionsPickerResults(picker);
+    openNoteCollectionsPickerMarkup(picker);
+
+    const modal =
+        modalBackdrop.querySelector(
+            '.note-collection-picker-modal'
+        );
+
+    if (!modal)
+    {
+        return;
+    }
+    Object.assign(picker, { modal });
+    findNoteCollectionsPickerElements(picker);
+    bindNoteCollectionsPickerInputs(picker);
+    bindNoteCollectionsPickerSubmitAndChange(picker);
+    bindNoteCollectionsPickerClicks(picker);
 }
 
 function addNotesPlaceIdsFromRecord(

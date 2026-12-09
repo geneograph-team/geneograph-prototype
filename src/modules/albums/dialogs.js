@@ -169,15 +169,185 @@ function openDeleteAlbumConfirm(albumId)
     });
 }
 
-function openAddPhotosModal()
+function renderAddPhotosModal(addPhotos)
 {
-    const projectId =
-        requireActiveProjectId();
+    const {
+        targetAlbumId,
+        uploads,
+        renderUploadTile,
+        renderUploadErrors
+    } = addPhotos;
+    const maxMegabytes = Math.round(PHOTO_UPLOAD_MAX_BYTES / (1024 * 1024));
+    const photoCount = uploads.uploadDrafts.length;
+    openModal(`<div class="modal person-photo-picker-modal person-photos-adder-modal rp-upload-staging ${photoCount ? 'has-items' : ''}"
+            data-albums-photo-upload role="dialog" aria-modal="true" aria-labelledby="albumsPhotoUploadTitle">
+            <div class="modal-header">
+              <div>
+                <h2 id="albumsPhotoUploadTitle">${escapeHtml(albumsText('toolbar.addPhotos'))}</h2>
+                <p>${escapeHtml(albumsText(targetAlbumId ? 'upload.toAlbum' : 'upload.toProject'))}</p>
+              </div>
+              <button class="close-button" type="button" data-close aria-label="${escapeHtml(albumsText('upload.close'))}">${icon.close}</button>
+            </div>
+            <div class="modal-body person-photo-picker-body person-photos-adder-body">
+              <div class="person-photos-adder-upload-panel">
+                <div class="person-photo-upload-dropzone person-photos-adder-upload-dropzone upload-dropzone ${photoCount ? 'has-drafts' : ''}"
+                  data-albums-photo-upload-dropzone role="button" tabindex="0" aria-label="${escapeHtml(i18nT('shared:mediaPicker.choosePhotos'))}">
+                  <input type="file" accept="${PHOTO_UPLOAD_ALLOWED_TYPES.join(',')}" multiple data-albums-photo-upload-file hidden>
+                  ${renderUploadDropzonePrompt(photoCount ? i18nT('shared:mediaPicker.addMorePhotos') : albumsText('upload.dropOrChoose'),
+                    albumsText('upload.limit', { mb: maxMegabytes }))}
+                </div>
+                ${renderUploadErrors()}
+                ${photoCount ? `<div class="rp-upload-tiles">${uploads.uploadDrafts.map(renderUploadTile).join('')}</div>` : ''}
+              </div>
+            </div>
+            <div class="modal-footer person-photos-adder-footer">
+              <p class="albums-photo-upload-notice">
+                <span aria-hidden="true">${icon.warning}</span>
+                <span>${escapeHtml(i18nT('shared:mediaPicker.temporaryFilesNotice'))}</span>
+              </p>
+              <div class="modal-footer-actions">
+                <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
+                <button class="button primary" type="button" data-albums-photo-upload-save ${photoCount ? '' : 'disabled'}>${escapeHtml(albumsText('upload.add', { count: photoCount }))}</button>
+              </div>
+            </div>
+          </div>`);
+    bindAddPhotosModal(addPhotos);
+}
 
-    if (!projectId)
+function bindAddPhotosModal(addPhotos)
+{
+    const {
+        uploads,
+        processFiles,
+        commitUploads
+    } = addPhotos;
+    const modal =
+        modalBackdrop.querySelector(
+            '[data-albums-photo-upload]'
+        );
+
+    if (!modal)
     {
         return;
     }
+
+    const fileInput =
+        modal.querySelector(
+            '[data-albums-photo-upload-file]'
+        );
+
+
+    fileInput?.addEventListener(
+        'change',
+        () =>
+        {
+            processFiles(
+                fileInput.files
+            );
+        }
+    );
+
+    const dropzone =
+        modal.querySelector(
+            '[data-albums-photo-upload-dropzone]'
+        );
+
+    if (dropzone)
+    {
+        bindUploadDropzoneChooser(dropzone, fileInput);
+        [
+            'dragenter',
+            'dragover'
+        ].forEach(type =>
+        {
+            dropzone.addEventListener(
+                type,
+                event =>
+                {
+                    event.preventDefault();
+
+                    dropzone.classList.add(
+                        'is-dragging'
+                    );
+                }
+            );
+        });
+
+        [
+            'dragleave',
+            'drop'
+        ].forEach(type =>
+        {
+            dropzone.addEventListener(
+                type,
+                event =>
+                {
+                    event.preventDefault();
+
+                    dropzone.classList.remove(
+                        'is-dragging'
+                    );
+                }
+            );
+        });
+
+        dropzone.addEventListener(
+            'drop',
+            event =>
+            {
+                processFiles(
+                    event.dataTransfer?.files
+                );
+            }
+        );
+    }
+
+    uploads.progress = createUploadProgress(modal, fileInput, dropzone);
+    modalBackdrop.beforeClose = () => !uploads.processing;
+    mountUploadStagingPreviews(modal, modal, uploads.uploadDrafts);
+    modal.addEventListener(
+        'click',
+        event =>
+        {
+            if (uploads.processing) return;
+            const removeButton =
+                event.target.closest(
+                    '[data-person-photos-adder-remove-upload]'
+                );
+
+            if (removeButton)
+            {
+                const draftId =
+                    removeButton.dataset
+                        .personPhotosAdderRemoveUpload;
+
+                uploads.uploadDrafts =
+                    uploads.uploadDrafts.filter(
+                        draft =>
+                            draft.id !== draftId
+                    );
+
+                uploads.uploadErrors = [];
+
+                renderAddPhotosModal(addPhotos);
+                return;
+            }
+
+            if (
+                event.target.closest(
+                    '[data-albums-photo-upload-save]'
+                )
+            )
+            {
+                commitUploads();
+            }
+        }
+    );
+}
+
+function createAddPhotosModalState(addPhotos)
+{
+    const { projectId } = addPhotos;
 
     /*
       * Capture the destination when the modal
@@ -197,10 +367,13 @@ function openAddPhotosModal()
             ? state.activeAlbumId
             : '';
 
-    let uploadDrafts = [];
-    let uploadErrors = [];
-    let processing = false;
-    let progress;
+    const uploads = {
+        uploadDrafts: [],
+        uploadErrors: [],
+        processing: false,
+        progress: undefined
+    };
+    const renderDialog = () => renderAddPhotosModal(addPhotos);
     const destinationProject = validProjectById(projectId);
 
     const renderUploadTile = draft => `
@@ -215,7 +388,7 @@ function openAddPhotosModal()
       `;
     const renderUploadErrors = () =>
     {
-        if (!uploadErrors.length)
+        if (!uploads.uploadErrors.length)
         {
             return '';
         }
@@ -227,10 +400,10 @@ function openAddPhotosModal()
             "
             role="alert">
 
-            <strong>${escapeHtml(albumsText('upload.failed', { count: uploadErrors.length }))}</strong>
+            <strong>${escapeHtml(albumsText('upload.failed', { count: uploads.uploadErrors.length }))}</strong>
 
             <ul>
-              ${uploadErrors
+              ${uploads.uploadErrors
                     .map(error => `
                   <li data-user-content>${escapeHtml(error)}</li>
                 `)
@@ -239,18 +412,30 @@ function openAddPhotosModal()
           </div>
         `;
     };
+    Object.assign(addPhotos, {
+        uploads,
+        renderDialog,
+        destinationProject,
+        renderUploadTile,
+        renderUploadErrors
+    });
+}
+
+function createAddPhotosFileProcessor(addPhotos)
+{
+    const { uploads, renderDialog } = addPhotos;
 
     const processFiles =
         async fileList =>
         {
-            if (processing)
+            if (uploads.processing)
             {
                 return;
             }
 
             const knownSignatures =
                 new Set(
-                    uploadDrafts.map(
+                    uploads.uploadDrafts.map(
                         draft =>
                             draft.signature
                     )
@@ -287,11 +472,11 @@ function openAddPhotosModal()
                 return;
             }
 
-            processing = true;
+            uploads.processing = true;
             const modal = modalBackdrop.querySelector('[data-albums-photo-upload]');
-            progress.begin(i18nT('shared:mediaPicker.preparingPhotos'), files.length);
+            uploads.progress.begin(i18nT('shared:mediaPicker.preparingPhotos'), files.length);
             uploadStagingSessions.get(modal)?.();
-            uploadErrors = [];
+            uploads.uploadErrors = [];
             let processed = 0;
             try
             {
@@ -307,45 +492,51 @@ function openAddPhotosModal()
                     if (!modal.isConnected) return;
                     results.forEach((result, index) =>
                     {
-                        if (result.status === 'fulfilled') uploadDrafts.push(result.value);
-                        else uploadErrors.push(result.reason?.message || batch[index].name);
-                        progress.update(++processed, uploadErrors.length);
+                        if (result.status === 'fulfilled') uploads.uploadDrafts.push(result.value);
+                        else uploads.uploadErrors.push(result.reason?.message || batch[index].name);
+                        uploads.progress.update(++processed, uploads.uploadErrors.length);
                     });
                     await uploadYield();
                 }
             }
             finally
             {
-                processing = false;
-                progress.end();
+                uploads.processing = false;
+                uploads.progress.end();
                 if (modal.isConnected) renderDialog();
             }
         };
+    Object.assign(addPhotos, { processFiles });
+}
+
+function createAddPhotosCommit(addPhotos)
+{
+    const { projectId, targetAlbumId, uploads, renderDialog, destinationProject } = addPhotos;
 
     const commitUploads = async () =>
     {
-        if (processing || !uploadDrafts.length) return;
-        if (uploadDrafts.some(draft => !photoUploadDraftIsValid(draft))
+        if (uploads.processing || !uploads.uploadDrafts.length) return;
+        if (uploads.uploadDrafts.some(draft => !photoUploadDraftIsValid(draft))
             || !destinationProject || validProjectById(projectId) !== destinationProject
             || (targetAlbumId && !getProjectAlbums(projectId).some(album => album.id === targetAlbumId)))
         {
-            uploadErrors = [albumsText('upload.destinationInvalid')];
+            uploads.uploadErrors = [albumsText('upload.destinationInvalid')];
             renderDialog();
             return;
         }
         const modal = modalBackdrop.querySelector('[data-albums-photo-upload]');
         const project = validProjectById(projectId);
-        processing = true;
-        progress.begin(i18nT('shared:mediaPicker.addingPhotos'), uploadDrafts.length);
+        uploads.processing = true;
+        uploads.progress.begin(i18nT('shared:mediaPicker.addingPhotos'), uploads.uploadDrafts.length);
         uploadStagingSessions.get(modal)?.();
         const createdPhotos = [], remaining = [];
         const changes = new Map();
-        uploadErrors = [];
+        uploads.uploadErrors = [];
         let processed = 0;
         try
         {
             await uploadPaint();
-            for (const draft of uploadDrafts)
+            for (const draft of uploads.uploadDrafts)
             {
                 try
                 {
@@ -363,9 +554,9 @@ function openAddPhotosModal()
                 catch (error)
                 {
                     remaining.push(draft);
-                    uploadErrors.push(draft.filename + ': ' + error.message);
+                    uploads.uploadErrors.push(draft.filename + ': ' + error.message);
                 }
-                progress.update(++processed, uploadErrors.length);
+                uploads.progress.update(++processed, uploads.uploadErrors.length);
                 if (processed % uploadCommitBatchSize === 0)
                 {
                     markPrototypeProjectsEdited(changes, { placeReferences: false });
@@ -380,9 +571,9 @@ function openAddPhotosModal()
             }
             markPrototypeProjectsEdited(changes, { placeReferences: false });
             changes.clear();
-            progress.finalizing();
+            uploads.progress.finalizing();
             await uploadPaint();
-            uploadDrafts = remaining;
+            uploads.uploadDrafts = remaining;
             if (createdPhotos.length)
             {
                 if (currentProjectId() === projectId && state.activeModule === 'Albums')
@@ -397,8 +588,8 @@ function openAddPhotosModal()
         finally
         {
             markPrototypeProjectsEdited(changes, { placeReferences: false });
-            processing = false;
-            progress.end();
+            uploads.processing = false;
+            uploads.progress.end();
             if (modal.isConnected)
             {
                 if (remaining.length || !createdPhotos.length) renderDialog();
@@ -406,173 +597,23 @@ function openAddPhotosModal()
             }
         }
     };
+    Object.assign(addPhotos, { commitUploads });
+}
 
-    const bindDialog = () =>
+function openAddPhotosModal()
+{
+    const projectId =
+        requireActiveProjectId();
+
+    if (!projectId)
     {
-        const modal =
-            modalBackdrop.querySelector(
-                '[data-albums-photo-upload]'
-            );
-
-        if (!modal)
-        {
-            return;
-        }
-
-        const fileInput =
-            modal.querySelector(
-                '[data-albums-photo-upload-file]'
-            );
-
-
-        fileInput?.addEventListener(
-            'change',
-            () =>
-            {
-                processFiles(
-                    fileInput.files
-                );
-            }
-        );
-
-        const dropzone =
-            modal.querySelector(
-                '[data-albums-photo-upload-dropzone]'
-            );
-
-        if (dropzone)
-        {
-            bindUploadDropzoneChooser(dropzone, fileInput);
-            [
-                'dragenter',
-                'dragover'
-            ].forEach(type =>
-            {
-                dropzone.addEventListener(
-                    type,
-                    event =>
-                    {
-                        event.preventDefault();
-
-                        dropzone.classList.add(
-                            'is-dragging'
-                        );
-                    }
-                );
-            });
-
-            [
-                'dragleave',
-                'drop'
-            ].forEach(type =>
-            {
-                dropzone.addEventListener(
-                    type,
-                    event =>
-                    {
-                        event.preventDefault();
-
-                        dropzone.classList.remove(
-                            'is-dragging'
-                        );
-                    }
-                );
-            });
-
-            dropzone.addEventListener(
-                'drop',
-                event =>
-                {
-                    processFiles(
-                        event.dataTransfer?.files
-                    );
-                }
-            );
-        }
-
-        progress = createUploadProgress(modal, fileInput, dropzone);
-        modalBackdrop.beforeClose = () => !processing;
-        mountUploadStagingPreviews(modal, modal, uploadDrafts);
-        modal.addEventListener(
-            'click',
-            event =>
-            {
-                if (processing) return;
-                const removeButton =
-                    event.target.closest(
-                        '[data-person-photos-adder-remove-upload]'
-                    );
-
-                if (removeButton)
-                {
-                    const draftId =
-                        removeButton.dataset
-                            .personPhotosAdderRemoveUpload;
-
-                    uploadDrafts =
-                        uploadDrafts.filter(
-                            draft =>
-                                draft.id !== draftId
-                        );
-
-                    uploadErrors = [];
-
-                    renderDialog();
-                    return;
-                }
-
-                if (
-                    event.target.closest(
-                        '[data-albums-photo-upload-save]'
-                    )
-                )
-                {
-                    commitUploads();
-                }
-            }
-        );
-    };
-
-    const renderDialog = () =>
-    {
-        const maxMegabytes = Math.round(PHOTO_UPLOAD_MAX_BYTES / (1024 * 1024));
-        const photoCount = uploadDrafts.length;
-        openModal(`<div class="modal person-photo-picker-modal person-photos-adder-modal rp-upload-staging ${photoCount ? 'has-items' : ''}"
-            data-albums-photo-upload role="dialog" aria-modal="true" aria-labelledby="albumsPhotoUploadTitle">
-            <div class="modal-header">
-              <div>
-                <h2 id="albumsPhotoUploadTitle">${escapeHtml(albumsText('toolbar.addPhotos'))}</h2>
-                <p>${escapeHtml(albumsText(targetAlbumId ? 'upload.toAlbum' : 'upload.toProject'))}</p>
-              </div>
-              <button class="close-button" type="button" data-close aria-label="${escapeHtml(albumsText('upload.close'))}">${icon.close}</button>
-            </div>
-            <div class="modal-body person-photo-picker-body person-photos-adder-body">
-              <div class="person-photos-adder-upload-panel">
-                <div class="person-photo-upload-dropzone person-photos-adder-upload-dropzone upload-dropzone ${photoCount ? 'has-drafts' : ''}"
-                  data-albums-photo-upload-dropzone role="button" tabindex="0" aria-label="${escapeHtml(i18nT('shared:mediaPicker.choosePhotos'))}">
-                  <input type="file" accept="${PHOTO_UPLOAD_ALLOWED_TYPES.join(',')}" multiple data-albums-photo-upload-file hidden>
-                  ${renderUploadDropzonePrompt(photoCount ? i18nT('shared:mediaPicker.addMorePhotos') : albumsText('upload.dropOrChoose'),
-                        albumsText('upload.limit', { mb: maxMegabytes }))}
-                </div>
-                ${renderUploadErrors()}
-                ${photoCount ? `<div class="rp-upload-tiles">${uploadDrafts.map(renderUploadTile).join('')}</div>` : ''}
-              </div>
-            </div>
-            <div class="modal-footer person-photos-adder-footer">
-              <p class="albums-photo-upload-notice">
-                <span aria-hidden="true">${icon.warning}</span>
-                <span>${escapeHtml(i18nT('shared:mediaPicker.temporaryFilesNotice'))}</span>
-              </p>
-              <div class="modal-footer-actions">
-                <button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
-                <button class="button primary" type="button" data-albums-photo-upload-save ${photoCount ? '' : 'disabled'}>${escapeHtml(albumsText('upload.add', { count: photoCount }))}</button>
-              </div>
-            </div>
-          </div>`);
-        bindDialog();
-    };
-
-    renderDialog();
+        return;
+    }
+    const addPhotos = { projectId };
+    createAddPhotosModalState(addPhotos);
+    createAddPhotosFileProcessor(addPhotos);
+    createAddPhotosCommit(addPhotos);
+    renderAddPhotosModal(addPhotos);
 }
 
 // Validate the full selection before mutating; publish one typed invalidation

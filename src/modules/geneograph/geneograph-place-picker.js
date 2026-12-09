@@ -436,10 +436,9 @@ function renderGeneographPlacePickerModal({
       `;
 }
 
-function openGeneographPlaceModal(
-    nodeId = ''
-)
+function findGeneographPlaceModalTarget(placeModal)
 {
+    const { nodeId } = placeModal;
     const board =
         selectedGeneographBoard();
 
@@ -449,17 +448,12 @@ function openGeneographPlaceModal(
                 nodeId
             )
             : null;
+    Object.assign(placeModal, { board, node });
+}
 
-    if (
-        !board
-        || (
-            nodeId
-          && node?.type !== 'place'
-        )
-    )
-    {
-        return;
-    }
+function openGeneographPlacePickerMarkup(placeModal)
+{
+    const { board, node } = placeModal;
 
     const resolved =
         node
@@ -546,10 +540,12 @@ function openGeneographPlaceModal(
     const mapGroup = form?.querySelector('[data-geneo-place-map-group]');
     const statusHost = form?.querySelector('[data-geneo-place-picker-status]');
     const optionsHost = form?.querySelector('[data-geneo-place-picker-options]');
-    let mapResults = [];
-    let mapState = 'idle';
-    let mapTimer = null;
-    let mapController = null;
+    const mapSearch = {
+        mapResults: [],
+        mapState: 'idle',
+        mapTimer: null,
+        mapController: null
+    };
 
     const primaryButton =
         form?.querySelector(
@@ -561,21 +557,39 @@ function openGeneographPlaceModal(
         form?.querySelector(
             '[data-geneo-place-error]'
         );
+    Object.assign(placeModal, {
+        editing,
+        pickerState,
+        form,
+        searchInput,
+        resultsHost,
+        boardChoiceHost,
+        mapHost,
+        projectGroup,
+        mapGroup,
+        statusHost,
+        optionsHost,
+        mapSearch,
+        primaryButton,
+        selectionSummary,
+        errorElement
+    });
+}
 
-    if (
-        !form
-        || !searchInput
-        || !resultsHost
-        || !boardChoiceHost
-        || !projectGroup
-        || !mapGroup
-        || !statusHost
-        || !optionsHost
-        || !primaryButton
-    )
-    {
-        return;
-    }
+function createGeneographPlacePickerChoices(placeModal)
+{
+    const {
+        editing,
+        pickerState,
+        form,
+        searchInput,
+        mapGroup,
+        statusHost,
+        mapSearch,
+        primaryButton,
+        selectionSummary,
+        errorElement
+    } = placeModal;
 
     const clearError = () =>
     {
@@ -625,7 +639,7 @@ function openGeneographPlaceModal(
         if (type === 'map')
         {
             return pickerState.choice?.type === 'map'
-                && pickerState.choice.name === mapResults[Number(button.dataset.geneoPlaceMapIndex)]?.name;
+                && pickerState.choice.name === mapSearch.mapResults[Number(button.dataset.geneoPlaceMapIndex)]?.name;
         }
 
         return false;
@@ -708,14 +722,33 @@ function openGeneographPlaceModal(
         let message = '';
         if (!model.matches.length && mapGroup.hidden)
         {
-            if (mapState === 'empty')
+            if (mapSearch.mapState === 'empty')
                 message = geneoText('placePicker.noMatches');
-            else if (model.query && mapState === 'idle')
+            else if (model.query && mapSearch.mapState === 'idle')
                 message = geneoText('pickers.typeAtLeastCountCharactersTo', { count: PLACE_EDITOR_GEOCODER_MIN_LENGTH });
         }
         statusHost.textContent = message ? message : '';
         statusHost.hidden = !message;
     };
+    Object.assign(placeModal, { clearError, updateChoiceUi, renderStatus });
+}
+
+function createGeneographPlacePickerSearch(placeModal)
+{
+    const {
+        board,
+        pickerState,
+        form,
+        searchInput,
+        resultsHost,
+        boardChoiceHost,
+        mapHost,
+        projectGroup,
+        mapGroup,
+        mapSearch,
+        updateChoiceUi,
+        renderStatus
+    } = placeModal;
 
     const refreshResults = () =>
     {
@@ -746,15 +779,15 @@ function openGeneographPlaceModal(
     const renderMapResults = () =>
     {
         if (!mapHost) return;
-        mapGroup.hidden = !(['loading', 'unavailable', 'ready', 'empty'].includes(mapState) &&
-            (mapState !== 'ready' || mapResults.length));
-        mapHost.innerHTML = mapState === 'loading'
+        mapGroup.hidden = !(['loading', 'unavailable', 'ready', 'empty'].includes(mapSearch.mapState) &&
+            (mapSearch.mapState !== 'ready' || mapSearch.mapResults.length));
+        mapHost.innerHTML = mapSearch.mapState === 'loading'
             ? `<div class="place-combobox-status">${escapeHtml(geneoText('pickers.searchingMapResults'))}</div>`
-            : mapState === 'unavailable'
+            : mapSearch.mapState === 'unavailable'
                 ? `<div class="place-combobox-status">${escapeHtml(geneoText('pickers.mapSearchIsUnavailableYouCan'))} <button type="button" data-geneo-place-map-retry>${escapeHtml(geneoText('pickers.retry'))}</button></div>`
-                : mapState === 'empty'
+                : mapSearch.mapState === 'empty'
                     ? `<div class="place-combobox-status">${escapeHtml(geneoText('pickers.noMatchingMapResultsYouCan'))}</div>`
-                    : mapResults.map((result, index) => `<button class="rp-record geneo-place-picker-option" type="button" data-geneo-place-picker-choice="map" data-geneo-place-map-index="${index}" aria-pressed="false" aria-label="${escapeHtml(`${geneoText('pickers.select')} ${result.name}`)}" title="${escapeHtml(result.name)}"><span class="rp-record-icon" aria-hidden="true">${icon.mapPin}</span><span class="rp-record-copy geneo-place-picker-option-copy"><strong>${escapeHtml(result.primary)}</strong><span>${escapeHtml(result.context || result.name)}</span></span><span class="geneo-place-picker-check" data-geneo-place-picker-check aria-hidden="true" hidden>${icon.check}</span></button>`).join('');
+                    : mapSearch.mapResults.map((result, index) => `<button class="rp-record geneo-place-picker-option" type="button" data-geneo-place-picker-choice="map" data-geneo-place-map-index="${index}" aria-pressed="false" aria-label="${escapeHtml(`${geneoText('pickers.select')} ${result.name}`)}" title="${escapeHtml(result.name)}"><span class="rp-record-icon" aria-hidden="true">${icon.mapPin}</span><span class="rp-record-copy geneo-place-picker-option-copy"><strong>${escapeHtml(result.primary)}</strong><span>${escapeHtml(result.context || result.name)}</span></span><span class="geneo-place-picker-check" data-geneo-place-picker-check aria-hidden="true" hidden>${icon.check}</span></button>`).join('');
         mapHost.insertAdjacentHTML('beforeend', geneographGeocoder.attributionHtml());
         renderStatus(geneographPlacePickerViewModel(board.projectId, pickerState));
         updateChoiceUi();
@@ -762,48 +795,48 @@ function openGeneographPlaceModal(
 
     const scheduleMapSearch = (immediate = false) =>
     {
-        clearTimeout(mapTimer);
-        mapTimer = null;
-        mapController?.abort();
-        mapController = null;
+        clearTimeout(mapSearch.mapTimer);
+        mapSearch.mapTimer = null;
+        mapSearch.mapController?.abort();
+        mapSearch.mapController = null;
         const query = searchInput.value.trim();
-        mapResults = [];
+        mapSearch.mapResults = [];
         if (query && findExactPlaceMatch(query, board.projectId))
         {
-            mapState = 'idle';
+            mapSearch.mapState = 'idle';
             renderMapResults();
             return;
         }
         if (query.length < PLACE_EDITOR_GEOCODER_MIN_LENGTH)
         {
-            mapState = 'idle';
+            mapSearch.mapState = 'idle';
             renderMapResults();
             return;
         }
-        mapState = 'loading';
+        mapSearch.mapState = 'loading';
         renderMapResults();
-        mapTimer = setTimeout(() =>
+        mapSearch.mapTimer = setTimeout(() =>
         {
-            mapTimer = null;
+            mapSearch.mapTimer = null;
             const controller = new AbortController();
-            mapController = controller;
+            mapSearch.mapController = controller;
             const run = async () =>
             {
                 try
                 {
                     const results = await searchSharedPlaceMapResults(query, controller.signal);
                     if (controller.signal.aborted || !form.isConnected || searchInput.value.trim() !== query) return;
-                    mapResults = results;
-                    mapState = results.length ? 'ready' : 'empty';
+                    mapSearch.mapResults = results;
+                    mapSearch.mapState = results.length ? 'ready' : 'empty';
                 }
                 catch (error)
                 {
                     if (controller.signal.aborted || !form.isConnected || searchInput.value.trim() !== query) return;
-                    mapState = 'unavailable';
+                    mapSearch.mapState = 'unavailable';
                 }
                 finally
                 {
-                    if (mapController === controller) mapController = null;
+                    if (mapSearch.mapController === controller) mapSearch.mapController = null;
                 }
                 renderMapResults();
             };
@@ -816,6 +849,21 @@ function openGeneographPlaceModal(
             });
         }, immediate ? 0 : PLACE_EDITOR_GEOCODER_DEBOUNCE_MS);
     };
+
+    Object.assign(placeModal, { refreshResults, renderMapResults, scheduleMapSearch });
+}
+
+function bindGeneographPlacePickerSearch(placeModal)
+{
+    const {
+        pickerState,
+        searchInput,
+        optionsHost,
+        clearError,
+        refreshResults,
+        renderMapResults,
+        scheduleMapSearch
+    } = placeModal;
 
     searchInput.addEventListener(
         'input',
@@ -854,6 +902,22 @@ function openGeneographPlaceModal(
         optionsHost.querySelector('[data-geneo-place-picker-choice].selected')
             ?.scrollIntoView({ block: 'nearest' });
     });
+}
+
+function bindGeneographPlacePickerClicks(placeModal)
+{
+    const {
+        board,
+        pickerState,
+        form,
+        searchInput,
+        mapSearch,
+        errorElement,
+        clearError,
+        updateChoiceUi,
+        refreshResults,
+        scheduleMapSearch
+    } = placeModal;
 
     form.addEventListener('click', event =>
     {
@@ -936,7 +1000,7 @@ function openGeneographPlaceModal(
             }
             else if (choiceType === 'map')
             {
-                const result = mapResults[Number(choiceButton.dataset.geneoPlaceMapIndex)];
+                const result = mapSearch.mapResults[Number(choiceButton.dataset.geneoPlaceMapIndex)];
                 if (!result) return;
                 pickerState.choice = { type: 'map', name: result.name, coordinates: result.coordinates };
             }
@@ -954,167 +1018,188 @@ function openGeneographPlaceModal(
             updateChoiceUi();
         }
     );
+}
 
-    form.addEventListener(
-        'submit',
-        event =>
-        {
-            event.preventDefault();
+function submitGeneographPlacePicker(placeModal, event)
+{
+    const {
+        board,
+        node,
+        editing,
+        pickerState,
+        searchInput,
+        errorElement,
+        refreshResults,
+        scheduleMapSearch
+    } = placeModal;
 
-            let nextRef = null;
-            let createdPlace = null;
-            let staleProjectPlace = false;
+    event.preventDefault();
 
-            if (
-                pickerState.choice?.type
-              === 'project'
-            )
-            {
-                const projectPlace =
-                    getPlace(
-                        pickerState.choice
-                            .placeId
-                    );
+    let nextRef = null;
+    let createdPlace = null;
+    let staleProjectPlace = false;
 
-                const validProjectPlace =
-                    projectPlace
-              && projectPlace.projectId
-                === board.projectId;
-
-                if (validProjectPlace)
-                {
-                    nextRef = {
-                        scope: 'project',
-                        id: projectPlace.id,
-                        fallbackName:
-                  String(
-                      placePrimaryName(
-                          projectPlace
-                      )
-                    || projectPlace.name
-                    || ''
-                  )
-                      .trim()
-                      .slice(
-                          0,
-                          160
-                      )
-                    };
-                }
-                else staleProjectPlace = true;
-            }
-            else if (
-                pickerState.choice?.type
-              === 'board'
-            )
-            {
-                const boardOnlyName =
-                    cleanGeneographPlacePickerName(
-                        pickerState.choice.name
-                    );
-
-                if (boardOnlyName)
-                {
-                    nextRef = {
-                        scope: 'board',
-                        name: boardOnlyName
-                    };
-                }
-            }
-
-            else if (pickerState.choice?.type === 'map')
-            {
-                const resolvedPlace = resolvePlaceInputValue(
-                    pickerState.choice.name,
-                    '',
-                    '',
-                    { projectId: board.projectId, coordinates: pickerState.choice.coordinates }
-                );
-                const place = getPlace(resolvedPlace.placeId);
-                if (resolvedPlace.created) createdPlace = place;
-                if (place && place.projectId === board.projectId)
-                {
-                    nextRef = { scope: 'project', id: place.id, fallbackName: placePrimaryName(place) || place.name };
-                }
-            }
-
-            if (!nextRef)
-            {
-                if (createdPlace)
-                {
-                    const index = sampleData.places.indexOf(createdPlace);
-                    if (index >= 0) sampleData.places.splice(index, 1);
-                }
-                if (staleProjectPlace)
-                {
-                    pickerState.choice = null;
-                    refreshResults();
-                    scheduleMapSearch();
-                }
-                if (errorElement) errorElement.textContent = staleProjectPlace
-                    ? geneoText('pickers.thisPlaceIsNoLongerAvailable')
-                    : geneoText('placePicker.chooseOrUseName');
-
-                searchInput.setAttribute(
-                    'aria-invalid',
-                    'true'
-                );
-                searchInput.setAttribute('aria-describedby', 'geneoPlacePickerError');
-
-                searchInput.focus({
-                    preventScroll: true
-                });
-
-                return;
-            }
-
-            geneoPushHistory();
-
-            const target =
-                node
-            || createGeneographPlaceNode(
-                nextRef
+    if (
+        pickerState.choice?.type
+      === 'project'
+    )
+    {
+        const projectPlace =
+            getPlace(
+                pickerState.choice
+                    .placeId
             );
 
-            if (!target)
-            {
-                if (createdPlace)
-                {
-                    const index = sampleData.places.indexOf(createdPlace);
-                    if (index >= 0) sampleData.places.splice(index, 1);
-                }
-                geneoHistoryRuntime
-                    .undo
-                    .pop();
+        const validProjectPlace =
+            projectPlace
+      && projectPlace.projectId
+        === board.projectId;
 
-                return;
-            }
-
-            if (node)
-            {
-                target.placeRef =
-                    nextRef;
-            }
-
-            touchGeneographBoard();
-            closeModal();
-
-            renderGeneographEditorPreserveScroll({
-                preserveInspectorScroll: editing
-            });
-
-            requestAnimationFrame(() =>
-            {
-                main
-                    .querySelector(
-                        `[data-geneo-node="${CSS.escape(target.id)}"]`
-                    )
-                    ?.focus({ preventScroll: true });
-            });
-
-            geneoToast(editing ? 'placePicker.updated' : 'placePicker.added');
+        if (validProjectPlace)
+        {
+            nextRef = {
+                scope: 'project',
+                id: projectPlace.id,
+                fallbackName:
+          String(
+              placePrimaryName(
+                  projectPlace
+              )
+            || projectPlace.name
+            || ''
+          )
+              .trim()
+              .slice(
+                  0,
+                  160
+              )
+            };
         }
+        else staleProjectPlace = true;
+    }
+    else if (
+        pickerState.choice?.type
+      === 'board'
+    )
+    {
+        const boardOnlyName =
+            cleanGeneographPlacePickerName(
+                pickerState.choice.name
+            );
+
+        if (boardOnlyName)
+        {
+            nextRef = {
+                scope: 'board',
+                name: boardOnlyName
+            };
+        }
+    }
+
+    else if (pickerState.choice?.type === 'map')
+    {
+        const resolvedPlace = resolvePlaceInputValue(
+            pickerState.choice.name,
+            '',
+            '',
+            { projectId: board.projectId, coordinates: pickerState.choice.coordinates }
+        );
+        const place = getPlace(resolvedPlace.placeId);
+        if (resolvedPlace.created) createdPlace = place;
+        if (place && place.projectId === board.projectId)
+        {
+            nextRef = { scope: 'project', id: place.id, fallbackName: placePrimaryName(place) || place.name };
+        }
+    }
+
+    if (!nextRef)
+    {
+        if (createdPlace)
+        {
+            const index = sampleData.places.indexOf(createdPlace);
+            if (index >= 0) sampleData.places.splice(index, 1);
+        }
+        if (staleProjectPlace)
+        {
+            pickerState.choice = null;
+            refreshResults();
+            scheduleMapSearch();
+        }
+        if (errorElement) errorElement.textContent = staleProjectPlace
+            ? geneoText('pickers.thisPlaceIsNoLongerAvailable')
+            : geneoText('placePicker.chooseOrUseName');
+
+        searchInput.setAttribute(
+            'aria-invalid',
+            'true'
+        );
+        searchInput.setAttribute('aria-describedby', 'geneoPlacePickerError');
+
+        searchInput.focus({
+            preventScroll: true
+        });
+
+        return;
+    }
+
+    geneoPushHistory();
+
+    const target =
+        node
+    || createGeneographPlaceNode(
+        nextRef
     );
+
+    if (!target)
+    {
+        if (createdPlace)
+        {
+            const index = sampleData.places.indexOf(createdPlace);
+            if (index >= 0) sampleData.places.splice(index, 1);
+        }
+        geneoHistoryRuntime
+            .undo
+            .pop();
+
+        return;
+    }
+
+    if (node)
+    {
+        target.placeRef =
+            nextRef;
+    }
+
+    touchGeneographBoard();
+    closeModal();
+
+    renderGeneographEditorPreserveScroll({
+        preserveInspectorScroll: editing
+    });
+
+    requestAnimationFrame(() =>
+    {
+        main
+            .querySelector(
+                `[data-geneo-node="${CSS.escape(target.id)}"]`
+            )
+            ?.focus({ preventScroll: true });
+    });
+
+    geneoToast(editing ? 'placePicker.updated' : 'placePicker.added');
+}
+
+function bindGeneographPlacePickerSubmit(placeModal)
+{
+    placeModal.form.addEventListener(
+        'submit',
+        event => submitGeneographPlacePicker(placeModal, event)
+    );
+}
+
+function focusGeneographPlacePicker(placeModal)
+{
+    const { searchInput } = placeModal;
 
     requestAnimationFrame(
         () =>
@@ -1132,6 +1217,49 @@ function openGeneographPlaceModal(
             );
         }
     );
+}
+
+function openGeneographPlaceModal(
+    nodeId = ''
+)
+{
+    const placeModal = { nodeId };
+    findGeneographPlaceModalTarget(placeModal);
+    const { board, node } = placeModal;
+
+    if (
+        !board
+        || (
+            nodeId
+          && node?.type !== 'place'
+        )
+    )
+    {
+        return;
+    }
+    openGeneographPlacePickerMarkup(placeModal);
+    const { form, searchInput, resultsHost, boardChoiceHost, projectGroup, mapGroup, statusHost, optionsHost, primaryButton } = placeModal;
+
+    if (
+        !form
+        || !searchInput
+        || !resultsHost
+        || !boardChoiceHost
+        || !projectGroup
+        || !mapGroup
+        || !statusHost
+        || !optionsHost
+        || !primaryButton
+    )
+    {
+        return;
+    }
+    createGeneographPlacePickerChoices(placeModal);
+    createGeneographPlacePickerSearch(placeModal);
+    bindGeneographPlacePickerSearch(placeModal);
+    bindGeneographPlacePickerClicks(placeModal);
+    bindGeneographPlacePickerSubmit(placeModal);
+    focusGeneographPlacePicker(placeModal);
 }
 
 function makeGeneographPlaceBoardOnly(nodeId)

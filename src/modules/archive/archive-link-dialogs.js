@@ -2563,19 +2563,9 @@ function openArchiveDeleteSourceConfirm(sourceId)
     });
 }
 
-function openArchiveItemActionsPopover(
-    type,
-    id,
-    anchor,
-    point = null
-)
+function findArchiveItemActionsTarget(itemMenu)
 {
-    if (
-        !(anchor instanceof HTMLElement)
-    )
-    {
-        return;
-    }
+    const { type, id, anchor } = itemMenu;
 
     const file =
         type === 'file'
@@ -2615,12 +2605,11 @@ function openArchiveItemActionsPopover(
         file
         || folder
         || source;
+    Object.assign(itemMenu, { file, folder, folderIsCurrentLocation, source, sourceMenuInInspector, item });
+}
 
-    if (!item)
-    {
-        return;
-    }
-
+function toggleArchiveItemActionsMenu(anchor)
+{
     /*
         Clicking the active More button again
         closes its menu instead of reopening it.
@@ -2636,11 +2625,12 @@ function openArchiveItemActionsPopover(
         );
 
     closeMenu();
+    return alreadyOpen;
+}
 
-    if (alreadyOpen)
-    {
-        return;
-    }
+function renderArchiveItemActionsMarkup(itemMenu)
+{
+    const { anchor, point, file, folder, folderIsCurrentLocation, source, sourceMenuInInspector } = itemMenu;
 
     const label =
         file?.name
@@ -2724,6 +2714,159 @@ function openArchiveItemActionsPopover(
         'aria-expanded',
         'true'
     );
+    Object.assign(itemMenu, { menu });
+}
+
+function runArchiveItemAction(itemMenu, action)
+{
+    const { file, folder, source } = itemMenu;
+
+    if (file)
+    {
+        if (action === 'favorite')
+        {
+            file.favorite = !file.favorite;
+            renderArchive();
+            return;
+        }
+        if (
+            action === 'rename'
+        )
+        {
+            runAfterArchiveFileEditGuard(() => beginArchiveFileRename(file.id));
+
+            return;
+        }
+
+        if (
+            action === 'move'
+        )
+        {
+            openArchiveMoveModal({
+                fileIds:
+          [
+              file.id
+          ]
+            });
+
+            return;
+        }
+
+        if (
+            action === 'delete'
+        )
+        {
+            openArchiveDeleteFileConfirm(
+                [
+                    file.id
+                ]
+            );
+        }
+
+        return;
+    }
+
+    if (folder)
+    {
+        if (action === 'favorite')
+        {
+            folder.favorite = !folder.favorite;
+            renderArchive();
+            return;
+        }
+        if (action === 'details')
+        {
+            selectArchiveFolderItem(folder.id);
+            main.querySelector(`[data-archive-row-id="${CSS.escape(folder.id)}"]`)?.focus({ preventScroll: true });
+            openMobileSurface('details');
+            return;
+        }
+        if (
+            action === 'open'
+        )
+        {
+            archiveOpenFolder(
+                folder.id
+            );
+
+            return;
+        }
+
+        if (
+            action === 'rename'
+        )
+        {
+            openArchiveRenameItemModal(
+                'folder',
+                folder.id
+            );
+
+            return;
+        }
+
+        if (
+            action === 'move'
+        )
+        {
+            openArchiveMoveModal({
+                folderId:
+          folder.id
+            });
+
+            return;
+        }
+
+        if (
+            action === 'delete'
+        )
+        {
+            openArchiveDeleteFolderConfirm(
+                folder.id
+            );
+        }
+
+        return;
+    }
+
+    if (source)
+    {
+        if (
+            action === 'edit'
+        )
+        {
+            openArchiveSourceModal(
+                source.id
+            );
+
+            return;
+        }
+
+        if (
+            action === 'favorite'
+        )
+        {
+            source.favorite =
+                !source.favorite;
+
+            renderArchive();
+
+            return;
+        }
+
+        if (
+            action === 'delete'
+        )
+        {
+            openArchiveDeleteSourceConfirm(
+                source.id
+            );
+        }
+    }
+}
+
+function bindArchiveItemActionsClicks(itemMenu)
+{
+    const { menu } = itemMenu;
 
     menu.addEventListener(
         'click',
@@ -2745,149 +2888,14 @@ function openArchiveItemActionsPopover(
 
             closeMenu();
 
-            if (file)
-            {
-                if (action === 'favorite')
-                {
-                    file.favorite = !file.favorite;
-                    renderArchive();
-                    return;
-                }
-                if (
-                    action === 'rename'
-                )
-                {
-                    runAfterArchiveFileEditGuard(() => beginArchiveFileRename(file.id));
-
-                    return;
-                }
-
-                if (
-                    action === 'move'
-                )
-                {
-                    openArchiveMoveModal({
-                        fileIds:
-                  [
-                      file.id
-                  ]
-                    });
-
-                    return;
-                }
-
-                if (
-                    action === 'delete'
-                )
-                {
-                    openArchiveDeleteFileConfirm(
-                        [
-                            file.id
-                        ]
-                    );
-                }
-
-                return;
-            }
-
-            if (folder)
-            {
-                if (action === 'favorite')
-                {
-                    folder.favorite = !folder.favorite;
-                    renderArchive();
-                    return;
-                }
-                if (action === 'details')
-                {
-                    selectArchiveFolderItem(folder.id);
-                    main.querySelector(`[data-archive-row-id="${CSS.escape(folder.id)}"]`)?.focus({ preventScroll: true });
-                    openMobileSurface('details');
-                    return;
-                }
-                if (
-                    action === 'open'
-                )
-                {
-                    archiveOpenFolder(
-                        folder.id
-                    );
-
-                    return;
-                }
-
-                if (
-                    action === 'rename'
-                )
-                {
-                    openArchiveRenameItemModal(
-                        'folder',
-                        folder.id
-                    );
-
-                    return;
-                }
-
-                if (
-                    action === 'move'
-                )
-                {
-                    openArchiveMoveModal({
-                        folderId:
-                  folder.id
-                    });
-
-                    return;
-                }
-
-                if (
-                    action === 'delete'
-                )
-                {
-                    openArchiveDeleteFolderConfirm(
-                        folder.id
-                    );
-                }
-
-                return;
-            }
-
-            if (source)
-            {
-                if (
-                    action === 'edit'
-                )
-                {
-                    openArchiveSourceModal(
-                        source.id
-                    );
-
-                    return;
-                }
-
-                if (
-                    action === 'favorite'
-                )
-                {
-                    source.favorite =
-                        !source.favorite;
-
-                    renderArchive();
-
-                    return;
-                }
-
-                if (
-                    action === 'delete'
-                )
-                {
-                    openArchiveDeleteSourceConfirm(
-                        source.id
-                    );
-                }
-            }
+            runArchiveItemAction(itemMenu, action);
         }
     );
+}
+
+function focusArchiveItemActionsMenu(itemMenu)
+{
+    const { anchor, menu } = itemMenu;
 
     bindMenuLifecycle(
         anchor
@@ -2903,6 +2911,36 @@ function openArchiveItemActionsPopover(
                 ?.focus();
         }
     );
+}
+
+function openArchiveItemActionsPopover(
+    type,
+    id,
+    anchor,
+    point = null
+)
+{
+    if (
+        !(anchor instanceof HTMLElement)
+    )
+    {
+        return;
+    }
+    const itemMenu = { type, id, anchor, point };
+    findArchiveItemActionsTarget(itemMenu);
+    const { item } = itemMenu;
+
+    if (!item)
+    {
+        return;
+    }
+    if (toggleArchiveItemActionsMenu(anchor))
+    {
+        return;
+    }
+    renderArchiveItemActionsMarkup(itemMenu);
+    bindArchiveItemActionsClicks(itemMenu);
+    focusArchiveItemActionsMenu(itemMenu);
 }
 
 function openArchiveMobileChoiceMenu(anchor, kind, point = null)

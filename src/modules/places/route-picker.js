@@ -534,9 +534,595 @@ function renderPlacesRoutePopupPreview(
       `;
 }
 
-function openPlacesRouteMenu(
-    anchor
-)
+function createPlacesRouteMenuView(view)
+{
+    const { menu } = view;
+    const {
+        draft,
+        routeState,
+        popover,
+        allOptions,
+        visibleOptions,
+        selectedValue,
+        positionPopover,
+        positionOptions,
+        focusControl,
+        selectOption
+    } = menu;
+    const options =
+        allOptions();
+
+    const matches =
+        visibleOptions();
+
+    const draftRoute =
+        derivePlacesRoute({
+            mode: draft.mode,
+
+            personId:
+          draft.mode === 'person'
+              ? draft.personId
+              : '',
+
+            surname:
+          draft.mode === 'surname'
+              ? draft.surname
+              : ''
+        });
+
+    const currentRoute =
+        currentPlacesRoute();
+
+    const routeShown =
+        placesRoutePopupSelectionMatches(
+            draftRoute
+        );
+
+    const hasShownRoute =
+        Boolean(
+            state.placesShowRoute
+        && currentRoute.configured
+        );
+    Object.assign(view, {
+        draft,
+        routeState,
+        popover,
+        visibleOptions,
+        selectedValue,
+        positionPopover,
+        positionOptions,
+        focusControl,
+        selectOption,
+        options,
+        matches,
+        draftRoute,
+        routeShown,
+        hasShownRoute
+    });
+}
+
+function renderPlacesRouteMenuMarkup(view)
+{
+    const { draft, routeState, popover, options, matches, draftRoute, routeShown, hasShownRoute } = view;
+
+    popover.innerHTML = `
+          <div
+            class="
+              places-route-popover-head
+            ">
+
+            <strong
+              id="placesRoutePopoverTitle">
+              ${escapeHtml(
+                placesText('routePicker.calculateRoute')
+            )}
+            </strong>
+
+            <span
+              id="placesRoutePopoverDescription">
+              ${escapeHtml(
+                placesText('routePicker.description')
+            )}
+            </span>
+          </div>
+
+          <div
+            class="
+              places-route-mode
+            "
+            role="group"
+            aria-label="${escapeHtml(
+            placesText('routePicker.routeMode')
+        )}">
+
+            <button
+              type="button"
+              data-route-mode="person"
+              class="${
+                draft.mode === 'person'
+                    ? 'active'
+                    : ''
+            }"
+              aria-pressed="${
+                draft.mode === 'person'
+            }">
+              ${escapeHtml(
+                placesText('routePicker.person')
+            )}
+            </button>
+
+            <button
+              type="button"
+              data-route-mode="surname"
+              class="${
+                draft.mode === 'surname'
+                    ? 'active'
+                    : ''
+            }"
+              aria-pressed="${
+                draft.mode === 'surname'
+            }">
+              ${escapeHtml(
+                placesText('routePicker.surname')
+            )}
+            </button>
+          </div>
+
+          <div
+            class="
+              places-route-popup-body
+            ">
+
+            ${renderPlacesRoutePopupPicker({
+            draft,
+            options,
+            matches,
+            open: routeState.resultsOpen,
+            activeIndex: routeState.activeIndex
+        })}
+
+            ${renderPlacesRoutePopupPreview(
+            draftRoute
+        )}
+          </div>
+
+          <div
+            class="
+              places-route-popover-actions
+            ">
+
+            ${
+            hasShownRoute
+                ? `
+                  <button
+                    class="
+                      button
+                      ghost
+                    "
+                    type="button"
+                    data-route-clear>
+                    ${escapeHtml(
+                    placesText('routePicker.clearRoute')
+                )}
+                  </button>
+                `
+                : '<span></span>'
+        }
+
+            <button
+              class="
+                button
+                primary
+              "
+              type="button"
+              data-route-show
+              ${
+                !draftRoute.available
+            || routeShown
+                    ? 'disabled'
+                    : ''
+            }>
+              ${escapeHtml(
+                placesText(routeShown ? 'routePicker.routeShown' : 'routePicker.showRoute')
+            )}
+            </button>
+          </div>
+        `;
+}
+
+function bindPlacesRouteMenuSearch(view)
+{
+    const { menu, focus, draft, routeState, popover } = view;
+
+    popover
+        .querySelectorAll(
+            '[data-route-mode]'
+        )
+        .forEach(button =>
+        {
+            button.addEventListener(
+                'click',
+                () =>
+                {
+                    const mode =
+                        button.dataset
+                            .routeMode;
+
+                    if (
+                        mode === draft.mode
+                    )
+                    {
+                        return;
+                    }
+
+                    draft.mode = mode;
+                    draft.query = '';
+                    routeState.resultsOpen = false;
+                    routeState.activeIndex = -1;
+
+                    renderPlacesRouteMenu(menu, {
+                        focus:
+                mode === 'person'
+                    ? 'personMode'
+                    : 'surnameMode'
+                    });
+                }
+            );
+        });
+
+    popover
+        .querySelector(
+            '[data-route-subject-open]'
+        )
+        ?.addEventListener(
+            'click',
+            () =>
+            {
+                draft.query = '';
+                routeState.resultsOpen = true;
+                routeState.activeIndex = -1;
+
+                renderPlacesRouteMenu(menu, {
+                    focus: 'search'
+                });
+            }
+        );
+
+    const search =
+        popover.querySelector(
+            '#placesRouteSubjectSearch'
+        );
+    let openBeforePointer = null;
+
+    const openResults = () =>
+    {
+        if (routeState.resultsOpen)
+        {
+            return;
+        }
+
+        routeState.resultsOpen = true;
+        routeState.activeIndex = -1;
+
+        renderPlacesRouteMenu(menu, {
+            focus: 'search'
+        });
+    };
+
+    search?.addEventListener(
+        'focus',
+        openResults
+    );
+
+    search?.addEventListener(
+        'pointerdown',
+        () =>
+        {
+            openBeforePointer = routeState.resultsOpen;
+        }
+    );
+
+    search?.addEventListener(
+        'click',
+        () =>
+        {
+            const wasOpen = openBeforePointer;
+            openBeforePointer = null;
+            if (wasOpen === true)
+            {
+                routeState.resultsOpen = false;
+                routeState.activeIndex = -1;
+                popover.querySelector('#placesRouteSubjectResults').hidden = true;
+                search.setAttribute('aria-expanded', 'false');
+                search.removeAttribute('aria-activedescendant');
+            }
+            else if (wasOpen === false || !routeState.resultsOpen)
+            {
+                openResults();
+            }
+        }
+    );
+
+    search?.addEventListener(
+        'input',
+        event =>
+        {
+            draft.query =
+                event.target.value;
+
+            routeState.resultsOpen = true;
+            routeState.activeIndex = -1;
+
+            renderPlacesRouteMenu(menu, {
+                focus: 'search'
+            });
+        }
+    );
+    Object.assign(view, { search });
+}
+
+function bindPlacesRouteMenuSubjects(view)
+{
+    const {
+        menu,
+        focus,
+        draft,
+        routeState,
+        popover,
+        visibleOptions,
+        selectedValue,
+        selectOption,
+        search
+    } = view;
+
+    search?.addEventListener(
+        'keydown',
+        event =>
+        {
+            const matchesNow =
+                visibleOptions();
+
+            if (
+                event.key
+            === 'ArrowDown'
+          || event.key
+            === 'ArrowUp'
+            )
+            {
+                event.preventDefault();
+
+                const direction =
+                    event.key
+              === 'ArrowDown'
+                        ? 1
+                        : -1;
+
+                if (!routeState.resultsOpen)
+                {
+                    routeState.resultsOpen = true;
+
+                    routeState.activeIndex =
+                        direction > 0
+                            ? 0
+                            : Math.max(
+                                0,
+                                matchesNow
+                                    .length - 1
+                            );
+                }
+                else if (
+                    matchesNow.length
+                )
+                {
+                    routeState.activeIndex =
+                        routeState.activeIndex < 0
+                            ? (
+                                direction > 0
+                                    ? 0
+                                    : matchesNow
+                                        .length - 1
+                            )
+                            : (
+                                routeState.activeIndex
+                    + direction
+                    + matchesNow
+                        .length
+                            )
+                  % matchesNow
+                      .length;
+                }
+
+                renderPlacesRouteMenu(menu, {
+                    focus: 'search'
+                });
+
+                return;
+            }
+
+            if (
+                event.key === 'Enter'
+          && routeState.activeIndex >= 0
+            )
+            {
+                event.preventDefault();
+
+                const option =
+                    matchesNow[
+                        routeState.activeIndex
+                    ];
+
+                if (option)
+                {
+                    selectOption(
+                        option.value
+                    );
+                }
+
+                return;
+            }
+
+            if (
+                event.key === 'Escape'
+          && routeState.resultsOpen
+            )
+            {
+                event.preventDefault();
+                event.stopPropagation();
+
+                routeState.resultsOpen = false;
+                routeState.activeIndex = -1;
+
+                renderPlacesRouteMenu(menu, {
+                    focus:
+              selectedValue()
+                  ? 'subject'
+                  : (
+                      draft.mode
+                      === 'person'
+                          ? 'personMode'
+                          : 'surnameMode'
+                  )
+                });
+            }
+        }
+    );
+
+    popover
+        .querySelectorAll(
+            '[data-route-subject-value]'
+        )
+        .forEach(button =>
+        {
+            button.addEventListener(
+                'click',
+                () =>
+                {
+                    selectOption(
+                        button.dataset
+                            .routeSubjectValue
+                    );
+                }
+            );
+        });
+}
+
+function bindPlacesRouteMenuActions(view)
+{
+    const { focus, draft, popover, positionPopover, positionOptions, focusControl } = view;
+
+    popover
+        .querySelector(
+            '[data-route-review-unmapped]'
+        )
+        ?.addEventListener(
+            'click',
+            () =>
+            {
+                closeMenu();
+                openPlacesNeedsReview();
+            }
+        );
+
+    popover
+        .querySelector(
+            '[data-route-show]'
+        )
+        ?.addEventListener(
+            'click',
+            () =>
+            {
+                const route =
+                    derivePlacesRoute({
+                        mode: draft.mode,
+
+                        personId:
+                draft.mode
+                  === 'person'
+                    ? draft.personId
+                    : '',
+
+                        surname:
+                draft.mode
+                  === 'surname'
+                    ? draft.surname
+                    : ''
+                    });
+
+                if (!route.available)
+                {
+                    return;
+                }
+
+                state.placesRouteMode =
+                    draft.mode;
+
+                state
+                    .placesRoutePersonId =
+                        draft.mode
+                === 'person'
+                            ? draft.personId
+                            : '';
+
+                state
+                    .placesRouteSurname =
+                        draft.mode
+                === 'surname'
+                            ? draft.surname
+                            : '';
+
+                state.placesShowRoute =
+                    true;
+
+                // The new map shell loads asynchronously; fit only when
+                // its style and overlays are ready.
+                placesMapRuntime.pendingRouteFitKey =
+                    placesRouteFitKey(route);
+                placesMapRuntime.pendingFocusPlaceId = null;
+
+                closeMenu();
+                renderPlacesMain();
+            }
+        );
+
+    popover
+        .querySelector(
+            '[data-route-clear]'
+        )
+        ?.addEventListener(
+            'click',
+            () =>
+            {
+                clearPlacesRoute();
+                closeMenu();
+                renderPlacesMain();
+            }
+        );
+
+    positionPopover();
+
+    if (focus)
+    {
+        focusControl(focus);
+    }
+    else
+    {
+        requestAnimationFrame(
+            positionOptions
+        );
+    }
+}
+
+function renderPlacesRouteMenu(menu, { focus = '' } = {})
+{
+    const view = { menu, focus };
+    createPlacesRouteMenuView(view);
+    renderPlacesRouteMenuMarkup(view);
+    bindPlacesRouteMenuSearch(view);
+    bindPlacesRouteMenuSubjects(view);
+    bindPlacesRouteMenuActions(view);
+}
+
+function createPlacesRouteMenuState(menu)
 {
     closeMenu();
 
@@ -594,8 +1180,10 @@ function openPlacesRouteMenu(
         query: ''
     };
 
-    let resultsOpen = false;
-    let activeIndex = -1;
+    const routeState = {
+        resultsOpen: false,
+        activeIndex: -1
+    };
 
     const popover =
         document.createElement(
@@ -667,6 +1255,12 @@ function openPlacesRouteMenu(
         draft.mode === 'person'
             ? draft.personId
             : draft.surname;
+    Object.assign(menu, { draft, routeState, popover, allOptions, visibleOptions, selectedValue });
+}
+
+function createPlacesRouteMenuPositioning(menu)
+{
+    const { anchor, draft, popover } = menu;
 
     const setSelectedValue =
         value =>
@@ -771,6 +1365,12 @@ function openPlacesRouteMenu(
             > availableBelow
         );
     };
+    Object.assign(menu, { setSelectedValue, positionPopover, positionOptions });
+}
+
+function showPlacesRouteMenu(menu)
+{
+    const { anchor, draft, routeState, popover, setSelectedValue, positionOptions } = menu;
 
     const focusControl =
         controlName =>
@@ -820,12 +1420,12 @@ function openPlacesRouteMenu(
                     }
 
                     if (
-                        activeIndex >= 0
+                        routeState.activeIndex >= 0
                     )
                     {
                         popover
                             .querySelector(
-                                `#placesRouteSubjectOption${activeIndex}`
+                                `#placesRouteSubjectOption${routeState.activeIndex}`
                             )
                             ?.scrollIntoView({
                                 block: 'nearest'
@@ -841,533 +1441,16 @@ function openPlacesRouteMenu(
             setSelectedValue(value);
 
             draft.query = '';
-            resultsOpen = false;
-            activeIndex = -1;
+            routeState.resultsOpen = false;
+            routeState.activeIndex = -1;
 
             renderPopover({
                 focus: 'subject'
             });
         };
 
-    const renderPopover = ({
-        focus = ''
-    } = {}) =>
-    {
-        const options =
-            allOptions();
-
-        const matches =
-            visibleOptions();
-
-        const draftRoute =
-            derivePlacesRoute({
-                mode: draft.mode,
-
-                personId:
-              draft.mode === 'person'
-                  ? draft.personId
-                  : '',
-
-                surname:
-              draft.mode === 'surname'
-                  ? draft.surname
-                  : ''
-            });
-
-        const currentRoute =
-            currentPlacesRoute();
-
-        const routeShown =
-            placesRoutePopupSelectionMatches(
-                draftRoute
-            );
-
-        const hasShownRoute =
-            Boolean(
-                state.placesShowRoute
-            && currentRoute.configured
-            );
-
-        popover.innerHTML = `
-          <div
-            class="
-              places-route-popover-head
-            ">
-
-            <strong
-              id="placesRoutePopoverTitle">
-              ${escapeHtml(
-                    placesText('routePicker.calculateRoute')
-                )}
-            </strong>
-
-            <span
-              id="placesRoutePopoverDescription">
-              ${escapeHtml(
-                    placesText('routePicker.description')
-                )}
-            </span>
-          </div>
-
-          <div
-            class="
-              places-route-mode
-            "
-            role="group"
-            aria-label="${escapeHtml(
-                placesText('routePicker.routeMode')
-            )}">
-
-            <button
-              type="button"
-              data-route-mode="person"
-              class="${
-                    draft.mode === 'person'
-                        ? 'active'
-                        : ''
-                }"
-              aria-pressed="${
-                    draft.mode === 'person'
-                }">
-              ${escapeHtml(
-                    placesText('routePicker.person')
-                )}
-            </button>
-
-            <button
-              type="button"
-              data-route-mode="surname"
-              class="${
-                    draft.mode === 'surname'
-                        ? 'active'
-                        : ''
-                }"
-              aria-pressed="${
-                    draft.mode === 'surname'
-                }">
-              ${escapeHtml(
-                    placesText('routePicker.surname')
-                )}
-            </button>
-          </div>
-
-          <div
-            class="
-              places-route-popup-body
-            ">
-
-            ${renderPlacesRoutePopupPicker({
-                draft,
-                options,
-                matches,
-                open: resultsOpen,
-                activeIndex
-            })}
-
-            ${renderPlacesRoutePopupPreview(
-                draftRoute
-            )}
-          </div>
-
-          <div
-            class="
-              places-route-popover-actions
-            ">
-
-            ${
-                hasShownRoute
-                    ? `
-                  <button
-                    class="
-                      button
-                      ghost
-                    "
-                    type="button"
-                    data-route-clear>
-                    ${escapeHtml(
-                        placesText('routePicker.clearRoute')
-                    )}
-                  </button>
-                `
-                    : '<span></span>'
-            }
-
-            <button
-              class="
-                button
-                primary
-              "
-              type="button"
-              data-route-show
-              ${
-                    !draftRoute.available
-                || routeShown
-                        ? 'disabled'
-                        : ''
-                }>
-              ${escapeHtml(
-                    placesText(routeShown ? 'routePicker.routeShown' : 'routePicker.showRoute')
-                )}
-            </button>
-          </div>
-        `;
-
-        popover
-            .querySelectorAll(
-                '[data-route-mode]'
-            )
-            .forEach(button =>
-            {
-                button.addEventListener(
-                    'click',
-                    () =>
-                    {
-                        const mode =
-                            button.dataset
-                                .routeMode;
-
-                        if (
-                            mode === draft.mode
-                        )
-                        {
-                            return;
-                        }
-
-                        draft.mode = mode;
-                        draft.query = '';
-                        resultsOpen = false;
-                        activeIndex = -1;
-
-                        renderPopover({
-                            focus:
-                    mode === 'person'
-                        ? 'personMode'
-                        : 'surnameMode'
-                        });
-                    }
-                );
-            });
-
-        popover
-            .querySelector(
-                '[data-route-subject-open]'
-            )
-            ?.addEventListener(
-                'click',
-                () =>
-                {
-                    draft.query = '';
-                    resultsOpen = true;
-                    activeIndex = -1;
-
-                    renderPopover({
-                        focus: 'search'
-                    });
-                }
-            );
-
-        const search =
-            popover.querySelector(
-                '#placesRouteSubjectSearch'
-            );
-        let openBeforePointer = null;
-
-        const openResults = () =>
-        {
-            if (resultsOpen)
-            {
-                return;
-            }
-
-            resultsOpen = true;
-            activeIndex = -1;
-
-            renderPopover({
-                focus: 'search'
-            });
-        };
-
-        search?.addEventListener(
-            'focus',
-            openResults
-        );
-
-        search?.addEventListener(
-            'pointerdown',
-            () =>
-            {
-                openBeforePointer = resultsOpen;
-            }
-        );
-
-        search?.addEventListener(
-            'click',
-            () =>
-            {
-                const wasOpen = openBeforePointer;
-                openBeforePointer = null;
-                if (wasOpen === true)
-                {
-                    resultsOpen = false;
-                    activeIndex = -1;
-                    popover.querySelector('#placesRouteSubjectResults').hidden = true;
-                    search.setAttribute('aria-expanded', 'false');
-                    search.removeAttribute('aria-activedescendant');
-                }
-                else if (wasOpen === false || !resultsOpen)
-                {
-                    openResults();
-                }
-            }
-        );
-
-        search?.addEventListener(
-            'input',
-            event =>
-            {
-                draft.query =
-                    event.target.value;
-
-                resultsOpen = true;
-                activeIndex = -1;
-
-                renderPopover({
-                    focus: 'search'
-                });
-            }
-        );
-
-        search?.addEventListener(
-            'keydown',
-            event =>
-            {
-                const matchesNow =
-                    visibleOptions();
-
-                if (
-                    event.key
-                === 'ArrowDown'
-              || event.key
-                === 'ArrowUp'
-                )
-                {
-                    event.preventDefault();
-
-                    const direction =
-                        event.key
-                  === 'ArrowDown'
-                            ? 1
-                            : -1;
-
-                    if (!resultsOpen)
-                    {
-                        resultsOpen = true;
-
-                        activeIndex =
-                            direction > 0
-                                ? 0
-                                : Math.max(
-                                    0,
-                                    matchesNow
-                                        .length - 1
-                                );
-                    }
-                    else if (
-                        matchesNow.length
-                    )
-                    {
-                        activeIndex =
-                            activeIndex < 0
-                                ? (
-                                    direction > 0
-                                        ? 0
-                                        : matchesNow
-                                            .length - 1
-                                )
-                                : (
-                                    activeIndex
-                        + direction
-                        + matchesNow
-                            .length
-                                )
-                      % matchesNow
-                          .length;
-                    }
-
-                    renderPopover({
-                        focus: 'search'
-                    });
-
-                    return;
-                }
-
-                if (
-                    event.key === 'Enter'
-              && activeIndex >= 0
-                )
-                {
-                    event.preventDefault();
-
-                    const option =
-                        matchesNow[
-                            activeIndex
-                        ];
-
-                    if (option)
-                    {
-                        selectOption(
-                            option.value
-                        );
-                    }
-
-                    return;
-                }
-
-                if (
-                    event.key === 'Escape'
-              && resultsOpen
-                )
-                {
-                    event.preventDefault();
-                    event.stopPropagation();
-
-                    resultsOpen = false;
-                    activeIndex = -1;
-
-                    renderPopover({
-                        focus:
-                  selectedValue()
-                      ? 'subject'
-                      : (
-                          draft.mode
-                          === 'person'
-                              ? 'personMode'
-                              : 'surnameMode'
-                      )
-                    });
-                }
-            }
-        );
-
-        popover
-            .querySelectorAll(
-                '[data-route-subject-value]'
-            )
-            .forEach(button =>
-            {
-                button.addEventListener(
-                    'click',
-                    () =>
-                    {
-                        selectOption(
-                            button.dataset
-                                .routeSubjectValue
-                        );
-                    }
-                );
-            });
-
-        popover
-            .querySelector(
-                '[data-route-review-unmapped]'
-            )
-            ?.addEventListener(
-                'click',
-                () =>
-                {
-                    closeMenu();
-                    openPlacesNeedsReview();
-                }
-            );
-
-        popover
-            .querySelector(
-                '[data-route-show]'
-            )
-            ?.addEventListener(
-                'click',
-                () =>
-                {
-                    const route =
-                        derivePlacesRoute({
-                            mode: draft.mode,
-
-                            personId:
-                    draft.mode
-                      === 'person'
-                        ? draft.personId
-                        : '',
-
-                            surname:
-                    draft.mode
-                      === 'surname'
-                        ? draft.surname
-                        : ''
-                        });
-
-                    if (!route.available)
-                    {
-                        return;
-                    }
-
-                    state.placesRouteMode =
-                        draft.mode;
-
-                    state
-                        .placesRoutePersonId =
-                            draft.mode
-                    === 'person'
-                                ? draft.personId
-                                : '';
-
-                    state
-                        .placesRouteSurname =
-                            draft.mode
-                    === 'surname'
-                                ? draft.surname
-                                : '';
-
-                    state.placesShowRoute =
-                        true;
-
-                    // The new map shell loads asynchronously; fit only when
-                    // its style and overlays are ready.
-                    placesMapRuntime.pendingRouteFitKey =
-                        placesRouteFitKey(route);
-                    placesMapRuntime.pendingFocusPlaceId = null;
-
-                    closeMenu();
-                    renderPlacesMain();
-                }
-            );
-
-        popover
-            .querySelector(
-                '[data-route-clear]'
-            )
-            ?.addEventListener(
-                'click',
-                () =>
-                {
-                    clearPlacesRoute();
-                    closeMenu();
-                    renderPlacesMain();
-                }
-            );
-
-        positionPopover();
-
-        if (focus)
-        {
-            focusControl(focus);
-        }
-        else
-        {
-            requestAnimationFrame(
-                positionOptions
-            );
-        }
-    };
+    Object.assign(menu, { focusControl, selectOption });
+    const renderPopover = options => renderPlacesRouteMenu(menu, options);
 
     document.body.appendChild(
         popover
@@ -1380,5 +1463,15 @@ function openPlacesRouteMenu(
 
     renderPopover();
     bindMenuLifecycle(anchor);
+}
+
+function openPlacesRouteMenu(
+    anchor
+)
+{
+    const menu = { anchor };
+    createPlacesRouteMenuState(menu);
+    createPlacesRouteMenuPositioning(menu);
+    showPlacesRouteMenu(menu);
 }
 

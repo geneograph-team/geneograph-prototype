@@ -114,21 +114,23 @@ state.activeModule = 'People'; assert.equal(key(body, 'ArrowDown'), false);
 console.log('Archive keyboard: immediate ownership, Details/Icons geometry, Image routing, guards, Enter and boundaries passed.');
 
 const folderSource = fs.readFileSync(path.join(__dirname, '../../src/modules/archive/archive-create-dialogs.js'), 'utf8');
-const folderStart = folderSource.indexOf('function openArchiveCreateFolderModal(');
-const submitStart = folderSource.indexOf("    form?.addEventListener(\n        'submit',", folderStart);
-const submitEnd = folderSource.indexOf('\n\n    renderParentPicker();', submitStart);
-assert.ok(folderStart >= 0 && submitStart > folderStart && submitEnd > submitStart);
+const submitStart = folderSource.indexOf('function bindArchiveCreateFolderSubmit(');
+const submitEnd = folderSource.indexOf('\n}\n', submitStart) + 2;
+assert.ok(submitStart >= 0 && submitEnd > submitStart);
 let submit, created, refreshed = 0, closed = 0, toast;
 const location = { archiveView: 'files', archiveSelectedFolderId: 'current', archiveSearch: 'kept' };
 const folderContext = vm.createContext({
     state: location,
-    form: { addEventListener(type, handler) { assert.equal(type, 'submit'); submit = handler; } },
-    nameInput: { value: ' New folder ', focus() {} }, selectedParentId: 'different-parent',
     createArchiveFolderRecord(name, parent) { created = [name, parent]; return { id: 'new' }; },
     closeModal() { closed++; }, renderArchive() { refreshed++; }, showToast(message) { toast = message; },
     archiveText: key => key
 });
 vm.runInContext(folderSource.slice(submitStart, submitEnd), folderContext);
+folderContext.bindArchiveCreateFolderSubmit({
+    form: { addEventListener(type, handler) { assert.equal(type, 'submit'); submit = handler; } },
+    nameInput: { value: ' New folder ', focus() {} },
+    folderPicker: { selectedParentId: 'different-parent' }
+});
 submit({ preventDefault() {} });
 assert.equal(created.join(','), 'New folder,different-parent');
 assert.equal(refreshed, 1); assert.equal(closed, 1); assert.equal(toast, 'toasts.folderCreated');

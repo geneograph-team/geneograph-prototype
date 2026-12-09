@@ -119,23 +119,21 @@ function createArchiveFolderRecord(
     return folder;
 }
 
-function openArchiveCreateFolderModal(
-    parentId =
-        state.archiveSelectedFolderId
-)
+function openArchiveCreateFolderMarkup(folderDialog)
 {
+    const { parentId } = folderDialog;
     const initialParentId =
         archiveNormalizeFolderId(
             parentId
         );
 
-    let selectedParentId =
-        initialParentId;
+    const folderPicker = {
+        selectedParentId: initialParentId,
+        query: '',
+        searchExpanded: false
+    };
 
-    let query =
-        '';
 
-    let searchExpanded = false;
 
     const expandedIds =
         new Set([
@@ -261,6 +259,12 @@ function openArchiveCreateFolderModal(
         modalBackdrop.querySelector(
             '.archive-create-folder-modal'
         );
+    Object.assign(folderDialog, { folderPicker, expandedIds, modal });
+}
+
+function createArchiveCreateFolderParentPicker(folderDialog)
+{
+    const { folderPicker, expandedIds, modal } = folderDialog;
 
     const form =
         modal?.querySelector(
@@ -290,7 +294,7 @@ function openArchiveCreateFolderModal(
 
             const breadcrumbs = [
                 { id: ARCHIVE_ROOT_PICKER_VALUE, name: archiveText('library.allFiles') },
-                ...archiveFolderAncestors(selectedParentId).map(folder => ({ id: folder.id, name: archiveFolderDisplayName(folder) }))
+                ...archiveFolderAncestors(folderPicker.selectedParentId).map(folder => ({ id: folder.id, name: archiveFolderDisplayName(folder) }))
             ];
             const currentCrumb = breadcrumbs.at(-1);
             const fullPath = breadcrumbs.map(crumb => crumb.name).join(' / ');
@@ -305,19 +309,19 @@ function openArchiveCreateFolderModal(
                   <span aria-current="page" title="${escapeHtml(fullPath)}">${escapeHtml(currentCrumb.name)}</span>
                 </nav>
               </div>
-              <div class="archive-folder-inline-search ${searchExpanded ? 'is-expanded' : ''}">
+              <div class="archive-folder-inline-search ${folderPicker.searchExpanded ? 'is-expanded' : ''}">
                 <button type="button" class="icon-button" data-archive-create-folder-search-toggle
-                  aria-label="${escapeHtml(archiveText(searchExpanded ? 'dialogs.closeSearch' : 'dialogs.searchFolders'))}" aria-expanded="${searchExpanded}" aria-controls="archiveCreateFolderSearch" title="${escapeHtml(archiveText(searchExpanded ? 'dialogs.closeSearch' : 'dialogs.searchFolders'))}">${icon.search}</button>
+                  aria-label="${escapeHtml(archiveText(folderPicker.searchExpanded ? 'dialogs.closeSearch' : 'dialogs.searchFolders'))}" aria-expanded="${folderPicker.searchExpanded}" aria-controls="archiveCreateFolderSearch" title="${escapeHtml(archiveText(folderPicker.searchExpanded ? 'dialogs.closeSearch' : 'dialogs.searchFolders'))}">${icon.search}</button>
                 <input id="archiveCreateFolderSearch" type="search" data-archive-create-folder-search
-                  aria-label="${escapeHtml(archiveText('dialogs.searchFolders'))}" placeholder="${escapeHtml(archiveText('dialogs.searchFolders'))}" value="${escapeHtml(query)}" ${searchExpanded ? '' : 'hidden'}>
+                  aria-label="${escapeHtml(archiveText('dialogs.searchFolders'))}" placeholder="${escapeHtml(archiveText('dialogs.searchFolders'))}" value="${escapeHtml(folderPicker.query)}" ${folderPicker.searchExpanded ? '' : 'hidden'}>
               </div>
             </div>
 
             ${renderArchiveMovePicker({
-                query,
+                query: folderPicker.query,
 
                 selectedId:
-                selectedParentId,
+                folderPicker.selectedParentId,
 
                 expandedIds,
 
@@ -390,7 +394,7 @@ function openArchiveCreateFolderModal(
                 return;
             }
 
-            query =
+            folderPicker.query =
                 searchInput.value;
 
             renderParentPicker({
@@ -399,6 +403,12 @@ function openArchiveCreateFolderModal(
             });
         }
     );
+    Object.assign(folderDialog, { form, nameInput, parentPickerRoot, renderParentPicker });
+}
+
+function bindArchiveCreateFolderParentPicker(folderDialog)
+{
+    const { folderPicker, expandedIds, modal, parentPickerRoot, renderParentPicker } = folderDialog;
 
     /*
         Reuse the Move picker expand and select
@@ -410,19 +420,19 @@ function openArchiveCreateFolderModal(
         {
             if (event.target.closest('[data-archive-create-folder-search-toggle]'))
             {
-                searchExpanded = !searchExpanded;
-                if (!searchExpanded) query = '';
-                renderParentPicker({ focusSearch: searchExpanded });
-                if (!searchExpanded) requestAnimationFrame(() => parentPickerRoot.querySelector('[data-archive-create-folder-search-toggle]')?.focus());
+                folderPicker.searchExpanded = !folderPicker.searchExpanded;
+                if (!folderPicker.searchExpanded) folderPicker.query = '';
+                renderParentPicker({ focusSearch: folderPicker.searchExpanded });
+                if (!folderPicker.searchExpanded) requestAnimationFrame(() => parentPickerRoot.querySelector('[data-archive-create-folder-search-toggle]')?.focus());
                 return;
             }
 
             const crumb = event.target.closest('[data-archive-create-folder-crumb]');
             if (crumb)
             {
-                selectedParentId = archiveFolderIdFromChoice(crumb.dataset.archiveCreateFolderCrumb);
-                query = '';
-                searchExpanded = false;
+                folderPicker.selectedParentId = archiveFolderIdFromChoice(crumb.dataset.archiveCreateFolderCrumb);
+                folderPicker.query = '';
+                folderPicker.searchExpanded = false;
                 renderParentPicker();
                 requestAnimationFrame(() => parentPickerRoot.querySelector('[data-archive-create-folder-search-toggle]')?.focus());
                 return;
@@ -483,7 +493,7 @@ function openArchiveCreateFolderModal(
                 return;
             }
 
-            selectedParentId =
+            folderPicker.selectedParentId =
                 archiveFolderIdFromChoice(
                     destination.dataset
                         .archiveMoveSelect
@@ -494,7 +504,7 @@ function openArchiveCreateFolderModal(
             is revealed when the search is cleared.
           */
             archiveFolderAncestors(
-                selectedParentId
+                folderPicker.selectedParentId
             ).forEach(folder =>
             {
                 expandedIds.add(
@@ -502,16 +512,21 @@ function openArchiveCreateFolderModal(
                 );
             });
 
-            if (selectedParentId)
+            if (folderPicker.selectedParentId)
             {
                 expandedIds.add(
-                    selectedParentId
+                    folderPicker.selectedParentId
                 );
             }
 
             renderParentPicker();
         }
     );
+}
+
+function bindArchiveCreateFolderSubmit(folderDialog)
+{
+    const { folderPicker, form, nameInput } = folderDialog;
 
     form?.addEventListener(
         'submit',
@@ -535,7 +550,7 @@ function openArchiveCreateFolderModal(
             const folder =
                 createArchiveFolderRecord(
                     name,
-                    selectedParentId
+                    folderPicker.selectedParentId
                 );
 
             if (!folder)
@@ -552,15 +567,20 @@ function openArchiveCreateFolderModal(
             showToast(archiveText('toasts.folderCreated'));
         }
     );
+}
 
-    renderParentPicker();
-
-    requestAnimationFrame(
-        () =>
-        {
-            nameInput?.focus();
-        }
-    );
+function openArchiveCreateFolderModal(
+    parentId =
+        state.archiveSelectedFolderId
+)
+{
+    const folderDialog = { parentId };
+    openArchiveCreateFolderMarkup(folderDialog);
+    createArchiveCreateFolderParentPicker(folderDialog);
+    bindArchiveCreateFolderParentPicker(folderDialog);
+    bindArchiveCreateFolderSubmit(folderDialog);
+    folderDialog.renderParentPicker();
+    requestAnimationFrame(() => folderDialog.nameInput?.focus());
 }
 
 function archiveSourceAccessedDateValue(dateModel)
