@@ -711,16 +711,16 @@
     },
     "showing": "Показано {{shown}} из {{total}}",
     "verbs": {
-      "added": "Добавлено: {{items}}",
-      "created": "Создано: {{items}}",
-      "updated": "Обновлено: {{items}}",
-      "renamed": "Переименовано: {{items}}",
-      "linked": "Связано: {{items}}",
-      "unlinked": "Отвязано: {{items}}",
-      "merged": "Объединено: {{items}}",
-      "duplicated": "Дублировано: {{items}}",
-      "imported": "Импортировано: {{items}}",
-      "deleted": "Удалено: {{items}}"
+      "added": "Добавлено {{items}}",
+      "created": "Создано {{items}}",
+      "updated": "Обновлено {{items}}",
+      "renamed": "Переименовано {{items}}",
+      "linked": "Связано {{items}}",
+      "unlinked": "Отвязано {{items}}",
+      "merged": "Объединено {{items}}",
+      "duplicated": "Дублировано {{items}}",
+      "imported": "Импортировано {{items}}",
+      "deleted": "Удалено {{items}}"
     }
   }
 }

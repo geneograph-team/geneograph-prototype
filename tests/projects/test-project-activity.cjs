@@ -274,7 +274,7 @@ function createActivityTestContext(language = 'en')
 
     const photoCopy = context.formatActivityGroupCopy(groups[0]);
     assert.equal(photoCopy.isExpandable, true);
-    assert.equal(photoCopy.title, 'Added: 3 photos');
+    assert.equal(photoCopy.title, 'Added 3 photos');
     assert.ok(!/sample/i.test(photoCopy.title) && !/sample/i.test(photoCopy.detail));
 
     load('modules/projects/projects-view.js');
@@ -493,7 +493,7 @@ function createActivityTestContext(language = 'en')
     assert.equal(context.formatActivitySingleTitle('person', 'updated'), 'Данные человека обновлены');
     assert.equal(context.formatActivitySingleTitle('missing', 'missing'), 'Проект обновлён');
     assert.equal(context.formatActivityGroupCopy({ category: 'person', action: 'added', count: 6, items: [] }).title,
-        'Добавлено: 6 человек');
+        'Добавлено 6 человек');
     for (const [specialType, variants] of [
         ['gedcom-import', [{ peopleCount: 757 }, {}]],
         ['tree-geneograph-sync', [{ direction: 'tree-to-board' }, { direction: 'board-to-tree' }, {}]],

@@ -543,16 +543,16 @@
       "fallback": "Imported board"
     },
     "verbs": {
-      "added": "Added: {{items}}",
-      "created": "Created: {{items}}",
-      "updated": "Updated: {{items}}",
-      "renamed": "Renamed: {{items}}",
-      "linked": "Linked: {{items}}",
-      "unlinked": "Unlinked: {{items}}",
-      "merged": "Merged: {{items}}",
-      "duplicated": "Duplicated: {{items}}",
-      "imported": "Imported: {{items}}",
-      "deleted": "Deleted: {{items}}"
+      "added": "Added {{items}}",
+      "created": "Created {{items}}",
+      "updated": "Updated {{items}}",
+      "renamed": "Renamed {{items}}",
+      "linked": "Linked {{items}}",
+      "unlinked": "Unlinked {{items}}",
+      "merged": "Merged {{items}}",
+      "duplicated": "Duplicated {{items}}",
+      "imported": "Imported {{items}}",
+      "deleted": "Deleted {{items}}"
     },
     "titles": {
       "projectUpdated": "Project updated",
