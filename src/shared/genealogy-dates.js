@@ -1,19 +1,23 @@
 const GENEALOGY_DATE_TYPES = ['Exact date', 'About / Circa', 'Calculated', 'Before', 'After', 'Between'];
 const GENEALOGY_CALENDARS = ['Gregorian', 'Julian'];
+// Canonical English month names. Stored date labels use them, so they stay in code;
+// other languages take their month names from Intl (genealogyMonthName).
 const GENEALOGY_MONTHS = [
-    ['01', 'Jan', 'January', 'янв.', 'январь', 'января'],
-    ['02', 'Feb', 'February', 'февр.', 'февраль', 'февраля'],
-    ['03', 'Mar', 'March', 'мар.', 'март', 'марта'],
-    ['04', 'Apr', 'April', 'апр.', 'апрель', 'апреля'],
-    ['05', 'May', 'May', 'май', 'май', 'мая'],
-    ['06', 'Jun', 'June', 'июн.', 'июнь', 'июня'],
-    ['07', 'Jul', 'July', 'июл.', 'июль', 'июля'],
-    ['08', 'Aug', 'August', 'авг.', 'август', 'августа'],
-    ['09', 'Sep', 'September', 'сент.', 'сентябрь', 'сентября'],
-    ['10', 'Oct', 'October', 'окт.', 'октябрь', 'октября'],
-    ['11', 'Nov', 'November', 'нояб.', 'ноябрь', 'ноября'],
-    ['12', 'Dec', 'December', 'дек.', 'декабрь', 'декабря']
+    ['01', 'Jan', 'January'], ['02', 'Feb', 'February'], ['03', 'Mar', 'March'], ['04', 'Apr', 'April'],
+    ['05', 'May', 'May'], ['06', 'Jun', 'June'], ['07', 'Jul', 'July'], ['08', 'Aug', 'August'],
+    ['09', 'Sep', 'September'], ['10', 'Oct', 'October'], ['11', 'Nov', 'November'], ['12', 'Dec', 'December']
 ];
+// English words of stored date labels. A catalog edit must never change saved data, so
+// these stay in code; shared:dates.display holds the words people see.
+const GENEALOGY_CANONICAL_WORDS = Object.freeze({
+    'About / Circa': 'About', Calculated: 'Calculated', Before: 'Before', After: 'After'
+});
+// Words the date parser accepts in every language, from shared:dates.parse.<key> in each
+// catalog: "a|b|c" lists, where a trailing dot is optional.
+const GENEALOGY_PARSE_WORD_KEYS = Object.freeze(['about', 'before', 'after', 'calculated', 'between', 'and',
+    'unknown', 'day', 'year', 'monthUnknown', 'yearUnknown', 'yearSuffix']);
+let genealogyParseWordCache = null;
+const genealogyMonthNameCache = new Map();
 let genealogyDatePopover = null;
 let genealogyDateOutsideHandler = null;
 let genealogyDateKeyHandler = null;
@@ -43,7 +47,8 @@ function genealogyDateTypeOptions(selected = 'Exact date')
 function genealogyMonthOptions(selected = '')
 {
     const active = String(selected || '').padStart(2, '0');
-    return `<option value="">${escapeHtml(genealogyDateText('monthPlaceholder'))}</option>${GENEALOGY_MONTHS.map(([value, , long, , ru]) => `<option value="${value}" ${value === active ? 'selected' : ''}>${value} - ${state.language === 'ru' ? ru : long}</option>`).join('')}`;
+    const language = i18nLanguage();
+    return `<option value="">${escapeHtml(genealogyDateText('monthPlaceholder'))}</option>${GENEALOGY_MONTHS.map(([value]) => `<option value="${value}" ${value === active ? 'selected' : ''}>${value} - ${escapeHtml(genealogyMonthName(value, language))}</option>`).join('')}`;
 }
 
 function cleanGenealogyDateText(value)
@@ -67,8 +72,7 @@ function resolvePersonBurialRecord(person, targetEventId = '')
     const hasEventDate = ev => Boolean(
         ev?.date
         && typeof genealogyDateDisplay === 'function'
-        && genealogyDateDisplay(normalizeGenealogyDateInput(ev.date, 'Exact date'),
-            typeof document !== 'undefined' && document.documentElement?.lang === 'ru' ? 'ru' : 'en')
+        && genealogyDateDisplay(normalizeGenealogyDateInput(ev.date, 'Exact date'))
     );
 
     if (targetEvent)
@@ -147,10 +151,82 @@ function emptyGenealogyDate(dateType = 'Exact date')
         date: '', dateLabel: '', sortDate: '', date2: '', date2Label: '', sortDate2: '' };
 }
 
+// A month's display name in a language: English uses the canonical names (short with
+// a day or year, long alone); other languages use Intl, in the form that goes with a
+// day ("14 февраля") or the standalone form ("февраль"). `short` gives abbreviations.
+function genealogyMonthName(month, language, { withDay = false, withYear = false, short = false } = {})
+{
+    const row = GENEALOGY_MONTHS.find(item => Number(item[0]) === Number(month));
+    if (!row) return '';
+    if (i18nIsFallbackLanguage(language)) return short || withDay || withYear ? row[1] : row[2];
+    const cacheKey = `${language}|${short ? 'short' : 'long'}|${withDay ? 'withDay' : 'alone'}`;
+    if (!genealogyMonthNameCache.has(cacheKey))
+    {
+        const locale = i18nLocale(language);
+        const options = { month: short ? 'short' : 'long', timeZone: 'UTC', ...(withDay ? { day: 'numeric' } : {}) };
+        const format = new Intl.DateTimeFormat(locale, options);
+        genealogyMonthNameCache.set(cacheKey, GENEALOGY_MONTHS.map((_, index) =>
+            format.formatToParts(new Date(Date.UTC(2000, index, 15))).find(part => part.type === 'month')?.value || ''));
+    }
+    return genealogyMonthNameCache.get(cacheKey)[Number(month) - 1];
+}
+
+// Month names the parser accepts: the canonical English names, then every configured
+// language's Intl forms, the active language first so it wins a clash.
+function genealogyMonthLookup()
+{
+    const languages = [i18nLanguage(), ...GENEO_I18N_LANGUAGES];
+    const cacheKey = `lookup|${languages[0]}`;
+    if (!genealogyMonthNameCache.has(cacheKey))
+    {
+        const lookup = new Map();
+        const add = (name, month) =>
+        {
+            const text = String(name || '').toLowerCase().replace(/\.$/, '');
+            if (text && !lookup.has(text)) lookup.set(text, month);
+        };
+        for (const [month, short, long] of GENEALOGY_MONTHS) { add(short, month); add(long, month); }
+        for (const language of languages)
+            for (const [month] of GENEALOGY_MONTHS)
+                for (const options of [{}, { withDay: true }, { short: true }, { short: true, withDay: true }])
+                    add(genealogyMonthName(month, language, { ...options, withYear: true }), month);
+        genealogyMonthNameCache.set(cacheKey, lookup);
+    }
+    return genealogyMonthNameCache.get(cacheKey);
+}
+
 function monthByName(value)
 {
-    const text = String(value || '').toLowerCase().replace(/\.$/, '');
-    return GENEALOGY_MONTHS.find(row => row.slice(1).some(name => name.toLowerCase().replace(/\.$/, '') === text))?.[0] || '';
+    return genealogyMonthLookup().get(String(value || '').toLowerCase().replace(/\.$/, '')) || '';
+}
+
+const genealogyRegexText = word => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Parser word alternations from every configured language's catalog, built once.
+function genealogyParseWords()
+{
+    if (genealogyParseWordCache) return genealogyParseWordCache;
+    const words = {};
+    for (const key of GENEALOGY_PARSE_WORD_KEYS)
+    {
+        const list = new Set();
+        for (const language of GENEO_I18N_LANGUAGES)
+            for (const word of String(i18nT(`shared:dates.parse.${key}`, { lng: language })).split('|'))
+                if (word.trim()) list.add(word.trim().toLowerCase());
+        // Longest first, so "date unknown" wins over "unknown"; a trailing dot is optional.
+        words[key] = [...list].sort((a, b) => b.length - a.length)
+            .map(word => word.endsWith('.') ? genealogyRegexText(word.slice(0, -1)) + '\\.?' : genealogyRegexText(word)).join('|');
+    }
+    return (genealogyParseWordCache = words);
+}
+
+// The type a leading qualifier word gives, and the prefix it occupies.
+function genealogyQualifierPrefix(text)
+{
+    const words = genealogyParseWords();
+    const match = new RegExp(`^(?:(${words.about})|(${words.before})|(${words.after}))\\s+`, 'iu').exec(String(text || ''));
+    if (!match) return null;
+    return { prefix: match[0], type: match[1] !== undefined ? 'About / Circa' : match[2] !== undefined ? 'Before' : 'After' };
 }
 
 function monthShort(value)
@@ -198,14 +274,25 @@ function dateValueFromParts(year, month = '', day = '')
     return d ? `day ${Number(d)}` : '';
 }
 
-function dateLabelFromParts(year, month = '', day = '', language = 'en', { padDay = true } = {})
+// A date's day, month and year as text. Without a language it is the canonical English
+// label that records store; with one it is the display text in that language.
+function dateLabelFromParts(year, month = '', day = '', language = '', { padDay = true } = {})
 {
-    const ru = language === 'ru';
     const y = year ? String(year).padStart(4, '0') : '';
-    const row = GENEALOGY_MONTHS.find(item => Number(item[0]) === Number(month));
-    const m = row ? ru ? day ? row[5] : row[4] : day || year ? row[1] : row[2] : '';
-    if (m) return [day ? y && padDay ? String(day).padStart(2, '0') : String(Number(day)) : '', m, y].filter(Boolean).join(' ');
-    if (day) return `${ru ? 'День' : 'Day'} ${Number(day)}${y ? `, ${y}` : ''}`;
+    const d = day ? y && padDay ? String(day).padStart(2, '0') : String(Number(day)) : '';
+    if (!language)
+    {
+        const row = GENEALOGY_MONTHS.find(item => Number(item[0]) === Number(month));
+        const m = row ? day || year ? row[1] : row[2] : '';
+        if (m) return [d, m, y].filter(Boolean).join(' ');
+        if (day) return `Day ${Number(day)}${y ? `, ${y}` : ''}`;
+        return y;
+    }
+    const text = (key, values) => i18nT(`shared:dates.display.${key}`, { lng: language, ...values });
+    const m = genealogyMonthName(month, language, { withDay: Boolean(day), withYear: Boolean(year) });
+    if (m) return d && y ? text('dayMonthYear', { day: d, month: m, year: y }) : y ? text('monthYear', { month: m, year: y })
+        : d ? text('dayMonth', { day: d, month: m }) : m;
+    if (day) return y ? text('dayYear', { day: Number(day), year: y }) : text('day', { day: Number(day) });
     return y;
 }
 
@@ -232,7 +319,9 @@ function calculateGenealogyYear(text)
 
 function parseBaseGenealogyDate(text, options = {})
 {
-    const raw = cleanGenealogyDateText(text).replace(/\s*\((?:year unknown|год неизвестен)\)$/i, '');
+    const words = genealogyParseWords();
+    const pattern = source => new RegExp(source, 'iu');
+    const raw = cleanGenealogyDateText(text).replace(pattern(`\\s*\\((?:${words.yearUnknown})\\)$`), '');
     if (!raw) return null;
     const calculation = calculateGenealogyYear(raw);
     if (calculation)
@@ -246,15 +335,15 @@ function parseBaseGenealogyDate(text, options = {})
     else if ((match = raw.match(/^(\d{1,2})[.,/-](\d{1,2})[.,/-](\d{3,4})$/))) parts = genealogyDateParts(match[3], match[2], match[1], options.calendar);
     else if ((match = raw.match(/^(\d{1,2})[./](\d{3,4})$/))) parts = genealogyDateParts(match[2], match[1], null, options.calendar);
     else if ((match = raw.match(/^(\d{1,2})[./](\d{1,2})$/))) parts = genealogyDateParts(null, match[2], match[1], options.calendar);
-    else if ((match = raw.match(/^(?:day|день|число)\s+(\d{1,2})(?:\s+(?:year|год)\s+(\d{1,4}))?$/i))) parts = genealogyDateParts(match[2], null, match[1], options.calendar);
-    else if ((match = raw.match(/^(?:year|год)\s+(\d{1,4})$/i))) parts = genealogyDateParts(match[1]);
-    else if ((match = raw.match(/^(?:day|день)\s+(\d{1,2}),\s+(\d{4})(?:\s+\((?:month unknown|месяц неизвестен)\))?$/i))) parts = genealogyDateParts(match[2], null, match[1], options.calendar);
-    else if ((match = raw.match(/^(\d{1,2})\s+([\p{L}.]+)(?:\s+(\d{1,4})(?:\s*г\.?)?)?$/u)))
+    else if ((match = raw.match(pattern(`^(?:${words.day})\\s+(\\d{1,2})(?:\\s+(?:${words.year})\\s+(\\d{1,4}))?$`)))) parts = genealogyDateParts(match[2], null, match[1], options.calendar);
+    else if ((match = raw.match(pattern(`^(?:${words.year})\\s+(\\d{1,4})$`)))) parts = genealogyDateParts(match[1]);
+    else if ((match = raw.match(pattern(`^(?:${words.day})\\s+(\\d{1,2}),\\s+(\\d{4})(?:\\s+\\((?:${words.monthUnknown})\\))?$`)))) parts = genealogyDateParts(match[2], null, match[1], options.calendar);
+    else if ((match = raw.match(pattern(`^(\\d{1,2})\\s+([\\p{L}.]+)(?:\\s+(\\d{1,4})(?:\\s*(?:${words.yearSuffix}))?)?$`))))
     {
         const month = monthByName(match[2]);
         parts = month ? genealogyDateParts(match[3], month, match[1], options.calendar) : null;
     }
-    else if ((match = raw.match(/^([\p{L}.]+)(?:\s+(\d{1,4})(?:\s*г\.?)?)?$/u)))
+    else if ((match = raw.match(pattern(`^([\\p{L}.]+)(?:\\s+(\\d{1,4})(?:\\s*(?:${words.yearSuffix}))?)?$`))))
     {
         const month = monthByName(match[1]);
         parts = month ? genealogyDateParts(match[2], month, null, options.calendar) : null;
@@ -307,24 +396,34 @@ function genealogyDateFromBase(base, type, originalText = '', calendar = 'Gregor
         date2: second ? dateValueFromParts(second.year, second.month, second.day) : '',
         date2Label: second ? dateLabelFromParts(second.year, second.month, second.day) : '',
         sortDate2: second ? sortDateFromParts(second.year, second.month, second.day) : '' };
-    value.dateLabel = genealogyDateDisplay(value, 'en');
+    value.dateLabel = genealogyDateDisplay(value);
     return { valid: true, value };
 }
 
-function genealogyDateDisplay(value, language = 'en', options)
+const GENEALOGY_DISPLAY_TYPE_KEYS = Object.freeze({
+    'About / Circa': 'about', Calculated: 'calculated', Before: 'before', After: 'after'
+});
+
+// A date with its qualifier. Without a language it is the canonical English label that
+// records store; with one it is the display text in that language.
+function genealogyDateDisplay(value, language = '', options)
 {
-    if (value.state === 'unknown') return language === 'ru' ? 'Дата неизвестна' : 'Date unknown';
+    if (value.state === 'unknown') return language ? i18nT('shared:dates.display.unknown', { lng: language }) : 'Date unknown';
     if (value.state === 'unparsed') return value.originalText;
     if (value.state !== 'known') return '';
     const label = dateLabelFromParts(value.first.year, value.first.month, value.first.day, language, options);
-    const prefixes = language === 'ru' ? { 'About / Circa': 'Около', Calculated: 'Вычислено:', Before: 'До', After: 'После' }
-        : { 'About / Circa': 'About', Calculated: 'Calculated', Before: 'Before', After: 'After' };
-    if (value.dateType === 'Between')
+    const second = value.second || {};
+    const secondLabel = () => dateLabelFromParts(second.year, second.month, second.day, language, options);
+    if (!language)
     {
-        const second = value.second || {};
-        return `${language === 'ru' ? 'Между' : 'Between'} ${label} ${language === 'ru' ? 'и' : 'and'} ${dateLabelFromParts(second.year, second.month, second.day, language, options)}`;
+        if (value.dateType === 'Between') return `Between ${label} and ${secondLabel()}`;
+        const word = GENEALOGY_CANONICAL_WORDS[value.dateType];
+        return word ? `${word} ${label}` : label;
     }
-    return prefixes[value.dateType] ? `${prefixes[value.dateType]} ${label}` : label;
+    if (value.dateType === 'Between')
+        return i18nT('shared:dates.display.between', { lng: language, first: label, second: secondLabel() });
+    const key = GENEALOGY_DISPLAY_TYPE_KEYS[value.dateType];
+    return key ? i18nT(`shared:dates.display.${key}`, { lng: language, date: label }) : label;
 }
 
 function parseGenealogyDateTextAsType(text, type, options = {})
@@ -332,17 +431,18 @@ function parseGenealogyDateTextAsType(text, type, options = {})
     const raw = cleanGenealogyDateText(text), calendar = GENEALOGY_CALENDARS.includes(options.calendar) ? options.calendar : 'Gregorian';
     let normalizedType = normalizeGenealogyDateType(type);
     if (!raw) return options.date2 ? { valid: false, message: genealogyDateText('validation.firstDateRequired') } : { valid: true, value: { ...emptyGenealogyDate(normalizedType), calendar } };
-    if (/^(unknown|date unknown|неизвестно|дата неизвестна)$/i.test(raw))
+    const words = genealogyParseWords();
+    if (new RegExp(`^(?:${words.unknown})$`, 'iu').test(raw))
         return { valid: true, value: { ...emptyGenealogyDate(), state: 'unknown', calendar, originalText: raw } };
-    const range = raw.match(/^(?:between|между)\s+(.+?)\s+(?:and|и)\s+(.+)$/i)
+    const range = raw.match(new RegExp(`^(?:${words.between})\\s+(.+?)\\s+(?:${words.and})\\s+(.+)$`, 'iu'))
         || raw.match(/^(\d{4})\s*[–—-]\s*(\d{4})$/);
     if (range) return genealogyDateFromBase(parseBaseGenealogyDate(range[1], { calendar }), 'Between', raw, calendar, parseBaseGenealogyDate(range[2], { calendar }));
-    const calculated = /^(?:calculated|вычислено:?)\s+/i.exec(raw);
+    const calculated = new RegExp(`^(?:${words.calculated}):?\\s+`, 'iu').exec(raw);
     if (calculated) return genealogyDateFromBase(parseBaseGenealogyDate(raw.slice(calculated[0].length), { calendar }),
         'Calculated', raw, calendar);
-    const prefix = raw.match(/^(about|circa|ca\.?|before|after|около|примерно|приблизительно|до|после)\s+/i);
-    if (prefix) normalizedType = /^(before|до)$/i.test(prefix[1]) ? 'Before' : /^(after|после)$/i.test(prefix[1]) ? 'After' : 'About / Circa';
-    return genealogyDateFromBase(parseBaseGenealogyDate(raw.replace(/^(about|circa|ca\.?|before|after|около|примерно|приблизительно|до|после)\s+/i, ''), { calendar }), normalizedType, raw, calendar,
+    const qualifier = genealogyQualifierPrefix(raw);
+    if (qualifier) normalizedType = qualifier.type;
+    return genealogyDateFromBase(parseBaseGenealogyDate(raw.slice(qualifier?.prefix.length || 0), { calendar }), normalizedType, raw, calendar,
         normalizedType === 'Between' ? parseBaseGenealogyDate(options.date2 || options.date2Label, { calendar }) : null);
 }
 
@@ -389,20 +489,20 @@ function normalizeGenealogyDateInput(input, fallbackType = 'Exact date')
 
 function formatGenealogyDateLabel(input)
 {
-    return genealogyDateDisplay(normalizeGenealogyDateInput(input), document.documentElement.lang === 'ru' ? 'ru' : 'en');
+    return genealogyDateDisplay(normalizeGenealogyDateInput(input), i18nLanguage());
 }
 
 function formatGenealogyDateStartLabel(input)
 {
     const value = normalizeGenealogyDateInput(input);
-    return value.state === 'known' ? dateLabelFromParts(value.first.year, value.first.month, value.first.day, document.documentElement.lang)
-        : value.state === 'unknown' ? document.documentElement.lang === 'ru' ? 'Дата неизвестна' : 'Date unknown' : value.originalText || '';
+    return value.state === 'known' ? dateLabelFromParts(value.first.year, value.first.month, value.first.day, i18nLanguage())
+        : value.state === 'unknown' ? i18nT('shared:dates.display.unknown') : value.originalText || '';
 }
 
 function formatGenealogyDateEndLabel(input)
 {
     const value = normalizeGenealogyDateInput(input), second = value.second;
-    return second ? dateLabelFromParts(second.year, second.month, second.day, document.documentElement.lang) : '';
+    return second ? dateLabelFromParts(second.year, second.month, second.day, i18nLanguage()) : '';
 }
 
 function genealogyDatePartsFromModel(input)

@@ -333,6 +333,33 @@
       "secondDateOrder": "The second date must be after or equal to the first date.",
       "firstDateRequired": "Enter the first date."
     },
+    "display": {
+      "dayMonthYear": "{{day}} {{month}} {{year}}",
+      "monthYear": "{{month}} {{year}}",
+      "dayMonth": "{{day}} {{month}}",
+      "dayYear": "Day {{day}}, {{year}}",
+      "day": "Day {{day}}",
+      "about": "About {{date}}",
+      "calculated": "Calculated {{date}}",
+      "before": "Before {{date}}",
+      "after": "After {{date}}",
+      "between": "Between {{first}} and {{second}}",
+      "unknown": "Date unknown"
+    },
+    "parse": {
+      "about": "about|circa|ca.",
+      "before": "before",
+      "after": "after",
+      "calculated": "calculated",
+      "between": "between",
+      "and": "and",
+      "unknown": "unknown|date unknown",
+      "day": "day",
+      "year": "year",
+      "monthUnknown": "month unknown",
+      "yearUnknown": "year unknown",
+      "yearSuffix": "AD|CE"
+    },
     "compact": {
       "about": "c. {{year}}",
       "calculated": "calc. {{year}}",

@@ -1,1 +1,55 @@
-{}
+{
+  "dates": {
+    "types": {
+      "exact": "Точно",
+      "about": "Близько / приблизно",
+      "calculated": "Обчислено",
+      "before": "До",
+      "after": "Після",
+      "between": "Між"
+    },
+    "display": {
+      "dayMonthYear": "{{day}} {{month}} {{year}}",
+      "monthYear": "{{month}} {{year}}",
+      "dayMonth": "{{day}} {{month}}",
+      "dayYear": "День {{day}}, {{year}}",
+      "day": "День {{day}}",
+      "about": "Близько {{date}}",
+      "calculated": "Обчислено: {{date}}",
+      "before": "До {{date}}",
+      "after": "Після {{date}}",
+      "between": "Між {{first}} і {{second}}",
+      "unknown": "Дата невідома"
+    },
+    "parse": {
+      "about": "близько|приблизно|бл.",
+      "before": "до",
+      "after": "після",
+      "calculated": "обчислено",
+      "between": "між",
+      "and": "і|та",
+      "unknown": "невідомо|дата невідома",
+      "day": "день|число",
+      "year": "рік",
+      "monthUnknown": "місяць невідомий",
+      "yearUnknown": "рік невідомий",
+      "yearSuffix": "р."
+    },
+    "compact": {
+      "about": "бл. {{year}}",
+      "calculated": "обч. {{year}}",
+      "before": "до {{year}}",
+      "after": "після {{year}}",
+      "between": "між {{first}} – {{second}}"
+    },
+    "weekdaysShort": {
+      "mon": "Пн",
+      "tue": "Вт",
+      "wed": "Ср",
+      "thu": "Чт",
+      "fri": "Пт",
+      "sat": "Сб",
+      "sun": "Нд"
+    }
+  }
+}

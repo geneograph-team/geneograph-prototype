@@ -371,6 +371,33 @@
       "secondDateOrder": "Вторая дата должна быть не раньше первой.",
       "firstDateRequired": "Введите первую дату."
     },
+    "display": {
+      "dayMonthYear": "{{day}} {{month}} {{year}}",
+      "monthYear": "{{month}} {{year}}",
+      "dayMonth": "{{day}} {{month}}",
+      "dayYear": "День {{day}}, {{year}}",
+      "day": "День {{day}}",
+      "about": "Около {{date}}",
+      "calculated": "Вычислено: {{date}}",
+      "before": "До {{date}}",
+      "after": "После {{date}}",
+      "between": "Между {{first}} и {{second}}",
+      "unknown": "Дата неизвестна"
+    },
+    "parse": {
+      "about": "около|примерно|приблизительно",
+      "before": "до",
+      "after": "после",
+      "calculated": "вычислено",
+      "between": "между",
+      "and": "и",
+      "unknown": "неизвестно|дата неизвестна",
+      "day": "день|число",
+      "year": "год",
+      "monthUnknown": "месяц неизвестен",
+      "yearUnknown": "год неизвестен",
+      "yearSuffix": "г."
+    },
     "compact": {
       "about": "ок. {{year}}",
       "calculated": "выч. {{year}}",
