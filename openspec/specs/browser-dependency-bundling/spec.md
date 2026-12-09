@@ -3,7 +3,7 @@
 ## Purpose
 
 Defines how third-party browser libraries reach the prototype and how the
-generated artifact stays self-contained and openable from local files.
+generated artifact stays self-contained and runnable over local or hosted HTTP(S).
 
 ## Requirements
 
@@ -44,17 +44,19 @@ production package SHALL be represented in the generated third-party notices.
 - **THEN** it resolves the module and worker from the artifact's `vendor/`
   directory
 
-### Requirement: Direct local opening
+### Requirement: Supported local and hosted execution
 
-The generated artifact SHALL remain openable from a `file://` URL without a
-server or `node_modules/`.
+The generated artifact SHALL run over HTTP(S) without `node_modules/` at
+runtime. Direct `file://` opening and serving `src/` are unsupported.
 
 #### Scenario: Open the built page
 
-- **WHEN** a user opens the built `index.html` from local files
+- **WHEN** a user opens the built application from a local static HTTP server
+  or the hosted HTTPS deployment
 - **THEN** the application starts, renders its modules and reports no unhandled
   script errors
-- **AND** local Places lists and manual coordinates remain available
+- **AND** local Places lists and manual coordinates remain available when map
+  services are unavailable
 
 ### Requirement: Locked browser dependency resolution and vendor output
 
@@ -71,9 +73,22 @@ owns advisory disposition and targeted verification.
 - **THEN** Mammoth resolves its XML, ZIP and utility dependencies through the
   installed lockfile graph and remains available through the classic global API
 
+### Requirement: Application bundle and debugging
+
+One-shot builds SHALL minify the classic application bundle without changing
+its shared global names or script order and emit an external source map.
+Watch mode SHALL retain the readable concatenation without the application map.
+
+#### Scenario: Build or watch the application
+
+- **WHEN** the prototype is built with `npm run build`
+- **THEN** `bin/app.js` is minified and `bin/app.js.map` maps back to source
+- **WHEN** `npm run build:watch` runs
+- **THEN** the application bundle remains readable and stale maps are pruned
+
 ### Requirement: Watch mode and shell guards
 
-Watch mode SHALL track source files/directories and supplemental notices, update
+Watch mode SHALL track source files/directories, localization catalogs and supplemental notices, update
 the generated artifact when relevant inputs change and prune stale generated
 outputs. One-shot builds SHALL clean and rebuild the artifact. The shell's
 script order remains authoritative. Shell parsing SHALL reject unsupported
@@ -82,7 +97,7 @@ script or vendor-bundle entries, and missing required bundle declarations.
 
 #### Scenario: Change watched application inputs
 
-- **WHEN** source JS, CSS, the shell or assets change during watch mode
+- **WHEN** source JS, CSS, localization catalogs, the shell or assets change during watch mode
 - **THEN** the generated artifact is rebuilt and deleted assets are pruned
 
 #### Scenario: Invalid shell declarations

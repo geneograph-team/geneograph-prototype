@@ -199,7 +199,7 @@ Diagnostics SHALL identify the loaded artifact when build identity is available.
     `<version>-dev.<distance>`. Without a valid reachable tag, report a
     development build with known revision and no release version. An unprepared
     checkout has unknown version and revision. Prepared static artifacts retain
-    their embedded identity on HTTP(S) or direct file opening; subsequent local
+    their embedded identity on supported HTTP(S) origins; subsequent local
     edits are not detected. Runtime display/export SHALL NOT fetch Git or remote
     state. Metadata generation SHALL modify only the copied artifact, preserve
     geocoder configuration and existing publishing triggers, and never create
@@ -209,7 +209,7 @@ Diagnostics SHALL identify the loaded artifact when build identity is available.
 
 #### Scenario: Open a prepared artifact offline
 
-- **WHEN** a prepared artifact is opened locally or over HTTP
+- **WHEN** a prepared artifact is served by a local HTTP server or hosted over HTTP(S)
 - **THEN** the displayed and exported identity describes the loaded build and does not fetch remote Git state
 
 ### Requirement: Archive Detailed evidence

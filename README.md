@@ -23,7 +23,7 @@ npm run build:watch  # rebuild on source changes
 
 | Output | Contents |
 | --- | --- |
-| `bin/vendor.bundle.js` | One IIFE bundle of `d3`, `pixi.js`, `quill`, `dompurify`, `papaparse`, `mammoth` and `html-to-image` from npm, published as the classic globals the prototype expects |
+| `bin/vendor.bundle.js` | One IIFE bundle of `d3`, `pixi.js`, `quill`, `dompurify`, `papaparse`, `mammoth`, `html-to-image` and `i18next` from npm, plus the inlined JSON translation catalogs, published as the classic globals the prototype expects |
 | `bin/app.js` | All classic application scripts, concatenated in `src/index.html` order into one non-module script so the shared global scope and sloppy-mode semantics are preserved. `npm run build` minifies it; `npm run build:watch` keeps the readable concatenation |
 | `bin/app.js.map` | Source map from the minified `app.js` back to the `src/` files, with their contents embedded. Browser developer tools use it for stack traces and debugging |
 | `bin/vendor.css` | MapLibre GL JS and Quill stylesheets |
@@ -39,14 +39,14 @@ Two details keep `src/` and `bin/` in sync without duplicating configuration:
 - `build/vendor-globals.js` is the bundle entry; it is the single list of libraries exposed as globals. `src/index.html` never names a library file.
 - `core/runtime-config.js` declares `VENDOR_BASE` once for the few runtime assets that cannot be bundled (PDF.js and MapLibre ES modules with their workers). The build rewrites that one declaration from `'../node_modules/'` to `'vendor/'`, so the copied files resolve inside `bin/vendor/`. The build fails if `src/index.html` reintroduces a `../node_modules/` tag or if the output still references `node_modules`.
 
-The Pages workflow runs `npm ci` and `npm run build`, writes the Git-derived build identity and the public geocoder tokens into `bin/`, and publishes `bin/` on pushes to `default`.
+The Pages workflow runs `npm ci` and `npm run build`, writes the Git-derived build identity and the public geocoder tokens into `bin/`, and publishes `bin/` on eligible pushes to `default`, including catalog and Fink configuration changes. Pull requests into `default` run read-only catalog, build and regression checks without deploying.
 
 ## Source layout
 
 - `src/index.html`: authoritative stylesheet and classic-script order.
 - `src/core/`: shell, state, configuration, validation, palette.
 - `src/modules/`: feature behavior and styles; `src/shared/`: reusable mechanisms and controls.
-- `src/seed/`, `src/localization/`, `src/assets/`: sample records, EN/RU and media.
+- `src/seed/`, `src/localization/`, `locales/`, `src/assets/`: sample records, localization runtime/provenance, EN/RU JSON catalogs and media.
 - `build/` and `rollup.config.js`: build inputs; `bin/` is generated output.
 
 For precise ownership, global dependencies, seed adapters and vendor/runtime boundaries, see the [source map](doc/source-map.md) and [code style](doc/code-style.md).

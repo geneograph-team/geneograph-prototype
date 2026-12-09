@@ -80,11 +80,11 @@ Place display and grouping SHALL recognize stable country identity independently
 ### Requirement: Hosted vector map and local fallback
 Hosted HTTP(S) Places SHALL render vector maps with pinned MapLibre GL JS
 and OpenFreeMap map data, preserving marker/route selection, attribution,
-and the active project. Direct `file://` opening SHALL retain list and
+and the active project. Supported HTTP(S) operation SHALL retain list and
 manual coordinate entry even without an interactive map.
 
 #### Scenario: Map is unavailable
-- **WHEN** the hosted map fails to load or the prototype opens via `file://`
+- **WHEN** the map is unavailable or fails to load on a supported HTTP(S) origin
 - **THEN** users can still add and edit Places with or without coordinates
 
 ### Requirement: Current map styles

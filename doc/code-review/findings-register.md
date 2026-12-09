@@ -4,7 +4,7 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 
 **Unresolved findings:** 3 - 0 critical, 0 major, 2 minor, 1 nit (3 open). **Verified findings:** 56. **Wontfix:** 1 (CR-044). **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
-**Fix verification (2026-12-09, #703).** All 49 fixed-pending-verification findings were verified at `464d00a`; see the [verification report](reviews/2026-12-09-fix-verification.md). The review recorded three new adjacent findings, CR-059 to CR-061. The founder accepted CR-044 as a known risk (`wontfix`).
+**Fix verification (2026-12-09, #703).** All 49 fixed-pending-verification findings were verified at `464d00a`; see the [verification report](reviews/2026-12-09-fix-verification.md). The review recorded three new adjacent findings, CR-059 to CR-061. Their fixes are now recorded; they remain fixed-pending-verification. The founder accepted CR-044 as a known risk (`wontfix`). #309 and #701 are closed following founder QA; issue closure does not imply a new independent verification run.
 
 **Localization close-out (2026-12-08, #691).** The localization migration is done (#667–#678) and the legacy engine is retired (#680). CR-017, CR-039, CR-040 and CR-045–CR-054 carry a close-out note; they were verified in #703. Index locations that pointed at the removed `runtime.js` now point at the current owners. Open and pending findings outside localization are tracked in the #309 sub-issues #692–#698.
 
@@ -1141,7 +1141,7 @@ All eight recorded states were identical: button text and state, disabled contro
 
 **Acceptance checks.** No maintained spec promises behavior under direct-file access; strict OpenSpec validation passes.
 
-**Fix evidence (2026-12-09).** Removed the direct-file sentence from [family-tree spec:200](../../openspec/specs/family-tree/spec.md#L200); it now says bundled portraits are supported over local and hosted HTTP(S). The application-diagnostics "hosted/direct-file mode" wording is unchanged, because `application-performance.js` still reports `directFile` as a live diagnostic value when the protocol is `file:`. No other maintained spec mentions direct-file access.
+**Fix evidence (2026-12-09).** Removed the direct-file sentence from [family-tree spec:200](../../openspec/specs/family-tree/spec.md#L200); it now says bundled portraits are supported over local and hosted HTTP(S). The application-diagnostics "hosted/direct-file mode" wording is unchanged, because `application-performance.js` still reports `directFile` as a live diagnostic value when the protocol is `file:`. A later documentation audit found remaining direct-file support promises in the browser-bundling, interface-theme and Places specs. These are reconciled to HTTP(S) in the documentation closeout, along with the Family Tree fallback scenario and artifact-identity wording. Unsupported-protocol diagnostic detection is retained. Strict validation and independent verification remain pending for this follow-up.
 
 ---
 

@@ -32,13 +32,15 @@ The complete detached draft is validated before publication. Reload to reset; re
 
 ## Verification
 
-Run `node tests/family-tree/test-family-tree-stress-fixture.cjs`, `node tests/projects/check-gedcom-import.cjs`, `node tests/projects/check-project-data-contract.cjs` and `node scripts/check-localization-catalog.cjs`. Check real browser first-open timings, both Tree orientations, focus/navigation and incomplete ancestry, People directory, switching to Whiskerfield and reopening with edits, HTTP(S) and direct file opening. Node timings are not browser layout timings.
+Run `node tests/family-tree/test-family-tree-stress-fixture.cjs`, `node tests/projects/check-gedcom-import.cjs`, `node tests/projects/check-project-data-contract.cjs` and `node scripts/check-localization-catalog.cjs`. Check real browser first-open timings, both Tree orientations, focus/navigation and incomplete ancestry, People directory, switching to Whiskerfield and reopening with edits, local and hosted HTTP(S). Node timings are not browser layout timings.
 
 ## Mandatory removal before open user testing
 
+The founder decides when the fixture is no longer required and owns the removal (9 December 2026, #309). Keep it intact for internal QA until that decision; removal is not part of the completed refactoring.
+
 - [ ] Delete `src/seed/family-tree-stress-data.js`, `src/seed/family-tree-stress-test.js` (including generated QA boards and photo records) and their script tags in `src/index.html`. Keep the existing Whiskerfield JPEGs.
 - [ ] Remove `p-family-tree-stress` metadata and lazy-count special case from `src/seed/sample-data.js`.
-- [ ] Remove the first-open hook from `src/shared/project-navigation.js` and technical project translations from `src/localization/shared-projects.js`.
+- [ ] Remove the first-open hook from `src/shared/project-navigation.js` and any fixture-specific catalog entries if present in `locales/{en,ru}/`.
 - [ ] Remove `tests/family-tree/test-family-tree-stress-fixture.cjs`, this guide, dedicated OpenSpec requirement, and temporary references in `README.md`, `AGENTS.md`, `doc/source-map.md` and `tests/README.md`.
-- [ ] Verify no technical project or data is present in the distributed build. Run core validation and browser smoke tests including file://.
+- [ ] Verify no technical project or data is present in the distributed build. Run core validation and browser smoke tests over supported HTTP(S).
 - [ ] Review and document removal in the release PR; do not remove general People adapter fixes or shared importer functionality.

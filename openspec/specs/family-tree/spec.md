@@ -166,8 +166,8 @@ Family Tree and other local consumers SHALL run anonymous ELK 0.12.1 graphs thro
 - **THEN** the shared service runs the pinned ELK 0.12.1 bundle in a dedicated Worker off the main thread and reuses that warm Worker on subsequent passes and requests without repeating startup latency
 - **AND** aborting or superseding an active Worker solve terminates the Worker immediately so superseded solves do not queue main-thread stalls, while preserving identical placement geometry
 
-#### Scenario: Direct-file or Worker-restricted fallback preserves execution and isolates owners
-- **WHEN** Workers are unavailable (`file:` protocol, `SecurityError`, load failure, or startup timeout)
+#### Scenario: Worker-restricted fallback preserves execution and isolates owners
+- **WHEN** Workers are unavailable on a supported HTTP(S) origin (`SecurityError`, load failure, or startup timeout)
 - **THEN** the service falls back once per session to one reusable local iframe, runs queued solves serially across distinct owners, supersedes or cancels per owner without discarding other owners' queued work, and discards late/unknown/malformed replies
 
 ### Requirement: Identity, dates and controls

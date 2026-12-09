@@ -18,7 +18,7 @@ Dark SHALL immediately update the UI and retain the preference across reloads.
 ### Requirement: Compatible module presentation
 Theme changes SHALL preserve the current view and data while applying
 appropriate colors to the shell, controls, dialogs, and active modules.
-Both EN/RU and direct `file://` opening SHALL remain supported.
+Both EN/RU SHALL remain supported over local and hosted HTTP(S).
 
 #### Scenario: Switch while editing
 - **WHEN** the user changes appearance in an active workspace

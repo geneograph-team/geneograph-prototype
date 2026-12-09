@@ -59,7 +59,7 @@ The temporary large-scale Tree fixture SHALL remain isolated, lazy and removable
 - **THEN** 6,481 people, 1,950 families and derived timeline events are available atomically
 - **AND** the temporary Canvas QA boards and isolated illustrative media records are published in the same validated activation, without changing Whiskerfield
 - **AND** a second opening does not regenerate or discard edits
-- **AND** file-based startup and first activation require no network fetch
+- **AND** startup and first activation require no remote network fetch beyond serving the local artifact
 
 #### Scenario: Complex genealogy
 - **WHEN** the tester navigates the technical project's genealogy
