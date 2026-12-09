@@ -1887,6 +1887,7 @@ body.mobile-person-details-open .relative-popover-body {
 .add-person-match-list {
     display: grid;
     gap: var(--space-3);
+    padding: var(--space-2);
 }
 
 .match-row.is-possible-duplicate {
@@ -1922,8 +1923,8 @@ body.mobile-person-details-open .relative-popover-body {
 }
 
 .add-person-match-action {
-    width: 100%;
-    margin-top: var(--space-4);
+    width: calc(100% - (var(--space-2) * 2));
+    margin: 0 var(--space-2) var(--space-2);
     justify-content: center;
     gap: var(--space-2);
 }
