@@ -341,7 +341,7 @@
     box-shadow: var(--shadow-soft);
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-gutter: stable;
+    scrollbar-gutter: auto;
 }
 
 .shared-filter-listbox.is-above {
