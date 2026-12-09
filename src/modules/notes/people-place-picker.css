@@ -239,18 +239,15 @@
         auto minmax(0, 1fr) auto;
 }
 
+/* The modal body is the two-pane workspace itself: no inner frame or perimeter padding (#718). */
 .notes-event-picker-body {
     min-width: 0;
     min-height: 0;
 
-    padding: var(--space-5);
-
     display: grid;
 
     grid-template-rows:
-        minmax(0, 1fr) auto;
-
-    gap: var(--space-4);
+        minmax(0, 1fr);
 
     overflow: hidden;
 }
@@ -263,15 +260,6 @@
 
     grid-template-columns:
         320px minmax(0, 1fr);
-
-    border:
-        1px solid var(--border-default);
-
-    border-radius:
-        var(--radius-md);
-
-    background:
-        color-mix(in srgb, var(--gg-scrim) 8%, transparent);
 
     overflow: hidden;
 }
@@ -800,10 +788,6 @@
 
         max-height:
             calc(100vh - 24px);
-    }
-
-    .notes-event-picker-body {
-        padding: var(--space-4);
     }
 
     .notes-event-picker-grid {
