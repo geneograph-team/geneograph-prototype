@@ -45,7 +45,9 @@
 .albums-tag-people-modal .albums-lightbox-face:focus-visible { outline: 2px solid var(--brand-green-400); outline-offset: 2px; }
 .albums-tag-people-modal .albums-lightbox-face-name { display: none; }
 .albums-tag-people-modal .albums-lightbox-face.is-active .albums-lightbox-face-name { display: block; }
-.albums-tag-people-modal .albums-unified-group { display: grid; gap: 2px; padding: var(--space-2) 0; }
+.albums-tag-people-modal .albums-unified-group { display: grid; gap: var(--space-1); padding: var(--space-2) 0; }
+/* Tagged people use the person picker's continuous list (#690): one bounded surface, row dividers. */
+.albums-tag-people-modal .albums-unified-group-list { border: 1px solid var(--border-default); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--gg-scrim) 8%, transparent); overflow: hidden; }
 .albums-tag-people-modal .albums-unified-group > strong { padding: var(--space-2); color: var(--text-secondary); font-size: 12px; }
 .albums-tag-people-modal .albums-lightbox-people-list { display: block; padding: 0; overflow: visible; }
 .albums-tag-people-modal .albums-preview-footer-tools { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
@@ -67,15 +69,18 @@
 .albums-tag-people-modal .photo-people-results-head:has([data-photo-people-results-status]:not(:empty)) { flex-wrap: wrap; }
 .albums-tag-people-modal [data-photo-people-results-status] { white-space: normal; }
 .albums-tag-people-modal .albums-search-people { width: 100%; margin-bottom: var(--space-3); }
-.albums-tag-people-modal .albums-unified-person-row { display: grid; grid-template-columns: minmax(0, 1fr) 40px; align-items: stretch; width: 100%; max-width: 100%; min-width: 0; border: 1px solid var(--border-default); border-radius: 6px; }
-.albums-tag-people-modal .albums-unified-person-row + .albums-unified-person-row { margin-top: 4px; }
-.albums-tag-people-modal .albums-unified-person-row.is-active { border-color: var(--brand-green-400); background: var(--surface-card-hover); }
-.albums-tag-people-modal .albums-unified-person-row.is-hovered { border-color: var(--brand-green-400); background: var(--surface-card-hover); }
-.albums-tag-people-modal .albums-unified-person-main { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-width: 0; min-height: 52px; padding: var(--space-2); text-align: left; background: transparent; border: 0; color: var(--text-primary); cursor: pointer; }
+.albums-tag-people-modal .albums-unified-person-row { display: grid; grid-template-columns: minmax(0, 1fr) 40px; align-items: stretch; width: 100%; max-width: 100%; min-width: 0; border-bottom: 1px solid var(--border-default); }
+.albums-tag-people-modal .albums-unified-person-row:last-child { border-bottom: 0; }
+.albums-tag-people-modal .albums-unified-person-row:hover,
+.albums-tag-people-modal .albums-unified-person-row.is-hovered { background: var(--surface-card-hover); }
+.albums-tag-people-modal .albums-unified-person-row.is-active { background: color-mix(in srgb, var(--gg-primary) 9%, transparent); box-shadow: inset 3px 0 0 var(--brand-green-400); }
+.albums-tag-people-modal .albums-unified-person-main { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 54px; padding: 5px 8px; text-align: left; background: transparent; border: 0; color: var(--text-primary); cursor: pointer; }
+.albums-tag-people-modal .albums-unified-person-main .small-avatar { --person-avatar-width: 32px; --person-avatar-radius: 6px; --person-avatar-font-size: 10px; }
 .albums-tag-people-modal .albums-unified-person-copy { display: flex; flex: 1 1 0; flex-direction: column; gap: 2px; min-width: 0; overflow: hidden; }
 .albums-tag-people-modal .albums-unified-person-copy strong,
 .albums-tag-people-modal .albums-unified-person-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.albums-tag-people-modal .albums-unified-person-copy small { color: var(--text-secondary); }
+.albums-tag-people-modal .albums-unified-person-copy strong { font-size: 14px; line-height: 1.25; }
+.albums-tag-people-modal .albums-unified-person-copy small { color: var(--text-tertiary); font-size: 12px; line-height: 1.25; }
 .albums-tag-people-modal .albums-unified-person-action { width: 40px; min-width: 0; border: 0; background: transparent; color: var(--text-secondary); cursor: pointer; }
 .albums-tag-people-modal .albums-unified-person-action svg { width: 18px; height: 18px; }
 .albums-tag-people-modal .albums-unified-person-action:hover { color: var(--text-primary); }

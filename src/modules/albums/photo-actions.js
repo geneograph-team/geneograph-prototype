@@ -518,7 +518,7 @@ function openUnifiedImagePeopleModal(photoId, { mode = 'tag', activePersonId = n
         return [true, false].map(marked => {
             const group = people.filter(person => Boolean(normalizeFaceRegion(regions[person.id])) === marked);
             if (!group.length) return '';
-            return `<div class="albums-unified-group"><strong>${escapeHtml(albumsText(marked ? 'lightbox.markedArea' : 'lightbox.noArea'))}</strong>${group.map(person => renderPersonRow(person, true)).join('')}</div>`;
+            return `<div class="albums-unified-group"><strong>${escapeHtml(albumsText(marked ? 'lightbox.markedArea' : 'lightbox.noArea'))}</strong><div class="albums-unified-group-list">${group.map(person => renderPersonRow(person, true)).join('')}</div></div>`;
         }).join('') || `<p class="albums-lightbox-empty">${escapeHtml(albumsText(archiveMode ? 'lightbox.noPeopleFile' : 'lightbox.noPeople'))}</p>`;
     };
     const commitRegion = ({ keyboard = false } = {}) => {
