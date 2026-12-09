@@ -211,7 +211,7 @@ function renderPeopleProfile(person, centralPerson, context)
 
           <div class="person-profile__bottom">
             ${renderProfileConnectedCube(centralPerson, connected)}
-            ${renderProfileCompactTimeline(person, events.sort(compareTimelineEvents))}
+            ${renderProfileCompactTimeline(person, sortTimelineEvents(events))}
           </div>
         </div>
       `;

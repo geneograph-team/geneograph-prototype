@@ -158,8 +158,8 @@ assert.deepEqual(calls, ['dates', 'places', 'names', 'focus', 'apply']);
 assert.equal(modal.dataset.targetEventId, 'burial');
 `, context);
 vm.runInContext(`
-// Shared participant wording (#700): names after a people icon, no prefix or colon,
-// both perspectives, child name alone.
+// Shared participant wording (#700): names alone, no prefix, colon or people icon in
+// the timeline, both perspectives, child name alone.
 const peopleById = Object.fromEntries(sampleData.people.map(person => [person.id, person]));
 getPerson = id => peopleById[id];
 const marriage = { type: 'marriage', projectId: 'p1', personIds: ['silver', 'luna'] };
@@ -167,12 +167,20 @@ for (const lang of ['ru', 'en'])
 {
     state.language = lang;
     const withLuna = timelineEventDetail(marriage, 'silver');
-    assert.equal(withLuna, renderEventParticipants(peopleDisplayPersonName(peopleById.luna)));
-    assert.match(withLuna, new RegExp('aria-label="' + i18nT('shared:eventParticipants.iconLabel') + '"'));
-    assert.match(timelineEventDetail(marriage, 'luna'), new RegExp('>' + peopleDisplayPersonName(peopleById.silver) + '<'));
+    assert.equal(withLuna, peopleDisplayPersonName(peopleById.luna));
+    assert.equal(timelineEventDetail(marriage, 'luna'), peopleDisplayPersonName(peopleById.silver));
     assert.equal(eventParticipantLabel({ type: 'childBirth', personIds: ['silver'], relatedPersonIds: ['luna'] }, 'silver'),
         peopleDisplayPersonName(peopleById.luna));
 }
 state.language = 'ru';
+
+// Undated events follow life order: before a dated death, burial right after death.
+const at = year => ({ date: String(year), dateType: 'Exact date', first: { year, month: null, day: null } });
+const ordered = sortTimelineEvents([
+    { id: 'burial', type: 'burial' }, { id: 'marriage', type: 'marriage' },
+    { id: 'spouse-death', type: 'relationship', ...at(1980) }, { id: 'death', type: 'death', ...at(1977) },
+    { id: 'birth', type: 'birth', ...at(1890) }, { id: 'child', type: 'childBirth', ...at(1907) }
+]).map(event => event.id);
+assert.deepEqual(ordered, ['birth', 'child', 'marriage', 'death', 'burial', 'spouse-death']);
 `, context);
 console.log('Fact editor, date examples, relative timeline titles and Tree name localization passed.');

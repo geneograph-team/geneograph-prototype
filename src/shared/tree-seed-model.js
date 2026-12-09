@@ -433,9 +433,17 @@ function buildSampleEvents(context = null)
             {
                 const marriage = event.gedcomTag === 'MARR';
                 const title = marriage ? 'Marriage' : event.eventType;
-                const eventDate = timelineDatePayload(event.date, 'Exact date');
                 const partnerAId = familyPartnerAId(family);
                 const partnerBId = familyPartnerBId(family);
+                // An undated "Death of Spouse" takes the first partner's recorded death and
+                // belongs to the surviving partner's timeline.
+                const deceased = !marriage && /^death of spouse$/i.test(title)
+                    && !Number.isFinite(genealogyDateSortValue(event.date))
+                    ? [personA, personB].filter(person => Number.isFinite(genealogyDateSortValue(person.death)))
+                        .sort((a, b) => genealogyDateSortValue(a.death) - genealogyDateSortValue(b.death))[0]
+                    : null;
+                const survivorId = deceased && (deceased === personA ? partnerBId : partnerAId);
+                const eventDate = timelineDatePayload(deceased ? deceased.death : event.date, 'Exact date');
                 const placeId = cleanDatePlaceId(event.placeId) || null;
 
                 events.push({
@@ -445,8 +453,8 @@ function buildSampleEvents(context = null)
                     editTarget: { kind: 'relationship', personId: personA.id, recordId: family.id },
                     dateKind: 'point',
                     familyId: family.id,
-                    personIds: [partnerAId, partnerBId],
-                    relatedPersonIds: [partnerAId, partnerBId],
+                    personIds: deceased ? [survivorId] : [partnerAId, partnerBId],
+                    relatedPersonIds: deceased ? [deceased.id] : [partnerAId, partnerBId],
                     ...eventDate,
                     placeId,
                     placeText: event.placeText || eventPlaceName(placeId),

@@ -1154,28 +1154,46 @@ function renderPersonSidebar(
       </aside>`;
 }
 
-function timelineEventBoundaryRank(event)
+// Life order for events without a date: birth, baptism, life events, death, burial.
+function timelineEventLifeRank(event)
 {
-    if (event?.type === 'birth') return 0;
-    if (event?.type === 'death') return 2;
-    return 1;
+    return { birth: 0, baptism: 1, death: 3, burial: 4 }[event?.type] ?? 2;
 }
 
 function compareTimelineEvents(a, b)
 {
-    const first = parseTimelineSortValue(a), second = parseTimelineSortValue(b);
-    if (Number.isFinite(first) !== Number.isFinite(second)) return Number.isFinite(first) ? -1 : 1;
-    const boundaryDiff = timelineEventBoundaryRank(a) - timelineEventBoundaryRank(b);
-    if (boundaryDiff) return boundaryDiff;
+    return (parseTimelineSortValue(a) - parseTimelineSortValue(b))
+        || timelineEventLifeRank(a) - timelineEventLifeRank(b)
+        || String(a.id).localeCompare(String(b.id));
+}
 
-    return (Number.isFinite(first) ? first - second : 0) || String(a.id).localeCompare(String(b.id));
+// Dated events by date (life order breaks ties). An undated event goes in life order:
+// before the first dated event of a later stage, so an undated marriage or child's
+// birth comes before death, and an undated burial follows the death directly.
+function sortTimelineEvents(events)
+{
+    const dated = [], undated = [];
+    for (const event of events) (Number.isFinite(parseTimelineSortValue(event)) ? dated : undated).push(event);
+    dated.sort(compareTimelineEvents);
+    undated.sort((a, b) => timelineEventLifeRank(a) - timelineEventLifeRank(b) || String(a.id).localeCompare(String(b.id)));
+    const sorted = dated;
+    for (const event of undated)
+    {
+        const rank = timelineEventLifeRank(event);
+        const death = rank === 4 ? sorted.findLastIndex(item => item.type === 'death') : -1;
+        const before = sorted.findIndex(item => timelineEventLifeRank(item) > rank
+            && (rank === 4 || Number.isFinite(parseTimelineSortValue(item))));
+        const index = death >= 0 ? death + 1 + sorted.slice(death + 1).filter(item => item.type === 'burial'
+            && !Number.isFinite(parseTimelineSortValue(item))).length
+            : before >= 0 ? before : sorted.length;
+        sorted.splice(index, 0, event);
+    }
+    return sorted;
 }
 
 function getFamilyTreeTimelineEvents(personId)
 {
-    return getEventsForPerson(personId)
-        .slice()
-        .sort(compareTimelineEvents);
+    return sortTimelineEvents(getEventsForPerson(personId));
 }
 
 function renderFamilyTreeTimeline(personId, events = getFamilyTreeTimelineEvents(personId))
@@ -1394,9 +1412,7 @@ function timelineEventDetail(event, personId)
 
     if (event.type === 'childBirth' || event.type === 'marriage' || event.type === 'relationship')
     {
-        const participants = eventParticipantLabel(event, personId);
-        return [participants ? renderEventParticipants(participants) : timelineDetailLines(event.description),
-            timelineDetailLines(datePlaceLines)].filter(Boolean).join('<br>');
+        return timelineDetailLines(eventParticipantLabel(event, personId) || event.description, datePlaceLines);
     }
 
     if (event.type === 'education')
