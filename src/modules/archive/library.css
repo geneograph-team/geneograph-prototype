@@ -355,16 +355,34 @@
     border-radius: var(--radius-sm);
     background: var(--surface-card);
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
+    gap: var(--space-2) var(--space-3);
 }
 
 .archive-filter-results-bar>strong {
-    min-width: 0;
+    flex: 0 0 auto;
     color: var(--text-secondary);
     font-size: 13px;
     font-weight: 850;
+    white-space: nowrap;
+}
+
+.archive-filter-results-chips {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.archive-filter-results-chips .active-filter-actions {
+    margin-left: 0;
+}
+
+.archive-filter-results-bar>.archive-filter-presentation {
+    margin-left: auto;
 }
 
 .archive-filter-presentation {
@@ -406,18 +424,11 @@
     outline-offset: 1px;
 }
 
+/* On narrow widths the chips move to their own line under the count and toggle. */
 @media (max-width: 640px) {
-    .archive-filter-results-bar {
-        align-items: stretch;
-        flex-direction: column;
-    }
-
-    .archive-filter-presentation {
-        width: 100%;
-    }
-
-    .archive-filter-presentation button {
-        flex: 1 1 50%;
+    .archive-filter-results-chips {
+        order: 3;
+        flex-basis: 100%;
     }
 }
 

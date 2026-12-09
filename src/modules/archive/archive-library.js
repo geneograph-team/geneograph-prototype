@@ -1319,7 +1319,9 @@ function renderArchiveFilterResultsBar(
 
     const fileLabel =
         archiveText('library.fileCount', { count: matchingCount });
+    const filters = archiveActiveToolbarFilters();
 
+    // One row: count, active chips with Reset filters, then Files only / Folder structure.
     return `
         <div
           class="archive-filter-results-bar">
@@ -1327,6 +1329,8 @@ function renderArchiveFilterResultsBar(
           <strong>
             ${escapeHtml(fileLabel)}
           </strong>
+
+          ${filters.length ? `<div class="archive-filter-results-chips" role="group" aria-label="${escapeHtml(archiveText('filters.active'))}">${archiveActiveFilterChipsMarkup(filters)}</div>` : ''}
 
           <div
             class="archive-filter-presentation"
@@ -2297,11 +2301,7 @@ function renderArchiveFilesViewWithDiagnosticsBody()
             ${renderArchiveLocationRow()}
           </div>
 
-          ${renderArchiveActiveFilterbar()}
-
-          ${renderArchiveFilterResultsBar(
-                matchingFiles.length
-            )}
+          ${archiveFileFilteringActive() ? renderArchiveFilterResultsBar(matchingFiles.length) : renderArchiveActiveFilterbar()}
 
           ${selectionInToolbar ? '' : selectionBar}
 
@@ -2714,7 +2714,15 @@ function renderArchiveActiveFilterbar()
             module-active-filterbar
           "
           aria-label="${escapeHtml(archiveText('filters.active'))}">
+          ${archiveActiveFilterChipsMarkup(filters)}
+        </div>
+      `;
+}
 
+// The active-filter chips and Reset filters, shared by the chip bar and the results row.
+function archiveActiveFilterChipsMarkup(filters)
+{
+    return `
           ${filters
                 .map(filter => `
               <span
@@ -2764,7 +2772,6 @@ function renderArchiveActiveFilterbar()
               ${escapeHtml(sharedFilterText('resetFilters'))}
             </button>
           </span>
-        </div>
       `;
 }
 
