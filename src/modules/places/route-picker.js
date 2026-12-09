@@ -93,6 +93,16 @@ function placesRoutePopupSelectionMatches(
             === state.placesRouteSurname;
 }
 
+// Route summaries are derived only for options that are shown, then kept.
+function placesRoutePopupLazyMeta(option, compute)
+{
+    let meta = null;
+    return Object.defineProperty(option, 'resultMeta', {
+        enumerable: true,
+        get: () => meta ??= compute()
+    });
+}
+
 function placesRoutePopupOptions(
     mode,
     people,
@@ -101,67 +111,32 @@ function placesRoutePopupOptions(
 {
     if (mode === 'surname')
     {
-        return surnames.map(item =>
+        return surnames.map(item => placesRoutePopupLazyMeta({
+            value: item.surname,
+            label: item.label || item.surname,
+            selectedMeta: placesRoutePopupCount(item.count, 'people'),
+            person: null
+        }, () =>
         {
-            const route =
-                derivePlacesRoute({
-                    mode: 'surname',
-                    surname: item.surname
-                });
-
-            return {
-                value: item.surname,
-                label: item.label || item.surname,
-
-                selectedMeta:
-              placesRoutePopupCount(item.count, 'people'),
-
-                resultMeta:
-              route.available
-                  ? `${
-                      placesRoutePopupCount(item.count, 'people')
-                  } · ${
-                      placesRoutePopupCount(route.distinctPlaceCount, 'places')
-                  }`
-                  : `${
-                      placesRoutePopupCount(item.count, 'people')
-                  } · ${placesText('routePicker.notEnoughHistory')}`,
-
-                person: null
-            };
-        });
+            const route = derivePlacesRoute({ mode: 'surname', surname: item.surname });
+            return route.available
+                ? `${placesRoutePopupCount(item.count, 'people')} · ${placesRoutePopupCount(route.distinctPlaceCount, 'places')}`
+                : `${placesRoutePopupCount(item.count, 'people')} · ${placesText('routePicker.notEnoughHistory')}`;
+        }));
     }
 
-    return people.map(person =>
+    return people.map(person => placesRoutePopupLazyMeta({
+        value: person.id,
+        label: peopleDisplayPersonName(person) || placesText('routePicker.unnamedPerson'),
+        selectedMeta: placesRoutePopupPersonLifeLine(person),
+        person
+    }, () =>
     {
-        const route =
-            derivePlacesRoute({
-                mode: 'person',
-                personId: person.id
-            });
-
-        return {
-            value: person.id,
-
-            label:
-            peopleDisplayPersonName(person)
-            || placesText('routePicker.unnamedPerson'),
-
-            selectedMeta:
-            placesRoutePopupPersonLifeLine(
-                person
-            ),
-
-            resultMeta:
-            route.available
-                ? placesRoutePopupStopSummary(
-                    route
-                )
-                : placesText('routePicker.notEnoughHistory'),
-
-            person
-        };
-    });
+        const route = derivePlacesRoute({ mode: 'person', personId: person.id });
+        return route.available
+            ? placesRoutePopupStopSummary(route)
+            : placesText('routePicker.notEnoughHistory');
+    }));
 }
 
 function renderPlacesRoutePopupPicker({

@@ -136,7 +136,7 @@ function archiveSearchText(file)
             .join(' ');
 
     const sources =
-        sourceIdsForTarget(
+        indexedSourceIdsForTarget(
             'file',
             file.id,
             file.projectId
@@ -200,7 +200,7 @@ function archiveFileHasLinks(
             file
         ).length
 
-        || sourceIdsForTarget(
+        || indexedSourceIdsForTarget(
             'file',
             file.id,
             file.projectId
@@ -794,19 +794,13 @@ function archiveSourceConnectedSearchText(
         return '';
     }
 
-    return sourceLinksForSource(
-        source.id,
-        '',
-        source.projectId
-    )
+    const peopleById = projectPeopleIndex(acquireProjectReadModel(source.projectId)).rawById;
+    return indexedSourceLinksForSource(source.id, source.projectId)
         .flatMap(link =>
         {
-            const record =
-                sourceTargetRecord(
-                    link.targetType,
-                    link.targetId,
-                    link.projectId
-                );
+            const record = link.targetType === 'person' && link.projectId === source.projectId
+                ? peopleById.get(link.targetId) || null
+                : sourceTargetRecord(link.targetType, link.targetId, link.projectId);
 
             const config =
                 archiveEntityConfig(
@@ -906,7 +900,7 @@ function archiveFilteredSourcesWithDiagnosticsBody()
     {
         const connectedSourceIds =
             new Set(
-                sourceIdsForTarget(
+                indexedSourceIdsForTarget(
                     targetFilter.targetType,
                     targetFilter.targetId,
                     targetFilter.projectId
@@ -972,11 +966,13 @@ function archiveFilteredSourcesWithDiagnosticsBody()
     if (query)
     {
         const tokens = personSearchTokens(query);
+        const peopleById = projectPeopleIndex(acquireProjectReadModel(currentProjectId())).rawById;
         sources = sources.filter(source => archiveSourceSearchText(source).includes(query)
-            || sourceLinksForSource(source.id, 'person', source.projectId).some(link =>
+            || indexedSourceLinksForSource(source.id, source.projectId).some(link =>
             {
                 if (link.targetType !== 'person') return false;
-                const person = sourceTargetRecord('person', link.targetId, source.projectId);
+                const person = source.projectId === currentProjectId() ? peopleById.get(link.targetId)
+                    : sourceTargetRecord('person', link.targetId, source.projectId);
                 return person && personSearchMatches(tokens, personSearchHaystack(person));
             }));
     }

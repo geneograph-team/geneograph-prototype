@@ -344,6 +344,39 @@ function sourceLinksForTarget(
     );
 }
 
+// Read-side source links for list filters, search and counts. Every link mutation
+// replaces sampleData.sourceLinks, so the array identity keys the entry with the
+// sources revision; mutations keep the live helpers above, which see their own edits.
+function projectSourceLinkIndex(projectId = currentProjectId())
+{
+    return acquireProjectReadModel(projectId).read('sources:link-index', ['sources'], () =>
+    {
+        const bySource = new Map(), byTarget = new Map();
+        const append = (index, key, link) =>
+        {
+            if (!index.has(key)) index.set(key, []);
+            index.get(key).push(link);
+        };
+        for (const link of sourceLinksForProject(projectId))
+        {
+            append(bySource, link.sourceId, link);
+            append(byTarget, link.targetType + '\u0000' + link.targetId, link);
+        }
+        return { bySource, byTarget };
+    }, [sampleData.sourceLinks]);
+}
+
+function indexedSourceLinksForSource(sourceId, projectId = currentProjectId())
+{
+    return projectSourceLinkIndex(projectId).bySource.get(sourceId) || [];
+}
+
+function indexedSourceIdsForTarget(targetType, targetId, projectId = currentProjectId())
+{
+    return archiveUniqueIds((projectSourceLinkIndex(projectId).byTarget.get(targetType + '\u0000' + targetId) || [])
+        .map(link => link.sourceId));
+}
+
 function sourceTargetIds(
     sourceId,
     targetType,

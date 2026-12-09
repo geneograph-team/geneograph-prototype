@@ -62,5 +62,27 @@ assert.notEqual(edited, counts);
 assert.equal(edited.get('a'), context.getPeopleForPlace('a', { projectId: project.id }).length);
 assert.equal(personPasses, 1, 'event edits retain the person index');
 assert.equal(context.placeSuggestionPeopleCounts('other').size, 0);
-console.log('Place suggestion association parity, cache reuse, edit freshness and project scope passed.');
+
+// Route events by person: canonical order, one derivation, freshness after edits.
+Object.assign(context, {
+    window: { addEventListener() {} },
+    getPerson: id => people.find(person => person.id === id) || null,
+    localizedBuiltInSampleField: () => ''
+});
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/places/map-and-route.js'), 'utf8'), context,
+    { filename: 'modules/places/map-and-route.js' });
+const scannedRouteEvents = personIds => sampleData.events.filter(event => event.projectId === project.id
+    && (event.personIds || []).some(id => personIds.includes(id)));
+assert.deepEqual(Array.from(context.getPersonRouteEvents('one')), scannedRouteEvents(['one']));
+assert.deepEqual(Array.from(context.getPersonRouteEvents('two')), [], 'deleted people have no route');
+const routeIndex = context.projectRouteEventsByPerson(project.id);
+assert.equal(context.projectRouteEventsByPerson(project.id), routeIndex, 'route events are derived once per revision');
+sampleData.events = [{ id: 'late', projectId: project.id, personIds: ['one'], placeId: 'a' }, ...sampleData.events];
+assert.deepEqual(Array.from(context.getPersonRouteEvents('one')), scannedRouteEvents(['one']), 'replaced events are re-derived');
+sampleData.events.forEach((event, index) => { event.id ??= 'event-' + index; });
+sampleData.events[1].personIds.push('one');
+context.invalidateProjectReadModel(project.id, ['events']);
+assert.deepEqual(Array.from(context.getSurnameRouteEvents('Ross')), scannedRouteEvents(['one']), 'surname events keep canonical order');
+
+console.log('Place suggestion association parity, cache reuse, edit freshness, project scope and route event parity passed.');
 

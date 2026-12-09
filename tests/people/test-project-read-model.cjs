@@ -208,6 +208,29 @@ assert.equal(vm.runInContext('prototypeSessionEditRevision', context), beforeMem
 assert.deepEqual(foreignPhoto.albumIds, ['alb-0', 'alb-foreign']);
 assert.equal(context.getAlbumSelectedPhotoMembership('alb-19', ['ph-0', 'ph-1']).existingCount, 0);
 assert.equal(photoReadVisits, 4000, 'each real membership mutation rebuilds once');
+
+// Source links: the read-side index matches the live helpers and follows link replacement.
+vm.runInContext(read('modules/archive/archive-sources.js'), context, { filename: 'modules/archive/archive-sources.js' });
+const archiveFileModel = read('modules/archive/archive-file-model.js');
+const uniqueIdsStart = archiveFileModel.indexOf('function archiveUniqueIds(');
+vm.runInContext(archiveFileModel.slice(uniqueIdsStart, archiveFileModel.indexOf('function restoreModalChoiceFocus(')), context);
+sampleData.sourceLinks = [
+    { id: 'l1', projectId: 'a', sourceId: 's1', targetType: 'person', targetId: 'same' },
+    { id: 'l2', projectId: 'b', sourceId: 's1', targetType: 'person', targetId: 'same' },
+    { id: 'l3', projectId: 'a', sourceId: 's2', targetType: 'person', targetId: 'same' },
+    { id: 'l4', projectId: 'a', sourceId: 's1', targetType: 'file', targetId: 'f1' }
+];
+const linkIds = links => Array.from(links, link => link.id);
+for (const sourceId of ['s1', 's2', 'missing'])
+    assert.deepEqual(linkIds(context.indexedSourceLinksForSource(sourceId, 'a')), linkIds(context.sourceLinksForSource(sourceId, '', 'a')));
+for (const [targetType, targetId] of [['person', 'same'], ['file', 'f1'], ['person', 'missing']])
+    assert.deepEqual(Array.from(context.indexedSourceIdsForTarget(targetType, targetId, 'a')),
+        Array.from(context.sourceIdsForTarget(targetType, targetId, 'a')));
+const sourceLinkIndex = context.projectSourceLinkIndex('a');
+assert.equal(context.projectSourceLinkIndex('a'), sourceLinkIndex, 'source links are indexed once per revision');
+assert.deepEqual(linkIds(context.indexedSourceLinksForSource('s1', 'b')), ['l2'], 'other projects stay scoped');
+sampleData.sourceLinks = sampleData.sourceLinks.filter(link => link.id !== 'l1');
+assert.deepEqual(Array.from(context.indexedSourceIdsForTarget('person', 'same', 'a')), ['s2'], 'replaced links are re-derived');
 disposeProjectReadModel();
 assert.equal(acquireProjectReadModel('b').generation, null);
 console.log('Read-model lazy builds, scoped memberships, typed edits, fallback and disposal passed.');

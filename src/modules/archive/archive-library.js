@@ -3253,11 +3253,7 @@ function archiveSourceConnectionCount(
         return 0;
     }
 
-    return sourceLinksForSource(
-        source.id,
-        '',
-        source.projectId
-    ).length;
+    return indexedSourceLinksForSource(source.id, source.projectId).length;
 }
 
 function archiveSourceOriginLabel(

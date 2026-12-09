@@ -889,25 +889,29 @@ function saveProjectSettings()
         return false;
     }
 
+    // Name, description and cover commit as one typed project edit.
+    const changes = new Map();
     if (draft.cover === 'photo')
     {
-        if (!commitProjectCoverSelection(project.id, draft.coverSelection))
+        if (!commitProjectCoverSelection(project.id, draft.coverSelection, { changes }))
         {
             showToast(projectsText('toasts.chooseCoverPhoto'));
             main.querySelector('[data-cover-photo]')?.focus();
             return false;
         }
     }
-    else setProjectCover(project.id, draft.cover, { position: draft.coverSelection.position });
+    else setProjectCover(project.id, draft.cover, { position: draft.coverSelection.position }, { changes });
 
     updateProjectName(
         project.id,
-        name
+        name,
+        { changes }
     );
 
     if (resolvedName.changed) markBuiltInSampleFieldAuthored(project, 'name');
     project.desc = description;
     if (resolvedDescription.changed) markBuiltInSampleFieldAuthored(project, 'desc');
+    markPrototypeProjectsEdited(changes);
 
     projectSettingsDraft = null;
     updateProjectSettingsDirtyState();

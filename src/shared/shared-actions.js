@@ -97,21 +97,23 @@ function formatProjectModified(project, labelKey = 'modified')
     return formatProjectDateLabel(projectModifiedTimestamp(project), labelKey);
 }
 
-function touchProjectModified(project, domains)
+// With a `changes` map the caller commits several edits as one invalidation.
+function touchProjectModified(project, domains, changes = null)
 {
     if (!project) return;
     project.modifiedAt = new Date().toISOString();
-    markPrototypeSessionEdited(project.id, domains);
+    if (changes) recordProjectMutation(changes, project.id, ...domains);
+    else markPrototypeSessionEdited(project.id, domains);
 }
 
-function updateProjectName(projectId, value)
+function updateProjectName(projectId, value, { changes = null } = {})
 {
     const project = sampleData.projects.find(item => item.id === projectId);
     const name = cleanEditFieldValue(value);
     if (!project || !name) return false;
     const changed = project.name !== name;
     project.name = name;
-    touchProjectModified(project);
+    touchProjectModified(project, ['projects'], changes);
     if (changed && typeof recordProjectActivity === 'function')
     {
         recordProjectActivity({
@@ -415,7 +417,8 @@ function bindProjectCoverPositioner(preview, { getSource, getPosition, onChange,
 function setProjectCover(
     projectId,
     coverStyle,
-    selection = {}
+    selection = {},
+    { changes = null } = {}
 )
 {
     const project =
@@ -455,14 +458,12 @@ function setProjectCover(
         coverStyle;
     project.coverPosition = normalizeProjectCoverPosition(selection.position);
 
-    touchProjectModified(
-        project
-    );
+    touchProjectModified(project, ['projects'], changes);
 
     return true;
 }
 
-function commitProjectCoverSelection(projectId, selection)
+function commitProjectCoverSelection(projectId, selection, options = {})
 {
     if (selection.uploadDraft)
     {
@@ -473,11 +474,11 @@ function commitProjectCoverSelection(projectId, selection)
             const photo = createMediaFromPhotoUpload({
                 projectId, draft: selection.uploadDraft, idPrefix: 'project-cover-photo'
             });
-            return Boolean(photo && setProjectCover(projectId, 'photo', { photoId: photo.id, coverImageSrc: selection.coverImageSrc, position: selection.position }));
+            return Boolean(photo && setProjectCover(projectId, 'photo', { photoId: photo.id, coverImageSrc: selection.coverImageSrc, position: selection.position }, options));
         }
-        return setProjectCover(projectId, 'photo', { coverImageSrc: selection.coverImageSrc, position: selection.position });
+        return setProjectCover(projectId, 'photo', { coverImageSrc: selection.coverImageSrc, position: selection.position }, options);
     }
-    return setProjectCover(projectId, 'photo', selection);
+    return setProjectCover(projectId, 'photo', selection, options);
 }
 
 function openProjectCoverPhotoPicker(projectId, { onSelect, nested = false, selection = null } = {})

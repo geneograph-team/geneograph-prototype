@@ -682,9 +682,11 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
         cleanEditFieldValue: v => String(v || '').trim().replace(/\s+/g, ' '),
         resolvedProjectCoverStyle: p => p.cover || 'golden-tree',
         normalizeProjectCoverPosition: () => ({ x: 50, y: 50 }),
-        setProjectCover: (id, cover) => { const p = projCtx.sampleData.projects.find(x => x.id === id); if (p) p.cover = cover; },
+        setProjectCover: (id, cover, selection, { changes } = {}) => { const p = projCtx.sampleData.projects.find(x => x.id === id); if (p) p.cover = cover; changes?.set(id, new Set(['projects'])); },
         commitProjectCoverSelection: () => true,
-        updateProjectName: (id, next) => { const p = projCtx.sampleData.projects.find(x => x.id === id); if (p) p.name = next; return true; },
+        updateProjectName: (id, next, { changes } = {}) => { const p = projCtx.sampleData.projects.find(x => x.id === id); if (p) p.name = next; changes?.set(id, new Set(['projects'])); return true; },
+        markPrototypeProjectsEdited: changes => { projCtx.projectSettingsCommits.push([...changes].map(([id, domains]) => [id, [...domains]])); },
+        projectSettingsCommits: [],
         updateProjectSettingsDirtyState() {},
         updatePrototypeSessionUnloadGuard() {},
         renderOpenProject() {},
@@ -756,6 +758,7 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     projectsMain.controls.name = { value: draftRu.name, focus() {} };
     projectsMain.controls.desc = { value: draftRu.description };
     assert.equal(projCtx.saveProjectSettings(), true);
+    assert.deepEqual(projCtx.projectSettingsCommits.at(-1), [['p1', ['projects']]], 'settings save commits one typed project edit');
     assert.equal(p1.name, 'Whiskerfield Family Tree', 'cover-only save preserves canonical project name');
     assert.equal(p1.desc, 'Sample description', 'cover-only save preserves canonical project description');
     assert.equal(projCtx.isUnchangedBuiltInSampleField('project', p1, 'name', 'p1'), true);
@@ -1427,7 +1430,8 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     };
     Object.assign(bundleCtx, {
         archiveFilePersonIds: () => [], archiveNoteIdsForFile: () => [], archiveFilePlaceIds: () => [],
-        archiveUniqueIds: ids => [...new Set((ids || []).filter(Boolean))], getPerson: () => null, getPlace: () => null
+        archiveUniqueIds: ids => [...new Set((ids || []).filter(Boolean))], getPerson: () => null, getPlace: () => null,
+        acquireProjectReadModel: () => ({ read: (key, domains, build) => build() })
     });
     vm.runInContext([
         archiveSlice('src/modules/archive/archive-sources.js'),

@@ -94,28 +94,14 @@ function geneographPlacePickerViewModel(
             ) || null
             : null;
 
+    // Score first; only matching places need the shared association counts.
+    const scored = allPlaces
+        .map(place => ({ place, score: geneographPlacePickerMatchScore(place, query) }))
+        .filter(item => item.score > 0);
+    const counts = scored.length ? placeAssociationIndex(projectId).counts : null;
     const matches =
-        allPlaces
-            .map(place => ({
-                place,
-
-                score:
-              geneographPlacePickerMatchScore(
-                  place,
-                  query
-              ),
-
-                peopleCount:
-              getPeopleForPlace(
-                  place.id,
-                  {
-                      projectId
-                  }
-              ).length
-            }))
-            .filter(item =>
-                item.score > 0
-            )
+        scored
+            .map(item => ({ ...item, peopleCount: counts.get(item.place.id) || 0 }))
             .sort(
                 (left, right) =>
                     right.score - left.score

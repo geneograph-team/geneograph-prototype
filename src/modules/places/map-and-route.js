@@ -541,15 +541,31 @@ function getProjectRouteSurnames(projectId = currentProjectId())
         .sort((a, b) => a.surname.localeCompare(b.surname, undefined, { sensitivity: 'base' }));
 }
 
+// Route events by person in canonical event order, derived once per events revision.
+function projectRouteEventsByPerson(projectId)
+{
+    return acquireProjectReadModel(projectId).read('places:route-events-by-person', ['people', 'events'], () =>
+    {
+        const byPerson = new Map(), order = new Map();
+        (sampleData.events || []).forEach((event, index) =>
+        {
+            if (event?.projectId !== projectId || !Array.isArray(event.personIds)) return;
+            order.set(event, index);
+            for (const personId of new Set(event.personIds))
+            {
+                if (!byPerson.has(personId)) byPerson.set(personId, []);
+                byPerson.get(personId).push(event);
+            }
+        });
+        return { byPerson, order };
+    }, [sampleData.events]);
+}
+
 function getPersonRouteEvents(personId)
 {
     const person = getPerson(personId);
     if (!person || person.deleted || person.projectId !== currentProjectId()) return [];
-    return (sampleData.events || []).filter(event =>
-        event?.projectId === person.projectId
-        && Array.isArray(event.personIds)
-        && event.personIds.includes(person.id)
-    );
+    return [...(projectRouteEventsByPerson(person.projectId).byPerson.get(person.id) || [])];
 }
 
 function getSurnameRoutePeople(surname)
@@ -561,16 +577,14 @@ function getSurnameRoutePeople(surname)
     );
 }
 
-function getSurnameRouteEvents(surname)
+function getSurnameRouteEvents(surname, people = getSurnameRoutePeople(surname))
 {
-    const personIds = new Set(getSurnameRoutePeople(surname).map(person => person.id));
+    const { byPerson, order } = projectRouteEventsByPerson(currentProjectId());
     const events = new Map();
-    (sampleData.events || []).forEach(event =>
-    {
-        if (event?.projectId !== currentProjectId()) return;
-        if (!(event.personIds || []).some(personId => personIds.has(personId))) return;
-        if (event.id && !events.has(event.id)) events.set(event.id, event);
-    });
+    people
+        .flatMap(person => byPerson.get(person.id) || [])
+        .sort((left, right) => order.get(left) - order.get(right))
+        .forEach(event => { if (event.id && !events.has(event.id)) events.set(event.id, event); });
     return [...events.values()];
 }
 
@@ -664,7 +678,7 @@ function derivePlacesRoute(selection = {})
         ? Boolean(person && !person.deleted && person.projectId === currentProjectId())
         : Boolean(surname && people.length);
     const sourceEvents = validSubject
-        ? (mode === 'person' ? getPersonRouteEvents(person.id) : getSurnameRouteEvents(surname))
+        ? (mode === 'person' ? getPersonRouteEvents(person.id) : getSurnameRouteEvents(surname, people))
         : [];
     const normalized = sortRouteEvents(sourceEvents.map(normalizeRouteEvent));
     let breakBefore = false;
@@ -697,7 +711,8 @@ function derivePlacesRoute(selection = {})
         mode,
         configured: validSubject,
         subject: mode === 'person' ? peopleDisplayPersonName(person)
-            : (getProjectRouteSurnames().find(item => item.surname === surname)?.label || surname),
+            // Same label as the surname list: the first listed person's displayed surname.
+            : (people[0] && localizedBuiltInSampleField('person', people[0], 'names.last', { projectId: people[0].projectId }) || surname),
         personId: person?.id || '',
         surname,
         people,

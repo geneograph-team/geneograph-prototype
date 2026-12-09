@@ -100,30 +100,42 @@ function geneoPreviewIntersects(node, frame)
         && node.y < frame.y + frame.height && node.y + node.height > frame.y;
 }
 
-function geneoPreviewImage(node, board)
+// One scoped lookup per preview derivation: board people by id and the board project's people.
+function geneoPreviewLookup(board)
+{
+    return {
+        boardPeople: new Map(board.diagram.people.map(person => [person.id, person])),
+        projectPeople: projectPeopleIndex(acquireProjectReadModel(board.projectId)).rawById
+    };
+}
+
+function geneoPreviewPersonPhotoId(person, lookup)
+{
+    const linked = person?.treePersonId ? lookup.projectPeople.get(person.treePersonId) : null;
+    return person?.photoId || linked?.primaryPhotoId || null;
+}
+
+function geneoPreviewImage(node, board, lookup)
 {
     if (node.type === 'image')
         return resolveGeneographImageSource(node, { board, diagram: board.diagram }).photo?.src || '';
     if (node.type !== 'person') return '';
-    const person = board.diagram.people.find(item => item.id === node.personId);
+    const person = lookup.boardPeople.get(node.personId);
     if (!person) return '';
-    const linked = person.treePersonId ? getPerson(person.treePersonId) : null;
-    const photoId = person.photoId || (linked?.projectId === board.projectId ? linked.primaryPhotoId : null);
+    const photoId = geneoPreviewPersonPhotoId(person, lookup);
     const photo = photoId ? getPhoto(photoId, { projectId: board.projectId }) : null;
     return (!photo?.deletedAt && photo?.src)
         || getGeneographBoardAsset(person.photoAssetId, board.diagram)?.src || '';
 }
 
-function geneoPreviewMediaSignature(board)
+function geneoPreviewMediaSignature(board, lookup)
 {
     const ids = new Set();
     for (const node of board.diagram.nodes)
     {
         if (node.type === 'image' && node.imageRef?.scope === 'project') ids.add(node.imageRef.id);
         if (node.type !== 'person') continue;
-        const person = board.diagram.people.find(item => item.id === node.personId);
-        const linked = person?.treePersonId ? getPerson(person.treePersonId) : null;
-        const photoId = person?.photoId || (linked?.projectId === board.projectId ? linked.primaryPhotoId : null);
+        const photoId = geneoPreviewPersonPhotoId(lookup.boardPeople.get(node.personId), lookup);
         if (photoId) ids.add(photoId);
     }
     return [...ids].sort().map(id =>
@@ -157,7 +169,7 @@ function geneoPreviewPort(reference, byId, diagram)
                     : center;
 }
 
-function geneoPreviewNode(node, board)
+function geneoPreviewNode(node, board, lookup)
 {
     const { x, y, width, height } = node;
     const appearance = geneoResolveVisibleNodeAppearance(node, board.diagram);
@@ -174,7 +186,7 @@ function geneoPreviewNode(node, board)
         return `<ellipse cx="${x + width / 2}" cy="${y + height / 2}" rx="${width / 2}" ry="${height / 2}" ${outline}/>`;
     const radius = node.type === 'person' ? 10 : node.type === 'sticky' ? 3 : 7;
     let content = '';
-    const image = geneoPreviewImage(node, board);
+    const image = geneoPreviewImage(node, board, lookup);
     if (node.type === 'image')
     {
         content = image ? `<image href="${escapeHtml(image)}" x="${x + 3}" y="${y + 3}"
@@ -219,7 +231,7 @@ function geneoPreviewFallback(board)
     </svg>`;
 }
 
-function geneoPreviewSvg(board, mode, nodes, scene)
+function geneoPreviewSvg(board, mode, nodes, scene, lookup)
 {
     const frame = geneoPreviewFrame(scene, mode);
     const visible = nodes.filter(node => geneoPreviewIntersects(node, frame));
@@ -246,21 +258,22 @@ function geneoPreviewSvg(board, mode, nodes, scene)
         preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <rect x="${frame.x}" y="${frame.y}" width="${frame.width}" height="${frame.height}"
             fill="${escapeHtml(background)}"/>
-        ${connections}${ordered.map(node => geneoPreviewNode(node, board)).join('')}
+        ${connections}${ordered.map(node => geneoPreviewNode(node, board, lookup)).join('')}
     </svg>`;
 }
 
 function renderGeneographBoardPreview(board, mode = 'wide')
 {
     const cached = geneoBoardPreviewCache.get(board.id);
-    const mediaSignature = geneoPreviewMediaSignature(board);
+    const lookup = geneoPreviewLookup(board);
+    const mediaSignature = geneoPreviewMediaSignature(board, lookup);
     const theme = document.documentElement.dataset.theme;
     if (cached?.board === board && cached.modifiedAt === board.modifiedAt
         && cached.mediaSignature === mediaSignature && cached.theme === theme && cached[mode])
         return cached[mode];
     const nodes = geneoPreviewVisibleNodes(board.diagram);
     const scene = nodes.length ? geneoPreviewScene(nodes) : null;
-    const html = scene ? geneoPreviewSvg(board, mode, nodes, scene) : geneoPreviewFallback(board);
+    const html = scene ? geneoPreviewSvg(board, mode, nodes, scene, lookup) : geneoPreviewFallback(board);
     const entry = cached?.board === board && cached.modifiedAt === board.modifiedAt
         && cached.mediaSignature === mediaSignature && cached.theme === theme
         ? cached : { board, modifiedAt: board.modifiedAt, mediaSignature, theme };

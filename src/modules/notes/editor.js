@@ -802,9 +802,10 @@ function updateRelatedNoteLinks(
     const next =
         new Set(validIds);
 
-    let changed =
+    const ownChanged =
         previousIds.length !== validIds.length
         || previousIds.some((id, index) => id !== validIds[index]);
+    let counterpartChanged = false;
 
     previous.forEach(id =>
     {
@@ -834,7 +835,7 @@ function updateRelatedNoteLinks(
                             itemId !== note.id
                     );
 
-            changed = true;
+            counterpartChanged = true;
             touchNote(
                 related,
                 {
@@ -875,7 +876,7 @@ function updateRelatedNoteLinks(
                     related.relatedNoteIds
                 );
 
-            changed = true;
+            counterpartChanged = true;
             touchNote(
                 related,
                 {
@@ -886,15 +887,19 @@ function updateRelatedNoteLinks(
         }
     });
 
-    if (!changed)
+    // Touch the owner only when its own list changed; repaired backlinks alone
+    // commit as one notes edit.
+    if (ownChanged)
     {
-        return note;
+        note.relatedNoteIds =
+            validIds;
+
+        touchNote(note);
     }
-
-    note.relatedNoteIds =
-        validIds;
-
-    touchNote(note);
+    else if (counterpartChanged)
+    {
+        markPrototypeSessionEdited(note.projectId, ['notes'], { placeReferences: false });
+    }
 
     return note;
 }
