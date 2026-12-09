@@ -289,10 +289,21 @@ function maybeOfferGeneoProductTour()
     });
 }
 
+// The tour leaves the current workspace, so unsaved Projects settings, Archive
+// file and Albums photo edits go through the same leave guards as navigation.
 function startGeneoProductTour()
 {
     if (geneoTourRuntime.active || modalBackdrop.classList.contains('open')) return false;
     if (!validProjectById(GENEO_TOUR_PROJECT_ID)) return false;
+    let started = false;
+    runAfterWorkspaceLeaveGuard(() => { started = startGeneoProductTourCommit(); },
+        { nextProjectId: GENEO_TOUR_PROJECT_ID, nextModule: 'Projects', alwaysCheckModuleGuards: true });
+    return started;
+}
+
+function startGeneoProductTourCommit()
+{
+    if (geneoTourRuntime.active || modalBackdrop.classList.contains('open')) return false;
     geneoTourRuntime.origin = geneoTourCaptureOrigin();
     geneoTourRuntime.returnFocus = document.querySelector('[data-topbar-help]');
     geneoTourRuntime.active = true;

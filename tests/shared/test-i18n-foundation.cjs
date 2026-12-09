@@ -856,6 +856,26 @@ assert.equal(sandbox.sharedFilterOptionLabel(livingDef, 'Living'), 'Living');
     assert.deepEqual(tourAbortedPanels, ['placesFilterPopover', 'topbarPopover']);
     assert.deepEqual(tourClosedPopovers, ['placesFilterPopover', 'topbarPopover']);
 
+    // Product Tour entry goes through the workspace leave guards, so unsaved
+    // settings, Archive and Albums edits get their discard prompt first.
+    const tourStartSlice = tourSrc.slice(tourSrc.indexOf('function startGeneoProductTour('),
+        tourSrc.indexOf('function startGeneoProductTourCommit('));
+    const guardCalls = [];
+    let guardAllows = false;
+    const startCtx = vm.createContext({
+        geneoTourRuntime: { active: false },
+        modalBackdrop: { classList: { contains: () => false } },
+        GENEO_TOUR_PROJECT_ID: 'p1',
+        validProjectById: id => id === 'p1',
+        startGeneoProductTourCommit: () => true,
+        runAfterWorkspaceLeaveGuard(action, options) { guardCalls.push(options); if (guardAllows) action(); }
+    });
+    vm.runInContext(tourStartSlice, startCtx, { filename: 'product-tour-start.js' });
+    assert.equal(startCtx.startGeneoProductTour(), false, 'A held leave guard does not start the tour');
+    assert.equal(guardCalls[0].alwaysCheckModuleGuards, true);
+    guardAllows = true;
+    assert.equal(startCtx.startGeneoProductTour(), true);
+
     // Board import: reject completion after leaving Geneograph OR switching view/board within Geneograph (even in same project).
     const boardSrc = fs.readFileSync(path.join(root, 'src/modules/geneograph/geneograph-board-files.js'), 'utf8');
     let resolveBoardText;
