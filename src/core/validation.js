@@ -205,12 +205,9 @@ function remapProjectReviewMetadata(project, records, idMaps = {})
     return { project: nextProject, records: nextRecords };
 }
 
-function validateProjectDraft(project, records, { deferEventReferences = false } = {})
+function indexProjectDraftRecords(validation)
 {
-    if (!isProjectDataRecord(project) || typeof project.id !== 'string' || !project.id.trim()
-        || typeof project?.name !== 'string' || !project.name.trim()
-        || !isProjectDataRecord(records))
-        return ['Expected a project with an ID, name, and record collections.'];
+    const { project, records } = validation;
     const errors = [];
     const indexes = new Map();
     function rejectUnknownFields(path, record, fields)
@@ -242,6 +239,12 @@ function validateProjectDraft(project, records, { deferEventReferences = false }
             index.set(record.id, record);
         }
     }
+    Object.assign(validation, { errors, indexes, rejectUnknownFields });
+}
+
+function validateProjectDraftMetadata(validation)
+{
+    const { project, errors, indexes, rejectUnknownFields } = validation;
     rejectUnknownFields('project', project, ['id', 'name', 'desc', 'status', 'cover', 'coverPhotoId', 'coverImageSrc',
         'coverPosition', 'defaultPersonId', 'createdAt', 'modifiedAt', 'reviewSettings', 'created', 'modified', 'files', 'notes']);
     if (Object.hasOwn(project, 'reviewSettings'))
@@ -293,6 +296,12 @@ function validateProjectDraft(project, records, { deferEventReferences = false }
         errors.push('Project default person is missing: ' + project.defaultPersonId);
     if (project.coverPhotoId && !indexes.get('media').has(project.coverPhotoId))
         errors.push('Project cover photo is missing: ' + project.coverPhotoId);
+    Object.assign(validation, { people });
+}
+
+function validateProjectDraftFamilies(validation)
+{
+    const { errors, indexes, rejectUnknownFields, people } = validation;
     for (const family of indexes.get('families').values())
     {
         const familyPath = 'families/' + family.id;
@@ -366,6 +375,11 @@ function validateProjectDraft(project, records, { deferEventReferences = false }
         family => Array.isArray(family.childIds) ? family.childIds : []);
     if (cyclePerson)
         errors.push('Family memberships contain a parent cycle. Check the ancestry of ' + cyclePerson + '.');
+}
+
+function validateProjectDraftPlaces(validation)
+{
+    const { errors, indexes, rejectUnknownFields } = validation;
     for (const place of indexes.get('places').values())
     {
         const owner = 'places/' + place.id;
@@ -393,6 +407,11 @@ function validateProjectDraft(project, records, { deferEventReferences = false }
         if (radius != null && (typeof radius !== 'number' || !validPlaceRadiusMeters(radius) || !validPoint))
             errors.push(owner + '.approximateRadiusMeters requires a valid radius in meters and a coordinate pair.');
     }
+}
+
+function validateProjectDraftReferences(validation)
+{
+    const { deferEventReferences, errors, indexes, rejectUnknownFields } = validation;
 
     const references = {
         placeIssues: { placeId: 'places', otherPlaceId: 'places' },
@@ -484,6 +503,19 @@ function validateProjectDraft(project, records, { deferEventReferences = false }
                 errors.push(path + '.personRegions.' + personId + ' must be within the ' + surface + '.');
         }
     }
+    Object.assign(validation, { references, requireReference, validateDate, validatePersonRegions });
+}
+
+function validateProjectDraftMediaAndSources(validation)
+{
+    const {
+        errors,
+        indexes,
+        rejectUnknownFields,
+        requireReference,
+        validateDate,
+        validatePersonRegions
+    } = validation;
     const containerFields = {
         albums: ['description', 'createdAt'],
         archiveFolders: ['parentId', 'favorite', 'createdAt', 'updatedAt'],
@@ -582,6 +614,12 @@ function validateProjectDraft(project, records, { deferEventReferences = false }
             else for (const id of fact.mediaIds) requireReference(owner, 'mediaIds', 'media', id);
         }
     }
+    Object.assign(validation, { validateFactReferences });
+}
+
+function validateProjectDraftPeople(validation)
+{
+    const { errors, indexes, rejectUnknownFields, requireReference, validateFactReferences } = validation;
     for (const collection of ['people', 'families'])
     {
         for (const record of indexes.get(collection).values())
@@ -709,6 +747,11 @@ function validateProjectDraft(project, records, { deferEventReferences = false }
             }
         }
     }
+}
+
+function validateProjectDraftReviewRecords(validation)
+{
+    const { errors, indexes, rejectUnknownFields, requireReference } = validation;
     for (const issue of indexes.get('placeIssues').values())
     {
         const owner = 'placeIssues/' + issue.id;
@@ -771,6 +814,11 @@ function validateProjectDraft(project, records, { deferEventReferences = false }
         if (totalRefs === 0)
             errors.push(owner + '.targetRefs must reference at least one project record.');
     }
+}
+
+function validateProjectDraftLinksFiltersAndDrafts(validation)
+{
+    const { errors, indexes, rejectUnknownFields, requireReference } = validation;
     const linkCollections = new Map(Object.entries({
         person: 'people', family: 'families', place: 'places', event: 'events', photo: 'media',
         album: 'albums', archiveFile: 'archiveFiles', source: 'sources', note: 'notes', board: 'boards'
@@ -824,6 +872,11 @@ function validateProjectDraft(project, records, { deferEventReferences = false }
         if (draft.focusPersonId != null && draft.focusPersonId !== '')
             requireReference(owner, 'focusPersonId', 'people', draft.focusPersonId);
     }
+}
+
+function validateProjectDraftArchiveFolders(validation)
+{
+    const { errors, indexes } = validation;
     const folders = indexes.get('archiveFolders');
     const checkedFolders = new Set();
     for (const folder of folders.values())
@@ -842,6 +895,11 @@ function validateProjectDraft(project, records, { deferEventReferences = false }
         }
         for (const id of path) checkedFolders.add(id);
     }
+}
+
+function validateProjectDraftNotes(validation)
+{
+    const { errors, indexes, rejectUnknownFields, references } = validation;
     const notes = indexes.get('notes');
     for (const note of notes.values())
     {
@@ -896,6 +954,11 @@ function validateProjectDraft(project, records, { deferEventReferences = false }
                 errors.push('Note ' + note.id + ' has an invalid reciprocal link to ' + id);
         }
     }
+}
+
+function validateProjectDraftArchiveFiles(validation)
+{
+    const { errors, indexes, rejectUnknownFields, references, validatePersonRegions } = validation;
     for (const file of indexes.get('archiveFiles').values())
     {
         const owner = 'archiveFiles/' + file.id;
@@ -930,6 +993,11 @@ function validateProjectDraft(project, records, { deferEventReferences = false }
             errors.push(owner + ' repeats its document place in related places.');
         validatePersonRegions(owner, file.personRegions, 'Archive image');
     }
+}
+
+function validateProjectDraftSourceLinks(validation)
+{
+    const { errors, indexes, rejectUnknownFields, requireReference } = validation;
     const citationKeys = new Set();
     const citationTargets = new Map(Object.entries({
         file: 'archiveFiles', photo: 'media', person: 'people', event: 'events', note: 'notes', place: 'places'
@@ -946,6 +1014,30 @@ function validateProjectDraft(project, records, { deferEventReferences = false }
         if (citationKeys.has(key)) errors.push(owner + ' duplicates an existing source link.');
         citationKeys.add(key);
     }
+}
+
+function validateProjectDraft(project, records, { deferEventReferences = false } = {})
+{
+    if (!isProjectDataRecord(project) || typeof project.id !== 'string' || !project.id.trim()
+        || typeof project?.name !== 'string' || !project.name.trim()
+        || !isProjectDataRecord(records))
+        return ['Expected a project with an ID, name, and record collections.'];
+    const validation = { project, records, deferEventReferences };
+    indexProjectDraftRecords(validation);
+    const { errors } = validation;
+    validateProjectDraftMetadata(validation);
+    validateProjectDraftFamilies(validation);
+    validateProjectDraftPlaces(validation);
+    validateProjectDraftReferences(validation);
+    validateProjectDraftMediaAndSources(validation);
+    validateProjectDraftPeople(validation);
+    validateProjectDraftReviewRecords(validation);
+    validateProjectDraftLinksFiltersAndDrafts(validation);
+    validateProjectDraftArchiveFolders(validation);
+    validateProjectDraftNotes(validation);
+    validateProjectDraftArchiveFiles(validation);
+    validateProjectDraftSourceLinks(validation);
+    const { indexes, validateDate, rejectUnknownFields } = validation;
     for (const board of indexes.get('boards').values()) validateProjectBoard(board, indexes, errors, validateDate, rejectUnknownFields);
     return errors;
 }
@@ -1048,8 +1140,9 @@ function validateProjectFamilyEventRoles(events, path, errors)
     }
 }
 
-function validateProjectBoard(board, indexes, errors, validateDate, rejectUnknownFields)
+function validateProjectBoardMetadata(boardValidation)
 {
+    const { board, errors, rejectUnknownFields } = boardValidation;
     const owner = 'boards/' + board.id;
     rejectUnknownFields(owner, board, ['id', 'projectId', 'title', 'description', 'collectionIds',
         'favorite', 'archived', 'createdAt', 'modifiedAt', 'thumb', 'diagram', 'people', 'evidence', 'questions', 'modified']);
@@ -1072,11 +1165,12 @@ function validateProjectBoard(board, indexes, errors, validateDate, rejectUnknow
     if (Object.hasOwn(board, 'modified'))
         errors.push(owner + ' contains retired display date modified.');
     const diagram = board.diagram;
-    if (!isProjectDataRecord(diagram))
-    {
-        errors.push(owner + '.diagram must be a record.');
-        return;
-    }
+    Object.assign(boardValidation, { owner, diagram });
+}
+
+function validateProjectBoardCanvas(boardValidation)
+{
+    const { errors, rejectUnknownFields, owner, diagram } = boardValidation;
     rejectUnknownFields(owner + '.diagram', diagram, ['themeProvenanceVersion', 'canvas', 'personCardDefaults',
         'cardAppearanceDefaults', 'connectionDefaults', 'assets', 'people', 'families', 'nodes', 'connections']);
     function validatePaint(path, paint)
@@ -1166,6 +1260,12 @@ function validateProjectBoard(board, indexes, errors, validateDate, rejectUnknow
     }
     else
         errors.push(owner + '.diagram.themeProvenanceVersion is unsupported.');
+    Object.assign(boardValidation, { validatePaint, validateAppearancePaints });
+}
+
+function validateProjectBoardCardDefaults(boardValidation)
+{
+    const { errors, rejectUnknownFields, owner, diagram } = boardValidation;
     function validateCardPresentation(path, settings)
     {
         if (!isProjectDataRecord(settings)) return;
@@ -1214,6 +1314,12 @@ function validateProjectBoard(board, indexes, errors, validateDate, rejectUnknow
         || !Number.isInteger(connectionDefaults.cornerRadius) || connectionDefaults.cornerRadius < 0 || connectionDefaults.cornerRadius > 32
         || typeof connectionDefaults.showRelationshipDates !== 'boolean')
         errors.push(owner + '.diagram.connectionDefaults requires valid width, pattern, arrows, radius and date visibility.');
+    Object.assign(boardValidation, { validateCardPresentation });
+}
+
+function indexProjectBoardRecords(boardValidation)
+{
+    const { errors, owner, diagram } = boardValidation;
     const local = new Map();
     for (const key of ['assets', 'people', 'families', 'nodes', 'connections'])
     {
@@ -1231,7 +1337,12 @@ function validateProjectBoard(board, indexes, errors, validateDate, rejectUnknow
         }
         local.set(key, records);
     }
-    if (local.size !== 5) return;
+    Object.assign(boardValidation, { local });
+}
+
+function validateProjectBoardAssets(boardValidation)
+{
+    const { errors, rejectUnknownFields, owner, local } = boardValidation;
     function check(record, field, target, id)
     {
         if (id == null || id === '') return;
@@ -1260,6 +1371,12 @@ function validateProjectBoard(board, indexes, errors, validateDate, rejectUnknow
             if (typeof asset[field] !== 'string' || !Number.isFinite(Date.parse(asset[field])))
                 errors.push(path + '.' + field + ' must be a valid timestamp.');
     }
+    Object.assign(boardValidation, { check });
+}
+
+function validateProjectBoardPeople(boardValidation)
+{
+    const { indexes, errors, validateDate, rejectUnknownFields, owner, local, check } = boardValidation;
     for (const person of local.get('people').values())
     {
         const personPath = owner + '/' + person.id;
@@ -1292,6 +1409,11 @@ function validateProjectBoard(board, indexes, errors, validateDate, rejectUnknow
             validateDate(personPath + '.' + field, vital);
         }
     }
+}
+
+function validateProjectBoardFamilies(boardValidation)
+{
+    const { indexes, errors, validateDate, rejectUnknownFields, owner, local, check } = boardValidation;
     for (const family of local.get('families').values())
     {
         if (!Array.isArray(family.partnerIds) || !Array.isArray(family.children))
@@ -1377,6 +1499,11 @@ function validateProjectBoard(board, indexes, errors, validateDate, rejectUnknow
         family => Array.isArray(family.partnerIds) ? family.partnerIds : [],
         family => Array.isArray(family.children) ? family.children.map(child => child?.personId) : []);
     if (cyclePerson) errors.push(owner + ' has a parent cycle involving ' + cyclePerson + '.');
+}
+
+function validateProjectBoardAppearanceDefaults(boardValidation)
+{
+    const { errors, owner, diagram, validateAppearancePaints } = boardValidation;
     function rejectFlatPaint(path, appearance, fields)
     {
         if (!isProjectDataRecord(appearance)) return;
@@ -1403,6 +1530,24 @@ function validateProjectBoard(board, indexes, errors, validateDate, rejectUnknow
         ['place', ['placeRef', 'placeSizeMode', 'placeId', 'placeName']],
         ['drawing', ['points']]
     ]);
+    Object.assign(boardValidation, { rejectFlatPaint, appearanceFields, inWorld, nodeFields });
+}
+
+function validateProjectBoardNodes(boardValidation)
+{
+    const {
+        indexes,
+        errors,
+        rejectUnknownFields,
+        owner,
+        validateAppearancePaints,
+        validateCardPresentation,
+        local,
+        check,
+        rejectFlatPaint,
+        appearanceFields,
+        nodeFields
+    } = boardValidation;
     for (const node of local.get('nodes').values())
     {
         const nodePath = owner + '/' + node.id;
@@ -1504,6 +1649,11 @@ function validateProjectBoard(board, indexes, errors, validateDate, rejectUnknow
         if (node.imageRef?.scope === 'project') check(node, 'imageRef', indexes.get('media'), node.imageRef.id);
         if (node.placeRef?.scope === 'project') check(node, 'placeRef', indexes.get('places'), node.placeRef.id);
     }
+}
+
+function validateProjectBoardPanels(boardValidation)
+{
+    const { errors, owner, local } = boardValidation;
     const nodes = local.get('nodes');
     const checkedPanels = new Set();
     for (const node of nodes.values())
@@ -1527,6 +1677,22 @@ function validateProjectBoard(board, indexes, errors, validateDate, rejectUnknow
         }
         for (const id of chain) checkedPanels.add(id);
     }
+    Object.assign(boardValidation, { nodes });
+}
+
+function validateProjectBoardConnections(boardValidation)
+{
+    const {
+        errors,
+        rejectUnknownFields,
+        owner,
+        validatePaint,
+        local,
+        check,
+        rejectFlatPaint,
+        inWorld,
+        nodes
+    } = boardValidation;
     for (const connection of local.get('connections').values())
     {
         const path = owner + '/' + connection.id;
@@ -1611,7 +1777,634 @@ function validateProjectBoard(board, indexes, errors, validateDate, rejectUnknow
     }
 }
 
-function validateSampleData()
+function validateProjectBoard(board, indexes, errors, validateDate, rejectUnknownFields)
+{
+    const boardValidation = { board, indexes, errors, validateDate, rejectUnknownFields };
+    validateProjectBoardMetadata(boardValidation);
+    const { owner, diagram } = boardValidation;
+    if (!isProjectDataRecord(diagram))
+    {
+        errors.push(owner + '.diagram must be a record.');
+        return;
+    }
+    validateProjectBoardCanvas(boardValidation);
+    validateProjectBoardCardDefaults(boardValidation);
+    indexProjectBoardRecords(boardValidation);
+    const { local } = boardValidation;
+    if (local.size !== 5) return;
+    validateProjectBoardAssets(boardValidation);
+    validateProjectBoardPeople(boardValidation);
+    validateProjectBoardFamilies(boardValidation);
+    validateProjectBoardAppearanceDefaults(boardValidation);
+    validateProjectBoardNodes(boardValidation);
+    validateProjectBoardPanels(boardValidation);
+    validateProjectBoardConnections(boardValidation);
+}
+
+function validateSampleNoteFields(noteCheck)
+{
+    const { sampleCheck, note } = noteCheck;
+    const {
+        warn,
+        personIds,
+        projectIds,
+        placeIds,
+        archiveFileIds,
+        mediaById,
+        eventIds,
+        noteCollectionIds,
+        noteIds,
+        noteCollectionById,
+        personById,
+        placeById,
+        eventById,
+        archiveFileById,
+        noteById,
+        canonicalNoteArrayFields,
+        forbiddenNoteFields,
+        validateNoteReferences
+    } = sampleCheck;
+    if (
+        !projectIds.has(
+            note.projectId
+        )
+    )
+    {
+        warn(
+            `Note ${
+                note.id
+            } points to missing project ${
+                note.projectId
+            }`
+        );
+    }
+
+    if (
+        !String(
+            note.title || ''
+        ).trim()
+    )
+    {
+        warn(
+            `Note ${
+                note.id
+            } has no title`
+        );
+    }
+
+    if (
+        typeof note.body
+        !== 'string'
+    )
+    {
+        warn(
+            `Note ${
+                note.id
+            } has an invalid body`
+        );
+    }
+
+    const normalizedBodyDelta =
+        note.bodyDelta
+            ? normalizeRichTextDelta(
+                note.bodyDelta
+            )
+            : null;
+
+    if (
+        note.bodyDelta
+      && !normalizedBodyDelta
+    )
+    {
+        warn(
+            `Note ${
+                note.id
+            } has an invalid bodyDelta`
+        );
+    }
+
+    if (
+        note.bodyFormat
+      && note.bodyFormat
+        !== 'quill-delta-v1'
+    )
+    {
+        warn(
+            `Note ${
+                note.id
+            } has an unsupported bodyFormat ${
+                note.bodyFormat
+            }`
+        );
+    }
+
+    if (
+        note.bodyFormat
+        === 'quill-delta-v1'
+      && !normalizedBodyDelta
+    )
+    {
+        warn(
+            `Note ${
+                note.id
+            } declares Quill content without a valid Delta`
+        );
+    }
+
+    if (
+        normalizedBodyDelta
+      && note.bodyFormat
+        !== 'quill-delta-v1'
+    )
+    {
+        warn(
+            `Note ${
+                note.id
+            } has Delta content without the Quill format marker`
+        );
+    }
+
+    if (
+        typeof note.favorite
+        !== 'boolean'
+    )
+    {
+        warn(
+            `Note ${
+                note.id
+            } favorite must be boolean`
+        );
+    }
+
+    if (
+        typeof note.archived
+        !== 'boolean'
+    )
+    {
+        warn(
+            `Note ${
+                note.id
+            } archived must be boolean`
+        );
+    }
+    Object.assign(noteCheck, {
+        warn,
+        personIds,
+        placeIds,
+        archiveFileIds,
+        mediaById,
+        eventIds,
+        noteCollectionIds,
+        noteIds,
+        noteCollectionById,
+        personById,
+        placeById,
+        eventById,
+        archiveFileById,
+        noteById,
+        canonicalNoteArrayFields,
+        forbiddenNoteFields,
+        validateNoteReferences
+    });
+}
+
+function validateSampleNoteMemberships(noteCheck)
+{
+    const { note, warn, noteCollectionIds, noteCollectionById, canonicalNoteArrayFields } = noteCheck;
+
+    canonicalNoteArrayFields.forEach(
+        field =>
+        {
+            if (
+                !Array.isArray(
+                    note[field]
+                )
+            )
+            {
+                warn(
+                    `Note ${
+                        note.id
+                    } ${field} must be an array`
+                );
+
+                return;
+            }
+
+            if (
+                field !== 'checklist'
+          && new Set(
+              note[field]
+          ).size
+            !== note[field].length
+            )
+            {
+                warn(
+                    `Note ${
+                        note.id
+                    } has duplicate values in ${field}`
+                );
+            }
+        }
+    );
+
+    (
+        note.collectionIds || []
+    ).forEach(collectionId =>
+    {
+        const collection =
+            noteCollectionById.get(
+                collectionId
+            );
+
+        if (
+            !noteCollectionIds.has(
+                collectionId
+            )
+        || !collection
+        )
+        {
+            warn(
+                `Note ${
+                    note.id
+                } points to missing collection ${
+                    collectionId
+                }`
+            );
+
+            return;
+        }
+
+        if (
+            collection.projectId
+          !== note.projectId
+        )
+        {
+            warn(
+                `Note ${
+                    note.id
+                } and collection ${
+                    collectionId
+                } are in different projects`
+            );
+        }
+    });
+
+    const checklistIds =
+        new Set();
+
+    (
+        note.checklist || []
+    ).forEach(item =>
+    {
+        if (
+            !item
+        || typeof item
+          !== 'object'
+        )
+        {
+            warn(
+                `Note ${
+                    note.id
+                } has an invalid checklist item`
+            );
+
+            return;
+        }
+
+        if (
+            !String(
+                item.id || ''
+            ).trim()
+        )
+        {
+            warn(
+                `Note ${
+                    note.id
+                } has a checklist item without an ID`
+            );
+        }
+        else if (
+            checklistIds.has(
+                item.id
+            )
+        )
+        {
+            warn(
+                `Note ${
+                    note.id
+                } has duplicate checklist ID ${
+                    item.id
+                }`
+            );
+        }
+        else
+        {
+            checklistIds.add(
+                item.id
+            );
+        }
+
+        if (
+            !String(
+                item.text || ''
+            ).trim()
+        )
+        {
+            warn(
+                `Note ${
+                    note.id
+                } has an empty checklist item`
+            );
+        }
+
+        if (
+            typeof item.done
+          !== 'boolean'
+        )
+        {
+            warn(
+                `Note ${
+                    note.id
+                } checklist item ${
+                    item.id
+                } has invalid done state`
+            );
+        }
+    });
+}
+
+function validateSampleNoteLinks(noteCheck)
+{
+    const {
+        note,
+        warn,
+        personIds,
+        placeIds,
+        mediaById,
+        eventIds,
+        personById,
+        placeById,
+        eventById,
+        archiveFileById,
+        validateNoteReferences
+    } = noteCheck;
+
+    validateNoteReferences(
+        note,
+        'linkedPersonIds',
+        personById,
+        'person'
+    );
+
+    validateNoteReferences(
+        note,
+        'linkedPlaceIds',
+        placeById,
+        'place'
+    );
+
+    validateNoteReferences(
+        note,
+        'linkedEventIds',
+        eventById,
+        'event'
+    );
+
+    validateNoteReferences(
+        note,
+        'linkedPhotoIds',
+        mediaById,
+        'photo'
+    );
+
+    validateNoteReferences(
+        note,
+        'linkedArchiveFileIds',
+        archiveFileById,
+        'archive file'
+    );
+
+    (
+        note.linkedPersonIds || []
+    ).forEach(personId =>
+    {
+        if (
+            !personIds.has(
+                personId
+            )
+        )
+        {
+            warn(
+                `Note ${
+                    note.id
+                } points to missing person ${
+                    personId
+                }`
+            );
+        }
+    });
+
+    (
+        note.linkedPlaceIds || []
+    ).forEach(placeId =>
+    {
+        if (
+            !placeIds.has(
+                placeId
+            )
+        )
+        {
+            warn(
+                `Note ${
+                    note.id
+                } points to missing place ${
+                    placeId
+                }`
+            );
+        }
+    });
+
+    (
+        note.linkedEventIds || []
+    ).forEach(eventId =>
+    {
+        if (
+            !eventIds.has(
+                eventId
+            )
+        )
+        {
+            warn(
+                `Note ${
+                    note.id
+                } points to missing event ${
+                    eventId
+                }`
+            );
+        }
+    });
+}
+
+function validateSampleNoteRelatedRecords(noteCheck)
+{
+    const {
+        note,
+        warn,
+        archiveFileIds,
+        noteIds,
+        noteById
+    } = noteCheck;
+    (
+        note.linkedArchiveFileIds || []
+    ).forEach(fileId =>
+    {
+        if (
+            !archiveFileIds.has(
+                fileId
+            )
+        )
+        {
+            warn(
+                `Note ${
+                    note.id
+                } points to missing archive file ${
+                    fileId
+                }`
+            );
+        }
+    });
+
+    (
+        note.relatedNoteIds || []
+    ).forEach(relatedNoteId =>
+    {
+        if (
+            relatedNoteId
+          === note.id
+        )
+        {
+            warn(
+                `Note ${
+                    note.id
+                } relates to itself`
+            );
+
+            return;
+        }
+
+        const relatedNote =
+            noteById.get(
+                relatedNoteId
+            );
+
+        if (
+            !noteIds.has(
+                relatedNoteId
+            )
+        || !relatedNote
+        )
+        {
+            warn(
+                `Note ${
+                    note.id
+                } points to missing related note ${
+                    relatedNoteId
+                }`
+            );
+
+            return;
+        }
+
+        if (
+            relatedNote.projectId
+          !== note.projectId
+        )
+        {
+            warn(
+                `Note ${
+                    note.id
+                } and related note ${
+                    relatedNoteId
+                } are in different projects`
+            );
+        }
+
+        if (
+            !(
+                relatedNote.relatedNoteIds
+          || []
+            ).includes(note.id)
+        )
+        {
+            warn(
+                `Note ${
+                    note.id
+                } and related note ${
+                    relatedNoteId
+                } are not reciprocal`
+            );
+        }
+    });
+}
+
+function validateSampleNoteTimestamps(noteCheck)
+{
+    const { note, warn, forbiddenNoteFields } = noteCheck;
+
+    [
+        'createdAt',
+        'updatedAt'
+    ].forEach(field =>
+    {
+        if (
+            !Number.isFinite(
+                Date.parse(
+                    note[field] || ''
+                )
+            )
+        )
+        {
+            warn(
+                `Note ${
+                    note.id
+                } has an invalid ${field} timestamp`
+            );
+        }
+    });
+
+    forbiddenNoteFields.forEach(
+        field =>
+        {
+            if (
+                Object.prototype
+                    .hasOwnProperty
+                    .call(
+                        note,
+                        field
+                    )
+            )
+            {
+                warn(
+                    `Note ${
+                        note.id
+                    } still contains legacy field ${field}`
+                );
+            }
+        }
+    );
+}
+
+function validateSampleNote(sampleCheck, note)
+{
+    const noteCheck = { sampleCheck, note };
+    validateSampleNoteFields(noteCheck);
+    validateSampleNoteMemberships(noteCheck);
+    validateSampleNoteLinks(noteCheck);
+    validateSampleNoteRelatedRecords(noteCheck);
+    validateSampleNoteTimestamps(noteCheck);
+}
+
+function indexSampleDataRecords(sampleCheck)
 {
     const warn = message => console.warn('[sampleData]', message);
     const personIds = new Set(sampleData.people.map(person => person.id));
@@ -1775,6 +2568,31 @@ function validateSampleData()
                 note
             ])
         );
+    Object.assign(sampleCheck, {
+        warn,
+        personIds,
+        projectIds,
+        placeIds,
+        mediaIds,
+        albumIds,
+        archiveFileIds,
+        mediaById,
+        eventIds,
+        noteCollectionIds,
+        noteIds,
+        noteCollectionById,
+        personById,
+        placeById,
+        eventById,
+        sourceById,
+        archiveFileById,
+        noteById
+    });
+}
+
+function validateSampleNoteCollections(sampleCheck)
+{
+    const { warn, projectIds } = sampleCheck;
     const seen = collectionName =>
     {
         const ids = new Set();
@@ -1837,6 +2655,12 @@ function validateSampleData()
             }
         }
     );
+    Object.assign(sampleCheck, { seen });
+}
+
+function validateSampleNotes(sampleCheck)
+{
+    const { warn } = sampleCheck;
 
     const canonicalNoteArrayFields = [
         'collectionIds',
@@ -1918,520 +2742,13 @@ function validateSampleData()
         });
     };
 
-    sampleData.notes.forEach(note =>
-    {
-        if (
-            !projectIds.has(
-                note.projectId
-            )
-        )
-        {
-            warn(
-                `Note ${
-                    note.id
-                } points to missing project ${
-                    note.projectId
-                }`
-            );
-        }
+    Object.assign(sampleCheck, { canonicalNoteArrayFields, forbiddenNoteFields, validateNoteReferences });
+    sampleData.notes.forEach(note => validateSampleNote(sampleCheck, note));
+}
 
-        if (
-            !String(
-                note.title || ''
-            ).trim()
-        )
-        {
-            warn(
-                `Note ${
-                    note.id
-                } has no title`
-            );
-        }
-
-        if (
-            typeof note.body
-            !== 'string'
-        )
-        {
-            warn(
-                `Note ${
-                    note.id
-                } has an invalid body`
-            );
-        }
-
-        const normalizedBodyDelta =
-            note.bodyDelta
-                ? normalizeRichTextDelta(
-                    note.bodyDelta
-                )
-                : null;
-
-        if (
-            note.bodyDelta
-          && !normalizedBodyDelta
-        )
-        {
-            warn(
-                `Note ${
-                    note.id
-                } has an invalid bodyDelta`
-            );
-        }
-
-        if (
-            note.bodyFormat
-          && note.bodyFormat
-            !== 'quill-delta-v1'
-        )
-        {
-            warn(
-                `Note ${
-                    note.id
-                } has an unsupported bodyFormat ${
-                    note.bodyFormat
-                }`
-            );
-        }
-
-        if (
-            note.bodyFormat
-            === 'quill-delta-v1'
-          && !normalizedBodyDelta
-        )
-        {
-            warn(
-                `Note ${
-                    note.id
-                } declares Quill content without a valid Delta`
-            );
-        }
-
-        if (
-            normalizedBodyDelta
-          && note.bodyFormat
-            !== 'quill-delta-v1'
-        )
-        {
-            warn(
-                `Note ${
-                    note.id
-                } has Delta content without the Quill format marker`
-            );
-        }
-
-        if (
-            typeof note.favorite
-            !== 'boolean'
-        )
-        {
-            warn(
-                `Note ${
-                    note.id
-                } favorite must be boolean`
-            );
-        }
-
-        if (
-            typeof note.archived
-            !== 'boolean'
-        )
-        {
-            warn(
-                `Note ${
-                    note.id
-                } archived must be boolean`
-            );
-        }
-
-        canonicalNoteArrayFields.forEach(
-            field =>
-            {
-                if (
-                    !Array.isArray(
-                        note[field]
-                    )
-                )
-                {
-                    warn(
-                        `Note ${
-                            note.id
-                        } ${field} must be an array`
-                    );
-
-                    return;
-                }
-
-                if (
-                    field !== 'checklist'
-              && new Set(
-                  note[field]
-              ).size
-                !== note[field].length
-                )
-                {
-                    warn(
-                        `Note ${
-                            note.id
-                        } has duplicate values in ${field}`
-                    );
-                }
-            }
-        );
-
-        (
-            note.collectionIds || []
-        ).forEach(collectionId =>
-        {
-            const collection =
-                noteCollectionById.get(
-                    collectionId
-                );
-
-            if (
-                !noteCollectionIds.has(
-                    collectionId
-                )
-            || !collection
-            )
-            {
-                warn(
-                    `Note ${
-                        note.id
-                    } points to missing collection ${
-                        collectionId
-                    }`
-                );
-
-                return;
-            }
-
-            if (
-                collection.projectId
-              !== note.projectId
-            )
-            {
-                warn(
-                    `Note ${
-                        note.id
-                    } and collection ${
-                        collectionId
-                    } are in different projects`
-                );
-            }
-        });
-
-        const checklistIds =
-            new Set();
-
-        (
-            note.checklist || []
-        ).forEach(item =>
-        {
-            if (
-                !item
-            || typeof item
-              !== 'object'
-            )
-            {
-                warn(
-                    `Note ${
-                        note.id
-                    } has an invalid checklist item`
-                );
-
-                return;
-            }
-
-            if (
-                !String(
-                    item.id || ''
-                ).trim()
-            )
-            {
-                warn(
-                    `Note ${
-                        note.id
-                    } has a checklist item without an ID`
-                );
-            }
-            else if (
-                checklistIds.has(
-                    item.id
-                )
-            )
-            {
-                warn(
-                    `Note ${
-                        note.id
-                    } has duplicate checklist ID ${
-                        item.id
-                    }`
-                );
-            }
-            else
-            {
-                checklistIds.add(
-                    item.id
-                );
-            }
-
-            if (
-                !String(
-                    item.text || ''
-                ).trim()
-            )
-            {
-                warn(
-                    `Note ${
-                        note.id
-                    } has an empty checklist item`
-                );
-            }
-
-            if (
-                typeof item.done
-              !== 'boolean'
-            )
-            {
-                warn(
-                    `Note ${
-                        note.id
-                    } checklist item ${
-                        item.id
-                    } has invalid done state`
-                );
-            }
-        });
-
-        validateNoteReferences(
-            note,
-            'linkedPersonIds',
-            personById,
-            'person'
-        );
-
-        validateNoteReferences(
-            note,
-            'linkedPlaceIds',
-            placeById,
-            'place'
-        );
-
-        validateNoteReferences(
-            note,
-            'linkedEventIds',
-            eventById,
-            'event'
-        );
-
-        validateNoteReferences(
-            note,
-            'linkedPhotoIds',
-            mediaById,
-            'photo'
-        );
-
-        validateNoteReferences(
-            note,
-            'linkedArchiveFileIds',
-            archiveFileById,
-            'archive file'
-        );
-
-        (
-            note.linkedPersonIds || []
-        ).forEach(personId =>
-        {
-            if (
-                !personIds.has(
-                    personId
-                )
-            )
-            {
-                warn(
-                    `Note ${
-                        note.id
-                    } points to missing person ${
-                        personId
-                    }`
-                );
-            }
-        });
-
-        (
-            note.linkedPlaceIds || []
-        ).forEach(placeId =>
-        {
-            if (
-                !placeIds.has(
-                    placeId
-                )
-            )
-            {
-                warn(
-                    `Note ${
-                        note.id
-                    } points to missing place ${
-                        placeId
-                    }`
-                );
-            }
-        });
-
-        (
-            note.linkedEventIds || []
-        ).forEach(eventId =>
-        {
-            if (
-                !eventIds.has(
-                    eventId
-                )
-            )
-            {
-                warn(
-                    `Note ${
-                        note.id
-                    } points to missing event ${
-                        eventId
-                    }`
-                );
-            }
-        });
-        (
-            note.linkedArchiveFileIds || []
-        ).forEach(fileId =>
-        {
-            if (
-                !archiveFileIds.has(
-                    fileId
-                )
-            )
-            {
-                warn(
-                    `Note ${
-                        note.id
-                    } points to missing archive file ${
-                        fileId
-                    }`
-                );
-            }
-        });
-
-        (
-            note.relatedNoteIds || []
-        ).forEach(relatedNoteId =>
-        {
-            if (
-                relatedNoteId
-              === note.id
-            )
-            {
-                warn(
-                    `Note ${
-                        note.id
-                    } relates to itself`
-                );
-
-                return;
-            }
-
-            const relatedNote =
-                noteById.get(
-                    relatedNoteId
-                );
-
-            if (
-                !noteIds.has(
-                    relatedNoteId
-                )
-            || !relatedNote
-            )
-            {
-                warn(
-                    `Note ${
-                        note.id
-                    } points to missing related note ${
-                        relatedNoteId
-                    }`
-                );
-
-                return;
-            }
-
-            if (
-                relatedNote.projectId
-              !== note.projectId
-            )
-            {
-                warn(
-                    `Note ${
-                        note.id
-                    } and related note ${
-                        relatedNoteId
-                    } are in different projects`
-                );
-            }
-
-            if (
-                !(
-                    relatedNote.relatedNoteIds
-              || []
-                ).includes(note.id)
-            )
-            {
-                warn(
-                    `Note ${
-                        note.id
-                    } and related note ${
-                        relatedNoteId
-                    } are not reciprocal`
-                );
-            }
-        });
-
-        [
-            'createdAt',
-            'updatedAt'
-        ].forEach(field =>
-        {
-            if (
-                !Number.isFinite(
-                    Date.parse(
-                        note[field] || ''
-                    )
-                )
-            )
-            {
-                warn(
-                    `Note ${
-                        note.id
-                    } has an invalid ${field} timestamp`
-                );
-            }
-        });
-
-        forbiddenNoteFields.forEach(
-            field =>
-            {
-                if (
-                    Object.prototype
-                        .hasOwnProperty
-                        .call(
-                            note,
-                            field
-                        )
-                )
-                {
-                    warn(
-                        `Note ${
-                            note.id
-                        } still contains legacy field ${field}`
-                    );
-                }
-            }
-        );
-    });
+function validateSampleSources(sampleCheck)
+{
+    const { warn, placeById, seen } = sampleCheck;
 
     [
         'projects',
@@ -2533,6 +2850,11 @@ function validateSampleData()
             }
         );
     });
+}
+
+function validateSampleSourceLinks(sampleCheck)
+{
+    const { warn, sourceById } = sampleCheck;
 
     const sourceLinkKeys =
         new Set();
@@ -2623,6 +2945,11 @@ function validateSampleData()
             key
         );
     });
+}
+
+function validateSampleArchiveFiles(sampleCheck)
+{
+    const { warn, projectIds, personById, placeById, eventById, noteById } = sampleCheck;
 
     (
         sampleData.archiveFiles || []
@@ -2733,6 +3060,11 @@ function validateSampleData()
         if (file.documentPlaceId && file.linkedPlaceIds.includes(file.documentPlaceId))
             warn('Archive file ' + file.id + ' repeats its document place in its linked places.');
     });
+}
+
+function validateSamplePlacesAndReviews(sampleCheck)
+{
+    const { warn, projectIds } = sampleCheck;
 
     (sampleData.places || []).forEach(place =>
     {
@@ -2805,6 +3137,11 @@ function validateSampleData()
         if (!Number.isFinite(Date.parse(dismissal.dismissedAt || '')))
             warn(`Review dismissal ${dismissal.id} has an invalid dismissedAt timestamp`);
     });
+}
+
+function validateSampleMediaAndAlbums(sampleCheck)
+{
+    const { warn, projectIds, placeIds, albumIds } = sampleCheck;
 
     if (sampleData.media.length !== 14) warn(`Expected exactly 14 seeded media records; found ${sampleData.media.length}`);
 
@@ -2863,6 +3200,11 @@ function validateSampleData()
             if (!Number.isFinite(Date.parse(photo[field] || ''))) warn(`Media ${photo.id} has invalid ${field}`);
         });
     });
+}
+
+function validateSamplePeople(sampleCheck)
+{
+    const { warn, projectIds, placeIds, mediaIds } = sampleCheck;
 
     sampleData.people.forEach(person =>
     {
@@ -2943,6 +3285,11 @@ function validateSampleData()
             if (!PERSON_PHOTO_ROTATIONS.includes(crop.rotation)) warn(`Person ${person.id} has invalid primary photo rotation`);
         }
     });
+}
+
+function validateSampleFamiliesEventsAndLinks(sampleCheck)
+{
+    const { warn, personIds, placeIds } = sampleCheck;
 
     centralFamilyRecords().forEach(family =>
     {
@@ -2973,6 +3320,21 @@ function validateSampleData()
     {
         if (!link.id) warn('Link is missing an ID');
     });
+}
+
+function validateSampleData()
+{
+    const sampleCheck = {};
+    indexSampleDataRecords(sampleCheck);
+    validateSampleNoteCollections(sampleCheck);
+    validateSampleNotes(sampleCheck);
+    validateSampleSources(sampleCheck);
+    validateSampleSourceLinks(sampleCheck);
+    validateSampleArchiveFiles(sampleCheck);
+    validateSamplePlacesAndReviews(sampleCheck);
+    validateSampleMediaAndAlbums(sampleCheck);
+    validateSamplePeople(sampleCheck);
+    validateSampleFamiliesEventsAndLinks(sampleCheck);
 }
 
 const defaultPlaceFilters = Object.freeze({
