@@ -2,7 +2,7 @@
 
 Canonical list of code-quality findings. The register is live: fixing agents update status and evidence here; dated reports in [reviews/](reviews/) stay immutable. Process, severity definitions and scoring are in [README.md](README.md).
 
-**Unresolved findings:** 46 - 1 critical, 9 major, 16 minor, 20 nits (2 open, 43 fixed-pending-verification, 1 deferred). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
+**Unresolved findings:** 49 - 1 critical, 11 major, 17 minor, 20 nits (2 open, 46 fixed-pending-verification, 1 deferred). **Verified findings:** 7. **Withdrawn:** 1 (CR-001, corrected 2026-12-06).
 
 **Localization close-out (2026-12-08, #691).** The localization migration is done (#667–#678) and the legacy engine is retired (#680). CR-017, CR-039, CR-040 and CR-045–CR-054 carry a close-out note; their status stays fixed-pending-verification until independent re-review. Index locations that pointed at the removed `runtime.js` now point at the current owners. Open and pending findings outside localization are tracked in the #309 sub-issues #692–#698.
 
@@ -68,6 +68,9 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 | CR-052 | Minor | Localization boundary / search | fixed-pending-verification | `src/shared/person-name-helpers.js` (`personSearchHaystack`) | Sample search aliases covered only the composed full name, so a single localized name part did not match |
 | CR-053 | Minor | Localization boundary | fixed-pending-verification | `src/shared/person-name-helpers.js`, `locales/*/people.json` | "Unknown father" placeholder was matched by English name text and stayed English in Russian |
 | CR-054 | Minor | Localization boundary / Insights | fixed-pending-verification | `src/shared/project-insights.js` (`resolveInsightEventLabel`, `makeInsightFinding`) | Canonical finding summaries localized event labels in the current UI language; presentation relied on English-text→key maps |
+| CR-055 | Major | Records / Geneograph | fixed-pending-verification | `src/modules/geneograph/geneograph-pickers.js` (`saveGeneographPersonModalDraft`) | Unchanged person dialog save rewrote both vitals, stored UI-language date text and dropped unedited address/cause |
+| CR-056 | Minor | Async export consistency | fixed-pending-verification | `src/modules/geneograph/geneograph-export.js`, `geneograph-board-files.js` | PNG/SVG exports could mix board revisions across awaits; board file read metadata after awaits |
+| CR-057 | Major | Unsaved edits / navigation | fixed-pending-verification | `src/features/product-tour/product-tour.js` (`startGeneoProductTour`) | Product tour entry bypassed workspace leave guards and dropped unsaved settings, Archive and Albums edits |
 
 ---
 
@@ -945,6 +948,48 @@ Canonical list of code-quality findings. The register is live: fixing agents upd
 **Fix evidence (2026-12-08).** Rules emit semantic `review.findings.templates.*` and `roles.*` keys. Stored summary/evidence render with `lng: 'en'`; presentation renders the same keys in the UI language; the English→key and title→rule maps are removed. Covered by [test-project-insights.cjs](../../tests/projects/test-project-insights.cjs). Independent re-review and founder browser QA pending.
 
 **Close-out (2026-12-08, #691).** Unchanged by #680. Status unchanged until independent re-review.
+
+---
+
+## CR-055 - Unchanged Geneograph person dialog save rewrites vitals
+
+- **Severity:** Major
+- **Area:** Records, Geneograph board people
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-09
+- **Found in:** [#692](https://github.com/geneograph-team/geneograph-prototype/issues/692) investigation
+
+**Evidence.** Opening the board person dialog and saving without changes pushed an undo step, set a linked person's `syncState` to `modified` and replaced `birth`/`death` with the form values. In Russian every sample board person's date `originalText` became Russian (`05.05.1954` → `05 мая 1954`), and every save, changed or not, dropped vital fields the dialog does not edit (`address`, `cause`). Reproduced on all 20 people of the seeded board.
+
+**Fix evidence (2026-12-09, `c2d746b`).** `geneoPersonFormChangedFacts` compares the edited facts with the sync review comparator (`geneoReviewFact`/`geneoReviewFactEquals`); no changed fact closes the dialog without writing. `geneoApplyPersonFormValues` replaces only changed vitals and keeps unedited fields; a place-only change keeps the stored date text. Browser rerun: 0 of 20 unchanged saves wrote anything; a middle-name edit changed only that name and `syncState`. Covered in [test-sync-transactions.cjs](../../tests/geneograph/test-sync-transactions.cjs). Independent re-review pending.
+
+---
+
+## CR-056 - Geneograph exports can mix board revisions
+
+- **Severity:** Minor
+- **Area:** Async export consistency
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-09
+- **Found in:** [#692](https://github.com/geneograph-team/geneograph-prototype/issues/692) investigation
+
+**Evidence.** PNG and SVG exports compute bounds and then await fonts, images and the logo while reading the live board; editing is not blocked, so an edit, undo or board switch in that window produced an image mixing revisions. The `.ggboard` export cloned the diagram first but read the title, description, viewport and Tree portrait ids after its awaits. Project data is not affected.
+
+**Fix evidence (2026-12-09, `8ffeef6`).** `geneoExportBoardRevision`/`geneoAssertExportBoardRevision` stop a PNG or SVG export before download when the selected board, its diagram object or `modifiedAt` changed, with `geneograph:export.errors.changed` (EN/RU). The board file captures its metadata, viewport and portrait ids with the diagram. Covered in [test-png-export-direct.cjs](../../tests/geneograph/test-png-export-direct.cjs); browser check: unchanged exports succeed, a touch during export returns `export.errors.changed`. Independent re-review pending.
+
+---
+
+## CR-057 - Product tour entry bypasses unsaved-edit guards
+
+- **Severity:** Major
+- **Area:** Unsaved edits, navigation
+- **Status:** fixed-pending-verification
+- **Fixing agent:** local workspace agent, 2026-12-09
+- **Found in:** [#692](https://github.com/geneograph-team/geneograph-prototype/issues/692) investigation
+
+**Evidence.** Help and Settings started the tour by setting `state.activeModule` directly. The origin is restored only when the tour is skipped before its first step, so after any step closing or finishing it left unsaved Projects settings (module-level draft), Archive file and Albums photo edits discarded without a prompt. Reproduced with an unsaved project name.
+
+**Fix evidence (2026-12-09, `ae3eaf3`).** `startGeneoProductTour` runs `runAfterWorkspaceLeaveGuard` with `alwaysCheckModuleGuards` before `startGeneoProductTourCommit`, so the existing keep editing, discard or save prompts apply. Browser check: the settings prompt appears, Keep editing keeps the draft, Discard starts the tour, a clean workspace starts it directly. Covered in [test-i18n-foundation.cjs](../../tests/shared/test-i18n-foundation.cjs). Independent re-review and founder QA pending.
 
 ---
 
