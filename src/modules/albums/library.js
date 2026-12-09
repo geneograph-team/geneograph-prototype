@@ -820,7 +820,9 @@ function renderAlbumsPreserveViewport({
     focusTarget = '', reuseGrid = false, refreshPhotoId = '', interaction = ''
 } = {})
 {
-    if (interaction && refreshAlbumsRetainedPresentation(interaction, refreshPhotoId, focusPhotoId, focusTarget)) return;
+    const toolbarModeChanged = interaction === 'selection' && albumsToolbarModeChanged();
+    if (interaction && !toolbarModeChanged && refreshAlbumsRetainedPresentation(interaction, refreshPhotoId, focusPhotoId, focusTarget)) return;
+    if (toolbarModeChanged) reuseGrid = true;
 
     const scrollSelector =
         innerWidth <= 900
@@ -1284,6 +1286,7 @@ function renderAlbumsMainMarkup(photos = filteredAlbumPhotos(), retainedGrid = n
           </button>
         </div>
       </header>
+      <div class="albums-toolbar-slot">${state.selectedPhotoIds.length ? renderAlbumsSelectionBar(photos) : `
       <div class="albums-toolbar" aria-label="${escapeHtml(albumsText('toolbar.label'))}">
         <div class="albums-toolbar-left">
           <label class="app-search-field" aria-label="${escapeHtml(albumsText('toolbar.search'))}">
@@ -1316,8 +1319,8 @@ function renderAlbumsMainMarkup(photos = filteredAlbumPhotos(), retainedGrid = n
             ${modeButton('list', icon.list, 'toolbar.listView')}
           </div>
         </div>
-      </div>
-      <div data-albums-selection-chrome>${renderAlbumsSelectionChrome()}</div>
+      </div>`}</div>
+      <div data-albums-selection-chrome>${renderAlbumsBreadcrumbs()}</div>
       ${activeFilters}
       <div class="albums-content">
         ${photos.length
@@ -1329,9 +1332,10 @@ function renderAlbumsMainMarkup(photos = filteredAlbumPhotos(), retainedGrid = n
       ${listPage && photos.length ? renderAlbumsListFooter(listPage.pagination) : ''}`;
 }
 
-function renderAlbumsSelectionChrome()
+// Selecting photos swaps the search/filter/sort row for the bulk toolbar and back (#661).
+function albumsToolbarModeChanged()
 {
-    return state.selectedPhotoIds.length ? renderAlbumsSelectionBar() : renderAlbumsBreadcrumbs();
+    return Boolean(main.querySelector('.albums-shell .albums-selection-bar')) !== state.selectedPhotoIds.length > 0;
 }
 
 function syncAlbumsCardSelection(card, checked, shownInInspector)
@@ -1389,18 +1393,9 @@ function refreshAlbumsRetainedPresentation(interaction, photoId, focusId, focusT
                     syncAlbumsCardSelection(card, checked, current);
             }
             syncAlbumsListSelectionHeader(shell, photos);
-            const copy = chrome.querySelector('.albums-selection-copy');
-            if (copy && selected.size)
-            {
-                copy.textContent = albumsText('selection.count', { count: selected.size });
-            }
-            else if (Boolean(copy) !== Boolean(selected.size))
-            {
-                const restoreFocus = chrome.contains(document.activeElement);
-                chrome.innerHTML = renderAlbumsSelectionChrome();
-                bindAlbumsSelectionChrome(chrome);
-                if (restoreFocus) shell.querySelector('#albumsSearch')?.focus({ preventScroll: true });
-            }
+            const copy = shell.querySelector('.albums-selection-copy');
+            if (copy) copy.textContent = albumsText('selection.count', { count: selected.size });
+            syncAlbumsSelectAllButton(shell, photos);
         }
         if (interaction === 'favorite')
         {
@@ -1446,13 +1441,24 @@ function refreshAlbumsRetainedPresentation(interaction, photoId, focusId, focusT
     return true;
 }
 
-function renderAlbumsSelectionBar()
+// Grid Select all only adds; it hides once every photo in the grid is selected (#662).
+function syncAlbumsSelectAllButton(root, photos)
+{
+    const button = root.querySelector('#albumsSelectAll');
+    if (!button) return;
+    const hide = albumsVisibleSelectionState(photos).allVisibleSelected;
+    if (hide && button === document.activeElement) root.querySelector('#albumsAddSelectedToAlbum')?.focus({ preventScroll: true });
+    button.hidden = hide;
+}
+
+function renderAlbumsSelectionBar(photos)
 {
     const count = state.selectedPhotoIds.length;
-    return `<div class="albums-selection-bar">
-          <span class="albums-selection-copy">${escapeHtml(albumsText('selection.count', { count }))}</span>
-          <div class="albums-selection-actions">
-            ${state.albumsViewMode === 'list' ? '' : `<button class="button secondary" type="button" id="albumsSelectAll">${escapeHtml(albumsText('selection.selectAll'))}</button>`}
+    const allSelected = albumsVisibleSelectionState(photos).allVisibleSelected;
+    return `<div class="bulk-toolbar albums-selection-bar" role="group" aria-label="${escapeHtml(i18nT('shared:bulk.actionsLabel'))}">
+          <strong class="bulk-toolbar-summary albums-selection-copy">${escapeHtml(albumsText('selection.count', { count }))}</strong>
+          <div class="bulk-toolbar-actions albums-selection-actions">
+            ${state.albumsViewMode === 'list' ? '' : `<button class="button secondary" type="button" id="albumsSelectAll"${allSelected ? ' hidden' : ''}>${escapeHtml(albumsText('selection.selectAll'))}</button>`}
             <button class="button secondary" type="button" id="albumsAddSelectedToAlbum">${escapeHtml(albumsText('selection.addToAlbum'))}</button>
             ${state.albumsView === 'album' ? `<button class="button secondary" type="button" id="albumsRemoveFromCurrent">${escapeHtml(albumsText('selection.removeFromAlbum'))}</button>` : ''}
             <button class="button danger" type="button" id="albumsDeleteSelected">${escapeHtml(albumsText('selection.delete'))}</button>

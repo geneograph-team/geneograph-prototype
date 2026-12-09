@@ -518,8 +518,8 @@ function renderNotesBrowserPane(
               </button>
             </div>
 
-            ${renderNotesActiveFilters()}
             ${renderNotesBulkBar()}
+            ${renderNotesActiveFilters()}
           </header>
 
           <div class="notes-browser-scroll">

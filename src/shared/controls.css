@@ -1062,6 +1062,36 @@
     transform: rotate(180deg);
 }
 
+/* Bulk selection toolbar: while items are selected it takes the place of the module's
+   search/filter/sort row (People, Albums, Archive, Notes; #661). */
+.bulk-toolbar {
+    min-width: 0;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+}
+
+.bulk-toolbar-summary {
+    flex: 0 0 auto;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.bulk-toolbar-actions {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+}
+
+.bulk-toolbar-actions .button { white-space: nowrap; }
+
 /* The summary inside delete confirmations (Notes, Archive): same quiet error treatment as upload errors. */
 .delete-summary {
     display: grid;

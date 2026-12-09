@@ -334,19 +334,14 @@
     "selected": "Выбрано: {{count}}",
     "selectAll": "Выбрать все заметки",
     "actions": {
-      "favorite": "Избранное",
+      "favoriteAdd": "Добавить в избранное",
+      "favoriteRemove": "Удалить из избранного",
       "collection": "Управление коллекциями",
-      "archive": "Архивировать",
-      "more": "Другие действия",
+      "archiveAdd": "Архивировать",
+      "archiveRemove": "Вернуть из архива",
+      "duplicate": "Создать копию",
+      "delete": "Удалить навсегда",
       "clear": "Снять выделение"
-    },
-    "choices": {
-      "favorite-add": "Добавить в избранное ({{count}})",
-      "favorite-remove": "Удалить из избранного ({{count}})",
-      "archive-add": "Архивировать ({{count}})",
-      "archive-remove": "Вернуть из архива ({{count}})",
-      "duplicate": "Создать копию ({{count}})",
-      "delete": "Удалить навсегда ({{count}})"
     },
     "affected": "Изменено заметок: {{count}}",
     "deleteTitle": "Удалить выбранные заметки?",

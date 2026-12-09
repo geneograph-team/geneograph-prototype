@@ -169,9 +169,9 @@ assert.equal(bar.hidden, false);
 // Favourite and Archive are direct toggles: add where missing, remove only when all have it.
 notes[0].favorite = true; notes[0].archived = false;
 syncNotesBulkControls(root);
-assert.equal(favoriteButton.attrs['aria-label'], 'bulk.choices.favorite-remove:1');
+assert.equal(favoriteButton.attrs['aria-label'], 'bulk.actions.favoriteRemove');
 assert.equal(favoriteButton.attrs['aria-pressed'], 'true');
-assert.equal(archiveButton.attrs['aria-label'], 'bulk.choices.archive-add:1');
+assert.equal(archiveButton.attrs['aria-label'], 'bulk.actions.archiveAdd');
 assert.deepEqual({ ...notesBulkToggleOperation('favorite', [{ favorite: true }, { favorite: false }]) }, { operation: 'favorite-add', count: 1, on: false });
 assert.deepEqual({ ...notesBulkToggleOperation('archive', [{ archived: true }, { archived: true }]) }, { operation: 'archive-remove', count: 2, on: true });
 selectAllNotesBulk(true);

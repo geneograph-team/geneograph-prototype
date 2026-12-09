@@ -1175,14 +1175,20 @@ function toggleAllVisibleAlbumPhotos(photos)
     return albumsAction('multiSelection', () => toggleAllVisibleAlbumPhotosBody(photos));
 }
 
-function toggleAllVisibleAlbumPhotosBody(photos = currentAlbumsPagePhotos())
+// The grid toolbar's Select all only adds; Clear is the explicit reset (#662).
+function selectAllVisibleAlbumPhotos()
+{
+    return albumsAction('multiSelection', () => toggleAllVisibleAlbumPhotosBody(undefined, { selectOnly: true }));
+}
+
+function toggleAllVisibleAlbumPhotosBody(photos = currentAlbumsPagePhotos(), { selectOnly = false } = {})
 {
     const selection = albumsVisibleSelectionState(photos);
     const selectedIds = new Set(state.selectedPhotoIds || []);
 
     selection.visibleIds.forEach(id =>
     {
-        if (selection.allVisibleSelected)
+        if (selection.allVisibleSelected && !selectOnly)
         {
             selectedIds.delete(id);
         }

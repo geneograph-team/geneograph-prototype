@@ -510,5 +510,8 @@
   "media": {
     "photoUnavailable": "The photo is no longer available.",
     "personNotLinked": "This person is not linked to a People profile."
+  },
+  "bulk": {
+    "actionsLabel": "Actions for selected items"
   }
 }

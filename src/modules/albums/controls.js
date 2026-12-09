@@ -1118,7 +1118,7 @@ function bindAlbumsSelectionChrome(root)
         .querySelector('#albumsSelectAll')
         ?.addEventListener(
             'click',
-            () => toggleAllVisibleAlbumPhotos()
+            () => selectAllVisibleAlbumPhotos()
         );
 
     root

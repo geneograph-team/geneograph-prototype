@@ -296,24 +296,28 @@
     }
 }
 
-.notes-bulk-bar {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    padding: var(--space-2);
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
-    background: var(--surface-card);
-    color: var(--text-secondary);
-    font-size: 13px;
+.notes-bulk-bar { grid-column: 1 / -1; }
+.notes-bulk-bar[hidden],
+.notes-browser-pane.has-bulk-selection .notes-toolbar-line { display: none; }
+.notes-bulk-lead { display: flex; align-items: center; gap: var(--space-2); }
+.notes-bulk-button svg { width: 17px; height: 17px; flex: 0 0 auto; }
+
+/* Labels give way to icons (each keeps its accessible name) as the browser narrows:
+   Clear is always an icon; Duplicate and Delete keep labels longest; below 700px all icons. */
+
+#notesBulk-clear { width: var(--control-height); padding: 0; justify-content: center; }
+#notesBulk-clear .notes-bulk-label { display: none; }
+
+@container notes-browser (max-width: 1279px) {
+    :is(#notesBulk-favorite, #notesBulk-collection, #notesBulk-archive) { width: var(--control-height); padding: 0; justify-content: center; }
+    :is(#notesBulk-favorite, #notesBulk-collection, #notesBulk-archive) .notes-bulk-label { display: none; }
 }
 
-.notes-bulk-bar[hidden] { display: none; }
-.notes-bulk-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-inline-start: auto; }
-.notes-bulk-button { width: 32px; height: 32px; cursor: pointer; }
-.notes-bulk-button svg { width: 17px; height: 17px; }
+@container notes-browser (max-width: 699px) {
+    .notes-bulk-actions { gap: var(--space-1); }
+    .notes-bulk-button { width: var(--control-height); padding: 0; justify-content: center; }
+    .notes-bulk-label { display: none; }
+}
 
 .notes-row.active {
     background: var(--notes-card-selected);

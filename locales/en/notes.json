@@ -312,19 +312,14 @@
     "selected": "{{count}} selected",
     "selectAll": "Select all notes",
     "actions": {
-      "favorite": "Favourite",
+      "favoriteAdd": "Add to favourites",
+      "favoriteRemove": "Remove from favourites",
       "collection": "Manage collections",
-      "archive": "Archive",
-      "more": "More actions",
+      "archiveAdd": "Archive",
+      "archiveRemove": "Unarchive",
+      "duplicate": "Duplicate",
+      "delete": "Delete permanently",
       "clear": "Clear selection"
-    },
-    "choices": {
-      "favorite-add": "Add to favourites ({{count}})",
-      "favorite-remove": "Remove from favourites ({{count}})",
-      "archive-add": "Archive ({{count}})",
-      "archive-remove": "Unarchive ({{count}})",
-      "duplicate": "Duplicate ({{count}})",
-      "delete": "Delete permanently ({{count}})"
     },
     "affected": "Notes affected: {{count}}",
     "deleteTitle": "Delete selected notes?",

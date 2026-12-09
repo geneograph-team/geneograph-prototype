@@ -1851,9 +1851,9 @@ function renderPeopleNormalToolbar()
 function renderPeopleBulkToolbar()
 {
     const count = peopleSelectedRecords().length;
-    return `<div class="people-bulk-toolbar" aria-label="${escapeHtml(peopleText('directory.bulkActionsLabel'))}">
-        <strong class="people-bulk-summary">${escapeHtml(peopleText('directory.selectedCount', { count }))}</strong>
-        <div class="people-bulk-actions">
+    return `<div class="bulk-toolbar" role="group" aria-label="${escapeHtml(peopleText('directory.bulkActionsLabel'))}">
+        <strong class="bulk-toolbar-summary">${escapeHtml(peopleText('directory.selectedCount', { count }))}</strong>
+        <div class="bulk-toolbar-actions people-bulk-actions">
           <button class="button secondary" type="button" data-people-bulk-add-board>${icon.whiteboard} ${escapeHtml(peopleText('directory.addToCanvas'))}</button>
           <button class="button danger" type="button" data-people-bulk-delete>${icon.trash} ${escapeHtml(peopleText('directory.deleteSelected'))}</button>
           <button class="button secondary" type="button" data-people-bulk-clear>${escapeHtml(peopleText('common.clear'))}</button>

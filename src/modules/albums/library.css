@@ -302,7 +302,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 }
 
 .albums-header-actions,
-.albums-selection-actions,
 .albums-active-filterbar,
 .module-active-filterbar {
     display: flex;
@@ -478,8 +477,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 }
 
 .albums-active-filterbar,
-.module-active-filterbar,
-.albums-selection-bar {
+.module-active-filterbar {
     flex: 0 0 auto;
     min-height: 46px;
 
@@ -506,23 +504,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     justify-content: flex-start;
 }
 
-.albums-selection-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-}
-
-.albums-selection-copy {
-    flex: 0 0 auto;
-    color: var(--text-primary);
-    font-size: 13px;
-    font-weight: 900;
-}
-
-.albums-selection-actions {
-    justify-content: flex-end;
-}
+.albums-toolbar-slot { flex: 0 0 auto; min-width: 0; }
 
 .albums-content {
     flex: 1 1 auto;

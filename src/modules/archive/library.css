@@ -425,23 +425,7 @@
     }
 }
 
-.archive-selection-bar {
-    min-height: 48px;
-    margin-bottom: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
-    background: var(--surface-card);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-}
-
-.archive-selection-bar strong {
-    color: var(--text-primary);
-}
+.archive-files-page > .archive-selection-bar { margin-bottom: var(--space-3); }
 
 .archive-selection-more,
 .archive-selection-clear { width: 40px; min-width: 40px; padding: 0; display: grid; place-items: center; }

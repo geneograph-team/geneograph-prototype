@@ -303,7 +303,7 @@ function refreshPeopleSelectionControls()
     });
 
     const slot = main.querySelector('.people-toolbar-slot');
-    const summary = slot?.querySelector('.people-bulk-summary');
+    const summary = slot?.querySelector('.bulk-toolbar-summary');
     if (selectedIds.size && summary)
     {
         summary.textContent = peopleText('directory.selectedCount', { count: selectedIds.size });

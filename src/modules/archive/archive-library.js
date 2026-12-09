@@ -1412,7 +1412,7 @@ function renderArchiveSelectionBar(files)
     const { folders, files: selectedFiles } = archiveSelectedBulkItems();
     if (folders.length + selectedFiles.length < 2) return '';
     const allFavorite = [...folders, ...selectedFiles].every(item => item.favorite);
-    return `<div class="archive-selection-bar"><strong>${escapeHtml(archiveBulkSelectionLabel())}</strong><div class="archive-selection-actions">
+    return `<div class="bulk-toolbar archive-selection-bar" role="group" aria-label="${escapeHtml(i18nT('shared:bulk.actionsLabel'))}"><strong class="bulk-toolbar-summary">${escapeHtml(archiveBulkSelectionLabel())}</strong><div class="bulk-toolbar-actions archive-selection-actions">
         <button class="button secondary" type="button" data-archive-selection-action="move">${escapeHtml(archiveText('actions.move'))}</button>
         <button class="button secondary" type="button" data-archive-selection-action="favorite">${escapeHtml(archiveText(allFavorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites'))}</button>
         <button class="button secondary archive-selection-more" type="button" data-archive-selection-more aria-label="${escapeHtml(archiveText('actions.moreActions'))}" aria-expanded="false">${icon.more}</button>
@@ -2307,10 +2307,13 @@ function renderArchiveFilesViewWithDiagnosticsBody()
         archiveText('empty.changeFilters');
 
     const presentation = archiveFilesPresentation();
+    // On desktop a multi-selection replaces the search/filter/sort row, as in People (#661).
+    const selectionBar = renderArchiveSelectionBar(files);
+    const selectionInToolbar = presentation === 'desktop' && selectionBar;
     return `
         <div class="archive-page archive-files-page" data-archive-files-presentation="${presentation}" data-archive-result-item-count="${files.length + folders.length}">
           <div class="archive-file-navigation">
-            ${renderArchiveToolbar()}
+            ${selectionInToolbar || renderArchiveToolbar()}
             ${renderArchiveLocationRow()}
           </div>
 
@@ -2320,9 +2323,7 @@ function renderArchiveFilesViewWithDiagnosticsBody()
                 matchingFiles.length
             )}
 
-          ${renderArchiveSelectionBar(
-                files
-            )}
+          ${selectionInToolbar ? '' : selectionBar}
 
           ${presentation !== 'desktop' && (archiveMobileSelectMode || state.archiveSelectedFileIds.length || (state.archiveSelectedFolderIds || []).length) ? `<div class="archive-mobile-bulk"><strong>${escapeHtml(archiveBulkSelectionLabel())}</strong><button type="button" data-archive-mobile-bulk-actions ${state.archiveSelectedFileIds.length || (state.archiveSelectedFolderIds || []).length ? '' : 'disabled'}>${escapeHtml(archiveText('actions.actions'))}</button><button type="button" data-archive-mobile-select aria-label="${escapeHtml(i18nT('common:actions.cancel'))}">${icon.close}</button></div>` : ''}
 
