@@ -73,7 +73,7 @@ Eight more functions are between 300 and 338 lines.
 3. **Most findings are unverified.** 49 fixes wait for independent verification, and the register cannot close without that.
 4. **Small amount of dead code and CSS.** 13 functions and about 177 CSS class names remain unused after #698. Some undocumented `!important` remains in module stylesheets.
 5. **Build output needs founder approval to change.** A minified app bundle with a source map would shrink the download. That is a build and publish change, so it needs separate founder approval (AGENTS.md section 7).
-6. **The shared global scope is the architectural limit.** The load-contract test guards it, which is enough for now. Moving to ES modules should be designed in its own issue, not done as part of a split.
+6. **The shared global scope is the architectural limit.** The load-contract test guards it, which is enough for now. The founder decided to keep the static classic-script architecture (see Disposition).
 
 ## Proposed issues
 
@@ -229,7 +229,7 @@ For each one:
 
 ---
 
-### 8. Split the remaining files over 3,000 lines by owner
+### 8. Split the remaining files over 3,000 lines by owner (closed; `shared-actions.js` split moved to #708)
 
 **Size / risk:** M per file / low to medium. Use the #696 method: contiguous splits at declaration boundaries, an unchanged concatenation, a load-time statement check, and a test helper that maps the former file name.
 
@@ -279,7 +279,7 @@ For each one:
 
 ---
 
-### 11. Design the move away from one global script scope
+### 11. Design the move away from one global script scope (closed by founder decision)
 
 **Size / risk:** L design only / high if implemented. This issue covers design only, and implementation needs a separate founder decision.
 
@@ -306,6 +306,25 @@ For each one:
 - [ ] Startup is measured cold and warm in the browser.
 - [ ] Diagnostics stack traces resolve through the source map.
 - [ ] Local and hosted Pages builds still work.
+
+## Disposition (2026-12-09)
+
+The founder filed issues 1–12 as #702–#713 under the parent #701, in the same order.
+
+After the independent #309 workflow review, which recorded the founder's decision to keep the static classic-script architecture and avoid size-driven splits, the founder approved these changes:
+
+- **Closed:** issue 11 (#712, global scope design).
+- **Moved and closed:** from issue 8 (#709), only the `shared/shared-actions.js` split by owner moved to issue 7 (#708), because it is ownership work. The size-only splits of the Pixi, Archive, Notes browser and link picker files were dropped, and #709 was closed.
+- **Kept:** the long-function work in issues 6, 7, 9 and 10 (#707, #708, #710, #711).
+
+The workflow review added four issues under #701:
+
+- Deploy on translation catalog changes. The deploy `paths` filter omits `locales/**`. This is a CI change and needs separate founder approval.
+- Read-only PR validation. This is a CI change, depends on #702 and needs separate founder approval.
+- Strengthen the load-order and catalog guards: duplicate top-level declarations across classic scripts (none found on `default` today) and literal `i18nT` keys missing from the catalogs.
+- Align the Git branching policy with the repository settings. This needs a founder decision first.
+
+Issue 1 (#702) reverses #549's "no custom runner" decision, so it needs explicit approval. Removing the stress fixture remains the founder's decision and has no issue.
 
 ## Not proposed
 
