@@ -75,15 +75,16 @@ function projectFamilyIndex(context)
     });
 }
 
+// Who each person is to the reference person: kinship descriptors for formatKinshipLabel().
 function projectRelationshipLabels(context, referenceId)
 {
-    return context.read('families:labels', PROJECT_RELATIONSHIP_DOMAINS, projectId =>
+    return context.read('families:labels', PROJECT_RELATIONSHIP_DOMAINS, () =>
     {
         const people = projectPeopleIndex(context);
         const families = projectFamilyIndex(context);
         const graph = context.read('families:graph', PROJECT_RELATIONSHIP_DOMAINS, id =>
             buildPersonRelationshipGraph(id, people.eligible, families.families, families.lookupPerson));
-        return readOnlyProjectMap(buildPersonRelationshipLabelMap(projectId, referenceId, graph, families.lookupPerson));
+        return readOnlyProjectMap(buildPersonRelationshipMap(referenceId, graph, families.lookupPerson));
     }, [referenceId]);
 }
 

@@ -161,7 +161,7 @@ const sampleRows = [
     {
         id: 'p1',
         name: 'Silver Whiskerfield',
-        relation: 'Self',
+        relation: { kind: 'self', gender: 'female', referenceGender: 'female', key: 'self', closeness: 0 },
         living: 'Living',
         gender: 'Female',
         birth: '1988',
@@ -221,7 +221,7 @@ const context = vm.createContext({
 });
 installI18n(context);
 const relationshipsSource = fs.readFileSync(path.join(__dirname, '../../src/shared/relationships.js'), 'utf8');
-vm.runInContext(relationshipsSource.slice(relationshipsSource.indexOf('function personRelationshipDisplayLabel'),
+vm.runInContext(relationshipsSource.slice(relationshipsSource.indexOf('const kinshipLabelCache'),
     relationshipsSource.indexOf('function familyRelationshipType')), context);
 
 vm.runInContext(popoverLifecycleSource, context, { filename: 'shared/shared-actions.js#popoverDismissLifecycle' });

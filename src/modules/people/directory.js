@@ -136,7 +136,23 @@ function peopleRelativesSummary(filters)
     const reference = peopleRelativesReferenceId(filters.relativesOf);
     const person = getPeople(currentProjectId()).find(item => item.id === reference && !item.deleted);
     const name = person ? formatPersonFullName(person) : peopleText('filters.personNotFound');
-    return `${name} · ${relations}${generations}`;
+    const label = reference === peopleReferenceId() ? '' : peopleRelationshipLabel(reference);
+    return `${name}${label ? ` (${label})` : ''} · ${relations}${generations}`;
+}
+
+// The person relationship labels are computed from: the project's default person.
+function peopleReferenceId(projectId = currentProjectId())
+{
+    const people = projectPeopleIndex(acquireProjectReadModel(projectId));
+    const defaultId = validProjectById(projectId)?.defaultPersonId;
+    return people.rawById.has(defaultId) ? defaultId : people.rawById.values().next().value?.id || '';
+}
+
+// A person's relationship to the default person, as shown in the Relationship column.
+function peopleRelationshipLabel(personId, projectId = currentProjectId())
+{
+    return formatKinshipLabel(projectRelationshipLabels(acquireProjectReadModel(projectId), peopleReferenceId(projectId))
+        .get(personId));
 }
 
 function peopleYearFilterField(key, labelKey, section)
@@ -230,7 +246,8 @@ const peopleFilterSchema =
                     item.id === peopleRelativesReferenceId(value) && !item.deleted);
                 return value === PEOPLE_RELATIVES_DEFAULT && person
                     ? sharedFilterPersonIdentity(person, formatPersonFullName(person), peopleText('filters.defaultTag'))
-                    : sharedFilterPersonIdentity(person, label);
+                    : sharedFilterPersonIdentity(person, label, person && person.id !== peopleReferenceId()
+                        ? peopleRelationshipLabel(person.id) : '');
             }
         }),
         // Relation and Generations wait for a person; at least one relation stays on.
@@ -445,10 +462,8 @@ function peopleProjectSavedViews()
 function peopleDirectoryContext(projectId = currentProjectId())
 {
     const context = acquireProjectReadModel(projectId);
-    const project = validProjectById(context.projectId);
     const people = projectPeopleIndex(context);
-    const referenceId = people.rawById.has(project?.defaultPersonId)
-        ? project.defaultPersonId : people.rawById.values().next().value?.id;
+    const referenceId = peopleReferenceId(projectId);
     const variant = [state.language, referenceId || '', sampleData.sourceLinks];
     return context.read('people:directory', ['people', 'families', 'places', 'sources', 'archive', 'events'], id =>
     {
@@ -505,13 +520,14 @@ function peopleDirectoryContext(projectId = currentProjectId())
                 sourceCount: sourceIdsByPerson.get(person.id)?.size || 0
             };
             const sourceStatus = getPeopleSourceStatus(record);
-            const localizedMeta = [personRelationshipDisplayLabel(record.relation), peopleLivingStatusLabel(record.living), sourceStatus].filter(Boolean);
+            // The relationship is searchable in English as well as the interface language.
+            const localizedMeta = [formatKinshipLabel(record.relation), peopleLivingStatusLabel(record.living), sourceStatus].filter(Boolean);
             record.personSearchText = personSearchHaystack(person, [
                 baseRecord.name,
                 displayName,
                 baseRecord.birthPlace,
                 displayBirthPlace,
-                record.relation,
+                formatKinshipLabel(record.relation, { lng: 'en' }),
                 record.living,
                 sourceStatus,
                 ...localizedMeta
@@ -591,6 +607,12 @@ function sortPeopleRecords(
                     peopleSortDateValue(
                         record.birth
                     )
+            },
+
+            // Closest first; people with no connection last.
+            relationship: {
+                type: 'number',
+                get: record => record.relation?.closeness ?? Number.NaN
             },
 
             updated: {
@@ -1032,9 +1054,9 @@ function peopleRecordsMatchingFilters(
             const haystack = person.personSearchText || (() =>
             {
                 const sourceStatus = getPeopleSourceStatus(person);
-                const localizedMeta = [personRelationshipDisplayLabel(person.relation), peopleLivingStatusLabel(person.living)].filter(Boolean);
+                const localizedMeta = [formatKinshipLabel(person.relation), peopleLivingStatusLabel(person.living)].filter(Boolean);
                 return personSearchHaystack(person, [
-                    person.name, person.birthPlace, person.relation, person.living, sourceStatus, ...localizedMeta
+                    person.name, person.birthPlace, formatKinshipLabel(person.relation, { lng: 'en' }), person.living, sourceStatus, ...localizedMeta
                 ]);
             })();
             if (!personSearchMatches(tokens, haystack)) return false;
@@ -2079,7 +2101,7 @@ function peopleTableColumnValue(key, row, person, familyIndex)
                 : rawBurial;
         }
         case 'causeOfDeath': return person?.death?.cause;
-        case 'relationship': return personRelationshipDisplayLabel(row.relation);
+        case 'relationship': return formatKinshipLabel(row.relation);
         case 'children': return getChildren(row.id, familyIndex).length;
         case 'created': return formatProjectDate(row.createdAt, '');
         case 'updated': return formatProjectDate(row.updatedAt, row.updated || '');
@@ -2113,7 +2135,7 @@ function renderPeopleTable(rows, peopleById)
             const isPreviewed = person.id === state.selectedPeopleId;
             const isSelected = selectedIds.has(person.id);
             const central = peopleById.get(person.id);
-            const relationText = personRelationshipDisplayLabel(person.relation);
+            const relationText = formatKinshipLabel(person.relation);
             const rowClasses = [isPreviewed ? 'is-previewed' : '', isSelected ? 'is-selected' : ''].filter(Boolean).join(' ');
             return `
             <tr
@@ -2168,7 +2190,7 @@ function renderPeopleMobileList(rows)
         <label class="people-mobile-select-all"><input class="people-select-checkbox" type="checkbox" data-people-select-visible aria-label="${escapeHtml(peopleText('directory.selectAllVisible'))}"><span>${escapeHtml(peopleText('directory.selectAllVisible'))}</span></label>
         ${rows.map(person =>
         {
-            const relationText = personRelationshipDisplayLabel(person.relation);
+            const relationText = formatKinshipLabel(person.relation);
             const livingText = peopleLivingStatusLabel(person.living) || person.living;
             return `<article class="people-mobile-row ${person.id === state.selectedPeopleId ? 'is-previewed' : ''} ${selectedIds.has(person.id) ? 'is-selected' : ''}" data-people-row="${escapeHtml(person.id)}" tabindex="0" ${person.id === state.selectedPeopleId ? 'aria-current="true"' : ''}>
             <input class="people-select-checkbox" type="checkbox" data-people-select-id="${escapeHtml(person.id)}" aria-label="${escapeHtml(`${peopleText('directory.select')} ${person.name}`)}" ${selectedIds.has(person.id) ? 'checked' : ''}>

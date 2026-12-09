@@ -251,7 +251,8 @@ function toPeopleQueryRecord(person, relationshipLabels, getPlaceLabel = getPlac
         birthPlaceId: person.birth?.placeId || '',
         updatedAt: person.updatedAt || '',
         createdAt: person.createdAt || '',
-        relation: relationshipLabels?.get(person.id) || 'Relative'
+        // A kinship descriptor (formatKinshipLabel), or null when not connected.
+        relation: relationshipLabels?.get(person.id) || null
     };
 }
 

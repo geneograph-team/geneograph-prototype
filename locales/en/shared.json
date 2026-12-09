@@ -506,7 +506,8 @@
       "photoName": "Photo name",
       "added": "Date added",
       "fileName": "File name",
-      "type": "Type"
+      "type": "Type",
+      "relationship": "Relationship"
     }
   },
   "media": {

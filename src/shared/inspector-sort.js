@@ -230,6 +230,7 @@ const APP_SORT_OPTIONS = Object.freeze({
         appSortOption('first', 'first'),
         appSortOption('last', 'last'),
         appSortOption('birth', 'birth'),
+        appSortOption('relationship', 'relationship'),
         appSortOption('updated', 'updated'),
         appSortOption('created', 'created')
     ],

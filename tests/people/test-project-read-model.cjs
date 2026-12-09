@@ -69,11 +69,12 @@ assert.deepEqual(Array.from(getChildren(a.id, families), person => person.id), [
 assert.deepEqual(Array.from(getPartnerRelationships(a.id, families)), [family]);
 assert.equal(familyPasses, 1);
 assert.equal(graphPasses, 0);
+const route = descriptor => descriptor && [descriptor.kind, descriptor.up, descriptor.down, descriptor.gender].join(' ');
 const labels = projectRelationshipLabels(handle, a.id);
-assert.equal(labels.get(child.id), 'Daughter');
-assert.equal(labels.get(a.id), 'Self');
+assert.equal(route(labels.get(child.id)), 'blood 0 1 female');
+assert.equal(labels.get(a.id).kind, 'self');
 assert.equal(projectRelationshipLabels(handle, a.id), labels);
-assert.equal(projectRelationshipLabels(handle, child.id).get(a.id), 'Father');
+assert.equal(route(projectRelationshipLabels(handle, child.id).get(a.id)), 'blood 1 0 male');
 assert.equal(graphPasses, 1);
 
 const token = handle.revisionToken(['people', 'families']);
@@ -88,7 +89,7 @@ assert.notEqual(handle.revisionToken(['people', 'families']), token);
 assert.notEqual(projectFamilyIndex(handle), families);
 assert.equal(projectPeopleIndex(handle), peopleIndex);
 assert.equal(familyPasses, 2);
-assert.equal(projectRelationshipLabels(handle, a.id).get(child.id), 'Daughter');
+assert.equal(route(projectRelationshipLabels(handle, a.id).get(child.id)), 'blood 0 1 female');
 assert.equal(graphPasses, 2);
 
 child.deleted = true;

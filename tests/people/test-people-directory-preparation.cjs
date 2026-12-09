@@ -32,6 +32,8 @@ const counts = { graph: 0, display: 0, profile: 0 };
 let activeProject = 'p1';
 let displayedRows;
 const classList = { remove() {} };
+// Kinship descriptors as the engine returns them, for the kinds this test needs.
+const kinship = kind => ({ kind, gender: 'neutral', referenceGender: 'neutral', key: kind, closeness: kind === 'self' ? 0 : 9000 });
 const context = vm.createContext({
     sampleData, state, prototypeSessionEditRevision: 0,
     document: { documentElement: { lang: 'en' } },
@@ -41,11 +43,12 @@ const context = vm.createContext({
     getPeople: id => sampleData.people.filter(person => person.projectId === id),
     getPerson: id => sampleData.people.find(person => person.id === id),
     centralFamilyRecords: () => [], buildPersonRelationshipGraph: () => new Map(),
-    buildPersonRelationshipLabelMap(projectId, reference)
+    buildPersonRelationshipMap(reference)
     {
         counts.graph++;
+        const projectId = sampleData.people.find(person => person.id === reference)?.projectId;
         return new Map(sampleData.people.filter(person => person.projectId === projectId)
-            .map(person => [person.id, person.id === reference ? 'Self' : 'Relative']));
+            .map(person => [person.id, kinship(person.id === reference ? 'self' : 'distant')]));
     },
     sourceLinksForProject: id => sampleData.sourceLinks.filter(link => !id || link.projectId === id),
     sourceIdsForTarget: (type, id, project) => [...new Set(sampleData.sourceLinks
@@ -65,7 +68,7 @@ const context = vm.createContext({
 });
 installI18n(context);
 const relationshipsSource = fs.readFileSync(path.join(__dirname, '../../src/shared/relationships.js'), 'utf8');
-vm.runInContext(relationshipsSource.slice(relationshipsSource.indexOf('function personRelationshipDisplayLabel'),
+vm.runInContext(relationshipsSource.slice(relationshipsSource.indexOf('const kinshipLabelCache'),
     relationshipsSource.indexOf('function familyRelationshipType')), context);
 for (const file of [
     'shared/genealogy-dates', 'shared/person-name-helpers', 'shared/filter-fields', 'shared/inspector-sort',
@@ -96,7 +99,7 @@ const legacy = sampleData.people.filter(person => person.projectId === 'p1').map
     birthPlace: context.getPlaceEventDisplay(person.birth),
     birthPlaceId: person.birth.placeId || '',
     updatedAt: person.updatedAt,
-    relation: person.id === 'silver' ? 'Self' : 'Relative',
+    relation: kinship(person.id === 'silver' ? 'self' : 'distant'),
     sourceCount: context.sourceIdsForTarget('person', person.id, person.projectId).length
 }));
 const query = (rows, filters, text, sort) =>
@@ -110,7 +113,8 @@ assert.equal(first.records.find(row => row.id === 'p130').sourceCount, 1);
 assert.equal(peopleDirectoryContext(), first);
 for (const [filters, text, sort] of [
     [{}, '', 'first'], [{ surnames: ['Birch'] }, '', 'last'],
-    [{ sourceLinks: 'linked' }, '', 'created'], [{ sourceLinks: 'unlinked' }, 'Relative', 'birth'],
+    [{ sourceLinks: 'linked' }, '', 'created'], [{ sourceLinks: 'unlinked' }, 'Distant relative', 'birth'],
+    [{}, '', 'relationship'],
     [{ birthYear: { mode: 'after', from: '1920' } }, '', 'birth'], [{}, '1 source linked', 'updated'],
     [{}, 'no matches', 'first']
 ])
@@ -171,7 +175,7 @@ sampleData.people[1].deleted = false;
 context.invalidateProjectReadModel();
 assert.equal(peopleDirectoryContext().records.find(row => row.id === 'p1').first, 'Edited');
 projects[0].defaultPersonId = 'p130';
-assert.equal(peopleDirectoryContext().records.find(row => row.id === 'p130').relation, 'Self');
+assert.equal(peopleDirectoryContext().records.find(row => row.id === 'p130').relation.kind, 'self');
 state.language = 'ru';
 const russian = peopleDirectoryContext();
 assert.equal(russian.language, 'ru');

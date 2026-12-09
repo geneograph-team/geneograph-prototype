@@ -214,854 +214,315 @@ function getRelationshipPartner(rel, personId)
     return getPerson(getRelationshipPartnerId(rel, personId));
 }
 
-function genderedPersonRelationship(
-    gender,
-    {
-        male,
-        female,
-        neutral
-    }
-)
+// Kinship: who each person is to one reference person, computed from family links.
+// The engine returns structured descriptors; formatKinshipLabel() words them through
+// the catalog, so no English text is stored.
+
+// Parent-child types that carry blood kinship, ranked for path choice.
+const KINSHIP_LINEAGE_RANK = Object.freeze({ biological: 0, adoptive: 1, foster: 2 });
+const KINSHIP_LINEAGES = Object.freeze(['biological', 'adoptive', 'foster']);
+const KINSHIP_MAX_COUSIN = 8;
+
+function kinshipGender(value)
 {
-    if (gender === 'male')
-    {
-        return male;
-    }
-
-    if (gender === 'female')
-    {
-        return female;
-    }
-
-    return neutral;
+    const gender = String(value || '').toLowerCase();
+    return gender === 'male' || gender === 'female' ? gender : 'neutral';
 }
 
-function addPersonRelationshipGraphEdge(
-    graph,
-    fromPersonId,
-    edge,
-    seenEdges
-)
+function kinshipLinkLineage(family, parentId, childId)
 {
-    if (
-        !fromPersonId
-        || !edge?.personId
-        || fromPersonId === edge.personId
-        || !graph.has(fromPersonId)
-        || !graph.has(edge.personId)
-    )
-    {
-        return;
-    }
-
-    const key = JSON.stringify([fromPersonId, edge.personId, edge.kind, edge.familyId]);
-    if (seenEdges.has(key)) return;
-    seenEdges.add(key);
-    graph.get(fromPersonId).push(edge);
+    const type = normalizeParentChildRelationshipType(family?.parentChildTypes?.[`${parentId}|${childId}`]);
+    return { Adoptive: 'adoptive', Foster: 'foster', Step: 'step', Guardian: 'guardian' }[type] || 'biological';
 }
 
+function kinshipPartnerStatus(family)
+{
+    const type = familyRelationshipType(family);
+    if (String(family?.relationshipStatus || '').trim().toLowerCase() === 'ended'
+        || ['Former partner', 'Separated', 'Divorced', 'Annulled'].includes(type)) return 'former';
+    return type === 'Married' ? 'spouse' : 'partner';
+}
+
+// Each person's parents (with family role and lineage), children and partners.
 function buildPersonRelationshipGraph(
     projectId, projectPeople = getPeople(projectId), families = centralFamilyRecords(), lookupPerson = getPerson
 )
 {
-    const people =
-        projectPeople.filter(person =>
-                person?.id
-            && !person.deleted
-            );
-
-    const graph =
-        new Map(
-            people.map(person => [
-                person.id,
-                []
-            ])
-        );
-
-    const seenEdges = new Set();
-    families
-        .filter(family =>
-            family
-          && family.relationshipStatus
-            !== 'deleted'
-          && (
-              !projectId
-            || !family.projectId
-            || family.projectId
-              === projectId
-          )
-        )
-        .forEach(family =>
+    const graph = new Map(projectPeople.filter(person => person?.id && !person.deleted)
+        .map(person => [person.id, { parents: [], children: [], partners: [] }]));
+    const seen = new Set();
+    const add = (list, fromId, entry) =>
+    {
+        const key = `${list}|${fromId}|${entry.id}`;
+        if (fromId === entry.id || !graph.has(fromId) || !graph.has(entry.id) || seen.has(key)) return;
+        seen.add(key);
+        graph.get(fromId)[list].push(entry);
+    };
+    for (const family of families)
+    {
+        if (!family || family.relationshipStatus === 'deleted'
+            || (projectId && family.projectId && family.projectId !== projectId)) continue;
+        const partnerA = familyPartnerAId(family);
+        const partnerB = familyPartnerBId(family);
+        if (partnerA && partnerB)
         {
-            const firstPartnerId =
-                familyPartnerAId(family);
-
-            const secondPartnerId =
-                familyPartnerBId(family);
-
-            if (
-                firstPartnerId
-            && secondPartnerId
-            )
+            const status = kinshipPartnerStatus(family);
+            add('partners', partnerA, { id: partnerB, status });
+            add('partners', partnerB, { id: partnerA, status });
+        }
+        for (const childId of new Set(family.childIds || []))
+            for (const parentId of [partnerA, partnerB].filter(Boolean))
             {
-                addPersonRelationshipGraphEdge(
-                    graph,
-                    firstPartnerId,
-                    {
-                        personId:
-                  secondPartnerId,
-
-                        kind:
-                  'partner',
-
-                        familyId:
-                  family.id,
-
-                        family
-                    },
-                    seenEdges
-                );
-
-                addPersonRelationshipGraphEdge(
-                    graph,
-                    secondPartnerId,
-                    {
-                        personId:
-                  firstPartnerId,
-
-                        kind:
-                  'partner',
-
-                        familyId:
-                  family.id,
-
-                        family
-                    },
-                    seenEdges
-                );
+                const lineage = kinshipLinkLineage(family, parentId, childId);
+                add('parents', childId, { id: parentId, lineage,
+                    role: familyPartnerRole(family, parentId, { lookupPerson }) || 'parent' });
+                add('children', parentId, { id: childId, lineage });
             }
-
-            const parentIds =
-                [
-                    firstPartnerId,
-                    secondPartnerId
-                ].filter(Boolean);
-
-            const childIds =
-                [
-                    ...new Set([
-                        ...(family.childIds || [])
-                    ])
-                ].filter(Boolean);
-
-            childIds.forEach(childId =>
-            {
-                parentIds.forEach(parentId =>
-                {
-                    const parentRole =
-                        familyPartnerRole(
-                            family,
-                            parentId,
-                            { lookupPerson }
-                        )
-                || 'parent';
-
-                    addPersonRelationshipGraphEdge(
-                        graph,
-                        parentId,
-                        {
-                            personId:
-                    childId,
-
-                            kind:
-                    'child',
-
-                            parentRole,
-
-                            familyId:
-                    family.id,
-
-                            family
-                        },
-                        seenEdges
-                    );
-
-                    addPersonRelationshipGraphEdge(
-                        graph,
-                        childId,
-                        {
-                            personId:
-                    parentId,
-
-                            kind:
-                    'parent',
-
-                            parentRole,
-
-                            familyId:
-                    family.id,
-
-                            family
-                        },
-                        seenEdges
-                    );
-                });
-            });
-        });
-
+    }
     return graph;
 }
 
-function partnerRelationshipLabel(
-    edge
-)
+const kinshipBloodLinks = links => links.filter(link => link.lineage in KINSHIP_LINEAGE_RANK);
+
+// Blood routes from the reference: generations up to the nearest common ancestor and
+// down from it. Fewer generations win, then biological over adoptive over foster;
+// equal routes keep graph order, so the choice is the same every time.
+function kinshipBloodRoutes(graph, referenceId)
 {
-    const family =
-        edge?.family;
-
-    const relationshipType =
-        familyRelationshipType(
-            family
-        );
-
-    const relationshipStatus =
-        String(
-            family?.relationshipStatus
-          || ''
-        ).trim().toLowerCase();
-
-    const formerTypes =
-        new Set([
-            'Former partner',
-            'Separated',
-            'Divorced',
-            'Annulled'
-        ]);
-
-    if (
-        relationshipStatus === 'ended'
-        || formerTypes.has(
-            relationshipType
-        )
-    )
+    const best = new Map();
+    const expanded = new Set();
+    const buckets = [];
+    const push = route => (buckets[(route.up + route.down) * 3 + route.rank] ||= []).push(route);
+    push({ id: referenceId, up: 0, down: 0, rank: 0, side: '' });
+    for (let key = 0; key < buckets.length; key++)
     {
-        return 'Former partner';
-    }
-
-    if (
-        relationshipType === 'Married'
-    )
-    {
-        return 'Spouse';
-    }
-
-    return 'Partner';
-}
-
-function ancestorRelationshipLabel(
-    gender,
-    depth,
-    firstParentRole = '',
-    {
-        inLaw = false
-    } = {}
-)
-{
-    let label = '';
-
-    if (depth === 1)
-    {
-        label =
-            genderedPersonRelationship(
-                gender,
-                {
-                    male:
-                'Father',
-
-                    female:
-                'Mother',
-
-                    neutral:
-                'Parent'
-                }
-            );
-    }
-    else if (depth === 2)
-    {
-        label =
-            genderedPersonRelationship(
-                gender,
-                {
-                    male:
-                'Grandfather',
-
-                    female:
-                'Grandmother',
-
-                    neutral:
-                'Grandparent'
-                }
-            );
-
-        if (!inLaw)
+        for (const route of buckets[key] || [])
         {
-            const side =
-                firstParentRole === 'father'
-                    ? 'Paternal'
-                    : firstParentRole === 'mother'
-                        ? 'Maternal'
-                        : '';
-
-            if (side)
-            {
-                label =
-                    `${side} ${
-                        label.toLowerCase()
-                    }`;
-            }
+            const state = `${route.down ? 'd' : 'u'}|${route.id}`;
+            if (expanded.has(state)) continue;
+            expanded.add(state);
+            if (!best.has(route.id)) best.set(route.id, route);
+            const node = graph.get(route.id);
+            if (!route.down)
+                for (const link of kinshipBloodLinks(node.parents))
+                    push({ id: link.id, up: route.up + 1, down: 0,
+                        rank: Math.max(route.rank, KINSHIP_LINEAGE_RANK[link.lineage]),
+                        side: route.up ? route.side : link.role });
+            for (const link of kinshipBloodLinks(node.children))
+                push({ id: link.id, up: route.up, down: route.down + 1,
+                    rank: Math.max(route.rank, KINSHIP_LINEAGE_RANK[link.lineage]), side: route.side });
         }
     }
-    else if (depth === 3)
-    {
-        label =
-            genderedPersonRelationship(
-                gender,
-                {
-                    male:
-                'Great-grandfather',
-
-                    female:
-                'Great-grandmother',
-
-                    neutral:
-                'Great-grandparent'
-                }
-            );
-    }
-    else
-    {
-        return 'Distant ancestor';
-    }
-
-    return inLaw
-        ? `${label}-in-law`
-        : label;
+    return best;
 }
 
-function descendantRelationshipLabel(
-    gender,
-    depth,
-    {
-        inLaw = false
-    } = {}
-)
+// Nearest ancestors of one person through blood links: id -> generations up.
+function kinshipAncestors(graph, personId)
 {
-    if (
-        inLaw
-        && depth !== 1
-    )
+    const ancestors = new Map();
+    let generation = [personId];
+    for (let up = 1; generation.length; up++)
     {
-        return 'Relative';
-    }
-
-    let label = '';
-
-    if (depth === 1)
-    {
-        label =
-            genderedPersonRelationship(
-                gender,
+        const next = [];
+        for (const id of generation)
+            for (const link of kinshipBloodLinks(graph.get(id).parents))
+                if (link.id !== personId && !ancestors.has(link.id))
                 {
-                    male:
-                'Son',
-
-                    female:
-                'Daughter',
-
-                    neutral:
-                'Child'
+                    ancestors.set(link.id, up);
+                    next.push(link.id);
                 }
-            );
+        generation = next;
     }
-    else if (depth === 2)
-    {
-        label =
-            genderedPersonRelationship(
-                gender,
-                {
-                    male:
-                'Grandson',
-
-                    female:
-                'Granddaughter',
-
-                    neutral:
-                'Grandchild'
-                }
-            );
-    }
-    else if (depth === 3)
-    {
-        label =
-            genderedPersonRelationship(
-                gender,
-                {
-                    male:
-                'Great-grandson',
-
-                    female:
-                'Great-granddaughter',
-
-                    neutral:
-                'Great-grandchild'
-                }
-            );
-    }
-    else
-    {
-        return 'Distant descendant';
-    }
-
-    return inLaw
-        ? `${label}-in-law`
-        : label;
+    return ancestors;
 }
 
-function siblingRelationshipLabel(
-    gender,
-    {
-        inLaw = false
-    } = {}
-)
+function kinshipSiblingKind(graph, referenceId, personId)
 {
-    const label =
-        genderedPersonRelationship(
-            gender,
-            {
-                male:
-              'Brother',
-
-                female:
-              'Sister',
-
-                neutral:
-              'Sibling'
-            }
-        );
-
-    return inLaw
-        ? `${label}-in-law`
-        : label;
+    const parents = id => new Map(kinshipBloodLinks(graph.get(id).parents).map(link => [link.id, link.role]));
+    const mine = parents(referenceId);
+    const theirs = parents(personId);
+    const shared = [...mine.keys()].filter(id => theirs.has(id));
+    return shared.length === 1 && (mine.size > 1 || theirs.size > 1)
+        ? { half: 'half', halfVia: mine.get(shared[0]) }
+        : { half: 'full', halfVia: '' };
 }
 
-function stepParentRelationshipLabel(
-    gender
-)
+// Who everyone connected to the reference person is to them. Partners come first, then
+// blood (closest route), in-law, step and distant; people with no connection are absent.
+// Each descriptor's closeness orders the People list Relationship sort.
+function buildPersonRelationshipMap(referenceId, graph, lookupPerson = getPerson)
 {
-    return genderedPersonRelationship(
-        gender,
+    const result = new Map();
+    if (!graph.has(referenceId)) return result;
+    const genderOf = id => kinshipGender(lookupPerson(id)?.gender);
+    const referenceGender = genderOf(referenceId);
+    const set = (id, fields) =>
+    {
+        if (result.get(id)?.closeness <= fields.closeness) return;
+        const descriptor = { gender: genderOf(id), referenceGender, ...fields };
+        descriptor.key = JSON.stringify(descriptor);
+        result.set(id, Object.freeze(descriptor));
+    };
+    const node = graph.get(referenceId);
+
+    const blood = kinshipBloodRoutes(graph, referenceId);
+    for (const [id, route] of blood)
+    {
+        if (id === referenceId)
         {
-            male:
-            'Stepfather',
-
-            female:
-            'Stepmother',
-
-            neutral:
-            'Stepparent'
+            set(id, { kind: 'self', closeness: 0 });
+            continue;
         }
-    );
-}
-
-function stepChildRelationshipLabel(
-    gender
-)
-{
-    return genderedPersonRelationship(
-        gender,
-        {
-            male:
-            'Stepson',
-
-            female:
-            'Stepdaughter',
-
-            neutral:
-            'Stepchild'
-        }
-    );
-}
-
-function pathHasRelationshipKinds(
-    path,
-    kinds
-)
-{
-    return (
-        path.length === kinds.length
-        && path.every(
-            (edge, index) =>
-                edge.kind === kinds[index]
-        )
-    );
-}
-
-function personRelationshipLabelFromPath(
-    gender,
-    path
-)
-{
-    if (!path.length)
-    {
-        return 'Self';
-    }
-
-    if (
-        path.length === 1
-        && path[0].kind === 'partner'
-    )
-    {
-        return partnerRelationshipLabel(
-            path[0]
-        );
-    }
-
-    if (
-        path.every(edge =>
-            edge.kind === 'parent'
-        )
-    )
-    {
-        return ancestorRelationshipLabel(
-            gender,
-            path.length,
-            path[0]?.parentRole || ''
-        );
-    }
-
-    if (
-        path.every(edge =>
-            edge.kind === 'child'
-        )
-    )
-    {
-        return descendantRelationshipLabel(
-            gender,
-            path.length
-        );
-    }
-
-    if (
-        pathHasRelationshipKinds(
-            path,
-            [
-                'parent',
-                'child'
-            ]
-        )
-    )
-    {
-        return siblingRelationshipLabel(
-            gender
-        );
-    }
-
-    /*
-      * Ancestor of a partner:
-      * partner -> parent -> parent...
-      */
-    if (
-        path[0]?.kind === 'partner'
-        && path
-            .slice(1)
-            .every(edge =>
-                edge.kind === 'parent'
-            )
-    )
-    {
-        const ancestorPath =
-            path.slice(1);
-
-        return ancestorRelationshipLabel(
-            gender,
-            ancestorPath.length,
-            ancestorPath[0]
-                ?.parentRole
-            || '',
-            {
-                inLaw:
-              true
-            }
-        );
-    }
-
-    /*
-      * Partner of a child.
-      */
-    if (
-        pathHasRelationshipKinds(
-            path,
-            [
-                'child',
-                'partner'
-            ]
-        )
-    )
-    {
-        return descendantRelationshipLabel(
-            gender,
-            1,
-            {
-                inLaw:
-              true
-            }
-        );
-    }
-
-    /*
-      * Partner of a parent.
-      */
-    if (
-        pathHasRelationshipKinds(
-            path,
-            [
-                'parent',
-                'partner'
-            ]
-        )
-    )
-    {
-        return stepParentRelationshipLabel(
-            gender
-        );
-    }
-
-    /*
-      * Child of a partner.
-      */
-    if (
-        pathHasRelationshipKinds(
-            path,
-            [
-                'partner',
-                'child'
-            ]
-        )
-    )
-    {
-        return stepChildRelationshipLabel(
-            gender
-        );
-    }
-
-    /*
-      * Partner's sibling or sibling's partner.
-      */
-    if (
-        pathHasRelationshipKinds(
-            path,
-            [
-                'partner',
-                'parent',
-                'child'
-            ]
-        )
-        || pathHasRelationshipKinds(
-            path,
-            [
-                'parent',
-                'child',
-                'partner'
-            ]
-        )
-    )
-    {
-        return siblingRelationshipLabel(
-            gender,
-            {
-                inLaw:
-              true
-            }
-        );
-    }
-
-    /*
-      * Parent's sibling.
-      */
-    if (
-        pathHasRelationshipKinds(
-            path,
-            [
-                'parent',
-                'parent',
-                'child'
-            ]
-        )
-    )
-    {
-        return genderedPersonRelationship(
-            gender,
-            {
-                male:
-              'Uncle',
-
-                female:
-              'Aunt',
-
-                neutral:
-              'Parent\'s sibling'
-            }
-        );
-    }
-
-    /*
-      * Sibling's child.
-      */
-    if (
-        pathHasRelationshipKinds(
-            path,
-            [
-                'parent',
-                'child',
-                'child'
-            ]
-        )
-    )
-    {
-        return genderedPersonRelationship(
-            gender,
-            {
-                male:
-              'Nephew',
-
-                female:
-              'Niece',
-
-                neutral:
-              'Sibling\'s child'
-            }
-        );
-    }
-
-    /*
-      * First cousin:
-      * parent -> grandparent ->
-      * grandparent's child -> cousin
-      */
-    if (
-        pathHasRelationshipKinds(
-            path,
-            [
-                'parent',
-                'parent',
-                'child',
-                'child'
-            ]
-        )
-    )
-    {
-        return 'First cousin';
-    }
-
-    return 'Relative';
-}
-
-function buildPersonRelationshipLabelMap(
-    projectId,
-    referencePersonId = treeDefaultPersonId(projectId),
-    graph = buildPersonRelationshipGraph(projectId),
-    lookupPerson = getPerson
-)
-{
-
-    const labels =
-        new Map(
-            [...graph.keys()].map(personId => [
-                personId,
-                'Relative'
-            ])
-        );
-
-    if (
-        !referencePersonId
-        || !graph.has(referencePersonId)
-    )
-    {
-        return labels;
-    }
-
-    const paths =
-        new Map([
-            [
-                referencePersonId,
-                []
-            ]
-        ]);
-
-    const queue =
-        [referencePersonId];
-
-    for (
-        let index = 0;
-        index < queue.length;
-        index += 1
-    )
-    {
-        const currentPersonId =
-            queue[index];
-
-        const currentPath =
-            paths.get(currentPersonId)
-          || [];
-
-        (
-            graph.get(currentPersonId)
-          || []
-        ).forEach(edge =>
-        {
-            if (
-                paths.has(edge.personId)
-            )
-            {
-                return;
-            }
-
-            paths.set(
-                edge.personId,
-                [
-                    ...currentPath,
-                    edge
-                ]
-            );
-
-            queue.push(edge.personId);
+        const { up, down } = route;
+        if (Math.min(up, down) - 1 > KINSHIP_MAX_COUSIN) continue;
+        set(id, {
+            kind: 'blood', up, down,
+            side: { father: 'paternal', mother: 'maternal' }[route.side] || '',
+            lineage: KINSHIP_LINEAGES[route.rank],
+            ...(up === 1 && down === 1 ? kinshipSiblingKind(graph, referenceId, id) : {}),
+            closeness: 10 + (up + down) * 10 + up
         });
     }
 
-    paths.forEach(
-        (path, personId) =>
+    for (const partner of node.partners)
+    {
+        set(partner.id, { kind: 'partner', partnerStatus: partner.status, closeness: 1 });
+        // The partner's ancestors and siblings.
+        const via = { kind: 'inLaw', via: 'partnerRelative', partnerGender: genderOf(partner.id),
+            partnerStatus: partner.status };
+        const ancestors = kinshipAncestors(graph, partner.id);
+        for (const [id, up] of ancestors) set(id, { ...via, up, down: 0, closeness: 1000 + up * 10 });
+        for (const parent of kinshipBloodLinks(graph.get(partner.id).parents))
+            for (const sibling of kinshipBloodLinks(graph.get(parent.id).children))
+                if (sibling.id !== partner.id) set(sibling.id, { ...via, up: 1, down: 1, closeness: 1015 });
+    }
+    // Partners of children, siblings and grandchildren; parents of children's partners.
+    for (const [id, route] of blood)
+    {
+        const closeness = { '0|1': 1005, '1|1': 1016, '0|2': 1025 }[`${route.up}|${route.down}`];
+        if (!closeness) continue;
+        for (const partner of graph.get(id).partners)
         {
-            labels.set(
-                personId,
-                personRelationshipLabelFromPath(
-                    String(lookupPerson(personId)?.gender || '').toLowerCase(),
-                    path
-                )
-            );
+            set(partner.id, { kind: 'inLaw', via: 'relativePartner', up: route.up, down: route.down,
+                relativeGender: genderOf(id), partnerStatus: partner.status, closeness });
+            if (route.up === 0 && route.down === 1)
+                for (const parent of kinshipBloodLinks(graph.get(partner.id).parents))
+                    set(parent.id, { kind: 'inLaw', via: 'coParent', closeness: 1030 });
         }
-    );
+    }
 
-    return labels;
+    // Step and guardian links, partners of parents, children of partners, and their children.
+    const stepParents = new Set();
+    for (const link of node.parents)
+        if (link.lineage === 'step' || link.lineage === 'guardian')
+        {
+            set(link.id, { kind: 'step', role: link.lineage === 'step' ? 'parent' : 'guardian', closeness: 2000 });
+            if (link.lineage === 'step') stepParents.add(link.id);
+        }
+    for (const parent of kinshipBloodLinks(node.parents))
+        for (const partner of graph.get(parent.id).partners)
+            if (!(blood.get(partner.id)?.up === 1 && !blood.get(partner.id).down))
+            {
+                set(partner.id, { kind: 'step', role: 'parent', closeness: 2000 });
+                stepParents.add(partner.id);
+            }
+    for (const link of node.children)
+        if (link.lineage === 'step' || link.lineage === 'guardian')
+            set(link.id, { kind: 'step', role: link.lineage === 'step' ? 'child' : 'ward', closeness: 2001 });
+    for (const partner of node.partners)
+        for (const child of graph.get(partner.id).children)
+            set(child.id, { kind: 'step', role: 'child', closeness: 2001 });
+    for (const stepParent of stepParents)
+        for (const child of graph.get(stepParent).children)
+            if (child.id !== referenceId) set(child.id, { kind: 'step', role: 'sibling', closeness: 2002 });
+
+    // Anyone else reachable through any family link.
+    const queue = [referenceId];
+    const reached = new Set(queue);
+    for (let index = 0; index < queue.length; index++)
+    {
+        const { parents, children, partners } = graph.get(queue[index]);
+        for (const list of [parents, children, partners])
+            for (const link of list)
+                if (!reached.has(link.id))
+                {
+                    reached.add(link.id);
+                    queue.push(link.id);
+                }
+    }
+    for (const id of reached) set(id, { kind: 'distant', closeness: 9000 });
+    return result;
 }
 
-function personRelationshipDisplayLabel(label)
+const kinshipLabelCache = new Map();
+
+// The descriptor's label in the current language, or in lng when given.
+function formatKinshipLabel(descriptor, { lng } = {})
 {
-    const value = String(label || '');
-    if (!value) return '';
-    const key = value.replace(/'/g, '').split(/[ -]+/)
-        .map((word, index) => index ? word[0].toUpperCase() + word.slice(1).toLowerCase() : word.toLowerCase())
-        .join('');
-    return i18nT(`people:relationships.kinship.${key}`, { defaultValue: value });
+    if (!descriptor) return '';
+    const language = lng || (typeof state === 'undefined' ? '' : state.language || '');
+    const cacheKey = `${language}|${descriptor.key}`;
+    if (!kinshipLabelCache.has(cacheKey))
+    {
+        const label = kinshipLabelText(descriptor, lng);
+        kinshipLabelCache.set(cacheKey, label.charAt(0).toLocaleUpperCase(language || undefined) + label.slice(1));
+    }
+    return kinshipLabelCache.get(cacheKey);
+}
+
+// Wording comes from people:relationships.kinship. A ladder (ancestor, descendant, aunt
+// or uncle, niece or nephew, removal) has words for its first four steps, then a counted
+// pattern whose count is the step minus the ladder's offset, so each language can count
+// its own way. Cousin patterns shift the degree word per language for the same reason.
+function kinshipLabelText(descriptor, lng)
+{
+    const t = (key, values) => i18nT(`people:relationships.kinship.${key}`, lng ? { ...values, lng } : values);
+    const embed = text => text.charAt(0).toLocaleLowerCase(lng || undefined) + text.slice(1);
+    const gender = descriptor.gender;
+    const ladder = (term, step) => step <= 4
+        ? t(`${term}.${step}.${gender}`)
+        : t(`${term}.n.${gender}`, { count: step - Number(t(`${term}.offset`)) });
+    const { up, down } = descriptor;
+
+    switch (descriptor.kind)
+    {
+        case 'self': return t('self');
+        case 'distant': return t('distant');
+        case 'partner': return t(`partner.${descriptor.partnerStatus}.${gender}`);
+        case 'step': return t(`step.${descriptor.role}.${gender}`);
+        case 'inLaw':
+            if (descriptor.via === 'coParent') return t(`inLaw.coParent.${gender}`);
+            if (descriptor.via === 'relativePartner')
+                return up ? t(`inLaw.siblingPartner.${descriptor.relativeGender}.${gender}`)
+                    : down === 1 ? t(`inLaw.childPartner.${gender}`)
+                        : t(`inLaw.grandchildPartner.${descriptor.relativeGender}.${gender}`);
+            if (down) return t(`inLaw.partnerSibling.${descriptor.partnerGender}.${gender}`);
+            if (up === 1) return t(`inLaw.partnerParent.${descriptor.referenceGender}.${gender}`);
+            return t(`inLaw.partnerRelative.${descriptor.partnerGender}`, { relative: embed(ladder('ancestor', up)) });
+    }
+
+    let label;
+    const cousin = Math.min(up, down) - 1;
+    const removed = Math.abs(up - down);
+    if (!down) label = up === 2 && descriptor.side ? t(`grandparentSide.${descriptor.side}.${gender}`) : ladder('ancestor', up);
+    else if (!up) label = ladder('descendant', down);
+    else if (up === 1 && down === 1)
+        label = descriptor.half === 'half'
+            ? t(`sibling.half.${['father', 'mother'].includes(descriptor.halfVia) ? descriptor.halfVia : 'parent'}.${gender}`)
+            : t(`sibling.full.${gender}`);
+    else if (!cousin) label = up > down ? ladder('ancestorSibling', up - 1) : ladder('siblingDescendant', down - 1);
+    else
+    {
+        const shape = !removed ? 'same' : up < down ? 'down' : removed === 1 ? 'up1' : 'upN';
+        const degree = cousin + Number(t(`cousin.${shape}.shift`));
+        label = t(`cousin.${shape}.${gender}`, {
+            degree: degree <= 8 ? t(`degree.${gender}.${degree}`) : t(`degree.${gender}.n`, { count: degree }),
+            gap: removed ? embed(ladder(`gap.${up < down ? 'down' : 'up'}`, removed)) : ''
+        });
+    }
+    return descriptor.lineage === 'biological'
+        ? label
+        : t(`qualifier.${descriptor.lineage}.${gender}`, { label: embed(label) });
 }
 
 function familyRelationshipType(family)

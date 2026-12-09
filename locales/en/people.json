@@ -689,67 +689,415 @@
     "relationshipActions": "Relationship actions",
     "kinship": {
       "self": "Self",
-      "spouse": "Spouse",
-      "partner": "Partner",
-      "formerPartner": "Former partner",
-      "relative": "Relative",
-      "distantAncestor": "Distant ancestor",
-      "distantDescendant": "Distant descendant",
-      "uncle": "Uncle",
-      "aunt": "Aunt",
-      "parentsSibling": "Parent's sibling",
-      "nephew": "Nephew",
-      "niece": "Niece",
-      "siblingsChild": "Sibling's child",
-      "firstCousin": "First cousin",
-      "stepfather": "Stepfather",
-      "stepmother": "Stepmother",
-      "stepparent": "Stepparent",
-      "stepson": "Stepson",
-      "stepdaughter": "Stepdaughter",
-      "stepchild": "Stepchild",
-      "father": "Father",
-      "fatherInLaw": "Father-in-law",
-      "mother": "Mother",
-      "motherInLaw": "Mother-in-law",
-      "parent": "Parent",
-      "parentInLaw": "Parent-in-law",
-      "grandfather": "Grandfather",
-      "grandfatherInLaw": "Grandfather-in-law",
-      "grandmother": "Grandmother",
-      "grandmotherInLaw": "Grandmother-in-law",
-      "grandparent": "Grandparent",
-      "grandparentInLaw": "Grandparent-in-law",
-      "greatGrandfather": "Great-grandfather",
-      "greatGrandfatherInLaw": "Great-grandfather-in-law",
-      "greatGrandmother": "Great-grandmother",
-      "greatGrandmotherInLaw": "Great-grandmother-in-law",
-      "greatGrandparent": "Great-grandparent",
-      "greatGrandparentInLaw": "Great-grandparent-in-law",
-      "paternalGrandfather": "Paternal grandfather",
-      "paternalGrandmother": "Paternal grandmother",
-      "paternalGrandparent": "Paternal grandparent",
-      "maternalGrandfather": "Maternal grandfather",
-      "maternalGrandmother": "Maternal grandmother",
-      "maternalGrandparent": "Maternal grandparent",
-      "son": "Son",
-      "daughter": "Daughter",
-      "child": "Child",
-      "grandson": "Grandson",
-      "granddaughter": "Granddaughter",
-      "grandchild": "Grandchild",
-      "greatGrandson": "Great-grandson",
-      "greatGranddaughter": "Great-granddaughter",
-      "greatGrandchild": "Great-grandchild",
-      "sonInLaw": "Son-in-law",
-      "daughterInLaw": "Daughter-in-law",
-      "childInLaw": "Child-in-law",
-      "brother": "Brother",
-      "brotherInLaw": "Brother-in-law",
-      "sister": "Sister",
-      "sisterInLaw": "Sister-in-law",
-      "sibling": "Sibling",
-      "siblingInLaw": "Sibling-in-law"
+      "distant": "Distant relative",
+      "partner": {
+        "spouse": {
+          "male": "Spouse",
+          "female": "Spouse",
+          "neutral": "Spouse"
+        },
+        "partner": {
+          "male": "Partner",
+          "female": "Partner",
+          "neutral": "Partner"
+        },
+        "former": {
+          "male": "Former partner",
+          "female": "Former partner",
+          "neutral": "Former partner"
+        }
+      },
+      "ancestor": {
+        "1": {
+          "male": "Father",
+          "female": "Mother",
+          "neutral": "Parent"
+        },
+        "2": {
+          "male": "Grandfather",
+          "female": "Grandmother",
+          "neutral": "Grandparent"
+        },
+        "3": {
+          "male": "Great-grandfather",
+          "female": "Great-grandmother",
+          "neutral": "Great-grandparent"
+        },
+        "4": {
+          "male": "2× great-grandfather",
+          "female": "2× great-grandmother",
+          "neutral": "2× great-grandparent"
+        },
+        "n": {
+          "male": "{{count}}× great-grandfather",
+          "female": "{{count}}× great-grandmother",
+          "neutral": "{{count}}× great-grandparent"
+        },
+        "offset": "2"
+      },
+      "grandparentSide": {
+        "paternal": {
+          "male": "Paternal grandfather",
+          "female": "Paternal grandmother",
+          "neutral": "Paternal grandparent"
+        },
+        "maternal": {
+          "male": "Maternal grandfather",
+          "female": "Maternal grandmother",
+          "neutral": "Maternal grandparent"
+        }
+      },
+      "descendant": {
+        "1": {
+          "male": "Son",
+          "female": "Daughter",
+          "neutral": "Child"
+        },
+        "2": {
+          "male": "Grandson",
+          "female": "Granddaughter",
+          "neutral": "Grandchild"
+        },
+        "3": {
+          "male": "Great-grandson",
+          "female": "Great-granddaughter",
+          "neutral": "Great-grandchild"
+        },
+        "4": {
+          "male": "2× great-grandson",
+          "female": "2× great-granddaughter",
+          "neutral": "2× great-grandchild"
+        },
+        "n": {
+          "male": "{{count}}× great-grandson",
+          "female": "{{count}}× great-granddaughter",
+          "neutral": "{{count}}× great-grandchild"
+        },
+        "offset": "2"
+      },
+      "sibling": {
+        "full": {
+          "male": "Brother",
+          "female": "Sister",
+          "neutral": "Sibling"
+        },
+        "half": {
+          "father": {
+            "male": "Half-brother",
+            "female": "Half-sister",
+            "neutral": "Half-sibling"
+          },
+          "mother": {
+            "male": "Half-brother",
+            "female": "Half-sister",
+            "neutral": "Half-sibling"
+          },
+          "parent": {
+            "male": "Half-brother",
+            "female": "Half-sister",
+            "neutral": "Half-sibling"
+          }
+        }
+      },
+      "ancestorSibling": {
+        "1": {
+          "male": "Uncle",
+          "female": "Aunt",
+          "neutral": "Parent's sibling"
+        },
+        "2": {
+          "male": "Great-uncle",
+          "female": "Great-aunt",
+          "neutral": "Great-aunt or uncle"
+        },
+        "3": {
+          "male": "2× great-uncle",
+          "female": "2× great-aunt",
+          "neutral": "2× great-aunt or uncle"
+        },
+        "4": {
+          "male": "3× great-uncle",
+          "female": "3× great-aunt",
+          "neutral": "3× great-aunt or uncle"
+        },
+        "n": {
+          "male": "{{count}}× great-uncle",
+          "female": "{{count}}× great-aunt",
+          "neutral": "{{count}}× great-aunt or uncle"
+        },
+        "offset": "1"
+      },
+      "siblingDescendant": {
+        "1": {
+          "male": "Nephew",
+          "female": "Niece",
+          "neutral": "Sibling's child"
+        },
+        "2": {
+          "male": "Grand-nephew",
+          "female": "Grand-niece",
+          "neutral": "Grand-niece or nephew"
+        },
+        "3": {
+          "male": "Great-grand-nephew",
+          "female": "Great-grand-niece",
+          "neutral": "Great-grand-niece or nephew"
+        },
+        "4": {
+          "male": "2× great-grand-nephew",
+          "female": "2× great-grand-niece",
+          "neutral": "2× great-grand-niece or nephew"
+        },
+        "n": {
+          "male": "{{count}}× great-grand-nephew",
+          "female": "{{count}}× great-grand-niece",
+          "neutral": "{{count}}× great-grand-niece or nephew"
+        },
+        "offset": "2"
+      },
+      "degree": {
+        "male": {
+          "1": "First",
+          "2": "Second",
+          "3": "Third",
+          "4": "Fourth",
+          "5": "Fifth",
+          "6": "Sixth",
+          "7": "Seventh",
+          "8": "Eighth",
+          "n": "{{count}}th"
+        },
+        "female": {
+          "1": "First",
+          "2": "Second",
+          "3": "Third",
+          "4": "Fourth",
+          "5": "Fifth",
+          "6": "Sixth",
+          "7": "Seventh",
+          "8": "Eighth",
+          "n": "{{count}}th"
+        },
+        "neutral": {
+          "1": "First",
+          "2": "Second",
+          "3": "Third",
+          "4": "Fourth",
+          "5": "Fifth",
+          "6": "Sixth",
+          "7": "Seventh",
+          "8": "Eighth",
+          "n": "{{count}}th"
+        }
+      },
+      "gap": {
+        "up": {
+          "1": {
+            "male": "once removed",
+            "female": "once removed",
+            "neutral": "once removed"
+          },
+          "2": {
+            "male": "twice removed",
+            "female": "twice removed",
+            "neutral": "twice removed"
+          },
+          "3": {
+            "male": "3 times removed",
+            "female": "3 times removed",
+            "neutral": "3 times removed"
+          },
+          "4": {
+            "male": "4 times removed",
+            "female": "4 times removed",
+            "neutral": "4 times removed"
+          },
+          "n": {
+            "male": "{{count}} times removed",
+            "female": "{{count}} times removed",
+            "neutral": "{{count}} times removed"
+          },
+          "offset": "0"
+        },
+        "down": {
+          "1": {
+            "male": "once removed",
+            "female": "once removed",
+            "neutral": "once removed"
+          },
+          "2": {
+            "male": "twice removed",
+            "female": "twice removed",
+            "neutral": "twice removed"
+          },
+          "3": {
+            "male": "3 times removed",
+            "female": "3 times removed",
+            "neutral": "3 times removed"
+          },
+          "4": {
+            "male": "4 times removed",
+            "female": "4 times removed",
+            "neutral": "4 times removed"
+          },
+          "n": {
+            "male": "{{count}} times removed",
+            "female": "{{count}} times removed",
+            "neutral": "{{count}} times removed"
+          },
+          "offset": "0"
+        }
+      },
+      "cousin": {
+        "same": {
+          "male": "{{degree}} cousin",
+          "female": "{{degree}} cousin",
+          "neutral": "{{degree}} cousin",
+          "shift": "0"
+        },
+        "up1": {
+          "male": "{{degree}} cousin {{gap}}",
+          "female": "{{degree}} cousin {{gap}}",
+          "neutral": "{{degree}} cousin {{gap}}",
+          "shift": "0"
+        },
+        "upN": {
+          "male": "{{degree}} cousin {{gap}}",
+          "female": "{{degree}} cousin {{gap}}",
+          "neutral": "{{degree}} cousin {{gap}}",
+          "shift": "0"
+        },
+        "down": {
+          "male": "{{degree}} cousin {{gap}}",
+          "female": "{{degree}} cousin {{gap}}",
+          "neutral": "{{degree}} cousin {{gap}}",
+          "shift": "0"
+        }
+      },
+      "qualifier": {
+        "adoptive": {
+          "male": "Adoptive {{label}}",
+          "female": "Adoptive {{label}}",
+          "neutral": "Adoptive {{label}}"
+        },
+        "foster": {
+          "male": "Foster {{label}}",
+          "female": "Foster {{label}}",
+          "neutral": "Foster {{label}}"
+        }
+      },
+      "inLaw": {
+        "partnerParent": {
+          "male": {
+            "male": "Father-in-law",
+            "female": "Mother-in-law",
+            "neutral": "Parent-in-law"
+          },
+          "female": {
+            "male": "Father-in-law",
+            "female": "Mother-in-law",
+            "neutral": "Parent-in-law"
+          },
+          "neutral": {
+            "male": "Father-in-law",
+            "female": "Mother-in-law",
+            "neutral": "Parent-in-law"
+          }
+        },
+        "partnerSibling": {
+          "male": {
+            "male": "Brother-in-law",
+            "female": "Sister-in-law",
+            "neutral": "Sibling-in-law"
+          },
+          "female": {
+            "male": "Brother-in-law",
+            "female": "Sister-in-law",
+            "neutral": "Sibling-in-law"
+          },
+          "neutral": {
+            "male": "Brother-in-law",
+            "female": "Sister-in-law",
+            "neutral": "Sibling-in-law"
+          }
+        },
+        "partnerRelative": {
+          "male": "{{relative}}-in-law",
+          "female": "{{relative}}-in-law",
+          "neutral": "{{relative}}-in-law"
+        },
+        "childPartner": {
+          "male": "Son-in-law",
+          "female": "Daughter-in-law",
+          "neutral": "Child-in-law"
+        },
+        "siblingPartner": {
+          "male": {
+            "male": "Brother-in-law",
+            "female": "Sister-in-law",
+            "neutral": "Sibling-in-law"
+          },
+          "female": {
+            "male": "Brother-in-law",
+            "female": "Sister-in-law",
+            "neutral": "Sibling-in-law"
+          },
+          "neutral": {
+            "male": "Brother-in-law",
+            "female": "Sister-in-law",
+            "neutral": "Sibling-in-law"
+          }
+        },
+        "grandchildPartner": {
+          "male": {
+            "male": "Grandson-in-law",
+            "female": "Granddaughter-in-law",
+            "neutral": "Grandchild-in-law"
+          },
+          "female": {
+            "male": "Grandson-in-law",
+            "female": "Granddaughter-in-law",
+            "neutral": "Grandchild-in-law"
+          },
+          "neutral": {
+            "male": "Grandson-in-law",
+            "female": "Granddaughter-in-law",
+            "neutral": "Grandchild-in-law"
+          }
+        },
+        "coParent": {
+          "male": "Co-father-in-law",
+          "female": "Co-mother-in-law",
+          "neutral": "Co-parent-in-law"
+        }
+      },
+      "step": {
+        "parent": {
+          "male": "Stepfather",
+          "female": "Stepmother",
+          "neutral": "Stepparent"
+        },
+        "child": {
+          "male": "Stepson",
+          "female": "Stepdaughter",
+          "neutral": "Stepchild"
+        },
+        "sibling": {
+          "male": "Stepbrother",
+          "female": "Stepsister",
+          "neutral": "Step-sibling"
+        },
+        "guardian": {
+          "male": "Guardian",
+          "female": "Guardian",
+          "neutral": "Guardian"
+        },
+        "ward": {
+          "male": "Ward",
+          "female": "Ward",
+          "neutral": "Ward"
+        }
+      }
     }
   },
   "review": {

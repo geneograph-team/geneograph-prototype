@@ -1,0 +1,146 @@
+'use strict';
+
+// Computed relationship labels: one family covering every pattern family, worded in
+// English and Russian, with path preference, lineage and unknown gender.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { installI18n } = require('../shared/i18n-test-context.cjs');
+
+const state = { language: 'en' };
+const context = vm.createContext({ state, sampleData: { families: [] } });
+installI18n(context);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/shared/relationships.js'), 'utf8'), context,
+    { filename: 'shared/relationships.js' });
+
+const people = new Map();
+const person = (id, gender = '') => people.set(id, { id, gender });
+const families = [];
+const family = (id, partnerAId, partnerBId, childIds, extra = {}) =>
+    families.push({ id, partnerAId, partnerBId, childIds, relationshipType: 'Married', ...extra });
+
+// Ten generations of a male line from "a0" down to the reference "me" (a9's son),
+// with a parallel line from a0's other son "b1" for cousins.
+['me', 'dad', 'grandpa', 'uncle', 'brother', 'son', 'grandson', 'nephew', 'grandnephew', 'cousin', 'cousinson',
+    'wife', 'fil', 'bil', 'dil', 'sil', 'stepdad', 'stepbro', 'stepson', 'halfsis', 'adoptee', 'cofil', 'uncleson']
+    .forEach(id => person(id, ['sil', 'wife', 'dil', 'halfsis'].includes(id) ? 'female' : 'male'));
+['mum', 'grandma', 'nana', 'sister', 'aunt', 'mil', 'exwife', 'unknown', 'far', 'bilwife'].forEach(id =>
+    person(id, id === 'unknown' ? '' : 'female'));
+person('stranger', 'male');
+const line = Array.from({ length: 12 }, (_, index) => `a${index}`);
+const branch = Array.from({ length: 12 }, (_, index) => `b${index}`);
+[...line, ...branch].forEach(id => person(id, 'male'));
+for (let index = 0; index < line.length - 1; index++)
+{
+    family(`fa${index}`, line[index], '', [line[index + 1], ...(index ? [] : ['b1'])]);
+    if (index) family(`fb${index}`, branch[index], '', [branch[index + 1]]);
+}
+family('grand', line.at(-1), 'nana', ['grandpa']);
+family('parents-of-dad', 'grandpa', 'grandma', ['dad', 'uncle', 'aunt']);
+family('maternal', 'far', '', ['mum']);
+family('parents', 'dad', 'mum', ['me', 'brother', 'sister', 'unknown']);
+family('second', 'dad', 'exwife', ['halfsis'], { relationshipStatus: 'ended' });
+family('mum-again', 'mum', 'stepdad', ['adoptee'], { parentChildTypes: { 'mum|adoptee': 'Adoptive', 'stepdad|adoptee': 'Adoptive' } });
+family('stepdad-before', 'stepdad', '', ['stepbro']);
+family('marriage', 'me', 'wife', ['son']);
+family('wife-before', 'wife', '', ['stepson']);
+family('in-laws', 'fil', 'mil', ['wife', 'bil']);
+family('son-marriage', 'son', 'dil', ['grandson']);
+family('dil-parents', 'cofil', '', ['dil']);
+family('bil-marriage', 'bil', 'bilwife', []);
+family('sister-marriage', 'sister', 'sil', []);
+family('brother-children', 'brother', '', ['nephew']);
+family('nephew-children', 'nephew', '', ['grandnephew']);
+family('uncle-children', 'uncle', '', ['cousin', 'uncleson']);
+family('cousin-children', 'cousin', '', ['cousinson']);
+// "sil" is the sister's partner, a man here despite the id; keep genders explicit below.
+people.get('sil').gender = 'male';
+people.get('far').gender = 'male';
+
+const lookup = id => people.get(id);
+const graph = context.buildPersonRelationshipGraph('', [...people.values()], families, lookup);
+const map = context.buildPersonRelationshipMap('me', graph, lookup);
+const label = (id, language = 'en') => context.formatKinshipLabel(map.get(id), { lng: language });
+
+const expected = {
+    me: ['Self', 'Сам(а)'],
+    wife: ['Spouse', 'Жена'],
+    exwife: ['Stepmother', 'Мачеха'],
+    bilwife: ['Distant relative', 'Дальний родственник'],
+    dad: ['Father', 'Отец'],
+    mum: ['Mother', 'Мать'],
+    grandpa: ['Paternal grandfather', 'Дедушка по отцу'],
+    grandma: ['Paternal grandmother', 'Бабушка по отцу'],
+    far: ['Maternal grandfather', 'Дедушка по матери'],
+    nana: ['Great-grandmother', 'Прабабушка'],
+    a11: ['Great-grandfather', 'Прадед'],
+    a10: ['2× great-grandfather', 'Прапрадед'],
+    a9: ['3× great-grandfather', '3× прадед'],
+    // a0's other line: a great-uncle 12 generations up, cousins up to the eighth, then distant.
+    b1: ['12× great-uncle', 'Двоюродный 11× прадед'],
+    b2: ['First cousin 12 times removed', 'Троюродный 10× прадед'],
+    b9: ['Eighth cousin 5 times removed', '10-юродный 3× прадед'],
+    b10: ['Distant relative', 'Дальний родственник'],
+    son: ['Son', 'Сын'],
+    grandson: ['Grandson', 'Внук'],
+    brother: ['Brother', 'Брат'],
+    sister: ['Sister', 'Сестра'],
+    unknown: ['Sibling', 'Брат или сестра'],
+    halfsis: ['Half-sister', 'Единокровная сестра'],
+    uncle: ['Uncle', 'Дядя'],
+    aunt: ['Aunt', 'Тётя'],
+    nephew: ['Nephew', 'Племянник'],
+    grandnephew: ['Grand-nephew', 'Внучатый племянник'],
+    cousin: ['First cousin', 'Двоюродный брат'],
+    cousinson: ['First cousin once removed', 'Двоюродный племянник'],
+
+    fil: ['Father-in-law', 'Тесть'],
+    mil: ['Mother-in-law', 'Тёща'],
+    bil: ['Brother-in-law', 'Брат жены'],
+    dil: ['Daughter-in-law', 'Невестка'],
+    sil: ['Brother-in-law', 'Муж сестры'],
+    cofil: ['Co-father-in-law', 'Сват'],
+    stepdad: ['Stepfather', 'Отчим'],
+    stepbro: ['Stepbrother', 'Сводный брат'],
+    stepson: ['Stepson', 'Пасынок'],
+    adoptee: ['Adoptive half-brother', 'Приёмный единоутробный брат'],
+    stranger: ['', '']
+};
+for (const [id, [english, russian]] of Object.entries(expected))
+{
+    assert.equal(label(id), english, `${id} in English`);
+    assert.equal(label(id, 'ru'), russian, `${id} in Russian`);
+}
+assert.equal(map.has('stranger'), false);
+
+// Closeness orders self, partner, blood (nearest first), in-law, step, then distant.
+const order = ['me', 'wife', 'dad', 'grandpa', 'cousin', 'fil', 'stepdad', 'bilwife'].map(id => map.get(id).closeness);
+assert.deepEqual([...order].sort((first, second) => first - second), order);
+
+// Russian in-law words follow the reference person's gender.
+people.get('me').gender = 'female';
+const herMap = context.buildPersonRelationshipMap('me', graph, lookup);
+assert.equal(context.formatKinshipLabel(herMap.get('fil'), { lng: 'ru' }), 'Свёкор');
+assert.equal(context.formatKinshipLabel(herMap.get('mil'), { lng: 'ru' }), 'Свекровь');
+assert.equal(context.formatKinshipLabel(herMap.get('fil'), { lng: 'en' }), 'Father-in-law');
+
+// Path preference: a biological route wins over an adoptive one of the same length,
+// and blood wins over in-law and step routes to the same person.
+const preferPeople = ['r', 'p', 'q', 'x'].map(id => ({ id, gender: 'male' }));
+const preferLookup = id => preferPeople.find(item => item.id === id);
+const preferGraph = context.buildPersonRelationshipGraph('', preferPeople, [
+    { id: 'adopt', partnerAId: 'q', childIds: ['r'], parentChildTypes: { 'q|r': 'Adoptive' } },
+    { id: 'birth', partnerAId: 'p', childIds: ['r'] },
+    { id: 'together', partnerAId: 'p', partnerBId: 'q', childIds: ['x'], relationshipType: 'Married' }
+], preferLookup);
+const preferred = context.buildPersonRelationshipMap('r', preferGraph, preferLookup);
+assert.equal(context.formatKinshipLabel(preferred.get('q'), { lng: 'en' }), 'Adoptive father');
+assert.equal(context.formatKinshipLabel(preferred.get('x'), { lng: 'en' }), 'Brother');
+assert.equal(preferred.get('x').lineage, 'biological');
+
+// The same input gives the same descriptors.
+assert.deepEqual([...context.buildPersonRelationshipMap('me', graph, lookup)].map(([id, item]) => [id, item.key]),
+    [...herMap].map(([id, item]) => [id, item.key]));
+
+console.log('Kinship engine and English and Russian relationship labels passed.');
