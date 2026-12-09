@@ -59,8 +59,7 @@
     "startTreeTitle": "Start your family tree",
     "startTreeBody": "Add the first person to begin building this project's family tree.",
     "addFirstPerson": "Add first person",
-    "noMatches": "No matches found",
-    "clearSearchAndFilters": "Clear search and filters",
+    "noMatches": "No matching results",
     "selectAllVisible": "Select all visible people",
     "select": "Select",
     "selected": "Selected",
@@ -142,7 +141,11 @@
       "children": "Children count",
       "created": "Created",
       "updated": "Last updated"
-    }
+    },
+    "noMatchesBody": "Try changing your search query or filter criteria.",
+    "clearSearch": "Clear search",
+    "resetFilters": "Reset filters",
+    "clearSearchAndFilters": "Clear search and filters"
   },
   "filters": {
     "columnsTitle": "Columns",

@@ -864,6 +864,22 @@ function getPeopleSourceStatus(
     return peopleText('directory.sourcesLinked', { count });
 }
 
+// One no-results state for search, filters or both; each action keeps the other criterion.
+function renderPeopleNoResults()
+{
+    const searching = Boolean(String(state.peopleSearch || '').trim());
+    const filtering = hasActivePeopleFilters();
+    return `<div class="people-no-results">
+        <span class="people-no-results-icon" aria-hidden="true">${icon.searchOff}</span>
+        <h2 id="peopleEmptyTitle">${escapeHtml(peopleText('directory.noMatches'))}</h2>
+        <p>${escapeHtml(peopleText('directory.noMatchesBody'))}</p>
+        <div class="people-no-results-actions">
+          <button class="button secondary" type="button" data-people-empty-clear-search ${searching ? '' : 'disabled'}>${escapeHtml(peopleText('directory.clearSearch'))}</button>
+          <button class="button secondary" type="button" data-people-empty-reset-filters ${filtering ? '' : 'disabled'}>${escapeHtml(peopleText('directory.resetFilters'))}</button>
+        </div>
+      </div>`;
+}
+
 function hasActivePeopleFilters(
     filters = state.peopleFilters
 )
@@ -1879,7 +1895,7 @@ function renderPeopleWithDiagnosticsBody()
                     visibleRows, peopleById
                 )}
               ${renderPeopleMobileList(visibleRows)}
-              ${!filteredRows.length ? `<section class="people-directory-empty" aria-labelledby="peopleEmptyTitle">${!hasProjectPeople ? `<div class="tree-empty-state-card"><div class="tree-empty-state-icon" aria-hidden="true">${icon.tree}</div><h1 id="peopleEmptyTitle">${escapeHtml(peopleText('directory.startTreeTitle'))}</h1><p>${escapeHtml(peopleText('directory.startTreeBody'))}</p><button class="button primary" type="button" data-people-add-first>${icon.plus}${escapeHtml(peopleText('directory.addFirstPerson'))}</button></div>` : `<div><h2 id="peopleEmptyTitle">${escapeHtml(peopleText('directory.noMatches'))}</h2><button class="button secondary" type="button" data-people-clear-empty>${escapeHtml(peopleText('directory.clearSearchAndFilters'))}</button></div>`}</section>` : ''}
+              ${!filteredRows.length ? `<section class="people-directory-empty" aria-labelledby="peopleEmptyTitle">${!hasProjectPeople ? `<div class="tree-empty-state-card"><div class="tree-empty-state-icon" aria-hidden="true">${icon.tree}</div><h1 id="peopleEmptyTitle">${escapeHtml(peopleText('directory.startTreeTitle'))}</h1><p>${escapeHtml(peopleText('directory.startTreeBody'))}</p><button class="button primary" type="button" data-people-add-first>${icon.plus}${escapeHtml(peopleText('directory.addFirstPerson'))}</button></div>` : renderPeopleNoResults()}</section>` : ''}
             </div>
 
             ${renderPeopleTableFooter(

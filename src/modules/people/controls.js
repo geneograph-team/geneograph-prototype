@@ -586,14 +586,23 @@ function bindPeopleControls(
 )
 {
     main.querySelector('[data-people-add-first]')?.addEventListener('click', () => openAddPersonModal());
-    main.querySelector('[data-people-clear-empty]')?.addEventListener('click', () =>
+    // Clear search keeps the filters; Reset filters keeps the search and leaves the
+    // saved filter itself untouched, returning to All people.
+    main.querySelector('[data-people-empty-clear-search]')?.addEventListener('click', () =>
     {
         state.peopleSearch = '';
+        state.peoplePage = 1;
+        renderPeople();
+        main.querySelector('#peopleSearch')?.focus({ preventScroll: true });
+    });
+    main.querySelector('[data-people-empty-reset-filters]')?.addEventListener('click', () =>
+    {
         state.peopleFilters = peopleFiltersWithDefaults(defaultPeopleFilters);
         state.peopleSavedViewId = '';
         state.peopleSavedView = 'All people';
         state.peoplePage = 1;
         renderPeople();
+        main.querySelector('#peopleFilterButton')?.focus({ preventScroll: true });
     });
     bindPeopleSidebar(main);
 
