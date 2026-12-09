@@ -32,6 +32,7 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
 }
 
 .albums-main {
+    container: albums-main / inline-size;
     min-width: 0;
     min-height: 0;
     padding: var(--space-6);
