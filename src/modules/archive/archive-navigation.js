@@ -279,15 +279,9 @@ function archiveFileFiltersWithDefaults(
         state.archiveFileFilters
 )
 {
-    // A single sourceId (older links into the Archive) reads as one chosen source.
-    const { sourceId, ...rest } = filters || {};
     return cloneSharedFilterValues(
         archiveFileFilterSchema,
-        {
-            ...defaultArchiveFileFilters,
-            ...(sourceId ? { sourceIds: [sourceId] } : {}),
-            ...rest
-        }
+        { ...defaultArchiveFileFilters, ...(filters || {}) }
     );
 }
 

@@ -229,8 +229,6 @@ assert.deepEqual(relatives(['ancestors'], '1'), ids(['silver', 'p1', 'p2']));
 assert.deepEqual(relatives(['descendants', 'partners']), ids(['silver', 'p6', 'p5', 'p8']));
 assert.deepEqual(relatives(['siblings']), ids(['silver', 'p7']));
 assert.deepEqual(relatives(['blood'], '1'), ids(['silver', 'p1', 'p2', 'p7', 'p6']));
-assert.deepEqual(relatives([]), ids(['silver', 'p1', 'p2', 'p3', 'p4', 'p6']));
-assert.deepEqual(relatives(['connected']), ids(['silver', 'p1', 'p2', 'p3', 'p4', 'p6']));
 assert.deepEqual(relatives(['ancestors'], 'all', 'p6'), ids(['p6', 'silver', 'p5', 'p1', 'p2', 'p3', 'p4']));
 assert.deepEqual(relatives(['ancestors'], 'all', 'missing'), []);
 assert.equal(context.peopleFiltersWithDefaults({ relations: ['ancestors'], relativesGenerations: '2' }).relations.length, 0);

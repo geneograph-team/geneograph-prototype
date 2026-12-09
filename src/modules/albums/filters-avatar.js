@@ -317,18 +317,11 @@ const albumsFilterSchema =
         })
     ]);
 
-// Older filters (a single personId, dateRange "dated"/"unknown") read as the new fields.
 function albumsFiltersWithDefaults(
     filters = state.albumsFilters
 )
 {
-    const { personId, dateRange, ...rest } = filters || {};
-    return cloneSharedFilterValues(albumsFilterSchema, {
-        ...defaultAlbumFilters,
-        ...(personId ? { personIds: [personId] } : {}),
-        ...(dateRange ? { date: { mode: dateRange === 'dated' ? 'known' : 'unknown', from: '', to: '' } } : {}),
-        ...rest
-    });
+    return cloneSharedFilterValues(albumsFilterSchema, { ...defaultAlbumFilters, ...(filters || {}) });
 }
 
 function personPrimaryPhotoId(person)

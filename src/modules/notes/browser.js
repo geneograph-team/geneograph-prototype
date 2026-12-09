@@ -836,21 +836,9 @@ const notesFilterSchema = Object.freeze([
             .map(value => ({ value, label: notesText(`filters.fields.${value}`), uiText: true })) }, '', 'sectionOrganisation')
 ]);
 
-// Older filters read as the current shape: a single personId or placeId as one
-// chosen record, the connection checkboxes as Connections, No collections as a choice.
 function notesFiltersWithDefaults(filters = state.notesFilters)
 {
-    const { personId, placeId, noCollections, ...rest } = filters || {};
-    const legacyConnections = Object.keys(NOTES_CONNECTION_FIELDS).filter(key => rest[key] === true);
-    Object.keys(NOTES_CONNECTION_FIELDS).forEach(key => delete rest[key]);
-    return cloneSharedFilterValues(notesFilterSchema, {
-        ...defaultNotesFilters,
-        ...(personId ? { personIds: [personId] } : {}),
-        ...(placeId ? { placeIds: [placeId] } : {}),
-        ...(legacyConnections.length ? { connections: legacyConnections } : {}),
-        ...(noCollections ? { collectionIds: ['none'] } : {}),
-        ...rest
-    });
+    return cloneSharedFilterValues(notesFilterSchema, { ...defaultNotesFilters, ...(filters || {}) });
 }
 
 const notesAnyOf = (selected, values) => !selected.length || (values || []).some(value => selected.includes(value));

@@ -268,17 +268,11 @@ function peopleFiltersWithDefaults(
 )
 {
     const values = cloneSharedFilterValues(peopleFilterSchema, { ...defaultPeopleFilters, ...(filters || {}) });
-    // Relation and generations only mean something with a person chosen; with one,
-    // at least one known relation is on (Ancestors and Descendants by default).
+    // Relation and generations only mean something with a person chosen.
     if (!values.relativesOf)
     {
         values.relations = [];
         values.relativesGenerations = 'all';
-    }
-    else
-    {
-        values.relations = values.relations.filter(value => PEOPLE_RELATIONS.includes(value));
-        if (!values.relations.length) values.relations = [...PEOPLE_RELATIONS_DEFAULT];
     }
     return values;
 }
