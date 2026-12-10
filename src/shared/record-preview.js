@@ -120,6 +120,28 @@ function renderRecordPreviewContent(kind, item, full = false)
         ${full && references.length ? `<h4>${escapeHtml(recordPreviewText('references'))}</h4><ul>${[...new Set(references)].map(reference => `<li data-user-content>${escapeHtml(reference)}</li>`).join('')}</ul>` : ''}`;
 }
 
+// An inline excerpt fades out only while its content is cut off; it is checked again when
+// the excerpt resizes or its async content arrives.
+function watchRecordPreviewClip(element)
+{
+    if (!element) return;
+    const update = () =>
+    {
+        if (!element.isConnected)
+        {
+            resizeObserver.disconnect();
+            mutationObserver.disconnect();
+            return;
+        }
+        element.classList.toggle('is-clipped', element.scrollHeight > element.clientHeight + 1);
+    };
+    const resizeObserver = new ResizeObserver(update);
+    const mutationObserver = new MutationObserver(update);
+    resizeObserver.observe(element);
+    mutationObserver.observe(element, { childList: true, subtree: true });
+    update();
+}
+
 // Starts the async parts: the shared Archive document renderer and read-only rich text.
 function mountRecordPreviewContent(host, kind, item, preview = false)
 {
@@ -140,6 +162,7 @@ function mountRecordPreviewContent(host, kind, item, preview = false)
         }
         catch (_error) { /* Plain text remains available. */ }
     }
+    if (preview) watchRecordPreviewClip(host.querySelector('[data-record-preview-note], [data-document-body]'));
 }
 
 // Full viewer. items: same-category resolved items in caller order; projectId scopes

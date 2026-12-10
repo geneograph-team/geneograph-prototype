@@ -90,13 +90,17 @@
     font-size: 12px;
 }
 
-/* Inline previews show an excerpt: notes and readable documents stop at a fixed height
-   and fade out, and Open full view shows the rest. Nothing scrolls inside the preview. */
+/* Inline previews show an excerpt: notes and readable documents stop at a height the host
+   gives them (360px unless it sets more) and fade out only while cut off; Open full view
+   shows the rest. Nothing scrolls inside the preview. */
 .record-preview-inline .record-preview-note,
 .record-preview-inline .archive-document-body {
     max-height: 360px;
     overflow: hidden;
-    mask-image: linear-gradient(to bottom, #000 75%, transparent);
+}
+
+.record-preview-inline .is-clipped {
+    mask-image: linear-gradient(to bottom, #000 80%, transparent);
 }
 
 .record-preview-inline .record-preview-more {

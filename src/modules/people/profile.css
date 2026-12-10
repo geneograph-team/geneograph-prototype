@@ -621,6 +621,39 @@
     padding: var(--space-3);
 }
 
+/* Beside the record list, a note or document excerpt fills the height the list gives it,
+   at least 480px, instead of a fixed excerpt with empty space below. Stacked under its
+   row on narrow layouts, it keeps the shared 360px excerpt. */
+.profile-connected-layout > .profile-connected-preview.is-excerpt {
+    align-self: stretch;
+    position: relative;
+    min-height: 480px;
+}
+
+.profile-connected-layout > .is-excerpt > .profile-connected-preview-frame {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.profile-connected-layout > .is-excerpt .profile-connected-preview-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.profile-connected-layout > .is-excerpt .profile-connected-preview-body > * {
+    flex: none;
+}
+
+.profile-connected-layout > .is-excerpt .profile-connected-preview-body > :is(.record-preview-note, .archive-document-body) {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: none;
+}
+
 .profile-connected-records > .profile-connected-preview {
     grid-column: 1 / -1;
 }

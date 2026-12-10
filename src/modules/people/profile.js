@@ -870,7 +870,8 @@ function renderProfileConnectedContent(person, records = profileConnectedRecords
                 </div>
             </section>`;
         }).join('')}</div>
-        <section class="profile-connected-preview" aria-label="${escapeHtml(peopleText('profile.preview'))}">
+        <section class="profile-connected-preview${profileConnectedHasExcerpt(view.kind, selected.record) ? ' is-excerpt' : ''}" aria-label="${escapeHtml(peopleText('profile.preview'))}">
+            <div class="profile-connected-preview-frame">
             <div class="profile-connected-preview-head">
                 <h4 data-user-content title="${escapeHtml(selected.title)}">${escapeHtml(selected.title)}</h4>
                 <div class="profile-connected-preview-actions">
@@ -884,6 +885,7 @@ function renderProfileConnectedContent(person, records = profileConnectedRecords
             <div class="profile-connected-preview-body record-preview-inline">
                 ${renderProfileConnectedRecord(view.kind, selected)}
                 ${profileConnectedHasExcerpt(view.kind, selected.record) ? `<button type="button" class="panel-action record-preview-more" data-profile-view-record>${renderPanelButtonLabel(icon.expand, peopleText('profile.openFullView'))}</button>` : ''}
+            </div>
             </div>
         </section>
     </div>`;
