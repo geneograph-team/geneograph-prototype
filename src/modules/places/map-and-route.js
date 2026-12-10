@@ -277,7 +277,6 @@ function destroyPlacesMap({ preserveWaiters = false } = {})
     placesMapRuntime.map = null;
     placesMapRuntime.host = null;
     placesMapRuntime.projectId = null;
-    placesMapRuntime.markerLayer = null;
     placesMapRuntime.errorCount = 0;
     placesMapRuntime.tilesAvailable = false;
     placesMapRuntime.status = 'idle';
@@ -701,7 +700,7 @@ function renderPlacesJourneyLayer()
 
 function updatePlacesJourneyControl()
 {
-    const button = document.getElementById('placesRouteMenu');
+    const button = document.getElementById('placesJourneysButton');
     if (!button) return;
     const view = placesJourneyView();
     const visible = placeJourneysVisible(view).length;

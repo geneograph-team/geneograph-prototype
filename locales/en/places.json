@@ -26,7 +26,6 @@
     "reviewItemRestored": "Review item restored.",
     "reviewReasonSaved": "Review reason saved.",
     "linkedPeople": "Linked people",
-    "change": "Change",
     "routeUsesRepresentativeCentersFor": "Approximate places use their centre point; lines are not measured historical travel.",
     "approximateLocation": "Approximate location",
     "centreMapOnSelectedPlace": "Centre map on selected place",
@@ -405,7 +404,7 @@
   "deletePlace": {
     "title": "Delete place permanently?",
     "cannotUndo": "This action cannot be undone.",
-    "routes": "The place will no longer appear in calculated routes.",
+    "journeys": "The place will no longer appear as a stop on map journeys.",
     "links": "Structured links from connected records will be cleared.",
     "recordsRemain": "Connected people, events, files, photos, and notes will remain.",
     "mentions": "Textual mentions may remain in free-text content.",

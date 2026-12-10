@@ -143,7 +143,7 @@ function addPlaceGenerationsJourney(journeys, path)
 
 // ---- Group expansion (an add method only; groups are never stored) ----
 
-function getProjectRouteSurnames(projectId = currentProjectId())
+function placeJourneySurnames(projectId = currentProjectId())
 {
     const counts = new Map();
     const labels = new Map();
@@ -163,7 +163,7 @@ function getProjectRouteSurnames(projectId = currentProjectId())
         .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }));
 }
 
-function getSurnameRoutePeople(surname, projectId = currentProjectId())
+function placeJourneySurnamePeople(surname, projectId = currentProjectId())
 {
     const expected = String(surname || '').trim();
     if (!expected) return [];
@@ -208,7 +208,7 @@ function placeJourneyFilterPeople(projectId)
 function placeJourneyGroupPeople(group, value, projectId = currentProjectId())
 {
     let ids = [];
-    if (group === 'surname') ids = getSurnameRoutePeople(value, projectId).map(person => person.id);
+    if (group === 'surname') ids = placeJourneySurnamePeople(value, projectId).map(person => person.id);
     else if (group === 'filter') ids = placeJourneyFilterPeople(projectId);
     else if (placeJourneyPersonInProject(value, projectId))
     {
@@ -243,7 +243,7 @@ function placeJourneyParentChoices(personId, projectId = currentProjectId())
 
 // ---- Stop derivation ----
 
-// Route events by person in canonical event order, derived once per events revision.
+// Events by person in canonical event order, derived once per events revision.
 function projectRouteEventsByPerson(projectId)
 {
     return acquireProjectReadModel(projectId).read('places:route-events-by-person', ['people', 'events'], () =>

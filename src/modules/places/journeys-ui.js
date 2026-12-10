@@ -166,7 +166,7 @@ function bindPlacesJourneyPanel(root)
             view.setupId = '';
             view.expandedId = '';
             refreshPlacesJourneyViews();
-            main.querySelector('#placesRouteMenu')?.focus({ preventScroll: true });
+            main.querySelector('#placesJourneysButton')?.focus({ preventScroll: true });
         }
         else if (button.dataset.journeyExpand)
         {
@@ -641,7 +641,7 @@ function renderPlacesJourneysModalRow(derived, ui)
 
 function renderPlacesJourneysGroupForm(ui, projectId)
 {
-    const surnames = getProjectRouteSurnames(projectId);
+    const surnames = placeJourneySurnames(projectId);
     const personBased = ['family', 'ancestors', 'descendants'].includes(ui.groupKind);
     const person = personBased ? placeJourneyPersonInProject(ui.groupPersonId, projectId) : null;
     const value = ui.groupKind === 'surname' ? ui.groupSurname : ui.groupPersonId;

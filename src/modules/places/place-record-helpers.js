@@ -3,12 +3,6 @@ function placesText(key, options = undefined)
     return i18nT(`places:${key}`, options);
 }
 
-// Joins display names as a localized "A, B and C" list.
-function placesListText(items)
-{
-    return new Intl.ListFormat(i18nLanguage(), { type: 'conjunction' }).format(items);
-}
-
 function normalizePlaceLookupText(value)
 {
     return cleanEditFieldValue(value)

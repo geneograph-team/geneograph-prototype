@@ -84,7 +84,7 @@ sampleData.events.forEach((event, index) => { event.id ??= 'event-' + index; });
 sampleData.events[1].personIds.push('one');
 context.invalidateProjectReadModel(project.id, ['events']);
 assert.deepEqual(personEvents('one'), scannedRouteEvents(['one']), 'edited events keep canonical order');
-assert.deepEqual(Array.from(context.getSurnameRoutePeople('Ross', project.id), person => person.id), ['one'],
+assert.deepEqual(Array.from(context.placeJourneySurnamePeople('Ross', project.id), person => person.id), ['one'],
     'surname groups leave out deleted people');
 
 console.log('Place suggestion association parity, cache reuse, edit freshness, project scope and journey event parity passed.');

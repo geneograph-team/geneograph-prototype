@@ -1539,11 +1539,11 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
                           class="
                             button
                             people-filter-button
-                            places-route-toolbar-button
+                            places-journeys-toolbar-button
                             ${journeysShown ? 'active' : ''}
                           "
                           type="button"
-                          id="placesRouteMenu"
+                          id="placesJourneysButton"
                           aria-label="${escapeHtml(placesText('journeys.title'))}"
                           aria-haspopup="dialog"
                           title="${escapeHtml(placesText('journeys.title'))}">

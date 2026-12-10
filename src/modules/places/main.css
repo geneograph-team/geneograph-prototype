@@ -34,7 +34,7 @@
     flex-wrap: nowrap;
 }
 
-.places-route-toolbar-button {
+.places-journeys-toolbar-button {
     height: 44px;
     min-height: 44px;
     max-width: 220px;
@@ -42,7 +42,7 @@
     white-space: nowrap;
 }
 
-.places-route-toolbar-button span {
+.places-journeys-toolbar-button span {
     min-width: 0;
 
     overflow: hidden;
@@ -3941,7 +3941,7 @@
     }
 
     .places-shell:not(.inspector-collapsed) .places-filter-button,
-    .places-shell:not(.inspector-collapsed) .places-route-toolbar-button,
+    .places-shell:not(.inspector-collapsed) .places-journeys-toolbar-button,
     .places-shell:not(.inspector-collapsed) .places-toolbar .app-sort-field,
     .places-shell:not(.inspector-collapsed) .places-toolbar .app-sort-trigger {
         width: 44px;
@@ -3950,14 +3950,14 @@
     }
 
     .places-shell:not(.inspector-collapsed) .places-filter-button,
-    .places-shell:not(.inspector-collapsed) .places-route-toolbar-button,
+    .places-shell:not(.inspector-collapsed) .places-journeys-toolbar-button,
     .places-shell:not(.inspector-collapsed) .places-toolbar .app-sort-trigger {
         padding-inline: 0;
         justify-content: center;
     }
 
     .places-shell:not(.inspector-collapsed) .places-filter-button > span:not(.people-filter-icon):not(.people-filter-count),
-    .places-shell:not(.inspector-collapsed) .places-route-toolbar-button span,
+    .places-shell:not(.inspector-collapsed) .places-journeys-toolbar-button span,
     .places-shell:not(.inspector-collapsed) .places-toolbar .app-sort-current,
     .places-shell:not(.inspector-collapsed) .places-toolbar .app-sort-chevron {
         display: none;
@@ -4268,7 +4268,7 @@ body.mobile-surface-open:has(.places-shell) .menu-popover {
         min-height: 44px;
     }
 
-    .places-toolbar .places-route-toolbar-button,
+    .places-toolbar .places-journeys-toolbar-button,
     .places-toolbar .app-sort-field {
         grid-column: 5 / span 2;
         grid-row: 2;
@@ -4278,7 +4278,7 @@ body.mobile-surface-open:has(.places-shell) .menu-popover {
         height: 44px;
     }
 
-    .places-toolbar .places-route-toolbar-button,
+    .places-toolbar .places-journeys-toolbar-button,
     .places-toolbar .app-sort-trigger {
         width: 100%;
         min-width: 0;
@@ -4313,7 +4313,7 @@ body.mobile-surface-open:has(.places-shell) .menu-popover {
 }
 
 @media (max-width: 540px) {
-    .places-toolbar .places-route-toolbar-button span,
+    .places-toolbar .places-journeys-toolbar-button span,
     .places-toolbar .app-sort-current,
     .places-toolbar .app-sort-chevron { display: none; }
 }
@@ -4333,7 +4333,7 @@ body.mobile-surface-open:has(.places-shell) .menu-popover {
 
     .places-toolbar .places-view-switch { grid-column: 1 / span 8; }
 
-    .places-toolbar .places-route-toolbar-button,
+    .places-toolbar .places-journeys-toolbar-button,
     .places-toolbar .app-sort-field { grid-column: 9 / span 4; }
 }
 

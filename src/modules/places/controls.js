@@ -130,7 +130,7 @@ function bindPlacesControls(list)
         renderPlacesMain();
     }));
     bindPlacesListContent(main);
-    main.querySelector('#placesRouteMenu')?.addEventListener('click', () => openPlacesJourneysModal());
+    main.querySelector('#placesJourneysButton')?.addEventListener('click', () => openPlacesJourneysModal());
     bindPlacesJourneyPanel(main.querySelector('[data-places-journey-panel]'));
     bindPlacesMapLegend(main.querySelector('#placesMapInfoPanel'));
     bindPlacesInspectorControls(main.querySelector('[data-places-inspector]') || main);

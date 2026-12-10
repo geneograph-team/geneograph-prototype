@@ -1594,21 +1594,10 @@ function togglePlacesInspector()
             state.placesInspectorCollapsed
         );
 
+    // The map's ResizeObserver resizes MapLibre when the inspector width changes.
     rerenderPlacesInspector({
         preserveScroll:
           false
-    });
-
-    requestAnimationFrame(() =>
-    {
-        requestAnimationFrame(() =>
-        {
-            placesMapRuntime
-                .map
-                ?.invalidateSize({
-                    pan: false
-                });
-        });
     });
 }
 

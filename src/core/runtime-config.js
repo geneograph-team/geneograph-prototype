@@ -4,10 +4,7 @@ const modules = ['Family Tree', 'People', 'Geneograph', 'Albums', 'Archive', 'No
 // document-relative base. The bundle build rewrites only this declaration.
 const VENDOR_BASE = '../node_modules/';
 
-const PLACE_MAP_MODES = Object.freeze(['browse', 'add', 'move', 'center']);
-
 const PLACES_MAP_CONFIG = Object.freeze({
-    provider: 'openfreemap',
     moduleUrl: VENDOR_BASE + 'maplibre-gl/dist/maplibre-gl.mjs',
     styles: Object.freeze({
         light: 'https://tiles.openfreemap.org/styles/liberty',
@@ -30,7 +27,6 @@ const placesMapRuntime = {
     host: null,
     projectId: null,
     scheduledMount: null,
-    markerLayer: null,
     journeyOnlyPlaceIds: new Set(),
     markersById: new Map(),
     areaIds: new Set(),

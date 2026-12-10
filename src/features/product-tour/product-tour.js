@@ -828,7 +828,7 @@ function geneoTourTarget(index)
         'places-add-coordinates': '#modalBackdrop [data-place-choose-map]',
         'places-add-map': '.places-map-marker-icon.draft',
         'places-add-create': '#modalBackdrop [data-place-editor] [type="submit"]',
-        'places-routes': '#placesRouteMenu',
+        'places-routes': '#placesJourneysButton',
         'places-inspector': '[data-places-inspector]',
         'places-actions': '[data-places-inspector-edit="place-meowbridge"]',
         'tour-navigation-intro': '#topbarPopover [data-help-tour]',

@@ -31,7 +31,7 @@ const context = vm.createContext({
     peopleDisplayPersonName: person => person?.name || '',
     placesText: (key, options = {}) => [key, ...Object.values(options)].join(' '),
     i18nT: (key, options = {}) => [key, ...Object.values(options)].join(' '), i18nLanguage: () => 'en', Intl,
-    projectedEventTitleText: text => text, placesListText: items => items.join(', '),
+    projectedEventTitleText: text => text,
     escapeHtml: s => String(s), icon: { chevron: '', people: '<svg data-people-icon></svg>' },
     renderPersonAvatar: () => ''
 });
