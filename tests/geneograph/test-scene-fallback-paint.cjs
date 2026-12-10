@@ -26,6 +26,8 @@ const geneoPaintCssColor = value => typeof value === 'string' ? value : 'border'
 const geneoNodeCornerRadius = () => 0;
 const normalizeGeneographShapeKind = kind => kind;
 const geneoNodeTitle = () => 'Label';
+const geneoNodeDisplayText = node => node.text;
+const geneoText = key => key;
 const geneoDrawingWorldPoints = () => [{x: 0, y: 0}, {x: 20, y: 20}];
 const linkedPerson = { id:'linked', projectId:'current' };
 const getPerson = id => id === 'linked' ? linkedPerson
@@ -63,6 +65,9 @@ showLinkIndicator = true;
 assert.equal(status({}), 'board');
 assert.equal(status({ treePersonId:'linked' }), 'linked');
 for (const id of ['missing','deleted','other']) assert.equal(status({ treePersonId:id }), 'attention');
+for (const type of ['text', 'sticky'])
+    assert.equal(geneoCardPaintDescriptor({...shape, type, text:'Note', appearance:{fontSize:40}}, null, {}).fontSize, 40,
+        type + ' keeps its authored font size');
 `)(assert);
 
 console.log('Geneograph fallback painter selection and shape regression passed.');
