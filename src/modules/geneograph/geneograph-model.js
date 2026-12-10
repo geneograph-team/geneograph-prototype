@@ -30,25 +30,17 @@ function geneoLinkedNote(node, board = selectedGeneographBoard())
 
 const geneoLinkedNoteContentCache = new WeakMap();
 
-// The note as sticky content: its title as a bold first line, the body, then
-// the checklist progress. Plain and rich bodies both become a quill-delta-v1
-// delta, so the sticky draws through the existing board rich-text path.
+// The note body as sticky content. The note title is the sticky's object name
+// and the checklist stays in Notes. A linked sticky edits this body on the board.
 function geneoLinkedNoteContent(note)
 {
-    const done = note.checklist.filter(item => item.done).length;
-    const key = [typeof state === 'undefined' ? '' : state.language, note.updatedAt, note.title, note.body,
-        note.bodyDelta, note.checklist.length, done];
+    const key = [typeof state === 'undefined' ? '' : state.language, note.body, note.bodyDelta, note.bodyFormat];
     const cached = geneoLinkedNoteContentCache.get(note);
     if (cached?.key.every((value, index) => value === key[index])) return cached.content;
-    const bodyDelta = note.bodyDelta ? localizedNoteBodyDelta(note.bodyDelta, note.projectId, note) : null;
-    const bodyText = bodyDelta ? plainTextFromRichTextDelta(bodyDelta) : localizedNoteBodyText(note.body, note.projectId, note);
-    const ops = [{ insert: noteDisplayTitle(note), attributes: { bold: true } }, { insert: '\n' }];
-    if (bodyDelta) ops.push(...bodyDelta.ops);
-    else if (bodyText) ops.push({ insert: bodyText + '\n' });
-    if (note.checklist.length)
-        ops.push({ insert: geneoText('note.checklistProgress', { done, count: note.checklist.length }) + '\n' });
-    const delta = normalizeRichTextDelta({ ops });
-    const content = { text: plainTextFromRichTextDelta(delta), textFormat: 'quill-delta-v1', textDelta: delta };
+    const delta = note.bodyDelta ? normalizeRichTextDelta(localizedNoteBodyDelta(note.bodyDelta, note.projectId, note)) : null;
+    const content = delta
+        ? { text: plainTextFromRichTextDelta(delta), textFormat: 'quill-delta-v1', textDelta: delta }
+        : { text: localizedNoteBodyText(note.body || '', note.projectId, note), textFormat: '', textDelta: null };
     geneoLinkedNoteContentCache.set(note, { key, content });
     return content;
 }

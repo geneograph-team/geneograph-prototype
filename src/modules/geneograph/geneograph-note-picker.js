@@ -1,5 +1,7 @@
 /* Notes on boards (#25): stickies linked to project notes. The note stays the
-   only copy; the sticky shows it read-only and keeps board-local styling. */
+   only copy: the sticky shows and edits its body, the object name is its title,
+   and the sticky keeps board-local styling. Board edits of the note are board
+   Undo steps. */
 
 function geneoNoteStickyNode(note)
 {
@@ -16,10 +18,12 @@ function geneoNoteStickyNode(note)
     };
 }
 
-// Turns a linked sticky into a board-only sticky with the note's current content.
+// Turns a linked sticky into a board-only sticky with the note's current body,
+// named after the note.
 function geneoDetachStickyNote(node, note)
 {
     const content = geneoLinkedNoteContent(note);
+    node.name = normalizeGeneographLayerName(noteDisplayTitle(note));
     node.text = content.text;
     node.textFormat = content.textFormat;
     node.textDelta = structuredClone(content.textDelta);
@@ -143,29 +147,101 @@ function makeGeneographStickyBoardOnly(nodeId)
     geneoToast('note.nowBoardOnly');
 }
 
-function renderGeneographLinkedNoteInspectorContent(node)
+// The Note link section of a sticky, like the Family Tree link of a person: a
+// linked note with its actions, or Save as note for a board-only sticky.
+function renderGeneographNoteLinkSection(node)
 {
     const note = geneoLinkedNote(node);
-    const title = note ? noteDisplayTitle(note) : '';
-    return `
-        <div class="geneo-place-inspector-summary">
-          <span aria-hidden="true">${icon.note}</span>
-          <div>
-            <strong>${escapeHtml(geneoText('inspector.linkedNote'))}</strong>
-            ${title ? `<span title="${escapeHtml(title)}" data-user-content>${escapeHtml(title)}</span>` : ''}
-          </div>
-        </div>
-        <div class="geneo-place-inspector-actions">
-          <button class="geneo-image-source-link" type="button" data-geneo-open-note="${escapeHtml(node.id)}">${escapeHtml(geneoText('inspector.openInNotes'))}</button>
-        </div>
-        <div class="geneo-place-inspector-board-only">
-          <button class="geneo-image-source-link" type="button" data-geneo-note-board-only="${escapeHtml(node.id)}">${escapeHtml(geneoText('inspector.makeNoteBoardOnly'))}</button>
-          <p>${escapeHtml(geneoText('inspector.keepThisNoteOnTheBoard'))}</p>
-        </div>`;
+    if (!note && !geneoStickyCanSaveAsNote(node)) return '';
+    const id = escapeHtml(node.id);
+    const content = note
+        ? renderGeneographRecordLinkRow({
+            iconHtml: icon.note,
+            title: noteDisplayTitle(note),
+            meta: geneoText(note.archived ? 'inspector.archivedProjectNote' : 'inspector.projectNote'),
+            label: geneoText('inspector.noteActions'),
+            actions: [
+                { data: `data-geneo-open-note="${id}"`, label: geneoText('inspector.openInNotes'), icon: icon.openlink },
+                { data: `data-geneo-note-board-only="${id}"`, label: geneoText('inspector.makeNoteBoardOnly'), icon: icon.unlink, danger: true }
+            ]
+        })
+        : `
+            <div class="relation-row geneo-tree-link-row">
+              <button class="relation-row-main" type="button" data-geneo-save-note="${id}" aria-label="${escapeHtml(geneoText('inspector.saveAsNote'))}">
+                <span class="geneo-tree-link-warning-icon" aria-hidden="true">${icon.note}</span>
+                <span class="relation-row-copy">
+                  <strong>${escapeHtml(geneoText('inspector.boardOnly'))}</strong>
+                  <span>${escapeHtml(geneoText('inspector.saveAsNoteHint'))}</span>
+                </span>
+                <span class="geneo-tree-link-cta-arrow" aria-hidden="true">${icon.chevron}</span>
+              </button>
+            </div>`;
+    return renderGeneographInspectorSection({ context: 'sticky', id: 'noteLink', title: geneoText('inspector.noteLink'), content });
+}
+
+const GENEO_NOTE_HISTORY_FIELDS = ['title', 'body', 'bodyDelta', 'bodyFormat'];
+
+function geneoNoteHistoryFields(note)
+{
+    return Object.fromEntries(GENEO_NOTE_HISTORY_FIELDS.map(field => [field, structuredClone(note[field] ?? null)]));
+}
+
+function geneoRefreshNoteStickies(noteId)
+{
+    const board = selectedGeneographBoard();
+    for (const other of geneoBoardsWithNoteStickies([noteId], board?.projectId)) invalidateGeneographBoardPreview(other.id);
+    const scene = typeof geneoSceneCurrent === 'function' ? geneoSceneCurrent() : null;
+    const nodes = (board?.diagram.nodes || []).filter(node => node.type === 'sticky' && node.noteRef?.id === noteId);
+    if (scene && nodes.length && typeof GeneoPixiRenderer !== 'undefined') GeneoPixiRenderer.markNodesDirty(scene, nodes);
+}
+
+// Writes a change to a linked sticky's note (body from the sticky editor, title
+// from the object name) as one board Undo step. Returns whether it changed.
+function geneoEditLinkedNote(node, changes)
+{
+    const board = selectedGeneographBoard();
+    const note = geneoLinkedNote(node, board);
+    if (!note) return false;
+    const before = geneoNoteHistoryFields(note);
+    Object.assign(note, changes);
+    const after = geneoNoteHistoryFields(note);
+    if (JSON.stringify(before) === JSON.stringify(after)) return false;
+    markBuiltInSampleFieldAuthored(note, 'title' in changes ? 'title' : 'body');
+    geneoPushHistorySnapshot(JSON.stringify({ geneoNoteHistory: true, boardId: board.id, noteId: note.id, side: 'before', before, after }));
+    touchNote(note, { refreshPreview: false });
+    geneoRefreshNoteStickies(note.id);
+    return true;
+}
+
+function geneoNoteHistoryNote(entry)
+{
+    const board = selectedGeneographBoard();
+    return board?.id === entry.boardId ? getNote(entry.noteId, { projectId: board.projectId, includeArchived: true }) : null;
+}
+
+// Undo and Redo restore a board edit of a note only while the note still has
+// the content that edit left; a later change in Notes is never overwritten.
+function geneoNoteHistoryCanRestore(entry)
+{
+    const note = geneoNoteHistoryNote(entry);
+    return Boolean(note) && JSON.stringify(geneoNoteHistoryFields(note))
+        === JSON.stringify(entry[entry.side === 'before' ? 'after' : 'before']);
+}
+
+function geneoRestoreNoteHistory(entry)
+{
+    if (!geneoNoteHistoryCanRestore(entry)) return false;
+    const note = geneoNoteHistoryNote(entry);
+    Object.assign(note, structuredClone(entry[entry.side]));
+    touchNote(note, { refreshPreview: false });
+    geneoRefreshNoteStickies(note.id);
+    return true;
 }
 
 // Save as note (#758): a board-only sticky with content becomes a new note in
 // Notes, and the sticky links to it in one board Undo step. Undo leaves the note.
+// The title starts as the sticky's own name or its first line; the sticky's name
+// then becomes the note title.
 function geneoStickyCanSaveAsNote(node)
 {
     return node?.type === 'sticky' && !node.noteRef && geneoNodeDisplayText(node).trim() !== '';
@@ -226,6 +302,7 @@ function saveGeneographStickyAsNote(nodeId, { title, collectionId = '' } = {})
     node.text = '';
     node.textFormat = '';
     node.textDelta = null;
+    node.name = '';
     touchGeneographBoard();
     return note;
 }
@@ -251,7 +328,7 @@ function openGeneographSaveAsNoteModal(nodeId)
             <div class="modal-body form-grid">
               <div class="field">
                 <label for="geneoSaveNoteName">${tx('saveAsNote.noteTitle')}</label>
-                <input id="geneoSaveNoteName" type="text" required autocomplete="off" data-user-content value="${escapeHtml(geneoStickyFirstLine(node))}">
+                <input id="geneoSaveNoteName" type="text" required autocomplete="off" data-user-content value="${escapeHtml(normalizeGeneographLayerName(node.name) || geneoStickyFirstLine(node))}">
               </div>
               <div class="field">
                 <label for="geneoSaveNoteCollection">${tx('saveAsNote.collection')}</label>

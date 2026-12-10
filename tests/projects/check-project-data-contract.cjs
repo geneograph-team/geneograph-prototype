@@ -570,16 +570,20 @@ for (const field of ['photoId', 'title'])
     assert.ok(legacyImageErrors.some(error => error.includes('retired image field ' + field)), field);
 delete metadataNode.photoId;
 delete metadataNode.title;
-// A sticky can link to a note in the same project and then stores no text (#756).
+// A sticky can link to a note in the same project and then stores no text or
+// name: the note supplies the body and the name (#756).
 const metadataSticky = metadataBoard.diagram.nodes.find(node => node.type === 'sticky');
-const savedStickyText = { text: metadataSticky.text, textFormat: metadataSticky.textFormat, textDelta: metadataSticky.textDelta };
+const savedStickyText = { text: metadataSticky.text, textFormat: metadataSticky.textFormat, textDelta: metadataSticky.textDelta, name: metadataSticky.name };
 const projectNote = restoredMetadata.records.notes[0];
 const noteRefErrors = node => context.validateProjectDraft(project, restoredMetadata.records).filter(error => error.includes(node.id));
-Object.assign(metadataSticky, { noteRef: { scope: 'project', id: projectNote.id }, text: '', textFormat: '', textDelta: null });
+Object.assign(metadataSticky, { noteRef: { scope: 'project', id: projectNote.id }, text: '', textFormat: '', textDelta: null, name: '' });
 assert.equal(noteRefErrors(metadataSticky).length, 0);
 metadataSticky.text = 'Board copy';
-assert.ok(noteRefErrors(metadataSticky).some(error => error.includes('cannot store text while linked')));
+assert.ok(noteRefErrors(metadataSticky).some(error => error.includes('cannot store text or a name while linked')));
 metadataSticky.text = '';
+metadataSticky.name = 'Board name';
+assert.ok(noteRefErrors(metadataSticky).some(error => error.includes('cannot store text or a name while linked')));
+metadataSticky.name = '';
 metadataSticky.noteRef = { scope: 'project', id: 'missing-note' };
 assert.ok(noteRefErrors(metadataSticky).some(error => error.includes('.noteRef references missing ID')));
 metadataSticky.noteRef = { scope: 'board', id: projectNote.id };

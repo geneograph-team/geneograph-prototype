@@ -2047,6 +2047,26 @@ function renderGeneographStrokeFields({ scope, appearance })
     return `<div class="geneo-stroke-settings"><div class="geneo-field geneo-appearance-subfield"><label for="geneo${prefix}StrokeWidth">${escapeHtml(geneoText('editor.width'))}</label><div class="geneo-number-unit"><input class="geneo-input" id="geneo${prefix}StrokeWidth" type="number" min="${GENEO_STROKE_WIDTH_MIN}" max="${GENEO_STROKE_WIDTH_MAX}" step="1" value="${Math.round(width)}" data-geneo-stroke-width="${scope}"><span aria-hidden="true">px</span></div></div><div class="geneo-field geneo-appearance-subfield"><label for="geneo${prefix}StrokePattern">${escapeHtml(geneoText('controls.pattern'))}</label><div class="common-select-shell geneo-pattern-select-shell"><select class="common-select geneo-pattern-select" id="geneo${prefix}StrokePattern" data-geneo-stroke-pattern="${scope}" ${strokeEnabled ? '' : 'disabled'}>${options}</select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></div></div></div>`;
 }
 
+// A linked or board-only record in the inspector, styled like the Family Tree
+// link: an icon, the record name and kind, and icon actions (places and notes).
+function renderGeneographRecordLinkRow({ iconHtml, title, meta, label, actions })
+{
+    return `
+        <div class="relation-row geneo-tree-link-row">
+          <div class="relation-row-main geneo-tree-link-person-main">
+            <span class="geneo-record-link-icon" aria-hidden="true">${iconHtml}</span>
+            <span class="relation-row-copy">
+              <strong title="${escapeHtml(title)}" data-user-content>${escapeHtml(title)}</strong>
+              <span title="${escapeHtml(meta)}">${escapeHtml(meta)}</span>
+            </span>
+          </div>
+          <div class="relation-actions" aria-label="${escapeHtml(label)}">
+            ${actions.map(action => `<button class="relation-action-button ${action.danger ? 'danger' : ''}" type="button" ${action.data}
+              aria-label="${escapeHtml(`${action.label}: ${title}`)}" title="${escapeHtml(action.label)}">${action.icon}</button>`).join('')}
+          </div>
+        </div>`;
+}
+
 function renderGeneographPlaceInspectorContent(
     node
 )
@@ -2056,51 +2076,22 @@ function renderGeneographPlaceInspectorContent(
     const secondaryName = resolved.linked
         ? placeSecondaryName(resolved.place)
         : '';
+    const id = escapeHtml(node.id);
 
-    const content = `
-        <div class="geneo-place-inspector-summary">
-          <span aria-hidden="true">
-            ${icon.mapPin}
-          </span>
-
-          <div>
-            <strong>
-              ${
-                    resolved.linked
-                        ? geneoText('inspector.linkedProjectPlace')
-                        : geneoText('inspector.boardOnlyPlace')
-                }
-            </strong>
-            ${secondaryName ? `<span title="${escapeHtml(secondaryName)}">${escapeHtml(secondaryName)}</span>` : ''}
-          </div>
-        </div>
-
-        <div class="geneo-place-inspector-actions">
-                <button
-                  class="button secondary compact"
-                  type="button"
-                  data-geneo-edit-place="${escapeHtml(node.id)}">
-                  ${escapeHtml(geneoText('inspector.changePlace'))}
-                </button>
-                ${resolved.linked ? `
-                <button
-                  class="geneo-image-source-link"
-                  type="button"
-                  data-geneo-open-place="${escapeHtml(node.id)}">
-                  ${escapeHtml(geneoText('inspector.openInPlaces'))}
-                </button>
-                ` : ''}
-        </div>
-        ${resolved.linked ? `<div class="geneo-place-inspector-board-only">
-                <button
-                  class="geneo-image-source-link"
-                  type="button"
-                  data-geneo-place-board-only="${escapeHtml(node.id)}">
-                  ${escapeHtml(geneoText('inspector.makeBoardOnly'))}
-                </button>
-                <p>${escapeHtml(geneoText('inspector.keepThisNameOnTheBoard'))}</p>
-            </div>` : ''}
-      `;
+    const content = renderGeneographRecordLinkRow({
+        iconHtml: icon.mapPin,
+        title: resolved.displayName,
+        meta: [geneoText(resolved.linked ? 'inspector.linkedProjectPlace' : 'inspector.boardOnlyPlace'), secondaryName]
+            .filter(Boolean).join(' · '),
+        label: geneoText('inspector.placeActions'),
+        actions: [
+            { data: `data-geneo-edit-place="${id}"`, label: geneoText('inspector.changePlace'), icon: icon.edit },
+            ...(resolved.linked ? [
+                { data: `data-geneo-open-place="${id}"`, label: geneoText('inspector.openInPlaces'), icon: icon.openlink },
+                { data: `data-geneo-place-board-only="${id}"`, label: geneoText('inspector.makeBoardOnly'), icon: icon.unlink, danger: true }
+            ] : [])
+        ]
+    });
 
     return renderGeneographInspectorSection({
         context: 'place',
@@ -2339,6 +2330,8 @@ function renderGeneographNodeInspector(
                     )
                     : ''
             }
+
+            ${node.type === 'sticky' ? renderGeneographNoteLinkSection(node) : ''}
 
             ${renderGeneographInspectorSection({
                 context,

@@ -1667,8 +1667,9 @@ function validateProjectBoardNodes(boardValidation)
                 rejectUnknownFields(nodePath + '.noteRef', node.noteRef, ['scope', 'id']);
                 check(node, 'noteRef', indexes.get('notes'), node.noteRef.id);
             }
-            if ((node.text ?? '') !== '' || (node.textFormat ?? '') !== '' || (node.textDelta ?? null) !== null)
-                errors.push(nodePath + ' cannot store text while linked to a note.');
+            if ((node.text ?? '') !== '' || (node.textFormat ?? '') !== '' || (node.textDelta ?? null) !== null
+                || (node.name ?? '') !== '')
+                errors.push(nodePath + ' cannot store text or a name while linked to a note.');
         }
     }
 }

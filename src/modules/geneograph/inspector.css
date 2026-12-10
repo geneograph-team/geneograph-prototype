@@ -390,6 +390,23 @@
     display: block;
 }
 
+.geneo-record-link-icon {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--surface-selected);
+    color: var(--brand-green-300);
+}
+
+.geneo-record-link-icon svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+}
+
 .geneo-tree-link-cta-arrow {
     width: 18px;
     height: 18px;

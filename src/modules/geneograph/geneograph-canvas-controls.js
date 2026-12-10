@@ -832,13 +832,6 @@ function bindGeneographCanvasObjects(root)
                     geneoBeginImageCrop(getGeneographNode(element.dataset.geneoNode));
                     return;
                 }
-                if (event.key === 'Enter' && event.target === element
-                    && geneoLinkedNote(getGeneographNode(element.dataset.geneoNode)))
-                {
-                    event.preventDefault();
-                    openGeneographStickyNote(element.dataset.geneoNode);
-                    return;
-                }
                 if ((event.shiftKey && event.key === 'F10') || event.key === 'ContextMenu')
                 {
                     event.preventDefault();

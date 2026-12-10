@@ -52,7 +52,7 @@ function geneoSnapshotWithDiagnosticsBody()
 function geneoHistoryCompanionSnapshot(snapshot)
 {
     const parsed = JSON.parse(snapshot);
-    if (parsed?.geneoReviewHistory) return JSON.stringify({ ...parsed, side: parsed.side === 'before' ? 'after' : 'before' });
+    if (parsed?.geneoReviewHistory || parsed?.geneoNoteHistory) return JSON.stringify({ ...parsed, side: parsed.side === 'before' ? 'after' : 'before' });
     return geneoSnapshot();
 }
 
@@ -90,6 +90,7 @@ function geneoRestoreSnapshot(
     {
         const parsed = JSON.parse(snapshot);
         if (parsed?.geneoReviewHistory) return geneoReviewRestoreHistory(parsed);
+        if (parsed?.geneoNoteHistory) return geneoRestoreNoteHistory(parsed);
         geneoReplaceBoardDiagram(board, parsed);
 
         state.geneoLayerRename = null;
@@ -126,6 +127,8 @@ function undoGeneographChangeWithDiagnosticsBody()
     if (entry?.geneoReviewHistory && !geneoReviewHistoryCanRestore(entry))
     { geneoToast('history.reviewUndoBlocked'); return; }
     geneoHistoryRuntime.undo.pop();
+    // A note changed in Notes since this board edit: skip the step, keep the note.
+    if (entry?.geneoNoteHistory && !geneoNoteHistoryCanRestore(entry)) { geneoToast('history.noteChangedSkipped'); return; }
     geneoHistoryRuntime.redo.push(geneoHistoryCompanionSnapshot(snapshot));
     if (geneoRestoreSnapshot(snapshot)) renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
 }
@@ -146,6 +149,7 @@ function redoGeneographChangeWithDiagnosticsBody()
     if (entry?.geneoReviewHistory && !geneoReviewHistoryCanRestore(entry))
     { geneoToast('history.reviewRedoBlocked'); return; }
     geneoHistoryRuntime.redo.pop();
+    if (entry?.geneoNoteHistory && !geneoNoteHistoryCanRestore(entry)) { geneoToast('history.noteChangedSkipped'); return; }
     geneoHistoryRuntime.undo.push(geneoHistoryCompanionSnapshot(snapshot));
     if (geneoRestoreSnapshot(snapshot)) renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true, preserveSidebarScroll: true });
 }
@@ -363,7 +367,8 @@ function geneoDefaultNodeTitle(node)
     if (node.type === 'place') return resolveGeneographPlace(node).displayName;
     if (node.type === 'drawing') return geneoText('node.drawing');
     // Sticky content is independent from its layer identity. Users can provide
-    // a custom layer name through the Layer section.
+    // a custom layer name through the Layer section; a linked sticky is named
+    // after its note, and renaming it renames the note.
     if (node.type === 'sticky')
     {
         const note = geneoLinkedNote(node);

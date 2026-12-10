@@ -2111,7 +2111,13 @@ function commitGeneoInlineEditWithDiagnosticsBody(
                     )
                 );
 
-            if (changed)
+            if (changed && node.noteRef)
+            {
+                // Unformatted text stays a plain note body.
+                const bodyDelta = nextDelta?.ops.some(op => op.attributes || typeof op.insert !== 'string') ? nextDelta : null;
+                geneoEditLinkedNote(node, { body: nextText, bodyDelta, bodyFormat: bodyDelta ? 'quill-delta-v1' : '' });
+            }
+            else if (changed)
             {
                 geneoPushHistory();
 

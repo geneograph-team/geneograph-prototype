@@ -321,7 +321,6 @@
     "changePlace": "Change place",
     "openInPlaces": "Open in Places",
     "makeBoardOnly": "Make board-only",
-    "keepThisNameOnTheBoard": "Keep this name on the board without a link to the project place.",
     "opacity": "Opacity",
     "editCardContent": "Edit card content",
     "collapse": "Collapse inspector",
@@ -436,11 +435,15 @@
     },
     "countItemsSelected_one": "{{count}} item selected",
     "countItemsSelected_other": "{{count}} items selected",
-    "linkedNote": "Linked note",
     "openInNotes": "Open in Notes",
     "makeNoteBoardOnly": "Make board-only",
-    "keepThisNoteOnTheBoard": "Keep this content on the board without a link to the note.",
-    "saveAsNote": "Save as note"
+    "saveAsNote": "Save as note",
+    "noteLink": "Note link",
+    "noteActions": "Note link actions",
+    "projectNote": "Project note",
+    "archivedProjectNote": "Archived project note",
+    "saveAsNoteHint": "Save as note to keep this text in Notes",
+    "placeActions": "Place actions"
   },
   "pickers": {
     "projectPlace": "Project place",
@@ -729,7 +732,8 @@
   },
   "history": {
     "reviewUndoBlocked": "This review cannot be undone because affected records changed.",
-    "reviewRedoBlocked": "This review cannot be redone because affected records changed."
+    "reviewRedoBlocked": "This review cannot be redone because affected records changed.",
+    "noteChangedSkipped": "The note changed in Notes, so this step was skipped."
   },
   "library": {
     "navigationLabel": "Geneograph navigation",
@@ -1234,7 +1238,6 @@
     }
   },
   "note": {
-    "checklistProgress": "{{done}} of {{count}} done",
     "nowBoardOnly": "Sticky is now board-only.",
     "notesAdded_one": "{{count}} note added to the board.",
     "notesAdded_other": "{{count}} notes added to the board."

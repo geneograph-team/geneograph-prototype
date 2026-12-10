@@ -1136,8 +1136,6 @@ function renderGeneographRichTextInspectorContent(
     node
 )
 {
-    if (node.noteRef) return renderGeneographLinkedNoteInspectorContent(node);
-
     const editing =
         state.geneoInlineEditNodeId
           === node.id;
@@ -1156,10 +1154,6 @@ function renderGeneographRichTextInspectorContent(
                 node
             )}
           </div>
-          ${geneoStickyCanSaveAsNote(node) ? `
-          <div class="geneo-place-inspector-actions">
-            <button class="geneo-image-source-link" type="button" data-geneo-save-note="${escapeHtml(node.id)}">${escapeHtml(geneoText('inspector.saveAsNote'))}</button>
-          </div>` : ''}
         `;
     }
 
@@ -2059,13 +2053,6 @@ function beginGeneographInlineEditWithDiagnosticsBody(
         ].includes(node.type)
     )
     {
-        return;
-    }
-
-    // A linked note is edited in Notes only.
-    if (node.noteRef)
-    {
-        openGeneographStickyNote(node.id);
         return;
     }
 
