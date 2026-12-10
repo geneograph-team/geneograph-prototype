@@ -628,6 +628,7 @@ function bindSharedFilterFields(
                     class="
                       shared-filter-token-label
                     "
+                    title="${escapeHtml(label)}"
                     ${localizable ? '' : 'data-user-content'}>
                     ${definition.renderSelectedIdentity ? definition.renderSelectedIdentity(value, label) : escapeHtml(label)}
                   </span>

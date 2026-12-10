@@ -291,7 +291,10 @@
     display: contents;
 }
 
+/* A long chip shortens to fit on the line beside the search icon (17px icon plus two 8px
+   gaps), so the box keeps its one-line height instead of wrapping the icon onto a row of its own. */
 .shared-filter-combobox-input .shared-filter-token {
+    max-width: calc(100% - 33px);
     min-height: 26px;
     padding-block: 2px;
 }
@@ -328,6 +331,12 @@
     background: transparent;
     color: var(--text-primary);
     font-weight: 700;
+}
+
+/* At rest the empty search after the chips takes no room of its own, so chosen values do not
+   leave a blank row; it opens a row for typing once the field has focus. */
+.shared-filter-combobox-input:not(:focus-within) input {
+    flex-basis: 0;
 }
 
 .shared-filter-combobox-input input::placeholder {
