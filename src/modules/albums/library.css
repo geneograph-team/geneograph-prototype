@@ -277,22 +277,6 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     min-width: 0;
 }
 
-.albums-title-line {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    column-gap: var(--space-3);
-}
-
-.albums-title-line .app-page-title { min-width: 0; overflow-wrap: anywhere; }
-
-.albums-title-count {
-    color: var(--text-tertiary);
-    font-size: 15px;
-    font-weight: 700;
-    white-space: nowrap;
-}
-
 .albums-title p,
 .notes-browser-subtitle {
     margin: 0;

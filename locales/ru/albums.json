@@ -426,15 +426,5 @@
     "selectFace": "Выделить лицо",
     "removePrimary": "Убрать как основное фото",
     "usePrimary": "Сделать основным фото"
-  },
-  "header": {
-    "count_one": "{{count}} фотография",
-    "count_few": "{{count}} фотографии",
-    "count_many": "{{count}} фотографий",
-    "count_other": "{{count}} фотографии",
-    "matchedCount_one": "{{matched}} из {{count}} фотографии",
-    "matchedCount_few": "{{matched}} из {{count}} фотографий",
-    "matchedCount_many": "{{matched}} из {{count}} фотографий",
-    "matchedCount_other": "{{matched}} из {{count}} фотографии"
   }
 }

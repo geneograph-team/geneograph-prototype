@@ -390,11 +390,5 @@
     "selectFace": "Select face",
     "removePrimary": "Remove as primary photo",
     "usePrimary": "Use as primary photo"
-  },
-  "header": {
-    "count_one": "{{count}} photo",
-    "count_other": "{{count}} photos",
-    "matchedCount_one": "{{matched}} of {{count}} photo",
-    "matchedCount_other": "{{matched}} of {{count}} photos"
   }
 }
