@@ -733,7 +733,9 @@ var GeneoPixiRenderer = (function (global)
                 pInfo.nameY - node.y,
                 pInfo.available || 0,
                 pInfo.align || '',
-                pInfo.textColor || ''
+                pInfo.textColor || '',
+                pInfo.occurrence ? JSON.stringify([pInfo.occurrence.text, pInfo.occurrence.x - node.x,
+                    pInfo.occurrence.width, pInfo.occurrence.fill, pInfo.occurrence.ink]) : ''
             ].join('|');
         }
         else if (node.type === 'drawing')
@@ -1060,6 +1062,7 @@ var GeneoPixiRenderer = (function (global)
             view.portrait = retainedPortrait;
             syncPersonCard(shared, view, descriptor);
             syncPersonLinkIndicator(shared, view, descriptor);
+            syncPersonOccurrenceBadge(view, descriptor);
             return view;
         }
         if (node.type === 'place' && descriptor.placeName)
@@ -1408,6 +1411,34 @@ var GeneoPixiRenderer = (function (global)
         {
             if (view.linkIndicator.parent === container) container.removeChild(view.linkIndicator);
             container.addChild(view.linkIndicator);
+        }
+    }
+
+    // The duplicate-card count pill drawn above the card content.
+    function syncPersonOccurrenceBadge(view, descriptor)
+    {
+        const badge = descriptor.personInfo?.occurrence;
+        const { node, container } = view;
+        const key = badge ? JSON.stringify([badge.text, badge.x - node.x, badge.y - node.y, badge.width, badge.fill, badge.ink]) : null;
+        if (view.occurrenceBadgeKey !== key)
+        {
+            view.occurrenceBadge?.destroy({ children: true });
+            view.occurrenceBadge = null;
+            view.occurrenceBadgeKey = key;
+            if (!badge) return;
+            const layer = new PIXI.Container();
+            const x = badge.x - node.x, y = badge.y - node.y;
+            layer.addChild(new PIXI.Graphics().roundRect(x, y, badge.width, badge.height, badge.height / 2)
+                .fill(parseCssColor(badge.fill)));
+            layer.addChild(buildCardName(node, { nameText: badge.text, nameX: badge.x + badge.width / 2,
+                nameY: badge.y + badge.height / 2, nameFont: badge.size + 'px', weight: 600, chart: true,
+                align: 'center', available: badge.width }, parseCssColor(badge.ink)));
+            view.occurrenceBadge = layer;
+        }
+        if (view.occurrenceBadge && container.children.at(-1) !== view.occurrenceBadge)
+        {
+            if (view.occurrenceBadge.parent === container) container.removeChild(view.occurrenceBadge);
+            container.addChild(view.occurrenceBadge);
         }
     }
 
@@ -1929,6 +1960,7 @@ var GeneoPixiRenderer = (function (global)
             {
                 syncPersonCard(shared, view, preparedDesc);
                 syncPersonLinkIndicator(shared, view, preparedDesc);
+                syncPersonOccurrenceBadge(view, preparedDesc);
                 view.sig = preparedSig;
                 if (trace) (typeof appPerf !== 'undefined' ? appPerf : global.appPerf)
                     .count(trace, 'pixiPersonDetailPatches', 1, true);

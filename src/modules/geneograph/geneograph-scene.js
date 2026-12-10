@@ -118,13 +118,28 @@ function geneoDrawFallbackPerson(context, node, person, paint, diagram, descript
             setFont(row.weight + ' ' + row.size + 'px Inter, system-ui, sans-serif');
             context.fillText(row.text, row.x, row.y, row.available);
         }
-        return true;
     }
-    context.textAlign = info.align;
-    context.textBaseline = 'middle';
-    context.fillStyle = info.textColor;
-    setFont(info.nameFont);
-    context.fillText(info.nameText, info.nameX, info.nameY, info.available);
+    else
+    {
+        context.textAlign = info.align;
+        context.textBaseline = 'middle';
+        context.fillStyle = info.textColor;
+        setFont(info.nameFont);
+        context.fillText(info.nameText, info.nameX, info.nameY, info.available);
+    }
+    const badge = info.occurrence;
+    if (badge)
+    {
+        context.fillStyle = badge.fill;
+        context.beginPath();
+        context.roundRect(badge.x, badge.y, badge.width, badge.height, badge.height / 2);
+        context.fill();
+        context.fillStyle = badge.ink;
+        setFont('600 ' + badge.size + 'px Inter, system-ui, sans-serif');
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.fillText(badge.text, badge.x + badge.width / 2, badge.y + badge.height / 2);
+    }
     return true;
 }
 
@@ -824,6 +839,35 @@ function geneoPersonCardLinkStatus(person, enabled)
     return linked && !linked.deleted && linked.projectId === currentProjectId() ? 'linked' : 'attention';
 }
 
+// How many cards each board person has, for the duplicate label.
+const geneoPersonOccurrenceCache = new WeakMap();
+function geneoPersonOccurrenceCounts(diagram)
+{
+    const nodes = diagram?.nodes || [];
+    const stamp = nodes.length + '|' + (nodes.at(-1)?.id || '');
+    const cached = geneoPersonOccurrenceCache.get(nodes);
+    if (cached?.stamp === stamp) return cached.counts;
+    const counts = new Map();
+    for (const node of nodes)
+        if (node.type === 'person' && node.personId) counts.set(node.personId, (counts.get(node.personId) || 0) + 1);
+    geneoPersonOccurrenceCache.set(nodes, { stamp, counts });
+    return counts;
+}
+
+// A person with several cards on the board shows how many in the top corner
+// of each, like the Tree's repeated-person badge.
+function geneoPersonOccurrenceBadge(node, paint, diagram, linkIndicator)
+{
+    const count = geneoPersonOccurrenceCounts(diagram).get(node.personId) || 0;
+    if (count < 2) return null;
+    const text = '×' + count;
+    const size = 10, height = 16, inset = 6;
+    const width = Math.max(height, Math.ceil(geneoChartMeasureText(text, size, 600)) + 10);
+    const { fill, ink } = geneoPersonAvatarPaint(paint, diagram);
+    return { count, text, size, width, height, fill, ink,
+        x: node.x + node.width - inset - (linkIndicator ? 14 : 0) - width, y: node.y + inset };
+}
+
 function geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetrics = null, detail = 'full')
 {
     const settings = geneoPersonCardEffectiveSettings(node, diagram, person);
@@ -873,9 +917,11 @@ function geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetric
         : ['chart', 'compact', 'portrait', 'details'].includes(settings.style);
     if (align === 'center') nameX = left + available / 2;
     else if (align === 'right') nameX = left + available;
+    const linkStatus = geneoPersonCardLinkStatus(person, settings.fields.linkIndicator);
     const info = {
         chart: isChartLayout,
-        linkStatus: geneoPersonCardLinkStatus(person, settings.fields.linkIndicator),
+        linkStatus,
+        occurrence: geneoPersonOccurrenceBadge(node, paint, diagram, Boolean(linkStatus)),
         showPhoto, avatarX, avatarY, avatarSize, avatarRadius, avatarFill, avatarInk, initials, initialsFont,
         align, nameX, nameY, available,
         textColor: geneoPaintCssColor(paint.text),

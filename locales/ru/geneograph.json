@@ -14,7 +14,8 @@
     "changeAvatar": "Изменить фото",
     "addAvatar": "Добавить фото",
     "addRelativeTo": "Добавить родственника для: {{name}}",
-    "maidenSurname": "Девичья фамилия: {{name}}"
+    "maidenSurname": "Девичья фамилия: {{name}}",
+    "occurrences": "карточек на холсте: {{count}}"
   },
   "link": {
     "linked": "Связано с семейным древом",

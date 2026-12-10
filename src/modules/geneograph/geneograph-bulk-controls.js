@@ -19,7 +19,10 @@ async function geneoApplyOrganizeSelection(nodes)
         modifiedAt: board.modifiedAt,
         nodeIds: new Set(personCards.map(node => node.id))
     };
-    const { units } = geneoExtractBoardFamilyGraph(personCards, diagram);
+    // Lines that would cross the board get a linked duplicate card instead.
+    let order = Math.max(0, ...diagram.nodes.map(node => node.order || 0));
+    const split = geneoSplitFamilyOccurrences(personCards, geneoExtractBoardFamilyGraph(personCards, diagram).units,
+        source => ({ ...structuredClone(source), id: createRuntimeId('geneo-node'), order: ++order }));
     const originX = Math.min(...personCards.map(node => node.x));
     const originY = Math.min(...personCards.map(node => node.y));
 
@@ -28,8 +31,8 @@ async function geneoApplyOrganizeSelection(nodes)
     try
     {
         plan = await geneoPlanBoardFamilyLayout({
-            personNodes: personCards,
-            familyUnits: units,
+            personNodes: split.nodes,
+            familyUnits: split.units,
             originX,
             originY,
             snapToGrid: diagram.canvas.snapToGrid,
@@ -56,7 +59,8 @@ async function geneoApplyOrganizeSelection(nodes)
         .filter(node => node && node.type === 'person' && !geneoNodeEffectiveLocked(node));
     if (liveCards.length !== snapshot.nodeIds.size) return;
 
-    for (const node of liveCards)
+    const duplicates = split.duplicates.map(item => item.node);
+    for (const node of [...liveCards, ...duplicates])
     {
         const target = plan?.positions?.get(node.id);
         if (!target || !Number.isFinite(target.x) || !Number.isFinite(target.y)) return;
@@ -64,7 +68,7 @@ async function geneoApplyOrganizeSelection(nodes)
 
     if (typeof geneoValidateLayoutPlacement === 'function')
     {
-        const plannedRects = liveCards.map(node =>
+        const plannedRects = [...liveCards, ...duplicates].map(node =>
         {
             const target = plan.positions.get(node.id);
             return {
@@ -83,11 +87,23 @@ async function geneoApplyOrganizeSelection(nodes)
     }
 
     geneoPushHistory();
-    for (const node of liveCards)
+    liveDiagram.nodes.push(...duplicates);
+    for (const node of [...liveCards, ...duplicates])
     {
         const target = plan.positions.get(node.id);
         node.x = target.x;
         node.y = target.y;
+        snapshot.nodeIds.add(node.id);
+    }
+    // A duplicate takes over its person's lines in the family it stands in.
+    for (const { node, sourceId, unitId } of split.duplicates)
+    {
+        for (const connection of liveDiagram.connections)
+        {
+            if ((connection.familyId || connection.id) !== unitId) continue;
+            if (connection.source?.nodeId === sourceId) connection.source = { ...connection.source, nodeId: node.id };
+            if (connection.target?.nodeId === sourceId) connection.target = { ...connection.target, nodeId: node.id };
+        }
     }
     liveDiagram.connections.forEach(connection =>
     {
@@ -101,7 +117,8 @@ async function geneoApplyOrganizeSelection(nodes)
             geneoNormalizeAutomaticConnectionPorts(connection, liveDiagram);
     });
     touchGeneographBoard();
-    refreshGeneographNodesRetained(liveCards, { rebuildConnectors: true });
+    if (duplicates.length) renderGeneographEditorPreserveScroll();
+    else refreshGeneographNodesRetained(liveCards, { rebuildConnectors: true });
 }
 
 function geneoApplyBulkArrangement(nodes, command)

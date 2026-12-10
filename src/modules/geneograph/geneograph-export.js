@@ -1331,6 +1331,15 @@ async function geneoSvgRenderDirectBoard({
                     }, pi.initials));
                 }
             }
+            if (pi.occurrence)
+            {
+                const badge = pi.occurrence;
+                svg.append(geneoSvgElement('rect', { x: badge.x, y: badge.y, width: badge.width, height: badge.height,
+                    rx: badge.height / 2, fill: badge.fill }));
+                svg.append(geneoSvgElement('text', { x: badge.x + badge.width / 2, y: badge.y + badge.height / 2,
+                    fill: badge.ink, 'font-family': 'Inter, system-ui, sans-serif', 'font-size': badge.size,
+                    'font-weight': 600, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, badge.text));
+            }
             if (pi.divider)
             {
                 svg.append(geneoSvgElement('line', {

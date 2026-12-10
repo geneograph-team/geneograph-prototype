@@ -44,6 +44,21 @@ function geneoLayoutNodeBounds(node)
     };
 }
 
+// The cards that stand for a family's partners. A person can have several
+// linked cards on a board, so the family's partner line names the cards that
+// belong to it; without one, each partner's first card is used.
+function geneoFamilyPartnerNodes(family, diagram)
+{
+    if (!family || !diagram) return [];
+    const nodeById = id => diagram.nodes.find(node => node.id === id);
+    const line = diagram.connections?.find(connection => connection.kind === 'family-partner'
+        && connection.familyId === family.id && connection.source?.nodeId && connection.target?.nodeId);
+    const lineNodes = line ? [nodeById(line.source.nodeId), nodeById(line.target.nodeId)] : [];
+    if (lineNodes.length && lineNodes.every(node => node?.type === 'person')) return lineNodes;
+    return (family.partnerIds || []).map(personId =>
+        diagram.nodes.find(node => node.type === 'person' && node.personId === personId)).filter(Boolean);
+}
+
 function geneoBoardContentBounds(diagram)
 {
     let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
@@ -285,18 +300,6 @@ function geneoExtractBoardFamilyGraph(personNodes, diagram)
 {
     const cards = (personNodes || []).filter(node => node && node.type === 'person');
     const selectedNodeIds = new Set(cards.map(node => node.id));
-    const personCardCounts = new Map();
-    const nodeByPersonId = new Map();
-    for (const node of cards)
-    {
-        if (!node.personId) continue;
-        personCardCounts.set(node.personId, (personCardCounts.get(node.personId) || 0) + 1);
-    }
-    for (const node of cards)
-    {
-        if (node.personId && personCardCounts.get(node.personId) === 1)
-            nodeByPersonId.set(node.personId, node.id);
-    }
 
     const familyById = new Map((diagram?.families || []).map(family => [family.id, family]));
     const unitMap = new Map();
@@ -327,7 +330,7 @@ function geneoExtractBoardFamilyGraph(personNodes, diagram)
             const family = connection.familyId ? familyById.get(connection.familyId) : null;
             const parents = sourceId
                 ? (selectedNodeIds.has(sourceId) ? [sourceId] : [])
-                : (family?.partnerIds || []).map(pid => nodeByPersonId.get(pid)).filter(Boolean);
+                : geneoFamilyPartnerNodes(family, diagram).map(node => node.id).filter(id => selectedNodeIds.has(id));
             if (!parents.length) continue;
             const unit = ensureUnit(connection.familyId || connection.id);
             parents.forEach(pid => unit.partnerNodeIds.add(pid));
@@ -404,6 +407,107 @@ function geneoExtractCanonicalFamilyUnits(treeIdByNodeId, projectId, families = 
         }
     }
     return units;
+}
+
+// A family that joins lines already joined another way (a reconnection more
+// than `maxCycle` steps long) or that would put partners on different
+// generations gets a linked duplicate card of one member, like the Tree's
+// repeated occurrences, so each line is drawn locally instead of across the
+// board. `createDuplicate(node)` makes the card. Returns the nodes and units
+// to lay out and the duplicates as { node, sourceId, unitId }.
+function geneoSplitFamilyOccurrences(nodes, units, createDuplicate, { maxCycle = 8 } = {})
+{
+    const nodeById = new Map(nodes.map(node => [node.id, node]));
+    const roleLists = ['childNodeIds', 'siblingNodeIds', 'partnerNodeIds'];
+    const working = units.map(unit => ({ ...unit, partnerNodeIds: [...unit.partnerNodeIds],
+        childNodeIds: [...unit.childNodeIds], siblingNodeIds: [...unit.siblingNodeIds] }))
+        .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    const duplicates = [];
+    const duplicate = (unit, list, nodeId) =>
+    {
+        const node = createDuplicate(nodeById.get(nodeId));
+        nodeById.set(node.id, node);
+        unit[list] = unit[list].map(id => id === nodeId ? node.id : id);
+        duplicates.push({ node, sourceId: nodeId, unitId: unit.id });
+        return node;
+    };
+
+    // Blood lines first, then siblings, then partners, so a partnership is
+    // what a reconnection cuts and each person's ancestry stays in one place.
+    const parent = new Map();
+    const find = key =>
+    {
+        while (parent.has(key) && parent.get(key) !== key) key = parent.get(key);
+        return key;
+    };
+    const forest = new Map();
+    const link = (a, b) =>
+    {
+        (forest.get(a) || forest.set(a, []).get(a)).push(b);
+        (forest.get(b) || forest.set(b, []).get(b)).push(a);
+    };
+    const distance = (from, to) =>
+    {
+        const seen = new Set([from]);
+        let frontier = [from];
+        for (let steps = 1; steps < maxCycle && frontier.length; steps++)
+        {
+            const next = [];
+            for (const key of frontier)
+                for (const other of forest.get(key) || [])
+                {
+                    if (other === to) return steps;
+                    if (!seen.has(other)) { seen.add(other); next.push(other); }
+                }
+            frontier = next;
+        }
+        return Infinity;
+    };
+    for (const list of roleLists)
+    {
+        for (const unit of working)
+        {
+            const unitKey = 'u:' + unit.id;
+            for (const nodeId of [...unit[list]])
+            {
+                const nodeKey = 'n:' + nodeId;
+                const a = find(nodeKey), b = find(unitKey);
+                if (a !== b)
+                {
+                    parent.set(a, b);
+                    link(nodeKey, unitKey);
+                }
+                else if (distance(nodeKey, unitKey) + 1 > maxCycle)
+                {
+                    const copyKey = 'n:' + duplicate(unit, list, nodeId).id;
+                    parent.set(copyKey, b);
+                    link(copyKey, unitKey);
+                }
+            }
+        }
+    }
+
+    // Partners on different generations: the partner whose generation the
+    // rest of the family does not share gets a card beside the other.
+    for (let pass = 0; pass < 4; pass++)
+    {
+        const layoutNodes = [...nodeById.values()];
+        const generations = geneoAssignComponentGenerations(layoutNodes, working);
+        let changed = false;
+        for (const unit of working)
+        {
+            const partners = unit.partnerNodeIds;
+            if (partners.length < 2 || new Set(partners.map(id => generations.get(id))).size < 2) continue;
+            const expected = unit.childNodeIds.length
+                ? Math.min(...unit.childNodeIds.map(id => generations.get(id))) - 1
+                : Math.max(...partners.map(id => generations.get(id)));
+            const moved = partners.filter(id => generations.get(id) !== expected).sort()[0] || partners[1];
+            duplicate(unit, 'partnerNodeIds', moved);
+            changed = true;
+        }
+        if (!changed) break;
+    }
+    return { nodes: [...nodeById.values()], units: working, duplicates };
 }
 
 function geneoAssignComponentGenerations(sortedNodes, sortedUnits)

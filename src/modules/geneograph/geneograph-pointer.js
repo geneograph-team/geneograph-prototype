@@ -490,9 +490,7 @@ function geneoReferenceMovesWithNodes(reference, movingNodeIds)
     if (reference?.nodeId) return movingNodeIds.has(reference.nodeId);
     if (!reference?.familyId) return false;
     const family = getGeneographFamily(reference.familyId);
-    const partnerNodeIds = (family?.partnerIds || []).map(personId =>
-        selectedGeneographDiagram().nodes.find(node => node.type === 'person' && node.personId === personId)?.id
-    ).filter(Boolean);
+    const partnerNodeIds = geneoFamilyPartnerNodes(family, selectedGeneographDiagram()).map(node => node.id);
     return partnerNodeIds.length > 0 && partnerNodeIds.every(nodeId => movingNodeIds.has(nodeId));
 }
 

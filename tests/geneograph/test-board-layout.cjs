@@ -1014,7 +1014,42 @@ async function testItemAddToCanvas()
     console.log('Photo, place and Archive image Add to canvas, repeat adds, placement and rollback passed.');
 }
 
+// Reconnections longer than a first-cousin marriage get a linked duplicate
+// card of the later partner; shorter ones and plain trees do not.
+function testFamilyOccurrenceSplit()
+{
+    const card = id => ({ id, type: 'person', personId: 'bp-' + id, width: 220, height: 100 });
+    const unit = (id, partners, children) => ({ id, partnerNodeIds: partners, childNodeIds: children, siblingNodeIds: [] });
+    const copy = source => ({ ...source, id: source.id + '-copy' });
+    // g1+g2 -> a, b; a+sa -> c; b+sb -> d; c+d marry (first cousins).
+    const cousins = ['g1', 'g2', 'a', 'sa', 'b', 'sb', 'c', 'd'].map(card);
+    const cousinUnits = [unit('G', ['g1', 'g2'], ['a', 'b']), unit('A', ['a', 'sa'], ['c']),
+        unit('B', ['b', 'sb'], ['d']), unit('M', ['c', 'd'], [])];
+    const kept = sharedCtx.geneoSplitFamilyOccurrences(cousins, cousinUnits, copy);
+    assert.equal(kept.duplicates.length, 0, 'A first-cousin marriage is drawn without duplicates');
+
+    // One generation further apart: second cousins marry.
+    const far = [...cousins, card('e'), card('se'), card('f'), card('sf')];
+    const farUnits = [...cousinUnits.slice(0, 3), unit('C', ['c', 'se'], ['e']), unit('D', ['d', 'sf'], ['f']),
+        unit('M', ['e', 'f'], [])];
+    const split = sharedCtx.geneoSplitFamilyOccurrences(far, farUnits, copy);
+    assert.equal(split.duplicates.length, 1, 'A second-cousin marriage gets one duplicate card');
+    const [duplicate] = split.duplicates;
+    assert.equal(duplicate.unitId, 'M');
+    assert.equal(duplicate.node.personId, 'bp-' + duplicate.sourceId, 'The duplicate stands for the same person');
+    const marriage = split.units.find(item => item.id === 'M');
+    assert.ok(marriage.partnerNodeIds.includes(duplicate.node.id) && !marriage.partnerNodeIds.includes(duplicate.sourceId),
+        'The marriage uses the duplicate card');
+    assert.ok(split.units.find(item => item.id === 'C' || item.id === 'D').childNodeIds.includes(duplicate.sourceId)
+        || split.units.some(item => item.childNodeIds.includes(duplicate.sourceId)), 'The original keeps its parents');
+    const generations = sharedCtx.geneoAssignComponentGenerations(split.nodes, split.units);
+    assert.equal(generations.get(marriage.partnerNodeIds[0]), generations.get(marriage.partnerNodeIds[1]),
+        'Partners share a generation');
+    console.log('Family occurrence split passed.');
+}
+
 Promise.resolve()
+    .then(testFamilyOccurrenceSplit)
     .then(testElkFamilyLayouts)
     .then(testGlobalBoundsAndGridAndEligibility)
     .then(testAddToCanvasAndOrganizeAndSyncEndToEnd)

@@ -1161,6 +1161,7 @@ function renderGeneographObject(node, { snapshot = false } = {})
     const boardPerson = node.type === 'person' ? getGeneographPerson(node.personId) : null;
     const treeMatch = boardPerson?.treePersonId ? getPerson(boardPerson.treePersonId) : null;
     const personLinked = Boolean(treeMatch && !treeMatch.deleted && treeMatch.projectId === currentProjectId());
+    const personCardCount = boardPerson ? geneoPersonOccurrenceCounts(selectedGeneographDiagram()).get(boardPerson.id) || 0 : 0;
     const highlight = geneoCanvasRuntime.objectHighlight || 'none';
     const highlighted = highlight === node.type
         || (node.type === 'person' && (highlight === 'linked' && personLinked
@@ -1329,7 +1330,7 @@ function renderGeneographObject(node, { snapshot = false } = {})
           tabindex="0"
           aria-label="${escapeHtml(
                 geneoNodeTitle(node)
-            )}${boardPerson && personSettings?.fields.linkIndicator ? `, ${geneoText(personLinked ? 'link.linked' : boardPerson.treePersonId ? 'link.needsAttention' : 'link.boardOnly')}` : ''}">
+            )}${boardPerson && personSettings?.fields.linkIndicator ? `, ${geneoText(personLinked ? 'link.linked' : boardPerson.treePersonId ? 'link.needsAttention' : 'link.boardOnly')}` : ''}${boardPerson && personCardCount > 1 ? `, ${geneoText('card.occurrences', { count: personCardCount })}` : ''}">
           <div
             class="geneo-node-content">
             ${renderGeneographNodeContent(

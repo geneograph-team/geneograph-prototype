@@ -14,7 +14,8 @@
     "editPersonDetails": "Edit person details",
     "maidenSurname": "Maiden surname: {{name}}",
     "changeAvatar": "Change avatar",
-    "addAvatar": "Add avatar"
+    "addAvatar": "Add avatar",
+    "occurrences": "cards on board: {{count}}"
   },
   "link": {
     "linked": "Linked to Family Tree",

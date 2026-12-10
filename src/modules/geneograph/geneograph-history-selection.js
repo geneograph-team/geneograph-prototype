@@ -279,14 +279,7 @@ function geneoConnectionReferenceNodes(reference)
     const family = getGeneographFamily(reference.familyId);
     if (!family) return [];
 
-    const partnerIds = new Set(
-        family.partnerIds || []
-    );
-
-    return diagram.nodes.filter(node =>
-        node.type === 'person'
-        && partnerIds.has(node.personId)
-    );
+    return geneoFamilyPartnerNodes(family, diagram);
 }
 
 function geneoConnectionReferenceEffectiveVisible(reference)

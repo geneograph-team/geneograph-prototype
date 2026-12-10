@@ -47,7 +47,7 @@ function geneoPolylineMidpoint(points)
 function geneoFamilyJunction(familyId)
 {
     const family = getGeneographFamily(familyId);
-    const nodes = (family?.partnerIds || []).map(personId => selectedGeneographDiagram().nodes.find(node => node.type === 'person' && node.personId === personId)).filter(Boolean);
+    const nodes = geneoFamilyPartnerNodes(family, selectedGeneographDiagram());
     if (!nodes.length) return { x: 0, y: 0 };
     if (nodes.length === 1) return geneoCanvasPointForNode(nodes[0], 'bottom');
     const partnerConnection = geneoPartnerConnectionForFamily(familyId);
