@@ -26,7 +26,7 @@ Derived journeys are cached per project read-model revision keyed by journey and
 
 ### Colours
 
-Journey lines and stored marker colours use the project's shared graph palette slots (the 16 Tree branch slots, theme-aware and project-editable), with readable ink and outline from the existing tonal helpers. New journeys take the next unused slot. No new UI palette values are introduced; Map Cyan and Heritage Green tokens cover default and selected pins.
+Journey lines and stored marker colours use the project's shared graph palette slots (the 16 Tree branch slots, theme-aware and project-editable), with readable ink and outline from the existing tonal helpers. New journeys take the next unused slot. No new UI palette values are introduced; Map Cyan and Heritage Green tokens cover default and selected pins. On the map, both themes draw a slot from its light tone (as is on the dark basemap, its deeper outline tone on the light basemap) with a contrasting casing underneath, because the palette's dark tones are card fills that disappear on a dark map. The colour swatch in the panel and modal is a short stroke of that line.
 
 Colour by Event type uses the slot order of the event types; a place with several matching types takes its most frequent visible type, ties in event-type order, and its tooltip lists the types. Colour by Country assigns slots in country order. A stored place colour wins over Colour by. The legend lists the active colours.
 
@@ -36,7 +36,7 @@ Each place has exactly one pin. When the place is on a visible journey, the pin 
 
 ### Modal
 
-The Routes toolbar button becomes Journeys and opens a shared modal: a journey list (colour, kind, show/hide, remove), Add person, Add group and Add generations actions, stop rules, and Save, Save as and Load for saved setups. The modal edits a draft copy; Show on map applies it, Cancel discards it, so the map never shows a half-edited setup.
+The Routes toolbar button becomes Journeys and opens a modal on the shared filter-modal frame (section titles, pills for event choices, shared selects and fields): a journey list (colour, kind, show/hide, remove), Add person, Add group and Add generations actions, stop rules, and Save, Save as and Load for saved setups. The modal edits a draft copy; Show on map applies it, Cancel discards it, so the map never shows a half-edited setup.
 
 ## Risks
 

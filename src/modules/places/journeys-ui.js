@@ -104,15 +104,15 @@ function renderPlacesJourneyStops(derived)
                     <small>${escapeHtml([stop.dateLabel, placeJourneyStopEventText(stop), marker].filter(Boolean).join(' · '))}</small></span>
             </button></li>`;
     }).join('');
-    const excluded = derived.excluded.length ? `<div class="places-journey-excluded">
-            <strong>${escapeHtml(placesText('route.excludedHeading', { count: derived.excludedCount }))}</strong>
-            <span>${escapeHtml(placesJourneyExcludedSummary(derived))}</span>
+    const excluded = derived.excluded.length ? `<details class="places-journey-excluded">
+            <summary>${icon.warning}<span><strong>${escapeHtml(placesText('route.excludedHeading', { count: derived.excludedCount }))}</strong>
+                <small>${escapeHtml(placesJourneyExcludedSummary(derived))}</small></span><span class="places-journey-chevron" aria-hidden="true">${icon.chevron}</span></summary>
             <ul>${derived.excluded.map((item, index) => `<li>
                 <span><span data-user-content>${escapeHtml(placesJourneyExcludedTitle(item))}</span>
                     <small>${escapeHtml(placesText(`journeys.reasons.${item.exclusionReason}`))}</small></span>
                 <button type="button" class="places-journey-fix" data-journey-fix="${escapeHtml(derived.journey.id)}" data-journey-fix-index="${index}">${escapeHtml(placesText('journeys.fix'))}</button>
             </li>`).join('')}</ul>
-        </div>` : '';
+        </details>` : '';
     return `${derived.stops.length ? `<ol class="places-journey-stops">${stops}</ol>`
         : `<p class="places-journey-empty">${escapeHtml(placesText('journeys.noStops'))}</p>`}${excluded}`;
 }
@@ -327,13 +327,13 @@ function openPlacesJourneysModal()
     const ui = { colorFor: '', adding: '', groupKind: 'surname', groupSurname: '', groupPersonId: '', path: [],
         saving: false, saveAsNew: false, saveName: '', confirmDelete: false, notice: '', rulesMode: '' };
 
-    openModal(`<div class="modal places-journeys-modal" role="dialog" aria-modal="true" aria-labelledby="placesJourneysTitle" data-places-journeys-modal>
+    openModal(`<div class="modal shared-filter-modal places-journeys-modal" role="dialog" aria-modal="true" aria-labelledby="placesJourneysTitle" data-places-journeys-modal>
         <div class="modal-header">
             <div><h2 id="placesJourneysTitle">${escapeHtml(placesText('journeys.title'))}</h2>
                 <p>${escapeHtml(placesText('journeys.description'))}</p></div>
             <button class="close-button" type="button" data-close aria-label="${escapeHtml(placesText('editor.close'))}">${icon.close}</button>
         </div>
-        <div class="modal-body places-journeys-body" data-journeys-body></div>
+        <div class="modal-body shared-filter-modal-body places-journeys-body" data-journeys-body></div>
         <div class="modal-footer">
             <button class="button secondary" type="button" data-close>${escapeHtml(placesText('directory.cancel'))}</button>
             <button class="button primary" type="button" data-journeys-apply>${escapeHtml(placesText('journeys.showOnMap'))}</button>
@@ -401,6 +401,19 @@ function openPlacesJourneysModal()
         {
             choosePerson(button, placesText('journeys.choosePersonSubtitle'), id => addedNotice(addPlaceLifeJourneys(draft.journeys, [id])));
             return;
+        }
+        else if (data.journeysRuleMode)
+        {
+            ui.rulesMode = data.journeysRuleMode;
+            if (ui.rulesMode === 'all') draft.stopRules.eventTypes = [];
+            if (ui.rulesMode === 'key') draft.stopRules.eventTypes = [...PLACE_JOURNEY_KEY_EVENT_TYPES];
+        }
+        else if (data.journeysEventType)
+        {
+            const types = new Set(draft.stopRules.eventTypes);
+            if (types.has(data.journeysEventType)) types.delete(data.journeysEventType);
+            else types.add(data.journeysEventType);
+            draft.stopRules.eventTypes = [...types];
         }
         else if (data.journeysAddMode)
         {
@@ -494,19 +507,6 @@ function openPlacesJourneysModal()
                     : placesText('journeys.notices.loaded', { name: loaded?.setup.name || '' }));
             }
         }
-        else if (target.matches('[name="placesJourneyRules"]'))
-        {
-            ui.rulesMode = target.value;
-            if (target.value === 'all') draft.stopRules.eventTypes = [];
-            if (target.value === 'key') draft.stopRules.eventTypes = [...PLACE_JOURNEY_KEY_EVENT_TYPES];
-        }
-        else if (target.matches('[data-journeys-event-type]'))
-        {
-            const types = new Set(draft.stopRules.eventTypes);
-            if (target.checked) types.add(target.value);
-            else types.delete(target.value);
-            draft.stopRules.eventTypes = [...types];
-        }
         else if (target.matches('[data-journeys-year]'))
         {
             draft.stopRules[target.dataset.journeysYear] = target.value;
@@ -553,6 +553,12 @@ function openPlacesJourneysModal()
     render();
 }
 
+// A shared select: the app's select shell with its chevron.
+function placesJourneysSelect(attributes, options)
+{
+    return `<span class="common-select-shell"><select class="common-select" ${attributes}>${options}</select><span class="common-select-chevron" aria-hidden="true">${icon.chevron}</span></span>`;
+}
+
 function renderPlacesJourneysModalBody(draft, ui, rulesMode, projectId)
 {
     const setups = placeSavedJourneySetups(projectId);
@@ -560,61 +566,65 @@ function renderPlacesJourneysModalBody(draft, ui, rulesMode, projectId)
     const derivedList = derivePlaceJourneys(draft.journeys, draft.stopRules, projectId);
     const visibleCount = draft.journeys.filter(journey => journey.visible).length;
     const types = placeFilterEventTypes();
+    const pill = (attribute, value, pressed, label) => `<button type="button" class="shared-filter-pill" ${attribute}="${escapeHtml(value)}" aria-pressed="${pressed}">${escapeHtml(label)}</button>`;
     const saveForm = ui.saving ? `<div class="places-journeys-save-form">
-            <label for="placesJourneysSaveName">${escapeHtml(placesText(ui.saveAsNew ? 'journeys.saveAsName' : 'journeys.saveName'))}</label>
-            <input id="placesJourneysSaveName" type="text" maxlength="120" data-journeys-save-name data-user-content
-                value="${escapeHtml(ui.saveName)}" autocomplete="off" autofocus>
-            <button type="button" class="button primary compact" data-journeys-save-confirm>${escapeHtml(placesText('journeys.save'))}</button>
-            <button type="button" class="button secondary compact" data-journeys-save-cancel>${escapeHtml(placesText('directory.cancel'))}</button>
-        </div>` : '';
-    return `<section class="places-journeys-saved" aria-labelledby="placesJourneysSavedTitle">
-            <h3 id="placesJourneysSavedTitle">${escapeHtml(placesText('journeys.savedTitle'))}</h3>
-            <div class="places-journeys-saved-row">
-                <select data-journeys-load aria-label="${escapeHtml(placesText('journeys.savedTitle'))}">
-                    <option value="">${escapeHtml(placesText('journeys.unsaved'))}</option>
-                    ${setups.map(item => `<option value="${escapeHtml(item.id)}" ${item.id === draft.setupId ? 'selected' : ''}>${escapeHtml(item.name)}</option>`).join('')}
-                </select>
-                <button type="button" class="button secondary compact" data-journeys-save-open ${draft.journeys.length ? '' : 'disabled'}>${escapeHtml(placesText(setup ? 'journeys.saveChanges' : 'journeys.save'))}</button>
-                ${setup ? `<button type="button" class="button secondary compact" data-journeys-save-as ${draft.journeys.length ? '' : 'disabled'}>${escapeHtml(placesText('journeys.saveAsNew'))}</button>
-                    <button type="button" class="button ${ui.confirmDelete ? 'danger' : 'ghost'} compact" data-journeys-delete>${escapeHtml(placesText(ui.confirmDelete ? 'journeys.confirmDelete' : 'journeys.delete'))}</button>` : ''}
+            <div class="field places-journeys-save-name">
+                <label for="placesJourneysSaveName">${escapeHtml(placesText(ui.saveAsNew ? 'journeys.saveAsName' : 'journeys.saveName'))}</label>
+                <input id="placesJourneysSaveName" type="text" maxlength="120" data-journeys-save-name data-user-content
+                    value="${escapeHtml(ui.saveName)}" autocomplete="off" autofocus>
             </div>
-            ${saveForm}
-        </section>
-        <section class="places-journeys-list-section" aria-labelledby="placesJourneysListTitle">
+            <button type="button" class="button primary" data-journeys-save-confirm>${escapeHtml(placesText('journeys.save'))}</button>
+            <button type="button" class="button secondary" data-journeys-save-cancel>${escapeHtml(placesText('directory.cancel'))}</button>
+        </div>` : '';
+    return `<div class="places-journeys-section">
             <div class="places-journeys-section-head">
-                <h3 id="placesJourneysListTitle">${escapeHtml(placesText('journeys.listTitle'))}
-                    <span>${escapeHtml(placesText('journeys.counts.shown', { count: visibleCount, total: draft.journeys.length }))}</span></h3>
+                <h3 class="shared-filter-section-title" id="placesJourneysListTitle">${escapeHtml(placesText('journeys.listTitle'))}</h3>
+                <span class="places-journeys-count">${escapeHtml(placesText('journeys.counts.shown', { count: visibleCount, total: draft.journeys.length }))}</span>
                 ${draft.journeys.length ? `<button type="button" class="places-journey-text-action" data-journeys-remove-all>${escapeHtml(placesText('journeys.removeAll'))}</button>` : ''}
             </div>
             ${visibleCount > PLACE_JOURNEY_VISIBLE_LIMIT ? `<p class="places-journeys-warning" role="note">${icon.warning}<span>${escapeHtml(placesText('journeys.manyVisible', { count: PLACE_JOURNEY_VISIBLE_LIMIT }))}</span></p>` : ''}
-            ${draft.journeys.length ? `<ul class="places-journeys-list">${derivedList.map(derived => renderPlacesJourneysModalRow(derived, ui)).join('')}</ul>`
+            ${draft.journeys.length ? `<ul class="places-journeys-list" aria-labelledby="placesJourneysListTitle">${derivedList.map(derived => renderPlacesJourneysModalRow(derived, ui)).join('')}</ul>`
                 : `<p class="places-journeys-empty">${escapeHtml(placesText('journeys.empty'))}</p>`}
             <div class="places-journeys-add" role="group" aria-label="${escapeHtml(placesText('journeys.addTitle'))}">
-                <button type="button" class="button secondary compact" data-journeys-add-person data-journeys-focus-fallback>${icon.plus}${escapeHtml(placesText('journeys.addPerson'))}</button>
-                <button type="button" class="button secondary compact" data-journeys-add-mode="group" aria-expanded="${ui.adding === 'group'}">${icon.peoplegroup}${escapeHtml(placesText('journeys.addGroup'))}</button>
-                <button type="button" class="button secondary compact" data-journeys-add-mode="generations" aria-expanded="${ui.adding === 'generations'}">${icon.tree}${escapeHtml(placesText('journeys.addGenerations'))}</button>
+                <button type="button" class="button secondary" data-journeys-add-person data-journeys-focus-fallback>${icon.plus}<span>${escapeHtml(placesText('journeys.addPerson'))}</span></button>
+                <button type="button" class="button secondary" data-journeys-add-mode="group" aria-expanded="${ui.adding === 'group'}">${icon.peoplegroup}<span>${escapeHtml(placesText('journeys.addGroup'))}</span></button>
+                <button type="button" class="button secondary" data-journeys-add-mode="generations" aria-expanded="${ui.adding === 'generations'}">${icon.tree}<span>${escapeHtml(placesText('journeys.addGenerations'))}</span></button>
             </div>
             ${ui.adding === 'group' ? renderPlacesJourneysGroupForm(ui, projectId) : ''}
             ${ui.adding === 'generations' ? renderPlacesJourneysGenerationsForm(ui, projectId) : ''}
             <p class="places-journeys-notice" role="status" aria-live="polite">${escapeHtml(ui.notice)}</p>
-        </section>
-        <section class="places-journeys-rules" aria-labelledby="placesJourneysRulesTitle">
-            <h3 id="placesJourneysRulesTitle">${escapeHtml(placesText('journeys.stopsTitle'))}</h3>
-            <p>${escapeHtml(placesText('journeys.stopsDescription'))}</p>
-            <fieldset class="places-journeys-rule-modes">
-                <legend>${escapeHtml(placesText('journeys.eventsLegend'))}</legend>
-                ${['all', 'key', 'chosen'].map(mode => `<label><input type="radio" name="placesJourneyRules" value="${mode}" ${rulesMode === mode ? 'checked' : ''}>
-                    ${escapeHtml(placesText(`journeys.ruleModes.${mode}`))}</label>`).join('')}
-            </fieldset>
-            ${rulesMode === 'chosen' ? `<fieldset class="places-journeys-types"><legend class="sr-only">${escapeHtml(placesText('journeys.eventsLegend'))}</legend>
-                ${types.map(([type, label]) => `<label><input type="checkbox" data-journeys-event-type value="${escapeHtml(type)}" ${draft.stopRules.eventTypes.includes(type) ? 'checked' : ''}>${escapeHtml(label)}</label>`).join('')}
-            </fieldset>` : ''}
-            <div class="places-journeys-years">
-                <label>${escapeHtml(placesText('journeys.yearFrom'))}<input type="text" inputmode="numeric" maxlength="4" data-journeys-year="yearFrom" value="${escapeHtml(draft.stopRules.yearFrom)}"></label>
-                <label>${escapeHtml(placesText('journeys.yearTo'))}<input type="text" inputmode="numeric" maxlength="4" data-journeys-year="yearTo" value="${escapeHtml(draft.stopRules.yearTo)}"></label>
+        </div>
+        <div class="places-journeys-section">
+            <h3 class="shared-filter-section-title">${escapeHtml(placesText('journeys.stopsTitle'))}</h3>
+            <p class="shared-filter-hint-text">${escapeHtml(placesText('journeys.stopsDescription'))}</p>
+            <div class="shared-filter-field">
+                <span class="shared-filter-field-label" id="placesJourneysEventsLabel">${escapeHtml(placesText('journeys.eventsLegend'))}</span>
+                <div class="shared-filter-pills" role="group" aria-labelledby="placesJourneysEventsLabel">
+                    ${['all', 'key', 'chosen'].map(mode => pill('data-journeys-rule-mode', mode, rulesMode === mode, placesText(`journeys.ruleModes.${mode}`))).join('')}
+                </div>
+                ${rulesMode === 'chosen' ? `<div class="shared-filter-pills places-journeys-types" role="group" aria-labelledby="placesJourneysEventsLabel">
+                    ${types.map(([type, label]) => pill('data-journeys-event-type', type, draft.stopRules.eventTypes.includes(type), label)).join('')}
+                </div>` : ''}
             </div>
-            <p class="places-journeys-hint">${escapeHtml(placesText('journeys.generationsRules'))}</p>
-        </section>`;
+            <div class="places-journeys-years">
+                <div class="field shared-filter-field"><label for="placesJourneysYearFrom">${escapeHtml(placesText('journeys.yearFrom'))}</label>
+                    <input id="placesJourneysYearFrom" type="text" inputmode="numeric" maxlength="4" placeholder="1700" data-journeys-year="yearFrom" value="${escapeHtml(draft.stopRules.yearFrom)}"></div>
+                <div class="field shared-filter-field"><label for="placesJourneysYearTo">${escapeHtml(placesText('journeys.yearTo'))}</label>
+                    <input id="placesJourneysYearTo" type="text" inputmode="numeric" maxlength="4" placeholder="2025" data-journeys-year="yearTo" value="${escapeHtml(draft.stopRules.yearTo)}"></div>
+            </div>
+            <p class="shared-filter-hint-text">${escapeHtml(placesText('journeys.generationsRules'))}</p>
+        </div>
+        <div class="places-journeys-section">
+            <h3 class="shared-filter-section-title" id="placesJourneysSavedTitle">${escapeHtml(placesText('journeys.savedTitle'))}</h3>
+            <div class="places-journeys-saved-row">
+                ${placesJourneysSelect(`data-journeys-load aria-labelledby="placesJourneysSavedTitle"`,
+                    `<option value="">${escapeHtml(placesText('journeys.unsaved'))}</option>${setups.map(item => `<option value="${escapeHtml(item.id)}" ${item.id === draft.setupId ? 'selected' : ''}>${escapeHtml(item.name)}</option>`).join('')}`)}
+                <button type="button" class="button secondary" data-journeys-save-open ${draft.journeys.length ? '' : 'disabled'}>${escapeHtml(placesText(setup ? 'journeys.saveChanges' : 'journeys.save'))}</button>
+                ${setup ? `<button type="button" class="button secondary" data-journeys-save-as ${draft.journeys.length ? '' : 'disabled'}>${escapeHtml(placesText('journeys.saveAsNew'))}</button>
+                    <button type="button" class="button ${ui.confirmDelete ? 'danger' : 'ghost'}" data-journeys-delete>${escapeHtml(placesText(ui.confirmDelete ? 'journeys.confirmDelete' : 'journeys.delete'))}</button>` : ''}
+            </div>
+            ${saveForm}
+        </div>`;
 }
 
 function renderPlacesJourneysModalRow(derived, ui)
@@ -649,15 +659,10 @@ function renderPlacesJourneysGroupForm(ui, projectId)
     const count = ready ? placeJourneyGroupPeople(ui.groupKind, value, projectId).length : 0;
     return `<div class="places-journeys-add-panel">
         <label>${escapeHtml(placesText('journeys.groupKind'))}
-            <select data-journeys-group-kind>
-                ${PLACE_JOURNEY_GROUPS.map(kind => `<option value="${kind}" ${ui.groupKind === kind ? 'selected' : ''}>${escapeHtml(placesText(`journeys.groups.${kind}`))}</option>`).join('')}
-            </select>
+            ${placesJourneysSelect('data-journeys-group-kind', PLACE_JOURNEY_GROUPS.map(kind => `<option value="${kind}" ${ui.groupKind === kind ? 'selected' : ''}>${escapeHtml(placesText(`journeys.groups.${kind}`))}</option>`).join(''))}
         </label>
         ${ui.groupKind === 'surname' ? `<label>${escapeHtml(placesText('journeys.surname'))}
-            <select data-journeys-group-surname>
-                <option value="">${escapeHtml(placesText('journeys.chooseSurname'))}</option>
-                ${surnames.map(item => `<option value="${escapeHtml(item.surname)}" ${item.surname === ui.groupSurname ? 'selected' : ''}>${escapeHtml(`${item.label} (${item.count})`)}</option>`).join('')}
-            </select></label>` : ''}
+            ${placesJourneysSelect('data-journeys-group-surname', `<option value="">${escapeHtml(placesText('journeys.chooseSurname'))}</option>${surnames.map(item => `<option value="${escapeHtml(item.surname)}" ${item.surname === ui.groupSurname ? 'selected' : ''}>${escapeHtml(`${item.label} (${item.count})`)}</option>`).join('')}`)}</label>` : ''}
         ${personBased ? `<div class="places-journeys-person-field"><span>${escapeHtml(placesText('journeys.person'))}</span>
             <button type="button" class="button secondary compact" data-journeys-group-person>${escapeHtml(person ? peopleDisplayPersonName(person) : placesText('journeys.choosePerson'))}</button></div>` : ''}
         ${ui.groupKind === 'filter' ? `<p class="places-journeys-hint">${escapeHtml(placesText('journeys.filterGroupHint'))}</p>` : ''}

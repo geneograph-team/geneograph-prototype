@@ -456,18 +456,26 @@ function placeJourneyPalette(projectId = currentProjectId())
     return treeColorSettings(projectId, treeProjectViewState(projectId)).palette;
 }
 
-// Line, badge and pin colours for a palette slot in one theme: the slot's
-// contrast-safe outline tone and readable ink from the shared tone recipe.
+// Line, badge and pin colours for a palette slot in one theme. The palette's
+// dark tones are made for card fills and vanish on a dark basemap, so on the
+// map both themes start from the slot's light tone: as is on the dark map, and
+// as its deeper outline tone on the light map. The slot keeps one hue in both.
 function placeJourneyTones(slot, theme, palette = placeJourneyPalette())
 {
-    const base = palette?.[theme]?.[slot] || TREE_PALETTE_DEFAULTS[theme][slot] || TREE_PALETTE_DEFAULTS[theme].neutral;
+    const base = palette?.light?.[slot] || TREE_PALETTE_DEFAULTS.light[slot] || TREE_PALETTE_DEFAULTS.light.neutral;
     const key = theme + base;
     if (!placeJourneyToneCache.has(key))
     {
-        const line = treePaletteTones(base, theme, slot).outline;
+        const line = theme === 'dark' ? base : treePaletteTones(base, 'light', slot).outline;
         placeJourneyToneCache.set(key, { base, line, ink: treePaletteLabelInk(line) });
     }
     return placeJourneyToneCache.get(key);
+}
+
+// The casing under journey lines and arrows: the opposite of the line's lightness.
+function placeJourneyCasing(theme)
+{
+    return theme === 'dark' ? '#0b1014' : '#ffffff';
 }
 
 function placeJourneyCurrentTheme()

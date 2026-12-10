@@ -680,13 +680,13 @@ function renderPlacesJourneyLayer()
     renderPlaceAreaOverlays(context.journeys);
     repaintPlacesMapMarkers(context);
     const theme = placeJourneyCurrentTheme();
-    const halo = getComputedStyle(document.documentElement).getPropertyValue('--gg-surface-bright').trim();
+    const casing = placeJourneyCasing(theme);
     const visible = context.journeys.derived.filter(derived => derived.stops.length >= 2);
     const features = visible.flatMap((derived, index) =>
     {
         const tones = placeJourneyTones(derived.journey.colorSlot, theme, context.palette);
         // Spread journeys that share a road so each line stays visible.
-        const offset = (index - (visible.length - 1) / 2) * 3;
+        const offset = (index - (visible.length - 1) / 2) * 4;
         return derivePlaceJourneySegments(derived).map(segment => ({
             coordinates: [segment.from.coordinates, segment.to.coordinates],
             color: tones.line,
@@ -695,7 +695,7 @@ function renderPlacesJourneyLayer()
             offset
         }));
     });
-    placesMapAdapter.setJourneyLines(map, features, halo);
+    placesMapAdapter.setJourneyLines(map, features, casing);
 }
 
 function updatePlacesJourneyControl()

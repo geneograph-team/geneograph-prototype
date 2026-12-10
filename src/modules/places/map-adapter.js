@@ -269,21 +269,21 @@ const placesMapAdapter = (function ()
     }
 
     const JOURNEY_SOURCE = 'places-journey-lines';
-    const JOURNEY_LAYERS = ['places-journey-gap', 'places-journey-line', 'places-journey-arrow'];
+    const JOURNEY_LAYERS = ['places-journey-casing', 'places-journey-gap', 'places-journey-line', 'places-journey-arrow'];
 
-    // features: [{ coordinates: [[lat, lng], [lat, lng]], color, ink, gap, offset }]
-    function setJourneyLines(map, features, outline)
+    // features: [{ coordinates: [[lat, lng], [lat, lng]], color, gap, offset }]; casing is drawn under every line.
+    function setJourneyLines(map, features, casing)
     {
         if (!map?.getStyle()) return;
         const data = {
             type: 'FeatureCollection',
             features: features.map(feature =>
             {
-                const arrow = 'places-journey-arrow-' + feature.color.slice(1) + '-' + outline.slice(1);
-                if (!map.hasImage(arrow)) map.addImage(arrow, journeyArrowImage(feature.color, outline), { pixelRatio: 2 });
+                const arrow = 'places-journey-arrow-' + feature.color.slice(1) + '-' + casing.slice(1);
+                if (!map.hasImage(arrow)) map.addImage(arrow, journeyArrowImage(feature.color, casing), { pixelRatio: 2 });
                 return {
                     type: 'Feature',
-                    properties: { color: feature.color, gap: feature.gap, offset: feature.offset, arrow },
+                    properties: { color: feature.color, casing, gap: feature.gap, offset: feature.offset, arrow },
                     geometry: { type: 'LineString', coordinates: feature.coordinates.map(toLngLat) }
                 };
             })
@@ -294,17 +294,21 @@ const placesMapAdapter = (function ()
             return;
         }
         map.addSource(JOURNEY_SOURCE, { type: 'geojson', data });
+        const layout = { 'line-cap': 'round', 'line-join': 'round' };
         map.addLayer({
-            id: 'places-journey-gap', type: 'line', source: JOURNEY_SOURCE, filter: ['==', ['get', 'gap'], true],
-            layout: { 'line-cap': 'round', 'line-join': 'round' },
-            paint: { 'line-color': ['get', 'color'], 'line-width': 2.5, 'line-opacity': 0.85,
-                'line-offset': ['get', 'offset'], 'line-dasharray': [1, 2] }
+            id: 'places-journey-casing', type: 'line', source: JOURNEY_SOURCE, layout,
+            paint: { 'line-color': ['get', 'casing'], 'line-width': ['case', ['==', ['get', 'gap'], true], 5, 8],
+                'line-opacity': ['case', ['==', ['get', 'gap'], true], 0.55, 0.85], 'line-offset': ['get', 'offset'] }
         });
         map.addLayer({
-            id: 'places-journey-line', type: 'line', source: JOURNEY_SOURCE, filter: ['!=', ['get', 'gap'], true],
-            layout: { 'line-cap': 'round', 'line-join': 'round' },
-            paint: { 'line-color': ['get', 'color'], 'line-width': 3.5, 'line-opacity': 0.92,
-                'line-offset': ['get', 'offset'] }
+            id: 'places-journey-gap', type: 'line', source: JOURNEY_SOURCE, filter: ['==', ['get', 'gap'], true],
+            layout: { 'line-join': 'round' },
+            paint: { 'line-color': ['get', 'color'], 'line-width': 3, 'line-offset': ['get', 'offset'],
+                'line-dasharray': [1.5, 1.5] }
+        });
+        map.addLayer({
+            id: 'places-journey-line', type: 'line', source: JOURNEY_SOURCE, filter: ['!=', ['get', 'gap'], true], layout,
+            paint: { 'line-color': ['get', 'color'], 'line-width': 4.5, 'line-offset': ['get', 'offset'] }
         });
         map.addLayer({
             id: 'places-journey-arrow', type: 'symbol', source: JOURNEY_SOURCE,
