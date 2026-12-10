@@ -29,7 +29,7 @@
 - [x] 4.1 The sticky shows only the note body; the note title is the object name; the checklist line is removed
 - [x] 4.2 The sticky editor changes the note body and renaming changes the note title, each one board Undo step that skips a note changed in Notes since
 - [x] 4.3 Board-only copies, export and deletion name the sticky after the note; validation rejects a name on a linked sticky
-- [x] 4.4 Note link inspector section and place link row styled like the Family Tree link
+- [x] 4.4 Note link inspector section, place link row and image details styled like the Family Tree link
 - [x] 4.5 Strings and tests for the body, renaming, Undo, Redo and skipped steps
 
 ## 5. Verification

@@ -912,13 +912,9 @@
     height: 28px;
 }
 
-.geneo-image-source-preview.geneo-image-missing-placeholder svg {
-    width: 22px;
-    height: 22px;
-}
-
-.geneo-image-source-preview.geneo-image-missing-placeholder small {
-    font-size: 10px;
+.geneo-image-source-preview .geneo-image-missing-placeholder svg {
+    width: 20px;
+    height: 20px;
 }
 
 .geneo-image-layer-label {

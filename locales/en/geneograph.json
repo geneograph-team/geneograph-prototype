@@ -312,7 +312,6 @@
     "dragASelectedObjectOrConnector": "Drag a selected object or connector to move the selection.",
     "imageDetails": "Image details",
     "replaceImage": "Replace image",
-    "replace": "Replace",
     "openInAlbums": "Open in Albums",
     "openInArchive": "Open in Archive",
     "fitToImage": "Fit to image",
@@ -443,7 +442,8 @@
     "projectNote": "Project note",
     "archivedProjectNote": "Archived project note",
     "saveAsNoteHint": "Save as note to keep this text in Notes",
-    "placeActions": "Place actions"
+    "placeActions": "Place actions",
+    "imageActions": "Image actions"
   },
   "pickers": {
     "projectPlace": "Project place",

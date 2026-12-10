@@ -85,7 +85,8 @@
     "projectNote": "Нотатка проєкту",
     "archivedProjectNote": "Архівна нотатка проєкту",
     "saveAsNoteHint": "Збережіть як нотатку, щоб текст був у «Нотатках»",
-    "placeActions": "Дії з місцем"
+    "placeActions": "Дії з місцем",
+    "imageActions": "Дії із зображенням"
   },
   "image": {
     "archiveImage": "Зображення з архіву"

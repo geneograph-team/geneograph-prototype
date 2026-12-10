@@ -314,7 +314,6 @@
     "dragASelectedObjectOrConnector": "Перетащите выбранный объект или соединитель, чтобы переместить всё выделение.",
     "imageDetails": "Сведения об изображении",
     "replaceImage": "Заменить изображение",
-    "replace": "Заменить",
     "openInAlbums": "Открыть в разделе «Альбомы»",
     "openInArchive": "Открыть в разделе «Архив»",
     "fitToImage": "Подогнать под изображение",
@@ -447,7 +446,8 @@
     "projectNote": "Заметка проекта",
     "archivedProjectNote": "Архивная заметка проекта",
     "saveAsNoteHint": "Сохраните как заметку, чтобы текст был в «Заметках»",
-    "placeActions": "Действия с местом"
+    "placeActions": "Действия с местом",
+    "imageActions": "Действия с изображением"
   },
   "pickers": {
     "projectPlace": "Место проекта",

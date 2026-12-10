@@ -1807,67 +1807,35 @@ function renderGeneographImageSourceSection(node)
         .filter(Boolean)
         .join(' · ');
 
+    const replace = { data: 'data-geneo-replace-image', label: geneoText('inspector.replaceImage'), icon: icon.edit };
+    const content = source.available
+        ? renderGeneographRecordLinkRow({
+            leadingHtml: `<span class="geneo-image-source-preview" aria-hidden="true">${renderPhotoThumbnail(source.photo, { label: source.displayName })}<span class="geneo-image-missing-placeholder geneo-image-load-fallback">${icon.image}</span></span>`,
+            title: source.displayName,
+            meta: [source.filename !== source.displayName ? source.filename : '', metadata, source.sourceLabel],
+            label: geneoText('inspector.imageActions'),
+            actions: [
+                replace,
+                ...(source.ref?.scope === 'project' ? [{ data: `data-geneo-open-project-photo="${escapeHtml(source.ref.id)}"`, label: geneoText('inspector.openInAlbums'), icon: icon.openlink }] : []),
+                ...(source.ref?.scope === 'archive' ? [{ data: `data-geneo-open-archive-image="${escapeHtml(source.ref.id)}"`, label: geneoText('inspector.openInArchive'), icon: icon.openlink }] : [])
+            ]
+        })
+        : renderGeneographRecordLinkRow({
+            iconHtml: icon.image,
+            warning: true,
+            title: geneoText('scene.imageUnavailable'),
+            meta: geneoText(source.ref?.scope === 'board' ? 'inspector.boardUploadMissing'
+                : source.ref?.scope === 'project' ? 'inspector.projectPhotoMissing'
+                    : source.ref?.scope === 'archive' ? 'inspector.archiveImageMissing' : 'inspector.noImageSelected'),
+            label: geneoText('inspector.imageActions'),
+            actions: [replace]
+        });
+
     return renderGeneographInspectorSection({
         context: 'image',
         id: 'imageSource',
         title: geneoText('inspector.imageDetails'),
-        actionHtml: `<button class="geneo-section-edit" type="button" data-geneo-replace-image aria-label="${escapeHtml(geneoText('inspector.replaceImage'))}" title="${escapeHtml(geneoText('inspector.replaceImage'))}">${icon.edit}<span>${escapeHtml(geneoText('inspector.replace'))}</span></button>`,
-        inlineAction: true,
-        content: `
-            ${
-                source.available
-                    ? `
-                  <div class="geneo-image-source-card">
-                    <div class="geneo-image-source-preview">
-                      ${renderPhotoThumbnail(source.photo, {
-                            label: source.displayName
-                        })}
-                      <span class="geneo-image-missing-placeholder geneo-image-load-fallback">${icon.image}<small>${escapeHtml(geneoText('scene.imageUnavailable'))}</small></span>
-                    </div>
-
-                    <div class="geneo-image-source-copy">
-                      <strong title="${escapeHtml(source.displayName)}">
-                        ${escapeHtml(source.displayName)}
-                      </strong>
-
-                      ${
-                            source.filename
-                          && source.filename !== source.displayName
-                                ? `
-                              <span title="${escapeHtml(source.filename)}">
-                                ${escapeHtml(source.filename)}
-                              </span>
-                            `
-                                : ''
-                        }
-
-                      ${
-                            metadata
-                                ? `<span>${escapeHtml(metadata)}</span>`
-                                : ''
-                        }
-                      <div class="geneo-image-source-origin">
-                        <span>${escapeHtml(source.sourceLabel)}</span>
-                        ${source.ref?.scope === 'project' ? `<button class="geneo-image-source-link" type="button" data-geneo-open-project-photo="${escapeHtml(source.ref.id)}">${escapeHtml(geneoText('inspector.openInAlbums'))}</button>` : ''}
-                        ${source.ref?.scope === 'archive' ? `<button class="geneo-image-source-link" type="button" data-geneo-open-archive-image="${escapeHtml(source.ref.id)}">${escapeHtml(geneoText('inspector.openInArchive'))}</button>` : ''}
-                      </div>
-                    </div>
-                  </div>
-                `
-                    : `
-                  <div class="geneo-image-source-card geneo-image-source-card-missing" role="status">
-                    <div class="geneo-image-source-preview geneo-image-missing-placeholder">
-                      ${icon.image}
-                      <small>${escapeHtml(geneoText('scene.imageUnavailable'))}</small>
-                    </div>
-                    <div class="geneo-image-source-copy">
-                      <strong>${escapeHtml(geneoText('scene.imageUnavailable'))}</strong>
-                      <span>${escapeHtml(source.ref?.scope === 'board' ? geneoText('inspector.boardUploadMissing') : source.ref?.scope === 'project' ? geneoText('inspector.projectPhotoMissing') : source.ref?.scope === 'archive' ? geneoText('inspector.archiveImageMissing') : geneoText('inspector.noImageSelected'))}</span>
-                    </div>
-                  </div>
-                `
-            }
-        `
+        content
     });
 }
 
@@ -2048,16 +2016,18 @@ function renderGeneographStrokeFields({ scope, appearance })
 }
 
 // A linked or board-only record in the inspector, styled like the Family Tree
-// link: an icon, the record name and kind, and icon actions (places and notes).
-function renderGeneographRecordLinkRow({ iconHtml, title, meta, label, actions })
+// link: an icon or thumbnail, the record name and details, and icon actions
+// (images, places and notes).
+function renderGeneographRecordLinkRow({ iconHtml = '', leadingHtml = '', title, meta, label, actions, warning = false })
 {
+    const lines = (Array.isArray(meta) ? meta : [meta]).filter(Boolean);
     return `
-        <div class="relation-row geneo-tree-link-row">
+        <div class="relation-row geneo-tree-link-row ${warning ? 'is-warning' : ''}">
           <div class="relation-row-main geneo-tree-link-person-main">
-            <span class="geneo-record-link-icon" aria-hidden="true">${iconHtml}</span>
+            ${leadingHtml || `<span class="${warning ? 'geneo-tree-link-warning-icon' : 'geneo-record-link-icon'}" aria-hidden="true">${iconHtml}</span>`}
             <span class="relation-row-copy">
               <strong title="${escapeHtml(title)}" data-user-content>${escapeHtml(title)}</strong>
-              <span title="${escapeHtml(meta)}">${escapeHtml(meta)}</span>
+              ${lines.map(line => `<span title="${escapeHtml(line)}">${escapeHtml(line)}</span>`).join('')}
             </span>
           </div>
           <div class="relation-actions" aria-label="${escapeHtml(label)}">
