@@ -755,6 +755,26 @@ async function testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity()
         finally { Object.assign(diagram, saved); }
     }
 
+    // One parent's families with different absent partners drop from the same
+    // port, so their rails share one line instead of stepping apart.
+    {
+        const saved = { nodes: diagram.nodes, connections: diagram.connections, families: diagram.families };
+        const card = (id, x, y) => ({ id, type: 'person', x, y, width: 100, height: 100 });
+        const nodes = [card('half-p', 100, 0), card('half-a', -200, 400), card('half-b', 400, 400)];
+        const child = (id, familyId, target) => ({ id, kind: 'family-child', familyId,
+            source: { nodeId: 'half-p', port: 'bottom' }, target: { nodeId: target, port: 'top' },
+            route: { mode: 'auto', waypoints: [] } });
+        const connections = [child('half-ac', 'fam-ha', 'half-a'), child('half-bc', 'fam-hb', 'half-b')];
+        Object.assign(diagram, { nodes, connections, families: [] });
+        try
+        {
+            const routes = ctx.geneoFamilyChildBusGroups(diagram);
+            assert.equal(routes.laneByConnection.get('half-ac'), routes.laneByConnection.get('half-bc'),
+                'Rails dropping from one parent port share a lane');
+        }
+        finally { Object.assign(diagram, saved); }
+    }
+
     // 3. Port normalization & Organize / Grid world-limit rejection without history/coordinate mutation.
     const flippedConn = { id: 'cf', kind: 'family-partner', familyId: 'fam1',
         source: { nodeId: 'pL', port: 'left' }, target: { nodeId: 'pR', port: 'right' }, route: { mode: 'auto', waypoints: [] } };

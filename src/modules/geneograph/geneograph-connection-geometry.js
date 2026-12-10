@@ -279,7 +279,7 @@ function geneoFamilyChildBusGroups(diagram = selectedGeneographDiagram())
         };
         buses.push(bus);
         bus.connectionIds.forEach(id => byConnection.set(id, bus));
-        claims.push({ owner: bus, key: bus.connectionIds[0], familyId: group[0].familyId, y: railY,
+        claims.push({ owner: bus, key: bus.connectionIds[0], familyId: group[0].familyId, sourceKey: geneoRailSourceKey(group[0].source), y: railY,
             lower: lowerBound, upper: upperBound, minX, maxX, fixed: Number.isFinite(savedRailY),
             clear: busClear });
     }
@@ -333,6 +333,7 @@ function geneoSingleChildRailClaim(connection, diagram)
         owner: connection,
         key: connection.id,
         familyId: connection.familyId,
+        sourceKey: geneoRailSourceKey(connection.source),
         y: Math.round((start.y + end.y) / 2),
         lower,
         upper,
@@ -348,15 +349,25 @@ function geneoSingleChildRailClaim(connection, diagram)
     };
 }
 
+// The card port or couple a rail's line drops from.
+function geneoRailSourceKey(source)
+{
+    return source?.nodeId ? 'node|' + source.nodeId + '|' + (source.port || '')
+        : source?.familyId ? 'family|' + source.familyId : '';
+}
+
 // Rails of different families never share a height where they overlap
 // horizontally: the first rail keeps its place and a later one moves to the
 // nearest free, clear lane between its parents and children. Authored rails
-// stay where they are. Rails of the same family may share one line.
+// stay where they are. Rails of the same family may share one line, and so
+// may rails dropping from the same card port, such as a parent's families
+// with different absent partners: they read as one line from that parent.
 function geneoAssignFamilyRailLanes(claims, snap)
 {
     const step = GENEO_GRID_SIZE;
     const occupied = [];
     const conflicts = (claim, y) => occupied.some(other => other.familyId !== claim.familyId
+        && !(claim.sourceKey && claim.sourceKey === other.sourceKey)
         && Math.abs(other.y - y) < step
         && claim.minX < other.maxX + step && claim.maxX > other.minX - step);
     const ordered = [...claims].sort((a, b) => Number(b.fixed) - Number(a.fixed)
