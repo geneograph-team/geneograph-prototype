@@ -889,6 +889,18 @@
       "placementFailed": "Could not place selected photos on the board. Try again.",
       "added_one": "{{count}} photo added to board.",
       "added_other": "{{count}} photos added to board."
+    },
+    "place": {
+      "descriptionOne": "Add {{name}} to a Geneograph board.",
+      "descriptionMany_one": "Add {{count}} selected place to a Geneograph board.",
+      "descriptionMany_other": "Add {{count}} selected places to a Geneograph board.",
+      "toAdd_one": "{{count}} place to add",
+      "toAdd_other": "{{count}} places to add",
+      "allOnThisBoard": "All selected places are on this board",
+      "unavailable": "The selected places are no longer available.",
+      "placementFailed": "Could not place selected places on the board. Try again.",
+      "added_one": "{{count}} place added to board.",
+      "added_other": "{{count}} places added to board."
     }
   },
   "review": {

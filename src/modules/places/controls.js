@@ -227,6 +227,7 @@ function openPlaceActionsMenu(
 
     menu.innerHTML = `<button type="button" data-action="map">${escapeHtml(placesText('menu.showOnMap'))}</button>
         <button type="button" data-action="edit">${escapeHtml(placesText('menu.edit'))}</button>
+        <button type="button" data-action="canvas">${escapeHtml(placesText('menu.addToCanvas'))}</button>
         ${hasCoordinates ? `<button type="button" data-action="copy-coordinates">${escapeHtml(placesText('menu.copyCoordinates'))}</button>` : ''}
         <button class="danger" type="button" data-action="delete">${escapeHtml(placesText('menu.delete'))}</button>`;
 
@@ -269,6 +270,13 @@ function openPlaceActionsMenu(
                     place.id
                 );
 
+                return;
+            }
+
+            if (action === 'canvas')
+            {
+                closeMenu();
+                openGeneographBoardChooser(geneoPlaceTransferItems([place.id]));
                 return;
             }
 

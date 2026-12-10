@@ -332,6 +332,7 @@
   "menu": {
     "showOnMap": "Show on map",
     "edit": "Edit place",
+    "addToCanvas": "Add to canvas",
     "copyCoordinates": "Copy coordinates",
     "delete": "Delete place"
   },

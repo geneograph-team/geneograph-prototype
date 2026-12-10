@@ -17,6 +17,24 @@
       "added_few": "{{count}} фотографії додано на полотно.",
       "added_many": "{{count}} фотографій додано на полотно.",
       "added_other": "{{count}} фотографії додано на полотно."
+    },
+    "place": {
+      "descriptionOne": "Додати «{{name}}» на полотно Генеографа.",
+      "descriptionMany_one": "Додати вибрані місця ({{count}}) на полотно Генеографа.",
+      "descriptionMany_few": "Додати вибрані місця ({{count}}) на полотно Генеографа.",
+      "descriptionMany_many": "Додати вибрані місця ({{count}}) на полотно Генеографа.",
+      "descriptionMany_other": "Додати вибрані місця ({{count}}) на полотно Генеографа.",
+      "toAdd_one": "Додати: {{count}}",
+      "toAdd_few": "Додати: {{count}}",
+      "toAdd_many": "Додати: {{count}}",
+      "toAdd_other": "Додати: {{count}}",
+      "allOnThisBoard": "Усі вибрані місця вже на цьому полотні",
+      "unavailable": "Вибрані місця більше недоступні.",
+      "placementFailed": "Не вдалося розмістити вибрані місця на полотні. Спробуйте ще раз.",
+      "added_one": "{{count}} місце додано на полотно.",
+      "added_few": "{{count}} місця додано на полотно.",
+      "added_many": "{{count}} місць додано на полотно.",
+      "added_other": "{{count}} місця додано на полотно."
     }
   },
   "inspector": {

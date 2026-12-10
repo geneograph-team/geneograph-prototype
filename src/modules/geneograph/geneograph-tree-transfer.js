@@ -46,55 +46,44 @@ function geneoPeopleTransferItems(personIds)
     };
 }
 
-function geneoPhotoTransferItems(photoIds)
+// Items that become one node each, referencing the project record: `find`
+// returns the record only while it can be added, `matches` recognises a node
+// that already references it and `createNode` builds the node at 0,0.
+function geneoReferenceTransferItems(kind, sourceIds, { find, matches, name, createNode })
 {
     const projectId = currentProjectId();
-    const photoFor = id =>
-    {
-        const photo = getPhoto(id, { projectId });
-        return photo && !photo.deletedAt && photo.projectId === projectId ? photo : null;
-    };
-    const available = id => Boolean(photoFor(id));
-    const boardNode = (diagram, id) => (diagram?.nodes || []).find(node =>
-        node.type === 'image' && node.imageRef?.scope === 'project' && node.imageRef.id === id) || null;
+    const available = id => Boolean(find(id, projectId));
+    const boardNode = (diagram, id) => (diagram?.nodes || []).find(node => matches(node, id)) || null;
+    const key = suffix => `transfer.${kind}.${suffix}`;
     return {
-        kind: 'photo',
+        kind,
         projectId,
-        ids: [...new Set(photoIds || [])].filter(available),
+        ids: [...new Set(sourceIds || [])].filter(available),
         available,
         description: ids => ids.length === 1
-            ? geneoText('transfer.photo.descriptionOne', { name: photoDisplayTitle(photoFor(ids[0])) || i18nT('albums:photo.untitled') })
-            : geneoText('transfer.photo.descriptionMany', { count: ids.length }),
+            ? geneoText(key('descriptionOne'), { name: name(find(ids[0], projectId)) })
+            : geneoText(key('descriptionMany'), { count: ids.length }),
         textKeys: {
-            toAdd: 'transfer.photo.toAdd',
-            allOnThisBoard: 'transfer.photo.allOnThisBoard',
-            unavailable: 'transfer.photo.unavailable',
-            placementFailed: 'transfer.photo.placementFailed',
-            added: 'transfer.photo.added'
+            toAdd: key('toAdd'),
+            allOnThisBoard: key('allOnThisBoard'),
+            unavailable: key('unavailable'),
+            placementFailed: key('placementFailed'),
+            added: key('added')
         },
         onBoard: (board, id) => Boolean(boardNode(board.diagram, id)),
         boardNode,
         prepare: ({ diagram, ids }) =>
         {
-            const defaults = geneoNodeDefaults('image');
-            const nodes = ids.map(id =>
-            {
-                const size = geneoImageNodeSize(photoFor(id));
-                return {
-                    id: createRuntimeId('geneo-node'),
-                    type: 'image',
-                    imageRef: { scope: 'project', id },
-                    x: 0,
-                    y: 0,
-                    width: size.width,
-                    height: size.height,
-                    parentPanelId: null,
-                    order: 0,
-                    visible: true,
-                    locked: false,
-                    appearance: { ...defaults.appearance }
-                };
-            });
+            const nodes = ids.map(id => ({
+                id: createRuntimeId('geneo-node'),
+                ...createNode(find(id, projectId)),
+                x: 0,
+                y: 0,
+                parentPanelId: null,
+                order: 0,
+                visible: true,
+                locked: false
+            }));
             return {
                 nodes,
                 ...geneoTransferGridLayout(nodes, { snapToGrid: diagram.canvas.snapToGrid }),
@@ -102,6 +91,58 @@ function geneoPhotoTransferItems(photoIds)
             };
         }
     };
+}
+
+function geneoImageTransferNode(scope, record)
+{
+    const size = geneoImageNodeSize(record);
+    return {
+        type: 'image',
+        imageRef: { scope, id: record.id },
+        width: size.width,
+        height: size.height,
+        appearance: { ...geneoNodeDefaults('image').appearance }
+    };
+}
+
+function geneoPhotoTransferItems(photoIds)
+{
+    return geneoReferenceTransferItems('photo', photoIds, {
+        find: (id, projectId) =>
+        {
+            const photo = getPhoto(id, { projectId });
+            return photo && !photo.deletedAt && photo.projectId === projectId ? photo : null;
+        },
+        matches: (node, id) => node.type === 'image' && node.imageRef?.scope === 'project' && node.imageRef.id === id,
+        name: photo => photoDisplayTitle(photo) || i18nT('albums:photo.untitled'),
+        createNode: photo => geneoImageTransferNode('project', photo)
+    });
+}
+
+function geneoPlaceTransferItems(placeIds)
+{
+    const placeName = place => String(placePrimaryName(place) || place.name || '').trim();
+    return geneoReferenceTransferItems('place', placeIds, {
+        find: (id, projectId) =>
+        {
+            const place = getPlace(id);
+            return place && place.projectId === projectId ? place : null;
+        },
+        matches: (node, id) => node.type === 'place' && node.placeRef?.scope === 'project' && node.placeRef.id === id,
+        name: placeName,
+        createNode: place =>
+        {
+            const defaults = geneoNodeDefaults('place');
+            return {
+                type: 'place',
+                placeRef: { scope: 'project', id: place.id, fallbackName: placeName(place).slice(0, 160) },
+                placeSizeMode: 'auto',
+                width: defaults.width,
+                height: defaults.height,
+                appearance: structuredClone(defaults.appearance)
+            };
+        }
+    });
 }
 
 // Appends nodes above existing ones in stacking order.
