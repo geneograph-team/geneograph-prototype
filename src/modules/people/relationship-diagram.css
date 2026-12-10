@@ -425,9 +425,7 @@
 
 /* Sized to the diagram, up to the screen. */
 .relationship-diagram-modal {
-    width: fit-content;
-    min-width: min(640px, 100%);
-    max-width: min(1200px, 100%);
+    width: min(1040px, 100%);
     max-height: min(90vh, 960px);
     display: flex;
     flex-direction: column;
@@ -436,18 +434,16 @@
 
 .relationship-modal-header {
     flex: none;
-    align-items: flex-start;
-    gap: var(--space-3);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
     padding: var(--space-4) var(--space-6);
 }
 
-.relationship-modal-heading {
-    min-width: 0;
-    flex: 1;
-}
-
 .relationship-diagram-modal .relationship-modal-title {
-    margin: 0 0 var(--space-3);
+    grid-column: 1 / 3;
+    margin: 0;
     color: var(--text-tertiary);
     font-size: 12px;
     font-weight: 700;
@@ -455,14 +451,30 @@
     text-transform: uppercase;
 }
 
+.relationship-modal-header > .close-button {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    align-self: start;
+}
+
 .relationship-modal-people {
+    min-width: 0;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: var(--space-3) var(--space-4);
 }
 
+/* Beside the people, centered on them; its text wraps only when the header is narrow. */
+.relationship-open-view {
+    max-width: 240px;
+    white-space: normal;
+    text-align: left;
+    line-height: 1.25;
+}
+
 .relationship-open-view svg {
+    flex: none;
     width: 18px;
     height: 18px;
 }
@@ -505,30 +517,43 @@
     background: var(--surface-app);
 }
 
-.relationship-view-bar,
 .relationship-view-result {
     padding-inline: var(--space-6);
 }
 
-/* The two people and the line switcher, centered as one block. */
-.relationship-view-bar {
+/* Title, people, relationship and line switcher in one row that wraps when it must. */
+.relationship-view-head {
     display: flex;
     align-items: center;
-    justify-content: center;
     flex-wrap: wrap;
     gap: var(--space-3) var(--space-4);
+    padding: var(--space-4) var(--space-6) 0;
+}
+
+.relationship-view-title {
+    margin: 0;
+}
+
+/* The page names its purpose to screen readers; the pickers show it on screen. */
+.relationship-view-subtitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .relationship-view-pair {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     min-width: 0;
 }
 
 .relationship-view-slot {
-    width: 300px;
-    min-width: 0;
+    flex: 0 1 232px;
+    min-width: 180px;
 }
 
 .relationship-person-tile {
@@ -547,6 +572,9 @@
 }
 
 .relationship-person-tile-copy small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--text-tertiary);
     font-size: 11px;
     font-weight: 600;
@@ -606,8 +634,8 @@
 
 .relationship-view-label {
     margin: 0;
-    font-size: 20px;
-    text-align: center;
+    font-size: 18px;
+    font-weight: 700;
 }
 
 .relationship-view-result .relationship-diagram {
@@ -646,7 +674,7 @@
     }
 
     .relationship-view-slot {
-        width: auto;
+        flex-basis: auto;
     }
 
     .relationship-view-pair .relationship-swap {
@@ -655,11 +683,25 @@
     }
 
     .relationship-modal-header {
-        flex-wrap: wrap;
+        grid-template-columns: minmax(0, 1fr) auto;
         padding-inline: var(--space-4);
     }
 
-    .relationship-diagram-modal {
-        min-width: 0;
+    .relationship-diagram-modal .relationship-modal-title {
+        grid-column: 1;
+    }
+
+    .relationship-modal-header > .close-button {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .relationship-modal-people,
+    .relationship-open-view {
+        grid-column: 1 / -1;
+    }
+
+    .relationship-open-view {
+        justify-self: start;
     }
 }

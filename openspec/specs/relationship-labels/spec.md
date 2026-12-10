@@ -119,7 +119,7 @@ When two people are related more than once, every line SHALL be offered, at most
 
 ### Requirement: Relationships view
 
-People SHALL offer a Relationships view under Review center that compares any two people in the project. Chosen people SHALL show as tiles, centered with a swap and any line switcher; removing a person SHALL turn the tile into a person search. The first starts as the default person. The relationship label and the diagram SHALL fill the rest of the page. It SHALL explain when a person is missing, both are the same, or they are not connected.
+People SHALL offer a Relationships view under Review center that compares any two people in the project. The title, the two people as tiles with a swap, the relationship label and any line switcher SHALL share one top row that wraps only when needed; removing a person SHALL turn the tile into a person search. The first starts as the default person. The diagram SHALL fill the rest of the page. It SHALL explain when a person is missing, both are the same, or they are not connected.
 
 #### Scenario: Pick two people
 - **WHEN** the user picks a second person in Relationships

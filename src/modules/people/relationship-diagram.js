@@ -275,7 +275,6 @@ function openRelationshipDiagramModal(fromId, toId, { line = 0, focus = '' } = {
     const label = closest ? formatKinshipLabel(closest) : relationshipDiagramText('notRelatedShort');
     openModal(`<div class="modal relationship-diagram-modal" role="dialog" aria-modal="true" aria-labelledby="relationshipDiagramTitle">
         <div class="modal-header relationship-modal-header">
-          <div class="relationship-modal-heading">
             <h2 id="relationshipDiagramTitle" class="relationship-modal-title">${escapeHtml(relationshipDiagramText('title'))}</h2>
             <div class="relationship-modal-people">
               ${renderRelationshipDiagramIdentity(from, fromIsDefault ? peopleText('relationships.kinship.defaultPerson') : '', fromIsDefault)}
@@ -283,10 +282,9 @@ function openRelationshipDiagramModal(fromId, toId, { line = 0, focus = '' } = {
               ${renderRelationshipDiagramIdentity(to, label, false)}
               ${renderRelationshipDiagramLineBar(lines, selected)}
             </div>
-          </div>
-          <button class="button secondary relationship-open-view" type="button" data-relationship-open-view>
-            ${icon.kinship}<span>${escapeHtml(relationshipDiagramText('openInView'))}</span>
-          </button>
+            <button class="button secondary relationship-open-view" type="button" data-relationship-open-view>
+              ${icon.kinship}<span>${escapeHtml(relationshipDiagramText('openInView'))}</span>
+            </button>
           <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
         </div>
         <div class="modal-body relationship-modal-body">
@@ -405,22 +403,21 @@ function renderPeopleRelationshipView({ focus = '' } = {})
     else if (fromId === toId) result = renderRelationshipViewMessage(relationshipDiagramText('samePersonTitle'), relationshipDiagramText('samePersonBody'));
     else if (!lines.length) result = renderRelationshipViewMessage(relationshipDiagramText('notRelatedShort'), relationshipDiagramText('notRelated',
         { from: relationshipDiagramName(relationshipDiagramPerson(fromId, projectId)), to: relationshipDiagramName(relationshipDiagramPerson(toId, projectId)) }));
-    else result = `<h2 class="relationship-view-label">${escapeHtml(formatKinshipLabel(pair.closest))}</h2>${renderRelationshipDiagram(lines[selected])}`;
-    main.innerHTML = `<section class="relationship-view" aria-labelledby="relationshipViewTitle">
-        <header class="app-review-head">
-          <div class="app-review-title-wrap">
-            <h1 class="app-page-title" id="relationshipViewTitle">${escapeHtml(relationshipDiagramText('viewTitle'))}</h1>
-            <p class="app-review-title-meta"><span>${escapeHtml(relationshipDiagramText('viewSubtitle'))}</span></p>
-          </div>
-        </header>
-        <div class="relationship-view-bar">
+    else result = renderRelationshipDiagram(lines[selected]);
+    // The title, both people, the relationship and the line switcher share one row, which
+    // wraps only when the page is too narrow for it.
+    main.innerHTML = `<section class="relationship-view" aria-labelledby="relationshipViewTitle" aria-describedby="relationshipViewSubtitle">
+        <header class="relationship-view-head">
+          <h1 class="app-page-title relationship-view-title" id="relationshipViewTitle">${escapeHtml(relationshipDiagramText('viewTitle'))}</h1>
+          <p class="relationship-view-subtitle" id="relationshipViewSubtitle">${escapeHtml(relationshipDiagramText('viewSubtitle'))}</p>
           <div class="relationship-view-pair">
             ${renderRelationshipViewSlot('from', fromPicker, fromId, projectId)}
             <button class="relationship-swap" type="button" data-relationship-view-swap aria-label="${escapeHtml(relationshipDiagramText('swap'))}" title="${escapeHtml(relationshipDiagramText('swap'))}">${icon.swap}</button>
             ${renderRelationshipViewSlot('to', toPicker, toId, projectId)}
           </div>
+          ${lines.length ? `<p class="relationship-view-label" aria-live="polite">${escapeHtml(formatKinshipLabel(pair.closest))}</p>` : ''}
           ${renderRelationshipDiagramLineBar(lines, selected)}
-        </div>
+        </header>
         <div class="relationship-view-result" aria-live="polite">${result}</div>
       </section>`;
     const view = main.querySelector('.relationship-view');
