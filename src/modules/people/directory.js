@@ -174,7 +174,12 @@ function renderPeopleRelationshipLine(personId, className = '')
         ? peopleText('relationships.kinship.defaultPerson')
         : formatKinshipLabel(descriptor);
     if (!label) return '';
-    return `<p class="people-relationship-line${className ? ` ${className}` : ''}">${isReference ? `<span class="people-relationship-line-icon" aria-hidden="true">${icon.star}</span>` : ''}<span class="text-action">${escapeHtml(label)}</span></p>`;
+    // Any other person's label opens the relationship diagram; its route shows on hover.
+    const action = isReference
+        ? `<span class="people-relationship-line-icon" aria-hidden="true">${icon.star}</span><span class="text-action">${escapeHtml(label)}</span>`
+        : `<button class="text-action" type="button" data-relationship-diagram="${escapeHtml(personId)}" aria-haspopup="dialog"
+            title="${escapeHtml(formatKinshipChain(descriptor) || peopleText('relationshipDiagram.showDiagram'))}">${escapeHtml(label)}</button>`;
+    return `<p class="people-relationship-line${className ? ` ${className}` : ''}">${action}</p>`;
 }
 
 function peopleRelationshipDescriptor(personId, projectId)
@@ -1865,6 +1870,12 @@ function renderPeopleWithDiagnosticsBody()
         renderPeopleSidebar(peopleProjectHasPeople());
         return renderPeopleReviewCenter(perfTrace);
     }
+    if (state.peopleSide === 'relationships')
+    {
+        main.classList.remove('people-profile-main');
+        renderPeopleSidebar(peopleProjectHasPeople());
+        return renderPeopleRelationshipView();
+    }
 
     const { peopleById, records } = peopleDirectoryContext(projectId);
     if (perfTrace) appPerf.count(perfTrace, 'projectPeople', records.length);
@@ -2032,6 +2043,14 @@ function renderPeopleSidebarInner(profileAvailable = peopleProjectHasPeople())
               <span class="side-nav-review-count" data-people-review-badge ${badgeText ? '' : 'hidden'}>${escapeHtml(badgeText)}</span>
             </button>`;
             })()}
+
+            <button
+              class="side-link ${state.peopleView !== 'profile' && state.peopleSide === 'relationships' ? 'active' : ''}"
+              type="button"
+              data-people-side="relationships">
+              ${icon.kinship}
+              <span>${escapeHtml(peopleText('relationshipDiagram.viewTitle'))}</span>
+            </button>
 
             <button
               class="side-link people-nav-unavailable"

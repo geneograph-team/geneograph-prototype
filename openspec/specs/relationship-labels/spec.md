@@ -1,7 +1,7 @@
 # relationship-labels Specification
 
 ## Purpose
-Name who each person is to the project's default person, computed from family links and worded per interface language.
+Name who each person is to the project's default person, computed from family links and worded per interface language, and show the lines that relate any two people.
 
 ## Requirements
 
@@ -67,7 +67,7 @@ People SHALL offer a Relationship sort that orders self, partners, blood relativ
 
 ### Requirement: Relationship on the person card
 
-The person card in the People and Family Tree sidebars and the People profile header SHALL show the person's relationship label to the default person on a line under the name, styled as the shared text link. The default person SHALL show a star with "Default person" («Основной человек»), and a person with no connection SHALL show no line. The line SHALL update when the default person or the family links change. Relatives lists in these views SHALL keep their structural roles.
+The People and Family Tree sidebar person cards and the People profile header SHALL show the relationship label to the default person under the name as the shared text link; clicking it SHALL open the relationship diagram from the default person in a modal. The default person SHALL show a star with "Default person" («Основной человек»); an unconnected person SHALL show no line. The line SHALL follow default person and family link changes. Relatives lists SHALL keep their structural roles.
 
 #### Scenario: Relative opened in the tree
 - **WHEN** the default person's paternal grandfather is selected in the Family Tree
@@ -80,3 +80,51 @@ The person card in the People and Family Tree sidebars and the People profile he
 #### Scenario: Unconnected person
 - **WHEN** a person with no family connection to the default person is opened
 - **THEN** no relationship line is shown
+
+#### Scenario: Label opens the diagram
+- **WHEN** the user clicks "Father" under a person's name
+- **THEN** a modal shows the diagram from the default person to that person, and Open in Relationships shows the same pair and line in People
+
+### Requirement: Relationship diagram
+
+A relationship line SHALL be drawn as person cards: a blood stretch climbs to the shared parents, shown above a sibling step, and descends; partner, step and guardian links run across as dashed arrows. Each arrow SHALL name who the next person is to the one before, and each arch of a longer line SHALL be captioned. A narrow container SHALL show a vertical chain. Clicking a card SHALL open that person's profile.
+
+#### Scenario: Second cousin
+- **WHEN** the diagram compares a person with their second cousin
+- **THEN** it climbs Father, Father on the left, crosses Brother under the shared grandparents, and descends Daughter, Daughter to the cousin
+
+#### Scenario: Relative by marriage
+- **WHEN** the diagram compares a person with their first cousin's husband's mother
+- **THEN** the cousin arch is captioned "First cousin", a dashed Husband arrow crosses to him, and a Mother arrow climbs to her
+
+#### Scenario: Phone width
+- **WHEN** the diagram is shown in a container narrower than 560 pixels
+- **THEN** the cards form one column with each step named between them
+
+### Requirement: Several relationship lines
+
+When two people are related more than once, every line SHALL be offered, at most 10, the relationship the labels show first. Lines SHALL differ in the common ancestors of a blood stretch or in a partner, step or guardian link; a couple counts once. Every blood line SHALL be kept. Other lines SHALL cross at most one more link and take at most two more steps than the closest.
+
+#### Scenario: Cousin who is also a wife
+- **WHEN** a person's wife is also their first cousin
+- **THEN** the lines are "Spouse" and then "First cousin"
+
+#### Scenario: Aunt who is also a mother-in-law
+- **WHEN** a person's aunt is also their wife's mother
+- **THEN** the lines are "Aunt" and then "Mother-in-law"
+
+#### Scenario: Choosing a line
+- **WHEN** a modal has several lines
+- **THEN** a "Line 1 of N" switcher steps through them and All lines lists each with its route or shared ancestors
+
+### Requirement: Relationships view
+
+People SHALL offer a Relationships view under Review center that compares any two people in the project. It SHALL have a picker for each person, the first starting as the default person, and a swap. It SHALL show the relationship label and, with several lines, a numbered list beside the diagram. It SHALL explain when no second person is chosen, when both are the same person, and when they are not connected.
+
+#### Scenario: Pick two people
+- **WHEN** the user picks a second person in Relationships
+- **THEN** the view shows the second person's relationship to the first and the diagram of the closest line
+
+#### Scenario: Not connected
+- **WHEN** the two people have no family connection
+- **THEN** the view says they are not connected by any family link in this project

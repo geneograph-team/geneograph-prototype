@@ -466,6 +466,7 @@ function appNavigationLabel(location)
     ];
     const view = location.module === 'People' && location.view === 'profile' ? i18nT('common:nav.profile')
         : location.module === 'People' && location.side === 'review' ? i18nT('common:nav.reviewCenter')
+        : location.module === 'People' && location.side === 'relationships' ? i18nT('common:nav.relationships')
         : location.module === 'Geneograph' && location.view === 'board' ? i18nT('common:nav.board')
         : location.module === 'Archive' && location.archiveView === 'sources' ? i18nT('common:nav.sources')
         : location.module === 'Albums' && location.view === 'album' ? i18nT('common:nav.album') : '';
@@ -505,7 +506,7 @@ function appNavigationRestore(location)
         state.peopleView = location.view || 'directory';
         state.peopleSide = state.peopleView === 'profile'
             ? 'profile'
-            : (location.side === 'review' ? 'review' : 'people');
+            : (['review', 'relationships'].includes(location.side) ? location.side : 'people');
         if (location.personId) { state.selectedPeopleId = location.personId; state.selectedPersonId = location.personId; }
     }
     if (location.module === 'Geneograph')

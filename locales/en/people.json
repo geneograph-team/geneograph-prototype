@@ -1313,5 +1313,35 @@
         "potentialDuplicateSummary": "{{left}} and {{right}} may represent the same person."
       }
     }
+  },
+  "relationshipDiagram": {
+    "viewTitle": "Relationships",
+    "viewSubtitle": "Pick any two people in this project to see how they're related.",
+    "firstPerson": "First person",
+    "secondPerson": "Second person",
+    "searchPeople": "Search people",
+    "swap": "Swap people",
+    "title": "Relationship diagram",
+    "openInView": "Open in Relationships",
+    "showDiagram": "Show the relationship diagram",
+    "commonAncestors": "Common ancestors",
+    "commonAncestor": "Common ancestor",
+    "pathLabel": "Relationship path",
+    "lines": "Lines",
+    "lineOf": "Line {{index}} of {{count}}",
+    "previousLine": "Previous line",
+    "nextLine": "Next line",
+    "allLines": "All lines",
+    "lineCount_one": "{{count}} line",
+    "lineCount_other": "{{count}} lines",
+    "steps_one": "{{count}} step",
+    "steps_other": "{{count}} steps",
+    "through": "Through {{names}}",
+    "pickTitle": "Pick a second person",
+    "pickBody": "Choose anyone in this project to see how they're related to the first person.",
+    "samePersonTitle": "Same person",
+    "samePersonBody": "Pick two different people to compare.",
+    "notRelatedShort": "Not related",
+    "notRelated": "{{from}} and {{to}} aren't connected by any family link in this project."
   }
 }

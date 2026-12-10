@@ -162,4 +162,35 @@ assert.equal(preferred.get('x').lineage, 'biological');
 assert.deepEqual([...context.buildPersonRelationshipMap('me', graph, lookup)].map(([id, item]) => [id, item.key]),
     [...herMap].map(([id, item]) => [id, item.key]));
 
+// Lines between two people (#744): each step person by person, the top of an arch drawn
+// as a sibling step under the shared parents, and a couple counted once.
+people.get('me').gender = 'male';
+const lineText = (from, to, options = {}) => [...context.kinshipLines(graph, from, to, { lookupPerson: lookup, ...options })]
+    .map(line => [context.formatKinshipLabel(line.descriptor, { lng: 'en' }),
+        line.steps.map(step => `${step.move || ''}${step.common ? `(${step.common.join('+')})` : ''}:${step.id}`).join(' ')]);
+assert.deepEqual(lineText('me', 'cousin'), [['First cousin', ':me up:dad sibling(grandpa+grandma):uncle down:cousin']]);
+assert.deepEqual(lineText('me', 'mum'), [['Mother', ':me up:mum']], 'a parent is not also reached through the other parent');
+assert.deepEqual(lineText('me', 'cwmum'),
+    [['Relative by marriage', ':me up:dad sibling(grandpa+grandma):uncle down:cousin partner:cousinwife up:cwmum']]);
+assert.deepEqual(lineText('me', 'stranger'), []);
+const cousinStep = context.kinshipLines(graph, 'me', 'cwmum', { lookupPerson: lookup })[0].steps[2];
+assert.equal(cousinStep.caption && context.formatKinshipLabel(cousinStep.caption, { lng: 'en' }), 'First cousin',
+    'an arch in a longer line is captioned');
+
+// A cousin who is also a wife, and an aunt who is also a mother-in-law: every line, the
+// relationship the labels show first, and in-law lines kept within one more link.
+const knotPeople = new Map(['r', 'f', 'u', 'g', 'w', 'x'].map(id => [id, { id, gender: ['w', 'x'].includes(id) ? 'female' : 'male' }]));
+const knotLookup = id => knotPeople.get(id);
+const knotGraph = context.buildPersonRelationshipGraph('', [...knotPeople.values()], [
+    { id: 'gp', partnerAId: 'g', childIds: ['f', 'x'] },
+    { id: 'rf', partnerAId: 'f', childIds: ['r'] },
+    { id: 'xu', partnerAId: 'u', partnerBId: 'x', childIds: ['w'], relationshipType: 'Married' },
+    { id: 'rw', partnerAId: 'r', partnerBId: 'w', childIds: [], relationshipType: 'Married' }
+], knotLookup);
+const knot = (to, maxLinks, maxLinkSteps) => [...context.kinshipLines(knotGraph, 'r', to, { lookupPerson: knotLookup, maxLinks, maxLinkSteps })]
+    .map(line => context.formatKinshipLabel(line.descriptor, { lng: 'en' }));
+assert.deepEqual(knot('w', 2, 3), ['Spouse', 'First cousin']);
+assert.deepEqual(knot('x', 1, 5), ['Aunt', 'Mother-in-law']);
+assert.deepEqual(knot('x', 1, 1), ['Aunt'], 'longer lines through links are left out');
+
 console.log('Kinship engine and English and Russian relationship labels passed.');

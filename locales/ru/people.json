@@ -1355,5 +1355,39 @@
         "potentialDuplicateSummary": "{{left}} и {{right}} могут представлять одного и того же человека."
       }
     }
+  },
+  "relationshipDiagram": {
+    "viewTitle": "Родство",
+    "viewSubtitle": "Выберите любых двух людей проекта, чтобы увидеть, как они связаны.",
+    "firstPerson": "Первый человек",
+    "secondPerson": "Второй человек",
+    "searchPeople": "Поиск людей",
+    "swap": "Поменять местами",
+    "title": "Диаграмма родства",
+    "openInView": "Открыть в разделе «Родство»",
+    "showDiagram": "Показать диаграмму родства",
+    "commonAncestors": "Общие предки",
+    "commonAncestor": "Общий предок",
+    "pathLabel": "Путь родства",
+    "lines": "Линии родства",
+    "lineOf": "Линия {{index}} из {{count}}",
+    "previousLine": "Предыдущая линия",
+    "nextLine": "Следующая линия",
+    "allLines": "Все линии",
+    "lineCount_one": "{{count}} линия",
+    "lineCount_few": "{{count}} линии",
+    "lineCount_many": "{{count}} линий",
+    "lineCount_other": "{{count}} линии",
+    "steps_one": "{{count}} шаг",
+    "steps_few": "{{count}} шага",
+    "steps_many": "{{count}} шагов",
+    "steps_other": "{{count}} шага",
+    "through": "Через {{names}}",
+    "pickTitle": "Выберите второго человека",
+    "pickBody": "Выберите любого человека в проекте, чтобы увидеть, как он связан с первым.",
+    "samePersonTitle": "Один и тот же человек",
+    "samePersonBody": "Выберите двух разных людей.",
+    "notRelatedShort": "Не связаны",
+    "notRelated": "{{from}} и {{to}} не связаны семейными связями в этом проекте."
   }
 }

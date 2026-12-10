@@ -75,17 +75,61 @@ function projectFamilyIndex(context)
     });
 }
 
+// Each person's parents, children and partners, for the kinship engine.
+function projectRelationshipGraph(context)
+{
+    return context.read('families:graph', PROJECT_RELATIONSHIP_DOMAINS, id =>
+        buildPersonRelationshipGraph(id, projectPeopleIndex(context).eligible, projectFamilyIndex(context).families,
+            projectFamilyIndex(context).lookupPerson));
+}
+
 // Who each person is to the reference person: kinship descriptors for formatKinshipLabel().
 function projectRelationshipLabels(context, referenceId)
 {
     return context.read('families:labels', PROJECT_RELATIONSHIP_DOMAINS, () =>
+        readOnlyProjectMap(buildPersonRelationshipMap(referenceId, projectRelationshipGraph(context),
+            projectFamilyIndex(context).lookupPerson)), [referenceId]);
+}
+
+// Person-to-person steps on the route a relationship descriptor names.
+function kinshipDescriptorSteps(descriptor)
+{
+    switch (descriptor.kind)
     {
-        const people = projectPeopleIndex(context);
-        const families = projectFamilyIndex(context);
-        const graph = context.read('families:graph', PROJECT_RELATIONSHIP_DOMAINS, id =>
-            buildPersonRelationshipGraph(id, people.eligible, families.families, families.lookupPerson));
-        return readOnlyProjectMap(buildPersonRelationshipMap(referenceId, graph, families.lookupPerson));
-    }, [referenceId]);
+        case 'self': return 0;
+        case 'blood': return descriptor.up + descriptor.down;
+        case 'partner': return 1;
+        case 'inLaw': return descriptor.via === 'coParent' ? 3 : 1 + (descriptor.up || 0) + (descriptor.down || 0);
+        case 'step': return descriptor.role === 'sibling' ? 3 : 2;
+        default: return descriptor.links + (descriptor.closeness - 3000 - descriptor.links * 1000);
+    }
+}
+
+// How one person is related to another, for the relationship diagram: the closest
+// relationship, as the labels word it, and every line between them, that relationship's
+// line first. Every blood line is kept. A line through partner, step or guardian links may
+// cross one more link than the closest and take at most two more steps, which keeps a
+// mother-in-law who is also an aunt but leaves out routes that only marry out of the
+// family and back in. People with no connection have no relationship and no lines. The
+// first person's labels are kept under their own key, so comparing two people never
+// evicts the default person's labels.
+function projectRelationshipLines(context, fromId, toId)
+{
+    const lookupPerson = projectFamilyIndex(context).lookupPerson;
+    const labels = context.read('families:pairLabels', PROJECT_RELATIONSHIP_DOMAINS, () =>
+        buildPersonRelationshipMap(fromId, projectRelationshipGraph(context), lookupPerson), [fromId]);
+    return context.read('families:lines', PROJECT_RELATIONSHIP_DOMAINS, () =>
+    {
+        const closest = labels.get(toId) || null;
+        if (!closest) return Object.freeze({ closest, lines: Object.freeze([]) });
+        const links = closest.kind === 'marriage' ? closest.links : ['self', 'blood'].includes(closest.kind) ? 0 : 1;
+        const lines = kinshipLines(projectRelationshipGraph(context), fromId, toId,
+            { lookupPerson, maxLinks: links + 1, maxLinkSteps: kinshipDescriptorSteps(closest) + 2 });
+        const first = lines.findIndex(line => line.descriptor.kind === closest.kind
+            && line.descriptor.closeness === closest.closeness);
+        return Object.freeze({ closest, lines: Object.freeze(first > 0
+            ? [lines[first], ...lines.filter((line, index) => index !== first)] : lines) });
+    }, [fromId, toId]);
 }
 
 // People related to one reference person through recorded family links. Every
