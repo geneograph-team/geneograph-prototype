@@ -9,6 +9,11 @@ A sticky SHALL be able to show a project note of the same project as a live, rea
 - **THEN** the shared board chooser and transfer add each missing note as a linked sticky of the default sticky size in a grid beside existing content, in one Undo step
 - **AND** notes already on the board are skipped and selected, and archived notes can be added and stay visible
 
+#### Scenario: Add an existing note from the board
+- **WHEN** a user chooses Existing note… in the board toolbar's Notes & text menu and saves the note picker
+- **THEN** each newly checked note is added as a linked sticky in a grid around the viewport centre, in one Undo step, and the new stickies are selected
+- **AND** notes already on the board start checked and are not added again, unchecking one does not remove its sticky, and a board or note that is no longer available changes nothing
+
 #### Scenario: Open or unlink a linked sticky
 - **WHEN** a user double-clicks a linked sticky, presses Enter on it or chooses Open in Notes from its context menu or inspector
 - **THEN** the note opens in Notes and the board text is not edited

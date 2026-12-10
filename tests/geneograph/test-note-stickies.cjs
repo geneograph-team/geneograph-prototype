@@ -1,7 +1,8 @@
 'use strict';
 
-// Stickies linked to project notes (#756): the displayed content, deletion
-// keeping board-only copies and .ggboard export of the note content.
+// Stickies linked to project notes (#756, #757): the displayed content,
+// deletion keeping board-only copies, .ggboard export of the note content and
+// adding existing notes from the board toolbar.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -111,6 +112,43 @@ function testDeletionKeepsBoardCopies()
     assert.equal(otherBoard.diagram.nodes[0].noteRef.id, 'n1', 'Other projects are untouched');
 }
 
+function testAddExistingNotes()
+{
+    const { context, board } = createContext();
+    let pushes = 0;
+    let touched = 0;
+    let selection = null;
+    let nextId = 0;
+    Object.assign(context, {
+        geneoPushHistory: () => { pushes += 1; },
+        touchGeneographBoard: () => { touched += 1; },
+        setGeneographNodeSelection: (ids, primary) => { selection = { ids, primary }; },
+        createRuntimeId: prefix => `${prefix}-${++nextId}`,
+        geneoImageBatchLayout: items => items.map((item, index) => ({ ...item, position: { x: index * 300, y: 40 } }))
+    });
+    context.sampleData.notes.push(note('n1'), note('n2', { archived: true }), note('n3'));
+    board.diagram.nodes.push(linkedSticky('s1', 'n1'), { id: 'p', type: 'panel', order: 4 });
+
+    assert.deepEqual(plain(context.geneoBoardNoteIds(board.diagram)), ['n1']);
+    const added = context.geneoAddNoteStickies(board, ['n1', 'n2', 'n3', 'n3']);
+    assert.equal(added.length, 2, 'Notes already on the board and repeats are skipped');
+    assert.equal(pushes, 1, 'One undo step');
+    assert.equal(touched, 1);
+    const nodes = board.diagram.nodes.slice(2);
+    assert.deepEqual(plain(nodes.map(node => [node.noteRef.id, node.text, node.x, node.y, node.order, node.parentPanelId])),
+        [['n2', '', 0, 40, 5, null], ['n3', '', 300, 40, 6, null]], 'Archived notes are added too, in the grid');
+    assert.deepEqual(plain(selection), plain({ ids: added, primary: added[1] }), 'The new stickies are selected');
+
+    assert.deepEqual(plain(context.geneoAddNoteStickies(board, ['n1', 'n3'])), [], 'Nothing to add changes nothing');
+    assert.equal(pushes, 1);
+    assert.equal(context.geneoAddNoteStickies(board, ['missing']), null, 'A note that is gone stops the save');
+    context.selectedGeneographBoard = () => null;
+    context.sampleData.notes.push(note('n4'));
+    assert.equal(context.geneoAddNoteStickies(board, ['n4']), null, 'A board that is no longer open is not changed');
+    assert.equal(pushes, 1);
+    assert.equal(board.diagram.nodes.length, 4);
+}
+
 async function testExportEmbedsNoteContent()
 {
     const { context, board } = createContext();
@@ -127,8 +165,9 @@ async function testExportEmbedsNoteContent()
 Promise.resolve()
     .then(testDisplayedContent)
     .then(testDeletionKeepsBoardCopies)
+    .then(testAddExistingNotes)
     .then(testExportEmbedsNoteContent)
-    .then(() => console.log('Linked note sticky content, deletion copies and export checks passed.'))
+    .then(() => console.log('Linked note sticky content, deletion copies, export and add-note checks passed.'))
     .catch(error =>
     {
         console.error(error);

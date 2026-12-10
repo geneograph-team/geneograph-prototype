@@ -359,6 +359,8 @@ function bindGeneographToolMenusAndCanvasHover(root, wrap)
             }
         );
 
+    root.querySelector('[data-geneo-existing-note]')?.addEventListener('click', () => openGeneographNotePicker());
+
     root.querySelectorAll('[data-geneo-mobile-content]').forEach(button =>
         button.addEventListener('click', () =>
         {

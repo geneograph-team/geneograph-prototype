@@ -55,6 +55,73 @@ function geneoKeepNoteStickiesOnBoards(noteIds, projectId)
     return boards.length;
 }
 
+function geneoBoardNoteIds(diagram)
+{
+    return [...new Set((diagram?.nodes || []).filter(node => node.type === 'sticky' && node.noteRef?.id)
+        .map(node => node.noteRef.id))];
+}
+
+// Toolbar "Existing note…" (#757): notes already on the board start checked and
+// only newly checked notes are added, as one undo step, in a grid around the
+// viewport centre. Unchecking a note does not remove its sticky.
+function openGeneographNotePicker()
+{
+    const board = selectedGeneographBoard();
+    if (!board) return null;
+    cancelGeneographPencilStroke();
+    cancelGeneographConnectionDraft();
+    if (state.geneoInlineEditNodeId) commitGeneoInlineEdit(false);
+    let addedNodeIds = [];
+    return rpOpenNotePicker({
+        projectId: board.projectId,
+        subtitle: geneoBoardDisplayTitle(board),
+        existingNoteIds: geneoBoardNoteIds(board.diagram),
+        includeArchived: true,
+        suppressLinkToast: true,
+        validate: () => selectedGeneographBoard() === board,
+        onSave: (ids, context = {}) =>
+        {
+            addedNodeIds = geneoAddNoteStickies(board, context.changes?.addedIds || ids);
+            return addedNodeIds !== null;
+        },
+        afterSave: () =>
+        {
+            if (!addedNodeIds?.length) return;
+            renderGeneographEditorPreserveScroll();
+            geneoToast('note.notesAdded', { count: addedNodeIds.length });
+        }
+    });
+}
+
+// Returns the new node IDs, or null when the board or a note is no longer available.
+function geneoAddNoteStickies(board, noteIds)
+{
+    if (selectedGeneographBoard() !== board) return null;
+    const diagram = board.diagram;
+    const onBoard = new Set(geneoBoardNoteIds(diagram));
+    const notes = [...new Set(noteIds)].filter(id => !onBoard.has(id))
+        .map(id => getNote(id, { projectId: board.projectId, includeArchived: true }));
+    if (notes.some(note => !note)) return null;
+    if (!notes.length) return [];
+    geneoPushHistory();
+    const nodes = notes.map(geneoNoteStickyNode);
+    const layout = geneoImageBatchLayout(nodes.map(node => ({ size: { width: node.width, height: node.height } })), diagram);
+    let order = Math.max(0, ...diagram.nodes.map(node => node.order || 0));
+    const added = nodes.map((node, index) => ({
+        id: createRuntimeId('geneo-node'),
+        ...node,
+        ...layout[index].position,
+        parentPanelId: null,
+        order: ++order,
+        visible: true,
+        locked: false
+    }));
+    diagram.nodes.push(...added);
+    setGeneographNodeSelection(added.map(node => node.id), added.at(-1).id);
+    touchGeneographBoard();
+    return added.map(node => node.id);
+}
+
 function openGeneographStickyNote(nodeId)
 {
     const note = geneoLinkedNote(getGeneographNode(nodeId));

@@ -1096,6 +1096,7 @@ async function processGeneographImageUploads(fileList)
     });
 }
 
+// Also lays out note stickies, which pass their own size (#757).
 function geneoImageBatchLayout(
     selections,
     diagram
@@ -1103,7 +1104,7 @@ function geneoImageBatchLayout(
 {
     const items = selections.map(selection => ({
         selection,
-        size: geneoImageNodeSize(selection.photo)
+        size: selection.size || geneoImageNodeSize(selection.photo)
     }));
 
     if (items.length === 1)

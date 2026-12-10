@@ -594,6 +594,7 @@ function renderGeneoContentSplitTool()
 
           <button class="geneo-mobile-content-tool" type="button" data-geneo-mobile-content="sticky" aria-label="${escapeHtml(geneoText('node.sticky'))}" title="${escapeHtml(geneoText('node.sticky'))}" aria-pressed="${state.geneoTool === 'sticky'}">${icon.note}</button>
           <button class="geneo-mobile-content-tool" type="button" data-geneo-mobile-content="text" aria-label="${escapeHtml(geneoText('node.text'))}" title="${escapeHtml(geneoText('node.text'))}" aria-pressed="${state.geneoTool === 'text'}">${icon.text}</button>
+          <button class="geneo-mobile-content-tool" type="button" data-geneo-existing-note aria-label="${escapeHtml(geneoText('editor.existingNote'))}" title="${escapeHtml(geneoText('editor.existingNote'))}">${icon.file}</button>
         </div>
       `;
 }
@@ -687,6 +688,18 @@ function openGeneoContentMenu(
             ${escapeHtml(geneoText('node.text'))}
           </span>
         </button>
+
+        <button
+          type="button"
+          role="menuitem"
+          data-geneo-existing-note>
+
+          ${icon.file}
+
+          <span>
+            ${escapeHtml(geneoText('editor.existingNote'))}
+          </span>
+        </button>
       `;
 
     document.body.appendChild(menu);
@@ -700,6 +713,13 @@ function openGeneoContentMenu(
         'click',
         event =>
         {
+            if (event.target.closest('[data-geneo-existing-note]'))
+            {
+                closeMenu();
+                openGeneographNotePicker();
+                return;
+            }
+
             const button =
                 event.target.closest(
                     '[data-geneo-content-kind]'
@@ -730,7 +750,7 @@ function openGeneoContentMenu(
         {
             const items = [
                 ...menu.querySelectorAll(
-                    '[role="menuitemradio"]'
+                    '[role="menuitemradio"], [role="menuitem"]'
                 )
             ];
 
@@ -938,10 +958,10 @@ function geneoToolbarOverflowItems(toolbar)
         ['image', [['image', 'node.image', icon.image]]],
         ['panel', [['panel', 'node.panel', icon.panel]]],
         ['content', mobile
-            ? [['sticky', 'node.sticky', icon.note], ['text', 'node.text', icon.text]]
+            ? [['sticky', 'node.sticky', icon.note], ['text', 'node.text', icon.text], ['existing-note', 'editor.existingNote', icon.file]]
             : [['content', state.geneoContentKind === 'text' ? 'node.text' : 'node.sticky',
                 state.geneoContentKind === 'text' ? icon.text : icon.note],
-            ['content-style', 'editor.chooseContentType', icon.chevron]]],
+            ['content-style', 'editor.chooseContentType', icon.chevron], ['existing-note', 'editor.existingNote', icon.file]]],
         ['shape', mobile
             ? [['shape', 'itemFilter.types.shape', icon.shape]]
             : [['shape', 'itemFilter.types.shape', icon.shape], ['shape-style', 'editor.chooseShape', icon.shape]]],
@@ -1094,6 +1114,12 @@ function openGeneoToolbarOverflowMenu(
             )
             {
                 addGeneographObject(action);
+                return;
+            }
+
+            if (action === 'existing-note')
+            {
+                openGeneographNotePicker();
                 return;
             }
 

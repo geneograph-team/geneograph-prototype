@@ -287,7 +287,8 @@
       "place": "Add place",
       "image": "Add image",
       "panel": "Draw panel"
-    }
+    },
+    "existingNote": "Existing note…"
   },
   "inspector": {
     "layerName": "Layer name",
@@ -1232,6 +1233,8 @@
   },
   "note": {
     "checklistProgress": "{{done}} of {{count}} done",
-    "nowBoardOnly": "Sticky is now board-only."
+    "nowBoardOnly": "Sticky is now board-only.",
+    "notesAdded_one": "{{count}} note added to the board.",
+    "notesAdded_other": "{{count}} notes added to the board."
   }
 }

@@ -87,12 +87,19 @@
   },
   "note": {
     "checklistProgress": "Виконано: {{done}} з {{count}}",
-    "nowBoardOnly": "Стікер тепер існує лише на полотні."
+    "nowBoardOnly": "Стікер тепер існує лише на полотні.",
+    "notesAdded_one": "{{count}} нотатку додано на полотно.",
+    "notesAdded_few": "{{count}} нотатки додано на полотно.",
+    "notesAdded_many": "{{count}} нотаток додано на полотно.",
+    "notesAdded_other": "{{count}} нотатки додано на полотно."
   },
   "objectMenu": {
     "actions": {
       "openInNotes": "Відкрити в розділі «Нотатки»",
       "makeBoardOnly": "Залишити лише на полотні"
     }
+  },
+  "editor": {
+    "existingNote": "Наявна нотатка…"
   }
 }

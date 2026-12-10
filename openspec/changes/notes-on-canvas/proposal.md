@@ -7,6 +7,7 @@ Issue #25 brings project notes onto Geneograph boards. It is split into #756 (Ad
 - Sticky nodes accept an optional `noteRef: { scope: 'project', id }` to a note in the same project. A linked sticky stores no text: it shows the note's title in bold, its formatted body and "N of M done" when the note has a checklist, clipped to the sticky, with a small note glyph. Board-local styling and size stay editable.
 - A linked sticky is read-only on the board. Double-click, Enter and Open in Notes (context menu and inspector) open the note; Make board-only copies the current content into the sticky and drops the link in one Undo step.
 - Notes: Add to canvas in the note "..." menu (list rows and editor) and the bulk toolbar, through the shared board chooser and transfer from #595. Repeat adds skip notes already on the board and select them.
+- Board toolbar: Existing note… in the Notes & text menu (and the mobile toolbar) opens the shared note picker with notes already on the board checked. Newly checked notes become linked stickies in a grid around the viewport centre, in one Undo step, and are selected.
 - Deleting notes first turns their linked stickies into board-only stickies with the last content; the delete confirmations say how many boards keep a copy.
 - `.ggboard` export writes linked stickies as board-only stickies; import never links to a note.
 - Formatted sticky and text content now draws through the rich-text snapshot on the board; the scene had checked for a format name that is never stored.
