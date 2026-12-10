@@ -1293,9 +1293,10 @@ function openConnectedSourceUnlinkConfirm({
     });
 }
 
+// onOpen(sourceId) replaces opening the source in Archive, for callers that preview it in place.
 function bindConnectedSourceLinks(
     root,
-    { onUnlinked = null } = {}
+    { onUnlinked = null, onOpen = null } = {}
 )
 {
     if (!root)
@@ -1327,6 +1328,11 @@ function bindConnectedSourceLinks(
     {
         button.addEventListener('click', () =>
         {
+            if (onOpen)
+            {
+                onOpen(button.dataset.connectedSourceOpen);
+                return;
+            }
             openConnectedSource(
                 button.dataset.connectedSourceOpen,
                 button.dataset.connectedSourceProject

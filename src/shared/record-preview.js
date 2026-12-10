@@ -144,8 +144,8 @@ function mountRecordPreviewContent(host, kind, item, preview = false)
 
 // Full viewer. items: same-category resolved items in caller order; projectId scopes
 // every step. actions(item) lists the caller's actions ({ id, label, icon, run }); an
-// action closes the viewer first, then runs. onClose(index, id) runs after the dialog
-// closes, so the caller can restore its own selection, scroll and focus.
+// action closes the viewer first, then runs on the next frame. onClose(index, id) runs
+// after the dialog closes, so the caller can restore its own selection, scroll and focus.
 function openRecordPreviewViewer({ kind, items, index = 0, projectId, actions = () => [], onClose = null })
 {
     if (!recordPreviewKinds.includes(kind) || !items?.length) return;
@@ -206,7 +206,8 @@ function openRecordPreviewViewer({ kind, items, index = 0, projectId, actions = 
         if (!action || !current) return;
         const item = current;
         closeModal();
-        action.run(item);
+        // After the close has restored focus, so a dialog the action opens returns there.
+        requestAnimationFrame(() => action.run(item));
     });
     // Left/Right step records like the buttons. Keys owned by an embedded document viewer
     // (#720), editable fields, modified shortcuts, menus and other dialogs are left alone.

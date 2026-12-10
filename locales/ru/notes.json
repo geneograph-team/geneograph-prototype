@@ -305,7 +305,7 @@
     "openPlace": "Открыть место: {{name}}",
     "noBroaderPlace": "Более крупное место не указано",
     "removeLink": "Удалить связь",
-    "openPhoto": "Открыть «{{name}}» в альбомах"
+    "previewPhoto": "Предпросмотр: «{{name}}»"
   },
   "related": {
     "archivedBadge": "В архиве",
@@ -355,5 +355,8 @@
     "boardCopies_few": "Холсты, на которых останется копия в виде стикера: {{count}}",
     "boardCopies_many": "Холсты, на которых останется копия в виде стикера: {{count}}",
     "boardCopies_other": "Холсты, на которых останется копия в виде стикера: {{count}}"
+  },
+  "preview": {
+    "openNote": "Открыть заметку"
   }
 }

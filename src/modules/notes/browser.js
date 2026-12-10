@@ -2893,7 +2893,7 @@ function renderNoteLinkedPhotoGrid(
                     title="${escapeHtml(
                         label
                     )}"
-                    aria-label="${escapeHtml(notesText('linked.openPhoto', { name: label }))}">
+                    aria-label="${escapeHtml(notesText('linked.previewPhoto', { name: label }))}">
 
                     ${renderPhotoThumbnail(
                         photo,
@@ -3189,30 +3189,21 @@ function relatedNotePermanentMetadata(
     return formatConnectedNoteMetadata(note);
 }
 
+// Related notes in sidebar order: active before archived, then by title.
+function sortedRelatedNotes(note)
+{
+    return getRelatedNotes(note.id, { projectId: note.projectId, includeArchived: true })
+        .slice()
+        .sort((first, second) =>
+            Number(Boolean(first.archived)) - Number(Boolean(second.archived))
+            || String(first.title || '').localeCompare(String(second.title || '')));
+}
+
 function renderNoteRelatedSection(
     note
 )
 {
-    const related =
-        getRelatedNotes(
-            note.id,
-            {
-                projectId:
-              note.projectId,
-
-                includeArchived:
-              true
-            }
-        )
-            .slice()
-            .sort((first, second) =>
-                Number(Boolean(first.archived))
-            - Number(Boolean(second.archived))
-            || String(first.title || '')
-                .localeCompare(
-                    String(second.title || '')
-                )
-            );
+    const related = sortedRelatedNotes(note);
 
     const rows =
         related.length

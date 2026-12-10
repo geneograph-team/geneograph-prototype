@@ -1786,7 +1786,8 @@ function bindNoteTitleAndHeaderControls(note)
                 }
 
                 renderNotesPreservingInteraction();
-            }
+            },
+            onOpen: fileId => openNoteLinkedPreview(note, 'archiveFile', fileId)
         }
     );
     bindConnectedSourceLinks(
@@ -1807,7 +1808,8 @@ function bindNoteTitleAndHeaderControls(note)
                 }
 
                 renderNotesPreservingInteraction();
-            }
+            },
+            onOpen: sourceId => openNoteLinkedPreview(note, 'source', sourceId)
         }
     );
     const titleInput =
@@ -2254,12 +2256,12 @@ function bindNoteSectionsAndLinks(note)
             button.addEventListener(
                 'click',
                 () =>
-                    openNoteLinkedEntity(
-                        button.dataset
-                            .noteLinkedType,
-                        button.dataset
-                            .noteLinkedId
-                    )
+                {
+                    const { noteLinkedType, noteLinkedId } = button.dataset;
+                    const note = selectedNote();
+                    if (noteLinkedType === 'photo' && note) openNoteLinkedPreview(note, 'photo', noteLinkedId);
+                    else openNoteLinkedEntity(noteLinkedType, noteLinkedId);
+                }
             );
         });
 }
@@ -2276,43 +2278,7 @@ function bindNoteRelatedControls(note)
                 event.preventDefault();
                 event.stopPropagation();
 
-                const type = button.dataset.noteLinkedType;
-                const id = button.dataset.noteLinkedId;
-                const config = getNoteEntityConfig(type);
-
-                if (!config) return;
-
-                const unlink = () =>
-                {
-                    setNoteEntityLinks(
-                        note.id,
-                        type,
-                        noteEntityLinkedIds(note, type).filter(
-                            linkedId => linkedId !== id
-                        ),
-                        { projectId: note.projectId }
-                    );
-
-                    renderNotesPreservingInteraction();
-                    showToast(notesText('toasts.linkRemoved'));
-                };
-
-                if (type === 'photo')
-                {
-                    const photo = getPhoto(id);
-                    if (!photo) return;
-
-                    openPhotoUnlinkConfirm({
-                        photo,
-                        contextLabel:
-                  noteDisplayTitle(note),
-                        onConfirm: unlink
-                    });
-
-                    return;
-                }
-
-                unlink();
+                unlinkNoteEntity(note, button.dataset.noteLinkedType, button.dataset.noteLinkedId);
             });
         });
 
@@ -2333,11 +2299,7 @@ function bindNoteRelatedControls(note)
         {
             button.addEventListener(
                 'click',
-                () =>
-                    openCentralNoteInEditor(
-                        button.dataset
-                            .noteRelatedOpen
-                    )
+                () => openNoteLinkedPreview(note, 'related', button.dataset.noteRelatedOpen)
             );
         });
 
@@ -2349,27 +2311,89 @@ function bindNoteRelatedControls(note)
         {
             button.addEventListener(
                 'click',
-                () =>
-                {
-                    updateRelatedNoteLinks(
-                        note.id,
-                        note.relatedNoteIds
-                            .filter(
-                                relatedId =>
-                                    relatedId
-                      !== button.dataset
-                          .noteRelatedRemove
-                            )
-                    );
-
-                    renderNotesPreservingInteraction();
-
-                    showToast(
-                        notesText('toasts.relatedRemoved')
-                    );
-                }
+                () => unlinkRelatedNote(note, button.dataset.noteRelatedRemove)
             );
         });
+}
+
+function unlinkNoteEntity(note, type, id)
+{
+    if (!getNoteEntityConfig(type)) return;
+    const unlink = () =>
+    {
+        setNoteEntityLinks(
+            note.id,
+            type,
+            noteEntityLinkedIds(note, type).filter(linkedId => linkedId !== id),
+            { projectId: note.projectId }
+        );
+        renderNotesPreservingInteraction();
+        showToast(notesText('toasts.linkRemoved'));
+    };
+    if (type === 'photo')
+    {
+        const photo = getPhoto(id);
+        if (!photo) return;
+        openPhotoUnlinkConfirm({ photo, contextLabel: noteDisplayTitle(note), onConfirm: unlink });
+        return;
+    }
+    unlink();
+}
+
+function unlinkRelatedNote(note, relatedId)
+{
+    updateRelatedNoteLinks(note.id, note.relatedNoteIds.filter(id => id !== relatedId));
+    renderNotesPreservingInteraction();
+    showToast(notesText('toasts.relatedRemoved'));
+}
+
+// In-context, read-only previews of a note's linked photos, files, sources and related
+// notes (#738). The shared viewer steps through the same section in sidebar order; Open
+// leaves Notes and Unlink uses the section's own confirmation. The editor, its draft and
+// scroll are untouched, and the dialog returns focus to the row when it closes.
+const noteLinkedPreviewKinds = { photo: 'photos', archiveFile: 'archive', source: 'sources', related: 'notes' };
+
+function noteLinkedPreviewItems(note, type)
+{
+    const records = type === 'related' ? sortedRelatedNotes(note) : noteEntityRecordsForNote(note, type);
+    return records.map(record => recordPreviewItem(noteLinkedPreviewKinds[type], record)).filter(Boolean);
+}
+
+function noteLinkedPreviewActions(note, type)
+{
+    const kind = noteLinkedPreviewKinds[type];
+    const refresh = () => renderNotesPreservingInteraction();
+    const open = {
+        photo: id => openAlbumsForPhoto(id),
+        archiveFile: id => openFamilyArchiveItem(id),
+        source: id => openConnectedSource(id, note.projectId),
+        related: id => openCentralNoteInEditor(id)
+    }[type];
+    const unlink = {
+        photo: id => unlinkNoteEntity(note, 'photo', id),
+        archiveFile: id => openConnectedFileUnlinkConfirm({ fileId: id, contextType: 'note', contextId: note.id, onUnlinked: refresh }),
+        source: id => openConnectedSourceUnlinkConfirm({ sourceId: id, targetType: 'note', targetId: note.id, projectId: note.projectId, onUnlinked: refresh }),
+        related: id => unlinkRelatedNote(note, id)
+    }[type];
+    return [
+        { id: 'open', label: type === 'related' ? notesText('preview.openNote') : recordPreviewOpenLabel(kind), icon: 'openlink', run: item => open(item.id) },
+        { id: 'unlink', label: notesText('actions.unlink'), icon: 'unlink', run: item => unlink(item.id) }
+    ];
+}
+
+function openNoteLinkedPreview(note, type, id)
+{
+    const items = noteLinkedPreviewItems(note, type);
+    const index = items.findIndex(item => item.id === id);
+    if (index < 0)
+    {
+        showToast(recordPreviewText('recordUnavailable'));
+        return;
+    }
+    openRecordPreviewViewer({
+        kind: noteLinkedPreviewKinds[type], items, index, projectId: note.projectId,
+        actions: () => noteLinkedPreviewActions(note, type)
+    });
 }
 
 function bindNoteEditorControls()

@@ -1825,10 +1825,13 @@ function openConnectedFileUnlinkConfirm({
         );
 }
 
+// onOpen(fileId) replaces opening the file in Archive, for callers that preview it in place.
 function bindConnectedFileLinks(
     root,
     {
         onUnlinked =
+            null,
+        onOpen =
             null
     } = {}
 )
@@ -1848,10 +1851,8 @@ function bindConnectedFileLinks(
                 'click',
                 () =>
                 {
-                    openFamilyArchiveItem(
-                        button.dataset
-                            .connectedFileId
-                    );
+                    if (onOpen) onOpen(button.dataset.connectedFileId);
+                    else openFamilyArchiveItem(button.dataset.connectedFileId);
                 }
             );
         });
