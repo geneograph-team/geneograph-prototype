@@ -453,17 +453,24 @@ function geneoDetailsCardDescriptor(node, person, paint, diagram, settings, info
     }
 
     let chartRows = [...positionedHeader, ...positionedFacts];
-    if (metrics.actionsVisible && chartRows.length)
+    const cornerBadge = info.occurrence;
+    if ((metrics.actionsVisible || cornerBadge) && chartRows.length)
     {
         const actionsOnLeft = right && photoSize > 0;
         const actionSpan = 2 * metrics.actions + 12;
-        const actionTop = y + height - metrics.actions - 6 - 2;
+        const actionTop = metrics.actionsVisible ? y + height - metrics.actions - 6 - 2 : Infinity;
         const actionEdge = actionsOnLeft ? x + actionSpan + 2 : x + width - actionSpan - 2;
         const laneFor = row =>
         {
-            if (row.y + row.height / 2 <= actionTop) return { left: row.laneLeft, width: row.laneWidth };
-            const laneLeft = actionsOnLeft ? Math.max(row.laneLeft, actionEdge) : row.laneLeft;
-            const laneRight = actionsOnLeft ? row.laneLeft + row.laneWidth : Math.min(row.laneLeft + row.laneWidth, actionEdge);
+            let laneLeft = row.laneLeft, laneRight = row.laneLeft + row.laneWidth;
+            if (row.y + row.height / 2 > actionTop)
+            {
+                if (actionsOnLeft) laneLeft = Math.max(laneLeft, actionEdge);
+                else laneRight = Math.min(laneRight, actionEdge);
+            }
+            if (cornerBadge && row.y - row.height / 2 < cornerBadge.y + cornerBadge.height
+                && row.y + row.height / 2 > cornerBadge.y)
+                laneRight = Math.min(laneRight, cornerBadge.x - 6);
             return { left: laneLeft, width: Math.max(1, laneRight - laneLeft) };
         };
         chartRows = chartRows.map((row, index) =>
@@ -599,8 +606,10 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
         : isCompactBleed
             ? Math.max(1, width - (photo ? bleedInset + photoSize : 0) - pad * 2)
             : Math.max(1, width - pad * 2 - (photo ? photoSize + contentGap : 0));
+    // A label card shows the duplicate pill beside its name.
+    const badgeReserve = info.occurrence && detail === 'label' ? info.occurrence.width + 8 : 0;
     const textLeft = overview ? x + pad : left;
-    const textWidth = overview ? Math.max(1, width - pad * 2) : available;
+    const textWidth = Math.max(1, (overview ? width - pad * 2 : available) - badgeReserve);
     const align = overview ? 'center' : (settings.style === 'details' ? settings.nameAlignment : settings.alignment) || info.align;
     const secondary = typeof geneoPersonSecondaryInk === 'function'
         ? geneoPersonSecondaryInk(paint, diagram, true) : info.textColor;
@@ -754,19 +763,27 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
         return positioned;
     };
     let chartRows = positionRows(rows, portraitFixedTextTop);
-    if (metrics.actionsVisible && chartRows.length)
+    const cornerBadge = !overview && info.occurrence;
+    if ((metrics.actionsVisible || cornerBadge) && chartRows.length)
     {
-        // Only rows that intersect the vertical action area lose horizontal
-        // space. The lines above it retain their original width and alignment.
+        // Only rows that intersect the vertical action area, or the duplicate
+        // pill in the top corner, lose horizontal space. The other lines
+        // retain their original width and alignment.
         const actionsOnLeft = !isPortrait && right && photoSize > 0;
         const actionSpan = 2 * metrics.actions + 12;
-        const actionTop = y + height - metrics.actions - 6 - 2;
+        const actionTop = metrics.actionsVisible ? y + height - metrics.actions - 6 - 2 : Infinity;
         const actionEdge = actionsOnLeft ? x + actionSpan + 2 : x + width - actionSpan - 2;
         const laneFor = row =>
         {
-            if (row.y + row.height / 2 <= actionTop) return { left: textLeft, width: textWidth };
-            const laneLeft = actionsOnLeft ? Math.max(textLeft, actionEdge) : textLeft;
-            const laneRight = actionsOnLeft ? textLeft + textWidth : Math.min(textLeft + textWidth, actionEdge);
+            let laneLeft = textLeft, laneRight = textLeft + textWidth;
+            if (row.y + row.height / 2 > actionTop)
+            {
+                if (actionsOnLeft) laneLeft = Math.max(textLeft, actionEdge);
+                else laneRight = Math.min(laneRight, actionEdge);
+            }
+            if (cornerBadge && row.y - row.height / 2 < cornerBadge.y + cornerBadge.height
+                && row.y + row.height / 2 > cornerBadge.y)
+                laneRight = Math.min(laneRight, cornerBadge.x - 6);
             return { left: laneLeft, width: Math.max(1, laneRight - laneLeft) };
         };
         // Preserve the original anchor even within the action area if the ink
@@ -864,16 +881,27 @@ function geneoPersonOccurrenceCounts(diagram)
 
 // A person with several cards on the board shows how many in the top corner
 // of each, like the Tree's repeated-person badge.
-function geneoPersonOccurrenceBadge(node, paint, diagram, linkIndicator)
+// The duplicate-card count pill grows with the semantic level as in the
+// Family Tree, so it stays readable when the board is zoomed out: it sits in
+// the top corner of a detailed card, beside the name of a label card and in
+// the middle of a marker.
+function geneoPersonOccurrenceBadge(node, paint, diagram, linkIndicator, detail = 'full', metrics = null)
 {
     const count = geneoPersonOccurrenceCounts(diagram).get(node.personId) || 0;
     if (count < 2) return null;
     const text = '×' + count;
-    const size = 10, height = 16, inset = 6;
-    const width = Math.max(height, Math.ceil(geneoChartMeasureText(text, size, 600)) + 10);
+    const overview = detail === 'label' || detail === 'marker';
+    const height = detail === 'marker' ? Math.max(8, Math.round(Math.min(node.height * .6, node.width * .3)))
+        : detail === 'label' ? Math.round((metrics?.name || 33) * 1.15)
+            : { short: 24, compact: 36, identity: 44, thumbnail: 56 }[detail] || 16;
+    const size = Math.max(1, Math.round(height * (overview ? .6 : height > 16 ? .44 : .625)));
+    const width = Math.max(height, Math.ceil(geneoChartMeasureText(text, size, 600)) + Math.round(height * .6));
     const { fill, ink } = geneoPersonAvatarPaint(paint, diagram);
-    return { count, text, size, width, height, fill, ink,
-        x: node.x + node.width - inset - (linkIndicator ? 14 : 0) - width, y: node.y + inset };
+    const badge = { count, text, size, width, height, fill, ink };
+    if (detail === 'marker') return { ...badge, x: node.x + (node.width - width) / 2, y: node.y + (node.height - height) / 2 };
+    if (detail === 'label') return { ...badge, x: node.x + node.width - 14 - width, y: node.y + (node.height - height) / 2 };
+    const inset = Math.max(6, Math.round(height * .2));
+    return { ...badge, x: node.x + node.width - inset - (linkIndicator ? 14 : 0) - width, y: node.y + inset };
 }
 
 function geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetrics = null, detail = 'full')
@@ -929,7 +957,8 @@ function geneoFallbackPersonDescriptor(node, person, paint, diagram, chartMetric
     const info = {
         chart: isChartLayout,
         linkStatus,
-        occurrence: geneoPersonOccurrenceBadge(node, paint, diagram, Boolean(linkStatus)),
+        occurrence: geneoPersonOccurrenceBadge(node, paint, diagram, Boolean(linkStatus), detail || 'full',
+            chartMetrics || (detail === 'label' ? sceneChartCardMetrics(width, height, detail) : null)),
         showPhoto, avatarX, avatarY, avatarSize, avatarRadius, avatarFill, avatarInk, initials, initialsFont,
         align, nameX, nameY, available,
         textColor: geneoPaintCssColor(paint.text),

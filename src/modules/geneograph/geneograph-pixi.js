@@ -735,7 +735,8 @@ var GeneoPixiRenderer = (function (global)
                 pInfo.align || '',
                 pInfo.textColor || '',
                 pInfo.occurrence ? JSON.stringify([pInfo.occurrence.text, pInfo.occurrence.x - node.x,
-                    pInfo.occurrence.width, pInfo.occurrence.fill, pInfo.occurrence.ink]) : ''
+                    pInfo.occurrence.y - node.y, pInfo.occurrence.width, pInfo.occurrence.height,
+                    pInfo.occurrence.fill, pInfo.occurrence.ink]) : ''
             ].join('|');
         }
         else if (node.type === 'drawing')
@@ -745,7 +746,7 @@ var GeneoPixiRenderer = (function (global)
         }
         else
         {
-            tail = `${descriptor.textColor || ''}|${descriptor.titleLine || ''}|${descriptor.textContent || ''}|${descriptor.textDetail || ''}|${descriptor.placeName || ''}|${descriptor.fontSize || ''}|${descriptor.imageDetail || ''}|${descriptor.imageOpacity ?? ''}|${descriptor.imageFailed ? 1 : 0}|${descriptor.richText?.texture?.uid ?? ''}|${descriptor.hideContent ? 1 : 0}`;
+            tail = `${descriptor.textColor || ''}|${descriptor.titleLine || ''}|${descriptor.textContent || ''}|${descriptor.textDetail || ''}|${descriptor.placeName || ''}|${descriptor.fontSize || ''}|${descriptor.imageDetail || ''}|${descriptor.imageOpacity ?? ''}|${descriptor.imageFailed ? 1 : 0}|${descriptor.richText?.texture?.uid ?? ''}|${descriptor.hideContent ? 1 : 0}|${descriptor.occurrence ? descriptor.occurrence.text + ':' + descriptor.occurrence.width : ''}`;
         }
         return [
             node.type || '',
@@ -1417,9 +1418,9 @@ var GeneoPixiRenderer = (function (global)
     // The duplicate-card count pill drawn above the card content.
     function syncPersonOccurrenceBadge(view, descriptor)
     {
-        const badge = descriptor.personInfo?.occurrence;
+        const badge = descriptor.personInfo?.occurrence || descriptor.occurrence;
         const { node, container } = view;
-        const key = badge ? JSON.stringify([badge.text, badge.x - node.x, badge.y - node.y, badge.width, badge.fill, badge.ink]) : null;
+        const key = badge ? JSON.stringify([badge.text, badge.x - node.x, badge.y - node.y, badge.width, badge.height, badge.size, badge.fill, badge.ink]) : null;
         if (view.occurrenceBadgeKey !== key)
         {
             view.occurrenceBadge?.destroy({ children: true });
@@ -1862,7 +1863,7 @@ var GeneoPixiRenderer = (function (global)
                 if (!cachedDesc && desc && entry.node.type === 'person')
                 {
                     const detail = scene.detailByNode?.get(entry.key);
-                    if (detail === 'marker') desc = { ...desc, overviewDetail: true, personInfo: null };
+                    if (detail === 'marker') desc = { ...desc, overviewDetail: true, personInfo: null, occurrence: desc.personInfo?.occurrence || null };
                     if (['thumbnail', 'identity', 'compact'].includes(detail) && desc.personInfo && !desc.personInfo.chartRows)
                     {
                         const name = person ? geneoPersonDisplayNames(person) : {};
