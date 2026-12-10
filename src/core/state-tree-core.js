@@ -11,6 +11,7 @@ const state = {
     selectedPersonId: 'silver',
     treeProjectViews: {},
     treeCenterTargetId: 'silver',
+    treeCenterScale: null,
     treeInspectorCollapsed: false,
     inspectorSections: {
         insights: false,
@@ -587,6 +588,7 @@ function setTreeOrientation(orientation)
     view.orientation = orientation;
     view.canvasScroll = null;
     state.treeCenterTargetId = '';
+    state.treeCenterScale = null;
     const trace = treePerf.begin(projectId, 'orientation', view);
     renderFamilyTree(null, trace);
 }
@@ -688,7 +690,8 @@ function navigateFamilyTreeToPerson(
     personId,
     {
         focusBranch = false,
-        center = true
+        center = true,
+        scale = null
     } = {}
 )
 {
@@ -730,7 +733,7 @@ function navigateFamilyTreeToPerson(
 
     if (!selectionChanged && !focusChanged)
     {
-        if (center) centerTreeOnPerson(personId);
+        if (center) centerTreeOnPerson(personId, scale);
         treePerf.finish(trace, 'unchanged');
         return false;
     }
@@ -742,6 +745,7 @@ function navigateFamilyTreeToPerson(
     state.selectedPersonId = personId;
     state.treeInspectorCollapsed = false;
     state.treeCenterTargetId = center ? personId : '';
+    state.treeCenterScale = center ? scale : null;
 
     rememberTreeSelectedPerson(personId, projectId);
 
@@ -770,13 +774,14 @@ function resolveTreeFocusPersonId(people, projectId = currentFamilyTreeProjectId
     return view.focusPersonId;
 }
 
-function setTreeFocusPerson(personId, { center = true } = {})
+function setTreeFocusPerson(personId, { center = true, scale = null } = {})
 {
     return navigateFamilyTreeToPerson(
         personId,
         {
             focusBranch: true,
-            center
+            center,
+            scale
         }
     );
 }

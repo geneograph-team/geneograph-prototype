@@ -276,7 +276,7 @@ Tree SHALL display actual scale and maintain the approved zoom and viewport beha
 - **WHEN** a user zooms, fits or changes compatible Tree geometry
 - **THEN** the following rules apply:
 
-    The displayed percentage SHALL use actual scale. At 100%, the ordinary card footprint is 400 × 160 CSS pixels. Supported positive scales extend from the normal overview minimum through 180%; Fit may go lower to include all scene bounds, including controls and connectors. Zoom preserves the interaction anchor where applicable. Explicit focus centers the appropriate occurrence. The viewport supports pointer pan, wheel, pinch, keyboard and resize. Fit, camera movement and scale changes reuse the mounted scene without a solver request or canonical edit.
+    The displayed percentage SHALL use actual scale. At 100%, the ordinary card footprint is 400 × 160 CSS pixels. Supported positive scales extend from the normal overview minimum through 180%; Fit may go lower to include all scene bounds, including controls and connectors. Zoom preserves the interaction anchor where applicable. Explicit focus centers the appropriate occurrence. Home (the toolbar button or the Home key) resets scale to 100% and centers the focus person. The toolbar Focus button, with the shared focus icon, acts as the inspector's Focus: it makes the selected person the focus person, or centers them when they already are. The viewport supports pointer pan, wheel, pinch, keyboard and resize. Fit, camera movement and scale changes reuse the mounted scene without a solver request or canonical edit.
 
 #### Scenario: Zoom and Fit
 

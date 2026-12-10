@@ -446,7 +446,7 @@ function bindTreePersonHeroFocus(root, context = 'tree')
         if (personId)
         {
             if (context === 'people') showPersonInFamilyTree(personId);
-            else setTreeFocusPerson(personId);
+            else focusTreePersonAtFullScale(personId);
         }
     });
     root.querySelector('[data-tree-hero-center]')?.addEventListener('click', event =>
@@ -455,7 +455,7 @@ function bindTreePersonHeroFocus(root, context = 'tree')
         if (personId)
         {
             if (context === 'people') showPersonInFamilyTree(personId);
-            else centerTreeOnPerson(personId);
+            else focusTreePersonAtFullScale(personId);
         }
     });
 }

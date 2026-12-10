@@ -33,7 +33,7 @@ const context = vm.createContext({
     renderFamilyTreeHeroLifeDetails: () => '<span>Life details</span>',
     renderPeopleRelationshipLine: () => '',
     renderLivingStatusChip: () => '<span>Living</span>',
-    focusCalls: [], centerCalls: [], navigationCalls: [],
+    focusCalls: [], navigationCalls: [],
     window: { devicePixelRatio: 1 },
     sampleData: { people: [sample, sampleHusband, sampleWithAffix] },
     state: { language: 'en', selectedPersonId: '' },
@@ -736,9 +736,11 @@ vm.runInContext(`
     }
     assert.ok(focusLocalization.includes('"Show in Family Tree"'));
     let focusClick, centerClick;
-    const bindHero = new Function('setTreeFocusPerson', 'centerTreeOnPerson', 'showPersonInFamilyTree',
+    // Both inspector controls focus at 100%: a new focus person, or the
+    // current one centered.
+    const bindHero = new Function('focusTreePersonAtFullScale', 'showPersonInFamilyTree',
         bindTreePersonHeroFocus.toString() + '; return bindTreePersonHeroFocus;')(
-            id => focusCalls.push(id), id => centerCalls.push(id), id => navigationCalls.push(id));
+            id => focusCalls.push(id), id => navigationCalls.push(id));
     bindHero({ querySelector: selector => {
         assert.ok(['[data-tree-hero-focus]', '[data-tree-hero-center]'].includes(selector));
         return { addEventListener(type, handler) {
@@ -749,14 +751,10 @@ vm.runInContext(`
     } });
     focusClick({ currentTarget: { dataset: { treeHeroFocus: 'custom' } } });
     focusClick({ currentTarget: { dataset: {} } });
-    assert.equal(centerCalls.length, 0);
     centerClick({ currentTarget: { dataset: { treeHeroCenter: 'other' } } });
     centerClick({ currentTarget: { dataset: {} } });
     bindHero({ querySelector: () => null });
-    assert.equal(focusCalls.length, 1);
-    assert.equal(focusCalls[0], 'custom');
-    assert.equal(centerCalls.length, 1);
-    assert.equal(centerCalls[0], 'other');
+    assert.deepEqual([...focusCalls], ['custom', 'other']);
     assert.equal(navigationCalls.length, 0);
     // Both People controls navigate, including after inspector replacement.
     for (const [selector, key, id] of [
@@ -777,8 +775,7 @@ vm.runInContext(`
         handlers[0]({ currentTarget: { dataset: {} } });
     }
     assert.deepEqual([...navigationCalls], ['custom', 'other', 'next']);
-    assert.equal(focusCalls.length, 1);
-    assert.equal(centerCalls.length, 1);
+    assert.equal(focusCalls.length, 2);
 
     // Check the actual shared navigation owner, including project isolation.
     const treeView = { focusPersonId: 'other' };

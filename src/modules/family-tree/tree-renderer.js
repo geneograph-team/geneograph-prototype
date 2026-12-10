@@ -389,7 +389,8 @@ function bindTreeRenderer(runtime)
             const role = button.dataset.addRelative;
             openAddPersonModal({ relativeType: role, personId: target.id });
         }
-        else if (button.dataset.zoom === 'fit') fitTreeViewport();
+        else if (button.dataset.zoom === 'home') resetTreeViewportHome();
+        else if (button.matches('[data-tree-focus-selected]')) focusTreePersonAtFullScale(state.selectedPersonId);
         else if (button.dataset.zoom) zoomTreeViewport(button.dataset.zoom === 'in' ? 1.15 : 1 / 1.15);
         else if (button.matches('[data-tree-fullscreen]')) toggleTreeFullscreen();
         else if (button.matches('[data-tree-person-picker]'))
@@ -428,7 +429,7 @@ function bindTreeRenderer(runtime)
             return;
         }
         const movement = { ArrowLeft: [-1,0], ArrowRight: [1,0], ArrowUp: [0,-1], ArrowDown: [0,1] }[event.key];
-        if (event.key === 'Home') fitTreeViewport();
+        if (event.key === 'Home') resetTreeViewportHome();
         else if (event.key === '+' || event.key === '=') zoomTreeViewport(1.15);
         else if (event.key === '-') zoomTreeViewport(1 / 1.15);
         else if (movement && runtime.scene)

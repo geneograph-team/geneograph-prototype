@@ -156,12 +156,21 @@ function updateTreeViewportLimits(runtime)
     return fit;
 }
 
-function fitTreeViewport()
+// Home: 100% scale with the focus person in the middle of the canvas.
+function resetTreeViewportHome()
 {
     const runtime = treeRenderRuntime;
-    if (!runtime?.scene) return;
-    const { x, y, k } = updateTreeViewportLimits(runtime);
-    setTreeViewport(runtime, x, y, k);
+    if (runtime?.scene) centerTreeOnPerson(treeProjectViewState(runtime.projectId).focusPersonId, 1);
+}
+
+// The inspector's and the toolbar's Focus make a person the focus person, or
+// center them when they already are, always at 100%.
+function focusTreePersonAtFullScale(personId)
+{
+    const runtime = treeRenderRuntime;
+    if (!runtime?.scene || !personId) return;
+    if (treeProjectViewState(runtime.projectId).focusPersonId === personId) centerTreeOnPerson(personId, 1);
+    else setTreeFocusPerson(personId, { scale: 1 });
 }
 
 function zoomTreeViewport(factor)
@@ -171,20 +180,21 @@ function zoomTreeViewport(factor)
     d3.select(runtime.canvas).call(runtime.behavior.scaleBy, factor);
 }
 
-function centerTreeOnOccurrence(entry, immediate = true)
+// `scale` sets the zoom as well; null keeps the current one.
+function centerTreeOnOccurrence(entry, immediate = true, scale = null)
 {
     const runtime = treeRenderRuntime;
     if (!runtime || !entry) return;
     const { left, right, top, bottom } = entry.bounds;
-    const k = runtime.transform.k;
+    const k = scale ?? runtime.transform.k;
     setTreeViewport(runtime, (runtime.canvas.clientWidth - (left + right) * k) / 2,
         (runtime.canvas.clientHeight - (top + bottom) * k) / 2, k);
     if (immediate) flushTreeViewport(runtime);
 }
 
-function centerTreeOnPerson(personId = treeProjectViewState().focusPersonId)
+function centerTreeOnPerson(personId = treeProjectViewState().focusPersonId, scale = null)
 {
-    centerTreeOnOccurrence(treeRenderRuntime?.scene?.primaryByPerson.get(personId));
+    centerTreeOnOccurrence(treeRenderRuntime?.scene?.primaryByPerson.get(personId), true, scale);
 }
 
 function getTreeCanvasScroll()

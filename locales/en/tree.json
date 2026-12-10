@@ -23,7 +23,8 @@
     "label": "Family tree canvas",
     "zoomOut": "Zoom out",
     "zoomIn": "Zoom in",
-    "fitTree": "Fit tree",
+    "home": "Reset zoom and center the focus person",
+    "focusSelected": "Focus on the selected person",
     "enterFullScreen": "Enter full screen",
     "exitFullScreen": "Exit full screen"
   },

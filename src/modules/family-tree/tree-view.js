@@ -327,7 +327,8 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
                 <button class="zoom-button" type="button" data-zoom="out" aria-label="${escapeHtml(i18nT('tree:canvas.zoomOut'))}">${icon.zoomOut}</button>
                 <div class="zoom-value">${Math.round(state.treeZoom)}%</div>
                 <button class="zoom-button" type="button" data-zoom="in" aria-label="${escapeHtml(i18nT('tree:canvas.zoomIn'))}">${icon.zoomIn}</button>
-                <button class="zoom-button" type="button" data-zoom="fit" aria-label="${escapeHtml(i18nT('tree:canvas.fitTree'))}">${icon.home}</button>
+                <button class="zoom-button" type="button" data-zoom="home" aria-label="${escapeHtml(i18nT('tree:canvas.home'))}" title="${escapeHtml(i18nT('tree:canvas.home'))}">${icon.home}</button>
+                <button class="zoom-button" type="button" data-tree-focus-selected aria-label="${escapeHtml(i18nT('tree:canvas.focusSelected'))}" title="${escapeHtml(i18nT('tree:canvas.focusSelected'))}">${icon.focus}</button>
                 <button class="zoom-button" type="button" data-tree-fullscreen aria-label="${escapeHtml(fullscreenLabel)}" title="${escapeHtml(fullscreenLabel)}" aria-pressed="${treeFullscreenRuntime.requested ? 'true' : 'false'}">${treeFullscreenRuntime.requested ? icon.fullscreenExit : icon.expand}</button>
               </div>
             </section>
@@ -451,7 +452,9 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
     runtime.lines.setAttribute('viewBox', '0 0 ' + runtime.scene.width + ' ' + runtime.scene.height);
     updateTreeViewportLimits(runtime);
     const centerTarget = state.treeCenterTargetId;
+    const centerScale = state.treeCenterScale;
     state.treeCenterTargetId = '';
+    state.treeCenterScale = null;
     const parentalAnchor = runtime.parentalAnchor;
     runtime.parentalAnchor = null;
     const anchoredCard = parentalAnchor && (runtime.scene.byOccurrence.get(parentalAnchor.occurrenceId)
@@ -462,7 +465,7 @@ function renderFamilyTree(readyProjection = null, trace = null, preparation = {}
         setTreeViewport(runtime, x + (parentalAnchor.left - anchoredCard.bounds.left) * k,
             y + (parentalAnchor.top - anchoredCard.bounds.top) * k, k);
     }
-    else if (centerTarget) centerTreeOnOccurrence(runtime.scene.primaryByPerson.get(centerTarget), false);
+    else if (centerTarget) centerTreeOnOccurrence(runtime.scene.primaryByPerson.get(centerTarget), false, centerScale);
     else
     {
         const bookmark = [treeViewState.canvasScroll, treeViewState.orientationBookmarks.get(treeLayout.orientation)]
