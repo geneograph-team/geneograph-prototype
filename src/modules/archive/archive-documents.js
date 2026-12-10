@@ -88,7 +88,9 @@ function archivePdfWorkerUrl() {
     return new URL(VENDOR_BASE + 'pdfjs-dist/build/pdf.worker.min.mjs', document.baseURI).href;
 }
 
-async function archiveDocumentRenderPdf(blob, host, modal, { preview = false } = {}) {
+// A render cancelled because a newer one replaced it is benign; any other render failure is
+// reported once through onRenderError and stops the viewer (#753).
+async function archiveDocumentRenderPdf(blob, host, modal, { preview = false, onRenderError = archiveDocumentShowRenderError } = {}) {
     const pdfjs = await import(archivePdfModuleUrl());
     pdfjs.GlobalWorkerOptions.workerSrc = archivePdfWorkerUrl();
     const bytes = await blob.arrayBuffer();
@@ -121,18 +123,21 @@ async function archiveDocumentRenderPdf(blob, host, modal, { preview = false } =
     let zoom = 1;
     let renderSerial = 0;
     let renderTask = null;
+    let renderedWidth = null;
+    let failed = false;
     const render = async () => {
         const serial = ++renderSerial;
         const page = await pdf.getPage(pageNumber);
         if (serial !== renderSerial || !modal.isConnected) return;
         if (renderTask) {
-            renderTask.cancel();
-            try { await renderTask.promise; } catch (error) {
-                if (error.name !== 'RenderingCancelledException') throw error;
-            }
+            // Let the replaced render release the canvas; that render reports its own outcome.
+            const previous = renderTask;
+            previous.cancel();
+            await previous.promise.catch(() => {});
         }
         if (serial !== renderSerial || !modal.isConnected) return;
         const hostStyle = getComputedStyle(host);
+        renderedWidth = host.clientWidth;
         const available = Math.max(preview ? 1 : 160, host.clientWidth
             - parseFloat(hostStyle.paddingLeft) - parseFloat(hostStyle.paddingRight) - 32);
         const natural = page.getViewport({ scale: 1 });
@@ -146,15 +151,33 @@ async function archiveDocumentRenderPdf(blob, host, modal, { preview = false } =
         canvas.style.height = `${Math.round(viewport.height)}px`;
         const context = canvas.getContext('2d');
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
-        renderTask = page.render({ canvasContext: context, viewport });
-        await renderTask.promise;
+        const task = page.render({ canvasContext: context, viewport });
+        renderTask = task;
+        try { await task.promise; } catch (error) {
+            if (error?.name === 'RenderingCancelledException') return;
+            throw error;
+        }
         if (serial !== renderSerial || !modal.isConnected) return;
         toolbar.querySelector('[data-pdf-page]').textContent = `${pageNumber} / ${pdf.numPages}`;
         toolbar.querySelector('[data-pdf-zoom]').textContent = `${Math.round(zoom * 100)}%`;
         toolbar.querySelector('[data-pdf-prev]').disabled = pageNumber === 1;
         toolbar.querySelector('[data-pdf-next]').disabled = pageNumber === pdf.numPages;
     };
-    const rerender = () => render().catch(error => { if (modal.isConnected && error.name !== 'RenderingCancelledException') host.textContent = error.message; });
+    const dispose = () => {
+        observer.disconnect();
+        cleanup.disconnect();
+        document.removeEventListener('keydown', onKeyDown);
+        renderTask?.cancel();
+        pdf.destroy();
+    };
+    const fail = error => {
+        if (failed || !modal.isConnected) return;
+        failed = true;
+        dispose();
+        toolbar.hidden = true;
+        onRenderError(error, host);
+    };
+    const rerender = () => failed ? Promise.resolve() : render().catch(fail);
     toolbar.addEventListener('click', event => {
         const button = event.target.closest('button');
         if (!button) return;
@@ -183,21 +206,22 @@ async function archiveDocumentRenderPdf(blob, host, modal, { preview = false } =
         rerender();
     };
     if (!preview) document.addEventListener('keydown', onKeyDown);
+    // The page scale depends only on the host width, so a height change (the inline preview
+    // growing around its canvas) does not start a new render.
     const observer = new ResizeObserver(() => {
         if (!modal.isConnected) { observer.disconnect(); return; }
-        render().catch(error => { if (modal.isConnected && error.name !== 'RenderingCancelledException') host.textContent = error.message; });
+        if (host.clientWidth !== renderedWidth) rerender();
     });
     const cleanup = new MutationObserver(() => {
-        if (modal.isConnected) return;
-        observer.disconnect();
-        document.removeEventListener('keydown', onKeyDown);
-        renderTask?.cancel();
-        pdf.destroy();
-        cleanup.disconnect();
+        if (!modal.isConnected) dispose();
     });
     cleanup.observe(preview ? document.body : modalBackdrop, { childList: true, subtree: true });
     observer.observe(host);
-    await render();
+    await rerender();
+}
+
+function archiveDocumentShowRenderError(error, host) {
+    archiveDocumentShowState(host, `${archiveText('documents.openFailed')} ${error.message}`, { error: true });
 }
 
 // A readable document with nothing to show, as opposed to a missing or failed file (#723).
@@ -267,6 +291,10 @@ async function renderArchiveDocumentContent(file, modal, { preview = false, onEr
     const extension = archiveDocumentExtension(file.name);
     const host = modal?.querySelector('[data-document-body]');
     if (!host) return;
+    const showFailure = error => {
+        archiveDocumentShowRenderError(error, host);
+        onError?.(host);
+    };
     try {
         const blob = await archiveDocumentBlob(file);
         if (!modal.isConnected) return;
@@ -300,13 +328,10 @@ async function renderArchiveDocumentContent(file, modal, { preview = false, onEr
             if (!article.textContent.trim() && !article.querySelector('img, table')) return archiveDocumentShowState(host, archiveText('documents.empty'));
             host.append(article);
         } else {
-            await archiveDocumentRenderPdf(blob, host, modal, { preview });
+            await archiveDocumentRenderPdf(blob, host, modal, { preview, onRenderError: showFailure });
         }
     } catch (error) {
-        if (modal.isConnected) {
-            archiveDocumentShowState(host, `${archiveText('documents.openFailed')} ${error.message}`, { error: true });
-            onError?.(host);
-        }
+        if (modal.isConnected) showFailure(error);
     }
 }
 

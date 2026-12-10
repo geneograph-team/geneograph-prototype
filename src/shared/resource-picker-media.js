@@ -458,7 +458,9 @@
             }
             else if (extension === 'pdf')
             {
-                await archiveDocumentRenderPdf(blob, host, modal);
+                await archiveDocumentRenderPdf(blob, host, modal, {
+                    onRenderError: error => { host.textContent = i18nT('shared:mediaPicker.couldNotOpenDocument', { message: error.message }); }
+                });
             }
             else
             {
