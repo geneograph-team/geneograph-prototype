@@ -913,6 +913,9 @@ function openPeopleActionsMenu(
                     || treeDefaultPersonId(project.id) === selected.id) return;
                 project.defaultPersonId = selected.id;
                 touchProjectModified(project, ['projects']);
+                // Relationship labels are worded from the default person.
+                if (state.activeModule === 'Family Tree') renderFamilyTreePreserveScroll();
+                else renderPeople();
                 showToast(peopleText('filters.defaultPersonUpdated'));
             }
 

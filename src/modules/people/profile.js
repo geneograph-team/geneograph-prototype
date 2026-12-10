@@ -102,6 +102,8 @@ function renderPeopleProfile(person, centralPerson, context)
                 <h1 data-user-content>
                   ${renderProfileHeroName(person, centralPerson)}
                 </h1>
+
+                ${renderPeopleRelationshipLine(person.id, 'profile-hero-relationship')}
               </div>
 
               ${renderPeopleHeroLifeSummary(

@@ -162,6 +162,21 @@ function peopleRelationshipDetail(personId, projectId = currentProjectId())
     return formatKinshipChain(descriptor) || formatKinshipLabel(descriptor);
 }
 
+// The line under a person's name on the person card and profile header: their
+// relationship to the default person, a star marker on the default person, and nothing
+// for someone with no connection.
+function renderPeopleRelationshipLine(personId, className = '')
+{
+    const descriptor = peopleRelationshipDescriptor(personId, currentProjectId());
+    if (!descriptor) return '';
+    const isReference = descriptor.kind === 'self';
+    const label = isReference
+        ? peopleText('relationships.kinship.defaultPerson')
+        : formatKinshipLabel(descriptor);
+    if (!label) return '';
+    return `<p class="people-relationship-line${className ? ` ${className}` : ''}">${isReference ? `<span class="people-relationship-line-icon" aria-hidden="true">${icon.star}</span>` : ''}<span class="text-action">${escapeHtml(label)}</span></p>`;
+}
+
 function peopleRelationshipDescriptor(personId, projectId)
 {
     return projectRelationshipLabels(acquireProjectReadModel(projectId), peopleReferenceId(projectId)).get(personId);

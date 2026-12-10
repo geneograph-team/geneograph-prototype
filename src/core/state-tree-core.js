@@ -1074,7 +1074,8 @@ function openTreeSettingsModal()
         colors.preset = Number(presetInput.value);
         colors.collateral = form.querySelector('#treeBranchCollateral').checked;
         for (const key of ['fill', 'outline', 'connectors']) colors[key] = form.querySelector('#tree-color-' + key).value;
-        if (selectedDefault && project.defaultPersonId !== selectedDefault.id)
+        const defaultChanged = Boolean(selectedDefault && project.defaultPersonId !== selectedDefault.id);
+        if (defaultChanged)
         {
             project.defaultPersonId = selectedDefault.id;
             touchProjectModified(project);
@@ -1088,7 +1089,13 @@ function openTreeSettingsModal()
             state.treeCenterTargetId = view.focusPersonId;
             renderFamilyTree(null, treePerf.begin(projectId, 'depth', view));
         }
-        else refreshTreeColors(treeRenderRuntime);
+        else
+        {
+            refreshTreeColors(treeRenderRuntime);
+            // The inspector names the selected person's relationship to the default person.
+            if (defaultChanged && treeRenderRuntime?.scene)
+                updateTreeInspector(treeRenderRuntime, treeRenderRuntime.scene.primaryByPerson.get(state.selectedPersonId));
+        }
     });
 }
 

@@ -693,6 +693,7 @@
     "relationshipActions": "Relationship actions",
     "kinship": {
       "self": "Self",
+      "defaultPerson": "Default person",
       "marriage": {
         "one": {
           "male": "Relative by marriage",

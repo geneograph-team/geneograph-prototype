@@ -31,6 +31,7 @@ const context = vm.createContext({
     assert, styles, renderer, performance, sample, sampleHusband, sampleWithAffix, panelStyles, focusLocalization, sidebar,
     renderEditablePersonAvatar: () => '<span>Avatar</span>',
     renderFamilyTreeHeroLifeDetails: () => '<span>Life details</span>',
+    renderPeopleRelationshipLine: () => '',
     renderLivingStatusChip: () => '<span>Living</span>',
     focusCalls: [], centerCalls: [], navigationCalls: [],
     window: { devicePixelRatio: 1 },

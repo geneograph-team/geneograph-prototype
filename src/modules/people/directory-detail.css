@@ -432,6 +432,14 @@
     letter-spacing: -.025em;
 }
 
+.profile-hero-copy .profile-hero-relationship {
+    margin: var(--space-2) 0 0;
+}
+
+.profile-hero-relationship .text-action {
+    font-size: 15px;
+}
+
 .profile-hero-copy .profile-hero-maiden {
     font-size: inherit;
     font-weight: 500;

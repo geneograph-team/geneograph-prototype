@@ -176,6 +176,10 @@ context.invalidateProjectReadModel();
 assert.equal(peopleDirectoryContext().records.find(row => row.id === 'p1').first, 'Edited');
 projects[0].defaultPersonId = 'p130';
 assert.equal(peopleDirectoryContext().records.find(row => row.id === 'p130').relation.kind, 'self');
+// Person card line: the default person gets the marker, a relative their label, an unconnected person nothing.
+assert.match(context.renderPeopleRelationshipLine('p130'), /people-relationship-line-icon.*Default person/);
+assert.match(context.renderPeopleRelationshipLine('p131'), /<span class="text-action">Relative by marriage<\/span>/);
+assert.equal(context.renderPeopleRelationshipLine('foreign'), '');
 state.language = 'ru';
 const russian = peopleDirectoryContext();
 assert.equal(russian.language, 'ru');

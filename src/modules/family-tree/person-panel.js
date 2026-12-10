@@ -675,6 +675,8 @@ function renderFamilyTreePersonHero(person, { photoCount, fileCount, noteCount }
                 ${escapeHtml(peopleDisplayPersonName(person))}
               </h2>
 
+              ${renderPeopleRelationshipLine(person.id)}
+
               ${renderFamilyTreeHeroLifeDetails(
                     person
                 )}

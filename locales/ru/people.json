@@ -729,6 +729,7 @@
     "relationshipActions": "Действия со связью",
     "kinship": {
       "self": "Я",
+      "defaultPerson": "Основной человек",
       "marriage": {
         "one": {
           "male": "Родственник через брак",
