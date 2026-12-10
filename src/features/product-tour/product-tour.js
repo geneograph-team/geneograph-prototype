@@ -159,7 +159,6 @@ const geneoTourSecondarySelectors = {
     'archive-folder-actions': '.archive-sidebar [data-archive-create-folder]',
     'people-to-profile': '.people-layout .tree-person-hero-profile',
     'places-list': '.places-view-switch',
-    'places-routes': '#placesRouteMenu',
     'places-add-coordinates': '#modalBackdrop [data-place-coordinate-details]',
     'places-add-map': '[data-places-coordinate-bar]:not([hidden]) #placesConfirmMapEdit',
     'places-outro': '[data-topbar-help]',
@@ -582,7 +581,7 @@ function geneoTourClearTreeReveal({ keepSocketViewport = false } = {})
         'geneo-tour-archive-sidebar',
         'geneo-tour-archive-inspector', 'geneo-tour-archive-tabs',
         'geneo-tour-notes-sidebar', 'geneo-tour-notes-tabs',
-        'geneo-tour-places-sidebar', 'geneo-tour-places-inspector', 'geneo-tour-places-popover',
+        'geneo-tour-places-sidebar', 'geneo-tour-places-inspector',
         'geneo-tour-tree-relationship-actions');
     if (canvasCenter) restoreGeneographViewportCenter(canvasCenter);
 }
@@ -688,8 +687,6 @@ function geneoTourApplyTreeReveal(step)
             document.body.classList.add('geneo-tour-places-sidebar');
         if (['places-inspector', 'places-actions'].includes(step.id))
             document.body.classList.add('geneo-tour-places-inspector');
-        if (step.id === 'places-routes')
-            document.body.classList.add('geneo-tour-places-popover');
         return;
     }
     if (step.module === 'Notes')
@@ -831,7 +828,7 @@ function geneoTourTarget(index)
         'places-add-coordinates': '#modalBackdrop [data-place-choose-map]',
         'places-add-map': '.places-map-marker-icon.draft',
         'places-add-create': '#modalBackdrop [data-place-editor] [type="submit"]',
-        'places-routes': '#projectMenu.places-route-popover',
+        'places-routes': '#placesRouteMenu',
         'places-inspector': '[data-places-inspector]',
         'places-actions': '[data-places-inspector-edit="place-meowbridge"]',
         'tour-navigation-intro': '#topbarPopover [data-help-tour]',
@@ -944,7 +941,6 @@ function geneoTourClosePreview()
     if (geneoTourRuntime.ownedPreview === 'modal' && modalBackdrop.classList.contains('open'))
         closeModal({ force: true });
     if (['geneograph-export', 'geneograph-toolbar-overflow'].includes(geneoTourRuntime.ownedPreview)) closeMenu();
-    if (geneoTourRuntime.ownedPreview === 'places-routes') closeMenu();
     if (geneoTourRuntime.ownedPreview === 'tour-help') closeTopbarPopover();
     if (geneoTourRuntime.albumsModalSelection)
     {
@@ -988,19 +984,6 @@ function geneoTourOpenPreview(step)
             menuLifecycleController?.abort();
             menu.inert = true;
             geneoTourRuntime.ownedPreview = 'geneograph-export';
-        }
-    }
-    if (step.id === 'places-routes')
-    {
-        const anchor = document.getElementById('placesRouteMenu');
-        if (!anchor) return;
-        openPlacesRouteMenu(anchor);
-        const popover = document.querySelector('#projectMenu.places-route-popover');
-        if (popover)
-        {
-            popover.inert = true;
-            menuLifecycleController?.abort();
-            geneoTourRuntime.ownedPreview = 'places-routes';
         }
     }
     if (['places-add-modal', 'places-add-coordinates', 'places-add-create'].includes(step.id))
@@ -1829,15 +1812,6 @@ function geneoTourPosition()
         card.style.left = '';
         card.style.top = '';
         return;
-    }
-    if (stepId === 'places-routes' && innerWidth > 640)
-    {
-        const popover = geneoTourRuntime.target;
-        const desiredLeft = card.offsetWidth + 26;
-        if (popover?.classList.contains('places-route-popover')
-            && desiredLeft <= geneoTourRuntime.secondaryTarget?.getBoundingClientRect().right
-            && desiredLeft + popover.offsetWidth <= innerWidth - 12)
-            popover.style.left = `${Math.max(parseFloat(popover.style.left) || 0, desiredLeft)}px`;
     }
     const rect = geneoTourTargetRect(target);
     const padding = stepId === 'geneograph-export' ? 1 : stepId === 'places-add-modal'

@@ -3,6 +3,7 @@ const PROJECT_OWNED_COLLECTIONS = Object.freeze([
     'families',
     'places',
     'placeSavedFilters',
+    'placeSavedJourneys',
     'placeIssues',
     'reviewDismissals',
     'events',
@@ -384,7 +385,21 @@ function validateProjectDraftPlaces(validation)
     {
         const owner = 'places/' + place.id;
         rejectUnknownFields(owner, place, ['id', 'projectId', 'name', 'alternativeNames', 'coordinates',
-            'approximateRadiusMeters', 'createdAt', 'updatedAt', 'parentId']);
+            'approximateRadiusMeters', 'marker', 'createdAt', 'updatedAt', 'parentId']);
+        if (Object.hasOwn(place, 'marker'))
+        {
+            const marker = place.marker;
+            if (!isProjectDataRecord(marker)) errors.push(owner + '.marker must be a record when set.');
+            else
+            {
+                rejectUnknownFields(owner + '.marker', marker, ['color', 'icon']);
+                if (!['', ...PLACE_JOURNEY_COLOR_SLOTS].includes(marker.color))
+                    errors.push(owner + '.marker.color must be empty or a palette slot from 1 to 16.');
+                if (marker.icon !== '' && !Object.hasOwn(PLACE_MARKER_ICONS, marker.icon))
+                    errors.push(owner + '.marker.icon must be empty or a supported icon.');
+                if (!marker.color && !marker.icon) errors.push(owner + '.marker must set a color or an icon.');
+            }
+        }
         for (const field of ['createdAt', 'updatedAt'])
             if (Object.hasOwn(place, field) && (typeof place[field] !== 'string' || !Number.isFinite(Date.parse(place[field]))))
                 errors.push(owner + '.' + field + ' must be a valid timestamp when set.');
@@ -857,6 +872,54 @@ function validateProjectDraftLinksFiltersAndDrafts(validation)
         if (!['all', 'mapped', 'unmapped'].includes(filter.filters.mapped))
             errors.push(owner + '.filters.mapped must be all, mapped or unmapped.');
         if (filter.filters.personId) requireReference(owner, 'filters.personId', 'people', filter.filters.personId);
+    }
+    for (const setup of indexes.get('placeSavedJourneys').values())
+    {
+        const owner = 'placeSavedJourneys/' + setup.id;
+        rejectUnknownFields(owner, setup, ['id', 'projectId', 'name', 'journeys', 'stopRules', 'createdAt', 'updatedAt']);
+        for (const field of ['createdAt', 'updatedAt'])
+            if (typeof setup[field] !== 'string' || !Number.isFinite(Date.parse(setup[field])))
+                errors.push(owner + '.' + field + ' must be a valid timestamp.');
+        if (typeof setup.name !== 'string' || !setup.name.trim()) errors.push(owner + '.name must be nonempty text.');
+        const rules = setup.stopRules;
+        if (!isProjectDataRecord(rules)) errors.push(owner + '.stopRules must be a record.');
+        else
+        {
+            rejectUnknownFields(owner + '.stopRules', rules, ['eventTypes', 'yearFrom', 'yearTo']);
+            if (!Array.isArray(rules.eventTypes) || rules.eventTypes.some(type => typeof type !== 'string' || !type.trim())
+                || new Set(rules.eventTypes).size !== rules.eventTypes.length)
+                errors.push(owner + '.stopRules.eventTypes must be an array of unique nonempty text.');
+            for (const key of ['yearFrom', 'yearTo'])
+                if (typeof rules[key] !== 'string' || (rules[key] && !/^[1-9]\d{0,3}$/.test(rules[key])))
+                    errors.push(owner + '.stopRules.' + key + ' must be empty or a year from 1 to 9999.');
+        }
+        if (!Array.isArray(setup.journeys))
+        {
+            errors.push(owner + '.journeys must be an array.');
+            continue;
+        }
+        const journeyIds = new Set();
+        setup.journeys.forEach((journey, index) =>
+        {
+            const path = owner + '.journeys[' + index + ']';
+            if (!isProjectDataRecord(journey))
+            {
+                errors.push(path + ' must be a record.');
+                return;
+            }
+            rejectUnknownFields(path, journey, ['id', 'kind', 'personIds', 'colorSlot', 'visible']);
+            if (typeof journey.id !== 'string' || !journey.id.trim() || journeyIds.has(journey.id))
+                errors.push(path + '.id must be unique nonempty text.');
+            journeyIds.add(journey.id);
+            if (!PLACE_JOURNEY_KINDS.includes(journey.kind)) errors.push(path + '.kind must be life or generations.');
+            if (!PLACE_JOURNEY_COLOR_SLOTS.includes(journey.colorSlot)) errors.push(path + '.colorSlot must be a palette slot from 1 to 16.');
+            if (typeof journey.visible !== 'boolean') errors.push(path + '.visible must be a boolean.');
+            const ids = journey.personIds;
+            const count = journey.kind === 'generations' ? ids?.length >= 2 : ids?.length === 1;
+            if (!Array.isArray(ids) || !count || new Set(ids).size !== ids.length)
+                errors.push(path + '.personIds must name one person, or two or more distinct people for generations.');
+            else ids.forEach((id, position) => requireReference(path, 'personIds[' + position + ']', 'people', id));
+        });
     }
     for (const draft of indexes.get('publishDrafts').values())
     {
@@ -2779,6 +2842,7 @@ function validateSampleSources(sampleCheck)
         'families',
         'places',
         'placeSavedFilters',
+        'placeSavedJourneys',
         'placeIssues',
         'reviewDismissals',
         'sources',

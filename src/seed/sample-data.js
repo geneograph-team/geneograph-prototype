@@ -690,9 +690,9 @@ const sampleData = {
         { id: 'place-unknown', projectId: 'p1', createdAt: '2025-01-12T10:00:00Z', name: 'Unidentified village near Pawford, North Yorkshire, England', alternativeNames: ['Village near Pawford'], coordinates: null, updatedAt: '2026-04-25T00:00:00Z' },
         { id: 'place-pawford-garden', projectId: 'p1', createdAt: '2025-01-12T10:00:00Z', name: 'Whiskerfield family garden, Pawford, North Yorkshire, England', alternativeNames: ['Pawford family garden'], coordinates: null, updatedAt: '2026-05-04T00:00:00Z' },
         { id: 'place-meowbridge-school', projectId: 'p1', createdAt: '2025-01-12T10:00:00Z', name: 'Meowbridge School, North Yorkshire, England', alternativeNames: ['Meowbridge school'], coordinates: null, updatedAt: '2026-05-05T00:00:00Z' },
-        { id: 'place-archive', projectId: 'p1', createdAt: '2025-01-12T10:00:00Z', name: 'Pawford County Archive, North Yorkshire, England', alternativeNames: ['Pawford archive'], coordinates: { lat: 54.3393, lng: -1.4322 }, updatedAt: '2026-05-01T00:00:00Z' },
-        { id: 'place-residence', projectId: 'p1', createdAt: '2025-01-12T10:00:00Z', name: 'Whiskerfield residence near Pawford, North Yorkshire, England', alternativeNames: ['Whiskerfield family house'], coordinates: { lat: 53.985, lng: -1.105 }, updatedAt: '2026-04-28T00:00:00Z' },
-        { id: 'place-cemetery', projectId: 'p1', createdAt: '2025-01-12T10:00:00Z', name: 'Pawford Cemetery, North Yorkshire, England', alternativeNames: ['Pawford burial ground'], coordinates: { lat: 53.94978, lng: -1.07004 }, updatedAt: '2026-04-20T00:00:00Z' }
+        { id: 'place-archive', projectId: 'p1', createdAt: '2025-01-12T10:00:00Z', name: 'Pawford County Archive, North Yorkshire, England', alternativeNames: ['Pawford archive'], coordinates: { lat: 54.3393, lng: -1.4322 }, marker: { color: '', icon: 'archive' }, updatedAt: '2026-05-01T00:00:00Z' },
+        { id: 'place-residence', projectId: 'p1', createdAt: '2025-01-12T10:00:00Z', name: 'Whiskerfield residence near Pawford, North Yorkshire, England', alternativeNames: ['Whiskerfield family house'], coordinates: { lat: 53.985, lng: -1.105 }, marker: { color: '4', icon: 'home' }, updatedAt: '2026-04-28T00:00:00Z' },
+        { id: 'place-cemetery', projectId: 'p1', createdAt: '2025-01-12T10:00:00Z', name: 'Pawford Cemetery, North Yorkshire, England', alternativeNames: ['Pawford burial ground'], coordinates: { lat: 53.94978, lng: -1.07004 }, marker: { color: '', icon: 'cemetery' }, updatedAt: '2026-04-20T00:00:00Z' }
     ],
     placeSavedFilters: [
         {
@@ -739,6 +739,7 @@ const sampleData = {
             updatedAt: '2026-05-01T00:00:00Z'
         }
     ],
+    placeSavedJourneys: [],
     placeIssues: [],
     reviewDismissals: [],
     events: [],

@@ -85,13 +85,6 @@ function failPlacesMap(messageKey)
     });
 }
 
-function createPlaceMarkerHtml(selected)
-{
-    return '<span class="map-place-marker'
-        + (selected ? ' selected' : '')
-        + '" aria-hidden="true"></span>';
-}
-
 function createPlaceDraftMarkerHtml()
 {
     return '<span class="map-place-marker draft" aria-hidden="true"></span>';

@@ -335,7 +335,8 @@
     "factsCount_one": "{{count}} факт",
     "factsCount_few": "{{count}} факта",
     "factsCount_many": "{{count}} фактов",
-    "factsCount_other": "{{count}} фактов"
+    "factsCount_other": "{{count}} фактов",
+    "showJourney": "Показать маршрут на карте"
   },
   "editor": {
     "unknownFather": "Неизвестный отец",

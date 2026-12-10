@@ -36,27 +36,144 @@ function openPlacesMapContextMenu(event)
     bindMenuLifecycle();
 }
 
-function createPlaceMapMarker(place)
+function createPlaceMapMarker(place, context = placesMapMarkerContext())
 {
     const latLng = placeLatLng(place);
     if (!latLng || !placesMapReady()) return null;
-    const approximate = placeHasApproximateArea(place);
-    const areaLabel = approximate
-        ? ' · ' + placesText('directory.approximateLocation') + ': ' + formatPlaceRadius(place.approximateRadiusMeters)
-        : '';
-    return placesMapAdapter.createMarker(placesMapRuntime.map, latLng, {
+    const marker = placesMapAdapter.createMarker(placesMapRuntime.map, latLng, {
         className: 'places-map-marker-icon',
-        html: createPlaceMarkerHtml(place.id === state.selectedPlaceId),
-        title: placesText('route.selectPlace') + ': ' + placeLocalizedDisplayText(place) + areaLabel,
         selected: place.id === state.selectedPlaceId,
         onSelect: () => selectPlace(place.id, { source: 'map', focusMap: false }),
-        tooltipHtml: escapeHtml(placeLocalizedDisplayText(place))
-            + (approximate ? '<br>' + escapeHtml(placesText('directory.approximateLocation') + ': '
-                + formatPlaceRadius(place.approximateRadiusMeters)) : '')
+        tooltipHtml: () => placeMapMarkerTooltipHtml(getPlace(place.id) || place)
     });
+    if (context) paintPlaceMapMarker(marker, place, context);
+    return marker;
 }
 
-function renderPlaceAreaOverlays(route = null)
+// What every pin needs from the visible journeys and Colour by, computed once per paint pass.
+function placesMapMarkerContext()
+{
+    const journeys = placesMapJourneyState();
+    return {
+        journeys,
+        palette: placeJourneyPalette(),
+        colors: placeMarkerColorAssignments(placesMapRuntime.currentPlaces || []).assignments,
+        dimOthers: journeys.derived.some(derived => derived.stops.length)
+    };
+}
+
+function placesMapJourneyState()
+{
+    const view = placesJourneyView();
+    const derived = view.journeys.length
+        ? derivePlaceJourneys(view.journeys, view.stopRules).filter(item => item.journey.visible)
+        : [];
+    const stopsByPlace = new Map();
+    derived.forEach(item => item.stops.forEach(stop =>
+    {
+        if (!stopsByPlace.has(stop.placeId)) stopsByPlace.set(stop.placeId, []);
+        stopsByPlace.get(stop.placeId).push({ derived: item, stop });
+    }));
+    return { view, derived, stopsByPlace };
+}
+
+// Stop numbers of one journey at a place, e.g. "1 · 4".
+function placeJourneyStopNumbers(entries)
+{
+    return entries.map(entry => entry.stop.sequence).join(' · ');
+}
+
+function placeMapMarkerStops(placeId, context)
+{
+    const byJourney = new Map();
+    for (const entry of context.journeys.stopsByPlace.get(placeId) || [])
+    {
+        if (!byJourney.has(entry.derived.id)) byJourney.set(entry.derived.id, []);
+        byJourney.get(entry.derived.id).push(entry);
+    }
+    return [...byJourney.values()];
+}
+
+function placeMapMarkerColorSlot(place, context)
+{
+    return normalizePlaceMarker(place.marker)?.color || context.colors.get(place.id)?.slot || '';
+}
+
+function paintPlaceMapMarker(marker, place, context)
+{
+    const element = marker?.getElement();
+    if (!element) return;
+    const selected = place.id === state.selectedPlaceId;
+    const style = normalizePlaceMarker(place.marker);
+    const slot = placeMapMarkerColorSlot(place, context);
+    const groups = placeMapMarkerStops(place.id, context);
+    const iconName = style?.icon ? PLACE_MARKER_ICONS[style.icon] : '';
+    const shownGroups = groups.slice(0, 3);
+    const badges = shownGroups.map(entries =>
+    {
+        const derived = entries[0].derived;
+        const total = derived.stops.length;
+        const sequences = entries.map(entry => entry.stop.sequence);
+        return `<span class="map-place-stop${sequences.includes(1) ? ' is-start' : ''}${sequences.includes(total) ? ' is-end' : ''}"
+            style="${placeJourneyColorStyle(derived.journey.colorSlot, 'journey', context.palette)}">${escapeHtml(placeJourneyStopNumbers(entries))}</span>`;
+    }).join('') + (groups.length > shownGroups.length
+        ? `<span class="map-place-stop is-more">+${groups.length - shownGroups.length}</span>` : '');
+    element.classList.toggle('is-selected', selected);
+    element.classList.toggle('is-journey-stop', groups.length > 0);
+    element.classList.toggle('is-dimmed', context.dimOthers && !groups.length);
+    const html = `<span class="map-place-marker${selected ? ' selected' : ''}${slot ? ' has-color' : ''}"
+            ${slot ? `style="${placeJourneyColorStyle(slot, 'pin', context.palette)}"` : ''} aria-hidden="true">
+            <span class="map-place-marker-glyph">${iconName ? icon[iconName] : ''}</span>
+        </span>${badges ? `<span class="map-place-stops" aria-hidden="true">${badges}</span>` : ''}`;
+    // Most renders change nothing on a pin; keep its nodes when the markup is the same.
+    if (marker.geneoPaintedHtml !== html)
+    {
+        element.innerHTML = html;
+        marker.geneoPaintedHtml = html;
+    }
+    const label = placeMapMarkerLabel(place, groups);
+    element.title = label;
+    element.setAttribute('aria-label', label);
+}
+
+function placeMapMarkerLabel(place, groups = [])
+{
+    const approximate = placeHasApproximateArea(place)
+        ? ' · ' + placesText('directory.approximateLocation') + ': ' + formatPlaceRadius(place.approximateRadiusMeters)
+        : '';
+    const stops = groups.map(entries => placesText('journeys.markerStops', {
+        name: entries[0].derived.subject,
+        stops: placeJourneyStopNumbers(entries),
+        total: entries[0].derived.stops.length
+    }));
+    return placesText('route.selectPlace') + ': ' + placeLocalizedDisplayText(place) + approximate
+        + (stops.length ? '; ' + stops.join('; ') : '');
+}
+
+function placeMapMarkerTooltipHtml(place)
+{
+    const context = placesMapMarkerContext();
+    const lines = [`<strong>${escapeHtml(placeLocalizedDisplayText(place))}</strong>`];
+    if (placeHasApproximateArea(place))
+        lines.push(escapeHtml(placesText('directory.approximateLocation') + ': ' + formatPlaceRadius(place.approximateRadiusMeters)));
+    const colorInfo = context.colors.get(place.id);
+    if (!normalizePlaceMarker(place.marker)?.color && colorInfo?.types?.length > 1)
+        lines.push(escapeHtml(colorInfo.types.map(type => placeEventTypeLabel(type === 'other' ? '' : type)).join(', ')));
+    placeMapMarkerStops(place.id, context).forEach(entries =>
+    {
+        lines.push(`<span class="places-map-tooltip-journey" style="${placeJourneyColorStyle(entries[0].derived.journey.colorSlot, 'journey', context.palette)}">${escapeHtml(entries[0].derived.subject)}</span>`);
+        entries.forEach(({ stop }) => lines.push(escapeHtml(`${stop.sequence}. ${stop.dateLabel} · ${placeJourneyStopEventText(stop)}`)));
+    });
+    return lines.join('<br>');
+}
+
+function placeJourneyStopEventText(stop)
+{
+    return [...new Set(stop.events.map(item =>
+        projectedEventTitleText(item.event?.title || item.event?.type) || placesText('route.event')))].join(', ');
+}
+
+function renderPlaceAreaOverlays(journeys = null)
 {
     if (!placesMapReady() || placesMapRuntime.styleLoading) return;
     const map = placesMapRuntime.map;
@@ -65,16 +182,11 @@ function renderPlaceAreaOverlays(route = null)
     {
         if (placeHasApproximateArea(place)) places.set(place.id, place);
     });
-    const shownRoute = route || (state.placesShowRoute ? normalizePlacesRouteSelection() : null);
-    if (state.placesShowRoute && shownRoute?.available)
-    {
-        shownRoute.stops.forEach(stop =>
-        {
+    for (const derived of (journeys || placesMapJourneyState()).derived)
+        for (const stop of derived.stops)
             if (placeHasApproximateArea(stop.place)) places.set(stop.place.id, stop.place);
-        });
-    }
     const colors = getComputedStyle(document.documentElement);
-    const normal = colors.getPropertyValue('--gg-status-warning-accent').trim();
+    const normal = colors.getPropertyValue('--gg-accent-map-cyan-accent').trim();
     const selected = colors.getPropertyValue('--gg-primary').trim();
 
     placesMapRuntime.areaIds.forEach(id =>
@@ -91,7 +203,8 @@ function renderPlaceAreaOverlays(route = null)
             {
                 fillColor: isSelected ? selected : normal,
                 outlineColor: isSelected ? selected : normal,
-                fillOpacity: isSelected ? 0.24 : 0.14
+                fillOpacity: isSelected ? 0.2 : 0.1,
+                dashed: true
             }
         );
     });
@@ -155,11 +268,8 @@ function destroyPlacesMap({ preserveWaiters = false } = {})
         placesMapAdapter.removeArea(placesMapRuntime.map, 'place-' + id)
     );
     placesMapRuntime.areaIds.clear();
-    if (placesMapRuntime.routeLayer)
-    {
-        placesMapRuntime.routeLayer.remove();
-        placesMapRuntime.routeLayer = null;
-    }
+    placesMapAdapter.clearJourneyLines(placesMapRuntime.map);
+    placesMapRuntime.journeyOnlyPlaceIds = new Set();
     if (placesMapRuntime.map)
     {
         placesMapRuntime.map.remove();
@@ -180,7 +290,7 @@ function destroyPlacesMap({ preserveWaiters = false } = {})
     if (!preserveWaiters)
     {
         placesMapRuntime.pendingFocusPlaceId = null;
-        placesMapRuntime.pendingRouteFitKey = null;
+        placesMapRuntime.pendingJourneyFitKey = null;
     }
     placesMapRuntime.suppressViewCapture = false;
     if (!preserveWaiters) resolvePlacesMapWaiters(false);
@@ -272,7 +382,7 @@ function mountPlacesMap(places)
                     clearTimeout(placesMapRuntime.loadTimeout);
                     placesMapRuntime.loadTimeout = null;
                     renderPlaceAreaOverlays();
-                    renderPlacesRouteLayer();
+                    renderPlacesJourneyLayer();
                     renderPlacesDraftArea();
                     setPlacesMapStatus();
                 }
@@ -288,20 +398,15 @@ function mountPlacesMap(places)
                 setPlacesMapStatus();
                 updatePlacesMapData(placesMapRuntime.currentPlaces, { force: true });
 
-                // Route selection is explicit navigation. Queue it until MapLibre
+                // Showing journeys is explicit navigation. Queue it until MapLibre
                 // finishes loading rather than racing two animation frames.
-                const pendingRouteKey = placesMapRuntime.pendingRouteFitKey;
-                placesMapRuntime.pendingRouteFitKey = null;
+                const pendingJourneyKey = placesMapRuntime.pendingJourneyFitKey;
+                placesMapRuntime.pendingJourneyFitKey = null;
                 let cameraFocused = false;
-                if (pendingRouteKey && state.placesShowRoute)
+                if (pendingJourneyKey && pendingJourneyKey === placesJourneyFitKey())
                 {
-                    const activeRoute = currentPlacesRoute();
-                    if (activeRoute.available
-                        && placesRouteFitKey(activeRoute) === pendingRouteKey)
-                    {
-                        fitPlacesMap(activeRoute.stops.map(stop => stop.place));
-                        cameraFocused = true;
-                    }
+                    fitPlacesMapToJourneys();
+                    cameraFocused = true;
                 }
 
                 // On first entry, focus the pre-selected mapped place. After
@@ -408,21 +513,22 @@ function updatePlacesMapData(places, { force = false } = {})
     if (!force && key === placesMapRuntime.mountedListKey)
     {
         updatePlacesMapSelection(state.selectedPlaceId);
-        renderPlacesRouteLayer();
+        renderPlacesJourneyLayer();
         return;
     }
     placesMapRuntime.markersById.forEach(marker => marker.remove());
     placesMapRuntime.markersById.clear();
+    placesMapRuntime.journeyOnlyPlaceIds = new Set();
+    // Pins are painted once below, with the journeys and colours of this pass.
     list.filter(placeHasCoordinates).forEach(place =>
     {
-        const marker = createPlaceMapMarker(place);
+        const marker = createPlaceMapMarker(place, null);
         if (marker) placesMapRuntime.markersById.set(place.id, marker);
     });
     placesMapRuntime.mountedListKey = key;
     updatePlacesMapSelection(state.selectedPlaceId);
-    renderPlaceAreaOverlays();
-    renderPlacesRouteLayer();
-    updatePlacesRouteControl();
+    renderPlacesJourneyLayer();
+    updatePlacesJourneyControl();
     updatePlacesMapToolControls();
 }
 
@@ -440,13 +546,13 @@ function updatePlacesMapAfterMatching(list)
     for (const place of list)
         if (visible.has(place.id) && !placesMapRuntime.markersById.has(place.id))
         {
-            const marker = createPlaceMapMarker(place);
+            const marker = createPlaceMapMarker(place, null);
             if (marker) placesMapRuntime.markersById.set(place.id, marker);
         }
     placesMapRuntime.mountedListKey = JSON.stringify([placesMapDataKey(list), state.language, list.map(place => place.name)]);
     updatePlacesMapSelection(state.selectedPlaceId);
-    renderPlacesRouteLayer();
-    updatePlacesRouteControl();
+    renderPlacesJourneyLayer();
+    updatePlacesJourneyControl();
     updatePlacesMapToolControls();
 }
 
@@ -457,6 +563,7 @@ function updatePlacesMapSelection(placeId, { focusMap = false } = {})
         placesMapAdapter.updateSelection(marker, id === placeId);
     });
     renderPlaceAreaOverlays();
+    syncPlacesJourneyPanelSelection(placeId);
     const place = getPlace(placeId);
     if (!focusMap && placesMapRuntime.pendingFocusPlaceId !== placeId)
     {
@@ -521,355 +628,89 @@ function placesMapPadding()
     };
 }
 
-function getProjectRouteSurnames(projectId = currentProjectId())
+function placesJourneyFitKey(view = placesJourneyView())
 {
-    const counts = new Map();
-    const labels = new Map();
-    getPeople(projectId)
-        .filter(person => person && !person.deleted)
-        .forEach(person =>
-        {
-            const surname = String(person?.names?.last || '').trim();
-            if (!surname) return;
-            counts.set(surname, (counts.get(surname) || 0) + 1);
-            // The stored surname stays the route key; unchanged sample surnames display translated.
-            if (!labels.has(surname))
-                labels.set(surname, localizedBuiltInSampleField('person', person, 'names.last', { projectId: person.projectId }) || surname);
-        });
-    return [...counts.entries()]
-        .map(([surname, count]) => ({ surname, count, label: labels.get(surname) }))
-        .sort((a, b) => a.surname.localeCompare(b.surname, undefined, { sensitivity: 'base' }));
+    return [currentProjectId(), ...placeJourneysVisible(view).map(journey => journey.id)].join('|');
 }
 
-// Route events by person in canonical event order, derived once per events revision.
-function projectRouteEventsByPerson(projectId)
+// Fit the camera to every stop of the visible journeys, after the map is ready.
+function fitPlacesMapToJourneys()
 {
-    return acquireProjectReadModel(projectId).read('places:route-events-by-person', ['people', 'events'], () =>
+    const places = placesMapJourneyState().derived.flatMap(derived => derived.stops.map(stop => stop.place));
+    if (places.length) fitPlacesMap(places);
+}
+
+// One pin per place: the visible list plus places that only a visible journey reaches.
+function syncPlacesJourneyOnlyMarkers(context)
+{
+    const listed = new Set((placesMapRuntime.currentPlaces || []).map(place => place.id));
+    const wanted = new Set([...context.journeys.stopsByPlace.keys()].filter(id => !listed.has(id)));
+    for (const id of placesMapRuntime.journeyOnlyPlaceIds)
     {
-        const byPerson = new Map(), order = new Map();
-        (sampleData.events || []).forEach((event, index) =>
-        {
-            if (event?.projectId !== projectId || !Array.isArray(event.personIds)) return;
-            order.set(event, index);
-            for (const personId of new Set(event.personIds))
-            {
-                if (!byPerson.has(personId)) byPerson.set(personId, []);
-                byPerson.get(personId).push(event);
-            }
-        });
-        return { byPerson, order };
-    }, [sampleData.events]);
-}
-
-function getPersonRouteEvents(personId)
-{
-    const person = getPerson(personId);
-    if (!person || person.deleted || person.projectId !== currentProjectId()) return [];
-    return [...(projectRouteEventsByPerson(person.projectId).byPerson.get(person.id) || [])];
-}
-
-function getSurnameRoutePeople(surname)
-{
-    const expected = String(surname || '').trim();
-    if (!expected) return [];
-    return getPeople(currentProjectId()).filter(person =>
-        person && !person.deleted && String(person?.names?.last || '').trim() === expected
-    );
-}
-
-function getSurnameRouteEvents(surname, people = getSurnameRoutePeople(surname))
-{
-    const { byPerson, order } = projectRouteEventsByPerson(currentProjectId());
-    const events = new Map();
-    people
-        .flatMap(person => byPerson.get(person.id) || [])
-        .sort((left, right) => order.get(left) - order.get(right))
-        .forEach(event => { if (event.id && !events.has(event.id)) events.set(event.id, event); });
-    return [...events.values()];
-}
-
-function normalizeRouteEvent(event)
-{
-    const date = normalizeGenealogyDateInput(event || {});
-    const sortValue = genealogyDateSortValue(date);
-    const place = getPlace(event?.placeId);
-    const placeIsValid = Boolean(place && place.projectId === currentProjectId());
-    const coordinates = placeIsValid ? placeLatLng(place) : null;
-    const hasSortableDate = Number.isFinite(sortValue);
-    const hasCoordinates = Boolean(
-        coordinates && validLatitude(coordinates[0]) && validLongitude(coordinates[1])
-    );
-    const exclusionReason = !hasSortableDate
-        ? date.state === 'known' ? 'missingYear' : 'missingDate'
-        : !placeIsValid
-            ? 'missingPlace'
-            : !hasCoordinates
-                ? 'missingCoordinates'
-                : '';
-    return {
-        event,
-        eventId: String(event?.id || ''),
-        personIds: [...new Set((event?.personIds || []).filter(Boolean))],
-        place,
-        placeId: place?.id || '',
-        coordinates,
-        date,
-        dateLabel: formatGenealogyDateLabel(date),
-        sortValue,
-        hasSortableDate,
-        exclusionReason,
-        eligible: Boolean(hasSortableDate && placeIsValid && hasCoordinates)
-    };
-}
-
-function sortRouteEvents(events)
-{
-    return (events || [])
-        .map((event, index) => ({ ...event, originalIndex: index }))
-        .sort((a, b) => a.sortValue - b.sortValue || a.originalIndex - b.originalIndex);
-}
-
-function routeStopDateLabel(stop)
-{
-    const first = stop?.events?.[0]?.dateLabel || '';
-    const last = stop?.events?.[stop.events.length - 1]?.dateLabel || '';
-    if (first && last && first !== last) return `${first} - ${last}`;
-    return first || last || placesText('route.dateUnknown');
-}
-
-function collapseConsecutiveRouteStops(events)
-{
-    const stops = [];
-    (events || []).forEach(item =>
-    {
-        const previous = stops[stops.length - 1];
-        if (previous && !item.breakBefore && previous.placeId === item.placeId)
-        {
-            previous.events.push(item);
-            previous.eventIds = [...new Set([...previous.eventIds, item.eventId].filter(Boolean))];
-            previous.personIds = [...new Set([...previous.personIds, ...item.personIds])];
-            previous.lastSortValue = item.sortValue;
-            previous.dateLabel = routeStopDateLabel(previous);
-            return;
-        }
-        stops.push({
-            place: item.place,
-            placeId: item.placeId,
-            coordinates: item.coordinates,
-            events: [item],
-            eventIds: item.eventId ? [item.eventId] : [],
-            personIds: [...item.personIds],
-            firstSortValue: item.sortValue,
-            lastSortValue: item.sortValue,
-            breakBefore: Boolean(item.breakBefore),
-            dateLabel: item.dateLabel || placesText('route.dateUnknown')
-        });
-    });
-    return stops.map((stop, index) => ({ ...stop, sequence: index + 1 }));
-}
-
-function derivePlacesRoute(selection = {})
-{
-    const mode = ['person', 'surname'].includes(selection.mode) ? selection.mode : 'none';
-    const person = mode === 'person' ? getPerson(selection.personId) : null;
-    const surname = mode === 'surname' ? String(selection.surname || '').trim() : '';
-    const people = mode === 'surname' ? getSurnameRoutePeople(surname) : (person ? [person] : []);
-    const validSubject = mode === 'person'
-        ? Boolean(person && !person.deleted && person.projectId === currentProjectId())
-        : Boolean(surname && people.length);
-    const sourceEvents = validSubject
-        ? (mode === 'person' ? getPersonRouteEvents(person.id) : getSurnameRouteEvents(surname, people))
-        : [];
-    const normalized = sortRouteEvents(sourceEvents.map(normalizeRouteEvent));
-    let breakBefore = false;
-    const eligible = [];
-    normalized.forEach(item =>
-    {
-        if (!item.eligible)
-        {
-            if (item.hasSortableDate) breakBefore = true;
-            return;
-        }
-        eligible.push({ ...item, breakBefore });
-        breakBefore = false;
-    });
-    const stops = collapseConsecutiveRouteStops(eligible);
-    const distinctPositions = new Set(stops.map(stop =>
-        `${Number(stop.coordinates[0]).toFixed(6)},${Number(stop.coordinates[1]).toFixed(6)}`
-    ));
-    const excludedByReason = normalized.reduce((counts, item) =>
-    {
-        if (item.eligible || !item.exclusionReason) return counts;
-        counts[item.exclusionReason] += 1;
-        return counts;
-    }, { missingDate: 0, missingYear: 0, missingPlace: 0, missingCoordinates: 0 });
-    const available = stops.length >= 2 && distinctPositions.size >= 2;
-    const firstDate = stops[0]?.events?.[0]?.dateLabel || '';
-    const finalStop = stops[stops.length - 1];
-    const lastDate = finalStop?.events?.[finalStop.events.length - 1]?.dateLabel || '';
-    return {
-        mode,
-        configured: validSubject,
-        subject: mode === 'person' ? peopleDisplayPersonName(person)
-            // Same label as the surname list: the first listed person's displayed surname.
-            : (people[0] && localizedBuiltInSampleField('person', people[0], 'names.last', { projectId: people[0].projectId }) || surname),
-        personId: person?.id || '',
-        surname,
-        people,
-        peopleCount: people.length,
-        sourceEventCount: sourceEvents.length,
-        excludedCount: normalized.filter(item => !item.eligible).length,
-        excludedByReason,
-        stops,
-        distinctPlaceCount: distinctPositions.size,
-        available,
-        dateSpan: firstDate && lastDate && firstDate !== lastDate
-            ? `${firstDate} - ${lastDate}`
-            : firstDate || lastDate || ''
-    };
-}
-
-function routeHasApproximateStops(route)
-{
-    return (route?.stops || []).some(stop => placeHasApproximateArea(stop.place));
-}
-
-function derivePlacesRouteSegments(route)
-{
-    const segments = [];
-    (route?.stops || []).forEach(stop =>
-    {
-        if (!segments.length || stop.breakBefore) segments.push([]);
-        segments[segments.length - 1].push(stop);
-    });
-    return segments;
-}
-
-function placesRouteFitKey(route)
-{
-    return route?.configured
-        ? [currentProjectId(), route.mode, route.personId || '', route.surname || ''].join('|')
-        : '';
-}
-
-function currentPlacesRouteSelection()
-{
-    return {
-        mode: state.placesRouteMode,
-        personId: state.placesRoutePersonId,
-        surname: state.placesRouteSurname
-    };
-}
-
-function currentPlacesRoute()
-{
-    return derivePlacesRoute(currentPlacesRouteSelection());
-}
-
-function normalizePlacesRouteSelection()
-{
-    const route = currentPlacesRoute();
-    if (state.placesRouteMode !== 'none' && !route.configured)
-    {
-        clearPlacesRoute();
-        return derivePlacesRoute({ mode: 'none' });
+        if (wanted.has(id) || listed.has(id)) continue;
+        placesMapRuntime.markersById.get(id)?.remove();
+        placesMapRuntime.markersById.delete(id);
     }
-    return route;
+    for (const id of wanted)
+    {
+        const place = getPlace(id);
+        if (!placesMapRuntime.markersById.has(id) && place && placeHasCoordinates(place))
+        {
+            const marker = createPlaceMapMarker(place, context);
+            if (marker) placesMapRuntime.markersById.set(id, marker);
+        }
+    }
+    placesMapRuntime.journeyOnlyPlaceIds = wanted;
 }
 
-function clearPlacesRoute()
+function repaintPlacesMapMarkers(context = placesMapMarkerContext())
 {
-    state.placesRouteMode = 'none';
-    state.placesRoutePersonId = '';
-    state.placesRouteSurname = '';
-    state.placesShowRoute = false;
-    placesMapRuntime.pendingRouteFitKey = null;
+    syncPlacesJourneyOnlyMarkers(context);
+    placesMapRuntime.markersById.forEach((marker, id) =>
+    {
+        const place = getPlace(id);
+        if (place) paintPlaceMapMarker(marker, place, context);
+    });
 }
 
-function createPlacesRouteStopHtml(stop, totalStops)
-{
-    const isStart = stop.sequence === 1;
-    const isEnd = stop.sequence === totalStops;
-    return '<span class="places-route-marker'
-        + (isStart ? ' is-start' : '')
-        + (isEnd ? ' is-end' : '')
-        + '" aria-hidden="true"><span>' + stop.sequence + '</span></span>';
-}
-
-function renderPlacesRouteLayer()
+function renderPlacesJourneyLayer()
 {
     if (!placesMapReady() || placesMapRuntime.styleLoading) return;
     const map = placesMapRuntime.map;
-    if (placesMapRuntime.routeLayer)
+    const context = placesMapMarkerContext();
+    renderPlaceAreaOverlays(context.journeys);
+    repaintPlacesMapMarkers(context);
+    const theme = placeJourneyCurrentTheme();
+    const halo = getComputedStyle(document.documentElement).getPropertyValue('--gg-surface-bright').trim();
+    const visible = context.journeys.derived.filter(derived => derived.stops.length >= 2);
+    const features = visible.flatMap((derived, index) =>
     {
-        placesMapRuntime.routeLayer.remove();
-        placesMapRuntime.routeLayer = null;
-    }
-    placesMapAdapter.clearLineSegments(map);
-    const route = normalizePlacesRouteSelection();
-    renderPlaceAreaOverlays(route);
-    if (!state.placesShowRoute || !route.available) return;
-    const color = getComputedStyle(document.documentElement)
-        .getPropertyValue('--gg-primary').trim();
-    placesMapAdapter.setLineSegments(
-        map,
-        derivePlacesRouteSegments(route).map(segment =>
-            segment.map(stop => stop.coordinates)
-        ),
-        color
-    );
-    const markers = [];
-    route.stops.forEach(stop =>
-    {
-        const eventContext = stop.events
-            .map(item => projectedEventTitleText(item.event?.title || item.event?.type) || placesText('route.event'))
-            .join(', ');
-        const approximate = placeHasApproximateArea(stop.place);
-        const uncertainty = approximate
-            ? placesText('directory.approximateLocation') + ': '
-                + formatPlaceRadius(stop.place.approximateRadiusMeters)
-            : '';
-        const placeName = placeLocalizedDisplayText(stop.place);
-        const name = placesText('route.stopPosition', { index: stop.sequence, total: route.stops.length }) + ': '
-            + placeName + '; ' + stop.dateLabel + '; '
-            + route.subject + '; ' + eventContext
-            + (uncertainty ? '; ' + uncertainty : '');
-        const tooltip = '<strong>' + stop.sequence + '. '
-            + escapeHtml(placeName) + '</strong><br>'
-            + escapeHtml(stop.dateLabel)
-            + (uncertainty ? '<br>' + escapeHtml(uncertainty) : '')
-            + (eventContext ? '<br>' + escapeHtml(eventContext) : '');
-        markers.push(placesMapAdapter.createMarker(map, stop.coordinates, {
-            className: 'places-route-marker-icon',
-            html: createPlacesRouteStopHtml(stop, route.stops.length),
-            title: name,
-            anchor: 'center',
-            tooltipHtml: tooltip,
-            onSelect: () => selectPlace(stop.placeId, { focusMap: false })
+        const tones = placeJourneyTones(derived.journey.colorSlot, theme, context.palette);
+        // Spread journeys that share a road so each line stays visible.
+        const offset = (index - (visible.length - 1) / 2) * 3;
+        return derivePlaceJourneySegments(derived).map(segment => ({
+            coordinates: [segment.from.coordinates, segment.to.coordinates],
+            color: tones.line,
+            ink: tones.ink,
+            gap: segment.gap,
+            offset
         }));
     });
-    placesMapRuntime.routeLayer = {
-        remove()
-        {
-            markers.forEach(marker => marker.remove());
-            placesMapAdapter.clearLineSegments(map);
-        }
-    };
+    placesMapAdapter.setJourneyLines(map, features, halo);
 }
 
-function updatePlacesRouteControl()
+function updatePlacesJourneyControl()
 {
     const button = document.getElementById('placesRouteMenu');
     if (!button) return;
-    const route = normalizePlacesRouteSelection();
-    const active = Boolean(state.placesShowRoute && route.configured);
-    button.classList.toggle('active', active);
-    button.setAttribute('aria-label', route.configured
-        ? `${placesText('route.routeSettings')}: ${route.subject}; ${placesText(route.available ? 'route.active' : 'route.needsAttention')}`
-        : placesText('route.routeSettings'));
-    button.title = route.configured
-        ? `${route.subject} - ${placesText(route.available ? 'route.active' : 'route.needsAttention')}`
-        : placesText('route.routeSettings');
+    const view = placesJourneyView();
+    const visible = placeJourneysVisible(view).length;
+    button.classList.toggle('active', visible > 0);
+    const label = visible
+        ? placesText('journeys.toolbarActive', { count: visible })
+        : placesText('journeys.title');
+    button.setAttribute('aria-label', label);
+    button.title = label;
 }
 
 function fitPlacesMap(places = placesMapRuntime.currentPlaces || [], { markUserMoved = true } = {})

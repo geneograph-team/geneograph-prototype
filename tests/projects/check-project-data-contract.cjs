@@ -392,13 +392,22 @@ invalidAncillary.placeSavedFilters[0].filters.mapped = false;
 invalidAncillary.placeSavedFilters[0].filters.extra = 'unexpected';
 invalidAncillary.placeIssues.push({ id: 'bad-place-issue', projectId: project.id, placeId: 'place-pawford',
     otherPlaceId: 'place-pawford', type: 'possible_duplicate', status: 'pending', fingerprints: {} });
+invalidAncillary.places[0].marker = { color: '17', icon: 'anchor', extra: true };
+invalidAncillary.placeSavedJourneys.push({ id: 'bad-journeys', projectId: project.id, name: 'Line',
+    createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+    stopRules: { eventTypes: ['birth'], yearFrom: 'abc', yearTo: '' },
+    journeys: [{ id: 'j1', kind: 'life', personIds: ['missing-person'], colorSlot: '2', visible: true },
+        { id: 'j2', kind: 'generations', personIds: [invalidAncillary.people[0].id], colorSlot: '99', visible: 'yes' }] });
 invalidAncillary.publishDrafts[0].details = [false];
 invalidAncillary.publishDrafts[0].legacyScope = 'old scope';
 invalidAncillary.publishDrafts[0].focusPersonId = 'missing-person';
 const ancillaryErrors = context.prepareProjectDraft(project, invalidAncillary).errors;
 for (const field of ['links/bad-link.fromId', 'links/bad-link.toType', 'links/bad-link.label',
     '.filters.mapped', '.filters.extra', '.details must be an array of text', 'legacyScope', '.focusPersonId references missing',
-    'bad-place-issue.otherPlaceId', 'bad-place-issue.status', 'bad-place-issue.fingerprints'])
+    'bad-place-issue.otherPlaceId', 'bad-place-issue.status', 'bad-place-issue.fingerprints',
+    '.marker.extra is unexpected', '.marker.color', '.marker.icon', 'bad-journeys.stopRules.yearFrom',
+    'bad-journeys.journeys[0].personIds[0] references missing', 'bad-journeys.journeys[1].personIds must name',
+    'bad-journeys.journeys[1].colorSlot', 'bad-journeys.journeys[1].visible'])
     assert.ok(ancillaryErrors.some(error => error.includes(field)), field);
 const invalidNestedEvidence = JSON.parse(before);
 invalidNestedEvidence.sourceLinks[0].extra = true;

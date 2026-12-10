@@ -63,26 +63,28 @@ assert.equal(edited.get('a'), context.getPeopleForPlace('a', { projectId: projec
 assert.equal(personPasses, 1, 'event edits retain the person index');
 assert.equal(context.placeSuggestionPeopleCounts('other').size, 0);
 
-// Route events by person: canonical order, one derivation, freshness after edits.
+// Journey events by person: canonical order, one derivation, freshness after edits.
 Object.assign(context, {
     window: { addEventListener() {} },
     getPerson: id => people.find(person => person.id === id) || null,
     localizedBuiltInSampleField: () => ''
 });
-vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/places/map-and-route.js'), 'utf8'), context,
-    { filename: 'modules/places/map-and-route.js' });
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../../src/modules/places/journeys.js'), 'utf8'), context,
+    { filename: 'modules/places/journeys.js' });
 const scannedRouteEvents = personIds => sampleData.events.filter(event => event.projectId === project.id
     && (event.personIds || []).some(id => personIds.includes(id)));
-assert.deepEqual(Array.from(context.getPersonRouteEvents('one')), scannedRouteEvents(['one']));
-assert.deepEqual(Array.from(context.getPersonRouteEvents('two')), [], 'deleted people have no route');
+const personEvents = id => Array.from(context.projectRouteEventsByPerson(project.id).byPerson.get(id) || []);
+assert.deepEqual(personEvents('one'), scannedRouteEvents(['one']));
+assert.equal(context.placeJourneyPersonInProject('two', project.id), null, 'deleted people have no journey');
 const routeIndex = context.projectRouteEventsByPerson(project.id);
-assert.equal(context.projectRouteEventsByPerson(project.id), routeIndex, 'route events are derived once per revision');
+assert.equal(context.projectRouteEventsByPerson(project.id), routeIndex, 'journey events are derived once per revision');
 sampleData.events = [{ id: 'late', projectId: project.id, personIds: ['one'], placeId: 'a' }, ...sampleData.events];
-assert.deepEqual(Array.from(context.getPersonRouteEvents('one')), scannedRouteEvents(['one']), 'replaced events are re-derived');
+assert.deepEqual(personEvents('one'), scannedRouteEvents(['one']), 'replaced events are re-derived');
 sampleData.events.forEach((event, index) => { event.id ??= 'event-' + index; });
 sampleData.events[1].personIds.push('one');
 context.invalidateProjectReadModel(project.id, ['events']);
-assert.deepEqual(Array.from(context.getSurnameRouteEvents('Ross')), scannedRouteEvents(['one']), 'surname events keep canonical order');
+assert.deepEqual(personEvents('one'), scannedRouteEvents(['one']), 'edited events keep canonical order');
+assert.deepEqual(Array.from(context.getSurnameRoutePeople('Ross', project.id), person => person.id), ['one'],
+    'surname groups leave out deleted people');
 
-console.log('Place suggestion association parity, cache reuse, edit freshness, project scope and route event parity passed.');
-
+console.log('Place suggestion association parity, cache reuse, edit freshness, project scope and journey event parity passed.');

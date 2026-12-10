@@ -174,18 +174,17 @@ const placesMapAdapter = (function ()
                 closeButton: false,
                 closeOnClick: false,
                 offset: 14
-            }).setHTML(tooltipHtml);
-            element.addEventListener('mouseenter', () =>
+            });
+            // A function is read when shown, so the tooltip follows the current records.
+            const show = () =>
             {
+                popup.setHTML(typeof tooltipHtml === 'function' ? tooltipHtml() : tooltipHtml);
                 marker.setPopup(popup);
                 if (!popup.isOpen()) popup.addTo(map);
-            });
+            };
+            element.addEventListener('mouseenter', show);
             element.addEventListener('mouseleave', () => popup.remove());
-            element.addEventListener('focus', () =>
-            {
-                marker.setPopup(popup);
-                if (!popup.isOpen()) popup.addTo(map);
-            });
+            element.addEventListener('focus', show);
             element.addEventListener('blur', () => popup.remove());
         }
         return marker;
@@ -231,52 +230,104 @@ const placesMapAdapter = (function ()
         });
     }
 
-    function setLineSegments(map, segments, color)
+    // A small direction arrow per line colour, outlined for contrast on any basemap.
+    function journeyArrowImage(color, outline)
     {
-        const sourceId = 'places-route-lines';
-        const layerId = 'places-route-line';
-        if (!map.getStyle()) return;
+        const size = 32, samples = 4;
+        const data = new Uint8Array(size * size * 4);
+        const rgb = hex => [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16));
+        const fill = rgb(color), edge = rgb(outline);
+        // Arrow pointing along +x (the line's direction) in a 32 px image at pixel ratio 2.
+        const inside = (x, y, grow) =>
+        {
+            const ax = 9 - grow, bx = 25 + grow, half = 9 + grow;
+            if (x < ax || x > bx) return false;
+            const allowed = half * (bx - x) / (bx - ax);
+            return Math.abs(y - 16) <= allowed;
+        };
+        for (let y = 0; y < size; y++)
+            for (let x = 0; x < size; x++)
+            {
+                let coreHits = 0, edgeHits = 0;
+                for (let sy = 0; sy < samples; sy++)
+                    for (let sx = 0; sx < samples; sx++)
+                    {
+                        const px = x + (sx + 0.5) / samples, py = y + (sy + 0.5) / samples;
+                        if (inside(px, py, 0)) coreHits++;
+                        else if (inside(px, py, 2.5)) edgeHits++;
+                    }
+                const total = samples * samples;
+                const alpha = (coreHits + edgeHits) / total;
+                if (!alpha) continue;
+                const mix = coreHits / (coreHits + edgeHits);
+                const index = (y * size + x) * 4;
+                for (let channel = 0; channel < 3; channel++)
+                    data[index + channel] = Math.round(fill[channel] * mix + edge[channel] * (1 - mix));
+                data[index + 3] = Math.round(alpha * 255);
+            }
+        return { width: size, height: size, data };
+    }
+
+    const JOURNEY_SOURCE = 'places-journey-lines';
+    const JOURNEY_LAYERS = ['places-journey-gap', 'places-journey-line', 'places-journey-arrow'];
+
+    // features: [{ coordinates: [[lat, lng], [lat, lng]], color, ink, gap, offset }]
+    function setJourneyLines(map, features, outline)
+    {
+        if (!map?.getStyle()) return;
         const data = {
             type: 'FeatureCollection',
-            features: segments.filter(segment => segment.length >= 2)
-                .map(segment => ({
+            features: features.map(feature =>
+            {
+                const arrow = 'places-journey-arrow-' + feature.color.slice(1) + '-' + outline.slice(1);
+                if (!map.hasImage(arrow)) map.addImage(arrow, journeyArrowImage(feature.color, outline), { pixelRatio: 2 });
+                return {
                     type: 'Feature',
-                    properties: {},
-                    geometry: {
-                        type: 'LineString',
-                        coordinates: segment.map(toLngLat)
-                    }
-                }))
+                    properties: { color: feature.color, gap: feature.gap, offset: feature.offset, arrow },
+                    geometry: { type: 'LineString', coordinates: feature.coordinates.map(toLngLat) }
+                };
+            })
         };
-        if (map.getSource(sourceId))
+        if (map.getSource(JOURNEY_SOURCE))
         {
-            map.getSource(sourceId).setData(data);
+            map.getSource(JOURNEY_SOURCE).setData(data);
             return;
         }
-        map.addSource(sourceId, { type: 'geojson', data });
+        map.addSource(JOURNEY_SOURCE, { type: 'geojson', data });
         map.addLayer({
-            id: layerId,
-            type: 'line',
-            source: sourceId,
-            paint: {
-                'line-color': color,
-                'line-opacity': 0.78,
-                'line-width': 3,
-                'line-dasharray': [3, 2.67]
+            id: 'places-journey-gap', type: 'line', source: JOURNEY_SOURCE, filter: ['==', ['get', 'gap'], true],
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: { 'line-color': ['get', 'color'], 'line-width': 2.5, 'line-opacity': 0.85,
+                'line-offset': ['get', 'offset'], 'line-dasharray': [1, 2] }
+        });
+        map.addLayer({
+            id: 'places-journey-line', type: 'line', source: JOURNEY_SOURCE, filter: ['!=', ['get', 'gap'], true],
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: { 'line-color': ['get', 'color'], 'line-width': 3.5, 'line-opacity': 0.92,
+                'line-offset': ['get', 'offset'] }
+        });
+        map.addLayer({
+            id: 'places-journey-arrow', type: 'symbol', source: JOURNEY_SOURCE,
+            layout: {
+                'symbol-placement': 'line-center',
+                'icon-image': ['get', 'arrow'],
+                'icon-rotation-alignment': 'map',
+                'icon-allow-overlap': true,
+                'icon-ignore-placement': true
             }
         });
     }
 
-    function clearLineSegments(map)
+    function clearJourneyLines(map)
     {
         if (!map || !map.getStyle()) return;
-        if (map.getLayer('places-route-line')) map.removeLayer('places-route-line');
-        if (map.getSource('places-route-lines')) map.removeSource('places-route-lines');
+        for (const layer of JOURNEY_LAYERS) if (map.getLayer(layer)) map.removeLayer(layer);
+        if (map.getSource(JOURNEY_SOURCE)) map.removeSource(JOURNEY_SOURCE);
     }
 
     // Future #154 supplies a geographic-radius polygon, never a pixel circle.
     function setArea(map, id, feature, {
-        fillColor, outlineColor, fillOpacity = 0.16
+        fillColor, outlineColor, fillOpacity = 0.16, dashed = false
     })
     {
         if (!map.getStyle()) return;
@@ -302,7 +353,7 @@ const placesMapAdapter = (function ()
         });
         map.addLayer({
             id: sourceId + '-outline', type: 'line', source: sourceId,
-            paint: { 'line-color': outlineColor, 'line-width': 2 }
+            paint: { 'line-color': outlineColor, 'line-width': 2, ...(dashed ? { 'line-dasharray': [2, 1.5] } : {}) }
         });
     }
 
@@ -320,6 +371,6 @@ const placesMapAdapter = (function ()
     return Object.freeze({
         supportedProtocol, load, styleUrl, createMap, createMarker,
         toLngLat, fromLngLat, updateSelection, fitPoints, focusPoint,
-        setLineSegments, clearLineSegments, setArea, removeArea
+        setJourneyLines, clearJourneyLines, setArea, removeArea
     });
 })();

@@ -225,7 +225,6 @@ function resetProjectModuleState(projectId)
     state.placesSearch = '';
     state.placesReviewFocusId = '';
     state.selectedPlaceId = firstPlaceId;
-    clearPlacesRoute();
     state.placesMapView = {
         center: null,
         zoom: PLACES_MAP_CONFIG.defaultZoom,

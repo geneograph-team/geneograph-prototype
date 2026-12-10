@@ -17,6 +17,22 @@ function normalizePlaceLookupText(value)
         .toLowerCase();
 }
 
+// Palette slots shared by journey lines and place marker colours (the shared graph palette).
+const PLACE_JOURNEY_COLOR_SLOTS = Object.freeze(Array.from({ length: 16 }, (_, index) => String(index + 1)));
+const PLACE_JOURNEY_KINDS = Object.freeze(['life', 'generations']);
+// Stored place marker icon key -> shared icon name. Only icons already in the app's icon set.
+const PLACE_MARKER_ICONS = Object.freeze({
+    home: 'home', church: 'religion', cemetery: 'death', school: 'education', archive: 'archive', work: 'work'
+});
+
+// A place's optional marker style: a palette slot and an icon. Absent means the default pin.
+function normalizePlaceMarker(marker)
+{
+    const color = PLACE_JOURNEY_COLOR_SLOTS.includes(marker?.color) ? marker.color : '';
+    const icon = Object.hasOwn(PLACE_MARKER_ICONS, marker?.icon || '') ? marker.icon : '';
+    return color || icon ? { color, icon } : null;
+}
+
 function getPlace(placeId)
 {
     return sampleData.places.find(place => place.id === placeId) || null;

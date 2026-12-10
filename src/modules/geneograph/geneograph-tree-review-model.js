@@ -2237,6 +2237,8 @@ function geneoReviewHistoryCanRestore(entry)
         }
         if (patch.key === 'people' && sampleData.placeSavedFilters?.some(filter =>
             filter.projectId === board.projectId && filter.filters?.personId === patch.id)) return false;
+        if (patch.key === 'people' && sampleData.placeSavedJourneys?.some(setup => setup.projectId === board.projectId
+            && setup.journeys.some(journey => journey.personIds.includes(patch.id)))) return false;
         if (patch.key === 'people' && sampleData.boards?.some(other => other.id !== board.id && other.diagram?.people.some(person => person.treePersonId === patch.id))) return false;
         if (patch.key === 'people' && board.diagram.people.some(person => person.treePersonId === patch.id && !allowed.has(`board.people:${person.id}`))) return false;
     }

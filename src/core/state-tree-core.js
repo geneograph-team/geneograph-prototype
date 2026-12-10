@@ -315,10 +315,9 @@ const state = {
         userMoved: false,
         lastFitKey: ''
     },
-    placesRouteMode: 'none',
-    placesRoutePersonId: '',
-    placesRouteSurname: '',
-    placesShowRoute: false,
+    // Working journeys per project; saved setups live in placeSavedJourneys.
+    placesJourneyViews: {},
+    placesMarkerColorBy: 'none',
     placesMapInfoExpanded: false,
     placesFilters: {
         ...defaultPlaceFilters

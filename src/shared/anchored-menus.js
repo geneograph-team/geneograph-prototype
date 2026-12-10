@@ -339,7 +339,6 @@ function closeMenu()
     menuLifecycleAnchor =
         null;
     document.getElementById('mobileChoiceBackdrop')?.remove();
-    document.getElementById('placesRouteMenu')?.setAttribute('aria-expanded', 'false');
     document.getElementById('projectMenu')?.remove();
     document.getElementById('relativePopover')?.remove();
     const topbarPopover = document.getElementById('topbarPopover');

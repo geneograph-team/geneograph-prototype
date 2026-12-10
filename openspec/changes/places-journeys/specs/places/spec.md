@@ -2,7 +2,7 @@
 
 ### Requirement: Journeys on the Places map
 
-The Places map SHALL show any number of saved or working journeys at once, one line per person, each in its own shared graph palette colour with show and hide. A Life journey SHALL order one person's eligible events by date. A Generations journey SHALL follow recorded parentage from a descendant to an ancestor, one stop per generation. Adding a group SHALL add one journey per member and never merge people into one line.
+The Places map SHALL show any number of saved or working journeys at once, one line per person, each in its own shared graph palette colour with show and hide. A Life journey SHALL order one person's eligible events by date. A Generations journey SHALL follow recorded parentage from a descendant to an ancestor, one stop per generation, drawn oldest first. Adding a group SHALL add one journey per member and never merge people into one line.
 
 #### Scenario: Add a group
 - **WHEN** a user adds a surname, a family, the ancestors or descendants of a person, or the people in the current Places filter
@@ -16,15 +16,16 @@ The Places map SHALL show any number of saved or working journeys at once, one l
 
 #### Scenario: Apply stop rules
 - **WHEN** a user picks event types, the key life events preset or a year range
-- **THEN** only matching events become stops on every journey and the map updates while the modal stays open
+- **THEN** only matching events become stops on every Life journey once the user chooses Show on map
+- **AND** Generations journeys keep using birth, else baptism, and still honour the year range
 
 ### Requirement: Journeys modal and saved setups
 
 The Places Journeys action SHALL open a shared modal to add, colour, show, hide and remove journeys and to set stop rules, replacing the route popover. Journey setups SHALL be saveable with the project, like saved filters, and a person's profile SHALL offer Show journey on map.
 
 #### Scenario: Edit and cancel
-- **WHEN** a user changes journeys or stop rules and then cancels the modal
-- **THEN** the map returns to the setup that was open before the modal
+- **WHEN** a user changes journeys or stop rules in the modal and then cancels it
+- **THEN** the map keeps the setup that was open before the modal, because the modal edits a draft that only Show on map applies
 
 #### Scenario: Save and load a setup
 - **WHEN** a user saves a journey setup with a name and later loads it in the same project
@@ -40,7 +41,7 @@ Each visible journey SHALL list its stops with date, event and place in the map 
 
 ### Requirement: One pin per place
 
-Each mapped place SHALL have exactly one pin at its true coordinates. A place on a visible journey SHALL show its stop numbers on the pin in each journey's colour; pins off every visible journey SHALL dim. Selecting the place and opening its stop details SHALL both be available by pointer, touch and keyboard.
+Each mapped place SHALL have exactly one pin at its true coordinates. A place on a visible journey SHALL show its stop numbers on the pin in each journey's colour; pins off every visible journey SHALL dim. Selecting the place SHALL reveal its stops in the journey panel, and the pin tooltip SHALL list them; both SHALL be available by pointer, touch and keyboard.
 
 #### Scenario: Repeat stops at one place
 - **WHEN** a journey stops at the same place as stops 1 and 4

@@ -1406,12 +1406,9 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
         activePlaceFilterCount();
     const hasActiveFilters =
         activeFilterCount > 0;
-    const route =
-        normalizePlacesRouteSelection();
-    const routeIsShown =
+    const journeysShown =
         !isPlacesListView
-        && state.placesShowRoute
-        && route.configured;
+        && placeJourneysVisible().length > 0;
     const shellClasses =
         placesInspectorShellClasses();
 
@@ -1543,18 +1540,17 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
                             button
                             people-filter-button
                             places-route-toolbar-button
-                            ${routeIsShown ? 'active' : ''}
+                            ${journeysShown ? 'active' : ''}
                           "
                           type="button"
                           id="placesRouteMenu"
-                          aria-label="${escapeHtml(placesText('route.routeSettings'))}"
+                          aria-label="${escapeHtml(placesText('journeys.title'))}"
                           aria-haspopup="dialog"
-                          aria-expanded="false"
-                          title="${escapeHtml(placesText('route.routeSettings'))}">
+                          title="${escapeHtml(placesText('journeys.title'))}">
 
                           ${icon.link}
 
-                          <span>${escapeHtml(placesText('toolbar.routes'))}</span>
+                          <span>${escapeHtml(placesText('toolbar.journeys'))}</span>
                         </button>
                       `
                             : ''
@@ -2007,61 +2003,8 @@ function renderPlacesListPanel(list, owners = projectPlaceReferenceOwners(curren
     }).join('')}</div>`;
 }
 
-function routeExcludedReasonSummary(route)
-{
-    const counts = route?.excludedByReason || {};
-    return ['missingDate', 'missingYear', 'missingPlace', 'missingCoordinates']
-        .filter(key => counts[key] > 0)
-        .map(key => placesText(`route.excluded.${key}`, { count: counts[key] }))
-        .join(' · ');
-}
-
-function placesRouteExcludedHeading(route)
-{
-    return placesText('route.excludedHeading', { count: route.excludedCount });
-}
-
-function renderPlacesRouteSummary()
-{
-    if (!state.placesShowRoute) return '';
-    const route = normalizePlacesRouteSelection();
-    if (!route.configured) return '';
-    const metrics = [
-        placesRoutePopupCount(route.stops.length, 'stops'),
-        placesRoutePopupCount(route.distinctPlaceCount, 'places'),
-        route.mode === 'surname' ? placesRoutePopupCount(route.peopleCount, 'people') : '',
-        route.dateSpan
-    ].filter(Boolean).join(' - ');
-    const excludedSummary = routeExcludedReasonSummary(route);
-    return `
-        <section class="places-route-summary ${route.available ? '' : 'is-unavailable'}" aria-live="polite" aria-label="${escapeHtml(placesText('directory.activeRoute'))}">
-          <div class="places-route-summary-head">
-            <div class="places-route-summary-icon" aria-hidden="true">${route.available ? icon.link : icon.warning}</div>
-            <div class="places-route-summary-title">
-              <strong data-user-content>${escapeHtml(route.subject)}</strong>
-              <span>${escapeHtml(placesText(route.mode === 'surname' ? 'route.surnameRoute' : 'route.personRoute'))}</span>
-            </div>
-            <div class="places-route-summary-actions">
-              <button class="places-route-change" type="button" data-route-change>${escapeHtml(placesText('directory.change'))}</button>
-              <button class="places-route-clear" type="button" data-route-panel-clear aria-label="${escapeHtml(placesText('directory.clearRoute'))}" title="${escapeHtml(placesText('directory.clearRoute'))}">${icon.close}</button>
-            </div>
-          </div>
-          ${route.available
-                ? `<div class="places-route-summary-metrics">${escapeHtml(metrics)}</div>`
-                : `<div class="places-route-summary-warning">${escapeHtml(placesText('directory.routeNeedsAtLeastTwo'))}</div>`}
-          ${route.available && routeHasApproximateStops(route)
-                ? `<div class="places-route-summary-estimate" role="note">${icon.info}
-                    <span>${escapeHtml(placesText('directory.routeUsesRepresentativeCentersFor'))}</span>
-                  </div>` : ''}
-          ${route.excludedCount > 0
-                ? `<div class="places-route-summary-excluded">${escapeHtml(placesRouteExcludedHeading(route))}${excludedSummary ? ` · ${escapeHtml(excludedSummary)}` : ''}</div>`
-                : ''}
-        </section>`;
-}
-
 function renderPlacesMapShell(list)
 {
-    const route = normalizePlacesRouteSelection();
     return `
         <section
           class="places-map-panel"
@@ -2072,7 +2015,7 @@ function renderPlacesMapShell(list)
             class="places-vector-map">
           </div>
 
-          ${renderPlacesRouteSummary()}
+          ${renderPlacesJourneyPanel()}
 
           <div class="places-map-navigation-wrap">
             <div
@@ -2086,41 +2029,7 @@ function renderPlacesMapShell(list)
                         : 'hidden'
                 }>
 
-              <strong class="places-map-legend-title">${escapeHtml(placesText('map.legend'))}</strong>
-
-              <div class="places-map-legend-item">
-                <span
-                  class="places-map-legend-marker"
-                  aria-hidden="true">
-                </span>
-
-                <span>${escapeHtml(placesText('map.legendPlace'))}</span>
-              </div>
-
-              <div class="places-map-legend-item">
-                <span
-                  class="
-                    places-map-legend-marker
-                    selected
-                  "
-                  aria-hidden="true">
-                </span>
-
-                <span>${escapeHtml(placesText('map.legendSelectedPlace'))}</span>
-              </div>
-
-              ${list.some(placeHasApproximateArea)
-                    || (state.placesShowRoute && route.available && routeHasApproximateStops(route))
-                ? `<div class="places-map-legend-item">
-                    <span class="places-map-legend-area" aria-hidden="true"></span>
-                    <span>${escapeHtml(placesText('directory.approximateLocation'))}</span>
-                  </div>` : ''}
-
-              ${state.placesShowRoute && route.available ? `
-                <div class="places-map-legend-item">
-                  <span class="places-map-legend-route" aria-hidden="true"></span>
-                  <span>${escapeHtml(placesText(route.mode === 'surname' ? 'route.surnameRoute' : 'route.personRoute'))}</span>
-                </div>` : ''}
+              ${renderPlacesMapLegend(list)}
             </div>
 
             <div
@@ -2275,7 +2184,7 @@ function flushPlacesMatchingRefresh()
     // A pending refresh must not replace any active control, draft or
     // menu anchor. Search inputs and map interactions retain their nodes.
     const inEditableRegion = active?.matches?.('input, textarea, select, [contenteditable="true"]')
-        && active.closest('[data-places-inspector], .places-list-panel, .places-country-tree, .places-route-summary');
+        && active.closest('[data-places-inspector], .places-list-panel, .places-country-tree, .places-journey-panel');
     if (modalBackdrop.classList.contains('open') || placesMapRuntime.mode !== 'browse'
         || document.querySelector('.menu-popover, .is-editing-reason')
         || inEditableRegion)
@@ -2288,10 +2197,10 @@ function flushPlacesMatchingRefresh()
     const focusId = focusRow?.dataset.placeId;
     const focusPair = focusRow?.dataset.placePairKey;
     const focusGroup = active?.closest?.('[data-place-review-group]')?.dataset.placeReviewGroup;
-    const focusRoot = focusRow || active?.closest?.('[data-places-inspector], .places-country-tree, .places-route-summary');
+    const focusRoot = focusRow || active?.closest?.('[data-places-inspector], .places-country-tree, .places-journey-panel');
     const focusRootSelector = focusRoot?.matches('[data-places-inspector]') ? '[data-places-inspector]'
         : focusRoot?.matches('.places-country-tree') ? '.places-country-tree'
-        : focusRoot?.matches('.places-route-summary') ? '.places-route-summary' : '';
+        : focusRoot?.matches('.places-journey-panel') ? '.places-journey-panel' : '';
     const focusAttribute = active && [...(active.attributes || [])].find(attr =>
         attr.name.startsWith('data-') && !['data-matching-signature', 'data-place-id', 'data-place-pair-key'].includes(attr.name));
     const owners = projectPlaceReferenceOwners(projectId);
@@ -2405,15 +2314,7 @@ function flushPlacesMatchingRefresh()
                 schedulePlacesMapMount(list);
             else updatePlacesMapAfterMatching(list);
             if (ids.has(state.selectedPlaceId) && placesMapReady()) setPlacesMapStatus();
-            const route = main.querySelector('.places-route-summary');
-            if (route && state.placesShowRoute)
-                replaceRegion(route, renderPlacesRouteSummary(), root =>
-                {
-                    root.querySelector('[data-route-change]')?.addEventListener('click', event =>
-                        openPlacesRouteMenu(event.currentTarget));
-                    root.querySelector('[data-route-panel-clear]')?.addEventListener('click', () =>
-                    { clearPlacesRoute(); renderPlacesMain(); });
-                });
+            refreshPlacesJourneyPanel();
         }
         // Review/duplicate indicators in the selected inspector can change
         // even when a different record acquired coordinates.

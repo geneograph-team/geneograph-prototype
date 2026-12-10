@@ -856,6 +856,7 @@ function renderProfileConnectedContent(person, records = profileConnectedRecords
                     <button type="button" class="panel-action" data-profile-category="${key}" aria-expanded="${expanded}" aria-controls="profile-connected-${key}">
                         ${icon.chevron}${escapeHtml(peopleText(categoryKeyMap[key] || '', { defaultValue: label }))}<span>${records[key].length}</span>
                     </button>
+                    ${key === 'places' ? `<button type="button" class="panel-action profile-show-journey" data-profile-show-journey>${icon.map}${escapeHtml(peopleText('profile.showJourney'))}</button>` : ''}
                 </div>
                 <div id="profile-connected-${key}" ${expanded ? '' : 'hidden'}>
                 <div class="profile-connected-records${key === 'photos' ? ' is-photo-grid' : ''}">
@@ -1119,6 +1120,11 @@ function bindProfileConnectedExplorer(person)
         if (!button) return;
         const view = profileConnectedView;
         const { profileCategory, profileRecordKind, profileRecordId, profileMoreRecords, profileResourceAction } = button.dataset;
+        if (button.hasAttribute('data-profile-show-journey'))
+        {
+            showPersonJourneyOnMap(person.id);
+            return;
+        }
         if (button.hasAttribute('data-profile-view-place'))
         {
             state.placesView = 'all';

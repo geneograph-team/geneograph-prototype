@@ -807,11 +807,6 @@ body.geneo-tour-geneo-toolbar .geneo-editor-toolbar [data-geneo-toolbar-item] {
 }
 
 @media (max-width: 640px) {
-    body.geneo-tour-places-popover .places-route-popover {
-        max-height: min(38vh, 240px);
-        overflow-y: auto;
-    }
-
     body.geneo-tour-archive-sidebar .workspace .sidebar {
         width: min(300px, 100vw);
     }

@@ -301,7 +301,8 @@
     "sourcesCount_one": "{{count}} source",
     "sourcesCount_other": "{{count}} sources",
     "factsCount_one": "{{count}} fact",
-    "factsCount_other": "{{count}} facts"
+    "factsCount_other": "{{count}} facts",
+    "showJourney": "Show journey on map"
   },
   "editor": {
     "unknownFather": "Unknown father",

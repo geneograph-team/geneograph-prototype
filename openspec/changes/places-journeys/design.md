@@ -12,7 +12,7 @@ Non-goals: travel paths along roads, measured distances, animation or playback, 
 
 ### Journey model
 
-A journey is `{ id, kind: 'life' | 'generations', personId, ancestorId?, colorSlot, visible }`. `personId` is the subject of a Life journey and the descendant of a Generations journey. Groups are an add method only: adding a group expands it once into Life journeys for its current members, skipping people already present; nothing re-evaluates a group later. This keeps one line per person and avoids a dynamic group shape.
+A journey is `{ id, kind: 'life' | 'generations', personIds, colorSlot, visible }`. A Life journey names one person; a Generations journey stores the chosen path, youngest first, so the parent picked at each step is kept rather than recomputed. Groups are an add method only: adding a group expands it once into Life journeys for its current members, skipping people already present; nothing re-evaluates a group later. This keeps one line per person and avoids a dynamic group shape.
 
 A journey setup is `{ id, projectId, name, journeys: [...], stopRules: { eventTypes: [], yearFrom, yearTo }, createdAt, updatedAt }`, stored in a `placeSavedJourneys` project collection beside `placeSavedFilters`. Empty `eventTypes` means all types; the Key life events preset stores `birth`, `baptism`, `marriage`, `death`, `burial`. The unsaved working setup lives in session state, like the working filter. Per the no-backward-compatibility rule, the old `placesRoute*` state is removed, not migrated.
 
@@ -36,7 +36,7 @@ Each place has exactly one pin. When the place is on a visible journey, the pin 
 
 ### Modal
 
-The Routes toolbar button becomes Journeys and opens a shared modal: a journey list (colour, kind, show/hide, remove), Add person, Add group and Add generations actions, stop rules, and Save, Save as and Load for saved setups. Changes apply live to the map behind the modal; Cancel restores the setup that was open.
+The Routes toolbar button becomes Journeys and opens a shared modal: a journey list (colour, kind, show/hide, remove), Add person, Add group and Add generations actions, stop rules, and Save, Save as and Load for saved setups. The modal edits a draft copy; Show on map applies it, Cancel discards it, so the map never shows a half-edited setup.
 
 ## Risks
 

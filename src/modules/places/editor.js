@@ -156,13 +156,16 @@ function createPlaceEditorDraft(placeId = null, { initialCoordinates = null } = 
             ? String(Number((Number(existing.approximateRadiusMeters) / 1000).toFixed(3)))
             : String(existing.approximateRadiusMeters))
         : '';
+    const marker = normalizePlaceMarker(existing?.marker);
     const original = {
         name: existing?.name || '',
         alternativeNames: alternativeNames.slice(),
         coordinates: clonePlaceEditorCoordinates(existing?.coordinates),
         coordinateText: placeEditorCoordinateTextFromStored(existing?.coordinates),
         locationMode,
-        radiusText
+        radiusText,
+        markerColor: marker?.color || '',
+        markerIcon: marker?.icon || ''
     };
     return {
         mode: existing ? 'edit' : 'add',
@@ -176,6 +179,8 @@ function createPlaceEditorDraft(placeId = null, { initialCoordinates = null } = 
         approximateRadiusMeters: validPlaceRadiusMeters(existing?.approximateRadiusMeters)
             ? Number(existing.approximateRadiusMeters)
             : null,
+        markerColor: marker?.color || '',
+        markerIcon: marker?.icon || '',
         original,
         dirty: Boolean(initialCoordinates && !existing),
         selectedSuggestion: null,
@@ -183,7 +188,8 @@ function createPlaceEditorDraft(placeId = null, { initialCoordinates = null } = 
         dismissedDuplicateId: null,
         disclosures: {
             alternativeNames: alternativeNames.length > 0,
-            coordinates: false
+            coordinates: false,
+            marker: Boolean(marker)
         },
         query: existing?.name || '',
         searchTouched: false,
@@ -227,7 +233,9 @@ function placeEditorDraftPersonalityKey(draft)
         alternativeNames: draft.alternativeNames,
         coordinateText: draft.coordinateText,
         locationMode: draft.locationMode,
-        radiusText: draft.radiusText
+        radiusText: draft.radiusText,
+        markerColor: draft.markerColor,
+        markerIcon: draft.markerIcon
     });
 }
 
@@ -239,7 +247,9 @@ function updatePlaceEditorDraftDirty(draft = placeEditorDraft)
         alternativeNames: draft.original.alternativeNames,
         coordinateText: draft.original.coordinateText,
         locationMode: draft.original.locationMode,
-        radiusText: draft.original.radiusText
+        radiusText: draft.original.radiusText,
+        markerColor: draft.original.markerColor,
+        markerIcon: draft.original.markerIcon
     });
     return draft.dirty;
 }
@@ -283,6 +293,9 @@ function syncPlaceEditorDraftFromModal()
         ? radiusState.meters : null;
     draft.disclosures.alternativeNames = Boolean(root.querySelector('[data-place-alternative-details]')?.open);
     draft.disclosures.coordinates = Boolean(root.querySelector('[data-place-coordinate-details]')?.open);
+    draft.disclosures.marker = Boolean(root.querySelector('[data-place-marker-details]')?.open);
+    draft.markerColor = root.querySelector('[name="placeMarkerColor"]:checked')?.value ?? draft.markerColor;
+    draft.markerIcon = root.querySelector('[name="placeMarkerIcon"]:checked')?.value ?? draft.markerIcon;
     updatePlaceEditorDraftDirty(draft);
     return draft;
 }
@@ -903,7 +916,10 @@ function commitPlaceEditorDraft()
             || (placeHasRadiusValue(existing)
                 && Number(existing.approximateRadiusMeters) !== draft.approximateRadiusMeters))
     );
+    const marker = normalizePlaceMarker({ color: draft.markerColor, icon: draft.markerIcon });
+    const markerChanged = JSON.stringify(normalizePlaceMarker(existing?.marker)) !== JSON.stringify(marker);
     const placeChanged = !existing
+        || markerChanged
         || existing.name !== draft.name
         || JSON.stringify(existing.alternativeNames || []) !== JSON.stringify(draft.alternativeNames)
         || coordinatesChanged
@@ -927,6 +943,8 @@ function commitPlaceEditorDraft()
         place.approximateRadiusMeters = draft.approximateRadiusMeters;
     }
     else delete place.approximateRadiusMeters;
+    if (marker) place.marker = marker;
+    else delete place.marker;
     place.updatedAt = new Date().toISOString();
     if (coordinatesChanged || radiusChanged)
     {
@@ -1249,6 +1267,8 @@ function renderPlaceEditorModal(draft)
                 )}</textarea>
               </details>
 
+              ${renderPlaceEditorMarkerSection(draft)}
+
             </div>
 
             <div class="modal-footer">
@@ -1262,6 +1282,45 @@ function renderPlaceEditorModal(draft)
           </form>
         </div>
       `;
+}
+
+function renderPlaceEditorMarkerPreview(draft)
+{
+    const iconName = PLACE_MARKER_ICONS[draft.markerIcon] || '';
+    return `<span class="place-editor-marker-preview" data-place-marker-preview aria-hidden="true">
+        <span class="map-place-marker${draft.markerColor ? ' has-color' : ''}"
+            ${draft.markerColor ? `style="${placeJourneyColorStyle(draft.markerColor, 'pin')}"` : ''}>
+            <span class="map-place-marker-glyph">${iconName ? icon[iconName] : ''}</span>
+        </span></span>`;
+}
+
+// Optional pin colour and icon. Native radios keep it keyboard and screen-reader friendly.
+function renderPlaceEditorMarkerSection(draft)
+{
+    const colorOption = (value, label, swatch) => `<label class="place-editor-marker-swatch" title="${escapeHtml(label)}">
+        <input type="radio" name="placeMarkerColor" value="${value}" ${draft.markerColor === value ? 'checked' : ''}>
+        <span class="sr-only">${escapeHtml(label)}</span>${swatch}</label>`;
+    const iconOption = (value, label, glyph) => `<label class="place-editor-marker-icon" title="${escapeHtml(label)}">
+        <input type="radio" name="placeMarkerIcon" value="${value}" ${draft.markerIcon === value ? 'checked' : ''}>
+        <span class="place-editor-marker-icon-glyph" aria-hidden="true">${glyph}</span><span class="sr-only">${escapeHtml(label)}</span></label>`;
+    return `<details class="field full places-editor-disclosure" data-place-marker-details ${draft.disclosures.marker ? 'open' : ''}>
+        <summary>
+          <span class="places-editor-disclosure-summary-label">${escapeHtml(placesText('editor.marker.title'))}${renderPlaceEditorMarkerPreview(draft)}</span>
+          <span class="places-editor-disclosure-chevron" aria-hidden="true">${icon.chevron}</span>
+        </summary>
+        <p class="place-editor-support">${escapeHtml(placesText('editor.marker.description'))}</p>
+        <fieldset class="place-editor-marker-options">
+          <legend>${escapeHtml(placesText('editor.marker.color'))}</legend>
+          ${colorOption('', placesText('editor.marker.none'), '<span class="place-editor-marker-default" aria-hidden="true"></span>')}
+          ${PLACE_JOURNEY_COLOR_SLOTS.map(slot => colorOption(slot, placesText('editor.marker.colorNumber', { number: slot }),
+            `<span class="places-journey-swatch" style="${placeJourneyColorStyle(slot)}" aria-hidden="true"></span>`)).join('')}
+        </fieldset>
+        <fieldset class="place-editor-marker-options">
+          <legend>${escapeHtml(placesText('editor.marker.icon'))}</legend>
+          ${iconOption('', placesText('editor.marker.none'), '<span class="place-editor-marker-default" aria-hidden="true"></span>')}
+          ${Object.entries(PLACE_MARKER_ICONS).map(([key, name]) => iconOption(key, placesText(`editor.marker.icons.${key}`), icon[name])).join('')}
+        </fieldset>
+      </details>`;
 }
 
 function showPlaceEditorMapFallback(message = placesText('editor.mapFallback'))
@@ -1512,7 +1571,17 @@ function bindPlaceEditor()
     {
         if (details.matches('[data-place-alternative-details]')) draft.disclosures.alternativeNames = details.open;
         if (details.matches('[data-place-coordinate-details]')) draft.disclosures.coordinates = details.open;
+        if (details.matches('[data-place-marker-details]')) draft.disclosures.marker = details.open;
     }));
+    root.querySelectorAll('[name="placeMarkerColor"], [name="placeMarkerIcon"]').forEach(input =>
+        input.addEventListener('change', () =>
+        {
+            draft.markerColor = root.querySelector('[name="placeMarkerColor"]:checked')?.value || '';
+            draft.markerIcon = root.querySelector('[name="placeMarkerIcon"]:checked')?.value || '';
+            updatePlaceEditorDraftDirty(draft);
+            const preview = root.querySelector('[data-place-marker-preview]');
+            if (preview) preview.outerHTML = renderPlaceEditorMarkerPreview(draft);
+        }));
     root.querySelectorAll('[name="placeLocationMode"]').forEach(input =>
     {
         input.addEventListener('change', () =>
@@ -1801,6 +1870,15 @@ function placeMergeFieldText(key, value, places = [])
     }
     if (key === 'approximateRadiusMeters')
         return validPlaceRadiusMeters(value) ? formatPlaceRadius(value) : placesText('editor.noValue');
+    if (key === 'marker')
+    {
+        const marker = normalizePlaceMarker(value);
+        if (!marker) return placesText('editor.noValue');
+        return placesText('editor.marker.mergeValue', {
+            color: marker.color ? placesText('editor.marker.colorNumber', { number: marker.color }) : placesText('editor.marker.none'),
+            icon: marker.icon ? placesText(`editor.marker.icons.${marker.icon}`) : placesText('editor.marker.none')
+        });
+    }
     if (Array.isArray(value)) return value.length ? value.join(', ') : placesText('editor.noValue');
     if (!placeMergeValuePresent(value)) return placesText('editor.noValue');
     if (typeof value === 'object') return JSON.stringify(value);
@@ -1845,7 +1923,8 @@ function openPlaceMergeModal(leftId, rightId, { onComplete = null } = {})
         ...placeMergeEditableFieldKeys(left, right)];
     const fieldLabel = key => ({
         name: placesText('editor.place'), alternativeNames: placesText('editor.historicalAlternativeNames'),
-        coordinates: placesText('editor.mapLocation'), approximateRadiusMeters: placesText('editor.approximateRadius')
+        coordinates: placesText('editor.mapLocation'), approximateRadiusMeters: placesText('editor.approximateRadius'),
+        marker: placesText('editor.marker.title')
     })[key] || key;
     const choicesFor = (keep, removed) =>
     {

@@ -110,6 +110,10 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
         if (deletedIds.has(filter.filters?.personId)) filter.filters.personId = '';
     }
 
+    // A saved journey that names a deleted person is dropped; working journeys prune on read.
+    for (const setup of sampleData.placeSavedJourneys)
+        setup.journeys = setup.journeys.filter(journey => !journey.personIds.some(id => deletedIds.has(id)));
+
     sampleData.projects.forEach(project =>
     {
         if (!deletedIds.has(project.defaultPersonId)) return;

@@ -130,28 +130,9 @@ function bindPlacesControls(list)
         renderPlacesMain();
     }));
     bindPlacesListContent(main);
-    main
-        .querySelector(
-            '#placesRouteMenu'
-        )
-        ?.addEventListener(
-            'click',
-            event =>
-            {
-                openPlacesRouteMenu(
-                    event.currentTarget
-                );
-            }
-        );
-    main.querySelector('[data-route-change]')?.addEventListener('click', event =>
-    {
-        openPlacesRouteMenu(event.currentTarget);
-    });
-    main.querySelector('[data-route-panel-clear]')?.addEventListener('click', () =>
-    {
-        clearPlacesRoute();
-        renderPlacesMain();
-    });
+    main.querySelector('#placesRouteMenu')?.addEventListener('click', () => openPlacesJourneysModal());
+    bindPlacesJourneyPanel(main.querySelector('[data-places-journey-panel]'));
+    bindPlacesMapLegend(main.querySelector('#placesMapInfoPanel'));
     bindPlacesInspectorControls(main.querySelector('[data-places-inspector]') || main);
     if (state.placesViewMode === 'map')
     {
