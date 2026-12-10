@@ -2388,13 +2388,22 @@ var GeneoPixiRenderer = (function (global)
     {
         const { shared } = st;
         const drawingFn = getDrawingWorldPointsFn();
+        // Cards are painted here, so "Always show sockets" draws their four
+        // sockets too; the HTML sockets exist only on cards being worked on.
+        const sockets = Boolean(scene.board?.diagram?.canvas?.alwaysShowSockets);
+        if (sockets && st.socketRunsRef !== cardRuns)
+        {
+            st.socketRunsRef = cardRuns;
+            st.socketRunsRevision = (st.socketRunsRevision || 0) + 1;
+        }
         const selKey = [
             selectionColor,
             [...selectedNodes].join(','),
             [...selectedEdges].join(','),
             scene.objectGeometryRevision || 0,
             scene.connectionEntries === st.edgeConnectionRef ? 1 : 0,
-            Math.round(camera.k * 100)
+            Math.round(camera.k * 100),
+            sockets ? st.socketRunsRevision : ''
         ].join('|');
         if (st.selectionKey === selKey)
         {
@@ -2496,6 +2505,28 @@ var GeneoPixiRenderer = (function (global)
                 }
             }
         }
+        if (sockets) drawSockets(g, scene, cardRuns, invScale);
+    }
+
+    // Matches the 14px .geneo-port: a panel-colored dot with a 2px green ring.
+    function drawSockets(g, scene, cardRuns, invScale)
+    {
+        const style = getComputedStyle(scene.stage);
+        const ring = parseCssColor(style.getPropertyValue('--gg-accent-heritage-green-outline').trim() || '#2b7a58');
+        const fill = parseCssColor(style.getPropertyValue('--gg-panel').trim() || '#ffffff');
+        const radius = 6 * invScale;
+        for (const run of cardRuns)
+        {
+            for (const { node } of run.entries)
+            {
+                if (node.type === 'drawing' || node.width < radius * 6 || node.height < radius * 6) continue;
+                const { x, y, width, height } = node;
+                for (const [cx, cy] of [[x + width / 2, y], [x + width, y + height / 2], [x + width / 2, y + height], [x, y + height / 2]])
+                    g.circle(cx, cy, radius);
+            }
+        }
+        g.fill({ color: fill.color, alpha: fill.alpha });
+        g.stroke({ color: ring.color, alpha: ring.alpha, width: 2 * invScale });
     }
 
     function resolveSelectionColor(shared, scene)
