@@ -507,6 +507,7 @@
 /* ---------- People › Relationships ---------- */
 
 .relationship-view {
+    container: relationship-view / inline-size;
     height: 100%;
     min-width: 0;
     display: flex;
@@ -521,27 +522,34 @@
     padding-inline: var(--space-6);
 }
 
-/* Title, people, relationship and line switcher in one row that wraps when it must. */
+/* Three columns: title and description, the two people centered, the relationship. */
 .relationship-view-head {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-3) var(--space-4);
+    gap: var(--space-3) var(--space-6);
     padding: var(--space-4) var(--space-6) 0;
+}
+
+.relationship-view-heading {
+    min-width: 0;
 }
 
 .relationship-view-title {
     margin: 0;
 }
 
-/* The page names its purpose to screen readers; the pickers show it on screen. */
 .relationship-view-subtitle {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    margin: 2px 0 0;
+}
+
+.relationship-view-outcome {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
 }
 
 .relationship-view-pair {
@@ -637,6 +645,22 @@
     margin: 0;
     font-size: 18px;
     font-weight: 700;
+    text-align: right;
+}
+
+/* Too narrow for three columns: stack them, each starting at the left. */
+@container relationship-view (max-width: 1080px) {
+    .relationship-view-head {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .relationship-view-outcome {
+        justify-content: flex-start;
+    }
+
+    .relationship-view-label {
+        text-align: left;
+    }
 }
 
 .relationship-view-result .relationship-diagram {

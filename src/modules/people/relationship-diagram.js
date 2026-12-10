@@ -404,19 +404,23 @@ function renderPeopleRelationshipView({ focus = '' } = {})
     else if (!lines.length) result = renderRelationshipViewMessage(relationshipDiagramText('notRelatedShort'), relationshipDiagramText('notRelated',
         { from: relationshipDiagramName(relationshipDiagramPerson(fromId, projectId)), to: relationshipDiagramName(relationshipDiagramPerson(toId, projectId)) }));
     else result = renderRelationshipDiagram(lines[selected]);
-    // The title, both people, the relationship and the line switcher share one row, which
-    // wraps only when the page is too narrow for it.
-    main.innerHTML = `<section class="relationship-view" aria-labelledby="relationshipViewTitle" aria-describedby="relationshipViewSubtitle">
+    // Three columns: the title and description, both people in the center, and the
+    // relationship with its line switcher. Narrow pages stack them.
+    main.innerHTML = `<section class="relationship-view" aria-labelledby="relationshipViewTitle">
         <header class="relationship-view-head">
-          <h1 class="app-page-title relationship-view-title" id="relationshipViewTitle">${escapeHtml(relationshipDiagramText('viewTitle'))}</h1>
-          <p class="relationship-view-subtitle" id="relationshipViewSubtitle">${escapeHtml(relationshipDiagramText('viewSubtitle'))}</p>
+          <div class="relationship-view-heading">
+            <h1 class="app-page-title relationship-view-title" id="relationshipViewTitle">${escapeHtml(relationshipDiagramText('viewTitle'))}</h1>
+            <p class="app-review-title-meta relationship-view-subtitle">${escapeHtml(relationshipDiagramText('viewSubtitle'))}</p>
+          </div>
           <div class="relationship-view-pair">
             ${renderRelationshipViewSlot('from', fromPicker, fromId, projectId)}
             <button class="relationship-swap" type="button" data-relationship-view-swap aria-label="${escapeHtml(relationshipDiagramText('swap'))}" title="${escapeHtml(relationshipDiagramText('swap'))}">${icon.swap}</button>
             ${renderRelationshipViewSlot('to', toPicker, toId, projectId)}
           </div>
-          ${lines.length ? `<p class="relationship-view-label" aria-live="polite">${escapeHtml(formatKinshipLabel(pair.closest))}</p>` : ''}
-          ${renderRelationshipDiagramLineBar(lines, selected)}
+          <div class="relationship-view-outcome">
+            ${lines.length ? `<p class="relationship-view-label" aria-live="polite">${escapeHtml(formatKinshipLabel(pair.closest))}</p>` : ''}
+            ${renderRelationshipDiagramLineBar(lines, selected)}
+          </div>
         </header>
         <div class="relationship-view-result" aria-live="polite">${result}</div>
       </section>`;
