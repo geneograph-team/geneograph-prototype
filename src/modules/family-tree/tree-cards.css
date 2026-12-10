@@ -638,7 +638,16 @@
     padding-inline: 0;
 }
 
-.tree-stage[data-hide-focus="true"] .tree-focus-control {
+.tree-stage[data-compact-focus="true"] .tree-focus-control {
+    border-color: var(--tree-connection);
+    background: color-mix(in srgb, var(--tree-connection) 55%, var(--surface-card));
+}
+
+.tree-stage[data-compact-focus="true"] .tree-focus-control:hover {
+    background: color-mix(in srgb, var(--tree-connection) 75%, var(--surface-card));
+}
+
+.tree-stage[data-compact-focus="true"] .tree-focus-control > * {
     display: none;
 }
 
@@ -724,9 +733,7 @@
     outline-offset: 4px;
 }
 
-.tree-stage[data-parent-icon-only="true"] .add-parent-card .add-label,
-.tree-stage[data-detail-level="label"] .tree-focus-control span,
-.tree-stage[data-detail-level="marker"] .tree-focus-control span {
+.tree-stage[data-parent-icon-only="true"] .add-parent-card .add-label {
     display: none;
 }
 

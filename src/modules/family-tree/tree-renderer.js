@@ -280,7 +280,9 @@ function renderTreeViewport(runtime)
         stage.dataset.compactParent = String(transform.k < .76);
         // Add father / Add mother text (15px) drops to plus-only while still about 9px on screen (#725).
         stage.dataset.parentIconOnly = String(transform.k < .60);
-        stage.dataset.hideFocus = String(transform.k <= .60);
+        // Focus controls stay until card actions hide; once their label would
+        // read below about 7px they become a plain, lighter marker.
+        stage.dataset.compactFocus = String(transform.k <= .60);
         stage.dataset.hideFocusBadge = String(hideCardActions);
         stage.dataset.hideCardActions = String(hideCardActions);
         stage.style.setProperty('--tree-overview-connection-width', 1.5 / transform.k + 'px');
@@ -307,7 +309,7 @@ function renderTreeViewport(runtime)
     treePerf.measure(trace, 'portraitDemand', () => updateTreePortraits(runtime, visible, detail, 1, trace));
     if (focusedKey && document.activeElement === document.body)
         runtime.cards.querySelector('[data-tree-occurrence-id="' + CSS.escape(focusedKey) + '"]')?.focus({ preventScroll: true });
-    const controls = scene.visibility.controls.query(viewport).filter(control => transform.k > .60 || control.parentalFamily);
+    const controls = scene.visibility.controls.query(viewport).filter(control => !hideCardActions || control.parentalFamily);
     const placeholders = scene.visibility.placeholders.query(viewport);
     if (active?.matches('.tree-focus-control, .tree-parental-control, .add-parent-card')
         && stage.contains(active) && ![...controls, ...placeholders].some(entry =>
