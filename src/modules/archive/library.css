@@ -721,6 +721,12 @@
     letter-spacing: .04em;
 }
 
+/* Sized against the badge's own font size, so every badge size keeps a margin. */
+.archive-file-icon.is-long-label .archive-file-icon-label {
+    font-size: .85em;
+    letter-spacing: 0;
+}
+
 .archive-file-icon svg {
     width: 18px;
     height: 18px;
