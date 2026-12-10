@@ -638,15 +638,6 @@
     padding-inline: 0;
 }
 
-.tree-stage[data-compact-focus="true"] .tree-focus-control {
-    border-color: var(--tree-connection);
-    background: color-mix(in srgb, var(--tree-connection) 55%, var(--surface-card));
-}
-
-.tree-stage[data-compact-focus="true"] .tree-focus-control:hover {
-    background: color-mix(in srgb, var(--tree-connection) 75%, var(--surface-card));
-}
-
 .tree-stage[data-compact-focus="true"] .tree-focus-control span {
     display: none;
 }
