@@ -10,6 +10,7 @@
 - [x] 2.2 Images fit the viewer beside their details; documents and notes scroll in the modal body only
 - [x] 2.3 Wheel scrolling over documents in the viewer; no note width cap; 18px preview title
 - [x] 2.4 Inline excerpts for notes and readable documents with Open full view
+- [x] 2.5 Photo and file details share one labelled list; files drop the type label (founder QA)
 
 ## 3. Notes consumer (#738)
 

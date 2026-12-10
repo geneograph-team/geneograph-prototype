@@ -14,7 +14,8 @@ Photos, Archive files, notes and sources SHALL preview through one shared read-o
 
 #### Scenario: Fit images and scroll documents
 - **WHEN** the viewer shows a photo or an image file
-- **THEN** the image fits the dialog without scrolling, with its details beside it on wide screens and below it on narrow screens
+- **THEN** the image fits the dialog without scrolling, top-aligned with its details beside it on wide screens and below it on narrow screens
+- **AND** photo and file details use one labelled list (Description, Date, Albums) with no file type label
 - **AND** a note or document scrolls in the dialog body only, and the wheel scrolls it over the document content
 
 #### Scenario: Preview in Profile

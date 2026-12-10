@@ -64,6 +64,18 @@ function renderRecordPreviewArchiveBadge(file)
     return `<div class="record-preview-file-placeholder">${archiveFileIcon(file)}</div>`;
 }
 
+// Photo and file details share one labelled list; rows without a value are left out.
+function renderRecordPreviewDetails(rows)
+{
+    const filled = rows.filter(([, value]) => value);
+    if (!filled.length) return '';
+    return `<div class="record-preview-details">
+        <dl class="archive-file-read-list record-preview-fields">
+            ${filled.map(([label, value]) => `<div class="archive-file-read-row"><dt>${escapeHtml(label)}</dt><dd>${value}</dd></div>`).join('')}
+        </dl>
+    </div>`;
+}
+
 function renderRecordPreviewContent(kind, item, full = false)
 {
     const record = item.record;
@@ -72,23 +84,19 @@ function renderRecordPreviewContent(kind, item, full = false)
     {
         const caption = photoDisplayField(record, 'caption');
         return `${renderPhotoThumbnail(record, { className: 'record-preview-media', label: item.title })}
-            <div class="record-preview-details">
-                ${caption || item.date || item.albumNames.length ? `
-                <dl class="archive-file-read-list archive-source-read-list record-preview-photo-details">
-                    ${caption ? `<div class="archive-file-read-row"><dt>${escapeHtml(recordPreviewText('description'))}</dt><dd data-user-content>${escapeHtml(caption)}</dd></div>` : ''}
-                    ${item.date ? `<div class="archive-file-read-row"><dt>${escapeHtml(recordPreviewText('date'))}</dt><dd>${escapeHtml(item.date)}</dd></div>` : ''}
-                    ${item.albumNames.length ? `<div class="archive-file-read-row"><dt>${escapeHtml(recordPreviewText('albums'))}</dt><dd>${item.albumNames.map(name => `<span class="record-preview-album" data-user-content>${escapeHtml(name)}</span>`).join('')}</dd></div>` : ''}
-                </dl>` : ''}
-            </div>`;
+            ${renderRecordPreviewDetails([
+                [recordPreviewText('description'), caption ? `<span data-user-content>${escapeHtml(caption)}</span>` : ''],
+                [recordPreviewText('date'), escapeHtml(item.date || '')],
+                [recordPreviewText('albums'), item.albumNames.map(name => `<span class="record-preview-album" data-user-content>${escapeHtml(name)}</span>`).join('')]
+            ])}`;
     }
     if (kind === 'archive')
     {
         const image = archiveImageExtensions.has(archiveDocumentExtension(record.name)) && archiveImageSource(record);
-        const typeLabel = archiveFileTypeLabel(record);
-        const details = `<div class="record-preview-details">
-            <p class="record-preview-file-meta">${escapeHtml([record.size, typeLabel].filter(Boolean).join(' · '))}</p>
-            ${paragraph(archiveFileDisplayField(record, 'description'), true)}
-        </div>`;
+        const description = archiveFileDisplayField(record, 'description');
+        const details = renderRecordPreviewDetails([
+            [recordPreviewText('description'), description ? `<span data-user-content>${escapeHtml(description)}</span>` : '']
+        ]);
         if (archiveCanViewFile(record) && !image)
         {
             return `<div data-document-tools hidden></div>
