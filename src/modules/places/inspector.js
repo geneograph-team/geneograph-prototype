@@ -1499,13 +1499,10 @@ function bindPlacesInspectorControls(
         {
             button.addEventListener(
                 'click',
-                () =>
-                {
-                    openAlbumsForPhoto(
-                        button.dataset
-                            .placeConnectedPhoto
-                    );
-                }
+                () => openRecordPreviewFromList({
+                    kind: 'photos', button, selector: '[data-place-connected-photo]', idOf: row => row.dataset.placeConnectedPhoto,
+                    open: openAlbumsForPhoto
+                })
             );
         });
     root

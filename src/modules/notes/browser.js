@@ -1348,22 +1348,13 @@ function bindConnectedNoteLinks(
                 'click',
                 () =>
                 {
-                    openCentralNoteFromContext(
-                        button.dataset
-                            .connectedNoteId,
-
-                        {
-                            type:
-                    button.dataset
-                        .connectedNoteContextType
-                    || '',
-
-                            id:
-                    button.dataset
-                        .connectedNoteContextId
-                    || ''
-                        }
-                    );
+                    // Preview in place (#738); Open in Notes keeps the note's context.
+                    const context = { type: button.dataset.connectedNoteContextType || '', id: button.dataset.connectedNoteContextId || '' };
+                    openRecordPreviewFromList({
+                        kind: 'notes', button, selector: '[data-connected-note-id]', idOf: row => row.dataset.connectedNoteId,
+                        open: id => openCentralNoteFromContext(id, context),
+                        unlinkSelector: id => `[data-connected-note-unlink="${id}"]`
+                    });
                 }
             );
         });

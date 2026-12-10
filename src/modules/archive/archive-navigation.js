@@ -1825,7 +1825,7 @@ function openConnectedFileUnlinkConfirm({
         );
 }
 
-// onOpen(fileId) replaces opening the file in Archive, for callers that preview it in place.
+// A click previews the file in place (#738); onOpen(fileId) replaces that for callers with their own preview.
 function bindConnectedFileLinks(
     root,
     {
@@ -1852,7 +1852,10 @@ function bindConnectedFileLinks(
                 () =>
                 {
                     if (onOpen) onOpen(button.dataset.connectedFileId);
-                    else openFamilyArchiveItem(button.dataset.connectedFileId);
+                    else openRecordPreviewFromList({
+                        kind: 'archive', button, selector: '[data-connected-file-id]', idOf: row => row.dataset.connectedFileId,
+                        open: openFamilyArchiveItem, unlinkSelector: id => `[data-connected-file-unlink="${id}"]`
+                    });
                 }
             );
         });

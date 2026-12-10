@@ -165,6 +165,38 @@ function mountRecordPreviewContent(host, kind, item, preview = false)
     if (preview) watchRecordPreviewClip(host.querySelector('[data-record-preview-note], [data-document-body]'));
 }
 
+// Containers of linked-record rows across modules; the viewer steps through one of them.
+const recordPreviewListSelector = '.connected-file-list, .connected-photo-grid, .relationship-list, .connected-note-list, .connected-source-list';
+
+// Opens the viewer from a clicked row in a list of linked records, in place of leaving for
+// the record's module. It steps through the rows of the same list in order. open(id) is
+// the navigation the click used to do, now the viewer's Open action. unlinkSelector(id)
+// finds the row's own unlink control, which Unlink clicks so the list keeps its own
+// confirmation and refresh; lists without one get no Unlink.
+function openRecordPreviewFromList({ kind, button, selector, idOf, open, unlinkSelector = null, projectId = currentProjectId() })
+{
+    const list = button.closest(recordPreviewListSelector) || button.parentElement;
+    const ids = [...new Set([...list.querySelectorAll(selector)].map(idOf).filter(Boolean))];
+    const items = ids.map(id => recordPreviewResolve(kind, id, projectId)).filter(Boolean);
+    const index = items.findIndex(item => item.id === idOf(button));
+    if (index < 0)
+    {
+        showToast(recordPreviewText('recordUnavailable'));
+        return;
+    }
+    openRecordPreviewViewer({
+        kind, items, index, projectId,
+        actions: item =>
+        {
+            const unlink = unlinkSelector && list.querySelector(unlinkSelector(CSS.escape(item.id)));
+            return [
+                { id: 'open', label: recordPreviewOpenLabel(kind), icon: 'openlink', run: () => open(item.id) },
+                ...unlink ? [{ id: 'unlink', label: recordPreviewText('unlink'), icon: 'unlink', run: () => unlink.isConnected && unlink.click() }] : []
+            ];
+        }
+    });
+}
+
 // Full viewer. items: same-category resolved items in caller order; projectId scopes
 // every step. actions(item) lists the caller's actions ({ id, label, icon, run }); an
 // action closes the viewer first, then runs on the next frame. onClose(index, id) runs

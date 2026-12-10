@@ -226,6 +226,7 @@
     "nextRecord": "Next record",
     "ofTotal": "{{current}} of {{total}}",
     "recordUnavailable": "This record is no longer available.",
+    "unlink": "Unlink",
     "openIn": {
       "photos": "Open in Albums",
       "archive": "Open in Archive",

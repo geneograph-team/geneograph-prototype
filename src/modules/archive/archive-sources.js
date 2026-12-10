@@ -1293,7 +1293,7 @@ function openConnectedSourceUnlinkConfirm({
     });
 }
 
-// onOpen(sourceId) replaces opening the source in Archive, for callers that preview it in place.
+// A click previews the source in place (#738); onOpen(sourceId) replaces that for callers with their own preview.
 function bindConnectedSourceLinks(
     root,
     { onUnlinked = null, onOpen = null } = {}
@@ -1333,11 +1333,12 @@ function bindConnectedSourceLinks(
                 onOpen(button.dataset.connectedSourceOpen);
                 return;
             }
-            openConnectedSource(
-                button.dataset.connectedSourceOpen,
-                button.dataset.connectedSourceProject
-              || currentProjectId()
-            );
+            const projectId = button.dataset.connectedSourceProject || currentProjectId();
+            openRecordPreviewFromList({
+                kind: 'sources', button, selector: '[data-connected-source-open]', idOf: row => row.dataset.connectedSourceOpen,
+                projectId, open: id => openConnectedSource(id, projectId),
+                unlinkSelector: id => `[data-connected-source-unlink="${id}"]`
+            });
         });
     });
 

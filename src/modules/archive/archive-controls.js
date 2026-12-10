@@ -1714,7 +1714,22 @@ function bindArchiveConnections(root)
             );
         });
     root.querySelectorAll('[data-archive-unlink-id]').forEach(button => button.addEventListener('click', () => openArchiveUnlinkConfirm({ ownerType: button.dataset.archiveUnlinkOwnerType, ownerId: button.dataset.archiveUnlinkOwnerId, entityType: button.dataset.archiveUnlinkType, entityId: button.dataset.archiveUnlinkId })));
-    root.querySelectorAll('[data-archive-open-connection]').forEach(button => button.addEventListener('click', () => openArchiveConnectedRecord(button.dataset.archiveOpenConnection, button.dataset.archiveConnectionId)));
+    // Linked photos, files, notes and sources preview in place (#738); people and places still open.
+    const previewKinds = { photo: 'photos', file: 'archive', note: 'notes', source: 'sources' };
+    root.querySelectorAll('[data-archive-open-connection]').forEach(button => button.addEventListener('click', () =>
+    {
+        const type = button.dataset.archiveOpenConnection;
+        if (!previewKinds[type])
+        {
+            openArchiveConnectedRecord(type, button.dataset.archiveConnectionId);
+            return;
+        }
+        openRecordPreviewFromList({
+            kind: previewKinds[type], button, selector: `[data-archive-open-connection="${type}"]`, idOf: row => row.dataset.archiveConnectionId,
+            open: id => openArchiveConnectedRecord(type, id),
+            unlinkSelector: id => `[data-archive-unlink-type="${type}"][data-archive-unlink-id="${id}"]`
+        });
+    }));
 }
 
 function bindArchiveWorkspaceLifecycle(root)

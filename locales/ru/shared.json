@@ -258,6 +258,7 @@
     "nextRecord": "Следующая запись",
     "ofTotal": "{{current}} из {{total}}",
     "recordUnavailable": "Эта запись больше недоступна.",
+    "unlink": "Отвязать",
     "openIn": {
       "photos": "Открыть в разделе «Альбомы»",
       "archive": "Открыть в разделе «Архив»",

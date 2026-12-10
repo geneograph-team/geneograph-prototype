@@ -573,10 +573,10 @@ function bindPersonSidebarActions(root, context)
         {
             button.addEventListener(
                 'click',
-                () =>
-                    openFamilyPhoto(
-                        button.dataset.familyPhoto
-                    )
+                () => openRecordPreviewFromList({
+                    kind: 'photos', button, selector: '[data-family-photo]', idOf: row => row.dataset.familyPhoto,
+                    open: openFamilyPhoto, unlinkSelector: id => `[data-person-photo-unlink="${id}"]`
+                })
             );
         });
     bindTimelineSourceControls(

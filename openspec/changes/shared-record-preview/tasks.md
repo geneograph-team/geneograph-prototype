@@ -17,8 +17,14 @@
 - [x] 3.2 Open in module and Unlink through the existing confirmations; editor, draft and scroll untouched
 - [x] 3.3 English and Russian strings
 
-## 4. Verification
+## 4. Other modules (founder QA follow-up)
 
-- [x] 4.1 Resolver and action markup check (`tests/shared/test-record-preview.cjs`), catalog check, build and maintained suite
-- [x] 4.2 Agent browser spot checks: Profile inline and viewer for photo, image, DOCX, CSV, PDF, note, source and place; wheel over DOCX and PDF; narrow photo viewer; Notes previews and unlink cancel
-- [ ] 4.3 Founder QA in English and Russian, both themes, keyboard, narrow and wide
+- [x] 4.1 Profile note and document excerpts fill the height beside the record list and fade only when cut off
+- [x] 4.2 Shared file, source and note list binders preview in place, with Open in module and the row's own Unlink
+- [x] 4.3 Linked photos in the People and Family Tree person panel and the Places inspector, and linked photos, files, notes and sources in the Archive inspectors, preview in place
+
+## 5. Verification
+
+- [x] 5.1 Resolver and action markup check (`tests/shared/test-record-preview.cjs`), catalog check, build and maintained suite
+- [x] 5.2 Agent browser spot checks: Profile inline and viewer for photo, image, DOCX, CSV, PDF, note, source and place; wheel over DOCX and PDF; narrow photo viewer; Notes previews and unlink cancel; person panel, Places, Archive and Albums lists
+- [ ] 5.3 Founder QA in English and Russian, both themes, keyboard, narrow and wide

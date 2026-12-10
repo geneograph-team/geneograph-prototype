@@ -9,6 +9,7 @@ Issue #738 replaces the Notes-only preview idea with one shared, read-only recor
 - Actions are `{ id, label, icon, run }` from the caller, shown in the viewer header and, in Profile, in the inline preview head too. An action closes the viewer and runs on the next frame.
 - Images fit the full viewer without scrolling, with details beside them (below on narrow screens). Notes and documents scroll in the modal body only; a document body is no longer its own scroll container, which had stopped the wheel (#754). The 80ch note cap is gone.
 - Profile: inline notes and readable documents are clipped to a 360px excerpt with Open full view below. Actions: Open in Albums/Archive/Notes, Edit (not for notes) and Unlink. Places keep their Profile map preview. The preview title is 18px.
+- Other modules (founder, 10 Dec 2026, after QA): a click on a linked photo, file, note or source in the shared connected lists (People and Family Tree person panel, Places inspector, Archive inspectors, Albums photo detail) opens the shared viewer over that list instead of leaving for another module. The viewer offers Open in the record's module, which navigates as the click did before, and Unlink when the list has an unlink control, which runs that control so the list keeps its own confirmation. People, places and events still navigate.
 - Notes: linked photos, files, sources and related notes open the shared viewer in place, in sidebar order. The viewer offers Open in the record's module (Open note for related notes) and Unlink with the section's existing confirmation. The shared file and source list binders take an optional `onOpen`.
 
 ## Decisions
@@ -17,7 +18,7 @@ Founder, 10 Dec 2026: coordinate #754 with #738; no scrolling where appropriate,
 
 ## Not in this change
 
-Albums, Archive, Family Tree, Places and resource-picker previews keep their own viewers. #738 item 5 (inventory and adopting the shared content path elsewhere) waits for a scope agreement.
+The specialist viewers stay: the Albums photo workspace, the Archive document and image views, the Places map and resource-picker previews. Clicks on people, places and events keep navigating.
 
 ## Impact
 
