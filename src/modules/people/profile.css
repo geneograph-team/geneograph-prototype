@@ -490,11 +490,12 @@
     border-top: 1px solid var(--border-default);
 }
 
+/* Same height as the preview head, so the first category title and divider line up with the preview title and divider (#751). */
 .profile-connected-category-head {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding-block: 4px;
+    min-height: 56px;
 }
 
 .profile-connected-category-head [data-profile-category] {
