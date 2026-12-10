@@ -522,6 +522,10 @@ function geneoReviewAutomaticParentLink(draft, relation, personId)
     return missing.length === 1 && (!personId || missing[0] === personId);
 }
 
+// A tree family whose parents are both on the board after Sync draws one
+// board family for the couple. One-parent families that hold only this tree
+// family's children join it: their children move under the couple, so a
+// partner added later connects to the children already on the board.
 function geneoReviewCoalesceBoardParents(draft, projected, mapping, treeFamily, read)
 {
     const treeParents = geneoReviewFamilyParents(treeFamily);
@@ -529,42 +533,75 @@ function geneoReviewCoalesceBoardParents(draft, projected, mapping, treeFamily, 
     const parents = treeParents.map(id => [...mapping].find(([, treeId]) => treeId === id)?.[0]);
     if (parents.some(id => !id)) return;
     const families = projected['board.families'];
-    const candidates = families.filter(family => family.partnerIds.length === 1 && parents.includes(family.partnerIds[0])
+    const singles = families.filter(family => family.partnerIds.length === 1 && parents.includes(family.partnerIds[0])
         && family.children.length && family.children.every(child => (treeFamily.childIds || []).includes(mapping.get(child.personId)))
         && !family.events?.length && ['Unknown relationship', ''].includes(family.relationshipType || ''));
-    const first = candidates.find(family => family.partnerIds[0] === parents[0]);
-    const second = candidates.find(family => family.partnerIds[0] === parents[1] && first
-        && geneoReviewEqual(family.children.map(child => child.personId).sort(), first.children.map(child => child.personId).sort()));
-    if (!first || !second) return;
-    for (const family of [first, second]) read('board.families', family.id);
-    first.partnerIds = parents;
-    for (const child of first.children)
+    let couple = families.find(family => geneoReviewEqual([...family.partnerIds].sort(), [...parents].sort()));
+    if (!couple)
     {
-        const other = second.children.find(item => item.personId === child.personId);
-        child.parentChildTypes = { ...child.parentChildTypes,
-            [parents[0]]: geneoBoardParentageValue(geneoReviewParentType(first, child, parents[0])),
-            [parents[1]]: geneoBoardParentageValue(geneoReviewParentType(second, other, parents[1])) };
+        // Without a partner link, two one-parent families of the same
+        // children prove the couple; one alone does not.
+        const first = singles.find(family => family.partnerIds[0] === parents[0]);
+        const second = singles.find(family => family.partnerIds[0] === parents[1] && first
+            && geneoReviewEqual(family.children.map(child => child.personId).sort(), first.children.map(child => child.personId).sort()));
+        if (!first || !second) return;
+        read('board.families', first.id);
+        first.partnerIds = [...parents];
+        first.children = first.children.map(child => ({ ...child,
+            parentChildTypes: { [parents[0]]: geneoBoardParentageValue(geneoReviewParentType(first, child, parents[0])) } }));
+        geneoReviewCopyRelationship(treeFamily, first);
+        couple = first;
+        const nodes = parents.map(id => projected['board.nodes'].find(node => node.personId === id));
+        if (nodes.every(Boolean))
+        {
+            const [left, right] = nodes.sort((a, b) => a.x - b.x);
+            projected['board.connections'].push({ id: draft.treeConnectionIds.get(`tree:${treeFamily.id}:partner`), kind: 'family-partner', familyId: first.id,
+                source: { nodeId: left.id, port: 'right' }, target: { nodeId: right.id, port: 'left' }, name: '', visible: true, style: {}, route: { mode: 'auto', waypoints: [] } });
+        }
     }
-    geneoReviewCopyRelationship(treeFamily, first);
-    families.splice(families.indexOf(second), 1);
-    const connections = projected['board.connections'];
-    const childNodes = new Set();
-    projected['board.connections'] = connections.filter(connection =>
+    else read('board.families', couple.id);
+    const merged = singles.filter(family => family !== couple);
+    if (!merged.length && couple.partnerIds.length === 2 && !singles.includes(couple)) return;
+    const recordedType = (child, parent) =>
     {
-        if (![first.id, second.id].includes(connection.familyId)) return true;
+        const treeParent = mapping.get(parent), treeChild = mapping.get(child.personId);
+        const type = typeof parentChildRelationshipType === 'function' && treeParent && treeChild
+            ? parentChildRelationshipType(treeFamily, treeParent, treeChild) : '';
+        return type ? geneoBoardParentageValue(type) : 'unknown';
+    };
+    for (const family of merged)
+    {
+        read('board.families', family.id);
+        for (const child of family.children)
+        {
+            let target = couple.children.find(item => item.personId === child.personId);
+            if (!target)
+            {
+                target = { ...child, parentChildTypes: {} };
+                couple.children.push(target);
+            }
+            target.parentChildTypes = { ...target.parentChildTypes,
+                [family.partnerIds[0]]: geneoBoardParentageValue(geneoReviewParentType(family, child, family.partnerIds[0])) };
+        }
+        families.splice(families.indexOf(family), 1);
+    }
+    for (const child of couple.children)
+        for (const parent of parents)
+            if (!child.parentChildTypes?.[parent]) child.parentChildTypes = { ...child.parentChildTypes, [parent]: recordedType(child, parent) };
+    const joined = new Set([couple.id, ...merged.map(family => family.id)]);
+    const childNodes = new Set();
+    projected['board.connections'] = projected['board.connections'].filter(connection =>
+    {
+        if (!joined.has(connection.familyId)) return true;
+        if (connection.kind !== 'family-child')
+            return connection.familyId === couple.id;
         read('board.connections', connection.id);
-        connection.familyId = first.id;
-        if (connection.kind !== 'family-child') return true;
-        connection.source = { familyId: first.id, port: 'bottom' };
+        connection.familyId = couple.id;
+        connection.source = { familyId: couple.id, port: 'bottom' };
         if (childNodes.has(connection.target.nodeId)) return false;
         childNodes.add(connection.target.nodeId);
         return true;
     });
-    const nodes = parents.map(id => projected['board.nodes'].find(node => node.personId === id));
-    if (nodes.some(node => !node)) return;
-    const [left, right] = nodes.sort((a, b) => a.x - b.x);
-    projected['board.connections'].push({ id: draft.treeConnectionIds.get(`tree:${treeFamily.id}:partner`), kind: 'family-partner', familyId: first.id,
-        source: { nodeId: left.id, port: 'right' }, target: { nodeId: right.id, port: 'left' }, name: '', visible: true, style: {}, route: { mode: 'auto', waypoints: [] } });
 }
 
 function geneoReviewAllRelations(draft)
@@ -1076,6 +1113,10 @@ function geneoReviewPlaceTreeCard(draft, diagram, person, relation, treeId, owne
     node.name = '';
     node.personCard = normalizeGeneographPersonCardOverrides(node.personCard, 'manual', style);
     node.appearance = geneoAppearance(node.appearance, defaults.appearance, 'person');
+    // Start from the colors the board shows for this person, so the theme
+    // refresh after Apply leaves the card unchanged and Undo stays available.
+    for (const key of ['fill', 'stroke', 'text'])
+        if (node.appearance[key] && palette?.[key]?.color) node.appearance[key].color = palette[key].color;
     ensureGeneographPersonCardSize(node, diagram);
 
     const preplanned = draft.syncRelativePositions?.get(treeId);
@@ -1821,7 +1862,7 @@ function validateGeneoTreePreviewAncestry(previewBuild)
             fail('The relationship end date must be after or equal to the start date.', relation.ids.at(-1), relation.id);
     }
     const importedFamilies = new Set(result.relations.filter(relation => relation.origin === 'tree'
-        && relation.type === 'child' && draft.relationChoices.get(relation.id) === 'tree').map(relation => relation.treeFamilyId));
+        && ['child', 'partner'].includes(relation.type) && draft.relationChoices.get(relation.id) === 'tree').map(relation => relation.treeFamilyId));
     for (const id of importedFamilies)
     {
         const family = projectedFamiliesById.get(id);
