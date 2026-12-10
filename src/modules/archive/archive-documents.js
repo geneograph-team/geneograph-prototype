@@ -301,7 +301,7 @@ async function renderArchiveDocumentContent(file, modal, { preview = false, onEr
         host.replaceChildren();
         if (archiveImageExtensions.has(extension)) {
             const url = URL.createObjectURL(blob);
-            host.innerHTML = renderPhotoThumbnail({ src: url }, { className: 'profile-connected-media', label: file.name });
+            host.innerHTML = renderPhotoThumbnail({ src: url }, { className: 'record-preview-media', label: file.name });
             const image = host.querySelector('img');
             if (!image || image.complete) URL.revokeObjectURL(url);
             else {

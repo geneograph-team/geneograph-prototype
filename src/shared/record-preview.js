@@ -1,0 +1,197 @@
+// Shared read-only record preview (#738): content for photos, Archive files, notes and
+// sources, its async mounting, and the full viewer with same-category navigation.
+// Callers own their record queries, selection, context actions and state restoration.
+const recordPreviewKinds = ['photos', 'archive', 'notes', 'sources'];
+
+function recordPreviewText(key, options = undefined)
+{
+    return i18nT(`shared:recordPreview.${key}`, options);
+}
+
+// Resolves a project-scoped record into the item the renderer reads.
+function recordPreviewItem(kind, record)
+{
+    if (!record) return null;
+    if (kind === 'photos')
+    {
+        const albums = getProjectAlbums(record.projectId);
+        return {
+            id: record.id, record, title: photoDisplayTitle(record) || recordPreviewText('photo'),
+            date: formatPhotoDate(record),
+            albumNames: albums.filter(album => (record.albumIds || []).includes(album.id)).map(album => albumDisplayField(album, 'name'))
+        };
+    }
+    if (kind === 'archive') return { id: record.id, record, title: archiveFileDisplayField(record, 'name'), meta: connectedFileMeta(record) };
+    if (kind === 'notes') return { id: record.id, record, title: noteDisplayTitle(record), meta: formatProjectDate(record.updatedAt || record.createdAt, '') };
+    if (kind === 'sources') return { id: record.id, record, title: archiveSourceDisplayTitle(record), meta: connectedSourceDetailMeta(record) };
+    return null;
+}
+
+// Reads the current record again, so a deleted or foreign record is never shown.
+function recordPreviewResolve(kind, id, projectId)
+{
+    const record = kind === 'photos' ? getPhoto(id, { projectId })
+        : kind === 'archive' ? archiveFileById(id, projectId)
+            : kind === 'notes' ? getNote(id, { projectId, includeArchived: true })
+                : kind === 'sources' ? archiveSourceById(id, projectId)
+                    : null;
+    return record && record.projectId === projectId ? recordPreviewItem(kind, record) : null;
+}
+
+function renderRecordPreviewArchiveBadge(file)
+{
+    return `<div class="record-preview-file-placeholder">${archiveFileIcon(file)}</div>`;
+}
+
+function renderRecordPreviewContent(kind, item, full = false)
+{
+    const record = item.record;
+    const paragraph = (text, userContent = false) => text ? `<p${userContent ? ' data-user-content' : ''}>${escapeHtml(text)}</p>` : '';
+    if (kind === 'photos')
+    {
+        const caption = photoDisplayField(record, 'caption');
+        return `${renderPhotoThumbnail(record, { className: 'record-preview-media', label: item.title })}
+            <div class="record-preview-details">
+                ${caption || item.date || item.albumNames.length ? `
+                <dl class="archive-file-read-list archive-source-read-list record-preview-photo-details">
+                    ${caption ? `<div class="archive-file-read-row"><dt>${escapeHtml(recordPreviewText('description'))}</dt><dd data-user-content>${escapeHtml(caption)}</dd></div>` : ''}
+                    ${item.date ? `<div class="archive-file-read-row"><dt>${escapeHtml(recordPreviewText('date'))}</dt><dd>${escapeHtml(item.date)}</dd></div>` : ''}
+                    ${item.albumNames.length ? `<div class="archive-file-read-row"><dt>${escapeHtml(recordPreviewText('albums'))}</dt><dd>${item.albumNames.map(name => `<span class="record-preview-album" data-user-content>${escapeHtml(name)}</span>`).join('')}</dd></div>` : ''}
+                </dl>` : ''}
+            </div>`;
+    }
+    if (kind === 'archive')
+    {
+        const image = archiveImageExtensions.has(archiveDocumentExtension(record.name)) && archiveImageSource(record);
+        const typeLabel = archiveFileTypeLabel(record);
+        const details = `<div class="record-preview-details">
+            <p class="record-preview-file-meta">${escapeHtml([record.size, typeLabel].filter(Boolean).join(' · '))}</p>
+            ${paragraph(archiveFileDisplayField(record, 'description'), true)}
+        </div>`;
+        if (archiveCanViewFile(record) && !image)
+        {
+            return `<div data-document-tools hidden></div>
+                <div class="archive-document-body" data-document-body>${paragraph(recordPreviewText('loadingDocument'))}</div>
+                ${details}`;
+        }
+        const badge = renderRecordPreviewArchiveBadge(record);
+        const media = image
+            ? `<div class="record-preview-file-media">${renderPhotoThumbnail({ src: image }, { className: 'record-preview-media', label: item.title })}${badge}</div>`
+            : badge;
+        return `${media}
+            ${details}${!image ? paragraph(recordPreviewText('noInAppViewer')) : ''}`;
+    }
+    if (kind === 'notes')
+    {
+        const body = localizedNoteBodyText(record.body, record.projectId, record)
+            || (localizedNoteBodyDelta(record.bodyDelta, record.projectId, record)?.ops || []).map(op => typeof op.insert === 'string' ? op.insert : '').join('');
+        return `<div class="record-preview-note" data-record-preview-note data-user-content>${escapeHtml(body || recordPreviewText('noNoteContent'))}</div>${paragraph(item.meta)}`;
+    }
+    const references = [
+        ...archiveFilesForSource(record.id).map(file => archiveFileDisplayField(file, 'name')),
+        ...sourceLinksForSource(record.id, null, record.projectId).map(link =>
+        {
+            const target = sourceTargetRecord(link.targetType, link.targetId, record.projectId);
+            return target?.names ? peopleDisplayPersonName(target) : (target?.title || target?.name);
+        }).filter(Boolean)
+    ];
+    return `${renderArchiveSourceDetails(record, localizedSourceCategoryLabel(record.category), { allowPlaceNavigation: false })}
+        ${full && references.length ? `<h4>${escapeHtml(recordPreviewText('references'))}</h4><ul>${[...new Set(references)].map(reference => `<li data-user-content>${escapeHtml(reference)}</li>`).join('')}</ul>` : ''}`;
+}
+
+// Starts the async parts: the shared Archive document renderer and read-only rich text.
+function mountRecordPreviewContent(host, kind, item, preview = false)
+{
+    if (host.querySelector('[data-document-body]'))
+        renderArchiveDocumentContent(item.record, host, {
+            preview,
+            onError: body => body.insertAdjacentHTML('afterbegin', renderRecordPreviewArchiveBadge(item.record))
+        });
+    const noteHost = host.querySelector('[data-record-preview-note]');
+    if (noteHost && window.Quill && item.record.bodyDelta)
+    {
+        const note = document.createElement('div');
+        try
+        {
+            const quill = new window.Quill(note, { readOnly: true, modules: { toolbar: false } });
+            quill.setContents(localizedNoteBodyDelta(cloneRichTextDelta(item.record.bodyDelta), item.record.projectId, item.record), 'silent');
+            noteHost.replaceChildren(note);
+        }
+        catch (_error) { /* Plain text remains available. */ }
+    }
+}
+
+// Full viewer. items: same-category resolved items in caller order; projectId scopes
+// every step. onClose(index, id) runs after the dialog closes, so the caller can restore
+// its own selection, scroll and focus.
+function openRecordPreviewViewer({ kind, items, index = 0, projectId, onClose = null })
+{
+    if (!recordPreviewKinds.includes(kind) || !items?.length) return;
+    openModal(`<div class="modal record-preview-viewer" role="dialog" aria-modal="true" aria-labelledby="record-preview-viewer-title">
+        <div class="modal-header"><h2 id="record-preview-viewer-title" data-user-content></h2>
+            <button class="close-button" type="button" data-close aria-label="${escapeHtml(recordPreviewText('close'))}">${icon.close}</button>
+        </div>
+        <div class="modal-body" data-record-preview-body></div>
+        <div class="modal-footer">
+            <button class="button secondary" type="button" data-record-preview-step="-1">${escapeHtml(recordPreviewText('previousRecord'))}</button>
+            <span data-record-preview-count role="status"></span>
+            <button class="button secondary" type="button" data-record-preview-step="1">${escapeHtml(recordPreviewText('nextRecord'))}</button>
+        </div>
+    </div>`);
+    const modal = modalBackdrop.querySelector('.record-preview-viewer');
+    modal.dataset.recordNavigation = '';
+    const body = modal.querySelector('[data-record-preview-body]');
+    const previous = modal.querySelector('[data-record-preview-step="-1"]');
+    const next = modal.querySelector('[data-record-preview-step="1"]');
+    let position = Math.min(Math.max(index, 0), items.length - 1);
+    const show = () =>
+    {
+        const listed = items[position];
+        const item = recordPreviewResolve(kind, listed.id, projectId);
+        modal.querySelector('h2').textContent = item?.title || listed.title;
+        const content = document.createElement('div');
+        content.innerHTML = item
+            ? renderRecordPreviewContent(kind, item, true)
+            : `<p class="record-preview-unavailable">${escapeHtml(recordPreviewText('recordUnavailable'))}</p>`;
+        body.replaceChildren(content);
+        body.scrollTop = 0;
+        // Records cycle in both directions (#657); a single record has nowhere to go.
+        previous.disabled = next.disabled = items.length < 2;
+        modal.querySelector('[data-record-preview-count]').textContent =
+            recordPreviewText('ofTotal', { current: position + 1, total: items.length });
+        if (item) mountRecordPreviewContent(content, kind, item);
+    };
+    const step = delta =>
+    {
+        if (items.length < 2) return;
+        position = (position + delta + items.length) % items.length;
+        show();
+    };
+    [previous, next].forEach(button => button.addEventListener('click', () => step(Number(button.dataset.recordPreviewStep))));
+    // Left/Right step records like the buttons. Keys owned by an embedded document viewer
+    // (#720), editable fields, modified shortcuts, menus and other dialogs are left alone.
+    const onKeyDown = event =>
+    {
+        if (!modal.isConnected)
+        {
+            // Parked under a nested dialog: wait. Replaced outright: stop listening.
+            if (!nestedModalFrames.some(frame => frame.content.contains(modal))) document.removeEventListener('keydown', onKeyDown);
+            return;
+        }
+        if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || event.defaultPrevented || event.altKey || event.ctrlKey
+            || event.metaKey || event.shiftKey || event.isComposing) return;
+        const target = event.target instanceof Element ? event.target : null;
+        if (target && !(target === document.body || modal.contains(target))) return;
+        if (target?.closest('input, textarea, select, [contenteditable="true"], [data-document-keyboard]')
+            || document.querySelector('.menu-popover, .common-menu, .dropdown-menu')) return;
+        event.preventDefault();
+        step(event.key === 'ArrowRight' ? 1 : -1);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    modalBackdrop.afterClose = () =>
+    {
+        document.removeEventListener('keydown', onKeyDown);
+        onClose?.(position, items[position].id);
+    };
+    show();
+}

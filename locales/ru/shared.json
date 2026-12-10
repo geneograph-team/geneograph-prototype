@@ -244,6 +244,21 @@
     "url": "URL",
     "notes": "Заметки"
   },
+  "recordPreview": {
+    "photo": "Фотография",
+    "description": "Описание",
+    "date": "Дата",
+    "albums": "Альбомы",
+    "loadingDocument": "Загрузка документа…",
+    "noInAppViewer": "Этот файл пока нельзя открыть в приложении.",
+    "noNoteContent": "Нет содержимого заметки",
+    "references": "Ссылки",
+    "close": "Закрыть",
+    "previousRecord": "Предыдущая запись",
+    "nextRecord": "Следующая запись",
+    "ofTotal": "{{current}} из {{total}}",
+    "recordUnavailable": "Эта запись больше недоступна."
+  },
   "linkModals": {
     "selectPerson": "Выбрать человека",
     "searchByNameDatePlace": "Поиск по имени, дате или месту",

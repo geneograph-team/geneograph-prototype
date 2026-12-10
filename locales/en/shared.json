@@ -212,6 +212,21 @@
     "url": "URL",
     "notes": "Notes"
   },
+  "recordPreview": {
+    "photo": "Photo",
+    "description": "Description",
+    "date": "Date",
+    "albums": "Albums",
+    "loadingDocument": "Loading document…",
+    "noInAppViewer": "No in-app viewer is available for this file.",
+    "noNoteContent": "No note content",
+    "references": "References",
+    "close": "Close",
+    "previousRecord": "Previous record",
+    "nextRecord": "Next record",
+    "ofTotal": "{{current}} of {{total}}",
+    "recordUnavailable": "This record is no longer available."
+  },
   "linkModals": {
     "selectPerson": "Select person",
     "searchByNameDatePlace": "Search by name, date, or place",

@@ -1,0 +1,163 @@
+/* Shared read-only record preview (#738). Hosts: .record-preview-inline (an embedded
+   preview such as the People Profile explorer) and .record-preview-viewer (full view). */
+
+.record-preview-inline,
+.record-preview-viewer .modal-body {
+    overflow-wrap: anywhere;
+}
+
+.record-preview-inline p,
+.record-preview-viewer .modal-body > div > p {
+    margin-block: var(--space-2);
+}
+
+.photo-thumbnail.record-preview-media {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: auto;
+    min-height: 220px;
+}
+
+.photo-thumbnail.record-preview-media > .thumb-img {
+    position: static;
+    width: 100%;
+    height: auto;
+    max-height: 420px;
+    object-fit: contain;
+}
+
+.record-preview-note {
+    white-space: pre-wrap;
+}
+
+.record-preview-note,
+.record-preview-note .ql-editor {
+    font-size: 16px;
+    line-height: 1.75;
+}
+
+.record-preview-viewer .record-preview-note {
+    max-width: 80ch;
+}
+
+.record-preview-note .ql-editor p + p {
+    margin-top: .8em;
+}
+
+.record-preview-inline .ql-editor,
+.record-preview-viewer .ql-editor {
+    white-space: pre-wrap;
+    padding: 0;
+}
+
+.record-preview-details {
+    padding-block: var(--space-4) var(--space-2);
+}
+
+.record-preview-details h4 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.record-preview-details > p {
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* Keep Photo spacing above the later shared Source list reset. */
+.record-preview-details .record-preview-photo-details {
+    margin: 0 0;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border-default);
+}
+
+.record-preview-photo-details .archive-file-read-row dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    white-space: pre-wrap;
+}
+
+.record-preview-details .record-preview-file-meta {
+    margin: 0 0 4px;
+    font-size: 14px;
+}
+
+.record-preview-album {
+    padding: 2px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-card-hover);
+    font-size: 12px;
+}
+
+.record-preview-inline .archive-document-body {
+    overflow: visible;
+}
+
+.record-preview-inline .archive-document-table {
+    width: 100%;
+    table-layout: fixed;
+    overflow-wrap: anywhere;
+}
+
+.record-preview-inline .archive-document-pdf-tools .archive-document-tool-group + .archive-document-tool-group {
+    display: none;
+}
+
+.record-preview-file-placeholder {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 220px;
+    aspect-ratio: 3 / 2;
+    max-height: 420px;
+    background: var(--surface-card-hover);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+}
+
+.record-preview-file-placeholder .archive-file-icon {
+    width: 72px;
+    height: 72px;
+    font-size: 16px;
+}
+
+.record-preview-file-media:not(:has([data-photo-state="missing"])) > .record-preview-file-placeholder,
+.record-preview-file-media > .record-preview-media[data-photo-state="missing"] {
+    display: none;
+}
+
+.modal.record-preview-viewer {
+    width: min(1100px, calc(100vw - 32px));
+    height: 88dvh;
+    max-height: 88dvh;
+    display: flex;
+    flex-direction: column;
+}
+
+.record-preview-viewer > .modal-body {
+    min-height: 0;
+    flex: 1;
+    overflow: auto;
+}
+
+.record-preview-viewer .modal-footer {
+    justify-content: space-between;
+}
+
+.record-preview-viewer .photo-thumbnail.record-preview-media > .thumb-img {
+    max-height: 64dvh;
+}
+
+@media (max-width: 760px) {
+    .modal.record-preview-viewer {
+        width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+    }
+}

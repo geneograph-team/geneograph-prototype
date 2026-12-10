@@ -767,7 +767,6 @@ let profileConnectedResizeObserver;
 
 function profileConnectedRecords(person, eventPlaces = getProfileConnectedPlaces(person))
 {
-    const albums = getProjectAlbums(person.projectId);
     const places = eventPlaces.map(item => ({ ...item, record: getPlace(item.id), personId: person.id }));
     const knownPlaces = new Set(places.map(item => item.id));
     const placeFields = [person.birth, person.death, ...(person.attributes || []), ...(person.events || [])];
@@ -784,21 +783,11 @@ function profileConnectedRecords(person, eventPlaces = getProfileConnectedPlaces
         });
     }
     return {
-        photos: getPhotosForPerson(person.id).map(photo => ({
-            id: photo.id, record: photo, title: photoDisplayTitle(photo) || peopleText('profile.photo'),
-            date: formatPhotoDate(photo),
-            albumNames: albums.filter(album => (photo.albumIds || []).includes(album.id)).map(album => albumDisplayField(album, 'name'))
-        })),
-        archive: getArchiveFilesForPerson(person.id).map(file => ({
-            id: file.id, record: file, title: archiveFileDisplayField(file, 'name'), meta: connectedFileMeta(file)
-        })),
-        notes: getNotesForPerson(person.id).map(note => ({
-            id: note.id, record: note, title: noteDisplayTitle(note), meta: formatProjectDate(note.updatedAt || note.createdAt, '')
-        })),
+        photos: getPhotosForPerson(person.id).map(photo => recordPreviewItem('photos', photo)),
+        archive: getArchiveFilesForPerson(person.id).map(file => recordPreviewItem('archive', file)),
+        notes: getNotesForPerson(person.id).map(note => recordPreviewItem('notes', note)),
         places,
-        sources: sourcesForTarget('person', person.id, person.projectId).map(source => ({
-            id: source.id, record: source, title: archiveSourceDisplayTitle(source), meta: connectedSourceDetailMeta(source)
-        }))
+        sources: sourcesForTarget('person', person.id, person.projectId).map(source => recordPreviewItem('sources', source))
     };
 }
 
@@ -891,7 +880,7 @@ function renderProfileConnectedContent(person, records = profileConnectedRecords
                     ${view.kind !== 'places' ? `<button type="button" class="control-icon-button" data-profile-unlink-record aria-label="${escapeHtml(peopleText('profile.unlinkFromPerson'))}" title="${escapeHtml(peopleText('profile.unlinkFromPerson'))}">${icon.unlink}</button>` : ''}
                 </div>
             </div>
-            <div class="profile-connected-preview-body">
+            <div class="profile-connected-preview-body record-preview-inline">
                 ${renderProfileConnectedRecord(view.kind, selected)}
             </div>
         </section>
@@ -956,84 +945,25 @@ function renderProfileConnectedIcon(kind, record, glyph)
     return `<span class="connected-source-icon-record" aria-hidden="true">${icon[glyph]}</span>`;
 }
 
-function renderProfileConnectedRecord(kind, item, full = false)
+function renderProfileConnectedRecord(kind, item)
 {
+    if (kind !== 'places') return renderRecordPreviewContent(kind, item);
     const record = item.record;
     const paragraph = (text, userContent = false) => text ? `<p${userContent ? ' data-user-content' : ''}>${escapeHtml(text)}</p>` : '';
-    const meta = paragraph(item.meta);
-    if (kind === 'photos')
-    {
-        const caption = photoDisplayField(record, 'caption');
-        return `${renderPhotoThumbnail(record, { className: 'profile-connected-media', label: item.title })}
-            <div class="profile-connected-media-details">
-                ${caption || item.date || item.albumNames.length ? `
-                <dl class="archive-file-read-list archive-source-read-list profile-connected-photo-details">
-                    ${caption ? `<div class="archive-file-read-row"><dt>${escapeHtml(peopleText('common.description'))}</dt><dd data-user-content>${escapeHtml(caption)}</dd></div>` : ''}
-                    ${item.date ? `<div class="archive-file-read-row"><dt>${escapeHtml(peopleText('common.date'))}</dt><dd>${escapeHtml(item.date)}</dd></div>` : ''}
-                    ${item.albumNames.length ? `<div class="archive-file-read-row"><dt>${escapeHtml(peopleText('profile.albums'))}</dt><dd>${item.albumNames.map(name => `<span class="profile-connected-album" data-user-content>${escapeHtml(name)}</span>`).join('')}</dd></div>` : ''}
-                </dl>` : ''}
-            </div>`;
-    }
-    if (kind === 'archive')
-    {
-        const image = archiveImageExtensions.has(archiveDocumentExtension(record.name)) && archiveImageSource(record);
-        const typeLabel = typeof archiveFileTypeLabel === 'function' ? archiveFileTypeLabel(record) : '';
-        const details = `<div class="profile-connected-media-details">
-            <p class="profile-connected-file-meta">${escapeHtml([record.size, typeLabel].filter(Boolean).join(' · '))}</p>
-            ${paragraph(archiveFileDisplayField(record, 'description'), true)}
-        </div>`;
-        if (archiveCanViewFile(record) && !image)
-        {
-            return `<div data-document-tools hidden></div>
-                <div class="archive-document-body" data-document-body>${paragraph(peopleText('common.loadingDocument'))}</div>
-                ${details}`;
-        }
-        const badge = renderProfileArchiveBadge(record);
-        const media = image
-            ? `<div class="profile-connected-file-media">${renderPhotoThumbnail({ src: image }, { className: 'profile-connected-media', label: item.title })}${badge}</div>`
-            : badge;
-        return `${media}
-            ${details}${!image ? paragraph(peopleText('profile.noInAppViewer')) : ''}`;
-    }
-    if (kind === 'notes')
-    {
-        const body = localizedNoteBodyText(record.body, record.projectId, record)
-            || (localizedNoteBodyDelta(record.bodyDelta, record.projectId, record)?.ops || []).map(op => typeof op.insert === 'string' ? op.insert : '').join('');
-        return `<div class="profile-connected-note" data-profile-note-content data-user-content>${escapeHtml(body || peopleText('profile.noNoteContent'))}</div>${meta}`;
-    }
-    if (kind === 'places')
-    {
-        const point = placeLatLng(record);
-        const details = [placeSecondaryName(placeDisplayRecord(record)), placeCountry(record)].filter(Boolean);
-        const canLoadMap = point && placesMapAdapter.supportedProtocol();
-        return `<div class="profile-connected-map-preview">
-            <div class="profile-connected-map-fallback" data-profile-map-status>${icon.mapPin}
-                <span>${escapeHtml(canLoadMap ? peopleText('profile.loadingMap') : point ? peopleText('profile.mapPreviewUnavailable') : peopleText('profile.noCoordinates'))}</span>
-            </div>
-            ${canLoadMap ? '<div class="profile-connected-map" data-profile-place-map></div>' : ''}
+    const point = placeLatLng(record);
+    const details = [placeSecondaryName(placeDisplayRecord(record)), placeCountry(record)].filter(Boolean);
+    const canLoadMap = point && placesMapAdapter.supportedProtocol();
+    return `<div class="profile-connected-map-preview">
+        <div class="profile-connected-map-fallback" data-profile-map-status>${icon.mapPin}
+            <span>${escapeHtml(canLoadMap ? peopleText('profile.loadingMap') : point ? peopleText('profile.mapPreviewUnavailable') : peopleText('profile.noCoordinates'))}</span>
         </div>
-        <div class="profile-connected-media-details">
-            ${paragraph(point?.join(', '))}
-            ${paragraph([...new Set(details)].join(' · '), true)}
-            ${paragraph(record.description || record.notes, true)}
-            ${full && item.events.length ? `<ul>${item.events.map(event => `<li>${escapeHtml([profileConnectedPlaceEventLabel(event, item.personId), formatGenealogyDateLabel(event.date)].filter(Boolean).join(' · '))}</li>`).join('')}</ul>` : ''}
-        </div>`;
-    }
-    const references = [
-        ...archiveFilesForSource(record.id).map(file => archiveFileDisplayField(file, 'name')),
-        ...sourceLinksForSource(record.id, null, record.projectId).map(link =>
-        {
-            const target = sourceTargetRecord(link.targetType, link.targetId, record.projectId);
-            return target?.names ? peopleDisplayPersonName(target) : (target?.title || target?.name);
-        }).filter(Boolean)
-    ];
-    return `${renderArchiveSourceDetails(record, localizedSourceCategoryLabel(record.category), { allowPlaceNavigation: false })}
-        ${full && references.length ? `<h4>${escapeHtml(peopleText('profile.references'))}</h4><ul>${[...new Set(references)].map(reference => `<li data-user-content>${escapeHtml(reference)}</li>`).join('')}</ul>` : ''}`;
-}
-
-function renderProfileArchiveBadge(file)
-{
-    return `<div class="profile-connected-file-placeholder">${archiveFileIcon(file)}</div>`;
+        ${canLoadMap ? '<div class="profile-connected-map" data-profile-place-map></div>' : ''}
+    </div>
+    <div class="record-preview-details">
+        ${paragraph(point?.join(', '))}
+        ${paragraph([...new Set(details)].join(' · '), true)}
+        ${paragraph(record.description || record.notes, true)}
+    </div>`;
 }
 
 async function mountProfileConnectedMap(host, place)
@@ -1101,109 +1031,32 @@ function mountProfileConnectedPreview(explorer)
     const { kind, id, personId } = profileConnectedView;
     const person = getPerson(personId);
     const item = person && profileConnectedRecords(person)[kind]?.find(record => record.id === id);
-    if (item) mountProfileConnectedContent(preview, kind, item, true);
-}
-
-function mountProfileConnectedContent(host, kind, item, preview = false)
-{
-    if (host.querySelector('[data-document-body]'))
-        renderArchiveDocumentContent(item.record, host, {
-            preview,
-            onError: body => body.insertAdjacentHTML('afterbegin', renderProfileArchiveBadge(item.record))
-        });
-    const noteHost = host.querySelector('[data-profile-note-content]');
-    if (noteHost && window.Quill && item.record.bodyDelta)
-    {
-        const note = document.createElement('div');
-        try
-        {
-            const quill = new window.Quill(note, { readOnly: true, modules: { toolbar: false } });
-            quill.setContents(localizedNoteBodyDelta(cloneRichTextDelta(item.record.bodyDelta), item.record.projectId, item.record), 'silent');
-            noteHost.replaceChildren(note);
-        }
-        catch (_error) { /* Plain text remains available. */ }
-    }
-    if (kind === 'places') mountProfileConnectedMap(host.querySelector('[data-profile-place-map]'), item.record);
+    if (!item) return;
+    if (kind === 'places') mountProfileConnectedMap(preview.querySelector('[data-profile-place-map]'), item.record);
+    else mountRecordPreviewContent(preview, kind, item, true);
 }
 
 function openProfileConnectedViewer(person, explorer)
 {
     const view = profileConnectedView;
     const category = view.kind;
-    const records = profileConnectedRecords(person)[category];
-    if (!records?.length) return;
+    const items = profileConnectedRecords(person)[category];
+    if (!items?.length) return;
     const scrollTop = main.scrollTop;
-    openModal(`<div class="modal profile-connected-viewer" role="dialog" aria-modal="true" aria-labelledby="profile-connected-viewer-title">
-        <div class="modal-header"><h2 id="profile-connected-viewer-title" data-user-content></h2>
-            <button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button>
-        </div>
-        <div class="modal-body" data-profile-viewer-body></div>
-        <div class="modal-footer">
-            <button class="button secondary" type="button" data-profile-viewer-step="-1">${escapeHtml(peopleText('profile.previousRecord'))}</button>
-            <span data-profile-viewer-count role="status"></span>
-            <button class="button secondary" type="button" data-profile-viewer-step="1">${escapeHtml(peopleText('profile.nextRecord'))}</button>
-        </div>
-    </div>`);
-    const modal = modalBackdrop.querySelector('.profile-connected-viewer');
-    modal.dataset.recordNavigation = '';
-    const body = modal.querySelector('[data-profile-viewer-body]');
-    const previous = modal.querySelector('[data-profile-viewer-step="-1"]');
-    const next = modal.querySelector('[data-profile-viewer-step="1"]');
-    let index = view.index;
-    const show = () =>
-    {
-        const item = records[index];
-        modal.querySelector('h2').textContent = item.title;
-        const content = document.createElement('div');
-        content.innerHTML = renderProfileConnectedRecord(category, item, true);
-        body.replaceChildren(content);
-        body.scrollTop = 0;
-        // Records cycle in both directions (#657); a single record has nowhere to go.
-        previous.disabled = next.disabled = records.length < 2;
-        modal.querySelector('[data-profile-viewer-count]').textContent =
-            peopleText('common.ofTotal', { current: index + 1, total: records.length });
-        mountProfileConnectedContent(content, category, item);
-    };
-    const step = delta =>
-    {
-        if (records.length < 2) return;
-        index = (index + delta + records.length) % records.length;
-        show();
-    };
-    [previous, next].forEach(button => button.addEventListener('click', () => step(Number(button.dataset.profileViewerStep))));
-    // Left/Right step records like the buttons. Keys owned by an embedded document viewer
-    // (#720), editable fields, modified shortcuts, menus and other dialogs are left alone.
-    const onKeyDown = event =>
-    {
-        if (!modal.isConnected)
+    openRecordPreviewViewer({
+        kind: category, items, index: view.index, projectId: person.projectId,
+        onClose: (index, id) =>
         {
-            // Parked under a nested dialog: wait. Replaced outright: stop listening.
-            if (!nestedModalFrames.some(frame => frame.content.contains(modal))) document.removeEventListener('keydown', onKeyDown);
-            return;
+            if (!explorer.isConnected) return;
+            view.index = index;
+            view.id = id;
+            view.expanded.add(category);
+            explorer.querySelector('[data-profile-connected-content]').innerHTML = renderProfileConnectedContent(person);
+            mountProfileConnectedPreview(explorer);
+            explorer.querySelector('[data-profile-view-record]')?.focus({ preventScroll: true });
+            main.scrollTop = scrollTop;
         }
-        if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || event.defaultPrevented || event.altKey || event.ctrlKey
-            || event.metaKey || event.shiftKey || event.isComposing) return;
-        const target = event.target instanceof Element ? event.target : null;
-        if (target && !(target === document.body || modal.contains(target))) return;
-        if (target?.closest('input, textarea, select, [contenteditable="true"], [data-document-keyboard]')
-            || document.querySelector('.menu-popover, .common-menu, .dropdown-menu')) return;
-        event.preventDefault();
-        step(event.key === 'ArrowRight' ? 1 : -1);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    modalBackdrop.afterClose = () =>
-    {
-        document.removeEventListener('keydown', onKeyDown);
-        if (!explorer.isConnected) return;
-        view.index = index;
-        view.id = records[index].id;
-        view.expanded.add(category);
-        explorer.querySelector('[data-profile-connected-content]').innerHTML = renderProfileConnectedContent(person);
-        mountProfileConnectedPreview(explorer);
-        explorer.querySelector('[data-profile-view-record]')?.focus({ preventScroll: true });
-        main.scrollTop = scrollTop;
-    };
-    show();
+    });
 }
 
 function bindProfileConnectedExplorer(person)
