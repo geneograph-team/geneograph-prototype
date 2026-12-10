@@ -874,17 +874,54 @@ function renderProfileConnectedContent(person, records = profileConnectedRecords
             <div class="profile-connected-preview-head">
                 <h4 data-user-content title="${escapeHtml(selected.title)}">${escapeHtml(selected.title)}</h4>
                 <div class="profile-connected-preview-actions">
-                    ${view.kind !== 'places' ? `<button type="button" class="control-icon-button" data-profile-view-record aria-label="${escapeHtml(peopleText('profile.openFullView'))}" title="${escapeHtml(peopleText('profile.openFullView'))}">${icon.expand}</button>` : ''}
-                    <button type="button" class="control-icon-button" data-profile-edit-record aria-label="${escapeHtml(peopleText('common.edit'))}" title="${escapeHtml(peopleText('common.edit'))}">${icon.edit}</button>
-                    ${view.kind === 'places' ? `<button type="button" class="panel-action" data-profile-view-place>${renderPanelButtonLabel(icon.mapPin, peopleText('profile.showOnMap'))}</button>` : ''}
-                    ${view.kind !== 'places' ? `<button type="button" class="control-icon-button" data-profile-unlink-record aria-label="${escapeHtml(peopleText('profile.unlinkFromPerson'))}" title="${escapeHtml(peopleText('profile.unlinkFromPerson'))}">${icon.unlink}</button>` : ''}
+                    ${view.kind === 'places'
+                        ? `<button type="button" class="control-icon-button" data-profile-edit-record aria-label="${escapeHtml(peopleText('common.edit'))}" title="${escapeHtml(peopleText('common.edit'))}">${icon.edit}</button>
+                            <button type="button" class="panel-action" data-profile-view-place>${renderPanelButtonLabel(icon.mapPin, peopleText('profile.showOnMap'))}</button>`
+                        : `<button type="button" class="control-icon-button" data-profile-view-record aria-label="${escapeHtml(peopleText('profile.openFullView'))}" title="${escapeHtml(peopleText('profile.openFullView'))}">${icon.expand}</button>
+                            ${renderRecordPreviewActions(profileConnectedActions(person, view.kind))}`}
                 </div>
             </div>
             <div class="profile-connected-preview-body record-preview-inline">
                 ${renderProfileConnectedRecord(view.kind, selected)}
+                ${profileConnectedHasExcerpt(view.kind, selected.record) ? `<button type="button" class="panel-action record-preview-more" data-profile-view-record>${renderPanelButtonLabel(icon.expand, peopleText('profile.openFullView'))}</button>` : ''}
             </div>
         </section>
     </div>`;
+}
+
+// Notes and readable documents are clipped to an excerpt in the inline preview (#738).
+function profileConnectedHasExcerpt(kind, record)
+{
+    return kind === 'notes' || (kind === 'archive' && archiveCanViewFile(record) && !recordPreviewIsMedia(kind, record));
+}
+
+function profileConnectedActions(person, kind)
+{
+    const open = {
+        photos: id => openAlbumsForPhoto(id),
+        archive: id => openFamilyArchiveItem(id),
+        notes: id => openCentralNoteFromContext(id, { type: 'person', id: person.id }),
+        sources: id => openConnectedSource(id, person.projectId)
+    }[kind];
+    if (!open) return [];
+    return [
+        { id: 'open', label: recordPreviewOpenLabel(kind), icon: 'openlink', run: item => open(item.id) },
+        // A note opens in its editor, so Open already edits it.
+        ...kind !== 'notes' ? [{ id: 'edit', label: peopleText('common.edit'), icon: 'edit', run: item => openProfileConnectedRecordEditor(person, kind, item.id) }] : [],
+        { id: 'unlink', label: peopleText('profile.unlinkFromPerson'), icon: 'unlink', run: item => unlinkProfileConnectedRecord(person, kind, item.id) }
+    ];
+}
+
+function unlinkProfileConnectedRecord(person, kind, recordId)
+{
+    const context = { contextType: 'person', contextId: person.id, onUnlinked: renderAfterPersonConnectedResourcesChanged };
+    if (kind === 'photos') removePhotoPersonTag(recordId, person.id);
+    if (kind === 'archive') openConnectedFileUnlinkConfirm({ ...context, fileId: recordId });
+    if (kind === 'notes') openConnectedNoteUnlinkConfirm({ ...context, noteId: recordId });
+    if (kind === 'sources') openConnectedSourceUnlinkConfirm({
+        sourceId: recordId, targetType: 'person', targetId: person.id,
+        projectId: person.projectId, onUnlinked: renderAfterPersonConnectedResourcesChanged
+    });
 }
 
 function openProfileConnectedRecordEditor(person, kind, recordId)
@@ -1045,6 +1082,7 @@ function openProfileConnectedViewer(person, explorer)
     const scrollTop = main.scrollTop;
     openRecordPreviewViewer({
         kind: category, items, index: view.index, projectId: person.projectId,
+        actions: () => profileConnectedActions(person, category),
         onClose: (index, id) =>
         {
             if (!explorer.isConnected) return;
@@ -1095,16 +1133,9 @@ function bindProfileConnectedExplorer(person)
             openProfileConnectedRecordEditor(person, view.kind, view.id);
             return;
         }
-        if (button.hasAttribute('data-profile-unlink-record'))
+        if (button.dataset.recordPreviewAction)
         {
-            const context = { contextType: 'person', contextId: person.id, onUnlinked: renderAfterPersonConnectedResourcesChanged };
-            if (view.kind === 'photos') removePhotoPersonTag(view.id, person.id);
-            if (view.kind === 'archive') openConnectedFileUnlinkConfirm({ ...context, fileId: view.id });
-            if (view.kind === 'notes') openConnectedNoteUnlinkConfirm({ ...context, noteId: view.id });
-            if (view.kind === 'sources') openConnectedSourceUnlinkConfirm({
-                sourceId: view.id, targetType: 'person', targetId: person.id,
-                projectId: person.projectId, onUnlinked: renderAfterPersonConnectedResourcesChanged
-            });
+            profileConnectedActions(person, view.kind).find(action => action.id === button.dataset.recordPreviewAction)?.run({ id: view.id });
             return;
         }
         if (profileResourceAction)

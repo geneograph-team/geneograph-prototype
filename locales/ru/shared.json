@@ -257,7 +257,13 @@
     "previousRecord": "Предыдущая запись",
     "nextRecord": "Следующая запись",
     "ofTotal": "{{current}} из {{total}}",
-    "recordUnavailable": "Эта запись больше недоступна."
+    "recordUnavailable": "Эта запись больше недоступна.",
+    "openIn": {
+      "photos": "Открыть в разделе «Альбомы»",
+      "archive": "Открыть в разделе «Архив»",
+      "notes": "Открыть в разделе «Заметки»",
+      "sources": "Открыть в разделе «Архив»"
+    }
   },
   "linkModals": {
     "selectPerson": "Выбрать человека",

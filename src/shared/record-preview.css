@@ -37,10 +37,6 @@
     line-height: 1.75;
 }
 
-.record-preview-viewer .record-preview-note {
-    max-width: 80ch;
-}
-
 .record-preview-note .ql-editor p + p {
     margin-top: .8em;
 }
@@ -94,8 +90,17 @@
     font-size: 12px;
 }
 
+/* Inline previews show an excerpt: notes and readable documents stop at a fixed height
+   and fade out, and Open full view shows the rest. Nothing scrolls inside the preview. */
+.record-preview-inline .record-preview-note,
 .record-preview-inline .archive-document-body {
-    overflow: visible;
+    max-height: 360px;
+    overflow: hidden;
+    mask-image: linear-gradient(to bottom, #000 75%, transparent);
+}
+
+.record-preview-inline .record-preview-more {
+    margin-top: var(--space-2);
 }
 
 .record-preview-inline .archive-document-table {
@@ -145,15 +150,92 @@
     overflow: auto;
 }
 
+.record-preview-viewer > .modal-header {
+    align-items: center;
+}
+
+.record-preview-viewer > .modal-header h2 {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.record-preview-actions {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 4px;
+}
+
+.record-preview-actions .control-icon-button {
+    width: 36px;
+    height: 36px;
+}
+
+.record-preview-actions svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* The modal body is the only scroll area. A document body that is a scroll container of
+   its own, even one with nothing to scroll, stopped the wheel from reaching it (#754). */
+.record-preview-viewer .archive-document-body {
+    overflow: visible;
+    overscroll-behavior: auto;
+}
+
+/* Images fit the dialog without scrolling: the image takes the free height and the
+   details sit beside it, scrolling on their own only when they are very long. */
+.record-preview-viewer > .modal-body.is-media {
+    display: flex;
+    overflow: hidden;
+}
+
+.record-preview-viewer > .modal-body.is-media > .record-preview-content {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+    gap: var(--space-5);
+}
+
+.record-preview-viewer .is-media .record-preview-file-media,
+.record-preview-viewer .is-media .photo-thumbnail.record-preview-media {
+    min-height: 0;
+    height: 100%;
+}
+
+.record-preview-viewer .is-media .photo-thumbnail.record-preview-media > .thumb-img {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+}
+
+.record-preview-viewer .is-media .record-preview-details {
+    min-height: 0;
+    overflow: auto;
+    padding-block: 0;
+}
+
+.record-preview-viewer .is-media .record-preview-photo-details {
+    padding-top: 0;
+    border-top: 0;
+}
+
 .record-preview-viewer .modal-footer {
     justify-content: space-between;
 }
 
-.record-preview-viewer .photo-thumbnail.record-preview-media > .thumb-img {
-    max-height: 64dvh;
-}
-
 @media (max-width: 760px) {
+    .record-preview-viewer > .modal-body.is-media > .record-preview-content {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto;
+    }
+
+    .record-preview-viewer .is-media .record-preview-details {
+        max-height: 30dvh;
+    }
+
     .modal.record-preview-viewer {
         width: 100vw;
         height: 100dvh;

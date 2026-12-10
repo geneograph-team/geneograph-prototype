@@ -636,12 +636,13 @@
     border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 }
 
+/* Above the 16px note text, so the record title leads the preview (#754). */
 .profile-connected-preview-head h4 {
     flex: 1 1 auto;
     min-width: 0;
     margin: 0;
-    font-size: 15px;
-    line-height: 1.4;
+    font-size: 18px;
+    line-height: 1.35;
     overflow-wrap: anywhere;
 }
 

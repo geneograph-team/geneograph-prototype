@@ -38,6 +38,27 @@ function recordPreviewResolve(kind, id, projectId)
     return record && record.projectId === projectId ? recordPreviewItem(kind, record) : null;
 }
 
+// The module that owns a record kind: "Open in Albums", "Open in Archive", "Open in Notes".
+function recordPreviewOpenLabel(kind)
+{
+    return recordPreviewText(`openIn.${kind}`);
+}
+
+// Images (photos and image files) fit the viewer; everything else reads as a document.
+function recordPreviewIsMedia(kind, record)
+{
+    return kind === 'photos'
+        || (kind === 'archive' && archiveImageExtensions.has(archiveDocumentExtension(record?.name)) && Boolean(archiveImageSource(record)));
+}
+
+// Caller actions as icon buttons. Each action is { id, label, icon } and the caller
+// handles the click by data-record-preview-action, so inline and full view share one set.
+function renderRecordPreviewActions(actions = [])
+{
+    return actions.map(action => `<button type="button" class="control-icon-button" data-record-preview-action="${escapeHtml(action.id)}"
+        aria-label="${escapeHtml(action.label)}" title="${escapeHtml(action.label)}">${icon[action.icon]}</button>`).join('');
+}
+
 function renderRecordPreviewArchiveBadge(file)
 {
     return `<div class="record-preview-file-placeholder">${archiveFileIcon(file)}</div>`;
@@ -122,13 +143,15 @@ function mountRecordPreviewContent(host, kind, item, preview = false)
 }
 
 // Full viewer. items: same-category resolved items in caller order; projectId scopes
-// every step. onClose(index, id) runs after the dialog closes, so the caller can restore
-// its own selection, scroll and focus.
-function openRecordPreviewViewer({ kind, items, index = 0, projectId, onClose = null })
+// every step. actions(item) lists the caller's actions ({ id, label, icon, run }); an
+// action closes the viewer first, then runs. onClose(index, id) runs after the dialog
+// closes, so the caller can restore its own selection, scroll and focus.
+function openRecordPreviewViewer({ kind, items, index = 0, projectId, actions = () => [], onClose = null })
 {
     if (!recordPreviewKinds.includes(kind) || !items?.length) return;
     openModal(`<div class="modal record-preview-viewer" role="dialog" aria-modal="true" aria-labelledby="record-preview-viewer-title">
         <div class="modal-header"><h2 id="record-preview-viewer-title" data-user-content></h2>
+            <div class="record-preview-actions" data-record-preview-actions></div>
             <button class="close-button" type="button" data-close aria-label="${escapeHtml(recordPreviewText('close'))}">${icon.close}</button>
         </div>
         <div class="modal-body" data-record-preview-body></div>
@@ -143,16 +166,25 @@ function openRecordPreviewViewer({ kind, items, index = 0, projectId, onClose = 
     const body = modal.querySelector('[data-record-preview-body]');
     const previous = modal.querySelector('[data-record-preview-step="-1"]');
     const next = modal.querySelector('[data-record-preview-step="1"]');
+    const actionBar = modal.querySelector('[data-record-preview-actions]');
     let position = Math.min(Math.max(index, 0), items.length - 1);
+    let current = null;
+    let currentActions = [];
     const show = () =>
     {
         const listed = items[position];
         const item = recordPreviewResolve(kind, listed.id, projectId);
+        current = item;
+        currentActions = item ? actions(item) : [];
         modal.querySelector('h2').textContent = item?.title || listed.title;
+        actionBar.innerHTML = renderRecordPreviewActions(currentActions);
         const content = document.createElement('div');
+        content.className = 'record-preview-content';
         content.innerHTML = item
             ? renderRecordPreviewContent(kind, item, true)
             : `<p class="record-preview-unavailable">${escapeHtml(recordPreviewText('recordUnavailable'))}</p>`;
+        // An image fits the dialog beside its details; documents and text scroll in the body.
+        body.classList.toggle('is-media', Boolean(item) && recordPreviewIsMedia(kind, item.record));
         body.replaceChildren(content);
         body.scrollTop = 0;
         // Records cycle in both directions (#657); a single record has nowhere to go.
@@ -168,6 +200,14 @@ function openRecordPreviewViewer({ kind, items, index = 0, projectId, onClose = 
         show();
     };
     [previous, next].forEach(button => button.addEventListener('click', () => step(Number(button.dataset.recordPreviewStep))));
+    actionBar.addEventListener('click', event =>
+    {
+        const action = currentActions.find(entry => entry.id === event.target.closest('[data-record-preview-action]')?.dataset.recordPreviewAction);
+        if (!action || !current) return;
+        const item = current;
+        closeModal();
+        action.run(item);
+    });
     // Left/Right step records like the buttons. Keys owned by an embedded document viewer
     // (#720), editable fields, modified shortcuts, menus and other dialogs are left alone.
     const onKeyDown = event =>

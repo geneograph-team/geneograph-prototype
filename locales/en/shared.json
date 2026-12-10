@@ -225,7 +225,13 @@
     "previousRecord": "Previous record",
     "nextRecord": "Next record",
     "ofTotal": "{{current}} of {{total}}",
-    "recordUnavailable": "This record is no longer available."
+    "recordUnavailable": "This record is no longer available.",
+    "openIn": {
+      "photos": "Open in Albums",
+      "archive": "Open in Archive",
+      "notes": "Open in Notes",
+      "sources": "Open in Archive"
+    }
   },
   "linkModals": {
     "selectPerson": "Select person",
