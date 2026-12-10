@@ -186,8 +186,8 @@ function geneoDetailsCardDescriptor(node, person, paint, diagram, settings, info
     const nameText = full ? info.nameText : compactName;
     const maiden = settings.fields.maidenName && person.gender === 'female' && names.maiden
         && names.maiden.localeCompare(names.last, undefined, { sensitivity: 'accent' }) !== 0 ? '(' + names.maiden + ')' : '';
-    const nameSize = full ? settings.nameFontSize : metrics.name;
-    const detailSize = full ? settings.detailsFontSize : metrics.dates;
+    const nameSize = full ? settings.nameFontSize : geneoPersonLevelFontSize(metrics.name, settings.nameFontSize, 18);
+    const detailSize = full ? settings.detailsFontSize : geneoPersonLevelFontSize(metrics.dates, settings.detailsFontSize, 16);
     const maidenSize = full ? detailSize : Math.round(nameSize * 0.9);
     const secondary = typeof geneoPersonSecondaryInk === 'function'
         ? geneoPersonSecondaryInk(paint, diagram, true) : info.textColor;
@@ -530,6 +530,14 @@ function geneoDetailsAutoHeight(node, person, diagram)
     return result?.naturalHeight || node.height || 240;
 }
 
+// Semantic levels enlarge card text from the 18px name and 16px details a
+// card has at full detail; a card set larger or smaller keeps that ratio.
+function geneoPersonLevelFontSize(levelSize, authoredSize, baseSize)
+{
+    const ratio = Number(authoredSize) > 0 ? Number(authoredSize) / baseSize : 1;
+    return Math.max(1, Math.round(levelSize * ratio));
+}
+
 function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, metrics)
 {
     const { x, y, width, height } = node;
@@ -559,11 +567,11 @@ function geneoChartCardDescriptor(node, person, paint, diagram, settings, info, 
     const nameText = full ? info.nameText : ['short', 'compact'].includes(detail)
         ? compactName : detail === 'identity' ? (isPortrait ? portraitIdentity : identity)
             : detail === 'label' ? (metrics.labelInitials ? pair : isPortrait ? portraitIdentity : given) : given;
-    const nameSize = full ? settings.nameFontSize
-        : isPortrait && detail === 'thumbnail' ? Math.round(metrics.name * 0.8)
+    const nameSize = full ? settings.nameFontSize : geneoPersonLevelFontSize(
+        isPortrait && detail === 'thumbnail' ? Math.round(metrics.name * 0.8)
             : isPortrait && detail === 'label' && !metrics.labelInitials ? Math.max(33, Math.round(metrics.name * 0.82))
-                : metrics.name;
-    const dateSize = full ? settings.detailsFontSize : metrics.dates;
+                : metrics.name, settings.nameFontSize, 18);
+    const dateSize = full ? settings.detailsFontSize : geneoPersonLevelFontSize(metrics.dates, settings.detailsFontSize, 16);
     const pad = typeof SCENE_CHART_CARD_GEOMETRY !== 'undefined' ? SCENE_CHART_CARD_GEOMETRY.padding : 14;
     const contentGap = typeof SCENE_CHART_CARD_GEOMETRY !== 'undefined' ? SCENE_CHART_CARD_GEOMETRY.contentGap : 12;
     const thumbBoost = typeof SCENE_CHART_CARD_GEOMETRY !== 'undefined' ? SCENE_CHART_CARD_GEOMETRY.thumbnailAvatarBoost : 14;
