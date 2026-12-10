@@ -199,7 +199,8 @@
       "lock": "Lock",
       "delete": "Delete",
       "openInNotes": "Open in Notes",
-      "makeBoardOnly": "Make board-only"
+      "makeBoardOnly": "Make board-only",
+      "saveAsNote": "Save as note"
     }
   },
   "create": {
@@ -438,7 +439,8 @@
     "linkedNote": "Linked note",
     "openInNotes": "Open in Notes",
     "makeNoteBoardOnly": "Make board-only",
-    "keepThisNoteOnTheBoard": "Keep this content on the board without a link to the note."
+    "keepThisNoteOnTheBoard": "Keep this content on the board without a link to the note.",
+    "saveAsNote": "Save as note"
   },
   "pickers": {
     "projectPlace": "Project place",
@@ -1236,5 +1238,17 @@
     "nowBoardOnly": "Sticky is now board-only.",
     "notesAdded_one": "{{count}} note added to the board.",
     "notesAdded_other": "{{count}} notes added to the board."
+  },
+  "saveAsNote": {
+    "title": "Save as note",
+    "description": "Creates a note in Notes and links this sticky to it. The note is then edited in Notes.",
+    "noteTitle": "Title",
+    "collection": "Collection",
+    "noCollection": "No collection",
+    "cancel": "Cancel",
+    "save": "Save note",
+    "enterTitle": "Enter a title for the note.",
+    "saved": "Sticky saved as a note.",
+    "unavailable": "This sticky can no longer be saved as a note."
   }
 }

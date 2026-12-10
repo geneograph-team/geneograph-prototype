@@ -163,3 +163,131 @@ function renderGeneographLinkedNoteInspectorContent(node)
           <p>${escapeHtml(geneoText('inspector.keepThisNoteOnTheBoard'))}</p>
         </div>`;
 }
+
+// Save as note (#758): a board-only sticky with content becomes a new note in
+// Notes, and the sticky links to it in one board Undo step. Undo leaves the note.
+function geneoStickyCanSaveAsNote(node)
+{
+    return node?.type === 'sticky' && !node.noteRef && geneoNodeDisplayText(node).trim() !== '';
+}
+
+function geneoStickyFirstLine(node)
+{
+    return geneoNodeDisplayText(node).split('\n').find(line => line.trim())?.trim() || '';
+}
+
+// The note body is the sticky content without its first line when that line is the title.
+function geneoStickyNoteBody(node, title)
+{
+    const text = geneoNodeDisplayText(node);
+    let ops = (normalizeRichTextDelta(geneoNodeDisplayDelta(node)) || { ops: [{ insert: `${text}\n` }] }).ops;
+    if (geneoStickyFirstLine(node) === title)
+    {
+        const lineEnd = text.indexOf(title) + title.length;
+        const end = text.indexOf('\n', lineEnd);
+        let skip = end < 0 ? text.length : end + 1;
+        ops = ops.flatMap(op =>
+        {
+            if (typeof op.insert !== 'string') return skip > 0 ? (skip -= 1, []) : [op];
+            if (skip >= op.insert.length) { skip -= op.insert.length; return []; }
+            const insert = op.insert.slice(skip);
+            skip = 0;
+            return [{ ...op, insert }];
+        });
+    }
+    while (ops.length && typeof ops[0].insert === 'string' && !ops[0].attributes && /^\n/.test(ops[0].insert))
+        ops = ops[0].insert.replace(/^\n+/, '') ? [{ ...ops[0], insert: ops[0].insert.replace(/^\n+/, '') }, ...ops.slice(1)] : ops.slice(1);
+    const delta = normalizeRichTextDelta({ ops });
+    const body = delta ? plainTextFromRichTextDelta(delta) : '';
+    if (!body.trim()) return { body: '', bodyDelta: null, bodyFormat: '' };
+    return delta.ops.some(op => op.attributes || typeof op.insert !== 'string')
+        ? { body, bodyDelta: delta, bodyFormat: 'quill-delta-v1' }
+        : { body, bodyDelta: null, bodyFormat: '' };
+}
+
+// Returns the new note, or null when the sticky, board or title is no longer valid.
+function saveGeneographStickyAsNote(nodeId, { title, collectionId = '' } = {})
+{
+    const board = selectedGeneographBoard();
+    const node = getGeneographNode(nodeId);
+    const noteTitle = String(title || '').trim();
+    if (!board || !noteTitle || !geneoStickyCanSaveAsNote(node)) return null;
+    const collection = collectionId ? getNoteCollection(collectionId, { projectId: board.projectId }) : null;
+    if (collectionId && (!collection || collection.deleted)) return null;
+    const content = geneoStickyNoteBody(node, noteTitle);
+    const note = createCentralNote({ projectId: board.projectId, title: noteTitle, collectionIds: collection ? [collection.id] : [],
+        inheritActiveContext: false, inheritActiveCollection: false, activate: false, renderAfterCreate: false,
+        focusTitleAfterCreate: false, showCreatedToast: false });
+    if (!note) return null;
+    Object.assign(note, content);
+    markPrototypeSessionEdited(note.projectId, ['notes']);
+    geneoPushHistory();
+    node.noteRef = { scope: 'project', id: note.id };
+    node.text = '';
+    node.textFormat = '';
+    node.textDelta = null;
+    touchGeneographBoard();
+    return note;
+}
+
+function openGeneographSaveAsNoteModal(nodeId)
+{
+    const board = selectedGeneographBoard();
+    const node = getGeneographNode(nodeId);
+    if (!board || !geneoStickyCanSaveAsNote(node)) return;
+    if (state.geneoInlineEditNodeId) commitGeneoInlineEdit(false);
+    const collections = getProjectNoteCollections(board.projectId).filter(collection => !collection.deleted);
+    const tx = key => escapeHtml(geneoText(key));
+    openModal(`
+        <div class="modal geneo-save-note-modal" role="dialog" aria-modal="true" aria-labelledby="geneoSaveNoteTitle">
+          <div class="modal-header">
+            <div>
+              <h2 id="geneoSaveNoteTitle">${tx('saveAsNote.title')}</h2>
+              <p>${tx('saveAsNote.description')}</p>
+            </div>
+            <button class="close-button" type="button" data-close aria-label="${tx('library.close')}">${icon.close}</button>
+          </div>
+          <form data-geneo-save-note-form novalidate>
+            <div class="modal-body form-grid">
+              <div class="field">
+                <label for="geneoSaveNoteName">${tx('saveAsNote.noteTitle')}</label>
+                <input id="geneoSaveNoteName" type="text" required autocomplete="off" data-user-content value="${escapeHtml(geneoStickyFirstLine(node))}">
+              </div>
+              <div class="field">
+                <label for="geneoSaveNoteCollection">${tx('saveAsNote.collection')}</label>
+                <select id="geneoSaveNoteCollection">
+                  <option value="">${tx('saveAsNote.noCollection')}</option>
+                  ${collections.map(collection => `<option value="${escapeHtml(collection.id)}">${escapeHtml(noteCollectionDisplayName(collection))}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="button secondary" type="button" data-close>${tx('saveAsNote.cancel')}</button>
+              <button class="button primary" type="submit">${tx('saveAsNote.save')}</button>
+            </div>
+          </form>
+        </div>`);
+    const modal = modalBackdrop.querySelector('.geneo-save-note-modal');
+    const input = modal?.querySelector('#geneoSaveNoteName');
+    modal?.querySelector('[data-geneo-save-note-form]')?.addEventListener('submit', event =>
+    {
+        event.preventDefault();
+        if (!input.value.trim())
+        {
+            input.focus();
+            geneoToast('saveAsNote.enterTitle');
+            return;
+        }
+        const note = saveGeneographStickyAsNote(nodeId, { title: input.value,
+            collectionId: modal.querySelector('#geneoSaveNoteCollection').value });
+        closeModal({ force: true });
+        if (!note)
+        {
+            geneoToast('saveAsNote.unavailable');
+            return;
+        }
+        renderGeneographEditorPreserveScroll({ preserveInspectorScroll: true });
+        geneoToast('saveAsNote.saved');
+    });
+    requestAnimationFrame(() => input?.select());
+}

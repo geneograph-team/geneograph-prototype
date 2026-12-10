@@ -19,6 +19,11 @@ A sticky SHALL be able to show a project note of the same project as a live, rea
 - **THEN** the note opens in Notes and the board text is not edited
 - **AND** Make board-only copies the current content into the sticky and removes the link in one Undo step
 
+#### Scenario: Save a sticky as a note
+- **WHEN** a user chooses Save as note for a board-only sticky with content from its context menu or inspector and confirms a title, prefilled with the first line, and an optional collection of the project
+- **THEN** a note is created in Notes with that title and the sticky content, without a first line that matches the title, and the sticky links to it in one board Undo step
+- **AND** empty stickies and linked stickies do not offer the action, a missing title, sticky or collection creates nothing, and Undo unlinks the sticky but leaves the note in Notes
+
 #### Scenario: Edit or delete a linked note
 - **WHEN** the note's title, body or checklist changes in Notes
 - **THEN** every sticky linked to it shows the new content

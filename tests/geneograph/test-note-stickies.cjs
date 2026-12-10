@@ -1,8 +1,8 @@
 'use strict';
 
-// Stickies linked to project notes (#756, #757): the displayed content,
-// deletion keeping board-only copies, .ggboard export of the note content and
-// adding existing notes from the board toolbar.
+// Stickies linked to project notes (#756, #757, #758): the displayed content,
+// deletion keeping board-only copies, .ggboard export of the note content,
+// adding existing notes from the board toolbar and saving a sticky as a note.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -149,6 +149,60 @@ function testAddExistingNotes()
     assert.equal(board.diagram.nodes.length, 4);
 }
 
+function testSaveStickyAsNote()
+{
+    const { context, board } = createContext();
+    let pushes = 0;
+    let created = null;
+    Object.assign(context, {
+        geneoPushHistory: () => { pushes += 1; },
+        touchGeneographBoard() {},
+        markPrototypeSessionEdited() {},
+        getGeneographNode: id => board.diagram.nodes.find(node => node.id === id) || null,
+        getNoteCollection: (id, { projectId }) => [{ id: 'c1', projectId: 'p1' }, { id: 'c2', projectId: 'p2' }]
+            .find(item => item.id === id && item.projectId === projectId) || null,
+        createCentralNote: options =>
+        {
+            created = options;
+            const record = note('new', { title: options.title, collectionIds: options.collectionIds });
+            context.sampleData.notes.push(record);
+            return record;
+        }
+    });
+    const rich = { id: 's1', type: 'sticky', text: 'Mill Lane\nLiving at Mill Lane', textFormat: 'quill-delta-v1',
+        textDelta: { ops: [{ insert: 'Mill Lane', attributes: { bold: true } }, { insert: '\nLiving at ' },
+            { insert: 'Mill Lane', attributes: { italic: true } }, { insert: '\n' }] } };
+    const plainSticky = { id: 's2', type: 'sticky', text: '\nFirst line\n\nSecond', textFormat: '', textDelta: null };
+    board.diagram.nodes.push(rich, plainSticky, { id: 's3', type: 'sticky', text: '  \n', textFormat: '', textDelta: null },
+        { id: 't1', type: 'text', text: 'Text box', textFormat: '', textDelta: null });
+
+    assert.equal(context.geneoStickyCanSaveAsNote(rich), true);
+    assert.equal(context.geneoStickyCanSaveAsNote(board.diagram.nodes[2]), false, 'Empty stickies cannot be saved');
+    assert.equal(context.geneoStickyCanSaveAsNote(board.diagram.nodes[3]), false, 'Only stickies');
+    assert.equal(context.geneoStickyFirstLine(plainSticky), 'First line', 'The title is the first line with text');
+
+    assert.deepEqual(plain(context.geneoStickyNoteBody(rich, 'Mill Lane')), { body: 'Living at Mill Lane', bodyFormat: 'quill-delta-v1',
+        bodyDelta: { ops: [{ insert: 'Living at ' }, { insert: 'Mill Lane', attributes: { italic: true } }, { insert: '\n' }] } },
+    'A first line that matches the title is dropped and formatting is kept');
+    assert.equal(context.geneoStickyNoteBody(rich, 'Census').body, 'Mill Lane\nLiving at Mill Lane', 'A different title keeps the whole content');
+    assert.deepEqual(plain(context.geneoStickyNoteBody(plainSticky, 'First line')), { body: 'Second', bodyDelta: null, bodyFormat: '' },
+        'Plain content stays plain and leading blank lines go');
+
+    assert.equal(context.saveGeneographStickyAsNote('s1', { title: '  ' }), null, 'A title is required');
+    assert.equal(context.saveGeneographStickyAsNote('s1', { title: 'Mill Lane', collectionId: 'c2' }), null, 'Another project\'s collection is refused');
+    assert.equal(created, null);
+    const saved = context.saveGeneographStickyAsNote('s1', { title: ' Mill Lane ', collectionId: 'c1' });
+    assert.equal(saved.title, 'Mill Lane');
+    assert.equal(saved.body, 'Living at Mill Lane');
+    assert.deepEqual(plain(created), { projectId: 'p1', title: 'Mill Lane', collectionIds: ['c1'], inheritActiveContext: false,
+        inheritActiveCollection: false, activate: false, renderAfterCreate: false, focusTitleAfterCreate: false, showCreatedToast: false });
+    assert.deepEqual(plain(rich.noteRef), { scope: 'project', id: 'new' });
+    assert.deepEqual([rich.text, rich.textFormat, rich.textDelta], ['', '', null], 'The sticky now shows the note');
+    assert.equal(pushes, 1, 'One board Undo step');
+    assert.equal(context.saveGeneographStickyAsNote('s1', { title: 'Again' }), null, 'A linked sticky cannot be saved again');
+    assert.equal(pushes, 1);
+}
+
 async function testExportEmbedsNoteContent()
 {
     const { context, board } = createContext();
@@ -166,8 +220,9 @@ Promise.resolve()
     .then(testDisplayedContent)
     .then(testDeletionKeepsBoardCopies)
     .then(testAddExistingNotes)
+    .then(testSaveStickyAsNote)
     .then(testExportEmbedsNoteContent)
-    .then(() => console.log('Linked note sticky content, deletion copies, export and add-note checks passed.'))
+    .then(() => console.log('Linked note sticky content, deletion copies, add-note and save-as-note checks passed.'))
     .catch(error =>
     {
         console.error(error);

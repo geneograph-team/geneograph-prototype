@@ -1031,6 +1031,7 @@ function bindGeneographPersonAndPlaceActions(root)
     root.querySelector('[data-geneo-open-place]')?.addEventListener('click', event => openGeneographPlaceInPlaces(event.currentTarget.dataset.geneoOpenPlace));
     root.querySelector('[data-geneo-open-note]')?.addEventListener('click', event => openGeneographStickyNote(event.currentTarget.dataset.geneoOpenNote));
     root.querySelector('[data-geneo-note-board-only]')?.addEventListener('click', event => makeGeneographStickyBoardOnly(event.currentTarget.dataset.geneoNoteBoardOnly));
+    root.querySelector('[data-geneo-save-note]')?.addEventListener('click', event => openGeneographSaveAsNoteModal(event.currentTarget.dataset.geneoSaveNote));
 }
 
 function bindGeneographInspectorActions(root)

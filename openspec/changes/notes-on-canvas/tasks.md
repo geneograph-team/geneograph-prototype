@@ -16,6 +16,14 @@
 - [x] 2.3 Grid around the viewport centre, one Undo step, new stickies selected; stale board or note changes nothing
 - [x] 2.4 English, Russian and Ukrainian strings; tests for repeats, archived notes, Undo and stale saves
 
-## 3. Verification
+## 3. Save a board sticky as a note (#758)
 
-- [ ] 3.1 Founder QA in English and Russian, both themes, keyboard; PNG export; hosted build
+- [x] 3.1 Save as note in the sticky context menu and inspector for board-only stickies with content
+- [x] 3.2 Dialog asks for the title (first line prefilled, required) and an optional collection
+- [x] 3.3 The note is created in Notes with its activity entry; the body drops a first line that matches the title and keeps formatting
+- [x] 3.4 The sticky links to the note in one board Undo step; Undo leaves the note; stale stickies, titles and collections change nothing
+- [x] 3.5 English, Russian and Ukrainian strings; tests for the body, the link and refused saves
+
+## 4. Verification
+
+- [ ] 4.1 Founder QA in English and Russian, both themes, keyboard; PNG export; hosted build

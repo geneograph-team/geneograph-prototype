@@ -1156,7 +1156,10 @@ function renderGeneographRichTextInspectorContent(
                 node
             )}
           </div>
-
+          ${geneoStickyCanSaveAsNote(node) ? `
+          <div class="geneo-place-inspector-actions">
+            <button class="geneo-image-source-link" type="button" data-geneo-save-note="${escapeHtml(node.id)}">${escapeHtml(geneoText('inspector.saveAsNote'))}</button>
+          </div>` : ''}
         `;
     }
 
