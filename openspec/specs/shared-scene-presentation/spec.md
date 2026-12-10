@@ -172,3 +172,31 @@ Geneograph Chart SHALL select semantic detail using the same projected width and
 - **AND** Chart edit/add-relative targets and icons use Full 36/22, Short 42/22, Compact 40/24 and Identity 40/24 units, hidden below projected 120 × 48. Pointer hover on an unselected card does not reveal actions or mount an overlay. Actions remain available on selected-card hover, keyboard focus and touch selection. All actions SHALL remain inside the card as overlays, at the right side for left-aligned or absent portraits and the left side for right-aligned visible portraits. No footer. When visible actions intersect an individual text row, reserve horizontal clearance only on that row and apply the shared whole-word fitting rules. Rows above the action area keep their full width and original alignment; fitting a surname or date SHALL NOT shorten or push an unaffected first-name row. The identity block and portrait remain vertically centered; hover may change wrapping, not card geometry or portrait position. Selected-object ports, resize and inspector actions remain available. Native overlays and full-detail exports use the current Chart presentation; compatible ready portraits are resized in place rather than destroyed on semantic transitions.
 
 - **AND** The optional Family Tree link indicator SHALL remain visible on Pixi-owned person cards, including selected cards, using the existing linked, board-only and needs-attention status colors. Disabling the field removes it; semantic reduction does not discard the enabled indicator.
+
+### Requirement: Add project items to canvas
+
+People, Family Tree, Albums, Places and Archive SHALL add selected items to an existing or new board through one board chooser and one transfer. Only missing items SHALL be added, beside existing content without moving it, in one Undo step; items already on the board SHALL be skipped and selected. Failure, cancellation or a stale board or source SHALL change nothing.
+
+#### Scenario: Add photos from Albums
+- **WHEN** a user chooses Add to canvas for one or more Albums photos from the photo menu, the inspector menu or the selection toolbar
+- **THEN** the chooser shows how many photos each board would add and how many are already on it
+- **AND** each missing photo becomes an image node referencing the project photo, placed in a grid of at most four columns beside existing content
+- **AND** the board opens with the added and already-present photo nodes selected
+
+#### Scenario: Add a place from Places
+- **WHEN** a user chooses Add to canvas from a place's menu in the list or the inspector
+- **THEN** the place becomes an automatically sized place node referencing the project place, and Open in Places returns to it
+
+#### Scenario: Add Archive images
+- **WHEN** a user chooses Add to canvas for an Archive image from its menu or the inspector, or for a selection
+- **THEN** each image becomes an image node with an `archive` reference, and Open in Archive returns to the file
+- **AND** files that are not images are not added, and a mixed selection says how many items were skipped
+- **AND** .ggboard export embeds the image, and deleting the Archive file first turns its board nodes into board-local images, or deletes nothing when the image is unavailable
+
+#### Scenario: Every selected item is already on the board
+- **WHEN** all selected items are already on the chosen board
+- **THEN** the action opens the board and selects those nodes without adding nodes or history
+
+#### Scenario: Add to canvas cannot complete
+- **WHEN** an item is deleted, the board changes while placement runs, or no clear space exists
+- **THEN** no board, node or history step is added

@@ -25,4 +25,4 @@
 ## 4. Verification
 
 - [x] 4.1 Agent browser smoke check: add a photo to the sample board, a place to a new board and an Archive image; export and import validation, Archive deletion keeping the image; no console errors
-- [ ] 4.2 Founder QA in English and Russian, both themes, keyboard; PNG export; People and Family Tree Add to canvas unchanged (not run)
+- [x] 4.2 Founder QA in English and Russian, both themes, keyboard; PNG export; People and Family Tree Add to canvas unchanged (founder QA passed)
