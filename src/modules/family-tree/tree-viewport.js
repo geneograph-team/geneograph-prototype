@@ -156,11 +156,11 @@ function updateTreeViewportLimits(runtime)
     return fit;
 }
 
-// Home: 100% scale with the focus person in the middle of the canvas.
+// Home: the project's default person becomes the focus person, centered at 100%.
 function resetTreeViewportHome()
 {
     const runtime = treeRenderRuntime;
-    if (runtime?.scene) centerTreeOnPerson(treeProjectViewState(runtime.projectId).focusPersonId, 1);
+    if (runtime?.scene) focusTreePersonAtFullScale(treeDefaultPersonId(runtime.projectId));
 }
 
 // The inspector's and the toolbar's Focus make a person the focus person, or
