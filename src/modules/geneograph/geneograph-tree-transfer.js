@@ -563,6 +563,7 @@ async function geneoPreparePeopleTransfer({ board, diagram, ids, signal })
     const newNodeDrafts = [];
     const newTreeIdByNodeId = new Map();
     const combinedByTreeId = geneoTransferUnambiguousBoardPeople(diagram);
+    const placedByTreeId = new Map(combinedByTreeId);
     const newTreeIds = new Set();
 
     for (const treePersonId of ids)
@@ -583,6 +584,24 @@ async function geneoPreparePeopleTransfer({ board, diagram, ids, signal })
         combinedByTreeId.set(treePerson.id, { person: boardPerson, node });
     }
 
+    // Relatives already on the board anchor the new people they are related
+    // to, so a branch is placed beside its family rather than in a far batch.
+    const anchors = new Map();
+    const treeIdByNodeId = new Map(newTreeIdByNodeId);
+    for (const family of sampleData.families || [])
+    {
+        if (family.deleted || family.projectId !== board.projectId) continue;
+        const members = [...(typeof familyPartnerIds === 'function' ? familyPartnerIds(family)
+            : [family.partnerAId, family.partnerBId].filter(Boolean)), ...(family.childIds || [])];
+        if (!members.some(id => newTreeIds.has(id))) continue;
+        for (const treeId of members)
+        {
+            const placed = !newTreeIds.has(treeId) && placedByTreeId.get(treeId);
+            if (!placed || !Number.isFinite(placed.node.x)) continue;
+            anchors.set(placed.node.id, placed.node);
+            treeIdByNodeId.set(placed.node.id, treeId);
+        }
+    }
     const layout = await geneoPlanBoardFamilyLayout({
         personNodes: newNodeDrafts,
         familyUnits: geneoExtractCanonicalFamilyUnits(newTreeIdByNodeId, board.projectId),
@@ -590,7 +609,12 @@ async function geneoPreparePeopleTransfer({ board, diagram, ids, signal })
         originY: 0,
         snapToGrid: diagram.canvas.snapToGrid,
         owner: 'geneo-add-to-board',
-        signal
+        signal,
+        anchors,
+        anchorUnits: geneoExtractCanonicalFamilyUnits(treeIdByNodeId, board.projectId)
+            .filter(unit => [...unit.partnerNodeIds, ...unit.childNodeIds, ...unit.siblingNodeIds]
+                .some(id => anchors.has(id))),
+        occupied: (diagram.nodes || []).map(geneoLayoutNodeBounds).filter(Boolean)
     });
 
     return {
@@ -598,6 +622,7 @@ async function geneoPreparePeopleTransfer({ board, diagram, ids, signal })
         width: layout.width,
         height: layout.height,
         positions: layout.positions,
+        absolute: layout.absolute,
         // Connectors are resolved from the final positions before the board opens.
         finalize: () =>
         {
@@ -689,29 +714,47 @@ async function geneoAddItemsToBoard(boardId, { pendingBoard = null } = {})
     let prepared;
     try
     {
-        const existingBounds = geneoBoardContentBounds(diagram);
+        const existingRects = (diagram.nodes || []).map(geneoLayoutNodeBounds).filter(Boolean);
         prepared = await items.prepare({ board, diagram, ids: missingIds, signal: abort?.signal });
-        const batchOrigin = geneoPlaceBatchOutsideBounds(
-            prepared.width,
-            prepared.height,
-            existingBounds,
-            diagram.canvas.snapToGrid
-        );
-        if (!batchOrigin) throw new Error('No clear board space within world bounds.');
+        // Nodes placed beside their relatives are positioned already; the rest
+        // form one batch outside everything, those nodes included.
+        const absolute = prepared.absolute || new Map();
+        const snap = diagram.canvas.snapToGrid;
         for (const node of prepared.nodes)
         {
-            const rel = prepared.positions.get(node.id);
-            if (!rel || !Number.isFinite(rel.x) || !Number.isFinite(rel.y))
-                throw new Error('Invalid node layout coordinates.');
-            node.x = geneoLayoutSnap(batchOrigin.x + rel.x, diagram.canvas.snapToGrid);
-            node.y = geneoLayoutSnap(batchOrigin.y + rel.y, diagram.canvas.snapToGrid);
+            const point = absolute.get(node.id);
+            if (!point) continue;
+            node.x = geneoLayoutSnap(point.x, snap);
+            node.y = geneoLayoutSnap(point.y, snap);
         }
-        const rects = prepared.nodes.map(geneoLayoutNodeBounds).filter(Boolean);
-        const validation = geneoValidateLayoutPlacement(rects, {
+        const anchoredNodes = prepared.nodes.filter(node => absolute.has(node.id));
+        const batchNodes = prepared.nodes.filter(node => !absolute.has(node.id));
+        const existingBounds = geneoBoardContentBounds({ nodes: [...(diagram.nodes || []), ...anchoredNodes],
+            connections: diagram.connections });
+        if (batchNodes.length)
+        {
+            const batchOrigin = geneoPlaceBatchOutsideBounds(prepared.width, prepared.height, existingBounds, snap);
+            if (!batchOrigin) throw new Error('No clear board space within world bounds.');
+            for (const node of batchNodes)
+            {
+                const rel = prepared.positions.get(node.id);
+                if (!rel || !Number.isFinite(rel.x) || !Number.isFinite(rel.y))
+                    throw new Error('Invalid node layout coordinates.');
+                node.x = geneoLayoutSnap(batchOrigin.x + rel.x, snap);
+                node.y = geneoLayoutSnap(batchOrigin.y + rel.y, snap);
+            }
+        }
+        const anchoredRects = anchoredNodes.map(geneoLayoutNodeBounds).filter(Boolean);
+        const validation = geneoValidateLayoutPlacement(batchNodes.map(geneoLayoutNodeBounds).filter(Boolean), {
             existingBounds,
             existingClearance: existingBounds ? GENEO_LAYOUT_BATCH_MARGIN : 0
         });
         if (!validation.valid) throw new Error(validation.reason || 'Invalid batch placement.');
+        const anchoredValidation = geneoValidateLayoutPlacement(anchoredRects);
+        if (!anchoredValidation.valid
+            || anchoredRects.some(rect => existingRects.some(other => rect.left < other.right && rect.right > other.left
+                && rect.top < other.bottom && rect.bottom > other.top)))
+            throw new Error(anchoredValidation.reason || 'Placement intersects existing board content.');
     }
     catch (error)
     {

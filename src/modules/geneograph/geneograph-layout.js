@@ -879,6 +879,10 @@ async function geneoLayoutFamilyComponentWithElk(componentNodes, componentUnits,
     };
 }
 
+// `anchors` maps cards already on the board to their node, and `anchorUnits`
+// are the families joining them to the new cards. A component related to an
+// anchor is placed beside it (its positions are then absolute) instead of in
+// the packed batch.
 async function geneoPlanBoardFamilyLayout({
     personNodes,
     familyUnits,
@@ -887,7 +891,10 @@ async function geneoPlanBoardFamilyLayout({
     snapToGrid = false,
     owner = 'geneo-board-layout',
     signal = null,
-    elkRequest = null
+    elkRequest = null,
+    anchors = null,
+    anchorUnits = [],
+    occupied = []
 } = {})
 {
     const cards = (personNodes || []).filter(Boolean);
@@ -939,14 +946,38 @@ async function geneoPlanBoardFamilyLayout({
 
     components.sort((a, b) => b.nodes.length - a.nodes.length || String(a.key).localeCompare(String(b.key)));
     const laidOutComponents = [];
+    const absolute = new Map();
+    const taken = [...occupied];
     for (const component of components)
     {
         if (signal?.aborted) throw new Error('Layout aborted.');
         const layout = await geneoLayoutFamilyComponentWithElk(component.nodes, component.units,
             { owner: `${owner}:${component.key}`, signal, elkRequest });
+        const links = geneoAnchorLinks(component.nodes, anchorUnits, anchors);
+        if (links.length)
+        {
+            const placed = geneoPlaceComponentBesideAnchors(component.nodes, layout, links[0], taken, snapToGrid);
+            if (placed)
+            {
+                for (const [id, point] of placed.positions) absolute.set(id, point);
+                taken.push(placed.bounds);
+                continue;
+            }
+        }
         laidOutComponents.push({ id: component.key, width: layout.width, height: layout.height, layout });
     }
 
+    for (const node of [...isolated])
+    {
+        const links = geneoAnchorLinks([node], anchorUnits, anchors);
+        if (!links.length) continue;
+        const layout = { positions: new Map([[node.id, { x: 0, y: 0 }]]) };
+        const placed = geneoPlaceComponentBesideAnchors([node], layout, links[0], taken, snapToGrid);
+        if (!placed) continue;
+        absolute.set(node.id, placed.positions.get(node.id));
+        taken.push(placed.bounds);
+        isolated.splice(isolated.indexOf(node), 1);
+    }
     const packItems = [
         ...laidOutComponents.map(comp => ({ id: comp.id, width: comp.width, height: comp.height })),
         ...isolated.map(node => ({
@@ -982,7 +1013,98 @@ async function geneoPlanBoardFamilyLayout({
         positions.set(node.id, { x: point.x, y: point.y });
     }
 
-    return { positions, width: packed.width, height: packed.height };
+    return { positions, width: packed.width, height: packed.height, absolute };
+}
+
+// How the cards of a component relate to anchors: each link names the new
+// card, the anchor and whether the card is the anchor's parent, child or a
+// partner or sibling on its row. The anchor with most links comes first.
+function geneoAnchorLinks(nodes, anchorUnits, anchors)
+{
+    if (!anchors?.size) return [];
+    const ids = new Set(nodes.map(node => node.id));
+    const links = [];
+    for (const unit of anchorUnits || [])
+    {
+        const role = id => unit.partnerNodeIds.includes(id) ? 'parent'
+            : unit.childNodeIds.includes(id) ? 'child' : unit.siblingNodeIds.includes(id) ? 'sibling' : null;
+        const members = [...unit.partnerNodeIds, ...unit.childNodeIds, ...unit.siblingNodeIds];
+        for (const memberId of members.filter(id => ids.has(id)))
+        {
+            for (const anchorId of members.filter(id => anchors.has(id)))
+            {
+                const mine = role(memberId), theirs = role(anchorId);
+                const relation = mine === theirs || mine === 'sibling' || theirs === 'sibling' ? 'row'
+                    : mine === 'parent' ? 'above' : 'below';
+                links.push({ memberId, anchor: anchors.get(anchorId), relation });
+            }
+        }
+    }
+    const counts = new Map();
+    links.forEach(link => counts.set(link.anchor.id, (counts.get(link.anchor.id) || 0) + 1));
+    const rank = { above: 0, below: 0, row: 1 };
+    return links.sort((a, b) => counts.get(b.anchor.id) - counts.get(a.anchor.id)
+        || rank[a.relation] - rank[b.relation]
+        || String(a.anchor.id).localeCompare(String(b.anchor.id)) || String(a.memberId).localeCompare(String(b.memberId)));
+}
+
+// Put the linked card where its relation to the anchor says (above it, below
+// it, or beside it on its row), then move the component the shortest way that
+// keeps that relation until its cards clear the occupied rectangles.
+function geneoPlaceComponentBesideAnchors(nodes, layout, link, occupied, snapToGrid)
+{
+    const { anchor, relation } = link;
+    const member = nodes.find(node => node.id === link.memberId);
+    const memberPoint = layout.positions.get(member.id);
+    const width = node => Number(node.width) || 220;
+    const height = node => Number(node.height) || 100;
+    const targetX = relation === 'row'
+        ? anchor.x + width(anchor) + GENEO_LAYOUT_PARTNER_GAP
+        : anchor.x + width(anchor) / 2 - width(member) / 2;
+    const targetY = relation === 'above' ? anchor.y - GENEO_LAYOUT_LAYER_GAP - height(member)
+        : relation === 'below' ? anchor.y + height(anchor) + GENEO_LAYOUT_LAYER_GAP : anchor.y;
+    const dx0 = targetX - memberPoint.x;
+    const dy0 = targetY - memberPoint.y;
+    const bounds = (dx, dy) => nodes.reduce((box, node) =>
+    {
+        const point = layout.positions.get(node.id);
+        return {
+            left: Math.min(box.left, point.x + dx),
+            top: Math.min(box.top, point.y + dy),
+            right: Math.max(box.right, point.x + dx + width(node)),
+            bottom: Math.max(box.bottom, point.y + dy + height(node))
+        };
+    }, { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity });
+    const margin = GENEO_LAYOUT_GAP_X;
+    const hits = box => occupied.filter(rect => rect.left < box.right + margin && rect.right + margin > box.left
+        && rect.top < box.bottom + margin && rect.bottom + margin > box.top);
+    const directions = relation === 'above' ? ['left', 'right', 'up']
+        : relation === 'below' ? ['left', 'right', 'down'] : ['right', 'left', 'up', 'down'];
+    let best = null;
+    for (const direction of directions)
+    {
+        let dx = dx0, dy = dy0;
+        for (let step = 0; step < 500; step++)
+        {
+            const box = bounds(dx, dy);
+            const blocking = hits(box);
+            if (!blocking.length) break;
+            if (direction === 'left') dx -= box.right + margin - Math.min(...blocking.map(rect => rect.left));
+            else if (direction === 'right') dx += Math.max(...blocking.map(rect => rect.right)) + margin - box.left;
+            else if (direction === 'up') dy -= box.bottom + margin - Math.min(...blocking.map(rect => rect.top));
+            else dy += Math.max(...blocking.map(rect => rect.bottom)) + margin - box.top;
+        }
+        const distance = Math.abs(dx - dx0) + Math.abs(dy - dy0);
+        if (!hits(bounds(dx, dy)).length && (!best || distance < best.distance)) best = { dx, dy, distance };
+    }
+    if (!best) return null;
+    const { dx, dy } = best;
+    const positions = new Map(nodes.map(node =>
+    {
+        const point = layout.positions.get(node.id);
+        return [node.id, { x: geneoLayoutSnap(point.x + dx, snapToGrid), y: geneoLayoutSnap(point.y + dy, snapToGrid) }];
+    }));
+    return { positions, bounds: bounds(dx, dy) };
 }
 
 function geneoPlanDistributeGrid(roots, diagram, { gapX = 40, gapY = 40 } = {})

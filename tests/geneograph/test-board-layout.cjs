@@ -343,9 +343,12 @@ async function testAddToCanvasAndOrganizeAndSyncEndToEnd()
     assert.equal(existingNode.y, 100, 'Existing card never moved');
     const addedNodes = board.diagram.nodes.filter(n => n.id !== 'n-existing');
     assertNoOverlaps(board.diagram.nodes, 'Add to canvas all cards');
-    assert.ok(addedNodes.every(n =>
-        n.x >= 100 + 220 + GENEO_LAYOUT_BATCH_MARGIN || n.y >= 100 + 100 + GENEO_LAYOUT_BATCH_MARGIN),
-        'Added batch placed outside existing bounds');
+    const gap = 80; // the partner and card gap of the layout
+    const clearOfExisting = n => n.x >= 100 + 220 + gap || n.x + n.width <= 100 - gap
+        || n.y >= 100 + 100 + gap || n.y + n.height <= 100 - gap;
+    assert.ok(addedNodes.every(clearOfExisting), 'Added relatives keep clear of the existing card');
+    assert.ok(addedNodes.every(n => Math.abs(n.x - 100) <= 1000 && Math.abs(n.y - 100) <= 1000),
+        'Relatives of an existing card are placed beside it');
     assert.equal(board.diagram.families.length, 1);
     assert.equal(board.diagram.families[0].events.length, 0, 'No invented marriage event');
     assert.ok(board.diagram.connections.some(c => c.kind === 'family-partner'), 'Partner link created');
