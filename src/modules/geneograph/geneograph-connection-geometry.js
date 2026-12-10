@@ -212,9 +212,15 @@ function geneoFamilyChildBusGroups(diagram = selectedGeneographDiagram())
     }
     const buses = [];
     const byConnection = new Map();
+    const claims = [];
+    const singles = [];
     for (const group of candidates.values())
     {
-        if (group.length < 2) continue;
+        if (group.length < 2)
+        {
+            singles.push(group[0]);
+            continue;
+        }
         const start = geneoConnectionPoint(group[0].source);
         const ends = new Map(group.map(connection =>
             [connection.id, geneoConnectionPoint(connection.target)]));
@@ -238,24 +244,11 @@ function geneoFamilyChildBusGroups(diagram = selectedGeneographDiagram())
         const childXs = [...ends.values()].map(point => point.x);
         const minX = Math.min(start.x, ...childXs);
         const maxX = Math.max(start.x, ...childXs);
+        let busClear = null;
         if (!Number.isFinite(savedRailY))
         {
-            const excluded = new Set(sourceNodes.map(node => node.id));
-            const obstacles = geneoAutomaticObstacleRects(diagram, excluded);
-            const busClear = candY =>
-            {
-                const trunk = [start, { x: start.x, y: candY }];
-                const rail = [{ x: minX, y: candY }, { x: maxX, y: candY }];
-                if (geneoPolylineHitsObstacles(trunk, obstacles).length
-                    || geneoPolylineHitsObstacles(rail, obstacles).length) return false;
-                return group.every(connection =>
-                {
-                    const end = ends.get(connection.id);
-                    const branch = { x: end.x, y: candY };
-                    return !obstacles.some(rect => rect.id !== connection.target?.nodeId
-                        && geneoAxisSegmentHitsRect(branch, end, rect));
-                });
-            };
+            const obstacles = geneoAutomaticObstacleRects(diagram, new Set(sourceNodes.map(node => node.id)));
+            busClear = candY => geneoFamilyChildRouteClear(obstacles, start, ends, minX, maxX, candY, group);
             if (!busClear(railY))
             {
                 // Feasibility changes only at obstacle boundaries. Try the
@@ -286,22 +279,123 @@ function geneoFamilyChildBusGroups(diagram = selectedGeneographDiagram())
         };
         buses.push(bus);
         bus.connectionIds.forEach(id => byConnection.set(id, bus));
+        claims.push({ owner: bus, key: bus.connectionIds[0], familyId: group[0].familyId, y: railY,
+            lower: lowerBound, upper: upperBound, minX, maxX, fixed: Number.isFinite(savedRailY),
+            clear: busClear });
     }
-    return { buses, byConnection };
+    const laneByConnection = new Map();
+    for (const connection of singles)
+    {
+        const claim = geneoSingleChildRailClaim(connection, diagram);
+        if (claim) claims.push(claim);
+    }
+    geneoAssignFamilyRailLanes(claims, Boolean(diagram?.canvas?.snapToGrid));
+    for (const claim of claims)
+    {
+        if (claim.owner.connectionIds) claim.owner.railY = claim.y;
+        else laneByConnection.set(claim.owner.id, claim.y);
+    }
+    return { buses, byConnection, laneByConnection };
 }
 
-function geneoConnectionPoints(connection, busByConnection = null)
+// A rail is clear when the trunk, the rail and every branch stay off
+// unrelated cards. `ends` maps each connection ID to its child point.
+function geneoFamilyChildRouteClear(obstacles, start, ends, minX, maxX, candY, connections)
+{
+    if (geneoPolylineHitsObstacles([start, { x: start.x, y: candY }], obstacles).length
+        || geneoPolylineHitsObstacles([{ x: minX, y: candY }, { x: maxX, y: candY }], obstacles).length) return false;
+    return connections.every(connection =>
+    {
+        const end = ends.get(connection.id);
+        return !obstacles.some(rect => rect.id !== connection.target?.nodeId
+            && geneoAxisSegmentHitsRect({ x: end.x, y: candY }, end, rect));
+    });
+}
+
+// An automatic single child line has a rail too: the horizontal between the
+// parents and the child. It joins the lane assignment so it does not lie on
+// another family's rail.
+function geneoSingleChildRailClaim(connection, diagram)
+{
+    const start = geneoConnectionPoint(connection.source);
+    const end = geneoConnectionPoint(connection.target);
+    if (!['top', 'bottom'].includes(connection.source?.port) && !connection.source?.familyId) return null;
+    if (Math.abs(start.x - end.x) < 4 || end.y - start.y < 4) return null;
+    const sourceNodes = typeof geneoConnectionReferenceNodes === 'function'
+        ? geneoConnectionReferenceNodes(connection.source) : [];
+    const targetNodes = typeof geneoConnectionReferenceNodes === 'function'
+        ? geneoConnectionReferenceNodes(connection.target) : [];
+    let obstacles = null;
+    const lower = Math.max(start.y, ...sourceNodes.map(node => node.y + node.height)) + GENEO_GRID_SIZE;
+    const upper = end.y - GENEO_GRID_SIZE;
+    if (lower > upper) return null;
+    return {
+        owner: connection,
+        key: connection.id,
+        familyId: connection.familyId,
+        y: Math.round((start.y + end.y) / 2),
+        lower,
+        upper,
+        minX: Math.min(start.x, end.x),
+        maxX: Math.max(start.x, end.x),
+        fixed: false,
+        clear: candY =>
+        {
+            obstacles ??= geneoAutomaticObstacleRects(diagram, new Set([...sourceNodes, ...targetNodes].map(node => node.id)));
+            return geneoFamilyChildRouteClear(obstacles, start, new Map([[connection.id, end]]),
+                Math.min(start.x, end.x), Math.max(start.x, end.x), candY, [connection]);
+        }
+    };
+}
+
+// Rails of different families never share a height where they overlap
+// horizontally: the first rail keeps its place and a later one moves to the
+// nearest free, clear lane between its parents and children. Authored rails
+// stay where they are. Rails of the same family may share one line.
+function geneoAssignFamilyRailLanes(claims, snap)
+{
+    const step = GENEO_GRID_SIZE;
+    const occupied = [];
+    const conflicts = (claim, y) => occupied.some(other => other.familyId !== claim.familyId
+        && Math.abs(other.y - y) < step
+        && claim.minX < other.maxX + step && claim.maxX > other.minX - step);
+    const ordered = [...claims].sort((a, b) => Number(b.fixed) - Number(a.fixed)
+        || a.y - b.y || a.minX - b.minX || String(a.key).localeCompare(String(b.key)));
+    for (const claim of ordered)
+    {
+        if (!claim.fixed && conflicts(claim, claim.y))
+        {
+            const base = snap ? snapGeneographCoordinate(claim.y) : claim.y;
+            for (let offset = step; base - offset >= claim.lower || base + offset <= claim.upper; offset += step)
+            {
+                const lane = [base - offset, base + offset].find(candY => candY >= claim.lower
+                    && candY <= claim.upper && !conflicts(claim, candY) && claim.clear(candY));
+                if (lane === undefined) continue;
+                claim.y = lane;
+                break;
+            }
+        }
+        occupied.push(claim);
+    }
+}
+
+// `routes` is the board's geneoFamilyChildBusGroups result, shared by callers
+// that route many connections at once.
+function geneoConnectionPoints(connection, routes = null)
 {
     const start = geneoConnectionPoint(connection.source);
     const end = geneoConnectionPoint(connection.target);
     if (connection.route?.mode === 'manual' && connection.route.waypoints?.length) return [start, ...connection.route.waypoints, end];
     let defaultPoints;
+    let laneY = null;
     if (connection.kind === 'family-child')
     {
-        const bus = (busByConnection || geneoFamilyChildBusGroups().byConnection).get(connection.id);
+        routes ??= geneoFamilyChildBusGroups();
+        const bus = routes.byConnection.get(connection.id);
         // A shared bus owns its published route, including an authored rail.
         // Never report a separate detour while the renderer draws that bus.
         if (bus) return [start, { x: start.x, y: bus.railY }, { x: end.x, y: bus.railY }, end];
+        laneY = routes.laneByConnection?.get(connection.id) ?? null;
     }
     if (!defaultPoints && connection.kind === 'family-sibling' && connection.source?.port === 'top' && connection.target?.port === 'top')
     {
@@ -317,7 +411,7 @@ function geneoConnectionPoints(connection, busByConnection = null)
         }
         else if (vertical)
         {
-            const midY = Math.round((start.y + end.y) / 2);
+            const midY = Number.isFinite(laneY) ? laneY : Math.round((start.y + end.y) / 2);
             defaultPoints = [start, { x: start.x, y: midY }, { x: end.x, y: midY }, end];
         }
         else
@@ -422,6 +516,126 @@ function geneoConnectionPoints(connection, busByConnection = null)
     return defaultPoints;
 }
 
+// People connectors outrank the rest; equal ranks keep board order.
+function geneoConnectionMergeRank(connection)
+{
+    if (connection.kind === 'family-child' || connection.kind === 'family-partner') return 3;
+    return connection.kind === 'family-sibling' ? 2 : 1;
+}
+
+// How far a line from `point` toward `toward` runs along `primary`: the
+// furthest point of that segment still on a collinear primary segment.
+function geneoCollinearReach(point, toward, primary)
+{
+    const length = Math.hypot(toward.x - point.x, toward.y - point.y);
+    if (length < 1) return null;
+    const ux = (toward.x - point.x) / length;
+    const uy = (toward.y - point.y) / length;
+    let reach = 0;
+    for (let changed = true; changed;)
+    {
+        changed = false;
+        for (let index = 0; index < primary.length - 1; index++)
+        {
+            const a = primary[index], b = primary[index + 1];
+            const along = { x: b.x - a.x, y: b.y - a.y };
+            const span = Math.hypot(along.x, along.y);
+            if (span < 1) continue;
+            const offLine = q => Math.abs(along.x * (q.y - a.y) - along.y * (q.x - a.x)) / span;
+            if (offLine(point) > .5 || offLine(toward) > .5) continue;
+            const ta = (a.x - point.x) * ux + (a.y - point.y) * uy;
+            const tb = (b.x - point.x) * ux + (b.y - point.y) * uy;
+            const lo = Math.min(ta, tb), hi = Math.min(length, Math.max(ta, tb));
+            if (lo <= reach + .5 && hi > reach + .5)
+            {
+                reach = hi;
+                changed = true;
+            }
+        }
+    }
+    return reach > .5 ? { x: point.x + ux * reach, y: point.y + uy * reach } : null;
+}
+
+// Cut a route where it joins `primary` on its way to the shared end, so it
+// ends on that line instead of running beside it. Null when it never runs
+// along the primary line, or only along it.
+function geneoTrimRouteAlong(points, end, primary)
+{
+    const path = end === 'target' ? [...points] : [...points].reverse();
+    let index = path.length - 1;
+    let merge = path[index];
+    while (index > 0)
+    {
+        const previous = path[index - 1];
+        const reach = geneoCollinearReach(merge, previous, primary);
+        if (!reach) break;
+        merge = reach;
+        if (Math.hypot(reach.x - previous.x, reach.y - previous.y) > .5) break;
+        index--;
+        merge = path[index];
+    }
+    const shared = path.at(-1);
+    if (index === 0 || Math.hypot(merge.x - shared.x, merge.y - shared.y) < 1) return null;
+    const trimmed = [...path.slice(0, index), merge];
+    return end === 'target' ? trimmed : trimmed.reverse();
+}
+
+// Connectors ending on the same card port share one line: the highest-ranked
+// one keeps it and every other one stops where it meets that line. `drawn`
+// maps connection IDs to their routes as drawn; the result maps each trimmed
+// connection to its shortened route and the connection it joins.
+function geneoMergeSharedEndpointRoutes(connections, drawn)
+{
+    const ends = new Map();
+    connections.forEach((connection, index) =>
+    {
+        for (const end of ['source', 'target'])
+        {
+            const reference = connection[end];
+            if (!reference?.nodeId || !drawn.has(connection.id)) continue;
+            const key = `${reference.nodeId}|${reference.port || ''}`;
+            if (!ends.has(key)) ends.set(key, []);
+            ends.get(key).push({ connection, end, index });
+        }
+    });
+    const merged = new Map();
+    for (const members of ends.values())
+    {
+        if (members.length < 2) continue;
+        members.sort((a, b) => geneoConnectionMergeRank(b.connection) - geneoConnectionMergeRank(a.connection)
+            || a.index - b.index);
+        const primary = members[0].connection;
+        for (const member of members.slice(1))
+        {
+            const id = member.connection.id;
+            if (id === primary.id) continue;
+            const points = geneoTrimRouteAlong(merged.get(id)?.points || drawn.get(id), member.end, drawn.get(primary.id));
+            if (points) merged.set(id, { points, joins: [...(merged.get(id)?.joins || []), primary.id] });
+        }
+    }
+    return merged;
+}
+
+// The merges for a board's visible connectors, routed as drawn: a bus member
+// is drawn as its branch from the rail.
+function geneoSharedEndpointMerges(connections, routes)
+{
+    const counts = new Map();
+    const endKeys = connection => ['source', 'target'].filter(end => connection[end]?.nodeId)
+        .map(end => `${connection[end].nodeId}|${connection[end].port || ''}`);
+    connections.forEach(connection => endKeys(connection)
+        .forEach(key => counts.set(key, (counts.get(key) || 0) + 1)));
+    const drawn = new Map();
+    for (const connection of connections)
+    {
+        if (!endKeys(connection).some(key => counts.get(key) > 1)) continue;
+        const points = geneoConnectionPoints(connection, routes);
+        const bus = routes.byConnection.get(connection.id);
+        drawn.set(connection.id, bus ? [{ x: points.at(-1).x, y: bus.railY }, points.at(-1)] : points);
+    }
+    return drawn.size ? geneoMergeSharedEndpointRoutes(connections, drawn) : new Map();
+}
+
 function geneoPolylinePath(points)
 {
     return points.map((point, index) => `${index ? 'L' : 'M'} ${Math.round(point.x)} ${Math.round(point.y)}`).join(' ');
@@ -524,7 +738,7 @@ function geneoSegmentsIntersect(firstStart, firstEnd, secondStart, secondEnd)
     return secondB === 0 && geneoPointOnSegment(secondStart, firstEnd, secondEnd);
 }
 
-function geneoConnectionIntersectsRect(connection, rect, busByConnection)
+function geneoConnectionIntersectsRect(connection, rect, routes)
 {
     if (!geneoConnectionEffectiveVisible(connection)) return false;
     const corners = [
@@ -532,7 +746,7 @@ function geneoConnectionIntersectsRect(connection, rect, busByConnection)
         { x: rect.right, y: rect.bottom }, { x: rect.left, y: rect.bottom }
     ];
     const edges = corners.map((corner, index) => [corner, corners[(index + 1) % corners.length]]);
-    const points = geneoConnectionPoints(connection, busByConnection);
+    const points = geneoConnectionPoints(connection, routes);
     return points.slice(0, -1).some((start, index) =>
     {
         const end = points[index + 1];
@@ -543,13 +757,13 @@ function geneoConnectionIntersectsRect(connection, rect, busByConnection)
 
 function geneoConnectionsIntersectingRect(diagram, rect, candidates = null)
 {
-    let busByConnection;
+    let routes;
     return diagram.connections.filter(connection =>
     {
         if (candidates && !candidates.has(connection.id)) return false;
         if (connection.kind === 'family-child' && !(connection.route?.mode === 'manual' && connection.route.waypoints?.length))
-            busByConnection ??= geneoFamilyChildBusGroups(diagram).byConnection;
-        return geneoConnectionIntersectsRect(connection, rect, busByConnection);
+            routes ??= geneoFamilyChildBusGroups(diagram);
+        return geneoConnectionIntersectsRect(connection, rect, routes);
     }).map(connection => connection.id);
 }
 

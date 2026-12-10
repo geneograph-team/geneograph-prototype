@@ -500,7 +500,7 @@ function geneoConnectionMoveSnapshot(nodes, connections = selectedGeneographConn
 {
     const movingNodeIds = new Set(nodes.map(node => node.id));
     const selectedConnectionIds = new Set(connections.map(connection => connection.id));
-    let busByConnection;
+    let routes;
     return selectedGeneographDiagram().connections.flatMap(connection =>
     {
         const selected = selectedConnectionIds.has(connection.id);
@@ -510,10 +510,10 @@ function geneoConnectionMoveSnapshot(nodes, connections = selectedGeneographConn
         if (!selected && !followsNodes) return [];
         const manual = connection.route?.mode === 'manual';
         if (!manual && connection.kind === 'family-child')
-            busByConnection ??= geneoFamilyChildBusGroups().byConnection;
+            routes ??= geneoFamilyChildBusGroups();
         const waypoints = manual
             ? (connection.route.waypoints || []).map(point => ({ ...point }))
-            : geneoConnectionPoints(connection, busByConnection).slice(1, -1).map(point => ({ ...point }));
+            : geneoConnectionPoints(connection, routes).slice(1, -1).map(point => ({ ...point }));
         if (!waypoints.length) return [];
         return [{ id: connection.id, waypoints, materialize: connection.route?.mode !== 'manual' }];
     });

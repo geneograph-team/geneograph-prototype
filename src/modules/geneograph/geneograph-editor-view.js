@@ -639,13 +639,13 @@ function refreshGeneographConnectionSelection(stage, diagram, selected, previous
         group?.querySelectorAll('[data-geneo-segment], [data-geneo-waypoint]').forEach(control => control.remove());
     }
     const addedGroups = added.filter(id => groups.has(id));
-    const byConnection = addedGroups.length ? geneoFamilyChildBusGroups(diagram).byConnection : null;
+    const routes = addedGroups.length ? geneoFamilyChildBusGroups(diagram) : null;
     for (const id of addedGroups)
     {
         const group = groups.get(id);
         const connection = getGeneographConnection(id);
         const { segments, waypoints } = renderGeneographConnectionSelectionControls(connection,
-            geneoConnectionPoints(connection, byConnection), geneoEffectiveConnectionStyle(connection, diagram), byConnection.get(id));
+            geneoConnectionPoints(connection, routes), geneoEffectiveConnectionStyle(connection, diagram), routes.byConnection.get(id));
         group.classList.add('selected');
         group.querySelectorAll('[data-geneo-segment], [data-geneo-waypoint]').forEach(control => control.remove());
         group.querySelector('.geneo-connection-line').insertAdjacentHTML('beforebegin', segments);

@@ -281,7 +281,8 @@ const state = { geneoZoom: 100 };
 const existing = diagram.connections.map(c => ({ key: c.id, connection: c, segmentBounds: [] }));
 const geneoCanvasRuntime = { bounds: { left: 0, top: 0, width: 100, height: 100 }, sceneConnectionEntries: existing };
 const selectedGeneographDiagram = () => diagram;
-const geneoFamilyChildBusGroups = () => ({ buses: [], byConnection: new Map() });
+const geneoFamilyChildBusGroups = () => ({ buses: [], byConnection: new Map(), laneByConnection: new Map() });
+const geneoSharedEndpointMerges = () => new Map();
 const geneoSelectedConnectionIdSet = () => new Set();
 const geneoConnectionEffectiveVisible = () => true;
 const geneoConnectionToolStyle = () => ({ cornerRadius: 4, line: { enabled: true }, width: 1, arrows: 'none' });
@@ -334,8 +335,10 @@ const geneoCanvasRuntime = { bounds: { left: 0, top: 0, width: 1000, height: 100
 const selectedGeneographDiagram = () => diagram;
 const geneoFamilyChildBusGroups = () => ({
     buses: [fam1Bus, fam2Bus],
-    byConnection: new Map([['fc1a', fam1Bus], ['fc1b', fam1Bus], ['fc2a', fam2Bus], ['fc2b', fam2Bus]])
+    byConnection: new Map([['fc1a', fam1Bus], ['fc1b', fam1Bus], ['fc2a', fam2Bus], ['fc2b', fam2Bus]]),
+    laneByConnection: new Map()
 });
+const geneoSharedEndpointMerges = () => new Map();
 const geneoSelectedConnectionIdSet = () => new Set();
 const geneoConnectionEffectiveVisible = () => true;
 const geneoConnectionToolStyle = () => ({ cornerRadius: 4, line: { enabled: true }, width: 1, arrows: 'none' });

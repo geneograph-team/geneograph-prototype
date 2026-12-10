@@ -53,7 +53,8 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
             || (connection.target?.familyId && affectedFamilyIds.has(connection.target.familyId));
         if (!diagram.connections.some(connectionAffected)) return '';
     }
-    const { buses, byConnection } = geneoFamilyChildBusGroups(diagram);
+    const routes = geneoFamilyChildBusGroups(diagram);
+    const { buses, byConnection, laneByConnection } = routes;
     const bounds = geneoCanvasRuntime.bounds || geneoDerivedCanvasBounds(diagram);
     const previewPath = state.geneoConnectionDraft
         ? geneoRoundedPolylinePath(geneoConnectionPreviewPoints(state.geneoConnectionDraft, geneoCanvasRuntime.connectionPreviewPoint), geneoConnectionToolStyle().cornerRadius)
@@ -62,8 +63,9 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
     const connectionPaintRank = connection => connection.kind === 'family-partner'
         ? 2
         : selectedConnectionIds.has(connection.id) ? 1 : 0;
-    const orderedConnections = diagram.connections
-        .filter(geneoConnectionEffectiveVisible)
+    const visibleConnections = diagram.connections.filter(geneoConnectionEffectiveVisible);
+    const merged = geneoSharedEndpointMerges(visibleConnections, routes);
+    const orderedConnections = [...visibleConnections]
         .sort((first, second) =>
             connectionPaintRank(first)
           - connectionPaintRank(second)
@@ -72,6 +74,12 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
         ? new Map(geneoCanvasRuntime.sceneConnectionEntries.map(entry => [entry.key, entry])) : null;
     const connectionById = previousByKey ? new Map(diagram.connections.map(connection => [connection.id, connection])) : null;
     const affectedKeys = previousByKey ? new Set() : null;
+    // A reused route is stale once its rail lane or the line it joins moved.
+    const reusableConnection = (reused, connection) => reused
+        && (reused.laneY ?? null) === (laneByConnection.get(connection.id) ?? null)
+        && (reused.bus?.railY ?? null) === (byConnection.get(connection.id)?.railY ?? null)
+        && ![...(reused.joins || []), ...(merged.get(connection.id)?.joins || [])]
+            .some(id => !connectionById.has(id) || connectionAffected(connectionById.get(id)));
     const entries = [];
     const markup = `<svg class="geneo-connections" viewBox="${bounds.left} ${bounds.top} ${bounds.width} ${bounds.height}" style="--geneo-connection-hit-width:${14 / Math.max(.03, state.geneoZoom / 100)}px;--geneo-segment-hit-width:${18 / Math.max(.03, state.geneoZoom / 100)}px" aria-label="${escapeHtml(geneoText('scene.boardConnections'))}">
         ${buses.map(bus =>
@@ -80,7 +88,7 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
             if (previousByKey && !bus.connectionIds.some(id => connectionAffected(connectionById.get(id))))
             {
                 const reused = previousByKey.get(busKey);
-                if (reused)
+                if (reused && reused.railY === bus.railY)
                 {
                     entries.push(reused);
                     return '';
@@ -99,7 +107,7 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
             const busPath = `${trunkPath} ${railPath}`;
             const paint = bus.style.line;
             const selected = bus.connectionIds.every(id => selectedConnectionIds.has(id));
-            const entry = { key: busKey, busIds: bus.connectionIds, railPath, segmentBounds: [
+            const entry = { key: busKey, busIds: bus.connectionIds, railPath, railY: bus.railY, segmentBounds: [
                 ...geneoSceneSegmentBounds([bus.start, { x: bus.start.x, y: bus.railY }], bus.style.width),
                 ...geneoSceneSegmentBounds([{ x: bus.minX, y: bus.railY }, { x: bus.maxX, y: bus.railY }], bus.style.width)
             ] };
@@ -120,17 +128,18 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
             if (previousByKey && !connectionAffected(connection))
             {
                 const reused = previousByKey.get(connection.id);
-                if (reused)
+                if (reusableConnection(reused, connection))
                 {
                     entries.push(reused);
                     return '';
                 }
             }
             const selected = selectedConnectionIds.has(connection.id);
-            const points = geneoConnectionPoints(connection, byConnection);
+            const points = geneoConnectionPoints(connection, routes);
             const end = points.at(-1);
             const style = geneoEffectiveConnectionStyle(connection, diagram);
-            const routed = bus ? [{ x: end.x, y: bus.railY }, end] : points;
+            const joined = merged.get(connection.id);
+            const routed = joined?.points || (bus ? [{ x: end.x, y: bus.railY }, end] : points);
             const segmentBounds = geneoSceneSegmentBounds(routed, Math.max(style.width * 5, style.cornerRadius));
             const dateMarkup = renderGeneographRelationshipDateLabel(connection, points);
             if (dateMarkup)
@@ -138,7 +147,8 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
                 const midpoint = geneoPolylineMidpoint(points);
                 segmentBounds.push(sceneRect(midpoint.x - 130, midpoint.y - 31, 260, 24));
             }
-            const entry = { key: connection.id, connection, points, style, bus, segmentBounds };
+            const entry = { key: connection.id, connection, points, style, bus, segmentBounds,
+                laneY: laneByConnection.get(connection.id) ?? null, joins: joined?.joins || null };
             entries.push(entry);
             if (affectedKeys) affectedKeys.add(entry.key);
             const busEndXs = bus ? [...bus.ends.values()].map(point => point.x) : [];
@@ -146,7 +156,8 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
                 && end.x !== bus.start.x && (end.x === bus.minX || end.x === bus.maxX)
                 ? Math.min(style.cornerRadius, (bus.maxX - bus.minX) / 2,
                     (end.y - bus.railY) / 2, Math.abs(end.x - bus.start.x)) : 0;
-            const path = bus && busCut
+            const path = joined ? geneoRoundedPolylinePath(joined.points, style.cornerRadius)
+                : bus && busCut
                 ? `M ${end.x + (end.x === bus.minX ? busCut : -busCut)} ${bus.railY} Q ${end.x} ${bus.railY} ${end.x} ${bus.railY + busCut} L ${end.x} ${end.y}`
                 : bus ? geneoPolylinePath([{ x: end.x, y: bus.railY }, end])
                     : geneoRoundedPolylinePath(points, style.cornerRadius);
@@ -157,7 +168,8 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
                 ? `<defs><marker id="${escapeHtml(markerId)}" viewBox="0 0 8 8" markerWidth="5" markerHeight="5" refX="8" refY="4" orient="auto-start-reverse" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="${escapeHtml(geneoPaintCssColor(linePaint))}"></path></marker></defs>` : '';
             const arrowAttrs = marker ? `${['start', 'both'].includes(style.arrows) ? `marker-start="url(#${escapeHtml(markerId)})"` : ''} ${['end', 'both'].includes(style.arrows) ? `marker-end="url(#${escapeHtml(markerId)})"` : ''}` : '';
             const arrows = [];
-            if (marker && points.length >= 2)
+            const arrowPoints = joined?.points || points;
+            if (marker && arrowPoints.length >= 2)
             {
                 const pushArrow = (tip, from) =>
                 {
@@ -168,18 +180,19 @@ function renderGeneographConnectorsWithDiagnosticsBody(liveSvg, publish, affecte
                 };
                 if (['start', 'both'].includes(style.arrows))
                 {
-                    const next = points.find((point, index) => index > 0 && (point.x !== points[0].x || point.y !== points[0].y));
-                    if (next) pushArrow(points[0], next);
+                    const next = arrowPoints.find((point, index) => index > 0
+                        && (point.x !== arrowPoints[0].x || point.y !== arrowPoints[0].y));
+                    if (next) pushArrow(arrowPoints[0], next);
                 }
                 if (['end', 'both'].includes(style.arrows))
                 {
-                    const last = points.at(-1);
+                    const last = arrowPoints.at(-1);
                     let previous = null;
-                    for (let index = points.length - 2; index >= 0; index--)
+                    for (let index = arrowPoints.length - 2; index >= 0; index--)
                     {
-                        if (points[index].x !== last.x || points[index].y !== last.y)
+                        if (arrowPoints[index].x !== last.x || arrowPoints[index].y !== last.y)
                         {
-                            previous = points[index];
+                            previous = arrowPoints[index];
                             break;
                         }
                     }

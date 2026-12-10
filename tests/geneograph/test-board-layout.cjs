@@ -582,7 +582,7 @@ async function testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity()
     assert.equal(sibFamilies.length, 1, 'Parentless sibling family record created cleanly without inventing parents');
 
     // Verify ZERO connector-through-card intersections across all connections using actual board router!
-    const busBy = ctx.geneoFamilyChildBusGroups(diagram).byConnection;
+    const busBy = ctx.geneoFamilyChildBusGroups(diagram);
     for (const conn of diagram.connections)
     {
         const eps = new Set(ctx.geneoConnectionReferenceNodes(conn.source).concat(ctx.geneoConnectionReferenceNodes(conn.target)).map(n => n.id));
@@ -668,10 +668,42 @@ async function testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity()
             connections[0].route.railY = 200;
             const authored = ctx.geneoFamilyChildBusGroups(diagram);
             assert.equal(authored.buses.length, 1, 'Explicit rail is preserved');
-            const points = ctx.geneoConnectionPoints(connections[1], authored.byConnection);
+            const points = ctx.geneoConnectionPoints(connections[1], authored);
             assert.equal(points.length, 4);
             assert.equal(points[1].y, authored.buses[0].railY);
             assert.equal(points[2].y, authored.buses[0].railY, 'Computed route uses actual published rail');
+        }
+        finally { Object.assign(diagram, saved); }
+    }
+
+    // Rails of different families on one generation row take separate lanes;
+    // a lower-ranked connector into the same port ends on the people line.
+    {
+        const saved = { nodes: diagram.nodes, connections: diagram.connections, families: diagram.families };
+        const card = (id, x, y) => ({ id, type: 'person', x, y, width: 100, height: 100 });
+        const nodes = [card('lane-p1', 0, 0), card('lane-a1', -200, 400), card('lane-a2', 200, 400),
+            card('lane-p2', 260, 0), card('lane-b1', 60, 400), card('lane-b2', 460, 400), card('lane-note', -200, -300)];
+        const child = (id, familyId, parent, target) => ({ id, kind: 'family-child', familyId,
+            source: { nodeId: parent, port: 'bottom' }, target: { nodeId: target, port: 'top' },
+            route: { mode: 'auto', waypoints: [] } });
+        const connections = [child('lane-a1c', 'fam-a', 'lane-p1', 'lane-a1'), child('lane-a2c', 'fam-a', 'lane-p1', 'lane-a2'),
+            child('lane-b1c', 'fam-b', 'lane-p2', 'lane-b1'), child('lane-b2c', 'fam-b', 'lane-p2', 'lane-b2'),
+            { id: 'lane-visual', kind: 'visual', source: { nodeId: 'lane-note', port: 'bottom' },
+                target: { nodeId: 'lane-a1', port: 'top' }, route: { mode: 'auto', waypoints: [] } }];
+        Object.assign(diagram, { nodes, connections, families: [] });
+        try
+        {
+            const routes = ctx.geneoFamilyChildBusGroups(diagram);
+            assert.equal(routes.buses.length, 2, 'Both families keep a shared bus');
+            assert.notEqual(routes.buses[0].railY, routes.buses[1].railY, 'Overlapping rails of different families take separate lanes');
+            const merges = ctx.geneoSharedEndpointMerges(connections, routes);
+            const visual = merges.get('lane-visual');
+            assert.ok(visual, 'The visual connector into the child port is merged');
+            assert.deepEqual([...visual.joins], ['lane-a1c']);
+            const railY = routes.byConnection.get('lane-a1c').railY;
+            assert.deepEqual(JSON.parse(JSON.stringify(visual.points.at(-1))), { x: -150, y: railY },
+                'It ends where it meets the child branch');
+            assert.equal(merges.has('lane-a1c'), false, 'The people connector keeps its full route');
         }
         finally { Object.assign(diagram, saved); }
     }
