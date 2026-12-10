@@ -1,7 +1,7 @@
 /* ---------- Relationship diagram: how two people are related (#744) ---------- */
 
 // Card size and the gaps that hold the step labels, in pixels.
-const RELATIONSHIP_DIAGRAM_GRID = Object.freeze({ width: 176, height: 68, gapX: 112, gapY: 52 });
+const RELATIONSHIP_DIAGRAM_GRID = Object.freeze({ width: 240, height: 60, gapX: 104, gapY: 60 });
 
 // The pair shown in People › Relationships; the first person starts as the default person.
 const relationshipViewState = { projectId: '', fromId: '', toId: '', line: 0 };
@@ -94,9 +94,11 @@ function renderRelationshipDiagramCard(personId, className, extra = '')
       </button>`;
 }
 
-// The line as an arch: the climb to the shared ancestors on the left, the descent to the
-// second person on the right, and partner and step links across. The cards are an ordered
-// list, so the line reads in order; narrow containers show that list as a vertical chain.
+// The line as an arch, drawn with the Family Tree's neutral connectors: the climb to the
+// shared parents on the left, the descent to the second person on the right, and partner and
+// step links across. Shared parents sit as a couple above a sibling bar. Each step is named
+// in a label beside its connector. The cards are an ordered list, so the line reads in
+// order; narrow containers show that list as a vertical chain.
 function renderRelationshipDiagram(line)
 {
     const { width, height, gapX, gapY } = RELATIONSHIP_DIAGRAM_GRID;
@@ -108,59 +110,59 @@ function renderRelationshipDiagram(line)
     const y = row => (top - row) * (height + gapY);
     const paths = [];
     const labels = [];
+    const label = (text, left, top, placement) => labels.push(
+        `<span class="relationship-diagram-step-label is-${placement}" style="left:${left}px;top:${top}px">${escapeHtml(text)}</span>`);
     for (const couple of couples)
     {
         const coupleY = y(couple.row);
         const left = x(couple.column);
         const middle = left + width + gapX / 2;
         const bar = coupleY + height + gapY / 2;
-        paths.push(`<path class="relationship-diagram-bracket" d="${couple.ids.length > 1 ? `M${left + width} ${coupleY + height / 2}H${x(couple.column + 1)}M${middle} ${coupleY + height / 2}` : `M${middle} ${coupleY + height}`}V${bar}M${left + width / 2} ${y(couple.row - 1)}V${bar}H${x(couple.column + 1) + width / 2}V${y(couple.row - 1)}"/>`);
-        labels.push(`<span class="relationship-diagram-note" style="left:${middle}px;top:${coupleY - 12}px">${escapeHtml(relationshipDiagramText('commonAncestors'))}</span>`);
+        paths.push(`<path class="relationship-diagram-connector" d="${couple.ids.length > 1 ? `M${left + width} ${coupleY + height / 2}H${x(couple.column + 1)}M${middle} ${coupleY + height / 2}` : `M${middle} ${coupleY + height}`}V${bar}M${left + width / 2} ${y(couple.row - 1)}V${bar}H${x(couple.column + 1) + width / 2}V${y(couple.row - 1)}"/>`);
         if (couple.caption)
             labels.push(`<span class="relationship-diagram-caption" style="left:${middle}px;top:${y(couple.row - 2) + height / 2}px">${escapeHtml(formatKinshipLabel(couple.caption))}</span>`);
     }
     for (const { from, to, step } of arrows)
     {
-        const dashed = step.move === 'partner' || step.move === 'step';
-        let path;
-        let labelX;
-        let labelY;
+        const text = relationshipDiagramStepLabel(step);
+        if (step.move === 'sibling')
+        {
+            // The sibling bar is the connector; its label hangs under the bar's middle.
+            label(text, x(from.column) + width + gapX / 2, y(from.row) - gapY / 2 + 4, 'below');
+            continue;
+        }
         if (from.column === to.column)
         {
             const centerX = x(from.column) + width / 2;
             const start = to.row > from.row ? y(from.row) : y(from.row) + height;
             const end = to.row > from.row ? y(to.row) + height : y(to.row);
-            path = `M${centerX} ${start}V${end + (end > start ? -3 : 3)}`;
-            labelX = centerX;
-            labelY = (start + end) / 2;
+            paths.push(`<path class="relationship-diagram-connector" d="M${centerX} ${start}V${end}"/>`);
+            label(text, centerX + 10, (start + end) / 2, 'beside');
         }
         else
         {
             const centerY = y(from.row) + height / 2;
             const start = x(from.column) + width;
             const end = x(to.column);
-            path = `M${start} ${centerY}H${end - 3}`;
-            labelX = (start + end) / 2;
-            labelY = centerY - 12;
+            paths.push(`<path class="relationship-diagram-connector${step.move === 'step' ? ' is-step' : ''}" d="M${start} ${centerY}H${end}"/>`);
+            label(text, (start + end) / 2, centerY - 6, 'above');
         }
-        paths.push(`<path class="relationship-diagram-arrow${dashed ? ' is-link' : ''}" d="${path}" marker-end="url(#relationshipDiagramArrowhead)"/>`);
-        labels.push(`<span class="relationship-diagram-step-label" style="left:${labelX}px;top:${labelY}px">${escapeHtml(relationshipDiagramStepLabel(step))}</span>`);
     }
     const last = cards.length - 1;
     const pathItems = cards.map(({ step, column, row }, index) =>
     {
         const stepText = relationshipDiagramStepLabel(step);
-        const role = index === 0 ? '' : index === last ? 'is-target' : '';
+        const role = index === 0 ? 'is-start' : index === last ? 'is-target' : '';
         return `<li class="relationship-path-item${step.move === 'partner' || step.move === 'step' ? ' is-link' : ''}" style="--relationship-x:${x(column)}px;--relationship-y:${y(row)}px">
             ${stepText ? `<span class="relationship-path-step">${escapeHtml(stepText)}</span>` : ''}
-            ${renderRelationshipDiagramCard(step.id, `${index === 0 ? 'is-start' : ''} ${role}`.trim(), stepText)}
+            ${renderRelationshipDiagramCard(step.id, role, stepText)}
           </li>`;
     }).join('');
     const coupleCards = couples.flatMap(couple => couple.ids.map((id, index) =>
     {
         const left = couple.ids.length > 1 ? x(couple.column + index) : x(couple.column) + (width + gapX) / 2;
         return `<div class="relationship-common-card" style="--relationship-x:${left}px;--relationship-y:${y(couple.row)}px">
-            ${renderRelationshipDiagramCard(id, 'is-common', relationshipDiagramText('commonAncestor'))}
+            ${renderRelationshipDiagramCard(id, '', relationshipDiagramText('commonAncestor'))}
           </div>`;
     })).join('');
     const canvasWidth = columns * width + (columns - 1) * gapX;
@@ -168,10 +170,7 @@ function renderRelationshipDiagram(line)
     return `<div class="relationship-diagram">
         <div class="relationship-diagram-scroll">
           <div class="relationship-diagram-canvas" style="--relationship-width:${canvasWidth}px;--relationship-height:${canvasHeight}px">
-            <svg class="relationship-diagram-lines" width="${canvasWidth}" height="${canvasHeight}" aria-hidden="true" focusable="false">
-              <defs><marker id="relationshipDiagramArrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
-              ${paths.join('')}
-            </svg>
+            <svg class="relationship-diagram-lines" width="${canvasWidth}" height="${canvasHeight}" aria-hidden="true" focusable="false">${paths.join('')}</svg>
             <div class="relationship-diagram-labels" aria-hidden="true">${labels.join('')}</div>
             ${coupleCards}
             <ol class="relationship-path" aria-label="${escapeHtml(relationshipDiagramText('pathLabel'))}">${pathItems}</ol>
@@ -191,23 +190,60 @@ function renderRelationshipDiagramLineList(lines, selected)
       </li>`).join('')}</ol>`;
 }
 
-// The modal's line bar: previous and next, the current line, and the full list on demand.
-function renderRelationshipDiagramLineBar(lines, selected, listOpen)
+// The line switcher: previous and next, the current line, and the full list in a menu.
+function renderRelationshipDiagramLineBar(lines, selected)
 {
     if (lines.length < 2) return '';
-    const line = lines[selected];
     return `<div class="relationship-line-bar">
         <div class="relationship-line-switcher" role="group" aria-label="${escapeHtml(relationshipDiagramText('lines'))}">
           <button class="relationship-line-switch" type="button" data-relationship-line-step="-1" aria-label="${escapeHtml(relationshipDiagramText('previousLine'))}" ${selected ? '' : 'disabled'}>${icon.chevron}</button>
           <span aria-live="polite">${escapeHtml(relationshipDiagramText('lineOf', { index: selected + 1, count: lines.length }))}</span>
           <button class="relationship-line-switch is-next" type="button" data-relationship-line-step="1" aria-label="${escapeHtml(relationshipDiagramText('nextLine'))}" ${selected < lines.length - 1 ? '' : 'disabled'}>${icon.chevron}</button>
         </div>
-        <p class="relationship-line-current"><strong>${escapeHtml(formatKinshipLabel(line.descriptor))}</strong> · ${escapeHtml(relationshipDiagramLineDetails(lines)[selected])}</p>
-        <button class="button secondary relationship-lines-toggle" type="button" data-relationship-lines-toggle aria-expanded="${listOpen}" aria-controls="relationshipDiagramLines">
+        <button class="button secondary relationship-lines-toggle" type="button" data-relationship-lines-toggle aria-expanded="false" aria-controls="relationshipDiagramLines">
           <span>${escapeHtml(relationshipDiagramText('allLines'))}</span>${icon.chevron}
         </button>
-      </div>
-      <div class="relationship-lines-panel" id="relationshipDiagramLines" ${listOpen ? '' : 'hidden'}>${renderRelationshipDiagramLineList(lines, selected)}</div>`;
+        <div class="relationship-lines-panel" id="relationshipDiagramLines" hidden>${renderRelationshipDiagramLineList(lines, selected)}</div>
+      </div>`;
+}
+
+// Opens and closes the All lines menu; Escape and a click outside close it. Escape is
+// caught on the window first, so in the modal it closes the menu and not the modal.
+function bindRelationshipLineMenu(root)
+{
+    const toggle = root.querySelector('[data-relationship-lines-toggle]');
+    const panel = root.querySelector('#relationshipDiagramLines');
+    if (!toggle || !panel) return;
+    const onKeydown = event =>
+    {
+        if (!panel.isConnected) window.removeEventListener('keydown', onKeydown, true);
+        if (event.key !== 'Escape' || !panel.isConnected) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        setOpen(false);
+        toggle.focus({ preventScroll: true });
+    };
+    const setOpen = open =>
+    {
+        toggle.setAttribute('aria-expanded', String(open));
+        panel.hidden = !open;
+        if (open) window.addEventListener('keydown', onKeydown, true);
+        else window.removeEventListener('keydown', onKeydown, true);
+    };
+    toggle.addEventListener('click', () =>
+    {
+        setOpen(panel.hidden);
+        if (!panel.hidden) panel.querySelector('.relationship-line.is-selected')?.focus({ preventScroll: true });
+    });
+    root.addEventListener('click', event =>
+    {
+        if (!panel.hidden && !panel.contains(event.target) && !toggle.contains(event.target)) setOpen(false);
+    });
+    // Choosing a line re-renders the view or modal; drop the listener with the old menu.
+    panel.addEventListener('click', event =>
+    {
+        if (event.target.closest('[data-relationship-line]')) window.removeEventListener('keydown', onKeydown, true);
+    }, true);
 }
 
 function renderRelationshipDiagramIdentity(person, subline, isDefault)
@@ -223,7 +259,7 @@ function renderRelationshipDiagramIdentity(person, subline, isDefault)
 
 /* ---------- Modal, opened from the relationship label ---------- */
 
-function openRelationshipDiagramModal(fromId, toId, { line = 0, listOpen = false, focus = '' } = {})
+function openRelationshipDiagramModal(fromId, toId, { line = 0, focus = '' } = {})
 {
     const projectId = currentProjectId();
     const from = relationshipDiagramPerson(fromId, projectId);
@@ -236,8 +272,7 @@ function openRelationshipDiagramModal(fromId, toId, { line = 0, listOpen = false
     const { closest, lines } = relationshipDiagramPair(fromId, toId, projectId);
     const selected = Math.min(Math.max(line, 0), Math.max(lines.length - 1, 0));
     const fromIsDefault = fromId === peopleReferenceId(projectId);
-    const chain = formatKinshipChain(closest);
-    const label = closest ? formatKinshipLabel(closest) + (chain ? ` · ${chain}` : '') : relationshipDiagramText('notRelatedShort');
+    const label = closest ? formatKinshipLabel(closest) : relationshipDiagramText('notRelatedShort');
     openModal(`<div class="modal relationship-diagram-modal" role="dialog" aria-modal="true" aria-labelledby="relationshipDiagramTitle">
         <div class="modal-header relationship-modal-header">
           <div class="relationship-modal-heading">
@@ -246,22 +281,23 @@ function openRelationshipDiagramModal(fromId, toId, { line = 0, listOpen = false
               ${renderRelationshipDiagramIdentity(from, fromIsDefault ? peopleText('relationships.kinship.defaultPerson') : '', fromIsDefault)}
               <button class="relationship-swap" type="button" data-relationship-swap aria-label="${escapeHtml(relationshipDiagramText('swap'))}" title="${escapeHtml(relationshipDiagramText('swap'))}">${icon.swap}</button>
               ${renderRelationshipDiagramIdentity(to, label, false)}
-              <button class="button secondary relationship-open-view" type="button" data-relationship-open-view>
-                ${icon.kinship}<span>${escapeHtml(relationshipDiagramText('openInView'))}</span>
-              </button>
+              ${renderRelationshipDiagramLineBar(lines, selected)}
             </div>
           </div>
+          <button class="button secondary relationship-open-view" type="button" data-relationship-open-view>
+            ${icon.kinship}<span>${escapeHtml(relationshipDiagramText('openInView'))}</span>
+          </button>
           <button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
         </div>
         <div class="modal-body relationship-modal-body">
-          ${lines.length ? `${renderRelationshipDiagramLineBar(lines, selected, listOpen)}${renderRelationshipDiagram(lines[selected])}`
+          ${lines.length ? renderRelationshipDiagram(lines[selected])
             : `<p class="relationship-empty">${escapeHtml(relationshipDiagramText('notRelated', { from: relationshipDiagramName(from), to: relationshipDiagramName(to) }))}</p>`}
         </div>
       </div>`);
     const modal = modalBackdrop.querySelector('.relationship-diagram-modal');
     const reopen = (changes, focusSelector) =>
-        openRelationshipDiagramModal(changes.fromId || fromId, changes.toId || toId,
-            { line: changes.line ?? selected, listOpen: changes.listOpen ?? listOpen, focus: focusSelector });
+        openRelationshipDiagramModal(changes.fromId || fromId, changes.toId || toId, { line: changes.line ?? selected, focus: focusSelector });
+    bindRelationshipLineMenu(modal);
     modal.addEventListener('click', event =>
     {
         const target = event.target.closest('button');
@@ -270,14 +306,7 @@ function openRelationshipDiagramModal(fromId, toId, { line = 0, listOpen = false
         else if (target.matches('[data-relationship-line-step]'))
             reopen({ line: selected + Number(target.dataset.relationshipLineStep) }, `[data-relationship-line-step="${target.dataset.relationshipLineStep}"]`);
         else if (target.matches('[data-relationship-line]'))
-            reopen({ line: Number(target.dataset.relationshipLine), listOpen: false }, '[data-relationship-lines-toggle]');
-        else if (target.matches('[data-relationship-lines-toggle]'))
-        {
-            const open = target.getAttribute('aria-expanded') !== 'true';
-            target.setAttribute('aria-expanded', String(open));
-            modal.querySelector('#relationshipDiagramLines').hidden = !open;
-            listOpen = open;
-        }
+            reopen({ line: Number(target.dataset.relationshipLine) }, '[data-relationship-lines-toggle]');
         else if (target.matches('[data-relationship-open-view]'))
         {
             closeModal();
@@ -319,10 +348,9 @@ function openPeopleRelationshipView(fromId, toId, line = 0)
 function syncRelationshipViewState(projectId)
 {
     if (relationshipViewState.projectId !== projectId)
-        Object.assign(relationshipViewState, { projectId, fromId: '', toId: '', line: 0 });
-    if (!relationshipDiagramPerson(relationshipViewState.fromId, projectId))
-        relationshipViewState.fromId = peopleReferenceId(projectId);
-    if (!relationshipDiagramPerson(relationshipViewState.toId, projectId)) relationshipViewState.toId = '';
+        Object.assign(relationshipViewState, { projectId, fromId: peopleReferenceId(projectId), toId: '', line: 0 });
+    for (const key of ['fromId', 'toId'])
+        if (relationshipViewState[key] && !relationshipDiagramPerson(relationshipViewState[key], projectId)) relationshipViewState[key] = '';
 }
 
 function relationshipViewPicker(key, label, value, options)
@@ -338,42 +366,46 @@ function relationshipViewPicker(key, label, value, options)
     };
 }
 
-function renderPeopleRelationshipResult(projectId)
+// A chosen person shows as a tile; removing them turns the slot into a person search.
+function renderRelationshipViewSlot(key, picker, personId, projectId)
 {
-    const { fromId, toId } = relationshipViewState;
-    if (!toId || !fromId)
-        return `<div class="relationship-view-empty"><strong>${escapeHtml(relationshipDiagramText('pickTitle'))}</strong><p>${escapeHtml(relationshipDiagramText('pickBody'))}</p></div>`;
-    if (toId === fromId)
-        return `<div class="relationship-view-empty"><strong>${escapeHtml(relationshipDiagramText('samePersonTitle'))}</strong><p>${escapeHtml(relationshipDiagramText('samePersonBody'))}</p></div>`;
-    const from = relationshipDiagramPerson(fromId, projectId);
-    const to = relationshipDiagramPerson(toId, projectId);
-    const { closest, lines } = relationshipDiagramPair(fromId, toId, projectId);
-    if (!lines.length)
-        return `<div class="relationship-view-empty"><strong>${escapeHtml(relationshipDiagramText('notRelatedShort'))}</strong><p>${escapeHtml(relationshipDiagramText('notRelated', { from: relationshipDiagramName(from), to: relationshipDiagramName(to) }))}</p></div>`;
-    const selected = Math.min(relationshipViewState.line, lines.length - 1);
-    const chain = formatKinshipChain(closest);
-    return `<div class="relationship-view-summary">
-          <h2 class="relationship-view-label">${escapeHtml(formatKinshipLabel(closest))}</h2>
-          <p>${escapeHtml([chain, lines.length > 1 ? relationshipDiagramText('lineCount', { count: lines.length }) : ''].filter(Boolean).join(' · '))}</p>
-        </div>
-        <div class="relationship-view-body${lines.length > 1 ? '' : ' is-single'}">
-          ${lines.length > 1 ? `<section class="relationship-view-lines" aria-label="${escapeHtml(relationshipDiagramText('lines'))}">
-            <h3>${escapeHtml(relationshipDiagramText('lines'))}</h3>
-            ${renderRelationshipDiagramLineList(lines, selected)}
-          </section>` : ''}
-          ${renderRelationshipDiagram(lines[selected])}
-        </div>`;
+    const role = relationshipDiagramText(key === 'from' ? 'firstPerson' : 'secondPerson');
+    const person = personId && relationshipDiagramPerson(personId, projectId);
+    if (!person) return `<div class="relationship-view-slot is-search" data-relationship-slot="${key}">${renderSharedFilterFields(picker)}</div>`;
+    const name = relationshipDiagramName(person);
+    return `<div class="relationship-view-slot relationship-person-tile" data-relationship-slot="${key}">
+        ${renderPersonAvatar(person, 'relationship-identity-avatar', { element: 'span' })}
+        <span class="relationship-person-tile-copy"><small>${escapeHtml(role)}</small><strong data-user-content>${escapeHtml(name)}</strong></span>
+        <button class="relationship-person-clear" type="button" data-relationship-clear="${key}"
+          aria-label="${escapeHtml(relationshipDiagramText('removePerson', { name }))}" title="${escapeHtml(relationshipDiagramText('removePerson', { name }))}">${icon.close}</button>
+      </div>`;
 }
 
-function renderPeopleRelationshipView()
+function renderRelationshipViewMessage(title, body)
+{
+    return `<div class="relationship-view-empty"><strong>${escapeHtml(title)}</strong><p>${escapeHtml(body)}</p></div>`;
+}
+
+function renderPeopleRelationshipView({ focus = '' } = {})
 {
     const projectId = currentProjectId();
     syncRelationshipViewState(projectId);
+    const { fromId, toId } = relationshipViewState;
     let options = null;
     const personOptions = () => options ||= projectPeopleIndex(acquireProjectReadModel(projectId)).eligible.map(person =>
         ({ value: person.id, label: relationshipDiagramName(person), person, recordKind: 'person', records: [person] }));
-    const fromPicker = relationshipViewPicker('from', relationshipDiagramText('firstPerson'), relationshipViewState.fromId, personOptions);
-    const toPicker = relationshipViewPicker('to', relationshipDiagramText('secondPerson'), relationshipViewState.toId, personOptions);
+    const fromPicker = relationshipViewPicker('from', relationshipDiagramText('firstPerson'), fromId, personOptions);
+    const toPicker = relationshipViewPicker('to', relationshipDiagramText('secondPerson'), toId, personOptions);
+    const pair = fromId && toId && fromId !== toId ? relationshipDiagramPair(fromId, toId, projectId) : null;
+    const lines = pair?.lines || [];
+    const selected = Math.min(relationshipViewState.line, Math.max(lines.length - 1, 0));
+    relationshipViewState.line = selected;
+    let result;
+    if (!fromId || !toId) result = renderRelationshipViewMessage(relationshipDiagramText('pickTitle'), relationshipDiagramText('pickBody'));
+    else if (fromId === toId) result = renderRelationshipViewMessage(relationshipDiagramText('samePersonTitle'), relationshipDiagramText('samePersonBody'));
+    else if (!lines.length) result = renderRelationshipViewMessage(relationshipDiagramText('notRelatedShort'), relationshipDiagramText('notRelated',
+        { from: relationshipDiagramName(relationshipDiagramPerson(fromId, projectId)), to: relationshipDiagramName(relationshipDiagramPerson(toId, projectId)) }));
+    else result = `<h2 class="relationship-view-label">${escapeHtml(formatKinshipLabel(pair.closest))}</h2>${renderRelationshipDiagram(lines[selected])}`;
     main.innerHTML = `<section class="relationship-view" aria-labelledby="relationshipViewTitle">
         <header class="app-review-head">
           <div class="app-review-title-wrap">
@@ -381,45 +413,57 @@ function renderPeopleRelationshipView()
             <p class="app-review-title-meta"><span>${escapeHtml(relationshipDiagramText('viewSubtitle'))}</span></p>
           </div>
         </header>
-        <div class="relationship-view-pickers">
-          <div class="relationship-view-picker">${renderSharedFilterFields(fromPicker)}</div>
-          <button class="relationship-swap" type="button" data-relationship-view-swap aria-label="${escapeHtml(relationshipDiagramText('swap'))}" title="${escapeHtml(relationshipDiagramText('swap'))}">${icon.swap}</button>
-          <div class="relationship-view-picker">${renderSharedFilterFields(toPicker)}</div>
+        <div class="relationship-view-bar">
+          <div class="relationship-view-pair">
+            ${renderRelationshipViewSlot('from', fromPicker, fromId, projectId)}
+            <button class="relationship-swap" type="button" data-relationship-view-swap aria-label="${escapeHtml(relationshipDiagramText('swap'))}" title="${escapeHtml(relationshipDiagramText('swap'))}">${icon.swap}</button>
+            ${renderRelationshipViewSlot('to', toPicker, toId, projectId)}
+          </div>
+          ${renderRelationshipDiagramLineBar(lines, selected)}
         </div>
-        <div class="relationship-view-result" aria-live="polite">${renderPeopleRelationshipResult(projectId)}</div>
+        <div class="relationship-view-result" aria-live="polite">${result}</div>
       </section>`;
     const view = main.querySelector('.relationship-view');
-    const result = view.querySelector('.relationship-view-result');
-    const refresh = () => { result.innerHTML = renderPeopleRelationshipResult(projectId); };
-    bindSharedFilterFields(view, { ...fromPicker, onChange: next =>
+    const rerender = focusSelector => renderPeopleRelationshipView({ focus: focusSelector });
+    for (const [key, picker] of [['from', fromPicker], ['to', toPicker]])
     {
-        relationshipViewState.fromId = next.from || '';
-        relationshipViewState.line = 0;
-        refresh();
-    } });
-    bindSharedFilterFields(view, { ...toPicker, onChange: next =>
-    {
-        relationshipViewState.toId = next.to || '';
-        relationshipViewState.line = 0;
-        refresh();
-    } });
+        if (!view.querySelector(`[data-relationship-slot="${key}"].is-search`)) continue;
+        bindSharedFilterFields(view, { ...picker, onChange: next =>
+        {
+            relationshipViewState[`${key}Id`] = next[key] || '';
+            relationshipViewState.line = 0;
+            rerender(`[data-relationship-clear="${key}"]`);
+        } });
+    }
+    bindRelationshipLineMenu(view);
     view.addEventListener('click', event =>
     {
         const target = event.target.closest('button');
         if (!target) return;
         if (target.matches('[data-relationship-view-swap]'))
         {
-            const { fromId, toId } = relationshipViewState;
             Object.assign(relationshipViewState, { fromId: toId, toId: fromId, line: 0 });
-            renderPeopleRelationshipView();
-            main.querySelector('[data-relationship-view-swap]')?.focus({ preventScroll: true });
+            rerender('[data-relationship-view-swap]');
+        }
+        else if (target.matches('[data-relationship-clear]'))
+        {
+            relationshipViewState[`${target.dataset.relationshipClear}Id`] = '';
+            relationshipViewState.line = 0;
+            rerender(`[data-relationship-slot="${target.dataset.relationshipClear}"] input`);
+        }
+        else if (target.matches('[data-relationship-line-step]'))
+        {
+            relationshipViewState.line = selected + Number(target.dataset.relationshipLineStep);
+            rerender(`[data-relationship-line-step="${target.dataset.relationshipLineStep}"]`);
         }
         else if (target.matches('[data-relationship-line]'))
         {
             relationshipViewState.line = Number(target.dataset.relationshipLine);
-            refresh();
-            result.querySelector(`[data-relationship-line="${relationshipViewState.line}"]`)?.focus({ preventScroll: true });
+            rerender('[data-relationship-lines-toggle]');
         }
         else if (target.matches('[data-relationship-person]')) openPeopleProfileFromRow(target.dataset.relationshipPerson);
     });
+    const focusTarget = focus && (view.querySelector(`${focus}:not(:disabled)`)
+        || (focus.includes('line-step') && view.querySelector('[data-relationship-line-step]:not(:disabled)')));
+    if (focusTarget) focusTarget.focus({ preventScroll: true });
 }

@@ -87,15 +87,15 @@ The People and Family Tree sidebar person cards and the People profile header SH
 
 ### Requirement: Relationship diagram
 
-A relationship line SHALL be drawn as person cards: a blood stretch climbs to the shared parents, shown above a sibling step, and descends; partner, step and guardian links run across as dashed arrows. Each arrow SHALL name who the next person is to the one before, and each arch of a longer line SHALL be captioned. A narrow container SHALL show a vertical chain. Clicking a card SHALL open that person's profile.
+A relationship line SHALL be drawn as person cards on the Family Tree's dotted canvas with neutral connectors, no arrows: a blood stretch climbs to the shared parents, shown as a couple above a sibling bar, and descends; partner, step and guardian links run across. A label beside each connector SHALL name who the next person is to the one before, and each arch of a longer line SHALL be captioned. A narrow container SHALL show a vertical chain. Clicking a card SHALL open that person's profile.
 
 #### Scenario: Second cousin
 - **WHEN** the diagram compares a person with their second cousin
-- **THEN** it climbs Father, Father on the left, crosses Brother under the shared grandparents, and descends Daughter, Daughter to the cousin
+- **THEN** it climbs Father, Father on the left, labels the sibling bar under the shared grandparents Brother, and descends Daughter, Daughter to the cousin
 
 #### Scenario: Relative by marriage
 - **WHEN** the diagram compares a person with their first cousin's husband's mother
-- **THEN** the cousin arch is captioned "First cousin", a dashed Husband arrow crosses to him, and a Mother arrow climbs to her
+- **THEN** the cousin arch is captioned "First cousin", a Husband connector crosses to him, and a Mother connector climbs to her
 
 #### Scenario: Phone width
 - **WHEN** the diagram is shown in a container narrower than 560 pixels
@@ -115,15 +115,19 @@ When two people are related more than once, every line SHALL be offered, at most
 
 #### Scenario: Choosing a line
 - **WHEN** a modal has several lines
-- **THEN** a "Line 1 of N" switcher steps through them and All lines lists each with its route or shared ancestors
+- **THEN** a "Line 1 of N" switcher beside the two people steps through them, and All lines opens a menu listing each with its route or shared ancestors
 
 ### Requirement: Relationships view
 
-People SHALL offer a Relationships view under Review center that compares any two people in the project. It SHALL have a picker for each person, the first starting as the default person, and a swap. It SHALL show the relationship label and, with several lines, a numbered list beside the diagram. It SHALL explain when no second person is chosen, when both are the same person, and when they are not connected.
+People SHALL offer a Relationships view under Review center that compares any two people in the project. Chosen people SHALL show as tiles, centered with a swap and any line switcher; removing a person SHALL turn the tile into a person search. The first starts as the default person. The relationship label and the diagram SHALL fill the rest of the page. It SHALL explain when a person is missing, both are the same, or they are not connected.
 
 #### Scenario: Pick two people
 - **WHEN** the user picks a second person in Relationships
 - **THEN** the view shows the second person's relationship to the first and the diagram of the closest line
+
+#### Scenario: Change a person
+- **WHEN** the user removes the second person's tile
+- **THEN** a focused person search takes its place, and picking someone shows the new pair
 
 #### Scenario: Not connected
 - **WHEN** the two people have no family connection

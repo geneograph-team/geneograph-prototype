@@ -2,24 +2,27 @@
 
 /* ---------- Diagram ---------- */
 
+/* The Family Tree's dotted canvas, connectors and cards. */
 .relationship-diagram {
     container: relationship-diagram / inline-size;
     min-width: 0;
     border: 1px solid var(--border-default);
     border-radius: var(--radius-md);
-    background: var(--surface-panel);
+    background-color: var(--tree-canvas-surface);
+    background-image: radial-gradient(var(--tree-canvas-dot) 1px, transparent 1px);
+    background-size: 24px 24px;
 }
 
 .relationship-diagram-scroll {
     overflow: auto;
-    padding: var(--space-8) var(--space-6) var(--space-6);
+    padding: var(--space-8);
 }
 
 .relationship-diagram-canvas {
     position: relative;
     width: var(--relationship-width);
     height: var(--relationship-height);
-    margin-inline: auto;
+    margin: auto;
 }
 
 .relationship-diagram-lines {
@@ -28,49 +31,50 @@
     overflow: visible;
 }
 
-.relationship-diagram-lines path {
+.relationship-diagram-connector {
     fill: none;
+    stroke: var(--tree-connection);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
-.relationship-diagram-bracket {
-    stroke: var(--border-strong);
-    stroke-width: 1.5;
-}
-
-.relationship-diagram-arrow {
-    stroke: var(--brand-green-300);
-    stroke-width: 2.2;
-}
-
-.relationship-diagram-arrow.is-link {
-    stroke-dasharray: 6 5;
-}
-
-.relationship-diagram-lines marker path {
-    fill: var(--brand-green-300);
+.relationship-diagram-connector.is-step {
+    stroke-dasharray: 7 6;
 }
 
 .relationship-diagram-labels > span {
     position: absolute;
-    transform: translate(-50%, -50%);
     white-space: nowrap;
     font-size: 12px;
-    line-height: 1.3;
+    line-height: 18px;
 }
 
+/* Step names sit beside their connector, never on it. */
 .relationship-diagram-step-label {
-    padding: 0 6px;
-    background: var(--surface-panel);
+    padding: 0 8px;
+    border: 1px solid var(--border-default);
+    border-radius: 999px;
+    background: var(--tree-canvas-surface);
     color: var(--text-secondary);
     font-weight: 600;
 }
 
-.relationship-diagram-note {
-    color: var(--text-tertiary);
+.relationship-diagram-step-label.is-beside {
+    transform: translateY(-50%);
+}
+
+.relationship-diagram-step-label.is-above {
+    transform: translate(-50%, -100%);
+}
+
+.relationship-diagram-step-label.is-below {
+    transform: translateX(-50%);
 }
 
 .relationship-diagram-labels > .relationship-diagram-caption {
-    max-width: 104px;
+    max-width: 96px;
+    transform: translate(-50%, -50%);
     white-space: normal;
     text-align: center;
     color: var(--text-tertiary);
@@ -90,7 +94,7 @@
     top: var(--relationship-y);
 }
 
-/* The arch draws each step as an arrow label; the list keeps it for screen readers. */
+/* The diagram names each step beside its connector; the list keeps it for screen readers. */
 .relationship-path-step {
     position: absolute;
     width: 1px;
@@ -101,11 +105,11 @@
 }
 
 .relationship-card {
-    width: 176px;
-    height: 68px;
+    width: 240px;
+    height: 60px;
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-3);
     padding: 0 var(--space-3);
     border: 1px solid var(--border-default);
     border-radius: var(--radius-sm);
@@ -115,22 +119,18 @@
 }
 
 .relationship-card:hover {
-    background: var(--surface-card-hover);
+    background: var(--tree-card-hover);
 }
 
-.relationship-card.is-start {
-    border: 2px solid var(--brand-green-300);
-}
-
+.relationship-card.is-start,
 .relationship-card.is-target {
-    border: 2px solid var(--brand-green-300);
-    background: var(--brand-green-800);
+    border-color: var(--brand-green-700);
+    background: var(--tree-selected-card);
 }
 
-.relationship-card.is-common {
-    border-style: dashed;
-    background: var(--surface-field);
-    box-shadow: none;
+.relationship-card.is-start strong,
+.relationship-card.is-target strong {
+    color: var(--text-on-selected);
 }
 
 .relationship-card-avatar.person-avatar {
@@ -139,25 +139,25 @@
 }
 
 .relationship-identity-avatar.person-avatar {
-    --person-avatar-width: 40px;
-    --person-avatar-font-size: 13px;
+    --person-avatar-width: 36px;
+    --person-avatar-font-size: 12px;
 }
 
 .relationship-card-copy,
-.relationship-identity-copy {
+.relationship-identity-copy,
+.relationship-person-tile-copy {
     min-width: 0;
     display: grid;
     gap: 2px;
 }
 
-.relationship-card-copy strong {
-    display: -webkit-box;
+.relationship-card-copy strong,
+.relationship-person-tile-copy strong {
     overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
     font-size: 13px;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .relationship-card-copy small,
@@ -194,17 +194,12 @@
         clip-path: none;
         display: flex;
         align-items: center;
-        gap: var(--space-2);
-        margin-left: 22px;
-        padding: 6px 0 6px var(--space-3);
-        border-left: 2px solid var(--brand-green-300);
+        margin-left: 29px;
+        padding: 8px 0 8px var(--space-4);
+        border-left: 2.4px solid var(--tree-connection);
         color: var(--text-secondary);
         font-size: 12px;
         font-weight: 600;
-    }
-
-    .relationship-path-item.is-link .relationship-path-step {
-        border-left-style: dashed;
     }
 
     .relationship-card {
@@ -278,11 +273,10 @@
 }
 
 .relationship-line-bar {
+    position: relative;
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    margin-bottom: var(--space-3);
+    gap: var(--space-2);
 }
 
 .relationship-line-switcher {
@@ -332,16 +326,8 @@
     cursor: default;
 }
 
-.relationship-line-current {
-    flex: 1 1 240px;
-    min-width: 0;
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: 13px;
-}
-
-.relationship-line-current strong {
-    color: var(--text-primary);
+.relationship-lines-toggle {
+    white-space: nowrap;
 }
 
 .relationship-lines-toggle svg {
@@ -354,12 +340,20 @@
     transform: rotate(-90deg);
 }
 
+/* All lines opens as a menu over the diagram, so nothing below moves. */
 .relationship-lines-panel {
-    margin-bottom: var(--space-3);
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 20;
+    width: min(380px, calc(100vw - 32px));
+    max-height: min(420px, 60vh);
+    overflow: auto;
     padding: var(--space-2);
     border: 1px solid var(--border-default);
     border-radius: var(--radius-md);
     background: var(--surface-card);
+    box-shadow: var(--shadow-soft);
 }
 
 .relationship-lines-panel[hidden] {
@@ -429,9 +423,12 @@
 
 /* ---------- Modal ---------- */
 
+/* Sized to the diagram, up to the screen. */
 .relationship-diagram-modal {
-    width: min(1080px, 100%);
-    max-height: min(90vh, 920px);
+    width: fit-content;
+    min-width: min(640px, 100%);
+    max-width: min(1200px, 100%);
+    max-height: min(90vh, 960px);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -440,6 +437,7 @@
 .relationship-modal-header {
     flex: none;
     align-items: flex-start;
+    gap: var(--space-3);
     padding: var(--space-4) var(--space-6);
 }
 
@@ -464,10 +462,6 @@
     gap: var(--space-3) var(--space-4);
 }
 
-.relationship-open-view {
-    margin-left: auto;
-}
-
 .relationship-open-view svg {
     width: 18px;
     height: 18px;
@@ -475,18 +469,27 @@
 
 .relationship-modal-body {
     min-height: 0;
-    overflow: auto;
-    padding: var(--space-4) var(--space-6) var(--space-6);
-    background: var(--surface-panel);
+    display: flex;
+    overflow: hidden;
+    padding: 0;
 }
 
 .relationship-modal-body .relationship-diagram {
+    flex: 1;
+    min-height: 0;
+    display: flex;
     border: 0;
-    background: transparent;
+    border-radius: 0;
+    border-top: 1px solid var(--border-default);
 }
 
 .relationship-modal-body .relationship-diagram-scroll {
-    padding-inline: 0;
+    flex: 1;
+    display: flex;
+}
+
+.relationship-modal-body .relationship-empty {
+    padding: var(--space-6);
 }
 
 /* ---------- People › Relationships ---------- */
@@ -502,83 +505,127 @@
     background: var(--surface-app);
 }
 
-.relationship-view-pickers,
+.relationship-view-bar,
 .relationship-view-result {
     padding-inline: var(--space-6);
 }
 
-.relationship-view-pickers {
+/* The two people and the line switcher, centered as one block. */
+.relationship-view-bar {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
+    justify-content: center;
     flex-wrap: wrap;
+    gap: var(--space-3) var(--space-4);
+}
+
+.relationship-view-pair {
+    display: flex;
+    align-items: center;
     gap: var(--space-3);
-}
-
-.relationship-view-picker {
-    flex: 1 1 300px;
-    max-width: 480px;
     min-width: 0;
 }
 
-.relationship-view-pickers .relationship-swap {
-    margin-bottom: 6px;
-}
-
-.relationship-view-result {
-    display: grid;
-    gap: var(--space-4);
+.relationship-view-slot {
+    width: 300px;
     min-width: 0;
 }
 
-.relationship-view-summary {
-    display: grid;
-    gap: 2px;
-}
-
-.relationship-view-label {
-    margin: 0;
-    font-size: 20px;
-}
-
-.relationship-view-summary p {
-    margin: 0;
-    color: var(--text-secondary);
-}
-
-.relationship-view-summary p:empty {
-    display: none;
-}
-
-.relationship-view-body {
-    display: grid;
-    grid-template-columns: minmax(220px, 290px) minmax(0, 1fr);
-    gap: var(--space-4);
-    align-items: start;
-}
-
-.relationship-view-body.is-single {
-    grid-template-columns: minmax(0, 1fr);
-}
-
-.relationship-view-lines {
-    padding: var(--space-2);
+.relationship-person-tile {
+    height: 58px;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 0 var(--space-2) 0 var(--space-3);
     border: 1px solid var(--border-default);
     border-radius: var(--radius-md);
     background: var(--surface-card);
 }
 
-.relationship-view-lines h3 {
-    margin: var(--space-1) var(--space-2) var(--space-2);
+.relationship-person-tile-copy {
+    flex: 1;
+}
+
+.relationship-person-tile-copy small {
     color: var(--text-tertiary);
-    font-size: 12px;
+    font-size: 11px;
+    font-weight: 600;
     letter-spacing: .04em;
     text-transform: uppercase;
 }
 
+.relationship-person-tile-copy strong {
+    font-size: 14px;
+}
+
+.relationship-person-clear {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--text-tertiary);
+}
+
+.relationship-person-clear:hover {
+    background: var(--surface-hover);
+    color: var(--text-primary);
+}
+
+.relationship-person-clear svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* The search slot drops its field label: the tile beside it already names both people. */
+.relationship-view-slot.is-search .shared-filter-field > label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.relationship-view-slot.is-search .shared-filter-combobox-input {
+    min-height: 58px;
+    border-radius: var(--radius-md);
+}
+
+/* The diagram fills the rest of the page, centered in it. */
+.relationship-view-result {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.relationship-view-label {
+    margin: 0;
+    font-size: 20px;
+    text-align: center;
+}
+
+.relationship-view-result .relationship-diagram {
+    flex: 1;
+    min-height: 280px;
+    display: flex;
+}
+
+.relationship-view-result .relationship-diagram-scroll {
+    flex: 1;
+    display: flex;
+}
+
 .relationship-view-empty {
+    flex: 1;
     display: grid;
     gap: var(--space-1);
-    place-items: center;
+    place-content: center;
     padding: var(--space-8) var(--space-6);
     border: 1px dashed var(--border-default);
     border-radius: var(--radius-md);
@@ -592,32 +639,27 @@
 }
 
 @media (max-width: 760px) {
-    .relationship-view-body {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .relationship-view-pickers {
-        align-items: stretch;
+    .relationship-view-pair {
+        width: 100%;
         flex-direction: column;
+        align-items: stretch;
     }
 
-    .relationship-view-picker {
-        max-width: none;
-        flex-basis: auto;
+    .relationship-view-slot {
+        width: auto;
     }
 
-    .relationship-view-pickers .relationship-swap {
+    .relationship-view-pair .relationship-swap {
         align-self: center;
-        margin: 0;
         transform: rotate(90deg);
     }
 
-    .relationship-modal-header,
-    .relationship-modal-body {
+    .relationship-modal-header {
+        flex-wrap: wrap;
         padding-inline: var(--space-4);
     }
 
-    .relationship-open-view {
-        margin-left: 0;
+    .relationship-diagram-modal {
+        min-width: 0;
     }
 }
