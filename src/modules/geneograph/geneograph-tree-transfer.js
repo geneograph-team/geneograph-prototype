@@ -383,11 +383,23 @@ function geneoTransferResolveCanonicalConnections(diagram, projectId, combinedBy
             ...occurrences.map(item => ({ ...fam, id: item.id, childIds: item.childTreeIds, occurrenceOf: fam.id }))];
     });
     const occurrenceBoardFamilies = new Map();
+    // A parent drawn without the other parent gets one board family per tree
+    // family, so children of different partners are never drawn as full
+    // siblings. An existing one-parent family is reused only when all its
+    // children belong to this tree family.
+    const singleParentBoardFamilies = new Map();
+    const singleParentFamilyFor = (fam, parentId) => singleParentBoardFamilies.get(fam.id)
+        || existingFamilies.find(item => item.partnerIds.length === 1 && item.partnerIds[0] === parentId
+            && item.children.length && item.children.every(child => (fam.childIds || [])
+                .some(treeId => entryIn(fam, treeId)?.person.id === child.personId)))
+        || null;
     const boardFamilyFor = (fam, partnerIds) =>
-        fam.occurrenceOf ? occurrenceBoardFamilies.get(fam.id) || null : findBoardFamily(partnerIds, true);
+        fam.occurrenceOf ? occurrenceBoardFamilies.get(fam.id) || null
+            : partnerIds.length === 1 ? singleParentFamilyFor(fam, partnerIds[0]) : findBoardFamily(partnerIds, true);
     const planFamily = (fam, family) =>
     {
         if (fam.occurrenceOf) occurrenceBoardFamilies.set(fam.id, family);
+        if (family.partnerIds.length === 1) singleParentBoardFamilies.set(fam.id, family);
         plannedFamilies.push(family);
     };
     for (const fam of familyViews)

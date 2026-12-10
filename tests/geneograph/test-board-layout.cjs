@@ -647,6 +647,30 @@ async function testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity()
         }
     }
 
+    // Children of one parent by two absent partners stay in two families.
+    {
+        const board = { families: [], connections: [] };
+        const ids = ['half-father', 'half-a', 'half-b'];
+        const map = new Map(ids.map((id, i) => [id, { person: { id }, node: { id: 'node-' + id, x: i * 300, y: i ? 300 : 0 } }]));
+        const halves = [
+            { id: 'half-one', projectId: 'p1', partnerAId: 'half-father', partnerBId: 'absent-mother-one', childIds: ['half-a'] },
+            { id: 'half-two', projectId: 'p1', partnerAId: 'half-father', partnerBId: 'absent-mother-two', childIds: ['half-b'] }
+        ];
+        families.push(...halves);
+        try
+        {
+            const plan = ctx.geneoTransferResolveCanonicalConnections(board, 'p1', map, new Set(ids));
+            assert.equal(JSON.stringify(plan.plannedFamilies.map(family => family.children.map(child => child.personId))),
+                '[["half-a"],["half-b"]]', 'Half-siblings keep one board family per recorded family');
+            board.families.push(...plan.plannedFamilies);
+            board.connections.push(...plan.plannedConnections);
+            const repeated = ctx.geneoTransferResolveCanonicalConnections(board, 'p1', map, new Set(ids));
+            assert.equal(repeated.plannedFamilies.length + repeated.plannedConnections.length + repeated.familyUpdates.length, 0,
+                'Repeat add reuses each one-parent family');
+        }
+        finally { families.splice(-halves.length); }
+    }
+
     // Bus admission must account for child branches, not only the horizontal
     // rail. An authored rail is preserved and its computed path matches it.
     {
