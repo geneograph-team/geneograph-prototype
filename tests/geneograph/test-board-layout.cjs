@@ -971,6 +971,8 @@ async function testItemAddToCanvas()
         { id: 'af2', projectId: 'p1', kind: 'pdf', name: 'letter.pdf', previewUrl: '' },
         { id: 'af3', projectId: 'p1', kind: 'img', name: 'missing.png', previewUrl: '' }
     ];
+    const notes = [{ id: 'n1', projectId: 'p1', title: 'Census' }, { id: 'n2', projectId: 'p2', title: 'Elsewhere' },
+        { id: 'n3', projectId: 'p1', title: 'Archived', archived: true }];
     let history = 0, seq = 0, activity = 0, toasts = [], selection = [];
     const ctx = vm.createContext({
         Math, Number, String, Boolean, Array, Object, Map, Set, Promise, Error, console, JSON, AbortController,
@@ -980,7 +982,10 @@ async function testItemAddToCanvas()
         createRuntimeId: prefix => `${prefix}-${++seq}`,
         getPhoto: (id, { projectId = '' } = {}) => media.find(p => p.id === id && (!projectId || p.projectId === projectId)) || null,
         getGeneographBoard: id => ctx.sampleData.boards.find(b => b.id === id) || null,
-        geneoNodeDefaults: type => (type === 'place' ? { width: 220, height: 56, appearance: { opacity: 100 } } : { appearance: { opacity: 100 } }),
+        geneoNodeDefaults: type => (type === 'place' ? { width: 220, height: 56, appearance: { opacity: 100 } }
+            : type === 'sticky' ? { width: 220, height: 200, appearance: { opacity: 100 } } : { appearance: { opacity: 100 } }),
+        getNote: (id, { projectId = '' } = {}) => notes.find(note => note.id === id && note.projectId === projectId) || null,
+        noteDisplayTitle: note => note.title,
         structuredClone,
         getPlace: id => places.find(place => place.id === id) || null,
         placePrimaryName: place => place.name,
@@ -1075,7 +1080,29 @@ async function testItemAddToCanvas()
     assert.equal(ctx.geneoPhotoTransferItems(['af1']).ids.length, 0, 'Archive images are not project photos');
     assert.deepEqual([...toasts.pop()], ['transfer.archiveImage.added', 1]);
 
-    console.log('Photo, place and Archive image Add to canvas, repeat adds, placement and rollback passed.');
+    // Notes become linked stickies through the same transfer (#756).
+    const notePickerSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-note-picker.js'), 'utf8');
+    vm.runInContext(notePickerSrc.slice(notePickerSrc.indexOf('function geneoNoteStickyNode('),
+        notePickerSrc.indexOf('function geneoDetachStickyNote(')), ctx);
+    assert.deepEqual([...ctx.geneoNoteTransferItems(['n1', 'n2', 'n3', 'n4', 'n1']).ids], ['n1', 'n3'],
+        'Other-project and deleted notes are rejected; archived notes can be added');
+    const noteDraft = ids => vm.runInContext(`geneoBoardChooserDraft = (() => { const items = geneoNoteTransferItems(${JSON.stringify(ids)}); return { projectId: items.projectId, items, ids: items.ids }; })();`, ctx);
+    const stickies = () => board.diagram.nodes.filter(node => node.type === 'sticky');
+    const historyBeforeNotes = history;
+    noteDraft(['n1', 'n3']);
+    assert.equal(await ctx.geneoAddItemsToBoard('b1'), true);
+    assert.equal(history, historyBeforeNotes + 1, 'One undo step for the notes');
+    assert.deepEqual(stickies().map(node => ({ ...node.noteRef })), [{ scope: 'project', id: 'n1' }, { scope: 'project', id: 'n3' }]);
+    assert.ok(stickies().every(node => node.text === '' && node.textFormat === '' && node.textDelta === null
+        && node.width === 220 && node.height === 200), 'Linked stickies store no text and use the sticky size');
+    assertNoOverlaps(board.diagram.nodes, 'Note batch');
+    assert.deepEqual([...toasts.pop()], ['transfer.note.added', 2]);
+    noteDraft(['n1']);
+    assert.equal(await ctx.geneoAddItemsToBoard('b1'), true);
+    assert.equal(stickies().length, 2, 'A note already on the board is not added twice');
+    assert.deepEqual(selection, [stickies()[0].id], 'The present sticky is selected');
+
+    console.log('Photo, place, Archive image and note Add to canvas, repeat adds, placement and rollback passed.');
 }
 
 // Reconnections longer than a first-cousin marriage repeat the most distant

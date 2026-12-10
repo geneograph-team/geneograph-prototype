@@ -53,14 +53,46 @@
       "added_few": "{{count}} зображення додано на полотно.",
       "added_many": "{{count}} зображень додано на полотно.",
       "added_other": "{{count}} зображення додано на полотно."
+    },
+    "note": {
+      "descriptionOne": "Додати «{{name}}» на полотно Генеографа.",
+      "descriptionMany_one": "Додати вибрані нотатки ({{count}}) на полотно Генеографа.",
+      "descriptionMany_few": "Додати вибрані нотатки ({{count}}) на полотно Генеографа.",
+      "descriptionMany_many": "Додати вибрані нотатки ({{count}}) на полотно Генеографа.",
+      "descriptionMany_other": "Додати вибрані нотатки ({{count}}) на полотно Генеографа.",
+      "toAdd_one": "Додати: {{count}}",
+      "toAdd_few": "Додати: {{count}}",
+      "toAdd_many": "Додати: {{count}}",
+      "toAdd_other": "Додати: {{count}}",
+      "allOnThisBoard": "Усі вибрані нотатки вже на цьому полотні",
+      "unavailable": "Вибрані нотатки більше недоступні.",
+      "placementFailed": "Не вдалося розмістити вибрані нотатки на полотні. Спробуйте ще раз.",
+      "added_one": "{{count}} нотатку додано на полотно.",
+      "added_few": "{{count}} нотатки додано на полотно.",
+      "added_many": "{{count}} нотаток додано на полотно.",
+      "added_other": "{{count}} нотатки додано на полотно."
     }
   },
   "inspector": {
     "openInAlbums": "Відкрити в розділі «Альбоми»",
     "openInArchive": "Відкрити в розділі «Архів»",
-    "archiveImageMissing": "Зображення з архіву не знайдено. Замініть його, щоб відновити цей шар."
+    "archiveImageMissing": "Зображення з архіву не знайдено. Замініть його, щоб відновити цей шар.",
+    "linkedNote": "Пов’язана нотатка",
+    "openInNotes": "Відкрити в розділі «Нотатки»",
+    "makeNoteBoardOnly": "Залишити лише на полотні",
+    "keepThisNoteOnTheBoard": "Вміст залишиться на полотні, але зв’язок із нотаткою зникне."
   },
   "image": {
     "archiveImage": "Зображення з архіву"
+  },
+  "note": {
+    "checklistProgress": "Виконано: {{done}} з {{count}}",
+    "nowBoardOnly": "Стікер тепер існує лише на полотні."
+  },
+  "objectMenu": {
+    "actions": {
+      "openInNotes": "Відкрити в розділі «Нотатки»",
+      "makeBoardOnly": "Залишити лише на полотні"
+    }
   }
 }

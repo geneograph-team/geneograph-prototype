@@ -85,6 +85,7 @@ const ctx = vm.createContext({
     geneoSelectedConnectionIdSet: () => new Set(),
     getComputedStyle: () => ({ getPropertyValue: () => 'green' }),
     geneoNodeEffectiveVisible: () => true,
+    geneoNodeTextSource: node => ({ text: String(node?.text || ''), textFormat: node?.textFormat || '', textDelta: node?.textDelta || null }),
     renderGeneographObject: node => node.id,
     bindGeneographCanvasObjects() {}, bindGeneographConnectorGroups() {},
     syncGeneographAutoPersonCardHeights() {}, syncGeneographAutoPlaceSizes() {},

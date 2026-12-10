@@ -40,6 +40,8 @@ const getNote = (id, opts = {}) => sampleData.notes.find(note => note.id === id 
 const refreshNoteBrowserRow = () => {};
 const selectedNote = () => null;
 const notesRichTextRuntime = { instance: null };
+const keptBoardCopies = [];
+const geneoKeepNoteStickiesOnBoards = (ids, projectId) => keptBoardCopies.push({ ids, projectId });
 
 reconcileNotesBulkSelection(filteredNotes());
 toggleNotesBulkSelection('a', true);
@@ -105,6 +107,7 @@ notes[0].relatedNoteIds = ['b'];
 notes[1].relatedNoteIds = [];
 notes[2].relatedNoteIds = ['b'];
 assert.equal(deleteNotesRecords(['b', 'foreign'], 'p'), 1);
+assert.deepEqual(keptBoardCopies, [{ ids: ['b'], projectId: 'p' }], 'Linked stickies are kept before the notes go');
 assert.equal(invalidations, invalidationsBeforeRelated + 3);
 assert.ok(sampleData.notes.some(note => note.id === 'foreign'));
 assert.equal(sampleData.sourceLinks.length, 1);

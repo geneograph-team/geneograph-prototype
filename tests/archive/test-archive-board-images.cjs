@@ -40,7 +40,8 @@ function createContext()
         getPerson: () => null,
         getPhoto: () => null,
         captureGeneographViewport: () => null,
-        geneoSavedViewport: () => null
+        geneoSavedViewport: () => null,
+        geneoLinkedNote: () => null
     });
     context.archiveFileById = (id, projectId) =>
         context.sampleData.archiveFiles.find(file => file.id === id && file.projectId === projectId) || null;

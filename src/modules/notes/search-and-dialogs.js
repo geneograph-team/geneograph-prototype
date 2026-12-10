@@ -356,7 +356,8 @@ function deleteNotesRecords(noteIds, projectId = currentProjectId())
             (link.targetType === 'note' && ids.has(link.targetId)) ||
             (link.toType === 'note' && ids.has(link.toId)));
     });
-    // The existing board cleanup has no note-backed node type in this prototype.
+    // Linked stickies keep the note's last content as board-only stickies (#756).
+    geneoKeepNoteStickiesOnBoards([...ids], projectId);
     for (const id of ids) notesBulkSelection.ids.delete(id);
     if (ids.has(state.selectedNoteId))
     {
@@ -366,6 +367,13 @@ function deleteNotesRecords(noteIds, projectId = currentProjectId())
     }
     markPrototypeSessionEdited(projectId, touchedArchive ? ['notes', 'sources', 'boards', 'archive'] : ['notes', 'sources', 'boards'], { placeReferences: true });
     return ids.size;
+}
+
+// The delete confirmations say how many boards keep a sticky copy (#756).
+function notesDeleteBoardCopiesMarkup(noteIds, projectId, tag = 'span')
+{
+    const count = geneoBoardsWithNoteStickies(noteIds, projectId).length;
+    return count ? `<${tag}>${escapeHtml(notesText('delete.boardCopies', { count }))}</${tag}>` : '';
 }
 
 function deleteNotePermanently(noteId, projectId = currentProjectId())
@@ -434,6 +442,7 @@ function openDeleteNoteModal(
               <span>
                 ${escapeHtml(notesText('delete.links'))}
               </span>
+              ${notesDeleteBoardCopiesMarkup([note.id], note.projectId)}
             </div>
           </div>
 
@@ -523,6 +532,12 @@ function openNotesMenu(
 
         <button
           type="button"
+          data-action="canvas">
+          ${escapeHtml(notesText('actions.addToCanvas'))}
+        </button>
+
+        <button
+          type="button"
           data-action="archive">
           ${escapeHtml(notesText(note.archived ? 'actions.unarchive' : 'actions.archive'))}
         </button>
@@ -584,6 +599,14 @@ function openNotesMenu(
                 openDeleteNoteModal(
                     note.id
                 );
+                return;
+            }
+
+            if (action === 'canvas')
+            {
+                closeMenu();
+                anchor?.focus({ preventScroll: true });
+                openGeneographBoardChooser(geneoNoteTransferItems([note.id]));
                 return;
             }
 

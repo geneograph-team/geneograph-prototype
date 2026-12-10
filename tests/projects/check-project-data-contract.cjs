@@ -570,6 +570,26 @@ for (const field of ['photoId', 'title'])
     assert.ok(legacyImageErrors.some(error => error.includes('retired image field ' + field)), field);
 delete metadataNode.photoId;
 delete metadataNode.title;
+// A sticky can link to a note in the same project and then stores no text (#756).
+const metadataSticky = metadataBoard.diagram.nodes.find(node => node.type === 'sticky');
+const savedStickyText = { text: metadataSticky.text, textFormat: metadataSticky.textFormat, textDelta: metadataSticky.textDelta };
+const projectNote = restoredMetadata.records.notes[0];
+const noteRefErrors = node => context.validateProjectDraft(project, restoredMetadata.records).filter(error => error.includes(node.id));
+Object.assign(metadataSticky, { noteRef: { scope: 'project', id: projectNote.id }, text: '', textFormat: '', textDelta: null });
+assert.equal(noteRefErrors(metadataSticky).length, 0);
+metadataSticky.text = 'Board copy';
+assert.ok(noteRefErrors(metadataSticky).some(error => error.includes('cannot store text while linked')));
+metadataSticky.text = '';
+metadataSticky.noteRef = { scope: 'project', id: 'missing-note' };
+assert.ok(noteRefErrors(metadataSticky).some(error => error.includes('.noteRef references missing ID')));
+metadataSticky.noteRef = { scope: 'board', id: projectNote.id };
+assert.ok(noteRefErrors(metadataSticky).some(error => error.includes('.noteRef requires a project note ID')));
+delete metadataSticky.noteRef;
+Object.assign(metadataSticky, savedStickyText);
+metadataNode.noteRef = { scope: 'project', id: projectNote.id };
+assert.ok(noteRefErrors(metadataNode).some(error => error.includes('.noteRef is unexpected')), 'Only stickies link to notes');
+delete metadataNode.noteRef;
+assert.equal(noteRefErrors(metadataSticky).length, 0);
 const imageReference = metadataOnly.boards[0].diagram.nodes.find(node => node.imageRef?.scope === "board").imageRef;
 metadataOnly.boards[0].diagram.assets = metadataOnly.boards[0].diagram.assets.filter(asset => asset.id !== imageReference.id);
 assert.ok(context.prepareProjectDraft(project, metadataOnly).errors.some(error => error.includes(".imageRef references missing ID")));
@@ -966,6 +986,11 @@ assert.throws(() => context.importGeneographBoardPayload(legacyImageFile, projec
 const legacyPaintFile = structuredClone(currentBoardFile);
 legacyPaintFile.board.diagram.nodes[0].appearance.strokeType = 'solid';
 assert.throws(() => context.importGeneographBoardPayload(legacyPaintFile, project.id), /supported Geneograph board file/);
+// A board file never links a sticky to a project note (#756).
+const linkedNoteFile = structuredClone(currentBoardFile);
+Object.assign(linkedNoteFile.board.diagram.nodes.find(node => node.type === 'sticky'),
+    { noteRef: { scope: 'project', id: restoredMetadata.records.notes[0].id }, text: '', textFormat: '', textDelta: null });
+assert.throws(() => context.importGeneographBoardPayload(linkedNoteFile, project.id), /invalid geometry or references/);
 // Board-file identifiers reach editor markup; markup-like ids are rejected before anything is stored.
 for (const collection of ['assets', 'people', 'families', 'nodes', 'connections'])
 {

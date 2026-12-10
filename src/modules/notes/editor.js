@@ -1150,7 +1150,7 @@ function notesBulkCountText(count)
 // Bulk actions replace the search/filter/sort row while notes are selected (#661). Every action
 // is its own button: labelled in a wide browser, icon-only (with an accessible name) when narrow.
 const NOTES_BULK_ACTIONS = [['favorite', 'star', 'favoriteAdd'], ['collection', 'folder'], ['archive', 'archive', 'archiveAdd'],
-    ['duplicate', 'copy'], ['delete', 'trash'], ['clear', 'close']];
+    ['duplicate', 'copy'], ['canvas', 'whiteboard'], ['delete', 'trash'], ['clear', 'close']];
 
 function renderNotesBulkBar()
 {
@@ -1280,6 +1280,7 @@ function openNotesBulkAction(kind, anchor)
     if (kind === 'favorite' || kind === 'archive')
         return applyNotesBulkAction(action, notesBulkToggleOperation(kind, notes).operation, '#notesBulk-' + kind);
     if (kind === 'delete') return openNotesBulkDeleteConfirm(action);
+    if (kind === 'canvas') return openGeneographBoardChooser(geneoNoteTransferItems(notes.map(note => note.id)));
     if (kind === 'duplicate') return applyNotesBulkAction(action, 'duplicate', '#notesBulk-duplicate');
 }
 
@@ -1334,7 +1335,8 @@ function openNotesBulkDeleteConfirm(action)
         escapeHtml(notesText('bulk.deleteTitle')) + '</h2><p>' +
         escapeHtml(notesText('bulk.deleteCount', { count })) + '</p></div>' +
         '<button class="close-button" type="button" data-close aria-label="' + escapeHtml(i18nT('common:actions.close')) + '">' + icon.close + '</button></div>' +
-        '<div class="modal-body"><p>' + escapeHtml(notesText('bulk.deleteBody')) + '</p></div>' +
+        '<div class="modal-body"><p>' + escapeHtml(notesText('bulk.deleteBody')) + '</p>' +
+        notesDeleteBoardCopiesMarkup(notes.map(note => note.id), action.projectId, 'p') + '</div>' +
         '<div class="modal-footer"><button type="button" class="button secondary" data-close data-modal-initial-focus>' +
         escapeHtml(i18nT('common:actions.cancel')) + '</button><button type="button" class="button danger" data-notes-bulk-delete-confirm>' +
         escapeHtml(notesText('actions.deletePermanently')) + '</button></div></div>');

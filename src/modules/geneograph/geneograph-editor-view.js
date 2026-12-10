@@ -1119,7 +1119,11 @@ function geneographRichTextDisplayHtml(
         `;
     }
 
-    return renderRichTextDeltaHtml(
+    const glyph = node.noteRef
+        ? `<span class="geneo-note-link-glyph" aria-hidden="true">${icon.note}</span>`
+        : '';
+
+    return glyph + renderRichTextDeltaHtml(
         geneoNodeDisplayDelta(
             node
         ),
@@ -1132,6 +1136,8 @@ function renderGeneographRichTextInspectorContent(
     node
 )
 {
+    if (node.noteRef) return renderGeneographLinkedNoteInspectorContent(node);
+
     const editing =
         state.geneoInlineEditNodeId
           === node.id;
@@ -2050,6 +2056,13 @@ function beginGeneographInlineEditWithDiagnosticsBody(
         ].includes(node.type)
     )
     {
+        return;
+    }
+
+    // A linked note is edited in Notes only.
+    if (node.noteRef)
+    {
+        openGeneographStickyNote(node.id);
         return;
     }
 

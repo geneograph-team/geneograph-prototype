@@ -3585,23 +3585,25 @@ var GeneoPixiRenderer = (function (global)
             const signature = [node.width, node.height, paint?.fontSize, paint?.textColor,
                 themeKey, typeof state === 'undefined' ? '' : state.language].join('|');
             let view = st.richTextViews.get(key);
-            const deltaKey = view && view.delta === node.textDelta
+            // A sticky linked to a note draws the note's content (#756).
+            const source = geneoNodeTextSource(node, scene.board);
+            const deltaKey = view && view.delta === source.textDelta
                 ? (view.deltaKey || '')
-                : (node.textDelta ? JSON.stringify(node.textDelta) : '');
-            if (view && (view.signature !== signature || view.text !== node.text
-                || view.format !== node.textFormat || (view.deltaKey || '') !== deltaKey))
+                : (source.textDelta ? JSON.stringify(source.textDelta) : '');
+            if (view && (view.signature !== signature || view.text !== source.text
+                || view.format !== source.textFormat || (view.deltaKey || '') !== deltaKey))
             {
                 releaseRichTextView(st, key);
                 view = null;
             }
-            if (view && view.delta !== node.textDelta) view.delta = node.textDelta;
+            if (view && view.delta !== source.textDelta) view.delta = source.textDelta;
             if (view?.texture || view?.failed) nativeOnly.delete(key);
             if (!admit || view?.pending || view?.failed || (st.shared.richTextJobs || 0) >= 2) continue;
             const copy = view?.svg ? null : scene.cards.get(key)?.querySelector('.geneo-rich-text-copy');
             const markFailed = () =>
             {
                 view ??= {
-                    signature, text: node.text, format: node.textFormat, delta: node.textDelta, deltaKey,
+                    signature, text: source.text, format: source.textFormat, delta: source.textDelta, deltaKey,
                     bytes: 0, lastUsed: st.richTextTick
                 };
                 view.failed = true;
@@ -3632,7 +3634,7 @@ var GeneoPixiRenderer = (function (global)
                 continue;
             }
             view ??= {
-                signature, text: node.text, format: node.textFormat, delta: node.textDelta, deltaKey,
+                signature, text: source.text, format: source.textFormat, delta: source.textDelta, deltaKey,
                 x: copy.offsetLeft, y: copy.offsetTop, width, height, bytes: 0, lastUsed: st.richTextTick
             };
             view.lastUsed = st.richTextTick;

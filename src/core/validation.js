@@ -1525,7 +1525,7 @@ function validateProjectBoardAppearanceDefaults(boardValidation)
     const nodeFields = new Map([
         ['person', ['personId', 'personCard']],
         ['image', ['imageRef', 'imageCrop', 'photoId', 'title']],
-        ['sticky', ['text', 'textFormat', 'textDelta']],
+        ['sticky', ['text', 'textFormat', 'textDelta', 'noteRef']],
         ['text', ['text', 'textFormat', 'textDelta']],
         ['panel', ['title', 'description']],
         ['shape', ['shapeKind']],
@@ -1656,6 +1656,20 @@ function validateProjectBoardNodes(boardValidation)
             if (archiveFile && archiveFile.kind !== 'img') errors.push(nodePath + '.imageRef must reference an Archive image.');
         }
         if (node.placeRef?.scope === 'project') check(node, 'placeRef', indexes.get('places'), node.placeRef.id);
+        // A sticky linked to a project note stores no text of its own (#756).
+        if (node.type === 'sticky' && Object.hasOwn(node, 'noteRef'))
+        {
+            if (!isProjectDataRecord(node.noteRef) || node.noteRef.scope !== 'project'
+                || typeof node.noteRef.id !== 'string' || !node.noteRef.id.trim())
+                errors.push(nodePath + '.noteRef requires a project note ID.');
+            else
+            {
+                rejectUnknownFields(nodePath + '.noteRef', node.noteRef, ['scope', 'id']);
+                check(node, 'noteRef', indexes.get('notes'), node.noteRef.id);
+            }
+            if ((node.text ?? '') !== '' || (node.textFormat ?? '') !== '' || (node.textDelta ?? null) !== null)
+                errors.push(nodePath + ' cannot store text while linked to a note.');
+        }
     }
 }
 

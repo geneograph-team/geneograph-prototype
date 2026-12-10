@@ -197,7 +197,9 @@
       "paste": "Paste",
       "unlock": "Unlock",
       "lock": "Lock",
-      "delete": "Delete"
+      "delete": "Delete",
+      "openInNotes": "Open in Notes",
+      "makeBoardOnly": "Make board-only"
     }
   },
   "create": {
@@ -431,7 +433,11 @@
       "panel": "Delete panel"
     },
     "countItemsSelected_one": "{{count}} item selected",
-    "countItemsSelected_other": "{{count}} items selected"
+    "countItemsSelected_other": "{{count}} items selected",
+    "linkedNote": "Linked note",
+    "openInNotes": "Open in Notes",
+    "makeNoteBoardOnly": "Make board-only",
+    "keepThisNoteOnTheBoard": "Keep this content on the board without a link to the note."
   },
   "pickers": {
     "projectPlace": "Project place",
@@ -917,6 +923,18 @@
       "placementFailed": "Could not place selected images on the board. Try again.",
       "added_one": "{{count}} image added to board.",
       "added_other": "{{count}} images added to board."
+    },
+    "note": {
+      "descriptionOne": "Add {{name}} to a Geneograph board.",
+      "descriptionMany_one": "Add {{count}} selected note to a Geneograph board.",
+      "descriptionMany_other": "Add {{count}} selected notes to a Geneograph board.",
+      "toAdd_one": "{{count}} note to add",
+      "toAdd_other": "{{count}} notes to add",
+      "allOnThisBoard": "All selected notes are on this board",
+      "unavailable": "The selected notes are no longer available.",
+      "placementFailed": "Could not place selected notes on the board. Try again.",
+      "added_one": "{{count}} note added to board.",
+      "added_other": "{{count}} notes added to board."
     }
   },
   "review": {
@@ -1211,5 +1229,9 @@
       "changed": "The board changed during export. Export it again.",
       "generic": "The board image could not be created. Try again or choose SVG."
     }
+  },
+  "note": {
+    "checklistProgress": "{{done}} of {{count}} done",
+    "nowBoardOnly": "Sticky is now board-only."
   }
 }

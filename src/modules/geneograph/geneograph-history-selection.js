@@ -364,7 +364,11 @@ function geneoDefaultNodeTitle(node)
     if (node.type === 'drawing') return geneoText('node.drawing');
     // Sticky content is independent from its layer identity. Users can provide
     // a custom layer name through the Layer section.
-    if (node.type === 'sticky') return geneoText('node.sticky');
+    if (node.type === 'sticky')
+    {
+        const note = geneoLinkedNote(node);
+        return note ? noteDisplayTitle(note) : geneoText('node.sticky');
+    }
     return geneoNodeDisplayText(node).split(/\r?\n/)[0] || geneoText('node.text');
 }
 

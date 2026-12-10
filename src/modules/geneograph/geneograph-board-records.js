@@ -958,6 +958,18 @@ function normalizeGeneographBoardRecord(board)
                     normalizedNode.imageCrop = geneoNormalizeImageCrop(node.imageCrop);
                 }
 
+                // A linked sticky stores no text; its note supplies the content (#756).
+                const noteId = node.type === 'sticky' && node.noteRef?.scope === 'project'
+                    ? String(node.noteRef.id || '').trim() : '';
+                if (noteId && getNote(noteId, { projectId: board.projectId, includeArchived: true }))
+                {
+                    normalizedNode.noteRef = { scope: 'project', id: noteId };
+                    normalizedNode.text = '';
+                    normalizedNode.textFormat = '';
+                    normalizedNode.textDelta = null;
+                }
+                else delete normalizedNode.noteRef;
+
                 diagram.nodes.push(normalizedNode);
             });
         diagram.nodes.forEach(node =>

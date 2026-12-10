@@ -185,6 +185,12 @@ async function buildGeneographBoardFile(board = selectedGeneographBoard())
         archiveImageAssets.set(fileId, asset.id);
         return asset.id;
     };
+    // A .ggboard file carries a linked note as a board-only sticky (#756).
+    for (const node of diagram.nodes)
+    {
+        const note = geneoLinkedNote(node, board);
+        if (note) geneoDetachStickyNote(node, note);
+    }
     for (const node of diagram.nodes)
     {
         if (node.type !== 'image') continue;
@@ -347,6 +353,8 @@ function validateGeneographBoardFile(payload)
             throw geneoBoardFileError('objectInvalid');
         if (node.parentPanelId && !diagram.nodes.some(parent => parent.id === node.parentPanelId && parent.type === 'panel'))
             throw geneoBoardFileError('objectInvalid');
+        // Board files embed note content; an import never links to a project note.
+        if (Object.hasOwn(node, 'noteRef')) throw geneoBoardFileError('objectInvalid');
         if (node.type === 'image' && (node.imageRef?.scope !== 'board' || !assets.has(node.imageRef.id)))
             throw geneoBoardFileError('imageRefInvalid');
         if (node.type === 'place' && !(node.placeRef?.scope === 'board'

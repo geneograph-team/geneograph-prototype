@@ -1029,6 +1029,24 @@
     overflow: hidden;
 }
 
+/* Marks a sticky that shows a linked project note (#756). */
+.geneo-note-link-glyph {
+    float: right;
+
+    width: 1.1em;
+    height: 1.1em;
+    margin: 0 0 .25em .4em;
+
+    opacity: .72;
+}
+
+.geneo-note-link-glyph svg {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+}
+
 .geneo-rich-text-copy> :first-child,
 .geneo-rich-text-inspector-preview> :first-child {
     margin-top: 0;

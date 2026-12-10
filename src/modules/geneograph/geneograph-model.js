@@ -20,14 +20,59 @@ function geneoBoardSampleText(collection, item, fieldPath, value, board = select
         { projectId: board.projectId, currentValue: text });
 }
 
+// A sticky linked to a project note (#756) shows the note and stores no text of
+// its own. Null when the node is not linked or the note no longer exists.
+function geneoLinkedNote(node, board = selectedGeneographBoard())
+{
+    if (node?.type !== 'sticky' || node.noteRef?.scope !== 'project' || !board) return null;
+    return getNote(node.noteRef.id, { projectId: board.projectId, includeArchived: true });
+}
+
+const geneoLinkedNoteContentCache = new WeakMap();
+
+// The note as sticky content: its title as a bold first line, the body, then
+// the checklist progress. Plain and rich bodies both become a quill-delta-v1
+// delta, so the sticky draws through the existing board rich-text path.
+function geneoLinkedNoteContent(note)
+{
+    const done = note.checklist.filter(item => item.done).length;
+    const key = [typeof state === 'undefined' ? '' : state.language, note.updatedAt, note.title, note.body,
+        note.bodyDelta, note.checklist.length, done];
+    const cached = geneoLinkedNoteContentCache.get(note);
+    if (cached?.key.every((value, index) => value === key[index])) return cached.content;
+    const bodyDelta = note.bodyDelta ? localizedNoteBodyDelta(note.bodyDelta, note.projectId, note) : null;
+    const bodyText = bodyDelta ? plainTextFromRichTextDelta(bodyDelta) : localizedNoteBodyText(note.body, note.projectId, note);
+    const ops = [{ insert: noteDisplayTitle(note), attributes: { bold: true } }, { insert: '\n' }];
+    if (bodyDelta) ops.push(...bodyDelta.ops);
+    else if (bodyText) ops.push({ insert: bodyText + '\n' });
+    if (note.checklist.length)
+        ops.push({ insert: geneoText('note.checklistProgress', { done, count: note.checklist.length }) + '\n' });
+    const delta = normalizeRichTextDelta({ ops });
+    const content = { text: plainTextFromRichTextDelta(delta), textFormat: 'quill-delta-v1', textDelta: delta };
+    geneoLinkedNoteContentCache.set(note, { key, content });
+    return content;
+}
+
+// The stored or linked text of a text or sticky node, before sample localization.
+function geneoNodeTextSource(node, board = selectedGeneographBoard())
+{
+    const note = geneoLinkedNote(node, board);
+    if (note) return geneoLinkedNoteContent(note);
+    return { text: String(node?.text || ''), textFormat: node?.textFormat || '', textDelta: node?.textDelta || null };
+}
+
 // Text and sticky node content as displayed on the board.
 function geneoNodeDisplayText(node, board = selectedGeneographBoard())
 {
+    const note = geneoLinkedNote(node, board);
+    if (note) return geneoLinkedNoteContent(note).text;
     return geneoBoardSampleText('nodes', node, 'text', node?.text, board);
 }
 
 function geneoNodeDisplayDelta(node, board = selectedGeneographBoard())
 {
+    const note = geneoLinkedNote(node, board);
+    if (note) return geneoLinkedNoteContent(note).textDelta;
     const delta = node?.textFormat === 'quill-delta-v1' ? node.textDelta : null;
     if (!delta || !Array.isArray(delta.ops)) return delta || null;
     const text = geneoNodeDisplayText(node, board);

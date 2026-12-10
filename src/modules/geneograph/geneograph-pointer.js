@@ -331,6 +331,7 @@ function openGeneographObjectContextMenu(nodeId, clientX, clientY, surface = 'ca
         { label: '', actions: [['delete', targets.length > 1 ? 'deleteConnections' : 'deleteConnection', icon.trash]] }
     ] : [
         ...(nodes.length === 1 && node.type === 'image' && resolveGeneographImageSource(node).available ? [{ label: '', actions: [['crop', 'cropImage', icon.image]] }] : []),
+        ...(nodes.length === 1 && geneoLinkedNote(node) ? [{ label: '', actions: [['open-note', 'openInNotes', icon.openlink], ['note-board-only', 'makeBoardOnly', icon.unlink]] }] : []),
         { label: 'layerOrder', actions: [['forward', 'forward', icon.arrow], ['front', 'front', icon.doublechevronSidebar], ['backward', 'backward', icon.arrow], ['back', 'back', icon.doublechevronSidebar]] },
         { label: 'edit', actions: [['duplicate', 'duplicate', icon.copy], ['copy', 'copy', icon.copy], ['cut', 'cut', icon.cut], ...(geneoObjectClipboard?.boardId === selectedGeneographBoard()?.id ? [['paste', 'paste', icon.paste]] : [])] },
         { label: 'visibility', actions: [[visible ? 'hide' : 'show', visible ? 'hide' : 'show', visible ? icon.eyeOff : icon.eye], [locked ? 'unlock' : 'lock', locked ? 'unlock' : 'lock', locked ? icon.unlock : icon.lock]] },
@@ -372,6 +373,8 @@ function openGeneographObjectContextMenu(nodeId, clientX, clientY, surface = 'ca
         }
         else if (['forward', 'front', 'backward', 'back'].includes(action)) geneoApplyLayerOrder(action);
         else if (action === 'crop') geneoBeginImageCrop(node);
+        else if (action === 'open-note') return openGeneographStickyNote(node.id);
+        else if (action === 'note-board-only') makeGeneographStickyBoardOnly(node.id);
         else if (action === 'hide' || action === 'show') geneoSetSelectedObjectsProperty('visible', action === 'show');
         else if (action === 'lock' || action === 'unlock') geneoSetSelectedObjectsProperty('locked', action === 'lock');
         else if (action === 'duplicate') duplicateGeneographSelection();

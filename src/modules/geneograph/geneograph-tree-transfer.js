@@ -1,4 +1,4 @@
-/* Add to canvas: one board chooser and one transfer for People, Albums photos and other project items (#595). */
+/* Add to canvas: one board chooser and one transfer for People, Albums photos and other project items (#595, #756). */
 
 let geneoBoardChooserDraft = null;
 const geneoTransferRuntime = { token: 0, abort: null };
@@ -156,6 +156,16 @@ function geneoArchiveImageTransferItems(fileIds)
         matches: (node, id) => node.type === 'image' && node.imageRef?.scope === 'archive' && node.imageRef.id === id,
         name: file => file.name,
         createNode: file => geneoImageTransferNode('archive', file)
+    });
+}
+
+function geneoNoteTransferItems(noteIds)
+{
+    return geneoReferenceTransferItems('note', noteIds, {
+        find: (id, projectId) => getNote(id, { projectId, includeArchived: true }),
+        matches: (node, id) => node.type === 'sticky' && node.noteRef?.scope === 'project' && node.noteRef.id === id,
+        name: noteDisplayTitle,
+        createNode: geneoNoteStickyNode
     });
 }
 

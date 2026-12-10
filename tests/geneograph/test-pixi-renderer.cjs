@@ -317,6 +317,7 @@ const geneoDisplayOwnerStubs = {
     geneoText: key => key,
     geneoBoardSampleText: (_collection, _item, _field, value) => String(value ?? ''),
     geneoNodeDisplayText: node => String(node?.text || ''),
+    geneoNodeTextSource: node => ({ text: String(node?.text || ''), textFormat: node?.textFormat || '', textDelta: node?.textDelta || null }),
     geneoPersonDisplayNames: person => ({ first: '', middle: '', last: '', maiden: '', ...(person?.names || {}) })
 };
 

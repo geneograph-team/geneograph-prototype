@@ -66,6 +66,7 @@ Notes bulk selection is transient in `modules/notes/editor.js`, reconciled again
     - `geneograph-connection-geometry.js`: connection routes and hit tests.
   - After `geneograph-editor-view.js`:
     - `geneograph-place-picker.js`
+    - `geneograph-note-picker.js`: stickies linked to project notes.
     - `geneograph-canvas-handlers.js`
     - `geneograph-relative-picker.js`
     - `geneograph-person-matches.js`
