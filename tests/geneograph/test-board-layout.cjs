@@ -1048,8 +1048,28 @@ function testFamilyOccurrenceSplit()
     console.log('Family occurrence split passed.');
 }
 
+// Rows are generations from both ends.
+async function testGenerationRowsSiblingCopiesAndCoupleOrder()
+{
+    const card = id => ({ id, type: 'person', personId: 'bp-' + id, width: 220, height: 100 });
+    const unit = (id, partners, children) => ({ id, partnerNodeIds: partners, childNodeIds: children, siblingNodeIds: [] });
+    const copy = source => ({ ...source, id: source.id + '-copy' });
+
+    // Ancestors only: the father's line is four generations deep, the
+    // mother's parents are known but not theirs.
+    const pedigree = ['a1', 'a2', 'b1', 'b2', 'c1', 'c2', 'f', 'm1', 'm2', 'm', 'x'].map(card);
+    const pedigreeUnits = [unit('A', ['a1', 'a2'], ['b1']), unit('B', ['b1', 'b2'], ['c1']),
+        unit('C', ['c1', 'c2'], ['f']), unit('M', ['m1', 'm2'], ['m']), unit('X', ['f', 'm'], ['x'])];
+    const rows = sharedCtx.geneoAssignComponentGenerations(pedigree, pedigreeUnits);
+    assert.equal(rows.get('m1'), rows.get('m') - 1, 'Parents of a short line sit just above their child');
+    assert.equal(rows.get('c1'), rows.get('f') - 1, 'Parents of the long line sit just above their child');
+
+    console.log('Generation rows passed.');
+}
+
 Promise.resolve()
     .then(testFamilyOccurrenceSplit)
+    .then(testGenerationRowsSiblingCopiesAndCoupleOrder)
     .then(testElkFamilyLayouts)
     .then(testGlobalBoundsAndGridAndEligibility)
     .then(testAddToCanvasAndOrganizeAndSyncEndToEnd)

@@ -584,6 +584,17 @@ function geneoAssignComponentGenerations(sortedNodes, sortedUnits)
         }
     }
 
+    // Longest paths from the roots lift a short line of ancestors far above
+    // the child it belongs to; move each parent down to just above its
+    // nearest child so rows read as generations from both ends.
+    for (const id of [...topo].reverse())
+    {
+        const below = [...childrenOf.get(id)].filter(childId => topoIndex.get(childId) > topoIndex.get(id));
+        if (!below.length) continue;
+        const target = Math.min(...below.map(childId => gen.get(childId))) - 1;
+        if (target > gen.get(id)) gen.set(id, target);
+    }
+
     const validRange = id =>
     {
         let minG = -Infinity;
