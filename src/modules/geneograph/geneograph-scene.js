@@ -2477,7 +2477,7 @@ function geneoPresentSceneVisibilityBody(scene, snapshot = null)
 
     const hasFormattedRichText = node => Boolean(
         node && (node.type === 'text' || node.type === 'sticky')
-        && node.textFormat === 'quill-delta' && Array.isArray(node.textDelta?.ops)
+        && node.textFormat === 'quill-delta-v1' && Array.isArray(node.textDelta?.ops)
         && node.textDelta.ops.some(op => (typeof op?.insert !== 'string')
             || (op?.attributes && Object.keys(op.attributes).length > 0))
     );

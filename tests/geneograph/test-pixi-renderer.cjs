@@ -698,7 +698,7 @@ setImmediate(async () =>
     scene2.hideLabels = false;
 
     const note = { id: 'note', type: 'sticky', x: 0, y: 0, width: 220, height: 90,
-        text: 'Styled note', textFormat: 'quill-delta', textDelta: { ops: [{ insert: 'Styled note', attributes: { bold: true } }] } };
+        text: 'Styled note', textFormat: 'quill-delta-v1', textDelta: { ops: [{ insert: 'Styled note', attributes: { bold: true } }] } };
     const noteEntry = { key: note.id, node: note };
     const nativeNote = new Set([note.id]);
     const noteDetails = new Map([[note.id, 'full']]);
@@ -741,7 +741,7 @@ setImmediate(async () =>
 
     // Rich-text raster failure releases passive HTML ownership and falls back to Pixi plain text instead of permanent HTML.
     const badNote = { id: 'bad-note', type: 'sticky', x: 10, y: 120, width: 200, height: 90,
-        text: 'Fallback body', textFormat: 'quill-delta', textDelta: { ops: [{ insert: 'Fallback body', attributes: { bold: true } }] } };
+        text: 'Fallback body', textFormat: 'quill-delta-v1', textDelta: { ops: [{ insert: 'Fallback body', attributes: { bold: true } }] } };
     scene2.cards.set(badNote.id, { querySelector: () => ({ offsetLeft: 8, offsetTop: 7, offsetWidth: 184, offsetHeight: 76 }) });
     const prevHtmlToImage = ctx.htmlToImage;
     ctx.htmlToImage = { toSvg: () => Promise.reject(new Error('svg failed')) };
@@ -2345,7 +2345,7 @@ async function runUndoRedoRetentionRegressionTests()
         nodes: [
             { id: 'img-keep', type: 'image', title: 'Keep', x: 20 + xShift, y: 20, width: 240, height: 180, visible: true, radius: 0, imageRef: { scope: 'board', id: 'img-a' } },
             { id: 'person-keep', type: 'person', personId: 'p-1', x: 300, y: 20, width: 220, height: 120, visible: true, radius: 8 },
-            { id: 'rich-keep', type: 'sticky', x: 560, y: 20, width: 180, height: 90, visible: true, text: 'Rich', textFormat: 'quill-delta', textDelta: { ops: [{ insert: 'Rich', attributes: { bold: true } }] } },
+            { id: 'rich-keep', type: 'sticky', x: 560, y: 20, width: 180, height: 90, visible: true, text: 'Rich', textFormat: 'quill-delta-v1', textDelta: { ops: [{ insert: 'Rich', attributes: { bold: true } }] } },
             ...(includeDeleted ? [{ id: 'img-drop', type: 'image', title: 'Drop', x: 800, y: 20, width: 160, height: 120, visible: true, radius: 0, imageRef: { scope: 'board', id: 'img-del' } }] : [])
         ]
     });

@@ -56,9 +56,9 @@ const stage = {
 };
 const diagram = { people: [], nodes: [
     { id: 'first', type: 'text', x: -20, y: 0, width: 20, height: 20,
-        textFormat: 'quill-delta', textDelta: { ops: [{ insert: 'Formatted', attributes: { bold: true } }] } },
+        textFormat: 'quill-delta-v1', textDelta: { ops: [{ insert: 'Formatted', attributes: { bold: true } }] } },
     { id: 'last', type: 'text', x: 530, y: 0, width: 20, height: 20,
-        textFormat: 'quill-delta', textDelta: { ops: [{ insert: 'Offscreen', attributes: { bold: true } }] } }
+        textFormat: 'quill-delta-v1', textDelta: { ops: [{ insert: 'Offscreen', attributes: { bold: true } }] } }
 ] };
 const frames = new Map();
 let frameId = 0;
@@ -194,7 +194,7 @@ diagram.nodes = [
     { id: 'plain-text', type: 'text', x: 10, y: 20, width: 20, height: 20, text: 'Plain' },
     ...Array.from({ length: 40 }, (_, i) => ({
         id: `native-${i}`, type: 'text', x: 20, y: 20, width: 20, height: 20,
-        textFormat: 'quill-delta', textDelta: { ops: [{ insert: 'Rich', attributes: { bold: true } }] }
+        textFormat: 'quill-delta-v1', textDelta: { ops: [{ insert: 'Rich', attributes: { bold: true } }] }
     }))
 ];
 run('geneoMountSceneVisibility(stage, diagram)');
@@ -262,7 +262,7 @@ run('state.selectedGeneoNodeId = null; state.geneoInlineEditNodeId = null; geneo
 cards.length = 0;
 diagram.nodes = Array.from({ length: 40 }, (_, i) => ({
     id: `native-${i}`, type: 'text', x: 10, y: 20, width: 20, height: 20,
-    textFormat: 'quill-delta', textDelta: { ops: [{ insert: 'Rich', attributes: { bold: true } }] }
+    textFormat: 'quill-delta-v1', textDelta: { ops: [{ insert: 'Rich', attributes: { bold: true } }] }
 }));
 run('geneoMountSceneVisibility(stage, diagram)');
 assert.equal(cards.length, 32, 'native-only visible cards hydrate within the per-frame patch limit');
