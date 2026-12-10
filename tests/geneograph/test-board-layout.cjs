@@ -1048,7 +1048,8 @@ function testFamilyOccurrenceSplit()
     console.log('Family occurrence split passed.');
 }
 
-// Rows are generations from both ends.
+// Rows are generations from both ends, and a partner pulled away from
+// their siblings gets a card among them.
 async function testGenerationRowsSiblingCopiesAndCoupleOrder()
 {
     const card = id => ({ id, type: 'person', personId: 'bp-' + id, width: 220, height: 100 });
@@ -1064,7 +1065,19 @@ async function testGenerationRowsSiblingCopiesAndCoupleOrder()
     assert.equal(rows.get('m1'), rows.get('m') - 1, 'Parents of a short line sit just above their child');
     assert.equal(rows.get('c1'), rows.get('f') - 1, 'Parents of the long line sit just above their child');
 
-    console.log('Generation rows passed.');
+    // p's siblings stay under their parents; p marries w, whose line is
+    // three generations deeper.
+    const nodes = ['g1', 'g2', 'p', 's1', 's2', 'w0', 'w1', 'w2', 'w3', 'w', 'k'].map(card);
+    const units = [unit('P', ['g1', 'g2'], ['p', 's1', 's2']), unit('W0', ['w0'], ['w1']), unit('W1', ['w1'], ['w2']),
+        unit('W2', ['w2'], ['w3']), unit('W3', ['w3'], ['w']), unit('PW', ['p', 'w'], ['k'])];
+    const split = sharedCtx.geneoSplitFamilyOccurrences(nodes, units, copy);
+    assert.equal(JSON.stringify(split.duplicates.map(item => [item.sourceId, item.unitId])), '[["p","P"]]',
+        'The partner pulled away from the siblings gets one copy among them');
+    const generations = sharedCtx.geneoAssignComponentGenerations(split.nodes, split.units);
+    assert.equal(generations.get('p-copy'), generations.get('s1'), 'The copy shares the siblings row');
+    assert.equal(generations.get('p'), generations.get('w'), 'The original stays beside the partner');
+
+    console.log('Generation rows and sibling copies passed.');
 }
 
 Promise.resolve()

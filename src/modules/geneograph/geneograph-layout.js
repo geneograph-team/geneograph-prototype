@@ -505,6 +505,21 @@ function geneoSplitFamilyOccurrences(nodes, units, createDuplicate, { maxCycle =
             duplicate(unit, 'partnerNodeIds', moved);
             changed = true;
         }
+        // A child whose partner's line pulls them more than one row below
+        // their parents gets a card among the siblings; the original stays
+        // beside the partner.
+        const partnersOf = new Set(working.flatMap(unit => unit.partnerNodeIds));
+        for (const unit of working)
+        {
+            if (!unit.partnerNodeIds.length) continue;
+            const parentRow = Math.max(...unit.partnerNodeIds.map(id => generations.get(id)));
+            for (const childId of [...unit.childNodeIds])
+            {
+                if (!partnersOf.has(childId) || generations.get(childId) - parentRow <= 1) continue;
+                duplicate(unit, 'childNodeIds', childId);
+                changed = true;
+            }
+        }
         if (!changed) break;
     }
     return { nodes: [...nodeById.values()], units: working, duplicates };
