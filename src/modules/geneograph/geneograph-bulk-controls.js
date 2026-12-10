@@ -106,6 +106,38 @@ async function geneoApplyOrganizeSelection(nodes)
             if (connection.target?.nodeId === sourceId) connection.target = { ...connection.target, nodeId: node.id };
         }
     }
+    // A repeated family gets its own board family above the children moved
+    // to it, joined to the copies of its parents.
+    for (const unit of split.units.filter(item => item.familyCopyOf))
+    {
+        const copyOf = new Map(split.duplicates.filter(item => item.unitId === unit.id)
+            .map(item => [item.sourceId, item.node.id]));
+        const moved = new Set(unit.childNodeIds);
+        const movedPeople = new Set(unit.childNodeIds.map(id => getGeneographNode(id)?.personId));
+        const family = liveDiagram.families.find(item => item.id === unit.familyCopyOf);
+        let familyId = unit.familyCopyOf;
+        if (family)
+        {
+            const occurrence = { ...structuredClone(family), id: createRuntimeId('geneo-family'),
+                children: family.children.filter(child => movedPeople.has(child.personId)) };
+            family.children = family.children.filter(child => !movedPeople.has(child.personId));
+            liveDiagram.families.push(occurrence);
+            familyId = occurrence.id;
+            const parents = unit.partnerNodeIds.map(id => getGeneographNode(id)).filter(Boolean).sort((a, b) => a.x - b.x);
+            if (parents.length === 2)
+                liveDiagram.connections.push(geneoCreateConnection('family-partner',
+                    { nodeId: parents[0].id, port: 'right' }, { nodeId: parents[1].id, port: 'left' }, occurrence.id));
+        }
+        for (const connection of liveDiagram.connections)
+        {
+            if (connection.kind !== 'family-child' || (connection.familyId || connection.id) !== unit.familyCopyOf
+                || !moved.has(connection.target?.nodeId)) continue;
+            connection.familyId = familyId;
+            connection.source = connection.source?.familyId
+                ? { ...connection.source, familyId }
+                : { ...connection.source, nodeId: copyOf.get(connection.source?.nodeId) || connection.source?.nodeId };
+        }
+    }
     liveDiagram.connections.forEach(connection =>
     {
         const endpoints = [

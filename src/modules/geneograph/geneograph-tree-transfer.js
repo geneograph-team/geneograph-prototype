@@ -294,8 +294,10 @@ function geneoTransferUnambiguousBoardPeople(diagram)
 
 // `occurrenceByFamily` names, per canonical family, the duplicate card that
 // stands for a member in that family instead of the person's first card.
+// `familyOccurrences` repeat a family's parents above some of its children:
+// each gets its own board family and lines, joined to the parents' copies.
 function geneoTransferResolveCanonicalConnections(diagram, projectId, combinedByTreeId, newTreeIds,
-    occurrenceByFamily = new Map())
+    occurrenceByFamily = new Map(), familyOccurrences = [])
 {
     const entryIn = (family, treeId) =>
     {
@@ -369,7 +371,26 @@ function geneoTransferResolveCanonicalConnections(diagram, projectId, combinedBy
         siblingMatches.set(matches[0][0], group);
         claimedSiblingGroups.add(group.id);
     }
-    for (const fam of canonicalFamilies)
+    const occurrencesOf = new Map();
+    for (const occurrence of familyOccurrences)
+        (occurrencesOf.get(occurrence.familyId) || occurrencesOf.set(occurrence.familyId, []).get(occurrence.familyId)).push(occurrence);
+    const familyViews = canonicalFamilies.flatMap(fam =>
+    {
+        const occurrences = occurrencesOf.get(fam.id) || [];
+        if (!occurrences.length) return [fam];
+        const moved = new Set(occurrences.flatMap(item => item.childTreeIds));
+        return [{ ...fam, childIds: (fam.childIds || []).filter(id => !moved.has(id)) },
+            ...occurrences.map(item => ({ ...fam, id: item.id, childIds: item.childTreeIds, occurrenceOf: fam.id }))];
+    });
+    const occurrenceBoardFamilies = new Map();
+    const boardFamilyFor = (fam, partnerIds) =>
+        fam.occurrenceOf ? occurrenceBoardFamilies.get(fam.id) || null : findBoardFamily(partnerIds, true);
+    const planFamily = (fam, family) =>
+    {
+        if (fam.occurrenceOf) occurrenceBoardFamilies.set(fam.id, family);
+        plannedFamilies.push(family);
+    };
+    for (const fam of familyViews)
     {
         const rawPartners = typeof familyPartnerIds === 'function'
             ? familyPartnerIds(fam)
@@ -385,7 +406,7 @@ function geneoTransferResolveCanonicalConnections(diagram, projectId, combinedBy
         if (mappedPartners.length === 2)
         {
             const pIds = mappedPartners.map(item => item.person.id);
-            let boardFamily = findBoardFamily(pIds, true);
+            let boardFamily = boardFamilyFor(fam, pIds);
             if (!boardFamily)
             {
                 boardFamily = {
@@ -398,7 +419,7 @@ function geneoTransferResolveCanonicalConnections(diagram, projectId, combinedBy
                 };
                 if (typeof geneoReviewCopyRelationship === 'function')
                     geneoReviewCopyRelationship(fam, boardFamily);
-                plannedFamilies.push(boardFamily);
+                planFamily(fam, boardFamily);
             }
             const hasPartnerConn = existingConnections.some(c => c.kind === 'family-partner' && c.familyId === boardFamily.id)
                 || plannedConnections.some(c => c.kind === 'family-partner' && c.familyId === boardFamily.id);
@@ -420,7 +441,7 @@ function geneoTransferResolveCanonicalConnections(diagram, projectId, combinedBy
         if (mappedPartners.length >= 1 && mappedChildren.length >= 1)
         {
             const parentIds = mappedPartners.map(item => item.person.id);
-            let parentFamily = findBoardFamily(parentIds, true);
+            let parentFamily = boardFamilyFor(fam, parentIds);
             if (!parentFamily)
             {
                 parentFamily = {
@@ -433,7 +454,7 @@ function geneoTransferResolveCanonicalConnections(diagram, projectId, combinedBy
                 };
                 if (parentIds.length === 2 && typeof geneoReviewCopyRelationship === 'function')
                     geneoReviewCopyRelationship(fam, parentFamily);
-                plannedFamilies.push(parentFamily);
+                planFamily(fam, parentFamily);
             }
             for (const childEntry of mappedChildren)
             {
@@ -626,6 +647,8 @@ async function geneoPreparePeopleTransfer({ board, diagram, ids, signal })
         newTreeIdByNodeId.set(node.id, treeId);
         (occurrenceByFamily.get(unitId) || occurrenceByFamily.set(unitId, new Map()).get(unitId)).set(treeId, node);
     }
+    const familyOccurrences = split.units.filter(unit => unit.familyCopyOf).map(unit => ({ id: unit.id,
+        familyId: unit.familyCopyOf, childTreeIds: unit.childNodeIds.map(id => newTreeIdByNodeId.get(id)) }));
     const layout = await geneoPlanBoardFamilyLayout({
         personNodes: newNodeDrafts,
         familyUnits: split.units,
@@ -652,7 +675,7 @@ async function geneoPreparePeopleTransfer({ board, diagram, ids, signal })
         finalize: () =>
         {
             const relPlan = geneoTransferResolveCanonicalConnections(diagram, board.projectId, combinedByTreeId, newTreeIds,
-                occurrenceByFamily);
+                occurrenceByFamily, familyOccurrences);
             return () =>
             {
                 newPersonDrafts.forEach(bp => diagram.people.push(bp));

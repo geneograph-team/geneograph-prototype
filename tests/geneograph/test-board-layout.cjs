@@ -1014,8 +1014,9 @@ async function testItemAddToCanvas()
     console.log('Photo, place and Archive image Add to canvas, repeat adds, placement and rollback passed.');
 }
 
-// Reconnections longer than a first-cousin marriage get a linked duplicate
-// card of the later partner; shorter ones and plain trees do not.
+// Reconnections longer than a first-cousin marriage repeat the most distant
+// family, where the two lines meet, above one of them, as the Family Tree
+// does; shorter ones and plain trees are drawn once and nothing comes apart.
 function testFamilyOccurrenceSplit()
 {
     const card = id => ({ id, type: 'person', personId: 'bp-' + id, width: 220, height: 100 });
@@ -1033,18 +1034,25 @@ function testFamilyOccurrenceSplit()
     const farUnits = [...cousinUnits.slice(0, 3), unit('C', ['c', 'se'], ['e']), unit('D', ['d', 'sf'], ['f']),
         unit('M', ['e', 'f'], [])];
     const split = sharedCtx.geneoSplitFamilyOccurrences(far, farUnits, copy);
-    assert.equal(split.duplicates.length, 1, 'A second-cousin marriage gets one duplicate card');
-    const [duplicate] = split.duplicates;
-    assert.equal(duplicate.unitId, 'M');
-    assert.equal(duplicate.node.personId, 'bp-' + duplicate.sourceId, 'The duplicate stands for the same person');
-    const marriage = split.units.find(item => item.id === 'M');
-    assert.ok(marriage.partnerNodeIds.includes(duplicate.node.id) && !marriage.partnerNodeIds.includes(duplicate.sourceId),
-        'The marriage uses the duplicate card');
-    assert.ok(split.units.find(item => item.id === 'C' || item.id === 'D').childNodeIds.includes(duplicate.sourceId)
-        || split.units.some(item => item.childNodeIds.includes(duplicate.sourceId)), 'The original keeps its parents');
+    assert.equal(JSON.stringify(split.duplicates.map(item => item.sourceId).sort()), '["g1","g2"]',
+        'Second cousins repeat their shared grandparents');
+    const occurrence = split.units.find(item => item.familyCopyOf === 'G');
+    assert.ok(occurrence, 'The repeated family names the family it repeats');
+    assert.equal(occurrence.partnerNodeIds.length, 2);
+    assert.ok(split.duplicates.every(item => item.node.personId === 'bp-' + item.sourceId
+        && item.unitId === occurrence.id), 'The copies stand for the same people in the repeated family');
+    assert.equal(occurrence.childNodeIds.length, 1, 'The repeated family is above one line');
+    assert.equal(split.units.find(item => item.id === 'G').childNodeIds.length, 1, 'The original keeps the other line');
+    assert.equal(split.units.find(item => item.id === 'M').partnerNodeIds.join(), 'e,f', 'The marriage keeps both cards');
+    const adjacency = sharedCtx.geneoLayoutBuildAdjacency(split.nodes.map(node => node.id), split.units);
+    const reached = new Set(['e']);
+    const queue = ['e'];
+    while (queue.length) for (const next of adjacency.get(queue.pop())) if (!reached.has(next)) { reached.add(next); queue.push(next); }
+    assert.equal(reached.size, split.nodes.length, 'Every card stays connected');
     const generations = sharedCtx.geneoAssignComponentGenerations(split.nodes, split.units);
-    assert.equal(generations.get(marriage.partnerNodeIds[0]), generations.get(marriage.partnerNodeIds[1]),
-        'Partners share a generation');
+    assert.equal(generations.get('e'), generations.get('f'), 'Partners share a generation');
+    assert.equal(generations.get('g1-copy'), generations.get(occurrence.childNodeIds[0]) - 1,
+        'The repeated parents sit just above their child');
     console.log('Family occurrence split passed.');
 }
 

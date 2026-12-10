@@ -418,7 +418,7 @@ function geneoExtractCanonicalFamilyUnits(treeIdByNodeId, projectId, families = 
 function geneoSplitFamilyOccurrences(nodes, units, createDuplicate, { maxCycle = 8 } = {})
 {
     const nodeById = new Map(nodes.map(node => [node.id, node]));
-    const roleLists = ['childNodeIds', 'siblingNodeIds', 'partnerNodeIds'];
+    const roleLists = ['partnerNodeIds', 'childNodeIds', 'siblingNodeIds'];
     const working = units.map(unit => ({ ...unit, partnerNodeIds: [...unit.partnerNodeIds],
         childNodeIds: [...unit.childNodeIds], siblingNodeIds: [...unit.siblingNodeIds] }))
         .sort((a, b) => String(a.id).localeCompare(String(b.id)));
@@ -431,9 +431,29 @@ function geneoSplitFamilyOccurrences(nodes, units, createDuplicate, { maxCycle =
         duplicates.push({ node, sourceId: nodeId, unitId: unit.id });
         return node;
     };
+    // A second occurrence of a family's parents above one of its children.
+    // Its unit id names the family it repeats; the copies have no parents.
+    let familyCopySeq = 0;
+    const copyFamily = (unit, childId) =>
+    {
+        const copy = { id: unit.id + '#occurrence-' + (++familyCopySeq), familyCopyOf: unit.id,
+            partnerNodeIds: [], childNodeIds: [childId], siblingNodeIds: [] };
+        for (const partnerId of unit.partnerNodeIds)
+        {
+            const node = createDuplicate(nodeById.get(partnerId));
+            nodeById.set(node.id, node);
+            copy.partnerNodeIds.push(node.id);
+            duplicates.push({ node, sourceId: partnerId, unitId: copy.id, familyCopyOf: unit.id });
+        }
+        unit.childNodeIds = unit.childNodeIds.filter(id => id !== childId);
+        working.push(copy);
+        return copy;
+    };
 
-    // Blood lines first, then siblings, then partners, so a partnership is
-    // what a reconnection cuts and each person's ancestry stays in one place.
+    // Families are joined from the youngest generation up, so the family
+    // that closes a reconnection is the most distant one, where two lines
+    // meet. As in the Family Tree, those ancestors get a second card above
+    // one of the lines and every card stays connected.
     const parent = new Map();
     const find = key =>
     {
@@ -463,11 +483,20 @@ function geneoSplitFamilyOccurrences(nodes, units, createDuplicate, { maxCycle =
         }
         return Infinity;
     };
-    for (const list of roleLists)
+    const rows = geneoAssignComponentGenerations(nodes, working);
+    const unitRow = unit =>
     {
-        for (const unit of working)
+        if (unit.partnerNodeIds.length) return Math.min(...unit.partnerNodeIds.map(id => rows.get(id)));
+        if (unit.childNodeIds.length) return Math.min(...unit.childNodeIds.map(id => rows.get(id))) - 1;
+        return Math.min(...unit.siblingNodeIds.map(id => rows.get(id)));
+    };
+    const byRow = [...working].filter(unit => [...unit.partnerNodeIds, ...unit.childNodeIds, ...unit.siblingNodeIds].length)
+        .sort((a, b) => unitRow(b) - unitRow(a) || String(a.id).localeCompare(String(b.id)));
+    for (const unit of byRow)
+    {
+        const unitKey = 'u:' + unit.id;
+        for (const list of roleLists)
         {
-            const unitKey = 'u:' + unit.id;
             for (const nodeId of [...unit[list]])
             {
                 const nodeKey = 'n:' + nodeId;
@@ -479,6 +508,19 @@ function geneoSplitFamilyOccurrences(nodes, units, createDuplicate, { maxCycle =
                 }
                 else if (distance(nodeKey, unitKey) + 1 > maxCycle)
                 {
+                    if (list === 'childNodeIds' && unit.partnerNodeIds.length)
+                    {
+                        const copy = copyFamily(unit, nodeId);
+                        const copyKey = 'u:' + copy.id;
+                        parent.set(copyKey, b);
+                        link(copyKey, nodeKey);
+                        for (const id of copy.partnerNodeIds)
+                        {
+                            parent.set('n:' + id, b);
+                            link('n:' + id, copyKey);
+                        }
+                        continue;
+                    }
                     const copyKey = 'n:' + duplicate(unit, list, nodeId).id;
                     parent.set(copyKey, b);
                     link(copyKey, unitKey);
