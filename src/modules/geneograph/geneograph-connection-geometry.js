@@ -326,15 +326,21 @@ function geneoSingleChildRailClaim(connection, diagram)
     const targetNodes = typeof geneoConnectionReferenceNodes === 'function'
         ? geneoConnectionReferenceNodes(connection.target) : [];
     let obstacles = null;
-    const lower = Math.max(start.y, ...sourceNodes.map(node => node.y + node.height)) + GENEO_GRID_SIZE;
+    const parentBottom = Math.max(start.y, ...sourceNodes.map(node => node.y + node.height));
+    const lower = parentBottom + GENEO_GRID_SIZE;
     const upper = end.y - GENEO_GRID_SIZE;
     if (lower > upper) return null;
+    // Midway between the parents' cards and the child, as a family bus is,
+    // not between the couple's partner line and the child.
+    const middle = (parentBottom + end.y) / 2;
+    const y = diagram?.canvas?.snapToGrid ? Math.max(Math.ceil(lower / GENEO_GRID_SIZE) * GENEO_GRID_SIZE,
+        Math.min(Math.floor(upper / GENEO_GRID_SIZE) * GENEO_GRID_SIZE, snapGeneographCoordinate(middle))) : Math.round(middle);
     return {
         owner: connection,
         key: connection.id,
         familyId: connection.familyId,
         sourceKey: geneoRailSourceKey(connection.source),
-        y: Math.round((start.y + end.y) / 2),
+        y,
         lower,
         upper,
         minX: Math.min(start.x, end.x),
