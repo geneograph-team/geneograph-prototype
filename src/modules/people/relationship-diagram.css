@@ -707,18 +707,28 @@
     text-align: right;
 }
 
-/* Too narrow for three columns: stack them, each starting at the left. */
+/* Too narrow for three columns: the title and the relationship share the first row,
+   and the two people sit centered below them. */
 @container relationship-view (max-width: 1080px) {
     .relationship-view-head {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "heading outcome"
+            "pair pair";
+    }
+
+    .relationship-view-heading {
+        grid-area: heading;
     }
 
     .relationship-view-outcome {
-        justify-content: flex-start;
+        grid-area: outcome;
+        max-width: 50cqi;
     }
 
-    .relationship-view-label {
-        text-align: left;
+    .relationship-view-pair {
+        grid-area: pair;
+        justify-self: center;
     }
 }
 
@@ -786,5 +796,29 @@
 
     .relationship-open-view {
         justify-self: start;
+    }
+}
+
+/* Phone width: title, relationship and people stack in one column. */
+@container relationship-view (max-width: 560px) {
+    .relationship-view-head {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "heading"
+            "outcome"
+            "pair";
+    }
+
+    .relationship-view-outcome {
+        max-width: none;
+        justify-content: flex-start;
+    }
+
+    .relationship-view-label {
+        text-align: left;
+    }
+
+    .relationship-view-pair {
+        justify-self: stretch;
     }
 }
