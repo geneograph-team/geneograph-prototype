@@ -647,8 +647,14 @@
     background: color-mix(in srgb, var(--tree-connection) 75%, var(--surface-card));
 }
 
-.tree-stage[data-compact-focus="true"] .tree-focus-control > * {
+.tree-stage[data-compact-focus="true"] .tree-focus-control span {
     display: none;
+}
+
+.tree-stage[data-compact-focus="true"] .tree-focus-control svg {
+    width: 24px;
+    height: 24px;
+    flex-basis: 24px;
 }
 
 .tree-stage[data-compact-parent="true"] .add-parent-card {

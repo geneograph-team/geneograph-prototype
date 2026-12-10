@@ -676,7 +676,7 @@ function renderTreeFocusControl(control)
     const localizedName = treePersonDisplayNames(person).displayName;
     const accessibleLabel = i18nT('tree:card.focusBranch', { name: localizedName });
     const visibleLabel = i18nT('tree:card.focus');
-    return `<button class="tree-focus-control" type="button" style="left:${control.x}px;top:${control.y}px" data-tree-card-focus="${escapeHtml(person.id)}" aria-label="${escapeHtml(accessibleLabel)}">${icon.focus}<span>${visibleLabel}</span></button>`;
+    return `<button class="tree-focus-control" type="button" style="left:${control.x}px;top:${control.y}px" data-tree-card-focus="${escapeHtml(person.id)}" aria-label="${escapeHtml(accessibleLabel)}" title="${escapeHtml(accessibleLabel)}">${icon.focus}<span>${visibleLabel}</span></button>`;
 }
 
 function renderTreeNameWords(name, surname = false)
