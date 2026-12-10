@@ -634,6 +634,7 @@ async function geneoPreparePeopleTransfer({ board, diagram, ids, signal })
         snapToGrid: diagram.canvas.snapToGrid,
         owner: 'geneo-add-to-board',
         signal,
+        genderOf: node => personById.get(node.personId)?.gender,
         anchors,
         anchorUnits: geneoExtractCanonicalFamilyUnits(treeIdByNodeId, board.projectId)
             .filter(unit => [...unit.partnerNodeIds, ...unit.childNodeIds, ...unit.siblingNodeIds]

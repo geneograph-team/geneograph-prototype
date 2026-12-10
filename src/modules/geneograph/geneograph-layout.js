@@ -653,7 +653,7 @@ function geneoAssignComponentGenerations(sortedNodes, sortedUnits)
     return gen;
 }
 
-function geneoBuildPartnershipGroups(sortedNodes, sortedUnits, generations)
+function geneoBuildPartnershipGroups(sortedNodes, sortedUnits, generations, genderOf = null)
 {
     const nodeById = new Map(sortedNodes.map(node => [node.id, node]));
     const partnerAdj = new Map(sortedNodes.map(node => [node.id, new Set()]));
@@ -709,6 +709,10 @@ function geneoBuildPartnershipGroups(sortedNodes, sortedUnits, generations)
         }
 
         let ordered = [...raw].sort(compareMembers);
+        // As in the Family Tree, a couple reads husband then wife.
+        if (ordered.length === 2 && genderOf
+            && genderOf(nodeById.get(ordered[0])) === 'female' && genderOf(nodeById.get(ordered[1])) === 'male')
+            ordered.reverse();
         if (raw.length > 2)
         {
             // Place degree-1 endpoint first so multi-partner hubs sit centrally (P1 - Hub - P2).
@@ -801,7 +805,8 @@ function geneoNormalizeAutomaticConnectionPorts(connection, diagram)
 async function geneoLayoutFamilyComponentWithElk(componentNodes, componentUnits, {
     owner = 'geneo-board-layout',
     signal = null,
-    elkRequest = null
+    elkRequest = null,
+    genderOf = null
 } = {})
 {
     if (!componentNodes?.length) return { positions: new Map(), width: 0, height: 0 };
@@ -821,7 +826,7 @@ async function geneoLayoutFamilyComponentWithElk(componentNodes, componentUnits,
     const sortedNodes = [...componentNodes].sort((a, b) => String(a.id).localeCompare(String(b.id)));
     const sortedUnits = [...(componentUnits || [])].sort((a, b) => String(a.id).localeCompare(String(b.id)));
     const generations = geneoAssignComponentGenerations(sortedNodes, sortedUnits);
-    const { groups, groupOf } = geneoBuildPartnershipGroups(sortedNodes, sortedUnits, generations);
+    const { groups, groupOf } = geneoBuildPartnershipGroups(sortedNodes, sortedUnits, generations, genderOf);
 
     const children = [];
     const edges = [];
@@ -1024,7 +1029,8 @@ async function geneoPlanBoardFamilyLayout({
     elkRequest = null,
     anchors = null,
     anchorUnits = [],
-    occupied = []
+    occupied = [],
+    genderOf = null
 } = {})
 {
     const cards = (personNodes || []).filter(Boolean);
@@ -1082,7 +1088,7 @@ async function geneoPlanBoardFamilyLayout({
     {
         if (signal?.aborted) throw new Error('Layout aborted.');
         const layout = await geneoLayoutFamilyComponentWithElk(component.nodes, component.units,
-            { owner: `${owner}:${component.key}`, signal, elkRequest });
+            { owner: `${owner}:${component.key}`, signal, elkRequest, genderOf });
         const links = geneoAnchorLinks(component.nodes, anchorUnits, anchors);
         if (links.length)
         {
@@ -1301,7 +1307,8 @@ async function geneoPlanSyncRelativeLayout({
     snapToGrid = false,
     owner = 'geneo-sync-relatives',
     signal = null,
-    elkRequest = null
+    elkRequest = null,
+    genderOf = null
 } = {})
 {
     if (!newNodes?.length) return { status: 'ok', positions: new Map() };
@@ -1370,7 +1377,7 @@ async function geneoPlanSyncRelativeLayout({
         try
         {
             compLayout = await geneoLayoutFamilyComponentWithElk(comp.memberNodes, comp.memberUnits,
-                { owner, signal, elkRequest });
+                { owner, signal, elkRequest, genderOf });
         }
         catch (error)
         {

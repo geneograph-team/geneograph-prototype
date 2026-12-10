@@ -36,7 +36,8 @@ async function geneoApplyOrganizeSelection(nodes)
             originX,
             originY,
             snapToGrid: diagram.canvas.snapToGrid,
-            owner: 'geneo-organize'
+            owner: 'geneo-organize',
+            genderOf: node => diagram.people.find(person => person.id === node.personId)?.gender
         });
     }
     catch (error)

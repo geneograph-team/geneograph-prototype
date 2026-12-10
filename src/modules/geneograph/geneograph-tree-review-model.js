@@ -2288,6 +2288,7 @@ async function geneoTreeImportApply()
             const projectedFamilies = applyPatchMap(board.diagram.families, 'board.families');
             const projectedConnections = applyPatchMap(board.diagram.connections, 'board.connections');
             const projectedPersonNodes = projectedNodes.filter(node => node?.type === 'person');
+            const projectedPeople = new Map(applyPatchMap(board.diagram.people, 'board.people').map(person => [person.id, person]));
             const { units } = geneoExtractBoardFamilyGraph(projectedPersonNodes, {
                 nodes: projectedNodes,
                 families: projectedFamilies,
@@ -2304,7 +2305,8 @@ async function geneoTreeImportApply()
                 existingObstacles,
                 snapToGrid: Boolean(board.diagram.canvas?.snapToGrid),
                 owner: 'geneo-sync-relatives',
-                signal: abort?.signal
+                signal: abort?.signal,
+                genderOf: node => projectedPeople.get(node.personId)?.gender
             });
 
             const liveBoard = getGeneographBoard(draft.boardId, { projectId: draft.projectId });

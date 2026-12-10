@@ -1048,8 +1048,8 @@ function testFamilyOccurrenceSplit()
     console.log('Family occurrence split passed.');
 }
 
-// Rows are generations from both ends, and a partner pulled away from
-// their siblings gets a card among them.
+// Rows are generations from both ends, a partner pulled away from their
+// siblings gets a card among them, and couples read husband then wife.
 async function testGenerationRowsSiblingCopiesAndCoupleOrder()
 {
     const card = id => ({ id, type: 'person', personId: 'bp-' + id, width: 220, height: 100 });
@@ -1077,7 +1077,13 @@ async function testGenerationRowsSiblingCopiesAndCoupleOrder()
     assert.equal(generations.get('p-copy'), generations.get('s1'), 'The copy shares the siblings row');
     assert.equal(generations.get('p'), generations.get('w'), 'The original stays beside the partner');
 
-    console.log('Generation rows and sibling copies passed.');
+    // Without gender the wife's id would sort first.
+    const gender = { zh: 'male', aw: 'female' };
+    const couple = [card('aw'), card('zh')];
+    const plan = await geneoPlanBoardFamilyLayout({ personNodes: couple, familyUnits: [unit('HW', ['aw', 'zh'], [])],
+        elkRequest: realElkRequest, genderOf: node => gender[node.id] });
+    assert.ok(plan.positions.get('zh').x < plan.positions.get('aw').x, 'The husband is left of the wife');
+    console.log('Generation rows, sibling copies and couple order passed.');
 }
 
 Promise.resolve()
