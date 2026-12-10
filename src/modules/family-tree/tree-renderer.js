@@ -8,7 +8,7 @@ function treeRoundedConnector(points, clearance)
         const a = points[i - 1], b = points[i], c = points[i + 1];
         const elbow = (a.x === b.x && b.y === c.y && a.y !== b.y && b.x !== c.x)
             || (a.y === b.y && b.x === c.x && a.x !== b.x && b.y !== c.y);
-        const radius = elbow ? Math.min(10, Math.hypot(a.x - b.x, a.y - b.y) / 2,
+        const radius = elbow ? Math.min(8, Math.hypot(a.x - b.x, a.y - b.y) / 2,
             Math.hypot(c.x - b.x, c.y - b.y) / 2) : 0;
         const before = { x: b.x + Math.sign(a.x - b.x) * radius, y: b.y + Math.sign(a.y - b.y) * radius };
         const after = { x: b.x + Math.sign(c.x - b.x) * radius, y: b.y + Math.sign(c.y - b.y) * radius };
