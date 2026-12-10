@@ -1222,7 +1222,7 @@ function bindGeneographCanvasSettings(root)
         const diagram = selectedGeneographDiagram();
         if (!diagram) return;
         geneoPushHistory();
-        const defaults = createEmptyGeneographDiagram({ personCardStyle: 'chart' });
+        const defaults = createEmptyGeneographDiagram();
         diagram.canvas = defaults.canvas;
         diagram.cardAppearanceDefaults = defaults.cardAppearanceDefaults;
         diagram.personCardDefaults = defaults.personCardDefaults;

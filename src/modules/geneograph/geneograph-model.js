@@ -1823,7 +1823,7 @@ function geneoDefaultCanvasColor()
     return geneoSemanticColor('--tree-canvas-surface');
 }
 
-function createEmptyGeneographDiagram({ colorPersonCardsByGender = false, personCardStyle = 'chart' } = {})
+function createEmptyGeneographDiagram({ colorPersonCardsByGender = true, personCardStyle = 'chart' } = {})
 {
     return {
         themeProvenanceVersion: 1,

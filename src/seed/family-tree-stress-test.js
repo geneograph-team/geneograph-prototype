@@ -62,7 +62,7 @@ function buildFamilyTreeStressTestBoards(draft)
     for (const [count, dense] of [[100, false], [200, false], [200, true], [500, true], [1000, true]])
     {
         const boardId = projectId + '-board-' + count + (dense ? '-dense' : '-sparse');
-        const diagram = createEmptyGeneographDiagram({ colorPersonCardsByGender: true });
+        const diagram = createEmptyGeneographDiagram();
         const columns = Math.ceil(Math.sqrt(count * 1.35));
         const personId = id => 'person-' + id;
         const cards = [];

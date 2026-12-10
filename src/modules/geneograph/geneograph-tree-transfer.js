@@ -252,7 +252,7 @@ function openGeneographBoardChooser(items)
             return;
         }
         const now = new Date().toISOString();
-        const pendingBoard = { id: createRuntimeId('board'), projectId, title, description: '', collectionIds: [], modifiedAt: now, createdAt: now, favorite: false, archived: false, diagram: createEmptyGeneographDiagram({ colorPersonCardsByGender: true, personCardStyle: 'chart' }) };
+        const pendingBoard = { id: createRuntimeId('board'), projectId, title, description: '', collectionIds: [], modifiedAt: now, createdAt: now, favorite: false, archived: false, diagram: createEmptyGeneographDiagram() };
         geneoAddItemsToBoard(null, { pendingBoard });
     });
     modal.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () =>
