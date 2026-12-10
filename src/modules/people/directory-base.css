@@ -503,8 +503,7 @@
     vertical-align: top;
 }
 
-.app-review-shell .app-review-group-count,
-.side-link .side-nav-review-count[data-people-review-badge] {
+.app-review-shell .app-review-group-count {
     border: 0;
 }
 
