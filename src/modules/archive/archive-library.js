@@ -1402,6 +1402,7 @@ function renderArchiveSelectionBar(files)
         <button class="button secondary archive-selection-more" type="button" data-archive-selection-more aria-label="${escapeHtml(archiveText('actions.moreActions'))}" aria-expanded="false">${icon.more}</button>
         <button class="button ghost archive-selection-clear" type="button" data-archive-selection-action="clear" aria-label="${escapeHtml(archiveText('actions.clearSelection'))}">${icon.close}</button>
         ${!folders.length ? `<button hidden type="button" data-archive-selection-action="links">${escapeHtml(archiveText('actions.addLinks'))}</button>` : ''}
+        ${geneoArchiveImageTransferItems(selectedFiles.map(file => file.id)).ids.length ? `<button hidden type="button" data-archive-selection-action="canvas">${escapeHtml(archiveText('actions.addToCanvas'))}</button>` : ''}
         <button hidden type="button" data-archive-selection-action="delete">${escapeHtml(archiveText('actions.deletePermanently'))}</button>
       </div></div>`;
 }

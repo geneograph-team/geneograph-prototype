@@ -1621,9 +1621,9 @@ function validateProjectBoardNodes(boardValidation)
             for (const field of ['photoId', 'title'])
                 if (Object.hasOwn(node, field))
                     errors.push(owner + '/' + node.id + ' contains retired image field ' + field + '.');
-        if (node.type === 'image' && (!isProjectDataRecord(node.imageRef) || !['board', 'project'].includes(node.imageRef.scope)
+        if (node.type === 'image' && (!isProjectDataRecord(node.imageRef) || !['board', 'project', 'archive'].includes(node.imageRef.scope)
             || typeof node.imageRef.id !== 'string' || !node.imageRef.id.trim()))
-            errors.push(owner + '/' + node.id + '.imageRef requires a project photo or board asset ID.');
+            errors.push(owner + '/' + node.id + '.imageRef requires a project photo, Archive image or board asset ID.');
         if (node.type === 'place')
             for (const field of ['placeId', 'placeName'])
                 if (Object.hasOwn(node, field)) errors.push(owner + '/' + node.id + ' contains retired place field ' + field);
@@ -1649,6 +1649,12 @@ function validateProjectBoardNodes(boardValidation)
         }
         if (node.imageRef?.scope === 'board') check(node, 'imageRef', local.get('assets'), node.imageRef.id);
         if (node.imageRef?.scope === 'project') check(node, 'imageRef', indexes.get('media'), node.imageRef.id);
+        if (node.imageRef?.scope === 'archive')
+        {
+            check(node, 'imageRef', indexes.get('archiveFiles'), node.imageRef.id);
+            const archiveFile = indexes.get('archiveFiles').get(node.imageRef.id);
+            if (archiveFile && archiveFile.kind !== 'img') errors.push(nodePath + '.imageRef must reference an Archive image.');
+        }
         if (node.placeRef?.scope === 'project') check(node, 'placeRef', indexes.get('places'), node.placeRef.id);
     }
 }

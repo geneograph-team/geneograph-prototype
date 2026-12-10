@@ -835,7 +835,7 @@ async function testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity()
     console.log('120-person routing, world-limit bounds, sibling transfer, atomic new-board & Sync safeguards passed.');
 }
 
-// Albums photos and Places share the People chooser and transfer (#595).
+// Albums photos, Places and Archive images share the People chooser and transfer (#595).
 async function testItemAddToCanvas()
 {
     const transferSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-tree-transfer.js'), 'utf8');
@@ -867,6 +867,11 @@ async function testItemAddToCanvas()
         { id: 'ph6', projectId: 'p1', width: 640, height: 480 }
     ];
     const places = [{ id: 'pl1', projectId: 'p1', name: 'Pawford' }, { id: 'pl2', projectId: 'p2', name: 'Elsewhere' }];
+    const archiveFiles = [
+        { id: 'af1', projectId: 'p1', kind: 'img', name: 'register.png', previewUrl: 'assets/register.png', width: 800, height: 400 },
+        { id: 'af2', projectId: 'p1', kind: 'pdf', name: 'letter.pdf', previewUrl: '' },
+        { id: 'af3', projectId: 'p1', kind: 'img', name: 'missing.png', previewUrl: '' }
+    ];
     let history = 0, seq = 0, activity = 0, toasts = [], selection = [];
     const ctx = vm.createContext({
         Math, Number, String, Boolean, Array, Object, Map, Set, Promise, Error, console, JSON, AbortController,
@@ -880,6 +885,8 @@ async function testItemAddToCanvas()
         structuredClone,
         getPlace: id => places.find(place => place.id === id) || null,
         placePrimaryName: place => place.name,
+        archiveFileById: (id, projectId) => archiveFiles.find(file => file.id === id && file.projectId === projectId) || null,
+        archiveImageSource: file => file?.previewUrl || '',
         geneoImageNodeSize: photo => ({ width: Math.round(photo.width / 2), height: Math.round(photo.height / 2) }),
         closeModal() {}, navigateToProjectModule() {}, openGeneographBoard() {},
         geneoPushHistory: () => { history++; },
@@ -950,7 +957,7 @@ async function testItemAddToCanvas()
     assert.equal(history, 3);
     assert.equal(activity, 1);
 
-    // Places use the same transfer (#747).
+    // Places and Archive images use the same transfer (#747, #748).
     vm.runInContext(`geneoBoardChooserDraft = (() => { const items = geneoPlaceTransferItems(['pl1', 'pl2', 'pl1']); return { projectId: items.projectId, items, ids: items.ids }; })();`, ctx);
     assert.deepEqual([...vm.runInContext('geneoBoardChooserDraft.ids', ctx)], ['pl1'], 'Other-project places are rejected');
     assert.equal(await ctx.geneoAddItemsToBoard('b1'), true);
@@ -959,8 +966,17 @@ async function testItemAddToCanvas()
     assert.equal(placeNode.placeSizeMode, 'auto');
     assert.equal(ctx.geneoPlaceTransferItems(['pl1']).onBoard(board, 'pl1'), true, 'Repeat place adds are skipped');
 
+    const archiveItems = ctx.geneoArchiveImageTransferItems(['af1', 'af2', 'af3']);
+    assert.deepEqual([...archiveItems.ids], ['af1'], 'Only available Archive images are added');
+    vm.runInContext(`geneoBoardChooserDraft = (() => { const items = geneoArchiveImageTransferItems(['af1']); return { projectId: items.projectId, items, ids: items.ids }; })();`, ctx);
+    assert.equal(await ctx.geneoAddItemsToBoard('b1'), true);
+    const archiveNode = board.diagram.nodes.find(node => node.imageRef?.scope === 'archive');
+    assert.deepEqual({ ...archiveNode.imageRef }, { scope: 'archive', id: 'af1' });
+    assert.deepEqual([archiveNode.width, archiveNode.height], [400, 200]);
+    assert.equal(ctx.geneoPhotoTransferItems(['af1']).ids.length, 0, 'Archive images are not project photos');
+    assert.deepEqual([...toasts.pop()], ['transfer.archiveImage.added', 1]);
 
-    console.log('Photo and place Add to canvas, repeat adds, placement and rollback passed.');
+    console.log('Photo, place and Archive image Add to canvas, repeat adds, placement and rollback passed.');
 }
 
 Promise.resolve()

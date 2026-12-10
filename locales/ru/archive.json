@@ -105,7 +105,12 @@
     "filesDeleted_few": "Файлы удалены навсегда.",
     "filesDeleted_many": "Файлы удалены навсегда.",
     "filesMoved_few": "{{count}} файла перемещены в {{path}}.",
-    "filesMoved_many": "{{count}} файлов перемещено в {{path}}."
+    "filesMoved_many": "{{count}} файлов перемещено в {{path}}.",
+    "linkedImageUnavailable": "Изображение, используемое на холсте, недоступно, поэтому файлы не удалены.",
+    "nonImagesSkipped_one": "Пропущен {{count}} элемент, который не является изображением.",
+    "nonImagesSkipped_few": "Пропущено {{count}} элемента, которые не являются изображениями.",
+    "nonImagesSkipped_many": "Пропущено {{count}} элементов, которые не являются изображениями.",
+    "nonImagesSkipped_other": "Пропущено {{count}} элемента, которые не являются изображениями."
   },
   "dates": {
     "unknown": "Неизвестно"
@@ -364,6 +369,7 @@
     "moreActions": "Другие действия",
     "clearSelection": "Снять выделение",
     "addLinks": "Добавить связи",
+    "addToCanvas": "Добавить на холст",
     "deletePermanently": "Удалить безвозвратно",
     "actions": "Действия",
     "add": "Добавить",

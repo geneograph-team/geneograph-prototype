@@ -138,11 +138,17 @@ function geneoPreviewMediaSignature(board, lookup)
         const photoId = geneoPreviewPersonPhotoId(lookup.boardPeople.get(node.personId), lookup);
         if (photoId) ids.add(photoId);
     }
-    return [...ids].sort().map(id =>
+    const archiveIds = new Set(board.diagram.nodes
+        .filter(node => node.type === 'image' && node.imageRef?.scope === 'archive').map(node => node.imageRef.id));
+    return [...[...ids].sort().map(id =>
     {
         const photo = getPhoto(id, { projectId: board.projectId });
         return `${id}:${photo?.updatedAt || ''}:${photo?.deletedAt || ''}:${photo?.src?.length || 0}`;
-    }).join('|');
+    }), ...[...archiveIds].sort().map(id =>
+    {
+        const file = archiveFileById(id, board.projectId);
+        return `archive:${id}:${file?.updatedAt || ''}:${file ? archiveImageSource(file).length : 0}`;
+    })].join('|');
 }
 
 function geneoPreviewPort(reference, byId, diagram)

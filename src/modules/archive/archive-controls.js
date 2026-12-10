@@ -1547,6 +1547,14 @@ function bindArchiveRowActions(root)
             else openArchiveMoveModal({ fileIds: ids });
         }
         if (button.dataset.archiveSelectionAction === 'links' && !folderIds.length) openArchiveAddLinksMenu(ids);
+        if (button.dataset.archiveSelectionAction === 'canvas')
+        {
+            // Only images go to a board; other selected items are named as skipped.
+            const items = geneoArchiveImageTransferItems(ids);
+            const skipped = ids.length + folderIds.length - items.ids.length;
+            openGeneographBoardChooser(items);
+            if (skipped) showToast(archiveText('toasts.nonImagesSkipped', { count: skipped }));
+        }
         if (button.dataset.archiveSelectionAction === 'favorite')
         {
             const records = [...ids.map(id => archiveFileById(id)),

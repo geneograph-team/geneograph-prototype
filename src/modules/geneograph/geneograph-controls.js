@@ -1056,6 +1056,14 @@ function bindGeneographInspectorActions(root)
             }
         });
 
+    root.querySelector('[data-geneo-open-archive-image]')?.addEventListener('click', event =>
+    {
+        const fileId = event.currentTarget.dataset.geneoOpenArchiveImage;
+        if (!archiveFileById(fileId, selectedGeneographBoard()?.projectId || '')) return;
+        captureGeneographViewport();
+        openFamilyArchiveItem(fileId);
+    });
+
     root
         .querySelector('[data-geneo-open-project-photo]')
         ?.addEventListener('click', event =>

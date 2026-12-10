@@ -97,7 +97,10 @@
     "moveUndone": "Move undone.",
     "undo": "Undo",
     "openFolder": "Open folder",
-    "eventOpenSimulated": "Opening this event is simulated."
+    "eventOpenSimulated": "Opening this event is simulated.",
+    "linkedImageUnavailable": "An image used on a board is unavailable, so the files were not deleted.",
+    "nonImagesSkipped_one": "{{count}} item that is not an image was skipped.",
+    "nonImagesSkipped_other": "{{count}} items that are not images were skipped."
   },
   "dates": {
     "unknown": "Unknown"
@@ -330,6 +333,7 @@
     "moreActions": "More actions",
     "clearSelection": "Clear selection",
     "addLinks": "Add links",
+    "addToCanvas": "Add to canvas",
     "deletePermanently": "Delete permanently",
     "actions": "Actions",
     "add": "Add",

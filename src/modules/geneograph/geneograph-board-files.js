@@ -170,11 +170,27 @@ async function buildGeneographBoardFile(board = selectedGeneographBoard())
         projectPhotoAssets.set(photoId, asset.id);
         return asset.id;
     };
+    const archiveImageAssets = new Map();
+    const embedArchiveImage = async fileId =>
+    {
+        if (archiveImageAssets.has(fileId)) return archiveImageAssets.get(fileId);
+        const asset = geneoArchiveImageBoardAsset(archiveFileById(fileId, board.projectId));
+        if (!asset) throw geneoBoardFileError('imageUnavailable');
+        asset.src = await geneoBoardEmbeddedSource(asset.src);
+        const data = geneoBoardImageData(asset.src);
+        asset.mimeType = data.mimeType;
+        asset.sizeBytes = data.bytes;
+        diagram.assets.push(asset);
+        assetById.set(asset.id, asset);
+        archiveImageAssets.set(fileId, asset.id);
+        return asset.id;
+    };
     for (const node of diagram.nodes)
     {
         if (node.type !== 'image') continue;
         const ref = normalizeGeneographImageRef(node);
         if (ref?.scope === 'project') node.imageRef = { scope: 'board', id: await embedProjectPhoto(ref.id) };
+        else if (ref?.scope === 'archive') node.imageRef = { scope: 'board', id: await embedArchiveImage(ref.id) };
         else if (!ref || !assetById.has(ref.id)) throw geneoBoardFileError('imageUnavailable');
     }
     for (const person of diagram.people)

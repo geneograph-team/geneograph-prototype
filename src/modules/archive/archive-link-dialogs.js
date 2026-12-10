@@ -1969,11 +1969,60 @@ function openArchiveUnlinkConfirm({
         );
 }
 
+// Board images that reference a deleted Archive image become board-local
+// copies first. Returns the retained file IDs, or null when an image is
+// unavailable, in which case nothing is deleted.
+function archiveRetainBoardImages(files)
+{
+    const filesById = new Map(files.filter(file => file.kind === 'img').map(file => [file.id, file]));
+    const retained = [];
+    for (const board of sampleData.boards)
+    {
+        const assetsByFile = new Map();
+        for (const node of board.diagram.nodes)
+        {
+            if (node.type !== 'image' || node.imageRef?.scope !== 'archive') continue;
+            const file = filesById.get(node.imageRef.id);
+            if (!file || file.projectId !== board.projectId) continue;
+            let asset = assetsByFile.get(file.id);
+            if (!asset)
+            {
+                asset = geneoArchiveImageBoardAsset(file);
+                if (!asset)
+                {
+                    showToast(archiveText('toasts.linkedImageUnavailable'));
+                    return null;
+                }
+                assetsByFile.set(file.id, asset);
+            }
+            retained.push({ board, node, asset, fileId: file.id });
+        }
+    }
+    for (const { board, node, asset } of retained)
+    {
+        if (!board.diagram.assets.some(item => item.id === asset.id)) board.diagram.assets.push(asset);
+        node.imageRef = { scope: 'board', id: asset.id };
+        board.modifiedAt = new Date().toISOString();
+    }
+    return new Set(retained.map(item => item.fileId));
+}
+
 function deleteArchiveFilesPermanently(fileIds)
 {
     const ids = new Set(fileIds);
     const deletedFiles = (sampleData.archiveFiles || []).filter(file => ids.has(file.id));
-    ids.forEach(archiveReleaseDocument);
+    const retainedImageIds = archiveRetainBoardImages(deletedFiles);
+    if (!retainedImageIds) return false;
+    // A retained upload keeps its object URL, which the board copy now uses.
+    ids.forEach(id =>
+    {
+        if (!retainedImageIds.has(id)) archiveReleaseDocument(id);
+        else
+        {
+            archiveUploadedImageUrls.delete(id);
+            archiveDocumentBytes.delete(id);
+        }
+    });
     removeSourceLinksForTargets(
         'file',
         [...ids]
@@ -2001,6 +2050,7 @@ function deleteArchiveFilesPermanently(fileIds)
     if (ids.size) markPrototypeSessionEdited();
     state.archiveSelectedFileIds = [];
     if (ids.has(state.archiveSelectedFileId)) state.archiveSelectedFileId = null;
+    return true;
 }
 
 function openArchiveDeleteFileConfirm(fileIds)
@@ -2011,7 +2061,7 @@ function openArchiveDeleteFileConfirm(fileIds)
     openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="archiveDeleteFileTitle"><div class="modal-header"><div><h2 id="archiveDeleteFileTitle">${escapeHtml(archiveText('deleteDialog.title'))}</h2><p data-user-content>${escapeHtml(label)}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div><div class="modal-body"><div class="delete-summary"><strong>${escapeHtml(archiveText('deleteDialog.cannotUndo'))}</strong><span>${escapeHtml(archiveText('deleteDialog.filesImpact', { count: files.length }))}</span></div></div><div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button danger" type="button" data-archive-delete-file-confirm>${escapeHtml(archiveText('actions.deletePermanently'))}</button></div></div>`);
     modalBackdrop.querySelector('[data-archive-delete-file-confirm]')?.addEventListener('click', () =>
     {
-        deleteArchiveFilesPermanently(files.map(file => file.id));
+        if (!deleteArchiveFilesPermanently(files.map(file => file.id))) return;
         closeModal();
         renderArchive();
         showToast(archiveText('toasts.filesDeleted', { count: files.length }));
@@ -2045,19 +2095,9 @@ function openArchiveDeleteFolderConfirm(folderId)
                         impact.folderIds
                     );
 
-                deleteArchiveFilesPermanently(
-                    archiveProjectFiles()
-                        .filter(file =>
-                            ids.has(
-                                archiveFileFolderId(
-                                    file
-                                )
-                            )
-                        )
-                        .map(file =>
-                            file.id
-                        )
-                );
+                if (!deleteArchiveFilesPermanently(archiveProjectFiles()
+                    .filter(file => ids.has(archiveFileFolderId(file)))
+                    .map(file => file.id))) return;
 
                 const deletedFolders = (sampleData.archiveFolders || []).filter(item => ids.has(item.id));
                 sampleData.archiveFolders =
@@ -2415,7 +2455,7 @@ function openArchiveBulkDeleteConfirm(folderIds, fileIds)
         <div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button>
         <button class="button danger" type="button" data-archive-bulk-delete-confirm>${escapeHtml(archiveText('actions.deletePermanently'))}</button></div></div>`);
     modalBackdrop.querySelector('[data-archive-bulk-delete-confirm]')?.addEventListener('click', () => {
-        deleteArchiveFilesPermanently([...deletedFiles]);
+        if (!deleteArchiveFilesPermanently([...deletedFiles])) return;
         const deletedFolders = (sampleData.archiveFolders || []).filter(folder => deletedFolderIds.has(folder.id));
         sampleData.archiveFolders = (sampleData.archiveFolders || []).filter(folder => !deletedFolderIds.has(folder.id));
         if (typeof recordProjectActivity === 'function')
@@ -2585,6 +2625,7 @@ function renderArchiveItemActionsMarkup(itemMenu)
             menuItem('rename', 'details.editFile'),
             favoriteItem(file.favorite),
             menuItem('move', 'actions.move'),
+            geneoArchiveImageTransferItems([file.id]).ids.length ? menuItem('canvas', 'actions.addToCanvas') : '',
             menuItem('delete', 'actions.deletePermanently', 'danger')
         ].join('');
     }
@@ -2662,6 +2703,12 @@ function runArchiveItemAction(itemMenu, action)
           ]
             });
 
+            return;
+        }
+
+        if (action === 'canvas')
+        {
+            openGeneographBoardChooser(geneoArchiveImageTransferItems([file.id]));
             return;
         }
 
@@ -2870,6 +2917,7 @@ function openArchiveMobileChoiceMenu(anchor, kind, point = null)
     const allFavorite = [...folders, ...files].every(item => item.favorite);
     const bulkChoices = `${(kind === 'bulk' || kind === 'bulk-context') ? `<button type="button" role="menuitem" data-archive-mobile-choice="move">${escapeHtml(archiveText('actions.move'))}</button><button type="button" role="menuitem" data-archive-mobile-choice="favorite">${escapeHtml(archiveText(allFavorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites'))}</button>` : ''}
         ${!folders.length ? `<button type="button" role="menuitem" data-archive-mobile-choice="links">${escapeHtml(archiveText('actions.addLinks'))}</button>` : ''}
+        ${main.querySelector('[data-archive-selection-action="canvas"]') ? `<button type="button" role="menuitem" data-archive-mobile-choice="canvas">${escapeHtml(archiveText('actions.addToCanvas'))}</button>` : ''}
         <button class="danger" type="button" role="menuitem" data-archive-mobile-choice="delete">${escapeHtml(archiveText('actions.deletePermanently'))}</button>`;
     menu.innerHTML = kind === 'add'
         ? `<button type="button" role="menuitem" data-archive-mobile-choice="files">${escapeHtml(archiveText('actions.addFiles'))}</button><button type="button" role="menuitem" data-archive-mobile-choice="folder">${escapeHtml(archiveText('actions.newFolder'))}</button>`

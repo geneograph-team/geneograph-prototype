@@ -44,7 +44,8 @@
   "image": {
     "noSource": "No source",
     "projectPhoto": "Project photo",
-    "boardUpload": "Board upload"
+    "boardUpload": "Board upload",
+    "archiveImage": "Archive image"
   },
   "scene": {
     "boardConnections": "Board connections",
@@ -308,6 +309,7 @@
     "replaceImage": "Replace image",
     "replace": "Replace",
     "openInAlbums": "Open in Albums",
+    "openInArchive": "Open in Archive",
     "fitToImage": "Fit to image",
     "linkedProjectPlace": "Linked project place",
     "boardOnlyPlace": "Board-only place",
@@ -394,6 +396,7 @@
     "repairTreeLink": "Repair Tree link",
     "boardUploadMissing": "Board upload missing. Replace the image to restore this layer.",
     "projectPhotoMissing": "Project photo missing. Replace the image to restore this layer.",
+    "archiveImageMissing": "Archive image missing. Replace the image to restore this layer.",
     "noImageSelected": "No image selected. Replace the image to restore this layer.",
     "height": "Height",
     "fitToContent": "Fit to content",
@@ -901,6 +904,18 @@
       "placementFailed": "Could not place selected places on the board. Try again.",
       "added_one": "{{count}} place added to board.",
       "added_other": "{{count}} places added to board."
+    },
+    "archiveImage": {
+      "descriptionOne": "Add {{name}} to a Geneograph board.",
+      "descriptionMany_one": "Add {{count}} selected image to a Geneograph board.",
+      "descriptionMany_other": "Add {{count}} selected images to a Geneograph board.",
+      "toAdd_one": "{{count}} image to add",
+      "toAdd_other": "{{count}} images to add",
+      "allOnThisBoard": "All selected images are on this board",
+      "unavailable": "The selected images are no longer available.",
+      "placementFailed": "Could not place selected images on the board. Try again.",
+      "added_one": "{{count}} image added to board.",
+      "added_other": "{{count}} images added to board."
     }
   },
   "review": {

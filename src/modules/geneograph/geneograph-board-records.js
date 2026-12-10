@@ -246,7 +246,7 @@ function normalizeGeneographImageRef(node)
 
     if (
         source
-        && ['project', 'board'].includes(source.scope)
+        && ['project', 'archive', 'board'].includes(source.scope)
         && String(source.id || '').trim()
     )
     {
@@ -420,6 +420,26 @@ function normalizeGeneographBoardAsset(asset)
     };
 }
 
+// A board-local copy of an Archive image, for .ggboard export and for
+// keeping board images when the Archive file is deleted. Null when the
+// image bytes or type are unavailable.
+function geneoArchiveImageBoardAsset(file)
+{
+    if (!file || file.kind !== 'img') return null;
+    const asset = normalizeGeneographBoardAsset({
+        id: createRuntimeId('geneo-asset'),
+        filename: file.name,
+        src: archiveImageSource(file),
+        mimeType: file.mimeType,
+        width: file.width,
+        height: file.height,
+        sizeBytes: file.sizeBytes,
+        createdAt: file.addedAt,
+        updatedAt: file.updatedAt
+    });
+    return asset?.src ? asset : null;
+}
+
 function getGeneographBoardAsset(
     assetId,
     diagram = selectedGeneographDiagram()
@@ -480,6 +500,38 @@ function resolveGeneographImageSource(
             width: Number(photo.width) || 0,
             height: Number(photo.height) || 0,
             sizeBytes: Number(photo.sizeBytes) || 0
+        };
+    }
+
+    if (ref.scope === 'archive')
+    {
+        const file = archiveFileById(ref.id, board?.projectId || '');
+        const src = file?.kind === 'img' ? archiveImageSource(file) : '';
+        const sourceLabel = geneoText('image.archiveImage');
+        if (!src)
+        {
+            return {
+                ref,
+                available: false,
+                photo: null,
+                displayName: geneoText('node.image'),
+                filename: '',
+                sourceLabel
+            };
+        }
+        // The renderers read an image source through the photo shape.
+        const width = Number(file.width) || 0;
+        const height = Number(file.height) || 0;
+        return {
+            ref,
+            available: true,
+            photo: { id: file.id, src, title: file.name, filename: file.name, width, height, updatedAt: file.updatedAt },
+            displayName: String(file.name || '').trim() || geneoText('node.image'),
+            filename: String(file.name || '').trim(),
+            sourceLabel,
+            width,
+            height,
+            sizeBytes: Number(file.sizeBytes) || 0
         };
     }
 

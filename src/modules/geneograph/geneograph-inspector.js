@@ -1849,6 +1849,7 @@ function renderGeneographImageSourceSection(node)
                       <div class="geneo-image-source-origin">
                         <span>${escapeHtml(source.sourceLabel)}</span>
                         ${source.ref?.scope === 'project' ? `<button class="geneo-image-source-link" type="button" data-geneo-open-project-photo="${escapeHtml(source.ref.id)}">${escapeHtml(geneoText('inspector.openInAlbums'))}</button>` : ''}
+                        ${source.ref?.scope === 'archive' ? `<button class="geneo-image-source-link" type="button" data-geneo-open-archive-image="${escapeHtml(source.ref.id)}">${escapeHtml(geneoText('inspector.openInArchive'))}</button>` : ''}
                       </div>
                     </div>
                   </div>
@@ -1861,7 +1862,7 @@ function renderGeneographImageSourceSection(node)
                     </div>
                     <div class="geneo-image-source-copy">
                       <strong>${escapeHtml(geneoText('scene.imageUnavailable'))}</strong>
-                      <span>${escapeHtml(source.ref?.scope === 'board' ? geneoText('inspector.boardUploadMissing') : source.ref?.scope === 'project' ? geneoText('inspector.projectPhotoMissing') : geneoText('inspector.noImageSelected'))}</span>
+                      <span>${escapeHtml(source.ref?.scope === 'board' ? geneoText('inspector.boardUploadMissing') : source.ref?.scope === 'project' ? geneoText('inspector.projectPhotoMissing') : source.ref?.scope === 'archive' ? geneoText('inspector.archiveImageMissing') : geneoText('inspector.noImageSelected'))}</span>
                     </div>
                   </div>
                 `

@@ -145,6 +145,20 @@ function geneoPlaceTransferItems(placeIds)
     });
 }
 
+function geneoArchiveImageTransferItems(fileIds)
+{
+    return geneoReferenceTransferItems('archiveImage', fileIds, {
+        find: (id, projectId) =>
+        {
+            const file = archiveFileById(id, projectId);
+            return file?.kind === 'img' && archiveImageSource(file) ? file : null;
+        },
+        matches: (node, id) => node.type === 'image' && node.imageRef?.scope === 'archive' && node.imageRef.id === id,
+        name: file => file.name,
+        createNode: file => geneoImageTransferNode('archive', file)
+    });
+}
+
 // Appends nodes above existing ones in stacking order.
 function geneoTransferAppendNodes(diagram, nodes)
 {

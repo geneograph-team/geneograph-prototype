@@ -1,1 +1,12 @@
-{}
+{
+  "actions": {
+    "addToCanvas": "Додати на полотно"
+  },
+  "toasts": {
+    "linkedImageUnavailable": "Зображення, яке використовується на полотні, недоступне, тому файли не видалено.",
+    "nonImagesSkipped_one": "Пропущено {{count}} елемент, який не є зображенням.",
+    "nonImagesSkipped_few": "Пропущено {{count}} елементи, які не є зображеннями.",
+    "nonImagesSkipped_many": "Пропущено {{count}} елементів, які не є зображеннями.",
+    "nonImagesSkipped_other": "Пропущено {{count}} елементи, які не є зображеннями."
+  }
+}
