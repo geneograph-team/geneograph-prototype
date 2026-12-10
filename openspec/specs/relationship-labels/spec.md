@@ -97,6 +97,10 @@ A relationship line SHALL be drawn as person cards on the Family Tree's dotted c
 - **WHEN** the diagram compares a person with their first cousin's husband's mother
 - **THEN** the cousin arch is captioned "First cousin", a Husband connector crosses to him, and a Mother connector climbs to her
 
+#### Scenario: Zoom and pan
+- **WHEN** a long line opens in the modal or the Relationships view
+- **THEN** it is fitted to the frame at no more than 100%, and the wheel, a pinch, the zoom buttons and dragging zoom and pan it as in the Family Tree
+
 #### Scenario: Phone width
 - **WHEN** the diagram is shown in a container narrower than 560 pixels
 - **THEN** the cards form one column with each step named between them

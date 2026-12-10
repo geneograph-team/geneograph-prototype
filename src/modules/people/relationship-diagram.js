@@ -1,7 +1,10 @@
 /* ---------- Relationship diagram: how two people are related (#744) ---------- */
 
 // Card size and the gaps that hold the step labels, in pixels.
-const RELATIONSHIP_DIAGRAM_GRID = Object.freeze({ width: 240, height: 60, gapX: 104, gapY: 60 });
+const RELATIONSHIP_DIAGRAM_GRID = Object.freeze({ width: 240, height: 64, gapX: 104, gapY: 84 });
+
+// Zoom limits and the step of the zoom buttons.
+const RELATIONSHIP_DIAGRAM_ZOOM = Object.freeze({ min: .3, max: 2, step: 1.25 });
 
 // The pair shown in People › Relationships; the first person starts as the default person.
 const relationshipViewState = { projectId: '', fromId: '', toId: '', line: 0 };
@@ -167,9 +170,17 @@ function renderRelationshipDiagram(line)
     })).join('');
     const canvasWidth = columns * width + (columns - 1) * gapX;
     const canvasHeight = (top - bottom) * (height + gapY) + height;
-    return `<div class="relationship-diagram">
+    const zoomButton = (action, label, glyph) =>
+        `<button class="zoom-button" type="button" data-relationship-zoom="${action}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${glyph}</button>`;
+    return `<div class="relationship-diagram" style="--relationship-width:${canvasWidth}px;--relationship-height:${canvasHeight}px">
+        <div class="relationship-diagram-zoom">
+          ${zoomButton('out', relationshipDiagramText('zoomOut'), icon.zoomOut)}
+          <span class="zoom-value" data-relationship-zoom-value aria-live="polite">100%</span>
+          ${zoomButton('in', relationshipDiagramText('zoomIn'), icon.zoomIn)}
+          ${zoomButton('fit', relationshipDiagramText('fit'), icon.home)}
+        </div>
         <div class="relationship-diagram-scroll">
-          <div class="relationship-diagram-canvas" style="--relationship-width:${canvasWidth}px;--relationship-height:${canvasHeight}px">
+          <div class="relationship-diagram-canvas">
             <svg class="relationship-diagram-lines" width="${canvasWidth}" height="${canvasHeight}" aria-hidden="true" focusable="false">${paths.join('')}</svg>
             <div class="relationship-diagram-labels" aria-hidden="true">${labels.join('')}</div>
             ${coupleCards}
@@ -177,6 +188,66 @@ function renderRelationshipDiagram(line)
           </div>
         </div>
       </div>`;
+}
+
+// Zoom with the wheel, a pinch or the buttons, and pan by dragging, as in the Family Tree.
+// The diagram opens fitted to its frame, never above 100%, and keeps fitting as the frame
+// resizes until it is zoomed or panned. A narrow frame shows the chain and turns this off.
+function bindRelationshipDiagramZoom(root)
+{
+    const diagram = root.querySelector('.relationship-diagram');
+    const viewport = diagram?.querySelector('.relationship-diagram-scroll');
+    if (!viewport) return;
+    const canvas = viewport.querySelector('.relationship-diagram-canvas');
+    const value = diagram.querySelector('[data-relationship-zoom-value]');
+    const { min, max, step } = RELATIONSHIP_DIAGRAM_ZOOM;
+    const size = () => [canvas.offsetWidth, canvas.offsetHeight];
+    const chained = () => getComputedStyle(diagram.querySelector('.relationship-diagram-zoom')).display === 'none';
+    let fitted = true;
+    const apply = transform =>
+    {
+        canvas.style.setProperty('--relationship-pan-x', `${transform.x}px`);
+        canvas.style.setProperty('--relationship-pan-y', `${transform.y}px`);
+        canvas.style.setProperty('--relationship-zoom', transform.k);
+        value.textContent = `${Math.round(transform.k * 100)}%`;
+    };
+    const behavior = d3.zoom()
+        .scaleExtent([min, max])
+        .clickDistance(5)
+        .touchable(() => true)
+        .filter(event => !event.button && !chained() && !event.target.closest('.relationship-diagram-zoom')
+            && (!event.ctrlKey || event.type === 'wheel'))
+        .on('start', event =>
+        {
+            if (event.sourceEvent && event.sourceEvent.type !== 'wheel') viewport.classList.add('is-panning');
+        })
+        .on('zoom', event =>
+        {
+            if (event.sourceEvent) fitted = false;
+            apply(event.transform);
+        })
+        .on('end', () => viewport.classList.remove('is-panning'));
+    const selection = d3.select(viewport).call(behavior).on('dblclick.zoom', null);
+    const fit = () =>
+    {
+        const [width, height] = size();
+        const pad = 32;
+        const k = Math.min(1, Math.max(min, Math.min((viewport.clientWidth - 2 * pad) / width, (viewport.clientHeight - 2 * pad) / height)));
+        const x = Math.max(pad, (viewport.clientWidth - width * k) / 2);
+        const y = Math.max(pad, (viewport.clientHeight - height * k) / 2);
+        selection.call(behavior.transform, d3.zoomIdentity.translate(x, y).scale(k));
+        fitted = true;
+    };
+    const zoomBy = factor => selection.call(behavior.scaleBy, factor, [viewport.clientWidth / 2, viewport.clientHeight / 2]);
+    diagram.querySelector('.relationship-diagram-zoom').addEventListener('click', event =>
+    {
+        const action = event.target.closest('[data-relationship-zoom]')?.dataset.relationshipZoom;
+        if (action === 'in') { fitted = false; zoomBy(step); }
+        else if (action === 'out') { fitted = false; zoomBy(1 / step); }
+        else if (action === 'fit') fit();
+    });
+    fit();
+    new ResizeObserver(() => { if (fitted && viewport.isConnected) fit(); }).observe(viewport);
 }
 
 function renderRelationshipDiagramLineList(lines, selected)
@@ -296,6 +367,7 @@ function openRelationshipDiagramModal(fromId, toId, { line = 0, focus = '' } = {
     const reopen = (changes, focusSelector) =>
         openRelationshipDiagramModal(changes.fromId || fromId, changes.toId || toId, { line: changes.line ?? selected, focus: focusSelector });
     bindRelationshipLineMenu(modal);
+    bindRelationshipDiagramZoom(modal);
     modal.addEventListener('click', event =>
     {
         const target = event.target.closest('button');
@@ -437,6 +509,7 @@ function renderPeopleRelationshipView({ focus = '' } = {})
         } });
     }
     bindRelationshipLineMenu(view);
+    bindRelationshipDiagramZoom(view);
     view.addEventListener('click', event =>
     {
         const target = event.target.closest('button');

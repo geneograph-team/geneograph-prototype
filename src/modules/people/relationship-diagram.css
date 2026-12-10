@@ -5,6 +5,7 @@
 /* The Family Tree's dotted canvas, connectors and cards. */
 .relationship-diagram {
     container: relationship-diagram / inline-size;
+    position: relative;
     min-width: 0;
     border: 1px solid var(--border-default);
     border-radius: var(--radius-md);
@@ -14,15 +15,46 @@
 }
 
 .relationship-diagram-scroll {
-    overflow: auto;
-    padding: var(--space-8);
+    position: relative;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
 }
 
+.relationship-diagram-scroll.is-panning,
+.relationship-diagram-scroll.is-panning .relationship-card {
+    cursor: grabbing;
+}
+
+/* Zoom and pan move the canvas; d3 sets the offsets and scale. */
 .relationship-diagram-canvas {
-    position: relative;
+    position: absolute;
+    top: 0;
+    left: 0;
     width: var(--relationship-width);
     height: var(--relationship-height);
-    margin: auto;
+    transform: translate(var(--relationship-pan-x, 0), var(--relationship-pan-y, 0)) scale(var(--relationship-zoom, 1));
+    transform-origin: 0 0;
+}
+
+.relationship-diagram-zoom {
+    position: absolute;
+    left: var(--space-3);
+    bottom: var(--space-3);
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+    background: var(--surface-card);
+    box-shadow: var(--shadow-soft);
+}
+
+.relationship-diagram-zoom .zoom-value {
+    min-width: 52px;
 }
 
 .relationship-diagram-lines {
@@ -169,14 +201,21 @@
 /* Narrow space: the same line as a vertical chain, each step named between the cards. */
 @container relationship-diagram (max-width: 560px) {
     .relationship-diagram-scroll {
+        overflow: auto;
         padding: var(--space-4);
+        cursor: auto;
+        touch-action: auto;
+        user-select: auto;
     }
 
     .relationship-diagram-canvas {
+        position: static;
         width: auto;
         height: auto;
+        transform: none;
     }
 
+    .relationship-diagram-zoom,
     .relationship-diagram-lines,
     .relationship-diagram-labels,
     .relationship-common-card {
@@ -495,9 +534,10 @@
     border-top: 1px solid var(--border-default);
 }
 
+/* Tall enough for the whole diagram at 100%, up to most of the screen. */
 .relationship-modal-body .relationship-diagram-scroll {
     flex: 1;
-    display: flex;
+    height: min(calc(var(--relationship-height) + 96px), 72vh);
 }
 
 .relationship-modal-body .relationship-empty {
@@ -690,7 +730,6 @@
 
 .relationship-view-result .relationship-diagram-scroll {
     flex: 1;
-    display: flex;
 }
 
 .relationship-view-empty {
