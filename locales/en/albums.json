@@ -67,6 +67,7 @@
     "selectAll": "Select all",
     "selectAllVisible": "Select all visible photos",
     "addToAlbum": "Add to album",
+    "addToCanvas": "Add to canvas",
     "removeFromAlbum": "Remove from album",
     "delete": "Delete",
     "clear": "Clear",

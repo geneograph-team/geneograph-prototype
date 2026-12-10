@@ -1,3 +1,5 @@
+/* Add to canvas: one board chooser and one transfer for People, Albums photos and other project items (#595). */
+
 let geneoBoardChooserDraft = null;
 const geneoTransferRuntime = { token: 0, abort: null };
 
@@ -7,20 +9,119 @@ function geneoBoardHasTreePerson(board, personId)
         && (board.diagram?.nodes || []).some(node => node.type === 'person' && node.personId === person.id));
 }
 
-function openGeneographBoardChooser(personIds)
+// An item descriptor names what is being added, so the chooser and the commit
+// stay one flow. `boardNode` finds the node that already represents an item,
+// `onBoard` drives the chooser counts and `prepare` builds the missing nodes
+// with positions relative to the batch origin.
+function geneoPeopleTransferItems(personIds)
 {
     const projectId = currentProjectId();
-    const ids = [...new Set(personIds || [])].filter(id =>
+    const available = id =>
     {
         const person = getPerson(id);
-        return person && !person.deleted && person.projectId === projectId;
-    });
-    if (!projectId || !ids.length) return;
+        return Boolean(person && !person.deleted && person.projectId === projectId);
+    };
+    return {
+        kind: 'person',
+        projectId,
+        ids: [...new Set(personIds || [])].filter(available),
+        available,
+        description: ids => ids.length === 1
+            ? geneoText('transfer.descriptionOne', { name: personDisplayName(getPerson(ids[0])) })
+            : geneoText('transfer.descriptionMany', { count: ids.length }),
+        textKeys: {
+            toAdd: 'transfer.toAdd',
+            allOnThisBoard: 'transfer.allOnThisBoard',
+            unavailable: 'transfer.peopleUnavailable',
+            placementFailed: 'transfer.placementFailed',
+            added: 'transfer.peopleAdded'
+        },
+        onBoard: geneoBoardHasTreePerson,
+        boardNode: (diagram, id) =>
+        {
+            const rep = geneoBoardRepresentationForTreePerson(id, diagram);
+            return rep.person && rep.node ? rep.node : null;
+        },
+        prepare: geneoPreparePeopleTransfer
+    };
+}
 
-    geneoBoardChooserDraft = { projectId, personIds: ids, boardId: '', query: '', includeArchived: false, createOpen: false, newTitle: '' };
-    const description = ids.length === 1
-        ? geneoText('transfer.descriptionOne', { name: personDisplayName(getPerson(ids[0])) })
-        : geneoText('transfer.descriptionMany', { count: ids.length });
+function geneoPhotoTransferItems(photoIds)
+{
+    const projectId = currentProjectId();
+    const photoFor = id =>
+    {
+        const photo = getPhoto(id, { projectId });
+        return photo && !photo.deletedAt && photo.projectId === projectId ? photo : null;
+    };
+    const available = id => Boolean(photoFor(id));
+    const boardNode = (diagram, id) => (diagram?.nodes || []).find(node =>
+        node.type === 'image' && node.imageRef?.scope === 'project' && node.imageRef.id === id) || null;
+    return {
+        kind: 'photo',
+        projectId,
+        ids: [...new Set(photoIds || [])].filter(available),
+        available,
+        description: ids => ids.length === 1
+            ? geneoText('transfer.photo.descriptionOne', { name: photoDisplayTitle(photoFor(ids[0])) || i18nT('albums:photo.untitled') })
+            : geneoText('transfer.photo.descriptionMany', { count: ids.length }),
+        textKeys: {
+            toAdd: 'transfer.photo.toAdd',
+            allOnThisBoard: 'transfer.photo.allOnThisBoard',
+            unavailable: 'transfer.photo.unavailable',
+            placementFailed: 'transfer.photo.placementFailed',
+            added: 'transfer.photo.added'
+        },
+        onBoard: (board, id) => Boolean(boardNode(board.diagram, id)),
+        boardNode,
+        prepare: ({ diagram, ids }) =>
+        {
+            const defaults = geneoNodeDefaults('image');
+            const nodes = ids.map(id =>
+            {
+                const size = geneoImageNodeSize(photoFor(id));
+                return {
+                    id: createRuntimeId('geneo-node'),
+                    type: 'image',
+                    imageRef: { scope: 'project', id },
+                    x: 0,
+                    y: 0,
+                    width: size.width,
+                    height: size.height,
+                    parentPanelId: null,
+                    order: 0,
+                    visible: true,
+                    locked: false,
+                    appearance: { ...defaults.appearance }
+                };
+            });
+            return {
+                nodes,
+                ...geneoTransferGridLayout(nodes, { snapToGrid: diagram.canvas.snapToGrid }),
+                finalize: () => () => geneoTransferAppendNodes(diagram, nodes)
+            };
+        }
+    };
+}
+
+// Appends nodes above existing ones in stacking order.
+function geneoTransferAppendNodes(diagram, nodes)
+{
+    let order = Math.max(0, ...diagram.nodes.map(node => node.order || 0));
+    nodes.forEach(node =>
+    {
+        node.order = ++order;
+        diagram.nodes.push(node);
+    });
+}
+
+function openGeneographBoardChooser(items)
+{
+    const projectId = items?.projectId;
+    if (!projectId || projectId !== currentProjectId() || !items.ids.length) return;
+
+    geneoBoardChooserDraft = { projectId, items, ids: [...items.ids], boardId: '', query: '', includeArchived: false, createOpen: false, newTitle: '' };
+    const description = items.description(items.ids);
     const tx = key => escapeHtml(geneoText(key));
     openModal(`<div class="modal geneo-transfer-modal geneo-board-chooser-modal" role="dialog" aria-modal="true" aria-labelledby="geneoBoardChooserTitle">
         <div class="modal-header"><div><h2 id="geneoBoardChooserTitle">${tx('transfer.chooseBoard')}</h2><p>${escapeHtml(description)}</p></div><button class="close-button" type="button" data-close aria-label="${tx('library.close')}">${icon.close}</button></div>
@@ -47,8 +148,8 @@ function openGeneographBoardChooser(personIds)
         createToggle.setAttribute('aria-expanded', String(draft.createOpen));
         createToggle.classList.toggle('active', draft.createOpen);
         const board = !draft.createOpen ? getGeneographBoard(draft.boardId, { projectId: draft.projectId }) : null;
-        const present = board ? draft.personIds.filter(id => geneoBoardHasTreePerson(board, id)).length : 0;
-        const missing = board ? draft.personIds.length - present : 0;
+        const present = board ? draft.ids.filter(id => draft.items.onBoard(board, id)).length : 0;
+        const missing = board ? draft.ids.length - present : 0;
         add.textContent = geneoText(draft.createOpen ? 'transfer.createAndAdd' : board && !missing ? 'transfer.openBoard' : 'transfer.addToBoard');
         add.disabled = draft.createOpen ? !draft.newTitle.trim() : !board;
         summary.textContent = draft.createOpen ? geneoText('transfer.createAndAdd')
@@ -62,12 +163,12 @@ function openGeneographBoardChooser(personIds)
             .filter(board => `${board.title} ${geneoBoardDisplayTitle(board)}`.toLowerCase().includes(draft.query.toLowerCase()));
         list.innerHTML = boards.length ? boards.map(board =>
         {
-            const present = draft.personIds.filter(id => geneoBoardHasTreePerson(board, id)).length;
-            const missing = draft.personIds.length - present;
+            const present = draft.ids.filter(id => draft.items.onBoard(board, id)).length;
+            const missing = draft.ids.length - present;
             const status = missing
-                ? [geneoText('transfer.toAdd', { count: missing }),
+                ? [geneoText(draft.items.textKeys.toAdd, { count: missing }),
                     present ? geneoText('transfer.alreadyOnBoardCount', { count: present }) : ''].filter(Boolean).join(' · ')
-                : geneoText(draft.personIds.length === 1 ? 'transfer.alreadyOnThisBoard' : 'transfer.allOnThisBoard');
+                : geneoText(draft.ids.length === 1 ? 'transfer.alreadyOnThisBoard' : draft.items.textKeys.allOnThisBoard);
             const title = geneoBoardDisplayTitle(board);
             return `<label class="geneo-transfer-choice ${draft.boardId === board.id && !draft.createOpen ? 'selected' : ''}"><span class="geneo-transfer-preview" aria-hidden="true">${renderGeneographBoardPreview(board, 'square')}</span><span class="geneo-transfer-copy"><strong title="${escapeHtml(title)}">${escapeHtml(title)}</strong><small>${board.archived ? `${escapeHtml(geneoText('transfer.archivedBoard'))} · ` : ''}${escapeHtml(status)}</small></span><input type="radio" name="geneoBoardChoice" value="${escapeHtml(board.id)}" ${draft.boardId === board.id && !draft.createOpen ? 'checked' : ''} aria-label="${escapeHtml(`${title}, ${status}`)}"></label>`;
         }).join('') : `<p class="geneo-transfer-empty">${escapeHtml(geneoText('transfer.noBoards'))}</p>`;
@@ -87,17 +188,17 @@ function openGeneographBoardChooser(personIds)
     nameInput.addEventListener('keydown', event => { if (event.key === 'Enter' && !add.disabled) { event.preventDefault(); add.click(); } });
     add.addEventListener('click', () =>
     {
-        if (!geneoBoardChooserDraft.createOpen) { geneoAddPeopleToBoard(geneoBoardChooserDraft.boardId); return; }
+        if (!geneoBoardChooserDraft.createOpen) { geneoAddItemsToBoard(geneoBoardChooserDraft.boardId); return; }
         const title = geneoBoardChooserDraft.newTitle.trim();
         if (!title) { nameInput.focus(); return; }
-        if (currentProjectId() !== projectId || geneoBoardChooserDraft.personIds.some(id =>
+        if (currentProjectId() !== projectId || !geneoBoardChooserDraft.ids.every(items.available))
         {
-            const person = getPerson(id);
-            return !person || person.deleted || person.projectId !== projectId;
-        })) { geneoToast('transfer.peopleUnavailable'); return; }
+            geneoToast(items.textKeys.unavailable);
+            return;
+        }
         const now = new Date().toISOString();
         const pendingBoard = { id: createRuntimeId('board'), projectId, title, description: '', collectionIds: [], modifiedAt: now, createdAt: now, favorite: false, archived: false, diagram: createEmptyGeneographDiagram({ colorPersonCardsByGender: true, personCardStyle: 'chart' }) };
-        geneoAddPeopleToBoard(null, { pendingBoard });
+        geneoAddItemsToBoard(null, { pendingBoard });
     });
     modal.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () =>
     {
@@ -400,39 +501,114 @@ function geneoTransferResolveCanonicalConnections(diagram, projectId, combinedBy
     return { plannedFamilies, plannedConnections, familyUpdates };
 }
 
-async function geneoAddPeopleToBoard(boardId, { created = false, pendingBoard = null } = {})
+// People keep their ELK family layout and relationship connectors.
+async function geneoPreparePeopleTransfer({ board, diagram, ids, signal })
 {
-    const draft = geneoBoardChooserDraft;
-    const isNewBoard = Boolean(pendingBoard) || Boolean(created);
-    const board = pendingBoard || (draft && getGeneographBoard(boardId, { projectId: draft.projectId }));
-    if (!draft || !board || currentProjectId() !== draft.projectId) return false;
-    const personIds = [...draft.personIds];
-    const people = personIds.map(id => getPerson(id));
-    if (people.some(person => !person || person.deleted || person.projectId !== board.projectId)) return false;
+    const newPersonDrafts = [];
+    const newNodeDrafts = [];
+    const newTreeIdByNodeId = new Map();
+    const combinedByTreeId = geneoTransferUnambiguousBoardPeople(diagram);
+    const newTreeIds = new Set();
 
-    const diagram = board.diagram;
-    const existing = people.map(person => geneoBoardRepresentationForTreePerson(person.id, diagram));
-    const missingIndices = [];
-    existing.forEach((entry, idx) =>
+    for (const treePersonId of ids)
     {
-        if (!entry.person || !entry.node) missingIndices.push(idx);
+        const treePerson = getPerson(treePersonId);
+        const rep = geneoBoardRepresentationForTreePerson(treePersonId, diagram);
+        const boardPerson = rep.person || createGeneographLinkedBoardPerson(treePerson, board.projectId);
+        const node = createGeneographPersonNodeForBoardPerson(boardPerson, {
+            position: { x: 0, y: 0, parentPanelId: null },
+            deferPush: true,
+            diagram
+        });
+        if (!node) throw new Error('Could not create a person card.');
+        if (!rep.person) newPersonDrafts.push(boardPerson);
+        newNodeDrafts.push(node);
+        newTreeIdByNodeId.set(node.id, treePerson.id);
+        newTreeIds.add(treePerson.id);
+        combinedByTreeId.set(treePerson.id, { person: boardPerson, node });
+    }
+
+    const layout = await geneoPlanBoardFamilyLayout({
+        personNodes: newNodeDrafts,
+        familyUnits: geneoExtractCanonicalFamilyUnits(newTreeIdByNodeId, board.projectId),
+        originX: 0,
+        originY: 0,
+        snapToGrid: diagram.canvas.snapToGrid,
+        owner: 'geneo-add-to-board',
+        signal
     });
 
-    if (!pendingBoard && !missingIndices.length)
+    return {
+        nodes: newNodeDrafts,
+        width: layout.width,
+        height: layout.height,
+        positions: layout.positions,
+        // Connectors are resolved from the final positions before the board opens.
+        finalize: () =>
+        {
+            const relPlan = geneoTransferResolveCanonicalConnections(diagram, board.projectId, combinedByTreeId, newTreeIds);
+            return () =>
+            {
+                newPersonDrafts.forEach(bp => diagram.people.push(bp));
+                newNodeDrafts.forEach(node => diagram.nodes.push(node));
+                relPlan.plannedFamilies.forEach(fam => diagram.families.push(fam));
+                relPlan.familyUpdates.forEach(({ family, childEntry }) =>
+                {
+                    if (!family.children.some(c => c.personId === childEntry.personId))
+                        family.children.push(childEntry);
+                });
+                relPlan.plannedConnections.forEach(conn => diagram.connections.push(conn));
+                if (typeof geneoNormalizeAutomaticConnectionPorts === 'function')
+                    relPlan.plannedConnections.forEach(conn => geneoNormalizeAutomaticConnectionPorts(conn, diagram));
+            };
+        },
+        selectedNodes: allIds => allIds.map(id =>
+            combinedByTreeId.get(id)?.node || geneoBoardRepresentationForTreePerson(id, diagram).node).filter(Boolean)
+    };
+}
+
+function geneoTransferRecordBoardCreated(board)
+{
+    if (typeof recordProjectActivity !== 'function') return;
+    recordProjectActivity({
+        projectId: board.projectId,
+        category: 'board',
+        action: 'created',
+        module: 'Geneograph',
+        targetId: board.id,
+        targetType: 'board',
+        boardId: board.id,
+        label: board.title
+    });
+}
+
+// Shared commit: validates the sources and board, adds only missing items
+// beside existing content, and commits a new board, nodes and one history
+// step together, or nothing at all.
+async function geneoAddItemsToBoard(boardId, { pendingBoard = null } = {})
+{
+    const draft = geneoBoardChooserDraft;
+    const isNewBoard = Boolean(pendingBoard);
+    const board = pendingBoard || (draft && getGeneographBoard(boardId, { projectId: draft.projectId }));
+    if (!draft || !board || currentProjectId() !== draft.projectId) return false;
+    const { items } = draft;
+    const ids = [...draft.ids];
+    if (board.projectId !== draft.projectId || !ids.every(items.available))
+    {
+        geneoToast(items.textKeys.unavailable);
+        return false;
+    }
+
+    const diagram = board.diagram;
+    const missingIds = ids.filter(id => !items.boardNode(diagram, id));
+
+    if (!pendingBoard && !missingIds.length)
     {
         geneoTransferRuntime.abort = null;
-    closeModal();
+        closeModal();
         navigateToProjectModule(board.projectId, 'Geneograph');
         openGeneographBoard(board.id);
-        const existingNodes = existing.map(entry => entry.node).filter(Boolean);
-        if (isNewBoard && typeof recordProjectActivity === 'function')
-        {
-            recordProjectActivity({
-                projectId: board.projectId, category: 'board', action: 'created',
-                module: 'Geneograph', targetId: board.id, targetType: 'board', boardId: board.id, label: board.title
-            });
-        }
-        if (isNewBoard) touchGeneographBoard(board, new Map(), { recordActivity: false });
+        const existingNodes = ids.map(id => items.boardNode(diagram, id)).filter(Boolean);
         if (existingNodes.length)
         {
             setGeneographNodeSelection(existingNodes.map(node => node.id), existingNodes[0].id);
@@ -455,75 +631,39 @@ async function geneoAddPeopleToBoard(boardId, { created = false, pendingBoard = 
         modifiedAt: board.modifiedAt
     };
 
-    const newPersonDrafts = [];
-    const newNodeDrafts = [];
-    const newTreeIdByNodeId = new Map();
-    const combinedByTreeId = geneoTransferUnambiguousBoardPeople(diagram);
-    const newTreeIds = new Set();
-
-    for (const idx of missingIndices)
-    {
-        const treePerson = people[idx];
-        const rep = existing[idx];
-        const boardPerson = rep.person || createGeneographLinkedBoardPerson(treePerson, board.projectId);
-        const node = createGeneographPersonNodeForBoardPerson(boardPerson, {
-            position: { x: 0, y: 0, parentPanelId: null },
-            deferPush: true,
-            diagram
-        });
-        if (!node) return false;
-        if (!rep.person) newPersonDrafts.push(boardPerson);
-        newNodeDrafts.push(node);
-        newTreeIdByNodeId.set(node.id, treePerson.id);
-        newTreeIds.add(treePerson.id);
-        combinedByTreeId.set(treePerson.id, { person: boardPerson, node });
-    }
-
-    let layoutResult;
+    let prepared;
     try
     {
         const existingBounds = geneoBoardContentBounds(diagram);
-        const internalUnits = geneoExtractCanonicalFamilyUnits(newTreeIdByNodeId, board.projectId);
-        layoutResult = await geneoPlanBoardFamilyLayout({
-            personNodes: newNodeDrafts,
-            familyUnits: internalUnits,
-            originX: 0,
-            originY: 0,
-            snapToGrid: diagram.canvas.snapToGrid,
-            owner: 'geneo-add-to-board',
-            signal: abort?.signal
-        });
+        prepared = await items.prepare({ board, diagram, ids: missingIds, signal: abort?.signal });
         const batchOrigin = geneoPlaceBatchOutsideBounds(
-            layoutResult.width,
-            layoutResult.height,
+            prepared.width,
+            prepared.height,
             existingBounds,
             diagram.canvas.snapToGrid
         );
         if (!batchOrigin) throw new Error('No clear board space within world bounds.');
-        for (const node of newNodeDrafts)
+        for (const node of prepared.nodes)
         {
-            const rel = layoutResult.positions.get(node.id);
+            const rel = prepared.positions.get(node.id);
             if (!rel || !Number.isFinite(rel.x) || !Number.isFinite(rel.y))
                 throw new Error('Invalid node layout coordinates.');
             node.x = geneoLayoutSnap(batchOrigin.x + rel.x, diagram.canvas.snapToGrid);
             node.y = geneoLayoutSnap(batchOrigin.y + rel.y, diagram.canvas.snapToGrid);
         }
-        if (typeof geneoValidateLayoutPlacement === 'function')
-        {
-            const rects = newNodeDrafts.map(geneoLayoutNodeBounds).filter(Boolean);
-            const validation = geneoValidateLayoutPlacement(rects, {
-                existingBounds,
-                existingClearance: existingBounds ? GENEO_LAYOUT_BATCH_MARGIN : 0
-            });
-            if (!validation.valid) throw new Error(validation.reason || 'Invalid batch placement.');
-        }
+        const rects = prepared.nodes.map(geneoLayoutNodeBounds).filter(Boolean);
+        const validation = geneoValidateLayoutPlacement(rects, {
+            existingBounds,
+            existingClearance: existingBounds ? GENEO_LAYOUT_BATCH_MARGIN : 0
+        });
+        if (!validation.valid) throw new Error(validation.reason || 'Invalid batch placement.');
     }
     catch (error)
     {
         if (abort?.signal?.aborted) return false;
         console.error('Geneograph Add to canvas layout failed:', error);
         geneoBoardChooserDraft = null;
-        geneoToast('transfer.placementFailed');
+        geneoToast(items.textKeys.placementFailed);
         return false;
     }
 
@@ -532,9 +672,7 @@ async function geneoAddPeopleToBoard(boardId, { created = false, pendingBoard = 
     {
         return false;
     }
-    const freshPeople = personIds.map(id => getPerson(id));
-    if (freshPeople.some(person => !person || person.deleted || person.projectId !== snapshot.projectId))
-        return false;
+    if (!ids.every(items.available)) return false;
     if (!pendingBoard)
     {
         const liveBoard = getGeneographBoard(snapshot.boardId, { projectId: snapshot.projectId });
@@ -545,7 +683,7 @@ async function geneoAddPeopleToBoard(boardId, { created = false, pendingBoard = 
         }
     }
 
-    const relPlan = geneoTransferResolveCanonicalConnections(diagram, board.projectId, combinedByTreeId, newTreeIds);
+    const apply = prepared.finalize();
 
     if (pendingBoard && !sampleData.boards.includes(pendingBoard))
         sampleData.boards.unshift(pendingBoard);
@@ -556,42 +694,20 @@ async function geneoAddPeopleToBoard(boardId, { created = false, pendingBoard = 
     openGeneographBoard(board.id);
 
     geneoPushHistory();
-    newPersonDrafts.forEach(bp => diagram.people.push(bp));
-    newNodeDrafts.forEach(node => diagram.nodes.push(node));
-    relPlan.plannedFamilies.forEach(fam => diagram.families.push(fam));
-    relPlan.familyUpdates.forEach(({ family, childEntry }) =>
-    {
-        if (!family.children.some(c => c.personId === childEntry.personId))
-            family.children.push(childEntry);
-    });
-    relPlan.plannedConnections.forEach(conn => diagram.connections.push(conn));
-    if (typeof geneoNormalizeAutomaticConnectionPorts === 'function')
-        relPlan.plannedConnections.forEach(conn => geneoNormalizeAutomaticConnectionPorts(conn, diagram));
+    apply();
 
-    const addedCount = newNodeDrafts.length;
-    if (isNewBoard && typeof recordProjectActivity === 'function')
-    {
-        recordProjectActivity({
-            projectId: board.projectId,
-            category: 'board',
-            action: 'created',
-            module: 'Geneograph',
-            targetId: board.id,
-            targetType: 'board',
-            boardId: board.id,
-            label: board.title
-        });
-    }
+    const addedCount = prepared.nodes.length;
+    if (isNewBoard) geneoTransferRecordBoardCreated(board);
     touchGeneographBoard(board, new Map(), { recordActivity: !isNewBoard && addedCount > 0 });
 
-    const allSelectedNodes = freshPeople.map(person =>
-        combinedByTreeId.get(person.id)?.node || geneoBoardRepresentationForTreePerson(person.id, diagram).node
-    ).filter(Boolean);
+    const selectedNodes = prepared.selectedNodes
+        ? prepared.selectedNodes(ids)
+        : ids.map(id => items.boardNode(diagram, id)).filter(Boolean);
 
-    if (allSelectedNodes.length)
+    if (selectedNodes.length)
     {
-        setGeneographNodeSelection(allSelectedNodes.map(node => node.id), allSelectedNodes[0].id);
-        const clusterBounds = newNodeDrafts.reduce((acc, node) => ({
+        setGeneographNodeSelection(selectedNodes.map(node => node.id), selectedNodes[0].id);
+        const clusterBounds = prepared.nodes.reduce((acc, node) => ({
             left: Math.min(acc.left, node.x),
             top: Math.min(acc.top, node.y),
             right: Math.max(acc.right, node.x + node.width),
@@ -599,10 +715,10 @@ async function geneoAddPeopleToBoard(boardId, { created = false, pendingBoard = 
         }), { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity });
         const centerPoint = Number.isFinite(clusterBounds.left)
             ? { x: (clusterBounds.left + clusterBounds.right) / 2, y: (clusterBounds.top + clusterBounds.bottom) / 2 }
-            : geneoNodeCenter(allSelectedNodes[0]);
+            : geneoNodeCenter(selectedNodes[0]);
         renderGeneographEditorPreserveCenter(centerPoint);
     }
     geneoBoardChooserDraft = null;
-    geneoToast('transfer.peopleAdded', { count: addedCount });
+    geneoToast(items.textKeys.added, { count: addedCount });
     return true;
 }

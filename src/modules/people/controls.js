@@ -272,7 +272,7 @@ function bindPeopleToolbarControls(root = main)
         button.addEventListener('click', () => removePeopleFilter(button.dataset.peopleRemoveFilter));
     });
     root.querySelector('#addPeoplePerson')?.addEventListener('click', () => openAddPersonModal());
-    root.querySelector('[data-people-bulk-add-board]')?.addEventListener('click', () => openGeneographBoardChooser(state.peopleSelectedIds));
+    root.querySelector('[data-people-bulk-add-board]')?.addEventListener('click', () => openGeneographBoardChooser(geneoPeopleTransferItems(state.peopleSelectedIds)));
     root.querySelector('[data-people-bulk-delete]')?.addEventListener('click', () => openDeletePeopleConfirm(state.peopleSelectedIds));
     root.querySelector('[data-people-bulk-clear]')?.addEventListener('click', () =>
     {

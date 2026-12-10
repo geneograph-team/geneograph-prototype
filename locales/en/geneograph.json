@@ -307,7 +307,7 @@
     "imageDetails": "Image details",
     "replaceImage": "Replace image",
     "replace": "Replace",
-    "openPhoto": "Open photo",
+    "openInAlbums": "Open in Albums",
     "fitToImage": "Fit to image",
     "linkedProjectPlace": "Linked project place",
     "boardOnlyPlace": "Board-only place",
@@ -877,7 +877,19 @@
     "boardOpened": "Board opened.",
     "placementFailed": "Could not place selected people on the board. Try again.",
     "peopleAdded_one": "{{count}} person added to board.",
-    "peopleAdded_other": "{{count}} people added to board."
+    "peopleAdded_other": "{{count}} people added to board.",
+    "photo": {
+      "descriptionOne": "Add {{name}} to a Geneograph board.",
+      "descriptionMany_one": "Add {{count}} selected photo to a Geneograph board.",
+      "descriptionMany_other": "Add {{count}} selected photos to a Geneograph board.",
+      "toAdd_one": "{{count}} photo to add",
+      "toAdd_other": "{{count}} photos to add",
+      "allOnThisBoard": "All selected photos are on this board",
+      "unavailable": "The selected photos are no longer available.",
+      "placementFailed": "Could not place selected photos on the board. Try again.",
+      "added_one": "{{count}} photo added to board.",
+      "added_other": "{{count}} photos added to board."
+    }
   },
   "review": {
     "unavailable": "Unavailable",

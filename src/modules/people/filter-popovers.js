@@ -921,7 +921,7 @@ function openPeopleActionsMenu(
 
             if (action === 'board')
             {
-                openGeneographBoardChooser([person.id]);
+                openGeneographBoardChooser(geneoPeopleTransferItems([person.id]));
             }
 
             if (action === 'relationships')

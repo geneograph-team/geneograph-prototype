@@ -1005,6 +1005,9 @@ function bindAlbumsSelectionChrome(root)
             openAddToAlbumModal
         );
 
+    root.querySelector('#albumsAddSelectedToCanvas')?.addEventListener('click', () =>
+        openGeneographBoardChooser(geneoPhotoTransferItems(state.selectedPhotoIds)));
+
     root
         .querySelector(
             '#albumsRemoveFromCurrent'

@@ -1373,6 +1373,7 @@ function renderAlbumsSelectionBar(photos)
           <div class="bulk-toolbar-actions albums-selection-actions">
             ${state.albumsViewMode === 'list' ? '' : `<button class="button secondary" type="button" id="albumsSelectAll"${allSelected ? ' hidden' : ''}>${escapeHtml(albumsText('selection.selectAll'))}</button>`}
             <button class="button secondary" type="button" id="albumsAddSelectedToAlbum">${escapeHtml(albumsText('selection.addToAlbum'))}</button>
+            <button class="button secondary" type="button" id="albumsAddSelectedToCanvas">${escapeHtml(albumsText('selection.addToCanvas'))}</button>
             ${state.albumsView === 'album' ? `<button class="button secondary" type="button" id="albumsRemoveFromCurrent">${escapeHtml(albumsText('selection.removeFromAlbum'))}</button>` : ''}
             <button class="button danger" type="button" id="albumsDeleteSelected">${escapeHtml(albumsText('selection.delete'))}</button>
             <button class="button secondary" type="button" id="albumsCancelSelection">${escapeHtml(albumsText('selection.clear'))}</button>

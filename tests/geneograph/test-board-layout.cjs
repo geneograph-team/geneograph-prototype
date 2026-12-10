@@ -36,6 +36,9 @@ const {
     geneoPlanSyncRelativeLayout
 } = sharedCtx;
 
+// Sets the shared Add to canvas draft as the chooser does for People.
+const peopleDraft = ids => `geneoBoardChooserDraft = (() => { const items = geneoPeopleTransferItems(${JSON.stringify(ids)}); return { projectId: items.projectId, items, ids: items.ids }; })();`;
+
 function rectsOverlap(a, b, margin = 0)
 {
     return a.x < b.x + b.width + margin
@@ -330,8 +333,8 @@ async function testAddToCanvasAndOrganizeAndSyncEndToEnd()
     vm.runInContext(controlsSrc, context);
 
     // 1. Add to canvas with existing anchor t1 + new t2 (spouse) + t3 (child)
-    vm.runInContext('geneoBoardChooserDraft = { projectId: "p1", personIds: ["t1", "t2", "t3"] };', context);
-    await context.geneoAddPeopleToBoard('b1');
+    vm.runInContext(peopleDraft(["t1", "t2", "t3"]), context);
+    await context.geneoAddItemsToBoard('b1');
 
     assert.equal(historyCount, 1, 'Single history commit');
     assert.equal(board.diagram.nodes.length, 3, 'Existing + 2 added');
@@ -350,8 +353,8 @@ async function testAddToCanvasAndOrganizeAndSyncEndToEnd()
 
     // Repeat Add to canvas is idempotent
     historyCount = 0;
-    vm.runInContext('geneoBoardChooserDraft = { projectId: "p1", personIds: ["t1", "t2", "t3"] };', context);
-    await context.geneoAddPeopleToBoard('b1');
+    vm.runInContext(peopleDraft(["t1", "t2", "t3"]), context);
+    await context.geneoAddItemsToBoard('b1');
     assert.equal(historyCount, 0, 'Repeated add with all present pushes no history');
     assert.equal(board.diagram.nodes.length, 3, 'No duplicate cards');
     assert.equal(board.diagram.connections.length, 2, 'No duplicate connections');
@@ -480,7 +483,7 @@ async function testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity()
     const controlsSrc = geneographFiles.source('controls');
     const reviewSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-tree-review-model.js'), 'utf8');
     const section = require('./source-section.cjs');
-    const transferCore = transferSrc.slice(transferSrc.indexOf('let geneoBoardChooserDraft'), transferSrc.indexOf('async function geneoAddPeopleToBoard'));
+    const transferCore = transferSrc.slice(transferSrc.indexOf('let geneoBoardChooserDraft'), transferSrc.indexOf('async function geneoPreparePeopleTransfer'));
 
     // 1. 120-person interconnected synthetic genealogy graph + actual board routing + 3-spouse detour check.
     const people = [];
@@ -749,9 +752,9 @@ async function testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity()
     });
     vm.runInContext(layoutSrc, atomicCtx);
     vm.runInContext(transferSrc, atomicCtx);
-    vm.runInContext('geneoBoardChooserDraft = { projectId: "p1", personIds: ["tp1", "tp2"] };', atomicCtx);
+    vm.runInContext(peopleDraft(["tp1", "tp2"]), atomicCtx);
     const pendingFail = { id: 'b-fail', projectId: 'p1', title: 'Fail', modifiedAt: 't', createdAt: 't', diagram: { canvas: { snapToGrid: true }, people: [], nodes: [], families: [], connections: [] } };
-    const failOk = await atomicCtx.geneoAddPeopleToBoard(null, { pendingBoard: pendingFail });
+    const failOk = await atomicCtx.geneoAddItemsToBoard(null, { pendingBoard: pendingFail });
     assert.equal(failOk, false);
     assert.equal(atomicCtx.sampleData.boards.length, 0, 'Failed Create and add leaves zero empty boards');
     assert.equal(atomicHistory, 0, 'Failed Create and add pushes zero history');
@@ -759,9 +762,9 @@ async function testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity()
 
     // Now succeed on retry with real ELK!
     atomicCtx.requestElkLayout = realElkRequest;
-    vm.runInContext('geneoBoardChooserDraft = { projectId: "p1", personIds: ["tp1", "tp2"] };', atomicCtx);
+    vm.runInContext(peopleDraft(["tp1", "tp2"]), atomicCtx);
     const pendingPass = { id: 'b-pass', projectId: 'p1', title: 'Pass', modifiedAt: 't', createdAt: 't', diagram: { canvas: { snapToGrid: true }, people: [], nodes: [], families: [], connections: [] } };
-    const passOk = await atomicCtx.geneoAddPeopleToBoard(null, { pendingBoard: pendingPass });
+    const passOk = await atomicCtx.geneoAddItemsToBoard(null, { pendingBoard: pendingPass });
     assert.equal(passOk, true);
     assert.equal(atomicCtx.sampleData.boards.length, 1, 'Successful Create and add inserts board atomically');
     assert.equal(atomicCtx.sampleData.boards[0].diagram.nodes.length, 2);
@@ -832,12 +835,127 @@ async function testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity()
     console.log('120-person routing, world-limit bounds, sibling transfer, atomic new-board & Sync safeguards passed.');
 }
 
+// Albums photos share the People chooser and transfer (#746).
+async function testPhotoAddToCanvas()
+{
+    const transferSrc = fs.readFileSync(path.join(__dirname, '../../src/modules/geneograph/geneograph-tree-transfer.js'), 'utf8');
+
+    // Grid: near-square, at most four columns, on the snapping grid.
+    const sizes = [[300, 200], [200, 300], [260, 180], [240, 240], [300, 300]];
+    const gridNodes = sizes.map(([width, height], index) => ({ id: `g${index}`, width, height }));
+    const grid = vm.runInContext('geneoTransferGridLayout', sharedCtx)(gridNodes, { snapToGrid: true });
+    assert.deepEqual([grid.width, grid.height], [3 * 300 + 2 * 40, 2 * 300 + 40], 'Five images use three columns and two rows');
+    assert.ok([...grid.positions.values()].every(p => p.x % 20 === 0 && p.y % 20 === 0), 'Grid positions stay on the snapping grid');
+    assertNoOverlaps(gridNodes.map(node => ({ ...node, ...grid.positions.get(node.id) })), 'Image grid', 40);
+    assert.ok(gridNodes.every(node =>
+    {
+        const p = grid.positions.get(node.id);
+        return p.x >= 0 && p.y >= 0 && p.x + node.width <= grid.width && p.y + node.height <= grid.height;
+    }), 'Grid nodes stay inside the batch size');
+
+    const existing = { id: 'n-note', type: 'note', x: 0, y: 0, width: 200, height: 120, visible: true, locked: false, order: 5 };
+    const board = {
+        id: 'b1', projectId: 'p1', title: 'Photos', modifiedAt: 'm1',
+        diagram: { canvas: { snapToGrid: true }, people: [], nodes: [existing], families: [], connections: [] }
+    };
+    const media = [
+        { id: 'ph1', projectId: 'p1', width: 400, height: 300 },
+        { id: 'ph2', projectId: 'p1', width: 300, height: 600 },
+        { id: 'ph3', projectId: 'p2', width: 300, height: 300 },
+        { id: 'ph4', projectId: 'p1', width: 300, height: 300, deletedAt: '2026-12-01' },
+        { id: 'ph5', projectId: 'p1', width: 6000000, height: 6000000 },
+        { id: 'ph6', projectId: 'p1', width: 640, height: 480 }
+    ];
+    let history = 0, seq = 0, activity = 0, toasts = [], selection = [];
+    const ctx = vm.createContext({
+        Math, Number, String, Boolean, Array, Object, Map, Set, Promise, Error, console, JSON, AbortController,
+        GENEO_WORLD_LIMIT: 1000000, GENEO_GRID_SIZE: 20,
+        sampleData: { media, boards: [board] },
+        currentProjectId: () => 'p1',
+        createRuntimeId: prefix => `${prefix}-${++seq}`,
+        getPhoto: (id, { projectId = '' } = {}) => media.find(p => p.id === id && (!projectId || p.projectId === projectId)) || null,
+        getGeneographBoard: id => ctx.sampleData.boards.find(b => b.id === id) || null,
+        geneoNodeDefaults: () => ({ appearance: { opacity: 100 } }),
+        geneoImageNodeSize: photo => ({ width: Math.round(photo.width / 2), height: Math.round(photo.height / 2) }),
+        closeModal() {}, navigateToProjectModule() {}, openGeneographBoard() {},
+        geneoPushHistory: () => { history++; },
+        recordProjectActivity: () => { activity++; },
+        touchGeneographBoard() {},
+        setGeneographNodeSelection: ids => { selection = [...ids]; },
+        renderGeneographEditorPreserveCenter() {},
+        geneoNodeCenter: n => n,
+        geneoToast: (key, options) => { toasts.push([key, options?.count]); }
+    });
+    vm.runInContext(layoutSrc, ctx);
+    vm.runInContext(transferSrc, ctx);
+    const draft = ids => vm.runInContext(`geneoBoardChooserDraft = (() => { const items = geneoPhotoTransferItems(${JSON.stringify(ids)}); return { projectId: items.projectId, items, ids: items.ids }; })();`, ctx);
+    const images = () => board.diagram.nodes.filter(node => node.type === 'image');
+
+    draft(['ph1', 'ph2', 'ph3', 'ph4', 'ph1']);
+    assert.deepEqual([...vm.runInContext('geneoBoardChooserDraft.ids', ctx)], ['ph1', 'ph2'], 'Other-project, deleted and repeated photos are rejected');
+    assert.equal(await ctx.geneoAddItemsToBoard('b1'), true);
+    assert.equal(history, 1, 'One undo step');
+    assert.equal(images().length, 2);
+    assert.deepEqual(images().map(node => ({ ...node.imageRef })), [{ scope: 'project', id: 'ph1' }, { scope: 'project', id: 'ph2' }], 'Nodes reference the project photos');
+    assert.ok(images().every(node => !('imageCrop' in node) && node.order > existing.order && node.x % 20 === 0 && node.y % 20 === 0));
+    assert.deepEqual([existing.x, existing.y], [0, 0], 'Existing nodes never move');
+    assertNoOverlaps(board.diagram.nodes, 'Photo batch');
+    assert.ok(images().every(node => !rectsOverlap(node, existing, GENEO_LAYOUT_BATCH_MARGIN - 1)), 'Photos are placed beside existing content');
+    assert.deepEqual(selection, images().map(node => node.id), 'Added nodes are selected');
+    assert.deepEqual([...toasts.pop()], ['transfer.photo.added', 2]);
+
+    // Repeat adds skip present photos and select them with the new ones.
+    const ph1Node = images()[0];
+    assert.equal(ctx.geneoPhotoTransferItems(['ph1', 'ph6']).onBoard(board, 'ph1'), true);
+    draft(['ph1', 'ph2']);
+    assert.equal(await ctx.geneoAddItemsToBoard('b1'), true);
+    assert.equal(history, 1, 'All present: no history');
+    assert.equal(images().length, 2, 'No duplicate nodes');
+    assert.deepEqual([...toasts.pop()], ['transfer.boardOpened', undefined]);
+    draft(['ph1', 'ph6']);
+    assert.equal(await ctx.geneoAddItemsToBoard('b1'), true);
+    assert.equal(history, 2);
+    assert.equal(images().length, 3, 'Only the missing photo is added');
+    assert.equal(selection.length, 2);
+    assert.equal(selection[0], ph1Node.id, 'Already-present photo is selected');
+
+    // A stale board, an unavailable photo and a failed placement change nothing.
+    const before = JSON.stringify(board.diagram);
+    media.push({ id: 'ph7', projectId: 'p1', width: 200, height: 200 });
+    draft(['ph7']);
+    const stale = ctx.geneoAddItemsToBoard('b1');
+    board.modifiedAt = 'm2';
+    assert.equal(await stale, false, 'Stale board rejects the commit');
+    draft(['ph7']);
+    media.find(p => p.id === 'ph7').deletedAt = 'now';
+    assert.equal(await ctx.geneoAddItemsToBoard('b1'), false, 'Deleted photo rejects the commit');
+    assert.deepEqual([...toasts.pop()], ['transfer.photo.unavailable', undefined]);
+    draft(['ph5']);
+    const pending = { id: 'b-new', projectId: 'p1', title: 'New', modifiedAt: 't', diagram: { canvas: { snapToGrid: true }, people: [], nodes: [], families: [], connections: [] } };
+    assert.equal(await ctx.geneoAddItemsToBoard(null, { pendingBoard: pending }), false);
+    assert.deepEqual([...toasts.pop()], ['transfer.photo.placementFailed', undefined]);
+    assert.equal(ctx.sampleData.boards.length, 1, 'Failed placement leaves no new board');
+    assert.equal(JSON.stringify(board.diagram), before);
+    assert.equal(history, 2);
+
+    // A new board is inserted only on success, with one history step and activity.
+    draft(['ph1']);
+    assert.equal(await ctx.geneoAddItemsToBoard(null, { pendingBoard: pending }), true);
+    assert.equal(ctx.sampleData.boards[0], pending);
+    assert.equal(pending.diagram.nodes.length, 1);
+    assert.equal(history, 3);
+    assert.equal(activity, 1);
+
+    console.log('Photo Add to canvas descriptor, repeat adds, placement and rollback passed.');
+}
+
 Promise.resolve()
     .then(testElkFamilyLayouts)
     .then(testGlobalBoundsAndGridAndEligibility)
     .then(testAddToCanvasAndOrganizeAndSyncEndToEnd)
     .then(testUniformPartnerSpacingOnGrid)
     .then(testSynthetic120PersonRoutingAndOrganizeAndSiblingsAndAtomicity)
+    .then(testPhotoAddToCanvas)
     .catch(err =>
     {
         console.error(err);

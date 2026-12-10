@@ -309,7 +309,7 @@
     "imageDetails": "Сведения об изображении",
     "replaceImage": "Заменить изображение",
     "replace": "Заменить",
-    "openPhoto": "Открыть фотографию",
+    "openInAlbums": "Открыть в разделе «Альбомы»",
     "fitToImage": "Подогнать под изображение",
     "linkedProjectPlace": "Связанное место проекта",
     "boardOnlyPlace": "Место только на холсте",
@@ -901,7 +901,25 @@
     "alreadyOnBoardCount_few": "Уже на холсте: {{count}}",
     "alreadyOnBoardCount_many": "Уже на холсте: {{count}}",
     "peopleAdded_few": "{{count}} человека добавлено на холст.",
-    "peopleAdded_many": "{{count}} человек добавлено на холст."
+    "peopleAdded_many": "{{count}} человек добавлено на холст.",
+    "photo": {
+      "descriptionOne": "Добавить «{{name}}» на холст Генеографа.",
+      "descriptionMany_one": "Добавить выбранные фотографии ({{count}}) на холст Генеографа.",
+      "descriptionMany_few": "Добавить выбранные фотографии ({{count}}) на холст Генеографа.",
+      "descriptionMany_many": "Добавить выбранные фотографии ({{count}}) на холст Генеографа.",
+      "descriptionMany_other": "Добавить выбранные фотографии ({{count}}) на холст Генеографа.",
+      "toAdd_one": "Добавить: {{count}}",
+      "toAdd_few": "Добавить: {{count}}",
+      "toAdd_many": "Добавить: {{count}}",
+      "toAdd_other": "Добавить: {{count}}",
+      "allOnThisBoard": "Все выбранные фотографии уже на этом холсте",
+      "unavailable": "Выбранные фотографии больше недоступны.",
+      "placementFailed": "Не удалось разместить выбранные фотографии на холсте. Повторите попытку.",
+      "added_one": "{{count}} фотография добавлена на холст.",
+      "added_few": "{{count}} фотографии добавлено на холст.",
+      "added_many": "{{count}} фотографий добавлено на холст.",
+      "added_other": "{{count}} фотографии добавлено на холст."
+    }
   },
   "review": {
     "unavailable": "Недоступно",

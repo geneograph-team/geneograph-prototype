@@ -1848,7 +1848,7 @@ function renderGeneographImageSourceSection(node)
                         }
                       <div class="geneo-image-source-origin">
                         <span>${escapeHtml(source.sourceLabel)}</span>
-                        ${source.ref?.scope === 'project' ? `<button class="geneo-image-source-link" type="button" data-geneo-open-project-photo="${escapeHtml(source.ref.id)}">${escapeHtml(geneoText('inspector.openPhoto'))}</button>` : ''}
+                        ${source.ref?.scope === 'project' ? `<button class="geneo-image-source-link" type="button" data-geneo-open-project-photo="${escapeHtml(source.ref.id)}">${escapeHtml(geneoText('inspector.openInAlbums'))}</button>` : ''}
                       </div>
                     </div>
                   </div>

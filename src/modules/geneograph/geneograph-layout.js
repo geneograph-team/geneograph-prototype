@@ -225,6 +225,39 @@ function geneoPackLayoutRectangles(items, {
     };
 }
 
+// Readable grid for an Add to canvas batch of non-person nodes: near-square,
+// at most four columns, each node centred in an equal cell. Positions are
+// relative to the batch origin and stay on the grid when snapping is on, so
+// snapping the placed nodes never moves them outside the batch.
+function geneoTransferGridLayout(nodes, { snapToGrid = false, gap = 40 } = {})
+{
+    const positions = new Map();
+    if (!nodes?.length) return { positions, width: 0, height: 0 };
+    const gridSize = typeof GENEO_GRID_SIZE === 'number' && GENEO_GRID_SIZE > 0 ? GENEO_GRID_SIZE : 20;
+    const grid = snapToGrid ? gridSize : 1;
+    const ceilSnap = value => Math.ceil(value / grid) * grid;
+    const floorSnap = value => Math.floor(value / grid) * grid;
+    const columns = Math.min(4, Math.ceil(Math.sqrt(nodes.length)));
+    const rows = Math.ceil(nodes.length / columns);
+    const cellWidth = ceilSnap(Math.max(...nodes.map(node => node.width)));
+    const cellHeight = ceilSnap(Math.max(...nodes.map(node => node.height)));
+    const cellGap = ceilSnap(gap);
+    nodes.forEach((node, index) =>
+    {
+        const column = index % columns;
+        const row = Math.floor(index / columns);
+        positions.set(node.id, {
+            x: column * (cellWidth + cellGap) + floorSnap((cellWidth - node.width) / 2),
+            y: row * (cellHeight + cellGap) + floorSnap((cellHeight - node.height) / 2)
+        });
+    });
+    return {
+        positions,
+        width: columns * cellWidth + (columns - 1) * cellGap,
+        height: rows * cellHeight + (rows - 1) * cellGap
+    };
+}
+
 function geneoLayoutBuildAdjacency(nodeIds, units)
 {
     const adjacency = new Map();

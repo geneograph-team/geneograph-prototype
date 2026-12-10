@@ -1621,6 +1621,7 @@ function openAlbumPhotoMenu(
         <button type="button" role="menuitem" data-photo-action="favorite">${escapeHtml(albumsText(photo.favorite ? 'card.removeFavourite' : 'card.markFavourite'))}</button>
         <button type="button" role="menuitem" data-photo-action="people">${escapeHtml(albumsText('lightbox.tagPeople'))}</button>
         <button type="button" role="menuitem" data-photo-action="album">${escapeHtml(albumsText('selection.addToAlbum'))}</button>
+        <button type="button" role="menuitem" data-photo-action="canvas">${escapeHtml(albumsText('selection.addToCanvas'))}</button>
         ${inCurrentAlbum ? `<button type="button" role="menuitem" data-photo-action="remove-album">${escapeHtml(albumsText('selection.removeFromAlbum'))}</button>` : ''}
         <button class="danger" type="button" role="menuitem" data-photo-action="delete">${escapeHtml(albumsText('photoMenu.delete'))}</button>`,
         'data-photo-action',
@@ -1675,6 +1676,12 @@ function openAlbumPhotoMenu(
 
                 openAddToAlbumModal();
 
+                return;
+            }
+
+            if (action === 'canvas')
+            {
+                openGeneographBoardChooser(geneoPhotoTransferItems([photo.id]));
                 return;
             }
 
@@ -1779,6 +1786,7 @@ function openAlbumsInspectorMenu(
         `<button type="button" role="menuitem" data-albums-inspector-action="edit">${escapeHtml(albumsText('detail.editPhoto'))}</button>
         <button type="button" role="menuitem" data-albums-inspector-action="save-copy">${escapeHtml(albumsText('photoMenu.saveCopy'))}</button>
         <button type="button" role="menuitem" data-albums-inspector-action="album">${escapeHtml(albumsText('selection.addToAlbum'))}</button>
+        <button type="button" role="menuitem" data-albums-inspector-action="canvas">${escapeHtml(albumsText('selection.addToCanvas'))}</button>
         <button class="danger" type="button" role="menuitem" data-albums-inspector-action="delete">${escapeHtml(albumsText('photoMenu.delete'))}</button>`,
         'data-albums-inspector-action',
         action =>
@@ -1806,6 +1814,12 @@ function openAlbumsInspectorMenu(
 
                 openAddToAlbumModal();
 
+                return;
+            }
+
+            if (action === 'canvas')
+            {
+                openGeneographBoardChooser(geneoPhotoTransferItems([photo.id]));
                 return;
             }
 
