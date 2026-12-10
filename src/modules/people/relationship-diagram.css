@@ -552,8 +552,9 @@
 }
 
 .relationship-view-slot {
-    flex: 0 1 232px;
+    width: 280px;
     min-width: 180px;
+    flex: 0 1 auto;
 }
 
 .relationship-person-tile {
@@ -674,7 +675,7 @@
     }
 
     .relationship-view-slot {
-        flex-basis: auto;
+        width: auto;
     }
 
     .relationship-view-pair .relationship-swap {
