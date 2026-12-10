@@ -25,7 +25,7 @@ const family = (id, partnerAId, partnerBId, childIds, extra = {}) =>
 ['me', 'dad', 'grandpa', 'uncle', 'brother', 'son', 'grandson', 'nephew', 'grandnephew', 'cousin', 'cousinson',
     'wife', 'fil', 'bil', 'dil', 'sil', 'stepdad', 'stepbro', 'stepson', 'halfsis', 'adoptee', 'cofil', 'uncleson']
     .forEach(id => person(id, ['sil', 'wife', 'dil', 'halfsis'].includes(id) ? 'female' : 'male'));
-['mum', 'grandma', 'nana', 'sister', 'aunt', 'mil', 'exwife', 'unknown', 'far', 'bilwife'].forEach(id =>
+['mum', 'grandma', 'nana', 'sister', 'aunt', 'mil', 'exwife', 'unknown', 'far', 'bilwife', 'cousinwife', 'cwmum'].forEach(id =>
     person(id, id === 'unknown' ? '' : 'female'));
 person('stranger', 'male');
 const line = Array.from({ length: 12 }, (_, index) => `a${index}`);
@@ -53,7 +53,8 @@ family('sister-marriage', 'sister', 'sil', []);
 family('brother-children', 'brother', '', ['nephew']);
 family('nephew-children', 'nephew', '', ['grandnephew']);
 family('uncle-children', 'uncle', '', ['cousin', 'uncleson']);
-family('cousin-children', 'cousin', '', ['cousinson']);
+family('cousin-children', 'cousin', 'cousinwife', ['cousinson']);
+family('cousinwife-parents', '', 'cwmum', ['cousinwife']);
 // "sil" is the sister's partner, a man here despite the id; keep genders explicit below.
 people.get('sil').gender = 'male';
 people.get('far').gender = 'male';
@@ -67,7 +68,9 @@ const expected = {
     me: ['Self', 'Я'],
     wife: ['Spouse', 'Жена'],
     exwife: ['Stepmother', 'Мачеха'],
-    bilwife: ['Distant relative', 'Дальний родственник'],
+    bilwife: ['Relative by marriage, 2 links away', 'Родственница через 2 брака'],
+    cousinwife: ['Relative by marriage', 'Родственница через брак'],
+    cwmum: ['Relative by marriage', 'Родственница через брак'],
     dad: ['Father', 'Отец'],
     mum: ['Mother', 'Мать'],
     grandpa: ['Paternal grandfather', 'Дедушка по отцу'],
@@ -77,11 +80,12 @@ const expected = {
     a11: ['Great-grandfather', 'Прадед'],
     a10: ['2× great-grandfather', 'Прапрадед'],
     a9: ['3× great-grandfather', '3× прадед'],
-    // a0's other line: a great-uncle 12 generations up, cousins up to the eighth, then distant.
+    // a0's other line: a great-uncle 12 generations up, then cousins with no limit.
     b1: ['12× great-uncle', 'Двоюродный 11× прадед'],
     b2: ['First cousin 12 times removed', 'Троюродный 10× прадед'],
     b9: ['Eighth cousin 5 times removed', '10-юродный 3× прадед'],
-    b10: ['Distant relative', 'Дальний родственник'],
+    b11: ['10th cousin 3 times removed', '12-юродный прадед'],
+    b10: ['9th cousin 4 times removed', '11-юродный прапрадед'],
     son: ['Son', 'Сын'],
     grandson: ['Grandson', 'Внук'],
     brother: ['Brother', 'Брат'],
@@ -114,8 +118,23 @@ for (const [id, [english, russian]] of Object.entries(expected))
 }
 assert.equal(map.has('stranger'), false);
 
-// Closeness orders self, partner, blood (nearest first), in-law, step, then distant.
-const order = ['me', 'wife', 'dad', 'grandpa', 'cousin', 'fil', 'stepdad', 'bilwife'].map(id => map.get(id).closeness);
+// Relatives by marriage keep their route as a chain of plain steps.
+const chain = (id, language = 'en') => context.formatKinshipChain(map.get(id), { lng: language });
+assert.equal(chain('cwmum'), 'First cousin › wife › mother');
+assert.equal(chain('cwmum', 'ru'), 'Двоюродный брат › жена › мать');
+assert.equal(chain('bilwife'), 'Wife › brother › wife');
+assert.equal(chain('fil'), '', 'named relationships have no chain');
+const byMarriage = links => context.formatKinshipLabel({ kind: 'marriage', links, gender: 'male', key: `m${links}` },
+    { lng: 'ru' });
+const cousin = degree => context.formatKinshipLabel({ kind: 'blood', up: degree + 1, down: degree + 1, gender: 'male',
+    lineage: 'biological', key: `c${degree}` }, { lng: 'en' });
+assert.deepEqual([9, 21, 22, 23].map(cousin), ['9th cousin', '21st cousin', '22nd cousin', '23rd cousin']);
+assert.deepEqual([2, 5, 21].map(byMarriage),
+    ['Родственник через 2 брака', 'Родственник через 5 браков', 'Родственник через 21 брак']);
+
+// Closeness orders self, partner, blood (nearest first), in-law, step, then relatives by
+// marriage with fewer links first.
+const order = ['me', 'wife', 'dad', 'grandpa', 'cousin', 'b11', 'fil', 'stepdad', 'cwmum', 'bilwife'].map(id => map.get(id).closeness);
 assert.deepEqual([...order].sort((first, second) => first - second), order);
 
 // Russian in-law words follow the reference person's gender.

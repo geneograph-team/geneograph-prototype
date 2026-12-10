@@ -693,7 +693,41 @@
     "relationshipActions": "Relationship actions",
     "kinship": {
       "self": "Self",
-      "distant": "Distant relative",
+      "marriage": {
+        "one": {
+          "male": "Relative by marriage",
+          "female": "Relative by marriage",
+          "neutral": "Relative by marriage"
+        },
+        "n": {
+          "male_one": "Relative by marriage, {{count}} link away",
+          "male_other": "Relative by marriage, {{count}} links away",
+          "female_one": "Relative by marriage, {{count}} link away",
+          "female_other": "Relative by marriage, {{count}} links away",
+          "neutral_one": "Relative by marriage, {{count}} link away",
+          "neutral_other": "Relative by marriage, {{count}} links away"
+        }
+      },
+      "chain": {
+        "separator": " › ",
+        "partner": {
+          "spouse": {
+            "male": "Husband",
+            "female": "Wife",
+            "neutral": "Spouse"
+          },
+          "partner": {
+            "male": "Partner",
+            "female": "Partner",
+            "neutral": "Partner"
+          },
+          "former": {
+            "male": "Former partner",
+            "female": "Former partner",
+            "neutral": "Former partner"
+          }
+        }
+      },
       "partner": {
         "spouse": {
           "male": "Spouse",
@@ -869,7 +903,10 @@
           "6": "Sixth",
           "7": "Seventh",
           "8": "Eighth",
-          "n": "{{count}}th"
+          "n_ordinal_one": "{{count}}st",
+          "n_ordinal_two": "{{count}}nd",
+          "n_ordinal_few": "{{count}}rd",
+          "n_ordinal_other": "{{count}}th"
         },
         "female": {
           "1": "First",
@@ -880,7 +917,10 @@
           "6": "Sixth",
           "7": "Seventh",
           "8": "Eighth",
-          "n": "{{count}}th"
+          "n_ordinal_one": "{{count}}st",
+          "n_ordinal_two": "{{count}}nd",
+          "n_ordinal_few": "{{count}}rd",
+          "n_ordinal_other": "{{count}}th"
         },
         "neutral": {
           "1": "First",
@@ -891,7 +931,10 @@
           "6": "Sixth",
           "7": "Seventh",
           "8": "Eighth",
-          "n": "{{count}}th"
+          "n_ordinal_one": "{{count}}st",
+          "n_ordinal_two": "{{count}}nd",
+          "n_ordinal_few": "{{count}}rd",
+          "n_ordinal_other": "{{count}}th"
         }
       },
       "gap": {

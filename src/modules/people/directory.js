@@ -151,8 +151,20 @@ function peopleReferenceId(projectId = currentProjectId())
 // A person's relationship to the default person, as shown in the Relationship column.
 function peopleRelationshipLabel(personId, projectId = currentProjectId())
 {
-    return formatKinshipLabel(projectRelationshipLabels(acquireProjectReadModel(projectId), peopleReferenceId(projectId))
-        .get(personId));
+    return formatKinshipLabel(peopleRelationshipDescriptor(personId, projectId));
+}
+
+// The same relationship with its full route, for a relative by marriage: shown on hover
+// and on the chosen person's identity.
+function peopleRelationshipDetail(personId, projectId = currentProjectId())
+{
+    const descriptor = peopleRelationshipDescriptor(personId, projectId);
+    return formatKinshipChain(descriptor) || formatKinshipLabel(descriptor);
+}
+
+function peopleRelationshipDescriptor(personId, projectId)
+{
+    return projectRelationshipLabels(acquireProjectReadModel(projectId), peopleReferenceId(projectId)).get(personId);
 }
 
 function peopleYearFilterField(key, labelKey, section)
@@ -247,7 +259,7 @@ const peopleFilterSchema =
                 return value === PEOPLE_RELATIVES_DEFAULT && person
                     ? sharedFilterPersonIdentity(person, formatPersonFullName(person), peopleText('filters.defaultTag'))
                     : sharedFilterPersonIdentity(person, label, person && person.id !== peopleReferenceId()
-                        ? peopleRelationshipLabel(person.id) : '');
+                        ? peopleRelationshipDetail(person.id) : '');
             }
         }),
         // Relation and Generations wait for a person; at least one relation stays on.
@@ -2136,6 +2148,7 @@ function renderPeopleTable(rows, peopleById)
             const isSelected = selectedIds.has(person.id);
             const central = peopleById.get(person.id);
             const relationText = formatKinshipLabel(person.relation);
+            const relationDetail = formatKinshipChain(person.relation) || relationText;
             const rowClasses = [isPreviewed ? 'is-previewed' : '', isSelected ? 'is-selected' : ''].filter(Boolean).join(' ');
             return `
             <tr
@@ -2165,7 +2178,7 @@ function renderPeopleTable(rows, peopleById)
                     ${escapeHtml(person.name)}
                   </strong>
 
-                  <span title="${escapeHtml(relationText)}">
+                  <span title="${escapeHtml(relationDetail)}">
                     ${escapeHtml(relationText)}
                   </span>
                 </div>
@@ -2176,7 +2189,8 @@ function renderPeopleTable(rows, peopleById)
                 const value = peopleTableColumnValue(key, person, central, familyIndex);
                 const display = escapeHtml(value === '' || value == null ? '—' : String(value));
                 const userContentAttr = PEOPLE_USER_CONTENT_COLUMNS.has(key) ? ' data-user-content' : '';
-                return `<td data-people-table-column="${key}"${userContentAttr} title="${display}">${display}</td>`;
+                const title = key === 'relationship' ? escapeHtml(relationDetail) || display : display;
+                return `<td data-people-table-column="${key}"${userContentAttr} title="${title}">${display}</td>`;
             }).join('')}
             <td class="people-actions-column"><button class="more-button people-row-action" type="button" aria-label="${escapeHtml(`${peopleText('common.actionsFor')} ${person.name}`)}" aria-haspopup="menu" aria-expanded="false" data-people-row-menu="${escapeHtml(person.id)}">${icon.more}</button></td></tr>`;
         }).join('')}

@@ -33,7 +33,7 @@ let activeProject = 'p1';
 let displayedRows;
 const classList = { remove() {} };
 // Kinship descriptors as the engine returns them, for the kinds this test needs.
-const kinship = kind => ({ kind, gender: 'neutral', referenceGender: 'neutral', key: kind, closeness: kind === 'self' ? 0 : 9000 });
+const kinship = kind => ({ kind, links: 1, gender: 'neutral', referenceGender: 'neutral', key: kind, closeness: kind === 'self' ? 0 : 4000 });
 const context = vm.createContext({
     sampleData, state, prototypeSessionEditRevision: 0,
     document: { documentElement: { lang: 'en' } },
@@ -48,7 +48,7 @@ const context = vm.createContext({
         counts.graph++;
         const projectId = sampleData.people.find(person => person.id === reference)?.projectId;
         return new Map(sampleData.people.filter(person => person.projectId === projectId)
-            .map(person => [person.id, kinship(person.id === reference ? 'self' : 'distant')]));
+            .map(person => [person.id, kinship(person.id === reference ? 'self' : 'marriage')]));
     },
     sourceLinksForProject: id => sampleData.sourceLinks.filter(link => !id || link.projectId === id),
     sourceIdsForTarget: (type, id, project) => [...new Set(sampleData.sourceLinks
@@ -99,7 +99,7 @@ const legacy = sampleData.people.filter(person => person.projectId === 'p1').map
     birthPlace: context.getPlaceEventDisplay(person.birth),
     birthPlaceId: person.birth.placeId || '',
     updatedAt: person.updatedAt,
-    relation: kinship(person.id === 'silver' ? 'self' : 'distant'),
+    relation: kinship(person.id === 'silver' ? 'self' : 'marriage'),
     sourceCount: context.sourceIdsForTarget('person', person.id, person.projectId).length
 }));
 const query = (rows, filters, text, sort) =>
@@ -113,7 +113,7 @@ assert.equal(first.records.find(row => row.id === 'p130').sourceCount, 1);
 assert.equal(peopleDirectoryContext(), first);
 for (const [filters, text, sort] of [
     [{}, '', 'first'], [{ surnames: ['Birch'] }, '', 'last'],
-    [{ sourceLinks: 'linked' }, '', 'created'], [{ sourceLinks: 'unlinked' }, 'Distant relative', 'birth'],
+    [{ sourceLinks: 'linked' }, '', 'created'], [{ sourceLinks: 'unlinked' }, 'Relative by marriage', 'birth'],
     [{}, '', 'relationship'],
     [{ birthYear: { mode: 'after', from: '1920' } }, '', 'birth'], [{}, '1 source linked', 'updated'],
     [{}, 'no matches', 'first']

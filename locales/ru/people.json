@@ -729,7 +729,47 @@
     "relationshipActions": "Действия со связью",
     "kinship": {
       "self": "Я",
-      "distant": "Дальний родственник",
+      "marriage": {
+        "one": {
+          "male": "Родственник через брак",
+          "female": "Родственница через брак",
+          "neutral": "Родственник через брак"
+        },
+        "n": {
+          "male_one": "Родственник через {{count}} брак",
+          "male_few": "Родственник через {{count}} брака",
+          "male_many": "Родственник через {{count}} браков",
+          "male_other": "Родственник через {{count}} брака",
+          "female_one": "Родственница через {{count}} брак",
+          "female_few": "Родственница через {{count}} брака",
+          "female_many": "Родственница через {{count}} браков",
+          "female_other": "Родственница через {{count}} брака",
+          "neutral_one": "Родственник через {{count}} брак",
+          "neutral_few": "Родственник через {{count}} брака",
+          "neutral_many": "Родственник через {{count}} браков",
+          "neutral_other": "Родственник через {{count}} брака"
+        }
+      },
+      "chain": {
+        "separator": " › ",
+        "partner": {
+          "spouse": {
+            "male": "Муж",
+            "female": "Жена",
+            "neutral": "Супруг(а)"
+          },
+          "partner": {
+            "male": "Партнёр",
+            "female": "Партнёрша",
+            "neutral": "Партнёр"
+          },
+          "former": {
+            "male": "Бывший партнёр",
+            "female": "Бывшая партнёрша",
+            "neutral": "Бывший партнёр"
+          }
+        }
+      },
       "partner": {
         "spouse": {
           "male": "Муж",
@@ -905,7 +945,10 @@
           "6": "6-юродный",
           "7": "7-юродный",
           "8": "8-юродный",
-          "n": "{{count}}-юродный"
+          "n_ordinal_one": "{{count}}-юродный",
+          "n_ordinal_few": "{{count}}-юродный",
+          "n_ordinal_many": "{{count}}-юродный",
+          "n_ordinal_other": "{{count}}-юродный"
         },
         "female": {
           "1": "Родная",
@@ -916,7 +959,10 @@
           "6": "6-юродная",
           "7": "7-юродная",
           "8": "8-юродная",
-          "n": "{{count}}-юродная"
+          "n_ordinal_one": "{{count}}-юродная",
+          "n_ordinal_few": "{{count}}-юродная",
+          "n_ordinal_many": "{{count}}-юродная",
+          "n_ordinal_other": "{{count}}-юродная"
         },
         "neutral": {
           "1": "Родной",
@@ -927,7 +973,10 @@
           "6": "6-юродный",
           "7": "7-юродный",
           "8": "8-юродный",
-          "n": "{{count}}-юродный"
+          "n_ordinal_one": "{{count}}-юродный",
+          "n_ordinal_few": "{{count}}-юродный",
+          "n_ordinal_many": "{{count}}-юродный",
+          "n_ordinal_other": "{{count}}-юродный"
         }
       },
       "gap": {

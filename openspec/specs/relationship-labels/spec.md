@@ -7,7 +7,7 @@ Name who each person is to the project's default person, computed from family li
 
 ### Requirement: Computed relationship labels
 
-People SHALL label each person by their relationship to the default person, computed from family links. Blood labels SHALL use the shortest route, preferring biological, then adoptive, then foster links; a partner label wins over a blood label. Cousins SHALL be named up to eighth cousin, including removal; ancestors and descendants SHALL be named at any depth; any other connected person SHALL be "Distant relative", and unconnected people SHALL have no label.
+People SHALL label each person by their relationship to the default person, computed from family links. Blood labels SHALL use the shortest route, preferring biological, then adoptive, then foster links; a partner label wins over a blood label. Ancestors, descendants and cousins with removal SHALL be named at any distance. Any other connected person SHALL be a relative by marriage, and unconnected people SHALL have no label.
 
 #### Scenario: Deep ancestor and cousin labels
 - **WHEN** the default person's great-great-grandfather's brother's grandson is shown
@@ -19,7 +19,19 @@ People SHALL label each person by their relationship to the default person, comp
 
 #### Scenario: Beyond eighth cousin
 - **WHEN** a connected blood relative is further than eighth cousin
-- **THEN** the label is "Distant relative"
+- **THEN** the label is the numbered cousin label, such as "9th cousin 4 times removed"
+
+### Requirement: Relatives by marriage
+
+A connected person with no blood, partner, named in-law or step label SHALL be labeled a relative by marriage with the number of partner, step or guardian links on the shortest route ("Relative by marriage", "Relative by marriage, 2 links away"; «Родственник через брак», «Родственник через 2 брака»). The route SHALL count links first, then generations. The full route SHALL be available as plain steps on hover and on the chosen person's identity, such as "First cousin › wife › mother".
+
+#### Scenario: Cousin's mother-in-law
+- **WHEN** the default person's first cousin's wife's mother is shown
+- **THEN** her label is "Relative by marriage" and her route is "First cousin › wife › mother"
+
+#### Scenario: Two links
+- **WHEN** the default person's wife's brother's wife is shown in Russian
+- **THEN** her label is «Родственница через 2 брака»
 
 ### Requirement: In-law and step relationships
 
@@ -47,7 +59,7 @@ Relationship results SHALL be language-free descriptors worded at display time f
 
 ### Requirement: Relationship sort and filter context
 
-People SHALL offer a Relationship sort that orders self, partners, blood relatives from nearest, in-laws, step relations, then distant relatives, with unconnected people last. The Relatives filter chip and person identity SHALL show the chosen person's relationship label when that person is not the default person.
+People SHALL offer a Relationship sort that orders self, partners, blood relatives from nearest, in-laws, step relations, then relatives by marriage with fewer links first, with unconnected people last. The Relatives filter chip and person identity SHALL show the chosen person's relationship label when that person is not the default person.
 
 #### Scenario: Sort by relationship
 - **WHEN** the user sorts People by Relationship

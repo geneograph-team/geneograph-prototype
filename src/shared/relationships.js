@@ -221,7 +221,6 @@ function getRelationshipPartner(rel, personId)
 // Parent-child types that carry blood kinship, ranked for path choice.
 const KINSHIP_LINEAGE_RANK = Object.freeze({ biological: 0, adoptive: 1, foster: 2 });
 const KINSHIP_LINEAGES = Object.freeze(['biological', 'adoptive', 'foster']);
-const KINSHIP_MAX_COUSIN = 8;
 
 function kinshipGender(value)
 {
@@ -284,36 +283,70 @@ function buildPersonRelationshipGraph(
 
 const kinshipBloodLinks = links => links.filter(link => link.lineage in KINSHIP_LINEAGE_RANK);
 
-// Blood routes from the reference: generations up to the nearest common ancestor and
-// down from it. Fewer generations win, then biological over adoptive over foster;
-// equal routes keep graph order, so the choice is the same every time.
-function kinshipBloodRoutes(graph, referenceId)
+// Routes from the reference over every family link. A route first counts the non-blood
+// links it crosses (partners, step and guardian parent links), then generations, then
+// lineage (biological over adoptive over foster); equal routes keep graph order, so the
+// choice is the same every time. Within a segment a route climbs to the nearest common
+// ancestor and then descends. Each crossing starts a new segment counted from the person
+// reached (its anchor); from and hop keep the earlier segments for the chain.
+function kinshipRoutes(graph, referenceId)
 {
     const best = new Map();
     const expanded = new Set();
-    const buckets = [];
-    const push = route => (buckets[(route.up + route.down) * 3 + route.rank] ||= []).push(route);
-    push({ id: referenceId, up: 0, down: 0, rank: 0, side: '' });
-    for (let key = 0; key < buckets.length; key++)
-    {
-        for (const route of buckets[key] || [])
-        {
-            const state = `${route.down ? 'd' : 'u'}|${route.id}`;
-            if (expanded.has(state)) continue;
-            expanded.add(state);
-            if (!best.has(route.id)) best.set(route.id, route);
-            const node = graph.get(route.id);
-            if (!route.down)
-                for (const link of kinshipBloodLinks(node.parents))
-                    push({ id: link.id, up: route.up + 1, down: 0,
-                        rank: Math.max(route.rank, KINSHIP_LINEAGE_RANK[link.lineage]),
-                        side: route.up ? route.side : link.role });
-            for (const link of kinshipBloodLinks(node.children))
-                push({ id: link.id, up: route.up, down: route.down + 1,
-                    rank: Math.max(route.rank, KINSHIP_LINEAGE_RANK[link.lineage]), side: route.side });
-        }
-    }
+    const layers = [];
+    const push = route => ((layers[route.links] ||= [])[route.generations * 3 + route.rank] ||= []).push(route);
+    const segment = (id, links, generations, from, hop) =>
+        ({ id, anchor: id, links, generations, up: 0, down: 0, rank: 0, side: '', from, hop });
+    push(segment(referenceId, 0, 0, null, null));
+    for (let links = 0; links < layers.length; links++)
+        for (let key = 0; key < layers[links].length; key++)
+            for (const route of layers[links][key] || [])
+            {
+                const state = `${route.down ? 'd' : 'u'}|${route.id}`;
+                if (expanded.has(state)) continue;
+                expanded.add(state);
+                if (!best.has(route.id)) best.set(route.id, route);
+                const node = graph.get(route.id);
+                const step = (link, fields) => push({ ...route, id: link.id, generations: route.generations + 1,
+                    rank: Math.max(route.rank, KINSHIP_LINEAGE_RANK[link.lineage]), ...fields });
+                const cross = (id, hop) => push(segment(id, links + 1, route.generations, route, hop));
+                if (!route.down)
+                    for (const link of kinshipBloodLinks(node.parents))
+                        step(link, { up: route.up + 1, side: route.up ? route.side : link.role });
+                for (const link of kinshipBloodLinks(node.children)) step(link, { down: route.down + 1 });
+                for (const partner of node.partners) cross(partner.id, { kind: 'partner', partnerStatus: partner.status });
+                for (const link of node.parents)
+                    if (!(link.lineage in KINSHIP_LINEAGE_RANK))
+                        cross(link.id, { kind: 'step', role: link.lineage === 'step' ? 'parent' : 'guardian' });
+                for (const link of node.children)
+                    if (!(link.lineage in KINSHIP_LINEAGE_RANK))
+                        cross(link.id, { kind: 'step', role: link.lineage === 'step' ? 'child' : 'ward' });
+            }
     return best;
+}
+
+// A route's last blood segment, from its anchor to the person.
+function kinshipBloodSegment(graph, route, genderOf)
+{
+    const { up, down } = route;
+    return {
+        kind: 'blood', up, down, gender: genderOf(route.id),
+        side: { father: 'paternal', mother: 'maternal' }[route.side] || '',
+        lineage: KINSHIP_LINEAGES[route.rank],
+        ...(up === 1 && down === 1 ? kinshipSiblingKind(graph, route.anchor, route.id) : {})
+    };
+}
+
+// A route as steps: blood segments and the partner or step links between them.
+function kinshipChain(graph, route, genderOf)
+{
+    const steps = [];
+    for (let item = route; item; item = item.from)
+    {
+        if (item.up || item.down) steps.unshift(kinshipBloodSegment(graph, item, genderOf));
+        if (item.hop) steps.unshift({ ...item.hop, gender: genderOf(item.anchor) });
+    }
+    return steps;
 }
 
 // Nearest ancestors of one person through blood links: id -> generations up.
@@ -348,7 +381,8 @@ function kinshipSiblingKind(graph, referenceId, personId)
 }
 
 // Who everyone connected to the reference person is to them. Partners come first, then
-// blood (closest route), in-law, step and distant; people with no connection are absent.
+// blood at any distance (closest route), named in-laws, step relations, and relatives by
+// marriage with their link count and chain; people with no connection are absent.
 // Each descriptor's closeness orders the People list Relationship sort.
 function buildPersonRelationshipMap(referenceId, graph, lookupPerson = getPerson)
 {
@@ -365,7 +399,8 @@ function buildPersonRelationshipMap(referenceId, graph, lookupPerson = getPerson
     };
     const node = graph.get(referenceId);
 
-    const blood = kinshipBloodRoutes(graph, referenceId);
+    const routes = kinshipRoutes(graph, referenceId);
+    const blood = new Map([...routes].filter(([, route]) => !route.links));
     for (const [id, route] of blood)
     {
         if (id === referenceId)
@@ -373,15 +408,7 @@ function buildPersonRelationshipMap(referenceId, graph, lookupPerson = getPerson
             set(id, { kind: 'self', closeness: 0 });
             continue;
         }
-        const { up, down } = route;
-        if (Math.min(up, down) - 1 > KINSHIP_MAX_COUSIN) continue;
-        set(id, {
-            kind: 'blood', up, down,
-            side: { father: 'paternal', mother: 'maternal' }[route.side] || '',
-            lineage: KINSHIP_LINEAGES[route.rank],
-            ...(up === 1 && down === 1 ? kinshipSiblingKind(graph, referenceId, id) : {}),
-            closeness: 10 + (up + down) * 10 + up
-        });
+        set(id, { ...kinshipBloodSegment(graph, route, genderOf), closeness: 10 + (route.up + route.down) * 10 + route.up });
     }
 
     for (const partner of node.partners)
@@ -436,21 +463,11 @@ function buildPersonRelationshipMap(referenceId, graph, lookupPerson = getPerson
         for (const child of graph.get(stepParent).children)
             if (child.id !== referenceId) set(child.id, { kind: 'step', role: 'sibling', closeness: 2002 });
 
-    // Anyone else reachable through any family link.
-    const queue = [referenceId];
-    const reached = new Set(queue);
-    for (let index = 0; index < queue.length; index++)
-    {
-        const { parents, children, partners } = graph.get(queue[index]);
-        for (const list of [parents, children, partners])
-            for (const link of list)
-                if (!reached.has(link.id))
-                {
-                    reached.add(link.id);
-                    queue.push(link.id);
-                }
-    }
-    for (const id of reached) set(id, { kind: 'distant', closeness: 9000 });
+    // Anyone else, reached through partner, step or guardian links: fewest links first.
+    for (const [id, route] of routes)
+        if (route.links)
+            set(id, { kind: 'marriage', links: route.links, chain: kinshipChain(graph, route, genderOf),
+                closeness: 3000 + route.links * 1000 + Math.min(route.generations, 999) });
     return result;
 }
 
@@ -466,6 +483,30 @@ function formatKinshipLabel(descriptor, { lng } = {})
     {
         const label = kinshipLabelText(descriptor, lng);
         kinshipLabelCache.set(cacheKey, label.charAt(0).toLocaleUpperCase(language || undefined) + label.slice(1));
+    }
+    return kinshipLabelCache.get(cacheKey);
+}
+
+// The route behind a relative by marriage, as plain steps such as "First cousin twice
+// removed › husband › mother"; empty for every other relationship, whose label says it all.
+function formatKinshipChain(descriptor, { lng } = {})
+{
+    if (!descriptor?.chain) return '';
+    const language = lng || (typeof state === 'undefined' ? '' : state.language || '');
+    const cacheKey = `${language}|chain|${descriptor.key}`;
+    if (!kinshipLabelCache.has(cacheKey))
+    {
+        const t = (key, values) => i18nT(`people:relationships.kinship.${key}`, lng ? { ...values, lng } : values);
+        const text = descriptor.chain.map((step, index) =>
+        {
+            const words = step.kind === 'partner'
+                ? t(`chain.partner.${step.partnerStatus}.${step.gender}`)
+                : kinshipLabelText(step, lng);
+            return index
+                ? words.charAt(0).toLocaleLowerCase(language || undefined) + words.slice(1)
+                : words.charAt(0).toLocaleUpperCase(language || undefined) + words.slice(1);
+        }).join(t('chain.separator'));
+        kinshipLabelCache.set(cacheKey, text);
     }
     return kinshipLabelCache.get(cacheKey);
 }
@@ -487,7 +528,9 @@ function kinshipLabelText(descriptor, lng)
     switch (descriptor.kind)
     {
         case 'self': return t('self');
-        case 'distant': return t('distant');
+        case 'marriage': return descriptor.links === 1
+            ? t(`marriage.one.${gender}`)
+            : t(`marriage.n.${gender}`, { count: descriptor.links });
         case 'partner': return t(`partner.${descriptor.partnerStatus}.${gender}`);
         case 'step': return t(`step.${descriptor.role}.${gender}`);
         case 'inLaw':
@@ -516,7 +559,7 @@ function kinshipLabelText(descriptor, lng)
         const shape = !removed ? 'same' : up < down ? 'down' : removed === 1 ? 'up1' : 'upN';
         const degree = cousin + Number(t(`cousin.${shape}.shift`));
         label = t(`cousin.${shape}.${gender}`, {
-            degree: degree <= 8 ? t(`degree.${gender}.${degree}`) : t(`degree.${gender}.n`, { count: degree }),
+            degree: degree <= 8 ? t(`degree.${gender}.${degree}`) : t(`degree.${gender}.n`, { count: degree, ordinal: true }),
             gap: removed ? embed(ladder(`gap.${up < down ? 'down' : 'up'}`, removed)) : ''
         });
     }

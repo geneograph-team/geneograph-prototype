@@ -80,7 +80,7 @@ Notes bulk selection is transient in `modules/notes/editor.js`, reconciled again
     - `geneograph-keyboard.js`
 
   Top-level statements in these files only initialize literals or call earlier runtime factories, so the load order carries no hidden dependencies. Tests read the former `editor-core`, `pickers` and `controls` groups through `tests/geneograph/geneograph-files.cjs`.
-- `shared/relationships.js` also owns computed relationship labels: `buildPersonRelationshipGraph` and `buildPersonRelationshipMap` return language-free kinship descriptors (read through `projectRelationshipLabels`), and `formatKinshipLabel` words them from `people:relationships.kinship`.
+- `shared/relationships.js` also owns computed relationship labels: `buildPersonRelationshipGraph` and `buildPersonRelationshipMap` return language-free kinship descriptors (read through `projectRelationshipLabels`), `formatKinshipLabel` words them from `people:relationships.kinship`, and `formatKinshipChain` words a relative by marriage's route as steps.
 - `shared/parentage-rules.js` loads after `shared/relationships.js` and owns the parentage rules shared by relationship editing, detached project and board validation (`core/validation.js`) and Geneograph tree review:
   - Self-parentage.
   - Reachability.
