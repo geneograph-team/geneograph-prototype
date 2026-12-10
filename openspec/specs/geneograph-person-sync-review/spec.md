@@ -66,3 +66,9 @@ Sync SHALL plan and validate relative placement at Apply time using current revi
 
 - **WHEN** Sync Apply admits one or more missing relative cards onto an existing board
 - **THEN** existing anchor cards remain at their original positions while newly admitted cards are arranged coherently near their anchors without overlapping existing visible obstacles.
+
+#### Scenario: Add a partner of a person whose children are on the board
+
+- **WHEN** Sync Apply adds a Tree partner of a board person, or a Tree parent of a board child, and that couple's children are already on the board under the person alone
+- **THEN** the one-parent board family that holds only that Tree family's children becomes the couple's family: the children keep their cards, their lines start from the couple, both parents record the Tree parentage type, and Undo restores the one-parent family in one step
+- **AND** the new partner stands beside the person in the same row, on the side of the couple's children already on the board; without such children a wife stands right of her husband and a husband left of his wife, and a further partner takes the other side.

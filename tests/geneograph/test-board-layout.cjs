@@ -422,6 +422,26 @@ async function testAddToCanvasAndOrganizeAndSyncEndToEnd()
     });
     assert.deepEqual(JSON.parse(JSON.stringify(failedSync)), { status: 'solver-error', positions: null },
         'Sync relative layout returns structured solver-error outcome');
+    // A partner added by Sync stands beside the person, on the side of the
+    // couple's children already on the board, and a second partner opposite.
+    {
+        const father = { id: 'sp-father', type: 'person', x: 0, y: 0, width: 220, height: 100, visible: true };
+        const leftChild = { id: 'sp-left', type: 'person', x: -240, y: 300, width: 220, height: 100, visible: true };
+        const rightChild = { id: 'sp-right', type: 'person', x: 240, y: 300, width: 220, height: 100, visible: true };
+        const first = { id: 'sp-first', type: 'person', width: 220, height: 100 };
+        const second = { id: 'sp-second', type: 'person', width: 220, height: 100 };
+        const outcome = await geneoPlanSyncRelativeLayout({
+            newNodes: [first, second],
+            anchorNodes: [father, leftChild, rightChild],
+            familyUnits: [{ id: 'sp1', partnerNodeIds: ['sp-father', 'sp-first'], childNodeIds: ['sp-left'] },
+                { id: 'sp2', partnerNodeIds: ['sp-father', 'sp-second'], childNodeIds: ['sp-right'] }],
+            existingObstacles: [father, leftChild, rightChild],
+            snapToGrid: true,
+            elkRequest: realElkRequest
+        });
+        assert.equal(JSON.stringify(outcome.positions.get('sp-first')), '{"x":-300,"y":0}', 'Partner stands left, above her child');
+        assert.equal(JSON.stringify(outcome.positions.get('sp-second')), '{"x":300,"y":0}', 'Second partner stands on the other side');
+    }
     console.log('Add to canvas, Bulk Arrange, and Sync relative layout end-to-end tests passed.');
 }
 

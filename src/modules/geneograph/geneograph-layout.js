@@ -1426,10 +1426,26 @@ async function geneoPlanSyncRelativeLayout({
             return { status: signal?.aborted ? 'aborted' : 'solver-error', positions: null };
         }
         if (signal?.aborted) return { status: 'aborted', positions: null };
-        // Choose primary fixed anchor attached to this new component.
+        // Choose primary fixed anchor attached to this new component. A new
+        // partner of a card on the board stands beside that card, even when
+        // the couple's children are on the board too.
         let anchor = null;
         let relationDir = 'beside';
+        let partnerUnit = null;
         for (const unit of internalUnits)
+        {
+            const partners = unit.partnerNodeIds || [];
+            const anchorPartner = partners.find(id => anchorById.has(id));
+            const newPartner = partners.find(id => comp.memberSet.has(id));
+            if (!anchorPartner || !newPartner) continue;
+            anchor = anchorById.get(anchorPartner);
+            const children = (unit.childNodeIds || []).map(id => anchorById.get(id)).filter(Boolean);
+            const childCenter = children.length
+                ? children.reduce((sum, child) => sum + child.x + child.width / 2, 0) / children.length : null;
+            partnerUnit = { anchorPartner, newPartner, childCenter };
+            break;
+        }
+        for (const unit of partnerUnit ? [] : internalUnits)
         {
             const partners = unit.partnerNodeIds || [];
             const children = unit.childNodeIds || [];
@@ -1439,7 +1455,6 @@ async function geneoPlanSyncRelativeLayout({
             const newChild = children.find(id => comp.memberSet.has(id));
             if (newPartner && anchorChild) { anchor = anchorById.get(anchorChild); relationDir = 'above'; break; }
             if (anchorPartner && newChild) { anchor = anchorById.get(anchorPartner); relationDir = 'below'; break; }
-            if (anchorPartner && newPartner) { anchor = anchorById.get(anchorPartner); relationDir = 'beside'; break; }
             const anchorSib = (unit.siblingNodeIds || []).find(id => anchorById.has(id));
             const newSib = (unit.siblingNodeIds || []).find(id => comp.memberSet.has(id));
             if (anchorSib && newSib) { anchor = anchorById.get(anchorSib); relationDir = 'beside'; break; }
@@ -1461,11 +1476,30 @@ async function geneoPlanSyncRelativeLayout({
                     : baseAnchor.y,
             snapToGrid
         );
-
+        const fits = (tx, ty) => comp.memberNodes.every(member =>
+        {
+            const rel = compLayout.positions.get(member.id);
+            const w = Math.max(40, Number(member.width) || 220);
+            const h = Math.max(40, Number(member.height) || 100);
+            return !overlapsObstacle(tx + rel.x, ty + rel.y, w, h);
+        });
         let chosen = null;
+        if (partnerUnit)
+        {
+            // The partner stands on the side of the couple's children already
+            // on the board; without them, as in the Family Tree, a wife stands
+            // right of her husband. A further partner takes the other side.
+            const left = geneoLayoutSnap(baseAnchor.x - compLayout.width - 80, snapToGrid);
+            const leftFirst = partnerUnit.childCenter !== null
+                ? partnerUnit.childCenter < baseAnchor.x + baseAnchor.width / 2
+                : genderOf?.(anchorById.get(partnerUnit.anchorPartner)) === 'female'
+                    || genderOf?.(newById.get(partnerUnit.newPartner)) === 'male';
+            for (const x of leftFirst ? [left, startX] : [startX, left])
+                if (!chosen && fits(x, startY)) chosen = { x, y: startY };
+        }
         const stepX = Math.max(compLayout.width, 220) + 60;
         const stepY = Math.max(compLayout.height, 120) + 60;
-        for (let attempt = 0; attempt < 256; attempt++)
+        for (let attempt = 0; !chosen && attempt < 256; attempt++)
         {
             const ring = Math.floor(attempt / 4);
             const dir = attempt % 4;
@@ -1473,15 +1507,7 @@ async function geneoPlanSyncRelativeLayout({
             const oy = attempt === 0 ? 0 : (dir === 2 ? 1 : dir === 3 ? -1 : 0) * ((ring + 1) * stepY);
             const tx = geneoLayoutSnap(startX + ox, snapToGrid);
             const ty = geneoLayoutSnap(startY + oy, snapToGrid);
-            let clear = true;
-            for (const member of comp.memberNodes)
-            {
-                const rel = compLayout.positions.get(member.id);
-                const w = Math.max(40, Number(member.width) || 220);
-                const h = Math.max(40, Number(member.height) || 100);
-                if (overlapsObstacle(tx + rel.x, ty + rel.y, w, h)) { clear = false; break; }
-            }
-            if (clear) { chosen = { x: tx, y: ty }; break; }
+            if (fits(tx, ty)) chosen = { x: tx, y: ty };
         }
         if (!chosen) return { status: 'no-room', positions: null };
 
