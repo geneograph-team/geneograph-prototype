@@ -1824,11 +1824,24 @@ function bindNoteTitleAndHeaderControls(note)
     const resolveTitle = value =>
         resolveLocalizedFieldSession(value, titleSession, { clean: text => String(text ?? '').trim() });
 
+    // The title wraps like text but stays one line: Enter is ignored and pasted
+    // line breaks become spaces.
+    titleInput?.addEventListener('keydown', event =>
+    {
+        if (event.key === 'Enter') event.preventDefault();
+    });
+
     titleInput
         ?.addEventListener(
             'input',
             event =>
             {
+                if (/[\r\n]/.test(event.target.value))
+                {
+                    const caret = event.target.selectionStart;
+                    event.target.value = event.target.value.replace(/\r\n?|\n/g, ' ');
+                    event.target.setSelectionRange(caret, caret);
+                }
                 const resolved = resolveTitle(event.target.value);
                 if (note.title === resolved.value) return;
                 note.title = resolved.value;

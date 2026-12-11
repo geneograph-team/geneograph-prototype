@@ -731,10 +731,16 @@
     color: var(--gg-status-favorite-accent);
 }
 
+/* A one-line title field that wraps and grows, so long titles stay readable. */
 .notes-title-input {
     width: 100%;
     min-width: 0;
     min-height: 1.45em;
+
+    field-sizing: content;
+    resize: none;
+    overflow: hidden;
+    overflow-wrap: anywhere;
 
     padding:
         2px 0 5px;

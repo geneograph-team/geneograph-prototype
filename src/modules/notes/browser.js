@@ -1977,15 +1977,15 @@ function renderNoteEditorContent(
               </div>
             </div>
 
-            <input
+            <textarea
               class="notes-title-input"
               id="notesTitleInput"
+              rows="1"
               data-user-content
-              value="${escapeHtml(
-                    localizedBuiltInSampleField('note', note, 'title', { projectId: note.projectId })
-                )}"
               placeholder="${escapeHtml(notesText('untitledNote'))}"
-              aria-label="${escapeHtml(notesText('editor.title'))}">
+              aria-label="${escapeHtml(notesText('editor.title'))}">${escapeHtml(
+                    localizedBuiltInSampleField('note', note, 'title', { projectId: note.projectId })
+                )}</textarea>
 
             ${renderNoteSummaryChips(
                 note

@@ -170,25 +170,6 @@
     .notes-editor-header {
         position: static;
     }
-
-    .notes-summary-chips {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        overflow-y: hidden;
-        scrollbar-width: none;
-        overscroll-behavior-inline: contain;
-        touch-action: pan-x;
-        scroll-padding-inline: var(--space-4);
-        -webkit-overflow-scrolling: touch;
-    }
-
-    .notes-summary-chips::-webkit-scrollbar {
-        display: none;
-    }
-
-    .notes-summary-chips .app-chip {
-        flex: 0 0 auto;
-    }
 }
 
 @media (max-width: 900px) {
