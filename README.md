@@ -21,39 +21,39 @@ This repository holds the interactive prototype.
 
 GeneoGraph is in early development. The demo is a static browser prototype
 built around a fictional sample family; it shows where the product is
-heading, not a finished release. There is no account or backend: you can
-create and edit projects, but your changes stay in the browser and are not
-saved to a durable database.
+heading, not a finished release. There is no account or backend, and the
+demo is session-only: imported projects and edits are lost when you reload
+or close it.
 
-The prototype is developed by its founder with AI coding agents. Outside code
-contributions are not accepted; for feedback, use the contact links above.
+## Where GeneoGraph is heading
 
-## Documentation
+GeneoGraph treats each part of family-history research as one connected
+project:
 
-[Documentation architecture](doc/documentation-architecture.md) defines which
-document owns each topic.
+- **Build** the family tree and the people in it.
+- **Organize** photographs, documents, sources and notes.
+- **Connect** records to the people, places and events they describe.
+- **Visualize** it all on Geneograph, a free-form board for presenting
+  research and exploring ideas you are not yet sure about.
 
-- [Product vision](doc/product-vision.md) and
-  [design guide](doc/design-document.md): where the product is going and how
-  the prototype works.
-- [Source map](doc/source-map.md) and [code style](doc/code-style.md): code
-  ownership, load order and engineering conventions.
-- [Project data contract](doc/project-data-contract.md): the record model.
-- [Test protocol](tests/README.md): regression checks and browser QA.
-- [OpenSpec](openspec/README.md): verified feature requirements and active
-  changes.
-- [Build and release](doc/build-and-release.md): running locally, Pages
-  deployment and build identity.
-- [Dependency review](doc/dependency-review.md): third-party libraries,
-  advisories and notices.
-- [Geocoder setup](doc/browser-geocoder-setup.md): Places map and
-  place-search providers.
-- [Code review](doc/code-review/README.md),
-  [Git branching](doc/git-branching-model.md) and
-  [commit style](doc/git-commit-style.md): how the founder and AI coding
-  agents review, branch and commit changes.
-- [AGENTS.md](AGENTS.md): rules for the AI coding agents that work on the
-  prototype.
+Longer term, we are working toward local-first desktop projects for
+Windows, macOS and Linux that work offline and without an account,
+portable data with import and export beyond GEDCOM, and optional online
+services. None of this is available yet; the demo shows the direction,
+not a finished release.
+
+Learn more on the website:
+
+- [About GeneoGraph](https://geneograph.com/about/): why it began and what
+  we believe about research tools.
+- [Getting started](https://geneograph.com/getting-started/): four ways to
+  explore the demo, plus the in-app tour.
+- [Help](https://geneograph.com/help/): answers about using the demo.
+
+## Development
+
+GeneoGraph is developed with AI coding agents. Their instructions and the
+documentation map start in [AGENTS.md](AGENTS.md).
 
 ## License
 

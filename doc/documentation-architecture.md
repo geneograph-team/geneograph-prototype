@@ -14,7 +14,7 @@
 
 | Document | Owns | Does not own |
 | --- | --- | --- |
-| `README.md` | Repository introduction, project status and navigation to documentation | Detailed requirements or implementation history |
+| `README.md` | Repository introduction, project status, product direction summary and a pointer to AGENTS.md | Detailed requirements or implementation history |
 | `AGENTS.md` | Agent permissions, investigation, mandatory workflow, task reading map, verification gates and protected operations | Detailed test procedures, code-style examples, product roadmap or duplicated specifications |
 | `doc/code-style.md` | Coding conventions, safe implementation patterns and tolerated legacy conventions | Agent permissions, canonical record schema, file ownership or feature requirements |
 | `tests/README.md` | Test organization, reusable local checks, execution and disposable-test conventions | Feature requirements or historical test results |
