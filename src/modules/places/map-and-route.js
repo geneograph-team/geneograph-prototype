@@ -8,15 +8,17 @@ function openPlacesMapContextMenu(event)
     const point = event.originalEvent;
     const selected = getPlace(state.selectedPlaceId);
     const menu = document.createElement('div');
-    menu.className = 'menu-popover';
+    menu.className = 'menu-popover app-action-menu';
     menu.id = 'projectMenu';
-    menu.style.left = `${Math.min(window.innerWidth - 230, Math.max(12, point.clientX))}px`;
-    menu.style.top = `${Math.min(window.innerHeight - 210, Math.max(12, point.clientY))}px`;
-    const item = (action, key, attributes = '') =>
-        `<button type="button" data-action="${action}" ${attributes}>${escapeHtml(placesText(`map.contextMenu.${key}`))}</button>`;
-    menu.innerHTML = item('add', 'addHere') + item('move', 'moveHere', selected ? '' : 'disabled')
-        + item('copy', 'copyCoordinates') + item('centre', 'centreHere');
+    menu.setAttribute('role', 'menu');
+    const item = (action, key, itemIcon, disabled = false) =>
+        ({ action, icon: itemIcon, text: placesText(`map.contextMenu.${key}`), disabled });
+    menu.innerHTML = renderActionMenuGroups([
+        { items: [item('add', 'addHere', icon.plus), item('move', 'moveHere', icon.mapPin, !selected)] },
+        { items: [item('copy', 'copyCoordinates', icon.copy), item('centre', 'centreHere', icon.mapCenter)] }
+    ], 'data-action');
     document.body.appendChild(menu);
+    positionAnchoredActionMenu(menu, null, { point: { x: point.clientX, y: point.clientY } });
     menu.addEventListener('click', clickEvent =>
     {
         const action = clickEvent.target.closest('[data-action]')?.dataset.action;

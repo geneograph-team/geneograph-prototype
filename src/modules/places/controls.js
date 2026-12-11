@@ -206,11 +206,18 @@ function openPlaceActionsMenu(
             place
         );
 
-    menu.innerHTML = `<button type="button" data-action="map">${escapeHtml(placesText('menu.showOnMap'))}</button>
-        <button type="button" data-action="edit">${escapeHtml(placesText('menu.edit'))}</button>
-        <button type="button" data-action="canvas">${escapeHtml(placesText('menu.addToCanvas'))}</button>
-        ${hasCoordinates ? `<button type="button" data-action="copy-coordinates">${escapeHtml(placesText('menu.copyCoordinates'))}</button>` : ''}
-        <button class="danger" type="button" data-action="delete">${escapeHtml(placesText('menu.delete'))}</button>`;
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML = renderActionMenuGroups([
+        { items: [
+            { action: 'map', icon: icon.mapPin, text: placesText('menu.showOnMap') },
+            { action: 'edit', icon: icon.edit, text: placesText('menu.edit') }
+        ] },
+        { items: [
+            { action: 'canvas', icon: icon.whiteboard, text: placesText('menu.addToCanvas') },
+            hasCoordinates && { action: 'copy-coordinates', icon: icon.copy, text: placesText('menu.copyCoordinates') }
+        ] },
+        { items: [{ action: 'delete', icon: icon.trash, text: placesText('menu.delete'), danger: true }] }
+    ], 'data-action');
 
     document.body.appendChild(
         menu

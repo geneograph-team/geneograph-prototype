@@ -696,10 +696,10 @@ function openPlaceSavedFilterMenu(savedFilterId, anchor)
     menu.id = 'projectMenu';
     menu.setAttribute('role', 'menu');
     menu.setAttribute('aria-label', placesText('savedFilters.actionsFor', { name: placeSavedFilterDisplayField(savedFilter, 'name') }));
-    menu.innerHTML = `
-        <button type="button" role="menuitem" data-place-saved-filter-action="edit">${escapeHtml(placesText('savedFilters.editTitle'))}</button>
-        <button class="danger" type="button" role="menuitem" data-place-saved-filter-action="delete">${escapeHtml(placesText('savedFilters.delete'))}</button>
-      `;
+    menu.innerHTML = renderActionMenuGroups([{ items: [
+        { action: 'edit', icon: icon.edit, text: placesText('savedFilters.editTitle') },
+        { action: 'delete', icon: icon.trash, text: placesText('savedFilters.delete'), danger: true }
+    ] }], 'data-place-saved-filter-action');
     document.body.appendChild(menu);
     positionAnchoredActionMenu(menu, anchor);
     menu.addEventListener('click', event =>
