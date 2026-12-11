@@ -31,7 +31,6 @@
     "originNotSpecified": "Происхождение не указано",
     "accessedOn": "Дата обращения: {{date}}",
     "record": "Запись об источнике",
-    "viewSubtitle": "Укажите, откуда получены ваши исследовательские файлы и сведения.",
     "connectionsLabel": "Связи:",
     "connectionsCount_one": "{{count}} связь",
     "connectionsCount_other": "{{count}} связи",

@@ -2919,17 +2919,15 @@ function openArchiveMobileChoiceMenu(anchor, kind, point = null)
     const allFavorite = [...folders, ...files].every(item => item.favorite);
     const bulk = kind === 'bulk' || kind === 'bulk-context';
     const choice = (action, key, itemIcon, danger = false) => ({ action, icon: itemIcon, text: archiveText(key), danger });
-    const groups = kind === 'add'
-        ? [[choice('files', 'actions.addFiles', icon.import), choice('folder', 'actions.newFolder', icon.folder)]]
-        : [
-            [bulk && choice('favorite', allFavorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites', icon.star)],
-            [
-                bulk && choice('move', 'actions.move', icon.movefolder),
-                !folders.length && choice('links', 'actions.addLinks', icon.link),
-                main.querySelector('[data-archive-selection-action="canvas"]') && choice('canvas', 'actions.addToCanvas', icon.whiteboard)
-            ],
-            [choice('delete', 'actions.deletePermanently', icon.trash, true)]
-        ];
+    const groups = [
+        [bulk && choice('favorite', allFavorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites', icon.star)],
+        [
+            bulk && choice('move', 'actions.move', icon.movefolder),
+            !folders.length && choice('links', 'actions.addLinks', icon.link),
+            main.querySelector('[data-archive-selection-action="canvas"]') && choice('canvas', 'actions.addToCanvas', icon.whiteboard)
+        ],
+        [choice('delete', 'actions.deletePermanently', icon.trash, true)]
+    ];
     menu.innerHTML = renderActionMenuGroups(groups.map(items => ({ items })), 'data-archive-mobile-choice');
     document.body.appendChild(menu);
     positionAnchoredActionMenu(menu, anchor, { point });
@@ -2937,9 +2935,7 @@ function openArchiveMobileChoiceMenu(anchor, kind, point = null)
         const choice = event.target.closest('[data-archive-mobile-choice]')?.dataset.archiveMobileChoice;
         if (!choice) return;
         closeMenu();
-        if (choice === 'files') openArchiveAddFilesModal();
-        else if (choice === 'folder') openArchiveCreateFolderFromTrigger(anchor);
-        else main.querySelector(`[data-archive-selection-action="${choice}"]`)?.click();
+        main.querySelector(`[data-archive-selection-action="${choice}"]`)?.click();
     });
     bindMenuLifecycle(anchor);
 }

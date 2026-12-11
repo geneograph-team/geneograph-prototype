@@ -35,40 +35,6 @@
     flex-direction: column;
 }
 
-.archive-page-head {
-    min-width: 0;
-    flex: 0 0 auto;
-
-    margin-bottom:
-        var(--space-4);
-
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-5);
-}
-
-.archive-page-head-copy {
-    min-width: 0;
-}
-
-.archive-page-head p {
-    margin: 0;
-
-    color:
-        var(--text-tertiary);
-
-    font-size:
-        15px;
-
-    font-weight:
-        700;
-
-    line-height:
-        1.4;
-}
-
-.archive-page-actions,
 .archive-selection-actions,
 .archive-inspector-actions,
 .archive-modal-actions {
@@ -76,12 +42,6 @@
     align-items: center;
     gap: var(--space-2);
     flex-wrap: wrap;
-}
-
-.archive-page-actions {
-    min-width: 0;
-    flex: 0 0 auto;
-    justify-content: flex-end;
 }
 
 .archive-location-row {
@@ -753,16 +713,6 @@
 
 .archive-file-icon.folder svg { width: 24px; height: 24px; }
 
-.archive-layout-switch {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-}
-
-.archive-layout-button {
-    flex: 0 0 auto;
-}
-
 .archive-layout-button svg { width: 22px; height: 22px; }
 
 .archive-tiles {
@@ -842,9 +792,6 @@
 .archive-files-page [data-archive-folder-row][draggable="true"] { cursor: grab; }
 .archive-files-page .archive-is-dragging { opacity: .55; }
 
-.archive-mobile-search-trigger,
-.archive-mobile-search-close,
-.archive-mobile-add-files,
 .archive-mobile-select-all {
     display: none;
 }
@@ -869,7 +816,6 @@ body.mobile-surface-open:has(.archive-shell) .modal-backdrop.open {
 }
 
 @media (min-width: 901px) {
-    .archive-files-page .archive-page-head p { display: none; }
     .archive-files-page > .archive-toolbar,
     .archive-files-page > .archive-location-row,
     .archive-files-page > .archive-selection-bar { width: 100%; }

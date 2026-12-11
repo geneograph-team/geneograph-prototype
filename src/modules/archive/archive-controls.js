@@ -31,7 +31,7 @@ function archiveKeyboardReady(force = false)
     if (!root) return;
     const active = document.activeElement;
     if (!force && active && active !== document.body && active !== main && active.isConnected
-        && !active.matches('[data-module="Archive"], [data-archive-file-layout], [data-archive-layout-select]')) return;
+        && !active.matches('[data-module="Archive"], [data-archive-file-layout]')) return;
     if (state.archiveFileLayout === 'images')
     {
         (root.querySelector('.archive-image-stage') || root.querySelector('.archive-main'))?.focus({ preventScroll: true });
@@ -198,74 +198,8 @@ function archiveBindDropTarget(element, folderId)
 }
 
 let archiveRegionResizeObserver = null;
-let archiveToolbarResizeObserver = null;
-
-function fitArchiveToolbar(root)
-{
-    archiveToolbarResizeObserver?.disconnect();
-    const toolbar = root.querySelector('.archive-files-toolbar');
-    if (!toolbar) return;
-
-    // Measure translated controls, rather than guessing their width from breakpoints.
-    const update = () =>
-    {
-        if (!toolbar.isConnected) return;
-        const available = toolbar.getBoundingClientRect().width;
-        const focusedControl = toolbar.contains(document.activeElement) ? document.activeElement : null;
-        const expanded = toolbar.classList.contains('mobile-search-open');
-        toolbar.classList.remove('mobile-search-open');
-        const gap = parseFloat(getComputedStyle(toolbar).columnGap) || 8;
-        const widths = [];
-        const group = toolbar.querySelector('.archive-toolbar-main');
-        const search = toolbar.querySelector('.archive-toolbar-left');
-        const groupStyle = group.getAttribute('style');
-        const searchStyle = search.getAttribute('style');
-        group.style.cssText = 'display:flex;flex:none;width:max-content;min-width:0;flex-wrap:nowrap;';
-        for (let density = 0; density <= 4; density++)
-        {
-            toolbar.dataset.density = density;
-            search.style.cssText = `flex:none;width:${density ? 44 : 160}px;min-width:${density ? 44 : 160}px;`;
-            const controls = ['#archiveFilterButton', '.app-sort-field', '.archive-layout-switch', '.archive-toolbar-create'];
-            widths.push(Math.ceil((density ? 44 : 160) + gap * 4 + controls.reduce((sum, selector) =>
-                sum + toolbar.querySelector(selector).getBoundingClientRect().width, 0)));
-        }
-        if (groupStyle === null) group.removeAttribute('style'); else group.setAttribute('style', groupStyle);
-        if (searchStyle === null) search.removeAttribute('style'); else search.setAttribute('style', searchStyle);
-        toolbar.classList.toggle('mobile-search-open', expanded);
-        const density = widths.findIndex(width => width <= available);
-        toolbar.dataset.density = String(density < 0 ? 4 : density);
-        toolbar.dataset.fitWidths = widths.join(',');
-        if (focusedControl?.getClientRects().length) focusedControl.focus({ preventScroll: true });
-        else if (focusedControl?.matches('[data-archive-search], [data-archive-mobile-search-open]'))
-        {
-            const fallback = toolbar.querySelector(density === 0 ? '[data-archive-search]' : '[data-archive-mobile-search-open]');
-            fallback?.focus({ preventScroll: true });
-        }
-    };
-    const targets = [toolbar, toolbar.querySelector('.archive-toolbar-create'), toolbar.querySelector('.app-sort-field')];
-    const geometry = () => targets.map(element => element.getBoundingClientRect().width).join(',');
-    update();
-    let measured = geometry();
-    const refresh = () =>
-    {
-        if (!toolbar.isConnected || geometry() === measured) return;
-        archiveDiagnosticCoalesced('resize', update);
-        measured = geometry();
-    };
-    archiveToolbarResizeObserver = new ResizeObserver(refresh);
-    targets.forEach(element => archiveToolbarResizeObserver.observe(element));
-    // Fonts still require a full fit even if the currently visible compact labels did not resize.
-    if (document.fonts?.status === 'loading') document.fonts.ready.then(() =>
-    {
-        if (!toolbar.isConnected) return;
-        update();
-        measured = geometry();
-    });
-}
-
 function bindArchivePreviewRegions(root)
 {
-    if (!root.matches('.archive-inspector')) fitArchiveToolbar(root);
     root.querySelector('.archive-compact-path')?.addEventListener('keydown', event => {
         if (event.key !== 'Escape') return;
         event.preventDefault();
@@ -431,16 +365,6 @@ function bindArchiveDesktopDragAndLayout(root)
         if (state.archiveFileLayout !== 'images' && state.archiveSelectedFileId)
             main.querySelector(`[data-archive-file-row="${CSS.escape(state.archiveSelectedFileId)}"]`)?.scrollIntoView({ block: 'nearest' });
     }));
-    root.querySelector('[data-archive-layout-select]')?.addEventListener('change', event => {
-        const layout = event.currentTarget.value;
-        event.currentTarget.value = state.archiveFileLayout;
-        resetArchiveFolderRowClick();
-        state.archiveFileLayout = layout;
-        archiveDiagnosticRun('layoutSwitch', renderArchiveMain, 'full');
-        archiveKeyboardReady(true);
-        if (layout !== 'images' && state.archiveSelectedFileId)
-            main.querySelector(`[data-archive-file-row="${CSS.escape(state.archiveSelectedFileId)}"]`)?.scrollIntoView({ block: 'nearest' });
-    });
     root.querySelectorAll('[data-archive-column-sort]').forEach(button => button.addEventListener('click', () => {
         const field = button.dataset.archiveColumnSort;
         state.archiveFileSortDirection = state.archiveFileSort === field && state.archiveFileSortDirection === 'ascending'
@@ -449,8 +373,6 @@ function bindArchiveDesktopDragAndLayout(root)
         renderArchiveMain();
         main.querySelector(`[data-archive-column-sort="${field}"]`)?.focus({ preventScroll: true });
     }));
-    root.querySelector('[data-archive-mobile-add-menu]')?.addEventListener('click', event =>
-        openArchiveMobileChoiceMenu(event.currentTarget, 'add'));
     root.querySelector('[data-archive-mobile-bulk-actions]')?.addEventListener('click', event =>
         openArchiveMobileChoiceMenu(event.currentTarget, 'bulk'));
     root.querySelector('[data-archive-selection-more]')?.addEventListener('click', event =>

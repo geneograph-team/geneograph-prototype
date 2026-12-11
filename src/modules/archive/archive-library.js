@@ -877,7 +877,7 @@ function archiveRefreshResponsiveFiles()
     const next = (focusSelector && visible(focusSelector)) || (id && visible(presentation === 'mobile'
         ? `[data-archive-mobile-${kind}="${CSS.escape(id)}"]`
         : `[data-archive-${kind}-row="${CSS.escape(id)}"]`))
-        || visible('[data-archive-search], [data-archive-mobile-search-open], [data-archive-layout-select]');
+        || visible('[data-archive-search], [data-archive-mobile-search-open]');
     next?.focus({ preventScroll: true });
     if (id && next) next.scrollIntoView({ block: 'nearest' });
     else if (oldScroll && presentation === 'desktop') main.querySelector('.archive-main').scrollTop = oldScroll;
@@ -968,53 +968,6 @@ function renderArchiveMainWithDiagnosticsBody()
     if (typeof archiveKeyboardReady === 'function') archiveKeyboardReady();
 }
 
-function renderArchivePageHead({
-    title,
-    subtitle,
-    actions = ''
-})
-{
-    return `
-        <header
-          class="
-            archive-page-head
-          ">
-
-          <div
-            class="
-              archive-page-head-copy
-            ">
-
-            <h1 class="app-page-title">
-              ${escapeHtml(
-                    title
-                )}
-            </h1>
-
-            <p>
-              ${escapeHtml(
-                    subtitle
-                )}
-            </p>
-          </div>
-
-          ${
-                actions
-                    ? `
-                <div
-                  class="
-                    archive-page-actions
-                  ">
-
-                  ${actions}
-                </div>
-              `
-                    : ''
-            }
-        </header>
-      `;
-}
-
 function renderArchiveFilesHeaderActions()
 {
     const favoritesView =
@@ -1027,48 +980,36 @@ function renderArchiveFilesHeaderActions()
                 ? ''
                 : `
               <button
-                class="
-                  button secondary
-                "
+                class="button secondary module-toolbar-secondary"
                 type="button"
                 data-archive-create-folder aria-label="${escapeHtml(archiveText('actions.newFolder'))}" title="${escapeHtml(archiveText('actions.newFolder'))}">
-
                 ${icon.folder}
-                <span>${escapeHtml(archiveText('actions.newFolder'))}</span>
+                <span class="module-toolbar-label">${escapeHtml(archiveText('actions.newFolder'))}</span>
               </button>
             `
         }
 
         <button
-          class="
-            button primary
-          "
+          class="button primary module-toolbar-primary"
           type="button"
           data-archive-add-files aria-label="${escapeHtml(archiveText('actions.addFiles'))}" title="${escapeHtml(archiveText('actions.addFiles'))}">
-
           ${icon.plus}
-          <span>${escapeHtml(archiveText('actions.addFiles'))}</span>
+          <span class="module-toolbar-label">${escapeHtml(archiveText('actions.addFiles'))}</span>
         </button>
       `;
-}
-
-function archiveSourcesViewSubtitle()
-{
-    return archiveText('sources.viewSubtitle');
 }
 
 function renderArchiveSourcesHeaderActions()
 {
     return `
         <button
-          class="
-            button primary
-          "
+          class="button primary module-toolbar-primary"
           type="button"
-          data-archive-add-source>
-
+          data-archive-add-source
+          aria-label="${escapeHtml(archiveText('actions.addSource'))}"
+          title="${escapeHtml(archiveText('actions.addSource'))}">
           ${icon.plus}
-          ${escapeHtml(archiveText('actions.addSource'))}
+          <span class="module-toolbar-label">${escapeHtml(archiveText('actions.addSource'))}</span>
         </button>
       `;
 }
@@ -2406,125 +2347,48 @@ function renderArchiveToolbar()
     const activeFilterCount =
         archiveToolbarFilterCount();
 
-    const searchPlaceholder =
-        archiveToolbarSearchPlaceholder();
+    const searchLabel = state.archiveSearch?.trim()
+        ? archiveText(sourcesView ? 'search.sourcesLabel' : 'search.filesNamed', { query: state.archiveSearch.trim() })
+        : archiveText(sourcesView ? 'search.sourcesLabel' : 'search.files');
+    const layoutButton = (layout, layoutIcon) => `<button class="toolbar-button archive-layout-button ${state.archiveFileLayout === layout ? 'active' : ''}" type="button" data-archive-file-layout="${layout}" aria-label="${escapeHtml(archiveText(`toolbar.layouts.${layout}`))}" title="${escapeHtml(archiveText(`toolbar.layouts.${layout}`))}" aria-pressed="${state.archiveFileLayout === layout}">${layoutIcon}</button>`;
 
     return `
         <div
-          class="
-            archive-toolbar ${sourcesView ? '' : 'archive-files-toolbar'} ${archiveMobileSearchOpen ? 'mobile-search-open' : ''}
-          "
+          class="archive-toolbar module-toolbar ${sourcesView ? '' : 'archive-files-toolbar'} ${archiveMobileSearchOpen ? 'mobile-search-open' : ''}"
           aria-label="${escapeHtml(archiveText(sourcesView ? 'toolbar.sourceControls' : 'toolbar.fileControls'))}">
-
-          ${sourcesView ? '' : '<div class="archive-toolbar-main">'}
-          <div
-            class="
-              archive-toolbar-left
-            ">
-
-            ${sourcesView ? '' : `<button class="archive-mobile-search-trigger ${state.archiveSearch?.trim() ? 'has-query' : ''}" type="button" data-archive-mobile-search-open aria-expanded="${archiveMobileSearchOpen}" aria-controls="archiveSearch" aria-label="${escapeHtml(state.archiveSearch?.trim() ? archiveText('search.filesNamed', { query: state.archiveSearch.trim() }) : archiveText('search.files'))}" title="${escapeHtml(state.archiveSearch?.trim() ? archiveText('search.filesNamed', { query: state.archiveSearch.trim() }) : archiveText('search.files'))}">${icon.search}</button>`}
-
-            <label
-              class="
-                app-search-field
-              "
-              aria-label="${escapeHtml(archiveText(sourcesView ? 'search.sourcesLabel' : 'search.files'))}">
-
-              ${icon.search}
-
-              <input
-                id="archiveSearch"
-                type="search"
-                data-archive-search
-                value="${escapeHtml(
-                    state.archiveSearch
-                  || ''
-                )}"
-                placeholder="${escapeHtml(
-                    searchPlaceholder
-                )}">
-            </label>
-            ${sourcesView ? '' : `<button class="archive-mobile-search-close" type="button" data-archive-mobile-search-close aria-label="${escapeHtml(i18nT('common:actions.close'))}" title="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>`}
-          </div>
-
-          <div
-            class="
-              archive-toolbar-right
-            ">
-
-            <button
-              class="
-                module-filter-button
-                ${
-                    activeFilterCount
-                        ? 'active'
-                        : ''
-                }
-              "
-              type="button"
-              id="archiveFilterButton"
-              aria-label="${escapeHtml(activeFilterCount
-                    ? archiveText('toolbar.filtersActive', { count: activeFilterCount })
-                    : archiveText(sourcesView ? 'toolbar.openSourceFilters' : 'toolbar.openFileFilters'))}"
-              aria-expanded="false">
-
-              <span
-                class="
-                  module-filter-icon
-                "
-                aria-hidden="true">
-
-                ${
-                    activeFilterCount
-                        ? icon.filterclear
-                        : icon.filter
-                }
-              </span>
-
-              <span>
-                ${escapeHtml(archiveText('toolbar.filters'))}
-              </span>
-
-              ${
-                    activeFilterCount
-                        ? `
-                    <span
-                      class="
-                        module-filter-count
-                      ">
-
-                      ${activeFilterCount}
-                    </span>
-                  `
-                        : ''
-                }
-            </button>
-            ${renderAppSortControl({
-                id: 'archiveSort',
-                field:
-                sourcesView
-                    ? state.archiveSourceSort
-                    : state.archiveFileSort,
-                direction:
-                sourcesView
-                    ? state.archiveSourceSortDirection
-                    : state.archiveFileSortDirection,
-                ariaLabel:
-                archiveText(sourcesView ? 'toolbar.sortSources' : 'toolbar.sortFiles'),
-                options:
-                sourcesView
-                    ? APP_SORT_OPTIONS.archiveSources
-                    : APP_SORT_OPTIONS.archiveFiles
+          <button class="module-toolbar-search-toggle ${state.archiveSearch?.trim() ? 'has-query' : ''}" type="button" data-archive-mobile-search-open aria-expanded="${archiveMobileSearchOpen}" aria-controls="archiveSearch" aria-label="${escapeHtml(searchLabel)}" title="${escapeHtml(searchLabel)}">${icon.search}</button>
+          <label
+            class="app-search-field"
+            aria-label="${escapeHtml(archiveText(sourcesView ? 'search.sourcesLabel' : 'search.files'))}">
+            ${icon.search}
+            <input
+              id="archiveSearch"
+              type="search"
+              data-archive-search
+              value="${escapeHtml(state.archiveSearch || '')}"
+              placeholder="${escapeHtml(archiveToolbarSearchPlaceholder())}">
+          </label>
+          <button class="module-toolbar-search-close" type="button" data-archive-mobile-search-close aria-label="${escapeHtml(i18nT('common:actions.close'))}" title="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
+          ${renderModuleFilterButton({
+                id: 'archiveFilterButton',
+                count: activeFilterCount,
+                ariaLabel: archiveText(sourcesView ? 'toolbar.openSourceFilters' : 'toolbar.openFileFilters'),
+                activeAriaLabel: archiveText('toolbar.filtersActive', { count: activeFilterCount })
             })}
-            ${sourcesView ? '' : `<div class="archive-layout-switch" role="group" aria-label="${escapeHtml(archiveText('toolbar.fileView'))}">
-                <button class="toolbar-button archive-layout-button ${state.archiveFileLayout === 'details' ? 'active' : ''}" type="button" data-archive-file-layout="details" aria-label="${escapeHtml(archiveText('toolbar.layouts.details'))}" title="${escapeHtml(archiveText('toolbar.layouts.details'))}" aria-pressed="${state.archiveFileLayout === 'details'}">${icon.list}</button>
-                <button class="toolbar-button archive-layout-button ${state.archiveFileLayout === 'tiles' ? 'active' : ''}" type="button" data-archive-file-layout="tiles" aria-label="${escapeHtml(archiveText('toolbar.layouts.tiles'))}" title="${escapeHtml(archiveText('toolbar.layouts.tiles'))}" aria-pressed="${state.archiveFileLayout === 'tiles'}">${icon.grid}</button>
-                <button class="toolbar-button archive-layout-button ${state.archiveFileLayout === 'images' ? 'active' : ''}" type="button" data-archive-file-layout="images" aria-label="${escapeHtml(archiveText('toolbar.layouts.images'))}" title="${escapeHtml(archiveText('toolbar.layouts.images'))}" aria-pressed="${state.archiveFileLayout === 'images'}">${icon.archiveImages}</button>
+          ${renderAppSortControl({
+                id: 'archiveSort',
+                field: sourcesView ? state.archiveSourceSort : state.archiveFileSort,
+                direction: sourcesView ? state.archiveSourceSortDirection : state.archiveFileSortDirection,
+                ariaLabel: archiveText(sourcesView ? 'toolbar.sortSources' : 'toolbar.sortFiles'),
+                options: sourcesView ? APP_SORT_OPTIONS.archiveSources : APP_SORT_OPTIONS.archiveFiles
+            })}
+          ${sourcesView ? '' : `<div class="archive-layout-switch module-view-switch" role="group" aria-label="${escapeHtml(archiveText('toolbar.fileView'))}">
+              ${layoutButton('details', icon.list)}
+              ${layoutButton('tiles', icon.grid)}
+              ${layoutButton('images', icon.archiveImages)}
             </div>`}
-            ${sourcesView ? '' : `<label class="archive-view-picker" title="${escapeHtml(archiveText('toolbar.fileView'))}">${state.archiveFileLayout === 'images' ? icon.archiveImages : state.archiveFileLayout === 'tiles' ? icon.grid : icon.list}<select data-archive-layout-select aria-label="${escapeHtml(archiveText('toolbar.fileView'))}">${['details', 'tiles', 'images'].map(value => `<option value="${value}" ${state.archiveFileLayout === value ? 'selected' : ''}>${escapeHtml(archiveText(`toolbar.layouts.${value}`))}</option>`).join('')}</select>${icon.chevron}</label>`}
-            ${sourcesView ? '' : '</div></div><div class="archive-toolbar-create">'}
-            ${sourcesView ? '' : `<div class="archive-file-create-actions">${renderArchiveFilesHeaderActions()}</div>`}
-            ${sourcesView ? '' : `<button class="button primary archive-mobile-add-files" type="button" data-archive-mobile-add-menu aria-label="${escapeHtml(archiveText('actions.add'))}" aria-expanded="false">${icon.plus}<span>${escapeHtml(archiveText('actions.add'))}</span></button>`}
+          <div class="module-toolbar-actions">
+            ${sourcesView ? renderArchiveSourcesHeaderActions() : renderArchiveFilesHeaderActions()}
           </div>
         </div>
       `;
@@ -3178,17 +3042,6 @@ function renderArchiveSourcesViewWithDiagnosticsBody()
           class="
             archive-page
           ">
-
-          ${renderArchivePageHead({
-                title:
-              archiveText('nav.sources'),
-
-                subtitle:
-              archiveSourcesViewSubtitle(),
-
-                actions:
-              renderArchiveSourcesHeaderActions()
-            })}
 
           ${renderArchiveToolbar()}
 

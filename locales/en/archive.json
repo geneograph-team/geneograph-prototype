@@ -31,7 +31,6 @@
     "originNotSpecified": "Origin not specified",
     "accessedOn": "Accessed {{date}}",
     "record": "Source record",
-    "viewSubtitle": "Document where your research files and information came from.",
     "connectionsLabel": "Connections:",
     "connectionsCount_one": "{{count}} connection",
     "connectionsCount_other": "{{count}} connections"

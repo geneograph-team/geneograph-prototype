@@ -24,30 +24,7 @@
 }
 
 .geneo-board-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
     margin-bottom: var(--space-7, 28px);
-}
-
-.geneo-board-toolbar-left,
-.geneo-board-toolbar-right {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-width: 0;
-}
-
-.geneo-mobile-search-trigger,
-.geneo-mobile-search-close {
-    display: none;
-}
-
-.geneo-mobile-search-trigger:focus-visible,
-.geneo-mobile-search-close:focus-visible {
-    outline: 2px solid var(--brand-green-300);
-    outline-offset: 2px;
 }
 
 .geneo-board-section {

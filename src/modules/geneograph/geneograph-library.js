@@ -147,115 +147,65 @@ function renderGeneographHomeWithDiagnosticsBody()
           "
 >
 
-          ${renderArchivePageHead({
-                title:
-              geneoText('library.title'),
-
-                subtitle:
-              geneoText('library.subtitle'),
-
-                actions: `
+          <div class="geneo-board-toolbar module-toolbar ${geneoMobileBoardSearchOpen ? 'mobile-search-open' : ''}">
+            <button class="module-toolbar-search-toggle ${state.geneoBoardSearch?.trim() ? 'has-query' : ''}" type="button" data-geneo-mobile-search aria-label="${escapeHtml(geneoText('library.searchBoards'))}" title="${escapeHtml(geneoText('library.searchBoards'))}">${icon.search}</button>
+            <label
+              class="app-search-field"
+              aria-label="${escapeHtml(geneoText('library.searchBoards'))}">
+              ${icon.search}
+              <input
+                id="geneoBoardSearch"
+                type="search"
+                placeholder="${escapeHtml(geneoText('library.searchBoardsPlaceholder'))}"
+                value="${escapeHtml(state.geneoBoardSearch)}">
+            </label>
+            <button class="module-toolbar-search-close" type="button" data-geneo-mobile-search-close aria-label="${escapeHtml(geneoText('library.close'))}" title="${escapeHtml(geneoText('library.close'))}">${icon.close}</button>
+            ${renderAppSortControl({
+                  id: 'geneoBoardSort',
+                  field: state.geneoBoardSort,
+                  direction: state.geneoBoardSortDirection,
+                  ariaLabel: geneoText('library.sortBoards'),
+                  options: APP_SORT_OPTIONS.geneograph
+              })}
+            <div class="module-view-switch" role="group" aria-label="${escapeHtml(geneoText('library.viewMode'))}">
               <button
-                class="
-                  button
-                  secondary
-                "
-                type="button"
-                data-geneo-import
-                aria-label="${escapeHtml(geneoText('library.importBoard'))}">
-
-                ${icon.import}
-                <span>${escapeHtml(geneoText('library.importBoard'))}</span>
-              </button>
-              <input type="file" accept=".ggboard" data-geneo-import-file hidden>
-
-              <button
-                class="
-                  button
-                  primary
-                "
-                type="button"
-                data-geneo-create>
-
-                ${icon.plus}
-                ${escapeHtml(geneoText('library.newBoard'))}
-              </button>
-            `
-            })}
-
-          <div
-            class="
-              geneo-board-toolbar ${geneoMobileBoardSearchOpen ? 'mobile-search-open' : ''}
-            ">
-
-            <div
-              class="
-                geneo-board-toolbar-left
-              ">
-
-              <button class="geneo-mobile-search-trigger" type="button" data-geneo-mobile-search aria-label="${escapeHtml(geneoText('library.searchBoards'))}" title="${escapeHtml(geneoText('library.searchBoards'))}">${icon.search}</button>
-              <label
-                class="
-                  app-search-field
-                "
-                aria-label="${escapeHtml(geneoText('library.searchBoards'))}">
-
-                ${icon.search}
-
-                <input
-                  id="geneoBoardSearch"
-                  type="search"
-                  placeholder="${escapeHtml(geneoText('library.searchBoardsPlaceholder'))}"
-                  value="${escapeHtml(
-                        state.geneoBoardSearch
-                    )}">
-              </label>
-              <button class="geneo-mobile-search-close" type="button" data-geneo-mobile-search-close aria-label="${escapeHtml(geneoText('library.close'))}" title="${escapeHtml(geneoText('library.close'))}">${icon.close}</button>
-            </div>
-
-            <div
-              class="
-                geneo-board-toolbar-right
-              ">
-              ${renderAppSortControl({
-                    id: 'geneoBoardSort',
-                    field: state.geneoBoardSort,
-                    direction: state.geneoBoardSortDirection,
-                    ariaLabel: geneoText('library.sortBoards'),
-                    options: APP_SORT_OPTIONS.geneograph
-                })}
-              <button
-                class="
-                  toolbar-button
-                  ${
-                        state.geneoBoardViewMode
-                      === 'grid'
-                            ? 'active'
-                            : ''
-                    }
-                "
+                class="toolbar-button ${state.geneoBoardViewMode === 'grid' ? 'active' : ''}"
                 type="button"
                 data-geneo-board-view="grid"
-                aria-label="${escapeHtml(geneoText('library.gridView'))}">
-
+                aria-pressed="${state.geneoBoardViewMode === 'grid'}"
+                aria-label="${escapeHtml(geneoText('library.gridView'))}"
+                title="${escapeHtml(geneoText('library.gridView'))}">
                 ${icon.grid}
               </button>
-
               <button
-                class="
-                  toolbar-button
-                  ${
-                        state.geneoBoardViewMode
-                      === 'list'
-                            ? 'active'
-                            : ''
-                    }
-                "
+                class="toolbar-button ${state.geneoBoardViewMode === 'list' ? 'active' : ''}"
                 type="button"
                 data-geneo-board-view="list"
-                aria-label="${escapeHtml(geneoText('library.listView'))}">
-
+                aria-pressed="${state.geneoBoardViewMode === 'list'}"
+                aria-label="${escapeHtml(geneoText('library.listView'))}"
+                title="${escapeHtml(geneoText('library.listView'))}">
                 ${icon.list}
+              </button>
+            </div>
+            <div class="module-toolbar-actions">
+              <button
+                class="button secondary module-toolbar-secondary"
+                type="button"
+                data-geneo-import
+                aria-label="${escapeHtml(geneoText('library.importBoard'))}"
+                title="${escapeHtml(geneoText('library.importBoard'))}">
+                ${icon.import}
+                <span class="module-toolbar-label">${escapeHtml(geneoText('library.importBoard'))}</span>
+              </button>
+              <input type="file" accept=".ggboard" data-geneo-import-file hidden>
+              <button
+                class="button primary module-toolbar-primary"
+                type="button"
+                data-geneo-create
+                aria-label="${escapeHtml(geneoText('library.newBoard'))}"
+                title="${escapeHtml(geneoText('library.newBoard'))}">
+                ${icon.plus}
+                <span class="module-toolbar-label">${escapeHtml(geneoText('library.newBoard'))}</span>
               </button>
             </div>
           </div>

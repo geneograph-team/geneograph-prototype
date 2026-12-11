@@ -931,10 +931,6 @@
 }
 
 @media (max-width: 900px) {
-    .archive-files-page .archive-page-actions {
-        display: none;
-    }
-
     .archive-mobile-cell-label {
         display: inline;
         color: var(--text-secondary);
@@ -951,27 +947,6 @@
 
     .archive-table-folder-row .archive-name-copy {
         flex: 1 1 auto;
-    }
-
-    .archive-page-head {
-        flex-direction: column;
-        gap: 12px;
-    }
-
-    .archive-page-head-copy,
-    .archive-page-actions {
-        width: 100%;
-        min-width: 0;
-    }
-
-    .archive-page-head .app-page-title {
-        width: 100%;
-        white-space: normal;
-        overflow-wrap: anywhere;
-    }
-
-    .archive-page-actions {
-        flex-wrap: wrap;
     }
 
     .archive-table-wrap {
@@ -1050,7 +1025,6 @@
         width: 100%;
     }
 
-    .archive-files-page .archive-page-head,
     .archive-files-page .archive-location-row,
     .archive-files-page .archive-table-wrap,
     .archive-files-page > .archive-selection-bar {
@@ -1233,38 +1207,6 @@
 }
 
 @media (max-width: 400px) {
-    .archive-page-actions {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        justify-content: stretch;
-    }
-
-    .archive-page-actions > .button {
-        min-width: 0;
-        width: 100%;
-        padding-inline: 6px;
-        font-size: 12px;
-    }
-
-    .archive-toolbar {
-        flex-wrap: wrap;
-        gap: 8px;
-    }
-
-    .archive-toolbar-left {
-        flex: 1 0 100%;
-        width: 100%;
-    }
-
-    .archive-toolbar-left .app-search-field {
-        width: 100%;
-    }
-
-    .archive-toolbar-right {
-        flex: 1 1 100%;
-        justify-content: flex-end;
-    }
-
     .archive-table-folder-row .archive-folder-name-line strong {
         white-space: normal;
         overflow-wrap: anywhere;
