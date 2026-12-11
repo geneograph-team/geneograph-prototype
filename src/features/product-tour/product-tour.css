@@ -506,12 +506,12 @@ body.geneo-tour-tree-relationship-actions .tree-inspector
     height: 18px;
 }
 
-[data-geneo-tour-label="Next"] .geneo-tour-arrow svg {
+.geneo-tour-action[data-geneo-tour-action="next"] .geneo-tour-arrow svg {
     transform: scaleX(-1);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    [data-geneo-tour-label="Next"] .geneo-tour-arrow {
+    .geneo-tour-action[data-geneo-tour-action="next"] .geneo-tour-arrow {
         animation: geneo-tour-next-nudge 4.5s ease-in-out 1s infinite;
     }
 }
