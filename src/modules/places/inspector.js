@@ -1368,15 +1368,8 @@ function bindPlacesInspectorControls(
             event =>
             {
                 const placeId = event.currentTarget.dataset.placesEditPosition;
-                if (innerWidth <= 900)
-                {
-                    if (mobileSurface === 'details') closeMobileSurface(false);
-                    showPlaceOnMap(placeId, { editPosition: true });
-                }
-                else
-                {
-                    enterPlacesMapMoveMode(placeId);
-                }
+                if (innerWidth <= 900 && mobileSurface === 'details') closeMobileSurface(false);
+                editPlacePositionOnMap(placeId);
             }
         );
 

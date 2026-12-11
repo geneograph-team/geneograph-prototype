@@ -454,6 +454,7 @@ function cancelPlacesMapEditing({ reopenEditor = true } = {})
     else if (!session?.returnToModal)
     {
         resetPlaceEditorDraft();
+        if (reopenEditor) restorePlaceEditorReviewContext(draft);
     }
 }
 
@@ -510,14 +511,7 @@ function enterPlacesMapMoveMode(
     {
         resetPlaceEditorDraft();
         placeEditorDraft = createPlaceEditorDraft(place.id);
-        placeEditorDraft.mapSession = {
-            returnToModal: false,
-            coordinates: clonePlaceEditorCoordinates(placeEditorDraft.coordinates),
-            coordinateText: { ...placeEditorDraft.coordinateText },
-            locationMode: placeEditorDraft.locationMode,
-            radiusText: placeEditorDraft.radiusText,
-            approximateRadiusMeters: placeEditorDraft.approximateRadiusMeters
-        };
+        placeEditorDraft.mapSession = placeEditorMapSessionFor(placeEditorDraft);
     }
     resetPlacesMapEditingUi();
 
@@ -532,6 +526,85 @@ function enterPlacesMapMoveMode(
 
     if (placeEditorDraft.coordinates) updatePlacesDraftCoordinates(placeEditorDraft.coordinates);
     syncPlacesMapEditingUi();
+}
+
+function placeEditorMapSessionFor(draft, { returnToModal = false } = {})
+{
+    return {
+        returnToModal,
+        coordinates: clonePlaceEditorCoordinates(draft.coordinates),
+        coordinateText: { ...draft.coordinateText },
+        locationMode: draft.locationMode,
+        radiusText: draft.radiusText,
+        approximateRadiusMeters: draft.approximateRadiusMeters
+    };
+}
+
+// Map editing happens on the All places map. Needs review is remembered on
+// the draft so that saving or cancelling the position returns there.
+function leavePlacesReviewForMapEditing(draft)
+{
+    if (state.placesView !== 'review') return;
+    draft.reviewContext = {
+        search: state.placesSearch,
+        viewMode: state.placesViewMode
+    };
+    state.placesView = 'all';
+    state.placesSearch = '';
+}
+
+// Edit or add a place's position from the inspector, whichever view it is in.
+// The map is shown first and editing starts only once it is really ready;
+// without a map the editor opens with its coordinate fields instead.
+async function editPlacePositionOnMap(placeId)
+{
+    const place = getPlace(placeId);
+    if (!place || place.projectId !== currentProjectId()) return;
+    if (!placesMapAdapter.supportedProtocol())
+    {
+        openPlaceModalForCoordinateReview(place.id);
+        return;
+    }
+    closeMenu();
+    resetPlaceEditorDraft();
+    const draft = createPlaceEditorDraft(place.id);
+    if (!draft) return;
+    draft.mapSession = placeEditorMapSessionFor(draft);
+    placeEditorDraft = draft;
+    leavePlacesReviewForMapEditing(draft);
+    state.selectedPlaceId = place.id;
+    if (!placesMapReady() || !placesMapRuntime.host?.isConnected
+        || draft.reviewContext || state.placesViewMode !== 'map')
+    {
+        state.placesViewMode = 'map';
+        placesMapRuntime.pendingFocusPlaceId = placeHasCoordinates(place) ? place.id : null;
+        renderPlaces();
+        const ready = await waitForPlacesMapReady();
+        // The person moved on while the map loaded: leave their navigation alone.
+        const stale = placeEditorDraft !== draft
+            || state.activeModule !== 'Places'
+            || state.placesView !== 'all'
+            || state.placesViewMode !== 'map'
+            || state.selectedPlaceId !== place.id
+            || currentProjectId() !== place.projectId;
+        if (stale)
+        {
+            if (placeEditorDraft === draft) resetPlaceEditorDraft();
+            return;
+        }
+        if (!ready || !placesMapReady())
+        {
+            resetPlaceEditorDraft();
+            restorePlaceEditorReviewContext(draft);
+            openPlaceModalForCoordinateReview(place.id);
+            return;
+        }
+    }
+    else
+    {
+        selectPlace(place.id, { source: 'list', focusMap: true });
+    }
+    enterPlacesMapMoveMode(place.id);
 }
 
 function completePlaceEditorMapSelection()

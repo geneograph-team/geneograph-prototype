@@ -1358,15 +1358,7 @@ async function startPlaceEditorMapSelection()
         return;
     }
     const originalView = state.placesViewMode;
-    if (state.placesView === 'review')
-    {
-        draft.reviewContext = {
-            search: state.placesSearch,
-            viewMode: state.placesViewMode
-        };
-        state.placesView = 'all';
-        state.placesSearch = '';
-    }
+    leavePlacesReviewForMapEditing(draft);
     if (!placesMapReady() || !placesMapRuntime.host?.isConnected)
     {
         const status = modalBackdrop.querySelector('[data-place-map-unavailable]');
@@ -1404,14 +1396,7 @@ async function startPlaceEditorMapSelection()
             return;
         }
     }
-    draft.mapSession = {
-        returnToModal: true,
-        coordinates: clonePlaceEditorCoordinates(draft.coordinates),
-        coordinateText: { ...draft.coordinateText },
-        locationMode: draft.locationMode,
-        radiusText: draft.radiusText,
-        approximateRadiusMeters: draft.approximateRadiusMeters
-    };
+    draft.mapSession = placeEditorMapSessionFor(draft, { returnToModal: true });
     clearTimeout(placeGeocoderTimer);
     placeGeocoderController?.abort();
     closeModal({ force: true, preservePlaceEditor: true });

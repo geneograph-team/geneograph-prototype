@@ -1013,12 +1013,7 @@ function selectPlaceWithDiagnosticsBody(
     updatePlacesMapToolControls();
 }
 
-function showPlaceOnMap(
-    placeId,
-    {
-        editPosition = false
-    } = {}
-)
+function showPlaceOnMap(placeId)
 {
     const place =
         getPlace(placeId);
@@ -1086,13 +1081,6 @@ function showPlaceOnMap(
         else if (placesMapReady())
         {
             setPlacesMapStatus();
-        }
-
-        if (editPosition)
-        {
-            enterPlacesMapMoveMode(
-                place.id
-            );
         }
     });
 }
