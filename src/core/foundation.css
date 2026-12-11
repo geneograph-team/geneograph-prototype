@@ -68,6 +68,9 @@
     --select-chevron-open: var(--gg-select-chevron-open);
     --control-icon-button-size: var(--control-height);
     --search-field-max-width: 460px;
+    /* Module toolbar band, and the inspector header row beside it, so their
+       bottom borders line up. Below 900px the inspector is its own panel. */
+    --module-toolbar-height: 70px;
     --inspector-width: 450px;
     --inspector-collapsed-width: 54px;
     --space-1: 4px;
@@ -106,6 +109,12 @@
     --tree-connection-partner: var(--gg-tree-line);
     --tree-selected-card: var(--gg-selected);
     --tree-card-hover: var(--gg-hover);
+}
+
+@media (max-width: 900px) {
+    :root {
+        --module-toolbar-height: 58px;
+    }
 }
 
 :root[data-theme="light"] {
