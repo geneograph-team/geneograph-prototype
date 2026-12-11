@@ -234,7 +234,7 @@ Automatic import lookup SHALL use a single configured provider and preserve the 
 
 ### Requirement: Issue groups reflect current records
 Needs review SHALL show active invalid-coordinate items only when they
-exist, missing map positions for referenced Places, unlinked Places,
+exist, missing map positions, unlinked Places,
 possible duplicate pairs, and
 a Dismissed group for review decisions. Groups SHALL respect project
 scope and the review search.
@@ -307,7 +307,13 @@ Unlinked Places review SHALL use authored project references and provide the app
 - **WHEN** a Place has no live authored references or a review action changes its status
 - **THEN** the following rules apply:
 
-    The prototype SHALL identify Places without live authored references in their owning project, independently of the five display counters. It SHALL present an Unlinked places group with Keep/Restore and confirmed Delete place. Review deletion SHALL refuse if a reference exists at confirmation. A Place without a map position and without live references SHALL appear in the unlinked group, not additionally as missing position. Active review totals SHALL count distinct affected Places. Keep decisions SHALL expire when the Place gains a live reference.
+    The prototype SHALL identify Places without live authored references in their owning project, independently of the five display counters. It SHALL present an Unlinked places group with Keep/Restore and confirmed Delete place. Review deletion SHALL refuse if a reference exists at confirmation. Missing map position SHALL be reviewed independently of live references: a Place without a map position and without live references SHALL appear in both the Missing map positions and Unlinked places groups, each group counting its own items, while active review totals count distinct affected Places. Keep or Dismiss on one issue SHALL not hide the other; a new live reference SHALL resolve only unlinked and valid coordinates only the missing position. A zero-reference missing-position description SHALL not state a linked-record count. Keep decisions SHALL expire when the Place gains a live reference.
+
+#### Scenario: An unlinked Place without a map position
+- **WHEN** a Place has no map position and no live references
+- **THEN** it appears under Missing map positions and Unlinked places
+- **AND** the review total counts it once
+- **AND** keeping it as unlinked leaves the missing-position item active.
 
 #### Scenario: A board-only dependency
 - **WHEN** the only reference is a project-scoped Place node or board fact

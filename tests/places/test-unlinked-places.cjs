@@ -75,14 +75,29 @@ sampleData.boards = [{ ...base, diagram: { nodes: [{ type: 'place', placeRef: { 
 sampleData.people = [{ ...base, deleted: true, birth: { placeId: 'p' } }];
 sampleData.notes = [{ ...base, body: 'p', linkedPlaceIds: [] }];
 assert.equal(run("placeLiveReferenceCount(getPlace('p'))"), 0);
-assert.equal(run("getPlaceReviewIssues(getPlace('p')).map(i => i.type).join(',')"), 'unlinked');
+const activeTypes = () => run("getActivePlaceReviewIssues(getPlace('p')).map(i => i.type).join(',')");
+assert.equal(run("getPlaceReviewIssues(getPlace('p')).map(i => i.type).join(',')"), 'missing_coordinates,unlinked');
+assert.equal(run("placeReviewPlaceCount('p1')"), 2);
+// Keep and dismiss each hide only their own issue.
 assert.equal(run("dismissPlaceReviewIssue('p', 'unlinked')"), true);
-assert.equal(run("getActivePlaceReviewIssues(getPlace('p')).length"), 0);
+assert.equal(activeTypes(), 'missing_coordinates');
+assert.equal(run("dismissPlaceReviewIssue('p', 'missing_coordinates')"), true);
+assert.equal(activeTypes(), '');
+assert.equal(run("restorePlaceReviewIssue('p', 'missing_coordinates')"), true);
+assert.equal(activeTypes(), 'missing_coordinates');
+// A link expires only the Keep decision and resolves only unlinked.
 sampleData.sources = [{ ...base, placeId: 'p' }];
 run('invalidateLinkedPlaceDismissals()');
 assert.equal(sampleData.placeIssues.length, 0);
+assert.equal(activeTypes(), 'missing_coordinates');
 sampleData.sources = [];
-assert.equal(run("getActivePlaceReviewIssues(getPlace('p'))[0].type"), 'unlinked');
+assert.equal(activeTypes(), 'missing_coordinates,unlinked');
+// Valid coordinates resolve only missing coordinates; invalid ones stay classified as invalid.
+run("getPlace('p').coordinates = { lat: 50, lng: 30 }");
+assert.equal(activeTypes(), 'unlinked');
+run("getPlace('p').coordinates = { lat: 120, lng: 30 }");
+assert.equal(activeTypes(), 'invalid_coordinates,unlinked');
+run("getPlace('p').coordinates = null");
 assert.equal(run("dismissPlaceReviewIssue('p', 'unlinked')"), true);
 assert.equal(run("restorePlaceReviewIssue('p', 'unlinked')"), true);
 assert.equal(run("deleteSavedPlace('p', { unlinkedOnly: true })"), true);
@@ -101,4 +116,4 @@ assert.equal(sampleData.sourceLinks.length, 1);
 assert.equal(sampleData.sourceLinks[0].id, 'keep-link');
 assert.equal(sampleData.links.length, 1);
 assert.equal(sampleData.links[0].id, 'keep-typed');
-console.log('Unlinked Places: 21 sole-reference cases, merge/delete, cross-project isolation, deduplication and dismissal lifecycle passed.');
+console.log('Unlinked Places: 21 sole-reference cases, merge/delete, cross-project isolation, deduplication and independent missing-coordinate and unlinked review lifecycle passed.');

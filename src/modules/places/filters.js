@@ -731,12 +731,15 @@ function getPlaceReviewIssues(place, owners = null)
             actionLabel: placesText('reviewIssues.invalidCoordinates.action')
         });
     }
-    else if (coordinateState.missing && connectionCount > 0)
+    // Missing coordinates and unlinked are independent issues; a place can have both.
+    else if (coordinateState.missing)
     {
         issues.push({
             type: 'missing_coordinates',
             title: placesText('reviewIssues.missingCoordinates.title'),
-            description: placesText('reviewIssues.missingCoordinates.description', { count: connectionCount }),
+            description: connectionCount > 0
+                ? placesText('reviewIssues.missingCoordinates.description', { count: connectionCount })
+                : placesText('reviewIssues.missingCoordinates.descriptionNoRecords'),
             actionLabel: placesText('reviewIssues.missingCoordinates.action')
         });
     }

@@ -358,6 +358,7 @@
     },
     "missingCoordinates": {
       "title": "No map position",
+      "descriptionNoRecords": "This place has no map position.",
       "description_one": "This place is connected to {{count}} record but has no map position.",
       "description_other": "This place is connected to {{count}} records but has no map position.",
       "action": "Add position"
