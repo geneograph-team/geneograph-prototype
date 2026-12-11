@@ -3,7 +3,7 @@
 // class "module-toolbar"; this file renders the shared Filters button and fits
 // every toolbar to its width in the current language.
 
-const MODULE_TOOLBAR_FOLDS = ['fold-sort', 'fold-labels', 'fold-primary', 'fold-search', 'fold-wrap'];
+const MODULE_TOOLBAR_FOLDS = ['fold-sort', 'fold-labels', 'fold-primary', 'fold-search', 'fold-inset', 'fold-wrap'];
 // Each fitted toolbar's classes after its last fit. A search refresh keeps the
 // toolbar element but copies the rendered classes onto it, dropping the folds,
 // so a class change the fit did not make fits the toolbar again.
@@ -127,17 +127,24 @@ function bleedModuleToolbar(toolbar)
 function fitModuleToolbar(toolbar)
 {
     if (!toolbar?.isConnected) return;
-    bleedModuleToolbar(toolbar);
-    const available = toolbar.getBoundingClientRect().width;
-    if (!available) return;
     const focused = toolbar.contains(document.activeElement) ? document.activeElement : null;
     const searchOpen = moduleToolbarSearchOpen.has(moduleToolbarSearchInput(toolbar)?.id);
+    // fold-inset also narrows the pane's padding, so the pane is measured
+    // unfolded first and again once the folds are settled.
     toolbar.classList.remove('mobile-search-open', ...MODULE_TOOLBAR_FOLDS);
+    bleedModuleToolbar(toolbar);
+    const available = toolbar.getBoundingClientRect().width;
+    if (!available)
+    {
+        moduleToolbarFittedClass.set(toolbar, toolbar.className);
+        return;
+    }
     toolbar.classList.add('is-measuring');
     let folds = 0;
     while (folds < MODULE_TOOLBAR_FOLDS.length && toolbar.getBoundingClientRect().width > available + 0.5)
         toolbar.classList.add(MODULE_TOOLBAR_FOLDS[folds++]);
     toolbar.classList.remove('is-measuring');
+    if (toolbar.classList.contains('fold-inset')) bleedModuleToolbar(toolbar);
     toolbar.classList.toggle('mobile-search-open', searchOpen);
     moduleToolbarFittedClass.set(toolbar, toolbar.className);
     if (focused && !focused.getClientRects().length && focused.matches('.app-search-field input'))

@@ -1,5 +1,8 @@
 .archive-main { container: archive-files / inline-size; }
 .archive-shell:has(.archive-files-page) .archive-main { padding: 24px; }
+/* A narrow toolbar band (fold-inset) narrows the pane's side padding with it,
+   so its controls stay in line with the content below. */
+.archive-main:has(.module-toolbar.fold-inset) { padding-inline: var(--space-3); }
 .archive-file-navigation { display: flex; flex: none; flex-direction: column; gap: 12px; margin-bottom: 16px; min-width: 0; --module-toolbar-after: 4px; }
 .archive-files-page .archive-file-navigation .archive-location-row { display: flex; flex: none; width: 100%; margin: 0; min-width: 0; }
 .archive-file-navigation .archive-location-controls { display: flex; flex: none; gap: 4px; }

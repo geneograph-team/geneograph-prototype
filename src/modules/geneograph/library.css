@@ -27,6 +27,12 @@
     --module-toolbar-after: var(--space-6);
 }
 
+/* A narrow toolbar band (fold-inset) narrows the pane's side padding with it,
+   so its controls stay in line with the content below. */
+.geneo-home-page:has(.module-toolbar.fold-inset) {
+    padding-inline: var(--space-3);
+}
+
 .geneo-board-section {
     width:
         100%;

@@ -222,6 +222,16 @@
     flex: 0 0 auto;
 }
 
+/* A narrow toolbar band (fold-inset) narrows the pane's side padding with it,
+   so its controls stay in line with the content below. */
+.places-page:has(> .places-toolbar.fold-inset) > .places-content.map {
+    padding-inline: var(--space-3);
+}
+
+:is(.places-page, .places-review-shell):has(> .module-toolbar.fold-inset) .places-list-panel {
+    margin-inline: var(--space-3);
+}
+
 .places-review-content {
     flex: 1 1 auto;
     min-height: 0;
@@ -3841,7 +3851,7 @@
 @media (max-width: 900px) {
     .places-content.map {
         padding-inline:
-            var(--space-4);
+            var(--space-3);
         padding-bottom:
             var(--space-4);
     }

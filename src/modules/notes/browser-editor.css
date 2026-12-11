@@ -91,6 +91,12 @@
     --module-toolbar-after: 0px;
 }
 
+/* A narrow toolbar band (fold-inset) narrows the pane's side padding with it,
+   so its controls stay in line with the content below. */
+.notes-browser-pane:has(.module-toolbar.fold-inset) > :is(.notes-browser-header, .notes-browser-scroll) {
+    padding-inline: var(--space-3);
+}
+
 .notes-browser-header .resource-person-filterbar {
     padding: 0;
 }

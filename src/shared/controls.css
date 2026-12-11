@@ -746,8 +746,9 @@
    action last. fitModuleToolbar() measures the row in the current language
    and folds it step by step: fold-sort hides the Sort label, fold-labels the
    Filters and secondary labels, fold-primary the primary action's label,
-   fold-search turns search into a button where the module offers one, and
-   fold-wrap gives search a row of its own. */
+   fold-search turns search into a button where the module offers one,
+   fold-inset narrows the band's side padding and gaps (the pane's content
+   follows), and fold-wrap gives search a row of its own. */
 .module-toolbar {
     width: 100%;
     min-width: 0;
@@ -950,6 +951,16 @@
 
 .module-toolbar.fold-wrap {
     flex-wrap: wrap;
+}
+
+.module-toolbar.fold-inset:not(.module-toolbar-inline) {
+    --module-toolbar-inset: var(--space-3);
+    padding-inline: var(--module-toolbar-inset);
+    gap: var(--space-1);
+}
+
+.module-toolbar.fold-inset .module-toolbar-actions {
+    gap: var(--space-1);
 }
 
 @media (max-width: 900px) {
@@ -1527,6 +1538,22 @@
     flex-wrap: wrap;
     color: var(--text-secondary);
     font-size: 12px;
+}
+
+/* A narrow review toolbar keeps its result count for screen readers only. */
+.app-review-controls.fold-inset .app-review-summary-meta {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* A narrow toolbar band (fold-inset) narrows the pane's side padding with it,
+   so its controls stay in line with the content below. */
+.app-review-main:has(> .module-toolbar.fold-inset) .app-review-list-panel {
+    margin-inline: var(--space-3);
 }
 
 .app-review-active-filters {
