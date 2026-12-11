@@ -366,15 +366,21 @@ function geneoDefaultNodeTitle(node)
     if (node.type === 'shape') return geneoShapeDisplayLabel(node.shapeKind);
     if (node.type === 'place') return resolveGeneographPlace(node).displayName;
     if (node.type === 'drawing') return geneoText('node.drawing');
-    // Sticky content is independent from its layer identity. Users can provide
-    // a custom layer name through the Layer section; a linked sticky is named
-    // after its note, and renaming it renames the note.
+    // Users can provide a custom layer name through the Layer section; a
+    // linked sticky is named after its note, and renaming it renames the note.
+    // Otherwise sticky and text items are named by their first line of text.
     if (node.type === 'sticky')
     {
         const note = geneoLinkedNote(node);
-        return note ? noteDisplayTitle(note) : geneoText('node.sticky');
+        if (note) return noteDisplayTitle(note);
     }
-    return geneoNodeDisplayText(node).split(/\r?\n/)[0] || geneoText('node.text');
+    return geneoNodeFirstTextLine(node) || geneoText(node.type === 'sticky' ? 'node.sticky' : 'node.text');
+}
+
+function geneoNodeFirstTextLine(node)
+{
+    const line = String(geneoNodeDisplayText(node) || '').split(/\r?\n/).map(value => value.trim()).find(Boolean) || '';
+    return line.length > 80 ? `${line.slice(0, 79).trimEnd()}…` : line;
 }
 
 function geneoNodeTitle(node)

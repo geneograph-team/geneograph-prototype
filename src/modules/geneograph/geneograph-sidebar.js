@@ -49,6 +49,24 @@ function renderGeneographEditorSidebar(board, { listOnly = false } = {})
         { seen.add(node.parentPanelId); visibleIds.add(node.parentPanelId); node = nodesById.get(node.parentPanelId); }
     });
     const rootItems = diagram.nodes.filter(node => !node.parentPanelId && visibleIds.has(node.id)).sort((a, b) => b.order - a.order);
+    // People who share a display name (often unnamed relatives known only by
+    // surname) get a sex and life-dates hint so their rows can be told apart.
+    const personTitleCounts = new Map();
+    diagram.nodes.forEach(node =>
+    {
+        if (node.type !== 'person' || normalizeGeneographLayerName(node.name)) return;
+        const title = geneoNodeTitle(node);
+        personTitleCounts.set(title, (personTitleCounts.get(title) || 0) + 1);
+    });
+    const personHint = node =>
+    {
+        if (node.type !== 'person' || normalizeGeneographLayerName(node.name)
+            || (personTitleCounts.get(geneoNodeTitle(node)) || 0) < 2) return '';
+        const person = peopleById.get(node.personId);
+        const sex = ['male', 'female'].includes(person?.gender) ? i18nT('people:common.' + person.gender) : '';
+        const life = geneoPersonCardLifeSpan(person) || geneoLivingStatusLabel(person?.livingStatus);
+        return [sex, life].filter(Boolean).join(' · ');
+    };
     const row = (
         node,
         depth = 0
@@ -56,6 +74,7 @@ function renderGeneographEditorSidebar(board, { listOnly = false } = {})
     {
         const displayName =
             geneoNodeTitle(node);
+        const hint = personHint(node);
 
         const renaming =
             geneoLayerRenameMatches(
@@ -82,11 +101,13 @@ function renderGeneographEditorSidebar(board, { listOnly = false } = {})
             </span>
 
             ${
-                renderGeneographLayerNameCell(
-                    'node',
-                    node.id,
-                    displayName
-                )
+                hint
+                    ? `<span class="geneo-layer-identity">${renderGeneographLayerNameCell('node', node.id, displayName)}<span class="geneo-layer-subtitle" title="${escapeHtml(hint)}">${escapeHtml(hint)}</span></span>`
+                    : renderGeneographLayerNameCell(
+                        'node',
+                        node.id,
+                        displayName
+                    )
             }
 
             <span class="geneo-layer-actions">
