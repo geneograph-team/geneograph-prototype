@@ -115,4 +115,4 @@ Integrate verified behavior, complete only performed or explicitly accepted chec
 - **Every CI or deployment change requires separate, specific founder approval**, even with implementation authorization. This includes Actions, Pages, build/publish scripts, triggers, test jobs, secrets injection and CI settings. Ask before modifying them; never alter CI just to run tests.
 - GitHub Pages runs `npm ci` and `npm run build`, writes the build identity and public browser geocoder settings into `bin/`, and publishes `bin/` on changes to `default`. Opening a feature PR does not produce the hosted deployment configuration. Local and hosted behavior must not be conflated.
 - Protect all user work and unrelated repository files. Never change agreed product scope or merge without authorization.
-- Repository content uses GNU GPL 3 (`LICENSE.txt`); do not introduce incompatible code or assets.
+- Repository content is proprietary, all rights reserved (`LICENSE.txt`); it is not open source. Do not add code or assets whose license would require releasing this repository's source (for example GPL or AGPL code), and keep the notices that included third-party material requires.

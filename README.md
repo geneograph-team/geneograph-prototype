@@ -76,9 +76,13 @@ document owns each topic.
 
 ## License
 
-The GeneoGraph prototype is free software under the GNU General Public
-License v3; see [LICENSE.txt](LICENSE.txt). Third-party libraries, map
-styles, data and media keep their own terms, listed in the generated
-`bin/THIRD-PARTY-NOTICES.txt`. The [privacy policy](https://geneograph.com/legal/#privacy)
+Copyright © 2026 The GeneoGraph authors. All rights reserved. The source is
+public so it can be read, but it is not open source: copying, modifying,
+redistributing or hosting it needs written permission; see
+[LICENSE.txt](LICENSE.txt). Versions published before this change were
+released under the GNU General Public License v3, which still applies to
+those versions only. Third-party libraries, map styles, data and media keep
+their own terms, listed in the generated `bin/THIRD-PARTY-NOTICES.txt`.
+The [privacy policy](https://geneograph.com/legal/#privacy)
 and [licenses and credits](https://geneograph.com/legal/#licenses) live on
 the GeneoGraph website, which Settings → About also opens.
