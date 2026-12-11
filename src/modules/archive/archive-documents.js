@@ -231,12 +231,59 @@ function archiveDocumentShowState(host, message, { error = false } = {}) {
     host.replaceChildren(note);
 }
 
-function archiveDocumentRenderCsv(text, host) {
+// Text files carry no encoding. UTF-16 is recognized by its byte order mark and UTF-8 by being
+// valid; anything else is a legacy single-byte file. Russian text in Windows-1251 has its
+// letters in runs of high bytes, while Western Windows-1252 text has accents scattered
+// between ASCII letters.
+async function archiveDocumentText(blob) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    if (bytes[0] === 0xFF && bytes[1] === 0xFE) return new TextDecoder('utf-16le').decode(bytes);
+    if (bytes[0] === 0xFE && bytes[1] === 0xFF) return new TextDecoder('utf-16be').decode(bytes);
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+    catch (_error) {
+        let high = 0, paired = 0;
+        bytes.forEach((byte, index) => {
+            if (byte < 0x80) return;
+            high++;
+            if (bytes[index - 1] >= 0x80 || bytes[index + 1] >= 0x80) paired++;
+        });
+        return new TextDecoder(paired * 2 >= high ? 'windows-1251' : 'windows-1252').decode(bytes);
+    }
+}
+
+// Comma, semicolon (Russian and most European spreadsheet exports) or tab, whichever gives the
+// file consistent columns. A one-column file has no delimiter to find, which is not an error.
+function archiveParseCsv(text) {
     if (!window.Papa) throw new Error(archiveText('documents.viewerUnavailable'));
-    const parsed = Papa.parse(text, { delimiter: ',', skipEmptyLines: 'greedy' });
-    if (parsed.errors.length) throw new Error(parsed.errors[0].message);
-    if (!parsed.data.length) return archiveDocumentShowState(host, archiveText('documents.empty'));
-    const [heading = [], ...rows] = parsed.data;
+    const parsed = Papa.parse(text, { delimiter: '', delimitersToGuess: [',', ';', '\t'], skipEmptyLines: 'greedy' });
+    const error = parsed.errors.find(item => item.code !== 'UndetectableDelimiter');
+    if (error) throw new Error(error.message);
+    return parsed.data;
+}
+
+// Long plain text is shown in steps as the reader scrolls, like CSV rows.
+const archiveTextStepLength = 200000;
+
+function archiveDocumentRenderText(text, host) {
+    if (!text.trim()) return archiveDocumentShowState(host, archiveText('documents.empty'));
+    const pre = document.createElement('pre');
+    pre.className = 'archive-document-text';
+    let shown = 0;
+    const append = () => {
+        pre.append(text.slice(shown, shown + archiveTextStepLength));
+        shown += archiveTextStepLength;
+    };
+    append();
+    host.append(pre);
+    host.addEventListener('scroll', () => {
+        if (host.scrollTop + host.clientHeight >= host.scrollHeight - 400 && shown < text.length) append();
+    }, { passive: true });
+}
+
+function archiveDocumentRenderCsv(text, host) {
+    const data = archiveParseCsv(text);
+    if (!data.length) return archiveDocumentShowState(host, archiveText('documents.empty'));
+    const [heading = [], ...rows] = data;
     const table = document.createElement('table');
     table.className = 'archive-document-table';
     const head = table.createTHead().insertRow();
@@ -312,14 +359,11 @@ async function renderArchiveDocumentContent(file, modal, { preview = false, onEr
                 image.loading = 'eager';
             }
         } else if (extension === 'txt') {
-            const text = await blob.text();
-            if (!text.trim()) return archiveDocumentShowState(host, archiveText('documents.empty'));
-            const pre = document.createElement('pre');
-            pre.className = 'archive-document-text';
-            pre.textContent = text;
-            host.append(pre);
+            const text = await archiveDocumentText(blob);
+            if (modal.isConnected) archiveDocumentRenderText(text, host);
         } else if (extension === 'csv') {
-            archiveDocumentRenderCsv(await blob.text(), host);
+            const text = await archiveDocumentText(blob);
+            if (modal.isConnected) archiveDocumentRenderCsv(text, host);
         } else if (extension === 'docx') {
             if (!window.mammoth || !window.DOMPurify) throw new Error(archiveText('documents.viewerUnavailable'));
             const converted = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() }, { externalFileAccess: false });
@@ -353,10 +397,7 @@ async function archiveValidateDocument(extension, buffer) {
         try { await task.promise; }
         finally { await task.destroy(); }
     }
-    if (extension === 'csv') {
-        const parsed = Papa.parse(new TextDecoder().decode(buffer), { delimiter: ',', skipEmptyLines: true });
-        if (parsed.errors.length) throw new Error(parsed.errors[0].message);
-    }
+    if (extension === 'csv') archiveParseCsv(await archiveDocumentText(new Blob([buffer])));
     if (extension === 'docx') await mammoth.convertToHtml({ arrayBuffer: buffer }, { externalFileAccess: false });
 }
 

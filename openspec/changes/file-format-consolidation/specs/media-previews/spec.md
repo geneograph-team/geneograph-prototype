@@ -1,3 +1,21 @@
+## ADDED Requirements
+
+### Requirement: Text and CSV document encoding and columns
+
+TXT and CSV previews and CSV import checks SHALL decode UTF-16 by byte order mark, then valid UTF-8, then Windows-1251 or Windows-1252 by byte pattern. CSV SHALL use whichever of comma, semicolon or tab gives consistent columns, keep quoted delimiters inside cells and treat a one-column file as valid. Long plain text SHALL render in steps as the reader scrolls.
+
+#### Scenario: Preview a semicolon CSV
+- **WHEN** a user previews a CSV exported with semicolons, such as from Russian Excel
+- **THEN** the table shows each field in its own column, with the first row as headings
+
+#### Scenario: Preview legacy Russian text
+- **WHEN** a user previews a TXT or CSV file saved in Windows-1251
+- **THEN** Cyrillic text reads correctly instead of replacement characters
+
+#### Scenario: Preview a very long text file
+- **WHEN** a TXT file is longer than one rendering step
+- **THEN** the first step appears at once and the next steps are appended as the reader scrolls near the end
+
 ## MODIFIED Requirements
 
 ### Requirement: Safe DOCX document previews
