@@ -135,6 +135,7 @@
     "longitude": "Longitude",
     "enterOneFullHistoricalOr": "Enter one full historical or alternative place name per line.",
     "alternativeNames": "Alternative names",
+    "alternativeNamesExample": "e.g. Old Pawford, North Yorkshire, England\nPawford town",
     "loadingInteractiveMap": "Loading interactive map…",
     "saveOrDiscardYourChanges": "Save or discard your changes before reviewing a merge.",
     "thisPlaceIsNowLinked": "This place is now linked. It was not deleted.",

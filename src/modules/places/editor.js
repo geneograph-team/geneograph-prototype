@@ -1262,7 +1262,8 @@ function renderPlaceEditorModal(draft)
                 <label for="placeAlternativeNamesInput">
                   ${escapeHtml(placesText('editor.alternativeNames'))}
                 </label>
-                <textarea id="placeAlternativeNamesInput" data-user-content>${escapeHtml(
+                <textarea id="placeAlternativeNamesInput" data-user-content
+                  placeholder="${escapeHtml(placesText('editor.alternativeNamesExample'))}">${escapeHtml(
                     draft.alternativeNames.map(name => placeEditorDisplayedName(draft, name)).join('\n')
                 )}</textarea>
               </details>
