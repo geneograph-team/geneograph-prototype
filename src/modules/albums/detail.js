@@ -256,15 +256,17 @@ function formatMediaFileType(photo)
 function renderAlbumsPhotoToolbar(photo)
 {
     const collapseButton = `<button class="people-collapse-button people-sidebar-toggle-icon albums-detail-collapse" type="button"
-          data-albums-detail-toggle aria-label="${escapeHtml(albumsText('detail.collapse'))}">${icon.doublechevronSidebar}</button>`;
+          data-albums-detail-toggle aria-label="${escapeHtml(albumsText('detail.collapse'))}" title="${escapeHtml(albumsText('detail.collapse'))}">${icon.doublechevronSidebar}</button>`;
     const favouriteLabel = albumsFavouriteLabel(photo);
     return `<div class="albums-detail-toolbar">
           ${collapseButton}
           <span class="albums-detail-toolbar-spacer"></span>
           <button class="albums-detail-action favourite-toggle ${photo.favorite ? 'active' : ''}" type="button" data-photo-fav="${escapeHtml(photo.id)}"
             aria-label="${escapeHtml(favouriteLabel)}" aria-pressed="${photo.favorite}" title="${escapeHtml(favouriteLabel)}">${icon.star}</button>
+          <button class="albums-detail-action" type="button" id="albumsRenamePhoto"
+            aria-label="${escapeHtml(albumsText('detail.rename'))}" title="${escapeHtml(albumsText('detail.rename'))}">${icon.edit}</button>
           <button class="albums-detail-action" type="button" id="albumsInspectorMore"
-            aria-label="${escapeHtml(albumsText('detail.moreActions'))}" aria-haspopup="menu">${icon.more}</button>
+            aria-label="${escapeHtml(albumsText('detail.moreActions'))}" title="${escapeHtml(albumsText('detail.moreActions'))}" aria-haspopup="menu">${icon.more}</button>
         </div>`;
 }
 
@@ -280,7 +282,7 @@ function renderAlbumsPhotoHero(photo)
           </button>
           <button class="button secondary albums-detail-open" type="button" data-photo-open="${escapeHtml(photo.id)}">${escapeHtml(albumsText('detail.openPreview'))}</button>
           <div class="albums-detail-identity">
-            <div class="inspector-name-heading"><h2 title="${escapeHtml(title)}" data-user-content>${escapeHtml(title)}</h2><button class="inspector-name-command" type="button" id="albumsRenamePhoto" aria-label="${escapeHtml(albumsText('detail.rename'))}" title="${escapeHtml(albumsText('detail.rename'))}">${icon.edit}</button></div>${summaryHtml}
+            <div class="inspector-name-heading"><h2 title="${escapeHtml(title)}" data-user-content>${escapeHtml(title)}</h2></div>${summaryHtml}
           </div>
         </div>`;
 }

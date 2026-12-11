@@ -1064,31 +1064,28 @@
     outline-offset: -2px;
 }
 
+/* The one section header layout: the count sits right after the title,
+   and a long title wraps rather than truncating. */
 .panel-section-heading {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--space-3);
+    gap: 2px var(--space-3);
     min-width: 0;
     max-width: 100%;
-    white-space: nowrap;
 }
 
 .panel-section-heading h3 {
     min-width: 0;
     flex: 0 1 auto;
     margin: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: break-word;
     font-size: 16px;
     letter-spacing: .03em;
 }
 
 .panel-section-heading .panel-section-count {
-    min-width: 0;
-    flex: 0 1 auto;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    flex: 0 0 auto;
     white-space: nowrap;
 }
 
@@ -1204,35 +1201,13 @@
 
 .inspector-name-heading {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 44px;
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
     gap: 6px;
     min-width: 0;
 }
 
 .inspector-name-heading h2 { min-width: 0; }
-
-.inspector-name-command {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-tertiary);
-    cursor: pointer;
-}
-
-.inspector-name-command:hover,
-.inspector-name-command:focus-visible {
-    background: var(--surface-hover, color-mix(in srgb, var(--gg-text) 6%, transparent));
-    color: var(--brand-green-300);
-    outline: 2px solid var(--brand-green-300);
-    outline-offset: -2px;
-}
-
-.inspector-name-command svg { width: 16px; height: 16px; }
 
 .panel-section-footer {
     margin-top: var(--space-3);

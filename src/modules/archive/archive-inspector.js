@@ -127,32 +127,18 @@ function archiveInspectorToolbarContext()
     return null;
 }
 
-function renderArchiveInspectorRenameButton(
-    context
-)
+// The header pencil opens each record's existing edit flow: the Edit file
+// dialog, folder rename, or the Edit source dialog.
+function renderArchiveInspectorEditButton(context)
 {
-    if (
-        context?.type !== 'folder'
-    )
-    {
-        return '';
-    }
-
-    return `
-        <button
-          class="
-            archive-inspector-action
-          "
-          type="button"
-          data-archive-inspector-rename-folder="${escapeHtml(
-                context.id
-            )}"
-          aria-label="${escapeHtml(archiveText('actions.renameFolder'))}"
-          title="${escapeHtml(archiveText('actions.renameFolder'))}">
-
-          ${icon.edit}
-        </button>
-      `;
+    const edit = {
+        file: ['id="archiveRenameFile"', 'details.editFile'],
+        folder: [`data-archive-inspector-rename-folder="${escapeHtml(context?.id || '')}"`, 'actions.renameFolder'],
+        source: [`data-archive-edit-source-details="${escapeHtml(context?.id || '')}"`, 'dialogs.source.editTitle']
+    }[context?.type];
+    if (!edit) return '';
+    const label = escapeHtml(archiveText(edit[1]));
+    return `<button class="archive-inspector-action" type="button" ${edit[0]} aria-label="${label}" title="${label}">${icon.edit}</button>`;
 }
 
 function renderArchiveInspectorMoveButton(
@@ -300,6 +286,7 @@ function renderArchiveInspectorToolbar()
           ${renderArchiveInspectorFavouriteButton(
                 context
             )}
+          ${renderArchiveInspectorEditButton(context)}
           ${
                 context
                     ? `
@@ -601,7 +588,7 @@ function renderArchiveFileIdentity(
             archive-file-identity
           ">
 
-          <div class="inspector-name-heading"><h2 title="${escapeHtml(file.name || archiveText('files.untitled'))}" data-user-content>${escapeHtml(file.name || archiveText('files.untitled'))}</h2><button class="inspector-name-command" type="button" id="archiveRenameFile" aria-label="${escapeHtml(archiveText('actions.renameFile'))}" title="${escapeHtml(archiveText('actions.renameFile'))}">${icon.edit}</button></div>${summaryHtml}
+          <div class="inspector-name-heading"><h2 title="${escapeHtml(file.name || archiveText('files.untitled'))}" data-user-content>${escapeHtml(file.name || archiveText('files.untitled'))}</h2></div>${summaryHtml}
         </div>
       `;
 }
@@ -2364,12 +2351,6 @@ function renderArchiveFolderInspector(
     return renderArchiveInspectorShell({
         title:
           archiveFolderDisplayName(folder),
-
-        titleAction:
-          renderArchiveInspectorRenameButton({
-              type: 'folder',
-              id: folder.id
-          }),
 
         subtitle:
           selectedFolder

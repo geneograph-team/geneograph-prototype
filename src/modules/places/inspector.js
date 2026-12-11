@@ -627,29 +627,15 @@ function renderPlaceInspectorSection({
           ${open ? 'open' : ''}>
 
           <summary>
-            <span>
-              ${escapeHtml(title)}
+            <span class="panel-section-heading">
+              <h3>${escapeHtml(title)}</h3>
+              ${countLabel ? `<span class="panel-section-count">${escapeHtml(countLabel)}</span>` : ''}
             </span>
 
             <span
               class="
                 places-inspector-section-summary-meta
               ">
-
-              ${
-                    countLabel
-                        ? `
-                    <span
-                      class="
-                        places-inspector-section-count
-                      ">
-                      ${escapeHtml(
-                            countLabel
-                        )}
-                    </span>
-                  `
-                        : ''
-                }
 
               <span
                 class="

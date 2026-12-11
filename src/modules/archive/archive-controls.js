@@ -592,8 +592,8 @@ function bindArchiveFileEditing(root)
         openArchiveFileEditModal(state.archiveSelectedFileId, { focus: 'name', returnFocus: event.currentTarget }));
     root.querySelector('[data-archive-add-file-place]')?.addEventListener('click', event =>
         openArchiveFilePlacesModal(event.currentTarget.dataset.archiveAddFilePlace));
-    root.querySelector('[data-archive-edit-source-details]')?.addEventListener('click', event =>
-        openArchiveSourceModal(event.currentTarget.dataset.archiveEditSourceDetails));
+    root.querySelectorAll('[data-archive-edit-source-details]').forEach(button => button.addEventListener('click', event =>
+        openArchiveSourceModal(event.currentTarget.dataset.archiveEditSourceDetails)));
 }
 
 function bindArchiveInspectorSections(root)
