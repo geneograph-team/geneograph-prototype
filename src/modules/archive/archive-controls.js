@@ -748,28 +748,6 @@ function bindArchiveSearchAndFilters(root)
             input.setSelectionRange(position, position);
         });
     });
-    root.querySelector('[data-archive-mobile-search-open]')?.addEventListener('click', () =>
-    {
-        archiveMobileSearchOpen = true;
-        renderArchiveMain();
-        main.querySelector('[data-archive-search]')?.focus({ preventScroll: true });
-    });
-    const closeExpandedArchiveSearch = () =>
-    {
-        archiveMobileSearchOpen = false;
-        renderArchiveMain();
-        const trigger = main.querySelector('[data-archive-mobile-search-open]');
-        const target = trigger?.getClientRects().length ? trigger : main.querySelector('[data-archive-search]');
-        target?.focus({ preventScroll: true });
-    };
-    root.querySelector('[data-archive-mobile-search-close]')?.addEventListener('click', closeExpandedArchiveSearch);
-    root.querySelector('[data-archive-search]')?.addEventListener('keydown', event =>
-    {
-        if (event.key !== 'Escape' || !archiveMobileSearchOpen) return;
-        event.preventDefault();
-        event.stopPropagation();
-        closeExpandedArchiveSearch();
-    });
     const sortingSources =
         archiveToolbarIsSources();
 

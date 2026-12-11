@@ -877,7 +877,7 @@ function archiveRefreshResponsiveFiles()
     const next = (focusSelector && visible(focusSelector)) || (id && visible(presentation === 'mobile'
         ? `[data-archive-mobile-${kind}="${CSS.escape(id)}"]`
         : `[data-archive-${kind}-row="${CSS.escape(id)}"]`))
-        || visible('[data-archive-search], [data-archive-mobile-search-open]');
+        || visible('[data-archive-search], [data-module-search-open]');
     next?.focus({ preventScroll: true });
     if (id && next) next.scrollIntoView({ block: 'nearest' });
     else if (oldScroll && presentation === 'desktop') main.querySelector('.archive-main').scrollTop = oldScroll;
@@ -2336,7 +2336,6 @@ function archiveToolbarSearchPlaceholder()
     return archiveText(state.archiveSearchScope === 'all' ? 'search.allFiles' : 'search.thisFolder');
 }
 
-let archiveMobileSearchOpen = false;
 let archiveMobileSelectMode = false;
 
 function renderArchiveToolbar()
@@ -2354,9 +2353,9 @@ function renderArchiveToolbar()
 
     return `
         <div
-          class="archive-toolbar module-toolbar ${sourcesView ? '' : 'archive-files-toolbar'} ${archiveMobileSearchOpen ? 'mobile-search-open' : ''}"
+          class="archive-toolbar module-toolbar ${sourcesView ? '' : 'archive-files-toolbar'}"
           aria-label="${escapeHtml(archiveText(sourcesView ? 'toolbar.sourceControls' : 'toolbar.fileControls'))}">
-          <button class="module-toolbar-search-toggle ${state.archiveSearch?.trim() ? 'has-query' : ''}" type="button" data-archive-mobile-search-open aria-expanded="${archiveMobileSearchOpen}" aria-controls="archiveSearch" aria-label="${escapeHtml(searchLabel)}" title="${escapeHtml(searchLabel)}">${icon.search}</button>
+          ${renderModuleSearchToggle({ inputId: 'archiveSearch', label: searchLabel, hasQuery: Boolean(state.archiveSearch?.trim()) })}
           <label
             class="app-search-field"
             aria-label="${escapeHtml(archiveText(sourcesView ? 'search.sourcesLabel' : 'search.files'))}">
@@ -2368,7 +2367,7 @@ function renderArchiveToolbar()
               value="${escapeHtml(state.archiveSearch || '')}"
               placeholder="${escapeHtml(archiveToolbarSearchPlaceholder())}">
           </label>
-          <button class="module-toolbar-search-close" type="button" data-archive-mobile-search-close aria-label="${escapeHtml(i18nT('common:actions.close'))}" title="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button>
+          ${renderModuleSearchClose()}
           ${renderModuleFilterButton({
                 id: 'archiveFilterButton',
                 count: activeFilterCount,

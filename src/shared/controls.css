@@ -959,7 +959,7 @@
     }
 }
 
-.module-toolbar.fold-wrap > .app-search-field {
+.module-toolbar.fold-wrap:not(.mobile-search-open) > .app-search-field {
     flex-basis: 100%;
     max-width: none;
 }
@@ -982,6 +982,7 @@
 }
 
 .module-toolbar.fold-search.mobile-search-open > .app-search-field {
+    min-width: 0;
     max-width: none;
 }
 
@@ -1518,6 +1519,7 @@
 
 .app-review-controls {
     flex: 0 0 auto;
+    --module-toolbar-after: var(--space-4);
 }
 
 .app-review-summary-meta {

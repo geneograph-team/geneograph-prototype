@@ -1469,6 +1469,7 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
               <div
                 class="places-toolbar module-toolbar"
                 aria-label="${escapeHtml(placesText('toolbar.controls'))}">
+                ${renderModuleSearchToggle({ inputId: 'placesSearch', label: placesText('toolbar.search'), hasQuery: Boolean(state.placesSearch?.trim()) })}
                 <label
                   class="app-search-field"
                   aria-label="${escapeHtml(placesText('toolbar.search'))}">
@@ -1479,6 +1480,7 @@ function renderPlacesMainWithDiagnosticsBody(list, owners)
                     placeholder="${escapeHtml(placesText('toolbar.searchPlaceholder'))}"
                     value="${escapeHtml(state.placesSearch || '')}">
                 </label>
+                ${renderModuleSearchClose()}
                 ${renderModuleFilterButton({
                       id: 'placesFilterButton',
                       count: activeFilterCount,

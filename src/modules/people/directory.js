@@ -1702,16 +1702,14 @@ function renderPeopleActiveFilters()
       `;
 }
 
-let peopleMobileSearchOpen = false;
-
 function renderPeopleNormalToolbar()
 {
     const activeFilterCount =
         activePeopleFilterCount();
 
     return `
-        <div class="people-toolbar people-normal-toolbar module-toolbar ${peopleMobileSearchOpen ? 'mobile-search-open' : ''}">
-          <button class="module-toolbar-search-toggle ${state.peopleSearch?.trim() ? 'has-query' : ''}" type="button" data-people-mobile-search aria-label="${escapeHtml(peopleText('directory.searchLabel'))}" title="${escapeHtml(peopleText('directory.searchLabel'))}">${icon.search}</button>
+        <div class="people-toolbar people-normal-toolbar module-toolbar">
+          ${renderModuleSearchToggle({ inputId: 'peopleSearch', label: peopleText('directory.searchLabel'), hasQuery: Boolean(state.peopleSearch?.trim()) })}
           <label class="app-search-field people-search-field">
             ${icon.search}
             <input
@@ -1720,7 +1718,7 @@ function renderPeopleNormalToolbar()
               placeholder="${escapeHtml(peopleText('directory.searchPlaceholder'))}"
               value="${escapeHtml(state.peopleSearch)}">
           </label>
-          <button class="module-toolbar-search-close" type="button" data-people-mobile-search-close aria-label="${escapeHtml(peopleText('common.close'))}" title="${escapeHtml(peopleText('common.close'))}">${icon.close}</button>
+          ${renderModuleSearchClose()}
           ${renderModuleFilterButton({
                 id: 'peopleFilterButton',
                 count: activeFilterCount,

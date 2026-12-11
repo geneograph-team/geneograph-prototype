@@ -927,12 +927,14 @@ function renderAlbumsBrowser()
     const searchText = album => albumSearchNames(album).join(' ').toLocaleLowerCase();
     const matchingCount = albums.filter(album => searchText(album).includes(query)).length;
     return `<div class="albums-toolbar albums-browser-toolbar module-toolbar" aria-label="${escapeHtml(albumsText('browser.search'))}">
+        ${renderModuleSearchToggle({ inputId: 'albumsBrowserSearch', label: albumsText('browser.search'), hasQuery: Boolean(query) })}
         <label class="app-search-field" aria-label="${escapeHtml(albumsText('browser.search'))}">
           ${icon.search}
           <input id="albumsBrowserSearch" type="search"
             value="${escapeHtml(state.albumsBrowserSearch || '')}"
             placeholder="${escapeHtml(albumsText('browser.search'))}">
         </label>
+        ${renderModuleSearchClose()}
         <div class="module-toolbar-actions">
           <button class="button primary module-toolbar-primary" type="button" id="albumsBrowserNew" title="${escapeHtml(albumsText('browser.newAlbum'))}">
             ${icon.plus}<span class="module-toolbar-label">${escapeHtml(albumsText('browser.newAlbum'))}</span>
@@ -1177,11 +1179,13 @@ function renderAlbumsMainMarkup(photos = filteredAlbumPhotos(), retainedGrid = n
               data-albums-mode="${mode}" aria-label="${escapeHtml(albumsText(key))}" aria-pressed="${state.albumsViewMode === mode}">${iconHtml}</button>`;
     return `<div class="albums-toolbar-slot">${state.selectedPhotoIds.length ? renderAlbumsSelectionBar(photos) : `
       <div class="albums-toolbar module-toolbar" aria-label="${escapeHtml(albumsText('toolbar.label'))}">
+        ${renderModuleSearchToggle({ inputId: 'albumsSearch', label: albumsText('toolbar.search'), hasQuery: Boolean(String(state.albumsSearch || '').trim()) })}
         <label class="app-search-field" aria-label="${escapeHtml(albumsText('toolbar.search'))}">
           ${icon.search}
           <input id="albumsSearch" type="search" value="${escapeHtml(state.albumsSearch || '')}"
             placeholder="${escapeHtml(albumsText('toolbar.searchPlaceholder'))}">
         </label>
+        ${renderModuleSearchClose()}
         ${renderModuleFilterButton({
               id: 'albumsFilterButton',
               count: activeFilterCount,

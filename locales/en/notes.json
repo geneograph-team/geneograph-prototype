@@ -198,7 +198,6 @@
     "search": "Search notes",
     "searchPlaceholder": "Search notes...",
     "sort": "Sort notes",
-    "closeSearch": "Close search",
     "selectNote": "Select note: {{title}}",
     "resize": "Resize notes browser"
   },

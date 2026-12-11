@@ -404,10 +404,8 @@ function renderNotesBrowserPane(
           <header class="notes-browser-header">
             ${renderNotesContextFilterBar()}
 
-            <div class="notes-toolbar-line module-toolbar ${state.notesMobileSearchOpen ? 'mobile-search-open' : ''}">
-              <button class="module-toolbar-search-toggle ${state.notesSearch?.trim() ? 'has-query' : ''}" type="button" id="notesMobileSearchToggle" aria-label="${escapeHtml(notesText('browser.search'))}" title="${escapeHtml(notesText('browser.search'))}">
-                ${icon.search}
-              </button>
+            <div class="notes-toolbar-line module-toolbar">
+              ${renderModuleSearchToggle({ inputId: 'notesSearch', label: notesText('browser.search'), hasQuery: Boolean(state.notesSearch?.trim()) })}
               <label
                 class="app-search-field"
                 aria-label="${escapeHtml(notesText('browser.search'))}">
@@ -418,9 +416,7 @@ function renderNotesBrowserPane(
                   placeholder="${escapeHtml(notesText('browser.searchPlaceholder'))}"
                   value="${escapeHtml(state.notesSearch)}">
               </label>
-              <button class="module-toolbar-search-close" type="button" id="notesMobileSearchClose" aria-label="${escapeHtml(notesText('browser.closeSearch'))}" title="${escapeHtml(notesText('browser.closeSearch'))}">
-                ${icon.close}
-              </button>
+              ${renderModuleSearchClose()}
               ${renderModuleFilterButton({
                     id: 'notesFilterButton',
                     count: filterCount,

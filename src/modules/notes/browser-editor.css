@@ -79,6 +79,13 @@
         blur(12px);
 }
 
+/* The toolbar band's own border closes the header. The bulk bar shown in its
+   place, or active filters below it, keep the header's padded edge. */
+.notes-browser-pane:not(.has-bulk-selection) > .notes-browser-header:not(:has(> .notes-active-filters)) {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
 .notes-browser-header .resource-person-filterbar {
     padding: 0;
 }

@@ -1,4 +1,3 @@
-let geneoMobileBoardSearchOpen = false;
 
 function renderGeneographHome(...args)
 {
@@ -147,8 +146,8 @@ function renderGeneographHomeWithDiagnosticsBody()
           "
 >
 
-          <div class="geneo-board-toolbar module-toolbar ${geneoMobileBoardSearchOpen ? 'mobile-search-open' : ''}">
-            <button class="module-toolbar-search-toggle ${state.geneoBoardSearch?.trim() ? 'has-query' : ''}" type="button" data-geneo-mobile-search aria-label="${escapeHtml(geneoText('library.searchBoards'))}" title="${escapeHtml(geneoText('library.searchBoards'))}">${icon.search}</button>
+          <div class="geneo-board-toolbar module-toolbar">
+            ${renderModuleSearchToggle({ inputId: 'geneoBoardSearch', label: geneoText('library.searchBoards'), hasQuery: Boolean(state.geneoBoardSearch?.trim()) })}
             <label
               class="app-search-field"
               aria-label="${escapeHtml(geneoText('library.searchBoards'))}">
@@ -159,7 +158,7 @@ function renderGeneographHomeWithDiagnosticsBody()
                 placeholder="${escapeHtml(geneoText('library.searchBoardsPlaceholder'))}"
                 value="${escapeHtml(state.geneoBoardSearch)}">
             </label>
-            <button class="module-toolbar-search-close" type="button" data-geneo-mobile-search-close aria-label="${escapeHtml(geneoText('library.close'))}" title="${escapeHtml(geneoText('library.close'))}">${icon.close}</button>
+            ${renderModuleSearchClose()}
             ${renderAppSortControl({
                   id: 'geneoBoardSort',
                   field: state.geneoBoardSort,
@@ -2219,18 +2218,6 @@ function bindGeneographHome()
             );
         });
 
-    main.querySelector('[data-geneo-mobile-search]')?.addEventListener('click', () =>
-    {
-        geneoMobileBoardSearchOpen = true;
-        main.querySelector('.geneo-board-toolbar')?.classList.add('mobile-search-open');
-        main.querySelector('#geneoBoardSearch')?.focus();
-    });
-    main.querySelector('[data-geneo-mobile-search-close]')?.addEventListener('click', () =>
-    {
-        geneoMobileBoardSearchOpen = false;
-        main.querySelector('.geneo-board-toolbar')?.classList.remove('mobile-search-open');
-        main.querySelector('[data-geneo-mobile-search]')?.focus();
-    });
     bindSearchInput(
         main,
         '#geneoBoardSearch',

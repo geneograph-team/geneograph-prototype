@@ -1361,27 +1361,6 @@ function bindNotesBrowserControls()
         renderNotes
     );
 
-    const mobileSearchToggle =
-        main.querySelector('#notesMobileSearchToggle');
-    const mobileSearchClose =
-        main.querySelector('#notesMobileSearchClose');
-    const mobileToolbar =
-        main.querySelector('.notes-toolbar-line');
-
-    mobileSearchToggle?.addEventListener('click', () =>
-    {
-        state.notesMobileSearchOpen = true;
-        mobileToolbar?.classList.add('mobile-search-open');
-        main.querySelector('#notesSearch')?.focus();
-    });
-
-    mobileSearchClose?.addEventListener('click', () =>
-    {
-        state.notesMobileSearchOpen = false;
-        mobileToolbar?.classList.remove('mobile-search-open');
-        mobileSearchToggle?.focus();
-    });
-
     main
         .querySelector(
             '[data-clear-notes-context-filter]'

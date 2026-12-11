@@ -231,18 +231,6 @@ function deletePeopleRecordsWithDiagnosticsBody(personIds)
 }
 function bindPeopleToolbarControls(root = main)
 {
-    root.querySelector('[data-people-mobile-search]')?.addEventListener('click', () =>
-    {
-        peopleMobileSearchOpen = true;
-        root.querySelector('.people-normal-toolbar')?.classList.add('mobile-search-open');
-        root.querySelector('#peopleSearch')?.focus();
-    });
-    root.querySelector('[data-people-mobile-search-close]')?.addEventListener('click', () =>
-    {
-        peopleMobileSearchOpen = false;
-        root.querySelector('.people-normal-toolbar')?.classList.remove('mobile-search-open');
-        root.querySelector('[data-people-mobile-search]')?.focus();
-    });
     bindSearchInput(root, '#peopleSearch', 'peopleSearch', () =>
     {
         clearPeopleSelection();

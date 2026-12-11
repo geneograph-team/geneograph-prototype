@@ -683,9 +683,11 @@ function renderPeopleReviewCenter(perfTrace = null)
         <div class="app-review-shell ${state.peopleReviewInspectorCollapsed ? 'inspector-collapsed' : ''}">
           <section class="app-review-main" aria-label="${escapeHtml(peopleText('review.title'))}">
             <div class="app-review-controls module-toolbar">
+              ${renderModuleSearchToggle({ inputId: 'peopleReviewSearch', label: peopleText('review.searchFindings'), hasQuery: Boolean(peopleReviewUiState.search?.trim()) })}
               <label class="app-search-field" aria-label="${escapeHtml(peopleText('review.searchFindings'))}">
                 ${icon.search}<input id="peopleReviewSearch" type="search" placeholder="${escapeHtml(peopleText('review.searchPlaceholder'))}" value="${escapeHtml(peopleReviewUiState.search)}">
               </label>
+              ${renderModuleSearchClose()}
               ${renderModuleFilterButton({
                     id: 'peopleReviewFilterButton',
                     count: filterBadgeCount,

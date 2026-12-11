@@ -122,6 +122,7 @@
     "startHint": "Start by adding a person or opening a project module."
   },
   "toolbar": {
-    "filters": "Filters"
+    "filters": "Filters",
+    "closeSearch": "Close search"
   }
 }

@@ -4,8 +4,69 @@
 // every toolbar to its width in the current language.
 
 const MODULE_TOOLBAR_FOLDS = ['fold-sort', 'fold-labels', 'fold-primary', 'fold-search', 'fold-wrap'];
-const moduleToolbarFitted = new WeakSet();
+// Each fitted toolbar's classes after its last fit. A search refresh keeps the
+// toolbar element but copies the rendered classes onto it, dropping the folds,
+// so a class change the fit did not make fits the toolbar again.
+const moduleToolbarFittedClass = new WeakMap();
 let moduleToolbarResizeObserver = null;
+let moduleToolbarClassObserver = null;
+// Search inputs, by id, whose folded toolbar shows search in place of its
+// controls. Pages re-render their toolbars, so the open state lives here.
+const moduleToolbarSearchOpen = new Set();
+
+// fold-search turns search into this button; its close button returns the
+// controls. Every toolbar with controls besides search renders both.
+function renderModuleSearchToggle({ inputId, label, hasQuery = false })
+{
+    return `<button class="module-toolbar-search-toggle ${hasQuery ? 'has-query' : ''}" type="button"
+        data-module-search-open aria-controls="${escapeHtml(inputId)}"
+        aria-expanded="${moduleToolbarSearchOpen.has(inputId)}"
+        aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${icon.search}</button>`;
+}
+
+function renderModuleSearchClose()
+{
+    const label = i18nT('common:toolbar.closeSearch');
+    return `<button class="module-toolbar-search-close" type="button" data-module-search-close
+        aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">${icon.close}</button>`;
+}
+
+function moduleToolbarSearchInput(toolbar)
+{
+    return toolbar.querySelector(':scope > .app-search-field input');
+}
+
+function setModuleToolbarSearchOpen(toolbar, open)
+{
+    const input = moduleToolbarSearchInput(toolbar);
+    if (!input) return;
+    if (open) moduleToolbarSearchOpen.add(input.id);
+    else moduleToolbarSearchOpen.delete(input.id);
+    toolbar.classList.toggle('mobile-search-open', open);
+    const toggle = toolbar.querySelector('[data-module-search-open]');
+    toggle?.setAttribute('aria-expanded', String(open));
+    if (open) input.focus({ preventScroll: true });
+    else (toggle?.getClientRects().length ? toggle : input).focus({ preventScroll: true });
+}
+
+function bindModuleToolbarSearch()
+{
+    main.addEventListener('click', event =>
+    {
+        const button = event.target.closest('[data-module-search-open], [data-module-search-close]');
+        const toolbar = button?.closest('.module-toolbar');
+        if (toolbar) setModuleToolbarSearchOpen(toolbar, button.matches('[data-module-search-open]'));
+    });
+    main.addEventListener('keydown', event =>
+    {
+        if (event.key !== 'Escape' || event.isComposing) return;
+        const toolbar = event.target.closest?.('.module-toolbar.mobile-search-open');
+        if (!toolbar || event.target !== moduleToolbarSearchInput(toolbar)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setModuleToolbarSearchOpen(toolbar, false);
+    });
+}
 
 function renderModuleFilterButton({
     id,
@@ -45,8 +106,13 @@ function bleedModuleToolbar(toolbar)
     const bar = toolbar.getBoundingClientRect();
     const box = pane.getBoundingClientRect();
     const style = getComputedStyle(pane);
+    // Content above the toolbar, such as a context filter, keeps its place.
+    let first = true;
+    for (let node = toolbar; first && node !== pane; node = node.parentElement)
+        for (let sibling = node.previousElementSibling; first && sibling; sibling = sibling.previousElementSibling)
+            first = !sibling.getClientRects().length;
     const gaps = {
-        top: bar.top - box.top - parseFloat(style.borderTopWidth),
+        top: first ? bar.top - box.top - parseFloat(style.borderTopWidth) : 0,
         right: box.right - bar.right - parseFloat(style.borderRightWidth),
         left: bar.left - box.left - parseFloat(style.borderLeftWidth)
     };
@@ -65,7 +131,7 @@ function fitModuleToolbar(toolbar)
     const available = toolbar.getBoundingClientRect().width;
     if (!available) return;
     const focused = toolbar.contains(document.activeElement) ? document.activeElement : null;
-    const searchOpen = toolbar.classList.contains('mobile-search-open');
+    const searchOpen = moduleToolbarSearchOpen.has(moduleToolbarSearchInput(toolbar)?.id);
     toolbar.classList.remove('mobile-search-open', ...MODULE_TOOLBAR_FOLDS);
     toolbar.classList.add('is-measuring');
     let folds = 0;
@@ -73,6 +139,7 @@ function fitModuleToolbar(toolbar)
         toolbar.classList.add(MODULE_TOOLBAR_FOLDS[folds++]);
     toolbar.classList.remove('is-measuring');
     toolbar.classList.toggle('mobile-search-open', searchOpen);
+    moduleToolbarFittedClass.set(toolbar, toolbar.className);
     if (focused && !focused.getClientRects().length && focused.matches('.app-search-field input'))
         toolbar.querySelector('.module-toolbar-search-toggle')?.focus({ preventScroll: true });
     else if (focused?.getClientRects().length && document.activeElement !== focused)
@@ -82,14 +149,22 @@ function fitModuleToolbar(toolbar)
 function observeModuleToolbars()
 {
     if (!moduleToolbarResizeObserver)
+    {
         moduleToolbarResizeObserver = new ResizeObserver(entries =>
             entries.forEach(entry => fitModuleToolbar(entry.target)));
+        moduleToolbarClassObserver = new MutationObserver(records =>
+            new Set(records.map(record => record.target)).forEach(toolbar =>
+            {
+                if (toolbar.className !== moduleToolbarFittedClass.get(toolbar)) fitModuleToolbar(toolbar);
+            }));
+    }
     main.querySelectorAll('.module-toolbar').forEach(toolbar =>
     {
-        if (moduleToolbarFitted.has(toolbar)) return;
-        moduleToolbarFitted.add(toolbar);
+        if (moduleToolbarFittedClass.has(toolbar)) return;
         fitModuleToolbar(toolbar);
+        moduleToolbarFittedClass.set(toolbar, moduleToolbarFittedClass.get(toolbar) ?? null);
         moduleToolbarResizeObserver.observe(toolbar);
+        moduleToolbarClassObserver.observe(toolbar, { attributes: true, attributeFilter: ['class'] });
     });
 }
 
@@ -99,5 +174,6 @@ function observeModuleToolbars()
 function startModuleToolbarFitting()
 {
     new MutationObserver(observeModuleToolbars).observe(main, { childList: true, subtree: true });
+    bindModuleToolbarSearch();
     document.fonts?.ready.then(() => main.querySelectorAll('.module-toolbar').forEach(fitModuleToolbar));
 }
