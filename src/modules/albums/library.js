@@ -1410,7 +1410,7 @@ function renderAlbumsPhotoCard(photo, selectedIds, width = 0)
           ${renderAlbumsPreviewHost(photo, { label: title })}
           <button class="albums-check" type="button" data-photo-check="${escapeHtml(photo.id)}" aria-pressed="${selected}"
             aria-label="${escapeHtml(albumsSelectLabel(selected, title))}">${selected ? icon.check : ''}</button>
-          <button class="albums-fav-button ${photo.favorite ? 'active' : ''}" type="button" data-photo-fav="${escapeHtml(photo.id)}"
+          <button class="albums-fav-button favourite-toggle ${photo.favorite ? 'active' : ''}" type="button" data-photo-fav="${escapeHtml(photo.id)}"
             aria-pressed="${photo.favorite}" aria-label="${escapeHtml(albumsFavouriteLabel(photo))}">${icon.star}</button>
         </div>
         <div class="albums-card-body">
@@ -1486,7 +1486,7 @@ function renderAlbumsList(photos)
               <span class="albums-list-date" role="cell"><span class="albums-mobile-cell-label">${escapeHtml(albumsText('list.date'))}</span><span>${escapeHtml(formatPhotoDate(photo))}</span></span>
               <span class="albums-list-place" role="cell"><span class="albums-mobile-cell-label">${escapeHtml(albumsText('list.place'))}</span><span data-user-content>${escapeHtml(
                     photoDisplayPlace(photo) || albumsText('list.unknownPlace'))}</span></span>
-              <button class="albums-list-favourite ${photo.favorite ? 'active' : ''}" type="button" data-photo-fav="${escapeHtml(photo.id)}"
+              <button class="albums-list-favourite favourite-toggle ${photo.favorite ? 'active' : ''}" type="button" data-photo-fav="${escapeHtml(photo.id)}"
                 aria-pressed="${photo.favorite ? 'true' : 'false'}" aria-label="${escapeHtml(favoriteLabel)}" title="${escapeHtml(favoriteLabel)}">${icon.star}</button>
               <button class="albums-row-more" type="button" data-photo-more="${escapeHtml(photo.id)}"
                 aria-label="${escapeHtml(albumsText('card.actionsNamed', { name: title }))}" aria-haspopup="menu">${icon.more}</button>

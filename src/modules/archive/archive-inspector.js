@@ -230,6 +230,7 @@ function renderArchiveInspectorFavouriteButton(
         <button
           class="
             archive-inspector-action
+            favourite-toggle
             ${
                 context.favorite
                     ? 'active'

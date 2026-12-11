@@ -261,7 +261,7 @@ function renderAlbumsPhotoToolbar(photo)
     return `<div class="albums-detail-toolbar">
           ${collapseButton}
           <span class="albums-detail-toolbar-spacer"></span>
-          <button class="albums-detail-action ${photo.favorite ? 'active' : ''}" type="button" data-photo-fav="${escapeHtml(photo.id)}"
+          <button class="albums-detail-action favourite-toggle ${photo.favorite ? 'active' : ''}" type="button" data-photo-fav="${escapeHtml(photo.id)}"
             aria-label="${escapeHtml(favouriteLabel)}" aria-pressed="${photo.favorite}" title="${escapeHtml(favouriteLabel)}">${icon.star}</button>
           <button class="albums-detail-action" type="button" id="albumsInspectorMore"
             aria-label="${escapeHtml(albumsText('detail.moreActions'))}" aria-haspopup="menu">${icon.more}</button>

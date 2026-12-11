@@ -1994,19 +1994,8 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     color: var(--gg-on-media);
 }
 
-.albums-fav-button svg path {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linejoin: round;
-}
-
 .albums-fav-button.active {
     color: var(--gg-status-favorite-accent);
-}
-
-.albums-fav-button.active svg path {
-    fill: currentColor;
 }
 
 @media (hover: hover) {

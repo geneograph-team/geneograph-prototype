@@ -1505,7 +1505,7 @@ function renderNoteListRow(
           </button>
 
           <button
-            class="notes-row-favorite ${
+            class="notes-row-favorite favourite-toggle ${
                 note.favorite ? 'active' : ''
             }"
             type="button"
@@ -1952,7 +1952,7 @@ function renderNoteEditorContent(
                 </span>
 
                 <button
-                  class="control-icon-button notes-icon-button ${
+                  class="control-icon-button notes-icon-button favourite-toggle ${
                         note.favorite
                             ? 'active'
                             : ''

@@ -1597,7 +1597,7 @@ function renderArchiveFolderTableRow(
             )}
           </td>
 
-          <td style="text-align:center"><button class="archive-row-icon-button ${folder.favorite ? 'active' : ''}"
+          <td style="text-align:center"><button class="archive-row-icon-button favourite-toggle ${folder.favorite ? 'active' : ''}"
             type="button" data-archive-toggle-folder-favorite="${escapeHtml(folder.id)}"
             aria-label="${escapeHtml(archiveText(folder.favorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites'))}">${icon.star}</button></td>
 
@@ -1873,6 +1873,7 @@ function renderArchiveFileTableRow(
             <button
               class="
                 archive-row-icon-button
+                favourite-toggle
                 ${
                     file.favorite
                         ? 'active'
@@ -3103,7 +3104,7 @@ function renderArchiveSourceRow(source)
             <strong>${connectionCount}</strong>
           </span>
           <div class="archive-source-entry-actions">
-            <button class="archive-row-icon-button ${source.favorite ? 'active' : ''}"
+            <button class="archive-row-icon-button favourite-toggle ${source.favorite ? 'active' : ''}"
               type="button" data-archive-source-favorite="${escapeHtml(source.id)}"
               aria-label="${escapeHtml(archiveText(source.favorite
                   ? 'actions.removeSourceFromFavourites'

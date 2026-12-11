@@ -1755,3 +1755,12 @@
 .event-participants-icon { display: inline-grid; flex: none; place-items: center; line-height: 0; }
 .event-participants-icon svg { width: 14px; height: 14px; }
 .event-participants-names { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Favourite toggles: an outline star until the item is a favourite, then
+   the module's filled accent star (#823). */
+.favourite-toggle:not(.active) svg path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+}
