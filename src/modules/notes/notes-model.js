@@ -1375,15 +1375,26 @@ function getRelatedNotes(
     );
 }
 
+// Excerpt text keeps headings apart from the text below them: a heading
+// without closing punctuation is followed by a colon (#833).
+function noteExcerptSourceText(note)
+{
+    const delta = note?.bodyDelta?.ops ? localizedNoteBodyDelta(note.bodyDelta, note.projectId, note) : null;
+    if (!delta) return String(localizedNoteBodyText(note?.body || '', note?.projectId, note));
+    return splitRichTextDeltaLines(delta).map(line =>
+    {
+        const text = line.runs.map(run => run.text).join('').trim();
+        return text && line.lineAttributes?.header && !/[.:;!?…]$/.test(text) ? `${text}:` : text;
+    }).join('\n');
+}
+
 function noteExcerpt(
     note,
     maxLength = 160
 )
 {
     const text =
-        String(
-            localizedNoteBodyText(note?.body || '', note?.projectId, note)
-        )
+        noteExcerptSourceText(note)
             .replace(/\s+/g, ' ')
             .trim();
 
