@@ -20,6 +20,9 @@ globalThis.Quill = Quill;
 globalThis.DOMPurify = DOMPurify;
 globalThis.Papa = Papa;
 globalThis.loadMammoth = () => import('mammoth').then(module => module.default || module);
+// PostHog loads only on the hosted demo, after core/analytics.js has checked the
+// address. The no-external build never fetches further PostHog scripts.
+globalThis.loadPostHog = () => import('posthog-js/no-external').then(module => module.default);
 // The single-thread build: the default one starts Web Workers from stringified functions,
 // which do not survive minification.
 globalThis.loadXlsxReader = () => import('read-excel-file/universal-single-thread').then(module => module.default);

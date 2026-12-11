@@ -23,6 +23,7 @@
     "papaparse": "5.7.1",
     "pdfjs-dist": "6.5.438",
     "pixi.js": "8.23.0",
+    "posthog-js": "1.458.9",
     "quill": "2.0.3",
     "read-excel-file": "9.3.26"
   },

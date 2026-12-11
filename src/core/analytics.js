@@ -17,7 +17,6 @@ const CLOUDFLARE_ANALYTICS_TOKEN = '541d195b6737412b938942ad6b8ab8ec';
 // Write-only public project token, meant to be visible in browser code.
 const POSTHOG_PROJECT_TOKEN = 'phc_zqJxVLeQ6vV95F4r7aZbgNYUHcUag5A2bsjrnCEvoaTR';
 const POSTHOG_API_HOST = 'https://eu.i.posthog.com';
-const POSTHOG_SCRIPT_URL = 'https://eu-assets.i.posthog.com/static/array.js';
 const USAGE_EVENT_QUEUE_LIMIT = 50;
 
 // Workspace modules, as state.activeModule names them, and their event values.
@@ -207,7 +206,8 @@ function postHogUsageConfig()
         disable_product_tours: true,
         disable_conversations: true,
         disable_web_experiments: true,
-        // No further PostHog scripts, remote configuration or feature-flag requests.
+        // No remote configuration or feature-flag requests, and no further PostHog
+        // scripts even if the bundled build were changed.
         disable_external_dependency_loading: true,
         advanced_disable_flags: true,
         disable_capture_url_hashes: true,
@@ -233,22 +233,13 @@ function stopUsageAnalytics()
     usageAnalytics.queue.length = 0;
 }
 
-// PostHog's loader contract: array.js initializes from the window.posthog
-// queue. The SDK is not bundled, so it is fetched from PostHog's EU assets host.
+// The pinned posthog-js no-external build is a vendor chunk that is fetched
+// from the demo itself, only here, after the address checks have passed.
 function loadPostHogUsageAnalytics()
 {
-    const queue = [];
-    queue._i = [[POSTHOG_PROJECT_TOKEN, postHogUsageConfig(), 'posthog']];
-    queue.people = [];
-    window.posthog = queue;
-
-    const script = document.createElement('script');
-    script.async = true;
-    script.crossOrigin = 'anonymous';
-    script.referrerPolicy = 'origin';
-    script.addEventListener('error', stopUsageAnalytics, { once: true });
-    script.src = POSTHOG_SCRIPT_URL;
-    document.head.append(script);
+    loadPostHog()
+        .then(posthog => posthog.init(POSTHOG_PROJECT_TOKEN, postHogUsageConfig()))
+        .catch(stopUsageAnalytics);
 }
 
 function startDemoAnalytics()

@@ -14,9 +14,18 @@ const root = path.join(__dirname, '../..');
 const source = fs.readFileSync(path.join(root, 'src/core/analytics.js'), 'utf8');
 const POSTHOG_TOKEN = 'phc_zqJxVLeQ6vV95F4r7aZbgNYUHcUag5A2bsjrnCEvoaTR';
 
-function load(href, { referrer = '' } = {})
+function load(href, { referrer = '', failLoad = false } = {})
 {
     const appended = [];
+    const inits = [];
+    let loads = 0;
+    // The bundled posthog-js chunk, as build/vendor-globals.js exposes it.
+    const loadPostHog = () =>
+    {
+        loads += 1;
+        if (failLoad) return Promise.reject(new Error('chunk blocked'));
+        return Promise.resolve({ init: (token, config) => inits.push({ token, config }) });
+    };
     const listeners = [];
     const document = {
         referrer,
@@ -36,7 +45,7 @@ function load(href, { referrer = '' } = {})
         addEventListener: (type, listener, options) => listeners.push({ type, listener, options })
     };
     const window = {};
-    const context = vm.createContext({ URL, document, window, location: new URL(href) });
+    const context = vm.createContext({ URL, Promise, document, window, loadPostHog, location: new URL(href) });
     vm.runInContext(source, context);
 
     // Nothing loads while the deferred scripts are still running.
@@ -48,7 +57,14 @@ function load(href, { referrer = '' } = {})
         context,
         window,
         appended,
-        start: () => listeners[0].listener(),
+        inits,
+        loads: () => loads,
+        // Starts analytics and lets the chunk promise settle.
+        start: async () =>
+        {
+            listeners[0].listener();
+            await new Promise(resolve => setImmediate(resolve));
+        },
         state: () => vm.runInContext('usageAnalytics', context)
     };
 }
@@ -61,41 +77,43 @@ function fakeClient()
 
 const plain = value => JSON.parse(JSON.stringify(value));
 
+async function main()
+{
+
 /* ------------------------------------------------------------ origin gate */
 
-// The hosted demo entry loads the Cloudflare beacon and the PostHog SDK.
+// The hosted demo entry loads the Cloudflare beacon and initializes the
+// bundled PostHog SDK once; no PostHog script is fetched from another host.
 for (const href of ['https://demo.geneograph.com/', 'https://demo.geneograph.com/index.html'])
 {
     const page = load(href);
-    page.start();
-    const [beacon, posthog, ...rest] = page.appended;
+    await page.start();
+    const [beacon, ...rest] = page.appended;
     assert.equal(rest.length, 0);
     assert.equal(beacon.src, 'https://static.cloudflareinsights.com/beacon.min.js');
     assert.equal(beacon.async, true);
     assert.equal(beacon.referrerPolicy, 'origin');
     assert.deepEqual(JSON.parse(beacon.attributes['data-cf-beacon']), { token: '541d195b6737412b938942ad6b8ab8ec', spa: false });
-    assert.equal(posthog.src, 'https://eu-assets.i.posthog.com/static/array.js');
-    assert.equal(posthog.async, true);
-    assert.equal(posthog.crossOrigin, 'anonymous');
-    assert.equal(posthog.referrerPolicy, 'origin');
-    assert.equal(page.window.posthog.length, 0);
-    const [[token, config, name]] = page.window.posthog._i;
-    assert.equal(token, POSTHOG_TOKEN);
-    assert.equal(name, 'posthog');
-    assert.equal(config.api_host, 'https://eu.i.posthog.com');
+    assert.equal(page.loads(), 1);
+    assert.equal(page.inits.length, 1);
+    assert.equal(page.inits[0].token, POSTHOG_TOKEN);
+    assert.equal(page.inits[0].config.api_host, 'https://eu.i.posthog.com');
+    assert.equal(page.window.posthog, undefined);
 }
+assert.doesNotMatch(source, /eu-assets|array\.js/i);
 
 // Landing and search-engine referrers without parameters are counted.
 for (const referrer of ['https://geneograph.com/', 'https://geneograph.com/ru/about/', 'https://www.google.com/'])
 {
     const page = load('https://demo.geneograph.com/', { referrer });
-    page.start();
-    assert.equal(page.appended.length, 2, referrer);
+    await page.start();
+    assert.equal(page.appended.length, 1, referrer);
+    assert.equal(page.inits.length, 1, referrer);
 }
 
 // Other hosts, local and test builds, addresses with parameters or other paths,
 // and referrers with parameters, credentials or other schemes load nothing,
-// create no PostHog queue and send no usage event.
+// never fetch or initialize PostHog and send no usage event.
 const blocked = [
     ...[
         'https://geneograph-team.github.io/geneograph-prototype/',
@@ -124,9 +142,10 @@ for (const { href, referrer } of blocked)
 {
     const page = load(href, { referrer });
     page.context.trackUsageEvent('sample_project_opened');
-    page.start();
+    await page.start();
     assert.equal(page.appended.length, 0, href + ' ' + referrer);
-    assert.equal(page.window.posthog, undefined);
+    assert.equal(page.loads(), 0);
+    assert.equal(page.inits.length, 0);
     assert.equal(page.state().status, 'off');
     assert.equal(page.state().queue.length, 0);
     assert.equal(page.context.trackUsageEvent('demo_opened'), false);
@@ -136,8 +155,8 @@ for (const { href, referrer } of blocked)
 
 {
     const page = load('https://demo.geneograph.com/');
-    page.start();
-    const config = page.window.posthog._i[0][1];
+    await page.start();
+    const config = page.inits[0].config;
     const expected = {
         api_host: 'https://eu.i.posthog.com',
         cookieless_mode: 'always',
@@ -175,11 +194,11 @@ for (const { href, referrer } of blocked)
     assert.deepEqual(plain(client.captured.at(-1)), ['language_changed', { language: 'ru' }]);
 }
 
-// A blocked SDK script stops usage events.
+// A PostHog chunk that fails to load stops usage events.
 {
-    const page = load('https://demo.geneograph.com/');
-    page.start();
-    page.appended[1].elementListeners.error();
+    const page = load('https://demo.geneograph.com/', { failLoad: true });
+    await page.start();
+    assert.equal(page.loads(), 1);
     assert.equal(page.state().status, 'off');
     assert.equal(page.state().queue.length, 0);
     assert.equal(page.context.trackUsageEvent('demo_opened'), false);
@@ -189,9 +208,9 @@ for (const { href, referrer } of blocked)
 
 {
     const page = load('https://demo.geneograph.com/');
-    page.start();
+    await page.start();
     const client = fakeClient();
-    page.window.posthog._i[0][1].loaded(client);
+    page.inits[0].config.loaded(client);
     client.captured.length = 0;
     const track = page.context.trackUsageEvent;
 
@@ -235,9 +254,9 @@ for (const { href, referrer } of blocked)
 // Shell renders send the sample-project opening and view changes, never the project ID.
 {
     const page = load('https://demo.geneograph.com/');
-    page.start();
+    await page.start();
     const client = fakeClient();
-    page.window.posthog._i[0][1].loaded(client);
+    page.inits[0].config.loaded(client);
     client.captured.length = 0;
     const view = page.context.trackUsageView;
     view(null, 'Projects', false);
@@ -372,4 +391,10 @@ for (const { href, referrer } of blocked)
     assert.deepEqual([...events.language_changed.language], languages);
 }
 
-console.log('Demo analytics checks passed.');
+}
+
+main().then(() => console.log('Demo analytics checks passed.'), error =>
+{
+    console.error(error);
+    process.exitCode = 1;
+});
