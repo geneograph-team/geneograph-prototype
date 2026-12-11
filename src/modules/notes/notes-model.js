@@ -1330,7 +1330,10 @@ function openNewNoteForContext(
           type,
 
         contextId:
-          record.id
+          record.id,
+
+        discardIfUntouched:
+          true
     });
 }
 

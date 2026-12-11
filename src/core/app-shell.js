@@ -646,6 +646,7 @@ function renderApplicationShell()
         clearNotesBulkSelection();
         destroyNotesRichTextEditor();
         disconnectNotesCollectionRowsObserver();
+        discardUntouchedNewNote();
     }
 
     if (state.activeModule !== 'People' && state.peopleSelectedIds.length)

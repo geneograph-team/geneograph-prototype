@@ -10,6 +10,7 @@ function renderNotes(...args)
 
 function renderNotesWithDiagnosticsBody()
 {
+    discardUntouchedNewNote();
     appNavigationObserve();
     disconnectNotesCollectionRowsObserver();
 

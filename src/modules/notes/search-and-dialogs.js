@@ -1138,6 +1138,31 @@ function resolveNoteCreationContext(
         : null;
 }
 
+// A note made with Add note is discarded when you leave it without writing
+// anything, so no empty "Untitled note" is left behind (#834).
+let notesUntouchedNewNote = null;
+
+function notesContentFingerprint(note)
+{
+    return JSON.stringify([note.title, note.body, note.checklist, note.collectionIds, note.favorite, note.archived,
+        note.linkedPersonIds, note.linkedPlaceIds, note.linkedEventIds, note.linkedPhotoIds,
+        note.linkedArchiveFileIds, note.relatedNoteIds]);
+}
+
+// Runs on every Notes render and when leaving Notes; it acts only once the new
+// note is no longer the open note.
+function discardUntouchedNewNote()
+{
+    const draft = notesUntouchedNewNote;
+    if (!draft || (state.activeModule === 'Notes' && state.selectedNoteId === draft.id)) return;
+    notesUntouchedNewNote = null;
+    const note = (sampleData.notes || []).find(record => record.id === draft.id);
+    if (!note || notesContentFingerprint(note) !== draft.fingerprint || currentProjectId() !== draft.projectId) return;
+    withActivitySuppression(() => deleteNotesRecords([draft.id], draft.projectId));
+    sampleData.activity = (sampleData.activity || []).filter(event =>
+        !(event.targetType === 'note' && event.targetId === draft.id));
+}
+
 function createCentralNote(
     {
         contextType = '',
@@ -1150,7 +1175,8 @@ function createCentralNote(
         activate = true,
         renderAfterCreate = true,
         focusTitleAfterCreate = true,
-        showCreatedToast = true
+        showCreatedToast = true,
+        discardIfUntouched = false
     } = {}
 )
 {
@@ -1296,6 +1322,10 @@ function createCentralNote(
             }
         );
     }
+
+    notesUntouchedNewNote = discardIfUntouched && activate
+        ? { id: newNote.id, projectId: newNote.projectId, fingerprint: notesContentFingerprint(newNote) }
+        : null;
 
     if (activate)
     {

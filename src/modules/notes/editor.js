@@ -1479,14 +1479,14 @@ function bindNotesBrowserControls()
         ?.addEventListener(
             'click',
             () =>
-                createCentralNote()
+                createCentralNote({ discardIfUntouched: true })
         );
 
     main
         .querySelector('#notesMobileNewNoteButton')
-        ?.addEventListener('click', () => createCentralNote());
+        ?.addEventListener('click', () => createCentralNote({ discardIfUntouched: true }));
 
-    main.querySelector('#notesEmptyCreate')?.addEventListener('click', createCentralNote);
+    main.querySelector('#notesEmptyCreate')?.addEventListener('click', () => createCentralNote({ discardIfUntouched: true }));
 
     main
         .querySelectorAll(
