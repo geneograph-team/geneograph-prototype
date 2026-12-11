@@ -676,8 +676,9 @@
         row-gap: var(--space-3);
     }
 
+    /* Each life fact spans every track of the shared label grid. */
     .profile-command-hero .profile-hero-life-item {
-        grid-column: 1;
+        grid-column: 1 / -1;
     }
 
     .profile-command-hero::after {
@@ -687,8 +688,20 @@
 }
 
 @container people-profile (max-width: 520px) {
+    /* Phone widths stack photo, name, life facts and chips, then actions. */
     .profile-command-hero {
         padding: var(--space-3);
+        grid-template-areas:
+            "content"
+            "actions";
+    }
+
+    .profile-command-hero .profile-hero-actions {
+        justify-self: stretch;
+    }
+
+    .profile-command-hero .profile-hero-actions .button:not(.profile-hero-more-actions) {
+        flex: 1 1 auto;
     }
 
     .profile-command-hero .profile-hero-content {
