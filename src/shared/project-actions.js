@@ -440,4 +440,5 @@ function openProjectMenu(id, anchor)
         if (action === 'delete') openDeleteProjectConfirm(id, anchor);
     });
     bindMenuLifecycle(anchor);
+    bindActionMenuKeyboard(menu, anchor);
 }

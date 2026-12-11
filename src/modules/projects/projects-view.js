@@ -1005,7 +1005,7 @@ function renderProjectCard(project)
             <h3 class="project-cover-title" data-user-content>${escapeHtml(projectName)}</h3>
           </div>
           <button class="project-card-open-area" type="button" data-open="${escapeHtml(project.id)}" aria-label="${openLabel}" title="${escapeHtml(projectName)}"></button>
-          <button class="project-more" type="button" data-menu="${escapeHtml(project.id)}" aria-label="${escapeHtml(projectsText('card.moreActions', { name: projectName }))}">${icon.more}</button>
+          <button class="project-more" type="button" data-menu="${escapeHtml(project.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${escapeHtml(projectsText('card.moreActions', { name: projectName }))}">${icon.more}</button>
           <div class="project-body">
             <div class="project-title-row">
               <h3 title="${escapeHtml(projectName)}" data-user-content>

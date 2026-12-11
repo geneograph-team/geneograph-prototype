@@ -343,6 +343,33 @@ function bindMenuLifecycle(anchor = null, { ignoreScrollWithin = null } = {})
     );
 }
 
+// Keyboard support for a menu of role="menuitem" buttons: opened from the
+// keyboard, focus moves to the first item; Arrow keys, Home and End move between
+// items, and Escape closes the menu and returns focus to its trigger.
+function bindActionMenuKeyboard(menu, anchor)
+{
+    const items = () => [...menu.querySelectorAll('[role^="menuitem"]:not(:disabled)')];
+    menu.addEventListener('keydown', event =>
+    {
+        const list = items();
+        const index = list.indexOf(document.activeElement);
+        const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: list.length - 1 }[event.key];
+        if (next !== undefined && list.length)
+        {
+            event.preventDefault();
+            list[(next + list.length) % list.length].focus();
+        }
+        else if (event.key === 'Escape')
+        {
+            event.preventDefault();
+            event.stopPropagation();
+            closeMenu();
+            anchor?.focus?.({ preventScroll: true });
+        }
+    });
+    if (anchor?.matches?.(':focus-visible')) items()[0]?.focus({ preventScroll: true });
+}
+
 function closeMenu()
 {
     menuLifecycleController?.abort();
