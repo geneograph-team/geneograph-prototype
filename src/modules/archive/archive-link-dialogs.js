@@ -2613,46 +2613,48 @@ function renderArchiveItemActionsMarkup(itemMenu)
         archiveText('actions.moreActionsFor', { name: label })
     );
 
-    const menuItem = (action, key, className = '') =>
-        `<button${className ? ` class="${className}"` : ''} type="button" role="menuitem" data-archive-item-action="${action}">${escapeHtml(archiveText(key))}</button>`;
+    const menuItem = (action, key, itemIcon, danger = false) =>
+        ({ action, icon: itemIcon, text: archiveText(key), danger });
 
     const favoriteItem = favorite =>
-        menuItem('favorite', favorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites');
+        menuItem('favorite', favorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites', icon.star);
+
+    const deleteItem = () => menuItem('delete', 'actions.deletePermanently', icon.trash, true);
+
+    let groups = [];
 
     if (file)
     {
-        menu.innerHTML = [
-            menuItem('rename', 'details.editFile'),
-            favoriteItem(file.favorite),
-            menuItem('move', 'actions.move'),
-            geneoArchiveImageTransferItems([file.id]).ids.length ? menuItem('canvas', 'actions.addToCanvas') : '',
-            menuItem('delete', 'actions.deletePermanently', 'danger')
-        ].join('');
+        groups = [
+            [menuItem('rename', 'details.editFile', icon.edit), favoriteItem(file.favorite)],
+            [
+                menuItem('move', 'actions.move', icon.movefolder),
+                geneoArchiveImageTransferItems([file.id]).ids.length && menuItem('canvas', 'actions.addToCanvas', icon.whiteboard)
+            ],
+            [deleteItem()]
+        ];
     }
 
     if (folder)
     {
-        menu.innerHTML = [
-            innerWidth <= 900 ? menuItem('details', 'details.details') : '',
-            favoriteItem(folder.favorite),
-            folderIsCurrentLocation ? '' : menuItem('open', 'toasts.openFolder'),
-            menuItem('rename', 'itemMenu.rename'),
-            menuItem('move', 'actions.move'),
-            menuItem('delete', 'actions.deletePermanently', 'danger')
-        ].join('');
+        groups = [
+            [
+                innerWidth <= 900 && menuItem('details', 'details.details', icon.info),
+                !folderIsCurrentLocation && menuItem('open', 'toasts.openFolder', icon.openlink)
+            ],
+            [menuItem('rename', 'itemMenu.rename', icon.edit), favoriteItem(folder.favorite), menuItem('move', 'actions.move', icon.movefolder)],
+            [deleteItem()]
+        ];
     }
 
     if (source)
     {
-        menu.innerHTML =
-            sourceMenuInInspector
-                ? menuItem('delete', 'actions.deletePermanently', 'danger')
-                : [
-                    menuItem('edit', 'dialogs.source.editTitle'),
-                    favoriteItem(source.favorite),
-                    menuItem('delete', 'actions.deletePermanently', 'danger')
-                ].join('');
+        groups = sourceMenuInInspector
+            ? [[deleteItem()]]
+            : [[menuItem('edit', 'dialogs.source.editTitle', icon.edit), favoriteItem(source.favorite)], [deleteItem()]];
     }
+
+    menu.innerHTML = renderActionMenuGroups(groups.map(items => ({ items })), 'data-archive-item-action');
 
     document.body.appendChild(
         menu
@@ -2915,13 +2917,20 @@ function openArchiveMobileChoiceMenu(anchor, kind, point = null)
     menu.setAttribute('role', 'menu');
     const { folders, files } = archiveSelectedBulkItems();
     const allFavorite = [...folders, ...files].every(item => item.favorite);
-    const bulkChoices = `${(kind === 'bulk' || kind === 'bulk-context') ? `<button type="button" role="menuitem" data-archive-mobile-choice="move">${escapeHtml(archiveText('actions.move'))}</button><button type="button" role="menuitem" data-archive-mobile-choice="favorite">${escapeHtml(archiveText(allFavorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites'))}</button>` : ''}
-        ${!folders.length ? `<button type="button" role="menuitem" data-archive-mobile-choice="links">${escapeHtml(archiveText('actions.addLinks'))}</button>` : ''}
-        ${main.querySelector('[data-archive-selection-action="canvas"]') ? `<button type="button" role="menuitem" data-archive-mobile-choice="canvas">${escapeHtml(archiveText('actions.addToCanvas'))}</button>` : ''}
-        <button class="danger" type="button" role="menuitem" data-archive-mobile-choice="delete">${escapeHtml(archiveText('actions.deletePermanently'))}</button>`;
-    menu.innerHTML = kind === 'add'
-        ? `<button type="button" role="menuitem" data-archive-mobile-choice="files">${escapeHtml(archiveText('actions.addFiles'))}</button><button type="button" role="menuitem" data-archive-mobile-choice="folder">${escapeHtml(archiveText('actions.newFolder'))}</button>`
-        : bulkChoices;
+    const bulk = kind === 'bulk' || kind === 'bulk-context';
+    const choice = (action, key, itemIcon, danger = false) => ({ action, icon: itemIcon, text: archiveText(key), danger });
+    const groups = kind === 'add'
+        ? [[choice('files', 'actions.addFiles', icon.import), choice('folder', 'actions.newFolder', icon.folder)]]
+        : [
+            [bulk && choice('favorite', allFavorite ? 'actions.removeFromFavourites' : 'actions.addToFavourites', icon.star)],
+            [
+                bulk && choice('move', 'actions.move', icon.movefolder),
+                !folders.length && choice('links', 'actions.addLinks', icon.link),
+                main.querySelector('[data-archive-selection-action="canvas"]') && choice('canvas', 'actions.addToCanvas', icon.whiteboard)
+            ],
+            [choice('delete', 'actions.deletePermanently', icon.trash, true)]
+        ];
+    menu.innerHTML = renderActionMenuGroups(groups.map(items => ({ items })), 'data-archive-mobile-choice');
     document.body.appendChild(menu);
     positionAnchoredActionMenu(menu, anchor, { point });
     menu.addEventListener('click', event => {
