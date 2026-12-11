@@ -2092,22 +2092,11 @@ function openGeneographCollectionMenu(
         'projectMenu';
 
 
-    menu.innerHTML = `
-        <button
-          type="button"
-          data-action="edit">
-
-          ${escapeHtml(geneoText('collections.edit'))}
-        </button>
-
-        <button
-          type="button"
-          data-action="delete"
-          class="danger">
-
-          ${escapeHtml(geneoText('collections.delete'))}
-        </button>
-      `;
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML = renderActionMenuGroups([{ items: [
+        { action: 'edit', icon: icon.edit, text: geneoText('collections.edit') },
+        { action: 'delete', icon: icon.trash, text: geneoText('collections.delete'), danger: true }
+    ] }], 'data-action');
 
     document.body.appendChild(
         menu
@@ -2676,36 +2665,17 @@ function openGeneographBoardMenu(
         'projectMenu';
 
 
-    menu.innerHTML = `
-        <button
-          type="button"
-          data-action="edit">
-
-          ${escapeHtml(geneoText('boardMenu.edit'))}
-        </button>
-
-        <button
-          type="button"
-          data-action="duplicate">
-
-          ${escapeHtml(geneoText('boardMenu.duplicate'))}
-        </button>
-
-        <button
-          type="button"
-          data-action="archive">
-
-          ${escapeHtml(geneoText(board.archived ? 'boardMenu.unarchive' : 'boardMenu.archive'))}
-        </button>
-
-        <button
-          type="button"
-          class="danger"
-          data-action="delete">
-
-          ${escapeHtml(geneoText('boardMenu.delete'))}
-        </button>
-      `;
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML = renderActionMenuGroups([
+        { items: [
+            { action: 'edit', icon: icon.edit, text: geneoText('boardMenu.edit') },
+            { action: 'duplicate', icon: icon.copy, text: geneoText('boardMenu.duplicate') }
+        ] },
+        { items: [
+            { action: 'archive', icon: icon.archive, text: geneoText(board.archived ? 'boardMenu.unarchive' : 'boardMenu.archive') },
+            { action: 'delete', icon: icon.trash, text: geneoText('boardMenu.delete'), danger: true }
+        ] }
+    ], 'data-action');
 
     document.body.appendChild(
         menu
