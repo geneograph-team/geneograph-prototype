@@ -22,9 +22,17 @@
 - [x] 4.2 DOCX import check runs the guard before Mammoth; EN/RU messages
 - [x] 4.3 Container checks with synthetic bombs, lying sizes, encrypted, truncated and corrupt files and the sample DOCX
 
+## 5. Package hygiene (P3)
+
+- [x] 5.1 Mammoth 1.13.1, DOMPurify 3.5.1, Papa Parse 5.7.1; lockfile changes limited to these entries
+- [x] 5.2 ES module vendor bundle with `vendor/chunks/`; Mammoth through `loadMammoth()`; watch mode keeps chunks
+- [x] 5.3 DOCX check: DOMPurify version, Mammoth absent from startup bundle, one Mammoth chunk; notices unchanged
+- [x] 5.4 Agent browser spot check: app starts with no errors and no chunk requests; first DOCX loads the Mammoth chunk; a board renders after loading the PixiJS chunks
+
 ## 9. Verification
 
 - [ ] 9.1 Founder browser QA: Archive Add files, Albums and portrait upload, project cover, GEDCOM attachments, Archive badges (EN/RU, both themes)
 - [ ] 9.2 Founder browser QA: file picker preview of PDF (paging, zoom), DOCX, TXT, CSV, an empty file and a file without a viewer; Download
 - [ ] 9.3 Founder browser QA: import and preview a semicolon CSV and a Windows-1251 TXT in Archive and Profile
 - [ ] 9.4 Founder browser QA: add the sample DOCX and an ordinary Word file in Archive and as a GEDCOM attachment; add a renamed ZIP or a password-protected DOCX and see the localized rejection
+- [ ] 9.5 Founder browser QA on the hosted build after the next deployment: boards, maps, PDF and DOCX previews

@@ -452,9 +452,9 @@ function geneographAppPlugin()
             plan = planShell(readShell());
         },
 
-        async writeBundle()
+        async writeBundle(_options, bundle)
         {
-            const writtenPaths = new Set(['vendor.bundle.js', 'vendor.bundle.js.map', 'THIRD-PARTY-NOTICES.txt']);
+            const writtenPaths = new Set([...Object.keys(bundle), 'THIRD-PARTY-NOTICES.txt']);
             const bundled = new Set(plan.scripts);
             copyTree(
                 sourceRoot,
@@ -547,10 +547,14 @@ export default {
 
     context: 'globalThis',
 
+    // An ES module, so dynamic imports in the entry become separate chunks that
+    // load on first use. The shell loads it as a module script, which runs in
+    // document order with the deferred application scripts.
     output: {
-        file: join(outputRoot, 'vendor.bundle.js'),
-        format: 'iife',
-        inlineDynamicImports: true,
+        dir: outputRoot,
+        format: 'es',
+        entryFileNames: 'vendor.bundle.js',
+        chunkFileNames: 'vendor/chunks/[name]-[hash].js',
         sourcemap: true
     },
 

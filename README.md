@@ -23,7 +23,8 @@ npm run build:watch  # rebuild on source changes
 
 | Output | Contents |
 | --- | --- |
-| `bin/vendor.bundle.js` | One IIFE bundle of `d3`, `pixi.js`, `quill`, `dompurify`, `papaparse`, `mammoth`, `html-to-image` and `i18next` from npm, plus the inlined JSON translation catalogs, published as the classic globals the prototype expects |
+| `bin/vendor.bundle.js` | One ES module bundle of `d3`, `pixi.js`, `quill`, `dompurify`, `papaparse`, `html-to-image` and `i18next` from npm, plus the inlined JSON translation catalogs, published as the classic globals the prototype expects. The shell loads it as a module script, which runs in document order with the deferred application scripts |
+| `bin/vendor/chunks/` | Libraries loaded on first use through dynamic imports: `mammoth` (through the `loadMammoth()` global, when a DOCX is opened or imported) and PixiJS's own renderer extensions (when a board opens), with source maps |
 | `bin/app.js` | All classic application scripts, concatenated in `src/index.html` order into one non-module script so the shared global scope and sloppy-mode semantics are preserved. `npm run build` minifies it; `npm run build:watch` keeps the readable concatenation |
 | `bin/app.js.map` | Source map from the minified `app.js` back to the `src/` files, with their contents embedded. Browser developer tools use it for stack traces and debugging |
 | `bin/vendor.css` | MapLibre GL JS and Quill stylesheets |

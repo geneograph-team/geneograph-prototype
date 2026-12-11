@@ -31,6 +31,19 @@ function archiveUpdateRegionVisibility() {
     });
 }
 
+// Mammoth (about 300 KB) loads with the first DOCX opened or imported, not at startup.
+let archiveMammothLoading = null;
+
+async function archiveConvertDocx(arrayBuffer) {
+    if (!window.loadMammoth) throw new Error(archiveText('documents.viewerUnavailable'));
+    archiveMammothLoading ||= loadMammoth().catch(() => {
+        archiveMammothLoading = null;
+        throw new Error(archiveText('documents.viewerUnavailable'));
+    });
+    const mammoth = await archiveMammothLoading;
+    return mammoth.convertToHtml({ arrayBuffer }, { externalFileAccess: false });
+}
+
 function sanitizeImportedDocumentHtml(html) {
     return DOMPurify.sanitize(String(html || ''), {
         USE_PROFILES: { html: true },
@@ -365,8 +378,9 @@ async function renderArchiveDocumentContent(file, modal, { preview = false, onEr
             const text = await archiveDocumentText(blob);
             if (modal.isConnected) archiveDocumentRenderCsv(text, host);
         } else if (extension === 'docx') {
-            if (!window.mammoth || !window.DOMPurify) throw new Error(archiveText('documents.viewerUnavailable'));
-            const converted = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() }, { externalFileAccess: false });
+            if (!window.DOMPurify) throw new Error(archiveText('documents.viewerUnavailable'));
+            const converted = await archiveConvertDocx(await blob.arrayBuffer());
+            if (!modal.isConnected) return;
             const article = document.createElement('article');
             article.className = 'archive-document-article';
             article.innerHTML = sanitizeImportedDocumentHtml(converted.value);
@@ -400,7 +414,7 @@ async function archiveValidateDocument(extension, buffer) {
     if (extension === 'csv') archiveParseCsv(await archiveDocumentText(new Blob([buffer])));
     if (extension === 'docx') {
         await inspectZipContainer(buffer);
-        await mammoth.convertToHtml({ arrayBuffer: buffer }, { externalFileAccess: false });
+        await archiveConvertDocx(buffer);
     }
 }
 

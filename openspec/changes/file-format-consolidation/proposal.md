@@ -8,11 +8,12 @@ The file support review of 11 Dec 2026 (#724 discovery) found each accepted form
 - **P2, one document renderer.** The Resource Picker's file preview calls `renderArchiveDocumentContent` instead of its own copy of the TXT, CSV, DOCX and PDF dispatch, so it gains the empty-document and failure states of the Archive viewer. Its two picker-only error strings are removed.
 - **P2, text and CSV.** One text decoder for TXT and CSV previews and CSV import checks: UTF-16 by byte order mark, valid UTF-8, then Windows-1251 or Windows-1252 by byte pattern. CSV detects comma, semicolon or tab instead of assuming a comma, so Russian and European spreadsheet exports show their columns. Long TXT files render in 200,000-character steps as the reader scrolls.
 - **P2, ZIP guard.** `src/shared/zip-guard.js` inflates every entry of a DOCX before Mammoth converts it at import, counting real output and stopping at 100 MB or 5,000 entries; encrypted, ZIP64 and unusual compression are refused. It uses the browser's `DecompressionStream`, so no package is added. XLSX (#724) and .ggproj backups (#332) can reuse it.
+- **P3, package hygiene** (founder approved, 11 Dec 2026, including the protected build change). Mammoth 1.13.1, DOMPurify 3.5.1 and Papa Parse 5.7.1. The vendor bundle becomes an ES module loaded as a module script, so dynamic imports become chunks: Mammoth (about 280 KB) loads with the first DOCX through `loadMammoth()` instead of at startup, and PixiJS's own renderer extensions load when a board opens. Notices are unchanged.
 
 ## Not in this change
 
-Already imported files and sample assets are not re-checked when viewed. No new formats (#724 XLSX/XLS stays separate), no package or build changes, no change to the 20 MB limit (aligning with #332's 25 MiB is a separate decision).
+Already imported files and sample assets are not re-checked when viewed. No new formats (#724 XLSX/XLS stays separate), no new packages, no deployment workflow change, no change to the 20 MB limit (aligning with #332's 25 MiB is a separate decision).
 
 ## Impact
 
-`src/shared/file-formats.js` (new, loaded before the first shared script), Archive documents and navigation, person photo upload constants, project covers, upload staging, GEDCOM media, the Resource Picker file preview, `shared` catalogs, test harnesses that load these scripts, `doc/source-map.md`.
+`src/shared/file-formats.js` (new, loaded before the first shared script), Archive documents and navigation, person photo upload constants, project covers, upload staging, GEDCOM media, the Resource Picker file preview, `shared` catalogs, `package.json` and lockfile, `rollup.config.js`, `build/vendor-globals.js`, the shell's vendor script tag, README, design document, test harnesses that load these scripts, `doc/source-map.md`.

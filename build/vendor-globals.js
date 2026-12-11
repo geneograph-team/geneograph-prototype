@@ -3,12 +3,13 @@
 // The prototype is a set of classic scripts that expect these libraries as
 // globals, exactly as the former vendor <script> tags provided them. Bundling
 // them here keeps that contract while the packages themselves come from npm.
+// Libraries only some sessions need are dynamic imports instead: Rollup emits
+// each as its own chunk under vendor/chunks/, fetched on first use.
 import * as d3 from 'd3';
 import * as PIXI from 'pixi.js';
 import Quill from 'quill';
 import DOMPurify from 'dompurify';
 import Papa from 'papaparse';
-import mammoth from 'mammoth';
 import * as htmlToImage from 'html-to-image';
 import i18next from 'i18next';
 import i18nResources from 'virtual:geneo-i18n-resources';
@@ -18,7 +19,7 @@ globalThis.PIXI = PIXI;
 globalThis.Quill = Quill;
 globalThis.DOMPurify = DOMPurify;
 globalThis.Papa = Papa;
-globalThis.mammoth = mammoth;
+globalThis.loadMammoth = () => import('mammoth').then(module => module.default || module);
 globalThis.htmlToImage = htmlToImage;
 globalThis.i18next = i18next;
 globalThis.GENEO_I18N_RESOURCES = i18nResources;

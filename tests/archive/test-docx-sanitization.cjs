@@ -10,10 +10,17 @@ const fileFormatsSource = fs.readFileSync(path.join(rootDir, 'src/shared/file-fo
 const archiveDocsSource = fs.readFileSync(path.join(rootDir, 'src/modules/archive/archive-documents.js'), 'utf8');
 const pickerMediaSource = fs.readFileSync(path.join(rootDir, 'src/shared/resource-picker-media.js'), 'utf8');
 
-// 1. Verify bundled vendor.bundle.js ships patched DOMPurify 3.5.1 and lockfile-resolved Mammoth
+// 1. Verify bundled vendor.bundle.js ships patched DOMPurify 3.5.1 and leaves Mammoth to an on-demand chunk
+//    built from the lockfile-resolved package entry.
 const vendorBundlePath = path.join(rootDir, 'bin/vendor.bundle.js');
 assert.ok(fs.existsSync(vendorBundlePath), 'bin/vendor.bundle.js must exist (run npm run build before running tests)');
-const vendorBundle = fs.readFileSync(vendorBundlePath, 'utf8');
+// The bundle is an ES module whose only export statement serves its own chunks; without it the
+// startup globals run as a classic script in the stub context below.
+const vendorBundle = fs.readFileSync(vendorBundlePath, 'utf8').replace(/export\s*\{[^}]*\};?\s*(\/\/# sourceMappingURL=\S+\s*)?$/, '');
+assert.ok(!/\bexport\s*\{/.test(vendorBundle.slice(-2000)), 'the vendor bundle ends with one export statement');
+const chunkDir = path.join(rootDir, 'bin/vendor/chunks');
+const mammothChunks = fs.readdirSync(chunkDir).filter(name => name.endsWith('.js'))
+    .filter(name => fs.readFileSync(path.join(chunkDir, name), 'utf8').includes('convertToHtml'));
 const sampleDocx = fs.readFileSync(path.join(rootDir, 'src/assets/documents/pawford_visit_notes.docx'));
 
 async function testVendorBundleMammothAndPurifyVersion()
@@ -79,8 +86,16 @@ async function testVendorBundleMammothAndPurifyVersion()
     vm.runInContext(vendorBundle, ctx);
 
     assert.equal(ctx.DOMPurify.version, '3.5.1');
-    const ab = sampleDocx.buffer.slice(sampleDocx.byteOffset, sampleDocx.byteOffset + sampleDocx.byteLength);
-    const converted = await ctx.mammoth.convertToHtml({ arrayBuffer: ab }, { externalFileAccess: false });
+    // Mammoth is not part of startup: the bundle only exposes its loader, and one chunk holds it.
+    assert.equal(typeof ctx.loadMammoth, 'function');
+    assert.equal(ctx.mammoth, undefined);
+    assert.equal(vendorBundle.includes('convertToHtml'), false, 'Mammoth must not be in the startup bundle');
+    assert.equal(mammothChunks.length, 1, 'exactly one on-demand chunk contains Mammoth');
+    assert.ok(vendorBundle.includes(`import("./vendor/chunks/${mammothChunks[0]}")`), 'the loader imports the Mammoth chunk');
+    // The same lockfile-resolved package converts the sample document.
+    const mammoth = require(path.join(rootDir, 'node_modules/mammoth'));
+    assert.equal(require(path.join(rootDir, 'node_modules/mammoth/package.json')).version, '1.13.1');
+    const converted = await mammoth.convertToHtml({ buffer: sampleDocx }, { externalFileAccess: false });
     assert.ok(converted.value.includes('Pawford research visit'));
     assert.ok(converted.value.includes('<h1>Purpose</h1>'));
 }
@@ -154,13 +169,13 @@ async function testDocxPreviewConsumers()
         URL: { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} },
         setTimeout,
         fetch: async () => ({ ok: true, blob: async () => ({ arrayBuffer: async () => new ArrayBuffer(8), text: async () => '' }) }),
-        mammoth: {
+        loadMammoth: async () => ({
             async convertToHtml(_input, options)
             {
                 assert.equal(options.externalFileAccess, false);
                 return { value: maliciousFixtures[payloadIndex++ % maliciousFixtures.length] };
             }
-        },
+        }),
         DOMPurify: {
             sanitize(html, options)
             {
@@ -212,7 +227,7 @@ async function testDocxPreviewConsumers()
 {
     await testVendorBundleMammothAndPurifyVersion();
     await testDocxPreviewConsumers();
-    console.log('DOCX Mammoth bundling, DOMPurify 3.5.1 version and aligned Archive/Picker sanitization checks passed.');
+    console.log('DOCX on-demand Mammoth chunk, DOMPurify 3.5.1 version and aligned Archive/Picker sanitization checks passed.');
 })().catch(err =>
 {
     console.error(err);
