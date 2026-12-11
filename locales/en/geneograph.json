@@ -834,7 +834,7 @@
     "archive": "Archive",
     "unarchive": "Unarchive",
     "delete": "Delete",
-    "duplicateSimulated": "Duplicate board action simulated.",
+    "duplicateUnavailable": "Duplicating boards is not available yet.",
     "archived": "Board archived.",
     "unarchived": "Board unarchived."
   },

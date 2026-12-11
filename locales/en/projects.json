@@ -330,7 +330,8 @@
   "hero": {
     "actions": "Project actions",
     "export": "Export project",
-    "exportPlaceholder": "Export project options will be defined in the Publish module.",
+    "exportUnavailable": "Exporting projects is not available yet. Export options will come with the Publish module.",
+    "importUnavailable": "Importing into an existing project is not available yet.",
     "delete": "Delete project"
   },
   "overview": {
@@ -366,7 +367,7 @@
     "enableHint": "Enable cloud sync to protect your files.",
     "offlineTitle": "Offline project",
     "offlineMessage": "Cloud sync is not available yet. This project has no cloud backup.",
-    "helpPlaceholder": "Cloud backup help is a placeholder for a later flow.",
+    "helpUnavailable": "Cloud backup help is not available yet.",
     "learnMore": "Learn more about cloud backup"
   },
   "insights": {
@@ -418,8 +419,7 @@
       "noBackup": "Not created yet",
       "viewFolder": "View in folder",
       "viewFolderUnavailable": "Opening a project folder is not available yet.",
-      "moveDemo": "Move project (demo)",
-      "moveUnavailable": "Project files cannot be moved in this demo. The path below is an example only.",
+      "moveUnavailable": "Moving project files is not available yet.",
       "createBackup": "Create local backup",
       "backupUnavailable": "Creating a local backup is not available yet."
     },
@@ -476,10 +476,7 @@
     "empty": "No project photos yet. Use Upload new photo above to choose one."
   },
   "move": {
-    "title": "Move project",
-    "current": "Current location",
-    "new": "New location",
-    "note": "Moving a project would relocate the local project package and keep existing people, sources, photos, archive files, notes, boards, and settings together."
+    "title": "Move project"
   },
   "menu": {
     "rename": "Rename",

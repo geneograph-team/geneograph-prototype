@@ -74,7 +74,7 @@
     "markAllRead": "Mark all read",
     "viewAll": "View all notifications",
     "markedReadToast": "Notifications marked as read.",
-    "centerPlaceholderToast": "Full notifications center is a placeholder.",
+    "centerUnavailable": "The full notifications centre is not available yet.",
     "items": {
       "unsortedPhotos": {
         "title_one": "{{count}} photo is not in an album",
@@ -113,8 +113,8 @@
     "visualActionOnly": "Visual account action only.",
     "signedOutToast": "Signed out visually for this prototype.",
     "signedInToast": "Signed in visually for this prototype.",
-    "myAccountPlaceholderToast": "My account flow is a visual placeholder.",
-    "accountPlaceholderToast": "Account flow is a visual placeholder.",
+    "myAccountUnavailable": "My account is not available yet.",
+    "createAccountUnavailable": "Creating an account is not available yet.",
     "sampleUserName": "Silver Whiskerfield"
   },
   "publish": {

@@ -1071,7 +1071,7 @@ function renderNotificationsPopover()
 {
     const rows = projectNotifications().map(item => `<button class="topbar-popover-row" type="button" data-notification-id="${escapeHtml(item.id)}"><span class="topbar-popover-icon topbar-topic-icon ${item.tone === 'warn' ? 'warn' : item.tone === 'blue' ? 'blue' : item.tone === 'purple' ? 'purple' : ''}" aria-hidden="true">${item.icon}</span><span class="topbar-popover-copy"><strong>${escapeHtml(appShellNotificationText(item, 'title'))}</strong><span>${escapeHtml(appShellNotificationText(item, 'meta'))}</span></span><span class="topbar-popover-arrow">${icon.chevron}</span></button>`).join('');
     const summary = state.unreadNotifications ? i18nT('common:notificationsPopover.unreadCount', { count: state.unreadNotifications }) : i18nT('common:notificationsPopover.noUnread');
-    return `<div class="topbar-popover-header"><div><h2>${escapeHtml(i18nT('common:notificationsPopover.heading'))}</h2><p>${escapeHtml(summary)}</p></div><button class="topbar-text-button" type="button" data-notifications-read>${escapeHtml(i18nT('common:notificationsPopover.markAllRead'))}</button></div><div class="topbar-popover-list">${rows}</div><div class="topbar-popover-footer"><button class="topbar-text-button" type="button" data-notifications-all>${escapeHtml(i18nT('common:notificationsPopover.viewAll'))}</button></div>`;
+    return `<div class="topbar-popover-header"><div><h2>${escapeHtml(i18nT('common:notificationsPopover.heading'))}</h2><p>${escapeHtml(summary)}</p></div><button class="topbar-text-button" type="button" data-notifications-read>${escapeHtml(i18nT('common:notificationsPopover.markAllRead'))}</button></div><div class="topbar-popover-list">${rows}</div><div class="topbar-popover-footer"><button class="topbar-text-button" type="button" ${unavailableActionAttributes(i18nT('common:notificationsPopover.centerUnavailable'))}>${escapeHtml(i18nT('common:notificationsPopover.viewAll'))}</button></div>`;
 }
 
 function renderProfilePopover()
@@ -1094,7 +1094,7 @@ function renderProfilePopover()
             </span>
             <span class="topbar-popover-arrow" aria-hidden="true">${icon.chevron}</span>
           </button>
-          <button class="topbar-popover-row" type="button" data-profile-action="create">
+          <button class="topbar-popover-row" type="button" ${unavailableActionAttributes(i18nT('common:profilePopover.createAccountUnavailable'))}>
             <span class="topbar-popover-icon topbar-topic-icon blue" aria-hidden="true">${icon.plus}</span>
             <span class="topbar-popover-copy">
               <strong>${escapeHtml(i18nT('common:profilePopover.createAccount'))}</strong>
@@ -1115,7 +1115,7 @@ function renderProfilePopover()
         </div>
       </div>
       <div class="topbar-popover-list">
-        <button class="topbar-popover-row" type="button" data-profile-action="account">
+        <button class="topbar-popover-row" type="button" ${unavailableActionAttributes(i18nT('common:profilePopover.myAccountUnavailable'))}>
           <span class="topbar-popover-icon topbar-topic-icon" aria-hidden="true">${icon.profile}</span>
           <span class="topbar-popover-copy">
             <strong>${escapeHtml(i18nT('common:profilePopover.myAccount'))}</strong>
@@ -1155,7 +1155,6 @@ function bindTopbarPopover(popover, type)
     {
         state.unreadNotifications = 0; closeTopbarPopover(); renderTopbar(); showToast(i18nT('common:notificationsPopover.markedReadToast'));
     });
-    popover.querySelector('[data-notifications-all]')?.addEventListener('click', () => showToast(i18nT('common:notificationsPopover.centerPlaceholderToast')));
     popover.querySelectorAll('[data-profile-action]').forEach(button => button.addEventListener('click', () => handleProfileAction(button.dataset.profileAction)));
 }
 
@@ -1253,7 +1252,6 @@ function handleProfileAction(action)
         openGlobalSettingsModal('general');
         return;
     }
-    showToast(i18nT(action === 'account' ? 'common:profilePopover.myAccountPlaceholderToast' : 'common:profilePopover.accountPlaceholderToast'));
 }
 
 function normalizeGlobalSettingsSection(section)

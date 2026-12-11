@@ -1,4 +1,20 @@
-// Action and status toasts.
+// Action and status toasts, and actions the prototype does not offer yet.
+
+// An unavailable action looks disabled and gives its reason as a tooltip and
+// accessible description (#784). aria-disabled keeps it focusable and
+// hoverable, so the tooltip still shows; the click guard below stops it acting.
+function unavailableActionAttributes(reason)
+{
+    const text = escapeHtml(reason);
+    return `aria-disabled="true" data-unavailable-reason="${text}" title="${text}"`;
+}
+
+document.addEventListener('click', event =>
+{
+    if (!event.target.closest?.('[data-unavailable-reason]')) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+}, true);
 
 function bindToasts(root)
 {

@@ -64,13 +64,13 @@ function renderStartupWithDiagnosticsBody()
         <div class="button-stack">
           <button class="button primary full" type="button" id="createProject">${icon.plus} ${text('library.createTree')}</button>
           <button class="button secondary full" type="button" id="importGedcom">${icon.import} ${text('library.importGedcom')}</button>
-          <button class="button secondary full project-file-unavailable" type="button" disabled title="${text('library.fileImportUnavailable')}">${icon.folder} ${text('library.openProject')}</button>
+          <button class="button secondary full" type="button" ${unavailableActionAttributes(projectsText('library.fileImportUnavailable'))}>${icon.folder} ${text('library.openProject')}</button>
         </div>
         <div class="sidebar-spacer"></div>
         <div class="tip-card">
           <div class="tip-title">${icon.tip} ${text('library.tipTitle')}</div>
           <p>${text('library.tip')}</p>
-          <button class="text-action tip-link" type="button" data-toast="${text('library.learningCenterUnavailable')}">
+          <button class="text-action tip-link" type="button" ${unavailableActionAttributes(projectsText('library.learningCenterUnavailable'))}>
             <span class="tip-link-text">${text('library.learnMore')}</span>
             <span class="tip-link-icon" aria-hidden="true">${icon.openlink}</span>
           </button>
@@ -513,8 +513,8 @@ function renderOpenProjectWithDiagnosticsBody()
                   </div>
                 </div>
                 <div class="project-hero-actions" aria-label="${text('hero.actions')}">
-                  <button class="project-hero-action-button" type="button" disabled>${icon.import}<span>${text('library.importGedcom')}</span></button>
-                  <button class="project-hero-action-button" type="button" data-toast="${text('hero.exportPlaceholder')}">${icon.export}<span>${text('hero.export')}</span></button>
+                  <button class="project-hero-action-button" type="button" ${unavailableActionAttributes(projectsText('hero.importUnavailable'))}>${icon.import}<span>${text('library.importGedcom')}</span></button>
+                  <button class="project-hero-action-button" type="button" ${unavailableActionAttributes(projectsText('hero.exportUnavailable'))}>${icon.export}<span>${text('hero.export')}</span></button>
                   <button class="project-hero-action-button danger" type="button" id="deleteProject">${icon.trash}<span>${text('hero.delete')}</span></button>
                 </div>
               </div>
@@ -768,9 +768,9 @@ function renderProjectSettings(project)
                 <div class="project-settings-kv"><span>${text('settings.location.lastBackup')}</span><span>${escapeHtml(lastBackup)}</span></div>
               </div>
               <div class="project-location-actions">
-                <button class="button secondary project-settings-unavailable" type="button" id="viewProjectFolder" disabled title="${text('settings.location.viewFolderUnavailable')}">${icon.folder}<span class="project-location-action-label">${text('settings.location.viewFolder')}</span></button>
-                <button class="button secondary project-settings-demo" type="button" id="moveProjectLocation" title="${text('settings.location.moveDemo')}: ${text('settings.location.moveUnavailable')}">${icon.movefolder}<span class="project-location-action-label">${text('settings.location.moveDemo')}</span></button>
-                <button class="button secondary project-settings-unavailable" type="button" id="createProjectBackup" title="${text('settings.location.createBackup')}: ${text('settings.location.backupUnavailable')}">${icon.file}<span class="project-location-action-label">${text('settings.location.createBackup')}</span></button>
+                <button class="button secondary" type="button" ${unavailableActionAttributes(projectsText('settings.location.viewFolderUnavailable'))}>${icon.folder}<span class="project-location-action-label">${text('settings.location.viewFolder')}</span></button>
+                <button class="button secondary" type="button" ${unavailableActionAttributes(projectsText('settings.location.moveUnavailable'))}>${icon.movefolder}<span class="project-location-action-label">${text('move.title')}</span></button>
+                <button class="button secondary" type="button" ${unavailableActionAttributes(projectsText('settings.location.backupUnavailable'))}>${icon.file}<span class="project-location-action-label">${text('settings.location.createBackup')}</span></button>
               </div>
             </div>
           </section>
@@ -805,8 +805,6 @@ function bindProjectSettingsControls()
     main.querySelectorAll('#settingsProjectName, #settingsProjectDescription').forEach(control =>
         control.addEventListener('input', updateProjectSettingsDirtyState));
     updateProjectSettingsDirtyState();
-    main.querySelector('#moveProjectLocation')?.addEventListener('click', openMoveProjectModal);
-    main.querySelector('#createProjectBackup')?.addEventListener('click', () => showToast(projectsText('settings.location.backupUnavailable')));
     const coverPreview = main.querySelector('#projectCoverPreview');
     bindProjectCoverPositioner(coverPreview, {
         getSource: () => projectSettingsCoverSource(projectSettingsDraft),
@@ -919,24 +917,6 @@ function saveProjectSettings()
     return true;
 }
 
-function openMoveProjectModal()
-{
-    const project = currentProject();
-    if (!project) return;
-    const { safeTitle, path: currentPath } = projectExamplePath(project);
-    const text = key => escapeHtml(projectsText(key));
-    openModal(`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="moveProjectTitle">
-        <div class="modal-header"><div><h2 id="moveProjectTitle">${text('move.title')}</h2><p>${text('settings.location.moveUnavailable')}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(i18nT('common:actions.close'))}">${icon.close}</button></div>
-        <div class="modal-body form-grid">
-          <div class="field"><label>${text('move.current')}</label><input value="${escapeHtml(currentPath)}" disabled></div>
-          <div class="field"><label for="newProjectLocation">${text('move.new')}</label><input id="newProjectLocation" value="C:\\Users\\Username\\Documents\\GeneoGraph\\Moved projects\\${escapeHtml(safeTitle)}.ggproj" disabled></div>
-          <div class="project-location-note">${text('move.note')}</div>
-        </div>
-        <div class="modal-footer"><button class="button secondary" type="button" data-close>${escapeHtml(i18nT('common:actions.cancel'))}</button><button class="button primary" type="button" id="confirmMoveProject" disabled>${text('move.title')}</button></div>
-      </div>`);
-}
-
-
 function renderStartupCreateTile()
 {
     const text = key => escapeHtml(projectsText(key));
@@ -947,7 +927,7 @@ function renderStartupCreateTile()
             <span class="library-create-copy"><strong>${text('library.createTree')}</strong><span>${text('library.createTreeHint')}</span></span>
           </button>
           <div class="library-create-secondary">
-            <button class="library-import-action" type="button" disabled title="${text('library.fileImportUnavailable')}">${icon.import}${text('library.chooseFile')}</button>
+            <button class="library-import-action" type="button" ${unavailableActionAttributes(projectsText('library.fileImportUnavailable'))}>${icon.import}${text('library.chooseFile')}</button>
           </div>
         </div>
       `;
@@ -1376,7 +1356,7 @@ function renderOpenProjectOfflineCard(project)
         <div class="offline-card-titlebar"><h2>${text('sync.title')}</h2><span class="project-settings-coming-later">${text('comingLater')}</span></div>
         <div class="offline-card-body">
           ${renderProjectCloudSyncStatus()}
-        <button class="offline-card-learn text-action project-overview-link" type="button" data-toast="${text('sync.helpPlaceholder')}">
+        <button class="offline-card-learn text-action project-overview-link" type="button" ${unavailableActionAttributes(projectsText('sync.helpUnavailable'))}>
           <span class="project-overview-link-text">${text('sync.learnMore')}</span>
           <span class="project-overview-link-icon" aria-hidden="true">${icon.openlink}</span>
         </button>

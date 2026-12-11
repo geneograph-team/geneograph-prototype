@@ -1980,3 +1980,30 @@
     margin-inline-start: 3px;
     vertical-align: -2px;
 }
+
+/* Unavailable prototype actions (#784): one disabled look for every control
+   that carries unavailableActionAttributes(). Bordered buttons also take the
+   disabled surface; text links and menu rows keep their own background. */
+[data-unavailable-reason][aria-disabled="true"],
+[data-unavailable-reason][aria-disabled="true"]:hover {
+    color: var(--gg-disabled-text);
+    box-shadow: none;
+    transform: none;
+    filter: none;
+    opacity: 1;
+    cursor: not-allowed;
+}
+
+[data-unavailable-reason][aria-disabled="true"]:is(.button, .project-hero-action-button, .library-import-action),
+[data-unavailable-reason][aria-disabled="true"]:is(.button, .project-hero-action-button, .library-import-action):hover {
+    background: var(--gg-disabled-surface);
+    border-color: var(--gg-border);
+}
+
+[data-unavailable-reason][aria-disabled="true"]:not(.button, .project-hero-action-button, .library-import-action):hover {
+    background: transparent;
+}
+
+[data-unavailable-reason][aria-disabled="true"] :is(svg, .topbar-popover-copy strong, .topbar-popover-copy span) {
+    color: inherit;
+}

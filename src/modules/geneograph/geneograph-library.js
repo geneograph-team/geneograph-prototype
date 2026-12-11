@@ -114,8 +114,7 @@ function renderGeneographHomeWithDiagnosticsBody()
                   tip-link
                 "
                 type="button"
-                data-toast="${escapeHtml(geneoText('library.learningCenterLater'))}"
->
+                ${unavailableActionAttributes(geneoText('library.learningCenterLater'))}>
 
                 <span
                   class="
@@ -2606,7 +2605,7 @@ function openGeneographBoardMenu(
     menu.innerHTML = renderActionMenuGroups([
         { items: [
             { action: 'edit', icon: icon.edit, text: geneoText('boardMenu.edit') },
-            { action: 'duplicate', icon: icon.copy, text: geneoText('boardMenu.duplicate') }
+            { action: 'duplicate', icon: icon.copy, text: geneoText('boardMenu.duplicate'), unavailable: geneoText('boardMenu.duplicateUnavailable') }
         ] },
         { items: [
             { action: 'archive', icon: icon.archive, text: geneoText(board.archived ? 'boardMenu.unarchive' : 'boardMenu.archive') },
@@ -2689,7 +2688,6 @@ function openGeneographBoardMenu(
                 openDeleteGeneographBoardConfirm(board.id);
                 return;
             }
-            geneoToast('boardMenu.duplicateSimulated');
         }
     );
 
