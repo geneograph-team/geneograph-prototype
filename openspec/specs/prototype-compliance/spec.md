@@ -6,6 +6,21 @@ Define access to localized notices, distributed licenses and provider attributio
 
 ## Requirements
 
+### Requirement: Optional analytics on the public demo entry
+
+The public entry pages may load the Cloudflare Web Analytics beacon only on
+the approved HTTPS demo origin, after explicit visitor opt-in, with a
+configured public site identifier. Consent is limited to the browser tab
+session and can be withdrawn from the entry page.
+
+The research workspace SHALL never load the beacon. Local files, local
+servers and other origins SHALL never load it. The entry may measure public
+visits and page performance. It SHALL have no access to research content
+through its page and SHALL exclude URLs and referrers that may include
+research information. The demo link and local research SHALL work when
+analytics is unavailable.
+
+
 ### Requirement: Accessible prototype licensing and data-use information
 
 The prototype SHALL provide accessible localized links to legal notices and retain applicable distributed license files and contextual credits.
