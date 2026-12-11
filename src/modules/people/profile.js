@@ -754,12 +754,13 @@ const profileConnectedCategories = [
     ['places', 'Places', 'mapPin'],
     ['sources', 'Sources', 'archive']
 ];
-// Places come from facts, so they have no add action (#752).
+// Places come from facts, so they have no add action (#752). An open
+// category repeats its own add action beside its heading.
 const profileConnectedAddActions = [
-    ['add-photos', 'image', 'relationships.addPhotos'],
-    ['add-files', 'file', 'profile.addFiles'],
-    ['add-note', 'note', 'relationships.addNote'],
-    ['add-sources', 'archive', 'profile.addSources']
+    ['add-photos', 'image', 'relationships.addPhotos', 'photos'],
+    ['add-files', 'file', 'profile.addFiles', 'archive'],
+    ['add-note', 'note', 'relationships.addNote', 'notes'],
+    ['add-sources', 'archive', 'profile.addSources', 'sources']
 ];
 const profileConnectedPageSize = 8;
 let profileConnectedView;
@@ -851,12 +852,14 @@ function renderProfileConnectedContent(person, records = profileConnectedRecords
         {
             const expanded = view.expanded.has(key);
             const limit = view.limits[key] || profileConnectedPageSize;
+            const [action, , addKey] = profileConnectedAddActions.find(entry => entry[3] === key) || [];
             return `<section class="profile-connected-category">
                 <div class="profile-connected-category-head">
                     <button type="button" class="panel-action" data-profile-category="${key}" aria-expanded="${expanded}" aria-controls="profile-connected-${key}">
                         ${icon.chevron}${escapeHtml(peopleText(categoryKeyMap[key] || '', { defaultValue: label }))}<span>${records[key].length}</span>
                     </button>
-                    ${key === 'places' ? `<button type="button" class="panel-action profile-show-journey" data-profile-show-journey>${icon.map}${escapeHtml(peopleText('profile.showJourney'))}</button>` : ''}
+                    ${expanded && action ? `<button type="button" class="panel-action" data-profile-resource-action="${action}" aria-label="${escapeHtml(peopleText(addKey))}">${renderPanelButtonLabel(icon.plus, peopleText('common.add'))}</button>` : ''}
+                    ${expanded && key === 'places' ? `<button type="button" class="panel-action profile-show-journey" data-profile-show-journey>${icon.map}${escapeHtml(peopleText('profile.showJourney'))}</button>` : ''}
                 </div>
                 <div id="profile-connected-${key}" ${expanded ? '' : 'hidden'}>
                 <div class="profile-connected-records${key === 'photos' ? ' is-photo-grid' : ''}">
@@ -1173,6 +1176,8 @@ function bindProfileConnectedExplorer(person)
         }
         else if (profileRecordKind)
         {
+            // Keep the selected row in place so a second click can complete a double-click.
+            if (view.kind === profileRecordKind && view.id === profileRecordId) return;
             view.kind = profileRecordKind;
             view.id = profileRecordId;
             focus = '[data-profile-record-id][aria-pressed="true"]';
@@ -1181,6 +1186,18 @@ function bindProfileConnectedExplorer(person)
         explorer.querySelector('[data-profile-connected-content]').innerHTML = renderProfileConnectedContent(person);
         mountProfileConnectedPreview(explorer);
         explorer.querySelector(focus)?.focus({ preventScroll: true });
+    });
+    // Double-clicking a record opens it in the preview viewer; Places have no viewer.
+    explorer.addEventListener('dblclick', event =>
+    {
+        const row = event.target.closest('[data-profile-record-kind]');
+        const kind = row?.dataset.profileRecordKind;
+        if (!kind || kind === 'places') return;
+        const view = profileConnectedView;
+        const index = profileConnectedRecords(person)[kind]?.findIndex(item => item.id === row.dataset.profileRecordId) ?? -1;
+        if (index < 0) return;
+        Object.assign(view, { kind, id: row.dataset.profileRecordId, index });
+        openProfileConnectedViewer(person, explorer);
     });
 }
 
