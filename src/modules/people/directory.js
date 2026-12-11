@@ -405,13 +405,13 @@ const peopleColumnGroups = [
         ['middle', 'Middle name / Patronymic', 200], ['maiden', 'Maiden name', 145], ['religion', 'Religion', 135]
     ]],
     ['Life events', [
-        ['birth', 'Birth date', 130, true], ['birthPlace', 'Birth place', 175, true],
-        ['death', 'Death date', 130, true], ['deathPlace', 'Death place', 175, true],
-        ['age', 'Age / Age at death', 150], ['baptismDate', 'Baptism date', 138],
+        ['birth', 'Birth date', 150, true], ['birthPlace', 'Birth place', 175, true],
+        ['death', 'Death date', 150, true], ['deathPlace', 'Death place', 175, true],
+        ['age', 'Age / Age at death', 150], ['baptismDate', 'Baptism date', 150],
         ['baptismPlace', 'Baptism place', 175], ['burialPlace', 'Burial place', 175], ['causeOfDeath', 'Cause of death', 160]
     ]],
     ['Family', [['relationship', 'Relationship', 150], ['children', 'Children count', 130]]],
-    ['Record metadata', [['created', 'Created', 130], ['updated', 'Last updated', 130]]]
+    ['Record metadata', [['created', 'Created', 150], ['updated', 'Last updated', 150]]]
 ];
 const peopleColumns = peopleColumnGroups.flatMap(([, columns]) => columns);
 const defaultPeopleColumns = Object.fromEntries(peopleColumns.map(([key, , , enabled]) => [key, Boolean(enabled)]));
