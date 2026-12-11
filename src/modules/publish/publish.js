@@ -622,14 +622,18 @@ function openPublishDraftMenu(draftId, anchor)
     closeMenu();
     const draft = getPublishDraft(draftId);
     if (!draft) return;
-    const rect = anchor.getBoundingClientRect();
     const menu = document.createElement('div');
-    menu.className = 'menu-popover';
+    menu.className = 'menu-popover app-action-menu';
     menu.id = 'projectMenu';
-    menu.style.top = `${rect.bottom + 6}px`;
-    menu.style.left = `${Math.max(12, rect.right - 190)}px`;
-    menu.innerHTML = `<button type="button" data-action="continue">${draft.status === 'exported' ? 'View summary' : 'Continue draft'}</button><button type="button" data-action="duplicate">Duplicate</button><button type="button" class="danger" data-action="delete">Delete</button>`;
+    menu.setAttribute('role', 'menu');
+    const exported = draft.status === 'exported';
+    menu.innerHTML = renderActionMenuGroups([{ items: [
+        { action: 'continue', icon: exported ? icon.eye : icon.edit, text: exported ? 'View summary' : 'Continue draft' },
+        { action: 'duplicate', icon: icon.copy, text: 'Duplicate' },
+        { action: 'delete', icon: icon.trash, text: 'Delete', danger: true }
+    ] }], 'data-action');
     document.body.appendChild(menu);
+    positionAnchoredActionMenu(menu, anchor);
     menu.addEventListener('click', e =>
     {
         const action = e.target.closest('[data-action]')?.dataset.action;

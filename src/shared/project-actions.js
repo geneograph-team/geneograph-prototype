@@ -422,7 +422,12 @@ function openProjectMenu(id, anchor)
     const menu = document.createElement('div');
     menu.className = 'menu-popover app-action-menu project-action-menu';
     menu.id = 'projectMenu';
-    menu.innerHTML = `<button type="button" data-action="rename">${escapeHtml(i18nT('projects:menu.rename'))}</button><button type="button" data-action="cover">${escapeHtml(i18nT('projects:menu.updateCover'))}</button><button type="button" class="danger" data-action="delete">${escapeHtml(i18nT('projects:menu.delete'))}</button>`;
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML = renderActionMenuGroups([{ items: [
+        { action: 'rename', icon: icon.edit, text: i18nT('projects:menu.rename') },
+        { action: 'cover', icon: icon.image, text: i18nT('projects:menu.updateCover') },
+        { action: 'delete', icon: icon.trash, text: i18nT('projects:menu.delete'), danger: true }
+    ] }], 'data-action');
     document.body.appendChild(menu);
     positionAnchoredActionMenu(menu, anchor);
     menu.addEventListener('click', e =>
