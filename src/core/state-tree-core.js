@@ -879,7 +879,7 @@ function openTreeSettingsModal()
             + (allowGender ? option('gender', colors[key], treeSettingsText('gender')) : '') + option('branch', colors[key], treeSettingsText('branch')))}
     </div>`;
     const sections = ['visibility', 'coloring', 'palette'];
-    const sectionIcons = { visibility: icon.eye, coloring: icon.tree, palette: icon.pattern };
+    const sectionIcons = { visibility: icon.eye, coloring: icon.tree, palette: icon.palette };
 
     openModal(`<div class="modal tree-settings-modal" role="dialog" aria-modal="true" aria-labelledby="treeSettingsTitle">
         <div class="modal-header">
