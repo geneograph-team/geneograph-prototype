@@ -156,8 +156,15 @@
 .archive-document-article td,
 .archive-document-article th {
     border: 1px solid var(--border-color, var(--gg-border));
-    padding: 8px;
+    padding: 6px 8px;
+    vertical-align: top;
+    line-height: 1.4;
 }
+
+/* DOCX cells wrap their text in paragraphs; keep their spacing between
+   paragraphs only, as Word does, so rows stay compact. */
+.archive-document-article :is(td, th) > :is(p, ul, ol) { margin: 0; }
+.archive-document-article :is(td, th) > :is(p, ul, ol) + :is(p, ul, ol) { margin-top: 4px; }
 
 .archive-document-pdf-tools {
     display: flex;
