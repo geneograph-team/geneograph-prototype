@@ -757,6 +757,25 @@
     flex-wrap: nowrap;
 }
 
+.module-toolbar:not(.module-toolbar-inline) {
+    box-sizing: border-box;
+    width: auto;
+    min-height: 70px;
+    margin:
+        calc(-1 * var(--module-toolbar-bleed-top, 0px))
+        calc(-1 * var(--module-toolbar-bleed-right, 0px))
+        var(--module-toolbar-after, 0px)
+        calc(-1 * var(--module-toolbar-bleed-left, 0px));
+    padding:
+        var(--space-3)
+        var(--module-toolbar-bleed-right, var(--module-toolbar-inset))
+        var(--space-3)
+        var(--module-toolbar-bleed-left, var(--module-toolbar-inset));
+    border-bottom: 1px solid var(--border-default);
+    background: var(--surface-topbar);
+    --module-toolbar-inset: var(--space-6);
+}
+
 .module-toolbar.is-measuring {
     width: max-content;
     max-width: none;
@@ -931,6 +950,13 @@
 
 .module-toolbar.fold-wrap {
     flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+    .module-toolbar:not(.module-toolbar-inline) {
+        --module-toolbar-inset: 12px;
+        min-height: 0;
+    }
 }
 
 .module-toolbar.fold-wrap > .app-search-field {
@@ -1492,7 +1518,6 @@
 
 .app-review-controls {
     flex: 0 0 auto;
-    padding: var(--space-6) var(--space-6) var(--space-4);
 }
 
 .app-review-summary-meta {
@@ -1871,10 +1896,6 @@
 
     body:not(.mobile-details-open) .app-review-inspector {
         display: none;
-    }
-
-    .app-review-controls {
-        padding: 12px;
     }
 
     .app-review-active-filters {

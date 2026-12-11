@@ -1,6 +1,5 @@
 .places-toolbar {
     flex: 0 0 auto;
-    padding: var(--space-6) var(--space-6) var(--space-4);
 }
 
 .places-content {
@@ -221,7 +220,6 @@
 
 .places-review-controls {
     flex: 0 0 auto;
-    padding: var(--space-6) var(--space-6) var(--space-4);
 }
 
 .places-review-content {
@@ -4086,9 +4084,6 @@ body.mobile-surface-open:has(.places-shell) .menu-popover {
 }
 
 @media (max-width: 900px) {
-    .places-toolbar,
-    .places-review-controls { padding: 12px 12px 16px; }
-
     body.mobile-details-open .places-shell .places-inspector { padding-top: 0 !important; }
 
     body.mobile-details-open .places-inspector-toolbar {

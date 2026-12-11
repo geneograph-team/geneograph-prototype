@@ -25,11 +25,43 @@ function renderModuleFilterButton({
       </button>`;
 }
 
+// The toolbar is a band like the Family Tree's: it reaches the edges of the
+// padded pane it sits in. The pane's padding differs per module and width, so
+// it is measured here instead of being repeated for every module.
+const MODULE_TOOLBAR_BLEEDS = ['top', 'right', 'left'];
+
+function bleedModuleToolbar(toolbar)
+{
+    MODULE_TOOLBAR_BLEEDS.forEach(side => toolbar.style.removeProperty(`--module-toolbar-bleed-${side}`));
+    if (toolbar.classList.contains('module-toolbar-inline')) return;
+    let pane = toolbar.parentElement;
+    while (pane && pane !== main)
+    {
+        const style = getComputedStyle(pane);
+        if (parseFloat(style.paddingTop) || parseFloat(style.paddingLeft)) break;
+        pane = pane.parentElement;
+    }
+    if (!pane || pane === main) return;
+    const bar = toolbar.getBoundingClientRect();
+    const box = pane.getBoundingClientRect();
+    const style = getComputedStyle(pane);
+    const gaps = {
+        top: bar.top - box.top - parseFloat(style.borderTopWidth),
+        right: box.right - bar.right - parseFloat(style.borderRightWidth),
+        left: bar.left - box.left - parseFloat(style.borderLeftWidth)
+    };
+    MODULE_TOOLBAR_BLEEDS.forEach(side =>
+    {
+        if (gaps[side] > 0.5) toolbar.style.setProperty(`--module-toolbar-bleed-${side}`, `${gaps[side]}px`);
+    });
+}
+
 // Folds labels in a fixed order until the row fits, measuring the real
 // translated controls instead of guessing from breakpoints.
 function fitModuleToolbar(toolbar)
 {
     if (!toolbar?.isConnected) return;
+    bleedModuleToolbar(toolbar);
     const available = toolbar.getBoundingClientRect().width;
     if (!available) return;
     const focused = toolbar.contains(document.activeElement) ? document.activeElement : null;

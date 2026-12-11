@@ -24,7 +24,7 @@
 }
 
 .geneo-board-toolbar {
-    margin-bottom: var(--space-7, 28px);
+    --module-toolbar-after: var(--space-6);
 }
 
 .geneo-board-section {
