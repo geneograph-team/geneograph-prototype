@@ -209,25 +209,13 @@
     margin-top: 2px;
 }
 
+/* Chips wrap inside the panel rather than running past its edge (#795). */
 .tree-person-hero-tags {
     position: relative;
     z-index: 1;
 
-    flex-wrap: nowrap;
-    overflow-x: auto;
-
     margin-top: 0;
     padding-bottom: 3px;
-
-    scrollbar-width: none;
-}
-
-.tree-person-hero-tags::-webkit-scrollbar {
-    display: none;
-}
-
-.tree-person-hero-tags .app-chip {
-    flex: 0 0 auto;
 }
 
 .living-status-chip {
@@ -245,13 +233,17 @@
     border-bottom: 1px solid var(--border-default);
 }
 
+/* Two equal buttons per row while their labels fit on one line; a longer
+   label (for example in Russian) takes a row of its own instead of wrapping. */
 .panel-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
 }
 
 .panel-actions .button {
+    flex: 1 1 calc(50% - var(--space-2) / 2);
+    white-space: nowrap;
     min-height: 42px;
     justify-content: flex-start;
     text-align: left;
