@@ -738,7 +738,7 @@
   "library": {
     "navigationLabel": "Geneograph navigation",
     "navigation": "Navigation",
-    "allBoards": "All Boards",
+    "allBoards": "All boards",
     "views": {
       "all": "All boards",
       "favorites": "Favourites",
@@ -765,7 +765,7 @@
     "tipBody": "Use Geneograph boards to collect hypotheses before adding relationships to the structured Family Tree.",
     "learnMore": "Learn more",
     "learningCenterLater": "Geneograph learning center will be added later.",
-    "title": "Geneograph Visual Boards",
+    "title": "Geneograph visual boards",
     "subtitle": "Your personal space for research, visualizations and publications.",
     "importBoard": "Import board",
     "importBoardEllipsis": "Import board...",
