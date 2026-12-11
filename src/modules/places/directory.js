@@ -877,6 +877,53 @@ function openPlacesNeedsReviewWithDiagnosticsBody(placeId = '')
     renderPlaces();
 }
 
+// Application Back/Forward context for Places. It is stored beside a history
+// entry, never in its key, so ordinary selection, panning and searching add no
+// entries. Read while the Places page is still rendered.
+function placesNavigationContext(previous = null)
+{
+    const list = main.querySelector('.places-list-panel');
+    const view = state.placesMapView || {};
+    return {
+        selectedPlaceId: state.selectedPlaceId || null,
+        reviewPairKey: state.selectedPlaceReviewPairKey || '',
+        viewMode: state.placesViewMode,
+        search: state.placesSearch || '',
+        savedFilterId: state.placesSavedFilterId || '',
+        filters: structuredClone(state.placesFilters || defaultPlaceFilters),
+        mapView: view.center ? { center: { ...view.center }, zoom: view.zoom, userMoved: Boolean(view.userMoved) } : null,
+        listScroll: list ? list.scrollTop : previous?.listScroll || 0,
+        sidebarScroll: sidebar.querySelector('[data-places-view]') ? sidebar.scrollTop : previous?.sidebarScroll || 0
+    };
+}
+
+// A place that no longer belongs to the project is never restored as the selection.
+function applyPlacesNavigationContext(context, projectId, placeId = '')
+{
+    const selectedId = placeId || context?.selectedPlaceId || '';
+    state.selectedPlaceId = selectedId && getPlace(selectedId)?.projectId === projectId ? selectedId : null;
+    state.placesReviewFocusId = '';
+    if (!context) return;
+    state.selectedPlaceReviewPairKey = context.reviewPairKey || '';
+    state.placesViewMode = context.viewMode;
+    state.placesSearch = context.search;
+    state.placesSavedFilterId = context.savedFilterId && placeSavedFilterById(context.savedFilterId) ? context.savedFilterId : '';
+    state.placesFilters = structuredClone(context.filters);
+    if (context.mapView)
+    {
+        state.placesMapView = { ...state.placesMapView, ...structuredClone(context.mapView) };
+        if (context.mapView.userMoved) placesMapRuntime.pendingFocusPlaceId = null;
+    }
+}
+
+function restorePlacesNavigationScroll(context)
+{
+    if (!context || state.activeModule !== 'Places') return;
+    const list = main.querySelector('.places-list-panel');
+    if (list) list.scrollTop = context.listScroll || 0;
+    sidebar.scrollTop = context.sidebarScroll || 0;
+}
+
 function selectedPlaceFromVisibleList(list)
 {
     const selected = selectedPlaceFromList(list);

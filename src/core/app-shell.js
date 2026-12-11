@@ -379,6 +379,7 @@ function appNavigationSnapshot()
         location.view = state.placesView;
         const target = appNavigation.intent?.target || appNavigation.activeTarget;
         if (target?.type === 'place' && target.id === state.selectedPlaceId) location.placeId = target.id;
+        location.places = placesNavigationContext(appNavigation.current?.places);
     }
     if (location.module === 'Publish') location.view = state.publishView;
     return location;
@@ -387,7 +388,7 @@ function appNavigationSnapshot()
 function appNavigationKey(location)
 {
     if (!location) return '';
-    const { archive, treeZoom, treeScroll, ...rest } = location;
+    const { archive, treeZoom, treeScroll, places, ...rest } = location;
     return JSON.stringify(archive ? { ...rest, archive: [archive.view, archive.folderId, archive.selectedFileId] } : rest);
 }
 
@@ -400,8 +401,12 @@ function appNavigationMarkIntent(target = null)
 
 function appNavigationObserve()
 {
-    const next = appNavigationSnapshot();
     const previous = appNavigation.current;
+    // Leaving Places: refresh the departing entry while its page is still rendered.
+    if (previous?.module === 'Places' && state.activeModule !== 'Places' && !appNavigation.restoring
+        && state.projectOpen && previous.projectId === state.currentProjectId)
+        previous.places = placesNavigationContext(previous.places);
+    const next = appNavigationSnapshot();
     if (previous && previous.projectId !== next.projectId)
     {
         appNavigation.back = [];
@@ -460,7 +465,8 @@ function appNavigationLabel(location)
         record(location.albumId, () => (sampleData.albums || []).find(album => album.id === location.albumId), album => albumDisplayField(album, 'name')),
         record(location.photoId, () => getPhoto(location.photoId, { projectId: location.projectId }), photoDisplayTitle),
         record(location.noteId, () => getNote(location.noteId, { projectId: location.projectId }), noteDisplayTitle),
-        record(location.placeId, () => (sampleData.places || []).find(place => place.id === location.placeId), placeLocalizedDisplayText),
+        record(location.placeId || location.places?.selectedPlaceId, () => (sampleData.places || [])
+            .find(place => place.id === (location.placeId || location.places.selectedPlaceId) && place.projectId === location.projectId), placeLocalizedDisplayText),
         record(location.archive?.selectedFileId, () => archiveFileById(location.archive.selectedFileId, location.projectId), file => archiveFileDisplayField(file, 'name')),
         record(location.sourceId, () => archiveSourceById(location.sourceId, location.projectId), archiveSourceDisplayTitle)
     ];
@@ -545,10 +551,11 @@ function appNavigationRestore(location)
     if (location.module === 'Places')
     {
         state.placesView = location.view || 'all';
-        state.selectedPlaceId = location.placeId || null;
+        applyPlacesNavigationContext(location.places, location.projectId, location.placeId);
     }
     if (location.module === 'Publish') state.publishView = location.view || 'home';
     render();
+    if (location.module === 'Places') restorePlacesNavigationScroll(location.places);
 }
 
 function appNavigationGo(direction)
@@ -562,6 +569,8 @@ function appNavigationGo(direction)
         do { entry = appNavigation[direction].pop(); } while (entry && !appNavigationValid(entry));
         if (!entry) return;
         const other = direction === 'back' ? 'forward' : 'back';
+        if (appNavigation.current?.module === 'Places' && state.activeModule === 'Places')
+            appNavigation.current.places = placesNavigationContext(appNavigation.current.places);
         if (appNavigation.current) appNavigation[other].push(appNavigation.current);
         appNavigation.restoring = true;
         try
