@@ -26,7 +26,12 @@ function openAlbumSidebarMenu(albumId, anchor)
     closeMenu();
     const menu = document.createElement('div');
     menu.className = 'menu-popover app-action-menu'; menu.id = 'projectMenu';
-    menu.innerHTML = `<button type="button" data-album-action="open">${escapeHtml(albumsText('menu.openAlbum'))}</button><button type="button" data-album-action="edit">${escapeHtml(albumsText('menu.editAlbum'))}</button><button class="danger" type="button" data-album-action="delete">${escapeHtml(albumsText('menu.deleteAlbum'))}</button>`;
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML = renderActionMenuGroups([{ items: [
+        { action: 'open', icon: icon.openlink, text: albumsText('menu.openAlbum') },
+        { action: 'edit', icon: icon.edit, text: albumsText('menu.editAlbum') },
+        { action: 'delete', icon: icon.trash, text: albumsText('menu.deleteAlbum'), danger: true }
+    ] }], 'data-album-action');
     document.body.appendChild(menu);
     positionAnchoredActionMenu(menu, anchor);
     menu.addEventListener('click', event =>

@@ -1924,11 +1924,17 @@ function openAlbumsPhotoPersonMenu(
 
     mountAlbumsActionMenu(
         anchor,
-        `<button type="button" role="menuitem" data-albums-person-action="tree">${escapeHtml(albumsText('personMenu.showInTree'))}</button>
-        <button type="button" role="menuitem" data-albums-person-action="profile">${escapeHtml(albumsText('personMenu.openProfile'))}</button>
-        ${needsFaceRegion ? `<button type="button" role="menuitem" data-albums-person-action="select-face">${escapeHtml(albumsText('personMenu.selectFace'))}</button>` : ''}
-        <button type="button" role="menuitem" data-albums-person-action="primary">${escapeHtml(albumsText(isPrimary ? 'personMenu.removePrimary' : 'personMenu.usePrimary'))}</button>
-        <button class="danger" type="button" role="menuitem" data-albums-person-action="remove">${escapeHtml(albumsText('lightbox.removeTag'))}</button>`,
+        renderActionMenuGroups([
+            { items: [
+                { action: 'tree', icon: icon.tree, text: albumsText('personMenu.showInTree') },
+                { action: 'profile', icon: icon.profile, text: albumsText('personMenu.openProfile') }
+            ] },
+            { items: [
+                needsFaceRegion && { action: 'select-face', icon: icon.focus, text: albumsText('personMenu.selectFace') },
+                { action: 'primary', icon: icon.camera, text: albumsText(isPrimary ? 'personMenu.removePrimary' : 'personMenu.usePrimary') }
+            ] },
+            { items: [{ action: 'remove', icon: icon.unlink, text: albumsText('lightbox.removeTag'), danger: true }] }
+        ], 'data-albums-person-action'),
         'data-albums-person-action',
         action =>
         {
