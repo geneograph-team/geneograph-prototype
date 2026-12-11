@@ -68,7 +68,7 @@ Place display and grouping SHALL recognize stable country identity independently
 - **WHEN** a place name is interpreted or the display language changes
 - **THEN** the following rules apply:
 
-    Place display, country grouping and filtering SHALL use stable recognized modern or historical country identities rather than the last comma component. Recognize complete multilingual aliases and parenthetical context conservatively. Unknown and contradictory country context SHALL remain unknown. Preserve authored names; localized country labels SHALL NOT mutate records. Existing country filter values SHALL resolve compatibly where recognized.
+    Place display, country grouping and filtering SHALL use stable recognized modern or historical country identities rather than the last comma component. Recognize complete multilingual aliases and parenthetical context conservatively; the constituent countries of the United Kingdom (England, Scotland, Wales, Northern Ireland) group under the United Kingdom. Unknown and contradictory country context SHALL remain unknown. Preserve authored names; localized country labels SHALL NOT mutate records. Existing country filter values SHALL resolve compatibly where recognized.
 
     Possible duplicate review MAY include exact locality names with one missing hierarchy and one known coordinate; a suggested merge is not proof of identity. Automatic reconciliation of imported records follows the stricter verified identity and reference-remapping rules in [GEDCOM import](../gedcom-import/spec.md).
 

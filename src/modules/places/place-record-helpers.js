@@ -232,7 +232,9 @@ function placeCountryAliases()
         RU: ['Russia','Russian Federation','Россия','Российская Федерация','Росія'],
         DE: ['Germany','Deutschland','Германия','Німеччина'],
         US: ['USA','U.S.A.','United States','United States of America','США'],
-        GB: ['UK','U.K.','United Kingdom','Великобритания','Соединённое Королевство'],
+        GB: ['UK','U.K.','United Kingdom','Великобритания','Соединённое Королевство',
+            // Genealogical place names usually end with the constituent country.
+            'England','Scotland','Wales','Northern Ireland','Англия','Шотландия','Уэльс','Северная Ирландия'],
         MD: ['Moldova','Молдова','Молдавия'], BY: ['Belarus','Беларусь','Белоруссия'],
         CZ: ['Czechia','Czech Republic','Чехия','Česko']
     };
