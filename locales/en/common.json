@@ -120,5 +120,8 @@
   "publish": {
     "addPeopleFirst": "Add people before creating person-based publications.",
     "startHint": "Start by adding a person or opening a project module."
+  },
+  "toolbar": {
+    "filters": "Filters"
   }
 }

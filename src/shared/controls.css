@@ -741,6 +741,228 @@
     }
 }
 
+/* Module toolbar (#843). Every module list page uses one row: search,
+   Filters, Sort, view switch, then the module's actions with the primary
+   action last. fitModuleToolbar() measures the row in the current language
+   and folds it step by step: fold-sort hides the Sort label, fold-labels the
+   Filters and secondary labels, fold-primary the primary action's label,
+   fold-search turns search into a button where the module offers one, and
+   fold-wrap gives search a row of its own. */
+.module-toolbar {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: nowrap;
+}
+
+.module-toolbar.is-measuring {
+    width: max-content;
+    max-width: none;
+}
+
+.module-toolbar > .app-search-field {
+    width: auto;
+    flex: 1 1 var(--search-field-max-width);
+    min-width: 160px;
+    max-width: var(--search-field-max-width);
+    height: 44px;
+}
+
+.module-toolbar.is-measuring > .app-search-field {
+    flex: 0 0 160px;
+}
+
+.module-toolbar > :not(.app-search-field),
+.module-toolbar-actions > * {
+    flex: 0 0 auto;
+}
+
+.module-toolbar-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.module-toolbar :is(.button, .app-sort-trigger, .toolbar-button) {
+    height: 44px;
+    min-height: 44px;
+    white-space: nowrap;
+}
+
+.module-toolbar .app-sort-field {
+    flex: 0 0 auto;
+    width: auto;
+}
+
+.module-view-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.module-view-switch .toolbar-button {
+    width: 44px;
+}
+
+.module-toolbar-search-toggle,
+.module-toolbar-search-close {
+    display: none;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+    background: var(--surface-card);
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.module-toolbar-search-toggle svg,
+.module-toolbar-search-close svg {
+    width: 20px;
+    height: 20px;
+}
+
+.module-toolbar-search-toggle:focus-visible,
+.module-toolbar-search-close:focus-visible {
+    outline: 2px solid var(--brand-green-300);
+    outline-offset: 2px;
+}
+
+.module-toolbar-search-toggle.has-query {
+    border-color: var(--brand-green-400);
+    background: var(--surface-selected);
+    color: var(--brand-green-300);
+}
+
+.module-filter-button {
+    height: 44px;
+    min-height: 44px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-sm);
+    background: var(--surface-card);
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background var(--ease),
+        border-color var(--ease),
+        color var(--ease),
+        box-shadow var(--ease);
+}
+
+.module-filter-button:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-card-hover);
+    color: var(--text-primary);
+}
+
+.module-filter-button:focus-visible {
+    border-color: color-mix(in srgb, var(--gg-primary) 55%, transparent);
+    outline: 0;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--gg-primary) 10%, transparent);
+}
+
+.module-filter-button.active {
+    border-color: color-mix(in srgb, var(--gg-primary) 38%, transparent);
+    background: var(--surface-selected);
+    color: var(--brand-green-300);
+}
+
+.module-filter-icon {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    display: grid;
+    place-items: center;
+}
+
+.module-filter-icon svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+}
+
+.module-filter-count {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--brand-green-500);
+    color: var(--gg-primary);
+    font-size: 10px;
+    font-weight: 900;
+    line-height: 1;
+}
+
+.module-toolbar.fold-sort .app-sort-trigger {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+}
+
+.module-toolbar.fold-sort :is(.app-sort-current, .app-sort-chevron),
+.module-toolbar.fold-labels :is(.module-filter-button, .module-toolbar-secondary) .module-toolbar-label,
+.module-toolbar.fold-primary .module-toolbar-primary .module-toolbar-label {
+    display: none;
+}
+
+.module-toolbar.fold-labels :is(.module-filter-button, .module-toolbar-secondary),
+.module-toolbar.fold-primary .module-toolbar-primary {
+    min-width: 44px;
+    padding-inline: 12px;
+}
+
+.module-toolbar.fold-wrap {
+    flex-wrap: wrap;
+}
+
+.module-toolbar.fold-wrap > .app-search-field {
+    flex-basis: 100%;
+    max-width: none;
+}
+
+/* Measured without search, which no longer shares the row. */
+.module-toolbar.is-measuring.fold-wrap > .app-search-field {
+    display: none;
+}
+
+.module-toolbar.fold-search:has(.module-toolbar-search-toggle):not(.mobile-search-open) > .app-search-field {
+    display: none;
+}
+
+.module-toolbar.fold-search:not(.mobile-search-open) .module-toolbar-search-toggle {
+    display: grid;
+}
+
+.module-toolbar.fold-search.mobile-search-open > :not(.app-search-field, .module-toolbar-search-close) {
+    display: none;
+}
+
+.module-toolbar.fold-search.mobile-search-open > .app-search-field {
+    max-width: none;
+}
+
+.module-toolbar.fold-search.mobile-search-open .module-toolbar-search-close {
+    display: grid;
+}
+
 /* Shared inspector controls */
 .panel-section {
     border-bottom: 1px solid var(--border-default);
@@ -1243,32 +1465,6 @@
     background: var(--surface-app);
 }
 
-.app-review-head {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-4);
-    padding: var(--space-5) var(--space-6) 0;
-    flex-wrap: wrap;
-}
-
-.app-review-title-wrap {
-    min-width: 0;
-    display: grid;
-    gap: 4px;
-}
-
-.app-review-title-meta {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: 13px;
-}
-
 .app-review-freshness {
     display: inline-flex;
     align-items: center;
@@ -1294,36 +1490,9 @@
     background: color-mix(in srgb, var(--gg-accent-rose-sepia-accent) 14%, transparent);
 }
 
-.app-review-head-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-}
-
 .app-review-controls {
     flex: 0 0 auto;
-    min-height: 58px;
-    padding: 12px var(--space-6);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-}
-
-.app-review-controls-left {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.app-review-controls .app-search-field {
-    flex: 1 1 240px;
-    max-width: 360px;
+    padding: var(--space-6) var(--space-6) var(--space-4);
 }
 
 .app-review-summary-meta {
@@ -1704,22 +1873,8 @@
         display: none;
     }
 
-    .app-review-head {
-        padding: 12px 12px 0;
-    }
-
-    .app-review-head .app-page-title {
-        font-size: 20px;
-        line-height: 1.2;
-    }
-
     .app-review-controls {
         padding: 12px;
-    }
-
-    .app-review-controls .app-search-field {
-        flex: 1 1 100%;
-        max-width: none;
     }
 
     .app-review-active-filters {
