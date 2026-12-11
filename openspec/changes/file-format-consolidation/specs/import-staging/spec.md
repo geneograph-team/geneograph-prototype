@@ -11,3 +11,15 @@ The application SHALL define recognized file formats once, with extensions, MIME
 #### Scenario: Show a recognized but unsupported file
 - **WHEN** an Archive file or GEDCOM link names a recognized format without an import group, such as XLSX or TIFF
 - **THEN** it shows that format's kind and badge, and it is not offered for preview or import
+
+### Requirement: Bounded ZIP containers on import
+
+Before a DOCX file is converted at import, the application SHALL inflate every entry and stop at 100 MB of total output or 5,000 entries, without trusting declared sizes. It SHALL refuse encrypted entries, ZIP64 and compression other than stored or deflate, and SHALL report damaged containers. Refusals SHALL use localized import errors and leave no record.
+
+#### Scenario: Import a DOCX that expands too far
+- **WHEN** a user adds a DOCX whose entries inflate beyond 100 MB, whatever sizes it declares
+- **THEN** the import stops reading it, lists it in the rejection log with the size limit, and adds nothing
+
+#### Scenario: Import an encrypted or damaged DOCX
+- **WHEN** a user adds a DOCX that is encrypted, truncated or has corrupt compressed data
+- **THEN** it is rejected with a localized message and other selected files continue

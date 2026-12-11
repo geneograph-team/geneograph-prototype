@@ -16,8 +16,15 @@
 - [x] 3.3 Stepped rendering for long TXT files
 - [x] 3.4 Encoding, delimiter and stepped text checks
 
+## 4. ZIP guard (P2)
+
+- [x] 4.1 `shared/zip-guard.js`: measured inflation, entry and size limits, encryption, ZIP64 and method refusal, damage detection
+- [x] 4.2 DOCX import check runs the guard before Mammoth; EN/RU messages
+- [x] 4.3 Container checks with synthetic bombs, lying sizes, encrypted, truncated and corrupt files and the sample DOCX
+
 ## 9. Verification
 
 - [ ] 9.1 Founder browser QA: Archive Add files, Albums and portrait upload, project cover, GEDCOM attachments, Archive badges (EN/RU, both themes)
 - [ ] 9.2 Founder browser QA: file picker preview of PDF (paging, zoom), DOCX, TXT, CSV, an empty file and a file without a viewer; Download
 - [ ] 9.3 Founder browser QA: import and preview a semicolon CSV and a Windows-1251 TXT in Archive and Profile
+- [ ] 9.4 Founder browser QA: add the sample DOCX and an ordinary Word file in Archive and as a GEDCOM attachment; add a renamed ZIP or a password-protected DOCX and see the localized rejection

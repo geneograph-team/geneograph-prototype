@@ -398,7 +398,10 @@ async function archiveValidateDocument(extension, buffer) {
         finally { await task.destroy(); }
     }
     if (extension === 'csv') archiveParseCsv(await archiveDocumentText(new Blob([buffer])));
-    if (extension === 'docx') await mammoth.convertToHtml({ arrayBuffer: buffer }, { externalFileAccess: false });
+    if (extension === 'docx') {
+        await inspectZipContainer(buffer);
+        await mammoth.convertToHtml({ arrayBuffer: buffer }, { externalFileAccess: false });
+    }
 }
 
 async function archiveImportFiles(selected, { projectId = currentProjectId(), folderId = null, onResult = () => {} } = {}) {
