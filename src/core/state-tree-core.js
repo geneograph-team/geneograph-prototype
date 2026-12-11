@@ -879,6 +879,7 @@ function openTreeSettingsModal()
             + (allowGender ? option('gender', colors[key], treeSettingsText('gender')) : '') + option('branch', colors[key], treeSettingsText('branch')))}
     </div>`;
     const sections = ['visibility', 'coloring', 'palette'];
+    const sectionIcons = { visibility: icon.eye, coloring: icon.tree, palette: icon.pattern };
 
     openModal(`<div class="modal tree-settings-modal" role="dialog" aria-modal="true" aria-labelledby="treeSettingsTitle">
         <div class="modal-header">
@@ -889,7 +890,7 @@ function openTreeSettingsModal()
         <form id="treeSettingsForm">
           <div class="modal-body tree-settings-body global-settings-layout">
             <nav class="global-settings-nav tree-settings-nav" aria-label="${escapeHtml(treeSettingsText('sections'))}">
-              ${sections.map((key, index) => `<button class="global-settings-nav-button ${index === 0 ? 'active' : ''}" type="button" data-tree-settings-section="${key}" ${index === 0 ? 'aria-current="true" data-modal-initial-focus' : ''} aria-controls="tree-settings-${key}">${escapeHtml(treeSettingsText(key))}</button>`).join('')}
+              ${sections.map((key, index) => `<button class="global-settings-nav-button ${index === 0 ? 'active' : ''}" type="button" data-tree-settings-section="${key}" ${index === 0 ? 'aria-current="true" data-modal-initial-focus' : ''} aria-controls="tree-settings-${key}"><span class="global-settings-nav-icon" aria-hidden="true">${sectionIcons[key]}</span><span class="global-settings-nav-label">${escapeHtml(treeSettingsText(key))}</span></button>`).join('')}
             </nav>
             <div class="global-settings-panel tree-settings-panel">
               <section id="tree-settings-visibility" data-tree-settings-panel="visibility" aria-label="${escapeHtml(treeSettingsText('visibility'))}">
@@ -944,9 +945,9 @@ function openTreeSettingsModal()
                 <div class="tree-palette-toolbar">
                   <h3 id="tree-settings-palette-title">${escapeHtml(treeSettingsText('palette'))}</h3>
                   <div class="tree-palette-toolbar-actions">
-                    <button class="tree-palette-toolbar-action" type="button" data-tree-palette-reset-theme="light">${escapeHtml(treeSettingsText('resetLight'))}</button>
-                    <button class="tree-palette-toolbar-action" type="button" data-tree-palette-reset-theme="dark">${escapeHtml(treeSettingsText('resetDark'))}</button>
-                    <button class="tree-palette-toolbar-action" type="button" data-tree-palette-reset-all title="${escapeHtml(treeSettingsText('resetPalette'))}" aria-label="${escapeHtml(treeSettingsText('resetPalette'))}">${escapeHtml(treeSettingsText('resetAll'))}</button>
+                    <button class="button secondary tree-palette-toolbar-action" type="button" data-tree-palette-reset-theme="light">${escapeHtml(treeSettingsText('resetLight'))}</button>
+                    <button class="button secondary tree-palette-toolbar-action" type="button" data-tree-palette-reset-theme="dark">${escapeHtml(treeSettingsText('resetDark'))}</button>
+                    <button class="button secondary tree-palette-toolbar-action" type="button" data-tree-palette-reset-all title="${escapeHtml(treeSettingsText('resetPalette'))}" aria-label="${escapeHtml(treeSettingsText('resetPalette'))}">${escapeHtml(treeSettingsText('resetAll'))}</button>
                   </div>
                 </div>
                 <div data-tree-palette-rows></div>

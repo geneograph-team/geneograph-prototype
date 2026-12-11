@@ -720,7 +720,6 @@
     margin-inline-start: auto;
 }
 
-.tree-palette-toolbar-action,
 .tree-palette-reset {
     display: inline-flex;
     align-items: center;
@@ -733,21 +732,18 @@
     font: inherit;
 }
 
+/* Palette resets are secondary buttons, like the other settings actions. */
 .tree-palette-toolbar-action {
     min-height: var(--control-height);
-    white-space: normal;
-    padding: 0 var(--space-2);
+    padding: 0 var(--space-3);
     font-size: 13px;
-    font-weight: 600;
 }
 
-.tree-palette-toolbar-action:hover,
 .tree-palette-reset:hover {
     background: var(--surface-card-hover);
     color: var(--text-primary);
 }
 
-.tree-palette-toolbar-action:focus-visible,
 .tree-palette-reset:focus-visible {
     outline: 2px solid var(--brand-green-300);
     outline-offset: 2px;
