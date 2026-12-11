@@ -487,13 +487,15 @@ function openNotesMenu(
         'projectMenu';
 
 
+    // The editor header shows favourite, collection and canvas directly.
+    const inEditorHeader = anchor?.id === 'notesEditorMenuButton';
     menu.setAttribute('role', 'menu');
     menu.innerHTML = renderActionMenuGroups([
         { items: [
-            { action: 'favorite', icon: icon.star, text: notesText(note.favorite ? 'actions.unfavorite' : 'actions.favorite') },
+            !inEditorHeader && { action: 'favorite', icon: icon.star, text: notesText(note.favorite ? 'actions.unfavorite' : 'actions.favorite') },
             { action: 'duplicate', icon: icon.copy, text: notesText('actions.duplicate') }
         ] },
-        { items: [
+        !inEditorHeader && { items: [
             { action: 'add-to-collection', icon: icon.folder, text: notesText('collections.addTo') },
             { action: 'canvas', icon: icon.whiteboard, text: notesText('actions.addToCanvas') }
         ] },

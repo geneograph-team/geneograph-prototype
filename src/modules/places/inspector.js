@@ -841,12 +841,17 @@ function renderPlacesInspector(
           ${
                 place
                     ? `
+                <button class="albums-detail-action" type="button" data-places-inspector-action="map"
+                  aria-label="${escapeHtml(placesText('menu.showOnMap'))}" title="${escapeHtml(placesText('menu.showOnMap'))}">${icon.mapPin}</button>
+                <button class="albums-detail-action" type="button" data-places-inspector-action="canvas"
+                  aria-label="${escapeHtml(placesText('menu.addToCanvas'))}" title="${escapeHtml(placesText('menu.addToCanvas'))}">${icon.whiteboard}</button>
+
                 <button
                   class="
                     albums-detail-action
                   "
                   type="button"
-                  data-places-inspector-edit="${
+                  data-places-inspector-edit=""${
                         escapeHtml(place.id)
                     }"
                   aria-label="${escapeHtml(placesText('inspector.editPlace'))}"
@@ -1316,6 +1321,14 @@ function bindPlacesInspectorControls(
             'click',
             togglePlacesInspector
         );
+
+    root.querySelectorAll('[data-places-inspector-action]').forEach(button => button.addEventListener('click', () =>
+    {
+        const placeId = state.selectedPlaceId;
+        if (!getPlace(placeId)) return;
+        if (button.dataset.placesInspectorAction === 'map') showPlaceOnMap(placeId);
+        else openGeneographBoardChooser(geneoPlaceTransferItems([placeId]));
+    }));
 
     root
         .querySelector(

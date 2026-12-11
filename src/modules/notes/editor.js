@@ -1857,6 +1857,10 @@ function bindNoteTitleAndHeaderControls(note)
             }
         );
 
+    main.querySelector('#notesAddToCollection')?.addEventListener('click', () => openNoteCollectionsModal(note.id));
+    main.querySelector('#notesAddToCanvas')?.addEventListener('click', () =>
+        openGeneographBoardChooser(geneoNoteTransferItems([note.id])));
+
     main
         .querySelector(
             '#notesEditorMenuButton'

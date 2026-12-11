@@ -1868,6 +1868,11 @@ function renderNoteEditorContent(
                   ${escapeHtml(notesSaveStatusLabel(state.notesSaveStatus))}
                 </span>
 
+                <button class="albums-detail-action" type="button" id="notesAddToCollection"
+                  aria-label="${escapeHtml(notesText('collections.addTo'))}" title="${escapeHtml(notesText('collections.addTo'))}">${icon.folder}</button>
+                <button class="albums-detail-action" type="button" id="notesAddToCanvas"
+                  aria-label="${escapeHtml(notesText('actions.addToCanvas'))}" title="${escapeHtml(notesText('actions.addToCanvas'))}">${icon.whiteboard}</button>
+
                 <button
                   class="albums-detail-action notes-icon-button favourite-toggle ${
                         note.favorite

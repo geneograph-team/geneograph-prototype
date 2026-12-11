@@ -2547,18 +2547,13 @@ function findArchiveItemActionsTarget(itemMenu)
                 id
             )
             : null;
-    const sourceMenuInInspector =
-        Boolean(
-            source
-          && anchor.closest(
-              '.archive-inspector-toolbar'
-          )
-        );
+    // The inspector header shows each item's other actions directly.
+    const menuInInspector = Boolean(anchor.closest('.archive-inspector-toolbar'));
     const item =
         file
         || folder
         || source;
-    Object.assign(itemMenu, { file, folder, folderIsCurrentLocation, source, sourceMenuInInspector, item });
+    Object.assign(itemMenu, { file, folder, folderIsCurrentLocation, source, menuInInspector, item });
 }
 
 function toggleArchiveItemActionsMenu(anchor)
@@ -2583,7 +2578,7 @@ function toggleArchiveItemActionsMenu(anchor)
 
 function renderArchiveItemActionsMarkup(itemMenu)
 {
-    const { anchor, point, file, folder, folderIsCurrentLocation, source, sourceMenuInInspector } = itemMenu;
+    const { anchor, point, file, folder, folderIsCurrentLocation, source, menuInInspector } = itemMenu;
 
     const label =
         file?.name
@@ -2649,10 +2644,10 @@ function renderArchiveItemActionsMarkup(itemMenu)
 
     if (source)
     {
-        groups = sourceMenuInInspector
-            ? [[deleteItem()]]
-            : [[menuItem('edit', 'dialogs.source.editTitle', icon.edit), favoriteItem(source.favorite)], [deleteItem()]];
+        groups = [[menuItem('edit', 'dialogs.source.editTitle', icon.edit), favoriteItem(source.favorite)], [deleteItem()]];
     }
+
+    if (menuInInspector) groups = [[deleteItem()]];
 
     menu.innerHTML = renderActionMenuGroups(groups.map(items => ({ items })), 'data-archive-item-action');
 

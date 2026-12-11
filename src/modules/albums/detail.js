@@ -261,6 +261,10 @@ function renderAlbumsPhotoToolbar(photo)
     return `<div class="albums-detail-toolbar">
           ${collapseButton}
           <span class="albums-detail-toolbar-spacer"></span>
+          <button class="albums-detail-action" type="button" data-albums-header-action="album"
+            aria-label="${escapeHtml(albumsText('selection.addToAlbum'))}" title="${escapeHtml(albumsText('selection.addToAlbum'))}">${icon.folder}</button>
+          <button class="albums-detail-action" type="button" data-albums-header-action="canvas"
+            aria-label="${escapeHtml(albumsText('selection.addToCanvas'))}" title="${escapeHtml(albumsText('selection.addToCanvas'))}">${icon.whiteboard}</button>
           <button class="albums-detail-action favourite-toggle ${photo.favorite ? 'active' : ''}" type="button" data-photo-fav="${escapeHtml(photo.id)}"
             aria-label="${escapeHtml(favouriteLabel)}" aria-pressed="${photo.favorite}" title="${escapeHtml(favouriteLabel)}">${icon.star}</button>
           <button class="albums-detail-action" type="button" id="albumsRenamePhoto"

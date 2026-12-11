@@ -205,14 +205,16 @@ function openPlaceActionsMenu(
             place
         );
 
+    // The inspector header shows Show on map, Add to canvas and Edit directly.
+    const inInspector = Boolean(anchor.closest('.places-inspector-toolbar'));
     menu.setAttribute('role', 'menu');
     menu.innerHTML = renderActionMenuGroups([
-        { items: [
+        !inInspector && { items: [
             { action: 'map', icon: icon.mapPin, text: placesText('menu.showOnMap') },
             { action: 'edit', icon: icon.edit, text: placesText('menu.edit') }
         ] },
         { items: [
-            { action: 'canvas', icon: icon.whiteboard, text: placesText('menu.addToCanvas') },
+            !inInspector && { action: 'canvas', icon: icon.whiteboard, text: placesText('menu.addToCanvas') },
             hasCoordinates && { action: 'copy-coordinates', icon: icon.copy, text: placesText('menu.copyCoordinates') }
         ] },
         { items: [{ action: 'delete', icon: icon.trash, text: placesText('menu.delete'), danger: true }] }

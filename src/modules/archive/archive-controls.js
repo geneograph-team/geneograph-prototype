@@ -533,6 +533,13 @@ function bindArchiveConnectedRecords(root)
 
 function bindArchiveFileEditing(root)
 {
+    root.querySelectorAll('[data-archive-inspector-item-action]').forEach(button => button.addEventListener('click', () =>
+    {
+        const { archiveInspectorItemType: type, archiveInspectorItemId: id, archiveInspectorItemAction: action } = button.dataset;
+        const itemMenu = { type, id, anchor: button };
+        findArchiveItemActionsTarget(itemMenu);
+        if (itemMenu.item) runArchiveItemAction(itemMenu, action);
+    }));
     root
         .querySelector(
             '[data-archive-inspector-move]'

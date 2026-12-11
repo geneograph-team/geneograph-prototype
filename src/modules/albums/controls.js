@@ -856,6 +856,11 @@ function bindAlbumsDetailSections(root)
 
 function bindAlbumsDetailEditing(root)
 {
+    root.querySelectorAll('[data-albums-header-action]').forEach(button => button.addEventListener('click', event =>
+    {
+        const photo = albumsInspectorPhoto(state.selectedPhotoId);
+        if (photo) runAlbumsInspectorAction(event.currentTarget.dataset.albumsHeaderAction, photo, event.currentTarget);
+    }));
     root
         .querySelector(
             '#albumsInspectorMore'

@@ -1793,74 +1793,40 @@ function mountAlbumsActionMenu(
     }, 0);
 }
 
-function openAlbumsInspectorMenu(
-    photoId,
-    anchor
-)
+// Header actions and the inspector menu share one handler, so a header
+// icon behaves exactly as the menu item it replaced.
+function runAlbumsInspectorAction(action, photo, anchor)
 {
-    const photo =
-        getPhoto(
-            photoId,
-            {
-                projectId:
-              currentProjectId()
-            }
-        );
-
-    if (!photo)
+    if (action === 'album')
     {
+        state.selectedPhotoIds = [photo.id];
+        openAddToAlbumModal();
         return;
     }
+    if (action === 'canvas')
+    {
+        openGeneographBoardChooser(geneoPhotoTransferItems([photo.id]));
+        return;
+    }
+    if (action === 'delete') openDeletePhotoConfirm([photo.id]);
+}
 
+function albumsInspectorPhoto(photoId)
+{
+    return getPhoto(photoId, { projectId: currentProjectId() });
+}
+
+function openAlbumsInspectorMenu(photoId, anchor)
+{
+    const photo = albumsInspectorPhoto(photoId);
+    if (!photo) return;
     mountAlbumsActionMenu(
         anchor,
         renderActionMenuGroups([
-            {
-                items: [
-                    { action: 'edit', text: albumsText('detail.editPhoto'), icon: icon.edit }
-                ]
-            },
-            {
-                items: [
-                    { action: 'album', text: albumsText('selection.addToAlbum'), icon: icon.folder },
-                    { action: 'canvas', text: albumsText('selection.addToCanvas'), icon: icon.whiteboard }
-                ]
-            },
             { items: [{ action: 'delete', text: albumsText('photoMenu.delete'), icon: icon.trash, danger: true }] }
         ], 'data-albums-inspector-action'),
         'data-albums-inspector-action',
-        action =>
-        {
-            if (action === 'edit')
-            {
-                openAlbumsPhotoEditModal({ returnFocus: anchor });
-                return;
-            }
-
-            if (action === 'album')
-            {
-                state.selectedPhotoIds = [
-                    photo.id
-                ];
-
-                openAddToAlbumModal();
-
-                return;
-            }
-
-            if (action === 'canvas')
-            {
-                openGeneographBoardChooser(geneoPhotoTransferItems([photo.id]));
-                return;
-            }
-
-            if (action === 'delete')
-            {
-                openDeletePhotoConfirm([
-                    photo.id
-                ]);
-            }
-        }
+        action => runAlbumsInspectorAction(action, photo, anchor)
     );
 }
 

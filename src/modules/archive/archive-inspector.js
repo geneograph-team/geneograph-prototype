@@ -141,6 +141,22 @@ function renderArchiveInspectorEditButton(context)
     return `<button class="archive-inspector-action" type="button" ${edit[0]} aria-label="${label}" title="${label}">${icon.edit}</button>`;
 }
 
+// Direct header actions run the same item actions as the More menu: Open
+// folder for a folder selected in the list, Add to canvas for image files.
+function renderArchiveInspectorItemActions(context)
+{
+    const actions = [];
+    if (context?.type === 'folder' && context.folderMode === 'selected') actions.push(['open', 'toasts.openFolder', icon.openlink]);
+    if (context?.type === 'file' && geneoArchiveImageTransferItems([context.id]).ids.length) actions.push(['canvas', 'actions.addToCanvas', icon.whiteboard]);
+    return actions.map(([action, key, actionIcon]) =>
+    {
+        const label = escapeHtml(archiveText(key));
+        return `<button class="archive-inspector-action" type="button" data-archive-inspector-item-action="${action}"
+          data-archive-inspector-item-type="${escapeHtml(context.type)}" data-archive-inspector-item-id="${escapeHtml(context.id)}"
+          aria-label="${label}" title="${label}">${actionIcon}</button>`;
+    });
+}
+
 function renderArchiveInspectorMoveButton(
     context
 )
@@ -279,9 +295,11 @@ function renderArchiveInspectorToolbar()
           </span>
 
 
+          ${context?.type === 'folder' ? renderArchiveInspectorItemActions(context).join('') : ''}
           ${renderArchiveInspectorMoveButton(
                 context
             )}
+          ${context?.type === 'file' ? renderArchiveInspectorItemActions(context).join('') : ''}
 
           ${renderArchiveInspectorFavouriteButton(
                 context
