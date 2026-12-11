@@ -2638,9 +2638,7 @@
 .places-inspector-section>summary>span:first-child {
     min-width: 0;
     flex: 1 1 auto;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: break-word;
 }
 
 .places-inspector-section-summary-meta {
@@ -2661,10 +2659,7 @@
 }
 
 .places-inspector-section-count {
-    min-width: 0;
-    flex: 0 1 auto;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    flex: 0 0 auto;
 
     color:
         var(--text-tertiary);
