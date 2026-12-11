@@ -10,7 +10,7 @@ const fileFormatsSource = fs.readFileSync(path.join(rootDir, 'src/shared/file-fo
 const archiveDocsSource = fs.readFileSync(path.join(rootDir, 'src/modules/archive/archive-documents.js'), 'utf8');
 const pickerMediaSource = fs.readFileSync(path.join(rootDir, 'src/shared/resource-picker-media.js'), 'utf8');
 
-// 1. Verify bundled vendor.bundle.js ships patched DOMPurify 3.5.0 and lockfile-resolved Mammoth
+// 1. Verify bundled vendor.bundle.js ships patched DOMPurify 3.5.1 and lockfile-resolved Mammoth
 const vendorBundlePath = path.join(rootDir, 'bin/vendor.bundle.js');
 assert.ok(fs.existsSync(vendorBundlePath), 'bin/vendor.bundle.js must exist (run npm run build before running tests)');
 const vendorBundle = fs.readFileSync(vendorBundlePath, 'utf8');
@@ -78,7 +78,7 @@ async function testVendorBundleMammothAndPurifyVersion()
     ctx.globalThis = ctx;
     vm.runInContext(vendorBundle, ctx);
 
-    assert.equal(ctx.DOMPurify.version, '3.5.0');
+    assert.equal(ctx.DOMPurify.version, '3.5.1');
     const ab = sampleDocx.buffer.slice(sampleDocx.byteOffset, sampleDocx.byteOffset + sampleDocx.byteLength);
     const converted = await ctx.mammoth.convertToHtml({ arrayBuffer: ab }, { externalFileAccess: false });
     assert.ok(converted.value.includes('Pawford research visit'));
@@ -212,7 +212,7 @@ async function testDocxPreviewConsumers()
 {
     await testVendorBundleMammothAndPurifyVersion();
     await testDocxPreviewConsumers();
-    console.log('DOCX Mammoth bundling, DOMPurify 3.5.0 version and aligned Archive/Picker sanitization checks passed.');
+    console.log('DOCX Mammoth bundling, DOMPurify 3.5.1 version and aligned Archive/Picker sanitization checks passed.');
 })().catch(err =>
 {
     console.error(err);

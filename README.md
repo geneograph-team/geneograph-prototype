@@ -127,6 +127,7 @@ Review third-party changes cleanly without blind upgrades or `npm audit fix --fo
 3. Keep exact `package.json` pins and verify `npm ci`, `npm run build`, `bin/THIRD-PARTY-NOTICES.txt`, and `DOMPurify`/PDF/DOCX checks before accepting updates.
 
 Current documented advisory dispositions:
-- `dompurify` upgraded to `3.5.0` (resolves `CVE-2026-0540` and published bypass advisories `<=3.4.16`).
+- `dompurify` at `3.5.1` (`3.5.0` resolved `CVE-2026-0540` and published bypass advisories `<=3.4.16`; `3.5.1` is the current patch release).
+- `mammoth` `1.13.1` and `papaparse` `5.7.1` are current releases with no published advisories (checked 11 December 2026). Mammoth `1.13.1` moves its command-line `argparse` dependency to `3.0.4`, which is not part of the browser bundle.
 - `pdfjs-dist` upgraded to `6.5.438` (resolves `GHSA-hq66-cqwq-w95j`; Archive viewer continues passing `isEvalSupported: false`).
 - `quill` remains pinned at `2.0.3`: `GHSA-v3m3-f69x-jf25` (Low, XSS via HTML export / `getSemanticHTML()`) is unreachable in GeneoGraph because Notes store and render `quill-delta-v1` exclusively and never invoke HTML export; accepted as residual risk.
