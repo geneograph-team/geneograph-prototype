@@ -62,31 +62,6 @@
     container-type: inline-size;
 }
 
-.people-toolbar {
-    display: flex;
-    flex-wrap: nowrap;
-    gap: var(--space-3);
-    align-items: center;
-    min-width: 0;
-}
-
-.people-search-field {
-    width: auto;
-    max-width: none;
-    min-width: 140px;
-    flex: 1 1 220px;
-}
-
-.people-normal-toolbar > :not(.people-search-field) {
-    flex: 0 0 auto;
-}
-
-#addPeoplePerson {
-    white-space: nowrap;
-    min-width: 158px;
-    justify-content: center;
-}
-
 .search-input {
     height: 42px;
     min-width: 0;
@@ -317,79 +292,6 @@
     font-size: 13px;
 }
 
-.people-filter-button {
-    height: 44px;
-    min-height: 44px;
-    padding: 0 14px;
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-sm);
-    background: var(--surface-card);
-    color: var(--text-secondary);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 800;
-    line-height: 1;
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-        background var(--ease),
-        border-color var(--ease),
-        color var(--ease),
-        box-shadow var(--ease);
-}
-
-.people-filter-button:hover {
-    border-color: var(--border-strong);
-    background: var(--surface-card-hover);
-    color: var(--text-primary);
-}
-
-.people-filter-button:focus-visible {
-    border-color: color-mix(in srgb, var(--gg-primary) 55%, transparent);
-    outline: 0;
-    box-shadow:
-        0 0 0 3px color-mix(in srgb, var(--gg-primary) 10%, transparent);
-}
-
-.people-filter-button.active {
-    border-color: color-mix(in srgb, var(--gg-primary) 38%, transparent);
-    background: var(--surface-selected);
-    color: var(--brand-green-300);
-}
-
-.people-filter-icon {
-    width: 18px;
-    height: 18px;
-    flex: 0 0 18px;
-    display: grid;
-    place-items: center;
-}
-
-.people-filter-icon svg {
-    width: 18px;
-    height: 18px;
-    display: block;
-}
-
-.people-filter-count {
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    border-radius: 999px;
-    background: var(--brand-green-500);
-    color: var(--brand-green-900);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 10px;
-    font-weight: 900;
-    line-height: 1;
-}
-
 .active-filter-chip {
     min-height: 34px;
     padding: 4px 5px 4px 10px;
@@ -444,23 +346,8 @@
     display: block;
 }
 
-.people-add-person-compact {
-    display: none;
-}
-
 .people-mobile-list {
     display: none;
-}
-
-.people-mobile-search-trigger,
-.people-mobile-search-close {
-    display: none;
-}
-
-.people-mobile-search-trigger:focus-visible,
-.people-mobile-search-close:focus-visible {
-    outline: 2px solid var(--brand-green-300);
-    outline-offset: 2px;
 }
 
 /* ---------- People Review Center & Person Insights ---------- */

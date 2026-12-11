@@ -682,41 +682,26 @@ function renderPeopleReviewCenter(perfTrace = null)
     const markup = `
         <div class="app-review-shell ${state.peopleReviewInspectorCollapsed ? 'inspector-collapsed' : ''}">
           <section class="app-review-main" aria-label="${escapeHtml(peopleText('review.title'))}">
-            <header class="app-review-head">
-              <div class="app-review-title-wrap">
-                <h1 class="app-page-title">${escapeHtml(peopleText('review.title'))}</h1>
-                <p class="app-review-title-meta">
-                  <span>${escapeHtml(peopleText('review.subtitle'))}</span>
-                  <span class="app-review-freshness is-${statusInfo.tone}">${escapeHtml(statusInfo.label)}</span>
-                </p>
-              </div>
-              <div class="app-review-head-actions">
-                <button class="button secondary" type="button" data-review-refresh ${snapshot?.status === 'scanning' ? 'disabled' : ''}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M20 10a8 8 0 1 0-.8 7"/></svg><span>${escapeHtml(peopleText('common.refresh'))}</span>
+            <div class="app-review-controls module-toolbar">
+              <label class="app-search-field" aria-label="${escapeHtml(peopleText('review.searchFindings'))}">
+                ${icon.search}<input id="peopleReviewSearch" type="search" placeholder="${escapeHtml(peopleText('review.searchPlaceholder'))}" value="${escapeHtml(peopleReviewUiState.search)}">
+              </label>
+              ${renderModuleFilterButton({
+                    id: 'peopleReviewFilterButton',
+                    count: filterBadgeCount,
+                    ariaLabel: peopleText('common.filters'),
+                    activeAriaLabel: peopleText('directory.filtersActiveCount', { count: filterBadgeCount })
+                })}
+              <div class="module-toolbar-actions">
+                ${resultCountLabel ? `<span class="app-review-summary-meta" aria-live="polite">${escapeHtml(resultCountLabel)}</span>` : ''}
+                <span class="app-review-freshness is-${statusInfo.tone}">${escapeHtml(statusInfo.label)}</span>
+                <button class="button secondary module-toolbar-secondary" type="button" data-review-refresh title="${escapeHtml(peopleText('common.refresh'))}" ${snapshot?.status === 'scanning' ? 'disabled' : ''}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v5h-5M20 10a8 8 0 1 0-.8 7"/></svg><span class="module-toolbar-label">${escapeHtml(peopleText('common.refresh'))}</span>
                 </button>
-                <button class="button secondary" type="button" data-review-open-rules>
-                  <span>${escapeHtml(peopleText('review.rulesTitle'))}</span>
-                </button>
-              </div>
-            </header>
-
-            <div class="app-review-controls">
-              <div class="app-review-controls-left">
-                <label class="app-search-field" aria-label="${escapeHtml(peopleText('review.searchFindings'))}">
-                  ${icon.search}<input id="peopleReviewSearch" type="search" placeholder="${escapeHtml(peopleText('review.searchPlaceholder'))}" value="${escapeHtml(peopleReviewUiState.search)}">
-                </label>
-                <button
-                  class="people-filter-button ${filterBadgeCount > 0 ? 'active' : ''}"
-                  type="button"
-                  id="peopleReviewFilterButton"
-                  aria-haspopup="dialog"
-                  aria-expanded="false">
-                  <span class="people-filter-icon" aria-hidden="true">${filterBadgeCount > 0 ? icon.filterclear : icon.filter}</span>
-                  <span>${escapeHtml(peopleText('common.filters'))}</span>
-                  ${filterBadgeCount > 0 ? `<span class="people-filter-count">${filterBadgeCount}</span>` : ''}
+                <button class="button secondary module-toolbar-secondary" type="button" data-review-open-rules title="${escapeHtml(peopleText('review.rulesTitle'))}">
+                  ${icon.settings}<span class="module-toolbar-label">${escapeHtml(peopleText('review.rulesTitle'))}</span>
                 </button>
               </div>
-              ${resultCountLabel ? `<div class="app-review-summary-meta" aria-live="polite">${escapeHtml(resultCountLabel)}</div>` : ''}
             </div>
 
             ${chips.length ? `<div class="people-filterbar app-review-active-filters">

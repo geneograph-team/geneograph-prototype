@@ -476,14 +476,10 @@ function renderPeopleRelationshipView({ focus = '' } = {})
     else if (!lines.length) result = renderRelationshipViewMessage(relationshipDiagramText('notRelatedShort'), relationshipDiagramText('notRelated',
         { from: relationshipDiagramName(relationshipDiagramPerson(fromId, projectId)), to: relationshipDiagramName(relationshipDiagramPerson(toId, projectId)) }));
     else result = renderRelationshipDiagram(lines[selected]);
-    // Three columns: the title and description, both people in the center, and the
-    // relationship with its line switcher. Narrow pages stack them.
-    main.innerHTML = `<section class="relationship-view" aria-labelledby="relationshipViewTitle">
+    // Both people in the center and the relationship with its line switcher on the
+    // right. Narrow pages stack them.
+    main.innerHTML = `<section class="relationship-view" aria-label="${escapeHtml(relationshipDiagramText('viewTitle'))}">
         <header class="relationship-view-head">
-          <div class="relationship-view-heading">
-            <h1 class="app-page-title relationship-view-title" id="relationshipViewTitle">${escapeHtml(relationshipDiagramText('viewTitle'))}</h1>
-            <p class="app-review-title-meta relationship-view-subtitle">${escapeHtml(relationshipDiagramText('viewSubtitle'))}</p>
-          </div>
           <div class="relationship-view-pair">
             ${renderRelationshipViewSlot('from', fromPicker, fromId, projectId)}
             <button class="relationship-swap" type="button" data-relationship-view-swap aria-label="${escapeHtml(relationshipDiagramText('swap'))}" title="${escapeHtml(relationshipDiagramText('swap'))}">${icon.swap}</button>

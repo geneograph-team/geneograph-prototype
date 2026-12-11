@@ -1143,7 +1143,6 @@
   },
   "review": {
     "title": "Review center",
-    "subtitle": "People and relationships that may need your attention.",
     "checkingRecords": "Checking project records...",
     "checkFailed": "Review check failed",
     "updatingResults": "Updating results...",
@@ -1309,7 +1308,6 @@
   },
   "relationshipDiagram": {
     "viewTitle": "Relationships",
-    "viewSubtitle": "Pick any two people in this project to see how they're related.",
     "firstPerson": "First person",
     "secondPerson": "Second person",
     "searchPeople": "Search people",

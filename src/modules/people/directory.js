@@ -1709,75 +1709,24 @@ function renderPeopleNormalToolbar()
     const activeFilterCount =
         activePeopleFilterCount();
 
-    const hasActiveFilters =
-        activeFilterCount > 0;
-
     return `
-        <div class="people-toolbar people-normal-toolbar ${peopleMobileSearchOpen ? 'mobile-search-open' : ''}">
-          <button class="people-mobile-search-trigger" type="button" data-people-mobile-search aria-label="${escapeHtml(peopleText('directory.searchLabel'))}" title="${escapeHtml(peopleText('directory.searchLabel'))}">${icon.search}</button>
+        <div class="people-toolbar people-normal-toolbar module-toolbar ${peopleMobileSearchOpen ? 'mobile-search-open' : ''}">
+          <button class="module-toolbar-search-toggle ${state.peopleSearch?.trim() ? 'has-query' : ''}" type="button" data-people-mobile-search aria-label="${escapeHtml(peopleText('directory.searchLabel'))}" title="${escapeHtml(peopleText('directory.searchLabel'))}">${icon.search}</button>
           <label class="app-search-field people-search-field">
             ${icon.search}
-
             <input
               id="peopleSearch"
               type="search"
               placeholder="${escapeHtml(peopleText('directory.searchPlaceholder'))}"
               value="${escapeHtml(state.peopleSearch)}">
           </label>
-          <button class="people-mobile-search-close" type="button" data-people-mobile-search-close aria-label="${escapeHtml(peopleText('common.close'))}" title="${escapeHtml(peopleText('common.close'))}">${icon.close}</button>
-
-          <button
-            class="button secondary people-columns-button ${
-                peopleColumnsCustomized()
-                    ? 'active'
-                    : ''
-            }"
-            type="button"
-            id="peopleColumnsButton"
-            aria-haspopup="dialog"
-            aria-label="${escapeHtml(peopleText('directory.columns'))}"
-            title="${escapeHtml(peopleText('directory.columns'))}">
-            ${icon.grid}
-            <span>${escapeHtml(peopleText('directory.columns'))}</span>
-          </button>
-
-          <button
-            class="people-filter-button ${
-                hasActiveFilters
-                    ? 'active'
-                    : ''
-            }"
-            type="button"
-            id="peopleFilterButton"
-            aria-haspopup="dialog"
-            aria-expanded="false"
-            aria-label="${escapeHtml(
-                hasActiveFilters
-                    ? peopleText('directory.filtersActiveCount', { count: activeFilterCount })
-                    : peopleText('directory.openPeopleFilters')
-            )}">
-            <span
-              class="people-filter-icon"
-              aria-hidden="true">
-              ${
-                    hasActiveFilters
-                        ? icon.filterclear
-                        : icon.filter
-                }
-            </span>
-
-            <span>${escapeHtml(peopleText('common.filters'))}</span>
-
-            ${
-                hasActiveFilters
-                    ? `
-                  <span class="people-filter-count">
-                    ${activeFilterCount}
-                  </span>
-                `
-                    : ''
-            }
-          </button>
+          <button class="module-toolbar-search-close" type="button" data-people-mobile-search-close aria-label="${escapeHtml(peopleText('common.close'))}" title="${escapeHtml(peopleText('common.close'))}">${icon.close}</button>
+          ${renderModuleFilterButton({
+                id: 'peopleFilterButton',
+                count: activeFilterCount,
+                ariaLabel: peopleText('directory.openPeopleFilters'),
+                activeAriaLabel: peopleText('directory.filtersActiveCount', { count: activeFilterCount })
+            })}
           ${renderAppSortControl({
                 id: 'peopleSort',
                 field: state.peopleSort,
@@ -1786,15 +1735,26 @@ function renderPeopleNormalToolbar()
                 options: APP_SORT_OPTIONS.people
             })}
           <button
-            class="button primary"
+            class="button secondary module-toolbar-secondary people-columns-button ${peopleColumnsCustomized() ? 'active' : ''}"
             type="button"
-            id="addPeoplePerson"
-            aria-label="${escapeHtml(peopleText('directory.addPerson'))}"
-            title="${escapeHtml(peopleText('directory.addPerson'))}">
-            ${icon.plus}
-            <span class="people-add-person-full">${escapeHtml(peopleText('directory.addPerson'))}</span>
-            <span class="people-add-person-compact">${escapeHtml(peopleText('common.add'))}</span>
+            id="peopleColumnsButton"
+            aria-haspopup="dialog"
+            aria-label="${escapeHtml(peopleText('directory.columns'))}"
+            title="${escapeHtml(peopleText('directory.columns'))}">
+            ${icon.grid}
+            <span class="module-toolbar-label">${escapeHtml(peopleText('directory.columns'))}</span>
           </button>
+          <div class="module-toolbar-actions">
+            <button
+              class="button primary module-toolbar-primary"
+              type="button"
+              id="addPeoplePerson"
+              aria-label="${escapeHtml(peopleText('directory.addPerson'))}"
+              title="${escapeHtml(peopleText('directory.addPerson'))}">
+              ${icon.plus}
+              <span class="module-toolbar-label">${escapeHtml(peopleText('directory.addPerson'))}</span>
+            </button>
+          </div>
         </div>
       `;
 }

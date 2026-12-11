@@ -792,11 +792,6 @@
     }
 }
 
-.people-columns-button svg {
-    width: 18px;
-    height: 18px;
-}
-
 .people-columns-option {
     min-height: 42px;
     display: grid;
@@ -863,11 +858,8 @@
 .people-no-results p { margin:0; line-height:1.5; color:var(--text-secondary); }
 .people-no-results-actions { margin-top:8px; display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
 .people-directory-empty .people-no-results-actions .button { margin-top:0; }
-.people-normal-toolbar .button.secondary,.people-normal-toolbar .people-filter-button,.people-normal-toolbar .app-sort-trigger,.people-rows-select-shell
-{ background:var(--surface-card); border:1px solid var(--border-default); color:var(--text-primary); font-size:14px; font-weight:500; }
-.people-normal-toolbar .button.secondary:hover,.people-normal-toolbar .people-filter-button:hover,.people-normal-toolbar .app-sort-trigger:hover
-{ background:var(--surface-card-hover); border-color:var(--border-strong); }
-.people-normal-toolbar .people-filter-button.active { background:var(--surface-selected); color:var(--brand-green-300); border-color:var(--brand-green-400); }
+
+.people-rows-select-shell { background:var(--surface-card); border:1px solid var(--border-default); color:var(--text-primary); font-size:14px; font-weight:500; }
 
 .people-table {
     width: 100%;
