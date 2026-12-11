@@ -592,22 +592,10 @@ function openPeopleSavedViewMenu(viewId, anchor)
     menu.setAttribute('role', 'menu');
     menu.setAttribute('aria-label', `${peopleText('common.actionsFor')} ${viewName}`);
 
-    menu.innerHTML = `
-        <button
-          type="button"
-          role="menuitem"
-          data-people-saved-view-action="edit">
-          ${escapeHtml(peopleText('filters.editFilter'))}
-        </button>
-
-        <button
-          class="danger"
-          type="button"
-          role="menuitem"
-          data-people-saved-view-action="delete">
-          ${escapeHtml(peopleText('filters.deleteFilter'))}
-        </button>
-      `;
+    menu.innerHTML = renderActionMenuGroups([{ items: [
+        { action: 'edit', icon: icon.edit, text: peopleText('filters.editFilter') },
+        { action: 'delete', icon: icon.trash, text: peopleText('filters.deleteFilter'), danger: true }
+    ] }], 'data-people-saved-view-action');
 
     document.body.appendChild(menu);
     positionAnchoredActionMenu(menu, anchor);
@@ -822,51 +810,23 @@ function openPeopleActionsMenu(
         `${peopleText('common.actionsFor')} ${personLabel}`
     );
 
-    menu.innerHTML = `
-        ${includeProfile
-            ? `
-            <button
-              type="button"
-              role="menuitem"
-              data-people-action="profile">
-              ${escapeHtml(peopleText('review.openProfile'))}
-            </button>
-          `
-            : ''}
-
-        <button
-          type="button"
-          role="menuitem"
-          data-people-action="tree">
-          ${escapeHtml(peopleText('profile.showInTree'))}
-        </button>
-
-        ${includeDefaultPerson ? `
-        <button type="button" role="menuitem" data-people-action="default-person" ${isDefaultPerson ? 'disabled' : ''}>
-          ${escapeHtml(isDefaultPerson ? peopleText('filters.defaultPerson') : peopleText('filters.setAsDefaultPerson'))}
-        </button>` : ''}
-        <button
-          type="button"
-          role="menuitem"
-          data-people-action="board">
-          ${escapeHtml(peopleText('filters.addToGeneographBoard'))}
-        </button>
-
-        <button
-          type="button"
-          role="menuitem"
-          data-people-action="relationships">
-          ${escapeHtml(peopleText('relationships.manageRelationships'))}
-        </button>
-
-        <button
-          type="button"
-          role="menuitem"
-          class="danger"
-          data-people-action="delete">
-          ${escapeHtml(peopleText('directory.deletePerson'))}
-        </button>
-      `;
+    menu.innerHTML = renderActionMenuGroups([
+        { items: [
+            includeProfile && { action: 'profile', icon: icon.profile, text: peopleText('review.openProfile') },
+            { action: 'tree', icon: icon.tree, text: peopleText('profile.showInTree') }
+        ] },
+        { items: [
+            { action: 'relationships', icon: icon.kinship, text: peopleText('relationships.manageRelationships') },
+            includeDefaultPerson && {
+                action: 'default-person',
+                icon: icon.home,
+                text: isDefaultPerson ? peopleText('filters.defaultPerson') : peopleText('filters.setAsDefaultPerson'),
+                disabled: isDefaultPerson
+            },
+            { action: 'board', icon: icon.whiteboard, text: peopleText('filters.addToGeneographBoard') }
+        ] },
+        { items: [{ action: 'delete', icon: icon.trash, text: peopleText('directory.deletePerson'), danger: true }] }
+    ], 'data-people-action');
 
     document.body.appendChild(menu);
     positionAnchoredActionMenu(menu, anchor);

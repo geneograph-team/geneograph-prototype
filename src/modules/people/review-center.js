@@ -292,12 +292,16 @@ function openReviewPersonActionsMenu(personId, finding, primaryAction, anchor)
     menu.dataset.personId = personId;
     menu.setAttribute('role', 'menu');
     menu.setAttribute('aria-label', `${peopleText('common.actionsFor')} ${name}`);
-    menu.innerHTML = `
-        ${skipEdit ? '' : `<button type="button" role="menuitem" data-review-menu-action="edit">${escapeHtml(peopleText('profile.editPerson'))}</button>`}
-        ${hasFamily && !skipRel ? `<button type="button" role="menuitem" data-review-menu-action="rel">${escapeHtml(peopleText('relationships.manageRelationships'))}</button>` : ''}
-        <button type="button" role="menuitem" data-review-menu-action="profile">${escapeHtml(peopleText('review.openProfile'))}</button>
-        <button type="button" role="menuitem" data-review-menu-action="tree">${escapeHtml(peopleText('review.showInFamilyTree'))}</button>
-    `;
+    menu.innerHTML = renderActionMenuGroups([
+        { items: [
+            !skipEdit && { action: 'edit', icon: icon.edit, text: peopleText('profile.editPerson') },
+            hasFamily && !skipRel && { action: 'rel', icon: icon.kinship, text: peopleText('relationships.manageRelationships') }
+        ] },
+        { items: [
+            { action: 'profile', icon: icon.profile, text: peopleText('review.openProfile') },
+            { action: 'tree', icon: icon.tree, text: peopleText('review.showInFamilyTree') }
+        ] }
+    ], 'data-review-menu-action');
 
     document.body.appendChild(menu);
     positionAnchoredActionMenu(menu, anchor);

@@ -993,13 +993,13 @@ function openPersonInsightActionsMenu(personId, finding, context, anchor)
     menu.dataset.findingId = finding.id;
     menu.setAttribute('role', 'menu');
     menu.setAttribute('aria-label', i18nT('tree:inspector.actionsFor', { title }));
-    menu.innerHTML = `
-        <button type="button" role="menuitem" data-insight-menu-action="review">${escapeHtml(peopleText('review.openInReviewCenter'))}</button>
-        ${hasFamily
-            ? `<button type="button" role="menuitem" data-insight-menu-action="rel">${escapeHtml(peopleText('relationships.manageRelationships'))}</button>`
-            : `<button type="button" role="menuitem" data-insight-menu-action="edit">${escapeHtml(peopleText('profile.editPerson'))}</button>`}
-        <button type="button" role="menuitem" data-insight-menu-action="dismiss">${escapeHtml(peopleText('review.dismiss'))}</button>
-    `;
+    menu.innerHTML = renderActionMenuGroups([{ items: [
+        { action: 'review', icon: icon.checklist, text: peopleText('review.openInReviewCenter') },
+        hasFamily
+            ? { action: 'rel', icon: icon.kinship, text: peopleText('relationships.manageRelationships') }
+            : { action: 'edit', icon: icon.edit, text: peopleText('profile.editPerson') },
+        { action: 'dismiss', icon: icon.close, text: peopleText('review.dismiss') }
+    ] }], 'data-insight-menu-action');
 
     document.body.appendChild(menu);
     positionAnchoredActionMenu(menu, anchor);
