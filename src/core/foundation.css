@@ -2271,25 +2271,53 @@ button {
     margin-bottom: var(--space-4);
 }
 
+/* Project metadata separators sit before each item, inside its left
+   padding. The row is pulled left by that padding and the clip hides it,
+   so whichever item starts a line shows no leading dot (#788). */
+.project-hero-meta-clip {
+    overflow: hidden;
+    margin-bottom: var(--space-4);
+}
+
 .project-hero-meta {
+    --project-hero-meta-space: 22px;
     align-items: center;
+    gap: 0;
+    margin: 0 0 0 calc(-1 * var(--project-hero-meta-space));
 }
 
 .project-hero-meta>span {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
+    position: relative;
+    padding-left: var(--project-hero-meta-space);
     line-height: 22px;
+    white-space: nowrap;
 }
 
-.project-hero-meta-dot {
+.project-hero-meta>span::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--project-hero-meta-space) / 2 - 2px);
+    top: 50%;
     width: 4px;
     height: 4px;
     border-radius: 50%;
     background: currentColor;
     opacity: .72;
-    flex: 0 0 4px;
-    transform: translateY(1px);
+    transform: translateY(-50%);
+}
+
+/* Inline chips with balanced lines, so a wrap splits them evenly instead
+   of leaving one chip alone on the last row. The chips are written with no
+   whitespace between them, so the margins alone set the gap. */
+.project-hero .stat-chips {
+    display: block;
+    text-wrap: balance;
+    margin: 0 -7px -7px 0;
+}
+
+.project-hero .stat-chips>.app-chip {
+    margin: 0 7px 7px 0;
+    vertical-align: middle;
 }
 
 .project-desc {
@@ -2316,7 +2344,11 @@ button {
     }
 
     .project-wide-hero-page .project-hero-meta {
-        gap: 6px 10px;
+        --project-hero-meta-space: 16px;
+        row-gap: 6px;
+    }
+
+    .project-wide-hero-page .project-hero-meta-clip {
         margin-bottom: 10px;
     }
 }
@@ -5939,8 +5971,14 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
         grid-template-columns: 1fr;
     }
 
+    /* Below the hero copy the actions sit in one compact row. */
     .project-hero-actions {
-        grid-template-columns: 1fr;
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .project-hero-action-button {
+        width: auto;
     }
 
     .select {

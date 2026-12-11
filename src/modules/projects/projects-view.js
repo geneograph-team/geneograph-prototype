@@ -475,10 +475,12 @@ function renderOpenProjectWithDiagnosticsBody()
                     <h1 data-user-content>${escapeHtml(projectTitle)}</h1>
                     <button class="project-title-edit" type="button" id="editProjectTitle" aria-label="${text('nameEditor.title')}">${icon.edit}</button>
                   </div>
-                  <div class="meta-row project-hero-meta">
-                    <span><span class="project-hero-meta-dot" aria-hidden="true"></span>${escapeHtml(projectStatusLabel(project.status))}</span>
-                    <span><span class="project-hero-meta-dot" aria-hidden="true"></span>${escapeHtml(formatProjectCreated(project))}</span>
-                    <span><span class="project-hero-meta-dot" aria-hidden="true"></span>${escapeHtml(formatProjectModified(project, 'lastModified'))}</span>
+                  <div class="project-hero-meta-clip">
+                    <div class="meta-row project-hero-meta">
+                      <span>${escapeHtml(projectStatusLabel(project.status))}</span>
+                      <span>${escapeHtml(formatProjectCreated(project))}</span>
+                      <span>${escapeHtml(formatProjectModified(project, 'lastModified'))}</span>
+                    </div>
                   </div>
                   <div class="project-desc" data-user-content>${escapeHtml(projectDisplayField(project, 'desc'))}</div>
                   <div
@@ -489,25 +491,15 @@ function renderOpenProjectWithDiagnosticsBody()
                     ">
                     <button class="app-chip app-chip--people" type="button" data-open-project-module="People">
                       ${escapeHtml(renderProjectOverviewCount(getProjectPeopleCount(project.id), 'people'))}
-                    </button>
-
-                    <button class="app-chip app-chip--photos" type="button" data-open-project-module="Albums">
+                    </button><button class="app-chip app-chip--photos" type="button" data-open-project-module="Albums">
                       ${escapeHtml(renderProjectOverviewCount(projectPhotoCount, 'photos'))}
-                    </button>
-
-                    <button class="app-chip app-chip--files" type="button" data-open-project-module="Archive" data-open-project-archive-view="files">
+                    </button><button class="app-chip app-chip--files" type="button" data-open-project-module="Archive" data-open-project-archive-view="files">
                       ${escapeHtml(renderProjectOverviewCount(projectFileCount, 'files'))}
-                    </button>
-
-                    <button class="app-chip app-chip--notes" type="button" data-open-project-module="Notes">
+                    </button><button class="app-chip app-chip--notes" type="button" data-open-project-module="Notes">
                       ${escapeHtml(renderProjectOverviewCount(projectNoteCount, 'notes'))}
-                    </button>
-
-                    <button class="app-chip app-chip--places" type="button" data-open-project-module="Places">
+                    </button><button class="app-chip app-chip--places" type="button" data-open-project-module="Places">
                       ${escapeHtml(renderProjectOverviewCount(projectPlaceCount, 'places'))}
-                    </button>
-
-                    <button class="app-chip app-chip--sources" type="button" data-open-project-module="Archive" data-open-project-archive-view="sources">
+                    </button><button class="app-chip app-chip--sources" type="button" data-open-project-module="Archive" data-open-project-archive-view="sources">
                       ${escapeHtml(renderProjectOverviewCount(projectSourceCount, 'sources'))}
                     </button>
                   </div>
