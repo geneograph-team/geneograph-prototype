@@ -42,8 +42,13 @@
     white-space: nowrap;
 }
 
+/*
+* The shared filter button sets line-height: 1, so a clipped label box
+* would cut off descenders (р, у, y). Give the line room for them.
+*/
 .places-journeys-toolbar-button span {
     min-width: 0;
+    line-height: 1.4;
 
     overflow: hidden;
     text-overflow: ellipsis;
