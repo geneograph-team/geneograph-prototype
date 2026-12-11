@@ -974,9 +974,11 @@ button {
 .project-grid {
     display: grid;
 
+    /* Columns stretch to share the row, so a narrower main column keeps two
+       cards side by side instead of leaving a wide gap (#787). */
     grid-template-columns:
         repeat(auto-fill,
-            min(100%, 325px));
+            minmax(min(100%, 240px), 1fr));
 
     align-items: stretch;
 

@@ -464,6 +464,7 @@ function filteredProjects()
 function bindStartupCreateTile()
 {
     main.querySelector('[data-startup-create]')?.addEventListener('click', openCreateModal);
+    main.querySelector('[data-startup-import]')?.addEventListener('click', () => openImportModal());
 }
 
 function bindProjectControls()

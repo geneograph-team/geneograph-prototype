@@ -927,7 +927,7 @@ function renderStartupCreateTile()
             <span class="library-create-copy"><strong>${text('library.createTree')}</strong><span>${text('library.createTreeHint')}</span></span>
           </button>
           <div class="library-create-secondary">
-            <button class="library-import-action" type="button" ${unavailableActionAttributes(projectsText('library.fileImportUnavailable'))}>${icon.import}${text('library.chooseFile')}</button>
+            <button class="library-import-action" type="button" data-startup-import>${icon.import}${text('library.importGedcom')}</button>
           </div>
         </div>
       `;

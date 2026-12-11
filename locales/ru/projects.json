@@ -320,7 +320,6 @@
     "noMatchesHint": "Попробуйте другое название проекта или очистите поиск.",
     "clearSearch": "Очистить поиск",
     "createTreeHint": "Семейная история и исследования в одном месте.",
-    "chooseFile": "Выбрать файл...",
     "visibleOfTotal": "{{visible}} из {{total}}",
     "projectCount_one": "{{count}} проект",
     "projectCount_other": "{{count}} проекта",

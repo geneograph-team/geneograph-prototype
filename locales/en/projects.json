@@ -305,8 +305,7 @@
     "noMatches": "No projects match “{{query}}”",
     "noMatchesHint": "Try another project name or clear the search.",
     "clearSearch": "Clear search",
-    "createTreeHint": "Your family history and research, together.",
-    "chooseFile": "Choose file..."
+    "createTreeHint": "Your family history and research, together."
   },
   "continue": {
     "label": "Continue where you left off",
