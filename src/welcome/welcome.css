@@ -1,7 +1,0 @@
-:root {
-    color-scheme: light dark;
-    font: 100%/1.6 system-ui, sans-serif;
-}
-main { max-width: 42rem; margin: 3rem auto; padding-inline: 1.25rem; }
-button { min-height: 44px; padding-inline: .8rem; font: inherit; }
-:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
