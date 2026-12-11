@@ -7,10 +7,6 @@ to copy, modify, distribute, host or otherwise use them, in whole or in part,
 including in another product or service, without prior written permission from
 the copyright holders, except as applicable law allows.
 
-Versions of this repository published before this license took effect were
-released under the GNU General Public License, version 3. That license
-continues to apply to those earlier versions only.
-
 Third-party components and assets included here remain subject to their own
 licenses and notices, listed in THIRD-PARTY-NOTICES.txt in the built demo and
 next to the assets in src/assets/.
