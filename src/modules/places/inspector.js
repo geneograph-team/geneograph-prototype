@@ -771,11 +771,16 @@ function renderPlaceAttention({
     actions = ''
 })
 {
+    // Without an actions row, the description joins the title column so the
+    // trailing Open review is centered against the whole warning.
+    const trailingAction = !actions;
+    const descriptionMarkup = `<p class="places-attention-description">${escapeHtml(description)}</p>`;
     return `<div class="places-attention" role="group" aria-label="${escapeHtml(ariaLabel)}">
         <div class="places-attention-header">
             <div class="places-attention-copy">
                 ${icon.warning}
                 <span><strong>${escapeHtml(title)}</strong>${issueCount > 1 ? `<small>${escapeHtml(placesText('inspector.issueCount', { count: issueCount }))}</small>` : ''}</span>
+                ${trailingAction ? descriptionMarkup : ''}
             </div>
             ${showOpenReview ? `<button class="places-attention-open" type="button"
                 data-place-review-view="${escapeHtml(place.id)}"
@@ -784,7 +789,7 @@ function renderPlaceAttention({
                 ${icon.openlink}<span>${escapeHtml(placesText('inspector.openReview'))}</span>
             </button>` : ''}
         </div>
-        <p class="places-attention-description">${escapeHtml(description)}</p>
+        ${trailingAction ? '' : descriptionMarkup}
         ${actions ? `<div class="places-attention-actions">${actions}</div>` : ''}
     </div>`;
 }
