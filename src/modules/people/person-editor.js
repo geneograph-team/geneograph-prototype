@@ -110,6 +110,13 @@ function openAddPersonModal(options = {})
     const { title: modalTitle, subtitle: modalSubtitle } = addPersonModalHeading(options, editPerson);
     const formDisplayValue = (seg, fallback) => createPeopleFormFieldSession('person', editPerson, `names.${seg}`, fallback).displayedValue;
     const nameSampleAttr = seg => isEditMode && editPerson ? ` data-sample-field="names.${seg}"` : '';
+    // A new child starts with the parent's surname as an editable suggestion;
+    // nothing is stored unless the person is created with it.
+    const childAnchor = !isEditMode && connectionIntent.shouldConnect && connectionIntent.relationshipType === 'child'
+        ? getPerson(connectionIntent.anchorPersonId) : null;
+    const suggestedLastName = childAnchor
+        ? createPeopleFormFieldSession('person', childAnchor, 'names.last', cleanEditFieldValue(childAnchor.names?.last)).displayedValue
+        : '';
 
     openModal(`<div class="modal add-person-modal" role="dialog" aria-modal="true" aria-labelledby="addPersonTitle">
         <div class="modal-header add-person-header"><div class="add-person-icon">${icon.people}</div><div><h2 id="addPersonTitle">${escapeHtml(modalTitle)}</h2><p${isEditMode ? ' data-user-content' : ''}>${escapeHtml(modalSubtitle)}</p></div><button class="close-button" type="button" data-close aria-label="${escapeHtml(peopleText('common.close'))}">${icon.close}</button></div>
@@ -139,7 +146,7 @@ function openAddPersonModal(options = {})
 
               <div class="field">
                 <label for="addPersonLastName">${escapeHtml(peopleText('editor.lastName'))}</label>
-                <input id="addPersonLastName"${nameSampleAttr('last')} value="${escapeHtml(formDisplayValue('last', editValues.lastName))}" placeholder="${escapeHtml(peopleText('editor.lastNamePlaceholder'))}">
+                <input id="addPersonLastName"${nameSampleAttr('last')} value="${escapeHtml(formDisplayValue('last', editValues.lastName) || suggestedLastName)}" placeholder="${escapeHtml(peopleText('editor.lastNamePlaceholder'))}">
               </div>
 
               <div class="field add-person-conditional-field" id="maidenNameField">
