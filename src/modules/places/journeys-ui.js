@@ -579,7 +579,7 @@ function renderPlacesJourneysModalBody(draft, ui, rulesMode, projectId)
     return `<div class="places-journeys-section">
             <div class="places-journeys-section-head">
                 <h3 class="shared-filter-section-title" id="placesJourneysListTitle">${escapeHtml(placesText('journeys.listTitle'))}</h3>
-                <span class="places-journeys-count">${escapeHtml(placesText('journeys.counts.shown', { count: visibleCount, total: draft.journeys.length }))}</span>
+                ${draft.journeys.length ? `<span class="places-journeys-count">${escapeHtml(placesText('journeys.counts.shown', { count: visibleCount, total: draft.journeys.length }))}</span>` : ''}
                 ${draft.journeys.length ? `<button type="button" class="places-journey-text-action" data-journeys-remove-all>${escapeHtml(placesText('journeys.removeAll'))}</button>` : ''}
             </div>
             ${visibleCount > PLACE_JOURNEY_VISIBLE_LIMIT ? `<p class="places-journeys-warning" role="note">${icon.warning}<span>${escapeHtml(placesText('journeys.manyVisible', { count: PLACE_JOURNEY_VISIBLE_LIMIT }))}</span></p>` : ''}
@@ -608,9 +608,9 @@ function renderPlacesJourneysModalBody(draft, ui, rulesMode, projectId)
             </div>
             <div class="places-journeys-years">
                 <div class="field shared-filter-field"><label for="placesJourneysYearFrom">${escapeHtml(placesText('journeys.yearFrom'))}</label>
-                    <input id="placesJourneysYearFrom" type="text" inputmode="numeric" maxlength="4" placeholder="1700" data-journeys-year="yearFrom" value="${escapeHtml(draft.stopRules.yearFrom)}"></div>
+                    <input id="placesJourneysYearFrom" type="text" inputmode="numeric" maxlength="4" placeholder="${escapeHtml(placesText('journeys.yearFromPlaceholder'))}" data-journeys-year="yearFrom" value="${escapeHtml(draft.stopRules.yearFrom)}"></div>
                 <div class="field shared-filter-field"><label for="placesJourneysYearTo">${escapeHtml(placesText('journeys.yearTo'))}</label>
-                    <input id="placesJourneysYearTo" type="text" inputmode="numeric" maxlength="4" placeholder="2025" data-journeys-year="yearTo" value="${escapeHtml(draft.stopRules.yearTo)}"></div>
+                    <input id="placesJourneysYearTo" type="text" inputmode="numeric" maxlength="4" placeholder="${escapeHtml(placesText('journeys.yearToPlaceholder'))}" data-journeys-year="yearTo" value="${escapeHtml(draft.stopRules.yearTo)}"></div>
             </div>
             <p class="shared-filter-hint-text">${escapeHtml(placesText('journeys.generationsRules'))}</p>
         </div>
