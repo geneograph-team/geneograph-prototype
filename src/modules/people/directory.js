@@ -912,7 +912,8 @@ function getPeopleSourceStatus(
     return peopleText('directory.sourcesLinked', { count });
 }
 
-// One no-results state for search, filters or both; each action keeps the other criterion.
+// One no-results state for search, filters or both; it offers only the actions
+// that apply, and each keeps the other criterion.
 function renderPeopleNoResults()
 {
     const searching = Boolean(String(state.peopleSearch || '').trim());
@@ -922,8 +923,8 @@ function renderPeopleNoResults()
         <h2 id="peopleEmptyTitle">${escapeHtml(peopleText('directory.noMatches'))}</h2>
         <p>${escapeHtml(peopleText('directory.noMatchesBody'))}</p>
         <div class="people-no-results-actions">
-          <button class="button secondary" type="button" data-people-empty-clear-search ${searching ? '' : 'disabled'}>${escapeHtml(peopleText('directory.clearSearch'))}</button>
-          <button class="button secondary" type="button" data-people-empty-reset-filters ${filtering ? '' : 'disabled'}>${escapeHtml(peopleText('directory.resetFilters'))}</button>
+          ${searching ? `<button class="button secondary" type="button" data-people-empty-clear-search>${escapeHtml(peopleText('directory.clearSearch'))}</button>` : ''}
+          ${filtering ? `<button class="button secondary" type="button" data-people-empty-reset-filters>${escapeHtml(peopleText('directory.resetFilters'))}</button>` : ''}
         </div>
       </div>`;
 }
