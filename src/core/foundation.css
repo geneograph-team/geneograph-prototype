@@ -5831,6 +5831,10 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
     transition: background var(--ease), border-color var(--ease), color var(--ease);
 }
 
+.topbar-text-button .external-link-text {
+    text-decoration: none;
+}
+
 .topbar-text-button:hover {
     background: var(--surface-card-hover);
     border-color: var(--border-strong);

@@ -1764,3 +1764,41 @@
     stroke-width: 1.8;
     stroke-linejoin: round;
 }
+
+/* External links: underlined text followed by the external-link icon. */
+.external-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+}
+
+.external-link-text {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.external-link-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 14px;
+}
+
+.external-link-icon svg {
+    width: 14px;
+    height: 14px;
+    display: block;
+}
+
+/* Inside running text the link keeps the sentence's size and baseline. */
+.external-link.is-inline {
+    display: inline;
+    font-size: inherit;
+    line-height: inherit;
+}
+
+.external-link.is-inline .external-link-icon {
+    display: inline-block;
+    margin-inline-start: 3px;
+    vertical-align: -2px;
+}

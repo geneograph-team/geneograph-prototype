@@ -566,7 +566,7 @@ function renderOpenProjectBody()
             <div class="project-activity-footer">
               <button class="text-action project-overview-link" type="button" data-open-side-main="activity">
                 <span class="project-overview-link-text">${escapeHtml(projectsText('activity.viewAll'))}</span>
-                <span class="project-overview-link-icon" aria-hidden="true">${icon.openlink}</span>
+                <span class="project-overview-link-icon" aria-hidden="true">${icon.chevron}</span>
               </button>
             </div>
             </div>
