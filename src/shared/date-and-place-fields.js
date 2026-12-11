@@ -59,7 +59,7 @@ function renderGenealogyDateField(
 
     const hiddenValue =
         escapeHtml(
-            JSON.stringify(
+            genealogyDateModelJson(
                 model
             )
         );
@@ -190,6 +190,14 @@ function renderGenealogyDateField(
       `;
 }
 
+// The hidden date model is serialized with sorted keys, so re-applying the same
+// date in another key order keeps its value and unsaved-change checks stay clean.
+function genealogyDateModelJson(value)
+{
+    return JSON.stringify(value, (key, entry) => entry && typeof entry === 'object' && !Array.isArray(entry)
+        ? Object.fromEntries(Object.keys(entry).sort().map(name => [name, entry[name]])) : entry);
+}
+
 function readGenealogyDateModel(fieldRoot)
 {
     try
@@ -303,7 +311,7 @@ function applyGenealogyDateToField(fieldId, dateInput, options = {})
     const controls = root.querySelector('.genealogy-date-controls');
     root.classList.toggle('is-between', value.dateType === 'Between');
     if (controls) controls.classList.toggle('is-between', value.dateType === 'Between');
-    if (model) model.value = JSON.stringify(value);
+    if (model) model.value = genealogyDateModelJson(value);
     if (status)
     {
         status.textContent =
@@ -1010,7 +1018,7 @@ function bindGenealogyDateFields(root = document)
                 const selectedType = normalizeGenealogyDateType(type.value);
                 field.classList.toggle('is-between', selectedType === 'Between');
                 const model = field.querySelector('[data-genealogy-date-model]');
-                if (model) model.value = JSON.stringify({ ...currentModel, dateType: selectedType });
+                if (model) model.value = genealogyDateModelJson({ ...currentModel, dateType: selectedType });
                 clearError();
             });
         }
