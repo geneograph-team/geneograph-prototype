@@ -1368,10 +1368,10 @@ button {
     min-width: 40px;
     flex: 0 0 40px;
     padding: 0;
-    border: 1px solid transparent;
-    background: color-mix(in srgb, var(--gg-topbar) 62%, transparent);
+    border: 1px solid var(--border-default);
+    background: var(--surface-card);
     border-radius: 8px;
-    color: var(--gg-text);
+    color: var(--text-primary);
     display: inline-grid;
     place-items: center;
     line-height: 0;
@@ -1392,9 +1392,13 @@ button {
 
 .list-card {
     display: grid;
-    grid-template-columns: 104px minmax(0, 1fr) auto;
+    grid-template-columns: 104px minmax(0, 1fr) auto auto;
     align-items: center;
 }
+
+.list-card .project-cover { grid-column: 1; grid-row: 1; }
+.list-card .project-body { grid-column: 2; grid-row: 1; }
+.list-card .project-footer { grid-column: 3; grid-row: 1; }
 
 .list-card .project-cover {
     height: 82px;
@@ -1407,9 +1411,12 @@ button {
     display: none;
 }
 
+/* In list view the menu sits in the row after Open, not on the thumbnail. */
 .list-card .project-more {
-    right: auto;
-    left: 56px;
+    position: static;
+    grid-column: 4;
+    grid-row: 1;
+    margin-right: var(--space-4);
 }
 
 .list-card .project-body {
@@ -1421,7 +1428,7 @@ button {
 }
 
 .list-card .project-footer {
-    padding: 0 var(--space-6) 0 0;
+    padding: 0 var(--space-2) 0 0;
 }
 
 @media (max-width: 600px) {
@@ -6086,6 +6093,18 @@ body.mobile-details-open .app-review-inspector:not(.collapsed) [data-review-insp
 
     .list-card {
         grid-template-columns: 1fr;
+    }
+
+    .list-card .project-cover,
+    .list-card .project-body,
+    .list-card .project-footer {
+        grid-column: auto;
+        grid-row: auto;
+    }
+
+    .list-card .project-more {
+        position: absolute;
+        margin: 0;
     }
 
     .list-card .project-cover {
