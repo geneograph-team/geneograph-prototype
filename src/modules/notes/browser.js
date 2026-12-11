@@ -393,8 +393,6 @@ function renderNotesBrowserPane(
     list
 )
 {
-    const browserSubtitle =
-        notesBrowserSubtitle();
     const filterCount =
         notesFilterCount();
 
@@ -404,101 +402,33 @@ function renderNotesBrowserPane(
           aria-label="${escapeHtml(notesText('browser.label'))}">
 
           <header class="notes-browser-header">
-            <div class="notes-browser-top">
-              <div class="notes-browser-title">
-                <h1 class="app-page-title"${state.notesView === 'collection' ? ' data-user-content' : ''}>
-                  ${escapeHtml(
-                        notesTitle()
-                    )}
-                </h1>
-
-                <p class="notes-browser-subtitle">
-                  ${escapeHtml(
-                        browserSubtitle
-                    )}
-                </p>
-              </div>
-
-              <div class="notes-browser-actions">
-                <button
-                  class="button primary"
-                  type="button"
-                  id="notesNewNoteButton">
-                  ${icon.plus}
-                  ${escapeHtml(notesText('actions.addNote'))}
-                </button>
-              </div>
-
             ${renderNotesContextFilterBar()}
 
-            <div class="notes-toolbar-line ${state.notesMobileSearchOpen ? 'search-open' : ''}">
-              <button class="notes-mobile-search-toggle notes-control-button" type="button" id="notesMobileSearchToggle" aria-label="${escapeHtml(notesText('browser.search'))}" title="${escapeHtml(notesText('browser.search'))}">
+            <div class="notes-toolbar-line module-toolbar ${state.notesMobileSearchOpen ? 'mobile-search-open' : ''}">
+              <button class="module-toolbar-search-toggle ${state.notesSearch?.trim() ? 'has-query' : ''}" type="button" id="notesMobileSearchToggle" aria-label="${escapeHtml(notesText('browser.search'))}" title="${escapeHtml(notesText('browser.search'))}">
                 ${icon.search}
               </button>
-              <div class="notes-toolbar-search">
-                <label
-                  class="app-search-field"
-                  aria-label="${escapeHtml(notesText('browser.search'))}">
-
-                  ${icon.search}
-
-                  <input
-                    id="notesSearch"
-                    type="search"
-                    placeholder="${escapeHtml(notesText('browser.searchPlaceholder'))}"
-                    value="${escapeHtml(
-                        state.notesSearch
-                    )}">
-                </label>
-              </div>
-
-              <div class="notes-toolbar-actions">
-              <button
-                class="
-                  module-filter-button
-                  notes-filter-button
-                  ${
-                        filterCount
-                            ? 'active'
-                            : ''
-                    }
-                "
-                type="button"
-                id="notesFilterButton"
-                aria-haspopup="menu"
-                aria-expanded="false"
-                aria-label="${escapeHtml(
-                    filterCount
-                        ? notesText('filters.buttonActive', { count: filterCount })
-                        : notesText('filters.button')
-                )}"
-                title="${escapeHtml(notesText('filters.button'))}">
-
-                <span
-                  class="module-filter-icon"
-                  aria-hidden="true">
-
-                  ${
-                        filterCount
-                            ? icon.filterclear
-                            : icon.filter
-                    }
-                </span>
-
-                <span class="notes-control-label">
-                  ${escapeHtml(notesText('filters.short'))}
-                </span>
-
-                ${
-                    filterCount
-                        ? `
-                      <span class="module-filter-count">
-                        ${filterCount}
-                      </span>
-                    `
-                        : ''
-                }
+              <label
+                class="app-search-field"
+                aria-label="${escapeHtml(notesText('browser.search'))}">
+                ${icon.search}
+                <input
+                  id="notesSearch"
+                  type="search"
+                  placeholder="${escapeHtml(notesText('browser.searchPlaceholder'))}"
+                  value="${escapeHtml(state.notesSearch)}">
+              </label>
+              <button class="module-toolbar-search-close" type="button" id="notesMobileSearchClose" aria-label="${escapeHtml(notesText('browser.closeSearch'))}" title="${escapeHtml(notesText('browser.closeSearch'))}">
+                ${icon.close}
               </button>
+              ${renderModuleFilterButton({
+                    id: 'notesFilterButton',
+                    count: filterCount,
+                    ariaLabel: notesText('filters.button'),
+                    activeAriaLabel: notesText('filters.buttonActive', { count: filterCount }),
+                    haspopup: 'menu',
+                    className: 'notes-filter-button'
+                })}
               ${renderAppSortControl({
                     id: 'notesSort',
                     field: state.notesSort,
@@ -506,17 +436,12 @@ function renderNotesBrowserPane(
                     ariaLabel: notesText('browser.sort'),
                     options: APP_SORT_OPTIONS.notes
                 })}
+              <div class="module-toolbar-actions">
+                <button class="button primary module-toolbar-primary" type="button" id="notesNewNoteButton" aria-label="${escapeHtml(notesText('actions.addNote'))}" title="${escapeHtml(notesText('actions.addNote'))}">
+                  ${icon.plus}
+                  <span class="module-toolbar-label">${escapeHtml(notesText('actions.addNote'))}</span>
+                </button>
               </div>
-
-              <button class="notes-mobile-search-close notes-control-button" type="button" id="notesMobileSearchClose" aria-label="${escapeHtml(notesText('browser.closeSearch'))}" title="${escapeHtml(notesText('browser.closeSearch'))}">
-                ${icon.close}
-              </button>
-
-              <button class="button primary notes-mobile-add" type="button" id="notesMobileNewNoteButton" aria-label="${escapeHtml(notesText('actions.addNote'))}" title="${escapeHtml(notesText('actions.addNote'))}">
-                ${icon.plus}
-                <span class="notes-mobile-add-full">${escapeHtml(notesText('actions.addNote'))}</span>
-                <span class="notes-mobile-add-short">${escapeHtml(notesText('actions.addShort'))}</span>
-              </button>
             </div>
 
             ${renderNotesBulkBar()}
@@ -534,11 +459,6 @@ function renderNotesBrowserPane(
           </div>
         </section>
       `;
-}
-
-function notesBrowserSubtitle()
-{
-    return notesText('browser.subtitle');
 }
 
 function formatNoteCollectionSummary(

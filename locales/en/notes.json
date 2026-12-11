@@ -156,9 +156,7 @@
   "views": {
     "all": "All notes",
     "favorites": "Favourites",
-    "archived": "Archived",
-    "archivedNotes": "Archived notes",
-    "notes": "Notes"
+    "archived": "Archived"
   },
   "tip": {
     "title": "Tip of the day",
@@ -173,7 +171,6 @@
     "remove": "Remove filter",
     "button": "Filter notes",
     "buttonActive": "Filter notes, {{count}} active",
-    "short": "Filter",
     "fields": {
       "sourceId": "Source",
       "hasNotes": "Connected notes",
@@ -202,7 +199,6 @@
     "searchPlaceholder": "Search notes...",
     "sort": "Sort notes",
     "closeSearch": "Close search",
-    "subtitle": "Capture, organize and connect research notes across your family history.",
     "selectNote": "Select note: {{title}}",
     "resize": "Resize notes browser"
   },

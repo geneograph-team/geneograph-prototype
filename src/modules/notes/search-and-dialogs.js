@@ -274,30 +274,6 @@ function selectedNote()
     );
 }
 
-function notesTitle()
-{
-    if (
-        state.notesView === 'collection'
-    )
-    {
-        return collectionName(
-            state.notesActiveCollectionId
-        );
-    }
-
-    return notesText({
-        all:
-          'views.all',
-
-        favorites:
-          'views.favorites',
-
-        archived:
-          'views.archivedNotes'
-    }[state.notesView]
-      || 'views.notes');
-}
-
 function collectionName(
     collectionId
 )

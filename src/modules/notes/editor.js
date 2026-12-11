@@ -1371,14 +1371,14 @@ function bindNotesBrowserControls()
     mobileSearchToggle?.addEventListener('click', () =>
     {
         state.notesMobileSearchOpen = true;
-        mobileToolbar?.classList.add('search-open');
+        mobileToolbar?.classList.add('mobile-search-open');
         main.querySelector('#notesSearch')?.focus();
     });
 
     mobileSearchClose?.addEventListener('click', () =>
     {
         state.notesMobileSearchOpen = false;
-        mobileToolbar?.classList.remove('search-open');
+        mobileToolbar?.classList.remove('mobile-search-open');
         mobileSearchToggle?.focus();
     });
 
@@ -1481,10 +1481,6 @@ function bindNotesBrowserControls()
             () =>
                 createCentralNote({ discardIfUntouched: true })
         );
-
-    main
-        .querySelector('#notesMobileNewNoteButton')
-        ?.addEventListener('click', () => createCentralNote({ discardIfUntouched: true }));
 
     main.querySelector('#notesEmptyCreate')?.addEventListener('click', () => createCentralNote({ discardIfUntouched: true }));
 
