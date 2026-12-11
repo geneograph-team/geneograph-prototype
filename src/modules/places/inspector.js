@@ -1078,19 +1078,19 @@ function renderPlacesInspector(
                 ariaLabel: placesText('inspector.needsReviewLabel', { title: firstReviewIssue.title }),
                 issueCount: reviewIssues.length,
                 showOpenReview: state.placesView !== 'review',
-                actions: `
+                actions: placeReviewActionsInOrder(firstReviewIssue.type, `
                     <button class="${firstReviewIssue.type === 'unlinked' ? 'button danger' : 'places-attention-fix'}" type="button"
                         data-place-review-fix="${escapeHtml(place.id)}"
                         data-place-review-type="${escapeHtml(firstReviewIssue.type)}">
                         ${firstReviewIssue.type === 'unlinked' ? icon.trash : icon.mapPin}
                         <span>${escapeHtml(firstReviewIssue.actionLabel)}</span>
-                    </button>
+                    </button>`, `
                     <button class="places-attention-dismiss" type="button"
                         data-place-review-dismiss="${escapeHtml(place.id)}"
                         data-place-review-type="${escapeHtml(firstReviewIssue.type)}">
-                        ${icon.close}
+                        ${firstReviewIssue.type === 'unlinked' ? icon.check : icon.close}
                         <span>${escapeHtml(firstReviewIssue.type === 'unlinked' ? placesText('directory.keep') : placesText('review.dismiss'))}</span>
-                    </button>`
+                    </button>`)
             }) : ''}
             ${duplicatePairs.length ? renderPlaceAttention({
                 place,

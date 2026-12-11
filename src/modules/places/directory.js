@@ -990,6 +990,13 @@ function placeReviewConnectionTotal(place, owners)
     return placeLiveReferenceCount(place, owners);
 }
 
+// An unlinked place offers Keep before the destructive Delete place; other
+// review issues lead with their fix.
+function placeReviewActionsInOrder(issueType, fixButton, dismissButton)
+{
+    return issueType === 'unlinked' ? dismissButton + fixButton : fixButton + dismissButton;
+}
+
 function renderPlaceReviewListRow(item, owners)
 {
     if (item.pair) return renderPlaceDuplicateReviewRow(item, owners);
@@ -1010,14 +1017,15 @@ function renderPlaceReviewListRow(item, owners)
             <button class="button secondary places-review-restore-button" type="button"
               data-place-review-restore="${placeId}"
               data-place-review-type="${issueType}">${escapeHtml(placesText('review.restore'))}</button>`
-        : `<button class="button ${issue.type === 'unlinked' ? 'danger' : 'secondary places-review-position-button'}" type="button"
+        : placeReviewActionsInOrder(issue.type,
+            `<button class="button ${issue.type === 'unlinked' ? 'danger' : 'secondary places-review-position-button'}" type="button"
               data-place-review-fix="${placeId}"
               data-place-review-type="${issueType}">
               <span class="places-review-position-icon" aria-hidden="true">${issue.type === 'unlinked' ? icon.trash : icon.mapPin}</span>
-              <span>${escapeHtml(issue.actionLabel)}</span></button>
-            <button class="button ghost places-review-quiet-button" type="button"
+              <span>${escapeHtml(issue.actionLabel)}</span></button>`,
+            `<button class="button ghost places-review-quiet-button" type="button"
               data-place-review-dismiss="${placeId}"
-              data-place-review-type="${issueType}">${escapeHtml(issue.type === 'unlinked' ? placesText('directory.keep') : placesText('review.dismiss'))}</button>`;
+              data-place-review-type="${issueType}">${escapeHtml(issue.type === 'unlinked' ? placesText('directory.keep') : placesText('review.dismiss'))}</button>`);
     const matching = !dismissal && issue.type === 'missing_coordinates' && typeof gedcomPlaceReviewDiagnostic === 'function'
         ? gedcomPlaceReviewDiagnostic(place) : null;
     const reason = dismissal ? placeReviewDismissalReason(dismissal) : '';
