@@ -84,6 +84,9 @@ function renderStartupWithDiagnosticsBody()
     replaceSharedSearchMarkup(main, `
         <div class="page-grid startup-page">
           <section class="main-column">
+            <div class="header-row">
+              <div class="title"><h1 class="app-page-title">${text('library.welcome')}</h1><p>${text('library.welcomeSubtitle')}</p></div>
+            </div>
             <div class="startup-toolbar module-toolbar">
               <label class="app-search-field" aria-label="${text('library.search')}">${icon.search}<input id="projectSearch" type="search" placeholder="${text('library.searchPlaceholder')}" value="${escapeHtml(state.search)}"></label>
               ${renderAppSortControl({

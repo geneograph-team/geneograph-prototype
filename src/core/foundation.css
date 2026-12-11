@@ -703,6 +703,22 @@ button {
         nowrap;
 }
 
+.header-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-5);
+    margin-bottom: var(--space-8);
+}
+
+.title p {
+    margin: 0;
+    color: var(--text-tertiary);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: .02em;
+}
+
 .section-heading {
     display: flex;
     align-items: center;
@@ -716,6 +732,10 @@ button {
     width: 22px;
     height: 22px;
     color: var(--brand-green-500);
+}
+
+.startup-page .header-row {
+    margin-bottom: calc(var(--space-6) + 26px);
 }
 
 .startup-page .startup-toolbar {
