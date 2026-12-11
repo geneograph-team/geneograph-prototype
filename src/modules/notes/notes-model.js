@@ -1423,16 +1423,22 @@ function noteExcerpt(
     return `${clipped.trim()}…`;
 }
 
-// Excerpt span: authored text is protected; an empty note shows the localized placeholder.
+// Excerpt span: authored text is protected; a note without text shows its checklist
+// progress or the localized placeholder.
 // Enough text for two full lines on a wide note row; CSS clamps it to two lines (#732).
 const NOTES_ROW_EXCERPT_LENGTH = 400;
 
 function noteExcerptMarkup(note, maxLength, className)
 {
     const excerpt = noteExcerpt(note, maxLength);
-    return excerpt
-        ? `<span class="${className}" data-user-content>${escapeHtml(excerpt)}</span>`
-        : `<span class="${className}">${escapeHtml(notesText('noContent'))}</span>`;
+    if (excerpt) return `<span class="${className}" data-user-content>${escapeHtml(excerpt)}</span>`;
+    // A note with only a checklist summarizes it instead of reading as empty (#832).
+    const checklist = note?.checklist || [];
+    const summary = checklist.length
+        ? `${notesText('checklist.title')} · ${notesText('checklist.progress', {
+            completed: checklist.filter(item => item.done).length, count: checklist.length })}`
+        : notesText('noContent');
+    return `<span class="${className}">${escapeHtml(summary)}</span>`;
 }
 
 function formatNoteUpdatedAt(
