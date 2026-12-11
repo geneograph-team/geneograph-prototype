@@ -1817,8 +1817,7 @@ function openAlbumsInspectorMenu(
         renderActionMenuGroups([
             {
                 items: [
-                    { action: 'edit', text: albumsText('detail.editPhoto'), icon: icon.edit },
-                    { action: 'save-copy', text: albumsText('photoMenu.saveCopy'), icon: icon.download }
+                    { action: 'edit', text: albumsText('detail.editPhoto'), icon: icon.edit }
                 ]
             },
             {
@@ -1835,15 +1834,6 @@ function openAlbumsInspectorMenu(
             if (action === 'edit')
             {
                 openAlbumsPhotoEditModal({ returnFocus: anchor });
-                return;
-            }
-
-            if (
-                action === 'save-copy'
-            )
-            {
-                showToast(albumsText('toasts.saveCopyUnavailable'));
-
                 return;
             }
 

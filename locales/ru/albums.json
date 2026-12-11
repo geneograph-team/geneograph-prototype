@@ -273,7 +273,6 @@
     "linkedPhotoUnavailable": "Связанное фото проекта недоступно.",
     "photosDeleted_one": "{{count}} фотография удалена безвозвратно.",
     "photosDeleted_other": "{{count}} фотографии удалены безвозвратно.",
-    "saveCopyUnavailable": "Сохранение копии станет доступно, когда появятся реальные файлы фото.",
     "primaryPhotoRemoved": "Основное фото удалено.",
     "photosDeleted_few": "{{count}} фотографии удалены безвозвратно.",
     "photosDeleted_many": "{{count}} фотографий удалено безвозвратно.",
@@ -410,7 +409,6 @@
   "photoMenu": {
     "open": "Открыть",
     "delete": "Удалить фото",
-    "saveCopy": "Сохранить копию",
     "inThisAlbum": "В этом альбоме"
   },
   "personMenu": {

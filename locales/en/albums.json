@@ -245,7 +245,6 @@
     "linkedPhotoUnavailable": "A linked project photo is unavailable.",
     "photosDeleted_one": "{{count}} photo permanently deleted.",
     "photosDeleted_other": "{{count}} photos permanently deleted.",
-    "saveCopyUnavailable": "Save copy will be available when real photo files are implemented.",
     "primaryPhotoRemoved": "Primary photo removed.",
     "albumCoverUpdated": "Album cover updated."
   },
@@ -374,7 +373,6 @@
   "photoMenu": {
     "open": "Open",
     "delete": "Delete photo",
-    "saveCopy": "Save copy",
     "inThisAlbum": "In this album"
   },
   "personMenu": {
