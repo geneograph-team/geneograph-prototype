@@ -16,13 +16,36 @@ Then open `http://127.0.0.1:8000/`. Always serve `bin/` over HTTP(S): opening `b
 
 The Pages workflow runs `npm ci` and `npm run build`, writes the Git-derived build identity and the public geocoder tokens into `bin/`, and publishes `bin/` on eligible pushes to `default`, including catalog and Fink configuration changes. Pull requests into `default` run read-only catalog, build and regression checks without deploying.
 
-## Visit counting
+## Demo analytics
 
-The hosted demo at `https://demo.geneograph.com` counts page loads with Cloudflare Web Analytics, without cookies, browser storage or a consent step. `src/core/analytics.js` holds the public beacon token and loads `beacon.min.js` with `spa: false` only on that origin's entry page, so GitHub Pages default URLs, `npm run serve:bin` and other local or test builds send nothing. Cloudflare reports page views, referrers, countries, browsers and load performance; there are no custom events, and no workspace action, entered text, file contents, place search or name is sent.
+The hosted demo at `https://demo.geneograph.com` measures use without cookies, browser storage or a consent step. `src/core/analytics.js` owns both services, their public tokens and the address rules, and loads them only on that origin's entry page, so GitHub Pages default URLs, `npm run serve:bin` and other local or test builds send nothing. No name, note, place, file content, search text or other entered value is sent.
 
-The address can carry user data only in a query string or fragment. The demo's only address change is startup removing `?lang=`, so the loader waits for `DOMContentLoaded`, after that cleanup, and then skips any page whose address still has a query string or fragment (for example an unsupported `?lang=` value) or whose referrer carries one. The [privacy policy](https://geneograph.com/legal/#privacy) on the GeneoGraph website describes this counting.
+- **Visit counting:** Cloudflare Web Analytics loads `beacon.min.js` with `spa: false` and reports page views, referrers, countries, browsers and load performance.
+- **Usage events:** PostHog EU Cloud (project token `phc_…`, write-only and public by design) receives only the events in `USAGE_EVENTS`, each property limited to a fixed list of values; `trackUsageEvent()` rejects any other event, property or value.
+- **Heatmaps:** PostHog heatmap batches (`$$heatmap`) carry pointer positions only: click, rage-click and pointer-rest coordinates, which include the page scroll offset, whether the target was fixed, and the point type. They carry no element text, attributes or input values. Scroll-depth maps are not collected, because page-leave events are off.
 
-After a deployment, open `https://demo.geneograph.com/?lang=en` with the browser's network tools: the address changes to `https://demo.geneograph.com/` and the page loads `static.cloudflareinsights.com/beacon.min.js` once and sends its page-view report to `cloudflareinsights.com/cdn-cgi/rum`, which carries no query string. No Cloudflare request appears at `http://127.0.0.1:8000/`. `node tests/diagnostics/test-visit-analytics.cjs` checks the loader's origin, address and referrer rules.
+| Event | Sent when | Property |
+| --- | --- | --- |
+| `demo_opened` | PostHog has loaded on the demo | — |
+| `sample_project_opened` | The Whiskerfield sample project is opened | — |
+| `view_switched` | An open project shows another workspace module | `view`: `projects`, `family_tree`, `people`, `albums`, `archive`, `notes`, `places`, `geneograph`, `publish` |
+| `file_imported` | A GEDCOM import or `.ggboard` board import completes | `format`: `gedcom`, `ggboard` |
+| `board_exported` | A board is exported as an editable file or image | `format`: `ggboard`, `png`, `svg` |
+| `language_changed` | The interface language changes | `language`: `en`, `ru`, `uk` |
+| `error_shown` | An import or export failure is shown | `code`: `gedcom_import_failed`, `board_import_failed`, `board_export_failed`, `image_export_failed` |
+
+PostHog is not bundled: the loader adds PostHog's official `array.js` from `https://eu-assets.i.posthog.com/static/array.js` (the current SDK version) and sends to `https://eu.i.posthog.com`. The client runs with `cookieless_mode: 'always'`, `persistence: 'memory'` and `person_profiles: 'never'`; autocapture, page views and page leaves, dead clicks, exceptions, performance, session recording, surveys, product tours, conversations, web experiments, feature flags, remote configuration and further PostHog scripts are off, and `mask_all_text` and `mask_all_element_attributes` are on. Its `before_send` hook drops every PostHog event other than the listed ones and `$$heatmap`, removes person properties, strips the query string and fragment from every URL value (`$current_url`, `$referrer`, initial and session-entry URLs) and from heatmap URLs, and keeps only coordinates, the fixed flag and the type in heatmap points. The PostHog project itself has cookieless mode, IP discarding and heatmaps on and autocapture, session replay, surveys and exception autocapture off; cookieless events are dropped if the project setting is off.
+
+The address can carry user data only in a query string or fragment. The demo's only address change is startup removing `?lang=`, so the loader waits for `DOMContentLoaded`, after that cleanup, and then skips any page whose address still has a query string or fragment (for example an unsupported `?lang=` value) or whose referrer carries one. Events raised before that decision wait in a short in-memory queue and are discarded when analytics does not load. The [privacy policy](https://geneograph.com/legal/#privacy) on the GeneoGraph website describes the counting, the usage events and the heatmaps.
+
+After a deployment, open `https://demo.geneograph.com/?lang=en` in a private window with the browser's network tools:
+
+1. The address changes to `https://demo.geneograph.com/`. The page loads `static.cloudflareinsights.com/beacon.min.js` once and sends its page-view report to `cloudflareinsights.com/cdn-cgi/rum`, which carries no query string.
+2. It loads `eu-assets.i.posthog.com/static/array.js` and sends batches to `eu.i.posthog.com`, with no `/flags` or `/array/…/config` request and no further PostHog script. Open the sample project, switch views, change the language and click around the board for a few seconds; the batches contain `demo_opened`, `sample_project_opened`, `view_switched`, `language_changed` and `$$heatmap`, with `distinct_id` `$posthog_cookieless`, `$cookieless_mode` true and URLs without parameters.
+3. Application storage shows no cookie for the demo, PostHog or Cloudflare and no `ph_` or PostHog key in local or session storage; the demo's own `geneograph.` keys are unrelated to analytics.
+4. In PostHog (project 395356, EU), the events appear in Activity within a few minutes and click and pointer data appears under Heatmaps for `https://demo.geneograph.com/`.
+
+No Cloudflare or PostHog request appears at `http://127.0.0.1:8000/`. `node tests/diagnostics/test-demo-analytics.cjs` checks the origin, address and referrer rules, the PostHog settings, the event and property list, its call sites and the sanitised payloads.
 
 ## Build identity
 

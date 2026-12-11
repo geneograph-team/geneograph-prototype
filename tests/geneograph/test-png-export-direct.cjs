@@ -217,6 +217,7 @@ async function runTest()
         },
         showActionToast() {},
         hideToast() {},
+        trackUsageEvent() {},
         commitGeneoInlineEdit() {},
         selectedGeneographBoard: () => board,
         geneoNodeEffectiveVisible: () => true,

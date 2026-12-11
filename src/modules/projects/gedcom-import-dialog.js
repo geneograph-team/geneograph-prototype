@@ -169,6 +169,7 @@ function syncGedcomDownloadButton(dialog)
 
 function showGedcomImportError(dialog, failure)
 {
+    trackUsageEvent('error_shown', { code: 'gedcom_import_failed' });
     const detail = gedcomImportErrorDetail(failure);
     dialog.find('[data-gedcom-error-detail]').textContent = detail + (failure.diagnostic ? ' ' + failure.diagnostic : '');
     dialog.error.hidden = false;
@@ -490,6 +491,7 @@ function submitGedcomImport(dialog, event)
         }
     }
     closeModal();
+    trackUsageEvent('file_imported', { format: 'gedcom' });
     try { startGedcomPlaceMatchingJob(draft, report); }
     catch { report.matchingState = 'unavailable'; }
     showGedcomImportResult(report);

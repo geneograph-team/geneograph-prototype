@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define access to localized notices, distributed licenses and provider attribution, and cookieless visit counting on the hosted demo.
+Define access to localized notices, distributed licenses and provider attribution, and cookieless analytics on the hosted demo.
 
 ## Requirements
 
@@ -48,4 +48,20 @@ The hosted demo SHALL count page loads with Cloudflare Web Analytics on `https:/
 #### Scenario: Other hosts or addresses with parameters
 
 - **WHEN** the demo runs on another origin, such as a GitHub Pages default URL, a local server or a local file, or its address or referrer still carries a query string or fragment
-- **THEN** the Cloudflare beacon is not loaded.
+- **THEN** neither the Cloudflare beacon nor PostHog is loaded and no usage event is sent.
+
+### Requirement: Cookieless usage events and heatmaps on the hosted demo
+
+On the same origin and address rules as visit counting, the hosted demo SHALL send to PostHog EU Cloud, without cookies or browser storage, only these usage events: `demo_opened`, `sample_project_opened`, `view_switched` (`view`), `file_imported` (`format`), `board_exported` (`format`), `language_changed` (`language`) and `error_shown` (`code`), each property limited to a fixed list of values, plus heatmap batches of pointer coordinates. It SHALL reject any other event, property or value, SHALL NOT send names, notes, places, file contents, search text, entered values, element text or attributes, and SHALL strip query strings and fragments from every URL it sends. Autocapture, page views, session recording, surveys, exception capture, feature flags and further PostHog scripts SHALL be off.
+
+#### Scenario: Use the sample project on the hosted demo
+
+- **WHEN** a user opens the sample project, switches views, imports or exports a board or GEDCOM file, changes the language or sees an import or export failure
+- **THEN** the matching listed event is sent with its fixed property value only
+- **AND** heatmap batches carry only coordinates, a fixed-position flag and a point type under parameter-free URLs
+- **AND** no cookie or PostHog storage entry is created.
+
+#### Scenario: Unlisted data
+
+- **WHEN** code passes an unlisted event, property or value, or PostHog produces any other event
+- **THEN** it is not sent.

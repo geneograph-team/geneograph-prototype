@@ -635,6 +635,8 @@ function renderApplicationShell()
     if (typeof archiveDiagnosticReset === 'function' && state.activeModule !== 'Archive' && archiveDiagnosticRoot) archiveDiagnosticReset();
     if (typeof archiveImageSyncLifecycle === 'function') archiveImageSyncLifecycle();
     appNavigationObserve();
+    const usageProjectId = state.projectOpen ? currentProjectId() : null;
+    trackUsageView(usageProjectId, state.activeModule, Boolean(usageProjectId) && isBuiltInSampleProject(usageProjectId));
     if (mobileSurface !== 'details' || mobileDetailModule !== state.activeModule)
         closeMobileSurface(false);
     geneoProductTourOnRender();

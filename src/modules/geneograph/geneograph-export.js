@@ -1565,6 +1565,7 @@ async function runGeneographSvgExport({ suppressErrorToast = false } = {})
             geneoPngFilename(geneoBoardDisplayTitle(board)).replace(/\.png$/, '.svg'));
         hideToast();
         geneoToast('export.svgStarted');
+        trackUsageEvent('board_exported', { format: 'svg' });
         return { ok: true };
     }
     catch (error)
@@ -1573,7 +1574,11 @@ async function runGeneographSvgExport({ suppressErrorToast = false } = {})
         hideToast();
         const messageKey = error.kind === 'empty' ? 'export.errors.empty'
             : error.kind === 'changed' ? 'export.errors.changed' : 'export.errors.svgFailed';
-        if (!suppressErrorToast) geneoToast(messageKey);
+        if (!suppressErrorToast)
+        {
+            geneoToast(messageKey);
+            trackUsageEvent('error_shown', { code: 'image_export_failed' });
+        }
         return { ok: false, messageKey };
     }
     finally
@@ -1870,6 +1875,7 @@ async function runGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE, { su
         geneoDownloadVisualExport(blob, geneoPngFilename(boardTitle));
         hideToast();
         geneoToast(scale < 1 ? 'export.pngReduced' : 'export.pngStarted');
+        trackUsageEvent('board_exported', { format: 'png' });
         return { ok: true, reduced: scale < 1 };
     }
     catch (error)
@@ -1883,7 +1889,11 @@ async function runGeneographPngExport(profile = GENEO_PNG_ADAPTIVE_PROFILE, { su
                     ? 'export.errors.localAssetsBlocked' : 'export.errors.assetUnavailable'
                 : error.kind === 'capacity' ? 'export.errors.capacity'
                     : error.kind === 'changed' ? 'export.errors.changed' : 'export.errors.pngFailed';
-        if (!suppressErrorToast) geneoToast(messageKey);
+        if (!suppressErrorToast)
+        {
+            geneoToast(messageKey);
+            trackUsageEvent('error_shown', { code: 'image_export_failed' });
+        }
         return { ok: false, messageKey };
     }
     finally

@@ -14,7 +14,7 @@ Reusable regression checks are tracked in this directory, grouped by the domain 
 | `search/` | Shared search scheduling, composition, cancellation and connected-input retention |
 | `albums/` | Photo search freshness, tagging ranking, face regions, primary-photo cleanup and resize order |
 | `archive/` | Preview leases, cache budgets, presentation and keyboard browsing |
-| `diagnostics/` | Recorder lifecycle, instrumentation, build identity, Global Settings and the visit-counting loader |
+| `diagnostics/` | Recorder lifecycle, instrumentation, build identity, Global Settings and hosted-demo analytics |
 | `temp/` | Ignored disposable test scripts, experiments and logs |
 
 Run the full maintained suite from the repository root with `npm test` (`scripts/run-tests.cjs`). It finds every `test-*.cjs` and `check-*.cjs` script outside `tests/temp/` and runs each in its own Node process. It prints each result and the tail of any failure, then a pass/fail count, and exits nonzero on failure. Add filters to run only the scripts whose path contains one of them, for example `npm test -- geneograph check-gedcom`. The runner has no dependencies and adds no framework. It replaces the earlier "no custom runner" policy from #549 by founder decision in #702. The localization catalog check stays separate: `node scripts/check-localization-catalog.cjs`. Pull requests into `default` run the catalog check, `npm run build` and `npm test` in the read-only `Validate pull request` workflow (`.github/workflows/validate-pull-request.yml`), which has no secrets, write access or deployment. It runs on Linux, so a check that passes only on Windows still fails there.

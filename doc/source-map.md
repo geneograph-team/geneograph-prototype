@@ -14,10 +14,13 @@ generator `scripts/generate-build-info.cjs` is build-time only. See
 [build and release](build-and-release.md#build-identity) for tag selection
 and deployment limits.
 
-`src/core/analytics.js`, the last deferred script, loads Cloudflare Web
-Analytics page-load counting on `https://demo.geneograph.com` only. It starts
-on `DOMContentLoaded`, after `initialLanguage()` has removed `?lang=`; see
-[visit counting](build-and-release.md#visit-counting).
+`src/core/analytics.js` owns hosted-demo analytics: Cloudflare Web Analytics
+page-load counting and the PostHog usage-event list (`trackUsageEvent()`,
+`trackUsageView()`) with heatmaps, on `https://demo.geneograph.com` only. It
+loads early so modules can call it; it starts the services on
+`DOMContentLoaded`, after `initialLanguage()` has removed `?lang=`, and
+elsewhere discards events. See
+[demo analytics](build-and-release.md#demo-analytics).
 
 Global settings are owned by `core/app-shell.js` (section navigation and panel
 bindings) and `core/foundation.css` (bounded modal, independent content

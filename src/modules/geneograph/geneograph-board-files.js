@@ -234,10 +234,12 @@ async function downloadGeneographBoardFile()
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60000);
         geneoToast('boardFiles.exported');
+        trackUsageEvent('board_exported', { format: 'ggboard' });
     }
     catch (error)
     {
         geneoBoardFileErrorToast(error, 'boardFiles.exportFailed');
+        trackUsageEvent('error_shown', { code: 'board_export_failed' });
     }
 }
 
@@ -486,11 +488,13 @@ async function importGeneographBoardFile(file)
         }
         importGeneographBoardPayload(payload, targetProjectId);
         geneoToast('boardFiles.imported');
+        trackUsageEvent('file_imported', { format: 'ggboard' });
         return true;
     }
     catch (error)
     {
         geneoBoardFileErrorToast(error, 'boardFiles.importFailed');
+        trackUsageEvent('error_shown', { code: 'board_import_failed' });
         return false;
     }
 }

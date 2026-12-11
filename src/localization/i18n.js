@@ -214,5 +214,6 @@ function setLanguage(lang, rerender = true)
     state.language = next;
     localStorage.setItem(LANGUAGE_STORAGE_KEY, next);
     applyLanguage();
+    trackUsageEvent('language_changed', { language: next });
     if (rerender) render();
 }
