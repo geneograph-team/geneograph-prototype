@@ -779,23 +779,19 @@ function filteredPlacesWithDiagnosticsBody()
         String(
             state.placesSearch || ''
         )
-            .trim()
-            .toLowerCase();
+            .trim();
 
     if (query)
     {
         list =
             list.filter(place =>
-                [
+                placeSearchMatches([
                     place.name,
                     placeLocalizedDisplayText(place),
                     placeCountry(place),
                     ...placeAlternativeNames(place),
                     ...placeDisplayAlternativeNames(place)
-                ]
-                    .join(' ')
-                    .toLowerCase()
-                    .includes(query)
+                ], query)
             );
     }
 
@@ -925,28 +921,27 @@ function placeReviewMatchesSearch(item, query)
     if (!query) return true;
     const dismissedLabel = item.dismissal ? placesText('review.dismissed') : '';
     if (item.pair)
-        return [item.pair.left, item.pair.right].flatMap(placeReviewSearchNames)
+        return placeSearchMatches([item.pair.left, item.pair.right].flatMap(placeReviewSearchNames)
             .concat(item.pair.reasons.map(placeDuplicateReasonText), placesText('directory.possibleDuplicates'),
-                dismissedLabel, item.dismissal?.reason || '')
-            .join(' ').toLowerCase().includes(query);
+                dismissedLabel, item.dismissal?.reason || ''), query);
     const { place, issue, dismissal } = item;
     const label = issue.type === 'invalid_coordinates'
         ? placesText('directory.coordinatesNeedCorrection')
         : placesText(issue.type === 'unlinked' ? 'review.groups.unlinked.title' : 'review.groups.missing_coordinates.title');
     const reason = dismissal ? placeReviewDismissalReason(dismissal) : '';
-    return [
+    return placeSearchMatches([
         ...placeReviewSearchNames(place),
         issue.title,
         label,
         dismissedLabel,
         reason,
         reason ? placeReviewReasonDisplay(reason) : ''
-    ].join(' ').toLowerCase().includes(query);
+    ], query);
 }
 
 function placesReviewGroups(owners = projectPlaceReferenceOwners(currentProjectId()))
 {
-    const query = String(state.placesSearch || '').trim().toLowerCase();
+    const query = String(state.placesSearch || '').trim();
     const active = projectPlaces().flatMap(place => getActivePlaceReviewIssues(place, owners)
             .map(issue => ({ place, issue, dismissal: null })));
     const dismissed = getDismissedPlaceReviewItems(owners)

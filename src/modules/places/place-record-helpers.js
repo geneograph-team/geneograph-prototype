@@ -191,6 +191,22 @@ function placeContextKey(value)
     return String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ').replace(/\.$/, '').toLowerCase();
 }
 
+// Local Places search only: case-insensitive, with hyphens, dashes and runs of
+// whitespace treated as one word separator. Never used for stored names.
+function placeSearchKey(value)
+{
+    return String(value ?? '').normalize('NFKC').toLowerCase()
+        .replace(/[\p{Dash_Punctuation}\u2212]/gu, ' ').replace(/\s+/g, ' ').trim();
+}
+
+// Each value is matched on its own, so a query never spans two names. A query
+// of only dashes or spaces has no search key and matches nothing.
+function placeSearchMatches(values, query)
+{
+    const key = placeSearchKey(query);
+    return Boolean(key) && values.some(value => placeSearchKey(value).includes(key));
+}
+
 function placeCountryAliases()
 {
     if (placeCountryAliasIndex) return placeCountryAliasIndex;

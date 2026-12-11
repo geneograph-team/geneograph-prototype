@@ -243,6 +243,19 @@ scope and the review search.
 - **WHEN** the project has no active invalid-coordinate issue
 - **THEN** Coordinates need correction is not displayed as an empty group
 
+### Requirement: Separator-insensitive local Places search
+The Places directory (map and list) and Needs review search SHALL match the
+query case-insensitively against each searchable value separately, treating
+hyphens, Unicode dashes and runs of whitespace as one word separator in both the
+query and the value. Stored names, geocoder search, duplicate detection,
+filters and ordering are unchanged. A query of only separators SHALL match
+nothing, and a match SHALL NOT span two separate names.
+
+#### Scenario: Dashed alternative name
+- **WHEN** a Place has the alternative name Дом - 3
+- **THEN** `Дом - 3`, `дом 3`, `дом-3`, `дом – 3` and `ДОМ  3` find it
+- **AND** `дом 4` does not.
+
 ### Requirement: Dismissal reason editing
 The saved dismissal explanation SHALL be labelled **Dismissal reason**
 («Причина отклонения» in Russian) in both its read-only summary and its
