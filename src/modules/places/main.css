@@ -1,6 +1,5 @@
 .places-toolbar {
     flex: 0 0 auto;
-    --module-toolbar-after: var(--space-4);
 }
 
 .places-content {
@@ -221,7 +220,6 @@
 
 .places-review-controls {
     flex: 0 0 auto;
-    --module-toolbar-after: var(--space-4);
 }
 
 .places-review-content {

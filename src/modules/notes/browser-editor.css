@@ -86,6 +86,11 @@
     border-bottom: 0;
 }
 
+/* The header's grid gap and the list's padding space the band. */
+.notes-browser-header > .module-toolbar {
+    --module-toolbar-after: 0px;
+}
+
 .notes-browser-header .resource-person-filterbar {
     padding: 0;
 }
@@ -121,7 +126,7 @@
 
 .notes-browser-scroll {
     min-height: 0;
-    padding: var(--space-6);
+    padding: var(--space-4) var(--space-6) var(--space-6);
     overflow: auto;
     background: var(--surface-app);
 }

@@ -764,7 +764,7 @@
     margin:
         calc(-1 * var(--module-toolbar-bleed-top, 0px))
         calc(-1 * var(--module-toolbar-bleed-right, 0px))
-        var(--module-toolbar-after, 0px)
+        var(--module-toolbar-after, var(--space-4))
         calc(-1 * var(--module-toolbar-bleed-left, 0px));
     padding:
         var(--space-3)
@@ -1519,7 +1519,6 @@
 
 .app-review-controls {
     flex: 0 0 auto;
-    --module-toolbar-after: var(--space-4);
 }
 
 .app-review-summary-meta {

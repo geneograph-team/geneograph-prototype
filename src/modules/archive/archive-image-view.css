@@ -1,6 +1,6 @@
 .archive-main { container: archive-files / inline-size; }
 .archive-shell:has(.archive-files-page) .archive-main { padding: 24px; }
-.archive-file-navigation { display: flex; flex: none; flex-direction: column; gap: 12px; margin-bottom: 16px; min-width: 0; }
+.archive-file-navigation { display: flex; flex: none; flex-direction: column; gap: 12px; margin-bottom: 16px; min-width: 0; --module-toolbar-after: 4px; }
 .archive-files-page .archive-file-navigation .archive-location-row { display: flex; flex: none; width: 100%; margin: 0; min-width: 0; }
 .archive-file-navigation .archive-location-controls { display: flex; flex: none; gap: 4px; }
 .archive-file-navigation .archive-breadcrumbs { flex: 1; min-width: 0; }
@@ -87,7 +87,7 @@
 }
 @media (max-width: 900px) {
     .archive-shell:has(.archive-files-page) .archive-main { padding: 12px; }
-    .archive-file-navigation { gap: 8px; margin-bottom: 12px; }
+    .archive-file-navigation { gap: 8px; margin-bottom: 12px; --module-toolbar-after: 8px; }
     .archive-file-navigation .archive-location-button { min-width: 44px; width: 44px; height: 44px; }
     .archive-image-workspace .archive-image-actions button { height: 44px; }
 }

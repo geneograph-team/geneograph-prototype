@@ -40,6 +40,8 @@ body.mobile-surface-open:has(.albums-shell) .menu-popover {
     flex-direction: column;
     gap: var(--space-4);
     overflow: hidden;
+    /* The column gap already separates the toolbar band from the content. */
+    --module-toolbar-after: 0px;
 }
 
 [data-albums-selection-chrome] { display: contents; }
