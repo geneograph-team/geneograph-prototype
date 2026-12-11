@@ -192,6 +192,6 @@ vm.runInNewContext(source + '\n' + assertions, { assert, console });
 
 const css = read('browser-editor.css');
 assert.match(css, /\.notes-row-checkbox input\s*\{[^}]*width:\s*16px;[^}]*height:\s*16px;[^}]*margin:\s*2px 0 0;/s);
-assert.match(css, /@media \(hover: hover\) and \(pointer: fine\)\s*\{\s*\.notes-browser-pane:not\(\.has-bulk-selection\) \.notes-row:not\(:hover\):not\(:focus-within\) \.notes-row-checkbox\s*\{\s*opacity: 0;/s);
-assert.match(css, /@media \(any-pointer: coarse\)\s*\{\s*\.notes-browser-pane:not\(\.has-bulk-selection\) \.notes-row:not\(:hover\):not\(:focus-within\) \.notes-row-checkbox\s*\{\s*opacity: 1;/s);
+// Row checkboxes stay visible like other modules' rows, not only on hover (#835).
+assert.doesNotMatch(css, /\.notes-row-checkbox\s*\{[^}]*opacity:\s*0/s);
 assert.match(read('browser.js'), /class="notes-browser-pane\$\{notesBulkSelection\.ids\.size \? ' has-bulk-selection' : ''\}/);

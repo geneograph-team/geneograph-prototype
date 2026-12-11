@@ -283,19 +283,6 @@
     margin: 2px 0 0;
 }
 
-@media (hover: hover) and (pointer: fine) {
-    .notes-browser-pane:not(.has-bulk-selection) .notes-row:not(:hover):not(:focus-within) .notes-row-checkbox {
-        opacity: 0;
-    }
-}
-
-/* Hybrid touch laptops must also expose the control without hover. */
-@media (any-pointer: coarse) {
-    .notes-browser-pane:not(.has-bulk-selection) .notes-row:not(:hover):not(:focus-within) .notes-row-checkbox {
-        opacity: 1;
-    }
-}
-
 .notes-bulk-bar { grid-column: 1 / -1; }
 .notes-bulk-bar[hidden],
 .notes-browser-pane.has-bulk-selection .notes-toolbar-line { display: none; }
