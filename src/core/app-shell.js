@@ -602,6 +602,17 @@ function render()
     return appPerf.run(state.activeModule, 'shellRender', renderApplicationShell);
 }
 
+// The window keeps its scroll across renders, so a new page would open part-way down.
+let appShellPageKey = '';
+
+function resetWindowScrollOnPageChange()
+{
+    const key = !state.projectOpen ? 'library'
+        : `${currentProjectId()}:${state.activeModule}:${state.activeModule === 'Projects' ? state.openSide || '' : ''}`;
+    if (key !== appShellPageKey && appShellPageKey) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    appShellPageKey = key;
+}
+
 function renderApplicationShell()
 {
     if (geneoPaintRuntime.popover) closeGeneoPaintPopover({ restoreFocus: false });
@@ -628,6 +639,7 @@ function renderApplicationShell()
         closeMobileSurface(false);
     geneoProductTourOnRender();
     closeMenu();
+    resetWindowScrollOnPageChange();
 
     if (state.activeModule !== 'Notes')
     {
