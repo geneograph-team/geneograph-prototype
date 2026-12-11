@@ -451,14 +451,27 @@
 
 .archive-files-page { container-type: inline-size; }
 
+/* Narrow tables collapse Type and Size to zero width instead of removing them:
+   the Folders/Files group rows span all seven columns, and in a fixed layout
+   removed cells would leave those spans as empty columns (#822). */
 @container (max-width: 700px) {
     .archive-files-page .archive-col-size,
-    .archive-files-page .archive-table tbody tr:not(.archive-table-group-row) > td:nth-child(4) { display: none; }
+    .archive-files-page .archive-table tbody tr:not(.archive-table-group-row) > td:nth-child(4) {
+        width: 0;
+        padding: 0;
+        overflow: hidden;
+        visibility: hidden;
+    }
 }
 
 @container (max-width: 900px) {
     .archive-files-page .archive-col-type,
-    .archive-files-page .archive-table tbody tr:not(.archive-table-group-row) > td:nth-child(3) { display: none; }
+    .archive-files-page .archive-table tbody tr:not(.archive-table-group-row) > td:nth-child(3) {
+        width: 0;
+        padding: 0;
+        overflow: hidden;
+        visibility: hidden;
+    }
 }
 
 .archive-table {
